@@ -1578,7 +1578,7 @@ void CNNInventory::JettisonChosenQuantity()
     if (player == nullptr)
         return;
     static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
-                                                    (int)GetPlayerConnectionID());
+                                                    GetPlayerConnectionID());
     m_JettisonCooldown = JETTISON_COOLDOWN_SECONDS;
     NNVoiceEnqueue(NN_VOICE_CARGO_JETTISONED_ID, false);
 }

@@ -294,7 +294,7 @@ namespace
         }
     };
 
-    bool CanAfford(unsigned int playerID, int price)
+    bool CanAfford(GameClientID playerID, int price)
     {
         int cash = 0;
         pub::Player::InspectCash(playerID, cash);

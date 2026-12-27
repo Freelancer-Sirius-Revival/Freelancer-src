@@ -131,7 +131,7 @@ public:
     void OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE const* response) override;
 
     ServerWaitResult Connect(bool disconnectFirst);
-    void OnConnectResponse(unsigned int clientID);  // called by IClientImpl::OnConnect
+    void OnConnectResponse(GameClientID clientID);  // called by IClientImpl::OnConnect
     bool SetupSinglePlayer();
     bool Logout();
     ServerWaitResult Login();
@@ -142,7 +142,7 @@ public:
     std::wstring GetLoginName() const;              // A copy of m_LoginName
     std::wstring GetLoginPassword() const;          // A copy of m_LoginPassword
     ServerInfo GetCurrentServer() const;           // A copy of m_CurrentServer
-    void OnLoginResponse(unsigned int clientID, unsigned char const* status);
+    void OnLoginResponse(GameClientID clientID, unsigned char const* status);
     ServerWaitResult RequestCharacterInfo();
     // RequestCharacterInfo's shape around IServer::DestroyCharacter: no server ->
     // SERVER_WAIT_FAILED; otherwise the list is dropped and the answer awaited

@@ -541,7 +541,7 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 }
 
 // Retail: 0x0046aa10
-void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
+void ChatPlayerJoined(wchar_t const* name, GameClientID playerID, bool notify)
 {
     if (g_Chat != nullptr)
     {
@@ -562,7 +562,7 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
 }
 
 // Retail: 0x0046aeb0
-void ChatPlayerLeft(unsigned playerID, bool notify)
+void ChatPlayerLeft(GameClientID playerID, bool notify)
 {
     ChatID const key = ChatIDForPlayer(playerID);
     if (g_Chat == nullptr)
@@ -588,7 +588,7 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
 }
 
 // Retail: 0x0046ad60
-void ChatSetPlayerGroupID(unsigned playerID, unsigned value)
+void ChatSetPlayerGroupID(GameClientID playerID, unsigned value)
 {
     if (g_Chat == nullptr)
         return;
@@ -600,7 +600,7 @@ void ChatSetPlayerGroupID(unsigned playerID, unsigned value)
 }
 
 // Retail: 0x0046add0
-void ChatSetPlayerRank(unsigned playerID, unsigned rank)
+void ChatSetPlayerRank(GameClientID playerID, unsigned rank)
 {
     if (g_Chat == nullptr)
         return;
@@ -612,7 +612,7 @@ void ChatSetPlayerRank(unsigned playerID, unsigned rank)
 }
 
 // Retail: 0x0046ae40
-void ChatSetPlayerSystemID(unsigned playerID, StarSystemID systemID)
+void ChatSetPlayerSystemID(GameClientID playerID, StarSystemID systemID)
 {
     if (g_Chat == nullptr)
         return;
@@ -624,10 +624,10 @@ void ChatSetPlayerSystemID(unsigned playerID, StarSystemID systemID)
 }
 
 // Retail: 0x0046b400
-RenderDisplayList* ChatFindPlayerName(unsigned playerID)
+RenderDisplayList* ChatFindPlayerName(GameClientID playerID)
 {
     // playerID is used as the chat id, because both are the same number for a player.
-    return g_Chat->Channels.FindName(ChatID(playerID));
+    return g_Chat->Channels.FindName(ChatID((unsigned int)playerID));
 }
 
 // Retail: 0x0046a4d0

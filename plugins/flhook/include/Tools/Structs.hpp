@@ -57,7 +57,7 @@ struct CLIENT_INFO
 	std::list<MONEY_FIX> lstMoneyFix;
 
 	// anticheat
-	uint iTradePartner;
+	GameClientID iTradePartner;
 
 	// change cruise disruptor behaviour
 	bool bCruiseActivated;
@@ -139,7 +139,7 @@ typedef struct _DPN_CONNECTION_INFO
 
 struct PlayerInfo
 {
-	uint client;
+	GameClientID client;
 	std::wstring character;
 	std::wstring wscBase;
 	std::wstring wscSystem;

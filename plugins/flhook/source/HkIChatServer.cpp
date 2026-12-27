@@ -9,7 +9,7 @@ called when chat-text is being sent to a player, we reformat it(/set chatfont)
 // is not to send the message (FLHook dropped it or sent it reformatted itself).
 bool IChatHook::Deliver(const DecompServerChatDeliverArgs& args)
 {
-	uint client = args.Target;
+	GameClientID client = (GameClientID)args.Target;
 	uint clientTo = args.Partner;
 	uint size = args.DataSize;
 	void* rdl = const_cast<void*>(args.Data);

@@ -212,7 +212,7 @@ struct RmOfferQuery
     float Difficulty;
     unsigned int ObjectiveZone;
     Vector ObjectivePos;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     StarSystemID DestSys;
 
     RmOfferQuery();

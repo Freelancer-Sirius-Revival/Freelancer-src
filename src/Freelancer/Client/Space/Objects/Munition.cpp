@@ -368,8 +368,8 @@ namespace
     void GameobjOwnerUpdate(CClientGameobj const* self, CObject::Class mask, float dt)
     {
         CObject const* const owned = ObjectCast<CObject>(self->GetObject(), CObject::CLASS_SIMPLE);
-        unsigned const owner = (owned != nullptr) ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
-                                                  : GetPlayerConnectionID();
+        GameClientID const owner = (owned != nullptr) ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
+                                                      : GetPlayerConnectionID();
         if (owner == GetPlayerConnectionID())
         {
             ObjectCast<CObject>(self->GetObject(), mask)->Update(dt, CObject::UPDATE_DEFAULT);
@@ -545,9 +545,9 @@ void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* 
     if (!SinglePlayer())
     {
         CObject const* const otherObj = ObjectCast<CObject>(other->GetObject(), CObject::CLASS_SIMPLE);
-        unsigned const owner = (otherObj != nullptr)
-                                   ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
-                                   : GetPlayerConnectionID();
+        GameClientID const owner = (otherObj != nullptr)
+                                       ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
+                                       : GetPlayerConnectionID();
         if (owner != GetPlayerConnectionID())
             return;
     }
@@ -630,7 +630,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
 
 // Only a change by this client goes to the server.
 // Retail: 0x0053eed0
-int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
+int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient)
 {
     CGuided* const guided = ObjectCast<CGuided>(m_Object, CObject::CLASS_GUIDED);
     // Only a munition with a seeker has a target.

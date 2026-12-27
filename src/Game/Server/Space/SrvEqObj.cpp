@@ -79,7 +79,7 @@ CEqObj* CSrvGameObject::Ceqobj() const
 PlayerData* CSrvEqObj::PlayerOfShip() const
 {
     unsigned int const id = GetID();
-    unsigned int const owner = Csimple()->GetOwnerPlayer();
+    GameClientID const owner = Csimple()->GetOwnerPlayer();
     if (!g_Players.IsValid(owner))
         return nullptr;
     PlayerData& data = g_Players[owner];
@@ -141,7 +141,7 @@ namespace
 // told about the unguided shots.
 // Retail: 0x06ce68a0
 int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
-                   int sourceClient)
+                   GameClientID sourceClient)
 {
     if (!CanAct())
         return OBJ_RESULT_REFUSED;
@@ -174,7 +174,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
 
         CSrvLauncher* const launcher = static_cast<CSrvLauncher*>(listener);
         bool firedFlag;
-        if (sourceClient != NO_SOURCE_CLIENT && sourceClient != 0)
+        if (sourceClient != NO_SOURCE_CLIENT && sourceClient != NO_CLIENT_ID)
         {
             // The client has tested the shot.
             firedFlag = launcher->FireUnchecked(*targetPos);
@@ -247,7 +247,7 @@ namespace
 
 // -4 without a target. A request by a client is sent on even when it is refused.
 // Retail: 0x06ce6ba0
-int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient)
+int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient)
 {
     if (!CanAct())
         return OBJ_RESULT_REFUSED;
@@ -257,10 +257,10 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
 
     int result = 0;
     if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = 0;
+        sourceClient = NO_CLIENT_ID;
 
     // In single player the client has done it already.
-    if (!SinglePlayer() || sourceClient == 0)
+    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
     {
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr)
@@ -274,7 +274,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
                 result = OBJ_RESULT_REFUSED;
         }
 
-        if (sourceClient == 0 && result != 0)
+        if (sourceClient == NO_CLIENT_ID && result != 0)
             return result;
     }
 
@@ -283,7 +283,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
     info.TractorEquipID = *equipID;
     info.TargetIDs.push_back(target->GetID());
 
-    unsigned int const skipPlayerID = (unsigned int)sourceClient;
+    GameClientID const skipPlayerID = sourceClient;
     GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
 
     return result;
@@ -292,16 +292,16 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
 // -4 when no target is accepted. A request by a client is sent on even when it is refused.
 // Retail: 0x06ce6d80
 int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
-                   int sourceClient)
+                   GameClientID sourceClient)
 {
     if (!CanAct())
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
     if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = 0;
+        sourceClient = NO_CLIENT_ID;
 
-    if (!SinglePlayer() || sourceClient == 0)
+    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
     {
         CETractor* const tractor = CETractor::Cast(Ceqobj()->GetEquipManager().FindByID(*equipID));
         if (tractor == nullptr)
@@ -322,7 +322,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
                 result = -4;
         }
 
-        if (sourceClient == 0 && result != 0)
+        if (sourceClient == NO_CLIENT_ID && result != 0)
             return result;
     }
 
@@ -332,7 +332,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
     for (IObjRW const* target : targets)
         info.TargetIDs.push_back(target->GetID());
 
-    unsigned int const skipPlayerID = (unsigned int)sourceClient;
+    GameClientID const skipPlayerID = sourceClient;
     GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
 
     return result;
@@ -341,17 +341,17 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
 // -4 for an item that is no gun. A request by a client is sent on in any case.
 // Retail: 0x06ce6f60
 int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
-                   int sourceClient)
+                   GameClientID sourceClient)
 {
     if (!CanAct())
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
     if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = 0;
+        sourceClient = NO_CLIENT_ID;
 
     bool changed = false;
-    if (!SinglePlayer() || sourceClient == 0)
+    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
     {
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
@@ -373,7 +373,7 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
             }
         }
 
-        if (sourceClient == 0 && (!changed || result != 0))
+        if (sourceClient == NO_CLIENT_ID && (!changed || result != 0))
             return result;
     }
 
@@ -384,17 +384,17 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
 
 // A request by a client is sent on even when it is refused.
 // Retail: 0x06ce70b0
-int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
+int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient)
 {
     if (!CanAct())
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
     if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = 0;
+        sourceClient = NO_CLIENT_ID;
 
     bool changed = false;
-    if (!SinglePlayer() || sourceClient == 0)
+    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
     {
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
@@ -418,7 +418,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
             }
         }
 
-        if (sourceClient == 0 && (!changed || result != 0))
+        if (sourceClient == NO_CLIENT_ID && (!changed || result != 0))
             return result;
     }
 
@@ -429,7 +429,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
 
 // Uses repair kits or shield batteries, at most count and only as many as needed.
 // Retail: 0x06ce7210
-int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
+int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient)
 {
     (void)sourceClient;
 
@@ -715,7 +715,7 @@ void CSrvEqObj::DestroyNotify()
         GetOwnerSystem()->RemoveDockingSolar(this);
 
     // In single player the ship of the player stays connected.
-    if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != 0))
+    if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID))
         Ceqobj()->Disconnect(static_cast<IObjRW*>(this));
 
     CSrvGameObject::DestroyNotify();
@@ -829,7 +829,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
     {
         m_DeathFuseLit = true;
 
-        if (Csimple()->GetOwnerPlayer() == 0)
+        if (Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
         {
             if (kind == DESTROY_FUSE)
             {
@@ -851,7 +851,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
         {
             // All players are told.
             if (!hideDeathMessage)
-                Server_BroadcastGroupControl(BaseGroupMessage::PLAYER_DIED, OwnerPlayer());
+                Server_BroadcastGroupControl(BaseGroupMessage::PLAYER_DIED, (unsigned int)OwnerPlayer());
             ++g_ServerStats.PlayerDeathCount;
         }
     }
@@ -875,14 +875,14 @@ bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
     if (kind == DESTROY_FUSE)
     {
         Explode();
-        if (SinglePlayer() || Csimple()->GetOwnerPlayer() == 0)
+        if (SinglePlayer() || Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
             DropLoot(ev.DroppedEquip);
     }
     return true;
 }
 
 // Retail: 0x06ce83c0
-unsigned int CSrvEqObj::OwnerPlayer() const
+GameClientID CSrvEqObj::OwnerPlayer() const
 {
     return Csimple()->GetOwnerPlayer();
 }
@@ -1254,7 +1254,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     if (IsObjectClass(ce, CObject::CLASS_SOLAR) || ce->GetEquipManager().GetDecayingCargoCount() <= 0)
         return;
 
-    unsigned int const owner = Csimple()->GetOwnerPlayer();
+    GameClientID const owner = Csimple()->GetOwnerPlayer();
     if (g_Players.IsValid(owner) && g_Players[owner].TradeOffer != nullptr)
         return;
 

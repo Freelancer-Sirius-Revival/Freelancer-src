@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
+
 class CUniverseChatDlg : public CDialog
 {
 public:
@@ -30,7 +32,7 @@ protected:
     afx_msg void OnDestroy();
 
     // Server.dll's g_UniverseChatHook.
-    static void __cdecl OnUniverseChat(wchar_t* text, int playerID);
+    static void __cdecl OnUniverseChat(wchar_t* text, GameClientID playerID);
 
     DECLARE_MESSAGE_MAP()
 

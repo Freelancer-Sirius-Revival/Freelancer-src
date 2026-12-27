@@ -55,11 +55,11 @@ namespace Plugins::Autobuy
 	struct Global final
 	{
 		std::unique_ptr<Config> config = nullptr;
-		std::map<uint, AutobuyInfo> autobuyInfo;
+		std::map<GameClientID, AutobuyInfo> autobuyInfo;
 		ReturnCode returnCode = ReturnCode::Default;
 		std::unordered_map<uint, int> ammoLimits;
 		// Decomp port: the player whose landing the server handles now, else 0.
-		uint landingClient = 0;
+		GameClientID landingClient = NO_CLIENT_ID;
 	};
 
 } // namespace Plugins::Autobuy

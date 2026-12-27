@@ -3,7 +3,7 @@
 
 namespace Hk::Client
 {
-	cpp::result<const uint, Error> GetClientID(const std::wstring& character)
+	cpp::result<const GameClientID, Error> GetClientID(const std::wstring& character)
 	{
 		if (character.find(L"id ") == std::string::npos) 
 		{
@@ -40,7 +40,7 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<const uint, Error> GetClientIdFromAccount(const CAccount* acc)
+	cpp::result<const GameClientID, Error> GetClientIdFromAccount(const CAccount* acc)
 	{
 		PlayerData* playerDb = nullptr;
 		while ((playerDb = Players.TraverseActive(playerDb)))
@@ -69,7 +69,7 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<const uint, Error> GetClientIdFromCharName(const std::wstring& character)
+	cpp::result<const GameClientID, Error> GetClientIdFromCharName(const std::wstring& character)
 	{
 		const auto acc = GetAccountByCharName(character);
 		if (acc.has_error())
@@ -122,10 +122,10 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	bool IsInCharSelectMenu(const uint& player)
+	bool IsInCharSelectMenu(const GameClientID& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return false;
 
 		uint iBase = 0;
@@ -168,16 +168,17 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<const uint, Error> ResolveID(const std::wstring& character)
+	cpp::result<const GameClientID, Error> ResolveID(const std::wstring& character)
 	{
 		if (const std::wstring characterLower = ToLower(character); characterLower.find(L"id ") == 0)
 		{
 			uint iId = 0;
 			swscanf_s(characterLower.c_str(), L"id %u", &iId);
-			if (!IsValidClientID(iId))
+			const auto client = (GameClientID)iId;
+			if (!IsValidClientID(client))
 				return cpp::fail(Error::InvalidClientId);
 
-			return iId;
+			return client;
 		}
 
 		return cpp::fail(Error::InvalidIdString);
@@ -193,7 +194,7 @@ namespace Hk::Client
 
 		wscShortcutLower = wscShortcutLower.substr(3);
 
-		uint clientFound = UINT_MAX;
+		GameClientID clientFound = UnknownClientId;
 		PlayerData* playerDb = nullptr;
 		while ((playerDb = Players.TraverseActive(playerDb)))
 		{
@@ -203,14 +204,14 @@ namespace Hk::Client
 
 			if (ToLower(characterName.value()).find(wscShortcutLower) != -1)
 			{
-				if (clientFound == UINT_MAX)
+				if (clientFound == UnknownClientId)
 					clientFound = playerDb->ClientID;
 				else
 					return cpp::fail(Error::AmbiguousShortcut);
 			}
 		}
 
-		if (clientFound == UINT_MAX)
+		if (clientFound == UnknownClientId)
 			return cpp::fail(Error::NoMatchingPlayer);
 
 		return clientFound;
@@ -254,11 +255,11 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile)
+	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<GameClientID, std::wstring>& player, bool returnValueIfNoFile)
 	{
 		std::array<char, MAX_PATH> buffer {};
 
-		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
+		if (ClientId client = Hk::Client::ExtractClientID(player); client != UnknownClientId)
 		{
 			const auto character = GetCharacterNameByID(client);
 			if (character.has_error())
@@ -278,7 +279,7 @@ namespace Hk::Client
 		return stows(buffer.data());
 	}
 
-	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player)
+	cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<GameClientID, std::wstring>& player)
 	{
 		return GetCharFileName(player, false);
 	}
@@ -426,13 +427,13 @@ namespace Hk::Client
 		}
 	}
 
-	uint ExtractClientID(const std::variant<uint, std::wstring>& player)
+	GameClientID ExtractClientID(const std::variant<GameClientID, std::wstring>& player)
 	{
 		// If index is 0, we just use the client Id we are given
 		if (!player.index())
 		{
-			const uint id = std::get<uint>(player);
-			return IsValidClientID(id) ? id : -1;
+			const GameClientID id = std::get<GameClientID>(player);
+			return IsValidClientID(id) ? id : UnknownClientId;
 		}
 
 		// Otherwise we have a character name
@@ -444,7 +445,7 @@ namespace Hk::Client
 			const auto val = ResolveID(characterName);
 			if (val.has_error())
 			{
-				return -1;
+				return UnknownClientId;
 			}
 
 			return val.value();
@@ -453,15 +454,15 @@ namespace Hk::Client
 		const auto client = GetClientIdFromCharName(characterName);
 		if (client.has_error())
 		{
-			return -1;
+			return UnknownClientId;
 		}
 
 		return client.value();
 	}
 
-	cpp::result<CAccount*, Error> ExtractAccount(const std::variant<uint, std::wstring>& player)
+	cpp::result<CAccount*, Error> ExtractAccount(const std::variant<GameClientID, std::wstring>& player)
 	{
-		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
+		if (ClientId client = Hk::Client::ExtractClientID(player); client != UnknownClientId)
 			return Players.FindAccountFromClientID(client);
 
 		if (!player.index())
@@ -506,10 +507,10 @@ namespace Hk::Client
 		return cpp::fail(Error::PlayerNotLoggedIn);
 	}
 
-	std::vector<uint> getAllPlayersInSystem(SystemId system)
+	std::vector<GameClientID> getAllPlayersInSystem(SystemId system)
 	{
 		PlayerData* playerData = nullptr;
-		std::vector<uint> playersInSystem;
+		std::vector<GameClientID> playersInSystem;
 		while ((playerData = Players.TraverseActive(playerData)))
 		{
 			if (playerData->SystemID == system)

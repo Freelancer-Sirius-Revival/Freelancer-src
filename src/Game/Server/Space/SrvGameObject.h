@@ -157,12 +157,12 @@ public:
     // The ids of the players who have marked the object. The clients get it in CREATELOOT,
     // CREATESHIP and CREATESOLAR.
 protected:
-    std::list<unsigned int> m_MarkedByPlayers;
+    std::list<GameClientID> m_MarkedByPlayers;
 
 public:
-    void MarkForPlayer(unsigned int playerID, MarkObjMode markType);
+    void MarkForPlayer(GameClientID playerID, MarkObjMode markType);
 
-    bool IsMarkedBy(unsigned int playerID) const;
+    bool IsMarkedBy(GameClientID playerID) const;
 
     CStarSystem* GetOwnerSystem() const { return m_OwnerSystem; }
 
@@ -204,18 +204,18 @@ public:
     FormationRtype AddFollowFollower(IObjRW* follower) override;
     FormationRtype RemoveFollowFollower(IObjRW const* follower) override;
     int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
-                int sourceClient) override;
-    int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
-                int sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient) override;
     int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
-                int sourceClient) override;
-    int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
-    int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
-    int ToggleCruise(bool engage, bool instant, int sourceClient) override;
-    int ToggleThrusters(bool activate, int sourceClient) override;
-    int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
+    int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) override;
+    int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
+    int ToggleThrusters(bool activate, GameClientID sourceClient) override;
+    int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
     int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
     int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) override;
@@ -255,15 +255,15 @@ public:
 
     // sourceClient is the client that asks, or NO_SOURCE_CLIENT.
     int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
-                int sourceClient) override;
+                GameClientID sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
-                int sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient) override;
     int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
-                int sourceClient) override;
-    int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) override;
     // equipID is a stack of repair kits or shield batteries.
-    int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
+    int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
     // Returns the number of kits used.
     int UseRepairKits(Archetype::CRepairKitArchetype const* kit, int count);
     // Charges the weakest shield. Returns the number of batteries used.
@@ -387,7 +387,7 @@ private:
     bool m_DeathFuseLit;
 
 public:
-    unsigned int OwnerPlayer() const;
+    GameClientID OwnerPlayer() const;
 
     // null when this is not the present ship of a player.
     PlayerData* PlayerOfShip() const;
@@ -404,7 +404,7 @@ public:
 // A projectile that leaves a barrel.
 struct ServerLaunchRecord
 {
-    unsigned int OwnerPlayer;
+    GameClientID OwnerPlayer;
     unsigned int OwnerID;
     unsigned short EquipID;
     Archetype::CEquipmentArchetype const* Arch;
@@ -471,7 +471,7 @@ public:
     // false when the launcher cannot fire.
     bool Fire(Vector const& target);
     // Fires straight ahead.
-    virtual bool FireForward(int sourceClient);
+    virtual bool FireForward(GameClientID sourceClient);
     // For a shot that a client has reported.
     virtual bool FireUnchecked(Vector const& target);
 
@@ -516,7 +516,7 @@ class CSrvGun : public CSrvLauncher  // retail: SrvGun
 {
 public:
     CSrvGun(CEquip* equip, CSrvEqObj* owner);
-    bool FireForward(int sourceClient) override;
+    bool FireForward(GameClientID sourceClient) override;
     bool FireUnchecked(Vector const& target) override;
 
 protected:
@@ -578,10 +578,10 @@ public:
     FormationRtype SetFollowOffset(Vector const& offset) override;
     FormationRtype AddFollowFollower(IObjRW* follower) override;
     FormationRtype RemoveFollowFollower(IObjRW const* follower) override;
-    int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;
-    int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
-    int ToggleCruise(bool engage, bool instant, int sourceClient) override;
-    int ToggleThrusters(bool activate, int sourceClient) override;
+    int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) override;
+    int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
+    int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
+    int ToggleThrusters(bool activate, GameClientID sourceClient) override;
     int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
     int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) override;
@@ -767,7 +767,7 @@ public:
     // Creates the volume that notices objects.
     virtual void Arm();
 
-    int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
+    int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
 
     void Added(CObject* obj) override;
     void Deleted(CObject* obj) override;
@@ -913,7 +913,7 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid);
 // Where a player who leaves a base appears. outObjID is 0 and outKind (the index in LaunchPos) is
 // -1 when it is not at an object. Clears the ExitedBaseID of the player.
 class Quaternion;
-void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int* outKind,
+void Server_GetLaunchPosition(GameClientID playerID, unsigned int* outObjID, int* outKind,
                               Vector* outPos, Quaternion* outOrient);
 
 // pub::ReportFreeTerminal writes the free terminal here during FREE_TERMINAL_REQUEST.

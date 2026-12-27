@@ -136,7 +136,7 @@ void CDestroyMission::FailMission(RmFailReason reason)
     text.BeginMadLib(GetReasonIDs(reason));
     if (!m_PlayerStates.empty())
     {
-        unsigned int const target = m_PlayerStates[0]->GetPlayerID();
+        GameClientID const target = m_PlayerStates[0]->GetPlayerID();
         pub::Player::DisplayMissionMessage(target, text, MISSION_MSG_RANDOM_FAILURE, true);
     }
     CRandomMissionObject::FailMission(reason);
@@ -144,7 +144,7 @@ void CDestroyMission::FailMission(RmFailReason reason)
 
 // Only the leaving player sees the reason.
 // Retail: 0x06ef0390
-void CDestroyMission::RemoveMissionPlayer(unsigned int playerID, RmFailReason reason)
+void CDestroyMission::RemoveMissionPlayer(GameClientID playerID, RmFailReason reason)
 {
     FmtStr text;
     text.BeginMadLib(GetReasonIDs(reason));
@@ -268,7 +268,7 @@ void CDestroyMission::HandleControllerEvent(CSMControllerEvent const* controller
         break;
     case Message::GROUP_MEMBER_LEFT:
     {
-        CRmPlayerLeftMessage left(*static_cast<unsigned int const*>(controller->DataPtr));
+        CRmPlayerLeftMessage left(*static_cast<GameClientID const*>(controller->DataPtr));
         for (int index = 0; index < (int)m_RunningMachines.size(); ++index)
             SendImmediateMessage(&left, m_RunningMachines[index]);
         break;

@@ -431,10 +431,10 @@ struct ChatID // retail: CHAT_ID
 
     ChatID() : ID(0) {}
     ChatID(unsigned int id) : ID(id) {}
-    unsigned short GetPlayerID() const { return (unsigned short)ID; }
+    GameClientID GetPlayerID() const { return (GameClientID)(unsigned short)ID; }
 };
 
-inline ChatID ChatIDForPlayer(unsigned int playerID)
+inline ChatID ChatIDForPlayer(GameClientID playerID)
 {
-    return ChatID(playerID & CHAT_PLAYER_MASK);
+    return ChatID((unsigned int)playerID & CHAT_PLAYER_MASK);
 }

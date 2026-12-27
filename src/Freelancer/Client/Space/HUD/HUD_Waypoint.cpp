@@ -466,7 +466,7 @@ void CHUD_Waypoint::OnPlayerWaypointsCleared()
     if (!s_HUDWaypoint->IsActive())
         return;
     static_cast<IObjAffect*>(player)->SetTarget(nullptr, SUBOBJ_ID_NONE,
-                                                 (int)GetPlayerConnectionID());
+                                                 GetPlayerConnectionID());
 }
 
 // Retail: 0x004c83c0

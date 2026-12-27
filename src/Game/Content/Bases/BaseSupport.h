@@ -54,7 +54,7 @@ struct BaseVisit
 };
 
 // By player id.
-extern std::map<unsigned int, BaseVisit> g_BaseVisits;
+extern std::map<GameClientID, BaseVisit> g_BaseVisits;
 
 // Builds the player's mission vendor offers again, after a bribe changed the reputation.
 void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state);

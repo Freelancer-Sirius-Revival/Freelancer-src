@@ -101,7 +101,7 @@ void CSrvCounterMeasure::DivertMissiles()
             continue;
 
         static_cast<IObjAffect*>(missile)->SetTarget(static_cast<IObjRW*>(this),
-                                                      SUBOBJ_ID_NONE, 0);
+                                                      SUBOBJ_ID_NONE, NO_CLIENT_ID);
     }
 }
 

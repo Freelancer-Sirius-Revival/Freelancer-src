@@ -70,7 +70,7 @@ namespace Hk
 		 * @returns On success : Client id of the active user of the account.
 		 * @returns On fail : [PlayerNotLoggedIn] The function could not find a client id associated with the account id.
 		 */
-		DLL cpp::result<const uint, Error> GetClientIdFromAccount(const CAccount* acc);
+		DLL cpp::result<const GameClientID, Error> GetClientIdFromAccount(const CAccount* acc);
 
 		DLL std::wstring GetAccountIdByClientID(ClientId client);
 
@@ -82,7 +82,7 @@ namespace Hk
 		 * @returns On success : current client Id associated with that character name
 		 * @returns On fail : [CharacterDoesNotExist] The function could not find a client id associated with this character name.
 		 */
-		DLL cpp::result<const uint, Error> GetClientIdFromCharName(const std::wstring& character);
+		DLL cpp::result<const GameClientID, Error> GetClientIdFromCharName(const std::wstring& character);
 
 		/**
 		 * Checks to see if the client Id is valid
@@ -116,19 +116,19 @@ namespace Hk
 		 */
 		DLL bool IsEncoded(const std::string& fileName);
 
-		DLL bool IsInCharSelectMenu(const uint& player);
+		DLL bool IsInCharSelectMenu(const GameClientID& player);
 
 		DLL cpp::result<const std::wstring, Error> GetCharacterNameByID(ClientId& client);
-		DLL cpp::result<const uint, Error> ResolveID(const std::wstring& player);
+		DLL cpp::result<const GameClientID, Error> ResolveID(const std::wstring& player);
 		DLL cpp::result<ClientId, Error> ResolveShortCut(const std::wstring& wscShortcut);
 		DLL cpp::result<ClientId, Error> GetClientIdByShip(ShipId ship);
 		DLL std::wstring GetAccountDirName(const CAccount* acc);
-		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<uint, std::wstring>& player, bool returnValueIfNoFile);
+		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<GameClientID, std::wstring>& player, bool returnValueIfNoFile);
 		DLL cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId);
 		DLL cpp::result<const std::wstring, Error> GetPlayerSystem(ClientId client);
 		DLL cpp::result<const std::wstring, Error> GetSystemNickByID(SystemId systemId);
-		DLL std::vector<uint> getAllPlayersInSystem(SystemId system);
+		DLL std::vector<GameClientID> getAllPlayersInSystem(SystemId system);
 		DLL cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick);
 		DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* acc);
 		DLL cpp::result<void, Error> PlaySoundEffect(ClientId client, uint soundId);
@@ -169,100 +169,100 @@ namespace Hk
 
 	namespace Message
 	{
-		DLL cpp::result<void, Error> Msg(const std::variant<uint, std::wstring>& player, const std::wstring& wscMessage);
+		DLL cpp::result<void, Error> Msg(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscMessage);
 		DLL cpp::result<void, Error> MsgS(const std::variant<std::wstring, StarSystemID>& system, const std::wstring& wscMessage);
 		DLL cpp::result<void, Error> MsgU(const std::wstring& wscMessage);
 		DLL cpp::result<void, Error> FMsgEncodeXML(const std::wstring& wscXml, char* szBuf, uint iSize, uint& iRet);
 		DLL void FMsgSendChat(ClientId client, char* szBuf, uint iSize);
 		DLL cpp::result<void, Error> FMsg(ClientId client, const std::wstring& wscXML);
-		DLL cpp::result<void, Error> FMsg(const std::variant<uint, std::wstring>& player, const std::wstring& wscXML);
+		DLL cpp::result<void, Error> FMsg(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscXML);
 		DLL cpp::result<void, Error> FMsgS(const std::variant<std::wstring, StarSystemID>& system, const std::wstring& wscXML);
 		DLL cpp::result<void, Error> FMsgU(const std::wstring& wscXML);
 		DLL std::wstring FormatMsg(MessageColor color, MessageFormat format, const std::wstring& msg);
 		DLL std::wstring GetWStringFromIdS(uint iIdS);
 		DLL void LoadStringDLLs();
 		DLL void UnloadStringDLLs();
-		DLL cpp::result<void, Error> FormatSendChat(uint iToClientId, const std::wstring& wscSender, const std::wstring& text, const std::wstring& textColor);
+		DLL cpp::result<void, Error> FormatSendChat(GameClientID iToClientId, const std::wstring& wscSender, const std::wstring& text, const std::wstring& textColor);
 		/**
 		 * Whether an entry of the receiver's /ignore list fits the sender.
 		 * @param privateChat an entry with the flag p counts only for private chat
 		 */
 		DLL bool IsIgnored(ClientId receiver, const std::wstring& sender, bool privateChat);
-		DLL void SendGroupChat(uint iFromClientId, const std::wstring& text);
-		DLL void SendLocalSystemChat(uint iFromClientId, const std::wstring& text);
-		DLL cpp::result<void, Error> SendPrivateChat(uint iFromClientId, uint iToClientId, const std::wstring& text);
-		DLL void SendSystemChat(uint iFromClientId, const std::wstring& text);
+		DLL void SendGroupChat(GameClientID iFromClientId, const std::wstring& text);
+		DLL void SendLocalSystemChat(GameClientID iFromClientId, const std::wstring& text);
+		DLL cpp::result<void, Error> SendPrivateChat(GameClientID iFromClientId, GameClientID iToClientId, const std::wstring& text);
+		DLL void SendSystemChat(GameClientID iFromClientId, const std::wstring& text);
 	} // namespace Message
 
 	namespace Player
 	{
 		DLL cpp::result<void, Error> AddToGroup(ClientId client, uint iGroupId);
 		DLL cpp::result<const uint, Error> GetGroupID(ClientId client);
-		DLL cpp::result<const uint, Error> GetCash(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount);
-		DLL cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount);
-		DLL cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int iAmount);
+		DLL cpp::result<const uint, Error> GetCash(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<void, Error> AddCash(const std::variant<GameClientID, std::wstring>& player, uint uAmount);
+		DLL cpp::result<void, Error> RemoveCash(const std::variant<GameClientID, std::wstring>& player, uint uAmount);
+		DLL cpp::result<void, Error> AdjustCash(const std::variant<GameClientID, std::wstring>& player, int iAmount);
 
 		/**
 		 * The credits a character can take before he has [Economy] max_cash. The server drops what is above it.
 		 */
-		DLL cpp::result<const uint, Error> GetFreeCash(const std::variant<uint, std::wstring>& player);
+		DLL cpp::result<const uint, Error> GetFreeCash(const std::variant<GameClientID, std::wstring>& player);
 
 		/**
 		 * Gives a character, who may be offline, what he can take of the amount. The player and the log are told about the rest, which is lost.
 		 * @returns On success : the credits he got
 		 */
 		DLL cpp::result<const uint, Error> PayCash(const std::wstring& character, uint amount);
-		DLL cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason);
-		DLL cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>& player, bool bBan);
-		DLL cpp::result<void, Error> TempBan(const std::variant<uint, std::wstring>& player, uint duration);
-		DLL cpp::result<void, Error> Beam(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& base);
-		DLL cpp::result<void, Error> SaveChar(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& iRemainingHoldSize);
-		DLL cpp::result<void, Error> RemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, int count);
-		DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint iGoodId, int iCount, bool bMission);
-		DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission);
-		DLL cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete);
+		DLL cpp::result<void, Error> Kick(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<void, Error> KickReason(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscReason);
+		DLL cpp::result<void, Error> Ban(const std::variant<GameClientID, std::wstring>& player, bool bBan);
+		DLL cpp::result<void, Error> TempBan(const std::variant<GameClientID, std::wstring>& player, uint duration);
+		DLL cpp::result<void, Error> Beam(const std::variant<GameClientID, std::wstring>& player, const std::variant<uint, std::wstring>& base);
+		DLL cpp::result<void, Error> SaveChar(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<GameClientID, std::wstring>& player, int& iRemainingHoldSize);
+		DLL cpp::result<void, Error> RemoveCargo(const std::variant<GameClientID, std::wstring>& player, ushort cargoId, int count);
+		DLL cpp::result<void, Error> AddCargo(const std::variant<GameClientID, std::wstring>& player, uint iGoodId, int iCount, bool bMission);
+		DLL cpp::result<void, Error> AddCargo(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission);
+		DLL cpp::result<void, Error> Rename(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete);
 		// Decomp port: for the movechar command of the rename plugin. Kicks the players of both accounts.
 		DLL cpp::result<void, Error> MoveToAccount(const std::wstring& character, CAccount* acc);
 		DLL cpp::result<void, Error> MsgAndKick(ClientId client, const std::wstring& wscReason, uint iIntervall);
-		DLL cpp::result<void, Error> Kill(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<void, Error> SetReservedSlot(const std::variant<uint, std::wstring>& player, bool bReservedSlot);
-		DLL cpp::result<void, Error> ResetRep(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<void, Error> SetRep(const std::variant<uint, std::wstring>& player, const std::wstring& wscRepGroup, float fValue);
-		DLL cpp::result<float, Error> GetRep(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup);
-		DLL cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>& player, std::wstring wscData);
+		DLL cpp::result<void, Error> Kill(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<bool, Error> GetReservedSlot(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<void, Error> SetReservedSlot(const std::variant<GameClientID, std::wstring>& player, bool bReservedSlot);
+		DLL cpp::result<void, Error> ResetRep(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<void, Error> SetRep(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscRepGroup, float fValue);
+		DLL cpp::result<float, Error> GetRep(const std::variant<GameClientID, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup);
+		DLL cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<void, Error> WriteCharFile(const std::variant<GameClientID, std::wstring>& player, std::wstring wscData);
 		DLL std::string GetPlayerSystemS(ClientId client);
 		DLL bool IsInRange(ClientId client, float fDistance);
-		DLL cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip);
-		DLL cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint);
+		DLL cpp::result<void, Error> SetEquip(const std::variant<GameClientID, std::wstring>& player, const st6::list<EquipDesc>& equip);
+		DLL cpp::result<void, Error> AddEquip(const std::variant<GameClientID, std::wstring>& player, uint iGoodId, const std::string& scHardpoint);
 		DLL void DelayedKick(ClientId client, uint secs);
 		DLL void DeleteCharacter(CAccount* acc, const std::wstring& character);
 		DLL cpp::result<void, Error> NewCharacter(CAccount* acc, std::wstring& character);
-		DLL cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player);
+		DLL cpp::result<int, Error> GetOnlineTime(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<int, Error> GetRank(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<const uint, Error> GetShipValue(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<void, Error> InstantDock(ClientId client, uint iDockObj);
 		DLL void RelocateClient(ClientId client, Vector vDestination, const Matrix& mOrientation);
 		DLL void SaveChar(ClientId client);
 		// The most characters an account can have, [Accounts] max_characters.
 		DLL uint GetMaxCharacters();
-		DLL cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<const SystemId, Error> GetSystem(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<const ShipId, Error> GetShip(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<const uint, Error> GetShipID(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objId, int markStatus);
-		DLL cpp::result<int, Error> GetPvpKills(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<void, Error> SetPvpKills(const std::variant<uint, std::wstring>& player, int killAmount);
-		DLL cpp::result<int, Error> IncrementPvpKills(const std::variant<uint, std::wstring>& player);
+		DLL cpp::result<const ShipId, Error> GetTarget(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<ClientId, Error> GetTargetClientID(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<const SystemId, Error> GetSystem(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<const ShipId, Error> GetShip(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<const uint, Error> GetShipID(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<void, Error> MarkObj(const std::variant<GameClientID, std::wstring>& player, uint objId, int markStatus);
+		DLL cpp::result<int, Error> GetPvpKills(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<void, Error> SetPvpKills(const std::variant<GameClientID, std::wstring>& player, int killAmount);
+		DLL cpp::result<int, Error> IncrementPvpKills(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<const SystemId, Error> GetSystemByNickname(std::variant<std::string, std::wstring> nickname);
-		DLL cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, SystemId iStartSysId, Vector vStartPos, SystemId iTargetSysId, Vector vTargetPos);
+		DLL cpp::result<int, Error> SendBestPath(const std::variant<GameClientID, std::wstring>& player, SystemId iStartSysId, Vector vStartPos, SystemId iTargetSysId, Vector vTargetPos);
 	} // namespace Player
 
 	namespace Solar
@@ -279,9 +279,9 @@ namespace Hk
 
 	namespace Ini
 	{
-		DLL cpp::result<std::wstring, Error> GetFromPlayerFile(const std::variant<uint, std::wstring>& player, const std::wstring& wscKey);
+		DLL cpp::result<std::wstring, Error> GetFromPlayerFile(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscKey);
 		DLL cpp::result<void, Error> WriteToPlayerFile(
-		    const std::variant<uint, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue);
+		    const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscKey, const std::wstring& wscValue);
 
 		DLL void SetCharacterIni(ClientId client, const std::wstring& name, std::wstring value);
 		DLL std::wstring GetCharacterIniString(ClientId client, const std::wstring& name);
@@ -296,12 +296,12 @@ namespace Hk
 	namespace Admin
 	{
 		DLL std::wstring GetPlayerIP(ClientId client);
-		DLL cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<uint, std::wstring>& player, bool bAlsoCharmenu);
+		DLL cpp::result<PlayerInfo, Error> GetPlayerInfo(const std::variant<GameClientID, std::wstring>& player, bool bAlsoCharmenu);
 		DLL std::list<PlayerInfo> GetPlayers();
 		DLL cpp::result<DPN_CONNECTION_INFO, Error> GetConnectionStats(ClientId client);
-		DLL cpp::result<void, Error> SetAdmin(const std::variant<uint, std::wstring>& player, const std::wstring& wscRights);
-		DLL cpp::result<std::wstring, Error> GetAdmin(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<void, Error> DelAdmin(const std::variant<uint, std::wstring>& player);
+		DLL cpp::result<void, Error> SetAdmin(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscRights);
+		DLL cpp::result<std::wstring, Error> GetAdmin(const std::variant<GameClientID, std::wstring>& player);
+		DLL cpp::result<void, Error> DelAdmin(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<void, Error> ChangeNPCSpawn(bool bDisable);
 		DLL cpp::result<BaseHealth, Error> GetBaseStatus(const std::wstring& wscBasename);
 		DLL bool LightFuse(ShipId ship, const char* fuse, float fDelay);

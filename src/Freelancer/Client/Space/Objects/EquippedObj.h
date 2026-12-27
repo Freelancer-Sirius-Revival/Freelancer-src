@@ -72,14 +72,14 @@ public:
                          IDString const* explosion);
 
     int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
-                int sourceClient) override;
+                GameClientID sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
-                int sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient) override;
     int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
-                int sourceClient) override;
-    int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
-    int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) override;
+    int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
 
     // Null when the equipment has no effect.
     CClientEquip* FindEquipFX(unsigned short equipID);

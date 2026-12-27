@@ -531,7 +531,7 @@ namespace
 {
     // Finds the character of the first role of the script. False without a role.
     bool FindFirstRTCCharacter(BaseRoomState& room, CharacterEncounter const& script,
-                               unsigned int playerID, BarCharacterList::iterator* outCharacter)
+                               GameClientID playerID, BarCharacterList::iterator* outCharacter)
     {
         return !script.Roles.empty() &&
                room.FindCharacter(script.Roles.front().Role, playerID, outCharacter);
@@ -895,7 +895,7 @@ void CMissionScript::OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load
     if (PlayerState == nullptr)
     {
         PendingDestroy = true;
-        SetPlayer(0);
+        SetPlayer(NO_CLIENT_ID);
         return;
     }
     if (load.PlayerID != PlayerID)
@@ -1089,7 +1089,7 @@ void CMissionScript::OnPlayerLogout()
     if (PlayerState == nullptr)
     {
         PendingDestroy = true;
-        SetPlayer(0);
+        SetPlayer(NO_CLIENT_ID);
     }
 }
 
@@ -1485,7 +1485,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Mission controller 0x%08x: player %u has no objective "
                 "when the player's mission ends; no objective is resent\n",
-                __FILE__, __LINE__, ControllerID, PlayerID);
+                __FILE__, __LINE__, ControllerID, (unsigned int)PlayerID);
         return;
     }
     unsigned int const savedType = first->Objective.Type;

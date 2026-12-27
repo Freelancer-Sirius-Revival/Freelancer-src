@@ -403,7 +403,7 @@ intptr_t CNNMissionMessage::OnControlNotify(WinControlNotify event, CWinControl*
             if (desc != nullptr && !desc->Equipped && player != nullptr)
             {
                 IObjAffect* const affect = player;
-                affect->JettisonCargo(desc->ID, desc->Count, (int)GetPlayerConnectionID());
+                affect->JettisonCargo(desc->ID, desc->Count, GetPlayerConnectionID());
             }
         }
     }

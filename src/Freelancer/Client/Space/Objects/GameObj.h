@@ -235,7 +235,7 @@ public:
     void ClearEffects(EffectType effectType) { m_EffectList.Clear(effectType); }
     void SweepEffects() { m_EffectList.Sweep(); }
 
-    void SetOwnerPlayer(unsigned playerID);
+    void SetOwnerPlayer(GameClientID playerID);
 
     int SetThrottle(float throttle) override;
     int SetAxisThrottle(Vector const& axisThrottle) override;
@@ -251,18 +251,18 @@ public:
     FormationRtype AddFollowFollower(IObjRW* follower) override;
     FormationRtype RemoveFollowFollower(IObjRW const* follower) override;
     int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
-                int sourceClient) override;
-    int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
-                int sourceClient) override;
-    int TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient) override;
     int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
-                int sourceClient) override;
-    int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override;
-    int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
-    int ToggleCruise(bool engage, bool instant, int sourceClient) override;
-    int ToggleThrusters(bool activate, int sourceClient) override;
-    int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
+                GameClientID sourceClient) override;
+    int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
+    int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) override;
+    int ToggleCruise(bool engage, bool instant, GameClientID sourceClient) override;
+    int ToggleThrusters(bool activate, GameClientID sourceClient) override;
+    int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
     int RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                 bool noTimeout, CRequestCB* callback) override;
     int RequestCancel(RequestEventType requestType, unsigned const* targetID, int unusedValue) override;
@@ -325,7 +325,7 @@ public:
     virtual unsigned GetTypeBits() const;
 
     // Joins or leaves the watch list of the HUD.
-    void SetWatchListed(int connectionID, bool watch);
+    void SetWatchListed(GameClientID connectionID, bool watch);
 };
 
 // The docking camera needs the front view.

@@ -195,7 +195,7 @@ struct CContentBase : public CCommReferrable
                             std::vector<RTCScriptRole> const* keepRoles);
     // Puts the characters of the script into its room and starts it. A role already played in
     // the room for this player is reused. Returns the scene id.
-    int CreateBarScene(CharacterEncounter const* script, unsigned int playerID,
+    int CreateBarScene(CharacterEncounter const* script, GameClientID playerID,
                        unsigned int controllerID);
     // Does nothing for an unknown scene.
     void RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const* keepRoles);
@@ -203,9 +203,9 @@ struct CContentBase : public CCommReferrable
                           BaseRoomState** outRoomState, unsigned int characterID);
     CSystemInfo* GetSystemInfo() const;
     // Creates one character per room fixture for the player.
-    void OnPlayerEnter(unsigned int playerID);
+    void OnPlayerEnter(GameClientID playerID);
     // Gives the player's characters back.
-    void OnPlayerExit(unsigned int playerID);
+    void OnPlayerExit(GameClientID playerID);
     // The first object of the base's system that docks with this base. 0 for none.
     unsigned int FindDockObject(Vector* outPosition) const;
     // "character_density", 0 for an unknown room.

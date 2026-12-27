@@ -7,11 +7,11 @@ bool g_bMsgS;
 
 namespace Hk::Message
 {
-	cpp::result<void, Error> Msg(const std::variant<uint, std::wstring>& player, const std::wstring& message)
+	cpp::result<void, Error> Msg(const std::variant<GameClientID, std::wstring>& player, const std::wstring& message)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		const std::wstring wscXML = L"<TRA data=\"0x19BD3A00\" mask=\"-1\"/><TEXT>" + XMLText(message) + L"</TEXT>";
@@ -21,7 +21,7 @@ namespace Hk::Message
 			return cpp::fail(err.error());
 
 		// Decomp port: through the server's SubmitChat, whose hooks include FLHook's own.
-		DecompApi::SubmitChat(0, client, szBuf, iRet, -1);
+		DecompApi::SubmitChat(0, (uint)client, szBuf, iRet, -1);
 		return {};
 	}
 
@@ -51,7 +51,7 @@ namespace Hk::Message
 
 		for (auto player : Hk::Client::getAllPlayersInSystem(systemId))
 		{
-			DecompApi::SubmitChat(0, player, buffer, ret, -1);
+			DecompApi::SubmitChat(0, (uint)player, buffer, ret, -1);
 		}
 
 		return {};
@@ -90,7 +90,7 @@ namespace Hk::Message
 	void FMsgSendChat(ClientId client, char* buffer, uint size)
 	{
 		// Decomp port: sent as it is, without the server's chat hooks.
-		DecompApi::Server().SendChat(client, 0x00010000, buffer, size);
+		DecompApi::Server().SendChat((uint)client, 0x00010000, buffer, size);
 	}
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -106,11 +106,11 @@ namespace Hk::Message
 		return {};
 	}
 
-	cpp::result<void, Error> FMsg(const std::variant<uint, std::wstring>& player, const std::wstring& xmlString)
+	cpp::result<void, Error> FMsg(const std::variant<GameClientID, std::wstring>& player, const std::wstring& xmlString)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		return FMsg(client, xmlString);
@@ -185,7 +185,7 @@ namespace Hk::Message
 	/** Format a chat std::string in accordance with the receiver's preferences and
 	send it. Will check that the receiver accepts messages from sender and
 	refuses to send if necessary. */
-	cpp::result<void, Error> FormatSendChat(uint toClientId, const std::wstring& sender, const std::wstring& text, const std::wstring& textColor)
+	cpp::result<void, Error> FormatSendChat(GameClientID toClientId, const std::wstring& sender, const std::wstring& text, const std::wstring& textColor)
 	{
 		if (IsIgnored(toClientId, sender, false))
 			return {};
@@ -237,7 +237,7 @@ namespace Hk::Message
 	}
 
 	/** Send a player to player message */
-	cpp::result<void, Error> SendPrivateChat(uint fromClientId, uint toClientId, const std::wstring& text)
+	cpp::result<void, Error> SendPrivateChat(GameClientID fromClientId, GameClientID toClientId, const std::wstring& text)
 	{
 		const auto wscSender = Client::GetCharacterNameByID(fromClientId);
 		if (wscSender.has_error())
@@ -263,7 +263,7 @@ namespace Hk::Message
 	}
 
 	/** Send a player to system message */
-	void SendSystemChat(uint fromClientId, const std::wstring& text)
+	void SendSystemChat(GameClientID fromClientId, const std::wstring& text)
 	{
 		const std::wstring wscSender = (const wchar_t*)Players.GetActiveCharacterName(fromClientId);
 
@@ -280,7 +280,7 @@ namespace Hk::Message
 	}
 
 	/** Send a player to local system message */
-	void SendLocalSystemChat(uint fromClientId, const std::wstring& text)
+	void SendLocalSystemChat(GameClientID fromClientId, const std::wstring& text)
 	{
 		// Don't even try to send an empty message
 		if (text.empty())
@@ -327,7 +327,7 @@ namespace Hk::Message
 	}
 
 	/** Send a player to group message */
-	void SendGroupChat(uint fromClientId, const std::wstring& text)
+	void SendGroupChat(GameClientID fromClientId, const std::wstring& text)
 	{
 		auto wscSender = (const wchar_t*)Players.GetActiveCharacterName(fromClientId);
 		// Format and send the message a player in this group.

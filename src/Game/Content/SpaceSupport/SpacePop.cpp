@@ -287,7 +287,7 @@ namespace
     // Retail: 0x06f5b4e0
     void CSpacePop::PopulatePlayers()
     {
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& states = GetContentPlayerStates();
+        std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& states = GetContentPlayerStates();
         for (auto const& [playerID, player] : states)
         {
             CContentPlayerState const* state = player.get();

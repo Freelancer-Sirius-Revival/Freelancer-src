@@ -229,7 +229,7 @@ namespace
                                             CRoomRuntime* room)
     {
         int charType = (int)props.CharType;
-        if (props.SessionID != 0 && props.SessionID != GetPlayerConnectionID())
+        if (props.SessionID != NO_CLIENT_ID && props.SessionID != GetPlayerConnectionID())
             charType = SETPOINT_CHAR_RPC;
 
         int found = -1;

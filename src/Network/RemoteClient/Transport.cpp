@@ -160,8 +160,8 @@ namespace
     // client. Common names the client when it logs that the pool is full.
     struct StringCacheSourceScope
     {
-        explicit StringCacheSourceScope(unsigned int clientID) { StringCacheSetSource(clientID); }
-        ~StringCacheSourceScope() { StringCacheSetSource(0); }
+        explicit StringCacheSourceScope(GameClientID clientID) { StringCacheSetSource(clientID); }
+        ~StringCacheSourceScope() { StringCacheSetSource(NO_CLIENT_ID); }
     };
 
     class CRemoteClientProxy : public CDPClientProxy
@@ -189,7 +189,7 @@ namespace
         // Counts a received message. False when the client has sent too many.
         bool CountMessage();
 
-        unsigned int m_ClientID = 0;
+        GameClientID m_ClientID = NO_CLIENT_ID;
         // Server.dll has accepted the login.
         bool m_LoginAccepted = false;
         // This module has disconnected the client.
@@ -228,25 +228,25 @@ namespace
     };
 } // namespace
 
-double CClientImpl::GetLinkSaturation(unsigned int clientID) const
+double CClientImpl::GetLinkSaturation(GameClientID clientID) const
 {
     CDPClientProxy const* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetLinkSaturation() : 0.0;
 }
 
-unsigned int CClientImpl::GetSendQBytes(unsigned int clientID) const
+unsigned int CClientImpl::GetSendQBytes(GameClientID clientID) const
 {
     CDPClientProxy const* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetSendQBytes() : 0;
 }
 
-unsigned int CClientImpl::GetSendQSize(unsigned int clientID) const
+unsigned int CClientImpl::GetSendQSize(GameClientID clientID) const
 {
     CDPClientProxy const* proxy = FindProxy(clientID);
     return proxy != nullptr ? proxy->GetSendQSize() : 0;
 }
 
-bool CClientImpl::GetConnection(unsigned int clientID, DecompConnectionInfo& info)
+bool CClientImpl::GetConnection(GameClientID clientID, DecompConnectionInfo& info)
 {
     CDPClientProxy* const proxy = FindProxy(clientID);
     DPN_CONNECTION_INFO stats = {};
@@ -279,7 +279,7 @@ bool CClientImpl::GetConnection(unsigned int clientID, DecompConnectionInfo& inf
 // the proxy is destroyed, so the second call cannot hit another client with the same id
 // (docs/retail_bugs_fixed.md, GA-202).
 // Retail: 0x06b39a00
-void CClientImpl::DisconnectClient(unsigned int clientID)
+void CClientImpl::DisconnectClient(GameClientID clientID)
 {
     CRemoteClientProxy* proxy = static_cast<CRemoteClientProxy*>(FindProxy(clientID));
     if (proxy != nullptr)
@@ -288,22 +288,22 @@ void CClientImpl::DisconnectClient(unsigned int clientID)
             return;
         proxy->MarkDisconnectReported();
     }
-    if (clientID != 0 && clientID <= MAX_REMOTE_CLIENTS)
-        m_DelayedLogouts[clientID - 1].Waiting = false;
+    if (clientID != NO_CLIENT_ID && (unsigned int)clientID <= MAX_REMOTE_CLIENTS)
+        m_DelayedLogouts[(unsigned int)clientID - 1].Waiting = false;
     --m_NumClients;
     if (proxy != nullptr && !proxy->IsRefused())
         proxy->Refuse();
     RemoteClientGetServer()->DisConnect(clientID, FLConnection::NONE);
 }
 
-bool CClientImpl::DelayLogout(unsigned int clientID)
+bool CClientImpl::DelayLogout(GameClientID clientID)
 {
-    if (clientID == 0 || clientID > MAX_REMOTE_CLIENTS)
+    if (clientID == NO_CLIENT_ID || (unsigned int)clientID > MAX_REMOTE_CLIENTS)
         return false;
     unsigned int const delay = ServerPluginsLogoutDelay(clientID);
     if (delay == 0)
         return false;
-    m_DelayedLogouts[clientID - 1] = {true, GetTickCount(), delay};
+    m_DelayedLogouts[(unsigned int)clientID - 1] = {true, GetTickCount(), delay};
     return true;
 }
 
@@ -314,7 +314,7 @@ void CClientImpl::FinishDelayedLogouts()
     {
         DelayedLogout const& logout = m_DelayedLogouts[index];
         if (logout.Waiting && now - logout.Start >= logout.Delay)
-            DisconnectClient(index + 1);
+            DisconnectClient((GameClientID)(index + 1));
     }
 }
 
@@ -379,7 +379,7 @@ void CClientImpl::Shutdown()
 
 // A packet that does not fit the stack buffer is encoded again into a buffer of
 // s_MaxServerPacketSize bytes. A larger packet is dropped. A null packet disconnects the client.
-void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
+void CClientImpl::PushToClient(GameClientID clientID, CDAPacket* packet)
 {
     CDPClientProxy* proxy = FindProxy(clientID);
     if (packet == nullptr)
@@ -437,7 +437,7 @@ void SetServerLogFunction(RemoteClientLogFunction function)
         s_ServerLog = function;
 }
 
-void ForceClientLogout(unsigned int clientID)
+void ForceClientLogout(GameClientID clientID)
 {
     CDPClientProxy* proxy = g_Client.FindProxy(clientID);
     if (proxy != nullptr)
@@ -476,12 +476,12 @@ IChatServer* RemoteClientGetChatServer()
 
 // Client ids start at 1.
 // Retail: 0x06b39630
-CDPClientProxy* CClientImpl::FindProxy(unsigned int clientID) const
+CDPClientProxy* CClientImpl::FindProxy(GameClientID clientID) const
 {
-    return clientID != 0 && clientID <= MAX_REMOTE_CLIENTS ? m_ClientProxies[clientID - 1] : nullptr;
+    return clientID != NO_CLIENT_ID && (unsigned int)clientID <= MAX_REMOTE_CLIENTS ? m_ClientProxies[(unsigned int)clientID - 1] : nullptr;
 }
 
-void RemoteClientMarkLoginAccepted(unsigned int clientID)
+void RemoteClientMarkLoginAccepted(GameClientID clientID)
 {
     CDPClientProxy* const proxy = g_Client.FindProxy(clientID);
     if (proxy == nullptr)
@@ -519,10 +519,11 @@ CDPClientProxy* CRemoteClientHost::CreateClientProxy()
 CRemoteClientProxy::~CRemoteClientProxy()
 {
     s_ServerLog(ErrorCode{FDUMP_TRACE1}, "Client %u has left; it sent at most %u messages in %d seconds",
-                m_ClientID, m_HighestCount, COUNT_SECONDS);
+                (unsigned int)m_ClientID, m_HighestCount, COUNT_SECONDS);
     // Another proxy can have the slot.
-    if (m_ClientID != 0 && m_ClientID <= MAX_REMOTE_CLIENTS && g_Client.GetClientProxy(m_ClientID - 1) == this)
-        g_Client.SetClientProxy(m_ClientID - 1, nullptr);
+    unsigned int const index = (unsigned int)m_ClientID - 1;
+    if (m_ClientID != NO_CLIENT_ID && index < MAX_REMOTE_CLIENTS && g_Client.GetClientProxy(index) == this)
+        g_Client.SetClientProxy(index, nullptr);
 }
 
 // Retail: 0x06b393e0
@@ -544,21 +545,21 @@ void CRemoteClientProxy::OnConnect(long result)
 {
     // Without a free slot the id stays 0: the client gets no answer, but it is counted and
     // Server.dll is told about client 0.
-    if (m_ClientID == 0)
+    if (m_ClientID == NO_CLIENT_ID)
     {
         for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
         {
             if (g_Client.GetClientProxy(index) == nullptr && !g_Client.IsLogoutDelayed(index))
             {
                 g_Client.SetClientProxy(index, this);
-                m_ClientID = index + 1;
+                m_ClientID = (GameClientID)(index + 1);
                 break;
             }
         }
     }
     g_Client.CountClient();
     CConnectResponsePacket* packet = new CConnectResponsePacket;
-    packet->Value = m_ClientID;
+    packet->Value = (unsigned int)m_ClientID;
     g_Client.PushToClient(m_ClientID, packet);
     RemoteClientGetServer()->OnConnect(m_ClientID);
 }
@@ -591,7 +592,7 @@ void CRemoteClientProxy::OnReceive(unsigned char const* data, unsigned long size
         s_ServerLog(ErrorCode{FDUMP_WARNING},
                     "Client %u is disconnected: more than %d messages per second for %d seconds "
                     "([Connections] max_messages_per_second)",
-                    m_ClientID, s_MaxMessagesPerSecond, COUNT_SECONDS);
+                    (unsigned int)m_ClientID, s_MaxMessagesPerSecond, COUNT_SECONDS);
         Refuse();
         return;
     }

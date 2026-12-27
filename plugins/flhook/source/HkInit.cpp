@@ -1,7 +1,7 @@
 ﻿#include "Global.hpp"
 #include "DecompApi.hpp"
 
-std::array<CLIENT_INFO, MaxClientId + 1> ClientInfo;
+ClientArray<CLIENT_INFO> ClientInfo;
 
 /**************************************************************************************************************
 clear the clientinfo
@@ -16,7 +16,7 @@ void ClearClientInfo(ClientId client)
 	info->shipOld = 0;
 	info->tmSpawnTime = 0;
 	info->lstMoneyFix.clear();
-	info->iTradePartner = 0;
+	info->iTradePartner = NO_CLIENT_ID;
 	info->iBaseEnterTime = 0;
 	info->iCharMenuEnterTime = 0;
 	info->bCruiseActivated = false;
@@ -118,8 +118,9 @@ bool InitHookExports()
 	// clear ClientInfo
 	for (uint i = 0; i < ClientInfo.size(); i++)
 	{
-		ClientInfo[i].iConnects = 0; // only set to 0 on start
-		ClearClientInfo(i);
+		const auto client = (GameClientID)i;
+		ClientInfo[client].iConnects = 0; // only set to 0 on start
+		ClearClientInfo(client);
 	}
 
 	return true;

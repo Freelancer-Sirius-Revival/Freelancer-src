@@ -88,7 +88,7 @@ struct PayloadServerPlayerList
 {
     unsigned int Kind;          // PLAYER_LIST_KIND_*
     std::wstring Name;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     bool AlreadyPresent;
 };
 
@@ -98,13 +98,13 @@ struct PayloadServerPlayerList
 struct PayloadServerMiscObjUpdate
 {
     unsigned short Flags;
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int ObjectID;
     unsigned short Rank;
     StarSystemID SystemID;
     unsigned int GroupID;
     unsigned int MissionID;
-    unsigned int MissionSetBy;
+    GameClientID MissionSetBy;
     std::wstring Text;
     unsigned int Affiliation = NO_AFFILIATION;
     std::vector<unsigned int> IDs;
@@ -238,7 +238,7 @@ struct PayloadServerCreateShip
     Vector AngularVelocity;
     float Throttle;               // -1 to 1
     // 0 for a ship without a player.
-    unsigned int OwnerPlayer;
+    GameClientID OwnerPlayer;
     unsigned short GroupNameID;
     unsigned char ReputationRank;
     unsigned short GroupID;

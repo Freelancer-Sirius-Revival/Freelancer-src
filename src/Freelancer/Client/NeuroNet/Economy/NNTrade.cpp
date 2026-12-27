@@ -1059,7 +1059,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
 EquipDesc* CNNTrade::MoveCredits()
 {
     EquipDesc* const item = m_SelectedItem;
-    unsigned const session = GetPlayerConnectionID();
+    GameClientID const session = GetPlayerConnectionID();
     int const value = m_QuantityBar->GetValue();
 
     if (m_SelectedLine->Owner == m_CenterList)
@@ -1086,7 +1086,7 @@ EquipDesc* CNNTrade::MoveCredits()
 EquipDesc* CNNTrade::TakeBackItem()
 {
     EquipDesc* const item = m_SelectedItem;
-    unsigned const session = GetPlayerConnectionID();
+    GameClientID const session = GetPlayerConnectionID();
     int const value = m_QuantityBar->GetValue();
     if (value >= item->Count)
         return item;
@@ -1111,7 +1111,7 @@ EquipDesc* CNNTrade::TakeBackItem()
 EquipDesc* CNNTrade::OfferItem()
 {
     EquipDesc* const item = m_SelectedItem;
-    unsigned const session = GetPlayerConnectionID();
+    GameClientID const session = GetPlayerConnectionID();
     int const value = m_QuantityBar->GetValue();
     if (value == 0)
         return item;

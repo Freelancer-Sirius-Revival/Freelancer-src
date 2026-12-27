@@ -789,7 +789,7 @@ namespace
 
     // Adds every player whose ship is within the fidget range of the speaker.
     void MarkPlayersNearSpeaker(
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players,
+        std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players,
         Vector const& speakerPosition, std::vector<CContentPlayerState*>* handled)
     {
         for (auto const& [otherID, otherPlayer] : players)
@@ -825,7 +825,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         return;
 
     std::vector<CContentPlayerState*> handled;
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players =
+    std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
         GetContentPlayerStates();
     for (auto const& [playerID, playerState] : players)
     {

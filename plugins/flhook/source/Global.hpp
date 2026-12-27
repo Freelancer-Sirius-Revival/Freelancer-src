@@ -105,8 +105,8 @@ namespace Hk
 
 	namespace Client
 	{
-		uint ExtractClientID(const std::variant<uint, std::wstring>& player);
-		cpp::result<CAccount*, Error> ExtractAccount(const std::variant<uint, std::wstring>& player);
+		GameClientID ExtractClientID(const std::variant<GameClientID, std::wstring>& player);
+		cpp::result<CAccount*, Error> ExtractAccount(const std::variant<GameClientID, std::wstring>& player);
 	} // namespace Client
 } // namespace Hk
 

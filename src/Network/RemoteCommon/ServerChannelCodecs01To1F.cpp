@@ -184,7 +184,7 @@ unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
 
 // Retail: 0x06be5340
 CServerCreateShipPacket::CServerCreateShipPacket()
-    : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(0),
+    : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(NO_CLIENT_ID),
       GroupNameID(0), ReputationRank(0), GroupID(0),
       DisplayNameLength(0), Affiliation(0), Attitude(0.0f), MarkedBy(0)
 {
@@ -202,7 +202,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     EncodeCreateObject(stream, Object);
     unsigned char flags = 0;
     if (UsingTradelane != 0) flags = CREATE_SHIP_FLAG_USING_TRADELANE;
-    if (OwnerPlayer != 0) flags |= CREATE_SHIP_FLAG_OWNER_PLAYER;
+    if (OwnerPlayer != NO_CLIENT_ID) flags |= CREATE_SHIP_FLAG_OWNER_PLAYER;
     if (MarkedBy != 0) flags |= CREATE_SHIP_FLAG_MARKED_BY;
     stream.Put(flags);
     stream.Put(Velocity);
@@ -248,7 +248,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     stream.Get(ReputationRank);
     if ((flags & CREATE_SHIP_FLAG_OWNER_PLAYER) != 0)
     {
-        OwnerPlayer = stream.Read<unsigned char>();
+        OwnerPlayer = (GameClientID)stream.Read<unsigned char>();
         stream.Get(GroupID);
         if (!SinglePlayer())
         {

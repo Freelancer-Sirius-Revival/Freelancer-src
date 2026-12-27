@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
 #include "Decomp/PluginServer.h"
 
 #include <cstdio>
@@ -26,4 +27,4 @@ int __cdecl ServerPluginMoveCharacter(const wchar_t* name, const wchar_t* newNam
 int __cdecl ServerPluginCreateCharacter(const wchar_t* accountName, const void* info);
 
 // The CHARACTER_SAVE hooks.
-void ServerPluginsCharacterSave(unsigned int clientID, FILE* file);
+void ServerPluginsCharacterSave(GameClientID clientID, FILE* file);

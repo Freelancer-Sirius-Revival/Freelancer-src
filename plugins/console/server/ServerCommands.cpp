@@ -49,7 +49,7 @@ namespace ConsoleServer
 
         PlayerData& Slot()
         {
-            unsigned int const player = Player();
+            GameClientID const player = Player();
             return g_Players[player];
         }
 
@@ -144,7 +144,7 @@ namespace ConsoleServer
                 // The leading blank marks a description typed in the console.
                 swprintf(description, sizeof(description) / sizeof(description[0]), L" %s", args);
             }
-            bool const saved = Server().SaveGame(Player(), file, description) != 0;
+            bool const saved = Server().SaveGame((unsigned int)Player(), file, description) != 0;
             Print(saved ? COLOUR_TEXT : COLOUR_ERROR, saved ? L"Game saved." : L"Game NOT saved.");
         }
 

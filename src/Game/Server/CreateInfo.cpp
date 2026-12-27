@@ -152,7 +152,7 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
     info->Orientation = MatrixToQuaternion(projectile->GetOrientation());
     info->OwnerID = projectile->GetOwner();
     info->Position = projectile->GetPosition();
-    info->OwnerPlayer = 0;
+    info->OwnerPlayer = NO_CLIENT_ID;
     info->Velocity = projectile->GetVelocity();
 }
 
@@ -161,7 +161,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided co
 {
     Archetype::CRootArchetype const* const arch = guided->GetArchetype();
     info->ArchetypeNickname = arch->GetID();
-    info->OwnerPlayer = 0;
+    info->OwnerPlayer = NO_CLIENT_ID;
     info->ObjID = guided->GetID();
     info->Position = guided->GetPosition();
     info->Orientation = MatrixToQuaternion(guided->GetOrientation());

@@ -98,7 +98,7 @@ struct CEqObjCreateInfo
 struct CShipCreateInfo : CEqObjCreateInfo
 {
     CShipCreateInfo()
-        : OwnerPlayer(0)
+        : OwnerPlayer(NO_CLIENT_ID)
         , GroupNameID(0)
         , ReputationRank(0)
         , Throttle(0.0f)
@@ -114,7 +114,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
     virtual void Clear() override
     {
         CEqObjCreateInfo::Clear();
-        OwnerPlayer = 0;
+        OwnerPlayer = NO_CLIENT_ID;
         GroupNameID = 0;
         ReputationRank = 0;
         Throttle = 0.0f;
@@ -123,7 +123,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
         UsingTradelane = false;
     }
 
-    unsigned int OwnerPlayer;      // the player, 0 for an NPC
+    GameClientID OwnerPlayer;      // the player, 0 for an NPC
     // Only the low 16 bits are sent.
     unsigned int GroupNameID;
     // Only the low 8 bits are sent.
@@ -145,7 +145,7 @@ struct CShipCreateRequest : CShipCreateInfo
 {
     SubObjectID::EquipIDMaker EquipIDs;
     void const* EquipStateData;
-    unsigned int MarkPlayerID;
+    GameClientID MarkPlayerID;
 };
 
 // The record of FLPACKET_SERVER_CREATESOLAR.
@@ -167,7 +167,7 @@ struct CSolarCreateInfo : CEqObjCreateInfo
     int VibeOtherGroupID;
     unsigned char VisitValue;
     IDString NicknameSrc;
-    unsigned int MarkPlayerID;
+    GameClientID MarkPlayerID;
 };
 
 // Flat records for loot, mines, countermeasures and guided munitions.
@@ -224,7 +224,7 @@ struct ServerCreateProjectileInfo
     Quaternion Orientation;
     Vector Velocity;
     Vector AngularVelocity;           // 0 for a player who sees the object later
-    unsigned int OwnerPlayer;          // 0
+    GameClientID OwnerPlayer;          // 0
 };
 
 // The argument of SendServerCreateGuided.
@@ -236,7 +236,7 @@ struct ServerCreateGuidedInfo
     unsigned int TargetID;            // 0 without a target
     unsigned short TargetSubObjID;
     unsigned int ArchetypeNickname;
-    unsigned int OwnerPlayer;          // 0
+    GameClientID OwnerPlayer;          // 0
     unsigned int OwnerID;
     unsigned short SubObjID;          // SUBOBJ_ID_NONE
 };

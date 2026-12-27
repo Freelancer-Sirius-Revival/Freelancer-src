@@ -111,7 +111,7 @@ void PlayerData::SendClientNullPacket()
 // In multiplayer PlayerDB::LoadUserData has registered the account.
 // Retail: 0x06d48e80
 LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& info,
-                                        unsigned int sessionID)
+                                        GameClientID sessionID)
 {
     {
         CaseInsensitiveWString loginName(info.AccountName, wcslen(info.AccountName));
@@ -199,24 +199,24 @@ void PlayerData::Teardown()
     PlayerDB& db = g_Players;
 
     // The request of this player.
-    if (TradeRequestPartner != 0)
+    if (TradeRequestPartner != NO_CLIENT_ID)
     {
-        unsigned int const partner = TradeRequestPartner;
+        GameClientID const partner = TradeRequestPartner;
         g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(partner,
                                                                   db[ClientID].ShipObjectID);
-        std::vector<unsigned int>& partnerInbound = db[partner].InboundTradeRequests;
+        std::vector<GameClientID>& partnerInbound = db[partner].InboundTradeRequests;
         partnerInbound.erase(std::remove(partnerInbound.begin(), partnerInbound.end(), ClientID), partnerInbound.end());
-        TradeRequestPartner = 0;
+        TradeRequestPartner = NO_CLIENT_ID;
     }
 
     // The requests of other players.
-    for (unsigned int requesterID : InboundTradeRequests)
+    for (GameClientID requesterID : InboundTradeRequests)
     {
         PlayerData& requesterSlot = db[requesterID];
-        if (requesterSlot.TradeRequestPartner == 0) continue;
+        if (requesterSlot.TradeRequestPartner == NO_CLIENT_ID) continue;
         g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(requesterSlot.TradeRequestPartner,
                                                                   db[requesterSlot.ClientID].ShipObjectID);
-        requesterSlot.TradeRequestPartner = 0;
+        requesterSlot.TradeRequestPartner = NO_CLIENT_ID;
     }
     InboundTradeRequests.clear();
 
@@ -243,14 +243,14 @@ void PlayerData::Teardown()
     NumMissionFailures = 0;
     AutosaveSkipPending = false;
     SaveFailureCount = 0;
-    ClientID = 0;
+    ClientID = NO_CLIENT_ID;
     CheatReported = false;
 
     // Account itself stays.
     CAccount* account = Account;
     if (account != nullptr)
     {
-        account->ClientID = 0;
+        account->ClientID = NO_CLIENT_ID;
     }
 
     EquipIDGenerator.Reset();
@@ -269,7 +269,7 @@ void PlayerData::Teardown()
     SelectedCharacter.Invalidate();
     // GroupMissionID stays.
     Group = nullptr;
-    GroupMissionSetBy = 0;
+    GroupMissionSetBy = NO_CLIENT_ID;
     VisitMap.clear();
     // Some fields keep their values: RankLevel, MoneyNeededToNextRank, TotalEarned, the equipment
     // snapshot, WeaponGroupName, MissionLog, InterfaceState, the pending visits, DifficultyScale,
@@ -283,11 +283,11 @@ PlayerData::PlayerData()
       EquipSnapshot(), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
       NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
-      GroupMissionID(0), GroupMissionSetBy(0), TotalEarned(0), ClientID(0),
+      GroupMissionID(0), GroupMissionSetBy(NO_CLIENT_ID), TotalEarned(0), ClientID(NO_CLIENT_ID),
       CheatReported(false), AutosaveSkipPending(false), SaveFailureCount(0), StartingRing{0},
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
-      TradeRequestPartner(0), InboundTradeRequests(), ShipObjectID(0),
+      TradeRequestPartner(NO_CLIENT_ID), InboundTradeRequests(), ShipObjectID(0),
       LastBaseID(0), Account(nullptr), SavedCharacters(), CreatedShipID(0), LongEquipmentListPending(false),
       CharID(0), ExitedBaseID(0)
 {
@@ -431,7 +431,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
 
 // false for Restart.fl, which cannot be deleted. The selected character is deselected first.
 // Retail: 0x06d49f60
-bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
+bool PlayerData::DestroyCharacter(CharacterID const& id, GameClientID sessionID)
 {
     if (SelectedCharacter == id)
         DeselectCharacter(sessionID);
@@ -555,7 +555,7 @@ namespace
 {
     // The player leaves the group and the player lists and stays connected. The controllers see a
     // logout and a new login.
-    void LogOutCharacter(PlayerData const& owner, unsigned int sessionID)
+    void LogOutCharacter(PlayerData const& owner, GameClientID sessionID)
     {
         Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
         if (owner.Group != nullptr)
@@ -567,7 +567,7 @@ namespace
 
 // The player leaves the world without a logout. Multiplayer only.
 // Retail: 0x06d4a4a0
-void PlayerData::DeselectCharacter(unsigned int sessionID)
+void PlayerData::DeselectCharacter(GameClientID sessionID)
 {
     if (SinglePlayer())
         return;
@@ -582,7 +582,7 @@ void PlayerData::DeselectCharacter(unsigned int sessionID)
 // In multiplayer the player first leaves the world with the old character, then he and the other
 // players get each other's names, groups, ranks and systems.
 // Retail: 0x06d4a5d0
-bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
+bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
 {
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator found =
         SavedCharacters.find(id);
@@ -617,8 +617,9 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
         wchar_t const* const recordName = record.Name.c_str();
 
         unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
-        for (unsigned int other = 1; other <= maxPlayers; ++other)
+        for (unsigned int number = 1; number <= maxPlayers; ++number)
         {
+            GameClientID const other = (GameClientID)number;
             if (!g_Players.IsValid(other))
                 continue;
             PlayerData const& otherSlot = g_Players[other];
@@ -688,7 +689,7 @@ void PlayerData::MergeVisitFlags(unsigned int id, unsigned char visitFlags)
     VisitMap[id] |= visitFlags;
 }
 
-void PlayerData::SetGroupMission(unsigned int missionID, unsigned int setBy)
+void PlayerData::SetGroupMission(unsigned int missionID, GameClientID setBy)
 {
     GroupMissionID = missionID;
     GroupMissionSetBy = setBy;
@@ -1095,7 +1096,7 @@ void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: PlayerData::modify_item(): CLI(%d) ID(0x%X) NEW_STATUS(%f). "
               "Couldn't find item, expect strange inventory behavior",
-              __FILE__, __LINE__, ClientID,
+              __FILE__, __LINE__, (unsigned int)ClientID,
               (unsigned int)id, (double)health);
         return;
     }
@@ -1325,12 +1326,12 @@ void PlayerData::SnapshotEquipment()
 
 // Replaces an earlier request. targetID is not tested.
 // Retail: 0x06d50920
-void PlayerData::SetTradeRequest(unsigned int targetID)
+void PlayerData::SetTradeRequest(GameClientID targetID)
 {
     CancelTradeRequest(true);
 
     PlayerData& target = g_Players[targetID];
-    if (target.ClientID == 0)
+    if (target.ClientID == NO_CLIENT_ID)
         return;
 
     target.InboundTradeRequests.push_back(ClientID);
@@ -1342,7 +1343,7 @@ void PlayerData::SetTradeRequest(unsigned int targetID)
 // Retail: 0x06d50a40
 void PlayerData::CancelTradeRequest(bool dropPartnerEntry)
 {
-    if (TradeRequestPartner == 0)
+    if (TradeRequestPartner == NO_CLIENT_ID)
         return;
 
     // the ship of this player
@@ -1354,8 +1355,8 @@ void PlayerData::CancelTradeRequest(bool dropPartnerEntry)
         PlayerSlot* const partner = PlayerDB_GetPlayer(TradeRequestPartner);
         if (partner != nullptr)
         {
-            std::vector<unsigned int>& requests = partner->InboundTradeRequests;
-            for (std::vector<unsigned int>::iterator it = requests.begin();
+            std::vector<GameClientID>& requests = partner->InboundTradeRequests;
+            for (std::vector<GameClientID>::iterator it = requests.begin();
                  it != requests.end(); )
             {
                 if (*it == ClientID)
@@ -1366,7 +1367,7 @@ void PlayerData::CancelTradeRequest(bool dropPartnerEntry)
         }
     }
 
-    TradeRequestPartner = 0;
+    TradeRequestPartner = NO_CLIENT_ID;
 }
 
 // Retail: 0x06d50af0

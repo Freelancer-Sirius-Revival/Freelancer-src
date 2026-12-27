@@ -308,7 +308,7 @@ namespace
         // Retail: 0x06ea5b50
         void OnMissionSucceed() override
         {
-            unsigned int const targetPlayerID = PlayerID;
+            GameClientID const targetPlayerID = PlayerID;
             CMissionScript::OnMissionSucceed();
             FmtStr missionMsg;
             missionMsg.BeginMadLib(0x5faa);

@@ -181,9 +181,9 @@ CClientShipGameobj::~CClientShipGameobj()
         if (SinglePlayer())
         {
             CObject const* const owned = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
-            unsigned const owner = (owned != nullptr)
-                                       ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
-                                       : GetPlayerConnectionID();
+            GameClientID const owner = (owned != nullptr)
+                                           ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
+                                           : GetPlayerConnectionID();
             disconnectDB = owner == GetPlayerConnectionID();
         }
         if (disconnectDB)
@@ -421,7 +421,7 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
 
 // The nearest enemy on the scanner. A marked one comes first.
 // Retail: 0x005449f0
-IObjRW* CClientShipGameobj::PickNextTarget(int)
+IObjRW* CClientShipGameobj::PickNextTarget(GameClientID)
 {
     IObjRW* nearest = nullptr;
     IObjRW* nearestListed = nullptr;
@@ -487,7 +487,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(int)
 void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTarget)
 {
     static_cast<IObjAffect*>(this)->SetTarget(target, subTarget,
-                                               (int)GetPlayerConnectionID());
+                                               GetPlayerConnectionID());
 
     EquipTraverser walk(EQUIP_TYPE_GUN);
     for (;;)
@@ -498,7 +498,7 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
             break;
         unsigned short const gunID = gun->GetID();
         SetGunTarget(&gunID, target, subTarget,
-                     (int)GetPlayerConnectionID());
+                     GetPlayerConnectionID());
     }
 }
 
@@ -520,11 +520,11 @@ bool CClientShipGameobj::RequestTractor(IObjRW const* target)
         if (targetObj != nullptr &&
             IsObjectClass(targetObj, CObject::CLASS_LOOT))
         {
-            affect->TractorSingle(&tractorID, target, (int)GetPlayerConnectionID());
+            affect->TractorSingle(&tractorID, target, GetPlayerConnectionID());
         }
         return true;
     }
-    affect->ToggleItem(&tractorID, false, (int)GetPlayerConnectionID());
+    affect->ToggleItem(&tractorID, false, GetPlayerConnectionID());
     return true;
 }
 
@@ -542,9 +542,9 @@ void CClientShipGameobj::Update(float dt)
 
     // In single player the server updates the other ships.
     CObject const* const ownerObject = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
-    unsigned const owner = (ownerObject != nullptr)
-                               ? static_cast<CSimple const*>(ownerObject)->GetOwnerPlayer()
-                               : GetPlayerConnectionID();
+    GameClientID const owner = (ownerObject != nullptr)
+                                   ? static_cast<CSimple const*>(ownerObject)->GetOwnerPlayer()
+                                   : GetPlayerConnectionID();
     if (owner == GetPlayerConnectionID())
         ship->Update(dt, CObject::UPDATE_DEFAULT);
     else if (!SinglePlayer())
@@ -828,7 +828,7 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
     if (damage.Cause == DamageCause::CRUISE_DISRUPTER && this == GetPlayerObjRW())
     {
         static_cast<IObjAffect*>(this)->ToggleCruise(false, true,
-                                                (int)GetPlayerConnectionID());
+                                                GetPlayerConnectionID());
         IBehaviorManager* const behavior =
             ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetBehaviorInterface();
         if (behavior != nullptr)
@@ -995,7 +995,7 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
     if (target->GetID() != GetID())
         return lit;
     static_cast<IObjAffect*>(player)->SetTarget(nullptr, SUBOBJ_ID_NONE,
-                                                 (int)GetPlayerConnectionID());
+                                                 GetPlayerConnectionID());
     return lit;
 }
 
@@ -1090,7 +1090,7 @@ void CClientEquippedObj::ShipLeadAimFire()
     }
 
     Vector aim = Vector{dirX, dirY, dirZ} + inspect->GetPosition();
-    int const playerID = (int)GetPlayerConnectionID();
+    GameClientID const playerID = GetPlayerConnectionID();
     FireWeapons(nullptr, 0, &aim, playerID);
 }
 
@@ -1115,7 +1115,7 @@ bool CClientEquippedObj::ShipHandleEquipUpdate(SpaceCommand const* command)
         if (targetGo != nullptr)
         {
             IObjRW* targetRw = static_cast<IObjRW*>(targetGo);
-            int const playerID = (int)GetPlayerConnectionID();
+            GameClientID const playerID = GetPlayerConnectionID();
 
             SetTarget(targetRw, subID, playerID);
 
@@ -1207,7 +1207,7 @@ int CClientShipGameobj::SetStrafeDir(StrafeDir dir)
     {
         unsigned short engineID = engine->GetID();
         static_cast<IObjAffect*>(this)->ToggleItem(&engineID, true,
-                                                (int)GetPlayerConnectionID());
+                                                GetPlayerConnectionID());
     }
 
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetStrafeDir(dir);
@@ -1244,7 +1244,7 @@ FormationRtype CClientShipGameobj::RemoveFormationFollower(IObjRW const* followe
 // A jettison of this client asks the server. The answer of the server removes the cargo and moves
 // the bay doors.
 // Retail: 0x005467e0
-int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sourceClient)
+int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient)
 {
     if (IsLocalRequest(sourceClient))
     {
@@ -1272,7 +1272,7 @@ int CClientShipGameobj::JettisonCargo(unsigned short equipID, int count, int sou
 
 // A new target clears the subtarget. Only a change by this client goes to the server.
 // Retail: 0x005468e0
-int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
+int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient)
 {
     bool const local = IsLocalRequest(sourceClient);
 
@@ -1312,7 +1312,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
 
 // Cruise stops the thrusters. Only a change by this client goes to the server.
 // Retail: 0x00546a10
-int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient)
+int CClientShipGameobj::ToggleCruise(bool engage, bool instant, GameClientID sourceClient)
 {
     bool const local = IsLocalRequest(sourceClient);
     bool changed = false;
@@ -1329,7 +1329,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient
         changed = true;
         if (engage && local)
             static_cast<IObjAffect*>(this)->ToggleThrusters(false,
-                                                    (int)GetPlayerConnectionID());
+                                                    GetPlayerConnectionID());
         engine->EngageCruise(engage, instant);
     }
 
@@ -1347,7 +1347,7 @@ int CClientShipGameobj::ToggleCruise(bool engage, bool instant, int sourceClient
 // Refused during cruise. Switches the engine on first. Only a change by this client goes to the
 // server.
 // Retail: 0x00546b50
-int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
+int CClientShipGameobj::ToggleThrusters(bool activate, GameClientID sourceClient)
 {
     bool const local = IsLocalRequest(sourceClient);
     bool changed = false;
@@ -1631,7 +1631,7 @@ void CClientShipGameobj::RequestLand(CClientGameobj const* dockGo, unsigned cons
 }
 
 // Retail: 0x005397f0
-void CClientGameobj::SetOwnerPlayer(unsigned playerID)
+void CClientGameobj::SetOwnerPlayer(GameClientID playerID)
 {
     ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetOwnerPlayer(playerID);
 }
@@ -1691,7 +1691,7 @@ void CClientShipGameobj::SetJumpState(JumpState state)
         ship->AddRef();
         if (ship->Release() != 1)
         {
-            ship->SetOwnerPlayer(0);
+            ship->SetOwnerPlayer(NO_CLIENT_ID);
             ship->SetControlExclusion(CONTROL_EXCLUSION_NONE);
         }
         break;

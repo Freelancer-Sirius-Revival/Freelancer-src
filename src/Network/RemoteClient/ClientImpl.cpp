@@ -20,43 +20,43 @@ CClientImpl::CClientImpl()
     : m_PacketFactory(nullptr), m_Host(nullptr), m_ClientProxies{}, m_NumClients(0), m_DelayedLogouts{} {}
 CClientImpl::~CClientImpl() {}
 
-void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const FireWeaponInfo& info)
+void CClientImpl::SendCommonFireWeapon(GameClientID clientID, const FireWeaponInfo& info)
 {
     SendPacket<CFireWeaponPacket>(clientID, info);
 }
 
-void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const ActivateEquipInfo& info)
+void CClientImpl::SendCommonActivateEquip(GameClientID clientID, const ActivateEquipInfo& info)
 {
     SendPacket<CActivateEquipPacket>(clientID, info);
 }
 
-void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const ActivateCruiseInfo& info)
+void CClientImpl::SendCommonActivateCruise(GameClientID clientID, const ActivateCruiseInfo& info)
 {
     SendPacket<CActivateCruisePacket>(clientID, info);
 }
 
-void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const ActivateThrustersInfo& info)
+void CClientImpl::SendCommonActivateThrusters(GameClientID clientID, const ActivateThrustersInfo& info)
 {
     SendPacket<CActivateThrustersPacket>(clientID, info);
 }
 
-void CClientImpl::SendCommonSetTarget(unsigned int clientID, const SetTargetInfo& info)
+void CClientImpl::SendCommonSetTarget(GameClientID clientID, const SetTargetInfo& info)
 {
     SendPacket<CSetTargetPacket>(clientID, info);
 }
 
-void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const TractorObjectsInfo& info)
+void CClientImpl::SendCommonTractorObjects(GameClientID clientID, const TractorObjectsInfo& info)
 {
     SendPacket<CTractorObjectsPacket>(clientID, info);
 }
 
-void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelaneInfo& info)
+void CClientImpl::SendCommonGoTradeLane(GameClientID clientID, const GoTradelaneInfo& info)
 {
     SendPacket<CGoTradeLanePacket>(clientID, info);
 }
 
 // The rings are not sent; the client gets 0 for both.
-void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
+void CClientImpl::SendCommonStopTradeLane(GameClientID clientID, unsigned int shipID,
                                           unsigned int tradelaneRing1, unsigned int tradelaneRing2)
 {
     CStopTradeLanePacket* packet = new CStopTradeLanePacket;
@@ -64,16 +64,16 @@ void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int sh
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info)
+void CClientImpl::SendCommonJettisonCargo(GameClientID clientID, const JettisonCargoInfo& info)
 {
     SendPacket<CJettisonCargoPacket>(clientID, info);
 }
 
-void CClientImpl::OnConnect(unsigned int clientID)
+void CClientImpl::OnConnect(GameClientID clientID)
 {
 }
 
-void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info)
+void CClientImpl::SendCommonUpdateObject(GameClientID clientID, const CommonUpdateObjectInfo& info)
 {
     CUpdateObjectPacket* packet = new CUpdateObjectPacket;
     packet->State = info.State;
@@ -85,7 +85,7 @@ void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpda
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size)
+void CClientImpl::SendCommonSetWeaponGroup(GameClientID clientID, const unsigned char* data, unsigned int size)
 {
     CSetWeaponGroupPacket* packet = new CSetWeaponGroupPacket;
     // The packet neither changes nor frees data.
@@ -94,28 +94,28 @@ void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned
 }
 
 // The packet takes data over.
-void CClientImpl::SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size)
+void CClientImpl::SendCommonSetVisitedState(GameClientID clientID, unsigned char* data, unsigned int size)
 {
     CSetVisitedStatePacket* packet = new CSetVisitedStatePacket;
     packet->AdoptData(data, size);
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size)
+void CClientImpl::SendCommonRequestBestPath(GameClientID clientID, const unsigned char* data, unsigned int size)
 {
     CRequestBestPathPacket* packet = new CRequestBestPathPacket;
     packet->CopyData(data, size);
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonRequestPlayerStats(unsigned int clientID, const unsigned char* data, unsigned int size)
+void CClientImpl::SendCommonRequestPlayerStats(GameClientID clientID, const unsigned char* data, unsigned int size)
 {
     CRequestPlayerStatsPacket* packet = new CRequestPlayerStatsPacket;
     packet->CopyData(data, size);
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& title, const FmtStr& text,
+void CClientImpl::SendCommonPopUpDialog(GameClientID clientID, const FmtStr& title, const FmtStr& text,
                                         unsigned int buttons)
 {
     CPopUpDialogPacket* packet = new CPopUpDialogPacket;
@@ -130,35 +130,35 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
 }
 
 // The packets of the next four methods take data over.
-void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size)
+void CClientImpl::SendCommonRequestGroupPositions(GameClientID clientID, unsigned char* data, unsigned int size)
 {
     CRequestGroupPositionsPacket* packet = new CRequestGroupPositionsPacket;
     packet->AdoptData(data, size);
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size)
+void CClientImpl::SendCommonSetMissionLog(GameClientID clientID, unsigned char* data, unsigned int size)
 {
     CSetMissionLogPacket* packet = new CSetMissionLogPacket;
     packet->AdoptData(data, size);
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size)
+void CClientImpl::SendCommonSetInterfaceState(GameClientID clientID, unsigned char* data, unsigned int size)
 {
     CSetInterfaceStatePacket* packet = new CSetInterfaceStatePacket;
     packet->AdoptData(data, size);
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size)
+void CClientImpl::SendCommonRequestRankLevel(GameClientID clientID, unsigned char* data, unsigned int size)
 {
     CRequestRankLevelPacket* packet = new CRequestRankLevelPacket;
     packet->AdoptData(data, size);
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID)
+void CClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID clientID, unsigned int shipID)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_INITIATE_TRADE;
@@ -166,7 +166,7 @@ void CClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsi
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason)
+void CClientImpl::SendCommonPlayerTradeTerminateTrade(GameClientID clientID, int reason)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_TERMINATE_TRADE;
@@ -174,7 +174,7 @@ void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted)
+void CClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID clientID, unsigned int shipID, bool accepted)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_ACCEPT_TRADE;
@@ -183,7 +183,7 @@ void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsign
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID, unsigned long money)
+void CClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, unsigned int shipID, unsigned long money)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_SET_TRADE_MONEY;
@@ -192,7 +192,7 @@ void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsi
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item)
+void CClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, unsigned int shipID, const EquipDesc& item)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
@@ -204,7 +204,7 @@ void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsi
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item)
+void CClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, unsigned int shipID, const EquipDesc& item)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
@@ -215,7 +215,7 @@ void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsi
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID)
+void CClientImpl::SendCommonPlayerTradeRequestTrade(GameClientID clientID, unsigned int shipID)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_REQUEST_TRADE;
@@ -223,7 +223,7 @@ void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsig
     PushToClient(clientID, packet);
 }
 
-void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID)
+void CClientImpl::SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, unsigned int shipID)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
     packet->Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
@@ -256,6 +256,6 @@ void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned l
     }
     packet->TargetID = targetID.ID;
     packet->SenderID = senderID.ID;
-    PushToClient((unsigned short)targetID.ID, packet);
+    PushToClient(targetID.GetPlayerID(), packet);
 }
 

@@ -81,7 +81,7 @@ namespace Plugins::CrashCatcher
 			const wchar_t* character = Hk::Client::IsValidClientID(client) ? Players.GetActiveCharacterName(client) : nullptr;
 			if (character && pending.character == character)
 			{
-				const auto saved = Hk::Player::SaveChar(std::variant<uint, std::wstring>(client));
+				const auto saved = Hk::Player::SaveChar(std::variant<GameClientID, std::wstring>(client));
 				AddLog(LogType::Normal, LogLevel::Debug,
 				    std::format("Crash Catcher: character {} {}", wstos(pending.character), saved.has_error() ? "not saved" : "saved"));
 			}

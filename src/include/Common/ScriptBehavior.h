@@ -43,7 +43,7 @@ struct CharacterBehaviorDescription
     CharacterBehaviorDescription()
         : LocationID(0), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(0), StartRoomLocationID(0), BindSingleCharacter(1),
           IDArrayCount(0), ScriptCount(0), DialogType(DIALOG_BLOWOFF), OfferID(0), OfferKind(0),
-          RtcID(0), Filter(0)
+          RtcID(0), Filter(NO_CLIENT_ID)
     {
         for (int index = 0; index < BEHAVIOR_SCRIPT_SLOTS; ++index)
         {
@@ -77,7 +77,7 @@ struct CharacterBehaviorDescription
     FmtStr DescFmtStr;
     unsigned RtcID;
     // The session that gets the behavior, 0 for every session.
-    unsigned Filter;
+    GameClientID Filter;
 
     // Adds a script unless text is null or empty. The caller adds at most BEHAVIOR_SCRIPT_SLOTS.
     void AppendText(char const* text, unsigned int value);

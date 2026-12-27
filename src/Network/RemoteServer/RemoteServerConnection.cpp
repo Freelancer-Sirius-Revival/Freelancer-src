@@ -88,7 +88,7 @@ struct CRemoteServerImpl final : IServerImpl
     void Update() override;
     void PushToServer(CDAPacket* packet) override;
     void Connect(const char* serverName, const wchar_t* password) override;
-    void DisConnect(unsigned int sessionID, FLConnection type) override;
+    void DisConnect(GameClientID sessionID, FLConnection type) override;
     // Decodes a received message, which can hold several packets, and handles each of them.
     void DecodeReceivedPackets(const unsigned char* data, unsigned int size);
 
@@ -240,7 +240,7 @@ void CRemoteServerConnection::OnReceive(unsigned char const* data, unsigned long
 // Retail: 0x06bd98c0
 void CRemoteServerConnection::OnDisconnect()
 {
-    s_StartupClient->DisconnectClient(0);
+    s_StartupClient->DisconnectClient(NO_CLIENT_ID);
 }
 
 // A failed connection is reported to HandleConnectError of the program.
@@ -256,9 +256,9 @@ void CRemoteServerConnection::OnConnect(long result)
 
 // Only tells the client; the DirectPlay connection stays open.
 // Retail: 0x06bd9c70
-void CRemoteServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
+void CRemoteServerImpl::DisConnect(GameClientID sessionID, FLConnection type)
 {
-    s_StartupClient->DisconnectClient(0);
+    s_StartupClient->DisconnectClient(NO_CLIENT_ID);
 }
 
 // serverName is a prefix of seven characters ("tcpip, ", CLoginMgr::Connect), the address, ':'

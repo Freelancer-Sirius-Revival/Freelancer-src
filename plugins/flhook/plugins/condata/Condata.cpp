@@ -98,7 +98,7 @@ namespace Plugins::ConData
 		while ((playerData = Players.TraverseActive(playerData)))
 		{
 			ClientId client = playerData->ClientID;
-			if (client < 1 || client > MaxClientId)
+			if (client == NO_CLIENT_ID || client > MaxClientId)
 				continue;
 
 			const auto& con = global->connections[client];
@@ -135,7 +135,7 @@ namespace Plugins::ConData
 		while ((playerData = Players.TraverseActive(playerData)))
 		{
 			ClientId client = playerData->ClientID;
-			if (client < 1 || client > MaxClientId || ClientInfo[client].tmF1TimeDisconnect)
+			if (client == NO_CLIENT_ID || client > MaxClientId || ClientInfo[client].tmF1TimeDisconnect)
 				continue;
 
 			const auto connectionInfo = Hk::Admin::GetConnectionStats(client);
@@ -185,7 +185,7 @@ namespace Plugins::ConData
 		while ((playerData = Players.TraverseActive(playerData)))
 		{
 			ClientId client = playerData->ClientID;
-			if (client < 1 || client > MaxClientId)
+			if (client == NO_CLIENT_ID || client > MaxClientId)
 				continue;
 
 			if (ClientInfo[client].tmF1TimeDisconnect)
@@ -306,7 +306,7 @@ namespace Plugins::ConData
 			return;
 		}
 
-		uint clientTarget = client;
+		GameClientID clientTarget = client;
 
 		std::wstring response = L"Ping";
 
@@ -426,12 +426,12 @@ namespace Plugins::ConData
 			while ((playerData = Players.TraverseActive(playerData)))
 			{
 				ClientId client = playerData->ClientID;
-				if (client < 1 || client > MaxClientId || Hk::Client::IsInCharSelectMenu(client))
+				if (client == NO_CLIENT_ID || client > MaxClientId || Hk::Client::IsInCharSelectMenu(client))
 					continue;
 
 				DecompConnectionInfo connection;
 				const auto charName = Hk::Client::GetCharacterNameByID(client);
-				if (!DecompApi::GetConnection(client, connection) || charName.has_error())
+				if (!DecompApi::GetConnection((uint)client, connection) || charName.has_error())
 					continue;
 
 				const auto& con = global->connections[client];
@@ -490,7 +490,7 @@ namespace Plugins::ConData
 		PlayerData* playerData = nullptr;
 		while ((playerData = Players.TraverseActive(playerData)))
 		{
-			if (ClientId client = playerData->ClientID; client < 1 || client > MaxClientId)
+			if (ClientId client = playerData->ClientID; client == NO_CLIENT_ID || client > MaxClientId)
 				continue;
 
 			ClearConData(playerData->ClientID);

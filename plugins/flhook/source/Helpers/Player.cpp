@@ -25,10 +25,10 @@ namespace Hk::Player
 			return static_cast<int64_t>(ServerSetting("Economy", "max_cash", 999999999.0));
 		}
 
-		cpp::result<ClientId, Error> SelectedClient(const std::variant<uint, std::wstring>& player)
+		cpp::result<ClientId, Error> SelectedClient(const std::variant<GameClientID, std::wstring>& player)
 		{
 			const ClientId client = Hk::Client::ExtractClientID(player);
-			if (client == UINT_MAX || Client::IsInCharSelectMenu(client))
+			if (client == UnknownClientId || Client::IsInCharSelectMenu(client))
 				return cpp::fail(Error::PlayerNotLoggedIn);
 			return client;
 		}
@@ -62,9 +62,9 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<const uint, Error> GetCash(const std::variant<uint, std::wstring>& player)
+	cpp::result<const uint, Error> GetCash(const std::variant<GameClientID, std::wstring>& player)
 	{
-		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
+		if (ClientId client = Hk::Client::ExtractClientID(player); client != UnknownClientId)
 		{
 			if (Client::IsInCharSelectMenu(client))
 				return cpp::fail(Error::CharacterNotSelected);
@@ -89,9 +89,9 @@ namespace Hk::Player
 
 	// Decomp port: the money of a character who is not in the game stays between 0 and [Economy] max_cash,
 	// as the server keeps it for the others.
-	cpp::result<void, Error> AdjustCash(const std::variant<uint, std::wstring>& player, int iAmount)
+	cpp::result<void, Error> AdjustCash(const std::variant<GameClientID, std::wstring>& player, int iAmount)
 	{
-		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
+		if (ClientId client = Hk::Client::ExtractClientID(player); client != UnknownClientId)
 		{
 			if (Client::IsInCharSelectMenu(client))
 				return cpp::fail(Error::CharacterNotSelected);
@@ -116,17 +116,17 @@ namespace Hk::Player
 		return CharacterText::Write(player, text.value());
 	}
 
-	cpp::result<void, Error> AddCash(const std::variant<uint, std::wstring>& player, uint uAmount)
+	cpp::result<void, Error> AddCash(const std::variant<GameClientID, std::wstring>& player, uint uAmount)
 	{
 		return AdjustCash(player, static_cast<int>(uAmount));
 	}
 
-	cpp::result<void, Error> RemoveCash(const std::variant<uint, std::wstring>& player, uint uAmount)
+	cpp::result<void, Error> RemoveCash(const std::variant<GameClientID, std::wstring>& player, uint uAmount)
 	{
 		return AdjustCash(player, -static_cast<int>(uAmount));
 	}
 
-	cpp::result<const uint, Error> GetFreeCash(const std::variant<uint, std::wstring>& player)
+	cpp::result<const uint, Error> GetFreeCash(const std::variant<GameClientID, std::wstring>& player)
 	{
 		const auto cash = GetCash(player);
 		if (cash.has_error())
@@ -155,11 +155,11 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> Kick(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> Kick(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		CAccount* acc = Players.FindAccountFromClientID(client);
@@ -169,11 +169,11 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> KickReason(const std::variant<uint, std::wstring>& player, const std::wstring& wscReason)
+	cpp::result<void, Error> KickReason(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscReason)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		if (wscReason.length())
@@ -186,7 +186,7 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> Ban(const std::variant<uint, std::wstring>& player, bool bBan)
+	cpp::result<void, Error> Ban(const std::variant<GameClientID, std::wstring>& player, bool bBan)
 	{
 		auto acc = Hk::Client::ExtractAccount(player);
 		if (acc.has_error())
@@ -204,9 +204,9 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> TempBan(const std::variant<uint, std::wstring>& player, uint duration)
+	cpp::result<void, Error> TempBan(const std::variant<GameClientID, std::wstring>& player, uint duration)
 	{
-		uint clientId; 
+		GameClientID clientId; 
 		if (player.index() != 0)
 		{
 			const auto& charName = std::get<std::wstring>(player);
@@ -219,7 +219,7 @@ namespace Hk::Player
 		}
 		else
 		{
-			clientId = std::get<uint>(player);
+			clientId = std::get<GameClientID>(player);
 		}
 
 		if (!Hk::Client::IsValidClientID(clientId))
@@ -232,13 +232,13 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> Beam(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& baseVar)
+	cpp::result<void, Error> Beam(const std::variant<GameClientID, std::wstring>& player, const std::variant<uint, std::wstring>& baseVar)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		uint baseId = 0;
 
 		// check if logged in
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
@@ -294,14 +294,14 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> SaveChar(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> SaveChar(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		if (!DecompApi::Server().SaveCharacter(client))
+		if (!DecompApi::Server().SaveCharacter((uint)client))
 			return cpp::fail(Error::CharacterNotSelected);
 
 		return {};
@@ -309,7 +309,7 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& iRemainingHoldSize)
+	cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<GameClientID, std::wstring>& player, int& iRemainingHoldSize)
 	{
 		const auto client = SelectedClient(player);
 		if (client.has_error())
@@ -329,7 +329,7 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> RemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, int count)
+	cpp::result<void, Error> RemoveCargo(const std::variant<GameClientID, std::wstring>& player, ushort cargoId, int count)
 	{
 		const auto client = SelectedClient(player);
 		if (client.has_error())
@@ -358,7 +358,7 @@ namespace Hk::Player
 	// Decomp port: DecompServerApi::AddEquipment gives a docked player the item in a way that the server's cheat
 	// test accepts. FLHook left the base and entered it again for the player. Cargo that does not fit into the hold
 	// is refused, since the server disconnects a player with too much cargo.
-	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint iGoodId, int iCount, bool bMission)
+	cpp::result<void, Error> AddCargo(const std::variant<GameClientID, std::wstring>& player, uint iGoodId, int iCount, bool bMission)
 	{
 		const auto selected = SelectedClient(player);
 		if (selected.has_error())
@@ -386,7 +386,7 @@ namespace Hk::Player
 
 		const auto add = [client, iBase, iGoodId, archId, bMission](int count) {
 			if (iBase)
-				return DecompApi::Server().AddEquipment(client, archId, count, 1.0f, nullptr, bMission) != 0;
+				return DecompApi::Server().AddEquipment((uint)client, archId, count, 1.0f, nullptr, bMission) != 0;
 			return pub::Player::AddCargo(client, iGoodId, count, 1.0f, bMission) == 0;
 		};
 
@@ -423,7 +423,7 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission)
+	cpp::result<void, Error> AddCargo(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission)
 	{
 		uint iGoodId = ToInt(wscGood.c_str());
 		if (!iGoodId)
@@ -436,11 +436,11 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete)
+	cpp::result<void, Error> Rename(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client == UINT_MAX && (!player.index() || Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).has_error()))
+		if (client == UnknownClientId && (!player.index() || Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).has_error()))
 			return cpp::fail(Error::CharacterDoesNotExist);
 
 		if (!bOnlyDelete && Hk::Client::GetAccountByCharName(wscNewCharname).has_value())
@@ -454,7 +454,7 @@ namespace Hk::Player
 
 		CAccount* acc;
 		std::wstring oldCharName;
-		if (client != UINT_MAX)
+		if (client != UnknownClientId)
 		{
 			acc = Players.FindAccountFromClientID(client);
 			const wchar_t* activeName = Players.GetActiveCharacterName(client);
@@ -527,12 +527,12 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> Kill(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> Kill(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
 		// check if logged in
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		uint ship = 0;
@@ -547,12 +547,12 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<bool, Error> GetReservedSlot(const std::variant<uint, std::wstring>& player)
+	cpp::result<bool, Error> GetReservedSlot(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
 		const CAccount* acc;
-		if (client != UINT_MAX)
+		if (client != UnknownClientId)
 			acc = Players.FindAccountFromClientID(client);
 		else
 			acc = player.index() ? Hk::Client::GetAccountByCharName(std::get<std::wstring>(player)).value_or(nullptr) : nullptr;
@@ -568,7 +568,7 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> SetReservedSlot(const std::variant<uint, std::wstring>& player, bool bReservedSlot)
+	cpp::result<void, Error> SetReservedSlot(const std::variant<GameClientID, std::wstring>& player, bool bReservedSlot)
 	{
 		auto acc = Hk::Client::ExtractAccount(player);
 		if (acc.has_error())
@@ -589,12 +589,12 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> ResetRep(const std::variant<uint, std::wstring>& player)
+	cpp::result<void, Error> ResetRep(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
 		// check if logged in
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		// Decomp port: beside FLServer.exe, where the server reads it.
@@ -630,11 +630,11 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> SetRep(const std::variant<uint, std::wstring>& player, const std::wstring& wscRepGroup, float fValue)
+	cpp::result<void, Error> SetRep(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscRepGroup, float fValue)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		// check if logged in
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		uint iRepGroupId = UINT_MAX;
@@ -650,10 +650,10 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<float, Error> GetRep(const std::variant<uint, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup)
+	cpp::result<float, Error> GetRep(const std::variant<GameClientID, std::wstring>& player, const std::variant<uint, std::wstring>& repGroup)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
 		uint repGroupId = UINT_MAX;
@@ -678,19 +678,19 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<uint, std::wstring>& player)
+	cpp::result<std::vector<GroupMember>, Error> GetGroupMembers(const std::variant<GameClientID, std::wstring>& player)
 	{
 		std::vector<GroupMember> members;
 		ClientId client = Hk::Client::ExtractClientID(player);
 
 		// check if logged in
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 			return cpp::fail(Error::PlayerNotLoggedIn);
 
-		std::vector<uint> vMembers;
+		std::vector<GameClientID> vMembers;
 		pub::Player::GetGroupMembers(client, vMembers);
 
-		for (uint i : vMembers)
+		for (GameClientID i : vMembers)
 		{
 			const wchar_t* name = Players.GetActiveCharacterName(i);
 			members.push_back({i, name ? name : L""});
@@ -701,7 +701,7 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<uint, std::wstring>& player)
+	cpp::result<std::list<std::wstring>, Error> ReadCharFile(const std::variant<GameClientID, std::wstring>& player)
 	{
 		const auto text = CharacterText::Read(player);
 		if (text.has_error())
@@ -718,11 +718,11 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> WriteCharFile(const std::variant<uint, std::wstring>& player, std::wstring wscData)
+	cpp::result<void, Error> WriteCharFile(const std::variant<GameClientID, std::wstring>& player, std::wstring wscData)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::InvalidClientId);
 		}
@@ -757,7 +757,7 @@ namespace Hk::Player
 		StarSystemID iSystem = NO_SYSTEM_ID;
 		pub::Player::GetSystem(client, iSystem);
 		const float position[3] = {vDestination.x, vDestination.y, vDestination.z};
-		DecompApi::Server().MovePlayer(client, (uint)iSystem, position, &mOrientation.e[0][0]);
+		DecompApi::Server().MovePlayer((uint)client, (uint)iSystem, position, &mOrientation.e[0][0]);
 	}
 
 	/** Dock the client immediately */
@@ -798,9 +798,9 @@ namespace Hk::Player
 	}
 
 	// Decomp port: the rank of an online player comes from the server, not from the last save.
-	cpp::result<int, Error> GetRank(const std::variant<uint, std::wstring>& player)
+	cpp::result<int, Error> GetRank(const std::variant<GameClientID, std::wstring>& player)
 	{
-		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX)
+		if (ClientId client = Hk::Client::ExtractClientID(player); client != UnknownClientId)
 		{
 			if (Client::IsInCharSelectMenu(client))
 				return cpp::fail(Error::CharacterNotSelected);
@@ -820,7 +820,7 @@ namespace Hk::Player
 	}
 
 	/// Get online time.
-	cpp::result<int, Error> GetOnlineTime(const std::variant<uint, std::wstring>& player)
+	cpp::result<int, Error> GetOnlineTime(const std::variant<GameClientID, std::wstring>& player)
 	{
 		const auto text = CharacterText::Read(player);
 		if (text.has_error())
@@ -951,33 +951,33 @@ namespace Hk::Player
 
 	// Decomp port: DecompServerApi::SetEquipment sends the packet and tells the server's cheat test. A player in
 	// space is refused, since the ship would keep its own equipment.
-	cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip)
+	cpp::result<void, Error> SetEquip(const std::variant<GameClientID, std::wstring>& player, const st6::list<EquipDesc>& equip)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if ((client == UINT_MAX) || Hk::Client::IsInCharSelectMenu(client))
+		if ((client == UnknownClientId) || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::CharacterNotSelected);
 
 		EquipDescList equipment;
 		equipment.Assign(equip.begin(), equip.end());
-		if (!DecompApi::Server().SetEquipment(client, &equipment))
+		if (!DecompApi::Server().SetEquipment((uint)client, &equipment))
 			return cpp::fail(Error::PlayerNotDocked);
 		return {};
 	}
 
 	// Decomp port: DecompServerApi::AddEquipment tells the client and the server's cheat test.
-	cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint)
+	cpp::result<void, Error> AddEquip(const std::variant<GameClientID, std::wstring>& player, uint iGoodId, const std::string& scHardpoint)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 
-		if ((client == UINT_MAX) || Hk::Client::IsInCharSelectMenu(client))
+		if ((client == UnknownClientId) || Hk::Client::IsInCharSelectMenu(client))
 			return cpp::fail(Error::CharacterNotSelected);
 
 		const uint archId = Good2Arch(iGoodId);
 		if (!archId || !Archetype::GetEquipment(archId))
 			return cpp::fail(Error::InvalidGood);
 
-		if (!DecompApi::Server().AddEquipment(client, archId, 1, 1.0f, scHardpoint.c_str(), false))
+		if (!DecompApi::Server().AddEquipment((uint)client, archId, 1, 1.0f, scHardpoint.c_str(), false))
 			return cpp::fail(Error::PlayerNotDocked);
 		return {};
 	}
@@ -1000,7 +1000,7 @@ namespace Hk::Player
 	}
 
 	// Decomp port: the value of an online player comes from the server's data, without a save.
-	cpp::result<const uint, Error> GetShipValue(const std::variant<uint, std::wstring>& player)
+	cpp::result<const uint, Error> GetShipValue(const std::variant<GameClientID, std::wstring>& player)
 	{
 		struct Item
 		{
@@ -1013,7 +1013,7 @@ namespace Hk::Player
 		uint shipArchId = 0;
 		double fValue = 0.0;
 
-		if (ClientId client = Hk::Client::ExtractClientID(player); client != UINT_MAX && !Hk::Client::IsInCharSelectMenu(client))
+		if (ClientId client = Hk::Client::ExtractClientID(player); client != UnknownClientId && !Hk::Client::IsInCharSelectMenu(client))
 		{
 			const PlayerData& data = Players[client];
 			iBaseId = data.CurrentBase ? data.CurrentBase : data.LastBaseID;
@@ -1074,10 +1074,10 @@ namespace Hk::Player
 
 	void SaveChar(ClientId client)
 	{
-		SaveChar(std::variant<uint, std::wstring>(client));
+		SaveChar(std::variant<GameClientID, std::wstring>(client));
 	}
 
-	cpp::result<const ShipId, Error> GetTarget(const std::variant<uint, std::wstring>& player)
+	cpp::result<const ShipId, Error> GetTarget(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
 		const auto ship = GetShip(client);
@@ -1091,7 +1091,7 @@ namespace Hk::Player
 		return target;
 	}
 
-	cpp::result<ClientId, Error> GetTargetClientID(const std::variant<uint, std::wstring>& player)
+	cpp::result<ClientId, Error> GetTargetClientID(const std::variant<GameClientID, std::wstring>& player)
 	{
 		const auto target = GetTarget(player);
 		if (target.has_error())
@@ -1104,10 +1104,10 @@ namespace Hk::Player
 		return targetClientId.value();
 	}
 
-	cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<uint, std::wstring>& player)
+	cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
@@ -1122,10 +1122,10 @@ namespace Hk::Player
 		return cpp::fail(Error::PlayerNotDocked);
 	}
 
-	cpp::result<const SystemId, Error> GetSystem(const std::variant<uint, std::wstring>& player)
+	cpp::result<const SystemId, Error> GetSystem(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
@@ -1138,10 +1138,10 @@ namespace Hk::Player
 		return system;
 	}
 	// returns ship instance ID
-	cpp::result<const ShipId, Error> GetShip(const std::variant<uint, std::wstring>& player)
+	cpp::result<const ShipId, Error> GetShip(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
@@ -1155,10 +1155,10 @@ namespace Hk::Player
 	}
 
 	// returns Ship Type
-	cpp::result<const uint, Error> GetShipID(const std::variant<uint, std::wstring>& player)
+	cpp::result<const uint, Error> GetShipID(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
@@ -1171,10 +1171,10 @@ namespace Hk::Player
 		return shipId;
 	}
 
-	cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objId, int markStatus)
+	cpp::result<void, Error> MarkObj(const std::variant<GameClientID, std::wstring>& player, uint objId, int markStatus)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
@@ -1184,10 +1184,10 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<int, Error> GetPvpKills(const std::variant<uint, std::wstring>& player)
+	cpp::result<int, Error> GetPvpKills(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
@@ -1196,10 +1196,10 @@ namespace Hk::Player
 		return kills;
 	}
 
-	cpp::result<void, Error> SetPvpKills(const std::variant<uint, std::wstring>& player, int killAmount)
+	cpp::result<void, Error> SetPvpKills(const std::variant<GameClientID, std::wstring>& player, int killAmount)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
@@ -1209,10 +1209,10 @@ namespace Hk::Player
 		return {};
 	}
 
-	cpp::result<int, Error> IncrementPvpKills(const std::variant<uint, std::wstring>& player)
+	cpp::result<int, Error> IncrementPvpKills(const std::variant<GameClientID, std::wstring>& player)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
@@ -1225,10 +1225,10 @@ namespace Hk::Player
 		return kills;
 	}
 
-	cpp::result<int, Error> SendBestPath(const std::variant<uint, std::wstring>& player, SystemId iStartSysId, Vector vStartPos, SystemId iTargetSysId, Vector vTargetPos)
+	cpp::result<int, Error> SendBestPath(const std::variant<GameClientID, std::wstring>& player, SystemId iStartSysId, Vector vStartPos, SystemId iTargetSysId, Vector vTargetPos)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		if (client == UINT_MAX)
+		if (client == UnknownClientId)
 		{
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}

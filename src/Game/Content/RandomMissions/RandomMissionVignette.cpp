@@ -433,10 +433,10 @@ bool CRmVignetteMachine::HasLootObjective()
 }
 
 // Retail: 0x06f8c3c0
-void CRmVignetteMachine::SendSystemConversations(unsigned int playerID, StarSystemID systemID)
+void CRmVignetteMachine::SendSystemConversations(GameClientID playerID, StarSystemID systemID)
 {
-    std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-    std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(playerID);
+    std::map<GameClientID, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
+    std::map<GameClientID, CContentPlayerState*>::iterator it = playerMap->find(playerID);
     if (it == playerMap->end())
         return;
     CContentPlayerState const* const player = it->second;
@@ -506,9 +506,9 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList const* members, CRmObjec
     AddObjective(RM_OBJ_DONT_KILL_SHIPS, map->Objectives[RM_OBJ_DONT_KILL_SHIPS].get());
 }
 
-bool CRmVignetteMachine::IsMissionPlayer(unsigned int playerID) const
+bool CRmVignetteMachine::IsMissionPlayer(GameClientID playerID) const
 {
-    std::map<unsigned int, CContentPlayerState*> const* playerMap = GetMissionPlayerMap();
+    std::map<GameClientID, CContentPlayerState*> const* playerMap = GetMissionPlayerMap();
     return playerMap->find(playerID) != playerMap->end();
 }
 
@@ -650,7 +650,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 
     if (CSMControllerEvent const* controller = RmControllerOf(event, Message::GROUP_MEMBER_JOINED))
     {
-        unsigned int const* playerID = static_cast<unsigned int const*>(controller->DataPtr);
+        GameClientID const* playerID = static_cast<GameClientID const*>(controller->DataPtr);
         if (!IsMissionPlayer(*playerID))
             return true;
         OnPlayerJoined(*playerID);
@@ -659,9 +659,9 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_PLAYER_LEFT))
     {
-        unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
-        std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-        std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(playerID);
+        GameClientID const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
+        std::map<GameClientID, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
+        std::map<GameClientID, CContentPlayerState*>::iterator it = playerMap->find(playerID);
         if (it == playerMap->end())
             return true;
         std::vector<CContentPlayerState*> leaving;
@@ -674,8 +674,8 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     {
         pub::Controller::PlayerLoadMessage const* load =
             static_cast<pub::Controller::PlayerLoadMessage const*>(controller->DataPtr);
-        std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-        std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(load->PlayerID);
+        std::map<GameClientID, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
+        std::map<GameClientID, CContentPlayerState*>::iterator it = playerMap->find(load->PlayerID);
         if (it == playerMap->end())
             return true;
         SetPlayerAttitudes(it->second);
@@ -770,7 +770,7 @@ void CRmVignetteMachine::OnCriticalLootSpawned(unsigned int lootID)
     if (active != m_ActiveObjectives.end())
     {
         CRmRecordList critical = m_Loot->Query(record->CriticalLootMode, RM_LOOT_CRITICAL,
-                                                0, RM_RECORD_ALIVE, 0);
+                                                0, RM_RECORD_ALIVE, NO_CLIENT_ID);
         static_cast<CRmObjectiveTargets*>(*active)
             ->SetTargetRecords(&critical, m_Mission->GetPlayerStates(), RM_RECORD_FLAG_TARGET, systemID, where);
         RebuildObjective((*active)->Key);
@@ -788,8 +788,8 @@ void CRmVignetteMachine::OnCriticalLootSpawned(unsigned int lootID)
 // The loss of a player's ship near the battle costs a life. The mission fails without lives.
 void CRmVignetteMachine::OnPlayerShipDestroyed(ObjectDestroyedMessage const* destroyed)
 {
-    std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-    std::map<unsigned int, CContentPlayerState*>::iterator it =
+    std::map<GameClientID, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
+    std::map<GameClientID, CContentPlayerState*>::iterator it =
         playerMap->find(destroyed->OwnerPlayer);
     if (it == playerMap->end())
         return;
@@ -1363,9 +1363,9 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
     // because HandleAnyState has to see the message too.
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_PLAYER_LEFT))
     {
-        unsigned int const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
-        std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
-        std::map<unsigned int, CContentPlayerState*>::iterator it = playerMap->find(playerID);
+        GameClientID const playerID = static_cast<CRmPlayerLeftMessage const*>(message)->PlayerID;
+        std::map<GameClientID, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
+        std::map<GameClientID, CContentPlayerState*>::iterator it = playerMap->find(playerID);
         if (it == playerMap->end())
             return false;
         if (!it->second->HasShip())
@@ -1440,7 +1440,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
         if (!IsMissionPlayer(destroyed->OwnerPlayer))
             return false;
         CRmRecordList critical =
-            m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ANY, 0);
+            m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, 0, RM_RECORD_ANY, NO_CLIENT_ID);
         CRmLootRecord const* const first = static_cast<CRmLootRecord*>(critical.Records.front());
         if (first->State == RM_RECORD_TRACTORED && first->HolderID == destroyed->OwnerPlayer)
         {
@@ -1542,7 +1542,7 @@ void CRmVignetteMachine::OnCriticalLootDropped(unsigned int lootID)
     std::vector<CRmObjective*>::iterator active =
         FindObjective(mode == RM_CRITICAL_LOOT_DESTROY ? RM_OBJ_DESTROY_LOOT : RM_OBJ_TRACTOR_LOOT);
     CRmRecordList critical = m_Loot->Query(record->CriticalLootMode, RM_LOOT_CRITICAL,
-                                                0, RM_RECORD_ALIVE, 0);
+                                                0, RM_RECORD_ALIVE, NO_CLIENT_ID);
     CRmObjective* const objective = *active;
     static_cast<CRmObjectiveTargets*>(objective)
         ->SetTargetRecords(&critical, GetMissionPlayers(), RM_RECORD_FLAG_TARGET, systemID, where);

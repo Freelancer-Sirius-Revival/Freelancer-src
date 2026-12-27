@@ -4,7 +4,7 @@
 
 class DLL MailManager : public Singleton<MailManager>
 {
-	std::string GetCharacterName(const std::variant<uint, std::wstring>& character) const;
+	std::string GetCharacterName(const std::variant<GameClientID, std::wstring>& character) const;
 
   public:
 	struct MailItem
@@ -50,7 +50,7 @@ class DLL MailManager : public Singleton<MailManager>
 	/// <param name="character">If a uint specified, it calculates to the id of the online user. Otherwise a string is used for their character name.</param>
 	/// <param name="item">The preconstructed mail object.</param>
 	/// <returns>Nothing in the event of success, otherwise an std::string of an err</returns>
-	cpp::result<void, std::string> SendNewMail(const std::variant<uint, std::wstring>& character, const MailItem& item) const;
+	cpp::result<void, std::string> SendNewMail(const std::variant<GameClientID, std::wstring>& character, const MailItem& item) const;
 
 	/// <summary>
 	/// Gets a list of mail from the target character, ordered by most recent.
@@ -59,7 +59,7 @@ class DLL MailManager : public Singleton<MailManager>
 	/// <param name="ignoreRead">If true, mail that has already been read is skipped.</param>
 	/// <param name="page">Mail will be returned in batches of 15. The page will indicate which batch should be returned.</param>
 	/// <returns>An std::vector of MailItem in s returned in the event of success, otherwise an std::string of an err.</returns>
-	cpp::result<std::vector<MailItem>, std::string> GetMail(const std::variant<uint, std::wstring>& character, const bool& ignoreRead, const int& page);
+	cpp::result<std::vector<MailItem>, std::string> GetMail(const std::variant<GameClientID, std::wstring>& character, const bool& ignoreRead, const int& page);
 
 	/// <summary>
 	/// Get's the associated mail item by accessing it via ID and character name.
@@ -67,7 +67,7 @@ class DLL MailManager : public Singleton<MailManager>
 	/// <param name="character">If a uint specified, it calculates to the id of the online user. Otherwise a string is used for their character name.</param>
 	/// <param name="index">The mail item number.</param>
 	/// <returns>A mail item in the event of success, otherwise an std::string of err</returns>
-	cpp::result<MailItem, std::string> GetMailById(const std::variant<uint, std::wstring>& character, const int64& index);
+	cpp::result<MailItem, std::string> GetMailById(const std::variant<GameClientID, std::wstring>& character, const int64& index);
 
 	/// <summary>
 	/// Delete mail specified by the mail number.
@@ -75,7 +75,7 @@ class DLL MailManager : public Singleton<MailManager>
 	/// <param name="character">If a uint specified, it calculates to the id of the online user. Otherwise a string is used for their character name.</param>
 	/// <param name="index">The mail item number.</param>
 	/// <returns>Nothing in the event of success, otherwise an std::string of an err</returns>
-	cpp::result<void, std::string> DeleteMail(const std::variant<uint, std::wstring>& character, const int64& index) const;
+	cpp::result<void, std::string> DeleteMail(const std::variant<GameClientID, std::wstring>& character, const int64& index) const;
 
 	/// <summary>
 	/// Delete all mail on the character specified
@@ -83,7 +83,7 @@ class DLL MailManager : public Singleton<MailManager>
 	/// <param name="character">If a uint specified, it calculates to the id of the online user. Otherwise a string is used for their character name.</param>
 	/// <param name="readMailOnly">If true, only mail that has been read will be purged.</param>
 	/// <returns>An int64 listing the amount of mail deleted in the event of success, otherwise an std::string of an err</returns>
-	cpp::result<int64, std::string> PurgeAllMail(const std::variant<uint, std::wstring>& character, const bool& readMailOnly);
+	cpp::result<int64, std::string> PurgeAllMail(const std::variant<GameClientID, std::wstring>& character, const bool& readMailOnly);
 
 	/// <summary>
 	/// Changes all references to a character name within the database in the event of it being changed.
@@ -98,13 +98,13 @@ class DLL MailManager : public Singleton<MailManager>
 	/// </summary>
 	/// <param name="character">The client id or character name.</param>
 	// <returns>An int64 listing the number of mail items that are unread in the event of success, otherwise an std::string of an err</returns>
-	cpp::result<int64, std::string> GetUnreadMail(const std::variant<uint, std::wstring>& character);
+	cpp::result<int64, std::string> GetUnreadMail(const std::variant<GameClientID, std::wstring>& character);
 
 	/// <summary>
 	/// Informs the user if they have unread mail.
 	/// </summary>
 	/// <param name="character">The client id or character name.</param>
-	void SendMailNotification(const std::variant<uint, std::wstring>& character);
+	void SendMailNotification(const std::variant<GameClientID, std::wstring>& character);
 
 	/// <summary>
 	/// Remove all mail that no longer have valid character references

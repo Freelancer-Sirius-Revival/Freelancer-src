@@ -596,9 +596,9 @@ namespace
         if (objB != nullptr && !IsObjectClass(objB, CObject::CLASS_SIMPLE))
             objB = nullptr;
 
-        unsigned const ownerA = objA != nullptr ? static_cast<CSimple*>(objA)->GetOwnerPlayer() : 0;
-        unsigned const ownerB = objB != nullptr ? static_cast<CSimple*>(objB)->GetOwnerPlayer() : 0;
-        unsigned const self = GetPlayerConnectionID();
+        GameClientID const ownerA = objA != nullptr ? static_cast<CSimple*>(objA)->GetOwnerPlayer() : NO_CLIENT_ID;
+        GameClientID const ownerB = objB != nullptr ? static_cast<CSimple*>(objB)->GetOwnerPlayer() : NO_CLIENT_ID;
+        GameClientID const self = GetPlayerConnectionID();
         if (ownerA != self && ownerB != self)
             return IVP_FALSE;
 

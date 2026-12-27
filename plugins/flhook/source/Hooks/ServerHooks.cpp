@@ -89,8 +89,8 @@ namespace IServerImplHook
 			if (text == nullptr)
 				return true;
 
-			const uint fromId = cidFrom.ID;
-			if (fromId == 0)
+			const GameClientID fromId = (GameClientID)cidFrom.ID;
+			if (fromId == NO_CLIENT_ID)
 			{
 				chatData->characterName = L"CONSOLE";
 			}
@@ -187,7 +187,7 @@ namespace IServerImplHook
 			eventString.reserve(256);
 			eventString = L"chat";
 			eventString += L" from=";
-			if (fromId == SpecialChatIds::CONSOLE)
+			if (cidFrom.ID == SpecialChatIds::CONSOLE)
 				eventString += L"console";
 			else
 			{
@@ -199,7 +199,7 @@ namespace IServerImplHook
 			}
 
 			eventString += L" id=";
-			eventString += std::to_wstring(fromId);
+			eventString += std::to_wstring((uint)fromId);
 
 			eventString += L" type=";
 			if (cidTo.ID == SpecialChatIds::UNIVERSE)
@@ -223,7 +223,7 @@ namespace IServerImplHook
 					eventString += L"console";
 				else
 				{
-					const auto* toName = ToWChar(Players.GetActiveCharacterName(cidTo.ID));
+					const auto* toName = ToWChar(Players.GetActiveCharacterName((GameClientID)cidTo.ID));
 					if (!toName)
 						eventString += L"unknown";
 					else
@@ -382,7 +382,7 @@ namespace IServerImplHook
 namespace IServerImplHook
 {
 	// The connects whose BEFORE step stopped FLHook's own handling; the AFTER step skips them.
-	std::set<uint> g_RefusedConnects;
+	std::set<GameClientID> g_RefusedConnects;
 
 	void OnConnect_Before(ClientId client)
 	{

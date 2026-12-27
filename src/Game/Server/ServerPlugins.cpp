@@ -95,23 +95,25 @@ namespace
         for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
              slot = g_Players.TraverseActive(slot))
         {
-            if (slot->ClientID > clientID && (next == 0 || slot->ClientID < next))
-                next = slot->ClientID;
+            unsigned int const slotID = (unsigned int)slot->ClientID;
+            if (slotID > clientID && (next == 0 || slotID < next))
+                next = slotID;
         }
         return next;
     }
 
     int __cdecl GetPlayer(unsigned int clientID, DecompPlayerInfo* info)
     {
-        if (info == nullptr || info->Size < sizeof(DecompPlayerInfo) || !g_Players.IsValid(clientID))
+        GameClientID const id = (GameClientID)clientID;
+        if (info == nullptr || info->Size < sizeof(DecompPlayerInfo) || !g_Players.IsValid(id))
             return 0;
-        PlayerData const& player = g_Players[clientID];
+        PlayerData const& player = g_Players[id];
         DecompPlayerInfo result = {sizeof(DecompPlayerInfo)};
         result.ClientID = clientID;
         result.SystemID = (unsigned int)player.SystemID;
         result.BaseID = IsSetID(player.CurrentBase) ? player.CurrentBase : 0;
         result.ShipID = result.BaseID == 0 ? player.ShipObjectID : 0;
-        result.GroupID = g_Players.GetGroupID(clientID);
+        result.GroupID = g_Players.GetGroupID(id);
         result.Admin = SinglePlayer() || (player.Account != nullptr && player.Account->Admin) ? 1 : 0;
         if (player.HasSelectedCharacter())
             wcsncpy_s(result.Name, DECOMP_PLAYER_NAME_CHARS, player.GetCharacterName(), _TRUNCATE);
@@ -121,21 +123,23 @@ namespace
 
     int __cdecl SaveGame(unsigned int clientID, char const* fileName, wchar_t const* description)
     {
+        GameClientID const id = (GameClientID)clientID;
         // Only a name, so that the file stays in the folder of the account.
         if (fileName == nullptr || fileName[0] == '\0' || strchr(fileName, '\\') != nullptr ||
             strchr(fileName, '/') != nullptr || strchr(fileName, ':') != nullptr ||
-            !g_Players.IsValid(clientID))
+            !g_Players.IsValid(id))
         {
             return 0;
         }
-        return g_Players[clientID].SaveGame(fileName, description, 0) ? 1 : 0;
+        return g_Players[id].SaveGame(fileName, description, 0) ? 1 : 0;
     }
 
     int __cdecl MovePlayer(unsigned int clientID, unsigned int systemID, float const position[3],
                            float const orientation[9])
     {
+        GameClientID const id = (GameClientID)clientID;
         if (position == nullptr || orientation == nullptr || systemID == 0 ||
-            !g_Players.IsValid(clientID))
+            !g_Players.IsValid(id))
         {
             return 0;
         }
@@ -143,7 +147,7 @@ namespace
         Matrix const rotation(orientation[0], orientation[1], orientation[2], orientation[3],
                               orientation[4], orientation[5], orientation[6], orientation[7],
                               orientation[8]);
-        return Server_MovePlayerShip(clientID, target, &rotation, (StarSystemID)systemID) ? 1 : 0;
+        return Server_MovePlayerShip(id, target, &rotation, (StarSystemID)systemID) ? 1 : 0;
     }
 
     unsigned int __cdecl GetLoadoutArchetype(unsigned int loadoutID)
@@ -249,11 +253,11 @@ void ServerPluginsUpdate(DecompHookStep step)
     Run(DECOMP_SERVER_UPDATE, step, &args);
 }
 
-void ServerPluginsConnect(unsigned int clientID, DecompHookStep step)
+void ServerPluginsConnect(GameClientID clientID, DecompHookStep step)
 {
     if (!HasHook(DECOMP_SERVER_CONNECT, step))
         return;
-    DecompServerConnectArgs args = {sizeof(args), clientID};
+    DecompServerConnectArgs args = {sizeof(args), (unsigned int)clientID};
     Run(DECOMP_SERVER_CONNECT, step, &args);
 }
 

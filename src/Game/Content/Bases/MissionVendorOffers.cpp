@@ -189,7 +189,7 @@ void MissionVendorOfferDescription::Init()
     Description.Reset();
     Briefing.Reset();
     Reward = 0;
-    Filter = 0;
+    Filter = NO_CLIENT_ID;
 }
 
 // The reason is also reported when there are missions.

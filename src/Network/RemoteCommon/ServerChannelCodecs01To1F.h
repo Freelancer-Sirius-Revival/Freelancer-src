@@ -134,7 +134,7 @@ public:
     Vector Velocity;
     Vector AngularVelocity;              // not sent
     float Throttle;                      // sent as a 127-scale byte
-    unsigned int OwnerPlayer;            // only the low byte is sent
+    GameClientID OwnerPlayer;            // only the low byte is sent
     unsigned short GroupNameID;           // low word
     unsigned char ReputationRank;        // low byte
     unsigned short GroupID;           // low word

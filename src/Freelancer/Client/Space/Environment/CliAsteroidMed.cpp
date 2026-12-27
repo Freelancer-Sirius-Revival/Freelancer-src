@@ -63,7 +63,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     if (!SinglePlayer())
     {
         CObject const* const otherObj = other->GetObject();
-        unsigned owner = 0;
+        GameClientID owner = NO_CLIENT_ID;
         if (otherObj != nullptr && IsObjectClass(otherObj, CObject::CLASS_SIMPLE))
             owner = static_cast<CSimple const*>(otherObj)->GetOwnerPlayer();
         else

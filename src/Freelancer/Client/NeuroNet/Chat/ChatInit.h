@@ -160,15 +160,15 @@ void ChatShutdown();
 void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes);
 
 // notify posts a notice.
-void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify);
+void ChatPlayerJoined(wchar_t const* name, GameClientID playerID, bool notify);
 // notify posts a notice.
-void ChatPlayerLeft(unsigned playerID, bool notify);
+void ChatPlayerLeft(GameClientID playerID, bool notify);
 // Nothing happens for an unknown player.
-void ChatSetPlayerGroupID(unsigned playerID, unsigned value);
-void ChatSetPlayerRank(unsigned playerID, unsigned rank);
-void ChatSetPlayerSystemID(unsigned playerID, StarSystemID systemID);
+void ChatSetPlayerGroupID(GameClientID playerID, unsigned value);
+void ChatSetPlayerRank(GameClientID playerID, unsigned rank);
+void ChatSetPlayerSystemID(GameClientID playerID, StarSystemID systemID);
 // Null for an unknown player.
-RenderDisplayList* ChatFindPlayerName(unsigned playerID);
+RenderDisplayList* ChatFindPlayerName(GameClientID playerID);
 
 void ChatPostLostAffiliation(wchar_t const* name);
 void ChatPostNewAffiliation(wchar_t const* name);

@@ -550,7 +550,7 @@ namespace
 {
     // True when the placement is reserved, or when the player already sees a character in the
     // role. The character then gets one more use and keeps its offer.
-    bool FillsFixture(BaseRoomState& state, CBaseFixture const& fixture, unsigned int playerID)
+    bool FillsFixture(BaseRoomState& state, CBaseFixture const& fixture, GameClientID playerID)
     {
         if (state.HasLock(playerID, fixture.Placement))
             return true;
@@ -564,7 +564,7 @@ namespace
 } // namespace
 
 // Retail: 0x06eaa3e0
-void CContentBase::OnPlayerEnter(unsigned int playerID)
+void CContentBase::OnPlayerEnter(GameClientID playerID)
 {
     for (BaseRoom const& room : Rooms)
     {
@@ -592,7 +592,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 }
 
 // Retail: 0x06eaa790
-void CContentBase::OnPlayerExit(unsigned int playerID)
+void CContentBase::OnPlayerExit(GameClientID playerID)
 {
     for (auto& [roomID, state] : RoomStates)
     {

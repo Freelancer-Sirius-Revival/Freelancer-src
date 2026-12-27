@@ -63,7 +63,7 @@ namespace
 
     // The previous affiliation by client id. The callers of GetChangedAffiliationClientMap empty
     // it.
-    std::map<unsigned int, unsigned int> s_ChangedAffiliationClientMap;
+    std::map<GameClientID, unsigned int> s_ChangedAffiliationClientMap;
 
     float const AFFILIATION_KEEP_FEELING = 0.65f;
     float s_AffiliationJoinFeeling = 0.9f;
@@ -165,7 +165,7 @@ namespace
 // Retail: 0x0631fdd0
 void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
 {
-    if (ClientID == 0)
+    if (ClientID == NO_CLIENT_ID)
         return;
 
     float bestFeeling = s_AffiliationJoinFeeling;
@@ -198,7 +198,7 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
 }
 
 // Retail: 0x0631e8d0
-std::map<unsigned int, unsigned int>* __cdecl Reputation::GetChangedAffiliationClientMap()
+std::map<GameClientID, unsigned int>* __cdecl Reputation::GetChangedAffiliationClientMap()
 {
     if (s_ChangedAffiliationClientMap.size() != 0)
         return &s_ChangedAffiliationClientMap;
@@ -209,7 +209,7 @@ std::map<unsigned int, unsigned int>* __cdecl Reputation::GetChangedAffiliationC
 Reputation::Vibe::VibeValue::VibeValue()
     : Affiliation(NO_AFFILIATION)
     , AttitudeTowardsPlayer(0.0f)
-    , ClientID(0)
+    , ClientID(NO_CLIENT_ID)
     , AffiliationGroup(nullptr)
     , Infocard(0)
     , Rank(0)
@@ -241,7 +241,7 @@ void Reputation::Vibe::VibeValue::CopyFieldsFrom(VibeValue const& other)
 Reputation::Vibe::VibeValue::VibeValue(VibeValue const& other)
     : Affiliation(NO_AFFILIATION)
     , AttitudeTowardsPlayer(other.AttitudeTowardsPlayer)
-    , ClientID(0)
+    , ClientID(NO_CLIENT_ID)
     , AffiliationGroup(nullptr)
     , Infocard(0)
     , Rank(0)
@@ -365,7 +365,7 @@ VibeResult __cdecl Reputation::Vibe::GetAffiliation(int const& vibeID, unsigned&
     VibeValue const* v = FindVibe(vibeID);
     if (v == nullptr)
         return VIBE_RESULT_NOT_FOUND;
-    if (excludeIfPlayerOwned && v->ClientID != 0)
+    if (excludeIfPlayerOwned && v->ClientID != NO_CLIENT_ID)
         out = NO_AFFILIATION;
     else
         out = v->Affiliation;
@@ -396,16 +396,16 @@ VibeResult __cdecl Reputation::Vibe::SetAffiliation(int const& vibeID, unsigned 
 }
 
 // Retail: 0x06320f10
-unsigned __cdecl Reputation::Vibe::GetClientID(int vibeID)
+GameClientID __cdecl Reputation::Vibe::GetClientID(int vibeID)
 {
     VibeValue const* v = FindDynamicVibe(vibeID);
     if (v == nullptr)
-        return 0;
+        return NO_CLIENT_ID;
     return v->ClientID;
 }
 
 // Retail: 0x06320ea0
-VibeResult __cdecl Reputation::Vibe::SetClientID(int vibeID, unsigned clientID)
+VibeResult __cdecl Reputation::Vibe::SetClientID(int vibeID, GameClientID clientID)
 {
     VibeValue* v = FindDynamicVibe(vibeID);
     if (v == nullptr)
@@ -501,7 +501,7 @@ VibeResult __cdecl Reputation::Vibe::GetGroupFeelingsTowards(int const& vibeID, 
 
     if (Reputation::GetFeelingsTowards(factionID, v->Affiliation, out) != 0)
         return VIBE_RESULT_TARGET_NOT_FOUND;
-    if (v->ClientID != 0)
+    if (v->ClientID != NO_CLIENT_ID)
         out = 0.0f;
 
     out = v->FindGroupFeelingOverride(factionID) + out;
@@ -525,7 +525,7 @@ VibeResult __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int const& vibeID, 
     if (Reputation::GetFeelingsTowards(factionID, v->Affiliation, base) == 0)
     {
         result = VIBE_RESULT_OK;
-        float const delta = feeling - (v->ClientID != 0 ? 0.0f : base);
+        float const delta = feeling - (v->ClientID != NO_CLIENT_ID ? 0.0f : base);
         if (FindGroupConst(factionID) != nullptr)
         {
             float clamped = (MAX_FEELING < delta) ? MAX_FEELING : delta;
@@ -553,7 +553,7 @@ VibeResult __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int const& vibeID, 
         }
     }
 
-    if (v->ClientID == 0)
+    if (v->ClientID == NO_CLIENT_ID)
         return result;
     if (v->Affiliation != NO_AFFILIATION)
     {
@@ -617,7 +617,7 @@ VibeResult __cdecl Reputation::Vibe::Set(int const& vibeID, unsigned affiliation
 
     v->Affiliation = affiliation;
     // Only an NPC keeps the record of its faction.
-    if (v->ClientID == 0)
+    if (v->ClientID == NO_CLIENT_ID)
         v->AffiliationGroup = FindGroupConst(affiliation);
     v->Rank = rank;
 
@@ -668,7 +668,7 @@ namespace
                     base = it->second;
             }
         }
-        if (to.ClientID != 0)
+        if (to.ClientID != NO_CLIENT_ID)
             base = 0.0f;
 
         double sum = (double)base + to.FindGroupFeelingOverride(from.Affiliation);
@@ -789,7 +789,7 @@ VibeResult __cdecl Reputation::Vibe::AdjustAttitude(int const& fromVibeID, int c
         entry->Delta = (float)((double)delta - base);
         return VIBE_RESULT_OK;
     }
-    if (to->ClientID != 0)
+    if (to->ClientID != NO_CLIENT_ID)
         base = 0.0f;
 
     double sum = (double)to->FindGroupFeelingOverride(from->Affiliation) + base;

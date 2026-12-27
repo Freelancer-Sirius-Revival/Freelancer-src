@@ -420,7 +420,7 @@ unsigned int CServerSetDirectivePacket::Decode(const unsigned char* buffer,
 
 // A null name is sent as a count of 0.
 // Retail: 0x06b466f0
-void CServerPlayerListPacket::SetEntry(const wchar_t* name, unsigned int playerID)
+void CServerPlayerListPacket::SetEntry(const wchar_t* name, GameClientID playerID)
 {
     PlayerID = playerID;
     Name.clear();
@@ -610,8 +610,8 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
 
 // Retail: 0x06be7cd0 (RemoteServer), 0x06b4d0b0 (RemoteClient)
 CServerMiscObjUpdatePacket::CServerMiscObjUpdatePacket()
-    : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE), Flags(0), PlayerID(0), ObjectID(0), Rank(0),
-      SystemID(NO_SYSTEM_ID), GroupID(0), MissionID(0), MissionSetBy(0),
+    : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE), Flags(0), PlayerID(NO_CLIENT_ID), ObjectID(0), Rank(0),
+      SystemID(NO_SYSTEM_ID), GroupID(0), MissionID(0), MissionSetBy(NO_CLIENT_ID),
       Affiliation(NO_AFFILIATION), IDCount(0) {}
 
 // Retail: 0x06b45830
@@ -622,7 +622,7 @@ void CServerMiscObjUpdatePacket::SetObjectID(unsigned int value)
 }
 
 // Retail: 0x06b45840
-void CServerMiscObjUpdatePacket::SetPlayerID(unsigned int value)
+void CServerMiscObjUpdatePacket::SetPlayerID(GameClientID value)
 {
     Flags |= MISC_OBJ_UPDATE_FLAG_PLAYER_ID;
     PlayerID = value;
@@ -643,7 +643,7 @@ void CServerMiscObjUpdatePacket::SetGroupID(unsigned int value)
 }
 
 // Retail: 0x06b45870
-void CServerMiscObjUpdatePacket::SetMission(unsigned int missionID, unsigned int missionSetBy)
+void CServerMiscObjUpdatePacket::SetMission(unsigned int missionID, GameClientID missionSetBy)
 {
     Flags |= MISC_OBJ_UPDATE_FLAG_MISSION;
     MissionID = missionID;

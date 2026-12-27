@@ -71,7 +71,7 @@ struct ShipInfo
     unsigned int DockingBaseID;
     int HitPts;
     // This player gets the ship marked, as with pub::Player::MarkObj. 0 for none.
-    unsigned int MarkPlayerID;
+    GameClientID MarkPlayerID;
     unsigned int ReputationRank;
 };
 
@@ -99,7 +99,7 @@ struct SolarInfo
     // Must not be empty (PUB_RESULT_INVALID_ARGUMENT). The function does not test the length.
     char Nickname[0x44];
     // This player gets the solar marked, as with pub::Player::MarkObj. 0 for none.
-    unsigned int MarkPlayerID;
+    GameClientID MarkPlayerID;
 };
 
 // The argument of pub::SpaceObj::CreateLoot.
@@ -117,7 +117,7 @@ struct LootInfo
     float HitPtsScale;              // the part of the maximum hit points
     bool CanAITractor;
     bool Mission;
-    unsigned int MarkForPlayer;     // the player for whom it is marked, 0 for none
+    GameClientID MarkForPlayer;     // the player for whom it is marked, 0 for none
 };
 
 // namespace pub.

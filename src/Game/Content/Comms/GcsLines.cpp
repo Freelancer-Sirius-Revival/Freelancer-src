@@ -181,7 +181,7 @@ namespace
     {
         CContentPlayerState const* const player = FindContentPlayerStateByShip(ship->SpaceObjID);
         DecompServerCallSignArgs callSign = {sizeof(callSign)};
-        callSign.ClientID = player != nullptr ? player->GetPlayerID() : 0;
+        callSign.ClientID = player != nullptr ? (unsigned int)player->GetPlayerID() : 0;
         callSign.Formation = s_PlayerFormation;
         callSign.Number = s_PlayerNumber;
         callSign.SecondNumber = s_PlayerSecondNumber;
@@ -545,7 +545,7 @@ CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* system)
 bool CGcsPlayerListLine::CanPlay() const
 {
     // The first player with a ship decides.
-    for (unsigned int playerID : m_PlayerIDs)
+    for (GameClientID playerID : m_PlayerIDs)
     {
         CContentPlayerState const* const state = FindContentPlayerState(playerID);
         if (state == nullptr || state->GetShipObject() == nullptr)
@@ -582,7 +582,7 @@ void CGcsPlayerListLine::Play()
 
     // Also null when the last player has no state.
     CContentPlayerState const* lastState = nullptr;
-    for (unsigned int playerID : m_PlayerIDs)
+    for (GameClientID playerID : m_PlayerIDs)
     {
         lastState = FindContentPlayerState(playerID);
         if (lastState == nullptr)
@@ -612,7 +612,7 @@ void CGcsPlayerListLine::Play()
 // Retail: 0x06ed6560
 bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done) const
 {
-    for (unsigned int playerID : m_PlayerIDs)
+    for (GameClientID playerID : m_PlayerIDs)
     {
         CContentPlayerState const* const state = FindContentPlayerStateByShip(done->ListenerID);
         if (state != nullptr && state->GetPlayerID() == playerID && Speaker == done->SpeakerID &&

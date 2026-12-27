@@ -75,7 +75,7 @@ bool CSrvLoot::Update(float dt)
         return false;
 
     // The client of a player moves his loot.
-    unsigned int const mode = (Csimple()->GetOwnerPlayer() != 0) ? CObject::UPDATE_DUMB
+    unsigned int const mode = (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID) ? CObject::UPDATE_DUMB
                                                             : CObject::UPDATE_DEFAULT;
     m_Object->Update(dt, mode);
 
@@ -128,7 +128,7 @@ bool CSrvLoot::Destroy(DestroyType kind, unsigned int objID)
     event.ObjID = GetID();
     event.KillerID = objID;
     event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-    event.OwnerPlayer = 0;
+    event.OwnerPlayer = NO_CLIENT_ID;
     event.Kind = kind;
     event.Position = GetPosition();
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &event);

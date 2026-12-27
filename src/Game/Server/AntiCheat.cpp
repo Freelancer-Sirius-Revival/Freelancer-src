@@ -236,7 +236,7 @@ namespace
         std::map<unsigned int, unsigned int> VisitPackages;
     };
 
-    std::map<unsigned int, SessionState> s_Sessions;
+    std::map<GameClientID, SessionState> s_Sessions;
 
     double Now()
     {
@@ -269,18 +269,18 @@ namespace
         account = Narrow(player.AccountName);
     }
 
-    void PrintLine(unsigned int sessionID, char const* check, char const* text)
+    void PrintLine(GameClientID sessionID, char const* check, char const* text)
     {
         std::string character = "?";
         std::string account = "?";
         if (g_Players.IsValid(sessionID))
             PlayerNames(g_Players[sessionID], character, account);
         g_Fdump(FDUMP_ERROR, "LOG: anticheat %s by %s (%s) client %u: %s", check, character.c_str(),
-                account.c_str(), sessionID, text);
+                account.c_str(), (unsigned int)sessionID, text);
     }
 
     // Starts a new second and writes how many lines the last one has left out.
-    void StartLineSecond(SessionState& state, unsigned int sessionID)
+    void StartLineSecond(SessionState& state, GameClientID sessionID)
     {
         long long const second = (long long)std::floor(Now());
         if (second == state.LineSecond)
@@ -297,7 +297,7 @@ namespace
     }
 
     // Writes the line unless LINES_PER_SECOND is reached.
-    void WriteLine(unsigned int sessionID, char const* check, char const* text)
+    void WriteLine(GameClientID sessionID, char const* check, char const* text)
     {
         SessionState& state = s_Sessions[sessionID];
         StartLineSecond(state, sessionID);
@@ -311,7 +311,7 @@ namespace
     }
 
     // Writes the first hit of a test and then every 100th.
-    void Report(char const* kind, unsigned int sessionID, char const* check, char const* format,
+    void Report(char const* kind, GameClientID sessionID, char const* check, char const* format,
                 va_list args)
     {
         SessionState& state = s_Sessions[sessionID];
@@ -327,7 +327,7 @@ namespace
     }
 
     // For reports that a client without changes cannot send.
-    void ReportImpossible(unsigned int sessionID, char const* check, char const* format, ...)
+    void ReportImpossible(GameClientID sessionID, char const* check, char const* format, ...)
     {
         va_list args;
         va_start(args, format);
@@ -336,7 +336,7 @@ namespace
     }
 
     // For values above those of the server. The report is accepted.
-    void ReportMeasured(unsigned int sessionID, char const* check, char const* format, ...)
+    void ReportMeasured(GameClientID sessionID, char const* check, char const* format, ...)
     {
         if (!s_LogMeasured)
             return;
@@ -347,7 +347,7 @@ namespace
     }
 
     // For reports that are accepted and only logged.
-    void ReportObserved(unsigned int sessionID, char const* check, char const* format, ...)
+    void ReportObserved(GameClientID sessionID, char const* check, char const* format, ...)
     {
         va_list args;
         va_start(args, format);
@@ -384,7 +384,7 @@ namespace
     }
 
     // An object that is no CSimple belongs to the sender, as in the client.
-    unsigned int OwnerOf(CSrvGameObject const* obj, unsigned int sessionID)
+    GameClientID OwnerOf(CSrvGameObject const* obj, GameClientID sessionID)
     {
         CSimple const* const simple = obj->Csimple();
         return simple != nullptr ? simple->GetOwnerPlayer() : sessionID;
@@ -469,7 +469,7 @@ namespace
     }
 
     // Logs more reports within RATE_WINDOW than perSecond allows.
-    void MeasureRate(std::deque<double>& times, double perSecond, double margin, unsigned int sessionID,
+    void MeasureRate(std::deque<double>& times, double perSecond, double margin, GameClientID sessionID,
                      char const* check)
     {
         double const now = Now();
@@ -551,7 +551,7 @@ namespace
     // the two prices. When the removed item does not fit the sale, or the price is unknown, it
     // logs that and pays the claim.
     int SaleAmount(PlayerData const& player, PendingSale const& sale, unsigned short equipID, int count,
-                   unsigned int sessionID)
+                   GameClientID sessionID)
     {
         EquipDesc const* const item = player.Equipment.FindEquipmentItem(equipID);
         if (item == nullptr || count <= 0 || sale.BaseID != player.CurrentBase ||
@@ -584,7 +584,7 @@ namespace
     }
 
     // A sale whose item was not removed is not paid.
-    void DropSale(SessionState& state, unsigned int sessionID, char const* cause)
+    void DropSale(SessionState& state, GameClientID sessionID, char const* cause)
     {
         PendingSale const sale = state.Sale;
         state.Sale = PendingSale();
@@ -594,7 +594,7 @@ namespace
     }
 
     // null in single player and for a session without a player.
-    SessionState* MultiplayerState(unsigned int sessionID)
+    SessionState* MultiplayerState(GameClientID sessionID)
     {
         if (SinglePlayer())
             return nullptr;
@@ -604,27 +604,27 @@ namespace
     }
 
     // The client whose packet is being handled, 0 for none.
-    unsigned int Sender()
+    GameClientID Sender()
     {
         if (SinglePlayer())
-            return 0;
-        unsigned int const sender = StringCacheGetSource();
-        if (sender == 0 || !g_Players.IsValid(sender))
-            return 0;
+            return NO_CLIENT_ID;
+        GameClientID const sender = StringCacheGetSource();
+        if (sender == NO_CLIENT_ID || !g_Players.IsValid(sender))
+            return NO_CLIENT_ID;
         return sender;
     }
 } // namespace
 
 namespace AntiCheat
 {
-void ResetSession(unsigned int sessionID)
+void ResetSession(GameClientID sessionID)
 {
     if (SinglePlayer())
         return;
     s_Sessions[sessionID] = SessionState();
 }
 
-void OnLaunch(unsigned int sessionID, CSrvGameObject const* ship)
+void OnLaunch(GameClientID sessionID, CSrvGameObject const* ship)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -642,7 +642,7 @@ void OnLaunch(unsigned int sessionID, CSrvGameObject const* ship)
         ScanLaunchers(ship, state->Munitions);
 }
 
-void OnBaseEnter(unsigned int sessionID)
+void OnBaseEnter(GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -650,7 +650,7 @@ void OnBaseEnter(unsigned int sessionID)
     state->VisitPackages.clear();
 }
 
-void OnBaseExit(unsigned int sessionID)
+void OnBaseExit(GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -660,7 +660,7 @@ void OnBaseExit(unsigned int sessionID)
     DropSale(*state, sessionID, "the player left the base");
 }
 
-void OnTradeLane(unsigned int sessionID, bool isInLane)
+void OnTradeLane(GameClientID sessionID, bool isInLane)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -670,7 +670,7 @@ void OnTradeLane(unsigned int sessionID, bool isInLane)
     state->MotionQuietUntil = Now() + MOTION_QUIET;
 }
 
-void OnAdminTeleport(unsigned int sessionID, Vector const& target)
+void OnAdminTeleport(GameClientID sessionID, Vector const& target)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -680,18 +680,18 @@ void OnAdminTeleport(unsigned int sessionID, Vector const& target)
     state->TeleportAt = Now();
 }
 
-bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* target, unsigned int sessionID)
+bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* target, GameClientID sessionID)
 {
     if (SinglePlayer())
         return true;
     // A client without changes sends this only for its own objects and with a damage that is
     // finite and not negative.
-    unsigned int const owner = OwnerOf(target, sessionID);
+    GameClientID const owner = OwnerOf(target, sessionID);
     float const damage = info.Damage;
     if (owner != sessionID)
     {
         ReportImpossible(sessionID, "obj_collision", "object %s of player %u, source %s",
-                         FormatLogID(info.TargetID), owner, FormatLogID(info.SourceID));
+                         FormatLogID(info.TargetID), (unsigned int)owner, FormatLogID(info.SourceID));
         return false;
     }
     if (!std::isfinite(damage) || damage < 0.0f)
@@ -704,20 +704,20 @@ bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* ta
 }
 
 bool AcceptBadLandsCollision(SPBadLandsObjCollisionInfo const& info, CSrvGameObject const* target,
-                             unsigned int sessionID)
+                             GameClientID sessionID)
 {
     if (SinglePlayer())
         return true;
-    unsigned int const owner = OwnerOf(target, sessionID);
+    GameClientID const owner = OwnerOf(target, sessionID);
     if (owner == sessionID)
         return true;
     ReportImpossible(sessionID, "badlands_collision", "object %s of player %u",
-                     FormatLogID(info.ObjectID), owner);
+                     FormatLogID(info.ObjectID), (unsigned int)owner);
     return false;
 }
 
 bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject const* victim,
-                             unsigned int sessionID)
+                             GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -727,11 +727,11 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     // A client without changes reports hits of its own ship, and missiles that hit its own
     // objects.
     bool const ownShipAttacks = info.AttackerID == player.ShipObjectID;
-    unsigned int const victimOwner = OwnerOf(victim, sessionID);
+    GameClientID const victimOwner = OwnerOf(victim, sessionID);
     if (!ownShipAttacks && victimOwner != sessionID)
     {
         ReportImpossible(sessionID, "munition_hit", "attacker %s, object %s of player %u, munition %s",
-                         FormatLogID(info.AttackerID), FormatLogID(info.ObjectID), victimOwner,
+                         FormatLogID(info.AttackerID), FormatLogID(info.ObjectID), (unsigned int)victimOwner,
                          FormatLogID(info.ProjectileArchID));
         return false;
     }
@@ -791,7 +791,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
 }
 
 bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, unsigned int lootID,
-                        unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID)
+                        unsigned int secondaryLoot, unsigned int quantity, GameClientID sessionID)
 {
     if (SinglePlayer())
         return true;
@@ -864,7 +864,7 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, unsigned 
     return false;
 }
 
-bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, unsigned int sessionID)
+bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, GameClientID sessionID)
 {
     if (SinglePlayer())
         return true;
@@ -875,10 +875,10 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, uns
 
     // A client without changes sends only its own ship.
     CObject const* const cobj = obj->Cobj();
-    unsigned int const owner = OwnerOf(obj, 0);
+    GameClientID const owner = OwnerOf(obj, NO_CLIENT_ID);
     if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_SHIP) || owner != sessionID)
     {
-        ReportImpossible(sessionID, "obj_update", "object %s of player %u", FormatLogID(info.ObjectID), owner);
+        ReportImpossible(sessionID, "obj_update", "object %s of player %u", FormatLogID(info.ObjectID), (unsigned int)owner);
         return false;
     }
     Quaternion const& q = info.Orientation;
@@ -959,7 +959,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, uns
     return true;
 }
 
-unsigned int QueuedDockBase(unsigned int baseID, unsigned int sessionID)
+unsigned int QueuedDockBase(unsigned int baseID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID))
         return 0;
@@ -993,8 +993,8 @@ unsigned int QueuedDockBase(unsigned int baseID, unsigned int sessionID)
 
 void ObserveHail(unsigned int shipID)
 {
-    unsigned int const sender = Sender();
-    if (sender == 0)
+    GameClientID const sender = Sender();
+    if (sender == NO_CLIENT_ID)
         return;
     PlayerData const& player = g_Players[sender];
     if (IsRecentShip(s_Sessions[sender], player, shipID))
@@ -1004,8 +1004,8 @@ void ObserveHail(unsigned int shipID)
 
 void ObserveCompletion(char const* check, unsigned int objectID)
 {
-    unsigned int const sender = Sender();
-    if (sender == 0)
+    GameClientID const sender = Sender();
+    if (sender == NO_CLIENT_ID)
         return;
     PlayerData const& player = g_Players[sender];
     if (objectID == player.ShipObjectID)
@@ -1026,8 +1026,8 @@ void ObserveCompletion(char const* check, unsigned int objectID)
 
 void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID)
 {
-    unsigned int const sender = Sender();
-    if (sender == 0)
+    GameClientID const sender = Sender();
+    if (sender == NO_CLIENT_ID)
         return;
     PlayerData const& player = g_Players[sender];
     SessionState& state = s_Sessions[sender];
@@ -1037,7 +1037,7 @@ void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID)
                    FormatLogID(speakerID), FormatLogID(listenerID), player.ShipObjectID);
 }
 
-void ObserveHullStatus(unsigned int sessionID, float oldHealth, float newHealth)
+void ObserveHullStatus(GameClientID sessionID, float oldHealth, float newHealth)
 {
     SessionState const* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -1050,7 +1050,7 @@ void ObserveHullStatus(unsigned int sessionID, float oldHealth, float newHealth)
                    (double)newHealth);
 }
 
-void MeasureTradeDistance(unsigned int sessionID, CSrvGameObject const* ownShip, CSrvGameObject const* partnerShip)
+void MeasureTradeDistance(GameClientID sessionID, CSrvGameObject const* ownShip, CSrvGameObject const* partnerShip)
 {
     if (SinglePlayer() || ownShip == nullptr || partnerShip == nullptr)
         return;
@@ -1089,7 +1089,7 @@ void ReportDetector(PlayerData const& player, char const* reason, long long surp
     WriteLine(player.ClientID, "detector", text);
 }
 
-int PackageCountThisVisit(unsigned int sessionID, unsigned int archID)
+int PackageCountThisVisit(GameClientID sessionID, unsigned int archID)
 {
     SessionState const* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -1109,7 +1109,7 @@ int PackageCountThisVisit(unsigned int sessionID, unsigned int archID)
     return total > (long long)INT_MAX ? INT_MAX : (int)total;
 }
 
-void OnGoodBuy(GFGoodBuyInfo const& info, unsigned int sessionID)
+void OnGoodBuy(GFGoodBuyInfo const& info, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -1143,7 +1143,7 @@ void OnGoodBuy(GFGoodBuyInfo const& info, unsigned int sessionID)
     state->Buy = buy;
 }
 
-void OnGoodSell(GFGoodSellInfo const& info, unsigned int sessionID)
+void OnGoodSell(GFGoodSellInfo const& info, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -1161,7 +1161,7 @@ void OnGoodSell(GFGoodSellInfo const& info, unsigned int sessionID)
     state->Sale.Count = info.Count;
 }
 
-bool CashChange(int& delta, unsigned int sessionID)
+bool CashChange(int& delta, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -1215,7 +1215,7 @@ bool CashChange(int& delta, unsigned int sessionID)
     return false;
 }
 
-bool AcceptSetCash(int& cash, unsigned int sessionID)
+bool AcceptSetCash(int& cash, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -1247,7 +1247,7 @@ bool AcceptSetCash(int& cash, unsigned int sessionID)
     return true;
 }
 
-void OnAddItem(unsigned int archID, int count, unsigned int sessionID)
+void OnAddItem(unsigned int archID, int count, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
@@ -1274,7 +1274,7 @@ void OnAddItem(unsigned int archID, int count, unsigned int sessionID)
     player.AdjustCash(-(int)cost, false);
 }
 
-void OnRemoveItem(unsigned short equipID, int count, unsigned int sessionID)
+void OnRemoveItem(unsigned short equipID, int count, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)

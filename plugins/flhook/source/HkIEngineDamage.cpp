@@ -1,7 +1,7 @@
 ﻿#include "Global.hpp"
 
 // Decomp port: the player and the object that the damage entry in progress hits, for the plugins.
-EXPORT uint g_DmgTo = 0;
+EXPORT GameClientID g_DmgTo = NO_CLIENT_ID;
 EXPORT uint g_DmgToSpaceId = 0;
 
 namespace
@@ -29,8 +29,8 @@ bool IEngineHook::ExplosionHit(const DecompServerDamageArgs& args)
 
 	TRY_HOOK
 	{
-		const ClientId client = args.ClientID;
-		if (client)
+		const ClientId client = (GameClientID)args.ClientID;
+		if (client != NO_CLIENT_ID)
 		{ // a player was hit
 			const auto clientInflictor = Hk::Client::GetClientIdByShip(inflictorShip);
 			if (clientInflictor.has_error())
@@ -62,7 +62,7 @@ bool IEngineHook::AddDamageEntry_Before(DecompServerDamageArgs& args)
 	const ushort subObjId = static_cast<ushort>(args.SubObjectID);
 	const auto fate = DamageEntry::SubObjFate::NONE;
 
-	g_DmgTo = args.ClientID;
+	g_DmgTo = (GameClientID)args.ClientID;
 	g_DmgToSpaceId = args.ObjectID;
 
 	bool refused = CallPluginsBefore(HookedCall::IEngine__AddDamageEntry, dmgList, subObjId, args.HitPts, fate);
@@ -93,7 +93,7 @@ bool IEngineHook::AddDamageEntry_Before(DecompServerDamageArgs& args)
 		if (!refused && dmgList->IsInflictorAPlayer() && args.ClientID)
 		{
 			const auto dmgFrom = Hk::Client::GetClientIdByShip(dmgList->GetInflictorID());
-			refused = dmgFrom.has_error() || !AllowPlayerDamage(dmgFrom.value(), args.ClientID);
+			refused = dmgFrom.has_error() || !AllowPlayerDamage(dmgFrom.value(), (GameClientID)args.ClientID);
 		}
 	}
 	CATCH_HOOK({})
@@ -101,7 +101,7 @@ bool IEngineHook::AddDamageEntry_Before(DecompServerDamageArgs& args)
 	if (refused)
 	{
 		AddLog(LogType::Normal, LogLevel::Debug, std::format("damage refused(client={} object={} part={})", args.ClientID, args.ObjectID, subObjId));
-		g_DmgTo = 0;
+		g_DmgTo = NO_CLIENT_ID;
 		g_DmgToSpaceId = 0;
 	}
 	return refused;
@@ -126,14 +126,14 @@ void IEngineHook::AddDamageEntry_After(const DecompServerDamageArgs& args)
 
 		if (args.ClientID && subObjId == 1) // only save hits on the hull (subObjId=1)
 		{
-			ClientInfo[args.ClientID].dmgLast = *dmgList;
+			ClientInfo[(GameClientID)args.ClientID].dmgLast = *dmgList;
 		}
 	}
 	CATCH_HOOK({})
 
 	CallPluginsAfter(HookedCall::IEngine__AddDamageEntry, dmgList, subObjId, args.HitPts, fate);
 
-	g_DmgTo = 0;
+	g_DmgTo = NO_CLIENT_ID;
 	g_DmgToSpaceId = 0;
 }
 
@@ -149,7 +149,7 @@ bool AllowPlayerDamage(ClientId client, ClientId clientTarget)
 
 	const auto* config = FLHookConfig::c();
 
-	if (clientTarget)
+	if (clientTarget != NO_CLIENT_ID)
 	{
 		// anti-dockkill check
 		if (ClientInfo[clientTarget].bSpawnProtected)

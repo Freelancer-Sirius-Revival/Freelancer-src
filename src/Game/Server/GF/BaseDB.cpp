@@ -44,7 +44,7 @@ namespace
     }
 
     // false when the list has the session already.
-    bool AddSession(std::list<unsigned int>& sessions, unsigned int sessionID)
+    bool AddSession(std::list<GameClientID>& sessions, GameClientID sessionID)
     {
         if (std::find(sessions.begin(), sessions.end(), sessionID) != sessions.end())
             return false;
@@ -54,7 +54,7 @@ namespace
 } // namespace
 
 // Retail: 0x06d118c0
-void CCharacterRecord::SendUpdate(unsigned int sessionID)
+void CCharacterRecord::SendUpdate(GameClientID sessionID)
 {
     MarshalBuffer buf;
     buf.UseDefault();
@@ -63,13 +63,13 @@ void CCharacterRecord::SendUpdate(unsigned int sessionID)
 }
 
 // Retail: 0x06d11910
-void CCharacterRecord::SendDestroy(unsigned int sessionID)
+void CCharacterRecord::SendDestroy(GameClientID sessionID)
 {
     g_ClientInterface->SendServerGFDestroyCharacter(sessionID, Props.RoomID, Props.GetKey());
 }
 
 // Retail: 0x06d11950
-void CBehaviorRecord::SendUpdate(unsigned int sessionID)
+void CBehaviorRecord::SendUpdate(GameClientID sessionID)
 {
     MarshalBuffer buf;
     buf.UseDefault();
@@ -78,13 +78,13 @@ void CBehaviorRecord::SendUpdate(unsigned int sessionID)
 }
 
 // Retail: 0x06d119a0
-void CBehaviorRecord::SendDestroy(unsigned int sessionID)
+void CBehaviorRecord::SendDestroy(GameClientID sessionID)
 {
     g_ClientInterface->SendServerGFDestroyScriptBehavior(sessionID, Props.LocationID, (unsigned int)Props.BehaviorID);
 }
 
 // Retail: 0x06d119d0
-void CAmbientScriptRecord::SendUpdate(unsigned int sessionID)
+void CAmbientScriptRecord::SendUpdate(GameClientID sessionID)
 {
     MarshalBuffer buf;
     buf.UseDefault();
@@ -93,13 +93,13 @@ void CAmbientScriptRecord::SendUpdate(unsigned int sessionID)
 }
 
 // Retail: 0x06d11a20
-void CAmbientScriptRecord::SendDestroy(unsigned int sessionID)
+void CAmbientScriptRecord::SendDestroy(GameClientID sessionID)
 {
     g_ClientInterface->SendServerGFDestroyAmbientScript(sessionID, Props.RoomID, (unsigned int)Props.GetKey());
 }
 
 // Retail: 0x06d11a50
-void CMissionComputerRecord::SendUpdate(unsigned int sessionID)
+void CMissionComputerRecord::SendUpdate(GameClientID sessionID)
 {
     MarshalBuffer buf;
     buf.UseDefault();
@@ -108,13 +108,13 @@ void CMissionComputerRecord::SendUpdate(unsigned int sessionID)
 }
 
 // Retail: 0x06d11aa0
-void CMissionComputerRecord::SendDestroy(unsigned int sessionID)
+void CMissionComputerRecord::SendDestroy(GameClientID sessionID)
 {
     g_ClientInterface->SendServerGFDestroyMissionComputer(sessionID, Props.BaseID, (unsigned int)Props.GetKey());
 }
 
 // Retail: 0x06d11ad0
-void CNewsBroadcastRecord::SendUpdate(unsigned int sessionID)
+void CNewsBroadcastRecord::SendUpdate(GameClientID sessionID)
 {
     MarshalBuffer buf;
     buf.UseDefault();
@@ -123,14 +123,14 @@ void CNewsBroadcastRecord::SendUpdate(unsigned int sessionID)
 }
 
 // Retail: 0x06d11b20
-void CNewsBroadcastRecord::SendDestroy(unsigned int sessionID)
+void CNewsBroadcastRecord::SendDestroy(GameClientID sessionID)
 {
     g_ClientInterface->SendServerGFDestroyNewsBroadcast(sessionID, Props.BaseID, (unsigned int)Props.GetKey());
 }
 
 // Creates the character of the player.
 // Retail: 0x06d11ee0
-void RoomEntry::Enter(unsigned int sessionID)
+void RoomEntry::Enter(GameClientID sessionID)
 {
     int const handle = AllocateCharacterKey();
     std::unique_ptr<CCharacterRecord> record = std::make_unique<CCharacterRecord>();
@@ -145,11 +145,11 @@ void RoomEntry::Enter(unsigned int sessionID)
     MallocStrcpy(&record->Props.Script, "scripts\\extras\\player_fidget.thn");
     record->Props.VoiceID = CreateID(slot.Voice);
     record->Props.CharType = SETPOINT_CHAR_PC;
-    Characters.Add(std::move(record), 0);
+    Characters.Add(std::move(record), NO_CLIENT_ID);
 }
 
 // Retail: 0x06d120b0
-int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
+int RoomEntry::CreateCharacter(CharacterProperties const& props, GameClientID recordFilter)
 {
     int const handle = AllocateCharacterKey();
     std::unique_ptr<CCharacterRecord> record = std::make_unique<CCharacterRecord>();
@@ -181,7 +181,7 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
 }
 
 // Retail: 0x06d122f0
-unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter)
+unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, GameClientID recordFilter)
 {
     unsigned int const handle = s_BehaviorHandles.Allocate();
     std::unique_ptr<CBehaviorRecord> record = std::make_unique<CBehaviorRecord>();
@@ -192,7 +192,7 @@ unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, unsigned int
 }
 
 // Retail: 0x06d12520
-unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter)
+unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props, GameClientID recordFilter)
 {
     unsigned int const handle = s_AmbientScriptHandles.Allocate();
     std::unique_ptr<CAmbientScriptRecord> record = std::make_unique<CAmbientScriptRecord>();
@@ -205,7 +205,7 @@ unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props
 // The key of the first character on the placement that the session can see, 0 for none.
 // placementIndex is not tested.
 // Retail: 0x06d127d0
-unsigned int RoomEntry::GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const
+unsigned int RoomEntry::GetCharacterOnPlacement(GameClientID sessionFilter, int placementIndex) const
 {
     char const* const placementName = Data->CharacterPlacements.data()[placementIndex]->Name.c_str();
     for (std::unique_ptr<CCharacterRecord> const& record : Characters.GetRecords())
@@ -248,7 +248,7 @@ unsigned int BaseEntry::FindBehaviorStartRoom() const
 
 // A start room of a behavior replaces that of the base.
 // Retail: 0x06d12be0
-void BaseEntry::SendStartRoom(unsigned int sessionID)
+void BaseEntry::SendStartRoom(GameClientID sessionID)
 {
     unsigned int const defaultRoom = Data->StartRoomID;
     if (defaultRoom == 0)
@@ -261,7 +261,7 @@ void BaseEntry::SendStartRoom(unsigned int sessionID)
 }
 
 // Retail: 0x06d13070
-unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter)
+unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props, GameClientID recordFilter)
 {
     unsigned int const handle = s_MissionVendorHandles.Allocate();
     std::unique_ptr<CMissionComputerRecord> record = std::make_unique<CMissionComputerRecord>();
@@ -274,7 +274,7 @@ unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props
 // Only to this session.
 // Retail: 0x06d13270
 void BaseEntry::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
-                                           unsigned int sessionID)
+                                           GameClientID sessionID)
 {
     MissionVendorAcceptanceInfo acceptance;
     acceptance.Key = (int)handle;
@@ -288,7 +288,7 @@ void BaseEntry::MissionVendorAcceptance(unsigned long handle, bool accepted, Fmt
 }
 
 // Retail: 0x06d13350
-unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter)
+unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props, GameClientID recordFilter)
 {
     unsigned int const handle = s_NewsHandles.Allocate();
     std::unique_ptr<CNewsBroadcastRecord> record = std::make_unique<CNewsBroadcastRecord>();
@@ -420,7 +420,7 @@ void BaseDB::UnloadBase(unsigned int id)
 
 // Creates the character of the player. LocationInfo starts the updates.
 // Retail: 0x06d14350
-void BaseDB::EnterLocation(unsigned int sessionID, unsigned int id)
+void BaseDB::EnterLocation(GameClientID sessionID, unsigned int id)
 {
     RoomEntry* const room = FindLocation(id);
     if (room != nullptr)
@@ -429,7 +429,7 @@ void BaseDB::EnterLocation(unsigned int sessionID, unsigned int id)
 
 // Removes the character of the player.
 // Retail: 0x06d143e0
-void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
+void BaseDB::ExitLocation(GameClientID sessionID, unsigned int id)
 {
     RoomEntry* const room = FindLocation(id);
     if (room == nullptr)
@@ -452,7 +452,7 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
 // full starts the updates and sends the start room, offers and news, each list with a message at
 // its end. Otherwise the updates stop.
 // Retail: 0x06d14570
-void BaseDB::BaseInfo(unsigned int sessionID, unsigned int id, bool full)
+void BaseDB::BaseInfo(GameClientID sessionID, unsigned int id, bool full)
 {
     BaseEntry* const base = FindBase(id);
     if (base == nullptr)
@@ -473,7 +473,7 @@ void BaseDB::BaseInfo(unsigned int sessionID, unsigned int id, bool full)
 
 // The same for a room: characters, behaviors and ambient scripts.
 // Retail: 0x06d146e0
-void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
+void BaseDB::LocationInfo(GameClientID sessionID, unsigned int id, bool full)
 {
     RoomEntry* const room = FindLocation(id);
     if (room == nullptr)
@@ -495,7 +495,7 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
 
 // NO_BASE_DB_HANDLE for an unknown room or when there is no free handle.
 // Retail: 0x06d14870
-int BaseDB::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
+int BaseDB::CreateCharacter(CharacterProperties const& props, GameClientID recordFilter)
 {
     RoomEntry* const room = FindLocation(props.RoomID);
     if (room == nullptr)
@@ -534,7 +534,7 @@ void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
 
 // NO_BASE_DB_HANDLE for an unknown room or when there is no free handle.
 // Retail: 0x06d14b70
-unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter)
+unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, GameClientID recordFilter)
 {
     RoomEntry* const room = FindLocation(props.LocationID);
     if (room == nullptr)
@@ -557,7 +557,7 @@ void BaseDB::DestroyBehavior(unsigned long handle)
 
 // NO_BASE_DB_HANDLE for an unknown base or when there is no free handle.
 // Retail: 0x06d14dc0
-unsigned int BaseDB::CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter)
+unsigned int BaseDB::CreateMissionVendor(MissionVendorProperties const& props, GameClientID recordFilter)
 {
     BaseEntry* const base = FindBase(props.BaseID);
     if (base == nullptr)
@@ -580,7 +580,7 @@ void BaseDB::DestroyMissionVendor(unsigned long handle)
 
 // 0 for an unknown base.
 // Retail: 0x06d15010
-int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
+int BaseDB::CountMissionVendors(unsigned int id, GameClientID sessionFilter)
 {
     BaseEntry const* const base = FindBase(id);
     if (base == nullptr)
@@ -596,7 +596,7 @@ int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
 
 // Retail: 0x06d150a0
 void BaseDB::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
-                                       unsigned int sessionID)
+                                       GameClientID sessionID)
 {
     BaseEntry* const base = FindOwner(m_MissionVendorMap, handle, "mission vendor offer");
     if (base != nullptr)
@@ -605,7 +605,7 @@ void BaseDB::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr
 
 // NO_BASE_DB_HANDLE for an unknown base or when there is no free handle.
 // Retail: 0x06d15140
-unsigned int BaseDB::CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter)
+unsigned int BaseDB::CreateNewsBroadcast(NewsBroadcastProperties const& props, GameClientID recordFilter)
 {
     BaseEntry* const base = FindBase(props.BaseID);
     if (base == nullptr)
@@ -628,7 +628,7 @@ void BaseDB::DestroyNewsBroadcast(unsigned long handle)
 
 // NO_BASE_DB_HANDLE for an unknown room or when there is no free handle.
 // Retail: 0x06d15390
-unsigned int BaseDB::CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter)
+unsigned int BaseDB::CreateAmbientScript(AmbientScriptProperties const& props, GameClientID recordFilter)
 {
     RoomEntry* const room = FindLocation(props.RoomID);
     if (room == nullptr)

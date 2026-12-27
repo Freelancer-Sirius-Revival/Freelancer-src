@@ -27,7 +27,7 @@ namespace
 	// The ship of the part "space", for the time after it.
 	uint s_OldShip = 0;
 
-	const uint ABSENT_CLIENT = 99;
+	const ClientId ABSENT_CLIENT = (GameClientID)99;
 	const std::wstring ABSENT_NAME = L"nobody at all";
 
 	void Check(const std::string& name, bool ok, const std::string& got = "")
@@ -82,7 +82,7 @@ namespace
 		return std::abs(value - expected) <= tolerance;
 	}
 
-	int CountOf(uint client, uint archId)
+	int CountOf(ClientId client, uint archId)
 	{
 		int hold = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, hold);
@@ -95,7 +95,7 @@ namespace
 		return count;
 	}
 
-	ushort ItemOf(uint client, uint archId)
+	ushort ItemOf(ClientId client, uint archId)
 	{
 		int hold = 0;
 		const auto cargo = Hk::Player::EnumCargo(client, hold);
@@ -233,7 +233,7 @@ namespace
 		Check("wrong name GetShipValue", GetShipValue(ABSENT_NAME).has_error());
 	}
 
-	void SolarPart(uint client)
+	void SolarPart(ClientId client)
 	{
 		const uint base = CreateID("li01_01_base");
 		const auto byName = Hk::Solar::GetBaseByWildcard(L"planet manhattan");
@@ -273,7 +273,7 @@ namespace
 	}
 
 	// The player is on Planet Manhattan with 2000 credits.
-	void BasePart(uint client)
+	void BasePart(ClientId client)
 	{
 		using namespace Hk::Player;
 		const std::wstring name = Players.GetActiveCharacterName(client);
@@ -283,7 +283,7 @@ namespace
 		CheckOk("AddCash", AddCash(client, 500));
 		CheckValue("cash by name", GetCash(name), 2500);
 		CheckOk("RemoveCash", RemoveCash(name, 700));
-		CheckValue("cash by id text", GetCash(L"id " + std::to_wstring(client)), 1800);
+		CheckValue("cash by id text", GetCash(L"id " + std::to_wstring((uint)client)), 1800);
 		CheckOk("RemoveCash of too much", RemoveCash(client, 5000));
 		CheckValue("cash is not negative", GetCash(client), 0);
 		CheckOk("AddCash by name", AddCash(name, 12000));
@@ -362,7 +362,7 @@ namespace
 		CheckError("GetTarget on a base", GetTarget(client), Error::PlayerNotInSpace);
 		CheckError("Kill on a base", Kill(client), Error::PlayerNotInSpace);
 		CheckError("Beam on a base", Beam(client, L"li01_02_base"), Error::PlayerNotInSpace);
-		CheckError("location on a base", Hk::Solar::GetLocation(client, IdType::Client), Error::PlayerNotInSpace);
+		CheckError("location on a base", Hk::Solar::GetLocation((uint)client, IdType::Client), Error::PlayerNotInSpace);
 		CheckError("client of ship 0", Hk::Client::GetClientIdByShip(0), Error::InvalidShip);
 		Check("IsInRange on a base", !IsInRange(client, 1e9f));
 
@@ -374,7 +374,7 @@ namespace
 	}
 
 	// The player has launched. Something without a player is his target.
-	void SpacePart(uint client)
+	void SpacePart(ClientId client)
 	{
 		using namespace Hk::Player;
 		const auto ship = GetShip(client);
@@ -388,10 +388,10 @@ namespace
 		CheckOk("GetTarget", GetTarget(client));
 		CheckError("GetTargetClientID of an object", GetTargetClientID(client), Error::TargetIsNotPlayer);
 
-		const auto byClient = Hk::Solar::GetLocation(client, IdType::Client);
+		const auto byClient = Hk::Solar::GetLocation((uint)client, IdType::Client);
 		const auto byShip = Hk::Solar::GetLocation(ship.value(), IdType::Ship);
 		Check("location", byClient.has_value() && byShip.has_value() && Hk::Math::Distance3D(byClient.value().first, byShip.value().first) == 0.0f);
-		CheckError("location of a wrong kind", Hk::Solar::GetLocation(client, IdType::Arch), Error::InvalidIdType);
+		CheckError("location of a wrong kind", Hk::Solar::GetLocation((uint)client, IdType::Arch), Error::InvalidIdType);
 		CheckValue("system of the ship", Hk::Solar::GetSystemBySpaceId(ship.value()), CreateID("li01"));
 		CheckError("system of nothing", Hk::Solar::GetSystemBySpaceId(12345), Error::InvalidSystem);
 		const auto mass = Hk::Solar::GetMass(ship.value());
@@ -428,14 +428,14 @@ namespace
 		Vector position = byShip.value().first;
 		position.y += 2000.0f;
 		RelocateClient(client, position, byShip.value().second);
-		const auto moved = Hk::Solar::GetLocation(client, IdType::Client);
+		const auto moved = Hk::Solar::GetLocation((uint)client, IdType::Client);
 		Check("RelocateClient", moved.has_value() && Hk::Math::Distance3D(moved.value().first, position) < 50.0f);
 	}
 
 	// Some time after RelocateClient: the client kept the new place.
-	void MovedPart(uint client)
+	void MovedPart(ClientId client)
 	{
-		const auto location = Hk::Solar::GetLocation(client, IdType::Client);
+		const auto location = Hk::Solar::GetLocation((uint)client, IdType::Client);
 		const auto* manhattan = Universe::GetBase(CreateID("li01_01_base"));
 		const auto planet = Hk::Solar::GetLocation(manhattan->SpaceObjectID, IdType::Solar);
 		Check("place after the move", location.has_value() && planet.has_value());
@@ -444,7 +444,7 @@ namespace
 	}
 
 	// The first ship without a player becomes the target.
-	void NpcPart(uint client)
+	void NpcPart(ClientId client)
 	{
 		const auto ship = Hk::Player::GetShip(client);
 		CheckOk("ship", ship);
@@ -469,19 +469,19 @@ namespace
 		CheckOk("MarkObj of an NPC", Hk::Player::MarkObj(client, npc, 1));
 	}
 
-	void DockPart(uint client)
+	void DockPart(ClientId client)
 	{
 		CheckError("InstantDock at the planet", Hk::Player::InstantDock(client, CreateID("li01_01")), Error::InvalidSpaceObjId);
 		CheckOk("InstantDock at the docking ring", Hk::Player::InstantDock(client, CreateID("dock_ring_li01_01")));
 	}
 
-	void BeamPart(uint client, const wchar_t* base)
+	void BeamPart(ClientId client, const wchar_t* base)
 	{
 		CheckOk("Beam", Hk::Player::Beam(client, base));
 	}
 
 	// On the base after a beam or a dock.
-	void LandedPart(uint client, const char* base, const char* system)
+	void LandedPart(ClientId client, const char* base, const char* system)
 	{
 		using namespace Hk::Player;
 		CheckValue("base after the arrival", GetCurrentBase(client), CreateID(base));
@@ -493,7 +493,7 @@ namespace
 		CheckOk("AddCargo after the arrival", AddCargo(client, L"commodity_cardamine", 1, false));
 	}
 
-	void KillPart(uint client)
+	void KillPart(ClientId client)
 	{
 		const auto ship = Hk::Player::GetShip(client);
 		CheckOk("ship before the kill", ship);

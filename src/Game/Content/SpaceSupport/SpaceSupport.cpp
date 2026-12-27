@@ -684,7 +684,7 @@ namespace
         UpdateDockQueues();
         LaunchQueuedShips();
         OnHeartbeatReputation(s_SpaceSupportHeartbeat);
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players =
+        std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
         {
@@ -848,7 +848,7 @@ namespace
     {
         if (timer.TimerID == s_SpaceSupportMusicTimerID)
         {
-            pub::Audio::CancelMusic(timer.UserData);
+            pub::Audio::CancelMusic((GameClientID)timer.UserData);
             return;
         }
         HandleFactionNameTimer(&timer);
@@ -876,7 +876,7 @@ namespace
     {
         unsigned int objectID = destroyed.ObjID;
 
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players =
+        std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
         {
@@ -930,7 +930,7 @@ namespace
                 npcShip->GetGuide()->SetShip(nullptr);
         }
 
-        if (destroyed.OwnerPlayer != 0 && destroyed.Kind == DESTROY_FUSE)
+        if (destroyed.OwnerPlayer != NO_CLIENT_ID && destroyed.Kind == DESTROY_FUSE)
         {
             pub::Audio::Tryptich track;
             track.SpaceMusic = 0;
@@ -945,7 +945,7 @@ namespace
 
         g_DockLaunchQueues.erase(objectID);
         RemoveContentNpcGateLock(objectID);
-        unsigned int const allPlayers = 0;
+        GameClientID const allPlayers = NO_CLIENT_ID;
         UnregisterContentGateLock(allPlayers, objectID);
         if (system != nullptr)
         {

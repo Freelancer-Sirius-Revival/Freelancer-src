@@ -21,7 +21,7 @@ public:
     {
         unsigned ID = 0;
         IObjDB* ObjDB = nullptr;
-        unsigned OwnerPlayer = 0;
+        GameClientID OwnerPlayer = NO_CLIENT_ID;
         float HitPts = HIT_PTS_USE_MAX;
         Vector Pos{0.0f, 0.0f, 0.0f};
         Matrix Orient{1.0f, 0.0f, 0.0f,
@@ -61,8 +61,8 @@ public:
     unsigned int const& GetID() const;  // retail: get_id
     unsigned int GetType() const;  // retail: get_type
     IObjDB* GetObjectDatabase() const;  // retail: get_object_database
-    unsigned int GetOwnerPlayer() const;
-    void SetOwnerPlayer(unsigned int playerID);
+    GameClientID GetOwnerPlayer() const;
+    void SetOwnerPlayer(GameClientID playerID);
 
 protected:
     // Once for every Update.
@@ -92,7 +92,7 @@ protected:
 
     IObjDB* m_ObjectDB;
     unsigned m_ID;
-    unsigned m_OwnerPlayer;
+    GameClientID m_OwnerPlayer;
     float m_HitPts;
 
     // The hardpoints that already have a damage object. Compared by the pointers of the names.

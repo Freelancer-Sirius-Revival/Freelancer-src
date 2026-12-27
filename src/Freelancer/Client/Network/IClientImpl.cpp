@@ -91,7 +91,7 @@ int IClientImpl::Update()
 
 // Sets g_ServerConnected, then forwards to CLoginMgr::OnConnectResponse.
 // Retail: 0x005a81f0
-void IClientImpl::OnConnect(unsigned int clientID)
+void IClientImpl::OnConnect(GameClientID clientID)
 {
     g_ServerConnected = true;
     g_LoginMgr.OnConnectResponse(clientID);
@@ -100,21 +100,21 @@ void IClientImpl::OnConnect(unsigned int clientID)
 // Forwards to CLoginMgr::OnLoginResponse; the second argument points at the response, whose
 // first byte is the login status.
 // Retail: 0x005a8210
-void IClientImpl::SendServerLoginResponse(unsigned int clientID, const unsigned char& status)
+void IClientImpl::SendServerLoginResponse(GameClientID clientID, const unsigned char& status)
 {
     g_LoginMgr.OnLoginResponse(clientID, &status);
 }
 
 // FLPACKET_SERVER_CHARACTERINFO: the character list for the login manager.
 // Retail: 0x005a8220
-void IClientImpl::SendServerCharacterInfo(unsigned int /*clientID*/, const CharacterSet& characters)
+void IClientImpl::SendServerCharacterInfo(GameClientID /*clientID*/, const CharacterSet& characters)
 {
     CharacterSelectReceiveCharacterInfo(characters);
 }
 
 // Forwards to CLoginMgr::OnCharacterSelectResponse.
 // Retail: 0x005a8240
-void IClientImpl::SendServerCharSelectVerified(unsigned int /*clientID*/,
+void IClientImpl::SendServerCharSelectVerified(GameClientID /*clientID*/,
                                                const ServerCharSelectVerifiedInfo& info)
 {
     g_LoginMgr.OnCharacterSelectResponse(info);
@@ -126,13 +126,13 @@ void IClientImpl::SendServerCharSelectVerified(unsigned int /*clientID*/,
 
 // Only a multiplayer connection that reached OnConnect reports a drop to the waiting client.
 // Retail: 0x005a5a60
-void IClientImpl::DisconnectClient(unsigned int /*clientID*/)
+void IClientImpl::DisconnectClient(GameClientID /*clientID*/)
 {
     if (SinglePlayer())
     {
         return;
     }
-    SetPlayerConnectionID(0);
+    SetPlayerConnectionID(NO_CLIENT_ID);
     if (g_ServerConnected)
     {
         g_ServerDisconnected = true;
@@ -145,21 +145,21 @@ void IClientImpl::DisconnectClient(unsigned int /*clientID*/)
 
 // FLPACKET_SERVER_SETSHIPARCH.
 // Retail: 0x00437510
-void IClientImpl::SendServerSetShipArch(unsigned int /*clientID*/, unsigned int shipArchID)
+void IClientImpl::SendServerSetShipArch(GameClientID /*clientID*/, unsigned int shipArchID)
 {
     SetPlayerShipArchetypeID(shipArchID);
 }
 
 // FLPACKET_SERVER_SETHULLSTATUS.
 // Retail: 0x00437520
-void IClientImpl::SendServerSetHullStatus(unsigned int /*clientID*/, float hullStatus)
+void IClientImpl::SendServerSetHullStatus(GameClientID /*clientID*/, float hullStatus)
 {
     SetPlayerHealthScale(hullStatus);
 }
 
 // FLPACKET_SERVER_SETCOLLISIONGROUPS (Server.dll hands over &PlayerData::CollisionGroups).
 // Retail: 0x00437530
-void IClientImpl::SendServerSetCollisionGroups(unsigned int /*clientID*/,
+void IClientImpl::SendServerSetCollisionGroups(GameClientID /*clientID*/,
                                                const std::list<CollisionGroupDesc>& groups)
 {
     SyncPlayerCollisionGroupList(groups);
@@ -167,7 +167,7 @@ void IClientImpl::SendServerSetCollisionGroups(unsigned int /*clientID*/,
 
 // FLPACKET_SERVER_SETEQUIPMENT, through a temporary EquipDescList.
 // Retail: 0x00437540
-void IClientImpl::SendServerSetEquipment(unsigned int /*clientID*/, const EquipDescVector& equipment)
+void IClientImpl::SendServerSetEquipment(GameClientID /*clientID*/, const EquipDescVector& equipment)
 {
     EquipDescList const received(equipment);
     SyncPlayerEquipDescList(received);
@@ -175,14 +175,14 @@ void IClientImpl::SendServerSetEquipment(unsigned int /*clientID*/, const EquipD
 
 // FLPACKET_SERVER_SETADDITEM. The result is not used.
 // Retail: 0x004375e0
-void IClientImpl::SendServerSetAddItem(unsigned int /*clientID*/, int /*addResult*/, const EquipDesc& item)
+void IClientImpl::SendServerSetAddItem(GameClientID /*clientID*/, int /*addResult*/, const EquipDesc& item)
 {
     AddPlayerEquip(&item);
 }
 
 // FLPACKET_SERVER_SETREMOVEITEM. The result is not used.
 // Retail: 0x00437600
-void IClientImpl::SendServerSetRemoveItem(unsigned int /*clientID*/, int /*removeResult*/, unsigned short itemID,
+void IClientImpl::SendServerSetRemoveItem(GameClientID /*clientID*/, int /*removeResult*/, unsigned short itemID,
                                           int count)
 {
     RemovePlayerEquip(itemID, count);
@@ -190,14 +190,14 @@ void IClientImpl::SendServerSetRemoveItem(unsigned int /*clientID*/, int /*remov
 
 // FLPACKET_SERVER_SETSTARTROOM.
 // Retail: 0x00437620
-void IClientImpl::SendServerSetStartRoom(unsigned int /*clientID*/, unsigned int baseID, unsigned int roomID)
+void IClientImpl::SendServerSetStartRoom(GameClientID /*clientID*/, unsigned int baseID, unsigned int roomID)
 {
     SetClientLocationBaseStartLocation(baseID, roomID);
 }
 
 // FLPACKET_SERVER_GFDESTROYCHARACTER does nothing.
 // Retail: 0x004376e0
-void IClientImpl::SendServerGFDestroyCharacter(unsigned int /*clientID*/, unsigned int /*roomID*/,
+void IClientImpl::SendServerGFDestroyCharacter(GameClientID /*clientID*/, unsigned int /*roomID*/,
                                                unsigned int /*key*/)
 {
 }
@@ -216,7 +216,7 @@ namespace
 
 // FLPACKET_SERVER_GFUPDATECHAR: the unmarshalled character into its room.
 // Retail: 0x00437640
-void IClientImpl::SendServerGFUpdateChar(unsigned int /*clientID*/, const unsigned char* data,
+void IClientImpl::SendServerGFUpdateChar(GameClientID /*clientID*/, const unsigned char* data,
                                          unsigned int size)
 {
     CharacterProperties properties;
@@ -226,14 +226,14 @@ void IClientImpl::SendServerGFUpdateChar(unsigned int /*clientID*/, const unsign
 
 // FLPACKET_SERVER_GFCOMPLETECHARLIST.
 // Retail: 0x00437700
-void IClientImpl::SendServerGFCompleteCharList(unsigned int /*clientID*/, unsigned int roomID)
+void IClientImpl::SendServerGFCompleteCharList(GameClientID /*clientID*/, unsigned int roomID)
 {
     SetClientLocationRoomCharactersComplete(roomID);
 }
 
 // FLPACKET_SERVER_GFSCRIPTBEHAVIOR: as SendServerGFUpdateChar with a ScriptBehavior.
 // Retail: 0x00437720
-void IClientImpl::SendServerGFScriptBehavior(unsigned int /*clientID*/, const unsigned char* data,
+void IClientImpl::SendServerGFScriptBehavior(GameClientID /*clientID*/, const unsigned char* data,
                                              unsigned int size)
 {
     ScriptBehavior behavior;
@@ -243,7 +243,7 @@ void IClientImpl::SendServerGFScriptBehavior(unsigned int /*clientID*/, const un
 
 // FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR.
 // Retail: 0x004377c0
-void IClientImpl::SendServerGFDestroyScriptBehavior(unsigned int /*clientID*/, unsigned int roomID,
+void IClientImpl::SendServerGFDestroyScriptBehavior(GameClientID /*clientID*/, unsigned int roomID,
                                                     unsigned int behaviorID)
 {
     EraseClientLocationRoomScriptBehavior(roomID, behaviorID);
@@ -251,14 +251,14 @@ void IClientImpl::SendServerGFDestroyScriptBehavior(unsigned int /*clientID*/, u
 
 // FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST.
 // Retail: 0x004377e0
-void IClientImpl::SendServerGFCompleteScriptBehaviorList(unsigned int /*clientID*/, unsigned int roomID)
+void IClientImpl::SendServerGFCompleteScriptBehaviorList(GameClientID /*clientID*/, unsigned int roomID)
 {
     SetClientLocationRoomScriptBehaviorsComplete(roomID);
 }
 
 // FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT: as SendServerGFUpdateChar with AmbientScriptProperties.
 // Retail: 0x00437800
-void IClientImpl::SendServerGFUpdateAmbientScript(unsigned int /*clientID*/, const unsigned char* data,
+void IClientImpl::SendServerGFUpdateAmbientScript(GameClientID /*clientID*/, const unsigned char* data,
                                                   unsigned int size)
 {
     AmbientScriptProperties properties;
@@ -268,7 +268,7 @@ void IClientImpl::SendServerGFUpdateAmbientScript(unsigned int /*clientID*/, con
 
 // FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT.
 // Retail: 0x00437890
-void IClientImpl::SendServerGFDestroyAmbientScript(unsigned int /*clientID*/, unsigned int roomID,
+void IClientImpl::SendServerGFDestroyAmbientScript(GameClientID /*clientID*/, unsigned int roomID,
                                                    unsigned int key)
 {
     EraseClientLocationRoomAmbientScript(roomID, key);
@@ -276,14 +276,14 @@ void IClientImpl::SendServerGFDestroyAmbientScript(unsigned int /*clientID*/, un
 
 // FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST.
 // Retail: 0x004378b0
-void IClientImpl::SendServerGFCompleteAmbientScriptList(unsigned int /*clientID*/, unsigned int roomID)
+void IClientImpl::SendServerGFCompleteAmbientScriptList(GameClientID /*clientID*/, unsigned int roomID)
 {
     SetClientLocationRoomAmbientScriptsComplete(roomID);
 }
 
 // FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER: the base runtime's MissionVendorProperties erase.
 // Retail: 0x004378d0
-void IClientImpl::SendServerGFDestroyMissionComputer(unsigned int /*clientID*/, unsigned int baseID,
+void IClientImpl::SendServerGFDestroyMissionComputer(GameClientID /*clientID*/, unsigned int baseID,
                                                      unsigned int key)
 {
     EraseClientLocationBaseMissionOffer(baseID, key);
@@ -292,7 +292,7 @@ void IClientImpl::SendServerGFDestroyMissionComputer(unsigned int /*clientID*/, 
 // FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER: as SendServerGFUpdateChar with
 // MissionVendorProperties, upserted into the base runtime's mission offers.
 // Retail: 0x004378f0
-void IClientImpl::SendServerGFUpdateMissionComputer(unsigned int /*clientID*/, const unsigned char* data,
+void IClientImpl::SendServerGFUpdateMissionComputer(GameClientID /*clientID*/, const unsigned char* data,
                                                     unsigned int size)
 {
     MissionVendorProperties properties;
@@ -302,14 +302,14 @@ void IClientImpl::SendServerGFUpdateMissionComputer(unsigned int /*clientID*/, c
 
 // FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST: marks the base's mission list complete.
 // Retail: 0x00437990
-void IClientImpl::SendServerGFCompleteMissionComputerList(unsigned int /*clientID*/, unsigned int baseID)
+void IClientImpl::SendServerGFCompleteMissionComputerList(GameClientID /*clientID*/, unsigned int baseID)
 {
     SetClientLocationBaseMissionListComplete(baseID);
 }
 
 // FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE.
 // Retail: 0x004379b0
-void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*clientID*/, const unsigned char* data,
+void IClientImpl::SendServerGFMissionVendorAcceptance(GameClientID /*clientID*/, const unsigned char* data,
                                                       unsigned int size)
 {
     MissionVendorAcceptanceInfo acceptance;
@@ -319,14 +319,14 @@ void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*clientID*/,
 
 // FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY.
 // Retail: 0x00437a40
-void IClientImpl::SendServerGFMissionVendorWhyEmpty(unsigned int /*clientID*/, unsigned int reason)
+void IClientImpl::SendServerGFMissionVendorWhyEmpty(GameClientID /*clientID*/, unsigned int reason)
 {
     CNNMissionVendor::OnNoMissions((MVEmptyReason)reason);
 }
 
 // FLPACKET_SERVER_GFDESTROYNEWSBROADCAST: the base runtime's NewsBroadcastProperties erase.
 // Retail: 0x00437a50
-void IClientImpl::SendServerGFDestroyNewsBroadcast(unsigned int /*clientID*/, unsigned int baseID,
+void IClientImpl::SendServerGFDestroyNewsBroadcast(GameClientID /*clientID*/, unsigned int baseID,
                                                    unsigned int key)
 {
     EraseClientLocationBaseNews(baseID, key);
@@ -335,7 +335,7 @@ void IClientImpl::SendServerGFDestroyNewsBroadcast(unsigned int /*clientID*/, un
 // FLPACKET_SERVER_GFUPDATENEWSBROADCAST: as SendServerGFUpdateChar with
 // NewsBroadcastProperties, upserted into the base runtime's news.
 // Retail: 0x00437a70
-void IClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int /*clientID*/, const unsigned char* data,
+void IClientImpl::SendServerGFUpdateNewsBroadcast(GameClientID /*clientID*/, const unsigned char* data,
                                                   unsigned int size)
 {
     NewsBroadcastProperties properties;
@@ -345,14 +345,14 @@ void IClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int /*clientID*/, con
 
 // FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST: marks the base's news list complete.
 // Retail: 0x00437b10
-void IClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int /*clientID*/, unsigned int baseID)
+void IClientImpl::SendServerGFCompleteNewsBroadcastList(GameClientID /*clientID*/, unsigned int baseID)
 {
     SetClientLocationBaseNewsListComplete(baseID);
 }
 
 // Forwards to IServer::MissionSaveB.
 // Retail: 0x00437b30
-void IClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long missionID)
+void IClientImpl::SendServerMissionSaveA(GameClientID clientID, unsigned long missionID)
 {
     GetLocalServerInterface()->MissionSaveB(clientID, missionID);
 }
@@ -363,7 +363,7 @@ void IClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long mi
 
 // FLPACKET_SERVER_SETREPUTATION. Only single player replaces the names and relations.
 // Retail: 0x005a5ac0
-void IClientImpl::SendServerSetReputation(unsigned int /*clientID*/, const ServerSetReputationInfo& info)
+void IClientImpl::SendServerSetReputation(GameClientID /*clientID*/, const ServerSetReputationInfo& info)
 {
     if (!SinglePlayer())
     {
@@ -390,7 +390,7 @@ void IClientImpl::SendServerSetReputation(unsigned int /*clientID*/, const Serve
 // FLPACKET_SERVER_ADJUSTATTITUDE. The vibe goes by reference to the record's own VibeHandle,
 // hence the int view of that unsigned field.
 // Retail: 0x005a5a90
-void IClientImpl::SendServerAdjustAttitude(unsigned int /*clientID*/, const PayloadServerAdjustAttitude& info)
+void IClientImpl::SendServerAdjustAttitude(GameClientID /*clientID*/, const PayloadServerAdjustAttitude& info)
 {
     int const playerVibe = GetPlayerRepVibe();
     Reputation::Vibe::AdjustAttitude((int)info.VibeHandle, playerVibe, info.Attitude);
@@ -398,14 +398,14 @@ void IClientImpl::SendServerAdjustAttitude(unsigned int /*clientID*/, const Payl
 
 // FLPACKET_SERVER_SET_MISSION_MESSAGE.
 // Retail: 0x005a5ba0
-void IClientImpl::SendServerSetMissionMessage(unsigned int /*clientID*/, const SetMissionMessageInfo& message)
+void IClientImpl::SendServerSetMissionMessage(GameClientID /*clientID*/, const SetMissionMessageInfo& message)
 {
     StoryStarOnMissionMessage(&message.Text, (int)message.Type);
 }
 
 // FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE, body in BestPath.cpp.
 // Retail: 0x005a5b60
-void IClientImpl::SendServerReplaceMissionObjective(unsigned int /*clientID*/,
+void IClientImpl::SendServerReplaceMissionObjective(GameClientID /*clientID*/,
                                                     const ServerReplaceMissionObjectiveInfo& info)
 {
     BestPathReplaceObjective(&info);
@@ -413,7 +413,7 @@ void IClientImpl::SendServerReplaceMissionObjective(unsigned int /*clientID*/,
 
 // FLPACKET_SERVER_SETMISSIONOBJECTIVES, body in BestPath.cpp.
 // Retail: 0x005a5bc0
-void IClientImpl::SendServerSetMissionObjectives(unsigned int /*clientID*/,
+void IClientImpl::SendServerSetMissionObjectives(GameClientID /*clientID*/,
                                                  const ServerSetMissionObjectivesInfo& info)
 {
     BestPathSetObjectives(&info);
@@ -421,7 +421,7 @@ void IClientImpl::SendServerSetMissionObjectives(unsigned int /*clientID*/,
 
 // FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE, body in BestPath.cpp.
 // Retail: 0x005a5e80
-void IClientImpl::SendServerSetMissionObjectiveState(unsigned int /*clientID*/,
+void IClientImpl::SendServerSetMissionObjectiveState(GameClientID /*clientID*/,
                                                      const ServerMissionObjectiveStateInfo& info)
 {
     BestPathSetObjectiveState(&info);
@@ -430,7 +430,7 @@ void IClientImpl::SendServerSetMissionObjectiveState(unsigned int /*clientID*/,
 // FLPACKET_SERVER_MARKOBJ. Search ships, solars and loot in order. Set the watch-list flag for
 // the player's connection on the first match.
 // Retail: 0x005a5ed0
-void IClientImpl::SendServerMarkObj(unsigned int /*clientID*/, unsigned int objectID, MarkObjMode markType)
+void IClientImpl::SendServerMarkObj(GameClientID /*clientID*/, unsigned int objectID, MarkObjMode markType)
 {
     CClientGameobj* found = ClientObjDB_FindObject(objectID, ClientGameobjKind::SHIP);
     if (found == nullptr)
@@ -440,13 +440,13 @@ void IClientImpl::SendServerMarkObj(unsigned int /*clientID*/, unsigned int obje
     if (found == nullptr)
         return;
     static_cast<CClientSimpleGameobj*>(found)->SetWatchListed(
-        (int)GetPlayerConnectionID(), markType == MARK_OBJ_MARK);
+        GetPlayerConnectionID(), markType == MARK_OBJ_MARK);
 }
 
 // FLPACKET_SERVER_CFGINTERFACENOTIFICATION. The client ignores the notification values.
 // MakeID initializes its lookup table on first use.
 // Retail: 0x005a5f20
-void IClientImpl::SendServerCfgInterfaceNotification(unsigned int /*clientID*/,
+void IClientImpl::SendServerCfgInterfaceNotification(GameClientID /*clientID*/,
                                                      const PayloadServerCfgInterfaceNotification& /*info*/)
 {
     (void)MakeID("target_window");
@@ -455,26 +455,26 @@ void IClientImpl::SendServerCfgInterfaceNotification(unsigned int /*clientID*/,
 
 // FLPACKET_SERVER_SETCASH.
 // Retail: 0x005a5f70
-void IClientImpl::SendServerSetCash(unsigned int /*clientID*/, int cash)
+void IClientImpl::SendServerSetCash(GameClientID /*clientID*/, int cash)
 {
     SetPlayerCredits((unsigned)cash, 0);
 }
 
 // FLPACKET_SERVER_SETNUMKILLS. The client does not keep the count.
 // Retail: 0x005a5f90
-void IClientImpl::SendServerSetNumKills(unsigned int /*clientID*/, int /*numKills*/)
+void IClientImpl::SendServerSetNumKills(GameClientID /*clientID*/, int /*numKills*/)
 {
 }
 
 // FLPACKET_SERVER_SETMISSIONSUCCESSES. The client does not keep the count.
 // Retail: 0x005a5fa0
-void IClientImpl::SendServerSetMissionSuccesses(unsigned int /*clientID*/, int /*numSuccesses*/)
+void IClientImpl::SendServerSetMissionSuccesses(GameClientID /*clientID*/, int /*numSuccesses*/)
 {
 }
 
 // FLPACKET_SERVER_SETMISSIONFAILURES. The client does not keep the count.
 // Retail: 0x005a5fb0
-void IClientImpl::SendServerSetMissionFailures(unsigned int /*clientID*/, int /*numFailures*/)
+void IClientImpl::SendServerSetMissionFailures(GameClientID /*clientID*/, int /*numFailures*/)
 {
 }
 
@@ -484,7 +484,7 @@ void IClientImpl::SendServerSetMissionFailures(unsigned int /*clientID*/, int /*
 
 // The factory result is not kept (the NN_Trade constructor stores g_NNTrade).
 // Retail: 0x005a5fc0
-void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*clientID*/, unsigned int shipID)
+void IClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID /*clientID*/, unsigned int shipID)
 {
     NNMainButtonOnModalOpen();
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
@@ -497,7 +497,7 @@ void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*clientID*/, 
 
 // A completed trade updates the ship's cargo from the player's equipment list if the ship exists.
 // Retail: 0x005a6070
-void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/, int reason)
+void IClientImpl::SendCommonPlayerTradeTerminateTrade(GameClientID /*clientID*/, int reason)
 {
     if (g_NNTrade != nullptr)
     {
@@ -522,7 +522,7 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*clientID*/,
 }
 
 // Retail: 0x005a6040
-void IClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int /*clientID*/, unsigned int shipID, bool accepted)
+void IClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID /*clientID*/, unsigned int shipID, bool accepted)
 {
     if (g_NNTrade == nullptr)
     {
@@ -540,7 +540,7 @@ void IClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int /*clientID*/, un
 
 // Either way both "accepted" texts drop back to red.
 // Retail: 0x005a6100
-void IClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int /*clientID*/, unsigned int shipID,
+void IClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID /*clientID*/, unsigned int shipID,
                                                      unsigned long money)
 {
     if (g_NNTrade == nullptr)
@@ -557,7 +557,7 @@ void IClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int /*clientID*/, 
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player offered.
 // Retail: 0x005a6140
-void IClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int /*clientID*/, unsigned int shipID,
+void IClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID /*clientID*/, unsigned int shipID,
                                                      const EquipDesc& item)
 {
     if (g_NNTrade == nullptr)
@@ -574,7 +574,7 @@ void IClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int /*clientID*/, 
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player took back.
 // Retail: 0x005a6180
-void IClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int /*clientID*/, unsigned int shipID,
+void IClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID /*clientID*/, unsigned int shipID,
                                                      const EquipDesc& item)
 {
     if (g_NNTrade == nullptr)
@@ -591,7 +591,7 @@ void IClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int /*clientID*/, 
 
 // SHIP_FLAG_TRADE_REQUEST marks a ship with a pending trade request, queued on NN_GroupControl.
 // Retail: 0x005a61c0
-void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*clientID*/, unsigned int shipID)
+void IClientImpl::SendCommonPlayerTradeRequestTrade(GameClientID /*clientID*/, unsigned int shipID)
 {
     CClientGameobj* const found = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
@@ -604,7 +604,7 @@ void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*clientID*/, u
 
 // Clear the pending request even if the ship has already left the system.
 // Retail: 0x005a6200
-void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*clientID*/, unsigned int shipID)
+void IClientImpl::SendCommonPlayerTradeStopTradeRequest(GameClientID /*clientID*/, unsigned int shipID)
 {
     CClientGameobj* const found = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
     if (found != nullptr && found->GetManagerKind() == ClientGameobjKind::SHIP)
@@ -618,7 +618,7 @@ void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*clientID*
 
 // FLPACKET_SERVER_PLAYERLIST (add): the name, the player id, a byte flag.
 // Retail: 0x005a6380
-void IClientImpl::SendServerPlayerListAdd(unsigned int /*clientID*/, const wchar_t* name, unsigned int playerID,
+void IClientImpl::SendServerPlayerListAdd(GameClientID /*clientID*/, const wchar_t* name, GameClientID playerID,
                                           bool alreadyPresent)
 {
     ChatPlayerJoined(name, playerID, !alreadyPresent);
@@ -626,7 +626,7 @@ void IClientImpl::SendServerPlayerListAdd(unsigned int /*clientID*/, const wchar
 
 // FLPACKET_SERVER_PLAYERLIST (remove).
 // Retail: 0x005a64f0
-void IClientImpl::SendServerPlayerListRemove(unsigned int /*clientID*/, unsigned int playerID)
+void IClientImpl::SendServerPlayerListRemove(GameClientID /*clientID*/, GameClientID playerID)
 {
     ChatPlayerLeft(playerID, true);
 }

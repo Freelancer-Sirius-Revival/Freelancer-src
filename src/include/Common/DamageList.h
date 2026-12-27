@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Common/Exports.h"
+#include "Common/IDTypes.h"
 
 #include <list>
 
@@ -92,8 +93,8 @@ struct COMMON_API DamageList
     void SetCause(DamageCause cause);  // retail: set_cause
     unsigned int GetInflictorID() const;  // retail: get_inflictor_id
     void SetInflictorID(unsigned int id);  // retail: set_inflictor_id
-    unsigned int GetInflictorOwnerPlayer() const;  // retail: get_inflictor_owner_player
-    void SetInflictorOwnerPlayer(unsigned int player);  // retail: set_inflictor_owner_player
+    GameClientID GetInflictorOwnerPlayer() const;  // retail: get_inflictor_owner_player
+    void SetInflictorOwnerPlayer(GameClientID player);  // retail: set_inflictor_owner_player
     bool IsDestroyed() const;  // retail: is_destroyed
     void SetDestroyed(bool destroyed);  // retail: set_destroyed
     bool IsInflictorAPlayer() const;  // retail: is_inflictor_a_player
@@ -105,5 +106,5 @@ struct COMMON_API DamageList
     bool Destroyed;
     DamageCause Cause;
     unsigned int InflictorID;
-    unsigned int InflictorOwner;
+    GameClientID InflictorOwner;
 };

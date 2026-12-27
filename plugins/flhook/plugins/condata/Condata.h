@@ -30,7 +30,7 @@ namespace Plugins::ConData
 		std::string exceptionReason;
 
 		// Client Id (for when receiving data)
-		uint client;
+		GameClientID client;
 	};
 
 	struct ConnectionDataException final
@@ -82,7 +82,7 @@ namespace Plugins::ConData
 		// Other fields
 		ReturnCode returncode = ReturnCode::Default;
 
-		ConnectionData connections[MaxClientId + 1];
+		ClientArray<ConnectionData> connections;
 
 		ConDataCommunicator* communicator = nullptr;
 	};

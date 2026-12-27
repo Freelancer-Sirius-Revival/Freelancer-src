@@ -349,7 +349,7 @@ void CActAdjAcct::Execute()
     CContentPlayerState const* const player = m_Mission->GetPlayerState();
     if (player != nullptr)
     {
-        unsigned int const playerID = player->GetPlayerID();
+        GameClientID const playerID = player->GetPlayerID();
         pub::Player::AdjustCash(playerID, m_Amount);
     }
 }
@@ -452,7 +452,7 @@ void CActPobjIdle::Execute()
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Act_PobjIdle: player %u has no ship in space; the act "
                 "does nothing\n",
-                __FILE__, __LINE__, m_Mission->PlayerID);
+                __FILE__, __LINE__, (unsigned int)m_Mission->PlayerID);
         return;
     }
     pub::AI::CDirectiveIdleOp op;
@@ -631,7 +631,7 @@ void CActDockRequest::Execute()
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Act_DockRequest: player %u has no ship in space; the act "
                 "does nothing\n",
-                __FILE__, __LINE__, player->GetPlayerID());
+                __FILE__, __LINE__, (unsigned int)player->GetPlayerID());
         return;
     }
     unsigned int const shipID = ship->SpaceObjID;
@@ -1225,10 +1225,10 @@ void CActLockDock::Parse(INIReader& reader)
 void CActLockDock::Execute()
 {
     unsigned int const gateID = pub::GetNicknameID(m_Gate.Data);
-    unsigned int const noPlayer = 0;
+    GameClientID const noPlayer = NO_CLIENT_ID;
     if (strcmp(m_Target.Data, "Player") == 0)
     {
-        unsigned int const playerID = m_Mission->PlayerID;
+        GameClientID const playerID = m_Mission->PlayerID;
         if (m_Mode == LOCK_DOCK_LOCK)
         {
             RegisterContentGateLock(playerID, gateID);
@@ -1244,7 +1244,7 @@ void CActLockDock::Execute()
     if (strcmp(m_Target.Data, "Everyone") != 0)
         return;
 
-    unsigned int const playerID = m_Mission->PlayerID;
+    GameClientID const playerID = m_Mission->PlayerID;
     if (m_Mode == LOCK_DOCK_LOCK)
     {
         RegisterContentGateLock(playerID, gateID);

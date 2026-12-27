@@ -246,7 +246,7 @@ int CRandomMissionLoader::FinalizeMission()
 // *outMission gets no reference of its own.
 // Retail: 0x06ef0b00
 bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMission,
-                                unsigned int playerID)
+                                GameClientID playerID)
 {
     bool loaded = false;
     INIReader::State savedState;
@@ -302,11 +302,11 @@ void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* mission
 // Blocked when a connection is missing, or a gate is locked for the player or for everybody.
 // Retail: 0x06ef0c90
 bool CRandomMissionLoader::IsRouteBlocked(StarSystemID fromSystem, StarSystemID toSystem,
-                                          unsigned int playerID) const
+                                          GameClientID playerID) const
 {
     if (fromSystem == toSystem)
         return false;
-    if (fromSystem == NO_SYSTEM_ID || toSystem == NO_SYSTEM_ID || playerID == 0)
+    if (fromSystem == NO_SYSTEM_ID || toSystem == NO_SYSTEM_ID || playerID == NO_CLIENT_ID)
         return true;
 
     bool blocked = false;
@@ -354,7 +354,7 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*mission*/, FmtS
 
 // Does nothing without range.
 // Retail: 0x06ef0e30
-void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/, CSystemInfo* system,
+void CRandomMissionLoader::CollectZonesInRange(GameClientID /*playerID*/, CSystemInfo* system,
                                                Vector const& position, float range,
                                                std::vector<unsigned int>* outZones)
 {
@@ -366,7 +366,7 @@ void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/, CSyste
 // Enters each trade lane nearby at its nearer end and searches again around its other end with
 // the range that is left.
 // Retail: 0x06ef0f20
-void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
+void CRandomMissionLoader::CollectZonesAlongTradeLanes(GameClientID playerID,
                                                        CSystemInfo* system,
                                                        Vector const& position, float range,
                                                        std::vector<unsigned int>* outZones)
@@ -426,7 +426,7 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
 
 // Searches again at the arrival point behind each usable jump with the range that is left.
 // Retail: 0x06ef1240
-void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSystemInfo const* system,
+void CRandomMissionLoader::CollectZonesThroughJumps(GameClientID playerID, CSystemInfo const* system,
                                                     Vector const& position, float range,
                                                     std::vector<unsigned int>* outZones)
 {
@@ -510,7 +510,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
 // A random zone that no other mission uses and whose mission_type fits the legality of the
 // offering faction. 0 when there is none, or when the way to the picked zone is blocked.
 // Retail: 0x06ef15b0
-unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
+unsigned int CRandomMissionLoader::PickObjectiveZone(GameClientID playerID, CSystemInfo* system,
                                                      Vector const& position, float range)
 {
     RegisterRmDestSystem(system->GetSystemID());

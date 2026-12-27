@@ -52,7 +52,7 @@ DamageList::DamageList()
     , Destroyed(false)
     , Cause(DamageCause::UNKNOWN)
     , InflictorID(0)
-    , InflictorOwner(0)
+    , InflictorOwner(NO_CLIENT_ID)
 {
 }
 
@@ -124,13 +124,13 @@ void DamageList::SetInflictorID(unsigned int id)
     InflictorID = id;
 }
 
-unsigned int DamageList::GetInflictorOwnerPlayer() const
+GameClientID DamageList::GetInflictorOwnerPlayer() const
 {
     return InflictorOwner;
 }
 
 // Retail: 0x0629afd0
-void DamageList::SetInflictorOwnerPlayer(unsigned int player)
+void DamageList::SetInflictorOwnerPlayer(GameClientID player)
 {
     InflictorOwner = player;
 }
@@ -149,7 +149,7 @@ void DamageList::SetDestroyed(bool value)
 // Retail: 0x06280fb0
 bool DamageList::IsInflictorAPlayer() const
 {
-    return InflictorOwner != 0;
+    return InflictorOwner != NO_CLIENT_ID;
 }
 
 // Retail: 0x062bbce0

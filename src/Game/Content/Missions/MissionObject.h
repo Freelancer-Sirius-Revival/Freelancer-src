@@ -230,7 +230,7 @@ struct MissionRandEncRespawn
 class CMissionPlayer
 {
 public:
-    CMissionPlayer(unsigned int playerID, CMissionObject* mission);
+    CMissionPlayer(GameClientID playerID, CMissionObject* mission);
     virtual ~CMissionPlayer();
     // False also forgets the objectives sent so far.
     virtual void SetForceResendObjectives(bool value);
@@ -241,7 +241,7 @@ public:
     // Sends one empty objective in place of the current ones.
     void SendPlaceholderObjective();
 
-    unsigned int GetPlayerID() const { return m_PlayerID; }
+    GameClientID GetPlayerID() const { return m_PlayerID; }
     MissionOwnedObjectiveList const& GetObjectives() const { return m_Objectives; }
     MissionOwnedObjectiveList& GetObjectives() { return m_Objectives; }
     bool IsTradelanePathChecked() const { return m_TradelanePathChecked; }
@@ -249,7 +249,7 @@ public:
     void ClearTradelanePathChecked() { m_TradelanePathChecked = false; }
 
 private:
-    unsigned int m_PlayerID;
+    GameClientID m_PlayerID;
     MissionOwnedObjectiveList m_Objectives;
     CMissionObject* m_Mission;
 public:
@@ -300,15 +300,15 @@ public:
     void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     // Creates the record on first use.
-    virtual CMissionPlayer* GetOrCreatePlayer(unsigned int playerID);
+    virtual CMissionPlayer* GetOrCreatePlayer(GameClientID playerID);
     // Null for an unknown player.
-    virtual CMissionPlayer* FindPlayer(unsigned int playerID);
+    virtual CMissionPlayer* FindPlayer(GameClientID playerID);
     // The state of the player PlayerID, or null when they are not logged in.
     CContentPlayerState* GetPlayerState() const;
     // Null also when the player has no ship or is in no system.
     CContentPlayerState* GetPlayerStateInSpace() const;
     virtual void RemovePlayer(CMissionPlayer* player);
-    virtual void RemovePlayerByID(unsigned int playerID);
+    virtual void RemovePlayerByID(GameClientID playerID);
     // The record with the lowest player id, or null.
     virtual CMissionPlayer* GetFirstPlayer() const;
 
@@ -323,11 +323,11 @@ public:
                                      int legType, int targetType,
                                      std::list<CMissionObjective*>::iterator const* where);
     virtual bool FailOnPlayerDeath();
-    virtual bool FailOnGroupMemberDeath(unsigned int memberID);
+    virtual bool FailOnGroupMemberDeath(GameClientID memberID);
     virtual bool FailOnSoloPlayerDeath();
     virtual bool FailOnPlayerLeave();
-    virtual bool FailOnGroupMemberLeave(unsigned int memberID);
-    virtual void SetPlayer(unsigned int playerID);
+    virtual bool FailOnGroupMemberLeave(GameClientID memberID);
+    virtual void SetPlayer(GameClientID playerID);
     virtual void UpdateObjectiveTimer(pub::Controller::Message messageID, void const* messageParms);
     virtual void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms);
     // Removes every player, empties the tables of the mission and sets PendingDestroy.
@@ -427,8 +427,8 @@ public:
     void HideAllObjectives();
     void RenumberAllObjectives();
     // Only the first visible objective has a number. A hidden objective gets index -1.
-    void RenumberObjectives(unsigned int playerID);
-    bool IsPlayerDocked(unsigned int playerID) const;
+    void RenumberObjectives(GameClientID playerID);
+    bool IsPlayerDocked(GameClientID playerID) const;
     // Spawns in the group's system, or in the player's without one. An unknown formation
     // cancels the group; a missing NPC or ship archetype skips one ship.
     void SpawnMissionShipGroup(MissionShipGroup const* group);
@@ -472,8 +472,8 @@ private:
     // Spawns the solars of RespawnSolars.
     void OnPlayerLaunch(pub::Controller::PlayerLaunchMessage const& launch);
     // The player has logged out or left the group.
-    void OnPlayerLeft(unsigned int playerID);
-    void OnGroupMemberJoined(unsigned int playerID);
+    void OnPlayerLeft(GameClientID playerID);
+    void OnGroupMemberJoined(GameClientID playerID);
     void OnAbortMission(pub::Controller::AbortMissionMessage const& abort);
     void OnDockEvent(pub::Controller::DockEventMessage const& dock);
     // Respawns the ships that SnapshotMissionObjects has recorded and restores the attitudes.
@@ -483,7 +483,7 @@ private:
 public:
     unsigned int ControllerID;
     CContentPlayerState* PlayerState;                 // cached
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int Reward;                              // cash, split over the group
     float HeartbeatInterval;
     // Set from Act_Save until the save is written. The save then holds [TriggerSave] instead of
@@ -499,7 +499,7 @@ public:
     // -1 while idle.
     bool JumpPending;
     float JumpTimer;
-    std::map<unsigned int, CMissionPlayer*> Players;
+    std::map<GameClientID, CMissionPlayer*> Players;
 
     FmtStr MissionTitle;
     FmtStr MissionOffer;
@@ -520,7 +520,7 @@ public:
     std::list<MissionLoot> MissionLoots;
     // The players whose ship is docking or docked. The destruction of such a ship does not fail
     // the mission.
-    std::vector<unsigned int> DockedPlayerIDs;
+    std::vector<GameClientID> DockedPlayerIDs;
     // Label id -> SpaceObj id of each object with the label.
     std::multimap<unsigned int, unsigned int> LabelObjects;
     // By nickname id.

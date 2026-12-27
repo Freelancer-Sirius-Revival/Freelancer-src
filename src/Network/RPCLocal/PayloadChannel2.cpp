@@ -126,7 +126,7 @@ namespace
     void DeliverConnectResponse(const CServerConnectResponsePacket& packet,
                                 IClient* client, IChatClient*)
     {
-        client->OnConnect(packet.Wire);
+        client->OnConnect((GameClientID)packet.Wire);
     }
 
     void DeliverFormationUpdate(const CServerFormationUpdatePacket& packet,
@@ -511,7 +511,7 @@ void Fill(CServerSetMusicPacket& packet, unsigned int spaceMusic, unsigned int d
 
 // Three senders, told apart by Kind. Each sets only the fields of its kind.
 void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name,
-          unsigned int playerID, bool alreadyPresent)
+          GameClientID playerID, bool alreadyPresent)
 {
     PayloadServerPlayerList& wire = packet.Wire;
     wire.Kind = PLAYER_LIST_KIND_ENTRY;
@@ -520,7 +520,7 @@ void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name,
     wire.AlreadyPresent = alreadyPresent;
 }
 
-void Fill(CServerPlayerListPacket& packet, PlayerListRemove, unsigned int playerID)
+void Fill(CServerPlayerListPacket& packet, PlayerListRemove, GameClientID playerID)
 {
     packet.Wire.Kind = PLAYER_LIST_KIND_DROP;
     packet.Wire.PlayerID = playerID;
@@ -543,7 +543,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, unsigned
 }
 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int missionID,
-          unsigned int missionSetBy)
+          GameClientID missionSetBy)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_MISSION;
@@ -568,7 +568,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateAffiliation, unsigned
 }
 
 // The rank is cut to a word.
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, unsigned int playerID, int rank)
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, GameClientID playerID, int rank)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
     wire.Flags = MISC_OBJ_UPDATE_FLAG_PLAYER_ID | MISC_OBJ_UPDATE_FLAG_RANK;
@@ -576,7 +576,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateRank, unsigned int pl
     wire.Rank = (unsigned short)rank;
 }
 
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned int playerID,
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, GameClientID playerID,
           unsigned int groupID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
@@ -585,7 +585,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdatePlayerGroup, unsigned
     wire.GroupID = groupID;
 }
 
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int playerID,
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, GameClientID playerID,
           StarSystemID systemID)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;
@@ -612,7 +612,7 @@ void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& d
 }
 
 // A null packet gives false.
-bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID)
+bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID)
 {
     if (packet == nullptr)
     {
@@ -819,7 +819,7 @@ void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
 }
 
 // The packet must not be null, unlike in RPCHandleDamageObject.
-bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, unsigned int clientID)
+bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, GameClientID clientID)
 {
     const PayloadServerCharacterInfo& wire = packet->Wire;
     // set owns the records and deletes them after the call.

@@ -70,7 +70,7 @@ namespace Plugins::Mark
 		// Other fields
 		ReturnCode returncode = ReturnCode::Default;
 
-		MARK_INFO Mark[250];
+		ClientArray<MARK_INFO> Mark;
 		std::list<DELAY_MARK> DelayedMarks;
 		std::list<TIMER> Timers;
 	};

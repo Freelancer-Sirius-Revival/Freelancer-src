@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
+
 #include <vector>
 
 #ifdef REMOTECLIENT_EXPORTS
@@ -60,5 +62,5 @@ REMOTECLIENT_API void SetRemoteClientSessionName(const wchar_t* name);
 REMOTECLIENT_API void SetRemoteClientPassword(const wchar_t* password);
 // Append the host's ports to the supplied list.
 REMOTECLIENT_API void GetRemoteClientPort(std::vector<unsigned long>& ports);
-REMOTECLIENT_API void ForceClientLogout(unsigned int clientID);
+REMOTECLIENT_API void ForceClientLogout(GameClientID clientID);
 REMOTECLIENT_API void SetServerLogFunction(RemoteClientLogFunction function);

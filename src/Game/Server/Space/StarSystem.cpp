@@ -249,7 +249,7 @@ void CStarSystem::LoadSolars()
 // Loads the system when necessary. In multiplayer the player gets the solars at once; ships and
 // loot follow through his CObserver.
 // Retail: 0x06d07e20
-void CStarSystem::AddPlayer(unsigned int sessionID)
+void CStarSystem::AddPlayer(GameClientID sessionID)
 {
     if (!Loaded)
         Load();
@@ -276,7 +276,7 @@ void CStarSystem::AddPlayer(unsigned int sessionID)
 
 // The client has the static solars already and gets only their damage and the IDs of the destroyed
 // ones; dynamic solars are created. Then follow the reputation, the gun targets and the activations.
-void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
+void CStarSystem::SyncSolarsToPlayer(GameClientID sessionID)
 {
     g_Players.SendSystemID(sessionID, m_SystemInfo->NicknameID);
 
@@ -367,7 +367,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 }
 
 // Single player sends the ships at once; in multiplayer the observer does it later.
-void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, bool single)
+void CStarSystem::SyncShipsToPlayer(CObserver* view, GameClientID sessionID, bool single)
 {
     for (CSrvGameObject* const obj : m_Ships)
     {
@@ -390,7 +390,7 @@ void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, boo
     }
 }
 
-void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool single)
+void CStarSystem::SyncLootToPlayer(CObserver* view, GameClientID sessionID, bool single)
 {
     unsigned int const lootCount = m_Loot.CountType(ALL_OBJECT_TYPES);
     if (lootCount == 0)
@@ -439,7 +439,7 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
 
 // Also destroys the ships of the player.
 // Retail: 0x06d08740
-void CStarSystem::RemovePlayer(unsigned int sessionID)
+void CStarSystem::RemovePlayer(GameClientID sessionID)
 {
     for (std::list<CObserver>::iterator view = m_Players.begin(); view != m_Players.end(); ++view)
     {
@@ -458,7 +458,7 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
 
 // Single player also unloads the system.
 // Retail: 0x06d087f0
-void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, StarSystemID destSystemID)
+void CStarSystem::PlayerSwitchedOut(GameClientID sessionID, StarSystemID destSystemID)
 {
     RemovePlayer(sessionID);
 
@@ -484,7 +484,7 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, StarSystemID destSys
 
 // A client reports the position of an object. The other players get it.
 // Retail: 0x06d0bbc0
-void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID)
+void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, GameClientID sessionID)
 {
     CSrvGameObject const* const ship = m_Ships.FindByID(info.ObjectID);
     if (ship == nullptr)
@@ -509,7 +509,7 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
 }
 
 // Retail: 0x06d0bcb0
-unsigned int CStarSystem::CountPlayers(unsigned int excludeID) const
+unsigned int CStarSystem::CountPlayers(GameClientID excludeID) const
 {
     unsigned int count = 0;
     for (CObserver const& view : m_Players)
@@ -572,15 +572,15 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
 // hear of the changes.
 void CStarSystem::SendChangedAffiliations()
 {
-    std::map<unsigned int, unsigned int>* const changed =
+    std::map<GameClientID, unsigned int>* const changed =
         ::Reputation::GetChangedAffiliationClientMap();
     if (changed == nullptr)
         return;
 
-    std::map<unsigned int, unsigned int>::const_iterator it = changed->begin();
+    std::map<GameClientID, unsigned int>::const_iterator it = changed->begin();
     for (; it != changed->end(); ++it)
     {
-        unsigned int const client = it->first;
+        GameClientID const client = it->first;
         PlayerData const& slot = g_Players[client];
         unsigned int const ship = slot.ShipObjectID;
         int const vibe = slot.RepVibe;
@@ -707,7 +707,7 @@ void CStarSystem::DeleteDeferredObjects()
 // All requests are finished before the players who have landed are removed.
 void CStarSystem::ProcessDockQueue()
 {
-    std::list<unsigned int> landed;
+    std::list<GameClientID> landed;
 
     for (SystemDockEntry const& entry : m_DockQueue)
     {
@@ -752,14 +752,14 @@ void CStarSystem::ProcessDockQueue()
 
         if (!entry.Land)
             continue;
-        unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
-        if (owner == 0)
+        GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
+        if (owner == NO_CLIENT_ID)
             obj->Destroy(DESTROY_VANISH, 0);
         else
             landed.push_back(owner);
     }
 
-    for (unsigned int playerID : landed)
+    for (GameClientID playerID : landed)
     {
         RemovePlayer(playerID);
         g_Players[playerID].FlushPendingVisits();

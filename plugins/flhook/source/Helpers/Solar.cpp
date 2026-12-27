@@ -18,7 +18,7 @@ namespace Hk::Solar
 		{
 			case IdType::Client: {
 				uint ship = 0;
-				pub::Player::GetShip(id, ship);
+				pub::Player::GetShip((GameClientID)id, ship);
 				if (!ship)
 					return cpp::fail(Error::PlayerNotInSpace);
 				id = ship;

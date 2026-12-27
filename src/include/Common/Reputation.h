@@ -86,7 +86,7 @@ namespace Reputation
 
     // The previous affiliation by client id, for the changes in multiplayer that nobody has handled
     // yet. Null if there are none. The caller empties the map.
-    COMMON_API std::map<unsigned int, unsigned int>* __cdecl GetChangedAffiliationClientMap();
+    COMMON_API std::map<GameClientID, unsigned int>* __cdecl GetChangedAffiliationClientMap();
 
     // The reputation of single objects: name, infocard, rank, attitude, and feelings that differ
     // from those of the object's faction.
@@ -106,7 +106,7 @@ namespace Reputation
         {
             unsigned Affiliation;
             float AttitudeTowardsPlayer;
-            unsigned ClientID;                   // 0 if no player owns the object
+            GameClientID ClientID;               // 0 if no player owns the object
             // The record of Affiliation. While it is null, the attitude starts from 0 even with an
             // affiliation.
             CmnReputation::Group const* AffiliationGroup;
@@ -156,8 +156,8 @@ namespace Reputation
         // With notify a change in multiplayer goes to GetChangedAffiliationClientMap.
         COMMON_API VibeResult __cdecl SetAffiliation(int const& vibeID, unsigned affiliation, bool notify);
         // Only for vibes of the dynamic store.
-        COMMON_API VibeResult __cdecl SetClientID(int vibeID, unsigned clientID);
-        COMMON_API unsigned __cdecl GetClientID(int vibeID);
+        COMMON_API VibeResult __cdecl SetClientID(int vibeID, GameClientID clientID);
+        COMMON_API GameClientID __cdecl GetClientID(int vibeID);
         COMMON_API VibeResult __cdecl GetInfocard(int const& vibeID, unsigned& out);
         COMMON_API VibeResult __cdecl SetInfocard(int const& vibeID, unsigned infocard);
         COMMON_API VibeResult __cdecl GetRank(int const& vibeID, unsigned& out);

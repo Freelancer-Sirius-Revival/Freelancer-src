@@ -265,7 +265,7 @@ SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
 
 // The key of the first character that filterID can see, 0 for none.
 // Retail: 0x06d18280
-SERVER_API unsigned int __cdecl GetCharacterOnPlacement(unsigned int locationID, unsigned int filterID, int placementIndex)
+SERVER_API unsigned int __cdecl GetCharacterOnPlacement(unsigned int locationID, GameClientID filterID, int placementIndex)
 {
     RoomEntry const* room = GetBaseDB()->FindLocation(locationID);
     if (!room) return 0;
@@ -310,19 +310,19 @@ SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle)
 
 // The offers that the session can see; 0 counts all.
 // Retail: 0x06d183c0
-SERVER_API int __cdecl GetMissionVendorOfferCount(unsigned int baseID, unsigned int sessionFilter)
+SERVER_API int __cdecl GetMissionVendorOfferCount(unsigned int baseID, GameClientID sessionFilter)
 {
     return GetBaseDB()->CountMissionVendors(baseID, sessionFilter);
 }
 
 // Retail: 0x06d183e0
-SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accepted, const FmtStr& reasonFmtstr, unsigned int sessionID)
+SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accepted, const FmtStr& reasonFmtstr, GameClientID sessionID)
 {
     GetBaseDB()->MissionVendorAcceptance(handle, accepted, reasonFmtstr, sessionID);
 }
 
 // Retail: 0x06d18410
-SERVER_API int __cdecl ReportWhyMissionVendorEmpty(unsigned int clientID, MVEmptyReason reason)
+SERVER_API int __cdecl ReportWhyMissionVendorEmpty(GameClientID clientID, MVEmptyReason reason)
 {
     g_ClientInterface->SendServerGFMissionVendorWhyEmpty(clientID, (unsigned int)reason);
     return 0;
