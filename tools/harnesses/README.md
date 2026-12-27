@@ -285,7 +285,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `on_failure` | `quit` ends the run at a failed wait or click, `continue` goes on with the next step (`quit`). The run fails with both. |
 | `stop_event` | A counted event (as for `wait_event`) that ends the run as a failed step does, for example `mission_message.failure` (none). |
 | `out_dir` | Folder of the pictures, relative to the repository (`.out/<scenario>`). |
-| `story_start` | Script of a story mission from `m01b` to `m13`: the run loads a save in which this mission starts. Not together with `save_file`. |
+| `story_start` | Script of a story mission from `m01b` to `m13`: the run loads a save in which this mission starts. `m10, key_save_hamburg` goes on at this save point (`Act_Save`) of the mission. Not together with `save_file`. |
 | `save_file`, `staged_save_name`, `char_name` | Save to load, its name during the run (`fl_probe_pilot.fl`; must have the form `fl_probe_*.fl`) and the `name` of its `[Player]` (`fl_probe_pilot`). |
 | `virtual_clock` | Frames per game second of the virtual clock, 1 to 1000 (0, real clocks). |
 | `virtual_clock_pace` | `realtime` or `none`, as fast as possible (`realtime`). |
