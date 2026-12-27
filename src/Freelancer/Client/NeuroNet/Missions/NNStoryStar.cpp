@@ -28,7 +28,6 @@
 #include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -48,7 +47,9 @@
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <stdint.h>
+#include <string>
 #include <string.h>
 #include <wchar.h>
 
@@ -133,11 +134,9 @@ namespace
     // The local server keeps the log for the saved game.
     void StoryStarSendMissionLog(int type, FmtStr const* text)
     {
-        int const size = PackMissionLogData(type, text,
-                                            reinterpret_cast<unsigned char*>(g_NNTextScratchB),
-                                            g_NNTextScratchCapacity * (int)sizeof(wchar_t));
-        g_Server->SetMissionLog(GetPlayerConnectionID(),
-                                reinterpret_cast<unsigned char*>(g_NNTextScratchB), size);
+        unsigned char data[0x2000];
+        int const size = PackMissionLogData(type, text, data, (int)sizeof(data));
+        g_Server->SetMissionLog(GetPlayerConnectionID(), data, size);
     }
 } // namespace
 
@@ -315,9 +314,7 @@ void StoryStarPushPending(FmtStr const* text)
     // The same text twice in a row is shown once.
     if (previous == nullptr)
         return;
-    FormatFmtStrMadLib(added, g_NNTextScratchB, g_NNTextScratchCapacity, true);
-    FormatFmtStrMadLib(previous, g_NNTextScratchA, g_NNTextScratchCapacity, true);
-    if (wcscmp(g_NNTextScratchB, g_NNTextScratchA) == 0)
+    if (FmtStrLogText(*added, true) == FmtStrLogText(*previous, true))
         s_StoryStar.Pending.pop_back();
 }
 
@@ -331,8 +328,7 @@ void StoryStarPruneHistory()
     std::list<FmtStr>::iterator it = s_StoryStar.History.begin();
     while (it != s_StoryStar.History.end())
     {
-        FormatFmtStrMadLib(&*it, g_NNTextScratchB, g_NNTextScratchCapacity, true);
-        if (g_NNTextScratchB[0] != LOG_LINE_MARKER)
+        if (FmtStrLogText(*it, true)[0] != LOG_LINE_MARKER)
             it = s_StoryStar.History.erase(it);
         else
             ++it;
@@ -343,9 +339,7 @@ void StoryStarPruneHistory()
         std::list<FmtStr>::reverse_iterator back = s_StoryStar.History.rbegin();
         for (; back != s_StoryStar.History.rend(); ++back)
         {
-            FmtStr const* const entry = &*back;
-            FormatFmtStrMadLib(entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
-            StoryStarSendMissionLog(1, entry);
+            StoryStarSendMissionLog(1, &*back);
         }
     }
 
@@ -375,8 +369,7 @@ void StoryStarAddHistory(FmtStr const* text)
     {
         for (FmtStr const& entry : s_StoryStar.History)
         {
-            FormatFmtStrMadLib(&entry, g_NNTextScratchA, g_NNTextScratchCapacity, true);
-            if (g_NNTextScratchA[0] != LOG_LINE_MARKER)
+            if (FmtStrLogText(entry, true)[0] != LOG_LINE_MARKER)
             {
                 newest = &entry;
                 break;
@@ -388,15 +381,10 @@ void StoryStarAddHistory(FmtStr const* text)
     FmtStr const* const added = &s_StoryStar.History.front();
     StoryStarResolveIDs(added);
 
-    if (newest != nullptr)
+    if (newest != nullptr && FmtStrLogText(*added, true) == FmtStrLogText(*newest, true))
     {
-        FormatFmtStrMadLib(added, g_NNTextScratchB, g_NNTextScratchCapacity, true);
-        FormatFmtStrMadLib(newest, g_NNTextScratchA, g_NNTextScratchCapacity, true);
-        if (wcscmp(g_NNTextScratchB, g_NNTextScratchA) == 0)
-        {
-            s_StoryStar.History.pop_front();
-            return;
-        }
+        s_StoryStar.History.pop_front();
+        return;
     }
 
     if (SinglePlayer())
@@ -714,22 +702,10 @@ void CMissionObjectiveWindow::ShowFrontObjective()
         s_StoryStar.HasLastObjective = true;
     }
 
-    FormatFmtStrMadLib(front, g_NNTextScratchA, g_NNTextScratchCapacity, false);
-    CharUpperW(g_NNTextScratchA);
-    int const length = (int)wcslen(g_NNTextScratchA);
-    wchar_t* out = g_NNTextScratchB;
-    for (int index = 0; index < length; ++index)
-    {
-        wchar_t const ch = g_NNTextScratchA[index];
-        if (ch != L'\n')
-        {
-            *out = ch;
-            ++out;
-        }
-    }
-    *out = L'\0';
-
-    m_Text->SetText(g_NNTextScratchB);
+    std::wstring text = FmtStrLogText(*front, false);
+    CharUpperW(text.data());
+    text.erase(std::remove(text.begin(), text.end(), L'\n'), text.end());
+    m_Text->SetText(text.c_str());
 }
 
 CNNStoryStar::CNNStoryStar()
@@ -1036,14 +1012,9 @@ namespace
             BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
             if (waypoint == nullptr)
                 continue;
-            // Each text gets one half of the buffer.
             FmtStr marker(waypoint->Marker);
             StoryStarResolveIDs(&marker);
-            int const half = g_NNTextScratchCapacity / 2;
-            FormatFmtStrMadLib(&marker, g_NNTextScratchA, half, false);
-            wchar_t* const second = g_NNTextScratchA + half;
-            FormatFmtStrMadLib(entry, second, half, false);
-            if (wcscmp(second, g_NNTextScratchA) == 0)
+            if (FmtStrLogText(marker, false) == FmtStrLogText(*entry, false))
                 return true;
         }
         return false;
@@ -1069,13 +1040,12 @@ void CNNStoryStar::RebuildHistoryText()
         bool currentFound = false;
         for (FmtStr const& entry : s_StoryStar.History)
         {
-            FormatFmtStrMadLib(&entry, g_NNTextScratchB, g_NNTextScratchCapacity, true);
-            wchar_t const* text = g_NNTextScratchB;
+            std::wstring text = FmtStrLogText(entry, true);
 
             if (m_MissionMode)
             {
                 // The newest objective that is a waypoint of the mission is highlighted.
-                if (g_NNTextScratchB[0] == LOG_LINE_MARKER)
+                if (text[0] == LOG_LINE_MARKER)
                     continue;
                 bool const match = !currentFound && MatchesCurrentWaypoint(&entry);
                 if (match)
@@ -1088,17 +1058,13 @@ void CNNStoryStar::RebuildHistoryText()
             }
             else
             {
-                if (g_NNTextScratchB[0] != LOG_LINE_MARKER)
+                if (text[0] != LOG_LINE_MARKER)
                     continue;
-                text = g_NNTextScratchB + 1;
+                text.erase(0, 1);
             }
 
             if (anyShown)
-            {
-                wcscpy(g_NNTextScratchA, L"\n");
-                AppendTextMaybeXMLRdl(g_NNTextScratchA,
-                                      (unsigned)wcslen(g_NNTextScratchA), rdl, false);
-            }
+                AppendTextMaybeXMLRdl(L"\n", 1, rdl, false);
 
             bool heading = false;
             if (entry.GetMadLibID() == IDS_LOG_HEADING)
@@ -1108,7 +1074,7 @@ void CNNStoryStar::RebuildHistoryText()
             }
 
             // A text without a colon gets a heading such as "Objective:".
-            if (wcschr(g_NNTextScratchB, L':') == nullptr && !heading)
+            if (text.find(L':') == std::wstring::npos && !heading)
             {
                 unsigned prefix = IDS_LOG_PERSONAL_ENTRY;
                 if (m_MissionMode)
@@ -1118,15 +1084,9 @@ void CNNStoryStar::RebuildHistoryText()
                     else
                         prefix = IDS_LOG_OBJECTIVE;
                 }
-                GetIDsStringWWithRawFallback(prefix, g_NNTextScratchA, g_NNTextScratchCapacity);
-                wcsncat_s(g_NNTextScratchA, text, _TRUNCATE);
-                AppendTextMaybeXMLRdl(g_NNTextScratchA,
-                                      (unsigned)wcslen(g_NNTextScratchA), rdl, false);
+                text = GetIDsText(prefix) + text;
             }
-            else
-            {
-                AppendTextMaybeXMLRdl(text, (unsigned)wcslen(text), rdl, false);
-            }
+            AppendTextMaybeXMLRdl(text.c_str(), (unsigned)text.size(), rdl, false);
             anyShown = true;
         }
     }

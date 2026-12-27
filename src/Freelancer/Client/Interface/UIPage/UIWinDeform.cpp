@@ -212,4 +212,7 @@ void CUIWinDeform::PoseBody()
     DALib::g_Deform->SetPoseOri(Body.GetDeformable(), &rotation);
 }
 
-CWinfactory<CUIWinDeform> g_UIWinDeformFactory("UIWinDeform");
+namespace
+{
+    CWinfactory<CUIWinDeform> s_UIWinDeformFactory("UIWinDeform");
+} // namespace

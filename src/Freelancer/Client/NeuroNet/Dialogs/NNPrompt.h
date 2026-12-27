@@ -85,6 +85,7 @@ public:
                           int* outChoice, bool updateServer);
 
 private:
+    Win3DModalScope m_ModalScope;
     PromptAnswer* m_Result;
     std::wstring* m_EditText;
     PromptMode m_Mode;

@@ -42,13 +42,6 @@ void RequestGameflowLaunch();
 void SetGameflowLocationBase(unsigned baseID);
 unsigned GetGameflowLocationBase();
 
-// Flags of the mission briefing state (MissionBriefing.cpp): the navigation map is open, and the
-// player wants to continue.
-extern bool g_MissionBriefingNavMapUp;
-extern bool g_MissionBriefingContinue;
-bool IsMissionBriefingNavMapUp();
-void RequestMissionBriefingContinue();
-
 // Removes the black bars, for example after a change of the window size.
 void ResetGameflowRoomLetterbox();
 

@@ -8,16 +8,16 @@
 ColorRGBA8 g_HUDChromeColorRGBA = {0x87, 0xC3, 0xE0, 0xC0};
 
 ColorRGBA8 g_NNPaletteCyan = {0x87, 0xC3, 0xE0, 0xFF};
-ColorRGBA8 g_NNPaletteGreen = {0x3B, 0xBF, 0x1D, 0xFF};
-ColorRGBA8 g_NNPaletteRed = {0xBF, 0x1D, 0x1D, 0xFF};
+ColorRGBA8 const NN_PALETTE_GREEN = {0x3B, 0xBF, 0x1D, 0xFF};
+ColorRGBA8 const NN_PALETTE_RED = {0xBF, 0x1D, 0x1D, 0xFF};
 ColorRGBA8 g_NNPaletteAmber = {0xF5, 0xEA, 0x52, 0xFF};
-ColorRGBA8 g_NNPalettePurple = {0x88, 0x00, 0xC2, 0xFF};
-ColorRGBA8 g_NNPaletteBlue = {0x48, 0x48, 0xE0, 0xFF};
+ColorRGBA8 const NN_PALETTE_PURPLE = {0x88, 0x00, 0xC2, 0xFF};
+ColorRGBA8 const NN_PALETTE_BLUE = {0x48, 0x48, 0xE0, 0xFF};
 ColorRGBA8 g_NNPaletteGrey = {0x80, 0x80, 0x80, 0xFF};
-ColorRGBA8 g_NNPalettePaleGreen = {0xA8, 0xFB, 0xC5, 0xFF};
-ColorRGBA8 g_NNPalettePink = {0xFF, 0x7E, 0xFD, 0xFF};
-ColorRGBA8 g_NNPaletteWhite = {0xFF, 0xFF, 0xFF, 0xFF};
-ColorRGBA8 g_NNPaletteViolet = {0xCE, 0x5A, 0xFF, 0xFF};
+ColorRGBA8 const NN_PALETTE_PALE_GREEN = {0xA8, 0xFB, 0xC5, 0xFF};
+ColorRGBA8 const NN_PALETTE_PINK = {0xFF, 0x7E, 0xFD, 0xFF};
+ColorRGBA8 const NN_PALETTE_WHITE = {0xFF, 0xFF, 0xFF, 0xFF};
+ColorRGBA8 const NN_PALETTE_VIOLET = {0xCE, 0x5A, 0xFF, 0xFF};
 
 namespace
 {
@@ -138,13 +138,13 @@ void NNReputationColor(ColorRGBA8* outColour, float attitude)
 {
     if (attitude <= -0.6f)
     {
-        *outColour = g_NNPaletteRed;
+        *outColour = NN_PALETTE_RED;
         return;
     }
     if (attitude >= 0.6f)
     {
-        *outColour = g_NNPaletteGreen;
+        *outColour = NN_PALETTE_GREEN;
         return;
     }
-    *outColour = g_NNPaletteWhite;
+    *outColour = NN_PALETTE_WHITE;
 }

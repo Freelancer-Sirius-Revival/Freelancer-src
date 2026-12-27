@@ -9,11 +9,12 @@
 
 #include <stddef.h>
 
+#include <string>
+
 class CNNTextControl;
 
-// Writes two names into g_NNTextScratchB with the format string formatIDs. Uses g_NNTextScratchA,
-// half of it for each name.
-void FormatTwoNames(unsigned formatIDs, unsigned firstIDs, unsigned secondIDs);
+// Two names in the format string formatIDs.
+std::wstring FormatTwoNames(unsigned formatIDs, unsigned firstIDs, unsigned secondIDs);
 
 class CNNArrivalText : public CWinControl
 {

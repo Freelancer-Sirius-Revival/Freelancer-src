@@ -10,6 +10,7 @@
 #include "Common/PhySys.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "INI/CommonFileNames.h"
 
 #include <algorithm>
 #include <variant>
@@ -49,9 +50,6 @@ namespace
                 [&reader](ConstantKey const& candidate) { return reader.IsValue(candidate.Name); });
             if (key != keys.end())
                 std::visit([&reader](auto dest) { SetConstant(reader, dest); }, key->Dest);
-            else
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown Constant definition: %s",
-                      __FILE__, __LINE__, reader.GetLinePtr());
         }
     }
 } // namespace
@@ -132,7 +130,7 @@ namespace PhySys
     float g_RmgrLookAheadMinSecondsIntra = (float)((double)2.1f / g_PhysicalSimRate);
 }
 
-// A key that the block does not know is logged. False when the file cannot be opened.
+// False when the file cannot be opened.
 // Retail: 0x06304990
 bool __cdecl ReadConstants(char const* relPath)
 {
@@ -142,6 +140,7 @@ bool __cdecl ReadConstants(char const* relPath)
     INIReader reader;
     if (!reader.Open(fullPath, false))
         return false;
+    reader.WarnUnknownNames(CONSTANTS_NAMES);
 
     ConstantSection const sections[] = {
         {"Constants",

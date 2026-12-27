@@ -47,13 +47,11 @@ CNNPrompt::CNNPrompt()
     , m_PromptNo(nullptr)
     , m_PromptYes(nullptr)
 {
-    ++g_ModalCaptureCount;
 }
 
 // Retail: 0x00472a20
 CNNPrompt::~CNNPrompt()
 {
-    --g_ModalCaptureCount;
     Win3DSetKeyFocus(nullptr);
 }
 

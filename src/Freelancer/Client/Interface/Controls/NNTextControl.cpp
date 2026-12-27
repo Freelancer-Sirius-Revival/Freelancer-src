@@ -36,10 +36,10 @@
 
 #include <string>
 
-CWinfactory<CNNTextControl> g_TextControlFactory("TextControl");
-
 namespace
 {
+    CWinfactory<CNNTextControl> s_TextControlFactory("TextControl");
+
     // Whether texts that appear letter by letter make the typing sound.
     bool s_TypingSound = true;
     // Whether a blinking text pulses in its off colour, in place of switching between two colours.
@@ -659,10 +659,10 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
     return 0;
 }
 
-CWinfactory<CNNEditControl> g_EditControlFactory("EditControl");
-
 namespace
 {
+    CWinfactory<CNNEditControl> s_EditControlFactory("EditControl");
+
     wchar_t const EDIT_CURSOR[] = L"|";
     float const EDIT_BLINK_SECONDS = 0.5f;
     int const EDIT_NO_MAX_LENGTH = -1;

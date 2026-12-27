@@ -16,7 +16,6 @@
 #include "Common/MiscUtil.h"
 #include "NeuroNet/Economy/NNDealer.h"
 #include "NNModal.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -105,15 +104,9 @@ namespace
         0
     };
 
-    void SetScratchText(CWinControl* control)
-    {
-        control->SetText(g_NNTextScratchB);
-    }
-
     void SetIntText(CWinControl* control, int value)
     {
-        _swprintf(g_NNTextScratchB, INT_FORMAT, value);
-        SetScratchText(control);
+        control->SetText(FormatText(INT_FORMAT, value).c_str());
     }
 
     // NO_AFFILIATION in single player.
@@ -549,8 +542,8 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
         int const totalMinutes = totalSeconds / 60;
         int const minutes = totalMinutes % 60;
         int const hours = totalMinutes / 60;
-        _swprintf(g_NNTextScratchB, TIME_FORMAT, hours, minutes, seconds);
-        SetScratchText(m_StatValues[PLAYER_STAT_PLAY_TIME]);
+        std::wstring const playTime = FormatText(TIME_FORMAT, hours, minutes, seconds);
+        m_StatValues[PLAYER_STAT_PLAY_TIME]->SetText(playTime.c_str());
     }
 
     // An unknown ship is not counted.
@@ -583,17 +576,17 @@ void CNNPlayerInfo::OnPlayerStats(PlayerStatsHeader const* stats,
 
     SetIntText(m_StatValues[PLAYER_STAT_MISSIONS], stats->RandomMissionsCompleted);
     SetIntText(m_StatValues[PLAYER_STAT_LEVEL], stats->Rank);
-    FormatGroupedNumber(g_NNTextScratchB, stats->Worth, -1);
-    SetScratchText(m_StatValues[PLAYER_STAT_WORTH]);
+    m_StatValues[PLAYER_STAT_WORTH]->SetText(GroupedNumberText(stats->Worth, -1).c_str());
 
     int const requirement = stats->MoneyNeededToNextRank;
+    std::wstring nextLevel;
     if (requirement == MAX_LEVEL_REQUIREMENT)
-        GetIDsStringWWithRawFallback(IDS_MAX_LEVEL, g_NNTextScratchB, g_NNTextScratchCapacity);
+        nextLevel = GetIDsText(IDS_MAX_LEVEL);
     else if (requirement > 0)
-        FormatGroupedNumber(g_NNTextScratchB, requirement, -1);
+        nextLevel = GroupedNumberText(requirement, -1);
     else
-        GetIDsStringWWithRawFallback(IDS_PLAYER_INFO_MISSION, g_NNTextScratchB, g_NNTextScratchCapacity);
-    SetScratchText(m_StatValues[PLAYER_STAT_NEXT_LEVEL]);
+        nextLevel = GetIDsText(IDS_PLAYER_INFO_MISSION);
+    m_StatValues[PLAYER_STAT_NEXT_LEVEL]->SetText(nextLevel.c_str());
 
     // The factions that the player has met, without those of the story.
     m_Factions.clear();

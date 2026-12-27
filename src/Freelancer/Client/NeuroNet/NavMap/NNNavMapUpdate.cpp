@@ -17,7 +17,6 @@
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "Space/Environment/MissionCreatedSolars.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/NNToolTipControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
@@ -209,10 +208,9 @@ void CNNNavMap::RefreshSystemName()
         m_SystemNameText->SetTextIDs(IDS_NAV_MAP_NOT_AVAILABLE);
         return;
     }
-    GetIDsStringWWithRawFallback((unsigned)m_CurrentSystem->GetStridName(), g_NNTextScratchB,
-                                 g_NNTextScratchCapacity);
-    CharUpperW(g_NNTextScratchB);
-    m_SystemNameText->SetText(g_NNTextScratchB);
+    std::wstring systemName = GetIDsText((unsigned)m_CurrentSystem->GetStridName());
+    CharUpperW(systemName.data());
+    m_SystemNameText->SetText(systemName.c_str());
 }
 
 void CNNNavMap::BeginViewFade(NavMapView view)
@@ -706,7 +704,7 @@ bool CNNNavMap::RefreshPlayerWaypointItems()
             item->Variant = index + 1;
             item->Ordinal = index + 1;
             item->Shown = true;
-            item->Mesh.SetColor(g_NNPaletteViolet);
+            item->Mesh.SetColor(NN_PALETTE_VIOLET);
         }
 
         NavMapItem* const item = m_WaypointItems[index];
@@ -758,7 +756,7 @@ bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
             m_BestPathItems[index] = item;
             item->Shown = false;
             outPathChanged = true;
-            item->Mesh.SetColor(g_NNPaletteViolet);
+            item->Mesh.SetColor(NN_PALETTE_VIOLET);
         }
 
         NavMapItem* const item = m_BestPathItems[index];

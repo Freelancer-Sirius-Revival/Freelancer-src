@@ -33,11 +33,8 @@ namespace
 
     // The digits of an index after an escape code.
     constexpr int MAX_ESCAPE_DIGITS = 0x40;
-    // A zone below this limit is a sector of the map grid: the row in the low three bits, the
-    // column in the next three.
+    // A zone below this limit is a sector of the map grid (GetSectorNameIDs).
     constexpr unsigned int SECTOR_ZONE_LIMIT = 0x40;
-    constexpr unsigned int SECTOR_INDEX_MASK = 7;
-    constexpr unsigned int SECTOR_COLUMN_SHIFT = 3;
 
     // src moves behind the digits.
     unsigned char ReadEscapeIndex(wchar_t const*& src)
@@ -76,14 +73,11 @@ namespace
             return;
         }
 
-        unsigned int const digitIDs = (zone & SECTOR_INDEX_MASK) + IDS_ZERO;
-        unsigned int const letterIDs =
-            ((zone >> SECTOR_COLUMN_SHIFT) & SECTOR_INDEX_MASK) + IDS_SECTOR_COLUMN_A;
         AppendIDsStringOrWarn(cursor, end,
                               override < 0 ? IDS_SECTOR_PREFIX : (unsigned)(override * 200 + 0x50fa0));
         AppendIDsStringOrWarn(cursor, end, IDS_BLANK);
-        AppendIDsStringOrWarn(cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
-        AppendIDsStringOrWarn(cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
+        for (unsigned int const ids : GetSectorNameIDs(zone))
+            AppendIDsStringOrWarn(cursor, end, ids);
     }
 } // namespace
 
@@ -243,4 +237,11 @@ void AppendIDsStringOrWarn(wchar_t** outCursor, wchar_t const* end, unsigned int
         cursor += 1;
     }
     *outCursor = cursor;
+}
+
+std::wstring FmtStrLogText(FmtStr const& fmt, bool includeMission)
+{
+    wchar_t text[0x1000];
+    FormatFmtStrMadLib(&fmt, text, (int)_countof(text), includeMission);
+    return text;
 }

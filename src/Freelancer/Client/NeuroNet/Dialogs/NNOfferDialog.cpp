@@ -8,7 +8,6 @@
 #include "NeuroNet/Missions/KnowledgeMap.h"
 #include "Common/MiscUtil.h"
 #include "NeuroNet/NNModal.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
@@ -156,8 +155,7 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool singleB
     m_Context = context;
     m_Callback = callback;
 
-    text->Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    SetPaneText(m_OfferText, g_NNTextScratchB);
+    SetPaneText(m_OfferText, FmtStrText(*text).c_str());
 
     unsigned const titleIDs[5] = {
         IDS_OFFER_TITLE_MISSION, IDS_OFFER_TITLE_BRIBE, IDS_OFFER_TITLE_RUMOR, IDS_OFFER_TITLE_INFO,

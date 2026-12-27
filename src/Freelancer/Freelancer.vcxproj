@@ -207,7 +207,6 @@
     <ClInclude Include="Client\NeuroNet\NavMap\NNNavMapInternal.h" />
     <ClInclude Include="Client\Space\Environment\MissionCreatedSolars.h" />
     <ClInclude Include="Client\NeuroNet\NNScanner.h" />
-    <ClInclude Include="Client\Interface\Controls\TextScratch.h" />
     <ClInclude Include="Client\Core\MainCommandHandler.h" />
     <ClInclude Include="Client\Interface\Pages\MenuNavState.h" />
     <ClInclude Include="Client\Interface\Pages\Image.h" />
@@ -568,7 +567,6 @@
     <ClCompile Include="Client\NeuroNet\NavMap\NNNavMapInput.cpp" />
     <ClCompile Include="Client\Space\Environment\MissionCreatedSolars.cpp" />
     <ClCompile Include="Client\NeuroNet\NNScanner.cpp" />
-    <ClCompile Include="Client\Interface\Controls\TextScratch.cpp" />
     <ClCompile Include="Client\Core\MainCommandHandler.cpp" />
     <ClCompile Include="Client\Interface\KeyMap.cpp" />
     <ClCompile Include="Client\Common\Graphics\ScreenQuadState.cpp" />

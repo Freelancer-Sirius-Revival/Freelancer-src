@@ -9,8 +9,6 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Cameras/SpaceCamera.h"
 
-extern CSpaceCamera g_Win3DSceneCamera;
-
 // Draws in one colour. materialSelector is an index for GetOverrideMaterial. With depthTested the
 // mesh is tested against the depth buffer and does not write to it. Draws nothing when the option
 // SHIP_WIRES is off.

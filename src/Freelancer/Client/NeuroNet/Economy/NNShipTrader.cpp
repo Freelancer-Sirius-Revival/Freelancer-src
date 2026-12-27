@@ -17,7 +17,6 @@
 #include "GameFlow/NavBar.h"
 #include "NNInventory.h"           // resale values
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Controls/ShipViewControl.h"
 #include "Interface/Win3D.h"
@@ -713,9 +712,8 @@ void CNNShipTrader::UpdateBuyControls()
     ShipOffer const& offer = m_Offers[m_Selected];
     if (offer.Status == SHIP_OFFER_RANK_TOO_LOW)
     {
-        GetIDsStringWWithRawFallback(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, g_NNTextScratchA, g_NNTextScratchCapacity);
-        swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, offer.RequiredLevel);
-        m_ErrorHelp->SetText(g_NNTextScratchB);
+        std::wstring const format = GetIDsText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY);
+        m_ErrorHelp->SetText(FormatText(format.c_str(), offer.RequiredLevel).c_str());
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();

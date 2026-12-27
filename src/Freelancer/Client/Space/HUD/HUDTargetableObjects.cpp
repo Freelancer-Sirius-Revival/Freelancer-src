@@ -296,11 +296,11 @@ namespace
             return;
         if ((static_cast<CClientShipGameobj*>(gameobj)->GetShipFlags() & SHIP_FLAG_TRADE_REQUEST) != 0)
         {
-            MouseUseTargetCursorVariant(TARGET_CURSOR_TRADE_REQUEST, g_NNPalettePurple);
+            MouseUseTargetCursorVariant(TARGET_CURSOR_TRADE_REQUEST, NN_PALETTE_PURPLE);
             return;
         }
         if (IsPlayerGroupMember(player, gameobj))
-            MouseUseTargetCursorVariant(TARGET_CURSOR_GROUP_MEMBER, g_NNPalettePink);
+            MouseUseTargetCursorVariant(TARGET_CURSOR_GROUP_MEMBER, NN_PALETTE_PINK);
     }
 
     void LoadLabelIDs(unsigned ids, wchar_t* buffer)
@@ -318,7 +318,7 @@ namespace
         CWinControl* const alert = parent->CreateStaticControl(
             STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, meshPath, position,
             nullptr, &halfExtents, &zero);
-        alert->SetMeshColours(g_NNPaletteRed, g_NNPaletteRed);
+        alert->SetMeshColours(NN_PALETTE_RED, NN_PALETTE_RED);
         if (ids != 0)
             alert->SetToolTipIDs(ids);
         alert->Hide();
@@ -1650,7 +1650,7 @@ void CHUDTargetableObjects::DrawWaypoint(HUDContactRecord const* record, FontStr
         DrawWaypointArrow(record);
         return;
     }
-    DrawWaypointMarker(record, g_NNPaletteViolet);
+    DrawWaypointMarker(record, NN_PALETTE_VIOLET);
     Vector const point = ReticleLabelPoint(
         record->Screen.x, record->Screen.y - record->ScreenRadius * WAYPOINT_LABEL_RADII);
     DrawReticleLabel(m_ReticleRangeText, label, point);
@@ -1718,7 +1718,7 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     {
         ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, 0xff};
         NNMontageDrawTileAt(m_WaypointArrowBackground, &arrowPos, background, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
-        NNMontageDrawTileAt(m_WaypointArrow, &arrowPos, g_NNPaletteViolet, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
+        NNMontageDrawTileAt(m_WaypointArrow, &arrowPos, NN_PALETTE_VIOLET, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
     if (IsCursorOverEdgeArrow(arrowPos, WAYPOINT_ARROW_PICK_SCALE))
@@ -1852,7 +1852,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW const* object, HUDContactR
     ColorRGBA8 color;
     if (waypoint || record->OnBestPath)
     {
-        color = g_NNPaletteViolet;
+        color = NN_PALETTE_VIOLET;
     }
     else
     {
@@ -2010,12 +2010,12 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
 
     if (healthBar && health > 0.0f)
     {
-        SetReticleBarColor(g_NNPaletteRed, false);
+        SetReticleBarColor(NN_PALETTE_RED, false);
         EmitReticleBarQuad(m_ReticleHealthRect, health, true);
     }
     if (shieldActive && shieldFraction > 0.0f)
     {
-        SetReticleBarColor(g_NNPaletteBlue, false);
+        SetReticleBarColor(NN_PALETTE_BLUE, false);
         EmitReticleBarQuad(m_ReticleShieldsRect, shieldFraction, true);
     }
     Win3DEnd();
@@ -2023,14 +2023,14 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
     if (healthBar)
     {
         Win3DBegin(WIN3D_LINE_LOOP);
-        SetReticleBarColor(g_NNPaletteRed, true);
+        SetReticleBarColor(NN_PALETTE_RED, true);
         EmitReticleBarQuad(m_ReticleHealthRect, 0.0f, false);
         Win3DEnd();
     }
     if (shieldActive)
     {
         Win3DBegin(WIN3D_LINE_LOOP);
-        SetReticleBarColor(g_NNPaletteBlue, true);
+        SetReticleBarColor(NN_PALETTE_BLUE, true);
         EmitReticleBarQuad(m_ReticleShieldsRect, 0.0f, false);
         Win3DEnd();
     }
@@ -2174,11 +2174,11 @@ ColorRGBA8 HUDTargetMarkerColor(IObjRW const* object)
     if (object->GetType(type) != 0)
         return g_NNPaletteCyan;
     if ((type & OBJ_WAYPOINT) != 0)
-        return g_NNPaletteViolet;
+        return NN_PALETTE_VIOLET;
     if ((type & OBJ_LOOT) != 0)
         return {0xff, 0xff, 0xff, 0xff};
     if ((type & (OBJ_GUIDED | OBJ_MINE)) != 0)
-        return g_NNPaletteRed;
+        return NN_PALETTE_RED;
 
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr && static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)

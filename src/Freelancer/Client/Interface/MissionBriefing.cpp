@@ -30,6 +30,11 @@ namespace
 {
     char const BRIEFING_WINDOW_MESH[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
 
+    // The nav map of the briefing is being created.
+    bool s_NavMapUp = false;
+    // The player wants to continue.
+    bool s_ContinueRequested = false;
+
     struct CMissionBriefing : public IEnvironment  // retail: MissionBriefing
     {
         EnvironmentType GetEnvironmentType() const override;
@@ -64,7 +69,7 @@ namespace
     {
         m_Idle = true;
         m_FirstFramePending = true;
-        g_MissionBriefingContinue = false;
+        s_ContinueRequested = false;
         m_ParentWindow->HideAndDeactivate();
         SetPlayerBaseID(0);
         NNSystemShutdown();
@@ -81,8 +86,8 @@ namespace
     {
         CMissionBriefing* const state = this;
         state->m_FirstFramePending = true;
-        g_MissionBriefingNavMapUp = false;
-        g_MissionBriefingContinue = false;
+        s_NavMapUp = false;
+        s_ContinueRequested = false;
         SetGameflowLocationBase(0);
         state->m_Idle = true;
         state->m_ParentWindow = WinFactoryCreate("BriefingParentWindow", "StaticControl", nullptr,
@@ -141,11 +146,11 @@ namespace
     {
         CMissionBriefing* const state = this;
 
-        if (deltaSeconds == 0.0f || g_MissionBriefingContinue)
+        if (deltaSeconds == 0.0f || s_ContinueRequested)
         {
             DrawBriefingFrame(deltaSeconds);
             // The sound of the button plays to its end.
-            if (g_MissionBriefingContinue && IsAnyUISoundPlaying())
+            if (s_ContinueRequested && IsAnyUISoundPlaying())
                 return CLIENT_STATE_STAY;
         }
 
@@ -178,12 +183,12 @@ namespace
             state->m_ParentWindow->ShowAndActivate();
             SetPlayerBaseID(GetGameflowLocationBase());
             // The nav map reads the flag when it is created.
-            g_MissionBriefingNavMapUp = true;
+            s_NavMapUp = true;
             CWin3D* const navMap = WinFactoryCreate("NeuroNetNavMap", "NeuroNetNavMap",
                                                    state->m_ParentWindow, nullptr);
             navMap->ProcessMessage(WIN_MSG_SHOW, 0, 0);
             navMap->ShowAndActivate();
-            g_MissionBriefingNavMapUp = false;
+            s_NavMapUp = false;
             MouseSetCursor("arrow", false);
             SetClientMouseCursorDrawFlag(true);
             Universe::ISystem const* const system =
@@ -194,7 +199,7 @@ namespace
 
         DrawBriefingFrame(deltaSeconds);
 
-        if (!g_MissionBriefingContinue)
+        if (!s_ContinueRequested)
         {
             CLoadingScreen::Reset();
             SetClientMouseCursorDrawFlag(true);
@@ -213,4 +218,16 @@ namespace
 IEnvironment* GetMissionBriefingState()
 {
     return &s_MissionBriefing;
+}
+
+// Retail: 0x0043d570
+bool IsMissionBriefingNavMapUp()
+{
+    return s_NavMapUp;
+}
+
+// Retail: 0x0043d580
+void RequestMissionBriefingContinue()
+{
+    s_ContinueRequested = true;
 }

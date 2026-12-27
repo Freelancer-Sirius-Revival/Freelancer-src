@@ -51,10 +51,10 @@
 #include <stdio.h>
 #include <string.h>
 
-CWinfactory<CNavBar> g_NavBarFactory("NavBar");
-
 namespace
 {
+    CWinfactory<CNavBar> s_NavBarFactory("NavBar");
+
     // The mouse ignores a control and its children while this is off. They are still drawn.
     void SetPickableWithChildren(CWin3D* control, bool pickable)
     {

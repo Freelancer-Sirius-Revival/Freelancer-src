@@ -22,8 +22,6 @@
 #include <cstring>
 #include <windows.h>
 
-CSpaceCamera g_Win3DSceneCamera;
-
 namespace
 {
     // Indices of the override materials and of the parameters of ColorizeMaterial.

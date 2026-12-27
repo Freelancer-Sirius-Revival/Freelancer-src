@@ -39,6 +39,7 @@ public:
     };
 
 private:
+    Win3DModalScope m_ModalScope;
     CNNTextControl* m_Text;
     CWinControl* m_YesBox;
     CWinControl* m_NoBox;

@@ -562,4 +562,7 @@ bool CWinControl::NameEquals(char const* otherName)
     return strcmp(GetName(), otherName) == 0;
 }
 
-CWinfactory<CWinControl> g_WinControlFactory("WinControl");
+namespace
+{
+    CWinfactory<CWinControl> s_WinControlFactory("WinControl");
+} // namespace

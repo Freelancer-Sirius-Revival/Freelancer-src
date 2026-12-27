@@ -18,9 +18,11 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
 
-
     // Whether the cursor was drawn before the dialog opened.
     bool CursorDrawFlag;
+
+private:
+    Win3DModalScope m_ModalScope;
 };
 
 // Does nothing when the dialog is already open.

@@ -23,10 +23,10 @@
 #include <stdlib.h>
 #include <wchar.h>
 
-CWinfactory<CServerFilterDialog> g_ServerFilterDialogFactory("ServerFilterDialog");
-
 namespace
 {
+    CWinfactory<CServerFilterDialog> s_ServerFilterDialogFactory("ServerFilterDialog");
+
     float const FILTER_LABEL_X = -0.2f + 0.03f;
 
     float const FILTER_DATA_X = 0.28f + FILTER_LABEL_X + 0.03f;

@@ -783,9 +783,6 @@
     <ClCompile Include="Client\NeuroNet\NNScanner.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Interface\Controls\TextScratch.cpp">
-      <Filter>Interface\Controls</Filter>
-    </ClCompile>
     <ClCompile Include="Client\Core\MainCommandHandler.cpp">
       <Filter>Core</Filter>
     </ClCompile>
@@ -1324,9 +1321,6 @@
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\NNScanner.h">
       <Filter>NeuroNet</Filter>
-    </ClInclude>
-    <ClInclude Include="Client\Interface\Controls\TextScratch.h">
-      <Filter>Interface\Controls</Filter>
     </ClInclude>
     <ClInclude Include="Client\Core\MainCommandHandler.h">
       <Filter>Core</Filter>

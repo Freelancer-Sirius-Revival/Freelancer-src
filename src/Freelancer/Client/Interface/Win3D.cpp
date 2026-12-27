@@ -56,6 +56,15 @@ namespace
     CWin3D* s_CaptureHead = nullptr;
     CWin3D* s_Hover = nullptr;
 
+    // Existing Win3DModalScope objects.
+    int s_ModalScopeCount = 0;
+
+    // The camera of the interface.
+    CSpaceCamera s_Win3DSceneCamera;
+
+    // Keeps the material of interface\interface.generic.vms loaded.
+    Archetype::CliMaterialEntry* s_InterfaceGenericMaterial = nullptr;
+
     // Updated by USER_MOVE.
     Vector s_MouseRay = {0.0f, 0.0f, -1.0f};
 
@@ -252,9 +261,15 @@ namespace
 
 } // namespace
 
-int g_Win3DLiveCount = 0;
+Win3DModalScope::Win3DModalScope()
+{
+    ++s_ModalScopeCount;
+}
 
-int g_ModalCaptureCount = 0;
+Win3DModalScope::~Win3DModalScope()
+{
+    --s_ModalScopeCount;
+}
 
 // Retail: 0x004b6790
 CWin3D::CWin3D()
@@ -271,14 +286,12 @@ CWin3D::CWin3D()
     HitPriority = 0;
     DrawSubLayer = 0;
     Flags = (unsigned char)((Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE | WIN3D_UNREGISTERED)) | WIN3D_PICKABLE);
-    ++g_Win3DLiveCount;
 }
 
 // Retail: 0x004b4fd0
 CWin3D::~CWin3D()
 {
     // The children are not deleted.
-    --g_Win3DLiveCount;
     HideAndDeactivate();
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Destroy();
@@ -573,7 +586,7 @@ void Win3DCursorRayFromNearPlane(Vector* ray)
 // Retail: 0x0059da60
 CSpaceCamera* Win3DGetCamera()
 {
-    return &g_Win3DSceneCamera;
+    return &s_Win3DSceneCamera;
 }
 
 // Retail: 0x0059dcc0
@@ -848,7 +861,7 @@ void Win3DUpdateAll(double deltaSeconds)
         }
     }
 
-    if (g_ModalCaptureCount != 0)
+    if (s_ModalScopeCount != 0)
     {
         for (CWin3D* const object : s_Registry)
         {
@@ -981,8 +994,6 @@ bool Win3DAnyCaptured()
     return false;
 }
 
-Archetype::CliMaterialEntry* g_InterfaceGenericMaterial = nullptr;
-
 // Retail: 0x0059d5a0
 void Win3DStartupManager(int width, int height)
 {
@@ -1005,7 +1016,7 @@ void Win3DStartupManager(int width, int height)
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(&desc,
                                                                reinterpret_cast<void**>(&fsOut)) >= 0)
     {
-        g_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(
+        s_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(
             fsOut, desc.Path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     }
     if (fsOut != nullptr)
@@ -1030,7 +1041,7 @@ void CWin3D::ShutdownManager()
 
     Win3DModelCacheClear();
 
-    Archetype::ReleaseMaterialEntrySlot(&g_InterfaceGenericMaterial);
+    Archetype::ReleaseMaterialEntrySlot(&s_InterfaceGenericMaterial);
     MouseShutdown();
     Win3DImmedBatchDestroyAll();
 }

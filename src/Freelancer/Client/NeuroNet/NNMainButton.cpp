@@ -628,8 +628,8 @@ bool CNNMainButton::HasActivePanel() const
 // Retail: 0x0045da10
 void CNNMainButton::SetGroupButtonAlert(bool alert)
 {
-    m_Buttons[NN_PANEL_GROUP]->SetColourOverride(g_NNPaletteRed, alert);
-    m_Roots[NN_PANEL_GROUP]->SetColourOverride(g_NNPaletteRed, alert);
+    m_Buttons[NN_PANEL_GROUP]->SetColourOverride(NN_PALETTE_RED, alert);
+    m_Roots[NN_PANEL_GROUP]->SetColourOverride(NN_PALETTE_RED, alert);
 }
 
 // Retail: 0x0045da50

@@ -29,4 +29,7 @@ bool CUIRichTextWin::Create(CWin3D* newParent, void* data)
     return created;
 }
 
-CWinfactory<CUIRichTextWin> g_UIRichTextWinFactory("UIRichTextWin");
+namespace
+{
+    CWinfactory<CUIRichTextWin> s_UIRichTextWinFactory("UIRichTextWin");
+} // namespace

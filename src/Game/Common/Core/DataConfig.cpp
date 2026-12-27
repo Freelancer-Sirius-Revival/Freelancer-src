@@ -20,6 +20,7 @@
 #include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "INI/CommonFileNames.h"
 
 // Helpers local to this file.
 namespace
@@ -204,6 +205,7 @@ int __cdecl DataConfig::Startup(char const* iniPath, Archetype::ICliObjFactory* 
     bool abort = false;
     if (reader.Open(iniPath, false))
     {
+        reader.WarnUnknownNames(FREELANCER_INI_NAMES);
         abort = ReadDataSections(reader, factory, progress);
 
         char stateGraphPath[PATH_CHARS];

@@ -21,7 +21,6 @@
 #include "NeuroNet/NNMessaging.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNStaticControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
@@ -216,10 +215,10 @@ void SetReputationTooLowText(CWinControl* text, float feelingRequired)
         text->SetTextIDs((unsigned)s_ReputationTooLowIDs);
         return;
     }
-    swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY,
-             DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
-             (int)(feelingRequired * 100.0f));
-    text->SetText(g_NNTextScratchB);
+    std::wstring const problem =
+        FormatText(DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
+                   (int)(feelingRequired * 100.0f));
+    text->SetText(problem.c_str());
 }
 
 // Retail: 0x0047fbe0
@@ -430,7 +429,7 @@ void CNNDealer::CreateTransferPanel(float priceColumn)
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
         m_TransferItemDamage = CreateCargoBarControl(
             "TransferItemDamage", "", &damagePosition, nullptr, &damageHalfExtents, WIN_HORIZONTAL,
-            IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen, g_NNPaletteGreen);
+            IDS_TIP_ITEM_HEALTH, NN_PALETTE_GREEN, NN_PALETTE_GREEN);
         m_TransferItemDamage->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
     }
     {
@@ -781,9 +780,8 @@ void CNNDealer::UpdateShipDealerPrice()
         m_ContinueButton->Hide();
         m_ContinueText->Hide();
         FormatGroupedNumber(m_TextScratch, cost - (int)GetPlayerCredits(), -1);
-        GetIDsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, g_NNTextScratchA, g_NNTextScratchCapacity);
-        swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, m_TextScratch);
-        m_ShipBuyProblem->SetText(g_NNTextScratchB);
+        std::wstring const format = GetIDsText(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP);
+        m_ShipBuyProblem->SetText(FormatText(format.c_str(), m_TextScratch).c_str());
     }
     else
     {
@@ -1309,9 +1307,7 @@ void CNNDealer::ShowErrorText(unsigned ids, int formatValue)
         return;
     }
 
-    GetIDsStringWWithRawFallback(ids, g_NNTextScratchA, g_NNTextScratchCapacity);
-    swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, formatValue);
-    m_ErrorHelp->SetText(g_NNTextScratchB);
+    m_ErrorHelp->SetText(FormatText(GetIDsText(ids).c_str(), formatValue).c_str());
 }
 
 // Retail: 0x00482120

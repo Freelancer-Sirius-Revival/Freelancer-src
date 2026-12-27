@@ -202,7 +202,7 @@ LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached
     if (!active)
         return {};
 
-    ColorRGBA8 color = g_NNPaletteViolet;
+    ColorRGBA8 color = NN_PALETTE_VIOLET;
     float const size = WaypointMarkerSize(this);
 
     color.a = (unsigned char)(long)(color.a * fade);

@@ -18,23 +18,24 @@
 #include <stdint.h>
 #include <string.h>
 
-ColorRGBA8 g_ListBoxShadeRGBA = {0x37, 0x49, 0x5a, 0xff};
-ColorRGBA8 g_ListBoxLightRGBA = {0x9b, 0xcd, 0xff, 0xff};
-
 namespace
 {
     constexpr int DEFAULT_VISIBLE_ROWS = 0x10;
+
+    // Colours of the frame.
+    ColorRGBA8 const FRAME_SHADE = {0x37, 0x49, 0x5a, 0xff};
+    ColorRGBA8 const FRAME_LIGHT = {0x9b, 0xcd, 0xff, 0xff};
 
     // Dark at the top and left, light at the right and bottom.
     void DrawFrameLines(float left, float top, float right, float bottom)
     {
         Win3DBegin(WIN3D_LINES);
-        Win3DColor3Ub(g_ListBoxShadeRGBA.r, g_ListBoxShadeRGBA.g, g_ListBoxShadeRGBA.b);
+        Win3DColor3Ub(FRAME_SHADE.r, FRAME_SHADE.g, FRAME_SHADE.b);
         Win3DVertex3f(left, top, 0.0f);
         Win3DVertex3f(right, top, 0.0f);
         Win3DVertex3f(left, top, 0.0f);
         Win3DVertex3f(left, bottom, 0.0f);
-        Win3DColor3Ub(g_ListBoxLightRGBA.r, g_ListBoxLightRGBA.g, g_ListBoxLightRGBA.b);
+        Win3DColor3Ub(FRAME_LIGHT.r, FRAME_LIGHT.g, FRAME_LIGHT.b);
         Win3DVertex3f(right, top, 0.0f);
         Win3DVertex3f(right, bottom, 0.0f);
         Win3DVertex3f(left, bottom, 0.0f);
@@ -214,7 +215,7 @@ void CUIListBoxBase::Draw()
     if (DrawRowRules)
     {
         int const lineHeight = Font->GetLineHeight();
-        Win3DColor3Ub(g_ListBoxLightRGBA.r, g_ListBoxLightRGBA.g, g_ListBoxLightRGBA.b);
+        Win3DColor3Ub(FRAME_LIGHT.r, FRAME_LIGHT.g, FRAME_LIGHT.b);
         Win3DBegin(WIN3D_LINES);
         if (VisibleRows >= 0)
         {

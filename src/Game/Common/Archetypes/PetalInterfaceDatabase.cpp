@@ -136,6 +136,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot open petal database file %s\n", __FILE__, __LINE__, fullPath);
         return;
     }
+    reader.WarnUnknownNames();
 
     while (reader.ReadHeader())
     {
@@ -143,13 +144,10 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
             continue;
         while (reader.ReadValue())
         {
-            char const* valueName = reader.GetNamePtr();
-            PetalCategory const category = ObjectTableCategory(valueName);
+            PetalCategory const category = ObjectTableCategory(reader.GetNamePtr());
             if (category == PETAL_CATEGORY_NONE)
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid category '%s' in petal database file %s\n",
-                      __FILE__, __LINE__, valueName, fullPath);
-            }
+                continue;
+            reader.AcceptName();
 
             if (reader.IsValueEmpty(0) || reader.IsValueEmpty(1))
             {
@@ -177,8 +175,7 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
                 paramIndex += 1;
             }
 
-            if (category != PETAL_CATEGORY_NONE)
-                AddRecord(category, nicknameBuf, meshBuf, extraPtrs, extraCount);
+            AddRecord(category, nicknameBuf, meshBuf, extraPtrs, extraCount);
         }
     }
 

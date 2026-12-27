@@ -165,11 +165,6 @@ void BaseData::ReadBaseBlock(INIReader* reader)
         {
             ShipRepairCost = reader->GetValueFloat(0);
         }
-        else
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid ini data in file %s\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
     }
     if (StartRoomID == 0)
     {
@@ -190,11 +185,6 @@ void BaseData::ReadRoomBlock(INIReader* reader)
             nickname = reader->GetValueString();
         else if (reader->IsValue("file"))
             file = reader->GetValueString();
-        else
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid ini data in file %s\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
     }
     if (nickname.length() != 0 && file.length() != 0)
     {
@@ -223,6 +213,7 @@ void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
     INIReader reader;
     if (reader.Open(fullPath, false))
     {
+        reader.WarnUnknownNames();
         while (reader.ReadHeader())
         {
             if (reader.IsHeader("Base") || reader.IsHeader("BaseInfo"))
@@ -232,11 +223,6 @@ void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
             else if (reader.IsHeader("Room"))
             {
                 ReadRoomBlock(&reader);
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid ini block in file %s\n",
-                      __FILE__, __LINE__, reader.GetFileName());
             }
         }
         reader.Close();
@@ -394,16 +380,12 @@ void BaseDataList::LoadMarketData(char const* relPath)
               __FILE__, __LINE__, fullPath);
         return;
     }
+    reader.WarnUnknownNames();
 
     while (reader.ReadHeader())
     {
         if (!reader.IsHeader("BaseGood"))
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: Unknown ini block [%s] in market .ini file %s - ignoring\n",
-                  __FILE__, __LINE__, reader.GetHeaderPtr(), fullPath);
             continue;
-        }
 
         BaseData* current = nullptr;
         while (reader.ReadValue())
@@ -426,13 +408,6 @@ void BaseDataList::LoadMarketData(char const* relPath)
             else if (reader.IsValue("MarketGood"))
             {
                 ReadMarketGoodLine(reader, current);
-            }
-            else
-            {
-                g_Fdump(FDUMP_WARNING,
-                      "%s(%d) : *** WARNING: Unknown ini data: [%s]  %s = %s in market .ini file - ignoring\n",
-                      __FILE__, __LINE__, reader.GetHeaderPtr(), reader.GetNamePtr(),
-                      reader.GetValueString());
             }
         }
     }

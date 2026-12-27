@@ -39,6 +39,7 @@ void __cdecl WeaponModDBLoad(char const* path)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to open WeaponMod file %s.", __FILE__, __LINE__, path);
         return;
     }
+    reader.WarnUnknownNames();
 
     WeaponType* current = nullptr;
     while (reader.ReadHeader())

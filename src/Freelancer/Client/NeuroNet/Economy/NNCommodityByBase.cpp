@@ -17,7 +17,6 @@
 #include "NeuroNet/NavMap/NNNavMap.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -226,12 +225,8 @@ std::vector<CommodityByBaseRow> BuildCommodityByBaseRows(unsigned archID)
         row.SpaceObjectID = spaceObjectID;
         row.Price = price;
         row.BaseSells = baseSells;
-        GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
-                                     g_NNTextScratchCapacity);
-        row.SystemName = g_NNTextScratchB;
-        GetIDsStringWWithRawFallback((unsigned)base->StridName, g_NNTextScratchB,
-                                     g_NNTextScratchCapacity);
-        row.BaseName = g_NNTextScratchB;
+        row.SystemName = GetIDsText((unsigned)system->GetStridName());
+        row.BaseName = GetIDsText((unsigned)base->StridName);
         rows.push_back(row);
     }
     return rows;
@@ -263,30 +258,14 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
     {
         CommodityByBaseRow const& row = rows[index];
 
-        wcscpy(g_NNTextScratchB, L"\n");
-        FormatGroupedNumber(g_NNTextScratchA, row.Price, -1);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        wcscat(g_NNTextScratchB, L" ");
-
-        wcscat(g_NNTextScratchB, row.BaseName.c_str());
-        wcscat(g_NNTextScratchB, L", ");
-
-        wcscat(g_NNTextScratchB, row.SystemName.c_str());
-
+        std::wstring line =
+            L"\n" + GroupedNumberText(row.Price, -1) + L" " + row.BaseName + L", " + row.SystemName;
         if (row.BaseSells)
-        {
-            GetIDsStringWWithRawFallback(IDS_BASE_SELLS_ITEM_SUFFIX, g_NNTextScratchA, g_NNTextScratchCapacity);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        }
-
+            line += GetIDsText(IDS_BASE_SELLS_ITEM_SUFFIX);
         if (index == 0)
-        {
-            GetIDsStringWWithRawFallback(IDS_BEST_KNOWN_PRICE_SUFFIX, g_NNTextScratchA, g_NNTextScratchCapacity);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        }
+            line += GetIDsText(IDS_BEST_KNOWN_PRICE_SUFFIX);
 
-        AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
-                              *card, false);
+        AppendTextMaybeXMLRdl(line.c_str(), (unsigned)line.size(), *card, false);
     }
 }
 
@@ -319,21 +298,16 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
         "CommodityByBaseTitle", "PageHeader", &titlePosition, nullptr, 0.837f, 0.06f, NO_TEXT,
         FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-    GetIDsStringWWithRawFallback(IDS_TRADE_ROUTE_INFORMATION, g_NNTextScratchB, g_NNTextScratchCapacity);
+    std::wstring titleText = GetIDsText(IDS_TRADE_ROUTE_INFORMATION);
     if (m_ArchID != 0)
     {
         Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(m_ArchID);
         if (equip != nullptr)
-        {
-            wcscat(g_NNTextScratchB, L" - ");
-            GetIDsStringWWithRawFallback((unsigned)equip->IDsName, g_NNTextScratchA,
-                                         g_NNTextScratchCapacity);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        }
+            titleText += L" - " + GetIDsText((unsigned)equip->IDsName);
     }
 
-    CharUpperW(g_NNTextScratchB);
-    title->SetText(g_NNTextScratchB);
+    CharUpperW(titleText.data());
+    title->SetText(titleText.c_str());
 
     {
         Vector const position = {0.401f, 0.237f, 0.0f};
@@ -459,8 +433,7 @@ void CNNCommodityByBase::RefreshRows()
 
         CommodityByBaseRow const& data = m_Bases[row];
 
-        FormatGroupedNumber(g_NNTextScratchB, data.Price, -1);
-        controls.Price->SetText(g_NNTextScratchB);
+        controls.Price->SetText(GroupedNumberText(data.Price, -1).c_str());
 
         unsigned const sellsIDs = data.BaseSells ? IDS_TABLE_YES : IDS_TABLE_NO;
         controls.BuySell->SetTextIDs(sellsIDs);

@@ -55,6 +55,9 @@ namespace
     // In pixels.
     const float ICON_PIXEL_OFFSET = 0.5f;
 
+    // The key that stands for the current list in ScreenQuadFlush.
+    const unsigned long CURRENT_LIST_KEY = 0xffffffff;
+
     // Vertex of SCREEN_QUAD_FVF.
     struct ScreenQuadGPUVert
     {
@@ -548,8 +551,6 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
     }
 }
 
-unsigned long g_ScreenQuadCurrentListKey = 0xffffffff;
-
 // Retail: 0x00403ea0
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 {
@@ -559,7 +560,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 
     SetScreenQuadStates(pipe);
 
-    if (key == g_ScreenQuadCurrentListKey)
+    if (key == CURRENT_LIST_KEY)
     {
         FlushContainer(EnsureBatchContainer());
     }
@@ -579,8 +580,6 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     }
 }
 
-bool g_BigImageTilePointFilter = true;
-
 // Retail: 0x00404720
 void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned long packedColor,
                                         float* destXy, float* uvQuad)
@@ -599,11 +598,8 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MAGFILTER, &savedMagFilter);
     DALib::g_Pipeline->GetTextureStageState(0, D3DTSS_MINFILTER, &savedMinFilter);
 
-    if (g_BigImageTilePointFilter)
-    {
-        DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
-        DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
-    }
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
 
     SavedRenderState const depthFunc(DALib::g_Pipeline, D3DRS_ZFUNC, D3DCMP_ALWAYS);
     SavedRenderState const depthWrite(DALib::g_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
@@ -656,7 +652,7 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
             rec.ColorBits = packedColor;
             batch->Records.push_back(rec);
 
-            ScreenQuadFlush(DALib::g_Pipeline, g_ScreenQuadCurrentListKey);
+            ScreenQuadFlush(DALib::g_Pipeline, CURRENT_LIST_KEY);
         }
     }
 

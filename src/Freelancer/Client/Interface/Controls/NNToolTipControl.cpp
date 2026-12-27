@@ -487,7 +487,10 @@ CNNToolTipControl* GetNNToolTipSingleton()
     return s_ToolTipSingleton;
 }
 
-CToolTipFactory g_ToolTipFactory("ToolTip");
+namespace
+{
+    CToolTipFactory s_ToolTipFactory("ToolTip");
+} // namespace
 
 // Retail: 0x004be420
 CWin3D* CToolTipFactory::Create(CWin3D* parent, void* payload)

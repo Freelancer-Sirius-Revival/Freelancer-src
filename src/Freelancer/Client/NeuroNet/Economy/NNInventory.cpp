@@ -25,7 +25,6 @@
 #include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNMessaging.h"
 #include "NeuroNet/NNModal.h"              // NNMainButtonSetPanelOrigin, NNMainButtonOnModalOpen
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
@@ -1022,8 +1021,8 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
         Vector const damagePosition = base + Vector{0.066999994f, rowY - 0.158f, 0.001f};
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
         CreateCargoBarControl(name, "", &damagePosition, nullptr, &damageHalfExtents,
-                              WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH, g_NNPaletteGreen,
-                              g_NNPaletteGreen);
+                              WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH, NN_PALETTE_GREEN,
+                              NN_PALETTE_GREEN);
     }
 
     sprintf(name, "ItemPrice0%d", number);
@@ -1640,15 +1639,12 @@ bool CNNInventory::ShowItemToolTip(CWinControl const* control)
         return false;
 
     bool const mounted = toggle->IsInSecondState();
-    GetIDsStringWWithRawFallback((unsigned)control->GetToolTipIDs(), g_NNTextScratchB,
-                                 g_NNTextScratchCapacity);
-    GetIDsStringWWithRawFallback(mounted ? IDS_MOUNTED : IDS_CARGO, g_NNTextScratchA,
-                                 g_NNTextScratchCapacity);
-    wcscat(g_NNTextScratchB, g_NNTextScratchA);
+    std::wstring const caption = GetIDsText((unsigned)control->GetToolTipIDs()) +
+                                 GetIDsText(mounted ? IDS_MOUNTED : IDS_CARGO);
 
     ToolTipHoverInfo info;
     ToolTipHoverInit(&info);
-    ToolTipHoverSetCaption(&info, g_NNTextScratchB);
+    ToolTipHoverSetCaption(&info, caption.c_str());
     info.IDsAlt = (int)reinterpret_cast<intptr_t>(control);
     info.IDs = 0;
     CWireStaticControl const* const wire = static_cast<CWireStaticControl const*>(m_Rows[row].IconFrame);
@@ -2210,17 +2206,12 @@ void CNNInventory::SetItemName(unsigned row, unsigned archID, bool selected, boo
         }
         if (classNumber != 0)
         {
-            GetIDsStringWWithRawFallback((unsigned)arch->IDsName, g_NNTextScratchB,
-                                         g_NNTextScratchCapacity);
-            GetIDsStringWWithRawFallback(IDS_CLASS_OPEN, g_NNTextScratchA, g_NNTextScratchCapacity);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-            swprintf(g_NNTextScratchA, g_NNTextScratchCapacity, L"%d", classNumber);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-            GetIDsStringWWithRawFallback(IDS_CLASS_CLOSE, g_NNTextScratchA, g_NNTextScratchCapacity);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-            nameText->SetText(g_NNTextScratchB);
+            std::wstring const name = GetIDsText((unsigned)arch->IDsName) +
+                                      GetIDsText(IDS_CLASS_OPEN) + std::to_wstring(classNumber) +
+                                      GetIDsText(IDS_CLASS_CLOSE);
+            nameText->SetText(name.c_str());
             if (transfer)
-                m_TransferItemName->SetText(g_NNTextScratchB);
+                m_TransferItemName->SetText(name.c_str());
         }
         else
         {
