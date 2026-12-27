@@ -230,14 +230,14 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter const* character)
     {
         CBarMissionOffer const* missionOffer = static_cast<CBarMissionOffer*>(Object.Get());
         BarMissionOfferData const* data = &missionOffer->GetData();
-        if (state->GetGroupLiveMission() == 0)
+        if (state->GetGroupLiveMission() == NO_CONTROLLER_ID)
         {
-            unsigned int controller = pub::Controller::Create(
+            ContentControllerID const controller = pub::Controller::Create(
                 "content.dll", data->Type.Data, data->Mission, pub::Controller::ABOVE_NORMAL);
             state->JoinMissionAsGroup(controller, state->GetBaseRecord()->BaseID,
                                       &character->Nickname, false, 0);
             pub::Controller::MissionResponseMessage msg;
-            msg.OfferID = controller;
+            msg.OfferID = (unsigned int)controller;
             msg.Kind = pub::Controller::MISSION_OFFER_CONTROLLER;
             msg.Accepted = true;
             msg.PlayerID = state->GetPlayerID();
@@ -396,7 +396,7 @@ namespace
 {
     // The description of the scene without its characters.
     void DescribeBarScene(CharacterEncounter const& script, GameClientID playerID,
-                          unsigned int controllerID, CharacterBehaviorDescription* behavior)
+                          ContentControllerID controllerID, CharacterBehaviorDescription* behavior)
     {
         behavior->Autoplay = (unsigned char)script.Autoplay;
         behavior->LocationID = script.LocationID;
@@ -420,7 +420,7 @@ namespace
         behavior->NameFmtStr.BeginMadLib((unsigned int)script.MissionTextID);
         behavior->DialogType = hasOffer ? DIALOG_MISSION : DIALOG_STORY;
         behavior->Filter = playerID;
-        behavior->OfferID = controllerID;
+        behavior->OfferID = (unsigned int)controllerID;
         behavior->OfferKind = pub::Controller::MISSION_OFFER_CONTROLLER;
     }
 
@@ -453,7 +453,7 @@ namespace
 // characters.
 // Retail: 0x06ea9640
 int CContentBase::CreateBarScene(CharacterEncounter const* script, GameClientID playerID,
-                                 unsigned int controllerID)
+                                 ContentControllerID controllerID)
 {
     int const sceneID = s_BarSceneNextID++;
 

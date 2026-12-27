@@ -311,7 +311,7 @@ namespace
                             pub::Controller::MissionResponseMessage const& response,
                             FmtStr* outReason)
     {
-        if (state->GetGroupLiveMission() != 0)
+        if (state->GetGroupLiveMission() != NO_CONTROLLER_ID)
         {
             outReason->BeginMadLib(ALREADY_ON_MISSION_STRID);
             return false;
@@ -320,7 +320,7 @@ namespace
         if (!offer.Data.Loader->CanAccept(offer.Data.Mission, outReason, &code))
             return false;
 
-        unsigned int const controller = pub::Controller::Create(
+        ContentControllerID const controller = pub::Controller::Create(
             "content.dll", offer.Data.Type.Data, offer.Data.Mission,
             pub::Controller::ABOVE_NORMAL);
         IDString noVnpc;
@@ -436,7 +436,7 @@ void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state)
     BuildMissionVendorOffers(state->GetBaseRecord(), &visit->second, state);
 }
 
-IDLL* CreateBaseSupport(char const* /*Name*/, unsigned int /*ControllerID*/, void const* /*Parms*/)
+IDLL* CreateBaseSupport(char const* /*Name*/, ContentControllerID /*controllerID*/, void const* /*Parms*/)
 {
     return new (std::nothrow) CBaseSupport();
 }

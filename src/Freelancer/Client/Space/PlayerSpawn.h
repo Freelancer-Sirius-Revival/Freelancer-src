@@ -33,13 +33,13 @@ WorldObjectID GetPlayerWaypointTailTag();
 // Asks the server for the best path. tag is the id of the object at the destination, 0 for none.
 void RequestPlayerBestPath(Vector const& from, Vector const& to, WorldObjectID tag, StarSystemID toSystemID);
 
-// The answer of the group to a mission offer in multiplayer. answered is not 0 once the server
-// has sent it, acceptorID is the connection id of the player who answered. The sequence shows the
-// offer and closes its dialog when the answer arrives.
+// The answer of the group to a mission offer in multiplayer: missionID is the mission that the
+// group has accepted, acceptorID the player who answered. The sequence shows the offer and closes
+// its dialog when the answer arrives.
 struct GFScriptSequence;
 void ResetMissionOfferAnswer();
-void SetMissionOfferAnswer(unsigned answered, GameClientID acceptorID);
-unsigned GetMissionOfferAnswered();
+void SetMissionOfferAnswer(ContentControllerID missionID, GameClientID acceptorID);
+bool IsMissionOfferAnswered();
 GameClientID GetMissionOfferAcceptorID();
 GFScriptSequence* GetMissionOfferSequence();
 void SetMissionOfferSequence(GFScriptSequence* sequence);

@@ -50,7 +50,7 @@ using pub::Controller::ReadMessage;
 using pub::Controller::SendToAll;
 
 // The message router sets its timers on this controller too.
-unsigned int g_SpaceSupportControllerID = 0;
+ContentControllerID g_SpaceSupportControllerID = NO_CONTROLLER_ID;
 
 // Types, variables and helpers local to this file.
 namespace
@@ -90,7 +90,7 @@ namespace
 
     struct CSpaceSupport : IDLL
     {
-        explicit CSpaceSupport(unsigned int controllerID);
+        explicit CSpaceSupport(ContentControllerID controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
         void InitGcs();
@@ -256,7 +256,7 @@ namespace
     }
 
     // Retail: 0x06f5cd10
-    CSpaceSupport::CSpaceSupport(unsigned int controllerID)
+    CSpaceSupport::CSpaceSupport(ContentControllerID controllerID)
     {
         g_SpaceSupportControllerID = controllerID;
         pub::Controller::SetHeartbeatInterval(g_SpaceSupportControllerID, s_SpaceSupportHeartbeat);
@@ -993,7 +993,7 @@ bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const& from, Vector c
     return path;
 }
 
-IDLL* CreateSpaceSupport(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateSpaceSupport(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CSpaceSupport(controllerID);
 }

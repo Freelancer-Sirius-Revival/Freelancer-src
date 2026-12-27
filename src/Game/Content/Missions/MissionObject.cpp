@@ -71,7 +71,7 @@ bool __cdecl IsSpaceObjTypeSet(WorldObjectID objID)
 }
 
 // Retail: 0x06f0e3e0
-CMissionObject::CMissionObject(unsigned int controllerID, void const* parms)
+CMissionObject::CMissionObject(ContentControllerID controllerID, void const* parms)
     : ControllerID(controllerID)
     , PlayerState(nullptr)
     , PlayerID(NO_CLIENT_ID)

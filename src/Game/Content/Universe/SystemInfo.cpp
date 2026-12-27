@@ -1248,7 +1248,7 @@ void __cdecl LoadDynSysInfo(INIReader* reader)
 }
 
 // Retail: 0x06f73ac0
-WorldObjectID CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID) const
+WorldObjectID CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, ContentControllerID controllerID) const
 {
     if (name.Length == 0)
         return NO_OBJECT_ID;

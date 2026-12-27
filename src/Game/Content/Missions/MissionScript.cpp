@@ -602,7 +602,7 @@ void CMissionScript::MovePlayer(Vector const& position, float radiusSq)
 }
 
 // Retail: 0x06eb75a0
-CMissionScript::CMissionScript(unsigned int controllerID, CStoryMissionCreateParms const* parms)
+CMissionScript::CMissionScript(ContentControllerID controllerID, CStoryMissionCreateParms const* parms)
     : CMissionObject(controllerID, parms)
     , m_StoryEvents(parms->StoryEvents)
     , m_PreviousMissionState(MISSION_STATE_NO_STATE)
@@ -1288,7 +1288,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const& loca
 // Retail: 0x06eba030
 void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const& response)
 {
-    if (response.PlayerID != PlayerID || response.OfferID != ControllerID)
+    if (response.PlayerID != PlayerID || response.OfferID != (unsigned int)ControllerID)
         return;
     for (MissionRTC& script : m_RTCScripts)
     {
@@ -1312,7 +1312,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     DispatchTriggerEvent<Message::MISSION_RESPONSE>(response);
     if (m_StoryEvents != nullptr)
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter, ControllerID);
-    unsigned int const liveMission = PlayerState->GetLiveMission();
+    ContentControllerID const liveMission = PlayerState->GetLiveMission();
     if (IsSetID(liveMission) && liveMission != ControllerID)
     {
         pub::Controller::Destroy(liveMission);
@@ -1490,7 +1490,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         }
     }
     // Without a live mission the first objective is sent again.
-    if (changed.MissionControllerID != 0)
+    if (changed.MissionControllerID != NO_CONTROLLER_ID)
         return;
     CMissionPlayer* player = FindPlayer(PlayerID);
     if (player == nullptr)
@@ -1501,7 +1501,7 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Mission controller 0x%08x: player %u has no objective "
                 "when the player's mission ends; no objective is resent\n",
-                __FILE__, __LINE__, ControllerID, (unsigned int)PlayerID);
+                __FILE__, __LINE__, (unsigned int)ControllerID, (unsigned int)PlayerID);
         return;
     }
     unsigned int const savedType = first->Objective.Type;

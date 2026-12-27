@@ -409,7 +409,7 @@ struct FormationLeaderChangedMessage
 // all controllers.
 struct PlayerMissionChangedMessage
 {
-    unsigned int MissionControllerID;   // 0 for no mission
+    ContentControllerID MissionControllerID;   // NO_CONTROLLER_ID for no mission
     GameClientID PlayerID;
 };
 

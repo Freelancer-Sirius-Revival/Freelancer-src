@@ -836,7 +836,7 @@ public:
     }
 
     // Retail: 0x06d8c290
-    void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID,
+    void SendServerMiscObjUpdateMission(GameClientID clientID, ContentControllerID missionID,
                                         GameClientID missionSetBy) override
     {
         SendToClient<CServerMiscObjUpdatePacket>(clientID, MiscObjUpdateMission(), missionID, missionSetBy);

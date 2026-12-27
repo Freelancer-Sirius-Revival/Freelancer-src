@@ -52,6 +52,7 @@ inline bool IsSetID(BaseRoomID id) { return IsSetID((unsigned int)id); }
 inline bool IsSetID(GameArchetypeID id) { return IsSetID((unsigned int)id); }
 inline bool IsSetID(TradeGoodID id) { return IsSetID((unsigned int)id); }
 inline bool IsSetID(SpaceZoneID id) { return IsSetID((unsigned int)id); }
+inline bool IsSetID(ContentControllerID id) { return IsSetID((unsigned int)id); }
 
 COMMON_API unsigned int __cdecl CreateID(char const* name);
 

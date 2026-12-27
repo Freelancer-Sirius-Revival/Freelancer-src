@@ -80,14 +80,14 @@ void Server_SaveSinglePlayerState(ISave* writer);
 void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID);
 
 // Dlls.cpp and PubMisc.cpp
-extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval);
-extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int timerID,
+extern "C" int __cdecl Server_ControllerSetHeartbeat(ContentControllerID controllerID, float interval);
+extern "C" int __cdecl Server_ControllerSetTimer(ContentControllerID controllerID, unsigned int timerID,
                                                  unsigned int userData, float timeout);
-extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid);
-unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName, void const* parms,
-                                     pub::Controller::Priority priority);
+extern "C" bool __cdecl Server_ControllerExists(const ContentControllerID& controllerID);
+ContentControllerID Server_ControllerCreate(const char* dllPath, const char* instanceName,
+                                            void const* parms, pub::Controller::Priority priority);
 // The controller is destroyed in the next tick.
-void Server_ControllerDestroy(unsigned int flid);
+void Server_ControllerDestroy(ContentControllerID controllerID);
 
 // Dlls.cpp
 IClient* Server_LoadClientDll(const char* modulePath);

@@ -186,7 +186,7 @@ public:
     virtual void SendServerPlayerListRemove(GameClientID clientID, GameClientID playerID) override;
     virtual void SendServerPlayerListClear(GameClientID clientID) override;
     virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID, PlayerGroupID groupID) override;
-    virtual void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID, GameClientID missionSetBy) override;
+    virtual void SendServerMiscObjUpdateMission(GameClientID clientID, ContentControllerID missionID, GameClientID missionSetBy) override;
     virtual void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) override;
     virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,
                                                     ReputationGroupID affiliation) override;

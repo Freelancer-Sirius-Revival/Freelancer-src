@@ -35,7 +35,7 @@ namespace
     class CBasePop : public IDLL
     {
     public:
-        explicit CBasePop(unsigned int controllerID);
+        explicit CBasePop(ContentControllerID controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
         bool HasPlayer(GameClientID playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
@@ -186,7 +186,7 @@ namespace
     }
 
     // Retail: 0x06eb2870
-    CBasePop::CBasePop(unsigned int controllerID)
+    CBasePop::CBasePop(ContentControllerID controllerID)
     {
         pub::Controller::SetHeartbeatInterval(controllerID, pub::Controller::HEARTBEAT_OFF);
         s_BasePopInstance = this;
@@ -264,7 +264,7 @@ bool __cdecl BasePopHasPlayer(GameClientID playerID)
     return instance->HasPlayer(playerID);
 }
 
-IDLL* CreateBasePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateBasePop(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CBasePop(controllerID);
 }

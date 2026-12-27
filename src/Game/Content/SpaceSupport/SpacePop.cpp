@@ -95,10 +95,10 @@ namespace
     DecompExtended::Registration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
 } // namespace
 
-unsigned int g_SpacePopControllerID = 0;
+ContentControllerID g_SpacePopControllerID = NO_CONTROLLER_ID;
 
 // Retail: 0x06f63a80
-SpawnRequest::SpawnRequest(bool arrival, SpawnZoneList zoneList, unsigned int controllerID,
+SpawnRequest::SpawnRequest(bool arrival, SpawnZoneList zoneList, ContentControllerID controllerID,
                              CContentPlayerShip* playerShip,
                              SpaceObjPlacement const& placement, Vector const& velocity,
                              std::vector<SpacePopExclusionSphere> const& exclusionSpheres)
@@ -200,7 +200,7 @@ namespace
     class CSpacePop : public IDLL
     {
     public:
-        explicit CSpacePop(unsigned int controllerID);
+        explicit CSpacePop(ContentControllerID controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
         // Fills the zones around an arriving ship.
@@ -228,7 +228,7 @@ namespace
     };
 
     // Retail: 0x06f5a550
-    CSpacePop::CSpacePop(unsigned int controllerID)
+    CSpacePop::CSpacePop(ContentControllerID controllerID)
     {
         g_SpacePopControllerID = controllerID;
         pub::Controller::SetHeartbeatInterval(g_SpacePopControllerID, s_SpacePopHeartbeatInterval);
@@ -781,7 +781,7 @@ void __cdecl SpacePopClearExclusionSpheres()
     s_SpacePopExclusionSpheres.clear();
 }
 
-IDLL* CreateSpacePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateSpacePop(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CSpacePop(controllerID);
 }

@@ -103,7 +103,7 @@ CContentPlayerState::CContentPlayerState(GameClientID playerID)
     , m_CanTradelane(true)
     , m_EncounterFlags(0)
     , m_MissionAreaTimeout(-1.0f)
-    , m_LiveMissionID(0)
+    , m_LiveMissionID(NO_CONTROLLER_ID)
     , m_MissionNumber(0)
     , m_NextVendorOfferID(1)
     , m_ManeuverBehaviorID(0)
@@ -447,19 +447,19 @@ double CContentPlayerState::GetWorth() const
 }
 
 // Retail: 0x06f487d0
-unsigned int CContentPlayerState::GetGroupLiveMission() const
+ContentControllerID CContentPlayerState::GetGroupLiveMission() const
 {
-    if (m_LiveMissionID != 0)
+    if (m_LiveMissionID != NO_CONTROLLER_ID)
         return m_LiveMissionID;
     std::vector<GameClientID> members;
     pub::Player::GetGroupMembers(m_PlayerID, members);
     for (GameClientID memberID : members)
     {
         CContentPlayerState const* member = FindContentPlayerState(memberID);
-        if (member != nullptr && member->m_LiveMissionID != 0)
+        if (member != nullptr && member->m_LiveMissionID != NO_CONTROLLER_ID)
             return member->m_LiveMissionID;
     }
-    return 0;
+    return NO_CONTROLLER_ID;
 }
 
 // Retail: 0x06f495f0
@@ -584,7 +584,7 @@ CContentPlayerState* FindContentPlayerStateByShip(WorldObjectID shipID)
 }
 
 // Retail: 0x06f49b50
-CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int controllerID)
+CContentPlayerState* FindContentPlayerStateByLiveMission(ContentControllerID controllerID)
 {
     for (auto const& [playerID, state] : s_ContentPlayerStates)
     {
@@ -646,15 +646,14 @@ unsigned int CContentPlayerState::GetGroupSize() const
 }
 
 // Retail: 0x06f487c0
-unsigned int CContentPlayerState::GetLiveMission() const
+ContentControllerID CContentPlayerState::GetLiveMission() const
 {
     return m_LiveMissionID;
 }
 
 void CContentPlayerState::LeaveLiveMission()
 {
-    unsigned int const noController = 0;
-    JoinMission(noController, m_PlayerID, false, 0);
+    JoinMission(NO_CONTROLLER_ID, m_PlayerID, false, 0);
 }
 
 // Retail: 0x06f48a20
@@ -731,7 +730,7 @@ void CContentPlayerState::GetGroupMembers(std::vector<GameClientID>* out) const
 }
 
 // Retail: 0x06f48ba0
-void CContentPlayerState::JoinMission(unsigned int controllerID, GameClientID subID,
+void CContentPlayerState::JoinMission(ContentControllerID controllerID, GameClientID subID,
                                       bool notify, unsigned int notifyArg)
 {
     m_LiveMissionID = controllerID;
@@ -762,7 +761,7 @@ void CContentPlayerState::CountRandomMissionFailed(RmMissionType missionType)
 
 // vnpcOwner is the base of the bar character vnpc.
 // Retail: 0x06f488b0
-void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, UniverseBaseID vnpcOwner,
+void CContentPlayerState::JoinMissionAsGroup(ContentControllerID controllerID, UniverseBaseID vnpcOwner,
                                              IDString const* vnpc, bool notify,
                                              unsigned int notifyArg)
 {

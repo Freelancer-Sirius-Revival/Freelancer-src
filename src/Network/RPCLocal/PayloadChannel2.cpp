@@ -547,7 +547,7 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateObjectGroup, WorldObj
     wire.GroupID = groupID;
 }
 
-void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, unsigned int missionID,
+void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateMission, ContentControllerID missionID,
           GameClientID missionSetBy)
 {
     PayloadServerMiscObjUpdate& wire = packet.Wire;

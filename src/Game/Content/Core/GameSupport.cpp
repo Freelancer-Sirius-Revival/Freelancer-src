@@ -72,10 +72,10 @@ namespace
     struct CGameSupport : IDLL
     {
     private:
-        unsigned int m_ControllerID;
+        ContentControllerID m_ControllerID;
 
     public:
-        explicit CGameSupport(unsigned int controllerID);
+        explicit CGameSupport(ContentControllerID controllerID);
         ~CGameSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
@@ -324,7 +324,7 @@ namespace
     }
 
     // Retail: 0x06efeb10
-    CGameSupport::CGameSupport(unsigned int controllerID)
+    CGameSupport::CGameSupport(ContentControllerID controllerID)
         : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 1.0f);
@@ -687,7 +687,7 @@ double __cdecl GetContentTimeDistance(double a, double b)
     return std::fabs(a - b);
 }
 
-IDLL* CreateGameSupport(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateGameSupport(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CGameSupport(controllerID);
 }

@@ -78,6 +78,15 @@ enum class PlayerGroupID : unsigned int
 // No group, also for a player alone.
 constexpr PlayerGroupID NO_PLAYER_GROUP_ID = (PlayerGroupID)0;
 
+// A controller of Content.dll: a number that FLIDMaker gives it. The ID of a story or random mission
+// is that of its controller, also on the client.
+enum class ContentControllerID : unsigned int
+{
+};
+
+// No controller. For a player or a group: no mission.
+constexpr ContentControllerID NO_CONTROLLER_ID = (ContentControllerID)0;
+
 // A zone of a star system: CreateID of its nickname.
 enum class SpaceZoneID : unsigned int
 {

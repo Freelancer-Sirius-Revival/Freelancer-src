@@ -67,7 +67,7 @@ namespace
 
 // The mission data must have an offer.
 // Retail: 0x06eef3d0
-CDestroyMission::CDestroyMission(unsigned int controllerID, CRandomMissionData* data)
+CDestroyMission::CDestroyMission(ContentControllerID controllerID, CRandomMissionData* data)
     : CRandomMissionObject(controllerID, data)
 {
     m_DestSystem = FindSystemInfo(m_Data->DestSys);
@@ -355,7 +355,7 @@ void CDestroyMission::StartNextMachine()
     SendDelayedMessage(&start, MACHINE_START_DELAY, id);
 }
 
-IDLL* CreateDestroyMission(char const* /*Name*/, unsigned int controllerID, void const* parms)
+IDLL* CreateDestroyMission(char const* /*Name*/, ContentControllerID controllerID, void const* parms)
 {
     pub::Controller::CCreateParms* base =
         const_cast<pub::Controller::CCreateParms*>(static_cast<pub::Controller::CCreateParms const*>(parms));

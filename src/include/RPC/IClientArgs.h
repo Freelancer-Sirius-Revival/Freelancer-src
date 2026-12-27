@@ -155,7 +155,7 @@ typedef SetMissionMessageInfo ServerSetMissionMessageInfo;
 // REPLACEMISSIONOBJECTIVE. Text is the MissionObjective's Description.
 struct ServerReplaceMissionObjectiveInfo
 {
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     FmtStr Text;
     unsigned int ObjectiveType;     // MissionObjective::Type; not sent
     unsigned char ObjectiveIndex;
@@ -164,7 +164,7 @@ struct ServerReplaceMissionObjectiveInfo
 // SETMISSIONOBJECTIVESTATE.
 struct ServerMissionObjectiveStateInfo
 {
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     unsigned char ObjectiveIndex;
     unsigned int State;    // sent as a word in multiplayer
 };
@@ -190,7 +190,7 @@ struct ServerMissionObjectiveEntry
 
 struct ServerSetMissionObjectivesInfo
 {
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     ServerMissionObjectiveEntry* Entries;
     unsigned int Count;
     FmtStr Title;

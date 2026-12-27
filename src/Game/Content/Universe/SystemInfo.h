@@ -203,7 +203,7 @@ public:
     // Player stands for the ship of the player on the mission controllerID; in single player,
     // without such a player, for the ship of the first one. 0 when there is no object of this
     // name.
-    WorldObjectID FindObjectIDByName(FixedString<0x30> const& name, unsigned int controllerID) const;
+    WorldObjectID FindObjectIDByName(FixedString<0x30> const& name, ContentControllerID controllerID) const;
 
     // The objects within range of position where ships of classIDs can dock, except excludeID
     // and gates locked for NPCs. An object that is no jump object must have a base of the

@@ -54,7 +54,7 @@ IDLL::~IDLL()
 // Types and helpers local to this file.
 namespace
 {
-    typedef IDLL* (*CreateFactoryFn)(char const* name, unsigned int controllerID,
+    typedef IDLL* (*CreateFactoryFn)(char const* name, ContentControllerID controllerID,
                                    void const* parms);
 
     struct FactoryEntry
@@ -95,7 +95,7 @@ namespace
 } // namespace
 
 // Retail: 0x06eeec50
-IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name, void const* parms)
+IDLL* __cdecl CreateInstance(ContentControllerID controllerID, char const* name, void const* parms)
 {
     for (int index = 0; index < FACTORY_COUNT; ++index)
     {

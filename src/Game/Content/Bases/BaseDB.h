@@ -189,7 +189,7 @@ struct CContentBase : public CCommReferrable
     // Puts the characters of the script into its room and starts it. A role already played in
     // the room for this player is reused. Returns the scene id.
     int CreateBarScene(CharacterEncounter const* script, GameClientID playerID,
-                       unsigned int controllerID);
+                       ContentControllerID controllerID);
     // Does nothing for an unknown scene.
     void RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const* keepRoles);
     bool FindBarCharacter(BarCharacterList::iterator* outCharacter,

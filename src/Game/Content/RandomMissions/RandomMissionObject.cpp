@@ -82,7 +82,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f4b0d0
-CRandomMissionObject::CRandomMissionObject(unsigned int controllerID, CRandomMissionData* data)
+CRandomMissionObject::CRandomMissionObject(ContentControllerID controllerID, CRandomMissionData* data)
     : CMissionObject(controllerID, data)
     , CStateMachineGroup(g_MessageRouter)
     , m_Data(data)

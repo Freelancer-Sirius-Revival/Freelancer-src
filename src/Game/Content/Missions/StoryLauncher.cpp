@@ -18,17 +18,17 @@ namespace
     class CStoryLauncher : public IDLL
     {
     public:
-        explicit CStoryLauncher(unsigned int controllerID);
+        explicit CStoryLauncher(ContentControllerID controllerID);
         ~CStoryLauncher() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
-        unsigned int m_ControllerID;
+        ContentControllerID m_ControllerID;
     };
 
     // Retail: 0x06ea6ff0
-    CStoryLauncher::CStoryLauncher(unsigned int controllerID)
+    CStoryLauncher::CStoryLauncher(ContentControllerID controllerID)
         : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, pub::Controller::HEARTBEAT_OFF);
@@ -55,7 +55,7 @@ namespace
     }
 } // namespace
 
-IDLL* CreateStoryLauncher(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateStoryLauncher(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CStoryLauncher(controllerID);
 }

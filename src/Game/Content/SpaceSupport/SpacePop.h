@@ -48,21 +48,21 @@ struct SpawnRequest
     // SPAWN_ZONES_AT_SHIP for arrivals. The placement in a trade lane depends on it
     // (PickLaneEntry in SpawnPlacement.cpp).
     SpawnZoneList ZoneList;
-    unsigned int ControllerID;
+    ContentControllerID ControllerID;
     CContentPlayerShip* PlayerShip;         // the player that the ships are created for
     SpaceObjPlacement Placement;
     Vector Velocity;                        // of the player's ship; 0 for an arrival
     // The spheres of this system.
     std::vector<SpacePopExclusionSphere> ExclusionSpheres;
 
-    SpawnRequest(bool arrival, SpawnZoneList zoneList, unsigned int controllerID,
+    SpawnRequest(bool arrival, SpawnZoneList zoneList, ContentControllerID controllerID,
                   CContentPlayerShip* playerShip, SpaceObjPlacement const& placement,
                   Vector const& velocity,
                   std::vector<SpacePopExclusionSphere> const& exclusionSpheres);
 };
 
 // NPC ships with this controller id belong to SpacePop.
-extern unsigned int g_SpacePopControllerID;
+extern ContentControllerID g_SpacePopControllerID;
 
 // On at the start. While it is off, single player gets no ships of factions that are hostile to
 // the player.

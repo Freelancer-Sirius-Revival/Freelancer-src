@@ -292,7 +292,7 @@ PlayerData::PlayerData()
       EquipSnapshot(), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
       NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
-      GroupMissionID(0), GroupMissionSetBy(NO_CLIENT_ID), TotalEarned(0), ClientID(NO_CLIENT_ID),
+      GroupMissionID(NO_CONTROLLER_ID), GroupMissionSetBy(NO_CLIENT_ID), TotalEarned(0), ClientID(NO_CLIENT_ID),
       CheatReported(false), AutosaveSkipPending(false), SaveFailureCount(0), StartingRing{0},
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
@@ -695,7 +695,7 @@ void PlayerData::MergeVisitFlags(unsigned int id, unsigned char visitFlags)
     VisitMap[id] |= visitFlags;
 }
 
-void PlayerData::SetGroupMission(unsigned int missionID, GameClientID setBy)
+void PlayerData::SetGroupMission(ContentControllerID missionID, GameClientID setBy)
 {
     GroupMissionID = missionID;
     GroupMissionSetBy = setBy;

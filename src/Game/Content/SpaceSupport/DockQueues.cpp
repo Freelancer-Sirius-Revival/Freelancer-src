@@ -553,7 +553,7 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& cl
         if (player != nullptr)
         {
             unsigned int messageID;
-            if (player->GetLiveMission() != 0 && !playerMayDock)
+            if (player->GetLiveMission() != NO_CONTROLLER_ID && !playerMayDock)
                 messageID = pub::GetNicknameID("dock_disallowed");
             else
                 messageID = pub::GetNicknameID("info_access_denied");

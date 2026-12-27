@@ -28,7 +28,7 @@ struct ContentShipParams : public ContentSpaceObjParams
     std::vector<unsigned int> ClassIDs;
     // The directives the ship starts with.
     MissionDirectiveList Directives;
-    unsigned int ControllerID = 0;
+    ContentControllerID ControllerID = NO_CONTROLLER_ID;
     int Priority = 0;
     GameArchetypeID ShipArchID = NO_ARCHETYPE_ID;
 
@@ -92,7 +92,7 @@ public:
     // In a formation, and not its leader.
     bool IsFormationWingman() const { return m_FormationSlot != 0 && m_FormationID != NO_FORMATION_ID; }
     MissionDirectiveList const& GetDirectives() const { return m_Directives; }
-    unsigned int GetControllerID() const { return m_ControllerID; }
+    ContentControllerID GetControllerID() const { return m_ControllerID; }
 
 protected:
     // NPC ship: the AI reports a fight. Player ship: hostile objects are near.
@@ -120,5 +120,5 @@ protected:
 
 private:
     // The mission or population controller that owns the ship.
-    unsigned int m_ControllerID;
+    ContentControllerID m_ControllerID;
 };

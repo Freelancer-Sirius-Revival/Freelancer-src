@@ -75,18 +75,18 @@ namespace
     bool s_StoryDebugFlag = false;
 
     // The last campaign controller created by CStory.
-    unsigned int s_StoryMissionController = 0;
+    ContentControllerID s_StoryMissionController = NO_CONTROLLER_ID;
 
 
     class CStory : public IDLL, public IStoryMissionEvents
     {
     public:
-        CStory(unsigned int controllerID, pub::Controller::CStoryCreateParms const* parms);
+        CStory(ContentControllerID controllerID, pub::Controller::CStoryCreateParms const* parms);
         ~CStory() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
         void OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
-                            unsigned int controllerToDestroy) override;
+                            ContentControllerID controllerToDestroy) override;
 
     private:
         bool TrySkipFreeTime();
@@ -94,14 +94,14 @@ namespace
         void OnSave(FILE* file);
         void OnLoad(INIReader* reader);
         void StartMission(StoryChapter chapter, char const* newMissionName);
-        void FinishMission(unsigned int controllerToDestroy, StoryChapter nextChapter);
+        void FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter);
         void SetMissionChapter(StoryChapter chapter);
         double GetPlayerWorth() const;
         void SetNextRankWorth(StoryChapter chapter);
         void StartMissionController();
         void SetShipBoughtReputation();
 
-        unsigned int m_ControllerID;
+        ContentControllerID m_ControllerID;
         GameClientID m_PlayerID;
         int m_Chapter;
         float m_RequiredWorth;  // absolute target saved as delta_worth
@@ -110,7 +110,7 @@ namespace
     };
 
     // Retail: 0x06ea5e10
-    CStory::CStory(unsigned int controllerID, pub::Controller::CStoryCreateParms const* parms)
+    CStory::CStory(ContentControllerID controllerID, pub::Controller::CStoryCreateParms const* parms)
         : m_ControllerID(controllerID)
     {
         for (int index = 0; index < STORY_WORTH_CHAPTER_COUNT; ++index)
@@ -221,7 +221,7 @@ namespace
 
     // The old controller is destroyed before the rank and the worth target change.
     // Retail: 0x06ea6c70
-    void CStory::FinishMission(unsigned int controllerToDestroy, StoryChapter nextChapter)
+    void CStory::FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter)
     {
         strcpy(m_MissionName, "No_Mission");
         pub::Controller::Destroy(controllerToDestroy);
@@ -298,7 +298,7 @@ namespace
     // Some chapters start the next mission immediately, without waiting for a worth change.
     // Retail: 0x06ea6280
     void CStory::OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
-                                unsigned int controllerToDestroy)
+                                ContentControllerID controllerToDestroy)
     {
         if (eventKind == STORY_MISSION_EVENT_JOINED)
         {
@@ -512,7 +512,7 @@ namespace
     }
 } // namespace
 
-IDLL* CreateStory(char const* /*Name*/, unsigned int controllerID, void const* parms)
+IDLL* CreateStory(char const* /*Name*/, ContentControllerID controllerID, void const* parms)
 {
     return new (std::nothrow) CStory(
         controllerID, static_cast<pub::Controller::CStoryCreateParms const*>(parms));

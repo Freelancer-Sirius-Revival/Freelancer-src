@@ -149,7 +149,7 @@ namespace
         if (!pub::SinglePlayer())
             return false;
         CContentPlayerState const* player = GetFirstContentPlayerState();
-        return player != nullptr && player->GetLiveMission() != 0 &&
+        return player != nullptr && player->GetLiveMission() != NO_CONTROLLER_ID &&
                player->GetShipObject() != nullptr && player->GetShipObject()->IsInCombat();
     }
 

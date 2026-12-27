@@ -142,7 +142,7 @@ template <> struct MessageRecord<Message::PLAYER_LOGOUT>            { using Type
 template <> struct MessageRecord<Message::GROUP_MEMBER_LEFT>        { using Type = GameClientID const; };
 template <> struct MessageRecord<Message::GROUP_MEMBER_JOINED>      { using Type = GameClientID const; };
 template <> struct MessageRecord<Message::COMM_COMPLETE>            { using Type = CommCompleteMessage const; };
-template <> struct MessageRecord<Message::CONTROLLER_DESTROYED>     { using Type = unsigned int const; };  // the controller
+template <> struct MessageRecord<Message::CONTROLLER_DESTROYED>     { using Type = ContentControllerID const; };
 template <> struct MessageRecord<Message::OBJECT_DAMAGED>           { using Type = ObjectDamagedMessage const; };
 template <> struct MessageRecord<Message::DOCK_CANCEL>              { using Type = DockCancelMessage const; };
 template <> struct MessageRecord<Message::DOCK_COMPLETE>            { using Type = DockCompleteMessage const; };
@@ -216,23 +216,23 @@ template <> struct MessageRecord<Message::TETHER_OBJECT>            { using Type
 struct CCreateParms { virtual ~CCreateParms() = default; };  // retail: CreateParms
 struct CStoryCreateParms final : CCreateParms { GameClientID PlayerID; };
 
-// Returns the id of the controller, 0 on a failure. During a broadcast the controller joins the
-// list afterwards.
-SERVER_API unsigned int __cdecl Create(const char* dllPath, const char* instanceName, const CCreateParms* parms, Priority priority);
+// Returns NO_CONTROLLER_ID on a failure. During a broadcast the controller joins the list
+// afterwards.
+SERVER_API ContentControllerID __cdecl Create(const char* dllPath, const char* instanceName, const CCreateParms* parms, Priority priority);
 // Sends CONTROLLER_DESTROYED at once; the controller is released at the next heartbeat pass.
-SERVER_API void __cdecl Destroy(unsigned int flid);
+SERVER_API void __cdecl Destroy(ContentControllerID controllerID);
 // Every negative interval turns the heartbeat off.
 constexpr float HEARTBEAT_OFF = -1.0f;
 // In seconds. The first heartbeat comes at a random point of the interval.
-SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval);
-// Calls the receiver directly. An id without value bits means all controllers, in the order of
-// their priority.
-SERVER_API int __cdecl _SendMessage(const unsigned int& flid, Message msgID, const void* msgData);
+SERVER_API int __cdecl SetHeartbeatInterval(const ContentControllerID& controllerID, float interval);
+// Calls the receiver directly. NO_CONTROLLER_ID means all controllers, in the order of their
+// priority.
+SERVER_API int __cdecl _SendMessage(const ContentControllerID& controllerID, Message msgID, const void* msgData);
 
-// Sends a message with its record to a controller. As in _SendMessage, an id without value bits
-// means all controllers. Returns 0, or PUB_RESULT_NOT_FOUND for an unknown controller.
+// Sends a message with its record to a controller. As in _SendMessage, NO_CONTROLLER_ID means all
+// controllers. Returns 0, or PUB_RESULT_NOT_FOUND for an unknown controller.
 template <Message MESSAGE>
-int SendTo(unsigned int controllerID, typename MessageRecord<MESSAGE>::Type& record)
+int SendTo(ContentControllerID controllerID, typename MessageRecord<MESSAGE>::Type& record)
 {
     return _SendMessage(controllerID, MESSAGE, &record);
 }
@@ -241,7 +241,7 @@ int SendTo(unsigned int controllerID, typename MessageRecord<MESSAGE>::Type& rec
 template <Message MESSAGE>
 void SendToAll(typename MessageRecord<MESSAGE>::Type& record)
 {
-    SendTo<MESSAGE>(0, record);
+    SendTo<MESSAGE>(NO_CONTROLLER_ID, record);
 }
 
 // The record of a message that HandleMessage has received.
@@ -263,6 +263,6 @@ enum MissionOfferKind : unsigned
 } // namespace Controller
 
 // Sends TIMER_EXPIRED with a copy of timer to the controller after timeout seconds.
-SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout);
+SERVER_API int __cdecl SetTimer(const ContentControllerID& controllerID, const Controller::TimerExpired& timer, float timeout);
 
 } // namespace pub

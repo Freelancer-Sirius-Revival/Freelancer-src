@@ -295,7 +295,7 @@ constexpr float MISSION_HEARTBEAT_INTERVAL = 0.0333333351f;
 class CMissionObject : public IDLL
 {
 public:
-    CMissionObject(unsigned int controllerID, void const* parms);
+    CMissionObject(ContentControllerID controllerID, void const* parms);
     ~CMissionObject() override;
 
     void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
@@ -482,7 +482,7 @@ private:
     void OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit);
 
 public:
-    unsigned int ControllerID;
+    ContentControllerID ControllerID;
     CContentPlayerState* PlayerState;                 // cached
     GameClientID PlayerID;
     unsigned int Reward;                              // cash, split over the group
