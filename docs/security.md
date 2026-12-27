@@ -60,7 +60,9 @@ some reports.
 | Mined asteroid | `mining`, `mining_rate` | The player is docked or in another system, the position is invalid or beyond `mining_report_distance`, or nearby zones cannot supply the reported loot or quantity. | The server compares reports over ten seconds with the ship's firing rate. |
 | Ship position | `obj_update`, `speed`, `teleport` | The sender does not own the ship or reports an invalid position, time or orientation. | The server compares average speed over two seconds and movement between reports with cruise speed. |
 | Landing | `dock` | The ship is not in a docking queue inside the assigned port's docking sphere. The server lands the ship at that port's base and ignores the base ID in the report. Missions can still force a landing. | |
-| Hail, comm, launch or jump-in | `hail`, `comm_complete`, `launch_complete`, `jump_in_complete` | | The sender's ship is absent from the hail or comm, or the launch or jump-in completes in another system (observed). |
+| Hail | `hail` | The hailing ship is not the sender's ship. | |
+| End of a launch or jump | `launch_complete`, `jump_in_complete` | The object is not in the sender's system. A client also reports the other ships of its system, so the owner is not checked. | |
+| End of a comm | `comm_complete` | | Neither ship of the comm is the sender's ship (observed). |
 | Hull health | `repair` | | Hull health increased without a cash request in the preceding five seconds (observed). |
 | Player trade | `trade_item`, `trade_distance` | The count of an item that the sender offers or takes back is 0 or negative. | The server compares the distance between ships at the end of the trade with 1,500 m (measured). |
 | Transactions at a base | `cash_buy`, `cash_sale`, `cash_no_sale`, `set_cash` | See [cash](#cash). | |

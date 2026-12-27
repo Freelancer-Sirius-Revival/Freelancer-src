@@ -113,14 +113,14 @@ namespace
         void LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID) override
         {
             CClientCall const call(DECOMP_SERVER_LAUNCH_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)baseObjID, 0, nullptr);
-            if (!call.IsRefused())
+            if (!call.IsRefused() && AntiCheat::AcceptCompletion("launch_complete", objectID))
                 IServerImpl::LaunchComplete(baseObjID, objectID);
         }
 
         void JumpInComplete(StarSystemID systemID, WorldObjectID objectID) override
         {
             CClientCall const call(DECOMP_SERVER_JUMP_IN_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)systemID, 0, nullptr);
-            if (!call.IsRefused())
+            if (!call.IsRefused() && AntiCheat::AcceptCompletion("jump_in_complete", objectID))
                 IServerImpl::JumpInComplete(systemID, objectID);
         }
 
@@ -224,7 +224,13 @@ namespace
                 IServerImpl::TerminateTrade(sessionID, reason);
         }
 
-        // Without a hook.
+        // These have no hook.
+        void Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID) override
+        {
+            if (AntiCheat::AcceptHail(shipID))
+                IServerImpl::Hail(shipID, targetID, systemID);
+        }
+
         void StopTradeRequest(GameClientID sessionID) override
         {
             if (AntiCheat::AcceptStopTradeRequest(sessionID))

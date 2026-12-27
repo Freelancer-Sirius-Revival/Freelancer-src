@@ -293,7 +293,7 @@ caption: The completion takes effect once per launch: it ends the protection and
 | `Cnd_LaunchComplete` ([[CCndLaunchComplete::Matches]]) | true for the labelled ship, and with a second value only for a launch from that object ([condition reference](../ini/missions-conditions.md)) |
 | [[CMissionNagGreet::HandleMessage]] | the greeting comm to the player's ship |
 
-In multiplayer, [[AntiCheat::ObserveCompletion]] logs a completion for an object in another system ([player reports](../security.md#player-reports)).
+In multiplayer, [[AntiCheat::AcceptCompletion]] refuses and logs a completion for an object in another system ([player reports](../security.md#player-reports)).
 
 > **Original bug, fixed in the decomp:** [CO-080](../retail_bugs_fixed.md#co-080)
 >

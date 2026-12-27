@@ -1008,37 +1008,40 @@ bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID)
     return false;
 }
 
-void ObserveHail(WorldObjectID shipID)
+bool AcceptHail(WorldObjectID shipID)
 {
     GameClientID const sender = Sender();
     if (sender == NO_CLIENT_ID)
-        return;
+        return true;
     PlayerData const& player = g_Players[sender];
     if (IsRecentShip(s_Sessions[sender], player, shipID))
-        return;
-    ReportObserved(sender, "hail", "ship %u, the sender's ship is %u", (unsigned int)shipID, (unsigned int)player.ShipObjectID);
+        return true;
+    ReportImpossible(sender, "hail", "ship %u, the sender's ship is %u", (unsigned int)shipID, (unsigned int)player.ShipObjectID);
+    return false;
 }
 
-void ObserveCompletion(char const* check, WorldObjectID objectID)
+bool AcceptCompletion(char const* check, WorldObjectID objectID)
 {
     GameClientID const sender = Sender();
     if (sender == NO_CLIENT_ID)
-        return;
+        return true;
     PlayerData const& player = g_Players[sender];
     if (objectID == player.ShipObjectID)
-        return;
+        return true;
     // The client reports the launches and jumps of all ships in its system.
     if (!LocationSettled(s_Sessions[sender], player))
-        return;
+        return true;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
     if (!Server_FindObject(objectID, obj, system) || system == nullptr)
-        return;
+        return true;
     StarSystemID const systemID = system->GetSystemInfo()->NicknameID;
-    if (systemID != player.SystemID)
-        ReportObserved(sender, check, "object %s in system %s, the sender is in system %s",
-                       FormatLogID((unsigned int)objectID), FormatLogID((unsigned int)systemID),
-                       FormatLogID((unsigned int)player.SystemID));
+    if (systemID == player.SystemID)
+        return true;
+    ReportImpossible(sender, check, "object %s in system %s, the sender is in system %s",
+                     FormatLogID((unsigned int)objectID), FormatLogID((unsigned int)systemID),
+                     FormatLogID((unsigned int)player.SystemID));
+    return false;
 }
 
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID)

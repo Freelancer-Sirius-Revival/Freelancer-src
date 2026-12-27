@@ -66,10 +66,10 @@ bool AcceptStopTradeRequest(GameClientID sessionID);
 // An item for the offer of the sender or back from it. Only for a count above 0.
 bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID);
 
-// Hail: logged when the ship is not that of the sender. LaunchComplete, JumpInComplete: logged
-// when the object is in another system.
-void ObserveHail(WorldObjectID shipID);
-void ObserveCompletion(char const* check, WorldObjectID objectID);
+// Only for the ship of the sender.
+bool AcceptHail(WorldObjectID shipID);
+// LaunchComplete and JumpInComplete: only for an object in the system of the sender.
+bool AcceptCompletion(char const* check, WorldObjectID objectID);
 // Logged when neither ship is that of the sender.
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID);
 // Logged when the hull is repaired without a cash request.
