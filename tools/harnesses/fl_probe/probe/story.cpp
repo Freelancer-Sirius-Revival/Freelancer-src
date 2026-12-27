@@ -30,6 +30,9 @@ namespace probe {
 //   scenario must do before the player docks, jumps or enters a trade lane.
 // - player_fly: the order that the game's Goto key gives: the ship flies to `to` (as player_move)
 //   and stops `distance` metres before it, so the ships that follow it keep up.
+// - player_ring: the ship passes the rings `rings`, one after the other, in their direction: it is
+//   placed `distance` metres (50) in front of the ring and later as far behind it. Each ring takes
+//   `seconds` (0.2).
 // - player_target: selects `object`.
 // - player_shoot: hits of the player's gun on `target`, a label of the mission; the hits go on
 //   during the next steps. `ships`, `hits`, `hits_per_frame`, `munition`; `target = none` ends them.
@@ -49,6 +52,18 @@ struct FollowOrder {
 };
 
 FollowOrder g_Follow;
+
+// The ring step: the ship has been placed `places` times, twice for each ring, last at `movedMs`.
+struct RingProgress {
+    ULONGLONG stepStartMs = 0;  // g_StepStartMs of the step
+    size_t places = 0;
+    ULONGLONG movedMs = 0;
+};
+
+RingProgress g_Rings;
+
+// Longer than the period in which the missions test their conditions (1/30 s).
+constexpr ULONGLONG RING_PLACE_MS = 100;
 
 void __cdecl OnStoryEvent(const char* kind, const char* counter, const char* fields) {
     std::string line = std::string("\"event\":\"") + kind + "\"";
@@ -152,6 +167,34 @@ bool RunPlayerFly(const ProbeStep& step) {
                                  static_cast<float>(std::atof(StepValue(step, "distance", "0").c_str()))) != 0;
 }
 
+bool RunPlayerRing(const ProbeStep& step) {
+    const ULONGLONG now = ProbeClockMs();
+    if (g_Rings.stepStartMs != g_StepStartMs) {
+        g_Rings = RingProgress();
+        g_Rings.stepStartMs = g_StepStartMs;
+    }
+    const bool behind = g_Rings.places % 2 != 0;
+    const ULONGLONG ringMs = static_cast<ULONGLONG>(std::atof(StepValue(step, "seconds", "0.2").c_str()) * 1000.0);
+    const ULONGLONG waitMs = behind && ringMs > 2 * RING_PLACE_MS ? ringMs - RING_PLACE_MS : RING_PLACE_MS;
+    if (g_Rings.places > 0 && now - g_Rings.movedMs < waitMs) {
+        return false;
+    }
+    const std::vector<std::string> rings = SplitCommaList(StepValue(step, "rings"));
+    if (g_Rings.places >= 2 * rings.size()) {
+        return true;
+    }
+    const std::string ring = "object:" + rings[g_Rings.places / 2];
+    const std::string distance = StepValue(step, "distance", "50");
+    // Backwards is the positive direction of the third axis.
+    const std::string place = ring + "+local:0, 0, " + (behind ? "-" : "") + distance;
+    const std::string ahead = ring + "+local:0, 0, -" + std::to_string(2.0 * std::atof(distance.c_str()));
+    if (MovePlayerTo(place, 0.0, -1.0, ahead)) {
+        ++g_Rings.places;
+        g_Rings.movedMs = now;
+    }
+    return false;
+}
+
 bool RunPlayerShoot(const ProbeStep& step) {
     const std::string target = StepValue(step, "target");
     if (ToLower(target) == "none") {
@@ -240,6 +283,9 @@ bool RunStoryStep(const ProbeStep& step) {
     }
     if (step.sceneAction == "player_fly") {
         return RunPlayerFly(step);
+    }
+    if (step.sceneAction == "player_ring") {
+        return RunPlayerRing(step);
     }
     if (step.sceneAction == "player_target") {
         const unsigned int object = SceneObjectOf(StepValue(step, "object"));
