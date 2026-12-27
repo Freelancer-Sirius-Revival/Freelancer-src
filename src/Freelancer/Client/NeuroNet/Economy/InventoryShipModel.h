@@ -40,6 +40,8 @@ struct InventoryShipModel
     CWinControl* InfoText;
     GameArchetypeID ShipArchID;
     EquipDescList Loadout;
+    // The view shows the ship as large as possible instead of at [ShipPreview] camera_distance.
+    bool FitView;
 
 private:
     bool HasRoomFor(const EquipDesc& desc, int count) const;

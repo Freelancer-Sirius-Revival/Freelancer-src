@@ -100,6 +100,9 @@ bool EquipVisualSet::Attach(int hpIndex, const Archetype::CEquipmentArchetype* e
     m_Instances[hpIndex] = MiscUtilLoadEngineInstance(good->AttachmentArchetype.Value, nullptr,
                                                       Archetype::CliObjMaterialPaths(companion),
                                                       &m_MaterialEntries, nullptr);
+    // The file of the model can be missing.
+    if (m_Instances[hpIndex] == INVALID_INSTANCE_INDEX)
+        return false;
 
     const char* const hpChild = good->HPChild.Value;
     if (hpChild != nullptr)

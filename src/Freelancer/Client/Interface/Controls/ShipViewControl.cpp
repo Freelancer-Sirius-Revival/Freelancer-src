@@ -10,8 +10,10 @@
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUD.h"
 #include "Space/HUD/HUDTarget.h"
+#include "ToolTipHoverInfo.h"
 #include "UIPulse.h"
 #include "Common/Graphics/OpenGL.h"
+#include "Interface/Win3DEngineSubmit.h"
 #include "Interface/WinFactory.h"
 
 #include "Common/CliArch.h"
@@ -24,6 +26,7 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
 #include "RendComp/RendComp.h"
 #include "X86Math/X86Math.h"
 #include "Common/EqObjArchetype.h"
@@ -49,9 +52,9 @@ namespace
     const DecompExtended::Key SHIP_PREVIEW_KEYS[] = {
         DecompExtended::Bool("ShipPreview", "fixed_camera_distance", &s_UseFixedCameraDistance,
                            true, DecompExtended::SIDE_CLIENT,
-                           "Ship previews (ship dealer, ship trader, inventory) show all ships "
+                           "Ship previews of the ship dealer and the ship trader show all ships "
                            "from the same distance, so their sizes can be compared. false: each "
-                           "ship fills the preview."),
+                           "ship fills the preview. Ship view of the inventory always fills it."),
         DecompExtended::Float("ShipPreview", "camera_distance", &s_FixedCameraDistance, 14.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Ship size that fills the preview with fixed_camera_distance, as a "
@@ -87,6 +90,21 @@ namespace
     // A hull is long when its two smaller extents are less than this share of the sum of all three.
     const float MINOR_EXTENTS_MAX_SHARE = 0.5f;
     const int NO_LIST_RANK = 9999;
+
+    // Share of the bounding sphere that fits into the view. No ship reaches the edge of its sphere.
+    const float FITTED_VIEW_SHARE = 0.9f;
+    // Radius of a marker as a share of the height of the view.
+    const float MARKER_RADIUS_SHARE = 0.045f;
+    // The clickable part of the bounding sphere of equipment.
+    const float EQUIPMENT_HIT_SHARE = 0.7f;
+    const int NO_MARK = -1;
+
+    const ColorRGBA8 MARK_SELECTED_COLOUR = {195, 184, 32, 0xff};
+    const ColorRGBA8 MARK_EQUIPMENT_COLOUR = {135, 195, 224, 0xff};
+    const ColorRGBA8 MARK_MOUNTABLE_COLOUR = {0x47, 0x95, 0xc5, 0xff};
+    const ColorRGBA8 MARK_UNSUITABLE_COLOUR = {0x80, 0x80, 0x80, 0xff};
+
+    const char* const MARKER_MESH = "Interface\\NeuroNet\\Inventory\\mountpoint.3db";
 
     IRenderPipeline* ShipViewPipeline()
     {
@@ -139,6 +157,11 @@ CShipViewControl::CShipViewControl()
 {
     m_ShipID.Clear();
     m_ShipHolder.Construct();
+    m_Pickable = false;
+    m_HasMarkFilter = false;
+    m_MarkFilter = HARDPOINT_FILTER_WEAPONS;
+    m_MountArchID = NO_ARCHETYPE_ID;
+    m_HoverMark = NO_MARK;
     m_Ambient[3] = 0;
     m_Ambient[2] = 0;
     m_Ambient[1] = 0;
@@ -191,6 +214,13 @@ CShipViewControl::CShipViewControl()
 // Retail: 0x00583c30
 CShipViewControl::~CShipViewControl()
 {
+    for (CClientMeshHolder* const holder : m_MountHolders)
+    {
+        if (holder->EngineInstance != -1)
+            holder->ReleaseWithAnim();
+        delete holder;
+    }
+
     for (int index = 0; index < m_LightCount; ++index)
         delete m_Lights[index];
 
@@ -303,6 +333,7 @@ void CShipViewControl::Draw()
     // RendComp does not use 0x200.
     DALib::g_Renderer->RenderInstance(viewCamera, m_Instance, 1.0f, DRAW_NO_CULL | 0x200, nullptr,
                                       nullptr);
+    DrawHardpoints(*viewCamera);
     Win3DDisable(WIN3D_DEPTH_TEST);
     pipe->SetRenderState(D3DRS_ZENABLE, 0);
     pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
@@ -341,6 +372,10 @@ void CShipViewControl::Update()
     if (m_ShipHolder.HasInstance())
         TurnShip();
     ComputeScreenRect(&Placement.translation, true);
+
+    m_HoverMark = Win3DGetHover() == this ? FindMarkUnderMouse() : NO_MARK;
+    if (m_HoverMark != NO_MARK)
+        ShowMarkToolTip(m_Marked[(size_t)m_HoverMark]);
 }
 
 void CShipViewControl::TurnShip()
@@ -411,7 +446,8 @@ bool CShipViewControl::HitTest(const Vector* ray)
     float x;
     float y;
     float z;
-    AsCamera(Win3DGetCamera())->Project(&x, &y, &z, &world);
+    if (!AsCamera(Win3DGetCamera())->Project(&x, &y, &z, &world))
+        return false;
     return m_ScreenRect[0] < x && m_ScreenRect[2] > x && m_ScreenRect[1] < y && m_ScreenRect[3] > y;
 }
 
@@ -424,7 +460,8 @@ void CShipViewControl::DragRotate(bool start)
     float x;
     float y;
     float z;
-    AsCamera(Win3DGetCamera())->Project(&x, &y, &z, &world);
+    if (!AsCamera(Win3DGetCamera())->Project(&x, &y, &z, &world))
+        return;
 
     const float left = (float)m_ScreenRect[0];
     const float top = (float)m_ScreenRect[1];
@@ -500,6 +537,10 @@ void CShipViewControl::SetDragYpr(const Vector* ypr)
 // Retail: 0x005850f0
 void CShipViewControl::LoadEquipment(const EquipDescList* list)
 {
+    // The instances of the old equipment are deleted.
+    m_SelInstance = -1;
+    m_Marked.clear();
+    m_HoverMark = NO_MARK;
     if (m_Visuals != nullptr)
     {
         m_Visuals->Clear();
@@ -528,11 +569,17 @@ void CShipViewControl::LoadEquipment(const EquipDescList* list)
         ++it;
     }
     m_Visuals->AttachAll(&m_Equipment);
+
+    RefreshMarkedHardpoints();
 }
 
 // Retail: 0x00585380
 void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
 {
+    // The parts with the hardpoints are deleted with the old mesh.
+    m_Marked.clear();
+    m_HoverMark = NO_MARK;
+
     if (newInstance == -1)
     {
         m_Instance = -1;
@@ -614,12 +661,17 @@ bool CShipViewControl::MouseWheelEvent(int value)
     if (s_PreviewZoomSpeed == 0.0f || m_Instance == -1 || value == 0)
         return CWinControl::MouseWheelEvent(value);
 
+    // The settings are for a ship at the fixed distance. A large ship that fits into the view is
+    // further away.
+    const float fixedReach = s_FixedCameraDistance / tanf(m_FovY * DEGREES_TO_RADIANS_FLOAT);
+    const float scale = fixedReach > 0.0f ? std::max<float>(m_FramedReach / fixedReach, 1.0f) : 1.0f;
+
     // One step per event, whatever its value.
     const bool nearer = (value > 0) != s_PreviewZoomInverse;
-    float distance = m_FramedReach + m_ZoomOffset +
-                     (nearer ? -s_PreviewZoomSpeed : s_PreviewZoomSpeed);
-    if (distance > s_PreviewZoomMaxDistance)
-        distance = s_PreviewZoomMaxDistance;
+    const float step = s_PreviewZoomSpeed * scale;
+    float distance = m_FramedReach + m_ZoomOffset + (nearer ? -step : step);
+    if (distance > s_PreviewZoomMaxDistance * scale)
+        distance = s_PreviewZoomMaxDistance * scale;
     if (distance < s_PreviewZoomMinDistance)
         distance = s_PreviewZoomMinDistance;
 
@@ -643,6 +695,12 @@ bool CShipViewControl::LoadMesh(const char* path, const char* materialPath, bool
 
     m_ShipHolder.ReleaseWithAnim();
     m_ShipHolder.LoadFromPath(path, materialPath, false);
+    // The engine crashes on the transform of a missing instance.
+    if (!m_ShipHolder.HasInstance())
+    {
+        SetInstance(-1, fixedDistance);
+        return false;
+    }
     if (dpConnect)
         GFShipApplyCollisionDamage(m_ShipHolder.EngineInstance);
     SetInstance(m_ShipHolder.EngineInstance, fixedDistance);
@@ -659,7 +717,21 @@ bool CShipViewControl::LoadMesh(const char* path, const char* materialPath, bool
     placed.translation = local;
     DALib::g_Engine->SetInstanceMatrix(m_ShipHolder.EngineInstance, &placed);
     DALib::g_Engine->UpdateInstance(m_ShipHolder.EngineInstance, 0, 0.0f);
+    if (!fixedDistance)
+        FitCamera();
     return m_Instance != -1;
+}
+
+void CShipViewControl::FitCamera()
+{
+    float radius = 0.0f;
+    DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &radius, &m_Center);
+    m_FramingRadius = radius * FITTED_VIEW_SHARE;
+    // The view is narrower than high, and the angle of the camera is the vertical one.
+    const float aspect = m_ViewSize.y != 0.0f ? fabsf(m_ViewSize.x / m_ViewSize.y) : 1.0f;
+    if (aspect > 0.0f && aspect < 1.0f)
+        m_FramingRadius /= aspect;
+    PlaceCamera();
 }
 
 // Retail: 0x00585a90
@@ -668,6 +740,12 @@ bool CShipViewControl::LoadShip(const IDString* newShipID, bool fixedDistance, b
     LoadEquipment(nullptr);
     m_ShipID.ID = newShipID->ID;
     const Archetype::CShipArchetype* const ship = Archetype::GetShip((GameArchetypeID)m_ShipID.ID);
+    if (ship == nullptr)
+    {
+        m_ShipID.Clear();
+        SetInstance(-1, fixedDistance);
+        return false;
+    }
 
     // Keeps the material libraries loaded until the mesh has them.
     Archetype::CliMaterialEntry* entries[4];
@@ -710,7 +788,8 @@ const char* CShipViewControl::GetHardpointOfInstance(long itemInstance) const
 // Retail: 0x00585e80
 long CShipViewControl::GetInstanceOnHardpoint(const char* name) const
 {
-    if (m_Visuals == nullptr)
+    // Mounted items of older savegames can have no hardpoint name.
+    if (m_Visuals == nullptr || name == nullptr)
         return -1;
     const CHardpointSummary* const summary = m_Visuals->GetSummary();
     for (int index = 0; index < summary->GetCount(); ++index)
@@ -747,7 +826,7 @@ const char* CShipViewControl::FindHardpointForGood(TradeGoodID goodID, bool firs
 
     const Archetype::CShipArchetype* const ship = Archetype::GetShipByName(m_ShipID);
     const CHardpointSummary* const summary = m_Visuals->GetSummary();
-    if (summary == nullptr)
+    if (summary == nullptr || ship == nullptr)
         return nullptr;
     std::vector<const char*> names; // free hardpoints
 
@@ -843,8 +922,10 @@ const HardpointDisplay* CShipViewControl::GetHardpointDisplay(const char* hpName
 {
     if (hpName == nullptr || m_ShipID.IsEmpty())
         return nullptr;
-    const Archetype::LegalHardpoint* const hardpoint =
-        Archetype::GetShipByName(m_ShipID)->FindHardpoint(hpName);
+    const Archetype::CShipArchetype* const ship = Archetype::GetShipByName(m_ShipID);
+    if (ship == nullptr)
+        return nullptr;
+    const Archetype::LegalHardpoint* const hardpoint = ship->FindHardpoint(hpName);
     if (hardpoint == nullptr)
         return nullptr;
     const HardpointDisplay* const display = HardpointDisplayFind(hardpoint->TypeIDs);
@@ -856,23 +937,27 @@ bool CShipViewControl::CanMountOnHardpoint(GameArchetypeID archID, const char* h
     if (hpName == nullptr || m_ShipID.IsEmpty())
         return false;
     const Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(archID);
-    return equipment != nullptr && Archetype::GetShipByName(m_ShipID)->CanMount(*equipment, hpName);
+    const Archetype::CShipArchetype* const ship = Archetype::GetShipByName(m_ShipID);
+    return equipment != nullptr && ship != nullptr && ship->CanMount(*equipment, hpName);
 }
 
 bool CShipViewControl::IsHardpointFree(int index) const
 {
-    if (m_Visuals->GetInstance(index) != -1)
-        return false;
+    return m_Visuals->GetInstance(index) == -1 && GetEquipmentOnHardpoint(index) == NO_ARCHETYPE_ID;
+}
+
+GameArchetypeID CShipViewControl::GetEquipmentOnHardpoint(int index) const
+{
     const char* const name = m_Visuals->GetSummary()->GetName(index);
     for (const EquipDesc& item : m_Equipment)
     {
-        if (_stricmp(item.Hardpoint.Value, name) != 0)
+        if (item.Hardpoint.Value == nullptr || _stricmp(item.Hardpoint.Value, name) != 0)
             continue;
         const Archetype::CEquipmentArchetype* const equipment = Archetype::GetEquipment(item.ArchID);
         if (equipment != nullptr && !equipment->HPType.IsEmpty())
-            return false;
+            return item.ArchID;
     }
-    return true;
+    return NO_ARCHETYPE_ID;
 }
 
 // Retail: 0x005868c0
@@ -929,6 +1014,7 @@ void CShipViewControl::BuildHardpointList()
         m_HPList.push_back(entry);
     }
     std::stable_sort(m_HPList.begin(), m_HPList.end(), IsListedBefore);
+    RefreshMarkedHardpoints();
 }
 
 // Retail: 0x00587050
@@ -943,6 +1029,266 @@ const ShipViewHPEntry* CShipViewControl::GetHardpointListEntry(int index) const
     if (index < 0 || (size_t)index >= m_HPList.size())
         return nullptr;
     return &m_HPList[(size_t)index];
+}
+
+void CShipViewControl::ShowHardpoints(const HardpointFilter* filter, GameArchetypeID archID,
+                                      const char* selected)
+{
+    m_Pickable = true;
+    m_HasMarkFilter = filter != nullptr;
+    if (filter != nullptr)
+        m_MarkFilter = *filter;
+    m_MountArchID = archID;
+    m_SelectedHardpoint = selected != nullptr ? selected : "";
+}
+
+void CShipViewControl::RefreshMarkedHardpoints()
+{
+    m_Marked.clear();
+    m_HoverMark = NO_MARK;
+    if (m_Visuals == nullptr || m_Visuals->GetSummary() == nullptr)
+        return;
+
+    // A part that was shot off takes its hardpoints with it.
+    for (const ShipViewHPEntry& entry : m_HPList)
+    {
+        MarkedHardpoint mark;
+        mark.Index = m_Visuals->GetSummary()->FindName(entry.Name.c_str());
+        if (mark.Index == -1)
+            continue;
+        mark.Filter = entry.Filter;
+        mark.IDsName = entry.IDs;
+        mark.Free = IsHardpointFree(mark.Index);
+        mark.ArchID = GetEquipmentOnHardpoint(mark.Index);
+        m_Marked.push_back(mark);
+    }
+    LoadMarkers(m_Marked.size());
+}
+
+void CShipViewControl::LoadMarkers(size_t count)
+{
+    while (m_MountHolders.size() < count)
+    {
+        CClientMeshHolder* const holder = new CClientMeshHolder();
+        holder->Construct();
+        holder->LoadFromPath(MARKER_MESH, nullptr, true);
+        m_MountHolders.push_back(holder);
+    }
+}
+
+bool CShipViewControl::ProjectToView(const Vector& world, ScreenSpot& out)
+{
+    float depth = 0.0f;
+    if (!m_Camera.Project(&out.X, &out.Y, &depth, &world))
+        return false;
+    out.PixelsPerMetre = fabsf(m_Camera.YScale) / depth;
+    return true;
+}
+
+Vector CShipViewControl::GetMarkPosition(const MarkedHardpoint& mark) const
+{
+    const CHardpointSummary* const summary = m_Visuals->GetSummary();
+    return TransformPoint(*DALib::g_Engine->GetInstanceTransform(summary->GetInstance(mark.Index)),
+                          summary->GetInfo(mark.Index).Position);
+}
+
+float CShipViewControl::GetMarkerRadius() const
+{
+    return (float)(m_ScreenRect[3] - m_ScreenRect[1]) * MARKER_RADIUS_SHARE;
+}
+
+bool CShipViewControl::ProjectEquipment(const MarkedHardpoint& mark, ScreenSpot& out,
+                                        float& outRadius)
+{
+    const InstanceIndex instance = m_Visuals->GetInstance(mark.Index);
+    if (instance == INVALID_INSTANCE_INDEX)
+        return false;
+    float radius = 0.0f;
+    Vector centre;
+    DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
+    if (!ProjectToView(TransformPoint(*DALib::g_Engine->GetInstanceTransform(instance), centre), out))
+        return false;
+    outRadius = radius * out.PixelsPerMetre;
+    return true;
+}
+
+bool CShipViewControl::HasMarker(const MarkedHardpoint& mark)
+{
+    if (!m_HasMarkFilter || mark.Filter != m_MarkFilter)
+        return false;
+    ScreenSpot spot;
+    float radius = 0.0f;
+    return mark.Free || !ProjectEquipment(mark, spot, radius) || radius < GetMarkerRadius();
+}
+
+bool CShipViewControl::CanTakeMountItem(const MarkedHardpoint& mark) const
+{
+    return m_MountArchID == NO_ARCHETYPE_ID ||
+           CanMountOnHardpoint(m_MountArchID, m_Visuals->GetSummary()->GetName(mark.Index));
+}
+
+ColorRGBA8 CShipViewControl::GetMarkColour(int markIndex) const
+{
+    const MarkedHardpoint& mark = m_Marked[(size_t)markIndex];
+    ColorRGBA8 colour = MARK_EQUIPMENT_COLOUR;
+    if (_stricmp(m_Visuals->GetSummary()->GetName(mark.Index), m_SelectedHardpoint.c_str()) == 0)
+        colour = MARK_SELECTED_COLOUR;
+    else if (mark.Free && m_MountArchID == NO_ARCHETYPE_ID)
+        colour = MARK_SELECTED_COLOUR;
+    else if (mark.Free)
+        colour = CanTakeMountItem(mark) ? MARK_MOUNTABLE_COLOUR : MARK_UNSUITABLE_COLOUR;
+
+    if (markIndex == m_HoverMark)
+        NNUIPulseBlendFrom(&colour, colour);
+    return colour;
+}
+
+// Markers are drawn over the ship, so they come before equipment.
+int CShipViewControl::FindMarkUnderMouse()
+{
+    if (!m_Pickable || m_Instance == -1 || m_Visuals == nullptr)
+        return NO_MARK;
+
+    Vector ray;
+    Win3DGetMouseRay(&ray);
+    const Vector mouseWorld = ray * MOUSE_RAY_PROJECT_DISTANCE;
+    float mouseX = 0.0f;
+    float mouseY = 0.0f;
+    float mouseZ = 0.0f;
+    if (!HitTest(&ray) ||
+        !AsCamera(Win3DGetCamera())->Project(&mouseX, &mouseY, &mouseZ, &mouseWorld))
+        return NO_MARK;
+    m_Camera.SetFovY(m_FovY);
+
+    int bestMarker = NO_MARK;
+    int bestEquipment = NO_MARK;
+    float bestMarkerShare = 1.0f;
+    float bestEquipmentShare = 1.0f;
+    for (int index = 0; index < (int)m_Marked.size(); ++index)
+    {
+        const MarkedHardpoint& mark = m_Marked[(size_t)index];
+        const bool marker = HasMarker(mark);
+        ScreenSpot spot;
+        float radius = GetMarkerRadius();
+        if (marker)
+        {
+            if ((mark.Free && !CanTakeMountItem(mark)) || !ProjectToView(GetMarkPosition(mark), spot))
+                continue;
+        }
+        else
+        {
+            if (mark.Free || !ProjectEquipment(mark, spot, radius))
+                continue;
+            radius *= EQUIPMENT_HIT_SHARE;
+        }
+        if (radius <= 0.0f)
+            continue;
+
+        const float dx = spot.X - mouseX;
+        const float dy = spot.Y - mouseY;
+        const float share = sqrtf(dx * dx + dy * dy) / radius;
+        float& bestShare = marker ? bestMarkerShare : bestEquipmentShare;
+        if (share >= bestShare)
+            continue;
+        bestShare = share;
+        (marker ? bestMarker : bestEquipment) = index;
+    }
+    return bestMarker != NO_MARK ? bestMarker : bestEquipment;
+}
+
+void CShipViewControl::DrawHardpoints(ICamera& camera)
+{
+    if (!m_Pickable || m_Visuals == nullptr)
+        return;
+
+    for (int index = 0; index < (int)m_Marked.size(); ++index)
+    {
+        const MarkedHardpoint& mark = m_Marked[(size_t)index];
+        if (index != m_HoverMark && (!m_HasMarkFilter || mark.Filter != m_MarkFilter))
+            continue;
+        SubmitWin3DTintedEngineInstanceWrapped(&camera, m_Visuals->GetInstance(mark.Index), true,
+                                               GetMarkColour(index), true, 1.0f, DRAW_NO_CULL);
+    }
+
+    // Like the other symbols of the interface, not in the dim light of the view.
+    const unsigned char white[3] = {0xff, 0xff, 0xff};
+    CEngineLight::ClearRegisteredList();
+    EngineLightSetAmbientRGBBytes(white);
+    // mountpoint.3db is visible only from behind.
+    const SavedRenderState cullMode(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
+
+    // The markers face the camera and have the same size on the screen at every distance.
+    Transform placed;
+    placed.rotation = m_Camera.WorldXform.rotation;
+    for (int index = 0; index < (int)m_Marked.size(); ++index)
+    {
+        const MarkedHardpoint& mark = m_Marked[(size_t)index];
+        if (!HasMarker(mark))
+            continue;
+        placed.translation = GetMarkPosition(mark);
+        ScreenSpot spot;
+        if (!ProjectToView(placed.translation, spot))
+            continue;
+
+        CClientMeshHolder* const holder = m_MountHolders[(size_t)index];
+        holder->SetMatrix(&placed);
+        holder->Update();
+        Vector centre;
+        const float radius = holder->GetBoundingSphere(&centre);
+        holder->SetColor(GetMarkColour(index));
+        holder->SubmitWin3DEngineInstance(&camera, false,
+                                          GetMarkerRadius() / (spot.PixelsPerMetre * radius),
+                                          DRAW_NO_CULL);
+    }
+}
+
+// The name of the equipment, or what the empty hardpoint is for.
+void CShipViewControl::ShowMarkToolTip(const MarkedHardpoint& mark)
+{
+    int ids = mark.IDsName;
+    const Archetype::CEquipmentArchetype* const equipment =
+        mark.ArchID != NO_ARCHETYPE_ID ? Archetype::GetEquipment(mark.ArchID) : nullptr;
+    if (equipment != nullptr)
+        ids = equipment->IDsName;
+    ScreenSpot spot;
+    if (ids == 0 || !ProjectToView(GetMarkPosition(mark), spot))
+        return;
+
+    // From the pixels back to the window that contains the view.
+    const float shareX = (spot.X - (float)m_ScreenRect[0]) / (float)(m_ScreenRect[2] - m_ScreenRect[0]);
+    const float shareY = (spot.Y - (float)m_ScreenRect[1]) / (float)(m_ScreenRect[3] - m_ScreenRect[1]);
+    const Vector centre = Placement.translation + m_AttachPos + m_ViewOffset;
+
+    ToolTipHoverInfo info;
+    info.IDs = ids;
+    info.IDsAlt = ids;
+    info.WorldPos.x = centre.x + (shareX * 2.0f - 1.0f) * m_ViewSize.x;
+    info.WorldPos.y = centre.y + (shareY * 2.0f - 1.0f) * m_ViewSize.y;
+    info.WorldPos.z = centre.z;
+    info.HalfExtents.x = fabsf(m_ViewSize.y) * 2.0f * MARKER_RADIUS_SHARE;
+    info.HalfExtents.y = info.HalfExtents.x;
+    info.Live = true;
+    NNToolTipFeedHover(&info);
+}
+
+bool CShipViewControl::MouseEvent(const Win3DMouseEvent* event)
+{
+    if (event->Button == WIN3D_MOUSE_LEFT &&
+        (event->Action == WIN3D_MOUSE_PRESS || event->Action == WIN3D_MOUSE_DOUBLE_CLICK))
+    {
+        // The equipment can have changed since Update.
+        const int hit = FindMarkUnderMouse();
+        if (hit != NO_MARK)
+        {
+            const MarkedHardpoint mark = m_Marked[(size_t)hit];
+            // The parent loads the equipment again, which deletes the name.
+            const std::string name = m_Visuals->GetSummary()->GetName(mark.Index);
+            TellParent(mark.Free ? WIN_NOTIFY_SHIP_VIEW_DROP : WIN_NOTIFY_SHIP_VIEW_PICK,
+                       reinterpret_cast<uintptr_t>(name.c_str()));
+            return true;
+        }
+    }
+    return CWinControl::MouseEvent(event);
 }
 
 // Retail: 0x005a1020

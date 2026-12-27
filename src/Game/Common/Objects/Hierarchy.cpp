@@ -417,6 +417,9 @@ long CHardpointSummary::GetInstance(int index) const
 // Retail: 0x06334720
 int CHardpointSummary::FindName(const char* name) const
 {
+    // Mounted items of older savegames can have no hardpoint name.
+    if (name == nullptr)
+        return NO_HARDPOINT;
     for (int index = GetCount() - 1; index >= 0; --index)
     {
         if (_stricmp(GetName(index), name) == 0)

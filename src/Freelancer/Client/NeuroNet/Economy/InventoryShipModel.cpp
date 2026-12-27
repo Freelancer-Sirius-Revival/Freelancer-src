@@ -31,6 +31,7 @@ InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
     , ShipArchID(NO_ARCHETYPE_ID)
     , Loadout()
+    , FitView(false)
 {
     InfoText = nullptr;
 
@@ -68,7 +69,7 @@ void InventoryShipModel::LoadShip(const EquipDescList* source, bool newDPConnect
 
     if (ShipView != nullptr)
     {
-        ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect);
+        ShipView->LoadShip(&shipArch->Nickname, !FitView, newDPConnect);
         ShipView->LoadEquipment(source);
     }
 
@@ -86,9 +87,11 @@ void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outU
 {
     *outCapacity = 0.0f;
     *outUsed = 0.0f;
-    if (ShipArchID == NO_ARCHETYPE_ID)
+    const Archetype::CShipArchetype* const ship =
+        ShipArchID != NO_ARCHETYPE_ID ? Archetype::GetShip(ShipArchID) : nullptr;
+    if (ship == nullptr)
         return;
-    *outCapacity = Archetype::GetShip(ShipArchID)->HoldSize;
+    *outCapacity = ship->HoldSize;
     *outUsed = Loadout.GetCargoSpaceOccupied();
 }
 
@@ -154,9 +157,11 @@ bool InventoryShipModel::HasRoomFor(const EquipDesc& desc, int count) const
     const unsigned need = (unsigned)(int)((double)units * volume);
     float capacity = 0.0f;
     double used = 0.0;
-    if (ShipArchID != NO_ARCHETYPE_ID)
+    const Archetype::CShipArchetype* const ship =
+        ShipArchID != NO_ARCHETYPE_ID ? Archetype::GetShip(ShipArchID) : nullptr;
+    if (ship != nullptr)
     {
-        capacity = Archetype::GetShip(ShipArchID)->HoldSize;
+        capacity = ship->HoldSize;
         used = Loadout.GetCargoSpaceOccupied();
     }
     const unsigned free = (unsigned)(int)(capacity - used);
@@ -275,7 +280,8 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, const char* hardpoint
 {
     if (desc == nullptr || ShipView == nullptr)
         return;
-    if (_stricmp(desc->Hardpoint.Value, hardpoint) == 0)
+    // Mounted items of older savegames can have no hardpoint name.
+    if (desc->Hardpoint.Value != nullptr && _stricmp(desc->Hardpoint.Value, hardpoint) == 0)
         return;
     CacheString newHardpoint;
     newHardpoint.Value = StringAlloc(hardpoint, false);

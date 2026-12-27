@@ -1135,7 +1135,7 @@ intptr_t CNNDealer::OnControlNotify(WinControlNotify event, CWinControl* sender,
         return CNNInventory::OnControlNotify(event, sender, value);
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
-        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)value));
+        SelectHardpoint(reinterpret_cast<const char*>(value));
         break;
 
     case WIN_NOTIFY_SHIP_VIEW_DROP:

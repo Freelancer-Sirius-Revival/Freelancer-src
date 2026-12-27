@@ -437,26 +437,28 @@ bool CNNInventory::ShowsPrices() const
 void CNNInventory::UpdateRowVisibility(int count)
 {
     const bool previewsShip = m_DealerMode && static_cast<CNNDealer*>(this)->IsPreviewingShip();
+    // The view of the own ship covers the boxes with the texts. The icons beside it stay.
+    const bool showsTexts = !m_ShowShipView;
 
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
         const ItemRowControls& controls = m_Rows[row];
         const bool visible = (unsigned)(m_FirstRow + row) < (unsigned)count && !previewsShip;
 
-        const bool priceVisible = visible && ShowsPrices();
+        const bool priceVisible = visible && showsTexts && ShowsPrices();
 
         if (controls.Name != nullptr)
-            controls.Name->SetVisible(visible);
+            controls.Name->SetVisible(visible && showsTexts);
         if (controls.Price != nullptr)
             controls.Price->SetVisible(priceVisible);
-        if (controls.Quantity != nullptr && !visible)
+        if (controls.Quantity != nullptr && (!visible || !showsTexts))
             controls.Quantity->Hide();
         if (controls.DealIcon != nullptr)
             controls.DealIcon->SetVisible(priceVisible);
         if (controls.Health != nullptr)
             controls.Health->SetVisible(visible);
         if (controls.MissionText != nullptr)
-            controls.MissionText->SetVisible(visible);
+            controls.MissionText->SetVisible(visible && showsTexts);
 
         if (controls.MountToggle != nullptr)
         {
@@ -478,8 +480,8 @@ void CNNInventory::UpdateRowVisibility(int count)
 
         controls.IconFrame->Show();
         controls.Icon->SetVisible(visible);
-        controls.Box->Show();
-        controls.Box->SetEnabled(visible);
+        controls.Box->SetVisible(showsTexts);
+        controls.Box->SetEnabled(visible && showsTexts);
         controls.IconFrame->SetEnabled(visible);
         if (!visible)
         {
@@ -604,7 +606,7 @@ void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
         {
             m_Ship.ShipView->LoadEquipment(nullptr);
             m_Ship.ShipView->SetInstance(-1, true);
-            m_Ship.ShipView->LoadShip(&shipArch->Nickname, true, true);
+            m_Ship.ShipView->LoadShip(&shipArch->Nickname, !m_Ship.FitView, true);
         }
 
         if (m_Ship.ShipView != nullptr)
@@ -624,19 +626,17 @@ void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
     }
 }
 
-namespace
+const EquipDesc* FindItemOnHardpoint(const EquipDescList& list, const char* hardpoint)
 {
-    // The item of list on the hardpoint. Lights and effects can share it.
-    const EquipDesc* FindItemOnHardpoint(const EquipDescList& list, const char* hardpoint)
+    for (const EquipDesc& item : list)
     {
-        for (const EquipDesc& item : list)
-        {
-            if (_stricmp(item.Hardpoint.Value, hardpoint) == 0 && NNItemNeedsHardpoint(item.ArchID))
-                return &item;
-        }
-        return nullptr;
+        // Mounted items of older savegames can have no hardpoint name.
+        if (item.Hardpoint.Value != nullptr && _stricmp(item.Hardpoint.Value, hardpoint) == 0 &&
+            NNItemNeedsHardpoint(item.ArchID))
+            return &item;
     }
-} // namespace
+    return nullptr;
+}
 
 // One pass of RefreshItemList. The items belong to the loadout.
 struct CNNInventory::ItemListState
@@ -885,6 +885,8 @@ void CNNInventory::CloseScrollGap(int rowCount)
 void CNNInventory::AdjustItemScroll(int rowCount, int focusIndex)
 {
     m_SelectedIndex = focusIndex;
+    // The trade routes button and the ship view have already asked for the item of the old row.
+    m_SelectedItem = nullptr;
     if (m_InventoryScroll != nullptr)
         m_InventoryScroll->SetScrollRange(0, rowCount - 1);
 
@@ -941,6 +943,84 @@ void CNNInventory::UpdateSelectionInfo(const ItemListState& rows, bool rebuilt)
     }
 }
 
+namespace
+{
+    // The reverse of NNFilterOfHardpoint. False for the page of the commodities.
+    bool HardpointFilterOfPage(NNItemFilter page, HardpointFilter& outFilter)
+    {
+        for (const HardpointFilter filter : {HARDPOINT_FILTER_WEAPONS, HARDPOINT_FILTER_EQUIPMENT,
+                                             HARDPOINT_FILTER_AMMO, HARDPOINT_FILTER_INTERNAL})
+        {
+            if (NNFilterOfHardpoint(filter) != page)
+                continue;
+            outFilter = filter;
+            return true;
+        }
+        return false;
+    }
+} // namespace
+
+void CNNInventory::UpdateShipView()
+{
+    if (m_ShipViewToggle == nullptr)
+        return;
+    m_ShowShipView = m_ShipViewToggle->IsInSecondState();
+    m_Ship.ShipView->SetShown(m_ShowShipView);
+    m_ShipViewFrame->SetShown(m_ShowShipView);
+    m_ShipViewName->SetShown(m_ShowShipView);
+    m_ShipViewHull->SetShown(m_ShowShipView);
+    if (!m_ShowShipView)
+        return;
+
+    const Archetype::CShipArchetype* const shipArch = Archetype::GetShip(m_Ship.ShipArchID);
+    m_ShipViewName->SetTextIDs(shipArch != nullptr ? (unsigned)shipArch->IDsName : NO_TEXT);
+
+    // The ship that a ship dealer offers is undamaged.
+    const bool newShip =
+        Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_SHIP && !Dealer->IsPreviewingShip();
+    const int hull = newShip ? FULL_HEALTH_PERCENT
+                             : (int)(GetPlayerHealthScale() * (float)FULL_HEALTH_PERCENT);
+    m_ShipViewHull->SetBarFill(FULL_HEALTH_PERCENT, hull);
+    m_ShipViewHull->SetBarColour(CCargoBarControl::HealthColour(hull));
+
+    MarkShipViewHardpoints();
+}
+
+// The hardpoints of the page, for the item that a click on one of them would mount.
+void CNNInventory::MarkShipViewHardpoints()
+{
+    GameArchetypeID mountArchID = NO_ARCHETYPE_ID;
+    const char* hardpoint = nullptr;
+    const EquipDesc* const item = GetSelectedItem();
+    if (item != nullptr)
+    {
+        if (NNIsMountedOnHardpoint(*item))
+            hardpoint = item->Hardpoint.Value;
+        mountArchID = item->ArchID;
+    }
+    else if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_SHIP)
+    {
+        const EquipDesc* const offered = Dealer->GetSelectedItem();
+        if (offered != nullptr)
+            mountArchID = offered->ArchID;
+    }
+    else if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_EQUIPMENT)
+    {
+        const TradeGoodID goodID = Dealer->GetSelectedMarketGood();
+        if (goodID != NO_GOOD_ID)
+        {
+            mountArchID = Good2Arch(goodID);
+            hardpoint = m_PendingMountHardpoint.Value;
+        }
+    }
+    if (!IsPlayerDocked() || !NNItemNeedsHardpoint(mountArchID) || NNIsFixedEquipment(mountArchID))
+        mountArchID = NO_ARCHETYPE_ID;
+
+    HardpointFilter filter = HARDPOINT_FILTER_WEAPONS;
+    const bool hasFilter = HardpointFilterOfPage(m_Mode, filter);
+    m_Ship.ShipView->ShowHardpoints(hasFilter ? &filter : nullptr, mountArchID, hardpoint);
+}
+
 // Runs again when the number of rows has changed, because that can move the page, and when a new
 // revision has moved the selected item to another row.
 // Retail: 0x0047d2f0
@@ -974,6 +1054,7 @@ void CNNInventory::RefreshItemList(bool resync)
         AddHardpointRows(rows);
     AddLoadoutRows(rows);
     AddMissingAmmoRows(rows);
+    UpdateShipView();
     UpdateSelectionControls(rows);
 
     const bool selectionMoved = keepSelection && rows.FocusIndex != m_SelectedIndex;

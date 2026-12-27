@@ -9,6 +9,7 @@
 #include "Network/LoginMgr.h"              // g_Server
 #include "GameFlow/LocationController.h"
 #include "NNDealer.h"
+#include "Interface/Controls/CargoBarControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Controls/ShipViewControl.h"
@@ -31,6 +32,9 @@
 
 namespace
 {
+    const char* const SHOW_SHIP_MESH = "Interface\\neuronet\\inventory\\gotoship.3db";
+    const char* const SHOW_LIST_MESH = "Interface\\neuronet\\inventory\\gotoinven.3db";
+
     void CreateFilterButton(CNNInventory* window, const char* name, const char* mesh,
                             const Vector& filterBase, float x, int toolTipIDs)
     {
@@ -254,7 +258,7 @@ void CNNInventory::CreateControls()
         CreateTradeRouteButton(base);
     if (GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID)
         CreateCargoBar(filterBase);
-    CreateShipView(base);
+    CreateShipView(base, ownWindow);
     if (GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID)
         CreateShipInfoControls(ownWindow);
 
@@ -356,7 +360,7 @@ void CNNInventory::CreateCargoBar(const Vector& filterBase)
                                      TEXT_ANCHOR_CENTER);
 }
 
-void CNNInventory::CreateShipView(const Vector& base)
+void CNNInventory::CreateShipView(const Vector& base, bool ownWindow)
 {
     const Vector viewPosition = base + Vector{0.25f, -0.245f, 0.0f};
     const Vector viewSize = {0.13f, -0.147f, 0.0f};
@@ -364,6 +368,48 @@ void CNNInventory::CreateShipView(const Vector& base)
     CWinControl* const view = CreateShipViewControl(
         "ShipView_Control", &zeroVector, &viewPosition, &zeroVector, &viewSize, nullptr);
     view->HideAndDeactivate();
+
+    // The scanner shows the cargo of another ship, and a commodity dealer has nothing to mount.
+    if (GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID && !IsScanner() &&
+        (Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_COMMODITY))
+        CreateShipViewControls(base, ownWindow);
+}
+
+// The original has the texts and meshes for these controls but does not create them. The frame is as
+// large as the five boxes of the rows, which it replaces.
+void CNNInventory::CreateShipViewControls(const Vector& base, bool ownWindow)
+{
+    m_Ship.FitView = true;
+
+    const Vector framePosition = base + Vector{0.248f, -0.267f, 0.0f};
+    const Vector frameHalfExtents = {0.138f, 0.17f, 0.0f};
+    m_ShipViewFrame = CreateWireStaticControl(WIRE_FLAGS_NONE, "ShipView_Frame", &framePosition,
+                                              &frameHalfExtents, NO_TOOL_TIP, WIRE_EDGE_DEFAULT);
+    const Vector hullPosition = base + Vector{0.248f, -0.433f, 0.0f};
+    const Vector hullHalfExtents = {0.137f, 0.005f, 0.0f};
+    m_ShipViewHull = CreateCargoBarControl("ShipView_DamageBar", "", &hullPosition, nullptr,
+                                           &hullHalfExtents, WIN_HORIZONTAL, IDS_TIP_SHIP_HULL_HEALTH,
+                                           NN_PALETTE_GREEN, NN_PALETTE_GREEN);
+    const Vector namePosition = base + Vector{0.248f, -0.403f, 0.0f};
+    m_ShipViewName = CreateTextControl("ShipView_Name", "SubHeader", &namePosition, nullptr, 0.252f,
+                                       0.016f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                       TEXT_ANCHOR_CENTER);
+
+    const Vector togglePosition =
+        base + (ownWindow ? Vector{0.797f, -0.073f, 0.0f} : Vector{0.3989f, -0.072f, 0.0f});
+    const Vector toolHalfExtents = {0.012f, 0.012f, 0.0f};
+    m_ShipViewToggle = CreateToggleButtonControl(
+        BUTTON_FLAGS_NONE, "ShipView_Toggle", SHOW_SHIP_MESH, SHOW_LIST_MESH,
+        "ui_shipview_select", nullptr, &togglePosition, nullptr, &toolHalfExtents, IDS_TIP_SHIP_VIEW,
+        IDS_TIP_SHIP_INVENTORY);
+
+    if (!ownWindow)
+        return;
+    const Vector infoPosition = base + Vector{0.8275f, -0.073f, 0.0f};
+    CreateButtonControl(
+        BUTTON_FLAG_ACTION, "ShipView_Info", "Interface\\NeuroNet\\Inventory\\question.3db",
+        nullptr, "ui_open_infocard", nullptr, &infoPosition, nullptr, &toolHalfExtents,
+        IDS_TIP_VIEW_SHIP_INFOCARD, NO_TOOL_TIP, NO_COMMAND);
 }
 
 // The own window has a title above the info card, the ship and equipment dealer a button that opens

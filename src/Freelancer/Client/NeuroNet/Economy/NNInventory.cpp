@@ -644,16 +644,52 @@ void CNNInventory::SendLoadout()
     }
 }
 
-// Mounts the selected item of the dealer, or moves the selected item of this window to the
-// hardpoint.
+// Moves an item of this window to a free hardpoint that takes it. A weapon keeps its weapon groups.
+void CNNInventory::MoveToHardpoint(EquipDesc& item, const char* name)
+{
+    const bool shipTrade = Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_SHIP;
+    unsigned groups = 0;
+    const bool wasMounted = NNIsMountedOnHardpoint(item);
+    if (wasMounted && !shipTrade)
+    {
+        groups = g_WeaponGroups.GetGroupMask(item.Hardpoint.Value);
+        if (groups != 0)
+            g_WeaponGroups.RemoveHardpoint(item.Hardpoint.Value);
+    }
+
+    m_Ship.SetItemHardpoint(&item, name);
+
+    // The item stays selected when the number of rows changes.
+    m_FocusEquipID = item.ID;
+    if (shipTrade)
+        return;
+
+    for (int group = 0; group < WEAPON_GROUP_COUNT; ++group)
+    {
+        if ((groups & (1u << group)) != 0)
+            g_WeaponGroups.AddHardpoint(group, name);
+    }
+    if (!wasMounted)
+        JoinFirstWeaponGroup(item.ArchID, name);
+    SendLoadout();
+}
+
+// A click on a free hardpoint of the ship view: mounts the selected item of the ship dealer, chooses
+// the hardpoint for the selected good of the equipment dealer or moves the selected item of this
+// window. Not in the original: fixed equipment stays, an occupied hardpoint is refused, the weapon
+// groups follow, and nothing can be mounted in space.
 void CNNInventory::DropOnHardpoint(const char* name)
 {
+    if (name == nullptr || !IsPlayerDocked() || FindItemOnHardpoint(m_Ship.Loadout, name) != nullptr)
+        return;
     CacheString hardpoint;
     hardpoint.Value = StringAlloc(name, false);
-    if (Dealer != nullptr && Dealer->GetSelectedItem() != nullptr)
+
+    if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_SHIP &&
+        Dealer->GetSelectedItem() != nullptr)
     {
         EquipDesc* const item = Dealer->GetSelectedItem();
-        if (item == nullptr || !HardpointTakesItem(*item, hardpoint.Value))
+        if (NNIsFixedEquipment(item->ArchID) || !HardpointTakesItem(*item, hardpoint.Value))
             return;
         if (m_Ship.MountItem(item, &hardpoint, 0, true))
             Dealer->m_Ship.RemoveItem(item, 0);
@@ -662,12 +698,23 @@ void CNNInventory::DropOnHardpoint(const char* name)
         return;
     }
 
+    if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_EQUIPMENT)
+    {
+        // The rows of this dealer are goods of the market, so it has no selected item.
+        const TradeGoodID goodID = Dealer->GetSelectedMarketGood();
+        if (goodID != NO_GOOD_ID)
+        {
+            if (m_Ship.ShipView->CanMountOnHardpoint(Good2Arch(goodID), hardpoint.Value))
+                m_PendingMountHardpoint.Value = hardpoint.Value;
+            return;
+        }
+    }
+
     EquipDesc* const item = GetSelectedItem();
-    if (item == nullptr || !HardpointTakesItem(*item, hardpoint.Value))
+    if (item == nullptr || NNIsFixedEquipment(item->ArchID) ||
+        !HardpointTakesItem(*item, hardpoint.Value))
         return;
-    m_Ship.SetItemHardpoint(item, hardpoint.Value);
-    if ((Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_SHIP) && IsPlayerDocked())
-        SendLoadout();
+    MoveToHardpoint(*item, hardpoint.Value);
     ClearSelection();
 }
 
@@ -812,9 +859,7 @@ intptr_t CNNInventory::OnControlNotify(WinControlNotify event, CWinControl* send
         break;
 
     case WIN_NOTIFY_SHIP_VIEW_PICK:
-        SelectHardpoint(m_Ship.ShipView->GetHardpointOfInstance((long)value));
-        if (Dealer != nullptr)
-            Dealer->ClearSelection();
+        SelectHardpoint(reinterpret_cast<const char*>(value));
         break;
 
     case WIN_NOTIFY_SHIP_VIEW_DROP:
@@ -1019,57 +1064,55 @@ void CNNInventory::SelectRow(int row)
     }
 }
 
-// Selects the item on the hardpoint of the ship view, with the filter that shows it. Without one
-// the old selection returns.
+// Selects the item on the hardpoint of the ship view, with the filter that shows it. The original
+// tries the rows one after the other and stops at an empty hardpoint.
 // Retail: 0x0047e270
 void CNNInventory::SelectHardpoint(const char* name)
 {
-    if (name == nullptr)
+    if (name == nullptr || m_DealerMode)
         return;
     if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_COMMODITY)
         return;
 
-    m_SelectedIndex = 0;
-    m_SelectedItem = nullptr;
-    ShowQuantityControls(false);
-    EquipDesc* const first = GetSelectedItem();
-    if (first != nullptr && _stricmp(first->Hardpoint.Value, name) == 0)
-    {
-        m_Ship.ShowItem(first, NNInventoryShowFlag(Dealer));
-        return;
-    }
-
-    const int savedFirstRow = m_FirstRow;
-    const int savedIndex = m_SelectedIndex;
-    EquipDesc* const savedItem = first;
-    const NNItemFilter savedMode = m_Mode;
+    const EquipDesc* const item = FindItemOnHardpoint(m_Ship.Loadout, name);
     const HardpointDisplay* const display = m_Ship.ShipView->GetHardpointDisplay(name);
-    if (display != nullptr)
-        SetMode(NNFilterOfHardpoint(display->Filter), true);
+    if (item == nullptr || display == nullptr)
+        return;
+    const NNItemFilter page = NNFilterOfHardpoint(display->Filter);
 
-    SelectRow(NO_ROW);
-    m_FirstRow = 0;
-    const EquipDesc* found = nullptr;
-    do
+    int index = NO_ROW;
+    int counter = 0;
+    for (int entryIndex = 0; entryIndex < m_Ship.ShipView->GetHardpointListCount(); ++entryIndex)
     {
-        for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
+        const ShipViewHPEntry* const entry = m_Ship.ShipView->GetHardpointListEntry(entryIndex);
+        if (NNFilterOfHardpoint(entry->Filter) != page)
+            continue;
+        if (_stricmp(entry->Name.c_str(), name) == 0)
         {
-            SelectRow(row);
-            found = GetSelectedItem();
-            if (found != nullptr && _stricmp(found->Hardpoint.Value, name) == 0)
-            {
-                if (m_InventoryScroll != nullptr)
-                    m_InventoryScroll->SetScrollValue(m_FirstRow);
-                return;
-            }
+            index = counter;
+            break;
         }
-        ++m_FirstRow;
-    } while (found != nullptr);
+        ++counter;
+    }
+    if (index == NO_ROW)
+        return;
 
-    m_FirstRow = savedFirstRow;
-    m_SelectedIndex = savedIndex;
-    m_SelectedItem = savedItem;
-    m_Mode = savedMode;
+    if (page != m_Mode)
+        SetMode(page, true);
+
+    int firstRow = m_FirstRow;
+    if (index < firstRow)
+        firstRow = index;
+    else if (index >= firstRow + NN_INVENTORY_ROWS)
+        firstRow = index - (NN_INVENTORY_ROWS - 1);
+    if (m_InventoryScroll != nullptr)
+        m_InventoryScroll->SetScrollValue(firstRow);
+    // The scroll bar still has the range of the old page and can have limited the value.
+    m_FirstRow = firstRow;
+    SelectRow(index - firstRow);
+    m_ShowShipInfoCard = false;
+    // Another number of rows would drop the selection.
+    m_FocusEquipID = item->ID;
 }
 
 // Retail: 0x0047e650

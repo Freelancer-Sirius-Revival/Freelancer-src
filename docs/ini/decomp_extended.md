@@ -1043,7 +1043,7 @@ Declared in [ShipViewControl.cpp](../../src/Freelancer/Client/Interface/Controls
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `fixed_camera_distance` | bool | true | - | true, false | client | Ship previews (ship dealer, ship trader, inventory) show all ships from the same distance, so their sizes can be compared. false: each ship fills the preview. |
+| `fixed_camera_distance` | bool | true | - | true, false | client | Ship previews of the ship dealer and the ship trader show all ships from the same distance, so their sizes can be compared. false: each ship fills the preview. Ship view of the inventory always fills it. |
 | `camera_distance` | float | 14 | m | at least 0 | client | Ship size that fills the preview with fixed_camera_distance, as a radius. Larger values move the camera away, so ships look smaller. |
 | `zoom_speed` | float | 3 | m per wheel notch | at least 0 | client | Distance that the camera of ship previews (dealers, inventory) moves for each step of the mouse wheel. 0: mouse wheel has no effect, as in the original. |
 | `zoom_inverse` | bool | false | - | true, false | client | true: mouse wheel works in the opposite direction in ship previews. |

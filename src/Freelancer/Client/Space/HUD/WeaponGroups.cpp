@@ -304,6 +304,9 @@ void WeaponGroups::AddHardpoint(int id, const char* hardpoint)
 // Retail: 0x004f6380
 void WeaponGroups::RemoveHardpoint(const char* hardpoint)
 {
+    // Mounted items of older savegames can have no hardpoint name.
+    if (hardpoint == nullptr)
+        return;
     for (WeaponGroup& group : m_Groups)
     {
         std::vector<std::string>& names = group.Hardpoints;

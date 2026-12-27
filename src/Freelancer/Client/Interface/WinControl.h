@@ -141,8 +141,10 @@ enum WinSharedProperty
 // Sent by a control to its parent, see CWinControl::OnControlNotify.
 enum WinControlNotify
 {
-    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // CShipViewControl: value = engine instance
-    // CShipViewControl: an item was dropped on the hardpoint; value = its name.
+    // CShipViewControl: a hardpoint with equipment was clicked; value = its name. In the original
+    // value is the engine instance of the equipment.
+    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,
+    // CShipViewControl: a free hardpoint was clicked; value = its name.
     WIN_NOTIFY_SHIP_VIEW_DROP = 0x16,
     WIN_NOTIFY_STATIC_CLICK = 0x1a,     // CNNStaticControl: left button
     WIN_NOTIFY_STATIC_DOUBLE_CLICK = 0x1b, // CNNStaticControl: left button

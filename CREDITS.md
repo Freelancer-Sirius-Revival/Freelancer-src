@@ -47,6 +47,7 @@ and plugin licences. The mod's repository provides no licence file for the byte 
 | Fox | The weapon list's refresh time. | - |
 | FriendlyFire | The cutscene frame rate, with BC46. | - |
 | Laz | The borderless window, with adoxa. The MuzzleCone plugin. | - |
+| MightImpress | The HudInventory plugin (ship view in the inventory). | none stated |
 | Schmackbolzen | The low-detail texture size. | - |
 | Stone-D | The limits of the speed read-out. | - |
 

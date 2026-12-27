@@ -117,8 +117,7 @@ public:
     EquipDesc* GetSelectedItem();
     // row counts from the top of the page. NO_ROW selects nothing and scrolls to the top.
     void SelectRow(int row);
-    // Changes the filter when needed. When no item is on the hardpoint, the old filter and the
-    // first row return.
+    // Changes the filter when needed. Without an item on the hardpoint the selection stays.
     void SelectHardpoint(const char* name);
     // A single item is jettisoned at once, a stack asks for the quantity.
     void JettisonSelected();
@@ -262,6 +261,12 @@ protected:
     EquipDesc m_EmptyAmmoStandIn;
     CWinControl* m_TradeRouteText = nullptr;
     CWinControl* m_TradeRouteButton = nullptr;
+    // The view of the player's ship in place of the texts of the rows. Null in windows without it.
+    CWinControl* m_ShipViewToggle = nullptr;
+    CWinControl* m_ShipViewFrame = nullptr;
+    CWinControl* m_ShipViewName = nullptr;
+    CCargoBarControl* m_ShipViewHull = nullptr; // the bar with the health of the hull
+    bool m_ShowShipView = false;
 
     bool HardpointTakesItem(const EquipDesc& item, const char* hardpoint);
     void CloseScrollGap(int rowCount);
@@ -275,7 +280,8 @@ private:
     void CreateFilterButtons(const Vector& filterBase);
     void CreateTradeRouteButton(const Vector& base);
     void CreateCargoBar(const Vector& filterBase);
-    void CreateShipView(const Vector& base);
+    void CreateShipView(const Vector& base, bool ownWindow);
+    void CreateShipViewControls(const Vector& base, bool ownWindow);
     void CreateShipInfoControls(bool ownWindow);
     void CreateJettisonControls(const Vector& base);
 
@@ -308,6 +314,9 @@ private:
     void UpdateSelectionInfo(const ItemListState& rows, bool rebuilt);
     void SendLoadout();
     void DropOnHardpoint(const char* name);
+    void MoveToHardpoint(EquipDesc& item, const char* name);
+    void UpdateShipView();
+    void MarkShipViewHardpoints();
     void JettisonChosenQuantity();
     void MoveDealerItem(EquipDesc* desc, const Archetype::CShipArchetype& shipArch);
     bool AddPurchase(GameArchetypeID archID, int count);

@@ -387,6 +387,8 @@ void CNNInventory::SellSelected(int count)
         ClientMarketRequestSell(GetClientLocationCurrentBase(), goodID, count);
         ReqRemovePlayerEquip(itemID, count);
         m_Ship.LoadShip(&GetPlayerEquipDescList(), true);
+        // LoadShip has deleted the item.
+        m_SelectedItem = nullptr;
         m_NoTransaction = false;
 
         if (count == itemCount && m_InfoCardFacts != nullptr)

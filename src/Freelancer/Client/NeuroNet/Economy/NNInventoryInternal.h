@@ -16,3 +16,6 @@ extern NNItemFilter g_NNInventoryLastMode;
 
 // Only guns that need no ammo, unless ammo_guns_join_on_mount is set.
 void JoinFirstWeaponGroup(GameArchetypeID archID, const char* hardpoint);
+
+// The item of list on the hardpoint, null for none. Lights and effects can share it.
+const EquipDesc* FindItemOnHardpoint(const EquipDescList& list, const char* hardpoint);
