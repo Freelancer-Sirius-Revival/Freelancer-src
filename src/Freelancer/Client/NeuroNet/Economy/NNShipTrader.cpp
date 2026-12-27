@@ -722,14 +722,9 @@ void CNNShipTrader::UpdateBuyControls()
     }
     else if (offer.Status == SHIP_OFFER_REPUTATION_TOO_LOW)
     {
-        if (g_DealerShowsReputationRequirement)
-        {
-            ClientMarket const* const market =
-                GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-            SetReputationRequirementText(m_ErrorHelp, ClientMarketGetMinRep(market, offer.GoodID));
-        }
-        else
-            m_ErrorHelp->SetTextIDs(g_ReputationTooLowIDs);
+        ClientMarket const* const market =
+            GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+        SetReputationTooLowText(m_ErrorHelp, ClientMarketGetMinRep(market, offer.GoodID));
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
         m_BuyText->Hide();

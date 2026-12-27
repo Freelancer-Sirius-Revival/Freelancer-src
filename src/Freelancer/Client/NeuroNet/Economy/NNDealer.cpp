@@ -62,10 +62,6 @@ namespace
 } // namespace
 
 bool g_DealerRankRequirementInMultiplayer = false;
-int g_ReputationTooLowIDs = IDS_ERR_REPUTATION_TOO_LOW_TO_BUY;
-bool g_DealerShowsReputationRequirement = true;
-unsigned int g_ClassesLeftOnOldShip =
-    DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR | DEALER_CLASS_POWER;
 
 namespace
 {
@@ -108,6 +104,12 @@ namespace
     // cannot move to a new ship.
     unsigned int s_UnsellableClasses = DEALER_CLASS_ENGINE;
     unsigned int s_UntransferableClasses = DEALER_CLASS_ENGINE;
+    // [ShipDealer] classes_left_on_old_ship.
+    unsigned int s_ClassesLeftOnOldShip =
+        DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR | DEALER_CLASS_POWER;
+    // [Dealer] reputation_too_low_ids and show_reputation_requirement.
+    int s_ReputationTooLowIDs = IDS_ERR_REPUTATION_TOO_LOW_TO_BUY;
+    bool s_ShowReputationRequirement = true;
     // [EquipmentDealer] require_capable_hardpoint and require_free_hardpoint.
     bool s_RequireCapableHardpoint = true;
     bool s_RequireFreeHardpoint = true;
@@ -137,14 +139,14 @@ namespace
                             "Equipment classes the ship dealer does not move between the old "
                             "and the new ship. The message is the engine message for every "
                             "class."),
-        DecompExtended::Flags("ShipDealer", "classes_left_on_old_ship", &g_ClassesLeftOnOldShip,
+        DecompExtended::Flags("ShipDealer", "classes_left_on_old_ship", &s_ClassesLeftOnOldShip,
                             DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR |
                                 DEALER_CLASS_POWER,
                             DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
                             "Equipment classes of the old ship that do not move over to a new "
                             "ship the player buys; the rest moves to a free hardpoint of the new "
                             "ship, else into its hold."),
-        DecompExtended::Int("Dealer", "reputation_too_low_ids", &g_ReputationTooLowIDs,
+        DecompExtended::Int("Dealer", "reputation_too_low_ids", &s_ReputationTooLowIDs,
                             IDS_ERR_REPUTATION_TOO_LOW_TO_BUY,
                           DecompExtended::SIDE_CLIENT, "string id",
                           "Message the equipment and ship dealers show when the player's "
@@ -152,7 +154,7 @@ namespace
                           "requires.")
             .Range(0.0, 1048575.0),
         DecompExtended::Bool("Dealer", "show_reputation_requirement",
-                           &g_DealerShowsReputationRequirement, true,
+                           &s_ShowReputationRequirement, true,
                            DecompExtended::SIDE_CLIENT,
                            "When the player's reputation is too low for a good or ship, the "
                            "dealers show the reputation it requires (-100 to 100). Off, as in the "
@@ -177,18 +179,24 @@ namespace
 
     DecompExtended::Registration s_DealerKeysRegistration(DEALER_KEYS);
 
+    // 0 for a class without a bit.
+    unsigned int DealerClassBitOf(int classType)
+    {
+        int const shift = classType - Archetype::A_CLASS_COMMODITY;
+        if (shift < 0 || classType > Archetype::A_CLASS_ARMOR)
+            return 0;
+        return 1u << shift;
+    }
+
     bool DealerRefusesClass(unsigned int classes, int classType)
     {
         return (classes & DealerClassBitOf(classType)) != 0;
     }
 } // namespace
 
-unsigned int DealerClassBitOf(int classType)
+bool DealerClassStaysOnOldShip(int classType)
 {
-    int const shift = classType - Archetype::A_CLASS_COMMODITY;
-    if (shift < 0 || classType > Archetype::A_CLASS_ARMOR)
-        return 0;
-    return 1u << shift;
+    return (s_ClassesLeftOnOldShip & DealerClassBitOf(classType)) != 0;
 }
 
 bool DealerRankRequirementApplies()
@@ -198,8 +206,13 @@ bool DealerRankRequirementApplies()
     return SinglePlayer() || g_DealerRankRequirementInMultiplayer;
 }
 
-void SetReputationRequirementText(CWinControl* text, float feelingRequired)
+void SetReputationTooLowText(CWinControl* text, float feelingRequired)
 {
+    if (!s_ShowReputationRequirement)
+    {
+        text->SetTextIDs((unsigned)s_ReputationTooLowIDs);
+        return;
+    }
     swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY,
              DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
              (int)(feelingRequired * 100.0f));
@@ -728,9 +741,8 @@ void CNNDealer::ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float 
     case BUY_REASON_SHIP_HOLD_FULL: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_MOVE, 0); break;
     case BUY_REASON_RANK_TOO_LOW: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, (int)rankRequired); break;
     case BUY_REASON_FEELING_TOO_LOW:
-        ShowErrorText((unsigned)g_ReputationTooLowIDs, 0);
-        if (g_DealerShowsReputationRequirement)
-            SetReputationRequirementText(m_ErrorHelp, feelingRequired);
+        ShowErrorText((unsigned)s_ReputationTooLowIDs, 0);
+        SetReputationTooLowText(m_ErrorHelp, feelingRequired);
         break;
     case BUY_REASON_NO_HARDPOINT: ShowErrorText(IDS_ERR_NO_CAPABLE_HARD_POINT, 0); break;
     case BUY_REASON_NO_FREE_HARDPOINT: ShowErrorText(IDS_ERR_NO_FREE_HARD_POINT, 0); break;

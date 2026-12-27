@@ -638,7 +638,7 @@ void CNNInventory::TransferEquipmentFromDealer()
         unsigned const goodID = Arch2Good(sourceIt->ArchID);
         int const classValue =
             (int)Archetype::GetEquipment(sourceIt->ArchID)->GetClassType();
-        if (goodID == 0 || (g_ClassesLeftOnOldShip & DealerClassBitOf(classValue)) != 0)
+        if (goodID == 0 || DealerClassStaysOnOldShip(classValue))
         {
             record.ID = 0;
             record.Price = 0.0f;
