@@ -33,3 +33,8 @@ inline constexpr UnreadName MBASES_NAMES[] = {
     {READ_ELSEWHERE, "mRoom", WHOLE_SECTION},
     {READ_ELSEWHERE, "MVendor", WHOLE_SECTION},
 };
+
+// Scenes with characters in a room, started by Act_AddRTC (RTCScripts.cpp).
+inline constexpr UnreadName SCENE_NAMES[] = {
+    {READ_NOWHERE, "CharacterEncounter", "nooffer_text_id"},
+};
