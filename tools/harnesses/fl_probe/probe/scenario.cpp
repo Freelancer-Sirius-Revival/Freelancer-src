@@ -220,6 +220,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.controlLookupFast = ToLower(val) != "full";
     } else if (key == "on_failure") {
         cfg.quitOnFailure = ToLower(val) != "continue";
+    } else if (key == "stop_event") {
+        cfg.stopEvent = val;
     } else if (key == "seed") {
         cfg.seedExplicit = true;
         if (ToLower(val) == "off") {
@@ -258,7 +260,8 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         const double sec = std::atof(val.c_str());
         if (sec >= 1.0) cfg.quitGraceSec = sec;
     } else if (key == "skip_animations") {
-        cfg.skipAnimations = ParseBool(val, false);
+        cfg.skipAllAnimations = ToLower(val) == "all";
+        cfg.skipAnimations = cfg.skipAllAnimations || ParseBool(val, false);
     } else if (key == "run_permission_wait") {
         cfg.runPermissionWait = ParseBool(val, true);
     } else if (key == "server_busy_ms") {
@@ -609,6 +612,13 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                          act == "server_window" || act == "interface" || act == "receive_delay") {
                     curStep->action = StepAction::Scene;
                     curStep->sceneAction = act;
+                } else if (act == "player_move" || act == "player_follow" || act == "player_target" ||
+                           act == "player_shoot" || act == "protect") {
+                    curStep->action = StepAction::Story;
+                    curStep->sceneAction = act;
+                    if (!curStep->hasTimeout) {
+                        curStep->timeout = 10.0;
+                    }
                 }
             } else if (key == "info") {
                 curStep->info = val;

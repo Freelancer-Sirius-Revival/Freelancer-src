@@ -162,6 +162,7 @@ const char* StepActionName(StepAction action) {
     case StepAction::TypeText: return "type_text";
     case StepAction::WaitState: return "wait_state";
     case StepAction::Scene: return "scene";
+    case StepAction::Story: return "story";
     case StepAction::Quit: return "quit";
     }
     return "unknown";
@@ -234,6 +235,11 @@ void AdvanceScenarioPreSwap(void* pipeline) {
 
     const ULONGLONG now = ProbeClockMs();
     if (g_StepIndex < g_Config.steps.size() && CheckPromptHold(g_Config.steps[g_StepIndex])) {
+        return;
+    }
+    if (g_StepIndex < g_Config.steps.size() && !g_Config.stopEvent.empty() &&
+        GetGameEventCount(g_Config.stopEvent) > 0) {
+        StopScenarioOnFailure(g_Config.steps[g_StepIndex], "stop_event");
         return;
     }
 
@@ -400,6 +406,37 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 LeaveCriticalSection(&g_VideoLock);
             }
             RunSceneStep(step);
+            ++g_StepIndex;
+            BeginCurrentStep();
+            continue;
+        }
+
+        // player_move, player_follow, player_target, player_shoot, protect: tried every frame until
+        // the game accepts the step; a timeout counts as wait_event_timeout.
+        if (step.action == StepAction::Story) {
+            if (!g_StepTimerStarted) {
+                g_StepTimerStarted = true;
+                g_StepStartMs = now;
+            }
+            const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
+            const bool done = RunStoryStep(step);
+            if (!done && waitedSec < step.timeout) {
+                return;
+            }
+            const bool retrying = !done && CountRetry(step);
+            const char* result = done ? "story_step" : retrying ? "wait_event_missed" : "wait_event_timeout";
+            const std::string what = StepValue(step, "to", StepValue(step, "object", StepValue(step, "target")));
+            WriteLogLine(std::string("\"event\":\"") + result + "\",\"step\":" + std::to_string(step.order) +
+                         ",\"wait_for\":\"" + step.sceneAction + "\",\"object\":\"" + JsonEscape(what) +
+                         "\",\"waited_s\":" + std::to_string(waitedSec) + ",\"frame\":" + std::to_string(g_TotalFrames));
+            if (retrying) {
+                GoToRetryStep(step);
+                continue;
+            }
+            if (!done && g_Config.quitOnFailure) {
+                StopScenarioOnFailure(step, "wait_event_timeout");
+                return;
+            }
             ++g_StepIndex;
             BeginCurrentStep();
             continue;

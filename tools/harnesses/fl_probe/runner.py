@@ -22,9 +22,10 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from . import local_packets, probe_lock, probe_mute, server_socket
+    from . import local_packets, mission_script, probe_lock, probe_mute, server_socket
 except ImportError:  # runner.py run as a script
     import local_packets
+    import mission_script
     import probe_lock
     import probe_mute
     import server_socket
@@ -284,7 +285,9 @@ def build_test_plugin(name: str, force: bool = False) -> Path:
     the plugin interface, or a DLL a plugin loader must refuse). Every test_plugins/<lib>.def
     becomes the import library <lib>.lib the source may link with (#pragma comment(lib)).
     A source that includes FLHook.hpp is a plugin of FLHook: it is built with FLHook's settings
-    against the Release build of plugins/flhook."""
+    against the Release build of plugins/flhook. A source that includes a header of Missions/ reads
+    the objects of Content.dll: it is built with the include folders and the container layout of
+    src/Game/Content."""
     if not re.fullmatch(r"[A-Za-z0-9_]+", name):
         raise ValueError(f"test_plugin name must be letters, digits and _: {name!r}")
     cpp_path = TEST_PLUGIN_DIR / f"{name}.cpp"
@@ -296,13 +299,18 @@ def build_test_plugin(name: str, force: bool = False) -> Path:
     defs = sorted(TEST_PLUGIN_DIR.glob("*.def"))
     sources = [cpp_path, *defs, *TEST_PLUGIN_DIR.glob("*.h"), PACKAGE_DIR / "export_lookup.h",
                *REPO_ROOT.glob("src/include/Decomp/*.h")]
-    flhook = "#include <FLHook.hpp>" in cpp_path.read_text(encoding="utf-8")
+    cpp_text = cpp_path.read_text(encoding="utf-8")
+    flhook = "#include <FLHook.hpp>" in cpp_text
+    content = '#include "Missions/' in cpp_text
     flhook_dir = REPO_ROOT / "plugins" / "flhook"
     if flhook:
         import_lib = flhook_dir / "obj" / "lib" / "Release" / "flhook_server.lib"
         if not import_lib.is_file():
             raise FileNotFoundError(f"{import_lib} not found: build plugins/flhook/FLHook.sln (Release) first")
         sources += [REPO_ROOT / "bin" / "flhook_server.dll", REPO_ROOT / "bin" / "Server.lib"]
+    content_dir = REPO_ROOT / "src" / "Game" / "Content"
+    if content:
+        sources += [*(REPO_ROOT / "src" / "include").rglob("*.h"), *content_dir.rglob("*.h")]
     if not force and dll_path.is_file() and dll_path.stat().st_mtime >= max(p.stat().st_mtime for p in sources):
         return dll_path
     lines = ["@echo off", f'call "{find_vcvars32()}" >nul || exit /b 1']
@@ -319,6 +327,10 @@ def build_test_plugin(name: str, force: bool = False) -> Path:
                    " ".join(f'/I"{path}"' for path in includes))
         libraries = (REPO_ROOT / "bin", vcpkg / "lib", flhook_dir / "obj" / "lib" / "Release")
         lib_paths = " ".join(f'/LIBPATH:"{path}"' for path in libraries)
+    elif content:
+        options = (f'/std:c++17 /EHsc /W4 /D_ITERATOR_DEBUG_LEVEL=1 /DNOMINMAX /I"{REPO_ROOT / "src/include"}" '
+                   f'/I"{content_dir}"')
+        lib_paths = f'/LIBPATH:"{REPO_ROOT / "bin"}"'
     else:
         options = f'/std:c++17 /EHsc /W4 /I"{REPO_ROOT / "src/include"}"'
         lib_paths = ""
@@ -577,9 +589,11 @@ FREELANCER_INI_KEYS = ("freelancer_ini", "freelancer_ini_client", "freelancer_in
 # The server's own freelancer.ini in the staged bin folder; the probe in FLServer opens it in place
 # of freelancer.ini (FL_PROBE_FREELANCER_INI).
 SERVER_FREELANCER_INI = "fl_probe_server.ini"
-SPEW_KEYS = ("spew.contains", "spew.lacks", "spew.once", "spew.order")
+SPEW_KEYS = ("spew.contains", "spew.lacks", "spew.once", "spew.order", "spew.known")
 # `second.save.<...>`: lines of the second player's character file at the end of the run.
 SAVE_KEYS = {"save.contains": "spew.contains", "save.lacks": "spew.lacks"}
+# `autosave.<...>`: lines of the AutoSave.fl that a single-player run has left.
+AUTOSAVE_KEYS = {"autosave.contains": "spew.contains", "autosave.lacks": "spew.lacks"}
 
 
 def parse_ini_line(spec: str) -> tuple[str, str, str, str]:
@@ -1127,14 +1141,28 @@ def check_spew(spew_file: Path, checks: list[tuple[str, str]]) -> list[dict[str,
     """Evaluate `spew.contains = <pattern>` (some line of the run's FLSpew.txt matches),
     `spew.lacks = <pattern>` (no line matches) and `spew.once = <pattern>` (exactly one line
     matches). `spew.order = <pattern>`: a line behind the one of the `spew.order` before it
-    matches. A pattern matches a line that contains it, with `*` for any text and `?` for one
-    character, case ignored."""
+    matches. `spew.known = <pattern>`: each line with WARNING or ERROR matches one of the
+    `spew.known` patterns, which give one result together. A pattern matches a line that contains
+    it, with `*` for any text and `?` for one character, case ignored."""
     lines = (spew_file.read_text(encoding="latin1", errors="replace").splitlines()
              if spew_file.is_file() else [])
     results: list[dict[str, Any]] = []
     order_start = 0
+
+    def line_glob(pattern: str) -> str:
+        return f"*{pattern.lower().replace('[', '[[]')}*"
+
+    known = [line_glob(pattern) for key, pattern in checks if key == "spew.known"]
+    if known:
+        unknown = [line.strip() for line in lines if re.search(r"\b(WARNING|ERROR)\b", line)
+                   and not any(fnmatch.fnmatchcase(line.lower(), glob) for glob in known)]
+        results.append({"key": "spew.known", "expected": f"no line besides {len(known)} known kinds",
+                        "ok": spew_file.is_file() and not unknown, "lines": len(unknown),
+                        "observed": (unknown[0] if unknown else None) if spew_file.is_file() else "no FLSpew.txt"})
     for key, pattern in checks:
-        glob = f"*{pattern.lower().replace('[', '[[]')}*"
+        if key == "spew.known":
+            continue
+        glob = line_glob(pattern)
         first = order_start if key == "spew.order" else 0
         numbers = [i for i in range(first, len(lines)) if fnmatch.fnmatchcase(lines[i].lower(), glob)]
         hits = [lines[i] for i in numbers]
@@ -2973,8 +3001,8 @@ def _run_scenario(
     checks = [(k, v) for k, v in checks if not k.startswith(("server.", "idle.", "socket.", "second."))]
     multiplayer = probe_meta.get("multiplayer", "").strip().lower() == "true"
     mp_port = int(probe_meta.get("mp_port", str(MP_DEFAULT_PORT)))
-    if multiplayer and probe_meta.get("save_file", "").strip():
-        raise ValueError("A multiplayer scenario has no save_file; the server holds the character.")
+    if multiplayer and (probe_meta.get("save_file", "").strip() or probe_meta.get("story_start", "").strip()):
+        raise ValueError("A multiplayer scenario has no save_file or story_start; the server holds the character.")
     # mp_character = <file>: a prepared character the server finds in the client's account.
     mp_character: Path | None = None
     mp_character_rel = probe_meta.get("mp_character", "").strip()
@@ -3059,7 +3087,10 @@ def _run_scenario(
     # of a run that is to end with a fatal message.
     spew_checks = [(k, v) for k, v in checks if k in SPEW_KEYS]
     exit_checks = [v for k, v in checks if k == "exit_code"]
-    checks = [(k, v) for k, v in checks if k not in SPEW_KEYS + ("exit_code",)]
+    autosave_checks = [(k, v) for k, v in checks if k in AUTOSAVE_KEYS]
+    story_checks = [(k, v) for k, v in checks if k.startswith("story.")]
+    checks = [(k, v) for k, v in checks if k not in SPEW_KEYS + ("exit_code",) + tuple(AUTOSAVE_KEYS)
+              and not k.startswith("story.")]
     expected_exit = _parse_number(exit_checks[-1]) if exit_checks else 0
 
     if bin_dir is None:
@@ -3082,6 +3113,12 @@ def _run_scenario(
     char_name: str | None = None
     save_src: Path | None = None
     staged_save_name = probe_meta.get("staged_save_name", "fl_probe_pilot.fl").strip()
+    # story_start: the save STORY_START_SAVE, changed so that this mission starts with it.
+    story_start = probe_meta.get("story_start", "").strip()
+    if story_start:
+        if save_file_rel:
+            raise ValueError("story_start brings its own save; it cannot be used together with save_file")
+        save_file_rel = str(STORY_START_SAVE)
     if save_file_rel:
         cand = Path(save_file_rel)
         save_src = cand if cand.is_absolute() else (scenario_path.parent / cand).resolve()
@@ -3125,7 +3162,8 @@ def _run_scenario(
     file_stem = scenario_path.stem if not run_label else f"{scenario_path.stem}.{run_label}"
     log_path = log_dir / f"{file_stem}.log.jsonl"
     trace_path = log_dir / f"{file_stem}.trace.jsonl"
-    for stale in (log_path, trace_path):
+    autosave_out = log_dir / f"{file_stem}.AutoSave.fl"
+    for stale in (log_path, trace_path, autosave_out):
         if stale.exists():
             stale.unlink()
 
@@ -3268,7 +3306,11 @@ def _run_scenario(
         if save_src is not None:
             sp_dir.mkdir(parents=True, exist_ok=True)
             staged_save_path = sp_dir / staged_save_name
-            shutil.copy2(save_src, staged_save_path)
+            if story_start:
+                save_text = mission_script.start_save(save_src.read_text(encoding="latin1"), story_start)
+                staged_save_path.write_text(save_text, encoding="latin1", newline="")
+            else:
+                shutil.copy2(save_src, staged_save_path)
 
         if window_size is not None and server is None:
             write_window_size(perf_path, perf_backup, window_size)
@@ -3360,6 +3402,8 @@ def _run_scenario(
         # is this run's.
         if spew_path.is_file() and spew_path.stat().st_mtime_ns != spew_before:
             shutil.copy2(spew_path, spew_out)
+        if autosave_checks and autosave_path.is_file():
+            shutil.copy2(autosave_path, autosave_out)
 
         if staged_save_path is not None and staged_save_path.exists():
             staged_save_path.unlink()
@@ -3553,6 +3597,17 @@ def _run_scenario(
                        "lines": len(light_lines)})
     expect_results = check_expectations(events, checks)
     expect_results += check_spew(spew_out, spew_checks)
+    for key, pattern in autosave_checks:
+        found = check_spew(autosave_out, [(AUTOSAVE_KEYS[key], pattern)])[0]
+        expect_results.append(dict(found, key=key))
+    clock = next((ev for ev in events if ev.get("event") == "virtual_clock"), None)
+    if story_checks:
+        script_name = mission_script.checked_mission(events, story_checks)
+        script_file = mission_script.find_script(REPO_ROOT / "DATA", script_name)
+        script_text = bini_to_text(script_file.read_bytes()) if script_file is not None else ""
+        script = mission_script.parse_mission(script_text, script_name)
+        fps = float((clock or {}).get("fps") or 60.0)
+        expect_results += mission_script.check_story(events, story_checks, script, fps)
     if exit_checks:
         expect_results.append({"key": "exit_code", "expected": exit_checks[-1], "observed": returncode,
                                "ok": returncode == expected_exit})
@@ -3574,7 +3629,6 @@ def _run_scenario(
     except ValueError:
         bin_display = str(repo_bin)
 
-    clock = next((ev for ev in events if ev.get("event") == "virtual_clock"), None)
     srand_calls = [ev for ev in events if ev.get("event") == "srand"]
     trace_summary: dict[str, Any] | None = None
     if trace_path.is_file():
@@ -3994,6 +4048,8 @@ def run_for_trace(scenario: Path, bin_dir: Path | None, label: str, expect_set: 
 
 
 SCENARIO_DIR = PACKAGE_DIR / "scenarios"
+# A docked ship with two guns, the start of `story_start`.
+STORY_START_SAVE = SCENARIO_DIR / "rmzone" / "li01_docked_save.fl"
 
 
 def select_regression_scenarios(names: list[str]) -> list[Path]:
@@ -4141,11 +4197,11 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
 # (and `smoke`) runs the quick pass and the scenarios of its area; the full pass runs every
 # scenario with a tier except one whose tiers are all in FULL_EXCLUDED (`smoke` picks scenarios of
 # the areas, so a scenario only in `smoke` repeats checks the full pass has elsewhere); `engine`
-# runs alone or in `full`; `flhook` (needs the build of plugins/flhook), `compat`, `guide` and
-# `measure` run only on their own.
+# runs alone or in `full`; `story` (the original missions), `flhook` (needs the build of
+# plugins/flhook), `compat`, `guide` and `measure` run only on their own.
 PASS_AREAS = ("crash", "missions", "settings", "mp")
-PASS_OWN = ("engine", "flhook", "compat", "guide", "measure")
-FULL_EXCLUDED = ("smoke", "flhook", "compat", "guide", "measure")
+PASS_OWN = ("engine", "story", "flhook", "compat", "guide", "measure")
+FULL_EXCLUDED = ("smoke", "story", "flhook", "compat", "guide", "measure")
 PASS_NAMES = ("quick", "smoke") + PASS_AREAS + ("full",) + PASS_OWN
 # The expectation set a pass applies where a scenario has it: the checks of the current build
 # (a scenario's `pass_expect` names another).

@@ -1158,6 +1158,7 @@ void ServerSideTick() {
     if (g_ProbeRole != "client") {
         KeepRandomPopulationOff();
         KeepPlayerInvulnerable();
+        StoryTick();
         LaunchCopyWatchTick();
         SolarSpawnTick();
         if (g_ProbeRole == "server") {

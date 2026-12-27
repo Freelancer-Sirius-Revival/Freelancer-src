@@ -159,6 +159,19 @@ class CheckSpewTest(unittest.TestCase):
         self.assertEqual(results[0]["observed"], "Loaded [Ship] li_fighter")
         self.assertEqual(results[3]["lines"], 2)
 
+    def test_known_warnings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spew = Path(tmp) / "FLSpew.txt"
+            spew.write_bytes(b"x.cpp(1) : NOTICE: start\r\nx.cpp(2) : WARNING: joint 5 missing\r\n"
+                             b"y.cpp(3) : *** WARNING: camera\r\ny.cpp(4) : ERROR: no file\r\n")
+            joints = ("spew.known", "joint * missing")
+            some = runner.check_spew(spew, [joints, ("spew.known", "camera"), ("spew.lacks", "assert")])
+            every = runner.check_spew(spew, [joints, ("spew.known", "camera"), ("spew.known", "no file")])
+            missing = runner.check_spew(Path(tmp) / "none.txt", [joints])
+        self.assertEqual([(r["key"], r["ok"]) for r in some], [("spew.known", False), ("spew.lacks", True)])
+        self.assertEqual((some[0]["observed"], some[0]["lines"]), ("y.cpp(4) : ERROR: no file", 1))
+        self.assertEqual([r["ok"] for r in every + missing], [True, False])
+
     def test_missing_file_fails_every_check(self):
         with tempfile.TemporaryDirectory() as tmp:
             results = runner.check_spew(Path(tmp) / "FLSpew.txt", self.CHECKS)
