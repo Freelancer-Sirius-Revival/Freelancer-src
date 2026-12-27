@@ -4,6 +4,7 @@
 
 #include "Voice.h"
 
+#include "Common/ClientFileNames.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
@@ -187,13 +188,6 @@ CVoiceProfile* CVoiceProfile::ReadVoiceSection(INIReader& reader)
             char const* script = reader.GetValueString();
             local.m_Scripts.push_back(std::string(script));
         }
-        else
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: Voice (%s) has invalid parameter %s",
-                  __FILE__, __LINE__, local.m_ID.GetLogString(),
-                  reader.GetNamePtr());
-        }
     }
 
     if (extendLength != 0)
@@ -242,14 +236,6 @@ void CVoiceProfile::ReadSoundSection(INIReader& reader)
         {
             msg.m_ID.ID = CreateNicknameID(reader.GetValueString(0));
         }
-        else
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: Voice (%s) has invalid [Sound] "
-                  "parameter %s",
-                  __FILE__, __LINE__, GetName(),
-                  reader.GetNamePtr());
-        }
     }
 
     if (msg.m_ID.IsEmpty())
@@ -276,6 +262,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
 
     if (reader.Open(fullPath, false))
     {
+        reader.WarnUnknownNames(VOICE_NAMES);
         while (reader.ReadHeader())
         {
             if (reader.IsHeader("Voice"))

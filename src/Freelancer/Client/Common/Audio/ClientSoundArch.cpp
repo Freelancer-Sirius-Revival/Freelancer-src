@@ -1498,9 +1498,6 @@ namespace
             m_LOD[1] = CreateID(reader.GetValueString());
             return true;
         }
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown [Sound] parameter %s.\n",
-              __FILE__, __LINE__,
-              reader.GetNamePtr());
         return false;
     }
 
@@ -1812,6 +1809,7 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
     INIReader reader;
     if (reader.Open(fullPath, false))
     {
+        reader.WarnUnknownNames();
         while (reader.ReadHeader())
         {
             if (!reader.IsHeader("Sound"))

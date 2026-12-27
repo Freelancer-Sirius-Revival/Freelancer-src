@@ -4,6 +4,7 @@
 
 #include "SoundConfig.h"
 
+#include "Common/ClientFileNames.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
@@ -54,6 +55,7 @@ void LoadClientSoundCfgINI(char const* fullPath)
     {
         return;
     }
+    reader.WarnUnknownNames(SOUND_CONFIG_NAMES);
 
     do
     {

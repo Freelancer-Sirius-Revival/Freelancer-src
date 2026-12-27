@@ -69,3 +69,22 @@ inline constexpr UnreadName COCKPIT_NAMES[] = {
     {READ_ELSEWHERE, "Turret", WHOLE_SECTION},
     {READ_ELSEWHERE, "TurretCamera", WHOLE_SECTION},
 };
+
+// soundcfg.ini (SoundConfig.cpp).
+inline constexpr UnreadName SOUND_CONFIG_NAMES[] = {
+    {READ_NOWHERE, "CFG", "default_crv_attenuation"},
+    {READ_NOWHERE, "CFG", "default_crv_pitch"},
+    {READ_NOWHERE, "CFG", "default_loop_style"},
+    {READ_NOWHERE, "CFG", "default_reverb"},
+    {READ_NOWHERE, "CFG", "master_ambient"},
+    {READ_NOWHERE, "CFG", "master_interface"},
+    {READ_NOWHERE, "CFG", "master_music"},
+    {READ_NOWHERE, "CFG", "master_sfx"},
+    {READ_NOWHERE, "CFG", "master_voice"},
+    {READ_NOWHERE, "reverb", WHOLE_SECTION},
+};
+
+// Voices (Voice.cpp). Content reads [mVoiceProp] (Voices.cpp).
+inline constexpr UnreadName VOICE_NAMES[] = {
+    {READ_ELSEWHERE, "mVoiceProp", WHOLE_SECTION},
+};
