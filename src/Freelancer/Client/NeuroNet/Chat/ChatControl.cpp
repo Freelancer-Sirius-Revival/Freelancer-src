@@ -706,7 +706,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         entry.Info = ChatControlInfoFor(m_Table, key);
         if (key == ownKey)
             entries.push_back(entry);
-        else if (g_Chat->GroupControl->GetGroupMembers().find(key) !=
+        else if (g_Chat->GroupControl->GetGroupMembers().find((GameClientID)key) !=
                  g_Chat->GroupControl->GetGroupMembers().end())
             groupEntries.push_back(entry);
         else

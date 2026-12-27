@@ -38,9 +38,9 @@ void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, S
 // offer and closes its dialog when the answer arrives.
 struct GFScriptSequence;
 void ResetMissionOfferAnswer();
-void SetMissionOfferAnswer(unsigned answered, unsigned acceptorID);
+void SetMissionOfferAnswer(unsigned answered, GameClientID acceptorID);
 unsigned GetMissionOfferAnswered();
-unsigned GetMissionOfferAcceptorID();
+GameClientID GetMissionOfferAcceptorID();
 GFScriptSequence* GetMissionOfferSequence();
 void SetMissionOfferSequence(GFScriptSequence* sequence);
 
@@ -50,8 +50,8 @@ void SetPlayerCreateShipResponse(bool result, unsigned characterID);
 // False for the id 0.
 bool IsPlayerShipID(unsigned id);
 unsigned GetPlayerShipID();
-unsigned GetPlayerConnectionID();
-void SetPlayerConnectionID(unsigned id);
+GameClientID GetPlayerConnectionID();
+void SetPlayerConnectionID(GameClientID id);
 // Null once the ship is gone.
 CWatchable* GetPlayerShipWatcher();
 void ClearPlayerShipWatcher();

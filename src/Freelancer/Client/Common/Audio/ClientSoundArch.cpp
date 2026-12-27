@@ -1715,7 +1715,7 @@ ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
 
     // An object that is not a CSimple counts as this client's.
     CObject const* const obj = ship->GetObject();
-    unsigned const owner =
+    GameClientID const owner =
         (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
             ? static_cast<CSimple const*>(obj)->GetOwnerPlayer()
             : GetPlayerConnectionID();

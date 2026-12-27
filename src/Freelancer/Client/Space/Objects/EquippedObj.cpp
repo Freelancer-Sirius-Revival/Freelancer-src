@@ -629,7 +629,7 @@ void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
     }
 
     static_cast<IObjAffect*>(this)->SetGunTarget(&subObj, static_cast<IObjRW*>(target),
-                                            entry.TargetSubObj, 0);
+                                            entry.TargetSubObj, NO_CLIENT_ID);
 }
 
 // Attached equipment except shields comes off, all other parts are destroyed.
@@ -748,7 +748,7 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
             count = 1;
         }
         Vector target = command->TargetPos;
-        int const playerID = (int)GetPlayerConnectionID();
+        GameClientID const playerID = GetPlayerConnectionID();
         FireWeapons(ids, count, &target, playerID);
         return true;
     }
@@ -762,7 +762,7 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
     if (equip == nullptr || equip->IsDestroyed())
         return false;
 
-    int const playerID = (int)GetPlayerConnectionID();
+    GameClientID const playerID = GetPlayerConnectionID();
     unsigned short hpID = equip->GetID();
     int const sub = command->ActivateSubOp;
 
@@ -822,7 +822,7 @@ bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
 // from the data of the server.
 // Retail: 0x00534870
 int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned count,
-                                    Vector const* targetPos, int sourceClient)
+                                    Vector const* targetPos, GameClientID sourceClient)
 {
     // Only the first launchers play a sound.
     constexpr unsigned MAX_SOUND_LAUNCHERS = 10;
@@ -958,15 +958,15 @@ namespace
     }
 } // namespace
 
-bool IsLocalRequest(int sourceClient)
+bool IsLocalRequest(GameClientID sourceClient)
 {
-    return sourceClient == NO_SOURCE_CLIENT || (unsigned)sourceClient == GetPlayerConnectionID();
+    return sourceClient == NO_SOURCE_CLIENT || sourceClient == GetPlayerConnectionID();
 }
 
 // Returns -4 when no target was accepted. The server gets all targets, also the refused ones.
 // Retail: 0x00535010
 int CClientEquippedObj::TractorAll(unsigned short const* equipID,
-                                std::vector<IObjRW*> const& targets, int sourceClient)
+                                std::vector<IObjRW*> const& targets, GameClientID sourceClient)
 {
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
@@ -1003,7 +1003,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
 
 // Returns -4 without a target.
 // Retail: 0x00534e60
-int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW const* target, int sourceClient)
+int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient)
 {
     const bool local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
@@ -1034,7 +1034,7 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW cons
 // Only a change by this client goes to the server.
 // Retail: 0x005351d0
 int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* target,
-                                     unsigned short subTarget, int sourceClient)
+                                     unsigned short subTarget, GameClientID sourceClient)
 {
     bool const local = IsLocalRequest(sourceClient);
 
@@ -1072,7 +1072,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
 
 // Only a change by this client goes to the server.
 // Retail: 0x00535330
-int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, int sourceClient)
+int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient)
 {
     bool const local = IsLocalRequest(sourceClient);
     if (SinglePlayer() && !local)
@@ -1115,7 +1115,7 @@ int CClientEquippedObj::ToggleItem(unsigned short const* equipID, bool activate,
 // Repair kits only work on a damaged hull, shield batteries only on a damaged shield. The count
 // is limited by the cargo.
 // Retail: 0x00535470
-int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
+int CClientEquippedObj::UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient)
 {
     if (!IsLocalRequest(sourceClient))
         return OBJ_RESULT_REFUSED;

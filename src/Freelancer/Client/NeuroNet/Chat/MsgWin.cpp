@@ -107,7 +107,7 @@ bool CMsgWin::HitTest(Vector const* /*Ray*/)
 // Retail: 0x0046c1d0
 void CMsgWin::Update()
 {
-    std::map<unsigned int, unsigned int>* const changed =
+    std::map<GameClientID, unsigned int>* const changed =
         Reputation::GetChangedAffiliationClientMap();
     if (changed != nullptr)
     {

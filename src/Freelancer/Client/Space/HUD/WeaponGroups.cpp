@@ -253,7 +253,7 @@ void WeaponGroups::Activate(int id)
                     unsigned short const subTarget = shipObject->GetSubTarget();
                     IObjRW* const target = shipObject->GetTarget();
                     affect->SetGunTarget(&equipID, target,
-                                    subTarget, (int)GetPlayerConnectionID());
+                                    subTarget, GetPlayerConnectionID());
                 }
             }
         }

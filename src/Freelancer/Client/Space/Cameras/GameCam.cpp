@@ -689,7 +689,7 @@ namespace
         {
             s_HUDFireChanged = false;
             firing->FireWeapons(nullptr, 0, &aim,
-                                (int)GetPlayerConnectionID());
+                                GetPlayerConnectionID());
             return;
         }
         if (ship == nullptr)
@@ -715,7 +715,7 @@ namespace
         }
         if (count != 0)
             firing->FireWeapons(hardpointIDs.get(), count, &aim,
-                                (int)GetPlayerConnectionID());
+                                GetPlayerConnectionID());
     }
 
     // With a target, the steering gets weaker the closer the nose of object points at it

@@ -200,7 +200,7 @@ namespace
     void ClearTargetOf(IObjRW* rw)
     {
         static_cast<IObjAffect*>(rw)->SetTarget(nullptr, SUBOBJ_ID_NONE,
-                                                 (int)GetPlayerConnectionID());
+                                                 GetPlayerConnectionID());
     }
 
     // The other player is told in both cases.
@@ -1067,7 +1067,7 @@ void CHUDTarget::OnClick(CWinControl const* sender)
         CObject* const object = CObjectOfObjRw(view);
         if (GetPlayerObjRW() != nullptr && object != nullptr &&
             IsObjectClass(object, CObject::CLASS_SHIP) &&
-            static_cast<CSimple*>(object)->GetOwnerPlayer() != 0)
+            static_cast<CSimple*>(object)->GetOwnerPlayer() != NO_CLIENT_ID)
             HUDPostCommand(USER_GROUP_INVITE, false);
     }
     else if (sender == m_CommButton)
@@ -1515,7 +1515,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     {
     case USER_FIRE_FORWARD:
         static_cast<IObjAffect*>(player)->FireWeapons(nullptr, 0, nullptr,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
         return true;
 
     case USER_PREV_ENEMY:
@@ -1527,7 +1527,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return true;
 
     case USER_CLOSEST_ENEMY:
-        SelectEnemy(playerShip, playerShip->PickNextTarget((int)GetPlayerConnectionID()));
+        SelectEnemy(playerShip, playerShip->PickNextTarget(GetPlayerConnectionID()));
         return true;
 
     case USER_TRACTOR_BEAM:
@@ -1617,11 +1617,10 @@ void CHUDTarget::InviteTargetToGroup()
 
     CObject const* const targetObject = shipTarget->Cobject();
     if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
-        static_cast<CSimple const*>(targetObject)->GetOwnerPlayer() != 0)
+        static_cast<CSimple const*>(targetObject)->GetOwnerPlayer() != NO_CLIENT_ID)
     {
-        unsigned const owner =
-            (unsigned)static_cast<CSimple const*>(targetObject)->GetOwnerPlayer();
-        NNGroupSendWireMessage(BaseGroupMessage::INVITE, ChatID(owner & 0xffff));
+        GameClientID const owner = static_cast<CSimple const*>(targetObject)->GetOwnerPlayer();
+        NNGroupSendWireMessage(BaseGroupMessage::INVITE, ChatIDForPlayer(owner));
     }
 }
 
@@ -1638,14 +1637,14 @@ void CHUDTarget::RequestTrade()
         return;
     }
     CSimple const* const simple = static_cast<CSimple*>(viewObjectPtr);
-    if (simple->GetOwnerPlayer() == 0)
+    if (simple->GetOwnerPlayer() == NO_CLIENT_ID)
     {
         return;
     }
     g_Server->RequestTrade(GetPlayerConnectionID(), simple->GetOwnerPlayer());
     g_TradeRequested = true;
     RenderDisplayList const* const ownerName =
-        ChatFindPlayerName(simple->GetOwnerPlayer() & 0xffff);
+        ChatFindPlayerName((GameClientID)((unsigned int)simple->GetOwnerPlayer() & 0xffff));
     if (ownerName == nullptr)
     {
         return;
@@ -1846,7 +1845,7 @@ void CHUDTarget::UpdateTradeButton()
 
     bool enable = false;
     if (!NNTradeIsOpen() && distance <= s_TradeRange && viewShip != nullptr &&
-        viewShip->GetOwnerPlayer() != 0 && viewShip->GetOwnerPlayer() != GetPlayerConnectionID())
+        viewShip->GetOwnerPlayer() != NO_CLIENT_ID && viewShip->GetOwnerPlayer() != GetPlayerConnectionID())
     {
         enable = true;
     }

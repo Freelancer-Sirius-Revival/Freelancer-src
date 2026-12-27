@@ -1430,7 +1430,7 @@ namespace
         }
         unsigned short tractorID = tractor->GetID();
         static_cast<IObjAffect*>(player)->TractorAll(&tractorID, targets,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
         return true;
     }
 
@@ -1467,7 +1467,7 @@ namespace
             return false;
         }
         static_cast<IObjAffect*>(player)->UseItem(repair->ID, (unsigned)repair->Count,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
         return true;
     }
 
@@ -1486,7 +1486,7 @@ namespace
             {
                 static_cast<IObjAffect*>(player)->UseItem(
                     battery->ID, (unsigned)battery->Count,
-                    (int)GetPlayerConnectionID());
+                    GetPlayerConnectionID());
                 return true;
             }
         }
@@ -1526,7 +1526,7 @@ namespace
             return;
         }
         static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, nullptr,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
     }
 } // namespace
 
@@ -1589,7 +1589,7 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
     }
     Vector const aim = g_HUDTargetableObjects->GetAimPoint();
     static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, &aim,
-                                              (int)GetPlayerConnectionID());
+                                              GetPlayerConnectionID());
 }
 
 // The selected group fires the weapons that are active now, the others their stored weapons.
@@ -1606,7 +1606,7 @@ void CHUD_Status::FireWeaponGroup(int group)
     if (group == m_ActiveWeaponGroup)
     {
         static_cast<IObjAffect*>(player)->FireWeapons(nullptr, 0, &aim,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
         return;
     }
     unsigned short ids[16];
@@ -1614,7 +1614,7 @@ void CHUD_Status::FireWeaponGroup(int group)
     if (count > 0)
     {
         static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, &aim,
-                                                  (int)GetPlayerConnectionID());
+                                                  GetPlayerConnectionID());
     }
 }
 
@@ -1725,7 +1725,7 @@ void CHUD_Status::FireWeapon(unsigned index)
         return;
     unsigned short subID = m_Weapons[index].SubID;
     Vector const aim = g_HUDTargetableObjects->GetAimPoint();
-    static_cast<IObjAffect*>(player)->FireWeapons(&subID, 1, &aim, (int)GetPlayerConnectionID());
+    static_cast<IObjAffect*>(player)->FireWeapons(&subID, 1, &aim, GetPlayerConnectionID());
 }
 
 // The direction keys turn the camera of the turret view or the ship.

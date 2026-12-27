@@ -976,7 +976,7 @@ namespace
             NNToolTipFeedHover(info);
             return;
         }
-        HUDCaptionMode const mode = (object->GetOwnerPlayer() == 0) ? CAPTION_NAME_AND_LOCATION : CAPTION_LOCATION;
+        HUDCaptionMode const mode = (object->GetOwnerPlayer() == NO_CLIENT_ID) ? CAPTION_NAME_AND_LOCATION : CAPTION_LOCATION;
         if (!HUDBuildObjectCaption(object, &info->Caption, mode, true))
         {
             return;
@@ -1934,7 +1934,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW const* object, HUDContactR
     caption.Text = nullptr;
     caption.Capacity = 0;
     bool const playerOwned =
-        ship != nullptr && static_cast<CSimple const*>(ship)->GetOwnerPlayer() != 0;
+        ship != nullptr && static_cast<CSimple const*>(ship)->GetOwnerPlayer() != NO_CLIENT_ID;
 
     if (simple != nullptr)
     {

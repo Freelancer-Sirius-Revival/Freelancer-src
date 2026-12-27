@@ -427,7 +427,7 @@ void NotifyCinematicView(bool active)
     if (ship == nullptr)
         return;
 
-    const unsigned connection = GetPlayerConnectionID();
+    GameClientID const connection = GetPlayerConnectionID();
     const unsigned shipID = ship->GetID();
     GetLocalServerInterface()
         ->SPRequestInvincibility(shipID, active, INVINCIBILITY_CAMERA, connection);

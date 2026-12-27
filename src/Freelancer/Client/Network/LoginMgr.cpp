@@ -744,7 +744,7 @@ ServerWaitResult CLoginMgr::Connect(bool disconnectFirst)
 
 // Called by IClientImpl::OnConnect after it sets g_ServerConnected.
 // Retail: 0x005a9c10
-void CLoginMgr::OnConnectResponse(unsigned int clientID)
+void CLoginMgr::OnConnectResponse(GameClientID clientID)
 {
     SetPlayerConnectionID(clientID);
     m_ConnectedFlag = true;
@@ -777,7 +777,7 @@ bool CLoginMgr::SetupSinglePlayer()
 // Retail: 0x005aa440
 bool CLoginMgr::Logout()
 {
-    if (GetPlayerConnectionID() == 0)
+    if (GetPlayerConnectionID() == NO_CLIENT_ID)
         return true;
 
     g_Server->DisConnect(GetPlayerConnectionID(), FLConnection::NONE);
@@ -834,7 +834,7 @@ ServerWaitResult CLoginMgr::Login()
 
 // IClientImpl::SendServerLoginResponse passes both of its arguments on.
 // Retail: 0x005aa660
-void CLoginMgr::OnLoginResponse(unsigned int, unsigned char const* status)
+void CLoginMgr::OnLoginResponse(GameClientID, unsigned char const* status)
 {
     m_LoginStatus = (LoginStatus)*status;
     m_LoginResponse = true;

@@ -989,7 +989,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
         FmtStr name2;
         wchar_t const* displayName = nullptr;
         if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == VIBE_RESULT_OK &&
-            eqObj->GetOwnerPlayer() != 0 && displayName != nullptr)
+            eqObj->GetOwnerPlayer() != NO_CLIENT_ID && displayName != nullptr)
         {
             HUDWideTextAssign(out, displayName, wcslen(displayName));
             return true;
@@ -1019,7 +1019,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
             }
             if (mode == CAPTION_LOCATION || mode == CAPTION_NAME_AND_LOCATION)
             {
-                if (eqObj->GetOwnerPlayer() != 0 && displayName != nullptr)
+                if (eqObj->GetOwnerPlayer() != NO_CLIENT_ID && displayName != nullptr)
                 {
                     wcscat(line, displayName);
                 }

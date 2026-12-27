@@ -71,7 +71,7 @@ extern CommInbox g_CommInboxOther;
 
 // A message of the server. It goes to the queue of the player when the player's ship sends or
 // receives it. A full queue drops it with a warning. playerID and receiverIsOwnShip are not used.
-void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsigned voiceID,
+void ClientSendComm(GameClientID playerID, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
                     int textCount, unsigned permutationIDs, float linger, bool receiverIsOwnShip);
 

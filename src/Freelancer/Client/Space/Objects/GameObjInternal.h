@@ -18,7 +18,7 @@ void CreateOpenConnect(CClientEquippedObj* self, CObject::Class objectClass, Arc
 
 // True for a request of this client. A request without a source client (NO_SOURCE_CLIENT) also
 // counts as one.
-bool IsLocalRequest(int sourceClient);
+bool IsLocalRequest(GameClientID sourceClient);
 
 // The explosion with a reference. For an unknown one a warning names the archetype and the ini
 // key, and the result is null.
