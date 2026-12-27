@@ -38,3 +38,30 @@ inline constexpr UnreadName MBASES_NAMES[] = {
 inline constexpr UnreadName SCENE_NAMES[] = {
     {READ_NOWHERE, "CharacterEncounter", "nooffer_text_id"},
 };
+
+// Mission scripts. Two passes read a script, the objects first (MissionObjectLoad.cpp), then the
+// triggers, the NPCs and the speakers of the dialogs (MissionScript.cpp).
+inline constexpr UnreadName MISSION_NAMES[] = {
+    {READ_NOWHERE, "Constants", WHOLE_SECTION},
+    {READ_NOWHERE, "Trigger", "system"},
+    {READ_NOWHERE, "Trigger", "system St02"},
+
+    {READ_ELSEWHERE, "NPC", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Trigger", WHOLE_SECTION},
+
+    {READ_ELSEWHERE, "MetaBehavior", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Mission", WHOLE_SECTION},
+    {READ_ELSEWHERE, "MsnFormation", WHOLE_SECTION},
+    {READ_ELSEWHERE, "MsnLoot", WHOLE_SECTION},
+    {READ_ELSEWHERE, "MsnRandEnc", WHOLE_SECTION},
+    {READ_ELSEWHERE, "MsnShip", WHOLE_SECTION},
+    {READ_ELSEWHERE, "MsnSolar", WHOLE_SECTION},
+    {READ_ELSEWHERE, "NNObjective", WHOLE_SECTION},
+    {READ_ELSEWHERE, "ObjList", WHOLE_SECTION},
+    {READ_ELSEWHERE, "Dialog", "nickname"},
+    {READ_ELSEWHERE, "Dialog", "system"},
+
+    // CRandEncTLPopulator and CRandEncSPPopulator read the other keys of the section.
+    {READ_ELSEWHERE, "MsnRandEnc", "encounter_type"},
+    {READ_ELSEWHERE, "MsnRandEnc", "nickname"},
+};

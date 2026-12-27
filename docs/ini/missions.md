@@ -224,11 +224,11 @@ Use a separate `[Trigger]` section for each trigger and put `nickname` first. Th
 | `nickname` | 0: name | id | n/a | Trigger id used by `Act_ActTrig`, `Act_DeactTrig`, `Cnd_WatchTrigger`, `Act_Save`. |
 | `InitState` | 0 | str | `INACTIVE` | `ACTIVE`, `INACTIVE` or `COMPLETE` (case-insensitive); any other word leaves the state `INACTIVE`. Triggers that are `ACTIVE` at load are activated by the mission-start message. |
 | `repeatable` | 0 | bool | false | `true` re-arms the trigger after it fires; `false` has no effect. |
-| `system` | - | - | - | Recognised and ignored. |
-| `Cnd_*` | per condition | | | **Use exactly one condition.** It determines which events wake the trigger. A second `Cnd_*` replaces the first with a warning in the log. With no condition, the loader logs an error and skips the trigger. |
+| `system` | - | - | - | Has no effect. |
+| `Cnd_*` | per condition | | | **Use exactly one condition.** It determines which events wake the trigger. A second `Cnd_*` replaces the first with a warning in the log. With no condition, the loader logs an error and skips the trigger. The error names a misspelt condition with its line. |
 | `Act_*` | per action | | | **Actions executed when the condition holds**, in file order. Any number; each line adds one action. |
 
-The loader uses `stricmp` and takes the first match in the condition and action tables. It skips unknown keys without a message. Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
+The loader uses `stricmp` and takes the first match in the condition and action tables. It skips unknown keys with a [warning in the log](parsers.md#iteration-model). Each condition or action reads arguments by position in `Parse`, ignoring extras and treating missing values as empty strings or zero.
 
 `CMissionScript::ActivateTrigger` and `CMissionScript::DispatchTriggerEvent` process a trigger in this order:
 

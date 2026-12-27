@@ -227,6 +227,7 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
         {
             INIReader npcShipReader;
             OpenContentDataINI(reader->GetValueString(0), &npcShipReader);
+            npcShipReader.WarnUnknownNames();
             LoadNpcShipArchs(&npcShipReader, &NpcShipArchs);
             npcShipReader.Close();
         }
@@ -571,6 +572,11 @@ void CMissionObject::LoadMission(INIReader* reader)
                     record.Params->Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
                     record.Params->ControllerID = ControllerID;
                     record.Params->Player = PlayerState;
+                }
+                else if (record.Params != nullptr)
+                {
+                    // The populator has read this key.
+                    reader->AcceptName();
                 }
             }
             if (record.Params == nullptr)
