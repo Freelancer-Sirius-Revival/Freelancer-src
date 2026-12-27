@@ -29,6 +29,10 @@ struct StoryPluginApi
     // Places the player's ship in its system. 0 when it is not in space.
     int(__cdecl* MovePlayer)(float const position[3], float const orientation[9]);
 
+    // Gives the player's ship the game's order to fly to a place, or to an object when object is
+    // not 0, and to stop range metres before it. 0 when it is not in space.
+    int(__cdecl* FlyPlayer)(float const position[3], unsigned int object, float range);
+
     // Selects the target of the player's ship as a click does. 0 while the client does not know
     // the object.
     int(__cdecl* SetTarget)(unsigned int object);
