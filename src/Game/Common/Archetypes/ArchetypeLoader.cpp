@@ -7,6 +7,7 @@
 #include "Common/EqObjArchetype.h"
 #include "Common/Explosion.h"
 #include "ArchetypeInternal.h"
+#include "INI/CommonFileNames.h"
 #include "Common/ICliObjFactory.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -358,7 +359,7 @@ int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFacto
     INIReader reader;
     if (reader.Open(path, false))
     {
-        reader.WarnUnknownNames();
+        reader.WarnUnknownNames(ARCHETYPE_NAMES);
         CRootArchetype const* current = nullptr;
         while (reader.ReadHeader())
         {
@@ -400,7 +401,7 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
     INIReader reader;
     if (!reader.Open(path, false))
         return 0;
-    reader.WarnUnknownNames();
+    reader.WarnUnknownNames(ARCHETYPE_NAMES);
 
     SubObjectID::CollGroupIDMaker groupIDs;
     CSolarArchetype* current = nullptr;
@@ -458,7 +459,7 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
     INIReader reader;
     if (!reader.Open(path, false))
         return 0;
-    reader.WarnUnknownNames();
+    reader.WarnUnknownNames(ARCHETYPE_NAMES);
 
     SubObjectID::CollGroupIDMaker groupIDs;
     CShipArchetype* current = nullptr;
@@ -529,7 +530,7 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
     INIReader reader;
     if (!reader.Open(path, false))
         return 0;
-    reader.WarnUnknownNames();
+    reader.WarnUnknownNames(ARCHETYPE_NAMES);
 
     while (reader.ReadHeader())
     {
@@ -566,7 +567,7 @@ int __cdecl Archetype::LoadSimples(char const* path, bool reload, ICliObjFactory
     INIReader reader;
     if (reader.Open(path, false))
     {
-        reader.WarnUnknownNames();
+        reader.WarnUnknownNames(ARCHETYPE_NAMES);
         while (reader.ReadHeader())
         {
             if (reader.IsHeader("Simple"))

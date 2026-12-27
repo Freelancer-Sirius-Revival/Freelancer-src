@@ -437,6 +437,8 @@ char const* INIReader::BiniFile::SectionNickname() const
 // Retail: 0x0630f660
 INIReader::INIReader()
     : m_WarnUnknownNames(false)
+    , m_UnreadNames(nullptr)
+    , m_UnreadNameCount(0)
     , m_LastNameIsKey(false)
     , m_LastNameAccepted(true)
     , m_UnknownNames(0)
@@ -1139,9 +1141,12 @@ bool INIReader::IsNumber(char const* candidate) const
     return true;
 }
 
-void INIReader::WarnUnknownNames()
+// Keeps the pointer to names.
+void INIReader::WarnUnknownNames(UnreadName const* names, unsigned int count)
 {
     m_WarnUnknownNames = UnknownNameWarningsEnabled();
+    m_UnreadNames = names;
+    m_UnreadNameCount = count;
 }
 
 void INIReader::AcceptName()
@@ -1158,7 +1163,7 @@ void INIReader::CheckLastName()
     m_LastNameAccepted = true;
 
     char const* const key = m_LastNameIsKey ? GetNamePtr() : nullptr;
-    if (!IsExpectedUnreadName(GetHeaderPtr(), key))
+    if (!IsExpectedUnreadName(m_UnreadNames, m_UnreadNameCount, GetHeaderPtr(), key))
         WarnUnknownName(key);
 }
 

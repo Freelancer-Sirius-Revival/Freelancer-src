@@ -145,6 +145,30 @@ struct COMMON_API TextFile32 : public FileMap
     unsigned int LineNum;
 };
 
+// Decomp-only. Why a name in a file gives no warning although the checking reader does not ask for
+// it.
+enum UnreadReason
+{
+    READ_ELSEWHERE,  // another reader of the same file uses it
+    READ_NOWHERE,    // it is in a file of the original game and nothing uses it
+};
+
+inline constexpr char const* EVERY_SECTION = nullptr;
+inline constexpr char const* WHOLE_SECTION = nullptr;
+
+// Decomp-only. One row for INIReader::WarnUnknownNames. The reason is only for the person who reads
+// the table.
+//   {READ_NOWHERE, "Explosion", "strength"}          a key
+//   {READ_ELSEWHERE, EVERY_SECTION, "LODranges"}     a key in any section
+//   {READ_ELSEWHERE, "Debris", WHOLE_SECTION}        a section that the reader skips
+//   {READ_ELSEWHERE, EVERY_SECTION, WHOLE_SECTION}   no warnings about sections
+struct UnreadName
+{
+    UnreadReason Reason;
+    char const* Section;
+    char const* Key;
+};
+
 // Reads sections, values and parameters of a text file or a BINI file.
 class INIReader  // retail: INI_Reader
 {
@@ -224,8 +248,12 @@ public:
 
     // Decomp-only. Call it after Open; it applies until Close. The log names each section for which
     // no IsHeader call was true, and each key for which no IsValue call was true, before the next
-    // one is read, except for the names in UnknownNames.cpp.
-    COMMON_API void WarnUnknownNames();
+    // one is read, except for the names in the table. When several readers read a file, only one of
+    // them warns about sections.
+    void WarnUnknownNames() { WarnUnknownNames(nullptr, 0); }
+    template <unsigned int COUNT>
+    void WarnUnknownNames(UnreadName const (&names)[COUNT]) { WarnUnknownNames(names, COUNT); }
+    COMMON_API void WarnUnknownNames(UnreadName const* names, unsigned int count);
     // Decomp-only. For a section or key that was recognised without IsHeader or IsValue.
     COMMON_API void AcceptName();
 
@@ -274,8 +302,10 @@ private:
     BiniFile m_Bini;
     bool m_BiniFlag;
 
-    // For WarnUnknownNames, about the section or key that was read last.
+    // For WarnUnknownNames. m_LastName* are about the section or key that was read last.
     bool m_WarnUnknownNames;
+    UnreadName const* m_UnreadNames;
+    unsigned int m_UnreadNameCount;
     bool m_LastNameIsKey;
     mutable bool m_LastNameAccepted;
     unsigned int m_UnknownNames;
