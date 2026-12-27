@@ -47,6 +47,9 @@
 #include <string.h>
 #include <windows.h>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 bool g_MissionScanClamp = false;
 
 // Constants local to this file.
@@ -89,8 +92,6 @@ namespace
     }
 
     // One Cnd_* key: the class, and the messages the condition is tested on.
-    using pub::Controller::Message;
-
     struct CndFactoryEntry
     {
         char const* Name;
@@ -730,9 +731,9 @@ void CMissionScript::UpdateObjectiveTimer(Message messageID, void const* message
 }
 
 // Retail: 0x06ebab90
-void CMissionScript::OnNpcSystemEnter(void const* parms)
+void CMissionScript::OnNpcSystemEnter(pub::Controller::NpcSystemEnterMessage const& arrival)
 {
-    DispatchTriggerEvent(Message::NPC_SYSTEM_ENTER, parms);
+    DispatchTriggerEvent<Message::NPC_SYSTEM_ENTER>(arrival);
 }
 
 // Record the transition before invoking handlers. Report success to the story afterwards.
@@ -931,7 +932,7 @@ void CMissionScript::OnPopUpDialog(pub::Controller::PopUpDialogMessage const& di
         }
         m_RepPopUpShown = false;
     }
-    DispatchTriggerEvent(Message::POP_UP_DIALOG, &dialog);
+    DispatchTriggerEvent<Message::POP_UP_DIALOG>(dialog);
 }
 
 // Some events need the base handler first. Afterwards update the NN path and nags unless
@@ -947,10 +948,10 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     switch (messageID)
     {
     case Message::BASE_ENTER:
-        OnBaseEnter(*static_cast<pub::Controller::BaseMessage const*>(messageParms));
+        OnBaseEnter(ReadMessage<Message::BASE_ENTER>(messageParms));
         break;
     case Message::BASE_EXIT:
-        OnBaseExit(*static_cast<pub::Controller::BaseMessage const*>(messageParms));
+        OnBaseExit(ReadMessage<Message::BASE_EXIT>(messageParms));
         break;
     case Message::CARGO_SCANNED:
     case Message::COMM_COMPLETE:
@@ -969,15 +970,15 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         DispatchTriggerEvent(messageID, messageParms);
         break;
     case Message::PLAYER_SAVE:
-        OnPlayerSave(*static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms));
+        OnPlayerSave(ReadMessage<Message::PLAYER_SAVE>(messageParms));
         dispatchToBase = false;
         break;
     case Message::PLAYER_LOAD:
-        OnPlayerLoad(*static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms));
+        OnPlayerLoad(ReadMessage<Message::PLAYER_LOAD>(messageParms));
         dispatchToBase = GetPlayerState() != nullptr;
         break;
     case Message::PLAYER_LAUNCH:
-        if (static_cast<pub::Controller::PlayerLaunchMessage const*>(messageParms)->PlayerID == PlayerID)
+        if (ReadMessage<Message::PLAYER_LAUNCH>(messageParms).PlayerID == PlayerID)
             DispatchTriggerEvent(messageID, messageParms);
         break;
     case Message::PLAYER_LOGIN:
@@ -990,55 +991,54 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         dispatchToBase = GetPlayerState() != nullptr;
         break;
     case Message::LOOT_ACQUIRED:
-        OnLootAcquired(*static_cast<LootAcquiredMessage const*>(messageParms));
+        OnLootAcquired(ReadMessage<Message::LOOT_ACQUIRED>(messageParms));
         break;
     case Message::GF_OBJ_SELECT:
-        OnCharacterSelect(
-            *static_cast<pub::Controller::BarCharacterSelectMessage const*>(messageParms));
+        OnCharacterSelect(ReadMessage<Message::GF_OBJ_SELECT>(messageParms));
         break;
     case Message::HEARTBEAT:
-        OnHeartbeat(*static_cast<float const*>(messageParms));
+        OnHeartbeat(ReadMessage<Message::HEARTBEAT>(messageParms));
         break;
     case Message::ABORT_MISSION:
         CMissionObject::HandleMissionMessage(messageID, messageParms);
-        OnAbortMission(*static_cast<pub::Controller::AbortMissionMessage const*>(messageParms));
+        OnAbortMission(ReadMessage<Message::ABORT_MISSION>(messageParms));
         dispatchToBase = false;
         break;
     case Message::LOCATION_ENTER:
-        OnLocationEnter(*static_cast<pub::Controller::LocationMessage const*>(messageParms));
+        OnLocationEnter(ReadMessage<Message::LOCATION_ENTER>(messageParms));
         break;
     case Message::LOCATION_EXIT:
-        OnLocationExit(*static_cast<pub::Controller::LocationMessage const*>(messageParms));
+        OnLocationExit(ReadMessage<Message::LOCATION_EXIT>(messageParms));
         break;
     case Message::MISSION_RESPONSE:
-        OnOfferResponse(*static_cast<pub::Controller::MissionResponseMessage const*>(messageParms));
+        OnOfferResponse(ReadMessage<Message::MISSION_RESPONSE>(messageParms));
         break;
     case Message::POP_UP_DIALOG:
-        OnPopUpDialog(*static_cast<pub::Controller::PopUpDialogMessage const*>(messageParms));
+        OnPopUpDialog(ReadMessage<Message::POP_UP_DIALOG>(messageParms));
         break;
     case Message::SPACE_ENTER:
         CMissionObject::HandleMissionMessage(messageID, messageParms);
-        OnSpaceEnter(*static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms));
+        OnSpaceEnter(ReadMessage<Message::SPACE_ENTER>(messageParms));
         dispatchToBase = false;
         break;
     case Message::SPACE_EXIT:
         CMissionObject::HandleMissionMessage(messageID, messageParms);
-        if (static_cast<pub::Controller::SpaceExitMessage const*>(messageParms)->PlayerID == PlayerID)
+        if (ReadMessage<Message::SPACE_EXIT>(messageParms).PlayerID == PlayerID)
             DispatchTriggerEvent(messageID, messageParms);
         dispatchToBase = false;
         break;
     case Message::OBJECT_DESTROYED:
-        OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(messageParms));
+        OnObjectDestroyed(ReadMessage<Message::OBJECT_DESTROYED>(messageParms));
         break;
     case Message::SYSTEM_EXIT:
-        if (static_cast<pub::Controller::SystemExitMessage const*>(messageParms)->PlayerID == PlayerID)
+        if (ReadMessage<Message::SYSTEM_EXIT>(messageParms).PlayerID == PlayerID)
             DispatchTriggerEvent(messageID, messageParms);
         break;
     case Message::SYSTEM_ENTER:
     {
         CMissionObject::HandleMissionMessage(messageID, messageParms);
         pub::Controller::SystemEnterMessage const& systemEnter =
-            *static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
+            ReadMessage<Message::SYSTEM_ENTER>(messageParms);
         OnSystemEnter(systemEnter);
         OnSystemEnterPopUp(systemEnter);
         dispatchToBase = false;
@@ -1050,20 +1050,17 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
         break;
     case Message::DAMAGE_REPUTATION:
         if (PlayerState->GetLiveMission() == ControllerID)
-            CheckFriendlyFire(
-                *static_cast<pub::Controller::DamageReputationMessage const*>(messageParms));
+            CheckFriendlyFire(ReadMessage<Message::DAMAGE_REPUTATION>(messageParms));
         dispatchToBase = false;
         break;
     case Message::GUIDE_NOT_FOLLOWED:
-        OnGuideNotFollowed(
-            *static_cast<pub::Controller::GuideNotFollowedMessage const*>(messageParms));
+        OnGuideNotFollowed(ReadMessage<Message::GUIDE_NOT_FOLLOWED>(messageParms));
         break;
     case Message::PLAYER_MISSION_CHANGED:
-        OnPlayerMissionChanged(
-            *static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms));
+        OnPlayerMissionChanged(ReadMessage<Message::PLAYER_MISSION_CHANGED>(messageParms));
         break;
     case Message::NPC_SHIP_CREATED:
-        OnNpcShipCreated(static_cast<CContentNpcShip* const*>(messageParms));
+        OnNpcShipCreated(ReadMessage<Message::NPC_SHIP_CREATED>(messageParms));
         break;
     default:
         break;
@@ -1099,7 +1096,7 @@ void CMissionScript::OnPlayerLogout()
 
 void CMissionScript::OnLootAcquired(LootAcquiredMessage const& acquired)
 {
-    DispatchTriggerEvent(Message::LOOT_ACQUIRED, &acquired);
+    DispatchTriggerEvent<Message::LOOT_ACQUIRED>(acquired);
     MissionLoot* found = FindLootByID(acquired.LootID);
     if (found != nullptr)
         found->SubObjID = acquired.SubObjID;
@@ -1110,7 +1107,7 @@ void CMissionScript::OnHeartbeat(float deltaSeconds)
 {
     m_ElapsedTime = deltaSeconds + m_ElapsedTime;
     TickTimers(deltaSeconds);
-    DispatchTriggerEvent(Message::HEARTBEAT, &deltaSeconds);
+    DispatchTriggerEvent<Message::HEARTBEAT>(deltaSeconds);
     DispatchTriggerEvent(Message::TETHER_OBJECT, nullptr);
 }
 
@@ -1120,7 +1117,7 @@ void CMissionScript::OnLocationEnter(pub::Controller::LocationMessage const& loc
         return;
     if (PlayerState->GetBaseRecord() != nullptr)
         m_CurrentLocationID = location.LocationID;
-    DispatchTriggerEvent(Message::LOCATION_ENTER, &location);
+    DispatchTriggerEvent<Message::LOCATION_ENTER>(location);
 }
 
 void CMissionScript::OnGuideNotFollowed(
@@ -1132,14 +1129,13 @@ void CMissionScript::OnGuideNotFollowed(
         m_StateMessageID = notFollowed.FailTextID;
 }
 
-void CMissionScript::OnNpcShipCreated(CContentNpcShip* const* npcParms)
+void CMissionScript::OnNpcShipCreated(CContentNpcShip* npc)
 {
-    CContentNpcShip* npc = *npcParms;
     if (npc->GetControllerID() != ControllerID)
         return;
-    RegisterNpc(npcParms);
+    RegisterNpc(npc);
     SubmitNpcPersonality(npc, PILOT_NO_FLEE);
-    DispatchTriggerEvent(Message::NPC_SHIP_CREATED, npcParms);
+    DispatchTriggerEvent<Message::NPC_SHIP_CREATED>(npc);
 }
 
 // Start scenes and refresh objectives before notifying base-entry triggers.
@@ -1175,7 +1171,7 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const& baseEnter)
         m_NNPath.Rebuild();
         m_NNPath.SendObjectives(false, false);
     }
-    DispatchTriggerEvent(Message::BASE_ENTER, &baseEnter);
+    DispatchTriggerEvent<Message::BASE_ENTER>(baseEnter);
 }
 
 // Stop scenes and keep unfinished scripts for the next visit.
@@ -1209,7 +1205,7 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const& baseExit)
             scene.Handle = -1;
         }
     }
-    DispatchTriggerEvent(Message::BASE_EXIT, &baseExit);
+    DispatchTriggerEvent<Message::BASE_EXIT>(baseExit);
 }
 
 // Finish non-repeatable scenes for the selected character, or mark their offer as open, before
@@ -1246,7 +1242,7 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
         else
             script.Finished = true;
     }
-    DispatchTriggerEvent(Message::GF_OBJ_SELECT, &select);
+    DispatchTriggerEvent<Message::GF_OBJ_SELECT>(select);
 }
 
 // Release finished scenes while preserving roles shared with unfinished scenes in this room.
@@ -1284,7 +1280,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const& loca
             it = m_RTCScripts.erase(it);
         }
     }
-    DispatchTriggerEvent(Message::LOCATION_EXIT, &location);
+    DispatchTriggerEvent<Message::LOCATION_EXIT>(location);
 }
 
 // Finish the open offer and fire response triggers before replacing the previous mission and joining
@@ -1304,7 +1300,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     }
     if (!response.Accepted || GetPlayerState() == nullptr)
     {
-        DispatchTriggerEvent(Message::MISSION_RESPONSE, &response);
+        DispatchTriggerEvent<Message::MISSION_RESPONSE>(response);
         return;
     }
     // Only the message type counts; the text is empty.
@@ -1313,7 +1309,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
         pub::Player::DisplayMissionMessage(PlayerID, emptyMsg,
                                            MISSION_MSG_PRUNE_HISTORY, true);
     }
-    DispatchTriggerEvent(Message::MISSION_RESPONSE, &response);
+    DispatchTriggerEvent<Message::MISSION_RESPONSE>(response);
     if (m_StoryEvents != nullptr)
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter, ControllerID);
     unsigned int const liveMission = PlayerState->GetLiveMission();
@@ -1346,7 +1342,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spac
         hint.AssignCost(costume);
         pub::Player::LoadHint(PlayerID, &hint);
     }
-    DispatchTriggerEvent(Message::SPACE_ENTER, &spaceEnter);
+    DispatchTriggerEvent<Message::SPACE_ENTER>(spaceEnter);
     if (!m_NNPath.IsActive())
     {
         RenumberAllObjectives();
@@ -1364,7 +1360,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const& spac
 // Retail: 0x06ebaae0
 void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const& destroyed)
 {
-    DispatchTriggerEvent(Message::OBJECT_DESTROYED, &destroyed);
+    DispatchTriggerEvent<Message::OBJECT_DESTROYED>(destroyed);
     std::list<FixedString<0x30>>::iterator it = m_FriendlyFireOffLabels.begin();
     for (; it != m_FriendlyFireOffLabels.end(); ++it)
     {
@@ -1385,7 +1381,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const& sy
 {
     if (systemEnter.PlayerID != PlayerID || GetPlayerState() == nullptr)
         return;
-    DispatchTriggerEvent(Message::SYSTEM_ENTER, &systemEnter);
+    DispatchTriggerEvent<Message::SYSTEM_ENTER>(systemEnter);
     CContentPlayerShip const* const ship = PlayerState->GetShipObject();
     if (ship == nullptr)
         return;
@@ -1394,7 +1390,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const& sy
     npcEnter.ShipID = ship->SpaceObjID;
     npcEnter.SystemID = systemEnter.SystemID;
     npcEnter.ArrivalObjID = IsSetID(systemEnter.OtherSystemID) ? systemEnter.ArrivalObjID : NO_OBJECT_ID;
-    DispatchTriggerEvent(Message::NPC_SYSTEM_ENTER, &npcEnter);
+    DispatchTriggerEvent<Message::NPC_SYSTEM_ENTER>(npcEnter);
 }
 
 // Retail: 0x06eba1f0

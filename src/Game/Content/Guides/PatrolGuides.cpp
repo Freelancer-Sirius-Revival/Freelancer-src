@@ -29,6 +29,9 @@
 #include <new>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -512,32 +515,31 @@ void CCargoScanRoute::QueueScanEvent(GcsEventType type, WorldObjectID lootTakerI
 // Retail: 0x06f0cbc0
 GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
-    using pub::Controller::Message;
     switch (msgID)
     {
     case Message::COMM_COMPLETE:
-        OnCommComplete(*static_cast<pub::Controller::CommCompleteMessage const*>(parms));
+        OnCommComplete(ReadMessage<Message::COMM_COMPLETE>(parms));
         break;
     case Message::LOOT_ACQUIRED:
-        OnLootAcquired(*static_cast<LootAcquiredMessage const*>(parms));
+        OnLootAcquired(ReadMessage<Message::LOOT_ACQUIRED>(parms));
         break;
     case Message::HEARTBEAT:
-        HandleTimer(*static_cast<float const*>(parms));
+        HandleTimer(ReadMessage<Message::HEARTBEAT>(parms));
         break;
     case Message::CARGO_JETTISONED:
-        OnCargoJettisoned(*static_cast<pub::Controller::CargoJettisonedMessage const*>(parms));
+        OnCargoJettisoned(ReadMessage<Message::CARGO_JETTISONED>(parms));
         break;
     case Message::LOOT_SPAWNED:
-        OnLootSpawned(*static_cast<pub::Controller::LootSpawnedMessage const*>(parms));
+        OnLootSpawned(ReadMessage<Message::LOOT_SPAWNED>(parms));
         break;
     case Message::OBJECT_DESTROYED:
-        OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(parms));
+        OnObjectDestroyed(ReadMessage<Message::OBJECT_DESTROYED>(parms));
         break;
     case Message::SYSTEM_EXIT:
-        OnSystemExit(*static_cast<pub::Controller::SystemExitMessage const*>(parms));
+        OnSystemExit(ReadMessage<Message::SYSTEM_EXIT>(parms));
         break;
     case Message::COMBAT_STATE:
-        OnCombatState(*static_cast<pub::Controller::CombatStateMessage const*>(parms));
+        OnCombatState(ReadMessage<Message::COMBAT_STATE>(parms));
         break;
     default:
         break;

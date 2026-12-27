@@ -39,6 +39,9 @@
 #include <string>
 #include <utility>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Variables local to this file.
 namespace
 {
@@ -565,8 +568,7 @@ void CSystemInfo::ReportSkippedComms()
     for (pub::Controller::CommCompleteMessage const& done : ended)
     {
         SendPendingComms(done.LastTextID, true);
-        unsigned int const noController = 0;
-        pub::Controller::_SendMessage(noController, pub::Controller::Message::COMM_COMPLETE, &done);
+        SendToAll<Message::COMM_COMPLETE>(done);
     }
 }
 
@@ -704,9 +706,7 @@ int CSystemInfo::CreateNpcShip(ContentNpcShipParams const* params, WorldObjectID
     if (outShip != nullptr)
         *outShip = ship;
     m_SpaceObjs.push_back(ship);
-    unsigned int const controller = 0;
-    CContentNpcShip const* msgShip = ship;
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &msgShip);
+    SendToAll<Message::NPC_SHIP_CREATED>(ship);
     return 0;
 }
 

@@ -48,6 +48,9 @@
 #include <string>
 #include <string.h>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Helpers local to this file.
 namespace
 {
@@ -614,32 +617,30 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return false;
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
-    using pub::Controller::Message;
-    // ControllerID holds the id of the controller message.
     CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-    switch ((Message)controller->ControllerID)
+    switch ((Message)controller->MessageID)
     {
     case Message::SYSTEM_ENTER:
     {
-        pub::Controller::SystemEnterMessage const* systemEnter =
-            static_cast<pub::Controller::SystemEnterMessage const*>(controller->DataPtr);
+        pub::Controller::SystemEnterMessage const& systemEnter =
+            ReadMessage<Message::SYSTEM_ENTER>(controller->DataPtr);
         if (m_ElapsedTime <= m_Data->FlagTime)
-            UpdatePlayerSystemFlags(systemEnter->PlayerID, systemEnter->SystemID);
+            UpdatePlayerSystemFlags(systemEnter.PlayerID, systemEnter.SystemID);
         return true;
     }
     case Message::SPACE_ENTER:
     {
-        pub::Controller::SpaceEnterMessage const* spaceEnter =
-            static_cast<pub::Controller::SpaceEnterMessage const*>(controller->DataPtr);
-        if (m_PlayerStateMap.find(spaceEnter->PlayerID) != m_PlayerStateMap.end())
+        pub::Controller::SpaceEnterMessage const& spaceEnter =
+            ReadMessage<Message::SPACE_ENTER>(controller->DataPtr);
+        if (m_PlayerStateMap.find(spaceEnter.PlayerID) != m_PlayerStateMap.end())
         {
-            CMissionPlayer* const record = GetOrCreatePlayer(spaceEnter->PlayerID);
+            CMissionPlayer* const record = GetOrCreatePlayer(spaceEnter.PlayerID);
             if (record != nullptr)
                 record->ClearObjectives();
-            RefreshObjectives(spaceEnter->PlayerID);
+            RefreshObjectives(spaceEnter.PlayerID);
         }
         if (m_ElapsedTime <= m_Data->FlagTime)
-            UpdatePlayerSystemFlags(spaceEnter->PlayerID, spaceEnter->SystemID);
+            UpdatePlayerSystemFlags(spaceEnter.PlayerID, spaceEnter.SystemID);
         return true;
     }
     case Message::HEARTBEAT:
@@ -653,7 +654,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         {
             if (m_ElapsedTime < m_Data->FlagTime)
             {
-                m_ElapsedTime += *static_cast<float const*>(controller->DataPtr);
+                m_ElapsedTime += ReadMessage<Message::HEARTBEAT>(controller->DataPtr);
             }
             else
             {
@@ -663,18 +664,16 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
                                                  ~PLAYER_FLAG_MISSION_AREA);
             }
         }
-        CMissionObject::HandleMissionMessage((Message)controller->ControllerID,
-                                             controller->DataPtr);
+        CMissionObject::HandleMissionMessage((Message)controller->MessageID, controller->DataPtr);
         return true;
     }
     case Message::ABORT_MISSION:
-        OnPlayerLeftGroup(static_cast<pub::Controller::AbortMissionMessage const*>(controller->DataPtr)->PlayerID);
+        OnPlayerLeftGroup(ReadMessage<Message::ABORT_MISSION>(controller->DataPtr).PlayerID);
         return true;
     case Message::OBJECT_DESTROYED:
     {
-        ObjectDestroyedMessage const* destroyed =
-            static_cast<ObjectDestroyedMessage const*>(controller->DataPtr);
-        if (m_PlayerStateMap.find(destroyed->OwnerPlayer) == m_PlayerStateMap.end())
+        ObjectDestroyedMessage const& destroyed = ReadMessage<Message::OBJECT_DESTROYED>(controller->DataPtr);
+        if (m_PlayerStateMap.find(destroyed.OwnerPlayer) == m_PlayerStateMap.end())
             return true;
         if (DecrementPlayerCount() > 0)
             return true;
@@ -688,37 +687,33 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
         return true;
     case Message::PLAYER_LOAD:
     {
-        pub::Controller::PlayerLoadMessage const* load =
-            static_cast<pub::Controller::PlayerLoadMessage const*>(controller->DataPtr);
-        if (m_PlayerStateMap.find(load->PlayerID) == m_PlayerStateMap.end())
+        pub::Controller::PlayerLoadMessage const& load = ReadMessage<Message::PLAYER_LOAD>(controller->DataPtr);
+        if (m_PlayerStateMap.find(load.PlayerID) == m_PlayerStateMap.end())
             return true;
-        RejoinPlayer(load->PlayerID);
+        RejoinPlayer(load.PlayerID);
         return true;
     }
     case Message::GROUP_MEMBER_JOINED:
-        AddGroupMember(*static_cast<GameClientID const*>(controller->DataPtr));
+        AddGroupMember(ReadMessage<Message::GROUP_MEMBER_JOINED>(controller->DataPtr));
         return true;
     case Message::PLAYER_LOGOUT:
     {
-        GameClientID const leaving = *static_cast<GameClientID const*>(controller->DataPtr);
+        GameClientID const leaving = ReadMessage<Message::PLAYER_LOGOUT>(controller->DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
             RemoveMissionPlayer(leaving, RM_FAIL_LOGGED_OUT);
-        CMissionObject::HandleMissionMessage((Message)controller->ControllerID,
-                                             controller->DataPtr);
+        CMissionObject::HandleMissionMessage((Message)controller->MessageID, controller->DataPtr);
         return true;
     }
     case Message::GROUP_MEMBER_LEFT:
     {
-        GameClientID const leaving = *static_cast<GameClientID const*>(controller->DataPtr);
+        GameClientID const leaving = ReadMessage<Message::GROUP_MEMBER_LEFT>(controller->DataPtr);
         if (m_PlayerStateMap.find(leaving) != m_PlayerStateMap.end())
             RemoveMissionPlayer(leaving, RM_FAIL_LEFT_GROUP);
-        CMissionObject::HandleMissionMessage((Message)controller->ControllerID,
-                                             controller->DataPtr);
+        CMissionObject::HandleMissionMessage((Message)controller->MessageID, controller->DataPtr);
         return true;
     }
     default:
-        CMissionObject::HandleMissionMessage((Message)controller->ControllerID,
-                                             controller->DataPtr);
+        CMissionObject::HandleMissionMessage((Message)controller->MessageID, controller->DataPtr);
         return true;
     }
 }

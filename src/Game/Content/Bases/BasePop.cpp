@@ -23,6 +23,9 @@
 #include <new>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -240,12 +243,15 @@ namespace
     // Retail: 0x06eb30d0
     void CBasePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
-        pub::Controller::LocationMessage const* msg =
-            static_cast<pub::Controller::LocationMessage const*>(parms);
-        if (messageID == pub::Controller::Message::LOCATION_ENTER)
-            OnLocationEnter(msg->PlayerID, msg->LocationID);
-        else if (messageID == pub::Controller::Message::LOCATION_EXIT)
-            OnLocationExit(msg->PlayerID);
+        if (messageID == Message::LOCATION_ENTER)
+        {
+            pub::Controller::LocationMessage const& location = ReadMessage<Message::LOCATION_ENTER>(parms);
+            OnLocationEnter(location.PlayerID, location.LocationID);
+        }
+        else if (messageID == Message::LOCATION_EXIT)
+        {
+            OnLocationExit(ReadMessage<Message::LOCATION_EXIT>(parms).PlayerID);
+        }
     }
 } // namespace
 

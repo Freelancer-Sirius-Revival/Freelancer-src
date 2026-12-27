@@ -21,6 +21,9 @@
 #include <list>
 #include <map>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Variables and helpers local to this file.
 namespace
 {
@@ -114,9 +117,7 @@ namespace
     {
         CContentNpcShip* ship = new CContentNpcShip(params);
         params->System->AddSpaceObj(ship);
-        unsigned int const controller = 0;
-        CContentNpcShip const* message = ship;
-        pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SHIP_CREATED, &message);
+        SendToAll<Message::NPC_SHIP_CREATED>(ship);
         return ship;
     }
 

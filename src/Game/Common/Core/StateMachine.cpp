@@ -34,9 +34,9 @@ bool CSMEventData::IsUserEvent() const
 }
 
 // Retail: 0x06333180
-CSMControllerEvent::CSMControllerEvent(int id, const void* data)
+CSMControllerEvent::CSMControllerEvent(int messageID, const void* data)
     : CSMEventData(SMET_CONTROLLER)
-    , ControllerID(id)
+    , MessageID(messageID)
     , DataPtr(data)
 {
 }

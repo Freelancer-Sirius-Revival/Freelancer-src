@@ -115,7 +115,7 @@ struct CMissionScript : CMissionObject
     void LoadMission(INIReader* reader) override;
     // Knows FAIL, SUCCEED and NO_STATE.
     MissionState MissionStateFromName(char const* name) override;
-    void OnNpcSystemEnter(void const* parms) override;
+    void OnNpcSystemEnter(pub::Controller::NpcSystemEnterMessage const& arrival) override;
     // Ignored for MISSION_STATE_FAIL while m_IgnoreFail is set.
     virtual void SetDesiredMissionState(MissionState state, unsigned int madLibID);
     // Does nothing while the state has not changed.
@@ -133,7 +133,7 @@ struct CMissionScript : CMissionObject
     // Chooses the failure text; CMissionObject then fails the mission.
     void OnGuideNotFollowed(pub::Controller::GuideNotFollowedMessage const& notFollowed);
     // Registers a ship of this mission.
-    void OnNpcShipCreated(CContentNpcShip* const* npcParms);
+    void OnNpcShipCreated(CContentNpcShip* npc);
     // Start scenes for this base and refresh objectives.
     void OnBaseEnter(pub::Controller::BaseMessage const& baseEnter);
     // Stop scenes and discard finished scripts.
@@ -273,6 +273,11 @@ public:
     void ActivateTrigger(unsigned int triggerID);
     void DeactivateTrigger(unsigned int triggerID);
     void DispatchTriggerEvent(pub::Controller::Message eventID, void const* eventParms);
+    template <pub::Controller::Message MESSAGE>
+    void DispatchTriggerEvent(typename pub::Controller::MessageRecord<MESSAGE>::Type const& record)
+    {
+        DispatchTriggerEvent(MESSAGE, &record);
+    }
     void OnPlayerSave(pub::Controller::PlayerSaveMessage const& save);
     void OnPlayerLoad(pub::Controller::PlayerLoadMessage const& load);
     void OnPopUpDialog(pub::Controller::PopUpDialogMessage const& dialog);

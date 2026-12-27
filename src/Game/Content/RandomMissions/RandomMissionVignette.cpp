@@ -182,7 +182,7 @@ bool CRmShipCountTrigger::OnArmed(CSMEventData const* event, int const& state)
             SetState(RM_TRIGGER_FIRED);
         return true;
     }
-    if (RmControllerOf(event, Message::OBJECT_DESTROYED) != nullptr)
+    if (IsRmControllerEvent(event, Message::OBJECT_DESTROYED))
     {
         if (CountAlive() <= m_Threshold)
             SetState(RM_TRIGGER_FIRED);
@@ -225,12 +225,10 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
             SetState(RM_TRIGGER_FIRED);
         return true;
     }
-    CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DAMAGED);
-    if (controller == nullptr)
+    ObjectDamagedMessage const* const damage = RmRecordOf<Message::OBJECT_DAMAGED>(event);
+    if (damage == nullptr)
         return false;
 
-    ObjectDamagedMessage const* damage =
-        static_cast<ObjectDamagedMessage const*>(controller->DataPtr);
     CRmSpawnRecord* record = nullptr;
     for (CRmSpawnRecord* spawnRecord : m_Records->Records)
     {
@@ -612,7 +610,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 {
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
 
-    if (RmControllerOf(event, Message::HEARTBEAT) != nullptr)
+    if (IsRmControllerEvent(event, Message::HEARTBEAT))
     {
         RefreshObjectives();
         return true;
@@ -627,24 +625,19 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::SPACE_ENTER))
+    if (pub::Controller::SpaceEnterMessage const* spaceEnter = RmRecordOf<Message::SPACE_ENTER>(event))
     {
-        pub::Controller::SpaceEnterMessage const* spaceEnter =
-            static_cast<pub::Controller::SpaceEnterMessage const*>(controller->DataPtr);
         SendSystemConversations(spaceEnter->PlayerID, spaceEnter->SystemID);
         return true;
     }
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::SYSTEM_ENTER))
+    if (pub::Controller::SystemEnterMessage const* systemEnter = RmRecordOf<Message::SYSTEM_ENTER>(event))
     {
-        pub::Controller::SystemEnterMessage const* systemEnter =
-            static_cast<pub::Controller::SystemEnterMessage const*>(controller->DataPtr);
         SendSystemConversations(systemEnter->PlayerID, systemEnter->SystemID);
         return true;
     }
 
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::GROUP_MEMBER_JOINED))
+    if (GameClientID const* playerID = RmRecordOf<Message::GROUP_MEMBER_JOINED>(event))
     {
-        GameClientID const* playerID = static_cast<GameClientID const*>(controller->DataPtr);
         if (!IsMissionPlayer(*playerID))
             return true;
         OnPlayerJoined(*playerID);
@@ -664,10 +657,8 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::PLAYER_LOAD))
+    if (pub::Controller::PlayerLoadMessage const* load = RmRecordOf<Message::PLAYER_LOAD>(event))
     {
-        pub::Controller::PlayerLoadMessage const* load =
-            static_cast<pub::Controller::PlayerLoadMessage const*>(controller->DataPtr);
         std::map<GameClientID, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
         std::map<GameClientID, CContentPlayerState*>::iterator it = playerMap->find(load->PlayerID);
         if (it == playerMap->end())
@@ -677,14 +668,13 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
     }
 
     // Docking fails the mission in single player, once the players were near the battle.
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::DOCK_EVENT))
+    if (pub::Controller::DockEventMessage const* docked = RmRecordOf<Message::DOCK_EVENT>(event))
     {
         if (!pub::SinglePlayer())
             return true;
         if (!m_AreaReached)
             return true;
-        CContentPlayerState const* player = FindContentPlayerStateByShip(
-            static_cast<pub::Controller::DockEventMessage const*>(controller->DataPtr)->ShipID);
+        CContentPlayerState const* player = FindContentPlayerStateByShip(docked->ShipID);
         if (player == nullptr)
             return true;
         if (!IsMissionPlayer(player->GetPlayerID()))
@@ -700,9 +690,9 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
+    if (ObjectDestroyedMessage const* destroyed = RmRecordOf<Message::OBJECT_DESTROYED>(event))
     {
-        OnPlayerShipDestroyed(static_cast<ObjectDestroyedMessage const*>(controller->DataPtr));
+        OnPlayerShipDestroyed(destroyed);
         return true;
     }
 
@@ -1350,7 +1340,7 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
 {
     if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
         return true;
-    if (RmControllerOf(event, Message::DOCK_EVENT) != nullptr)
+    if (IsRmControllerEvent(event, Message::DOCK_EVENT))
         return true;
 
     // The critical loot that the leaving player holds is dropped next to his ship. False,
@@ -1427,10 +1417,8 @@ bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
 
     // Fails when the player who holds the loot dies. In this state there is always a critical
     // loot record.
-    if (CSMControllerEvent const* controller = RmControllerOf(event, Message::OBJECT_DESTROYED))
+    if (ObjectDestroyedMessage const* destroyed = RmRecordOf<Message::OBJECT_DESTROYED>(event))
     {
-        ObjectDestroyedMessage const* destroyed =
-            static_cast<ObjectDestroyedMessage const*>(controller->DataPtr);
         if (!IsMissionPlayer(destroyed->OwnerPlayer))
             return false;
         CRmRecordList critical =

@@ -42,10 +42,10 @@ private:
 
 struct CSMControllerEvent : CSMEventData  // retail: SMControllerEvent
 {
-    int         ControllerID;
-    const void* DataPtr;
+    int         MessageID;  // pub::Controller::Message
+    const void* DataPtr;    // the record of the message
 
-    COMMON_API CSMControllerEvent(int id, const void* data);
+    COMMON_API CSMControllerEvent(int messageID, const void* data);
 };
 
 class CStateMachineMessage;

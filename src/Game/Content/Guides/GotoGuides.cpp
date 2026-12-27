@@ -21,6 +21,9 @@
 #include <cstdint>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Helpers local to this file.
 namespace
 {
@@ -324,7 +327,6 @@ bool CGotoGuide::FindLegPointNearTarget()
 // Retail: 0x06f08c70
 void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
-    using pub::Controller::Message;
     float const approachRange = GOTO_REACH_RANGE < m_Range ? m_Range : GOTO_REACH_RANGE;
     if (m_Ship == nullptr)
         return;
@@ -342,38 +344,35 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
     {
     case Message::TRADELANE_EXIT:
     {
-        pub::Controller::TradelaneMessage const* const lane =
-            static_cast<pub::Controller::TradelaneMessage const*>(parms);
-        if (lane->ShipID == m_TargetID)
+        pub::Controller::TradelaneMessage const& lane = ReadMessage<Message::TRADELANE_EXIT>(parms);
+        if (lane.ShipID == m_TargetID)
             pub::AI::LockManeuvers(m_TargetID, false);
-        if (lane->ShipID == m_Ship->SpaceObjID && m_State == GOTO_TRADE_LANE &&
+        if (lane.ShipID == m_Ship->SpaceObjID && m_State == GOTO_TRADE_LANE &&
             approachSquared < DistanceSquaredZyx(GetShipPosition(m_Ship), leg.PointB))
             SetState(GOTO_WAIT_FOR_TARGET);
         break;
     }
     case Message::TRADELANE_ENTER:
     {
-        pub::Controller::TradelaneMessage const* const lane =
-            static_cast<pub::Controller::TradelaneMessage const*>(parms);
-        if (lane->ShipID == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, lane->EntranceRingID))
+        pub::Controller::TradelaneMessage const& lane = ReadMessage<Message::TRADELANE_ENTER>(parms);
+        if (lane.ShipID == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, lane.EntranceRingID))
             pub::AI::LockManeuvers(m_TargetID, true);
         break;
     }
     case Message::TRADELANE_REQUEST:
     {
-        pub::Controller::TradelaneRequestMessage const* const request =
-            static_cast<pub::Controller::TradelaneRequestMessage const*>(parms);
+        pub::Controller::TradelaneRequestMessage const& request =
+            ReadMessage<Message::TRADELANE_REQUEST>(parms);
         if (m_State >= GOTO_APPROACH && m_State <= GOTO_LEAD_TO_WAYPOINT &&
-            request->ShipID == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, request->RingID))
+            request.ShipID == m_TargetID && IsTargetOnPath(BEHAVIOR_DOCK, request.RingID))
             SetState(GOTO_TRADE_LANE);
         break;
     }
     case Message::FORMATION_REQUEST:
     {
-        pub::Controller::ShipRequestMessage const* const request =
-            static_cast<pub::Controller::ShipRequestMessage const*>(parms);
-        if (m_State == GOTO_WAIT_FOR_TARGET && m_TargetID == request->ShipID &&
-            m_Ship->SpaceObjID == request->TargetID)
+        pub::Controller::ShipRequestMessage const& request = ReadMessage<Message::FORMATION_REQUEST>(parms);
+        if (m_State == GOTO_WAIT_FOR_TARGET && m_TargetID == request.ShipID &&
+            m_Ship->SpaceObjID == request.TargetID)
             SetState(GOTO_TRADE_LANE);
         break;
     }
@@ -381,18 +380,16 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
     {
         if (m_State != GOTO_COMBAT)
             break;
-        ObjectDestroyedMessage const* const destroyed =
-            static_cast<ObjectDestroyedMessage const*>(parms);
-        RemoveCombatant(destroyed->ObjID);
+        ObjectDestroyedMessage const& destroyed = ReadMessage<Message::OBJECT_DESTROYED>(parms);
+        RemoveCombatant(destroyed.ObjID);
         break;
     }
     case Message::COMBAT_STATE:
     {
-        pub::Controller::CombatStateMessage const* const msg =
-            static_cast<pub::Controller::CombatStateMessage const*>(parms);
-        pub::AI::CContentCallback::CSNType const type = msg->Type;
-        WorldObjectID const objectID = msg->ObjectID;
-        WorldObjectID const targetID = msg->TargetID;
+        pub::Controller::CombatStateMessage const& msg = ReadMessage<Message::COMBAT_STATE>(parms);
+        pub::AI::CContentCallback::CSNType const type = msg.Type;
+        WorldObjectID const objectID = msg.ObjectID;
+        WorldObjectID const targetID = msg.TargetID;
         if (m_State == GOTO_COMBAT && type == pub::AI::CContentCallback::CSN_COMBAT_OVER)
         {
             RemoveCombatant(objectID);
@@ -418,7 +415,7 @@ void CGotoGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         break;
     }
     case Message::HEARTBEAT:
-        HandleTimer(*static_cast<float const*>(parms), leg, approachSquared);
+        HandleTimer(ReadMessage<Message::HEARTBEAT>(parms), leg, approachSquared);
         break;
     default:
         break;
@@ -712,7 +709,6 @@ void CDockGuide::SetDockState(GotoGuideState newState)
 // Retail: 0x06f0a620
 void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
-    using pub::Controller::Message;
     bool forward = false;
     switch (msgID)
     {
@@ -739,18 +735,17 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             forward = true;
             break;
         }
-        pub::Controller::DockEventMessage const* const dock =
-            static_cast<pub::Controller::DockEventMessage const*>(parms);
-        if (dock->ShipID != m_Ship->SpaceObjID)
+        pub::Controller::DockEventMessage const& dock = ReadMessage<Message::DOCK_EVENT>(parms);
+        if (dock.ShipID != m_Ship->SpaceObjID)
             break;
         unsigned int type;
         if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
             break;
         UniverseBaseID dockingTarget = NO_BASE_ID;
         pub::SpaceObj::GetDockingTarget(m_DockTargetID, dockingTarget);
-        bool const landed = (type & OBJ_STATION) != 0 && IsSetID(dock->BaseID) &&
-                            dockingTarget == dock->BaseID;
-        bool const inRing = (type & OBJ_DOCKING_RING) != 0 && m_DockTargetID == dock->TargetID;
+        bool const landed = (type & OBJ_STATION) != 0 && IsSetID(dock.BaseID) &&
+                            dockingTarget == dock.BaseID;
+        bool const inRing = (type & OBJ_DOCKING_RING) != 0 && m_DockTargetID == dock.TargetID;
         if (landed || inRing)
             SetDockState(GOTO_DOCK_GUIDE_DOCKED);
         break;
@@ -762,16 +757,15 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             forward = true;
             break;
         }
-        pub::Controller::DockCompleteMessage const* const docked =
-            static_cast<pub::Controller::DockCompleteMessage const*>(parms);
-        if (docked->ShipID != m_Ship->SpaceObjID)
+        pub::Controller::DockCompleteMessage const& docked = ReadMessage<Message::DOCK_COMPLETE>(parms);
+        if (docked.ShipID != m_Ship->SpaceObjID)
             break;
         unsigned int type;
         if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
             break;
         if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
             break;
-        if (m_DockTargetID != docked->DockID)
+        if (m_DockTargetID != docked.DockID)
             break;
         SetDockState(GOTO_DOCK_GUIDE_DOCKED);
         break;
@@ -783,9 +777,8 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
             forward = true;
             break;
         }
-        pub::Controller::TradelaneMessage const* const lane =
-            static_cast<pub::Controller::TradelaneMessage const*>(parms);
-        if (lane->ShipID == m_Ship->SpaceObjID && lane->EntranceRingID == m_DockTargetID)
+        pub::Controller::TradelaneMessage const& lane = ReadMessage<Message::TRADELANE_ENTER>(parms);
+        if (lane.ShipID == m_Ship->SpaceObjID && lane.EntranceRingID == m_DockTargetID)
             SetDockState(GOTO_DOCK_GUIDE_DOCKED);
         break;
     }

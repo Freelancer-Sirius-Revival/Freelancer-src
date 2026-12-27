@@ -29,6 +29,10 @@
 #include <algorithm>
 #include <iterator>
 
+using pub::Controller::Message;
+using pub::Controller::SendTo;
+using pub::Controller::SendToAll;
+
 // Constants and helpers local to this file.
 namespace
 {
@@ -308,8 +312,7 @@ void CContentNpcShip::TetherObjectEvent(WorldObjectID objectID1, WorldObjectID o
     pub::Controller::TetherObjectMessage msg;
     msg.ShipID = objectID1;
     msg.WatchedID = objectID2;
-    unsigned int controller = GetControllerID();
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::TETHER_OBJECT, &msg);
+    SendTo<Message::TETHER_OBJECT>(GetControllerID(), msg);
 }
 
 // A line that calls the player back is repeated; after any other the ship is mute for a moment.
@@ -384,8 +387,7 @@ void CContentNpcShip::LeadObjectEvent(WorldObjectID objectID1, WorldObjectID obj
     msg.Progress = progress;
     msg.Value = value;
     msg.Position = position;
-    unsigned int controller = GetControllerID();
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::LEAD_OBJECT, &msg);
+    SendTo<Message::LEAD_OBJECT>(GetControllerID(), msg);
 }
 
 // Retail: 0x06f34000
@@ -395,8 +397,7 @@ void CContentNpcShip::ShipInSightsEvent(WorldObjectID objectID)
     msg.ObjectID = SpaceObjID;
     msg.OtherID = objectID;
     msg.SystemID = GetSystem()->GetSystemID();
-    pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::SHIP_IN_SIGHTS,
-                                  &msg);
+    SendTo<Message::SHIP_IN_SIGHTS>(g_SpaceSupportControllerID, msg);
 }
 
 // When the guide knows a place, the ship also gets a goto directive to it.
@@ -462,8 +463,7 @@ bool CContentNpcShip::RequestFleeDestination(WorldObjectID objectID, FleeReason 
     msg.ShipID = SpaceObjID;
     msg.Reason = reason;
     msg.SystemID = GetSystem()->GetSystemID();
-    pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::FLEE_REQUEST,
-                                  &msg);
+    SendTo<Message::FLEE_REQUEST>(g_SpaceSupportControllerID, msg);
     return result;
 }
 
@@ -483,8 +483,7 @@ void CContentNpcShip::CombatStateNotification(CSNType type, WorldObjectID object
     msg.TargetID = targetID;
     msg.SystemID = GetSystem()->GetSystemID();
     m_InCombat = (type == CSN_ENGAGE);
-    unsigned int controller = 0;
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
+    SendToAll<Message::COMBAT_STATE>(msg);
 }
 
 // Retail: 0x06f34050
@@ -493,8 +492,7 @@ void CContentNpcShip::CombatDriftEvent()
     pub::Controller::NpcShipSystemMessage msg;
     msg.ShipID = SpaceObjID;
     msg.SystemID = GetSystem()->GetSystemID();
-    pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::COMBAT_DRIFT,
-                                  &msg);
+    SendTo<Message::COMBAT_DRIFT>(g_SpaceSupportControllerID, msg);
 }
 
 // Retail: 0x06f34cb0
@@ -573,8 +571,7 @@ void CContentNpcShip::OnCommLineDone()
     msg.FailTextID = DEFAULT_FAIL_TEXT_ID;
     if (!GetDirectives().empty())
         msg.FailTextID = (unsigned int)GetDirectives().front()->GetFailTextID();
-    unsigned int controller = GetControllerID();
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);
+    SendTo<Message::GUIDE_NOT_FOLLOWED>(GetControllerID(), msg);
 }
 
 // The controller hears about it only when the ship leaves all systems.
@@ -595,8 +592,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
         pub::Controller::NpcShipSystemMessage msg;
         msg.ShipID = SpaceObjID;
         msg.SystemID = System->GetSystemID();
-        unsigned int controller = GetControllerID();
-        pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SYSTEM_EXIT, &msg);
+        SendTo<Message::NPC_SYSTEM_EXIT>(GetControllerID(), msg);
     }
 
     // Not used when the ship leaves all systems.

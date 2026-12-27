@@ -24,6 +24,9 @@
 #include <algorithm>
 #include <memory>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -733,8 +736,7 @@ void CContentPlayerState::JoinMission(unsigned int controllerID, GameClientID su
 {
     m_LiveMissionID = controllerID;
     pub::Controller::PlayerMissionChangedMessage const message = {controllerID, m_PlayerID};
-    unsigned int const noController = 0;
-    pub::Controller::_SendMessage(noController, pub::Controller::Message::PLAYER_MISSION_CHANGED, &message);
+    SendToAll<Message::PLAYER_MISSION_CHANGED>(message);
     if (subID == NO_CLIENT_ID)
         subID = m_PlayerID;
     pub::Player::SetMsnID(m_PlayerID, m_LiveMissionID, subID, notify, notifyArg);

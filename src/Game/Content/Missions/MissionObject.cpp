@@ -33,6 +33,10 @@
 #include <utility>
 #include <string.h>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+using pub::Controller::SendTo;
+
 // Helpers local to this file.
 namespace
 {
@@ -364,27 +368,26 @@ namespace
 void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
                                           void const* messageParms)
 {
-    if (messageID == pub::Controller::Message::BASE_EXIT)
+    if (messageID == Message::BASE_EXIT)
     {
-        pub::Controller::BaseMessage const* const baseExit =
-            static_cast<pub::Controller::BaseMessage const*>(messageParms);
-        if (baseExit->PlayerID == PlayerID && IsSetID(PlayerID))
+        pub::Controller::BaseMessage const& baseExit = ReadMessage<Message::BASE_EXIT>(messageParms);
+        if (baseExit.PlayerID == PlayerID && IsSetID(PlayerID))
             s_ObjectiveTimerRunning = false;
         return;
     }
-    if (messageID == pub::Controller::Message::SPACE_ENTER)
+    if (messageID == Message::SPACE_ENTER)
     {
-        pub::Controller::SpaceEnterMessage const* const spaceEnter =
-            static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms);
-        if (spaceEnter->PlayerID == PlayerID && IsSetID(PlayerID))
+        pub::Controller::SpaceEnterMessage const& spaceEnter =
+            ReadMessage<Message::SPACE_ENTER>(messageParms);
+        if (spaceEnter.PlayerID == PlayerID && IsSetID(PlayerID))
             s_ObjectiveTimerRunning = true;
         return;
     }
-    if (messageID != pub::Controller::Message::HEARTBEAT)
+    if (messageID != Message::HEARTBEAT)
         return;
     if (!s_ObjectiveTimerRunning)
         return;
-    double const sum = (double)(*static_cast<float const*>(messageParms)) +
+    double const sum = (double)ReadMessage<Message::HEARTBEAT>(messageParms) +
                        (double)ObjectiveResendTimer;
     ObjectiveResendTimer = (float)sum;
     if (sum < OBJECTIVE_RESEND_INTERVAL)
@@ -494,7 +497,6 @@ void CMissionObject::RenumberObjectives(GameClientID playerID)
 void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
                                           void const* messageParms)
 {
-    using pub::Controller::Message;
     if (GetPlayerState() == nullptr)
         return;
     if (messageID != Message::PLAYER_LOGOUT && messageID != Message::GROUP_MEMBER_LEFT)
@@ -503,29 +505,29 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
     switch (messageID)
     {
     case Message::PLAYER_SAVE:
-        OnPlayerSave(*static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms));
+        OnPlayerSave(ReadMessage<Message::PLAYER_SAVE>(messageParms));
         break;
     case Message::PLAYER_LOAD:
-        OnPlayerLoad(*static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms));
+        OnPlayerLoad(ReadMessage<Message::PLAYER_LOAD>(messageParms));
         break;
     case Message::PLAYER_LAUNCH:
-        OnPlayerLaunch(*static_cast<pub::Controller::PlayerLaunchMessage const*>(messageParms));
+        OnPlayerLaunch(ReadMessage<Message::PLAYER_LAUNCH>(messageParms));
         break;
     case Message::PLAYER_LOGOUT:
     case Message::GROUP_MEMBER_LEFT:
-        OnPlayerLeft(*static_cast<GameClientID const*>(messageParms));
+        OnPlayerLeft(ReadMessage<Message::PLAYER_LOGOUT>(messageParms));
         break;
     case Message::GROUP_MEMBER_JOINED:
-        OnGroupMemberJoined(*static_cast<GameClientID const*>(messageParms));
+        OnGroupMemberJoined(ReadMessage<Message::GROUP_MEMBER_JOINED>(messageParms));
         break;
     case Message::HEARTBEAT:
-        UpdateJumpers(*static_cast<float const*>(messageParms));
+        UpdateJumpers(ReadMessage<Message::HEARTBEAT>(messageParms));
         break;
     case Message::ABORT_MISSION:
-        OnAbortMission(*static_cast<pub::Controller::AbortMissionMessage const*>(messageParms));
+        OnAbortMission(ReadMessage<Message::ABORT_MISSION>(messageParms));
         break;
     case Message::SHIP_LEFT_SYSTEM:
-        OnShipJump(static_cast<pub::Controller::ShipLeftSystemMessage const*>(messageParms)->ShipID);
+        OnShipJump(ReadMessage<Message::SHIP_LEFT_SYSTEM>(messageParms).ShipID);
         break;
     // The wait of the jumpers starts when the player has arrived.
     case Message::JUMP_IN_COMPLETE:
@@ -533,29 +535,28 @@ void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
             JumpTimer = 0.0f;
         break;
     case Message::DOCK_EVENT:
-        OnDockEvent(*static_cast<pub::Controller::DockEventMessage const*>(messageParms));
+        OnDockEvent(ReadMessage<Message::DOCK_EVENT>(messageParms));
         break;
     case Message::SPACE_ENTER:
-        OnSpaceEnter(*static_cast<pub::Controller::SpaceEnterMessage const*>(messageParms));
+        OnSpaceEnter(ReadMessage<Message::SPACE_ENTER>(messageParms));
         break;
     case Message::SPACE_EXIT:
-        OnSpaceExit(*static_cast<pub::Controller::SpaceExitMessage const*>(messageParms));
+        OnSpaceExit(ReadMessage<Message::SPACE_EXIT>(messageParms));
         break;
     case Message::OBJECT_DESTROYED:
-        OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(messageParms));
+        OnObjectDestroyed(ReadMessage<Message::OBJECT_DESTROYED>(messageParms));
         break;
     case Message::SYSTEM_ENTER:
-        PlaceJumpersAtLaunch(*static_cast<pub::Controller::SystemEnterMessage const*>(messageParms));
+        PlaceJumpersAtLaunch(ReadMessage<Message::SYSTEM_ENTER>(messageParms));
         break;
     case Message::GUIDE_NOT_FOLLOWED:
         OnMissionFail();
         break;
     case Message::FORMATION_LEADER_CHANGED:
-        OnFormationLeaderChanged(
-            *static_cast<pub::Controller::FormationLeaderChangedMessage const*>(messageParms));
+        OnFormationLeaderChanged(ReadMessage<Message::FORMATION_LEADER_CHANGED>(messageParms));
         break;
     case Message::NPC_SHIP_CREATED:
-        OnNpcShipCreated(messageParms);
+        OnNpcShipCreated(ReadMessage<Message::NPC_SHIP_CREATED>(messageParms));
         break;
     default:
         break;
@@ -813,10 +814,8 @@ void CMissionObject::OnFormationLeaderChanged(pub::Controller::FormationLeaderCh
     }
 }
 
-void CMissionObject::OnNpcShipCreated(void const* messageParms)
+void CMissionObject::OnNpcShipCreated(CContentNpcShip* npc)
 {
-    CContentNpcShip* const* npcParms = static_cast<CContentNpcShip* const*>(messageParms);
-    CContentNpcShip* npc = *npcParms;
     if (npc->GetControllerID() != ControllerID)
         return;
     if (GetPlayerState() == nullptr)
@@ -832,7 +831,7 @@ void CMissionObject::OnNpcShipCreated(void const* messageParms)
         Jumpers.push_back(jumper);
         Jumpers.back().Npc = npc;
     }
-    AttachRandEncNpc(npcParms);
+    AttachRandEncNpc(npc);
     for (unsigned int labelID : npc->GetLabelIDs())
         LabelObjects.insert(std::make_pair(labelID, npc->SpaceObjID));
 }
@@ -884,9 +883,9 @@ char const* CMissionObject::MissionStateToName(int state)
 }
 
 // Retail: 0x06ebf6f0
-void CMissionObject::OnNpcSystemEnter(void const* parms)
+void CMissionObject::OnNpcSystemEnter(pub::Controller::NpcSystemEnterMessage const& arrival)
 {
-    (void)parms;
+    (void)arrival;
 }
 
 // Retail: 0x06f15940
@@ -1252,7 +1251,7 @@ void CMissionObject::UpdateJumpers(float deltaTime)
         arrival.ShipID = it->Npc->SpaceObjID;
         arrival.SystemID = jumpSystem->GetSystemID();
         arrival.ArrivalObjID = NO_OBJECT_ID;
-        OnNpcSystemEnter(&arrival);
+        OnNpcSystemEnter(arrival);
         it->State = JUMPER_IN_SYSTEM;
     }
     JumpPending = false;
@@ -1323,7 +1322,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
         arrival.ShipID = it->Npc->SpaceObjID;
         arrival.SystemID = systemEnter.SystemID;
         arrival.ArrivalObjID = systemEnter.ArrivalObjID;
-        OnNpcSystemEnter(&arrival);
+        OnNpcSystemEnter(arrival);
         it->State = JUMPER_IN_SYSTEM;
     }
 }
@@ -1425,9 +1424,8 @@ MissionRandEnc::MissionRandEnc()
 // When all ships of the encounter exist and it has an arrival object, the ships form one new
 // formation, picked by weight. ENCOUNTER_LAUNCHED is then sent.
 // Retail: 0x06f14e80
-void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
+void CMissionObject::AttachRandEncNpc(CContentNpcShip* npc)
 {
-    CContentNpcShip* npc = *npcParms;
     std::list<MissionRandEnc>::iterator encIt = RandEncs.begin();
     for (; encIt != RandEncs.end(); ++encIt)
     {
@@ -1517,7 +1515,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
 
     std::list<unsigned int> launched;
     launched.push_back(encIt->NicknameID.ID);
-    pub::Controller::_SendMessage(ControllerID, pub::Controller::Message::ENCOUNTER_LAUNCHED, &launched);
+    SendTo<Message::ENCOUNTER_LAUNCHED>(ControllerID, launched);
     encIt->NpcCount = 0;
 }
 

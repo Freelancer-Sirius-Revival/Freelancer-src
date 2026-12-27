@@ -34,6 +34,9 @@
 #include <cstring>
 #include <list>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Types, variables and helpers local to this file.
 namespace
 {
@@ -1152,10 +1155,8 @@ void __cdecl ApplyDockTerminalStates()
     }
     s_DockTerminals.clear();
 
-    for (int index = 0; index < (int)occupiedTargets.size(); ++index)
+    for (WorldObjectID const targetID : occupiedTargets)
     {
-        unsigned int const controller = 0;
-        WorldObjectID targetID = occupiedTargets[index];
-        pub::Controller::_SendMessage(controller, pub::Controller::Message::JUMPGATE_ACT, &targetID);
+        SendToAll<Message::JUMPGATE_ACT>(targetID);
     }
 }

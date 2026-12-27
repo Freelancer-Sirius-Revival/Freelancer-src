@@ -24,6 +24,9 @@
 #include <new>
 #include <string.h>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -82,15 +85,13 @@ namespace
     void CMission01a::HandleMissionMessage(pub::Controller::Message messageID,
                                            void const* messageParms)
     {
-        using pub::Controller::Message;
         if (messageID == Message::BASE_ENTER)
         {
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
-            pub::Controller::BaseMessage const* baseEnter =
-                static_cast<pub::Controller::BaseMessage const*>(messageParms);
-            if (baseEnter->PlayerID != PlayerState->GetPlayerID())
+            pub::Controller::BaseMessage const& baseEnter = ReadMessage<Message::BASE_ENTER>(messageParms);
+            if (baseEnter.PlayerID != PlayerState->GetPlayerID())
                 return;
-            if (baseEnter->BaseID != s_Li0101BaseID)
+            if (baseEnter.BaseID != s_Li0101BaseID)
                 return;
             if (m_BaseEnterHandled)
                 return;
@@ -100,27 +101,25 @@ namespace
         }
         if (messageID == Message::PLAYER_SAVE)
         {
-            pub::Controller::PlayerSaveMessage const* save =
-                static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->PlayerID != PlayerState->GetPlayerID())
+            pub::Controller::PlayerSaveMessage const& save = ReadMessage<Message::PLAYER_SAVE>(messageParms);
+            if (save.PlayerID != PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_SAVE, messageParms);
             if (!m_BaseEnterHandled)
                 return;
-            fprintf(save->File, "\n[Mission01aSave]\n");
-            fprintf(save->File, "MissionStateNum = %d\n\n", m_PreviousMissionState);
+            fprintf(save.File, "\n[Mission01aSave]\n");
+            fprintf(save.File, "MissionStateNum = %d\n\n", m_PreviousMissionState);
             return;
         }
         if (messageID == Message::PLAYER_LOAD)
         {
-            pub::Controller::PlayerLoadMessage const* load =
-                static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->PlayerID != PlayerState->GetPlayerID())
+            pub::Controller::PlayerLoadMessage const& load = ReadMessage<Message::PLAYER_LOAD>(messageParms);
+            if (load.PlayerID != PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
-            INIReader* reader = load->Reader;
+            INIReader* reader = load.Reader;
             INIReader::State savedState;
             reader->GetState(savedState);
             reader->Reset();
@@ -176,13 +175,11 @@ namespace
     void CMission01b::HandleMissionMessage(pub::Controller::Message messageID,
                                            void const* messageParms)
     {
-        using pub::Controller::Message;
         if (messageID == Message::BASE_ENTER)
         {
             CMissionScript::HandleMissionMessage(Message::BASE_ENTER, messageParms);
-            pub::Controller::BaseMessage const* baseEnter =
-                static_cast<pub::Controller::BaseMessage const*>(messageParms);
-            if (PlayerState->GetPlayerID() != baseEnter->PlayerID)
+            pub::Controller::BaseMessage const& baseEnter = ReadMessage<Message::BASE_ENTER>(messageParms);
+            if (PlayerState->GetPlayerID() != baseEnter.PlayerID)
                 return;
             if (m_BaseEnterHandled)
                 return;
@@ -203,29 +200,27 @@ namespace
         }
         if (messageID == Message::PLAYER_SAVE)
         {
-            pub::Controller::PlayerSaveMessage const* save =
-                static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->PlayerID != PlayerState->GetPlayerID())
+            pub::Controller::PlayerSaveMessage const& save = ReadMessage<Message::PLAYER_SAVE>(messageParms);
+            if (save.PlayerID != PlayerState->GetPlayerID())
                 return;
             if (!pub::SinglePlayer())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_SAVE, messageParms);
-            fprintf(save->File, "\n[Mission01bSave]\n");
-            fprintf(save->File, "MissionStateNum = %d\n\n", m_PreviousMissionState);
+            fprintf(save.File, "\n[Mission01bSave]\n");
+            fprintf(save.File, "MissionStateNum = %d\n\n", m_PreviousMissionState);
             return;
         }
         if (messageID == Message::PLAYER_LOAD)
         {
-            pub::Controller::PlayerLoadMessage const* load =
-                static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->PlayerID != PlayerState->GetPlayerID())
+            pub::Controller::PlayerLoadMessage const& load = ReadMessage<Message::PLAYER_LOAD>(messageParms);
+            if (load.PlayerID != PlayerState->GetPlayerID())
                 return;
             CMissionScript::HandleMissionMessage(Message::PLAYER_LOAD, messageParms);
             INIReader::State savedState;
-            load->Reader->GetState(savedState);
-            load->Reader->Reset();
-            LoadSuccessState(load->Reader);
-            load->Reader->SetState(savedState);
+            load.Reader->GetState(savedState);
+            load.Reader->Reset();
+            LoadSuccessState(load.Reader);
+            load.Reader->SetState(savedState);
             m_BaseEnterHandled = true;
             return;
         }

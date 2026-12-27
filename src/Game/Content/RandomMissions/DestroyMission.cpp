@@ -36,6 +36,9 @@
 #include <new>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // This file's message type. Nothing reads it; creating it only advances the generator.
 unsigned int const DESTROY_MISSION_MESSAGE_TYPE = CStateMachineMessage::GenerateUniqueMessageType();
 
@@ -253,9 +256,7 @@ bool CDestroyMission::HandleAnyState(CSMEventData const* event)
 // The base class gets every message, except OBJECT_DESTROYED while a machine runs.
 void CDestroyMission::HandleControllerEvent(CSMControllerEvent const* controller)
 {
-    using pub::Controller::Message;
-    // ControllerID holds the id of the controller message.
-    switch ((Message)controller->ControllerID)
+    switch ((Message)controller->MessageID)
     {
     case Message::HEARTBEAT:
         RefreshAllObjectives();
@@ -266,13 +267,13 @@ void CDestroyMission::HandleControllerEvent(CSMControllerEvent const* controller
         break;
     case Message::GROUP_MEMBER_LEFT:
     {
-        CRmPlayerLeftMessage left(*static_cast<GameClientID const*>(controller->DataPtr));
+        CRmPlayerLeftMessage left(ReadMessage<Message::GROUP_MEMBER_LEFT>(controller->DataPtr));
         for (int index = 0; index < (int)m_RunningMachines.size(); ++index)
             SendImmediateMessage(&left, m_RunningMachines[index]);
         break;
     }
     case Message::PLAYER_SAVE:
-        OnPlayerSave(*static_cast<pub::Controller::PlayerSaveMessage const*>(controller->DataPtr));
+        OnPlayerSave(ReadMessage<Message::PLAYER_SAVE>(controller->DataPtr));
         break;
     default:
         break;

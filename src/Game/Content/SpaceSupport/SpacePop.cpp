@@ -35,6 +35,9 @@
 #include <new>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Constants local to this file.
 namespace
 {
@@ -221,7 +224,7 @@ namespace
 
     private:
         // Fills the area at the end of the lane.
-        void OnTradelaneEnter(pub::Controller::TradelaneMessage const* entered);
+        void OnTradelaneEnter(pub::Controller::TradelaneMessage const& entered);
     };
 
     // Retail: 0x06f5a550
@@ -420,25 +423,25 @@ namespace
         FillZones(nearObject, nearShares, request, budget, &spawned);
     }
 
-    void CSpacePop::OnTradelaneEnter(pub::Controller::TradelaneMessage const* entered)
+    void CSpacePop::OnTradelaneEnter(pub::Controller::TradelaneMessage const& entered)
     {
         if (!s_SpacePopPopulationEnabled)
             return;
-        CSystemInfo* system = FindSystemInfo(entered->SystemID);
-        if (system->FindShip(entered->ShipID) == nullptr)
+        CSystemInfo* system = FindSystemInfo(entered.SystemID);
+        if (system->FindShip(entered.ShipID) == nullptr)
             return;
         TradeLane* lane;
-        system->FindTradeLaneByRing(entered->EntranceRingID, &lane);
+        system->FindTradeLaneByRing(entered.EntranceRingID, &lane);
         if (lane == nullptr)
             return;
-        CContentPlayerState const* state = FindContentPlayerStateByShip(entered->ShipID);
+        CContentPlayerState const* state = FindContentPlayerStateByShip(entered.ShipID);
         if (state == nullptr)
             return;
         CContentPlayerShip* ship = state->GetShipObject();
 
         // An unknown exit ring counts as ahead, and so does the entrance ring itself.
-        size_t const entryIndex = FindRingIndex(lane->Rings, entered->EntranceRingID);
-        bool const ahead = entryIndex <= FindRingIndex(lane->Rings, entered->ExitRingID);
+        size_t const entryIndex = FindRingIndex(lane->Rings, entered.EntranceRingID);
+        bool const ahead = entryIndex <= FindRingIndex(lane->Rings, entered.ExitRingID);
         if (s_SpacePopEncounterEnabled)
             system->SpawnTradeLaneAttack(ship, ahead ? 1 : -1, (int)entryIndex, lane);
         PopulateAtLaneEnd(system, lane, ahead ? (int)lane->Rings.size() - 1 : 0, ship);
@@ -448,7 +451,6 @@ namespace
     // lane, the area at the end of the lane is filled.
     void CSpacePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
-        using pub::Controller::Message;
         switch (messageID)
         {
         case Message::HEARTBEAT:
@@ -459,13 +461,12 @@ namespace
         {
             if (!s_SpacePopPopulationEnabled)
                 break;
-            pub::Controller::SystemEnterMessage const* const event =
-                static_cast<pub::Controller::SystemEnterMessage const*>(parms);
-            CContentPlayerState const* state = FindContentPlayerState(event->PlayerID);
+            pub::Controller::SystemEnterMessage const& event = ReadMessage<Message::SYSTEM_ENTER>(parms);
+            CContentPlayerState const* state = FindContentPlayerState(event.PlayerID);
             CContentPlayerShip* ship = state->GetShipObject();
-            if (ship == nullptr || event->OtherSystemID == NO_SYSTEM_ID)
+            if (ship == nullptr || event.OtherSystemID == NO_SYSTEM_ID)
                 break;
-            PopulateAround(state->GetSystemRecord(), ship, event->Position);
+            PopulateAround(state->GetSystemRecord(), ship, event.Position);
             break;
         }
         case Message::SPACE_ENTER:
@@ -473,14 +474,14 @@ namespace
             if (!s_SpacePopPopulationEnabled)
                 break;
             CContentPlayerState const* state =
-                FindContentPlayerState(static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->PlayerID);
+                FindContentPlayerState(ReadMessage<Message::SPACE_ENTER>(parms).PlayerID);
             Vector position;
             state->GetShipObject()->GetPosition(&position);
             PopulateAround(state->GetSystemRecord(), state->GetShipObject(), position);
             break;
         }
         case Message::TRADELANE_ENTER:
-            OnTradelaneEnter(static_cast<pub::Controller::TradelaneMessage const*>(parms));
+            OnTradelaneEnter(ReadMessage<Message::TRADELANE_ENTER>(parms));
             break;
         default:
             break;

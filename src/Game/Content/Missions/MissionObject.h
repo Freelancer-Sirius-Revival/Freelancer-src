@@ -340,8 +340,8 @@ public:
     virtual void LoadMission(INIReader* reader);
     virtual MissionState MissionStateFromName(char const* name);
     virtual char const* MissionStateToName(int state);
-    // parms is an NpcSystemEnterMessage.
-    virtual void OnNpcSystemEnter(void const* parms);
+    // A jumper has come into its new system.
+    virtual void OnNpcSystemEnter(pub::Controller::NpcSystemEnterMessage const& arrival);
 
     // "Player" is the player's ship. 0 when there is no such ship.
     WorldObjectID GetLabelShipID(FixedString<0x30> const& label);
@@ -377,7 +377,7 @@ public:
     // The objectives are renumbered when a visible rep_inst objective names the new leader.
     void OnFormationLeaderChanged(pub::Controller::FormationLeaderChangedMessage const& changed);
     // Marks the NPC and adds it to the jumpers, its random encounter and LabelObjects.
-    void OnNpcShipCreated(void const* messageParms);
+    void OnNpcShipCreated(CContentNpcShip* npc);
     // Takes the jumpers out of the system when the player's ship jumps, or the one NPC that
     // jumped.
     void OnShipJump(WorldObjectID shipID);
@@ -411,9 +411,9 @@ public:
     void RemoveJumperNpc(WorldObjectID objID);
     // Only enabled encounters get the message.
     void NotifyRandEncs(pub::Controller::Message messageID, void const* messageParms);
-    void AttachRandEncNpc(CContentNpcShip* const* npcParms);
+    void AttachRandEncNpc(CContentNpcShip* npc);
     // Also applies the [Invulnerables] and [Decloaked] rows.
-    void RegisterNpc(CContentNpcShip* const* npcParms);
+    void RegisterNpc(CContentNpcShip* npc);
     // labelID.
     bool HasObjectLabel(WorldObjectID objID, unsigned int labelID);
     // The objects with this label, in the order of their creation.

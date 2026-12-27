@@ -460,9 +460,8 @@ void CMissionObject::DestroyMissionObjects()
         system->DestroyMissionObjects();
 }
 
-void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
+void CMissionObject::RegisterNpc(CContentNpcShip* npc)
 {
-    CContentNpcShip* npc = *npcParms;
     WorldObjectID npcID = npc->SpaceObjID;
     NpcObjects.emplace(npcID, npc);
 

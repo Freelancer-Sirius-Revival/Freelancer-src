@@ -24,6 +24,9 @@
 #include <cstring>
 #include <utility>
 
+using pub::Controller::Message;
+using pub::Controller::SendTo;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -238,7 +241,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter const* character)
             msg.Kind = pub::Controller::MISSION_OFFER_CONTROLLER;
             msg.Accepted = true;
             msg.PlayerID = state->GetPlayerID();
-            pub::Controller::_SendMessage(controller, pub::Controller::Message::MISSION_RESPONSE, &msg);
+            SendTo<Message::MISSION_RESPONSE>(controller, msg);
         }
         return true;
     }

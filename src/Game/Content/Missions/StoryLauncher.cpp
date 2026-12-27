@@ -9,6 +9,9 @@
 
 #include <new>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -41,11 +44,11 @@ namespace
     // Retail: 0x06ea6f50
     void CStoryLauncher::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {
-        if (messageID != pub::Controller::Message::PLAYER_LOGIN)
+        if (messageID != Message::PLAYER_LOGIN)
             return;
 
         pub::Controller::CStoryCreateParms storyParms;
-        storyParms.PlayerID = *static_cast<GameClientID const*>(messageParms);
+        storyParms.PlayerID = ReadMessage<Message::PLAYER_LOGIN>(messageParms);
         char modulePath[MAX_PATH];
         GetModuleFileNameA(g_ContentModule, modulePath, MAX_PATH);
         pub::Controller::Create(modulePath, "Story", &storyParms, pub::Controller::NORMAL);
