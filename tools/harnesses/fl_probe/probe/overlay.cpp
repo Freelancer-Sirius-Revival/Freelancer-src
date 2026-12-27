@@ -156,6 +156,7 @@ std::string DescribeStep(const ProbeStep& step) {
     case StepAction::TypeText: return "type \"" + step.text + "\"";
     case StepAction::WaitState: return "wait for " + DescribeWaitState(step);
     case StepAction::Scene: return step.sceneAction;
+    case StepAction::Story: return step.sceneAction;
     case StepAction::Quit: return "quit the game";
     }
     return StepActionName(step.action);

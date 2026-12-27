@@ -369,6 +369,8 @@ void Normalize3(double v[3]) {
     }
 }
 
+}  // namespace
+
 // Rotation rows with the camera axes as columns: right, up, back (= -forward).
 void LookRotation(const double from[3], const double to[3], float rot[9]) {
     double f[3] = {to[0] - from[0], to[1] - from[1], to[2] - from[2]};
@@ -387,6 +389,8 @@ void LookRotation(const double from[3], const double to[3], float rot[9]) {
         rot[i * 3 + 2] = static_cast<float>(-f[i]);
     }
 }
+
+namespace {
 
 // The override camera of this frame; false for mode game or a target that is not there.
 bool SceneCameraTransform(float halfFovXDeg, float rot[9], float pos[3]) {
@@ -1042,7 +1046,8 @@ bool ParseTriple(const std::string& text, double out[3]) {
     return true;
 }
 
-// The object id of a spec: player, ship:<id>, obj:<id>, object:<nickname>, nearest:<type>.
+// The object id of a spec: player, ship:<id>, obj:<id>, object:<nickname>, label:<mission label>
+// (story.cpp), nearest:<type>.
 unsigned int SceneObjectOf(const std::string& spec) {
     const std::string s = ToLower(Trim(spec));
     if (s == "player") {
@@ -1060,6 +1065,9 @@ unsigned int SceneObjectOf(const std::string& spec) {
     if (kind == "object") {
         const FnCreateId createId = SceneCreateId();
         return createId != nullptr ? createId(value.c_str()) : 0;
+    }
+    if (kind == "label") {
+        return StoryObjectOf(value);
     }
     if (kind == "nearest") {
         const unsigned int mask = SceneTypeMask(value);

@@ -225,7 +225,8 @@ bool ReadAnimationState(AnimationState& out) {
                 const uint8_t* sequence = *reinterpret_cast<const uint8_t* const*>(node + 8);
                 if (sequence != nullptr && sequence[gs.seqLetterbox] != 0 && sequence[gs.seqActive] != 0) {
                     ++out.letterboxed;
-                    if (out.skippable == nullptr && sequence[gs.seqPlaying] != 0 && sequence[gs.seqSkippable] != 0) {
+                    if (out.skippable == nullptr && sequence[gs.seqPlaying] != 0 &&
+                        (sequence[gs.seqSkippable] != 0 || g_Config.skipAllAnimations)) {
                         out.skippable = sequence;
                     }
                 }

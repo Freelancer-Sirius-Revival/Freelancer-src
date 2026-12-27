@@ -379,6 +379,7 @@ enum class StepAction {
     TypeText,
     WaitState,
     Scene,  // camera, marker, annotate, pop_sphere (RunSceneStep)
+    Story,  // player_move, player_follow, player_target, player_shoot, protect (RunStoryStep)
     Quit
 };
 
@@ -537,6 +538,8 @@ struct ProbeConfig {
     // on_failure = quit (a failed step ends the scenario) or continue (the step is skipped and
     // the next step runs).
     bool quitOnFailure = true;
+    // stop_event = <event>: a counted event that ends the scenario as a failed step does.
+    std::string stopEvent;
     // seed = <n>: the value srand gets in freelancer.exe and Server.dll; seed = off keeps the
     // game's own. Default with the virtual clock: 1.
     bool seedFixed = false;
@@ -576,6 +579,8 @@ struct ProbeConfig {
     // skip_animations = true: a skippable letterboxed script sequence (launch, landing, room
     // entry) is skipped with one Escape press as soon as it plays.
     bool skipAnimations = false;
+    // skip_animations = all: also the scenes of the story, which need [Cinematics] escape_skips_all.
+    bool skipAllAnimations = false;
     // run_permission_wait = false: the server role skips WaitForServerRunPermission and the client
     // role RemoteServer.dll's WaitForClientRunPermission, so neither process waits for the other's
     // frame (the run-permission events are shared by every game process of the session).
@@ -972,6 +977,12 @@ extern float g_ObjectivePosition[3];
 extern float g_DestinationPosition[3];
 std::string PositionText(const float position[3]);
 bool ReadDwordsGuarded(const void* src, unsigned int* out, int count);
+
+// story.cpp
+void StoryTick();
+unsigned int StoryObjectOf(const std::string& label);
+// False while the game does not accept the step yet.
+bool RunStoryStep(const ProbeStep& step);
 
 // scene_markers.cpp
 void RecordNpcGoto(unsigned int ship, const float* destination);
@@ -1968,6 +1979,7 @@ unsigned int SceneTypeMask(const std::string& name);
 bool ParseTriple(const std::string& text, double out[3]);
 unsigned int SceneObjectOf(const std::string& spec);
 bool ScenePoint(const std::string& spec, double out[3], float* rotOut = nullptr);
+void LookRotation(const double from[3], const double to[3], float rot[9]);
 
 struct SceneCameraSpec {
     std::string mode = "game";

@@ -68,6 +68,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
 | `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
+| `story` | `story_*` | after changes to the missions in `Content.dll`, to the AI or to the scenes; not part of `full` |
 | `flhook` | `mp_flhook_*` | after changes to `plugins/flhook` or to the server's part of the plugin interface; needs the build of `plugins/flhook/FLHook.sln`; never part of the other passes |
 | `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
@@ -85,6 +86,7 @@ Approximate times, without the waits for locks:
 | `mp` | 16 minutes |
 | `full` | 23 minutes |
 | `engine` | 20 s |
+| `story` | 1 minute |
 | `flhook` | 31 minutes |
 | `compat` | 1 minute; the first run also copies the original installation |
 
@@ -108,6 +110,7 @@ Approximate times, without the waits for locks:
 | `probe/overlay.cpp` | Run overlay, installation of the pipeline hooks |
 | `probe/net_guard.cpp` | Network guard |
 | `probe/multiplayer.cpp` | User folders, registry, packet trace, wrong client reports |
+| `probe/story.cpp` | Steps for the original missions ([Story missions](#story-missions)) |
 | `probe/server_tests.cpp`, `probe/server_log.cpp` | Missile and solar tests; server settings, server log lines, watched objects, FLServer's window |
 | `channel_probe.cpp`, `joint_probe.cpp` | Animation channel test, dump of the joint blocks |
 | `idle_connect.cpp`, `net_guard_test.cpp` | Separate programs: connections without login, test of the network guard |
@@ -217,6 +220,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `submit_directive`* | `ship_id`, `kind` (the name of the order), `op_type`, `priority`, `result`; for a goto `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far`; also counted as `submit_directive.<kind>` |
 | `instant_tradelane`* | `ship_id`, `lane_id`, `exit_ring` (the next ring), `lane_speed_bits`, `lane_speed_hex` (the spawn offset in metres as float bits), `result` |
 | `set_timer`* | `controller`, `timer_id`, `user_data`, `timeout` |
+| `story_mission`*, `story_mission_end`*, `trigger`*, `player_shoot_done`* | [Story missions](#story-missions) |
 | `positions` | Player ship and ships with a directive (`trace_positions`); `npc_comm` with `muted` and `lines_left` (`trace_npc_comm`) |
 | `rm_objective_zone`* | Zone picked for a random mission offer: `nickname`, `system`, `exclusion`, `candidates` |
 | `rm_create` | `result` (0 ok, 1 no enemy group, 2 no offer, 3 no objective), `difficulty`, `offer_group`, `zone`, `dest_system`, `enemy_group`; `wait_event` waits for `rm_create.<result>`. The first 60. |
@@ -279,7 +283,9 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `max_seconds` | Real seconds until the watchdog quits the run (45, at most 900). The runner ends the process 15 s later; without the key 50 s after the start. |
 | `quit_grace` | Seconds after the quit until the probe ends a process that still runs (5, at least 1). |
 | `on_failure` | `quit` ends the run at a failed wait or click, `continue` goes on with the next step (`quit`). The run fails with both. |
+| `stop_event` | A counted event (as for `wait_event`) that ends the run as a failed step does, for example `mission_message.failure` (none). |
 | `out_dir` | Folder of the pictures, relative to the repository (`.out/<scenario>`). |
+| `story_start` | Script of a story mission from `m01b` to `m13`: the run loads a save in which this mission starts. Not together with `save_file`. |
 | `save_file`, `staged_save_name`, `char_name` | Save to load, its name during the run (`fl_probe_pilot.fl`; must have the form `fl_probe_*.fl`) and the `name` of its `[Player]` (`fl_probe_pilot`). |
 | `virtual_clock` | Frames per game second of the virtual clock, 1 to 1000 (0, real clocks). |
 | `virtual_clock_pace` | `realtime` or `none`, as fast as possible (`realtime`). |
@@ -290,7 +296,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `virtual_input` | The scenario's input instead of the real one (on when a step needs it). |
 | `input_isolation` | Real input kept away from the game, window in the background (`true`). |
 | `control_lookup` | `fast` or `full`, a scan of every grid point (`fast`). |
-| `skip_animations` | Skips letterboxed sequences and camera moves in bases with Escape (`false`). Sends no Escape while a window is open over the sequence, such as the offer of a person in a bar. |
+| `skip_animations` | Skips letterboxed sequences and camera moves in bases with Escape (`false`). `all` also skips the scenes of story missions. Sends no Escape while a window is open over the sequence, such as the offer of a person in a bar. |
 | `intro_movies` | `true` plays all startup movies, `first` the first one (`false`). |
 | `mute` | Mutes the game in the Windows volume mixer (`false`). Windows keeps the setting for the path of the EXE, so later runs of the working copy can stay muted. |
 | `random_population` | `false` keeps the random population off (`true`). |
@@ -451,7 +457,7 @@ These steps take effect at once. Markers and annotations are drawn into captures
 
 All modes: `fov`, the horizontal half-angle at 4:3 in degrees (0, the game's), and `lock_target`: keeps the object the target names now (`false`).
 
-A place is `x, y, z`, `player`, `ship:<id>`, `obj:<id>`, `object:<nickname>`, `nearest:<type>` (`ship`, `station`, `planet`, `solar`, `lane`, `loot`, `missile`), each also with `@<hardpoint>` (single player) or `+local:x, y, z` (right, up, back in metres). In a multiplayer client also `server:player` and `server:<id>` (`server_objects`), for markers `round:player` and `round:other`.
+A place is `x, y, z`, `player`, `ship:<id>`, `obj:<id>`, `object:<nickname>`, `label:<label>` ([Story missions](#story-missions)), `nearest:<type>` (`ship`, `station`, `planet`, `solar`, `lane`, `loot`, `missile`), each also with `@<hardpoint>` (single player) or `+local:x, y, z` (right, up, back in metres). In a multiplayer client also `server:player` and `server:<id>` (`server_objects`), for markers `round:player` and `round:other`.
 
 `marker` adds a marker with the key `id`; the same `id` replaces it, `clear = <id>` or `all` removes it. Common keys: `kind` (`box`), `at`, `to`, `label`, `color` (a name or `r, g, b`), `size` in pixels (box 14, others 18), `radius` in metres (0), `offset` in pixels, `width` of lines (2).
 
@@ -488,6 +494,54 @@ A place is `x, y, z`, `player`, `ship:<id>`, `obj:<id>`, `object:<nickname>`, `n
 Texts can have counts: `{<marker id>}`, `{<marker id>_all}`, `{ships}`, `{solars}`, `{lanes}`, `{spheres}`, `{lights}` (`light_count`), `{report_age}` and `{report_limit}` (`hold_updates`).
 
 Keys of `pair`: `left`, `middle`, `right` (paths) with `<panel>_label` and `<panel>_sublabel`; `title`, `caption`, `legend`; `zoom = x0, y0, x1, y1` in source pixels adds a row of enlargements (can repeat), with `zoom_label` and `zoom_<panel>` for another place in one panel; `difference = <gain>` adds a panel with the difference of two pictures, with `difference_label`. `fit = height` joins pictures of different shape at one height: `panel_height` (the lowest), `gap` in pixels (6), `gap_arrow`, `gap_above`, `gap_below` (an arrow needs a gap of at least 40), `crop` and `box = <panel>, x0, y0, x1, y1, <n>`.
+
+### Story missions
+
+A scenario of the group `story_*` plays an original mission with the script of the `DATA` folder. It needs these lines:
+
+```ini
+[probe]
+test_plugin = story_server
+decomp_extended = [Plugins] game = fl_probe_story
+skip_animations = all
+trace = true
+stop_event = mission_message.failure
+```
+
+The plugin `test_plugins/story_server.cpp` reads the triggers of the running script missions once per frame and puts a report in front of the actions of each trigger. The scenario presses keys and clicks as a player does. These steps help the player. Each one waits until the game accepts it, at most `timeout` seconds (10), and it waits while a message stops the game.
+
+| Action | Keys (default) |
+|---|---|
+| `player_move` | Moves the ship to `distance` metres (0) in front of the place `to`, on the line to its present position. `to` can also be `objective` or `destination`, the positions of the last `mission_objectives`. The ship looks at the place, or at `look_at`. |
+| `player_follow` | Moves the ship as `player_move` does, now and during the next steps, whenever it is more than `beyond` metres (twice the `distance`) from `to`. `to = none` ends it. End it before the ship docks, jumps or enters a trade lane. |
+| `player_target` | Selects `object`. Then the keys of the game act on it: `F3` docks, `F4` joins the formation, `O` scans the cargo. `B` collects the loot near the ship without a target. |
+| `player_shoot` | Sends hits of the ship's first gun on the objects with the label `target` to the server, one object after the other, also during the next steps. `hits_per_frame` (1), `munition` (that of the gun), at most `ships` destroyed objects or `hits` hits (0, no limit). `target = none` ends it. |
+| `protect` | The objects with the label `target` take no damage. |
+
+`label:<label>` is the object with this label or nickname in the script that is nearest to the player.
+
+| Event | Fields and meaning |
+|---|---|
+| `story_mission`* | A script mission runs: `mission` (the name of its file), `triggers`. Counted as `story_mission.<mission>`. |
+| `trigger`* | `mission`, `name`, `change`: `on` (activated), `off` (deactivated), `fired`; `tick`, the frames in which the server was not stopped. Counted as `trigger_<change>.<name>`. A trigger is reported at most 100 times as `fired`, the last time with `last`. |
+| `story_mission_end`* | The mission has ended: `fired`, the number of triggers that fired, and `active`, those that were still active. Counted as `story_mission_end.<mission>`. |
+| `player_shoot_done`* | `player_shoot` has reached its limit: `destroyed`, `hits`. |
+
+Clicks that a mission needs:
+
+- A message in space stops the game until `mouse_click` with `control = MMOkButton`. First wait for the trigger that shows it.
+- The offer of a mission: `control = OfferDialogAcceptButton` with `settle = false`, because the scene goes on behind it.
+- The briefing after the launch button: `control = NavMapContinueButton`. It takes no click while it opens, so the next step waits 3 s for the launch with `retry_from`.
+
+`mission_script.py` reads the script and checks the run against it. It also has two reports:
+
+```powershell
+# Triggers, conditions and actions of the 14 missions, and those that no mission uses
+python -m tools.harnesses.fl_probe.mission_script table
+
+# The triggers of a mission that a run did not reach
+python -m tools.harnesses.fl_probe.mission_script coverage tools/harnesses/fl_probe/.out/story_m01a/story_m01a.log.jsonl
+```
 
 ### Second player
 
@@ -584,6 +638,12 @@ guide_not_followed.fail_text_id = 0x44160000
 | `spew.contains`, `spew.lacks`, `spew.once` | A line of the game's log file has the text; none has it; exactly one has it. |
 | `spew.order` | A line has the text, behind the line of the `spew.order` check before it. |
 | `server.spew.contains`, `server.spew.lacks`, `server.spew.once`, `server.spew.order` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
+| `spew.known` | Text of a warning or error that the run may log. With this key every other line with `WARNING` or `ERROR` fails the run. |
+| `autosave.contains`, `autosave.lacks` | A line of the `AutoSave.fl` that the run has left has the text; none has it. |
+| `story.script = <mission>` | The run follows the script: every activation, deactivation, objective and message has its cause in a trigger that fired, every trigger that fired has its effects, timers and conditions on lines and triggers fit. |
+| `story.order = <trigger>, ...` | The triggers fired in this order. A further `story.order` continues behind the last trigger of the one before it. |
+| `story.fired`, `story.not_fired = <trigger>, ...` | Each one fired; none fired. |
+| `story.active_at_end = <trigger>, ...` | No other trigger was active when the mission ended. |
 | `second.save.contains`, `second.save.lacks` | A line of the second player's character file on the server at the end of the run has the text; none has it. |
 | `exit_code` | The game's exit code (0). With this key the game may end before its first 3D frame. |
 
@@ -601,6 +661,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `quick_space.ini` | The game starts, loads a save into Li01 space, draws and exits clean. |
 | `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. |
 | `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script. |
+| `story_*.ini` | The original missions from their start to their success, with the scripts of the `DATA` folder ([Story missions](#story-missions)). |
 | `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). |
 | `npc_loot_scan.ini` | An NPC passes over crates that it does not want or that do not fit into its hold (CO-001, CO-102). |
 | `npc_loot_transport.ini` | An armoured transport leaves a crate outside the range of its tractor beam and takes one within it (CO-076). |
