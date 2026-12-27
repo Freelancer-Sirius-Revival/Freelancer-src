@@ -45,7 +45,7 @@ namespace ConsoleServer
         const float HOSTILE_REPUTATION = -0.6f;
 
         // The reputation of every group, as rep = stored it for rep undo.
-        std::vector<std::pair<unsigned int, float>> s_StoredReputation;
+        std::vector<std::pair<ReputationGroupID, float>> s_StoredReputation;
 
         PlayerData& Slot()
         {
@@ -481,12 +481,12 @@ namespace ConsoleServer
         }
 
         // The short name of a faction group.
-        void GroupName(unsigned int groupID, wchar_t* out, size_t capacity)
+        void GroupName(ReputationGroupID groupID, wchar_t* out, size_t capacity)
         {
             unsigned int nameID = 0;
             pub::Reputation::GetShortGroupName(groupID, nameID);
             if (!GetResourceText(nameID, out, capacity))
-                swprintf(out, capacity, L"group %u", groupID);
+                swprintf(out, capacity, L"group %u", (unsigned int)groupID);
         }
 
         // Calls Visit for every faction group.
@@ -496,7 +496,7 @@ namespace ConsoleServer
             struct Enumerator : pub::Reputation::CEnumerator
             {
                 VisitType* Visit;
-                bool Execute(unsigned int groupID) override
+                bool Execute(ReputationGroupID groupID) override
                 {
                     (*Visit)(groupID);
                     return true;
@@ -510,7 +510,7 @@ namespace ConsoleServer
         // The faction the first word of text names: a nickname, l, b, k or r for a house's
         // police, or the start of a short name (with *, ** or *N for a later match). Moves text
         // past the word. NO_AFFILIATION after an error line.
-        unsigned int FindFaction(wchar_t const*& text)
+        ReputationGroupID FindFaction(wchar_t const*& text)
         {
             wchar_t word[64];
             TakeWord(text, word, sizeof(word) / sizeof(word[0]));
@@ -539,17 +539,17 @@ namespace ConsoleServer
                 if (police != nullptr)
                     strcpy_s(nickname, sizeof(nickname), police);
             }
-            unsigned int groupID = NO_AFFILIATION;
+            ReputationGroupID groupID = NO_AFFILIATION;
             pub::Reputation::GetReputationGroup(groupID, nickname);
             if (groupID != NO_AFFILIATION)
                 return groupID;
 
             unsigned int skip = Console::TakeMatchIndex(word);
             size_t const length = wcslen(word);
-            unsigned int freelancers = NO_AFFILIATION;
+            ReputationGroupID freelancers = NO_AFFILIATION;
             pub::Reputation::GetReputationGroup(freelancers, "fc_n_grp");
-            unsigned int found = NO_AFFILIATION;
-            ForEachGroup([&](unsigned int group) {
+            ReputationGroupID found = NO_AFFILIATION;
+            ForEachGroup([&](ReputationGroupID group) {
                 if (found != NO_AFFILIATION || length == 0)
                     return;
                 if (Reputation::GetInfoCard(group) == SKIPPED_GROUP_INFO_CARD &&
@@ -588,7 +588,7 @@ namespace ConsoleServer
                     Print(COLOUR_ERROR, L"No reputation stored (rep = stores it).");
                     return;
                 }
-                for (std::pair<unsigned int, float> const& stored : s_StoredReputation)
+                for (std::pair<ReputationGroupID, float> const& stored : s_StoredReputation)
                     pub::Reputation::SetReputation(vibe, stored.first, stored.second);
                 s_StoredReputation.clear();
                 Print(COLOUR_TEXT, L"Rep loaded.");
@@ -599,7 +599,7 @@ namespace ConsoleServer
             {
                 if (s_StoredReputation.empty())
                 {
-                    ForEachGroup([&](unsigned int group) {
+                    ForEachGroup([&](ReputationGroupID group) {
                         float value = 0.0f;
                         pub::Reputation::GetReputation(vibe, group, value);
                         s_StoredReputation.push_back(std::make_pair(group, value));
@@ -615,17 +615,17 @@ namespace ConsoleServer
                 if (ParseReputation(rest, value))
                 {
                     // Every faction feels the same about the player.
-                    ForEachGroup([&](unsigned int group) {
+                    ForEachGroup([&](ReputationGroupID group) {
                         pub::Reputation::SetReputation(vibe, group, value);
                     });
                     Printf(ReputationColour(value), L"Reputation: %g", (double)value);
                     return;
                 }
                 // Every faction feels about the player as it feels about this one.
-                unsigned int const model = FindFaction(rest);
+                ReputationGroupID const model = FindFaction(rest);
                 if (model == NO_AFFILIATION)
                     return;
-                ForEachGroup([&](unsigned int group) {
+                ForEachGroup([&](ReputationGroupID group) {
                     float feeling = 0.0f;
                     pub::Reputation::GetReputation(group, model, feeling);
                     pub::Reputation::SetReputation(vibe, group, feeling);
@@ -637,7 +637,7 @@ namespace ConsoleServer
             }
 
             wchar_t const* rest = args;
-            unsigned int const group = FindFaction(rest);
+            ReputationGroupID const group = FindFaction(rest);
             if (group == NO_AFFILIATION)
                 return;
             if (*rest != L'\0')
