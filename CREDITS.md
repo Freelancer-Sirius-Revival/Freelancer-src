@@ -14,8 +14,9 @@
 - **Skotty**: bug reports and fixes from their fork of the decomp: the trail warning, the reputation in
   multiplayer, the background of the menu after a lost connection, the mouse wheel in space, places of
   texts on wide screens, loot that does not fit into the hold of an NPC, shields of destroyed
-  stations, and the scroll bar for long stats at the dealers (the last three after adoxa's plugins
-  Check Loot Volume, Shield Offline and Scroller). The decomp has its own versions of them.
+  stations, and the scroll bar for long stats at the dealers (these three after adoxa's plugins
+  Check Loot Volume, Shield Offline and Scroller), the selected item of the inventory during damage,
+  and lost parts of wrecks in multiplayer. The decomp has its own versions of them.
 
 ## AI models
 
