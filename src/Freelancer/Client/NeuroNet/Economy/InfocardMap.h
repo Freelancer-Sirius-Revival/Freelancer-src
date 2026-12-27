@@ -29,8 +29,6 @@ struct InfocardMap
     std::map<unsigned, InfocardMapEntry> Entries;
 };
 
-extern InfocardMap* g_InfocardMap;
-
 void InfocardMapCreate();
 void InfocardMapDestroy();
 // *outEntry stays valid until InfocardMapDestroy. False without an entry.

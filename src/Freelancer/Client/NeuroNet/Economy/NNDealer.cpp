@@ -61,7 +61,6 @@ namespace
     CWinfactory<CNNDealer> s_NNDealerFactory("NN_Dealer");
 } // namespace
 
-bool g_DealerRankRequirement = true;
 bool g_DealerRankRequirementInMultiplayer = false;
 int g_ReputationTooLowIDs = IDS_ERR_REPUTATION_TOO_LOW_TO_BUY;
 bool g_DealerShowsReputationRequirement = true;
@@ -103,6 +102,8 @@ namespace
         {"armor", DEALER_CLASS_ARMOR},
     };
 
+    // [Dealer] rank_requirement: the dealers refuse goods and ships above the player's rank.
+    bool s_DealerRankRequirement = true;
     // [Dealer] unsellable_classes and untransferable_classes: what a dealer does not buy and what
     // cannot move to a new ship.
     unsigned int s_UnsellableClasses = DEALER_CLASS_ENGINE;
@@ -115,7 +116,7 @@ namespace
     bool s_MountIgnoresHoldSpace = true;
 
     const DecompExtended::Key DEALER_KEYS[] = {
-        DecompExtended::Bool("Dealer", "rank_requirement", &g_DealerRankRequirement, true,
+        DecompExtended::Bool("Dealer", "rank_requirement", &s_DealerRankRequirement, true,
                            DecompExtended::SIDE_CLIENT,
                            "Equipment and ships whose market entry requires a higher rank than "
                            "the player's cannot be bought (single player; multiplayer with "
@@ -192,7 +193,7 @@ unsigned int DealerClassBitOf(int classType)
 
 bool DealerRankRequirementApplies()
 {
-    if (!g_DealerRankRequirement)
+    if (!s_DealerRankRequirement)
         return false;
     return SinglePlayer() || g_DealerRankRequirementInMultiplayer;
 }

@@ -7,7 +7,11 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 
-InfocardMap* g_InfocardMap = nullptr;
+namespace
+{
+    // Null before InfocardMapCreate and after InfocardMapDestroy.
+    InfocardMap* s_InfocardMap = nullptr;
+} // namespace
 
 // Retail: 0x004583a0
 void InfocardMap::Load()
@@ -58,31 +62,31 @@ void InfocardMap::Load()
 // Retail: 0x00458790
 void InfocardMapCreate()
 {
-    if (g_InfocardMap != nullptr)
+    if (s_InfocardMap != nullptr)
     {
         return;
     }
     InfocardMap* const map = new InfocardMap();
     map->Load();
-    g_InfocardMap = map;
+    s_InfocardMap = map;
 }
 
 // Retail: 0x00458860
 void InfocardMapDestroy()
 {
-    InfocardMap* const map = g_InfocardMap;
+    InfocardMap* const map = s_InfocardMap;
     if (map == nullptr)
     {
         return;
     }
     delete map;
-    g_InfocardMap = nullptr;
+    s_InfocardMap = nullptr;
 }
 
 // Retail: 0x00458890
 bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry)
 {
-    InfocardMap const* const map = g_InfocardMap;
+    InfocardMap const* const map = s_InfocardMap;
     if (map == nullptr)
     {
         return false;

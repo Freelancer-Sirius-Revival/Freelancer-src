@@ -33,9 +33,7 @@ enum BuyLimitReason
     BUY_REASON_AMMO_LIMIT = 11          // the player has MAX_PLAYER_AMMO already
 };
 
-// [Dealer] rank_requirement and rank_requirement_in_multiplayer: the dealers refuse goods and ships
-// above the player's rank.
-extern bool g_DealerRankRequirement;
+// [Dealer] rank_requirement_in_multiplayer: the rank requirement applies in multiplayer too.
 extern bool g_DealerRankRequirementInMultiplayer;
 
 bool DealerRankRequirementApplies();

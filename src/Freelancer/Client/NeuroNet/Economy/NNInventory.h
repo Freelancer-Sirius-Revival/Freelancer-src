@@ -345,8 +345,6 @@ private:
     CNNInventory& operator=(CNNInventory const&) = delete;
 };
 
-extern NNItemFilter g_NNInventoryLastMode;
-
 extern unsigned g_NanobotArchID;
 extern unsigned g_ShieldBatteryArchID;
 

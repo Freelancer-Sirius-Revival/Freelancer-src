@@ -288,7 +288,6 @@ extern bool g_ServerConnected;
 extern bool g_CommandLineG;         // "+G" on the command line (Main.cpp)
 extern IServer* g_Server;
 extern IChatServer* g_ChatServer;
-extern long g_ConnectResult;         // set by HandleConnectError
 extern char g_LocalServerDll[32];    // "Server.dll", or [Freelancer] local_server
 
 // The LAN / INTERNET pick of TypeSelect's multiplayer prompt: the first is set, the second

@@ -909,15 +909,11 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         {
             if (baseID != 0)
             {
-                bool const showCommodities = g_InfoCardBaseCommodities &&
-                                             (visit & VISIT_COMMODITIES) != 0 &&
-                                             entry->ShowCommodities;
-                bool const showEquipment = g_InfoCardBaseEquipment &&
-                                           (visit & VISIT_EQUIPMENT) != 0 &&
-                                           entry->ShowEquipment;
-                bool const showShips = g_InfoCardBaseShips &&
-                                       (visit & VISIT_SHIPS) != 0 &&
-                                       entry->ShowShips;
+                bool const showCommodities =
+                    (visit & VISIT_COMMODITIES) != 0 && entry->ShowCommodities;
+                bool const showEquipment =
+                    (visit & VISIT_EQUIPMENT) != 0 && entry->ShowEquipment;
+                bool const showShips = (visit & VISIT_SHIPS) != 0 && entry->ShowShips;
                 NNHelpAppendBaseGoods(&card, baseID, showCommodities, showEquipment, showShips);
             }
             if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)

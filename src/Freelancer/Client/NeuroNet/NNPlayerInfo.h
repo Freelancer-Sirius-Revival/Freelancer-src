@@ -107,10 +107,6 @@ private:
     CNNPlayerInfo& operator=(CNNPlayerInfo const&) = delete;
 };
 
-
-// The open window, or null.
-extern CNNPlayerInfo* g_NNPlayerInfo;
-
 // The reply to REQUEST_PLAYER_STATS.
 void NNPlayerInfoOnPlayerStats(PlayerStatsHeader const* stats, PlayerStatsShipKills const* shipKills,
                                Reputation::Relation const* reputations);

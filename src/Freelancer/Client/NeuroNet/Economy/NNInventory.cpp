@@ -171,10 +171,10 @@ namespace
     };
 
     DecompExtended::Registration s_InventoryKeysRegistration(INVENTORY_KEYS);
-} // namespace
 
-// The filter of the player's own inventory when it opens again.
-NNItemFilter g_NNInventoryLastMode = NN_FILTER_WEAPONS;
+    // The filter of the player's own inventory when it opens again.
+    NNItemFilter s_NNInventoryLastMode = NN_FILTER_WEAPONS;
+} // namespace
 
 unsigned g_NanobotArchID = CreateID("ge_s_repair_01");
 unsigned g_ShieldBatteryArchID = CreateID("ge_s_battery_01");
@@ -520,7 +520,7 @@ void CNNInventory::SetMode(NNItemFilter newMode, bool propagate)
 {
     m_Mode = newMode;
     if (Dealer == nullptr && !m_DealerMode)
-        g_NNInventoryLastMode = newMode;
+        s_NNInventoryLastMode = newMode;
 
     m_FirstRow = 0;
     m_SelectedIndex = NO_ROW;
@@ -2561,7 +2561,7 @@ void CNNInventory::BindControls()
     m_Ship.InfoText = FindChild("ShipView_Info");
     m_Ship.ShipView = static_cast<CShipViewControl*>(FindChild("ShipView_Control"));
 
-    SetMode(g_NNInventoryLastMode, true);
+    SetMode(s_NNInventoryLastMode, true);
 
     m_JettisonButton = FindChild("JettisonButton");
     m_Ship.ShipArchID = GetPlayerShipArchetypeID();
