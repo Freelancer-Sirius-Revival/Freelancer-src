@@ -388,7 +388,7 @@ Data that controls a launch:
 
 > **Original bugs, fixed in the decomp:** [GA-X2](../retail_bugs_fixed.md#ga-x2), [crash offsets](../crash_offsets.md)
 >
-> A launch crashes in five cases. The decomp logs an error and handles them as follows:
+> A launch crashes in five cases. The decomp writes a line to the log and handles them as follows:
 >
 > - A base without a dockable solar launches the ship beside its object. The original looks for this object by the ID of the base and never finds it (GA-X2).
 > - A base with no object in its system launches the ship at the system origin.
