@@ -98,7 +98,7 @@ namespace
     unsigned s_PendingLandBase = 0;
 
     // The system of a jump that is over. 0 for none.
-    unsigned s_PendingJumpSystem = 0;
+    StarSystemID s_PendingJumpSystem = NO_SYSTEM_ID;
 
     // The death camera is slower with a solar this near. In meters and meters per second.
     constexpr float DEATH_CROWDED_RADIUS = 50.0f;
@@ -508,7 +508,7 @@ void EnterBaseFromDock(unsigned const* baseID)
 }
 
 // Retail: 0x00548ed0
-void SetPendingJumpSystem(unsigned const* systemID)
+void SetPendingJumpSystem(StarSystemID const* systemID)
 {
     s_PendingJumpSystem = *systemID;
 }
@@ -520,7 +520,7 @@ namespace
     // Retail: 0x0054a940
     void ProcessPendingSystemSwitch()
     {
-        if (s_PendingJumpSystem != 0)
+        if (s_PendingJumpSystem != NO_SYSTEM_ID)
         {
             // The destination of the gate is missing in the client's data. The player leaves
             // space as if the server did not answer.
@@ -529,12 +529,12 @@ namespace
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: jump to system %u, which this client does not have; "
                       "leaving space\n",
-                      __FILE__, __LINE__, s_PendingJumpSystem);
+                      __FILE__, __LINE__, (unsigned)s_PendingJumpSystem);
                 if (SinglePlayer())
                     SetClientQuitRequested(true);
                 else
                     g_ServerDisconnected = true;
-                s_PendingJumpSystem = 0;
+                s_PendingJumpSystem = NO_SYSTEM_ID;
                 return;
             }
 
@@ -556,8 +556,8 @@ namespace
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: jump to system %u without a ship of the player; "
                       "ignored\n",
-                      __FILE__, __LINE__, s_PendingJumpSystem);
-                s_PendingJumpSystem = 0;
+                      __FILE__, __LINE__, (unsigned)s_PendingJumpSystem);
+                s_PendingJumpSystem = NO_SYSTEM_ID;
                 return;
             }
 
@@ -596,7 +596,7 @@ namespace
             if (server != nullptr)
                 server->SystemSwitchOutComplete(GetPlayerShipID(), GetPlayerConnectionID());
 
-            s_PendingJumpSystem = 0;
+            s_PendingJumpSystem = NO_SYSTEM_ID;
             return;
         }
 
@@ -694,7 +694,7 @@ bool CSpaceApp::Init(int)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: launch into system %u, which this client does not have; "
               "leaving space\n",
-              __FILE__, __LINE__, GetPlayerStarSystemID());
+              __FILE__, __LINE__, (unsigned)GetPlayerStarSystemID());
         QuitOrDisconnect();
         s_SpaceNextState = CLIENT_STATE_STAY;
         return true;

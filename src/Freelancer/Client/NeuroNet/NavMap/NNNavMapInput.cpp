@@ -1010,7 +1010,7 @@ void CNNNavMap::BuildBaseList()
     for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
-        unsigned char systemVisit = GetPlayerVisitFlags(system->GetID());
+        unsigned char systemVisit = GetPlayerVisitFlags((unsigned)system->GetID());
         systemVisit = (unsigned char)(systemVisit | system->GetVisit());
         if ((systemVisit & VISIT_SHOWN) == 0)
             continue;

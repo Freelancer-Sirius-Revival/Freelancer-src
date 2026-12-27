@@ -436,7 +436,7 @@ namespace
     bool s_ShowZoneNames = true;
     bool s_ZoneNamesCaps = true;
     std::set<unsigned> s_NamedZonesInside;
-    unsigned s_NamedZonesSystem = 0;
+    StarSystemID s_NamedZonesSystem = NO_SYSTEM_ID;
 
     const DecompExtended::Key ZONE_NAME_KEYS[] = {
         DecompExtended::Bool("ArrivalText", "show_zone_names", &s_ShowZoneNames, true,
@@ -469,7 +469,7 @@ namespace
     // first check in a system shows nothing.
     void AnnounceNamedZoneChanges(Vector const& playerPos)
     {
-        unsigned const systemID = GetPlayerStarSystemID();
+        StarSystemID const systemID = GetPlayerStarSystemID();
         Universe::ISystem const* const system = Universe::GetSystem(systemID);
         if (system == nullptr || system->GetZoneTree() == nullptr)
             return;

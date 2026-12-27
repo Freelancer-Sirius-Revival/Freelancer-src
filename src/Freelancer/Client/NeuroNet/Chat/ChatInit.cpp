@@ -307,7 +307,7 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
         ChatPlayerInfo& info = PlayerInfo[id.ID];
         info.GroupID = 0;
         info.Rank = 0;
-        info.SystemID = 0;
+        info.SystemID = NO_SYSTEM_ID;
         ++Generation;
         ChatNotice(__LINE__, "Channel add successful.\n");
         return;
@@ -320,7 +320,7 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
     ChatPlayerInfo& info = PlayerInfo[id.ID];
     info.GroupID = 0;
     info.Rank = 0;
-    info.SystemID = 0;
+    info.SystemID = NO_SYSTEM_ID;
     ++Generation;
 }
 
@@ -634,14 +634,14 @@ void ChatSetPlayerRank(unsigned playerID, unsigned rank)
 }
 
 // Retail: 0x0046ae40
-void ChatSetPlayerSystemID(unsigned playerID, unsigned value)
+void ChatSetPlayerSystemID(unsigned playerID, StarSystemID systemID)
 {
     if (g_Chat == nullptr)
         return;
     ChatPlayerInfo* const info = g_Chat->Channels.FindPlayerInfo(ChatIDForPlayer(playerID));
     if (info == nullptr)
         return;
-    info->SystemID = value;
+    info->SystemID = systemID;
     ++g_Chat->Channels.Generation;
 }
 
@@ -822,13 +822,13 @@ void ChatSetServerMotd(const wchar_t* text)
 }
 
 // Retail: 0x0046b6a0
-RenderDisplayList* ChatGetSystemName(unsigned systemID)
+RenderDisplayList* ChatGetSystemName(StarSystemID systemID)
 {
-    RenderDisplayList* const cached = CacheFindName(g_Chat->SystemNames, systemID);
+    RenderDisplayList* const cached = CacheFindName(g_Chat->SystemNames, (unsigned)systemID);
     if (cached != nullptr)
         return cached;
     Universe::ISystem const* const system = Universe::GetSystem(systemID);
-    return CacheNewName(g_Chat->SystemNames, systemID, system != nullptr,
+    return CacheNewName(g_Chat->SystemNames, (unsigned)systemID, system != nullptr,
                         system != nullptr ? (unsigned)system->GetStridName() : 0);
 }
 

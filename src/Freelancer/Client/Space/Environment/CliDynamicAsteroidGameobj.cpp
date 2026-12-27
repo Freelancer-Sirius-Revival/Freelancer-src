@@ -126,7 +126,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
     unsigned const quantity = (unsigned)(int)scaled;
 
     Vector const& pos = GetPosition();
-    unsigned const systemID = StarSysGetActiveSystemID();
+    StarSystemID const systemID = StarSysGetActiveSystemID();
     // The connection has ended.
     IServer* const server = GetLocalServerInterface();
     if (server == nullptr)

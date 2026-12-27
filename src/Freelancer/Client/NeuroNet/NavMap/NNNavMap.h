@@ -124,7 +124,7 @@ struct NavMapLabelRect
 // A row of the list of known bases.
 struct NavMapBaseEntry
 {
-    unsigned SystemID;
+    StarSystemID SystemID;
     Vector Pos;        // not scaled
     std::wstring BaseName;
     std::wstring SystemName;
@@ -135,7 +135,7 @@ struct NavMapBuiltView
 {
     Vector Pan = {0.0f, 0.0f, 0.0f};
     float Zoom = -1.0f;        // -1 before the first build
-    unsigned SystemID = 0;
+    StarSystemID SystemID = NO_SYSTEM_ID;
 
     bool operator==(NavMapBuiltView const& other) const
     {
@@ -318,7 +318,7 @@ public:
     // Moves the waypoint and best-path markers; true when one has moved.
     bool RefreshWaypointItems();
     // The position and system of a waypoint of the best path. The last result is cached.
-    bool ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* outSystem);
+    bool ResolveBestPathWaypoint(int index, Vector* outPos, StarSystemID* outSystem);
     void SyncSidePanels();
     void SlideSidePanels(bool open);
 
@@ -497,7 +497,7 @@ private:
     // The last result of ResolveBestPathWaypoint and the hash of its waypoint.
     unsigned m_CachedWaypointHash;
     Vector m_CachedWaypointPos;
-    unsigned m_CachedWaypointSystem;
+    StarSystemID m_CachedWaypointSystem;
     float m_BlinkTimer;                     // in seconds
     bool m_Blink;
     CWinControl* m_RightWindow;
@@ -582,7 +582,7 @@ private:
     CWinControl* m_ContinueText;            // only in a briefing
     bool m_Briefing;                        // the map belongs to a mission briefing
     static constexpr int SKIPPED_SYSTEMS = 4;
-    unsigned m_SkipSystemIDs[SKIPPED_SYSTEMS]; // systems of the story whose map stays empty
+    StarSystemID m_SkipSystemIDs[SKIPPED_SYSTEMS]; // systems of the story whose map stays empty
     CRichTextWin* m_InfoCard;
     CWinControl* m_CloseInfocardButton;
     CWinControl* m_CloseInfocardText;
@@ -741,7 +741,7 @@ extern NavMapPluginSwitches g_NavMapPluginSwitches;
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor);
 
 // CNNNavMap::CachedBasePosition without the cache. Returns out.
-Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID);
+Vector* NavMapBasePosition(Vector* out, unsigned baseID, StarSystemID systemID);
 
 // The smallest zone around pos in the XZ plane, null for none. named and info ask for a zone with a
 // name or an info card. Without showAll only visited zones count.

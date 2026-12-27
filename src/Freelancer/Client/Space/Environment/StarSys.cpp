@@ -246,7 +246,7 @@ namespace
 
     // All solars of the system file.
     // Retail: 0x005547c0
-    void PreloadSystemObjectArchetypes(unsigned const* systemID)
+    void PreloadSystemObjectArchetypes(StarSystemID const* systemID)
     {
         char path[MAX_PATH];
         Universe::GetFilename(path, Universe::GetSystem(*systemID)->GetFile());
@@ -493,7 +493,7 @@ namespace
             {
                 if (!asteroidsLoaded)
                 {
-                    CmnAsteroid::Load(s_System != nullptr ? s_System->GetID() : 0);
+                    CmnAsteroid::Load(s_System != nullptr ? s_System->GetID() : NO_SYSTEM_ID);
                     asteroidsLoaded = true;
                 }
                 char file[0x100];
@@ -761,10 +761,10 @@ Universe::ISystem const* StarSysGetSystem()
 }
 
 // Retail: 0x00554e90
-unsigned StarSysGetActiveSystemID()
+StarSystemID StarSysGetActiveSystemID()
 {
     if (s_System == nullptr)
-        return 0;
+        return NO_SYSTEM_ID;
     return s_System->GetID();
 }
 
@@ -849,7 +849,7 @@ unsigned char const* StarSysAmbientColor()
 
 // The archetypes of the last system stay loaded until the new system is ready.
 // Retail: 0x005545a0
-void StarSysEnter(unsigned systemID)
+void StarSysEnter(StarSystemID systemID)
 {
     RefreshLoadingProgress();
     s_System = Universe::GetSystem(systemID);

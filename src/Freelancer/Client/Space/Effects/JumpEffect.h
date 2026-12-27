@@ -158,7 +158,7 @@ struct JumpShipEffect
     // Where the ship comes out of the jump.
     Vector JumpInPosition;
     Matrix JumpInOrientation;
-    unsigned DestSystem;               // of the player's ship
+    StarSystemID DestSystem;                   // of the player's ship
     Transform GateHardpointFrame;              // the hardpoint of the gate, in the world
     bool SkipFirstJumpInTick;
 };

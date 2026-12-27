@@ -444,7 +444,7 @@ void StoryStarResolveIDs(FmtStr const* text)
             break;
         case FmtStr::TAG_SYSTEM:
         {
-            Universe::ISystem const* const system = Universe::GetSystem(id);
+            Universe::ISystem const* const system = Universe::GetSystem((StarSystemID)id);
             node->Value = system == nullptr ? 0 : (unsigned)system->GetStridName();
             break;
         }

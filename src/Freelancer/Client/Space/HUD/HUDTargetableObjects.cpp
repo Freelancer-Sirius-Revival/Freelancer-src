@@ -753,7 +753,7 @@ void CHUDTargetableObjects::UpdateBestPathRecord()
         return;
 
     Vector pos;
-    unsigned system = 0;
+    StarSystemID system = NO_SYSTEM_ID;
     if (!waypoint->ResolvePosition(&pos, &system) || system != GetPlayerStarSystemID())
         return;
     m_BestPathRecord.World = pos;
@@ -2199,7 +2199,7 @@ bool HUDIsWaypointObjectID(unsigned objectID)
         return false;
     BestPathWaypoint const* const point = BestPathGetWaypoint(0);
     Vector position;
-    unsigned system = 0;
+    StarSystemID system = NO_SYSTEM_ID;
     if (point->ResolvePosition(&position, &system) &&
         CHUD_Waypoint::GetInstance()->IsWaypointAt(&position))
     {

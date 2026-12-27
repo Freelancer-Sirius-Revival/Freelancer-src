@@ -132,7 +132,7 @@ bool GetDockCameraCsys(IObjRW const* dock, char const* hardpoint, int portIndex,
 
 void SetPendingLandBase(unsigned const* baseID);
 
-void SetPendingJumpSystem(unsigned const* systemID);
+void SetPendingJumpSystem(StarSystemID const* systemID);
 
 // The player enters the base of a dock in this system. baseID is the dock's GetDockTarget().
 void EnterBaseFromDock(unsigned const* baseID);

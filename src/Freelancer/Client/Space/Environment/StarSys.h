@@ -78,7 +78,7 @@ extern unsigned char g_StarSysAmbientWorkRGB[3];
 Universe::ISystem const* StarSysGetSystem();
 
 // 0 without a system.
-unsigned StarSysGetActiveSystemID();
+StarSystemID StarSysGetActiveSystemID();
 
 std::list<CNebulaEffect*>& StarSysNebulaList();
 
@@ -96,7 +96,7 @@ unsigned char const* StarSysSpaceColor();
 unsigned char const* StarSysAmbientColor();
 
 // Loads the system.
-void StarSysEnter(unsigned systemID);
+void StarSysEnter(StarSystemID systemID);
 
 void StarSysUpdate(float dt);
 

@@ -179,7 +179,7 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
         }
         else if (tag == FmtStr::TAG_SYSTEM)
         {
-            return Universe::GetSystem(token->Value);
+            return Universe::GetSystem((StarSystemID)token->Value);
         }
         token = token->Next;
     }

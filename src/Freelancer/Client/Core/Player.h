@@ -38,7 +38,7 @@ void SetPlayerRankLevel(int level);
 // The rank level is -1 until the server answers.
 void HUDMessageQueueRequestRankRefresh();
 unsigned GetPlayerCredits();
-unsigned GetPlayerStarSystemID();
+StarSystemID GetPlayerStarSystemID();
 unsigned GetPlayerBaseID();
 unsigned GetPlayerLocationID();
 
@@ -51,7 +51,7 @@ void SetPlayerVoiceID(unsigned voiceID);
 void SetPlayerRepVibe(int vibe);
 void SetPlayerHealthScale(float scale);
 void SetPlayerCredits(unsigned credits, int fromCharacterSelect);
-void SetPlayerStarSystemID(unsigned systemID);
+void SetPlayerStarSystemID(StarSystemID systemID);
 void SetPlayerBaseID(unsigned baseID);
 void SetPlayerLocationID(unsigned locationID);
 

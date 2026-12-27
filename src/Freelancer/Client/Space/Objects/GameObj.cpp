@@ -821,7 +821,7 @@ int CClientGameobj::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
 int CClientGameobj::LaunchComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
-int CClientGameobj::JumpInComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::JumpInComplete(StarSystemID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x00547440
 CClientSimpleGameobj::CClientSimpleGameobj(ClientGameobjKind kind)

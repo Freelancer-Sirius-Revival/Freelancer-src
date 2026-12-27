@@ -1075,10 +1075,10 @@ void CHUDTarget::OnClick(CWinControl const* sender)
         IObjRW const* const player = GetPlayerObjRW();
         if (player == nullptr)
             return;
-        unsigned const systemID = GetPlayerStarSystemID();
+        StarSystemID const systemID = GetPlayerStarSystemID();
         unsigned const viewID = view->GetID();
-        unsigned const playerID = player->GetID();
-        g_Server->Hail(playerID, viewID, systemID);
+        unsigned const shipID = player->GetID();
+        g_Server->Hail(shipID, viewID, systemID);
     }
     else if (sender == m_TradeButton)
     {
@@ -1101,10 +1101,10 @@ void CHUDTarget::HailFromRadioKey()
         static_cast<CShip*>(viewObject)->IsPlayer())
         return;
 
-    unsigned const systemID = GetPlayerStarSystemID();
+    StarSystemID const systemID = GetPlayerStarSystemID();
     unsigned const viewID = view->GetID();
-    unsigned const playerID = player->GetID();
-    g_Server->Hail(playerID, viewID, systemID);
+    unsigned const shipID = player->GetID();
+    g_Server->Hail(shipID, viewID, systemID);
 }
 
 // Retail: 0x004e1bb0

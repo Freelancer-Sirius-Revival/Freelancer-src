@@ -374,7 +374,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         case L'S':
         {
             Universe::ISystem const* system =
-                Universe::GetSystem(val->Value);
+                Universe::GetSystem((StarSystemID)val->Value);
             if (system == nullptr)
                 break;
             MiscUtilAppendIDs(&cursor, end, (unsigned)system->GetStridName());

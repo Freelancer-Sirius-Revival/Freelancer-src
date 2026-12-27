@@ -112,7 +112,7 @@ unsigned GetPlayerWaypointTailTag()
 
 // The id of the object at the destination stays here; the last waypoint of the reply takes it.
 // Retail: 0x004c4eb0
-void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID)
+void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, StarSystemID toSystemID)
 {
     s_PlayerWaypointTailTag = tag;
     BestPathRequest request;
@@ -164,7 +164,7 @@ void SetMissionOfferSequence(GFScriptSequence* sequence)
 // False when the list is full. Removed waypoints leave gaps in the ids, so the largest id can
 // also reach the limit.
 // Retail: 0x004c4780
-bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID)
+bool AddPlayerWaypoint(Vector const& pos, StarSystemID systemID, unsigned objectID)
 {
     if (GetPlayerWaypointCount() >= MAX_PLAYER_WAYPOINTS)
         return false;

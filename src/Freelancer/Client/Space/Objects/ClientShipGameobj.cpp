@@ -1572,7 +1572,7 @@ int CClientShipGameobj::LaunchComplete(unsigned baseObjID)
 }
 
 // Retail: 0x00547220
-int CClientShipGameobj::JumpInComplete(unsigned systemID)
+int CClientShipGameobj::JumpInComplete(StarSystemID systemID)
 {
     unsigned const selfID = GetID();
     GetLocalServerInterface()->JumpInComplete(systemID, selfID);
@@ -1698,7 +1698,7 @@ void CClientShipGameobj::SetJumpState(JumpState state)
         // The space client changes the system.
         if (m_JumpEffect != nullptr)
         {
-            unsigned const destSystem = m_JumpEffect->DestSystem;
+            StarSystemID const destSystem = m_JumpEffect->DestSystem;
             SetPendingJumpSystem(&destSystem);
         }
         break;
@@ -1792,7 +1792,7 @@ void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
 void CClientShipGameobj::RequestSystemSwitch(CClientGameobj const* gate)
 {
     CSolar const* const solar = ObjectCast<CSolar>(gate->GetObject(), CObject::CLASS_SOLAR);
-    unsigned const destSystem = solar->GetDestSystem();
+    StarSystemID const destSystem = solar->GetDestSystem();
     SetPendingJumpSystem(&destSystem);
 }
 

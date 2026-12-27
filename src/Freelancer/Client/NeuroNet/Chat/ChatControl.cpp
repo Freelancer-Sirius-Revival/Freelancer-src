@@ -79,7 +79,7 @@ namespace
     // For names without player data. Nothing writes to it.
     ChatPlayerInfo* ChatZeroPlayerInfo()
     {
-        static ChatPlayerInfo zero = {0u, 0u, 0u};
+        static ChatPlayerInfo zero = {0u, 0u, NO_SYSTEM_ID};
         return &zero;
     }
 

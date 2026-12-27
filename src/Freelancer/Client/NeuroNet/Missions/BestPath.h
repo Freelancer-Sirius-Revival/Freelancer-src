@@ -28,7 +28,7 @@ struct BestPathWaypoint
     IObjRW* ResolveObject() const;
 
     // The position of the object, or of the first nav marker without an object.
-    bool ResolvePosition(Vector* outPos, unsigned* outSystem) const;
+    bool ResolvePosition(Vector* outPos, StarSystemID* outSystem) const;
 };
 
 // The nav map has a marker for each waypoint, with a number of at most two digits.
