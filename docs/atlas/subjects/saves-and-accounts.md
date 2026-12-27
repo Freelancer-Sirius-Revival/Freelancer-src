@@ -3,7 +3,7 @@ title: Saves and accounts
 summary: Accounts, login, character records, autosaves and mission state.
 icon: save
 order: 16
-guides: [server-connection-lifecycle]
+guides: [saves-and-character-files, server-connection-lifecycle]
 ---
 After login, [[PlayerDB]] loads the account's character list. Selecting a character restores the ship, cargo, credits, reputation and visits into [[PlayerData]]. The server writes these values as INI sections in the account folder. An autosave writes `AutoSave.fl` in single player and the selected character's file in multiplayer.
 

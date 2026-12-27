@@ -158,7 +158,7 @@ Act_ActTrig = tr_fp7_cam
 
 In single player, [[CMissionScript::SaveMissionState]] writes the mission fields under `[MissionState]` and one `[TriggerSave]` section per active trigger with its ID and condition data. After `Act_Save = <trigger>`, the next save holds a single `[TriggerSave]` section for the named trigger.
 
-At the first `trigger =` line, [[CMissionScript::LoadMissionState]] clears the active list, the list of `InitState = ACTIVE` triggers and the queue. Each saved trigger then goes on the list that `MISSION_START` activates. A changed `InitState` or nickname therefore has no effect when the save contains `[TriggerSave]` sections. Test such changes from a save without them, such as the save of the checkpoint example.
+At the first `trigger =` line, [[CMissionScript::LoadMissionState]] clears the active list, the list of `InitState = ACTIVE` triggers and the queue. Each saved trigger then goes on the list that `MISSION_START` activates. A changed `InitState` or nickname therefore has no effect when the save contains `[TriggerSave]` sections. Test such changes from a save without them, such as the save of the checkpoint example. [Saved games and character files](#/guide/saves-and-character-files?section=when-the-server-saves) lists when the game saves.
 
 ## Checkpoint mission with Cnd_Timer and Cnd_DistVec
 

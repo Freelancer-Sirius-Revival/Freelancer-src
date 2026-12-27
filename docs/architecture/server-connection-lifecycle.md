@@ -145,7 +145,7 @@ The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the s
 - A missing folder is created when the login contains the create flag and the server allows new players (FLServer's "Allow new players"). Otherwise the status is `LOGIN_NO_ACCOUNT`.
 - The `name` file in the folder holds the account name. A name that does not match gives `LOGIN_NO_ACCOUNT`.
 - A `banned` file marks the account as banned and an `admin` file gives it admin rights. [[CAccount::InitFromFolder]] reads both when [[PlayerDB::Init]] indexes the folders at server start. Admin rights allow universe chat and, on a decomp server, the `/teleport` command ([Nav map teleport](#/guide/dormant-features?section=nav-map-teleport-nav-map-teleport)).
-- Each `.fl` file in the folder is one character. [[PlayerDB::Init]] needs the names of all characters. [[CharacterNameIndex]] keeps them in `character_names.txt` beside the account folders, with the size and the time of each file, so only files that are new or have changed are opened (`[Accounts] character_name_index`, on by default).
+- Each `.fl` file in the folder is one character ([Saved games and character files](#/guide/saves-and-character-files)). [[PlayerDB::Init]] needs the names of all characters. [[CharacterNameIndex]] keeps them in `character_names.txt` beside the account folders, with the size and the time of each file, so only files that are new or have changed are opened (`[Accounts] character_name_index`, on by default).
 
 > **Original bugs, fixed in the decomp:** [GA-203](../retail_bugs_fixed.md#ga-203), [GA-076](../retail_bugs_fixed.md#ga-076), [GA-223](../retail_bugs_fixed.md#ga-223)
 >
@@ -295,6 +295,8 @@ caption: The save comes first, the slot is cleared last.
 | Docked | The base. `BaseExit` saves once, and the logout saves again with the last base. |
 | In space | The position of the latest update the client sent, or the object's position when the server has none, and the orientation |
 | Between base and space without a ship | The last base |
+
+[When the server saves](#/guide/saves-and-character-files?section=when-the-server-saves) lists the other moments of a save.
 
 > **Original bugs, fixed in the decomp:** [GA-212](../retail_bugs_fixed.md#ga-212), [GA-235](../retail_bugs_fixed.md#ga-235)
 >
