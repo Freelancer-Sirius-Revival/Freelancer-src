@@ -628,7 +628,7 @@ void CMissionObject::LoadMission(INIReader* reader)
                 dialog.ControllerID = ControllerID;
                 dialog.System = nullptr;
                 dialog.Load(reader);
-                g_MissionDialogs.insert(
+                Dialogs.insert(
                     std::map<unsigned int, MissionDialog>::value_type(dialogID, dialog));
             }
         }

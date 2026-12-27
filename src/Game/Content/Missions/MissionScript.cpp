@@ -799,7 +799,6 @@ void CMissionScript::EndMission()
     ReleaseRTCScripts();
     m_FriendlyFireOffLabels.clear();
     RandEncs.clear();
-    g_MissionDialogs.erase(g_MissionDialogs.begin(), g_MissionDialogs.end());
     SpacePopSetAttackClamp(false);
     g_MissionScanClamp = false;
     SpacePopSetEncounterEnabled(true);

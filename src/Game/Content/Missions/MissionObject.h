@@ -10,6 +10,7 @@
 #include "Guides/Guides.h"
 #include "NPCs/ContentNpcShip.h"
 #include "NPCs/NpcArchetypes.h"
+#include "MissionDialogs.h"
 #include "ObjListDirective.h"
 #include "MissionNNPath.h"
 #include "Encounters/RandomEncounters.h"
@@ -527,6 +528,8 @@ public:
     std::map<unsigned int, MissionDirectiveList> ObjLists;
     // By nickname id.
     std::map<unsigned int, MissionMetaBehaviorList> MetaBehaviors;
+    // By nickname id. Of two dialogs with one id the first is kept.
+    std::map<unsigned int, MissionDialog> Dialogs;
     // [MsnShip] records to spawn again when the player enters space.
     std::list<MissionShipGroup> RespawnShips;
     // [MsnSolar] names to spawn again when the player launches.
