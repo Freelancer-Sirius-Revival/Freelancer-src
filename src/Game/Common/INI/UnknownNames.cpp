@@ -10,6 +10,9 @@
 
 #include <ctype.h>
 
+#include <set>
+#include <string>
+
 // Types and helpers local to this file.
 namespace
 {
@@ -24,6 +27,9 @@ namespace
     };
 
     DecompExtended::Registration s_UnknownNameKeysRegistration(UNKNOWN_NAME_KEYS);
+
+    // The names that the log has already.
+    std::set<std::string> s_LoggedNames;
 
     // A line of dashes between two parts of a file is no key.
     bool HasLetterOrDigit(char const* name)
@@ -65,4 +71,9 @@ bool IsExpectedUnreadName(UnreadName const* names, unsigned int count, char cons
             return true;
     }
     return false;
+}
+
+bool IsFirstUnknownName(std::string const& place)
+{
+    return s_LoggedNames.insert(place).second;
 }

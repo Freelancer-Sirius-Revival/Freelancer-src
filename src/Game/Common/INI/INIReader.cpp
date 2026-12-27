@@ -1173,7 +1173,7 @@ void INIReader::WarnUnknownName(char const* key)
     m_UnknownNames += 1;
     if (m_UnknownNames > MAX_UNKNOWN_NAMES)
     {
-        if (m_UnknownNames == MAX_UNKNOWN_NAMES + 1)
+        if (m_UnknownNames == MAX_UNKNOWN_NAMES + 1 && IsFirstUnknownName(GetFileName()))
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: further unknown names are not listed\n",
                     __FILE__, __LINE__, GetFileName());
         return;
@@ -1189,6 +1189,11 @@ void INIReader::WarnUnknownName(char const* key)
     else
         _snprintf(place, sizeof(place), "line %u: [%s]", m_Text.LineNum, GetHeaderPtr());
     place[sizeof(place) - 1] = '\0';
+
+    std::string const name = std::string(GetFileName()) + ": " + place + ": " +
+                             (key != nullptr ? key : EMPTY_C);
+    if (!IsFirstUnknownName(name))
+        return;
 
     if (key != nullptr)
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: %s: unknown key %s; the line is ignored\n",
