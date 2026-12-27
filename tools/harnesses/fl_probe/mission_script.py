@@ -193,6 +193,18 @@ SAVE_POINTS = {
     ("m03", "launch_key_save_passage_entrance"): "Li02",
     ("m03", "launch_key_save_to_willard_battle"): "Li02",
     ("m04", "key_save_station_attack"): "Li01",
+    ("m05", "key_save_to_sprague"): "Bw01, -19439, -274, -14726",
+    ("m05", "key_save_leaving_sprague"): "Bw01",
+    ("m05", "key_save_battleship"): "Br03, 67434, 74, -45322",
+    ("m06", "winner"): "Br05, -11231, 0, -11180",
+    ("m06", "glor_leave_save"): "Br05_02_Base",
+    ("m07", "launch_key_save_after_agents"): "Br04",
+    ("m07", "launch_key_save_after_stokes"): "Br04",
+    ("m07", "launch_key_save_to_broken_tradelane"): "Bw10",
+    ("m07", "launch_key_save_outside_shinkaku"): "Bw09",
+    ("m07", "launch_key_save_at_fleet_battle"): "Bw09",
+    ("m09", "key_save_at_ryuku"): "Ku07, -52600, 0, 7600",
+    ("m09", "launch_key_save_escape"): "Ku07",
     ("m10", "key_save_hamburg"): "Rh02",
 }
 
