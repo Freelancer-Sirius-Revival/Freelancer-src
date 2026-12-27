@@ -358,10 +358,10 @@ void CRmOfferComponent::PrepareConversation(CRmConversation* conversation,
         line->ClearPlayerIDs();
         ResolveLine(true, line, machine, player);
         ResolveLine(false, line, machine, player);
-        if (line->VoiceID == 0)
+        if (line->VoiceID == NO_VOICE_ID)
             line->FetchSpeakerVoiceID();
         FixedString<0x40> const name = MakeVoiceLineName(line->Text.Data, "-", line->VoiceID);
-        unsigned int const textID = pub::GetNicknameID(name.Data);
+        VoiceLineID const textID = (VoiceLineID)pub::GetNicknameID(name.Data);
         line->TextIDs.push_back(textID);
         line->PermutationIDs = IDS_COMM_ORDER_1;
         line->Prepared = true;

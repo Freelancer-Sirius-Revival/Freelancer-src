@@ -196,7 +196,7 @@ NpcCharacterDesc::NpcCharacterDesc()
     Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
     Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
     Appearance.AccessoryCount = 0;
-    Voice = 0;
+    Voice = NO_VOICE_ID;
     IndividualName = 0;
     Affiliation = NO_AFFILIATION;
     Nickname.Clear();
@@ -273,7 +273,7 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
 // Retail: 0x06f32b50
 bool NpcCharacterDesc::IsComplete() const
 {
-    return Appearance.PartIDs[COSTUME_BODY] != 0 && Voice != 0 && IndividualName != 0;
+    return Appearance.PartIDs[COSTUME_BODY] != 0 && Voice != NO_VOICE_ID && IndividualName != 0;
 }
 
 // Retail: 0x06f32b70
@@ -402,7 +402,7 @@ MsnNpc::MsnNpc()
     Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
     Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
     Appearance.AccessoryCount = 0;
-    Voice = 0;
+    Voice = NO_VOICE_ID;
     Nickname.Clear();
 }
 
@@ -410,7 +410,7 @@ MsnNpc::MsnNpc()
 // Retail: 0x06f31470
 bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
 {
-    npc->Voice = 0;
+    npc->Voice = NO_VOICE_ID;
 
     char voiceName[0x50];
     voiceName[0] = '\0';

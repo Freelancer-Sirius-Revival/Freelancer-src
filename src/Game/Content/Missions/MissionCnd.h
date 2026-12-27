@@ -100,7 +100,7 @@ public:
 
 private:
     FixedString<0x30> m_SourceLabel;  // optional
-    unsigned int m_CommID;
+    VoiceLineID m_CommID;
     WorldObjectID m_SourceObjID;
 };
 

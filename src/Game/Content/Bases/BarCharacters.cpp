@@ -147,7 +147,8 @@ BarCharacterDesc::BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID pla
 
 BarCharacter::BarCharacter()
     : UseCount(1), Behavior(NO_BASE_DB_HANDLE), CharacterID(0), RoomID(NO_ROOM_ID),
-      Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(NO_CLIENT_ID), Gender(BAR_GENDER_UNSET), Voice(0), TalkCount(0)
+      Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(NO_CLIENT_ID), Gender(BAR_GENDER_UNSET),
+      Voice(NO_VOICE_ID), TalkCount(0)
 {
     Role.Clear();
     Nickname.Clear();

@@ -23,8 +23,8 @@ namespace
     // One [Sound] line.
     struct VoiceLine
     {
-        unsigned int VoiceID;
-        unsigned int MsgID;
+        VoiceProfileID VoiceID;
+        VoiceLineID MsgID;
         float Duration;
     };
 
@@ -46,7 +46,7 @@ namespace
 // Retail: 0x06f67840
 int __cdecl LoadVoiceLines(INIReader* reader)
 {
-    unsigned int voiceID = 0;
+    VoiceProfileID voiceID = NO_VOICE_ID;
 
     while (reader->ReadHeader())
     {
@@ -60,12 +60,12 @@ int __cdecl LoadVoiceLines(INIReader* reader)
         }
         else if (reader->IsHeader("Sound"))
         {
-            unsigned int msgID = 0;
+            VoiceLineID msgID = NO_LINE_ID;
             double duration = -1.0;
             while (reader->ReadValue())
             {
                 if (reader->IsValue("msg"))
-                    msgID = pub::GetNicknameID(reader->GetValueString());
+                    msgID = (VoiceLineID)pub::GetNicknameID(reader->GetValueString());
                 else if (reader->IsValue("duration"))
                     duration = reader->GetValueFloat(0);
             }
@@ -88,7 +88,7 @@ int __cdecl LoadVoiceLines(INIReader* reader)
 }
 
 // Retail: 0x06f67780
-float __cdecl FindVoiceLineDuration(unsigned int voiceID, unsigned int msgID)
+float __cdecl FindVoiceLineDuration(VoiceProfileID voiceID, VoiceLineID msgID)
 {
     VoiceLine key;
     key.VoiceID = voiceID;
@@ -104,7 +104,7 @@ float __cdecl FindVoiceLineDuration(unsigned int voiceID, unsigned int msgID)
 // Retail: 0x06fa6760
 void __cdecl LoadVoiceProperties(INIReader* reader)
 {
-    unsigned int voiceID = 0;
+    VoiceProfileID voiceID = NO_VOICE_ID;
 
     while (reader->ReadHeader())
     {
@@ -139,7 +139,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
                 else
                 {
                     fresh.reset(new VoiceProperties());
-                    fresh->VoiceID = 0;
+                    fresh->VoiceID = NO_VOICE_ID;
                     fresh->Flags = 0;
                     record = fresh.get();
                 }
@@ -230,7 +230,7 @@ bool VoiceProperties::SupportsRoles(unsigned int mask) const
 }
 
 // Retail: 0x06fa6e50
-VoiceProperties* __cdecl FindVoiceProperties(unsigned int voiceID)
+VoiceProperties* __cdecl FindVoiceProperties(VoiceProfileID voiceID)
 {
     for (VoiceProperties& properties : s_VoiceProperties)
     {

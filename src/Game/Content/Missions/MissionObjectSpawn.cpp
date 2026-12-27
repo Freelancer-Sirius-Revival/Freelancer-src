@@ -35,7 +35,8 @@ namespace
     {
         if (ship.RandomName)
         {
-            VoiceProperties const* const voice = npc.Voice != 0 ? FindVoiceProperties(npc.Voice) : nullptr;
+            VoiceProperties const* const voice =
+                npc.Voice != NO_VOICE_ID ? FindVoiceProperties(npc.Voice) : nullptr;
             if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_MALE))
                 name.Gender = GENDER_MALE;
             else if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_FEMALE))

@@ -531,7 +531,7 @@ CContentNpcShip* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 }
 
 // Retail: 0x06f72980
-void CSystemInfo::SendPendingComms(unsigned int key, bool skip)
+void CSystemInfo::SendPendingComms(VoiceLineID key, bool skip)
 {
     for (CContentNpcShip* ship : m_SpaceObjs)
         ship->SendPendingComm(key, skip);
@@ -545,7 +545,7 @@ void CSystemInfo::SendPendingComms(unsigned int key, bool skip)
     }
 }
 
-void CSystemInfo::AddSkippedComm(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int textID)
+void CSystemInfo::AddSkippedComm(WorldObjectID speakerID, WorldObjectID listenerID, VoiceLineID textID)
 {
     pub::Controller::CommCompleteMessage done;
     done.ListenerID = listenerID;
@@ -1172,8 +1172,8 @@ bool __cdecl IsPointInViewCone(Vector const& point, SpaceObjPlacement const* vie
 }
 
 // Retail: 0x06f72930
-int CSystemInfo::SendComm(WorldObjectID senderID, WorldObjectID targetID, unsigned int textID,
-                          unsigned int voiceID, unsigned int captionIDs,
+int CSystemInfo::SendComm(WorldObjectID senderID, WorldObjectID targetID, VoiceLineID textID,
+                          VoiceProfileID voiceID, unsigned int captionIDs,
                           Costume const* commCostume, float duration)
 {
     return SendSpaceComm(senderID, targetID, &textID, 1, voiceID, captionIDs,
@@ -1182,7 +1182,7 @@ int CSystemInfo::SendComm(WorldObjectID senderID, WorldObjectID targetID, unsign
 
 // Retail: 0x06f60dd0
 int __cdecl SendSpaceComm(WorldObjectID senderID, WorldObjectID targetID,
-                          unsigned int const* textIDs, int textCount, unsigned int voiceID,
+                          VoiceLineID const* textIDs, int textCount, VoiceProfileID voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt)
 {

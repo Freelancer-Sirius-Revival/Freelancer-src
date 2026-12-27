@@ -77,7 +77,7 @@ struct CFactionProps : public CCommReferrable
     // counts.
     std::map<unsigned int, unsigned int> Formations;
     std::vector<Costume> SpaceCostumes;
-    std::vector<unsigned int> Voices;
+    std::vector<VoiceProfileID> Voices;
     int McCostume;
 
     bool GetFormation(unsigned int key, unsigned int* out) const;
@@ -86,7 +86,7 @@ struct CFactionProps : public CCommReferrable
     bool PickSpaceCostume(int gender, Costume* out) const;
 
     // Draws a voice that has all bits of roles. False when there is none.
-    bool PickVoice(unsigned int roles, unsigned int* out) const;
+    bool PickVoice(unsigned int roles, VoiceProfileID* out) const;
 
     // Draws by the number of male and female voices. False without a voice.
     bool PickGender(CostumeGender* out) const;

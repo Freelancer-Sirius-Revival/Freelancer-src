@@ -147,7 +147,7 @@ NpcShipEvent& NpcShipEventList::FindOrAddEvent(CContentNpcShip* ship)
 }
 
 // Retail: 0x06f68570
-void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineID)
+void NpcShipEventList::SetCommLine(CContentNpcShip* ship, VoiceLineID commLineID)
 {
     FindOrAddEvent(ship).CommLineID = commLineID;
 }

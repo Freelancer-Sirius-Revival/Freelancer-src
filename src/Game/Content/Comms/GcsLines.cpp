@@ -119,7 +119,7 @@ void FormatTString64(FixedString<0x40>* out, char const* format, ...)
 
 // The cosine makes the lower numbers more likely.
 // Retail: 0x06eeb010
-int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
+int __cdecl PickVoiceLine(char const* name, char const* suffix, VoiceProfileID voiceID,
                           FixedString<0x40>* out)
 {
     int result = GCS_NAME_NO_VOICE;
@@ -146,7 +146,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
 
 // Retail: 0x06eeaf10
 FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
-                                        unsigned int voiceID)
+                                        VoiceProfileID voiceID)
 {
     FixedString<0x40> result;
     PickVoiceLine(name, suffix, voiceID, &result);
@@ -377,7 +377,7 @@ FixedString<0x40> __cdecl MakeDockApproachName(TerminalType dockType, char const
 
 // Retail: 0x06eec030
 FixedString<0x40> __cdecl MakeFleeReasonName(pub::AI::CContentCallback::FleeReason reason,
-                                             unsigned int voiceID)
+                                             VoiceProfileID voiceID)
 {
     switch (reason)
     {
@@ -402,7 +402,7 @@ bool __cdecl GivesFormationOrders(CContentSpaceObj const* leader)
 CGcsLine::CGcsLine(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener)
     : Speaker(speaker)
     , Listener(listener)
-    , VoiceID(0)
+    , VoiceID(NO_VOICE_ID)
     , CostumeID(0)
     , System(system)
     , PermutationIDs(0)
@@ -425,7 +425,7 @@ bool CGcsLine::CanPlay() const
 // Retail: 0x06ed6a40
 void CGcsLine::Play()
 {
-    unsigned int texts[MAX_COMM_TEXTS];
+    VoiceLineID texts[MAX_COMM_TEXTS];
     int const textCount = (int)TextIDs.size();
     for (int index = 0; index < textCount; ++index)
         texts[index] = TextIDs[index];
@@ -469,12 +469,12 @@ bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done) const
 // Retail: 0x06ed69c0
 float CGcsLine::GetDuration() const
 {
-    unsigned int voice = VoiceID;
-    if (voice == 0)
+    VoiceProfileID voice = VoiceID;
+    if (voice == NO_VOICE_ID)
         pub::SpaceObj::GetVoiceID(Speaker, voice);
     constexpr float UNKNOWN_LINE_DURATION = 5.0f;
     float sum = 0.0f;
-    for (unsigned int const& textID : TextIDs)
+    for (VoiceLineID const& textID : TextIDs)
     {
         float const duration = FindVoiceLineDuration(voice, textID);
         if (duration == -1.0f)
@@ -513,7 +513,7 @@ bool CGcsLine::CanSpeak(unsigned int roles)
 
 void CGcsLine::PushText(char const* name)
 {
-    TextIDs.push_back(pub::GetNicknameID(name));
+    TextIDs.push_back((VoiceLineID)pub::GetNicknameID(name));
 }
 
 // Retail: 0x06ed6800
@@ -562,7 +562,7 @@ bool CGcsPlayerListLine::CanPlay() const
 // Retail: 0x06ed6200
 void CGcsPlayerListLine::Play()
 {
-    unsigned int texts[MAX_COMM_TEXTS];
+    VoiceLineID texts[MAX_COMM_TEXTS];
     int const copyCount = (int)TextIDs.size();
     for (int index = 0; index < copyCount; ++index)
         texts[index] = TextIDs[index];
@@ -1335,19 +1335,19 @@ CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* system, WorldObjectI
     BeginText(4);
     PushVoiceLine("gcs_combat_engaging", "+");
     PushText(MakeShortFactionName(target));
-    if (TextIDs.back() == 0)
+    if (TextIDs.back() == NO_LINE_ID)
     {
         System = nullptr;
         return;
     }
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, target, nullptr));
-    if (TextIDs.back() == 0)
+    if (TextIDs.back() == NO_LINE_ID)
     {
         System = nullptr;
         return;
     }
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, target, "-"));
-    if (TextIDs.back() == 0)
+    if (TextIDs.back() == NO_LINE_ID)
         System = nullptr;
 }
 

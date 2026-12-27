@@ -424,7 +424,7 @@ MissionSolar::MissionSolar()
     , VibeHandle(-1)
     , Faction(NO_AFFILIATION)
     , BaseID(NO_BASE_ID)
-    , VoiceID(0)
+    , VoiceID(NO_VOICE_ID)
     , CostumeID(0)
     , Visit(0)
 {

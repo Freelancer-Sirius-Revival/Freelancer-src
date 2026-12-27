@@ -48,7 +48,7 @@ namespace
     // The ship speaks a line to the target. Without a system or a recording it says nothing.
     void SendGuideComm(CContentNpcShip const* ship, WorldObjectID targetID, char const* name)
     {
-        unsigned int voiceID = 0;
+        VoiceProfileID voiceID = NO_VOICE_ID;
         WorldObjectID const shipID = ship->SpaceObjID;
         pub::SpaceObj::GetVoiceID(shipID, voiceID);
         CSystemInfo* system = ship->GetSystem();
@@ -58,8 +58,8 @@ namespace
         line.Clear();
         if (PickVoiceLine(name, "-", voiceID, &line) != 0)
             return;
-        system->SendComm(ship->SpaceObjID, targetID, pub::GetNicknameID(line.Data), 0, 0,
-                         nullptr, 0.5f);
+        system->SendComm(ship->SpaceObjID, targetID, (VoiceLineID)pub::GetNicknameID(line.Data),
+                         NO_VOICE_ID, 0, nullptr, 0.5f);
     }
 
     // False for a target in another system.

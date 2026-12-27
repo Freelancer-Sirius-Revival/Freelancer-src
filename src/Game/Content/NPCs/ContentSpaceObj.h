@@ -47,8 +47,8 @@ struct SpaceObjAttacker
 // A line of a mission dialog that waits for another one to end.
 struct SpaceObjPendingComm
 {
-    unsigned int Key;          // the line it waits for
-    unsigned int TextID;
+    VoiceLineID Key;           // the line it waits for
+    VoiceLineID TextID;
     WorldObjectID TargetID;
 };
 
@@ -71,7 +71,7 @@ public:
     // is skipped when its turn comes: nobody speaks it, and its end is reported as cancelled.
     void SetPendingComms(std::vector<SpaceObjPendingComm> const& comms);
     // Sends the first line that waits for key, or skips it, and skips the first replaced one.
-    void SendPendingComm(unsigned int key, bool skip);
+    void SendPendingComm(VoiceLineID key, bool skip);
     // -1 without a reputation.
     ReputationGroupID GetAffiliation() const;
     // -1 without a reputation.

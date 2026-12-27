@@ -48,7 +48,7 @@ struct ContentNpcShipParams : public ContentShipParams
     int StateGraph = -1;                                 // -1 stands for "NOTHING"
     // Only the first AccessoryCount accessories are set.
     Costume CommCostume;
-    unsigned int Voice = 0;
+    VoiceProfileID Voice = NO_VOICE_ID;
     // Holds a reference.
     GuideDescHandle GuideDesc;
     IDString Pilot;
@@ -145,8 +145,8 @@ public:
 private:
     // Draws the line for the progress of a lead directive and starts what follows it. 0 for no
     // line.
-    unsigned int StartLeadLine(WorldObjectID objectID, LeadProgressType progress, float value,
-                               Vector const& position);
+    VoiceLineID StartLeadLine(WorldObjectID objectID, LeadProgressType progress, float value,
+                              Vector const& position);
 
     ContentGuideHandle m_Guide;
     std::list<unsigned int> m_LabelIDs;

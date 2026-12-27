@@ -61,7 +61,7 @@ void CContentSpaceObj::SetPendingComms(std::vector<SpaceObjPendingComm> const& c
 }
 
 // Retail: 0x06eb6e00
-void CContentSpaceObj::SendPendingComm(unsigned int key, bool skip)
+void CContentSpaceObj::SendPendingComm(VoiceLineID key, bool skip)
 {
     auto const waitsForKey = [key](SpaceObjPendingComm const& comm) { return comm.Key == key; };
 
@@ -72,7 +72,7 @@ void CContentSpaceObj::SendPendingComm(unsigned int key, bool skip)
         if (skip)
             System->AddSkippedComm(SpaceObjID, pending->TargetID, pending->TextID);
         else
-            System->SendComm(SpaceObjID, pending->TargetID, pending->TextID, 0, 0, nullptr, 0.5f);
+            System->SendComm(SpaceObjID, pending->TargetID, pending->TextID, NO_VOICE_ID, 0, nullptr, 0.5f);
         PendingComms.erase(pending);
     }
 

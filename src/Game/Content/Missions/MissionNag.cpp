@@ -82,8 +82,8 @@ CMissionNag::CMissionNag()
     , PlayerID(NO_CLIENT_ID)
     , SystemID(NO_SYSTEM_ID)
     , SpeakerCostume(nullptr)
-    , VoiceID(0)
-    , LineID(0)
+    , VoiceID(NO_VOICE_ID)
+    , LineID(NO_LINE_ID)
     , SpeakerNameID(0)
     , Done(false)
 {
@@ -100,7 +100,7 @@ void CMissionNag::FillSpeaker(CMissionScript const* mission, MsnNpc const* npc)
     PlayerID = mission->PlayerID;
     SystemID = mission->PlayerState->GetSystemID();
     SpeakerCostume = npc != nullptr ? &npc->Appearance : nullptr;
-    VoiceID = npc != nullptr ? npc->Voice : 0;
+    VoiceID = npc != nullptr ? npc->Voice : NO_VOICE_ID;
     SpeakerNameID = npc != nullptr ? (unsigned int)npc->IndividualName : IDS_BLANK;
 }
 
@@ -119,7 +119,7 @@ void CMissionNag::Say(char const* name)
     {
         char text[0x40];
         sprintf(text, "%s_0%d-", name, 1);
-        LineID = pub::GetNicknameID(text);
+        LineID = (VoiceLineID)pub::GetNicknameID(text);
         pub::Player::SendNNMessage(PlayerID, LineID);
         return;
     }
@@ -127,7 +127,7 @@ void CMissionNag::Say(char const* name)
     line.Clear();
     if (PickVoiceLine(name, "-", VoiceID, &line) != 0)
         return;
-    LineID = pub::GetNicknameID(line.Data);
+    LineID = (VoiceLineID)pub::GetNicknameID(line.Data);
     CContentPlayerState const* const state = FindContentPlayerState(PlayerID);
     CSystemInfo* const system = FindSystemInfo(SystemID);
     if (system == nullptr || state == nullptr)
@@ -138,7 +138,7 @@ void CMissionNag::Say(char const* name)
     pub::SpaceObj::GetSystem(SpeakerID, speakerSystem);
     if (IsSetID(speakerSystem) && speakerSystem == state->GetSystemID())
     {
-        system->SendComm(SpeakerID, state->GetShipID(), LineID, 0, 0, nullptr, 0.5f);
+        system->SendComm(SpeakerID, state->GetShipID(), LineID, NO_VOICE_ID, 0, nullptr, 0.5f);
         return;
     }
     system->SendComm(NO_OBJECT_ID, state->GetShipID(), LineID, VoiceID, SpeakerNameID, SpeakerCostume, 0.5f);

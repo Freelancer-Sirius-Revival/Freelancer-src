@@ -27,7 +27,7 @@ enum NpcShipEventKind
 struct NpcShipEvent
 {
     CContentNpcShip* Ship;
-    unsigned int CommLineID;      // the line that has to end
+    VoiceLineID CommLineID;       // the line that has to end
     unsigned int TimerID;         // 0 for no timer
     WorldObjectID ObjectID;       // lead or tether object
     pub::AI::CContentCallback::LeadProgressType LeadProgress;
@@ -44,7 +44,7 @@ class NpcShipEventList
 public:
     // Takes TIMER_EXPIRED, OBJECT_DESTROYED and COMM_COMPLETE.
     void HandleMessage(pub::Controller::Message msgID, void const* parms);
-    void SetCommLine(CContentNpcShip* ship, unsigned int commLineID);
+    void SetCommLine(CContentNpcShip* ship, VoiceLineID commLineID);
     void ClearTimer(CContentNpcShip const* ship);
     // Ends the repeat of the lead or tether line.
     void EndRepeat(CContentShipBase const* ship);

@@ -116,9 +116,9 @@ public:
     CContentNpcShip* FindSpaceObj(WorldObjectID spaceObjID);
     CContentNpcShip* FindSpaceObjByNickname(char const* nickname);
     // For space objects, solar NPCs and the ships of players. With skip the lines are not spoken.
-    void SendPendingComms(unsigned int key, bool skip);
+    void SendPendingComms(VoiceLineID key, bool skip);
     // Stores the line for ReportSkippedComms.
-    void AddSkippedComm(WorldObjectID speakerID, WorldObjectID listenerID, unsigned int textID);
+    void AddSkippedComm(WorldObjectID speakerID, WorldObjectID listenerID, VoiceLineID textID);
     // Tells all controllers that the stored lines have ended, and stores the lines that wait for them.
     void ReportSkippedComms();
 
@@ -196,8 +196,8 @@ public:
     std::vector<CContentPlayerState*>* GetPlayers();
 
     // Sends one line. Returns the result of pub::SpaceObj::SendComm.
-    int SendComm(WorldObjectID senderID, WorldObjectID targetID, unsigned int textID,
-                 unsigned int voiceID, unsigned int captionIDs, Costume const* commCostume,
+    int SendComm(WorldObjectID senderID, WorldObjectID targetID, VoiceLineID textID,
+                 VoiceProfileID voiceID, unsigned int captionIDs, Costume const* commCostume,
                  float duration);
 
     // Player stands for the ship of the player on the mission controllerID; in single player,
@@ -237,7 +237,7 @@ public:
 };
 
 int __cdecl SendSpaceComm(WorldObjectID senderID, WorldObjectID targetID,
-                          unsigned int const* textIDs, int textCount, unsigned int voiceID,
+                          VoiceLineID const* textIDs, int textCount, VoiceProfileID voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt);
 

@@ -338,7 +338,7 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*eventID*/, void const* e
 
 CCndCommComplete::CCndCommComplete(CMissionScript* mission)
     : CCnd(mission)
-    , m_CommID(0)
+    , m_CommID(NO_LINE_ID)
     , m_SourceObjID(NO_OBJECT_ID)
 {
     m_SourceLabel.Clear();
@@ -347,7 +347,7 @@ CCndCommComplete::CCndCommComplete(CMissionScript* mission)
 // Retail: 0x06ec0ee0
 void CCndCommComplete::Parse(INIReader& reader)
 {
-    m_CommID = pub::GetNicknameID(reader.GetValueString(0));
+    m_CommID = (VoiceLineID)pub::GetNicknameID(reader.GetValueString(0));
     if (!reader.IsValueEmpty(1))
         m_SourceLabel = reader.GetValueString(1);
 }
