@@ -10,6 +10,8 @@
 
 #include <windows.h>
 
+#include <string>
+
 class CWinControl;
 struct CWin3D;
 struct IEnvironment;
@@ -104,8 +106,8 @@ IntroMode MenuNavGetIntroModeRequest();
 bool MenuNavIsServerSelectActive();
 void MenuNavConsumeIntroModeRequest(); // moves the request into the latch
 
-// [MainMenu] version_format_ids of decomp_extended.ini.
-extern int g_VersionFormatIds;
+// The version of the original game, with the format string of [MainMenu] version_format_ids.
+std::wstring GameVersionText();
 
 // [MainMenu] show_single_player_buttons and show_multiplayer_button.
 bool MainMenuEntryShown(MenuState command);

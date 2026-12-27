@@ -67,8 +67,6 @@
 
 #include <list>
 
-int g_VersionFormatIds = IDS_VERSION_FORMAT;
-
 namespace
 {
     // Longest step of the scene, the scripts and the room objects.
@@ -86,6 +84,9 @@ namespace
     bool s_ShowSinglePlayerButtons = true;
     bool s_ShowMultiplayerButton = true;
 
+    // [MainMenu] version_format_ids.
+    int s_VersionFormatIDs = IDS_VERSION_FORMAT;
+
     // [MainMenu] intro_bases (0 = as many as universe.ini has) and new_intro_each_visit.
     constexpr int DEFAULT_INTRO_BASE_COUNT = 3;
     int s_IntroBaseCount = DEFAULT_INTRO_BASE_COUNT;
@@ -100,7 +101,7 @@ namespace
                            true, DecompExtended::SIDE_CLIENT,
                            "The main menu shows MULTIPLAYER; false leaves its place in the "
                            "column empty."),
-        DecompExtended::Int("MainMenu", "version_format_ids", &g_VersionFormatIds, IDS_VERSION_FORMAT,
+        DecompExtended::Int("MainMenu", "version_format_ids", &s_VersionFormatIDs, IDS_VERSION_FORMAT,
                           DecompExtended::SIDE_CLIENT, "string id",
                           "Format string for the main menu and server list version. "
                           "Include two %d placeholders for the major and minor numbers.")
@@ -185,6 +186,17 @@ bool MainMenuEntryShown(MenuState command)
     if (command == MENU_STATE_MULTIPLAYER)
         return s_ShowMultiplayerButton;
     return true;
+}
+
+std::wstring GameVersionText()
+{
+    wchar_t format[0x100];
+    GetIDsStringWWithRawFallback((unsigned)s_VersionFormatIDs, format, _countof(format));
+    // The game's version is in the high word.
+    unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
+    wchar_t text[0x100];
+    swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
+    return text;
 }
 
 void MenuNavState::ReleaseActivePage()
