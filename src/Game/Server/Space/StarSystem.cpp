@@ -274,13 +274,21 @@ void CStarSystem::AddPlayer(unsigned int sessionID)
     SyncLootToPlayer(view, sessionID, single);
 }
 
-// The client has the static solars already and gets only their damage; dynamic solars are
-// created. Then follow the reputation, the gun targets and the activations.
+// The client has the static solars already and gets only their damage and the IDs of the destroyed
+// ones; dynamic solars are created. Then follow the reputation, the gun targets and the activations.
 void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 {
     g_Players.SendSystemID(sessionID, m_SystemInfo->NicknameID);
 
     int const playerRep = g_Players[sessionID].RepVibe;
+
+    for (unsigned int const solarID : m_DestroyedSolarIDs)
+    {
+        ServerDestroyObjectInfo destroyed;
+        destroyed.ObjectID = solarID;
+        destroyed.DestroyType = DESTROY_VANISH;
+        g_ClientInterface->SendServerDestroyObject(sessionID, destroyed);
+    }
 
     if (m_Solars.CountType(ALL_OBJECT_TYPES) != 0)
     {
@@ -859,6 +867,7 @@ void CStarSystem::Unload()
 
     m_Deferred.DeleteAll();
     m_Solars.DeleteAll();
+    m_DestroyedSolarIDs.clear();
     if (m_Spatial != nullptr)
     {
         FreeSpatial(m_Spatial);

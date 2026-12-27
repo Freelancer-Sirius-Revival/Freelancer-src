@@ -1,5 +1,5 @@
-// fl_probe_wreck_parts_client.dll: a plugin of the game for the scenario mp_wreck_parts.ini. It logs the
-// parts of a wreck (wreck_parts_watch.h).
+// fl_probe_wreck_parts_client.dll: a plugin of the game for the scenarios mp_wreck_parts.ini and
+// mp_wreck_destroyed.ini. It logs the parts of a wreck (wreck_parts_watch.h).
 //
 // The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 

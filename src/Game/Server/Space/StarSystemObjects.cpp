@@ -51,6 +51,10 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
     if (!m_Solars.Remove(obj))
         return false;
 
+    CSolar const* const solar = ObjectCast<CSolar>(obj->Cobj(), CObject::CLASS_SOLAR);
+    if (solar != nullptr && !solar->IsDynamic())
+        m_DestroyedSolarIDs.push_back(objID);
+
     ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     if (bucket != nullptr)
     {

@@ -77,7 +77,7 @@ lefthand = 2479975689
 righthand = 2264565644
 
 system = Li01
-pos = 16385, 4010, 55098
+pos = 16385, 4150, 55300
 rotate = 0, 0, 0
 
 ship_archetype = 2151746432

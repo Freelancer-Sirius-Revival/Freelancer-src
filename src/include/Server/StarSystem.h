@@ -357,6 +357,9 @@ private:
     CObjectList m_DockingSolars;
     // Objects that wait for their deletion.
     CObjectList m_Deferred;
+    // Solars of the system file that are destroyed. A client that enters the system later creates
+    // them from the file and has to remove them.
+    std::vector<unsigned int> m_DestroyedSolarIDs;
 
 public:
     bool Loaded;
