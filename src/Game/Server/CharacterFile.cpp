@@ -45,6 +45,9 @@
 #include <utility>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants, variables and helpers local to this file.
 namespace
 {
@@ -1297,7 +1300,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     pub::Controller::PlayerSaveMessage saveEvent;
     saveEvent.PlayerID = ClientID;
     saveEvent.File = writer.File;
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SAVE, &saveEvent);
+    SendToAll<Message::PLAYER_SAVE>(saveEvent);
     if (SinglePlayer())
         Server_SaveSinglePlayerState(&writer);
     ServerPluginsCharacterSave(ClientID, writer.File);
@@ -1506,7 +1509,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     pub::Controller::PlayerLoadMessage event;
     event.PlayerID = sessionID;
     event.Reader = &reader;
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOAD, &event);
+    SendToAll<Message::PLAYER_LOAD>(event);
 
     return true;
 }

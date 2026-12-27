@@ -487,9 +487,9 @@ public:
     // Each member gets the full amount.
     void RewardMembers(int amount);
     // The first value that is not 0 among the members.
-    unsigned int GetMissionID() const;
+    ContentControllerID GetMissionID() const;
     GameClientID GetMissionSetBy() const;
-    void SetMissionID(unsigned int missionID, GameClientID setBy);
+    void SetMissionID(ContentControllerID missionID, GameClientID setBy);
 protected:
     PlayerGroupID m_GroupID;
     std::set<GameClientID> m_Members;
@@ -676,7 +676,7 @@ namespace Player
     SERVER_API int __cdecl GetNumKills(const GameClientID& playerID, int& outKills);
     SERVER_API int __cdecl SetNumKills(const GameClientID& playerID, int kills);
     // Stores both ids and tells the client. notify sends MissionSaveA first.
-    SERVER_API int __cdecl SetMsnID(GameClientID playerID, unsigned int missionID,
+    SERVER_API int __cdecl SetMsnID(GameClientID playerID, ContentControllerID missionID,
                                    GameClientID subID, bool notify, unsigned int notifyArg);
     SERVER_API int __cdecl DisplayMissionMessage(GameClientID const& playerID, FmtStr const& text,
                                                 MissionMessageType msgType, bool broadcast);
@@ -702,12 +702,12 @@ namespace Player
     SERVER_API int __cdecl SetRobot(GameClientID playerID);
     SERVER_API int __cdecl SetTrent(GameClientID playerID);
     SERVER_API int __cdecl SetMissionObjectives(const GameClientID& playerID,
-                                                const unsigned int& missionID,
+                                                const ContentControllerID& missionID,
                                                 const MissionObjective* objs, unsigned int count,
                                                 const FmtStr& title, RmMissionType type,
                                                 const FmtStr& desc);
-    SERVER_API int __cdecl ReplaceMissionObjective(const GameClientID& playerID, const unsigned int& missionID, unsigned int index, const MissionObjective& obj);
-    SERVER_API int __cdecl SetMissionObjectiveState(const GameClientID& playerID, const unsigned int& missionID, int index, unsigned int state);
+    SERVER_API int __cdecl ReplaceMissionObjective(const GameClientID& playerID, const ContentControllerID& missionID, unsigned int index, const MissionObjective& obj);
+    SERVER_API int __cdecl SetMissionObjectiveState(const GameClientID& playerID, const ContentControllerID& missionID, int index, unsigned int state);
 }
 
 } // namespace pub

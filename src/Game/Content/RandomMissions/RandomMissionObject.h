@@ -21,7 +21,7 @@ struct CSystemInfo;
 class CRandomMissionObject : public CMissionObject, public CStateMachineGroup
 {
 public:
-    CRandomMissionObject(unsigned int controllerID, CRandomMissionData* data);
+    CRandomMissionObject(ContentControllerID controllerID, CRandomMissionData* data);
     ~CRandomMissionObject() override;
 
     CMissionPlayer* GetOrCreatePlayer(GameClientID playerID) override;
@@ -101,7 +101,7 @@ enum DestroyMissionState
 class CDestroyMission : public CRandomMissionObject
 {
 public:
-    CDestroyMission(unsigned int controllerID, CRandomMissionData* data);
+    CDestroyMission(ContentControllerID controllerID, CRandomMissionData* data);
     ~CDestroyMission() override;
 
     // The system of the first running machine, else the destination system.

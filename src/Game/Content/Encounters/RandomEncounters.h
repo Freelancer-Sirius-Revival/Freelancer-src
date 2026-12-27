@@ -88,7 +88,7 @@ public:
 
     // Null until the encounter is armed.
     CSystemInfo* System = nullptr;
-    unsigned int ControllerID = 0;
+    ContentControllerID ControllerID = NO_CONTROLLER_ID;
     CContentPlayerState* Player = nullptr;
     ReputationGroupID AttackerRep = NO_AFFILIATION;
     IDString PilotID;

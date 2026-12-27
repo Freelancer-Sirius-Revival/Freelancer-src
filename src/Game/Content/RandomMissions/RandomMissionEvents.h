@@ -51,24 +51,20 @@ inline CRmTriggerFiredMessage const* RmFiredTriggerOf(CStateMachine const* machi
     return fired;
 }
 
-// The event of this controller message, else null. ControllerID holds the id of the message.
-inline CSMControllerEvent const* RmControllerOf(CSMEventData const* event,
-                                                pub::Controller::Message messageID)
-{
-    if (event->GetEventType() != SMET_CONTROLLER)
-        return nullptr;
-    CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-    if ((pub::Controller::Message)controller->ControllerID != messageID)
-        return nullptr;
-    return controller;
-}
-
 inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Message messageID)
 {
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
-    return (pub::Controller::Message)static_cast<CSMControllerEvent const*>(event)->ControllerID ==
-           messageID;
+    return (pub::Controller::Message)static_cast<CSMControllerEvent const*>(event)->MessageID == messageID;
+}
+
+// The record of the controller message MESSAGE; null for every other event.
+template <pub::Controller::Message MESSAGE>
+typename pub::Controller::MessageRecord<MESSAGE>::Type const* RmRecordOf(CSMEventData const* event)
+{
+    if (!IsRmControllerEvent(event, MESSAGE))
+        return nullptr;
+    return &pub::Controller::ReadMessage<MESSAGE>(static_cast<CSMControllerEvent const*>(event)->DataPtr);
 }
 
 inline bool RmIsEnterEvent(CSMEventData const* event)

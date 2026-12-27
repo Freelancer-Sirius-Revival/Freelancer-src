@@ -103,7 +103,7 @@ struct PayloadServerMiscObjUpdate
     unsigned short Rank;
     StarSystemID SystemID;
     PlayerGroupID GroupID;
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     GameClientID MissionSetBy;
     std::wstring Text;
     ReputationGroupID Affiliation = NO_AFFILIATION;
@@ -147,7 +147,7 @@ struct PayloadServerSetGroupFeelings
 
 struct PayloadServerReplaceMissionObjective
 {
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     unsigned char ObjectiveIndex;
     std::vector<unsigned char> Text;
 };
@@ -166,7 +166,7 @@ struct RPCMissionObjectiveRecord
 
 struct PayloadServerSetMissionObjectives
 {
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     unsigned char MissionType;
     std::vector<unsigned char> Title;
     std::vector<unsigned char> Description;

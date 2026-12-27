@@ -18,6 +18,9 @@
 #include <list>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants local to this file.
 namespace
 {
@@ -131,7 +134,7 @@ bool CSrvLoot::Destroy(DestroyType kind, WorldObjectID objID)
     event.OwnerPlayer = NO_CLIENT_ID;
     event.Kind = kind;
     event.Position = GetPosition();
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &event);
+    SendToAll<Message::OBJECT_DESTROYED>(event);
 
     CSrvGameObject::Destroy(kind, objID);
 

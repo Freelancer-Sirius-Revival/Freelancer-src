@@ -303,7 +303,7 @@ public:
 
     virtual void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID, PlayerGroupID groupID) = 0;
     // PlayerData's GroupMissionID and GroupMissionSetBy.
-    virtual void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID, GameClientID missionSetBy) = 0;
+    virtual void SendServerMiscObjUpdateMission(GameClientID clientID, ContentControllerID missionID, GameClientID missionSetBy) = 0;
     // The message of the day.
     virtual void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) = 0;
     virtual void SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,

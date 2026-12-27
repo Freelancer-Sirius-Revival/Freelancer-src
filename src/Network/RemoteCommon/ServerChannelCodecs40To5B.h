@@ -293,7 +293,7 @@ public:
     void SetPlayerID(GameClientID value);
     void SetAffiliation(ReputationGroupID value);
     void SetGroupID(PlayerGroupID value);
-    void SetMission(unsigned int missionID, GameClientID missionSetBy);
+    void SetMission(ContentControllerID missionID, GameClientID missionSetBy);
     void SetText(const std::wstring& source);
     void SetSystemID(StarSystemID value);
     void SetRank(unsigned short value);
@@ -308,7 +308,7 @@ public:
     unsigned short Rank;
     StarSystemID SystemID;
     PlayerGroupID GroupID;
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     GameClientID MissionSetBy;
     std::wstring Text;            // the message of the day
     ReputationGroupID Affiliation;

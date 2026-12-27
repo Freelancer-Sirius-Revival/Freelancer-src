@@ -86,7 +86,7 @@ enum StoryChapter
 struct IStoryMissionEvents
 {
     virtual void OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
-                                unsigned int controllerID) = 0;
+                                ContentControllerID controllerID) = 0;
 };
 
 // The parms the story hands to a story mission controller it creates: the player and the
@@ -107,6 +107,6 @@ struct CStoryOnLoadCreateParms final : pub::Controller::CCreateParms
 };
 
 // Look up the controller name without regard to case. Release the result with DestroyInstance.
-extern "C" IDLL* __cdecl CreateInstance(unsigned int controllerID, char const* name,
+extern "C" IDLL* __cdecl CreateInstance(ContentControllerID controllerID, char const* name,
                                         void const* parms);
 extern "C" void __cdecl DestroyInstance(IDLL* instance);

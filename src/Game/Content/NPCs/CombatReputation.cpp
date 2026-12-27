@@ -25,6 +25,10 @@
 #include <map>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::SendTo;
+using pub::Controller::SendToAll;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -119,8 +123,7 @@ namespace
         msg.AttackerID = event.InflictorID;
         msg.VictimID = event.ObjID;
         msg.SystemID = system->GetSystemID();
-        unsigned int const controller = 0;
-        pub::Controller::_SendMessage(controller, pub::Controller::Message::DAMAGE_REPUTATION, &msg);
+        SendToAll<Message::DAMAGE_REPUTATION>(msg);
     }
 
     // Collisions and other causes do not provoke.
@@ -146,7 +149,7 @@ namespace
         if (!pub::SinglePlayer())
             return false;
         CContentPlayerState const* player = GetFirstContentPlayerState();
-        return player != nullptr && player->GetLiveMission() != 0 &&
+        return player != nullptr && player->GetLiveMission() != NO_CONTROLLER_ID &&
                player->GetShipObject() != nullptr && player->GetShipObject()->IsInCombat();
     }
 
@@ -417,8 +420,7 @@ namespace
         msg.ObjectID = observer.SpaceObjID;
         msg.OtherID = contact.SpaceObjID;
         msg.SystemID = system.GetSystemID();
-        pub::Controller::_SendMessage(g_SpaceSupportControllerID,
-                                      pub::Controller::Message::NPC_TURNED_HOSTILE, &msg);
+        SendTo<Message::NPC_TURNED_HOSTILE>(g_SpaceSupportControllerID, msg);
     }
 
     void CheckAllyConflict(CSystemInfo const& system, NpcReputationScanEntry const& observer,

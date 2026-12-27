@@ -27,6 +27,9 @@
 #include "Common/DecompExtended.h"
 #include "X86Math/X86Math.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants local to this file.
 namespace
 {
@@ -94,7 +97,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* do
     msg.ShipID = shipObj->GetID();
     msg.DockID = dock->GetID();
     msg.SystemID = m_SystemInfo->NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::DOCK_COMPLETE, &msg);
+    SendToAll<Message::DOCK_COMPLETE>(msg);
 
     for (CObserver& view : m_Players)
     {
@@ -440,10 +443,10 @@ GameClientID CStarSystem::ReportTradelane(pub::Controller::TradelaneMessage cons
         if (obj->GetID() == message.ShipID)
         {
             player = obj->Csimple()->GetOwnerPlayer();
-            Server_ControllerDispatch(0,
-                                      entering ? pub::Controller::Message::TRADELANE_ENTER
-                                               : pub::Controller::Message::TRADELANE_EXIT,
-                                      &message);
+            if (entering)
+                SendToAll<Message::TRADELANE_ENTER>(message);
+            else
+                SendToAll<Message::TRADELANE_EXIT>(message);
             CObject* const raw = obj->GetCObject();
             if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SHIP))
                 static_cast<CShip*>(raw)->UseTradelane(entering);
@@ -812,7 +815,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     acquired.GoodID = Arch2Good(contentsArchID);
     acquired.SubObjID = subObjID;
     acquired.Count = take;
-    Server_ControllerDispatch(0, pub::Controller::Message::LOOT_ACQUIRED, &acquired);
+    SendToAll<Message::LOOT_ACQUIRED>(acquired);
 
     PayloadServerItemTractored tractored;
     tractored.LootID = lootObj->GetID();

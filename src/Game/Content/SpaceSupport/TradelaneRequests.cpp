@@ -13,16 +13,16 @@
 
 // Only a player's ship can be refused for its route.
 // Retail: 0x06f6fcb0
-void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* request)
+void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const& request)
 {
     unsigned int ringType = 0;
-    pub::SpaceObj::GetType(request->RingID, ringType);
+    pub::SpaceObj::GetType(request.RingID, ringType);
     DockHostResponse response = DOCK_HOST_RESPONSE_NO_TERMINAL;
     if ((ringType & OBJ_TRADELANE_RING) != 0)
     {
-        CContentPlayerState* player = FindContentPlayerStateByShip(request->ShipID);
+        CContentPlayerState* player = FindContentPlayerStateByShip(request.ShipID);
         if (player != nullptr &&
-            player->CheckTradelaneRoute(request->RingID, request->EndRingID) != TRADELANE_ROUTE_ALLOWED)
+            player->CheckTradelaneRoute(request.RingID, request.EndRingID) != TRADELANE_ROUTE_ALLOWED)
         {
             response = DOCK_HOST_RESPONSE_ACCESS_DENIED;
         }
@@ -30,9 +30,9 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
         {
             response = DOCK_HOST_RESPONSE_PROCEED;
             CGcsDockGrantedEvent event;
-            event.System = FindSystemInfo(request->SystemID);
-            event.Speaker = request->RingID;
-            event.Listener = request->ShipID;
+            event.System = FindSystemInfo(request.SystemID);
+            event.Speaker = request.RingID;
+            event.Listener = request.ShipID;
             event.DockIndex = -1;
             event.DockType = TERM_NONE;
             event.WaitedInQueue = false;
@@ -40,13 +40,13 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
             g_GcsConversations.QueueConversation(&event);
         }
     }
-    pub::SpaceObj::LaneResponse(request->ShipID, response);
+    pub::SpaceObj::LaneResponse(request.ShipID, response);
     if (response == DOCK_HOST_RESPONSE_PROCEED)
-        pub::SpaceObj::Activate(request->RingID, true, (int)request->ShipID);
+        pub::SpaceObj::Activate(request.RingID, true, (int)request.ShipID);
 }
 
 // Retail: 0x06f6fc90
-void HandleTradelaneRelease(pub::Controller::ShipRequestMessage const* release)
+void HandleTradelaneRelease(pub::Controller::ShipRequestMessage const& release)
 {
-    pub::SpaceObj::Activate(release->TargetID, false, (int)release->ShipID);
+    pub::SpaceObj::Activate(release.TargetID, false, (int)release.ShipID);
 }

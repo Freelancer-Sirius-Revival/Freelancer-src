@@ -38,6 +38,9 @@
 #include <list>
 #include <cwchar>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // A handle of pub::Phantom is a CServerPhantom. While the events are sent, all functions return
 // PUB_RESULT_BUSY.
 // Types and helpers local to this file.
@@ -86,9 +89,9 @@ std::list<CServerPhantom*>::iterator FindPhantom(void const* handle)
     return it;
 }
 
-// Also clears the list.
-void DispatchPhantomEvents(CServerPhantom* phantom, std::list<WorldObjectID>& objectIDs,
-                           pub::Controller::Message message)
+// MESSAGE is PHANTOM_ENTER or PHANTOM_EXIT. Also clears the list.
+template <Message MESSAGE>
+void DispatchPhantomEvents(CServerPhantom* phantom, std::list<WorldObjectID>& objectIDs)
 {
     for (WorldObjectID objectID : objectIDs)
     {
@@ -96,7 +99,7 @@ void DispatchPhantomEvents(CServerPhantom* phantom, std::list<WorldObjectID>& ob
         event.ObjectID = objectID;
         event.Phantom = phantom;
         event.SystemID = phantom->SystemID;
-        Server_ControllerDispatch(0, message, &event);
+        SendToAll<MESSAGE>(event);
     }
     objectIDs.clear();
 }
@@ -131,8 +134,8 @@ void Server_PumpPhantomEvents()
     s_PhantomPumpBusy = true;
     for (CServerPhantom* phantom : s_Phantoms)
     {
-        DispatchPhantomEvents(phantom, phantom->Entered, pub::Controller::Message::PHANTOM_ENTER);
-        DispatchPhantomEvents(phantom, phantom->Left, pub::Controller::Message::PHANTOM_EXIT);
+        DispatchPhantomEvents<Message::PHANTOM_ENTER>(phantom, phantom->Entered);
+        DispatchPhantomEvents<Message::PHANTOM_EXIT>(phantom, phantom->Left);
     }
     s_PhantomPumpBusy = false;
 }

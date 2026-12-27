@@ -171,8 +171,8 @@ private:
     unsigned int m_EncounterFlags;                              // ContentPlayerFlags
     // Seconds until PLAYER_FLAG_MISSION_AREA is cleared, -1 when it is not set.
     float m_MissionAreaTimeout;
-    // Controller id of the player's mission, 0 without one.
-    unsigned int m_LiveMissionID;
+    // The player's mission.
+    ContentControllerID m_LiveMissionID;
     unsigned int m_MissionNumber;
     unsigned int m_NextVendorOfferID;
     // The last maneuver of the player: a BehaviorTypes value and its target. 0 when the player
@@ -238,7 +238,7 @@ public:
     // Nothing happens for npcID 0.
     void RecordVnpcTalk(UniverseBaseID baseID, unsigned int npcID);
     // The mission of the player, or of the first group member who has one. 0 without one.
-    unsigned int GetGroupLiveMission() const;
+    ContentControllerID GetGroupLiveMission() const;
     // Each mission vendor offer gets its own id.
     unsigned int AllocateVendorOfferID();
     // Cash plus the asset value, in credits.
@@ -250,7 +250,7 @@ public:
     void RewardGroup(int amount);
     // 1 without a group.
     unsigned int GetGroupSize() const;
-    unsigned int GetLiveMission() const;
+    ContentControllerID GetLiveMission() const;
     // vnpcState goes to the records of the bar characters who gave the mission. With group, the
     // mission ends for all members of the group.
     void EndLiveMission(VnpcMissionState vnpcState, bool group);
@@ -263,7 +263,7 @@ public:
     bool IsGroupMember(GameClientID otherPlayerID) const;
     void GetGroupMembers(std::vector<GameClientID>* out) const;
     // Also tells all controllers and the client. With subID 0 the player's own id is used.
-    void JoinMission(unsigned int controllerID, GameClientID subID, bool notify,
+    void JoinMission(ContentControllerID controllerID, GameClientID subID, bool notify,
                      unsigned int notifyArg);
     void CountRandomMissionCompleted(RmMissionType missionType);
     void CountRandomMissionAborted(RmMissionType missionType);
@@ -278,7 +278,7 @@ public:
     // All group members join the mission of controllerID. The record of the bar character vnpc at
     // base vnpcOwner becomes VNPC_MISSION_ACTIVE; vnpcOwner 0 means that no bar character gave
     // the mission.
-    void JoinMissionAsGroup(unsigned int controllerID, UniverseBaseID vnpcOwner,
+    void JoinMissionAsGroup(ContentControllerID controllerID, UniverseBaseID vnpcOwner,
                             IDString const* vnpc, bool notify, unsigned int notifyArg);
     // *outValue stays as it is without a record.
     bool FindVnpcMissionState(UniverseBaseID baseID, unsigned int npcID,
@@ -306,7 +306,7 @@ CContentPlayerState* FindContentPlayerState(GameClientID playerID);
 CContentPlayerState* GetFirstContentPlayerState();
 CContentPlayerState* FindContentPlayerStateByShip(WorldObjectID shipID);
 // The player with the lowest id, or null.
-CContentPlayerState* FindContentPlayerStateByLiveMission(unsigned int controllerID);
+CContentPlayerState* FindContentPlayerStateByLiveMission(ContentControllerID controllerID);
 std::map<GameClientID, std::unique_ptr<CContentPlayerState>>& GetContentPlayerStates();
 // The system must be known.
 bool IsContentSystemOccupied(StarSystemID systemID);

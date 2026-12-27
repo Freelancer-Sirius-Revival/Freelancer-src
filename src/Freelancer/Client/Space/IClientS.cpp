@@ -1639,7 +1639,7 @@ void IClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID /*clientID*/, 
 
 // A group member's answer to a mission offer.
 // Retail: 0x0053e370
-void IClientImpl::SendServerMiscObjUpdateMission(GameClientID /*clientID*/, unsigned int missionID,
+void IClientImpl::SendServerMiscObjUpdateMission(GameClientID /*clientID*/, ContentControllerID missionID,
                                                  GameClientID missionSetBy)
 {
     SetMissionOfferAnswer(missionID, missionSetBy);

@@ -26,7 +26,7 @@ constexpr int RING_DOCK_TERMINAL = 0;
 constexpr int RING_LAUNCH_TERMINAL = 1;
 
 // Cancels the docking of the ship when the leader is about to jump or to enter an airlock.
-void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned int formationID);
+void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, ShipFormationID formationID);
 
 // False when the ship is not docking.
 bool __cdecl GetShipDockingTarget(WorldObjectID shipID, WorldObjectID* dockTargetID,

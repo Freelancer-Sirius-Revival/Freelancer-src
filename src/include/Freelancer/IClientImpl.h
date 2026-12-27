@@ -160,7 +160,7 @@ public:
     void SendServerPlayerListClear(GameClientID clientID) override;
     void SendServerMiscObjUpdateObjectGroup(GameClientID clientID, WorldObjectID objectID,
                                             PlayerGroupID groupID) override;
-    void SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID,
+    void SendServerMiscObjUpdateMission(GameClientID clientID, ContentControllerID missionID,
                                         GameClientID missionSetBy) override;
     void SendServerMiscObjUpdateMotd(GameClientID clientID, const std::wstring& motd) override;
     void SendServerMiscObjUpdateAffiliation(GameClientID clientID, WorldObjectID objectID,

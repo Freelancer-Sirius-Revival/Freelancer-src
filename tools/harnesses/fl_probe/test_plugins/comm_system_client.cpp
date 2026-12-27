@@ -64,14 +64,21 @@ namespace
         }
     }
 
+    // pub::Controller::SendToAll without the import library of Server.dll.
+    template <pub::Controller::Message MESSAGE>
+    void Broadcast(typename pub::Controller::MessageRecord<MESSAGE>::Type& record)
+    {
+        unsigned int const allControllers = 0;
+        Export<SendMessageFn>("Server.dll", "?_SendMessage@Controller@pub@@YAHABIW4Message@12@PBX@Z")(
+            allControllers, MESSAGE, &record);
+    }
+
     void SendDrift(char const* system)
     {
         pub::Controller::NpcShipSystemMessage message = {};
         message.ShipID = (WorldObjectID)s_ShipID;
         message.SystemID = (StarSystemID)Export<CreateIDFn>("Common.dll", "?CreateID@@YAIPBD@Z")(system);
-        unsigned int const allControllers = 0;
-        Export<SendMessageFn>("Server.dll", "?_SendMessage@Controller@pub@@YAHABIW4Message@12@PBX@Z")(
-            allControllers, pub::Controller::Message::COMBAT_DRIFT, &message);
+        Broadcast<pub::Controller::Message::COMBAT_DRIFT>(message);
         char text[0x40];
         sprintf_s(text, "message %d with system %s", s_SentCount + 1, system);
         s_Host->Log(s_Host->Plugin, DECOMP_LOG_NOTICE, text);

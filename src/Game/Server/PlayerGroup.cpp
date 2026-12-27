@@ -29,6 +29,9 @@
 #include <wchar.h>
 #include <stdarg.h>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 class IClient;
 
 // All groups by id.
@@ -91,10 +94,10 @@ bool CPlayerGroup::AddMember(GameClientID playerID)
                                                   sizeof(payload), &payload);
     }
 
-    unsigned int groupMission = 0;
+    ContentControllerID groupMission = NO_CONTROLLER_ID;
     for (it = m_Members.begin(); it != m_Members.end(); ++it)
     {
-        if (g_Players[*it].GroupMissionID != 0)
+        if (g_Players[*it].GroupMissionID != NO_CONTROLLER_ID)
         {
             groupMission = g_Players[*it].GroupMissionID;
             break;
@@ -110,8 +113,8 @@ bool CPlayerGroup::AddMember(GameClientID playerID)
         }
     }
 
-    unsigned int const joinerMission = joiner.GroupMissionID;
-    if (joinerMission == 0 || groupMission != 0)
+    ContentControllerID const joinerMission = joiner.GroupMissionID;
+    if (joinerMission == NO_CONTROLLER_ID || groupMission != NO_CONTROLLER_ID)
     {
         joiner.SetGroupMission(groupMission, groupSetBy);
         g_ClientInterface->SendServerMiscObjUpdateMission(playerID, groupMission, groupSetBy);
@@ -130,8 +133,7 @@ bool CPlayerGroup::AddMember(GameClientID playerID)
     m_Members.insert(playerID);
     g_Players.SendGroupID(playerID, m_GroupID);
     joiner.Group = this;
-    GameClientID joinEvent = playerID;
-    Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
+    SendToAll<Message::GROUP_MEMBER_JOINED>(playerID);
 
     // The ship carries the id of its group.
     CSrvGameObject const* const shipObj = Server_LookupGameObject(joiner.ShipObjectID);
@@ -157,8 +159,7 @@ bool CPlayerGroup::DelMember(GameClientID playerID)
     if (found == m_Members.end())
         return false;
 
-    GameClientID leaveEvent = playerID;
-    Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_LEFT, &leaveEvent);
+    SendToAll<Message::GROUP_MEMBER_LEFT>(playerID);
     m_Members.erase(found);
 
     PlayerData& leaver = g_Players[playerID];                                // not tested
@@ -180,11 +181,11 @@ bool CPlayerGroup::DelMember(GameClientID playerID)
                                                   sizeof(payload), &payload);
     }
 
-    leaver.SetGroupMission(0, NO_CLIENT_ID);
-    g_ClientInterface->SendServerMiscObjUpdateMission(playerID, 0, NO_CLIENT_ID);
+    leaver.SetGroupMission(NO_CONTROLLER_ID, NO_CLIENT_ID);
+    g_ClientInterface->SendServerMiscObjUpdateMission(playerID, NO_CONTROLLER_ID, NO_CLIENT_ID);
 
     ServerSetMissionObjectivesInfo noObjectives;
-    noObjectives.MissionID = 0;
+    noObjectives.MissionID = NO_CONTROLLER_ID;
     noObjectives.Entries = nullptr;
     noObjectives.Count = 0;
     noObjectives.MissionType = 0;
@@ -360,17 +361,17 @@ void CPlayerGroup::RewardMembers(int amount)
 
 // The group has no mission field: this is the first mission found among its members.
 // Retail: 0x06d5c330
-unsigned int CPlayerGroup::GetMissionID() const
+ContentControllerID CPlayerGroup::GetMissionID() const
 {
     std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)
     {
-        if (g_Players[*it].GroupMissionID != 0)
+        if (g_Players[*it].GroupMissionID != NO_CONTROLLER_ID)
         {
             return g_Players[*it].GroupMissionID;
         }
     }
-    return 0;
+    return NO_CONTROLLER_ID;
 }
 
 // Retail: 0x06d5c3b0
@@ -388,7 +389,7 @@ GameClientID CPlayerGroup::GetMissionSetBy() const
 }
 
 // Retail: 0x06d5c430
-void CPlayerGroup::SetMissionID(unsigned int missionID, GameClientID setBy)
+void CPlayerGroup::SetMissionID(ContentControllerID missionID, GameClientID setBy)
 {
     std::set<GameClientID>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it)

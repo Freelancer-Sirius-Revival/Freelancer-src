@@ -15,6 +15,10 @@
 #include <new>
 #include <string.h>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+using pub::Controller::SendTo;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -71,18 +75,18 @@ namespace
     bool s_StoryDebugFlag = false;
 
     // The last campaign controller created by CStory.
-    unsigned int s_StoryMissionController = 0;
+    ContentControllerID s_StoryMissionController = NO_CONTROLLER_ID;
 
 
     class CStory : public IDLL, public IStoryMissionEvents
     {
     public:
-        CStory(unsigned int controllerID, pub::Controller::CStoryCreateParms const* parms);
+        CStory(ContentControllerID controllerID, pub::Controller::CStoryCreateParms const* parms);
         ~CStory() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
         void OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
-                            unsigned int controllerToDestroy) override;
+                            ContentControllerID controllerToDestroy) override;
 
     private:
         bool TrySkipFreeTime();
@@ -90,14 +94,14 @@ namespace
         void OnSave(FILE* file);
         void OnLoad(INIReader* reader);
         void StartMission(StoryChapter chapter, char const* newMissionName);
-        void FinishMission(unsigned int controllerToDestroy, StoryChapter nextChapter);
+        void FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter);
         void SetMissionChapter(StoryChapter chapter);
         double GetPlayerWorth() const;
         void SetNextRankWorth(StoryChapter chapter);
         void StartMissionController();
         void SetShipBoughtReputation();
 
-        unsigned int m_ControllerID;
+        ContentControllerID m_ControllerID;
         GameClientID m_PlayerID;
         int m_Chapter;
         float m_RequiredWorth;  // absolute target saved as delta_worth
@@ -106,7 +110,7 @@ namespace
     };
 
     // Retail: 0x06ea5e10
-    CStory::CStory(unsigned int controllerID, pub::Controller::CStoryCreateParms const* parms)
+    CStory::CStory(ContentControllerID controllerID, pub::Controller::CStoryCreateParms const* parms)
         : m_ControllerID(controllerID)
     {
         for (int index = 0; index < STORY_WORTH_CHAPTER_COUNT; ++index)
@@ -212,12 +216,12 @@ namespace
         createParms.StoryEvents = this;
         s_StoryMissionController = pub::Controller::Create(
             "Content.dll", m_MissionName, &createParms, pub::Controller::ABOVE_NORMAL);
-        pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
+        pub::Controller::_SendMessage(s_StoryMissionController, Message::MISSION_START, nullptr);
     }
 
     // The old controller is destroyed before the rank and the worth target change.
     // Retail: 0x06ea6c70
-    void CStory::FinishMission(unsigned int controllerToDestroy, StoryChapter nextChapter)
+    void CStory::FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter)
     {
         strcpy(m_MissionName, "No_Mission");
         pub::Controller::Destroy(controllerToDestroy);
@@ -294,7 +298,7 @@ namespace
     // Some chapters start the next mission immediately, without waiting for a worth change.
     // Retail: 0x06ea6280
     void CStory::OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
-                                unsigned int controllerToDestroy)
+                                ContentControllerID controllerToDestroy)
     {
         if (eventKind == STORY_MISSION_EVENT_JOINED)
         {
@@ -432,8 +436,8 @@ namespace
                         pub::Controller::PlayerLoadMessage loadMessage;
                         loadMessage.PlayerID = m_PlayerID;
                         loadMessage.Reader = reader;
-                        pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::PLAYER_LOAD, &loadMessage);
-                        pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
+                        SendTo<Message::PLAYER_LOAD>(s_StoryMissionController, loadMessage);
+                        pub::Controller::_SendMessage(s_StoryMissionController, Message::MISSION_START, nullptr);
                     }
                 }
                 else if (reader->IsValue("delta_worth"))
@@ -463,31 +467,29 @@ namespace
     {
         switch (messageID)
         {
-        case pub::Controller::Message::PLAYER_WORTH_CHANGED:
+        case Message::PLAYER_WORTH_CHANGED:
             if (m_RequiredWorth != NO_WORTH_TARGET && m_Chapter != STORY_CHAPTER_COMPLETE &&
-                *static_cast<GameClientID const*>(messageParms) == m_PlayerID)
+                ReadMessage<Message::PLAYER_WORTH_CHANGED>(messageParms) == m_PlayerID)
                 AdvanceMission();
             break;
-        case pub::Controller::Message::PLAYER_SAVE:
+        case Message::PLAYER_SAVE:
         {
-            pub::Controller::PlayerSaveMessage const* const save =
-                static_cast<pub::Controller::PlayerSaveMessage const*>(messageParms);
-            if (save->PlayerID == m_PlayerID)
-                OnSave(save->File);
+            pub::Controller::PlayerSaveMessage const& save = ReadMessage<Message::PLAYER_SAVE>(messageParms);
+            if (save.PlayerID == m_PlayerID)
+                OnSave(save.File);
             break;
         }
-        case pub::Controller::Message::PLAYER_LOAD:
+        case Message::PLAYER_LOAD:
         {
-            pub::Controller::PlayerLoadMessage const* const load =
-                static_cast<pub::Controller::PlayerLoadMessage const*>(messageParms);
-            if (load->PlayerID == m_PlayerID)
-                OnLoad(load->Reader);
+            pub::Controller::PlayerLoadMessage const& load = ReadMessage<Message::PLAYER_LOAD>(messageParms);
+            if (load.PlayerID == m_PlayerID)
+                OnLoad(load.Reader);
             break;
         }
-        case pub::Controller::Message::PLAYER_SHIP_ARCH_SET:
+        case Message::PLAYER_SHIP_ARCH_SET:
             if (FindContentPlayerState(m_PlayerID) != nullptr &&
                 m_Chapter >= STORY_CHAPTER_FREETIME_04_05 && m_Chapter < STORY_CHAPTER_MISSION07_ACCEPTED &&
-                m_PlayerID == *static_cast<GameClientID const*>(messageParms) && !m_ShipBought)
+                m_PlayerID == ReadMessage<Message::PLAYER_SHIP_ARCH_SET>(messageParms) && !m_ShipBought)
             {
                 if (s_ShipPurchaseSetsReputation)
                     SetShipBoughtReputation();
@@ -495,12 +497,12 @@ namespace
                     m_ShipBought = true;
             }
             break;
-        case pub::Controller::Message::PLAYER_MISSION_CHANGED:
+        case Message::PLAYER_MISSION_CHANGED:
         {
-            pub::Controller::PlayerMissionChangedMessage const* const changed =
-                static_cast<pub::Controller::PlayerMissionChangedMessage const*>(messageParms);
+            pub::Controller::PlayerMissionChangedMessage const& changed =
+                ReadMessage<Message::PLAYER_MISSION_CHANGED>(messageParms);
             if (m_RequiredWorth != NO_WORTH_TARGET && m_Chapter != STORY_CHAPTER_COMPLETE &&
-                changed->PlayerID == m_PlayerID && !IsSetID(changed->MissionControllerID))
+                changed.PlayerID == m_PlayerID && !IsSetID(changed.MissionControllerID))
                 AdvanceMission();
             break;
         }
@@ -510,7 +512,7 @@ namespace
     }
 } // namespace
 
-IDLL* CreateStory(char const* /*Name*/, unsigned int controllerID, void const* parms)
+IDLL* CreateStory(char const* /*Name*/, ContentControllerID controllerID, void const* parms)
 {
     return new (std::nothrow) CStory(
         controllerID, static_cast<pub::Controller::CStoryCreateParms const*>(parms));

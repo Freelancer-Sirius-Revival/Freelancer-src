@@ -21,10 +21,10 @@ struct CSystemInfo;
 
 // Appends the ships of the formation in all systems and sorts the whole of *out by slot.
 // Appends nothing for NO_FORMATION_ID.
-void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsigned int formationID);
+void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, ShipFormationID formationID);
 
 // The ship in slot 0, or null.
-CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID);
+CContentShipBase* __cdecl FindFormationLeader(ShipFormationID formationID);
 
 // Tells the AI of the ship whether it leads or follows, and where.
 void __cdecl ResetFormationState(CContentShipBase const* ship);
@@ -33,7 +33,7 @@ void __cdecl ResetFormationState(CContentShipBase const* ship);
 void __cdecl RemoveFromFormation(CContentShipBase* ship);
 
 // Defined in GameSupport.cpp.
-unsigned int __cdecl AllocateFormationID();
+ShipFormationID __cdecl AllocateFormationID();
 
 // Takes the other ships out of the formation of the ship. The players among them are appended
 // to *ships.

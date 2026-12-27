@@ -933,7 +933,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
 // Retail: 0x06ef4780
 void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formation,
                                                std::list<ContentNpcShipParams>* blocks,
-                                               SystemZone const* zone, unsigned int controllerID)
+                                               SystemZone const* zone, ContentControllerID controllerID)
 {
     int lineIndex = 0;
     for (std::vector<EncounterShip>::const_iterator line = formation->Ships.begin();

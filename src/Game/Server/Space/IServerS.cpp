@@ -40,6 +40,9 @@
 #include <cstring>
 #include <cstddef>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants, types and helpers local to this file.
 namespace
 {
@@ -112,7 +115,7 @@ void SwitchShipOut(GameClientID sessionID, CSrvGameObject* ship, CStarSystem* sy
     shipLeft.ShipID = ship->GetID();
     shipLeft.GateID = gateID;
     shipLeft.SystemID = sys->GetSystemInfo()->NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &shipLeft);
+    SendToAll<Message::SHIP_LEFT_SYSTEM>(shipLeft);
 
     sys->RemoveShip(ship, &outParms);
     sys->PlayerSwitchedOut(sessionID, destSystemID);
@@ -135,7 +138,7 @@ void SwitchShipIn(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* sh
     systemEnter.OtherSystemID = sys->GetSystemInfo()->NicknameID;
     systemEnter.ArrivalObjID = (arrival != nullptr) ? arrival->GetID() : NO_OBJECT_ID;
     systemEnter.Position = pos;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &systemEnter);
+    SendToAll<Message::SYSTEM_ENTER>(systemEnter);
 }
 
 // Decomp-only: the client has reported a switch without a gate. There is no automatic save.
@@ -314,7 +317,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     sys->AddPlayer(sessionID);
 
     pub::Controller::PlayerLaunchMessage playerLaunch = { sessionID, player->ExitedBaseID };
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LAUNCH, &playerLaunch);
+    SendToAll<Message::PLAYER_LAUNCH>(playerLaunch);
 
     CShipCreateRequest req;
     req.EquipStateData = nullptr;
@@ -414,7 +417,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     spaceEnter.PlayerID = sessionID;
     spaceEnter.LaunchObjID = launchObjID;
     spaceEnter.LaunchIndex = launchKind;
-    Server_ControllerDispatch(0, pub::Controller::Message::SPACE_ENTER, &spaceEnter);
+    SendToAll<Message::SPACE_ENTER>(spaceEnter);
 }
 
 // Multiplayer only. Drops invalid values, the ship of somebody else, and a position outside of
@@ -512,7 +515,7 @@ void IServerImpl::Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemI
     if (Server_LookupGameObject(shipID) == nullptr)
         return;
     pub::Controller::HailMessage msgData = { shipID, targetID, systemID };
-    Server_ControllerDispatch(0, pub::Controller::Message::HAIL, &msgData);
+    SendToAll<Message::HAIL>(msgData);
 }
 
 // The system of the listener, or else of the speaker, or 0.
@@ -530,7 +533,7 @@ void IServerImpl::CommComplete(WorldObjectID speakerID, WorldObjectID listenerID
         systemRef = sys->GetSystemInfo()->NicknameID;
     pub::Controller::CommCompleteMessage msgData = { listenerID, systemRef, speakerID, lastTextID,
                                                      result };
-    Server_ControllerDispatch(0, pub::Controller::Message::COMM_COMPLETE, &msgData);
+    SendToAll<Message::COMM_COMPLETE>(msgData);
 }
 
 // Helpers local to this file.
@@ -801,7 +804,7 @@ void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, i
     msgData.FromPosition = request->From.Position;
     msgData.ToPosition = request->To.Position;
     msgData.ToSystemID = request->To.SystemID;
-    Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_BEST_PATH, &msgData);
+    SendToAll<Message::REQUEST_BEST_PATH>(msgData);
 }
 
 // Retail: 0x06cf0fa0
@@ -810,7 +813,7 @@ void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data
     (void)data; (void)dataLen;
     PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_PLAYER_STATS, &sessionID);
+    SendToAll<Message::REQUEST_PLAYER_STATS>(sessionID);
 }
 
 // sessionID is not tested.
@@ -818,7 +821,7 @@ void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data
 void IServerImpl::PopUpDialog(GameClientID sessionID, PopUpButton button)
 {
     pub::Controller::PopUpDialogMessage msgData = { sessionID, button };
-    Server_ControllerDispatch(0, pub::Controller::Message::POP_UP_DIALOG, &msgData);
+    SendToAll<Message::POP_UP_DIALOG>(msgData);
 }
 
 // Sends the positions of the other members. The client interface takes over the buffer.
@@ -1003,7 +1006,7 @@ void IServerImpl::SPScanCargo(const WorldObjectID& scannerID, const WorldObjectI
 {
     if (!g_Players.IsValidShipOwner(sessionID, scannerID)) return;
     pub::Controller::CargoScannedMessage msgData = { scannerID, targetID };
-    Server_ControllerDispatch(0, pub::Controller::Message::CARGO_SCANNED, &msgData);
+    SendToAll<Message::CARGO_SCANNED>(msgData);
 }
 
 // Ends the trade when an item was used. Freelancer 1.1 does not test the owner.
@@ -1089,7 +1092,7 @@ void IServerImpl::SetManeuver(GameClientID sessionID, const SetManeuverInfo& inf
     msgData.PlayerID = sessionID;
     msgData.TargetID = info.ObjectID;
     msgData.BehaviorID = info.ManeuverID;
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_MANEUVER, &msgData);
+    SendToAll<Message::PLAYER_MANEUVER>(msgData);
 }
 
 // Single player lands on baseID. In multiplayer, where the original client does not send this,
@@ -1143,7 +1146,7 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
     leaveEvent.SystemID = system->GetSystemInfo()->NicknameID;
     leaveEvent.ToSystemID = base->SystemID;
     leaveEvent.PlayerID = sessionID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
+    SendToAll<Message::SYSTEM_EXIT>(leaveEvent);
 
     g_Players[sessionID].SystemID = leaveEvent.ToSystemID;
 
@@ -1151,7 +1154,7 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
     enterEvent.SystemID = leaveEvent.ToSystemID;
     enterEvent.OtherSystemID = system->GetSystemInfo()->NicknameID;
     enterEvent.PlayerID = sessionID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
+    SendToAll<Message::SYSTEM_ENTER>(enterEvent);
 }
 
 // Ends the present trade of sessionID, which is not tested.

@@ -53,8 +53,8 @@ void CMissionPlayer::SendObjectives()
         return;
     if (m_Mission->GetPlayerState() == nullptr)
         return;
-    unsigned int liveMission = PlayerState->GetLiveMission();
-    if (liveMission != m_Mission->ControllerID && liveMission != 0)
+    ContentControllerID liveMission = PlayerState->GetLiveMission();
+    if (liveMission != m_Mission->ControllerID && liveMission != NO_CONTROLLER_ID)
         return;
 
     m_Mission->ObjectiveResendTimer = 0.0f;

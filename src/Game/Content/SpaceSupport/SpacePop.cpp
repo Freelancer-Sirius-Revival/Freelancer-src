@@ -35,6 +35,9 @@
 #include <new>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Constants local to this file.
 namespace
 {
@@ -92,10 +95,10 @@ namespace
     DecompExtended::Registration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
 } // namespace
 
-unsigned int g_SpacePopControllerID = 0;
+ContentControllerID g_SpacePopControllerID = NO_CONTROLLER_ID;
 
 // Retail: 0x06f63a80
-SpawnRequest::SpawnRequest(bool arrival, SpawnZoneList zoneList, unsigned int controllerID,
+SpawnRequest::SpawnRequest(bool arrival, SpawnZoneList zoneList, ContentControllerID controllerID,
                              CContentPlayerShip* playerShip,
                              SpaceObjPlacement const& placement, Vector const& velocity,
                              std::vector<SpacePopExclusionSphere> const& exclusionSpheres)
@@ -197,7 +200,7 @@ namespace
     class CSpacePop : public IDLL
     {
     public:
-        explicit CSpacePop(unsigned int controllerID);
+        explicit CSpacePop(ContentControllerID controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
         // Fills the zones around an arriving ship.
@@ -221,11 +224,11 @@ namespace
 
     private:
         // Fills the area at the end of the lane.
-        void OnTradelaneEnter(pub::Controller::TradelaneMessage const* entered);
+        void OnTradelaneEnter(pub::Controller::TradelaneMessage const& entered);
     };
 
     // Retail: 0x06f5a550
-    CSpacePop::CSpacePop(unsigned int controllerID)
+    CSpacePop::CSpacePop(ContentControllerID controllerID)
     {
         g_SpacePopControllerID = controllerID;
         pub::Controller::SetHeartbeatInterval(g_SpacePopControllerID, s_SpacePopHeartbeatInterval);
@@ -420,25 +423,25 @@ namespace
         FillZones(nearObject, nearShares, request, budget, &spawned);
     }
 
-    void CSpacePop::OnTradelaneEnter(pub::Controller::TradelaneMessage const* entered)
+    void CSpacePop::OnTradelaneEnter(pub::Controller::TradelaneMessage const& entered)
     {
         if (!s_SpacePopPopulationEnabled)
             return;
-        CSystemInfo* system = FindSystemInfo(entered->SystemID);
-        if (system->FindShip(entered->ShipID) == nullptr)
+        CSystemInfo* system = FindSystemInfo(entered.SystemID);
+        if (system->FindShip(entered.ShipID) == nullptr)
             return;
         TradeLane* lane;
-        system->FindTradeLaneByRing(entered->EntranceRingID, &lane);
+        system->FindTradeLaneByRing(entered.EntranceRingID, &lane);
         if (lane == nullptr)
             return;
-        CContentPlayerState const* state = FindContentPlayerStateByShip(entered->ShipID);
+        CContentPlayerState const* state = FindContentPlayerStateByShip(entered.ShipID);
         if (state == nullptr)
             return;
         CContentPlayerShip* ship = state->GetShipObject();
 
         // An unknown exit ring counts as ahead, and so does the entrance ring itself.
-        size_t const entryIndex = FindRingIndex(lane->Rings, entered->EntranceRingID);
-        bool const ahead = entryIndex <= FindRingIndex(lane->Rings, entered->ExitRingID);
+        size_t const entryIndex = FindRingIndex(lane->Rings, entered.EntranceRingID);
+        bool const ahead = entryIndex <= FindRingIndex(lane->Rings, entered.ExitRingID);
         if (s_SpacePopEncounterEnabled)
             system->SpawnTradeLaneAttack(ship, ahead ? 1 : -1, (int)entryIndex, lane);
         PopulateAtLaneEnd(system, lane, ahead ? (int)lane->Rings.size() - 1 : 0, ship);
@@ -448,7 +451,6 @@ namespace
     // lane, the area at the end of the lane is filled.
     void CSpacePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
-        using pub::Controller::Message;
         switch (messageID)
         {
         case Message::HEARTBEAT:
@@ -459,13 +461,12 @@ namespace
         {
             if (!s_SpacePopPopulationEnabled)
                 break;
-            pub::Controller::SystemEnterMessage const* const event =
-                static_cast<pub::Controller::SystemEnterMessage const*>(parms);
-            CContentPlayerState const* state = FindContentPlayerState(event->PlayerID);
+            pub::Controller::SystemEnterMessage const& event = ReadMessage<Message::SYSTEM_ENTER>(parms);
+            CContentPlayerState const* state = FindContentPlayerState(event.PlayerID);
             CContentPlayerShip* ship = state->GetShipObject();
-            if (ship == nullptr || event->OtherSystemID == NO_SYSTEM_ID)
+            if (ship == nullptr || event.OtherSystemID == NO_SYSTEM_ID)
                 break;
-            PopulateAround(state->GetSystemRecord(), ship, event->Position);
+            PopulateAround(state->GetSystemRecord(), ship, event.Position);
             break;
         }
         case Message::SPACE_ENTER:
@@ -473,14 +474,14 @@ namespace
             if (!s_SpacePopPopulationEnabled)
                 break;
             CContentPlayerState const* state =
-                FindContentPlayerState(static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->PlayerID);
+                FindContentPlayerState(ReadMessage<Message::SPACE_ENTER>(parms).PlayerID);
             Vector position;
             state->GetShipObject()->GetPosition(&position);
             PopulateAround(state->GetSystemRecord(), state->GetShipObject(), position);
             break;
         }
         case Message::TRADELANE_ENTER:
-            OnTradelaneEnter(static_cast<pub::Controller::TradelaneMessage const*>(parms));
+            OnTradelaneEnter(ReadMessage<Message::TRADELANE_ENTER>(parms));
             break;
         default:
             break;
@@ -780,7 +781,7 @@ void __cdecl SpacePopClearExclusionSpheres()
     s_SpacePopExclusionSpheres.clear();
 }
 
-IDLL* CreateSpacePop(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateSpacePop(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CSpacePop(controllerID);
 }

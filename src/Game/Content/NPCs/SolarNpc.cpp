@@ -14,6 +14,9 @@
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Only the first base counts.
 // Retail: 0x06ed5590
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
@@ -98,8 +101,7 @@ void CSolarNpc::CombatStateNotification(CSNType type, WorldObjectID objectID, Wo
     msg.TargetID = targetID;
     msg.SystemID = GetSystem()->GetSystemID();
     m_InCombat = (type == CSN_ENGAGE);
-    unsigned int controller = 0;
-    pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
+    SendToAll<Message::COMBAT_STATE>(msg);
 }
 
 // A solar with a reputation gets its state graph also without a pilot. With submit false nothing

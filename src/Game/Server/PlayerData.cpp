@@ -35,6 +35,9 @@
 #include "Common/ResaleFractions.h"
 #include <cstddef>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants local to this file.
 namespace
 {
@@ -289,7 +292,7 @@ PlayerData::PlayerData()
       EquipSnapshot(), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
       NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
-      GroupMissionID(0), GroupMissionSetBy(NO_CLIENT_ID), TotalEarned(0), ClientID(NO_CLIENT_ID),
+      GroupMissionID(NO_CONTROLLER_ID), GroupMissionSetBy(NO_CLIENT_ID), TotalEarned(0), ClientID(NO_CLIENT_ID),
       CheatReported(false), AutosaveSkipPending(false), SaveFailureCount(0), StartingRing{0},
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
@@ -560,11 +563,11 @@ namespace
     // logout and a new login.
     void LogOutCharacter(PlayerData const& owner, GameClientID sessionID)
     {
-        Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
+        SendToAll<Message::PLAYER_LOGOUT>(sessionID);
         if (owner.Group != nullptr)
             owner.Group->HandleClientLogout(sessionID);
         PlayerDB_RemoveFromPlayerLists(sessionID);
-        Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
+        SendToAll<Message::PLAYER_LOGIN>(sessionID);
     }
 } // namespace
 
@@ -692,7 +695,7 @@ void PlayerData::MergeVisitFlags(unsigned int id, unsigned char visitFlags)
     VisitMap[id] |= visitFlags;
 }
 
-void PlayerData::SetGroupMission(unsigned int missionID, GameClientID setBy)
+void PlayerData::SetGroupMission(ContentControllerID missionID, GameClientID setBy)
 {
     GroupMissionID = missionID;
     GroupMissionSetBy = setBy;
@@ -1082,7 +1085,7 @@ void PlayerData::SetShipArch(GameArchetypeID shipArch)
 
     g_ClientInterface->SendServerSetShipArch(ClientID, shipArch);
     // Not PLAYER_WORTH_CHANGED as in the other functions.
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SHIP_ARCH_SET, &ClientID);
+    SendToAll<Message::PLAYER_SHIP_ARCH_SET>(ClientID);
 }
 
 // The client is not told.
@@ -1109,7 +1112,7 @@ void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint
     item->SetStatus(health);
     item->SetEquipped(equipped);
 
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 // notify tells the client.
@@ -1142,7 +1145,7 @@ void PlayerData::LoadEquipment(EquipDescList const& newList)
 
     EquipDescVector wire(Equipment);
     g_ClientInterface->SendServerSetEquipment(ClientID, wire);
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 void PlayerData::SendLongEquipmentList()
@@ -1207,7 +1210,7 @@ unsigned short PlayerData::AddEquipment(GameArchetypeID archID, CacheString cons
         g_ClientInterface->SendServerSetAddItem(ClientID, combined, desc);
     }
 
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
     return equipID;
 }
 
@@ -1226,7 +1229,7 @@ void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
         g_ClientInterface->SendServerSetRemoveItem(ClientID, result, id, count);
     }
 
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 // Nothing happens when the player does not have the cargo.
@@ -1292,7 +1295,7 @@ void PlayerData::SetCash(int cash)
         cash = s_MaxCash;
     Cash = cash;
     g_ClientInterface->SendServerSetCash(ClientID, cash);
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 // countEarned adds the amount to TotalEarned, even when the cash does not change.
@@ -1310,7 +1313,7 @@ void PlayerData::AdjustCash(int amount, bool countEarned)
         newCash = s_MaxCash;
     Cash = newCash;
     g_ClientInterface->SendServerSetCash(ClientID, newCash);
-    Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
+    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
 // Retail: 0x06d4f560

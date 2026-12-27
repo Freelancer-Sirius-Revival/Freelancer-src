@@ -611,7 +611,7 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
 // Retail: 0x06be7cd0 (RemoteServer), 0x06b4d0b0 (RemoteClient)
 CServerMiscObjUpdatePacket::CServerMiscObjUpdatePacket()
     : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE), Flags(0), PlayerID(NO_CLIENT_ID), ObjectID(NO_OBJECT_ID), Rank(0),
-      SystemID(NO_SYSTEM_ID), GroupID(NO_PLAYER_GROUP_ID), MissionID(0), MissionSetBy(NO_CLIENT_ID),
+      SystemID(NO_SYSTEM_ID), GroupID(NO_PLAYER_GROUP_ID), MissionID(NO_CONTROLLER_ID), MissionSetBy(NO_CLIENT_ID),
       Affiliation(NO_AFFILIATION), IDCount(0) {}
 
 // Retail: 0x06b45830
@@ -643,7 +643,7 @@ void CServerMiscObjUpdatePacket::SetGroupID(PlayerGroupID value)
 }
 
 // Retail: 0x06b45870
-void CServerMiscObjUpdatePacket::SetMission(unsigned int missionID, GameClientID missionSetBy)
+void CServerMiscObjUpdatePacket::SetMission(ContentControllerID missionID, GameClientID missionSetBy)
 {
     Flags |= MISC_OBJ_UPDATE_FLAG_MISSION;
     MissionID = missionID;

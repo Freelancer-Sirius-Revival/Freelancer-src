@@ -18,6 +18,9 @@
 #include "Common/Solar.h"
 #include "Common/DecompExtended.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 namespace
 {
     constexpr float FALLBACK_ARRIVAL_COORDINATE = 35000.0f;
@@ -113,7 +116,7 @@ void CSrvSolar::ReportHitWithoutDamage(DamageList const& damage)
     event.ObjID = GetID();
     event.Cause = damage.Cause;
     event.RelativeHealth = 1.0f;
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DAMAGED, &event);
+    SendToAll<Message::OBJECT_DAMAGED>(event);
 
     BehaviorDamageEvent payload;
     payload.SystemID = event.SystemID;

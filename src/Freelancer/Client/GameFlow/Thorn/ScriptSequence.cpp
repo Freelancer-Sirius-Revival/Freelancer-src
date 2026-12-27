@@ -488,7 +488,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, OfferAnswer answer)
         {
             seq->m_OfferAnswered = true;
             seq->m_OfferAccepted = true;
-            if (SinglePlayer() || seq->m_OfferType != DIALOG_MISSION || GetMissionOfferAnswered() == 0)
+            if (SinglePlayer() || seq->m_OfferType != DIALOG_MISSION || !IsMissionOfferAnswered())
             {
                 if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION)
                     SetMissionOfferSequence(seq);
@@ -498,7 +498,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, OfferAnswer answer)
             }
         }
         // OnMissionOfferAnswered closes it later.
-        if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION && GetMissionOfferAnswered() == 0)
+        if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION && !IsMissionOfferAnswered())
             return;
     }
     else if (answer == OFFER_ANSWER_DECLINE)
@@ -609,7 +609,7 @@ int GFScriptSequence::NextEntryIndex() const
         // Only the player who won the group offer sees the accept branch.
         if (!SinglePlayer() && m_OfferType == DIALOG_MISSION)
         {
-            if (GetMissionOfferAnswered() == 0)
+            if (!IsMissionOfferAnswered())
                 return m_Current;
             if (GetMissionOfferAcceptorID() != GetPlayerConnectionID())
                 return FindNextBranchEntry(SCRIPT_ENTRY_OFFER_TAKEN);

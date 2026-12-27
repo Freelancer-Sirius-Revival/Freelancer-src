@@ -167,7 +167,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     unsigned int ObjectiveIndex;   // sent as a dword, but only a byte is used
     unsigned short State;
 };
@@ -182,7 +182,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     unsigned int ObjectiveIndex;       // sent as a dword, but only a byte is used
     RPCFlatText Text;
 };
@@ -207,7 +207,7 @@ public:
     void PushObjective(RPCServerMissionObjectiveRecord&& record);
     // Null past the end.
     const RPCServerMissionObjectiveRecord* ObjectiveAt(unsigned int index) const;
-    unsigned int MissionID;
+    ContentControllerID MissionID;
     unsigned int MissionType;       // sent as a dword, but only a byte is used
     RPCFlatText Title;
     RPCFlatText Description;

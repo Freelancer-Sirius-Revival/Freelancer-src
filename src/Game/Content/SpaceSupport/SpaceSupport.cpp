@@ -45,8 +45,12 @@
 #include <new>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+using pub::Controller::SendToAll;
+
 // The message router sets its timers on this controller too.
-unsigned int g_SpaceSupportControllerID = 0;
+ContentControllerID g_SpaceSupportControllerID = NO_CONTROLLER_ID;
 
 // Types, variables and helpers local to this file.
 namespace
@@ -86,7 +90,7 @@ namespace
 
     struct CSpaceSupport : IDLL
     {
-        explicit CSpaceSupport(unsigned int controllerID);
+        explicit CSpaceSupport(ContentControllerID controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
         void InitGcs();
@@ -247,14 +251,12 @@ namespace
         pub::Controller::FormationLeaderChangedMessage msg;
         msg.NewLeader = newLeader;
         msg.OldLeader = ship;
-        unsigned int const controllerID = 0;
-        pub::Controller::_SendMessage(controllerID, pub::Controller::Message::FORMATION_LEADER_CHANGED,
-                                      &msg);
+        SendToAll<Message::FORMATION_LEADER_CHANGED>(msg);
         return true;
     }
 
     // Retail: 0x06f5cd10
-    CSpaceSupport::CSpaceSupport(unsigned int controllerID)
+    CSpaceSupport::CSpaceSupport(ContentControllerID controllerID)
     {
         g_SpaceSupportControllerID = controllerID;
         pub::Controller::SetHeartbeatInterval(g_SpaceSupportControllerID, s_SpaceSupportHeartbeat);
@@ -421,7 +423,6 @@ namespace
     // SYSTEM_LOADED and SYSTEM_UNLOADED afterwards.
     bool IsChatterMessage(pub::Controller::Message messageID)
     {
-        using pub::Controller::Message;
         switch (messageID)
         {
         case Message::OBJECT_DAMAGED:
@@ -450,8 +451,6 @@ namespace
     // Retail: 0x06f5d560
     void CSpaceSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
-        using pub::Controller::Message;
-
         if (IsChatterMessage(messageID))
             g_GcsHandlers.HandleMessage(messageID, parms);
         if (messageID == Message::COMM_COMPLETE || messageID == Message::OBJECT_DESTROYED ||
@@ -461,86 +460,83 @@ namespace
         switch (messageID)
         {
         case Message::COMM_COMPLETE:
-            OnCommComplete(*static_cast<pub::Controller::CommCompleteMessage const*>(parms));
+            OnCommComplete(ReadMessage<Message::COMM_COMPLETE>(parms));
             break;
         case Message::OBJECT_DAMAGED:
-            OnObjectDamaged(*static_cast<ObjectDamagedMessage const*>(parms));
+            OnObjectDamaged(ReadMessage<Message::OBJECT_DAMAGED>(parms));
             break;
         case Message::DOCK_CANCEL:
-            CancelShipDocking(
-                static_cast<pub::Controller::DockCancelMessage const*>(parms)->ShipID, true);
+            CancelShipDocking(ReadMessage<Message::DOCK_CANCEL>(parms).ShipID, true);
             break;
         case Message::DOCK_COMPLETE:
-            OnDockComplete(*static_cast<pub::Controller::DockCompleteMessage const*>(parms));
+            OnDockComplete(ReadMessage<Message::DOCK_COMPLETE>(parms));
             break;
         case Message::DOCK_REQUEST:
-            OnDockRequest(*static_cast<pub::Controller::DockRequestMessage const*>(parms));
+            OnDockRequest(ReadMessage<Message::DOCK_REQUEST>(parms));
             break;
         case Message::EQUIP_DROP_LOOT:
-            OnEquipDropLoot(*static_cast<EquipDropLootMessage*>(const_cast<void*>(parms)));
+            OnEquipDropLoot(ReadMessage<Message::EQUIP_DROP_LOOT>(parms));
             break;
         case Message::TRADELANE_REQUEST:
-            HandleTradelaneRequest(static_cast<pub::Controller::TradelaneRequestMessage const*>(parms));
+            HandleTradelaneRequest(ReadMessage<Message::TRADELANE_REQUEST>(parms));
             break;
         case Message::TRADELANE_RELEASE:
-            HandleTradelaneRelease(static_cast<pub::Controller::ShipRequestMessage const*>(parms));
+            HandleTradelaneRelease(ReadMessage<Message::TRADELANE_RELEASE>(parms));
             break;
         case Message::FORMATION_REQUEST:
-            OnFormationRequest(*static_cast<pub::Controller::ShipRequestMessage const*>(parms));
+            OnFormationRequest(ReadMessage<Message::FORMATION_REQUEST>(parms));
             break;
         case Message::FORMATION_LEAVE:
-            OnFormationLeave(*static_cast<pub::Controller::ShipRequestMessage const*>(parms));
+            OnFormationLeave(ReadMessage<Message::FORMATION_LEAVE>(parms));
             break;
         case Message::HEARTBEAT:
-            OnHeartbeat(*static_cast<float const*>(parms));
+            OnHeartbeat(ReadMessage<Message::HEARTBEAT>(parms));
             break;
         case Message::SHIP_LEFT_SYSTEM:
-            OnShipLeftSystem(*static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms));
+            OnShipLeftSystem(ReadMessage<Message::SHIP_LEFT_SYSTEM>(parms));
             break;
         case Message::DOCK_EVENT:
-            OnDockEvent(*static_cast<pub::Controller::DockEventMessage const*>(parms));
+            OnDockEvent(ReadMessage<Message::DOCK_EVENT>(parms));
             break;
         case Message::LAUNCH_COMPLETE:
-            OnLaunchComplete(*static_cast<pub::Controller::LaunchCompleteMessage const*>(parms));
+            OnLaunchComplete(ReadMessage<Message::LAUNCH_COMPLETE>(parms));
             break;
         case Message::PLAYER_MANEUVER:
-            OnPlayerManeuver(*static_cast<pub::Controller::PlayerManeuverMessage const*>(parms));
+            OnPlayerManeuver(ReadMessage<Message::PLAYER_MANEUVER>(parms));
             break;
         case Message::FREE_TERMINAL_REQUEST:
-            OnFreeTerminalRequest(
-                *static_cast<pub::Controller::FreeTerminalRequestMessage const*>(parms));
+            OnFreeTerminalRequest(ReadMessage<Message::FREE_TERMINAL_REQUEST>(parms));
             break;
         case Message::SPACE_ENTER:
-            OnSpaceEnter(*static_cast<pub::Controller::SpaceEnterMessage const*>(parms));
+            OnSpaceEnter(ReadMessage<Message::SPACE_ENTER>(parms));
             break;
         case Message::SPACE_EXIT:
-            OnSpaceExit(*static_cast<pub::Controller::SpaceExitMessage const*>(parms));
+            OnSpaceExit(ReadMessage<Message::SPACE_EXIT>(parms));
             break;
         case Message::OBJECT_DESTROYED:
-            OnObjectDestroyed(*static_cast<ObjectDestroyedMessage*>(const_cast<void*>(parms)));
+            OnObjectDestroyed(ReadMessage<Message::OBJECT_DESTROYED>(parms));
             break;
         case Message::SYSTEM_EXIT:
-            OnSystemExit(*static_cast<pub::Controller::SystemExitMessage const*>(parms));
+            OnSystemExit(ReadMessage<Message::SYSTEM_EXIT>(parms));
             break;
         case Message::SYSTEM_ENTER:
-            OnSystemEnter(*static_cast<pub::Controller::SystemEnterMessage const*>(parms));
+            OnSystemEnter(ReadMessage<Message::SYSTEM_ENTER>(parms));
             break;
         case Message::SYSTEM_LOADED:
-            FindSystemInfo(*static_cast<StarSystemID const*>(parms))->LoadFull();
+            FindSystemInfo(ReadMessage<Message::SYSTEM_LOADED>(parms))->LoadFull();
             break;
         case Message::SYSTEM_UNLOADED:
-            FindSystemInfo(*static_cast<StarSystemID const*>(parms))->UnloadFull();
+            FindSystemInfo(ReadMessage<Message::SYSTEM_UNLOADED>(parms))->UnloadFull();
             ForgetSentDockTerminalStates();
             break;
         case Message::TIMER_EXPIRED:
-            OnTimerExpired(*static_cast<pub::Controller::TimerExpired const*>(parms));
+            OnTimerExpired(ReadMessage<Message::TIMER_EXPIRED>(parms));
             break;
         case Message::DAMAGE_REPUTATION:
-            RemoveAttackerFromFormation(
-                *static_cast<pub::Controller::DamageReputationMessage const*>(parms));
+            RemoveAttackerFromFormation(ReadMessage<Message::DAMAGE_REPUTATION>(parms));
             break;
         case Message::NPC_SHIP_CREATED:
-            ResetFormationState(*static_cast<CContentNpcShip* const*>(parms));
+            ResetFormationState(ReadMessage<Message::NPC_SHIP_CREATED>(parms));
             break;
         default:
             break;
@@ -997,7 +993,7 @@ bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const& from, Vector c
     return path;
 }
 
-IDLL* CreateSpaceSupport(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateSpaceSupport(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CSpaceSupport(controllerID);
 }

@@ -42,7 +42,7 @@ class Vector;
 
 
 // The message router sets its timers on this controller.
-extern unsigned int g_SpaceSupportControllerID;
+extern ContentControllerID g_SpaceSupportControllerID;
 
 void __cdecl ContentSetGcsClampEnabled(bool enabled);
 bool __cdecl ContentIsGcsClampEnabled();
@@ -64,26 +64,26 @@ void GetRelativeSpawnPosition(Transform const& anchor, float heading, float rang
 // Turns out so that its positive Z axis points away from the anchor.
 void __cdecl PlaceFacingAnchor(Transform const& anchor, float heading, float range, Transform* out);
 
-IDLL* CreateGameSupport(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateSpaceSupport(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateBaseSupport(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateSpacePop(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateBasePop(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateStoryLauncher(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateStory(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateDestroyMission(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateGenericMission(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission01a(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission01b(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission02(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission03(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission04(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission05(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission06(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission07(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission08(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission09(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission10(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission11(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission12(char const* name, unsigned int controllerID, void const* parms);
-IDLL* CreateMission13(char const* name, unsigned int controllerID, void const* parms);
+IDLL* CreateGameSupport(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateSpaceSupport(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateBaseSupport(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateSpacePop(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateBasePop(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateStoryLauncher(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateStory(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateDestroyMission(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateGenericMission(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission01a(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission01b(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission02(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission03(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission04(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission05(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission06(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission07(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission08(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission09(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission10(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission11(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission12(char const* name, ContentControllerID controllerID, void const* parms);
+IDLL* CreateMission13(char const* name, ContentControllerID controllerID, void const* parms);

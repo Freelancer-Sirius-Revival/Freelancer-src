@@ -47,6 +47,9 @@
 #include "Common/DecompExtended.h"
 #include "Common/Timing.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants local to this file.
 namespace
 {
@@ -195,8 +198,7 @@ void CStarSystem::Load()
 
     Loaded = true;
 
-    StarSystemID eventData = systemID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_LOADED, &eventData);
+    SendToAll<Message::SYSTEM_LOADED>(systemID);
 }
 
 // Loaded is false before the controllers hear of it.
@@ -208,8 +210,7 @@ void CStarSystem::Shutdown()
 
     Loaded = false;
 
-    StarSystemID systemID = m_SystemInfo->NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemID);
+    SendToAll<Message::SYSTEM_UNLOADED>(m_SystemInfo->NicknameID);
 
     Unload();
 }
@@ -470,15 +471,14 @@ void CStarSystem::PlayerSwitchedOut(GameClientID sessionID, StarSystemID destSys
         payload.SystemID = m_SystemInfo->NicknameID;
         payload.ToSystemID = destSystemID;
         payload.PlayerID = sessionID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
+        SendToAll<Message::SYSTEM_EXIT>(payload);
     }
 
     if (!SinglePlayer() || !Loaded)
         return;
 
     Loaded = false;
-    StarSystemID systemNickname = m_SystemInfo->NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
+    SendToAll<Message::SYSTEM_UNLOADED>(m_SystemInfo->NicknameID);
     Unload();
 }
 
@@ -748,7 +748,7 @@ void CStarSystem::ProcessDockQueue()
         event.BaseID = entry.BaseID;
         event.TargetID = targetID;
         event.Land = entry.Land;
-        Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
+        SendToAll<Message::DOCK_EVENT>(event);
 
         if (!entry.Land)
             continue;

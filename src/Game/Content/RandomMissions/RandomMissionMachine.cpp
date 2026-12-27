@@ -41,6 +41,9 @@
 #include <cstdlib>
 #include <cstring>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Constants local to this file.
 namespace
 {
@@ -572,13 +575,10 @@ bool CRmSolarMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state != 0)
         return false;
-    CSMControllerEvent const* controller =
-        RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
-    if (controller == nullptr)
+    ObjectDestroyedMessage const* const destroyedObject = RmRecordOf<Message::OBJECT_DESTROYED>(event);
+    if (destroyedObject == nullptr)
         return false;
-    WorldObjectID const id =
-        static_cast<ObjectDestroyedMessage const*>(controller->DataPtr)->ObjID;
-    CRmSpawnRecord* record = Records.FindByID(id);
+    CRmSpawnRecord* record = Records.FindByID(destroyedObject->ObjID);
     if (record == nullptr)
         return true;
 
@@ -618,13 +618,10 @@ bool CRmShipMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state != 0)
         return false;
-    CSMControllerEvent const* controller =
-        RmControllerOf(event, pub::Controller::Message::OBJECT_DESTROYED);
-    if (controller == nullptr)
+    ObjectDestroyedMessage const* const destroyedObject = RmRecordOf<Message::OBJECT_DESTROYED>(event);
+    if (destroyedObject == nullptr)
         return false;
-    WorldObjectID const id =
-        static_cast<ObjectDestroyedMessage const*>(controller->DataPtr)->ObjID;
-    CRmShipRecord* record = static_cast<CRmShipRecord*>(Records.FindByID(id));
+    CRmShipRecord* record = static_cast<CRmShipRecord*>(Records.FindByID(destroyedObject->ObjID));
     if (record == nullptr)
         return true;
 
@@ -704,7 +701,6 @@ CRmLootMachine::CRmLootMachine(unsigned int ownerID)
 // Retail: 0x06f86fb0
 bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
-    using pub::Controller::Message;
     if (state != 0)
         return false;
 
@@ -718,19 +714,19 @@ bool CRmLootMachine::OnStateEvent(CSMEventData const* event, int const& state)
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
     CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
-    switch ((Message)controller->ControllerID)
+    switch ((Message)controller->MessageID)
     {
     case Message::OBJECT_DESTROYED:
-        OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(controller->DataPtr));
+        OnObjectDestroyed(ReadMessage<Message::OBJECT_DESTROYED>(controller->DataPtr));
         return true;
     case Message::LOOT_ACQUIRED:
-        OnLootAcquired(*static_cast<LootAcquiredMessage const*>(controller->DataPtr));
+        OnLootAcquired(ReadMessage<Message::LOOT_ACQUIRED>(controller->DataPtr));
         return true;
     case Message::DOCK_EVENT:
-        OnDockEvent(*static_cast<pub::Controller::DockEventMessage const*>(controller->DataPtr));
+        OnDockEvent(ReadMessage<Message::DOCK_EVENT>(controller->DataPtr));
         return true;
     case Message::SYSTEM_UNLOADED:
-        OnSystemUnloaded(*static_cast<StarSystemID const*>(controller->DataPtr));
+        OnSystemUnloaded(ReadMessage<Message::SYSTEM_UNLOADED>(controller->DataPtr));
         return true;
     default:
         return false;

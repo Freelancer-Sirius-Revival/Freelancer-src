@@ -34,6 +34,9 @@
 #include <cstring>
 #include <list>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Types, variables and helpers local to this file.
 namespace
 {
@@ -229,7 +232,7 @@ namespace
 } // namespace
 
 // Retail: 0x06f6ee40
-void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned int formationID)
+void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, ShipFormationID formationID)
 {
     CContentShipBase const* leader = FindFormationLeader(formationID);
     if (leader == nullptr)
@@ -550,7 +553,7 @@ DockHostResponse __cdecl CheckDockPermission(std::vector<unsigned int> const& cl
         if (player != nullptr)
         {
             VoiceLineID messageID;
-            if (player->GetLiveMission() != 0 && !playerMayDock)
+            if (player->GetLiveMission() != NO_CONTROLLER_ID && !playerMayDock)
                 messageID = (VoiceLineID)pub::GetNicknameID("dock_disallowed");
             else
                 messageID = (VoiceLineID)pub::GetNicknameID("info_access_denied");
@@ -1153,10 +1156,8 @@ void __cdecl ApplyDockTerminalStates()
     }
     s_DockTerminals.clear();
 
-    for (int index = 0; index < (int)occupiedTargets.size(); ++index)
+    for (WorldObjectID const targetID : occupiedTargets)
     {
-        unsigned int const controller = 0;
-        WorldObjectID targetID = occupiedTargets[index];
-        pub::Controller::_SendMessage(controller, pub::Controller::Message::JUMPGATE_ACT, &targetID);
+        SendToAll<Message::JUMPGATE_ACT>(targetID);
     }
 }

@@ -34,6 +34,9 @@
 #include <new>
 #include <vector>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Types and helpers local to this file.
 namespace
 {
@@ -69,10 +72,10 @@ namespace
     struct CGameSupport : IDLL
     {
     private:
-        unsigned int m_ControllerID;
+        ContentControllerID m_ControllerID;
 
     public:
-        explicit CGameSupport(unsigned int controllerID);
+        explicit CGameSupport(ContentControllerID controllerID);
         ~CGameSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
@@ -321,7 +324,7 @@ namespace
     }
 
     // Retail: 0x06efeb10
-    CGameSupport::CGameSupport(unsigned int controllerID)
+    CGameSupport::CGameSupport(ContentControllerID controllerID)
         : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 1.0f);
@@ -582,75 +585,74 @@ namespace
     // Retail: 0x06efec50
     void CGameSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
-        using pub::Controller::Message;
         switch (messageID)
         {
         case Message::PLAYER_WORTH_CHANGED:
-            OnPlayerWorthChanged(*static_cast<GameClientID const*>(parms));
+            OnPlayerWorthChanged(ReadMessage<Message::PLAYER_WORTH_CHANGED>(parms));
             break;
         case Message::BASE_ENTER:
-            OnBaseEnter(*static_cast<pub::Controller::BaseMessage const*>(parms));
+            OnBaseEnter(ReadMessage<Message::BASE_ENTER>(parms));
             break;
         case Message::BASE_EXIT:
-            OnBaseExit(*static_cast<pub::Controller::BaseMessage const*>(parms));
+            OnBaseExit(ReadMessage<Message::BASE_EXIT>(parms));
             break;
         case Message::PLAYER_SAVE:
-            OnPlayerSave(*static_cast<pub::Controller::PlayerSaveMessage const*>(parms));
+            OnPlayerSave(ReadMessage<Message::PLAYER_SAVE>(parms));
             break;
         case Message::PLAYER_LOAD:
-            OnPlayerLoad(*static_cast<pub::Controller::PlayerLoadMessage const*>(parms));
+            OnPlayerLoad(ReadMessage<Message::PLAYER_LOAD>(parms));
             break;
         case Message::HEARTBEAT:
-            OnHeartbeat(*static_cast<float const*>(parms));
+            OnHeartbeat(ReadMessage<Message::HEARTBEAT>(parms));
             break;
         case Message::LOCATION_ENTER:
-            OnLocationEnter(*static_cast<pub::Controller::LocationMessage const*>(parms));
+            OnLocationEnter(ReadMessage<Message::LOCATION_ENTER>(parms));
             break;
         case Message::LOCATION_EXIT:
-            OnLocationExit(*static_cast<pub::Controller::LocationMessage const*>(parms));
+            OnLocationExit(ReadMessage<Message::LOCATION_EXIT>(parms));
             break;
         case Message::SPACE_EXIT:
-            OnSpaceExit(*static_cast<pub::Controller::SpaceExitMessage const*>(parms));
+            OnSpaceExit(ReadMessage<Message::SPACE_EXIT>(parms));
             break;
         case Message::OBJECT_DESTROYED:
-            OnObjectDestroyed(*static_cast<ObjectDestroyedMessage const*>(parms));
+            OnObjectDestroyed(ReadMessage<Message::OBJECT_DESTROYED>(parms));
             break;
         case Message::SYSTEM_EXIT:
-            OnSystemExit(*static_cast<pub::Controller::SystemExitMessage const*>(parms));
+            OnSystemExit(ReadMessage<Message::SYSTEM_EXIT>(parms));
             break;
         case Message::PLAYER_LOGOUT:
-            RemoveContentPlayerState(*static_cast<GameClientID const*>(parms));
+            RemoveContentPlayerState(ReadMessage<Message::PLAYER_LOGOUT>(parms));
             break;
         case Message::REQUEST_PLAYER_STATS:
-            OnPlayerStatsRequest(*static_cast<GameClientID const*>(parms));
+            OnPlayerStatsRequest(ReadMessage<Message::REQUEST_PLAYER_STATS>(parms));
             break;
         case Message::SYSTEM_ENTER:
-            OnSystemEnter(*static_cast<pub::Controller::SystemEnterMessage const*>(parms));
+            OnSystemEnter(ReadMessage<Message::SYSTEM_ENTER>(parms));
             break;
         case Message::LOAD_GAME:
-            OnLoadGame(static_cast<INIReader*>(const_cast<void*>(parms)));
+            OnLoadGame(&ReadMessage<Message::LOAD_GAME>(parms));
             break;
         case Message::SAVE_GAME:
         {
-            FILE* file = static_cast<FILE*>(const_cast<void*>(parms));
+            FILE* const file = &ReadMessage<Message::SAVE_GAME>(parms);
             SaveContentBases(file);
             SaveContentGateLocks(file);
             break;
         }
         case Message::TRADELANE_ENTER:
-            OnTradelaneEnter(*static_cast<pub::Controller::TradelaneMessage const*>(parms));
+            OnTradelaneEnter(ReadMessage<Message::TRADELANE_ENTER>(parms));
             break;
         case Message::TRADELANE_EXIT:
-            OnTradelaneExit(*static_cast<pub::Controller::TradelaneMessage const*>(parms));
+            OnTradelaneExit(ReadMessage<Message::TRADELANE_EXIT>(parms));
             break;
         case Message::SHIP_LEFT_SYSTEM:
-            OnShipLeftSystem(*static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms));
+            OnShipLeftSystem(ReadMessage<Message::SHIP_LEFT_SYSTEM>(parms));
             break;
         case Message::SPACE_ENTER:
-            OnPlayerLaunch(static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->PlayerID);
+            OnPlayerLaunch(ReadMessage<Message::SPACE_ENTER>(parms).PlayerID);
             break;
         case Message::REQUEST_BEST_PATH:
-            OnBestPathRequest(*static_cast<pub::Controller::BestPathRequestMessage const*>(parms));
+            OnBestPathRequest(ReadMessage<Message::REQUEST_BEST_PATH>(parms));
             break;
         default:
             break;
@@ -666,9 +668,9 @@ namespace
 } // namespace
 
 // Retail: 0x06efeb00
-unsigned int __cdecl AllocateFormationID()
+ShipFormationID __cdecl AllocateFormationID()
 {
-    return ++s_LastFormationID;
+    return (ShipFormationID)++s_LastFormationID;
 }
 
 // Retail: 0x06efec10
@@ -685,7 +687,7 @@ double __cdecl GetContentTimeDistance(double a, double b)
     return std::fabs(a - b);
 }
 
-IDLL* CreateGameSupport(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateGameSupport(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CGameSupport(controllerID);
 }

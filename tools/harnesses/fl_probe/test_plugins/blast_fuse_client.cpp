@@ -25,7 +25,7 @@ namespace
     float const BLAST_RADIUS = 200.0f;
 
     int const SHIP_COUNT = 5;
-    unsigned int const CONTENT_CONTROLLER_ID = 2;
+    ContentControllerID const CONTENT_CONTROLLER_ID = (ContentControllerID)2;
     // The fuse burns for 1 s.
     float const CREATE_TIME = 3.0f;
     float const FUSE_TIME = 4.0f;

@@ -9,23 +9,26 @@
 
 #include <new>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+
 // Types and helpers local to this file.
 namespace
 {
     class CStoryLauncher : public IDLL
     {
     public:
-        explicit CStoryLauncher(unsigned int controllerID);
+        explicit CStoryLauncher(ContentControllerID controllerID);
         ~CStoryLauncher() override;
 
         void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
-        unsigned int m_ControllerID;
+        ContentControllerID m_ControllerID;
     };
 
     // Retail: 0x06ea6ff0
-    CStoryLauncher::CStoryLauncher(unsigned int controllerID)
+    CStoryLauncher::CStoryLauncher(ContentControllerID controllerID)
         : m_ControllerID(controllerID)
     {
         pub::Controller::SetHeartbeatInterval(m_ControllerID, pub::Controller::HEARTBEAT_OFF);
@@ -41,18 +44,18 @@ namespace
     // Retail: 0x06ea6f50
     void CStoryLauncher::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {
-        if (messageID != pub::Controller::Message::PLAYER_LOGIN)
+        if (messageID != Message::PLAYER_LOGIN)
             return;
 
         pub::Controller::CStoryCreateParms storyParms;
-        storyParms.PlayerID = *static_cast<GameClientID const*>(messageParms);
+        storyParms.PlayerID = ReadMessage<Message::PLAYER_LOGIN>(messageParms);
         char modulePath[MAX_PATH];
         GetModuleFileNameA(g_ContentModule, modulePath, MAX_PATH);
         pub::Controller::Create(modulePath, "Story", &storyParms, pub::Controller::NORMAL);
     }
 } // namespace
 
-IDLL* CreateStoryLauncher(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
+IDLL* CreateStoryLauncher(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CStoryLauncher(controllerID);
 }

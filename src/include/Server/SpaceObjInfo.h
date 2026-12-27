@@ -48,7 +48,7 @@ struct CargoDesc
 struct ShipInfo
 {
     // The controller must exist.
-    unsigned int ControllerID;
+    ContentControllerID ControllerID;
     StarSystemID SystemID;
     GameArchetypeID ShipArchID;
     Vector Position;
@@ -79,7 +79,7 @@ struct ShipInfo
 struct SolarInfo
 {
     // The controller of the mission; not read.
-    unsigned int ControllerID;
+    ContentControllerID ControllerID;
     GameArchetypeID SolarArchID;
     StarSystemID SystemID;
     Vector Position;

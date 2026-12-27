@@ -55,7 +55,7 @@ namespace
 
     constexpr int BEST_PATH_REQUEST_POINTS = 2;
 
-    unsigned s_MissionOfferAnswered = 0;
+    bool s_MissionOfferAnswered = false;
     GameClientID s_MissionOfferAcceptorID = NO_CLIENT_ID;
     GFScriptSequence* s_MissionOfferSequence = nullptr;
 } // namespace
@@ -130,18 +130,18 @@ void RequestPlayerBestPath(Vector const& from, Vector const& to, WorldObjectID t
 // Retail: 0x004c55b0
 void ResetMissionOfferAnswer()
 {
-    s_MissionOfferAnswered = 0;
+    s_MissionOfferAnswered = false;
     s_MissionOfferAcceptorID = NO_CLIENT_ID;
     s_MissionOfferSequence = nullptr;
 }
 
-void SetMissionOfferAnswer(unsigned answered, GameClientID acceptorID)
+void SetMissionOfferAnswer(ContentControllerID missionID, GameClientID acceptorID)
 {
     s_MissionOfferAcceptorID = acceptorID;
-    s_MissionOfferAnswered = answered;
+    s_MissionOfferAnswered = missionID != NO_CONTROLLER_ID;
 }
 
-unsigned GetMissionOfferAnswered()
+bool IsMissionOfferAnswered()
 {
     return s_MissionOfferAnswered;
 }

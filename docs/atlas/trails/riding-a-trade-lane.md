@@ -30,7 +30,7 @@ At a lane ring, [[HandleTradelaneRequest]] denies entry to a player's ship whose
 
 :::excerpt HandleTradelaneRequest
 from: if \(\(ringType & OBJ_TRADELANE_RING\) != 0\)
-to: pub::SpaceObj::Activate\(request->RingID
+to: pub::SpaceObj::Activate\(request.RingID
 :::
 
 ## Client response handling

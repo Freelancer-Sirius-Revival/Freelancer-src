@@ -32,6 +32,10 @@
 #include <set>
 #include <utility>
 
+using pub::Controller::Message;
+using pub::Controller::ReadMessage;
+using pub::Controller::SendTo;
+
 // Helpers local to this file.
 namespace
 {
@@ -188,8 +192,7 @@ void CGcsConversationManager::Update(float deltaTime)
     }
 
     for (pub::Controller::CommCompleteMessage const& completion : due)
-        pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::COMM_COMPLETE,
-                                      &completion);
+        SendTo<Message::COMM_COMPLETE>(g_SpaceSupportControllerID, completion);
 }
 
 // Returns the seconds of the first line for a kill, which delays the explosion of the ship; 1
@@ -313,7 +316,7 @@ CGcsHandlerSet::~CGcsHandlerSet()
 // Retail: 0x06ee9900
 void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
-    if (messageID != pub::Controller::Message::HAIL)
+    if (messageID != Message::HAIL)
     {
         for (CGcsHandler* handler : m_Handlers)
         {
@@ -322,15 +325,14 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
         return;
     }
 
-    pub::Controller::HailMessage const* hail =
-        static_cast<pub::Controller::HailMessage const*>(parms);
+    pub::Controller::HailMessage const& hail = ReadMessage<Message::HAIL>(parms);
     CGcsPlayerObjectEvent event;
-    event.System = FindSystemInfo(hail->SystemID);
-    event.Player = FindContentPlayerStateByShip(hail->ShipID);
+    event.System = FindSystemInfo(hail.SystemID);
+    event.Player = FindContentPlayerStateByShip(hail.ShipID);
     // The system id comes from the client and can be unknown.
     if (event.System == nullptr)
         return;
-    event.Object = event.System->FindSpaceObj(hail->TargetID);
+    event.Object = event.System->FindSpaceObj(hail.TargetID);
     if (event.Player != nullptr && event.Object != nullptr)
         g_GcsConversations.QueueConversation(&event);
 }
@@ -374,22 +376,20 @@ void CGcsDockHailHandler::SuppressHail(WorldObjectID shipID, void* phantom, int 
 // Retail: 0x06ee9c10
 void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
-    using pub::Controller::Message;
     switch (messageID)
     {
     case Message::TIMER_EXPIRED:
     {
-        pub::Controller::TimerExpired const* timer =
-            static_cast<pub::Controller::TimerExpired const*>(parms);
-        if (timer->TimerID == GCS_DOCK_HAIL_TIMER_ID && !m_RecentHails.empty())
+        pub::Controller::TimerExpired const& timer = ReadMessage<Message::TIMER_EXPIRED>(parms);
+        if (timer.TimerID == GCS_DOCK_HAIL_TIMER_ID && !m_RecentHails.empty())
             m_RecentHails.erase(m_RecentHails.begin());
         return;
     }
     case Message::SYSTEM_LOADED:
-        OnSystemLoaded(*static_cast<StarSystemID const*>(parms));
+        OnSystemLoaded(ReadMessage<Message::SYSTEM_LOADED>(parms));
         return;
     case Message::SYSTEM_UNLOADED:
-        OnSystemUnloaded(*static_cast<StarSystemID const*>(parms));
+        OnSystemUnloaded(ReadMessage<Message::SYSTEM_UNLOADED>(parms));
         return;
     case Message::PHANTOM_ENTER:
         break;
@@ -397,32 +397,31 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
         return;
     }
 
-    pub::Controller::PhantomMessage const* touch =
-        static_cast<pub::Controller::PhantomMessage const*>(parms);
+    pub::Controller::PhantomMessage const& touch = ReadMessage<Message::PHANTOM_ENTER>(parms);
     std::map<StarSystemID, std::map<void*, WorldObjectID>>::iterator systemIt =
-        m_Phantoms.find(touch->SystemID);
+        m_Phantoms.find(touch.SystemID);
     if (systemIt == m_Phantoms.end())
         return;
 
     for (auto const& [phantom, objectID] : m_RecentHails)
     {
-        if ((phantom == touch->Phantom || phantom == nullptr) && objectID == touch->ObjectID)
+        if ((phantom == touch.Phantom || phantom == nullptr) && objectID == touch.ObjectID)
             return;
     }
 
-    std::map<void*, WorldObjectID>::iterator phantomIt = systemIt->second.find(touch->Phantom);
+    std::map<void*, WorldObjectID>::iterator phantomIt = systemIt->second.find(touch.Phantom);
     if (phantomIt == systemIt->second.end())
         return;
 
-    SuppressHail(touch->ObjectID, touch->Phantom, DOCK_HAIL_REPEAT_SECONDS);
+    SuppressHail(touch.ObjectID, touch.Phantom, DOCK_HAIL_REPEAT_SECONDS);
 
     // Only SpacePop ships that fly alone or lead a formation are hailed. The entry above is
     // made for every ship.
     CGcsDockHailEvent event;
-    event.System = FindSystemInfo(touch->SystemID);
+    event.System = FindSystemInfo(touch.SystemID);
     if (event.System == nullptr)
         return;
-    CContentNpcShip const* const ship = event.System->FindSpaceObj(touch->ObjectID);
+    CContentNpcShip const* const ship = event.System->FindSpaceObj(touch.ObjectID);
     if (ship == nullptr)
         return;
     if (ship->IsFormationWingman())
@@ -430,7 +429,7 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
     if (!ship->IsSpacePopShip())
         return;
     event.Speaker = phantomIt->second;
-    event.Listener = touch->ObjectID;
+    event.Listener = touch.ObjectID;
     g_GcsConversations.QueueConversation(&event);
 }
 
@@ -691,48 +690,43 @@ namespace
 // Retail: 0x06eea160
 void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
-    using pub::Controller::Message;
     switch (messageID)
     {
     case Message::DEATH_FUSE_LIT:
-        QueueDyingReport(*static_cast<DeathFuseLitMessage*>(const_cast<void*>(parms)));
+        QueueDyingReport(ReadMessage<Message::DEATH_FUSE_LIT>(parms));
         return;
     case Message::OBJECT_DAMAGED:
-        QueueDamageReport(*static_cast<ObjectDamagedMessage const*>(parms));
+        QueueDamageReport(ReadMessage<Message::OBJECT_DAMAGED>(parms));
         return;
     case Message::OBJECT_DESTROYED:
-        QueueBragReport(*static_cast<ObjectDestroyedMessage const*>(parms));
+        QueueBragReport(ReadMessage<Message::OBJECT_DESTROYED>(parms));
         return;
     case Message::COMBAT_STATE:
-        QueueCombatStateReport(*static_cast<pub::Controller::CombatStateMessage const*>(parms));
+        QueueCombatStateReport(ReadMessage<Message::COMBAT_STATE>(parms));
         return;
     case Message::COMBAT_DRIFT:
     {
-        pub::Controller::NpcShipSystemMessage const* const drift =
-            static_cast<pub::Controller::NpcShipSystemMessage const*>(parms);
-        QueueCombatReport(GCS_EVENT_DRIFT, FindSystemInfo(drift->SystemID), drift->ShipID, NO_OBJECT_ID);
+        pub::Controller::NpcShipSystemMessage const& drift = ReadMessage<Message::COMBAT_DRIFT>(parms);
+        QueueCombatReport(GCS_EVENT_DRIFT, FindSystemInfo(drift.SystemID), drift.ShipID, NO_OBJECT_ID);
         return;
     }
     case Message::NPC_TURNED_HOSTILE:
     case Message::SHIP_IN_SIGHTS:
     {
-        pub::Controller::ObjectPairMessage const* const pair =
-            static_cast<pub::Controller::ObjectPairMessage const*>(parms);
+        pub::Controller::ObjectPairMessage const& pair = ReadMessage<Message::NPC_TURNED_HOSTILE>(parms);
         GcsEventType const type =
             messageID == Message::NPC_TURNED_HOSTILE ? GCS_EVENT_HELP : GCS_EVENT_IN_SIGHTS;
-        QueueCombatReport(type, FindSystemInfo(pair->SystemID), pair->ObjectID, pair->OtherID);
+        QueueCombatReport(type, FindSystemInfo(pair.SystemID), pair.ObjectID, pair.OtherID);
         return;
     }
     case Message::FLEE_REQUEST:
-        QueueFleeReport(*static_cast<pub::Controller::FleeRequestMessage const*>(parms));
+        QueueFleeReport(ReadMessage<Message::FLEE_REQUEST>(parms));
         return;
     case Message::DAMAGE_REPUTATION:
-        QueueFriendlyFireReport(
-            *static_cast<pub::Controller::DamageReputationMessage const*>(parms));
+        QueueFriendlyFireReport(ReadMessage<Message::DAMAGE_REPUTATION>(parms));
         return;
     case Message::FORMATION_LEADER_CHANGED:
-        QueueLeaderChangedReport(
-            *static_cast<pub::Controller::FormationLeaderChangedMessage const*>(parms));
+        QueueLeaderChangedReport(ReadMessage<Message::FORMATION_LEADER_CHANGED>(parms));
         return;
     default:
         return;
@@ -764,7 +758,7 @@ namespace
         return roll < (double)chance;
     }
 
-    bool IsFormationInCombat(unsigned int formationID)
+    bool IsFormationInCombat(ShipFormationID formationID)
     {
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, formationID);
@@ -810,7 +804,7 @@ namespace
 void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
     (void)parms;
-    if (messageID != pub::Controller::Message::HEARTBEAT)
+    if (messageID != Message::HEARTBEAT)
         return;
 
     std::vector<CContentPlayerState*> handled;

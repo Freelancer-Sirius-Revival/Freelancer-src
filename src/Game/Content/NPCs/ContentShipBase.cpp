@@ -161,7 +161,7 @@ CContentShipBase* CContentShipBase::GetFormationLeader()
 }
 
 // Retail: 0x06f576c0
-void CContentShipBase::SetFormation(unsigned int formationID, unsigned int formationSlot,
+void CContentShipBase::SetFormation(ShipFormationID formationID, unsigned int formationSlot,
                                     Formation* formation)
 {
     m_FormationID = formationID;

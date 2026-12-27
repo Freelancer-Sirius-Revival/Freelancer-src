@@ -896,7 +896,7 @@ void CClientImpl::SendServerMiscObjUpdateObjectGroup(GameClientID clientID, Worl
 }
 
 // Retail: 0x06b37d50
-void CClientImpl::SendServerMiscObjUpdateMission(GameClientID clientID, unsigned int missionID, GameClientID missionSetBy)
+void CClientImpl::SendServerMiscObjUpdateMission(GameClientID clientID, ContentControllerID missionID, GameClientID missionSetBy)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
     packet->SetMission(missionID, missionSetBy);

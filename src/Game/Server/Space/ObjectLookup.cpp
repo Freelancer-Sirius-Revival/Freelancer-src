@@ -27,6 +27,9 @@
 #include "Common/Solar.h"
 #include <cstdio>
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants local to this file.
 namespace
 {
@@ -113,14 +116,13 @@ void PlayerDB_LeaveSystem(PlayerData& slot, GameClientID sessionID)
         payload.SystemID = (system != nullptr) ? system->GetSystemInfo()->NicknameID : systemID;
         payload.ToSystemID = NO_SYSTEM_ID;
         payload.PlayerID = sessionID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
+        SendToAll<Message::SYSTEM_EXIT>(payload);
     }
 
     if (!SinglePlayer() || system == nullptr || !system->Loaded)
         return;
     system->Loaded = false;
-    StarSystemID systemNickname = system->GetSystemInfo()->NicknameID;
-    Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
+    SendToAll<Message::SYSTEM_UNLOADED>(system->GetSystemInfo()->NicknameID);
     system->Unload();
 }
 
@@ -159,7 +161,7 @@ void Server_UpdateSpace(float dt)
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
         event.ShipID = exited->GetID();
         event.GateID = exited->DockedObjID;
-        Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
+        SendToAll<Message::SHIP_LEFT_SYSTEM>(event);
     }
     s_DockExitedShips.clear();
 }
@@ -221,7 +223,7 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
     event.Kind = DESTROY_VANISH;
     event.Position = {0.0f, 0.0f, 0.0f};
     event.ObjID = obj->GetID();
-    Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &event);
+    SendToAll<Message::OBJECT_DESTROYED>(event);
 
     delete obj;
     return true;

@@ -34,6 +34,9 @@
 #include "Common/Solar.h"
 #include "X86Math/X86Math.h"
 
+using pub::Controller::Message;
+using pub::Controller::SendToAll;
+
 // Constants, variables and helpers local to this file.
 namespace
 {
@@ -139,7 +142,7 @@ void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, FLo
             msg.SourceObjID = sourceObjID;
             msg.GoodID = Arch2Good(record->ContentsArch->GetID());
             msg.Count = record->Count;
-            Server_ControllerDispatch(0, pub::Controller::Message::LOOT_SPAWNED, &msg);
+            SendToAll<Message::LOOT_SPAWNED>(msg);
 
             ServerLootDescFill(item, lootObject);
 
@@ -651,7 +654,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
             pub::Controller::SpaceExitMessage payload;
             payload.SystemID = slot->SystemID;
             payload.PlayerID = sessionID;
-            Server_ControllerDispatch(0, pub::Controller::Message::SPACE_EXIT, &payload);
+            SendToAll<Message::SPACE_EXIT>(payload);
         }
     }
 
