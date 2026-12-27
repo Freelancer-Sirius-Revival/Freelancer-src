@@ -70,8 +70,11 @@ namespace
     const unsigned LOOT_NAME_IDS_FIRST = 0x50bb8;
     const unsigned TYPE_NAME_COUNT = 100;
 
+    // [Interface] sector_letter_first.
+    bool s_SectorLetterFirst = true;
+
     const DecompExtended::Key SECTOR_KEYS[] = {
-        DecompExtended::Bool("Interface", "sector_letter_first", &g_SectorLetterFirst, true,
+        DecompExtended::Bool("Interface", "sector_letter_first", &s_SectorLetterFirst, true,
                              DecompExtended::SIDE_CLIENT,
                              "Sector names put the column letter before the row number ('Sector "
                              "C4'); false, as in the original, writes the number first ('Sector "
@@ -79,15 +82,6 @@ namespace
     };
 
     DecompExtended::Registration s_SectorKeysRegistration(SECTOR_KEYS);
-
-    void AppendSectorCell(wchar_t** cursor, wchar_t const* end, unsigned zoneID)
-    {
-        unsigned const digitIDs = (zoneID & GRID_CELL_AXIS_MASK) + IDS_ZERO;
-        unsigned const letterIDs =
-            ((zoneID >> GRID_CELL_AXIS_BITS) & GRID_CELL_AXIS_MASK) + IDS_SECTOR_COLUMN_A;
-        MiscUtilAppendIDs(cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
-        MiscUtilAppendIDs(cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
-    }
 
     // A variant below 0 stands for the plain name.
     void AppendZoneName(wchar_t** cursor, wchar_t const* end, unsigned zoneID, int variant)
@@ -116,7 +110,8 @@ namespace
                         : (unsigned)(variant * ZONE_VARIANT_STRIDE) + ZONE_VARIANT_IDS_SECTOR;
         MiscUtilAppendIDs(cursor, end, sectorIDs);
         MiscUtilAppendIDs(cursor, end, IDS_BLANK);
-        AppendSectorCell(cursor, end, zoneID);
+        for (unsigned const ids : GetSectorNameIDs(zoneID))
+            MiscUtilAppendIDs(cursor, end, ids);
     }
 
     unsigned char ReadPlaceholderIndex(wchar_t const*& source)
@@ -150,7 +145,15 @@ namespace
     }
 } // namespace
 
-bool g_SectorLetterFirst = true;
+std::array<unsigned, 2> GetSectorNameIDs(unsigned sector)
+{
+    unsigned const digitIDs = (sector & GRID_CELL_AXIS_MASK) + IDS_ZERO;
+    unsigned const letterIDs =
+        ((sector >> GRID_CELL_AXIS_BITS) & GRID_CELL_AXIS_MASK) + IDS_SECTOR_COLUMN_A;
+    if (s_SectorLetterFirst)
+        return {letterIDs, digitIDs};
+    return {digitIDs, letterIDs};
+}
 
 // Retail: 0x0041c940
 FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) const

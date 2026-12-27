@@ -8,12 +8,15 @@
 #include "EngBase/IEngineInstance.h"
 #include "CliArch.h"
 
+#include <array>
 #include <vector>
 
 struct AnimScriptSet;
 
-// "Sector C4" instead of "Sector 4C": [Interface] sector_letter_first of decomp_extended.ini.
-extern bool g_SectorLetterFirst;
+// The string ids of the two characters in the name of a sector, "C" and "4" in "Sector C4".
+// [Interface] sector_letter_first sets their order. sector: the row in the low three bits, the
+// column in the next three.
+std::array<unsigned, 2> GetSectorNameIDs(unsigned sector);
 
 // The display name of a reputation instance. An empty one is built from the pilot's name and
 // stored.
