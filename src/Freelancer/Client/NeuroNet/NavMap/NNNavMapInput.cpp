@@ -944,10 +944,11 @@ void CNNNavMap::AskAbortMission()
     // The question replaces the text of the mission.
     m_AbortMissionButton->Hide();
     m_AbortMissionText->Hide();
-    if (g_BestPaths.empty())
+    BestPath const* const path = BestPathGetFirst();
+    if (path == nullptr)
         return;
 
-    g_BestPaths.begin()->second.Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
+    path->Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     wcsncat_s(g_NNTextScratchB, L"\n", _TRUNCATE);
     GetIDsStringWWithRawFallback(SinglePlayer() ? IDS_ABORT_MISSION_QUESTION
                                                  : IDS_ABORT_MISSION_LEAVE_QUESTION,

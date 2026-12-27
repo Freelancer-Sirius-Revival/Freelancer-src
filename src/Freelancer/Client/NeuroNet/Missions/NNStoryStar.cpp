@@ -891,7 +891,7 @@ bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 
     // Without a mission the log lines are shown first.
     bool mission = true;
-    if (g_BestPaths.empty() && !g_NNMainButton->GetForceMissionLog() && SinglePlayer())
+    if (BestPathGetFirst() == nullptr && !g_NNMainButton->GetForceMissionLog() && SinglePlayer())
     {
         m_MissionMode = false;
         mission = false;
