@@ -63,7 +63,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
-| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*`, `comm_*` | mission scripts and Content |
+| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*`, `comm_*`, `dialog_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection` | mission scripts, NPCs and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
 | `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
@@ -672,6 +672,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script. |
 | `story_*.ini` | The original missions from their start to their success, with the scripts of the `DATA` folder ([Story missions](#story-missions)). |
 | `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). |
+| `npc_loot_good_name.ini` | An NPC takes a crate whose good has another nickname than its item (GA-249). |
 | `npc_loot_scan.ini` | An NPC passes over crates that it does not want or that do not fit into its hold (CO-001, CO-102). |
 | `npc_loot_transport.ini` | An armoured transport leaves a crate outside the range of its tractor beam and takes one within it (CO-076). |
 | `ai_fixes.ini` | The AI expects the real top speed in a zone with damage (CO-073), ships that share an `[ObjList]` keep their priority (GA-213), and the end of a mission unlocks the manoeuvres (GA-011). |
@@ -681,6 +682,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `comm_other_system.ini` | The limit for comm messages counts each system for itself (GA-248). |
 | `dialog_lines.ini` | The lines that a new mission dialog removes are not spoken, and triggers that wait for them fire in order (CB-290). A dialog that starts twice speaks no line more often than that. |
 | `dialog_replaced.ini` | Mission 3 ends when the last enemy dies shortly before the bombers arrive (CB-290). |
+| `offer_*.ini` | The game is closed while the offer of mission 5 or 11 stands, and the offer comes again when the save is loaded (CB-289). |
 | `inventory_selection.ini` | The selected item of the inventory stays the same when a wing is damaged and when it is lost (CB-282). |
 | `blast_planet_tumble.ini` | An explosion finds the planet beside it (CO-041), and ships tumble as their fuse says (GA-225). |
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |
