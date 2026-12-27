@@ -25,13 +25,11 @@ namespace
 CNNNetworkOperation::CNNNetworkOperation()
 {
     PushClientTimingPause();
-    ++g_ModalCaptureCount;
 }
 
 // Retail: 0x004721a0
 CNNNetworkOperation::~CNNNetworkOperation()
 {
-    --g_ModalCaptureCount;
     Win3DSetKeyFocus(nullptr);
     HUDPopInputFocus(this);
     PopClientTimingPause();

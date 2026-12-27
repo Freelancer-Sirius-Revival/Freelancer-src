@@ -56,6 +56,9 @@ namespace
     CWin3D* s_CaptureHead = nullptr;
     CWin3D* s_Hover = nullptr;
 
+    // Existing Win3DModalScope objects.
+    int s_ModalScopeCount = 0;
+
     // The camera of the interface.
     CSpaceCamera s_Win3DSceneCamera;
 
@@ -258,7 +261,15 @@ namespace
 
 } // namespace
 
-int g_ModalCaptureCount = 0;
+Win3DModalScope::Win3DModalScope()
+{
+    ++s_ModalScopeCount;
+}
+
+Win3DModalScope::~Win3DModalScope()
+{
+    --s_ModalScopeCount;
+}
 
 // Retail: 0x004b6790
 CWin3D::CWin3D()
@@ -850,7 +861,7 @@ void Win3DUpdateAll(double deltaSeconds)
         }
     }
 
-    if (g_ModalCaptureCount != 0)
+    if (s_ModalScopeCount != 0)
     {
         for (CWin3D* const object : s_Registry)
         {

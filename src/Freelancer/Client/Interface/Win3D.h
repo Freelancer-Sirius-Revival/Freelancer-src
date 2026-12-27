@@ -244,8 +244,19 @@ void Win3DDrawAll();
 void Win3DBeginDraw();
 void Win3DEndDraw();
 void Win3DDrawChildrenOf(CWin3D const* parent);
-// Number of open modal dialogs. While it is not 0, only the control with the mouse is updated.
-extern int g_ModalCaptureCount;
+
+// A member of each modal dialog. While one exists, Win3DUpdateAll updates only the control that has
+// the mouse.
+class Win3DModalScope
+{
+public:
+    Win3DModalScope();
+    ~Win3DModalScope();
+
+    Win3DModalScope(Win3DModalScope const&) = delete;
+    Win3DModalScope& operator=(Win3DModalScope const&) = delete;
+};
+
 // Whether a control has the mouse.
 bool Win3DAnyCaptured();
 // Sets up the camera, cursors, line batches and the material of interface\interface.generic.vms.

@@ -26,6 +26,7 @@ public:
     CNNTextControl* GetWaitText() const { return m_WaitText; }
 
 private:
+    Win3DModalScope m_ModalScope;
     // Whether the cursor was drawn before the notice opened.
     bool m_CursorDrawFlag;
     CNNTextControl* m_WaitText;
