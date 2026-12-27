@@ -23,7 +23,6 @@
 #include "NeuroNet/NNModal.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
 #include "NeuroNet/TextPane.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/NNToolTipControl.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
@@ -891,15 +890,12 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     card.Append(CStyleNode(TEXT_STYLE_CARD_TITLE));
     if (idsName != 0)
     {
-        GetIDsStringWWithRawFallback((unsigned)idsName, g_NNTextScratchB,
-                                     g_NNTextScratchCapacity);
-        CharUpperW(g_NNTextScratchB);
-        wcscat(g_NNTextScratchB, L"\n");
-        AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
-                              card, false);
+        std::wstring name = GetIDsText((unsigned)idsName);
+        CharUpperW(name.data());
+        name += L'\n';
+        AppendTextMaybeXMLRdl(name.c_str(), (unsigned)name.size(), card, false);
     }
     card.Append(CStyleNode(TEXT_STYLE_BODY));
-    g_NNTextScratchB[0] = 0;
 
     if (idsInfo != 0)
     {
@@ -918,9 +914,8 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
             }
             if ((visit & VISIT_EXTRA_INFO) != 0 && entry->ExtraIDs != 0)
             {
-                wcscpy(g_NNTextScratchB, L"<RDL><TEXT><PARA/></TEXT></RDL>");
-                AppendTextMaybeXMLRdl(g_NNTextScratchB,
-                                      (unsigned)wcslen(g_NNTextScratchB), card,
+                wchar_t const emptyParagraph[] = L"<RDL><TEXT><PARA/></TEXT></RDL>";
+                AppendTextMaybeXMLRdl(emptyParagraph, (unsigned)wcslen(emptyParagraph), card,
                                       false);
                 LoadIDsIntoRdl((unsigned)entry->ExtraIDs, card);
             }
@@ -948,14 +943,11 @@ void CNNNavMap::AskAbortMission()
     if (path == nullptr)
         return;
 
-    path->Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    wcsncat_s(g_NNTextScratchB, L"\n", _TRUNCATE);
-    GetIDsStringWWithRawFallback(SinglePlayer() ? IDS_ABORT_MISSION_QUESTION
-                                                 : IDS_ABORT_MISSION_LEAVE_QUESTION,
-                                 g_NNTextScratchA, g_NNTextScratchCapacity);
-    wcsncat_s(g_NNTextScratchB, g_NNTextScratchA, _TRUNCATE);
+    std::wstring const question =
+        FmtStrText(path->Title) + L"\n" +
+        GetIDsText(SinglePlayer() ? IDS_ABORT_MISSION_QUESTION : IDS_ABORT_MISSION_LEAVE_QUESTION);
     m_InfoText->Flags |= WIN3D_VISIBLE;
-    SetPaneText(m_InfoText, g_NNTextScratchB);
+    SetPaneText(m_InfoText, question.c_str());
 
     ShowAbortAnswers(true);
 }
@@ -972,12 +964,10 @@ void CNNNavMap::ShowAbortAnswers(bool show)
 void CNNNavMap::ConfirmAbortMission()
 {
     ShowAbortAnswers(false);
-    g_NNTextScratchB[0] = 0;
-
-    SetPaneText(m_InfoText, g_NNTextScratchB);
+    SetPaneText(m_InfoText, L"");
     m_InfoText->Flags &= ~WIN3D_VISIBLE;
     for (int row = 0; row < OBJECTIVE_ROWS; ++row)
-        m_ObjectiveText[row]->SetText(g_NNTextScratchB);
+        m_ObjectiveText[row]->SetText(L"");
     m_ObjectiveScroll->Disable();
 
     if (!CanAbortMission())
@@ -1012,9 +1002,7 @@ void CNNNavMap::BuildBaseList()
         if ((systemVisit & VISIT_SHOWN) == 0)
             continue;
 
-        GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
-                                     g_NNTextScratchCapacity);
-        std::wstring const systemName = g_NNTextScratchB;
+        std::wstring const systemName = GetIDsText((unsigned)system->GetStridName());
 
         Universe::SystemObject object;
         unsigned const count = (unsigned)system->GetObjectCount();
@@ -1032,9 +1020,7 @@ void CNNNavMap::BuildBaseList()
             NavMapBaseEntry entry;
             entry.SystemID = system->GetID();
             entry.Pos = object.Pos;
-            GetIDsStringWWithRawFallback((unsigned)object.IDsName, g_NNTextScratchB,
-                                         g_NNTextScratchCapacity);
-            entry.BaseName = g_NNTextScratchB;
+            entry.BaseName = GetIDsText((unsigned)object.IDsName);
             entry.SystemName = systemName;
             m_BaseEntries.push_back(entry);
         }

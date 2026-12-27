@@ -37,7 +37,6 @@
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"

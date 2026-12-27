@@ -15,7 +15,6 @@
 #include "Network/LoginMgr.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"

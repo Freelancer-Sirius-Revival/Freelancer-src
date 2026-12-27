@@ -31,6 +31,7 @@
 #include "Common/Fonts/FontImp.h"
 #include "Interface/Controls/TextWin.h"
 #include "Common/Fonts/IDsStrings.h"
+#include "Common/MiscUtil.h"
 #include "Network/LoginMgr.h"
 #include "Interface/KeyMap.h"
 #include "Interface/UISounds.h"
@@ -41,7 +42,6 @@
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
@@ -962,10 +962,6 @@ namespace
     // State of the mouse flight in the last frame.
     bool s_StatusLastMouseFlightUnlocked = false;
     bool s_StatusLastMouseFlightHoldReached = false;
-
-    // Shared with other files. Valid only until the next use.
-    wchar_t* const STATUS_SCRATCH_FORMAT = g_NNTextScratchA;
-    wchar_t* const STATUS_SCRATCH_LINE = g_NNTextScratchB;
 } // namespace
 
 // The panel is opened or closed as in the last session.
@@ -1231,8 +1227,6 @@ void CHUD_Status::UpdateSpecialModeCaptions()
 // "???" when the command has no key.
 void CHUD_Status::UpdateCancelCaption()
 {
-    GetIDsStringWWithRawFallback(IDS_PRESS_KEY_FOR_FREE_FLIGHT, STATUS_SCRATCH_FORMAT,
-                                 g_NNTextScratchCapacity);
     wchar_t keyName[0x100];
     wcscpy(keyName, L"???");
     unsigned command = USER_TURN_SHIP;
@@ -1249,8 +1243,8 @@ void CHUD_Status::UpdateCancelCaption()
     {
         KeyMapFormatBindingName(&binding, keyName, _countof(keyName));
     }
-    swprintf(STATUS_SCRATCH_LINE, NN_TEXT_SCRATCH_CAPACITY, STATUS_SCRATCH_FORMAT, keyName);
-    m_SpecialModeTextCancel->SetText(STATUS_SCRATCH_LINE);
+    std::wstring const format = GetIDsText(IDS_PRESS_KEY_FOR_FREE_FLIGHT);
+    m_SpecialModeTextCancel->SetText(FormatText(format.c_str(), keyName).c_str());
 }
 
 // Retail: 0x004de2f0
@@ -1365,12 +1359,9 @@ void CHUD_Status::ShowWeaponRows()
             HUDStatusWeapon const& weapon = m_Weapons[index];
             if (s_ShowWeaponGroups)
                 m_RowGroups[row] = g_WeaponGroups.GetGroupMask(weapon.Hardpoint.c_str());
-            STATUS_SCRATCH_LINE[0] = 0;
-            GetIDsStringWWithRawFallback((unsigned)weapon.IDsName, STATUS_SCRATCH_LINE,
-                                         g_NNTextScratchCapacity);
             m_WeaponText[row]->Show();
             m_WeaponNumberText[row]->Show();
-            m_WeaponText[row]->SetText(STATUS_SCRATCH_LINE);
+            m_WeaponText[row]->SetText(GetIDsText((unsigned)weapon.IDsName).c_str());
 
             ++index;
             char numberText[0x20];

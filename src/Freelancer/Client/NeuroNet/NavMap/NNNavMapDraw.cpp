@@ -18,7 +18,6 @@
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
@@ -725,18 +724,12 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
     item->LabelStarred = item->LabelCrowded;
     if (GetIDsStringWWithRawFallback((unsigned)item->StridName, name, (int)_countof(name)) == 0)
         name[0] = 0;
+    std::wstring label = name;
     if (item->LabelStarred)
-    {
-        wcscpy(g_NNTextScratchB, L"*");
-        wcscat(g_NNTextScratchB, name);
-    }
-    else
-    {
-        wcscpy(g_NNTextScratchB, name);
-    }
-    item->Label->SetText(g_NNTextScratchB);
+        label.insert(0, 1, L'*');
+    item->Label->SetText(label.c_str());
     int extent[2] = {0, 0};
-    font->MeasureString(extent, g_NNTextScratchB, -1);
+    font->MeasureString(extent, label.c_str(), -1);
     item->LabelWidth = (float)(unsigned)extent[0];
 }
 

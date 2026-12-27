@@ -260,6 +260,23 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
     } while (divisor > 0);
 }
 
+std::wstring GroupedNumberText(int value, int prefixIDs)
+{
+    wchar_t text[GROUPED_NUMBER_SIZE];
+    FormatGroupedNumber(text, value, prefixIDs);
+    return text;
+}
+
+std::wstring FormatText(wchar_t const* format, ...)
+{
+    wchar_t text[0x1000];
+    va_list args;
+    va_start(args, format);
+    vswprintf(text, _countof(text), format, args);
+    va_end(args);
+    return text;
+}
+
 // Cuts a name that does not fit.
 // Retail: 0x0041d440
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
@@ -476,6 +493,13 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
         cursor = end - 1;
     *cursor = L'\0';
     return (int)(cursor - dest);
+}
+
+std::wstring FmtStrText(FmtStr const& fmt)
+{
+    wchar_t text[0x1000];
+    fmt.Sprintf(text, (int)_countof(text));
+    return text;
 }
 
 // Retail: 0x0041c540

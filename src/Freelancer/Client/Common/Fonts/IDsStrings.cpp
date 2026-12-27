@@ -139,3 +139,10 @@ unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int d
     dest[count] = L'\0';
     return count;
 }
+
+std::wstring GetIDsText(unsigned int ids)
+{
+    wchar_t text[0x1000];
+    GetIDsStringWWithRawFallback(ids, text, (int)_countof(text));
+    return text;
+}

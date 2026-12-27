@@ -18,7 +18,6 @@
 #include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
 #include "NeuroNet/NNModal.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
@@ -588,31 +587,28 @@ namespace
         out->Text[length] = 0;
     }
 
-    bool HUDCaptionFinish(HUDWideText* out)
+    bool HUDCaptionFinish(HUDWideText* out, std::wstring const& line)
     {
-        HUDWideTextAssign(out, g_NNTextScratchB, wcslen(g_NNTextScratchB));
+        HUDWideTextAssign(out, line.c_str(), line.size());
         return true;
     }
 
     // "System, sector".
-    void HUDCaptionAppendLocation(CSimple const* object)
+    void HUDCaptionAppendLocation(std::wstring& line, CSimple const* object)
     {
         Universe::ISystem const* const system =
             Universe::GetSystem(GetPlayerStarSystemID());
         if (system != nullptr)
         {
-            GetIDsStringWWithRawFallback((unsigned)system->GetStridName(),
-                                         g_NNTextScratchA, g_NNTextScratchCapacity);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-            GetIDsStringWWithRawFallback(IDS_SYSTEM_COMMA, g_NNTextScratchA, g_NNTextScratchCapacity);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
+            line += GetIDsText((unsigned)system->GetStridName()) + GetIDsText(IDS_SYSTEM_COMMA);
         }
-        NavMapSectorName(&object->GetPosition(), g_NNTextScratchA);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
+        wchar_t sector[0x100];
+        NavMapSectorName(&object->GetPosition(), sector);
+        line += sector;
     }
 
     // " (n)" for a stack of loot.
-    void HUDCaptionAppendLootCount(CSimple const* object)
+    void HUDCaptionAppendLootCount(std::wstring& line, CSimple const* object)
     {
         if (!IsObjectClass(object, CObject::CLASS_LOOT))
         {
@@ -625,45 +621,47 @@ namespace
         }
         wchar_t count[0x80];
         swprintf(count, _countof(count), L" (%d)", (int)units);
-        wcscat(g_NNTextScratchB, count);
+        line += count;
     }
 
-    bool HUDCaptionLocationTail(CSimple const* object, HUDWideText* out, HUDCaptionMode mode)
+    bool HUDCaptionLocationTail(std::wstring& line, CSimple const* object, HUDWideText* out,
+                                HUDCaptionMode mode)
     {
         if (mode == CAPTION_NAME_AND_LOCATION)
         {
-            wcscat(g_NNTextScratchB, L"\n");
-            HUDCaptionAppendLocation(object);
+            line += L'\n';
+            HUDCaptionAppendLocation(line, object);
         }
         else if (mode == CAPTION_LOCATION)
         {
-            HUDCaptionAppendLocation(object);
+            HUDCaptionAppendLocation(line, object);
         }
-        return HUDCaptionFinish(out);
+        return HUDCaptionFinish(out, line);
     }
 
     // For an object without a faction. Loot has a count and no place.
     bool HUDCaptionPlain(CSimple const* object, unsigned name, unsigned typeBits,
                          HUDWideText* out, HUDCaptionMode mode)
     {
+        std::wstring line;
         if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
         {
-            GetIDsStringWWithRawFallback(name, g_NNTextScratchB, g_NNTextScratchCapacity);
+            line = GetIDsText(name);
         }
         if (typeBits != OBJ_LOOT)
         {
-            return HUDCaptionLocationTail(object, out, mode);
+            return HUDCaptionLocationTail(line, object, out, mode);
         }
         if (mode != CAPTION_NAME && mode != CAPTION_NAME_AND_LOCATION)
         {
             return false;
         }
-        HUDCaptionAppendLootCount(object);
-        return HUDCaptionFinish(out);
+        HUDCaptionAppendLootCount(line, object);
+        return HUDCaptionFinish(out, line);
     }
 
     // "Faction - ".
-    void HUDCaptionAppendFaction(unsigned shortName)
+    void HUDCaptionAppendFaction(std::wstring& line, unsigned shortName)
     {
         if (shortName == 0 || shortName == 0xffffffff)
         {
@@ -676,8 +674,8 @@ namespace
         }
         if (wcslen(text) > 1 || text[0] != L' ')
         {
-            wcscat(g_NNTextScratchB, text);
-            wcscat(g_NNTextScratchB, L" - ");
+            line += text;
+            line += L" - ";
         }
     }
 
@@ -769,8 +767,6 @@ unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out)
 
     bool const built = HUDBuildObjectCaption(static_cast<CSimple const*>(object), out,
                                              CAPTION_LOCATION, false);
-    g_NNTextScratchA[0] = 0;
-    g_NNTextScratchB[0] = 0;
     if (!built || out->Text == nullptr || out->Text[0] == 0)
         return GetShipPilotName(object, out);
     return (unsigned)wcslen(out->Text);
@@ -929,18 +925,14 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     return true;
 }
 
-// The text is built in the shared text buffers. The second line of a ship can be the name of its
-// pilot.
+// The second line of a ship can be the name of its pilot.
 // Retail: 0x004e8100
 bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMode mode,
                            bool factionShortName)
 {
-    wchar_t* const line = g_NNTextScratchB;
-    wchar_t* const scratch = g_NNTextScratchA;
-
+    std::wstring line;
     unsigned const typeBits = object->GetType();
     unsigned const name = HUDWaypointNameIDs(object, GetObjectIDsName(object));
-    line[0] = 0;
     bool watched = false;
     CClientGameobj const* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
@@ -952,9 +944,9 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
     {
         if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
         {
-            GetIDsStringWWithRawFallback(name, line, g_NNTextScratchCapacity);
+            line = GetIDsText(name);
         }
-        return HUDCaptionLocationTail(object, out, mode);
+        return HUDCaptionLocationTail(line, object, out, mode);
     }
 
     if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
@@ -1010,30 +1002,29 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
             {
                 if (!noName1)
                 {
-                    name1.Sprintf(line, g_NNTextScratchCapacity);
+                    line = FmtStrText(name1);
                 }
                 if (mode == CAPTION_NAME_AND_LOCATION && !noName1)
                 {
-                    wcscat(line, L"\n");
+                    line += L'\n';
                 }
             }
             if (mode == CAPTION_LOCATION || mode == CAPTION_NAME_AND_LOCATION)
             {
                 if (eqObj->GetOwnerPlayer() != 0 && displayName != nullptr)
                 {
-                    wcscat(line, displayName);
+                    line += displayName;
                 }
                 else
                 {
                     if (noName1 && factionShortName)
                     {
-                        HUDCaptionAppendFaction(shortName);
+                        HUDCaptionAppendFaction(line, shortName);
                     }
-                    name2.Sprintf(scratch, g_NNTextScratchCapacity);
-                    wcscat(line, scratch);
+                    line += FmtStrText(name2);
                 }
             }
-            return HUDCaptionFinish(out);
+            return HUDCaptionFinish(out, line);
         }
     }
 
@@ -1042,20 +1033,17 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
     {
         if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
         {
-            GetIDsStringWWithRawFallback(shortName, line, g_NNTextScratchCapacity);
-            GetIDsStringWWithRawFallback(IDS_BASE_SUFFIX, scratch, g_NNTextScratchCapacity);
-            wcscat(line, scratch);
+            line = GetIDsText(shortName) + GetIDsText(IDS_BASE_SUFFIX);
             if (mode == CAPTION_NAME_AND_LOCATION)
             {
-                wcscat(line, L"\n");
+                line += L'\n';
             }
         }
         if (mode == CAPTION_LOCATION || mode == CAPTION_NAME_AND_LOCATION)
         {
-            GetIDsStringWWithRawFallback(name, scratch, g_NNTextScratchCapacity);
-            wcscat(line, scratch);
+            line += GetIDsText(name);
         }
-        return HUDCaptionFinish(out);
+        return HUDCaptionFinish(out, line);
     }
 
     // The kind of the object, or its name.
@@ -1066,10 +1054,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
         // For a docking ring the owner instead of the faction.
         unsigned const firstIDs =
             (typeBits & OBJ_DOCKING_RING) != 0 ? HUDDockOwnerName(eqObj, shortName) : shortName;
-        GetIDsStringWWithRawFallback(firstIDs, line, g_NNTextScratchCapacity);
-        GetIDsStringWWithRawFallback(secondIDs, scratch, g_NNTextScratchCapacity);
-        wcscat(line, L" ");
-        wcscat(line, scratch);
+        line = GetIDsText(firstIDs) + L" " + GetIDsText(secondIDs);
     }
 
     if (typeBits == OBJ_LOOT)
@@ -1078,33 +1063,33 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
         {
             return false;
         }
-        HUDCaptionAppendLootCount(object);
-        return HUDCaptionFinish(out);
+        HUDCaptionAppendLootCount(line, object);
+        return HUDCaptionFinish(out, line);
     }
 
     if (mode == CAPTION_NAME_AND_LOCATION)
     {
-        wcscat(line, L"\n");
+        line += L'\n';
     }
     else if (mode != CAPTION_LOCATION)
     {
-        return HUDCaptionFinish(out);
+        return HUDCaptionFinish(out, line);
     }
 
+    wchar_t lane[0x200];
     if ((typeBits & OBJ_TRADELANE_RING) != 0 &&
-        HUDTradelaneCaption(object, scratch, g_NNTextScratchCapacity))
+        HUDTradelaneCaption(object, lane, (int)_countof(lane)))
     {
-        wcscat(line, scratch);
-        return HUDCaptionFinish(out);
+        line += lane;
+        return HUDCaptionFinish(out, line);
     }
     if ((typeBits & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_JUMP_HOLE)) != 0)
     {
-        GetIDsStringWWithRawFallback(name, scratch, g_NNTextScratchCapacity);
-        wcscat(line, scratch);
-        return HUDCaptionFinish(out);
+        line += GetIDsText(name);
+        return HUDCaptionFinish(out, line);
     }
-    HUDCaptionAppendLocation(object);
-    return HUDCaptionFinish(out);
+    HUDCaptionAppendLocation(line, object);
+    return HUDCaptionFinish(out, line);
 }
 
 // Helpers local to this file.

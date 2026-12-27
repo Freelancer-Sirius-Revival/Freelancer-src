@@ -238,3 +238,10 @@ void AppendIDsStringOrWarn(wchar_t** outCursor, wchar_t const* end, unsigned int
     }
     *outCursor = cursor;
 }
+
+std::wstring FmtStrLogText(FmtStr const& fmt, bool includeMission)
+{
+    wchar_t text[0x1000];
+    FormatFmtStrMadLib(&fmt, text, (int)_countof(text), includeMission);
+    return text;
+}

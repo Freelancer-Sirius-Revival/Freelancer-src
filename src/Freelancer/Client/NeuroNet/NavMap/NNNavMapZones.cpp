@@ -19,7 +19,6 @@
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"

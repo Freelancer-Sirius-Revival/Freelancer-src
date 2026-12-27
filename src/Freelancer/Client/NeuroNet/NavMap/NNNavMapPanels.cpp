@@ -12,7 +12,6 @@
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/MiscUtil.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -59,27 +58,21 @@ namespace
         return false;
     }
 
-    // Writes "Waypoint %d", the system and the sector to g_NNTextScratchB.
-    void FormatPlayerWaypoint(PlayerWaypointRecord const* record)
+    // "Waypoint %d", the system and the sector.
+    std::wstring PlayerWaypointText(PlayerWaypointRecord const* record)
     {
-        GetIDsStringWWithRawFallback(IDS_NAVMAP_PLAYER_WAYPOINT_N, g_NNTextScratchA, g_NNTextScratchCapacity);
-        _swprintf(g_NNTextScratchB, g_NNTextScratchA, record->AutoID);
+        std::wstring text =
+            FormatText(GetIDsText(IDS_NAVMAP_PLAYER_WAYPOINT_N).c_str(), record->AutoID);
         wchar_t sector[0x100];
         NavMapSectorName(&record->Pos, sector);
         Universe::ISystem const* const system = Universe::GetSystem(record->SystemID);
         if (system != nullptr)
         {
-            GetIDsStringWWithRawFallback(IDS_SYSTEM_NAME_FORMAT, g_NNTextScratchA,
-                                         g_NNTextScratchCapacity);
-            wcscat(g_NNTextScratchB, L"\n");
-            wchar_t systemName[0x100];
-            GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), systemName,
-                                         (int)_countof(systemName));
-            _swprintf(g_NNTextScratchB + wcslen(g_NNTextScratchB), g_NNTextScratchA,
-                      systemName);
+            std::wstring const systemName = GetIDsText((unsigned)system->GetStridName());
+            text += L'\n';
+            text += FormatText(GetIDsText(IDS_SYSTEM_NAME_FORMAT).c_str(), systemName.c_str());
         }
-        wcscat(g_NNTextScratchB, L"\n");
-        wcscat(g_NNTextScratchB, sector);
+        return text + L'\n' + sector;
     }
 } // namespace
 
@@ -201,18 +194,15 @@ void CNNNavMap::RefreshMissionInfo()
     {
         m_AbortMissionButton->Hide();
         m_AbortMissionText->Hide();
-        wcscpy(g_NNTextScratchB, L" ");
-        m_InfoTitle->SetText(g_NNTextScratchB);
+        m_InfoTitle->SetText(L" ");
         m_InfoText->Flags &= ~WIN3D_VISIBLE;
-        SetPaneText(m_InfoText, g_NNTextScratchB);
+        SetPaneText(m_InfoText, L" ");
         return;
     }
 
-    path->Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    m_InfoTitle->SetText(g_NNTextScratchB);
-    path->Text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
+    m_InfoTitle->SetText(FmtStrText(path->Title).c_str());
     m_InfoText->Flags |= WIN3D_VISIBLE;
-    SetPaneText(m_InfoText, g_NNTextScratchB);
+    SetPaneText(m_InfoText, FmtStrText(path->Text).c_str());
 
     bool const canAbort = CanAbortMission();
     m_AbortMissionButton->SetVisible(canAbort);
@@ -270,12 +260,12 @@ void CNNNavMap::RefreshObjectives()
 
         for (int index = m_ObjectiveFirstRow; index < count; ++index)
         {
-            g_NNTextScratchB[0] = L'\0';
+            std::wstring text;
             PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
             if (record != nullptr)
-                FormatPlayerWaypoint(record);
+                text = PlayerWaypointText(record);
 
-            m_ObjectiveText[row]->SetText(g_NNTextScratchB);
+            m_ObjectiveText[row]->SetText(text.c_str());
             m_ObjectiveText[row]->SetColourOverride(g_NNPaletteCyan, true);
             m_ObjectiveText[row]->Show();
             m_MissionObjective[row]->Show();
@@ -308,18 +298,13 @@ void CNNNavMap::RefreshObjectives()
         if (listed <= m_ObjectiveFirstRow || row >= OBJECTIVE_ROWS)
             continue;
 
+        std::wstring text;
         if (kind == OBJECTIVE_STATE_NUMBERED)
-        {
-            GetIDsStringWWithRawFallback(IDS_OBJECTIVE_N, g_NNTextScratchA, g_NNTextScratchCapacity);
-            _swprintf(g_NNTextScratchB, g_NNTextScratchA, number);
-        }
+            text = FormatText(GetIDsText(IDS_OBJECTIVE_N).c_str(), number);
         else
-        {
-            GetIDsStringWWithRawFallback(IDS_OBJECTIVE_UNNUMBERED, g_NNTextScratchB, g_NNTextScratchCapacity);
-        }
-        waypoint->Marker.Sprintf(g_NNTextScratchA, g_NNTextScratchCapacity);
-        wcsncat_s(g_NNTextScratchB, g_NNTextScratchA, _TRUNCATE);
-        m_ObjectiveText[row]->SetText(g_NNTextScratchB);
+            text = GetIDsText(IDS_OBJECTIVE_UNNUMBERED);
+        text += FmtStrText(waypoint->Marker);
+        m_ObjectiveText[row]->SetText(text.c_str());
         m_ObjectiveText[row]->Show();
         m_MissionObjective[row]->Show();
         m_ObjectiveWaypoints[row] = index;
