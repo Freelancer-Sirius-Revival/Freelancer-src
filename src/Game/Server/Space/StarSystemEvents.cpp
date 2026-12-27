@@ -177,16 +177,16 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject const* jumpObj,
 // The solars that belong to baseID. 0 takes those of every base, and also gates and jump holes
 // without a base.
 // Retail: 0x06d0cd60
-void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigned int baseID)
+void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, UniverseBaseID baseID)
 {
     for (CSrvGameObject* const obj : m_Solars)
     {
         CObject const* const cobj = obj->Cobj();
         CEqObj const* eq = ObjectCast<CEqObj>(cobj, CObject::CLASS_SOLAR);
-        unsigned int const base = eq->GetDockTarget();
-        if (base != 0)
+        UniverseBaseID const base = eq->GetDockTarget();
+        if (base != NO_BASE_ID)
         {
-            if (baseID != 0 && base != baseID)
+            if (baseID != NO_BASE_ID && base != baseID)
                 continue;
             out.push_back(obj);
             continue;
@@ -194,7 +194,7 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigne
         unsigned int const bits = eq->GetType();
         if ((bits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != bits)
             continue;
-        if (baseID != 0)
+        if (baseID != NO_BASE_ID)
             continue;
         out.push_back(obj);
     }
@@ -292,7 +292,7 @@ CSrvGameObject* SystemDockEntry::WatchedObject(BaseWatcher const& watcher)
 // Keeps the request until the next update. Both objects can be destroyed before that.
 // Retail: 0x06d0d370
 void CStarSystem::QueueDock(CSrvGameObject const* object, CSrvGameObject const* target,
-                            unsigned int const* baseID, bool const* land)
+                            UniverseBaseID const* baseID, bool const* land)
 {
     SystemDockEntry element;
     element.Object.Set(object);

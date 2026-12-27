@@ -18,7 +18,7 @@ namespace IServerImplHook
 		return ToWCharSafe(Players.GetActiveCharacterName(client));
 	}
 
-	std::wstring EventBaseName(uint baseId)
+	std::wstring EventBaseName(UniverseBaseID baseId)
 	{
 		const auto name = Hk::Client::GetBaseNickByID(baseId);
 		return name.has_error() ? L"" : name.value();
@@ -63,9 +63,9 @@ namespace IServerImplHook
 	{
 		TRY_HOOK
 		{
-			if (!ClientInfo[client].iLastExitedBaseId)
+			if (ClientInfo[client].iLastExitedBaseId == NO_BASE_ID)
 			{
-				ClientInfo[client].iLastExitedBaseId = 1;
+				ClientInfo[client].iLastExitedBaseId = (BaseId)1;
 
 				// event
 				ProcessEvent(std::format(L"spawn char={} id={} system={}", EventCharName(client), client, EventSystemName(client)));
@@ -148,7 +148,7 @@ namespace IServerImplHook
 		{
 			const wchar_t* charName = Players.GetActiveCharacterName(client);
 			g_CharBefore = charName ? charName : L"";
-			ClientInfo[client].iLastExitedBaseId = 0;
+			ClientInfo[client].iLastExitedBaseId = NO_BASE_ID;
 			ClientInfo[client].iTradePartner = NO_CLIENT_ID;
 		}
 		catch (...)
@@ -228,7 +228,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
-	void BaseEnter__InnerAfter(uint baseId, ClientId client)
+	void BaseEnter__InnerAfter(UniverseBaseID baseId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -259,7 +259,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
-	void BaseExit__Inner(uint baseId, ClientId client)
+	void BaseExit__Inner(UniverseBaseID baseId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -269,7 +269,7 @@ namespace IServerImplHook
 		CATCH_HOOK({})
 	}
 
-	void BaseExit__InnerAfter(uint baseId, ClientId client)
+	void BaseExit__InnerAfter(UniverseBaseID baseId, ClientId client)
 	{
 		TRY_HOOK
 		{
@@ -674,7 +674,7 @@ namespace IServerImplHook
 
 	CallStep BaseEnter_Before(const char* name, const DecompServerCallArgs& args)
 	{
-		uint baseId = args.ObjectID;
+		UniverseBaseID baseId = (BaseId)args.ObjectID;
 		ClientId client = (GameClientID)args.ClientID;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__BaseEnter, baseId, client);
 		if (IsDisconnected(name, client))
@@ -684,7 +684,7 @@ namespace IServerImplHook
 
 	void BaseEnter_After(const DecompServerCallArgs& args)
 	{
-		uint baseId = args.ObjectID;
+		UniverseBaseID baseId = (BaseId)args.ObjectID;
 		ClientId client = (GameClientID)args.ClientID;
 		BaseEnter__InnerAfter(baseId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__BaseEnter, baseId, client);
@@ -692,7 +692,7 @@ namespace IServerImplHook
 
 	CallStep BaseExit_Before(const char* name, const DecompServerCallArgs& args)
 	{
-		uint baseId = args.ObjectID;
+		UniverseBaseID baseId = (BaseId)args.ObjectID;
 		ClientId client = (GameClientID)args.ClientID;
 		const bool skip = CallPluginsBefore(HookedCall::IServerImpl__BaseExit, baseId, client);
 		if (IsDisconnected(name, client))
@@ -703,7 +703,7 @@ namespace IServerImplHook
 
 	void BaseExit_After(const DecompServerCallArgs& args)
 	{
-		uint baseId = args.ObjectID;
+		UniverseBaseID baseId = (BaseId)args.ObjectID;
 		ClientId client = (GameClientID)args.ClientID;
 		BaseExit__InnerAfter(baseId, client);
 		CallPluginsAfter(HookedCall::IServerImpl__BaseExit, baseId, client);

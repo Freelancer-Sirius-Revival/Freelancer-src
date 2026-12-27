@@ -12,6 +12,7 @@
 
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
+#include "Common/IDTypes.h"
 #include "Interface/EventHandler.h"
 
 #include <list>
@@ -93,7 +94,7 @@ struct GFScriptSettings
     StopCallback Callback = nullptr;
     void* CallbackContext = nullptr;
     unsigned RTCID = 0;             // when not 0, the server is told that this script has ended
-    unsigned Location = 0;          // where the player goes at the end, 0 = nowhere
+    BaseRoomID Location = NO_ROOM_ID; // where the player goes at the end, 0 = nowhere
 };
 
 struct GFScript

@@ -125,14 +125,14 @@ namespace Hk
 		DLL std::wstring GetAccountDirName(const CAccount* acc);
 		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<const std::wstring, Error> GetCharFileName(const std::variant<GameClientID, std::wstring>& player, bool returnValueIfNoFile);
-		DLL cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId);
+		DLL cpp::result<const std::wstring, Error> GetBaseNickByID(UniverseBaseID baseId);
 		DLL cpp::result<const std::wstring, Error> GetPlayerSystem(ClientId client);
 		DLL cpp::result<const std::wstring, Error> GetSystemNickByID(SystemId systemId);
 		DLL std::vector<GameClientID> getAllPlayersInSystem(SystemId system);
 		DLL cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick);
 		DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* acc);
 		DLL cpp::result<void, Error> PlaySoundEffect(ClientId client, uint soundId);
-		DLL void GetItemsForSale(uint baseId, std::list<TradeGoodID>& lstItems);
+		DLL void GetItemsForSale(UniverseBaseID baseId, std::list<TradeGoodID>& lstItems);
 		DLL EngineState GetEngineState(ClientId client);
 		DLL EquipmentType GetEqType(Archetype::Equipment* eq);
 	} // namespace Client
@@ -217,7 +217,7 @@ namespace Hk
 		DLL cpp::result<void, Error> KickReason(const std::variant<GameClientID, std::wstring>& player, const std::wstring& wscReason);
 		DLL cpp::result<void, Error> Ban(const std::variant<GameClientID, std::wstring>& player, bool bBan);
 		DLL cpp::result<void, Error> TempBan(const std::variant<GameClientID, std::wstring>& player, uint duration);
-		DLL cpp::result<void, Error> Beam(const std::variant<GameClientID, std::wstring>& player, const std::variant<uint, std::wstring>& base);
+		DLL cpp::result<void, Error> Beam(const std::variant<GameClientID, std::wstring>& player, const std::variant<UniverseBaseID, std::wstring>& base);
 		DLL cpp::result<void, Error> SaveChar(const std::variant<GameClientID, std::wstring>& player);
 		DLL cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<GameClientID, std::wstring>& player, int& iRemainingHoldSize);
 		DLL cpp::result<void, Error> RemoveCargo(const std::variant<GameClientID, std::wstring>& player, ushort cargoId, int count);
@@ -273,7 +273,7 @@ namespace Hk
 		DLL cpp::result<std::pair<Vector, Vector>, Error> GetMotion(uint spaceObjId);
 		DLL cpp::result<uint, Error> GetType(uint spaceObjId);
 		DLL cpp::result<Universe::IBase*, Error> GetBaseByWildcard(const std::wstring& targetBaseName);
-		DLL cpp::result<ReputationGroupID, Error> GetAffiliation(BaseId solarId);
+		DLL cpp::result<ReputationGroupID, Error> GetAffiliation(uint solarId);
 		DLL cpp::result<float, Error> GetCommodityPrice(BaseId baseId, GoodId goodId);
 	} // namespace Solar
 

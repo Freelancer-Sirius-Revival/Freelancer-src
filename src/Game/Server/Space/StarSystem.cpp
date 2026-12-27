@@ -720,7 +720,7 @@ void CStarSystem::ProcessDockQueue()
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: A ship queued to dock at base %s no longer exists; "
                   "its dock is dropped\n",
-                  __FILE__, __LINE__, FormatLogID(entry.BaseID, true));
+                  __FILE__, __LINE__, FormatLogID((unsigned int)entry.BaseID, true));
             continue;
         }
 
@@ -730,7 +730,7 @@ void CStarSystem::ProcessDockQueue()
         {
             CObject const* const targetObject = dockTarget->GetCObject();
             CEqObj const* targetEq = ObjectCast<CEqObj>(targetObject, CObject::CLASS_EQ_OBJ);
-            if (targetEq->GetBase() == 0)
+            if (targetEq->GetBase() == NO_BASE_ID)
                 targetID = dockTarget->GetID();
         }
 

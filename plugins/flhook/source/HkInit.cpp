@@ -21,7 +21,7 @@ void ClearClientInfo(ClientId client)
 	info->iCharMenuEnterTime = 0;
 	info->bCruiseActivated = false;
 	info->tmKickTime = 0;
-	info->iLastExitedBaseId = 0;
+	info->iLastExitedBaseId = NO_BASE_ID;
 	info->bDisconnected = false;
 	info->bCharSelected = false;
 	info->tmF1Time = 0;

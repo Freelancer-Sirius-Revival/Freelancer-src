@@ -217,9 +217,9 @@ struct Player {
 struct Character {
     CharacterID id;
     std::wstring name;
-    unsigned baseID = 0;
+    UniverseBaseID baseID = NO_BASE_ID;
     unsigned systemID = 0;
-    unsigned locationID = 0;
+    BaseRoomID locationID = NO_ROOM_ID;
     EquipDescList equipment;     // with the cargo
 };
 
@@ -235,8 +235,8 @@ struct Session {
     bool inCharacter = false;
     std::wstring characterName;
     GameClientID clientID = NO_CLIENT_ID;
-    unsigned baseID = 0;         // the base of the character, 0 in space
-    unsigned locationID = 0;
+    UniverseBaseID baseID = NO_BASE_ID;         // the base of the character, 0 in space
+    BaseRoomID locationID = NO_ROOM_ID;
     bool baseEntered = false;
     bool createShipAnswered = false;
     unsigned createdShipID = 0;
@@ -970,7 +970,7 @@ void CreateCharacter(const Step& step, const std::string& name) {
     }
     std::wcscpy(info.Name, wide.c_str());
     info.FactionID = CreateID(Get(step, "faction", "new_player").c_str());
-    info.BaseID = CreateID(Get(step, "base", "Li01_01_Base").c_str());
+    info.BaseID = (UniverseBaseID)CreateID(Get(step, "base", "Li01_01_Base").c_str());
     info.PackageID = CreateID(Get(step, "package", "ge_fighter").c_str());
     info.PilotID = CreateID(Get(step, "pilot", "trent").c_str());
     g_Session.charactersReceived = false;
@@ -1009,14 +1009,14 @@ void SelectCharacter(const Step& step) {
     g_Session.equipment = selected.equipment;
     g_Session.baseEntered = false;
     Log("selected", "", "", "", ",\"name\":\"" + JsonEscape(ToUtf8(selected.name.c_str())) +
-                                    Format("\",\"base\":%u,\"system\":%u", selected.baseID, selected.systemID));
+                                    Format("\",\"base\":%u,\"system\":%u", (unsigned)selected.baseID, selected.systemID));
 }
 
 void EnterBase(const Step& step) {
     RequireCharacter();
     const std::string base = Get(step, "base");
-    const unsigned baseID = base.empty() ? g_Session.baseID : CreateID(base.c_str());
-    if (baseID == 0) {
+    const UniverseBaseID baseID = base.empty() ? g_Session.baseID : (UniverseBaseID)CreateID(base.c_str());
+    if (baseID == NO_BASE_ID) {
         Fail("the character is in space");
     }
     g_Session.baseID = baseID;
@@ -1026,7 +1026,7 @@ void EnterBase(const Step& step) {
     if (!room.empty()) {
         g_Server->LocationEnter(MakeLocationID(baseID, room.c_str()), g_Session.clientID);
     } else {
-        if (g_Session.locationID != 0) {
+        if (g_Session.locationID != NO_ROOM_ID) {
             g_Server->LocationEnter(g_Session.locationID, g_Session.clientID);
         }
         for (const char* const name : {"Cityscape", "Deck"}) {
@@ -1034,7 +1034,7 @@ void EnterBase(const Step& step) {
         }
     }
     g_Session.baseEntered = true;
-    Log("entered_base", "", "", "", Format(",\"base\":%u", baseID));
+    Log("entered_base", "", "", "", Format(",\"base\":%u", (unsigned)baseID));
 }
 
 // The server leaves the room of the player in BaseExit.
@@ -1046,7 +1046,7 @@ void Launch(const Step& step) {
     if (g_Session.baseEntered) {
         g_Server->BaseExit(g_Session.baseID, g_Session.clientID);
         g_Session.baseEntered = false;
-        g_Session.baseID = 0;
+        g_Session.baseID = NO_BASE_ID;
     }
     g_Session.createShipAnswered = false;
     g_Session.launched = false;

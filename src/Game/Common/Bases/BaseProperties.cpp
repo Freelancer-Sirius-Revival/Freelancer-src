@@ -51,7 +51,7 @@ MissionVendorProperties& MissionVendorProperties::operator=(MissionVendorPropert
 void MissionVendorProperties::Clear()
 {
     Key = (int)NO_BASE_DB_HANDLE;
-    BaseID = 0;
+    BaseID = NO_BASE_ID;
     OfferID = 0;
     OfferKind = 0;
     MissionClass = 0;
@@ -125,7 +125,7 @@ void MissionVendorProperties::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, sizeof(scratch));
     Key = (int)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    BaseID = scratch;
+    BaseID = (UniverseBaseID)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
     OfferID = scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
@@ -167,7 +167,7 @@ MissionVendorAcceptanceInfo& MissionVendorAcceptanceInfo::operator=(MissionVendo
 void MissionVendorAcceptanceInfo::Clear()
 {
     Key = (int)NO_BASE_DB_HANDLE;
-    TargetID = 0;
+    TargetID = NO_BASE_ID;
     Accepted = false;
     Reason.Reset();
 }
@@ -195,7 +195,7 @@ void MissionVendorAcceptanceInfo::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, sizeof(scratch));
     Key = (int)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    TargetID = scratch;
+    TargetID = (UniverseBaseID)scratch;
     Accepted = buf->GetBool();
     Reason = buf->GetFmtStr();
 }
@@ -255,7 +255,7 @@ NewsBroadcastProperties& NewsBroadcastProperties::operator=(NewsBroadcastPropert
 void NewsBroadcastProperties::Clear()
 {
     Key = (int)NO_BASE_DB_HANDLE;
-    BaseID = 0;
+    BaseID = NO_BASE_ID;
     Breaking = false;
     Autoselect = false;
     Icon = NEWS_ICON_DEFAULT;
@@ -324,7 +324,7 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, sizeof(scratch));
     Key = (int)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    BaseID = scratch;
+    BaseID = (UniverseBaseID)scratch;
     Breaking = buf->GetBool();
     Autoselect = buf->GetBool();
     buf->GetVoid(&scratch, sizeof(scratch));
@@ -340,7 +340,7 @@ void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 CharacterProperties::CharacterProperties()
     : Key(0)
     , SessionID(NO_CLIENT_ID)
-    , RoomID(0)
+    , RoomID(NO_ROOM_ID)
     , NameIDs(0)
     , FactionID(NO_AFFILIATION)
     , NameWide(nullptr)
@@ -439,7 +439,7 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, sizeof(scratch));
     SessionID = (GameClientID)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    RoomID = scratch;
+    RoomID = (BaseRoomID)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
     NameIDs = scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
@@ -461,7 +461,7 @@ void CharacterProperties::Unmarshal(MarshalBuffer* buf)
 // Retail: 0x0631b7a0
 AmbientScriptProperties::AmbientScriptProperties()
     : Key((int)NO_BASE_DB_HANDLE)
-    , RoomID(0)
+    , RoomID(NO_ROOM_ID)
     , ScriptID(0)
     , SoundsUseFade(true)
     , Name(nullptr)
@@ -478,7 +478,7 @@ AmbientScriptProperties::~AmbientScriptProperties()
 void AmbientScriptProperties::Clear()
 {
     Key = (int)NO_BASE_DB_HANDLE;
-    RoomID = 0;
+    RoomID = NO_ROOM_ID;
     ScriptID = 0;
     SoundsUseFade = true;
     Name = nullptr;
@@ -538,7 +538,7 @@ void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
     buf->GetVoid(&scratch, sizeof(scratch));
     Key = (int)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
-    RoomID = scratch;
+    RoomID = (BaseRoomID)scratch;
     buf->GetVoid(&scratch, sizeof(scratch));
     ScriptID = scratch;
     SoundsUseFade = buf->GetBool();

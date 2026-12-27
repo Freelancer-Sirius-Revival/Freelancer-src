@@ -144,7 +144,7 @@ public:
     COMMON_API void AppendNavMarker(const NavMarker& marker);  // retail: append_nav_marker
     COMMON_API int AppendVoid(void const* data);  // retail: append_void
 
-    COMMON_API void AppendBase(const unsigned int& id);  // retail: append_base
+    COMMON_API void AppendBase(const UniverseBaseID& id);  // retail: append_base
     COMMON_API void AppendGood(const TradeGoodID& id);   // retail: append_good
     COMMON_API void AppendInstallation(int id);  // retail: append_installation
     COMMON_API void AppendInt(unsigned int value);  // retail: append_int

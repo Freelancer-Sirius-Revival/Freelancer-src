@@ -45,7 +45,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_BaseID; // 0 matches any base
+    UniverseBaseID m_BaseID; // 0 matches any base
 };
 
 class CCndBaseExit : public CCnd
@@ -56,7 +56,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_BaseID;
+    UniverseBaseID m_BaseID;
 };
 
 // Cnd_CargoScanned: message CARGO_SCANNED.
@@ -84,9 +84,9 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_LocationID;
+    BaseRoomID m_LocationID;
     FixedString<0x20> m_Character;
-    unsigned int m_BaseID;
+    UniverseBaseID m_BaseID;
 };
 
 // Cnd_CommComplete: message COMM_COMPLETE.
@@ -394,8 +394,8 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_LocationID;
-    unsigned int m_BaseID;
+    BaseRoomID m_LocationID;
+    UniverseBaseID m_BaseID;
 };
 
 class CCndLocExit : public CCnd
@@ -406,8 +406,8 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_LocationID;
-    unsigned int m_BaseID;
+    BaseRoomID m_LocationID;
+    UniverseBaseID m_BaseID;
 };
 
 // Cnd_LootAcquired: message LOOT_ACQUIRED.
@@ -593,9 +593,9 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_LocationID;
+    BaseRoomID m_LocationID;
     FixedString<0x20> m_Rumor;
-    unsigned int m_BaseID;
+    UniverseBaseID m_BaseID;
 };
 
 // Cnd_SpaceEnter (message SPACE_ENTER) and Cnd_SpaceExit (SPACE_EXIT).

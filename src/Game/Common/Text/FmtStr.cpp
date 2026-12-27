@@ -365,9 +365,9 @@ void FmtStr::AppendSystem(const StarSystemID& id)
 }
 
 // Retail: 0x0630d9d0
-void FmtStr::AppendBase(const unsigned int& id)
+void FmtStr::AppendBase(const UniverseBaseID& id)
 {
-    AppendValueNode(FmtStr::TAG_BASE, id, KIND_BASE);
+    AppendValueNode(FmtStr::TAG_BASE, (unsigned int)id, KIND_BASE);
 }
 
 // Retail: 0x0630da20

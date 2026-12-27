@@ -43,14 +43,14 @@ namespace
                                 IServer* server, GameClientID sessionID)
     {
         const PayloadClientInfoRequest& wire = packet.Wire;
-        server->BaseInfoRequest(wire.ID, sessionID, wire.Full);
+        server->BaseInfoRequest((UniverseBaseID)wire.ID, sessionID, wire.Full);
     }
 
     void DeliverLocationInfoRequest(const CClientRequestLocationInfoPacket& packet,
                                     IServer* server, GameClientID sessionID)
     {
         const PayloadClientInfoRequest& wire = packet.Wire;
-        server->LocationInfoRequest(wire.ID, sessionID, wire.Full);
+        server->LocationInfoRequest((BaseRoomID)wire.ID, sessionID, wire.Full);
     }
 
     void DeliverMissionResponse(const CClientMissionResponsePacket& packet,

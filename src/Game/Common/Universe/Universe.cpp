@@ -79,13 +79,13 @@ namespace
     DecompExtended::Registration s_UniverseKeysRegistration(UNIVERSE_KEYS);
 
     std::map<StarSystemID, CSystem> s_Systems;
-    std::map<unsigned, CBase> s_Bases;
+    std::map<UniverseBaseID, CBase> s_Bases;
     std::map<SpaceZoneID, CZone> s_Zones;
     std::map<unsigned, StarSystemID> s_GateSystems;
 
     // The positions of GetFirst and GetNext.
     std::map<StarSystemID, CSystem>::iterator s_SystemWalk;
-    std::map<unsigned, CBase>::iterator s_BaseWalk;
+    std::map<UniverseBaseID, CBase>::iterator s_BaseWalk;
 } // namespace
 
 namespace CmnUniverse
@@ -552,7 +552,7 @@ namespace
             }
             else if (reader.IsValue("dock_with"))
             {
-                record.DockWith = CreateID(reader.GetValueString(0));
+                record.DockWith = (UniverseBaseID)CreateID(reader.GetValueString(0));
             }
             else if (reader.IsValue("reputation"))
             {
@@ -632,7 +632,7 @@ namespace
     void ReadSystemFileObject(INIReader& reader, CSystem& system, UniverseLoadCarry& carry)
     {
         unsigned nicknameID = 0;
-        unsigned baseID = 0;
+        UniverseBaseID baseID = NO_BASE_ID;
         int idsName = 0;
         GameArchetypeID archetypeID = NO_ARCHETYPE_ID;
         StarSystemID gotoID = NO_SYSTEM_ID;
@@ -701,11 +701,11 @@ namespace
 
         if (!IsSetID(baseID))
             return;
-        std::map<unsigned, CBase>::iterator found = s_Bases.find(baseID);
+        std::map<UniverseBaseID, CBase>::iterator found = s_Bases.find(baseID);
         if (found == s_Bases.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", __FILE__, __LINE__,
-                  baseID);
+                  (unsigned int)baseID);
             return;
         }
         // Only an object with the name of the base is its place in space.
@@ -770,7 +770,7 @@ namespace
             if (reader.IsValue("nickname"))
             {
                 char const* text = reader.GetValueString();
-                record->NicknameID = CreateNicknameID(text);
+                record->NicknameID = (UniverseBaseID)CreateNicknameID(text);
                 record->Nickname.Value = StringAlloc(text, false);
             }
             else if (reader.IsValue("strid_name"))
@@ -869,7 +869,7 @@ namespace
 
         bool inserted = false;
         {
-            std::pair<unsigned, CBase> const pair(record.GetID(), record);
+            std::pair<UniverseBaseID, CBase> const pair(record.GetID(), record);
             inserted = s_Bases.insert(pair).second;
         }
         if (!inserted)
@@ -1082,28 +1082,28 @@ namespace Universe
 
     // 0 for an unknown base.
     // Retail: 0x0633bb20
-    unsigned __cdecl GetBaseID(char const* nickname)
+    UniverseBaseID __cdecl GetBaseID(char const* nickname)
     {
-        unsigned nicknameID = CreateID(nickname);
+        UniverseBaseID nicknameID = (UniverseBaseID)CreateID(nickname);
         if (s_Bases.find(nicknameID) == s_Bases.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%s) failed.\n", __FILE__, __LINE__,
                   nickname);
-            return 0;
+            return NO_BASE_ID;
         }
         return nicknameID;
     }
 
-    IBase* __cdecl GetBase(unsigned nicknameID)
+    IBase* __cdecl GetBase(UniverseBaseID nicknameID)
     {
         if (!IsSetID(nicknameID))
             return nullptr;
 
-        std::map<unsigned, CBase>::iterator found = s_Bases.find(nicknameID);
+        std::map<UniverseBaseID, CBase>::iterator found = s_Bases.find(nicknameID);
         if (found == s_Bases.end())
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: get_base(%#X) failed.\n", __FILE__, __LINE__,
-                  nicknameID);
+                  (unsigned int)nicknameID);
             return nullptr;
         }
         return &found->second;

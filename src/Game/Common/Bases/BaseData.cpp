@@ -56,8 +56,8 @@ MarketGoodInfo::MarketGoodInfo()
 
 // Retail: 0x06264980
 BaseData::BaseData()
-    : BaseID(0)
-    , StartRoomID(0)
+    : BaseID(NO_BASE_ID)
+    , StartRoomID(NO_ROOM_ID)
     , PriceVariance(0.0f)
     , ShipRepairCost(s_DefaultShipRepairCost)
 {
@@ -71,7 +71,7 @@ BaseData::~BaseData()
 }
 
 // Retail: 0x06261d90
-unsigned BaseData::GetBaseID() const
+UniverseBaseID BaseData::GetBaseID() const
 {
     return BaseID;
 }
@@ -86,7 +86,7 @@ float BaseData::GetShipRepairCost() const
     return ShipRepairCost;
 }
 
-unsigned BaseData::GetStartLocation() const
+BaseRoomID BaseData::GetStartLocation() const
 {
     return StartRoomID;
 }
@@ -127,7 +127,7 @@ void BaseData::SetMarketGood(TradeGoodID goodID, int minInventory, int maxInvent
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Base %s: market good %s does not exist; the market "
               "entry is not set\n",
-              __FILE__, __LINE__, FormatLogID(BaseID, true), FormatLogID((unsigned int)goodID, true));
+              __FILE__, __LINE__, FormatLogID((unsigned int)BaseID, true), FormatLogID((unsigned int)goodID, true));
         return;
     }
 
@@ -154,8 +154,8 @@ void BaseData::ReadBaseBlock(INIReader* reader)
         if (reader->IsValue("start_room"))
         {
             char combined[0x100];
-            snprintf(combined, sizeof(combined), "%X_%s", BaseID, reader->GetValueString());
-            StartRoomID = CreateNicknameID(combined);
+            snprintf(combined, sizeof(combined), "%X_%s", (unsigned int)BaseID, reader->GetValueString());
+            StartRoomID = (BaseRoomID)CreateNicknameID(combined);
         }
         else if (reader->IsValue("price_variance"))
         {
@@ -166,7 +166,7 @@ void BaseData::ReadBaseBlock(INIReader* reader)
             ShipRepairCost = reader->GetValueFloat(0);
         }
     }
-    if (StartRoomID == 0)
+    if (StartRoomID == NO_ROOM_ID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No start room in base ini file %s\n",
               __FILE__, __LINE__, reader->GetFileName());
@@ -189,10 +189,10 @@ void BaseData::ReadRoomBlock(INIReader* reader)
     if (nickname.length() != 0 && file.length() != 0)
     {
         char combined[0x100];
-        snprintf(combined, sizeof(combined), "%X_%s", BaseID, nickname.c_str());
+        snprintf(combined, sizeof(combined), "%X_%s", (unsigned int)BaseID, nickname.c_str());
         RoomData* const room = new RoomData();
         Rooms.push_back(room);
-        room->Init(BaseID, CreateNicknameID(combined), nickname.c_str(), file.c_str());
+        room->Init(BaseID, (BaseRoomID)CreateNicknameID(combined), nickname.c_str(), file.c_str());
     }
     else
     {
@@ -203,7 +203,7 @@ void BaseData::ReadRoomBlock(INIReader* reader)
 }
 
 // Retail: 0x06265100
-void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
+void BaseData::ReadFromINI(char const* relPath, UniverseBaseID newBaseID)
 {
     BaseID = newBaseID;
 
@@ -253,13 +253,13 @@ BaseDataList::~BaseDataList()
 }
 
 // Retail: 0x06265f80
-BaseData* BaseDataList::GetBaseData(unsigned baseID) const
+BaseData* BaseDataList::GetBaseData(UniverseBaseID baseID) const
 {
-    std::map<unsigned, BaseData*>::const_iterator found = m_ByID.find(baseID);
+    std::map<UniverseBaseID, BaseData*>::const_iterator found = m_ByID.find(baseID);
     if (found != m_ByID.end())
         return found->second;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base %s\n", __FILE__, __LINE__,
-          FormatLogID(baseID));
+          FormatLogID((unsigned int)baseID));
     return nullptr;
 }
 
@@ -276,18 +276,18 @@ std::list<BaseData*> const* BaseDataList::GetConstBaseDataList() const
 }
 
 // Retail: 0x06266080
-RoomData* BaseDataList::GetRoomData(unsigned roomID) const
+RoomData* BaseDataList::GetRoomData(BaseRoomID roomID) const
 {
-    std::map<unsigned, RoomData*>::const_iterator found = m_RoomByID.find(roomID);
+    std::map<BaseRoomID, RoomData*>::const_iterator found = m_RoomByID.find(roomID);
     if (found != m_RoomByID.end())
         return found->second;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find room %s\n", __FILE__, __LINE__,
-          FormatLogID(roomID));
+          FormatLogID((unsigned int)roomID));
     return nullptr;
 }
 
 // Retail: 0x06266000
-RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
+RoomData* BaseDataList::GetUnloadedRoomData(BaseRoomID roomID) const
 {
     return GetRoomData(roomID);
 }
@@ -310,7 +310,7 @@ void BaseDataList::Load()
         else
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: No ini file for base %s\n", __FILE__, __LINE__,
-                  FormatLogID(base->GetID()));
+                  FormatLogID((unsigned int)base->GetID()));
         }
 
         base = Universe::GetNextBase();
@@ -318,10 +318,10 @@ void BaseDataList::Load()
 
     for (BaseData* data : m_Bases)
     {
-        m_ByID.insert(std::pair<unsigned const, BaseData*>(data->BaseID, data));
+        m_ByID.insert(std::pair<UniverseBaseID const, BaseData*>(data->BaseID, data));
         for (RoomData* room : data->Rooms)
         {
-            m_RoomByID.insert(std::pair<unsigned const, RoomData*>(room->RoomID, room));
+            m_RoomByID.insert(std::pair<BaseRoomID const, RoomData*>(room->RoomID, room));
         }
     }
 }
@@ -393,8 +393,8 @@ void BaseDataList::LoadMarketData(char const* relPath)
             if (reader.IsValue("base"))
             {
                 char const* nickname = reader.GetValueString();
-                unsigned baseID = Universe::GetBaseID(nickname);
-                if (baseID == 0)
+                UniverseBaseID baseID = Universe::GetBaseID(nickname);
+                if (baseID == NO_BASE_ID)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: base name %s is unknown in market data file %s",

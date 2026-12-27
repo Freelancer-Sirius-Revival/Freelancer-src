@@ -179,7 +179,7 @@ struct DLL FLHookConfig final : Reflectable, Singleton<FLHookConfig>
 		    "rh02_07_base",
 		    "li04_06_base",
 		    "li01_15_base"};
-		std::vector<uint> noBeamBasesHashed = {};
+		std::vector<UniverseBaseID> noBeamBasesHashed = {};
 	};
 
 	struct Plugins final : Reflectable

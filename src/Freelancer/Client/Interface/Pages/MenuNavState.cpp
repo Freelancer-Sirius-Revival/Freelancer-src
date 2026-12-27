@@ -141,7 +141,7 @@ namespace
             for (;;)
             {
                 sprintf(nickname, "Intro%d_Base", count + 1);
-                if (Universe::GetBaseID(nickname) == 0)
+                if (Universe::GetBaseID(nickname) == NO_BASE_ID)
                     break;
                 ++count;
             }
@@ -159,7 +159,7 @@ namespace
     bool s_ServerSelectActive = false;
 
     // 0 when the base does not exist.
-    unsigned PickIntroBase()
+    UniverseBaseID PickIntroBase()
     {
         char baseNickname[0x20];
         sprintf(baseNickname, "Intro%d_Base", PickIntroBaseNumber());
@@ -171,8 +171,8 @@ namespace
     {
         LeaveClientLocationBase();
         g_GFScriptManager.Shutdown();
-        SetPlayerBaseID(0);
-        SetPlayerLocationID(0);
+        SetPlayerBaseID(NO_BASE_ID);
+        SetPlayerLocationID(NO_ROOM_ID);
         SetFadeImmediate(1.0f);
         SetFadeTarget(0.0f, 1.0f / GetFadeDuration());
         SetClientLocationNoServerNotify(false);
@@ -529,7 +529,7 @@ void MenuNavState::ReturnFromGame()
 
 // The no-server-notify flag comes first: LoadLocationBase must not contact the server or look up the
 // player's system, which is not set yet.
-void MenuNavState::EnterIntroBase(unsigned baseID)
+void MenuNavState::EnterIntroBase(UniverseBaseID baseID)
 {
     SetClientLocationNoServerNotify(true);
     MouseSetCursor("Arrow", true);
@@ -550,10 +550,10 @@ void MenuNavState::EnterIntroBase(unsigned baseID)
 void MenuNavState::RestoreIntroBase()
 {
     if (ActivePage == nullptr || CurrentState == MENU_STATE_IN_GAME ||
-        !GetIntroConfigState()->DrawScripts || GetClientLocationCurrentBase() != 0)
+        !GetIntroConfigState()->DrawScripts || GetClientLocationCurrentBase() != NO_BASE_ID)
         return;
-    unsigned const baseID = PickIntroBase();
-    if (baseID == 0)
+    UniverseBaseID const baseID = PickIntroBase();
+    if (baseID == NO_BASE_ID)
         return;
     // A character that is loaded again has not entered an intro base.
     s_IntroModeLatch = INTRO_MODE_NONE;
@@ -863,7 +863,7 @@ namespace
             // Freelancer 1.1 stays in the intro base when the connection is lost at the list of
             // characters. The next menu then enters the base a second time, its script does not
             // run, and there is no scene behind the menu.
-            if (GetClientLocationCurrentBase() != 0)
+            if (GetClientLocationCurrentBase() != NO_BASE_ID)
                 LeaveIntroBase();
         }
 

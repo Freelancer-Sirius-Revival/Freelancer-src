@@ -35,7 +35,7 @@ enum VnpcMissionState : unsigned int
 // [mPlayer] vnpc: a conversation with a bar character.
 struct VnpcRecord
 {
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     unsigned int NpcID;           // CreateID of its nickname
     unsigned int TalkCount;       // number of conversations
     unsigned int MissionState;    // VnpcMissionState
@@ -86,7 +86,7 @@ struct ContentPlayerStats
     float TotalCashEarned = 0.0f;
     float TotalTimePlayed = 0.0f;
     std::vector<StarSystemID> SystemsVisited;
-    std::vector<unsigned int> BasesVisited;
+    std::vector<UniverseBaseID> BasesVisited;
     std::vector<unsigned int> HolesVisited;
 
     void Save(FILE* file) const;
@@ -158,7 +158,7 @@ struct CContentPlayerState : CContentPlayerStateBase
 private:
     GameClientID m_PlayerID;
     CContentPlayerShip* m_ShipObject = nullptr;                 // owned
-    unsigned int m_LocationID = 0;
+    BaseRoomID m_LocationID = NO_ROOM_ID;
     CSystemInfo* m_SystemRecord = nullptr;
     CContentBase* m_BaseRecord = nullptr;
     bool m_CanDock;
@@ -188,7 +188,7 @@ public:
 
     GameClientID GetPlayerID() const { return m_PlayerID; }
     CContentPlayerShip* GetShipObject() const { return m_ShipObject; }
-    unsigned int GetLocationID() const { return m_LocationID; }
+    BaseRoomID GetLocationID() const { return m_LocationID; }
     unsigned int GetMissionNumber() const { return m_MissionNumber; }
 
     // Does not delete the object: the map of the player states owns it.
@@ -212,8 +212,8 @@ public:
     // 0 when the player left the system.
     void OnSystemChange(StarSystemID systemID);
     // 0 when the player left the base.
-    void OnBaseChange(unsigned int baseID);
-    void SetLocation(unsigned int locationID);
+    void OnBaseChange(UniverseBaseID baseID);
+    void SetLocation(BaseRoomID locationID);
     // Also counts down m_MissionAreaTimeout.
     void UpdateTime(float deltaTime);
     void Save(FILE* file);
@@ -236,7 +236,7 @@ public:
     void AddRumor(unsigned int id);
     // Counts a conversation with a bar character. The result of a finished mission is cleared.
     // Nothing happens for npcID 0.
-    void RecordVnpcTalk(unsigned int baseID, unsigned int npcID);
+    void RecordVnpcTalk(UniverseBaseID baseID, unsigned int npcID);
     // The mission of the player, or of the first group member who has one. 0 without one.
     unsigned int GetGroupLiveMission() const;
     // Each mission vendor offer gets its own id.
@@ -278,12 +278,12 @@ public:
     // All group members join the mission of controllerID. The record of the bar character vnpc at
     // base vnpcOwner becomes VNPC_MISSION_ACTIVE; vnpcOwner 0 means that no bar character gave
     // the mission.
-    void JoinMissionAsGroup(unsigned int controllerID, unsigned int vnpcOwner,
+    void JoinMissionAsGroup(unsigned int controllerID, UniverseBaseID vnpcOwner,
                             IDString const* vnpc, bool notify, unsigned int notifyArg);
     // *outValue stays as it is without a record.
-    bool FindVnpcMissionState(unsigned int baseID, unsigned int npcID,
+    bool FindVnpcMissionState(UniverseBaseID baseID, unsigned int npcID,
                               VnpcMissionState* outValue) const;
-    unsigned int GetVnpcTalkCount(unsigned int baseID, unsigned int npcID) const;
+    unsigned int GetVnpcTalkCount(UniverseBaseID baseID, unsigned int npcID) const;
 
     // From the player's worth and [PlayerToughnessScale].
     void RecalculateRank();

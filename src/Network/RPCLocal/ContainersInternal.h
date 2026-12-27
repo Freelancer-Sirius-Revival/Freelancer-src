@@ -38,7 +38,7 @@ struct RPCCreateObjectWire
 {
     unsigned int ObjID = 0;
     GameArchetypeID ArchetypeNickname = NO_ARCHETYPE_ID;
-    unsigned int DockingBaseID = 0;
+    UniverseBaseID DockingBaseID = NO_BASE_ID;
     int VibeHandle = 0;
     unsigned int CostumeHead = 0;
     unsigned int CostumeBody = 0;
@@ -78,8 +78,8 @@ struct RPCCharacterInfoWireRecord
     GameArchetypeID ShipArchetype = NO_ARCHETYPE_ID;
     int Money = 0;
     StarSystemID SystemID = NO_SYSTEM_ID;
-    unsigned int BaseID = 0;
-    unsigned int LocationID = 0;
+    UniverseBaseID BaseID = NO_BASE_ID;
+    BaseRoomID LocationID = NO_ROOM_ID;
     unsigned int VoiceID = 0;
     unsigned int Rank = 0;
     float HullStatus = 0.0f;

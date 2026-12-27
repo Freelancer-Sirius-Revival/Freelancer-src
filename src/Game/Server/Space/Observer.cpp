@@ -606,7 +606,7 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
 // In multiplayer the landing of the own ship also saves the character.
 // Retail: 0x06cf6fc0
 void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* dockTargetID,
-                                unsigned int const* baseID)
+                                UniverseBaseID const* baseID)
 {
     bool const wasCreatedOnClient = Untrack(*objID);
 

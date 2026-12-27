@@ -62,7 +62,7 @@ public:
     StarSystemID DestSys = NO_SYSTEM_ID;
     ReputationGroupID OfferGroup = NO_AFFILIATION;
     ReputationGroupID EnemyGroup = NO_AFFILIATION;
-    unsigned int OfferBase = 0;
+    UniverseBaseID OfferBase = NO_BASE_ID;
     int OfferIDs = 0;
     FmtStr Description;
     int Reward = 0;
@@ -118,7 +118,7 @@ enum RmCreateResult
 struct RmMissionRequest
 {
     GameClientID PlayerID;
-    unsigned int OfferBase;
+    UniverseBaseID OfferBase;
     ReputationGroupID OfferGroup;
     float Difficulty;
 };

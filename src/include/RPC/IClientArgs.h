@@ -242,7 +242,7 @@ struct ServerLandInfo
 {
     unsigned int ShipID;
     unsigned int DockID;        // the object docked with
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
 };
 static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 

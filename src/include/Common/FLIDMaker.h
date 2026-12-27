@@ -73,6 +73,6 @@ public:
 };
 
 // The hash of "<base id in hexadecimal>_<name>".
-COMMON_API unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name);
+COMMON_API BaseRoomID __cdecl MakeLocationID(UniverseBaseID baseID, char const* name);
 // A 16-bit hash of the first 127 characters, without case.
 COMMON_API unsigned short __cdecl MakeID(char const* name);  // retail: MakeId

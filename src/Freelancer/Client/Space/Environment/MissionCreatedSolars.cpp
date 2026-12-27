@@ -17,7 +17,7 @@ namespace
     // A base of a section [MissionCreatedSolar].
     struct MissionCreatedSolar
     {
-        unsigned BaseID;
+        UniverseBaseID BaseID;
         Vector Pos;
         int IDsInfo;
     };
@@ -42,7 +42,7 @@ namespace
             return;
         reader.WarnUnknownNames(MISSION_CREATED_SOLAR_NAMES);
 
-        unsigned baseID = 0;
+        UniverseBaseID baseID = NO_BASE_ID;
         int idsInfo = 0;
         Vector pos = {0.0f, 0.0f, 0.0f};
         while (reader.ReadHeader())
@@ -57,7 +57,7 @@ namespace
             {
                 if (reader.IsValue("base"))
                 {
-                    baseID = CreateID(reader.GetValueString());
+                    baseID = (UniverseBaseID)CreateID(reader.GetValueString());
                     hasBase = true;
                 }
                 else if (reader.IsValue("ids_info"))
@@ -131,7 +131,7 @@ bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
 
 // The first base in the file with this id. The outputs stay unchanged when there is none.
 // Retail: 0x00476fe0
-bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo)
+bool FindMissionCreatedSolar(UniverseBaseID baseID, Vector* outPos, int* outIDsInfo)
 {
     LoadMissionCreatedSolars();
 

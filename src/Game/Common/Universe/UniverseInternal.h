@@ -67,7 +67,7 @@ namespace CmnUniverse
     {
         CBase();
 
-        unsigned GetID() const override;
+        UniverseBaseID GetID() const override;
         char const* GetNickname() const override;
         int GetStridName() const override;
         char const* GetFile() const override;

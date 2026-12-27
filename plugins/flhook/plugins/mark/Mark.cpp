@@ -98,7 +98,7 @@ namespace Plugins::Mark
 	/** @ingroup Mark
 	 * @brief Hook on LaunchComplete. Sets all the objects in the system to be marked.
 	 */
-	void LaunchComplete([[maybe_unused]] BaseId& iBaseId, ShipId& ship)
+	void LaunchComplete([[maybe_unused]] const uint& iBaseId, ShipId& ship)
 	{
 		const auto client = Hk::Client::GetClientIdByShip(ship);
 		if (client.has_error())
@@ -111,7 +111,7 @@ namespace Plugins::Mark
 	/** @ingroup Mark
 	 * @brief Hook on BaseEnter. Clear marked objects.
 	 */
-	void BaseEnter([[maybe_unused]] uint& iBaseId, ClientId& client)
+	void BaseEnter([[maybe_unused]] BaseId& iBaseId, ClientId& client)
 	{
 		global->Mark[client].AutoMarkedObjects.clear();
 		global->Mark[client].DelayedAutoMarkedObjects.clear();

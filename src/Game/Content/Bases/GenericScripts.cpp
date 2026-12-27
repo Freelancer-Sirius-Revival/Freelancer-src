@@ -625,14 +625,14 @@ namespace
     {
         bool const shop = IsShopRole(character);
         CharacterBehaviorDescription behavior;
-        behavior.LocationID = (int)character->RoomID;
+        behavior.LocationID = character->RoomID;
         behavior.Autoplay = 0;
         behavior.GenericScript = 1;
         behavior.BindSingleCharacter = 1;
         behavior.ApplySpatial = 0;
         behavior.IDArrayCount = 0;
-        behavior.RelocateLocationID = 0;
-        behavior.StartRoomLocationID = 0;
+        behavior.RelocateLocationID = NO_ROOM_ID;
+        behavior.StartRoomLocationID = NO_ROOM_ID;
         behavior.OfferKind = pub::Controller::MISSION_OFFER_BAR_CHARACTER;
         behavior.DialogType = shop ? DIALOG_RUMOR : DIALOG_BLOWOFF;
         behavior.OfferID = character->CharacterID;

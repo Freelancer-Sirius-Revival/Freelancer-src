@@ -117,7 +117,7 @@ int CNNPause::ChooseButtonActions()
     int count = 0;
     if (SinglePlayer())
     {
-        bool const docked = GetClientLocationCurrentBase() != 0;
+        bool const docked = GetClientLocationCurrentBase() != NO_BASE_ID;
         bool const canSkip = g_GFScriptManager.CanSkipAll();
         if (canSkip && docked)
         {
@@ -376,7 +376,7 @@ void NNPauseOpen()
         if (!IsPlayerDocked() && GetPlayerObjRW() == nullptr)
             return;
     }
-    if (!s_PauseMenuInSpaceMultiplayer && !SinglePlayer() && GetClientLocationCurrentBase() == 0)
+    if (!s_PauseMenuInSpaceMultiplayer && !SinglePlayer() && GetClientLocationCurrentBase() == NO_BASE_ID)
         return;
     if (Win3DFindByClassName("NN_Pause") != nullptr)
         return;

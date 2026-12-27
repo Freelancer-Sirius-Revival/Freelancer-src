@@ -469,7 +469,7 @@ CStateMachineMessage* CRmLootMessage::Clone() const
 }
 
 CRmLootPlayerMessage::CRmLootPlayerMessage(unsigned int type, unsigned int objectID,
-                                           unsigned int shipID, unsigned int baseID)
+                                           unsigned int shipID, UniverseBaseID baseID)
     : CStateMachineMessage(type)
     , ObjectID(objectID)
     , ShipID(shipID)

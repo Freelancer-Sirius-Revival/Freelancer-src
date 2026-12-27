@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
+
 // CRoomRuntime::BuildButtons creates one for each hotspot of the room's ini file; the `behavior`
 // value chooses the class. CNavBar activates them through CRoomRuntime::NotifyControllers. The
 // dealer, front desk and other behaviours are handled by CNavBar alone.
@@ -16,14 +18,14 @@ public:
     virtual void Activate();
     virtual void Update(float delta);
 
-    void Set(unsigned location, int behavior);
+    void Set(BaseRoomID location, int behavior);
 
-    unsigned GetLocation() const { return m_Location; }
+    BaseRoomID GetLocation() const { return m_Location; }
     int GetBehavior() const { return m_Behavior; }
 
 private:
     // Id of the room that the hotspot leads to, or 0.
-    unsigned m_Location;
+    BaseRoomID m_Location;
     // HOTSPOT_* value.
     int m_Behavior;
 

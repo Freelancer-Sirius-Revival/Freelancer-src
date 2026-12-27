@@ -90,7 +90,7 @@ public:
     // The server let the ship land. With a dock the ship flies in, and the docking camera follows
     // the player's ship. Without one the player's ship asks for the base at once, and any other
     // ship is removed.
-    void RequestLand(CClientGameobj const* dockGo, unsigned const* baseID);
+    void RequestLand(CClientGameobj const* dockGo, UniverseBaseID const* baseID);
 
     // Starts the work of the new state and the clock of the jump effect again. JUMP_STATE_NONE
     // ends the jump.

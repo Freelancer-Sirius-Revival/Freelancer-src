@@ -481,7 +481,7 @@ void RoomData::SetupCamera()
 }
 
 // Retail: 0x06277c10
-void RoomData::Init(unsigned newBaseID, unsigned newRoomID,
+void RoomData::Init(UniverseBaseID newBaseID, BaseRoomID newRoomID,
                     char const* newNickname, char const* newFile)
 {
     BaseID = newBaseID;

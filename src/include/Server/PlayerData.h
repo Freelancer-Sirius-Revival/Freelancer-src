@@ -66,9 +66,9 @@ struct PlayerData
         float BaseHullStatus;
         EquipDescList BaseEquipment;                 // `base_equip` + `base_cargo`
         std::list<CollisionGroupDesc> BaseCollisionGroups;
-        unsigned int BaseID;
-        unsigned int LastBaseID;
-        unsigned int LocationID;
+        UniverseBaseID BaseID;
+        UniverseBaseID LastBaseID;
+        BaseRoomID LocationID;
         StarSystemID SystemID;
         Vector Position;
         Matrix Orientation;
@@ -89,8 +89,8 @@ struct PlayerData
             : Name(), Description(), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
               ShipArchetype(NO_ARCHETYPE_ID), Money(0), NumKills(0), NumMissionSuccesses(0),
               NumMissionFailures(0), HullStatus(1.0f), Equipment(), CollisionGroups(),
-              BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), BaseID(0),
-              LastBaseID(0), LocationID(0), SystemID(NO_SYSTEM_ID), StartingRing(0), Rank(0),
+              BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), BaseID(NO_BASE_ID),
+              LastBaseID(NO_BASE_ID), LocationID(NO_ROOM_ID), SystemID(NO_SYSTEM_ID), StartingRing(0), Rank(0),
               Relations(), RepGroup(NO_AFFILIATION), EquipIDGenerator(), WeaponGroups(),
               MissionLog(), InterfaceValue(0), Visits()
         {
@@ -314,8 +314,8 @@ private:
 
 public:
     // The slot is used while ClientID is not 0.
-    unsigned int CurrentLocation;     // the room; 0 in space
-    unsigned int CurrentBase;         // the base; 0 in space
+    BaseRoomID CurrentLocation;       // the room; 0 in space
+    UniverseBaseID CurrentBase;       // the base; 0 in space
 
     int Cash;                          // 0 to max_cash of [Economy]
     StarSystemID SystemID;
@@ -323,7 +323,7 @@ public:
 
     // The base that BaseEnter has set, 0 for none. In multiplayer the requests of the client for
     // ship, equipment and cash are accepted only while it is not 0.
-    unsigned int EnteredBaseID;
+    UniverseBaseID EnteredBaseID;
 
     // Where the ship starts in space.
     Vector InitialPos;
@@ -411,7 +411,7 @@ public:
     std::vector<GameClientID> InboundTradeRequests;
     unsigned int ShipObjectID;       // the ship in space, 0 for none
 
-    unsigned int LastBaseID;         // `last_base` of the save file, the base where the player landed last
+    UniverseBaseID LastBaseID;       // `last_base` of the save file, the base where the player landed last
 
     CAccount* Account;
 
@@ -425,7 +425,7 @@ public:
     bool LongEquipmentListPending;   // see SendLongEquipmentList
     unsigned int CharID;         // 0; the meaning is unknown
 
-    unsigned int ExitedBaseID;       // the base that the player left last; landing on another one counts as
+    UniverseBaseID ExitedBaseID;     // the base that the player left last; landing on another one counts as
                                      // a change of the system
 };
 

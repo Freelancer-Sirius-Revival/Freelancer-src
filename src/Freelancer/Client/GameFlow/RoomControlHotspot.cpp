@@ -19,7 +19,7 @@
 
 // Retail: 0x0044d2c0
 CRoomButton::CRoomButton()
-    : m_Location(0)
+    : m_Location(NO_ROOM_ID)
     , m_Behavior(0)
 {
 }
@@ -40,7 +40,7 @@ void CRoomButton::Update(float /*Delta*/)
 }
 
 // Retail: 0x0044d310
-void CRoomButton::Set(unsigned location, int behavior)
+void CRoomButton::Set(BaseRoomID location, int behavior)
 {
     m_Location = location;
     m_Behavior = behavior;
@@ -88,7 +88,7 @@ void CRoomRuntime::BuildButtons()
         }
         m_Controllers.push_back(button);
 
-        unsigned location = 0;
+        BaseRoomID location = NO_ROOM_ID;
         if (!info->RoomSwitch.empty())
             location = MakeLocationID(m_BaseID, info->RoomSwitch.c_str());
         button->Set(location, behavior);

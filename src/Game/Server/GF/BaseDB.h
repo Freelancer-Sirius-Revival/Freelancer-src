@@ -214,15 +214,15 @@ public:
 
     unsigned int GetCharacterOnPlacement(GameClientID sessionFilter, int placementIndex) const;
 
-    void SetLocation(unsigned int baseID, unsigned int roomID, RoomData* data)
+    void SetLocation(UniverseBaseID baseID, BaseRoomID roomID, RoomData* data)
     {
         BaseID = baseID;
         RoomID = roomID;
         Data = data;
     }
 
-    unsigned int BaseID = 0;
-    unsigned int RoomID = 0;
+    UniverseBaseID BaseID = NO_BASE_ID;
+    BaseRoomID RoomID = NO_ROOM_ID;
     RoomData* Data = nullptr;
     // The sessions that get the updates of the room, each one once.
     std::list<GameClientID> Sessions;
@@ -242,7 +242,7 @@ public:
 
     void Load(BaseData* source);
 
-    unsigned int FindBehaviorStartRoom() const;
+    BaseRoomID FindBehaviorStartRoom() const;
     void SendStartRoom(GameClientID sessionID);
 
     unsigned int CreateMissionVendor(MissionVendorProperties const& props, GameClientID recordFilter);
@@ -250,7 +250,7 @@ public:
                                    GameClientID sessionID);
     unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, GameClientID recordFilter);
 
-    unsigned int BaseID = 0;
+    UniverseBaseID BaseID = NO_BASE_ID;
     BaseData* Data = nullptr;
     std::vector<RoomEntry> Rooms;
     // The sessions that get the updates of the base, each one once.
@@ -274,17 +274,17 @@ public:
     void Update(float deltaTime);
 
     // null and an error in the log for an unknown id.
-    BaseEntry* FindBase(unsigned int id);
-    RoomEntry* FindLocation(unsigned int id);
+    BaseEntry* FindBase(UniverseBaseID id);
+    RoomEntry* FindLocation(BaseRoomID id);
 
     // LoadBase reads the data of all rooms. UnloadBase does not free it.
-    void LoadBase(unsigned int id);
-    void UnloadBase(unsigned int id);
-    void EnterLocation(GameClientID sessionID, unsigned int id);
-    void ExitLocation(GameClientID sessionID, unsigned int id);
+    void LoadBase(UniverseBaseID id);
+    void UnloadBase(UniverseBaseID id);
+    void EnterLocation(GameClientID sessionID, BaseRoomID id);
+    void ExitLocation(GameClientID sessionID, BaseRoomID id);
     // full starts the updates and sends the lists; otherwise the updates stop.
-    void BaseInfo(GameClientID sessionID, unsigned int id, bool full);
-    void LocationInfo(GameClientID sessionID, unsigned int id, bool full);
+    void BaseInfo(GameClientID sessionID, UniverseBaseID id, bool full);
+    void LocationInfo(GameClientID sessionID, BaseRoomID id, bool full);
 
     int CreateCharacter(CharacterProperties const& props, GameClientID recordFilter);
     void DestroyCharacter(unsigned int handle);
@@ -293,7 +293,7 @@ public:
     void DestroyBehavior(unsigned long handle);
     unsigned int CreateMissionVendor(MissionVendorProperties const& props, GameClientID recordFilter);
     void DestroyMissionVendor(unsigned long handle);
-    int CountMissionVendors(unsigned int id, GameClientID sessionFilter);
+    int CountMissionVendors(UniverseBaseID id, GameClientID sessionFilter);
     void MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
                                    GameClientID sessionID);
     unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, GameClientID recordFilter);
@@ -303,8 +303,8 @@ public:
 
 private:
     std::vector<BaseEntry> m_Bases;
-    std::map<unsigned int, BaseEntry*> m_BaseMap;          // by base id
-    std::map<unsigned int, RoomEntry*> m_LocationMap;      // by room id
+    std::map<UniverseBaseID, BaseEntry*> m_BaseMap;        // by base id
+    std::map<BaseRoomID, RoomEntry*> m_LocationMap;        // by room id
     std::map<unsigned int, RoomEntry*> m_CharacterMap;     // by handle
     std::map<unsigned int, RoomEntry*> m_BehaviorMap;      // by handle
     std::map<unsigned int, BaseEntry*> m_MissionVendorMap; // by handle

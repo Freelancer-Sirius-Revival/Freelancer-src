@@ -68,7 +68,7 @@ struct ShipInfo
     int CostumeAccessoryCount;
     int VibeHandle;
     unsigned int VoiceID;
-    unsigned int DockingBaseID;
+    UniverseBaseID DockingBaseID;
     int HitPts;
     // This player gets the ship marked, as with pub::Player::MarkObj. 0 for none.
     GameClientID MarkPlayerID;
@@ -93,7 +93,7 @@ struct SolarInfo
     int CostumeAccessoryCount;
     int VibeHandle;
     unsigned int VoiceID;
-    unsigned int DockingBaseID;
+    UniverseBaseID DockingBaseID;
     unsigned char VisitValue;
     int HitPts;
     // Must not be empty (PUB_RESULT_INVALID_ARGUMENT). The function does not test the length.

@@ -179,16 +179,16 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
     ShipObjectID = 0;
     CreatedShipID = 0;
     LongEquipmentListPending = false;
-    CurrentBase = 0;
-    EnteredBaseID = 0;
-    LastBaseID = 0;
-    CurrentLocation = 0;
+    CurrentBase = NO_BASE_ID;
+    EnteredBaseID = NO_BASE_ID;
+    LastBaseID = NO_BASE_ID;
+    CurrentLocation = NO_ROOM_ID;
     CharID = 0;
     {
         CaseInsensitiveWString loginName(info.AccountName, wcslen(info.AccountName));
         Account = g_Players.FindAccountFromName(loginName);
     }
-    ExitedBaseID = 0;
+    ExitedBaseID = NO_BASE_ID;
     return result;
 }
 
@@ -259,12 +259,12 @@ void PlayerData::Teardown()
     ShipObjectID = 0;
     CreatedShipID = 0;
     LongEquipmentListPending = false;
-    CurrentBase = 0;
-    EnteredBaseID = 0;
-    LastBaseID = 0;
-    CurrentLocation = 0;
+    CurrentBase = NO_BASE_ID;
+    EnteredBaseID = NO_BASE_ID;
+    LastBaseID = NO_BASE_ID;
+    CurrentLocation = NO_ROOM_ID;
     CharID = 0;
-    ExitedBaseID = 0;
+    ExitedBaseID = NO_BASE_ID;
     StartingRing.ID = CreateID("NO WHERE");
     SelectedCharacter.Invalidate();
     // GroupMissionID stays.
@@ -278,8 +278,8 @@ void PlayerData::Teardown()
 
 // Retail: 0x06d494f0
 PlayerData::PlayerData()
-    : CurrentLocation(0), CurrentBase(0), Cash(0), SystemID(NO_SYSTEM_ID), ShipArchetype(NO_ARCHETYPE_ID),
-      EnteredBaseID(0), Equipment(), CollisionGroups(), EquipSnapshotArch(NO_ARCHETYPE_ID),
+    : CurrentLocation(NO_ROOM_ID), CurrentBase(NO_BASE_ID), Cash(0), SystemID(NO_SYSTEM_ID), ShipArchetype(NO_ARCHETYPE_ID),
+      EnteredBaseID(NO_BASE_ID), Equipment(), CollisionGroups(), EquipSnapshotArch(NO_ARCHETYPE_ID),
       EquipSnapshot(), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),
       NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
@@ -288,8 +288,8 @@ PlayerData::PlayerData()
       SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
       TradeRequestPartner(NO_CLIENT_ID), InboundTradeRequests(), ShipObjectID(0),
-      LastBaseID(0), Account(nullptr), SavedCharacters(), CreatedShipID(0), LongEquipmentListPending(false),
-      CharID(0), ExitedBaseID(0)
+      LastBaseID(NO_BASE_ID), Account(nullptr), SavedCharacters(), CreatedShipID(0), LongEquipmentListPending(false),
+      CharID(0), ExitedBaseID(NO_BASE_ID)
 {
     for (int part = 0; part < COSTUME_PART_COUNT; ++part)
     {
@@ -831,7 +831,7 @@ bool PlayerData::HoldOverCapacity() const
 // Retail: 0x06d4faf0
 long long PlayerData::TotalEquipmentValue() const
 {
-    if (CurrentBase == 0)
+    if (CurrentBase == NO_BASE_ID)
         return 0;
 
     long long total = Cash;
@@ -924,7 +924,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
 // Retail: 0x06d4fd20
 bool PlayerData::EquipmentNotSoldOnBase() const
 {
-    if (CurrentBase == 0)
+    if (CurrentBase == NO_BASE_ID)
         return false;
     BaseEntry const* base = GetBaseDB()->FindBase(CurrentBase);
     if (base == nullptr)
@@ -1001,7 +1001,7 @@ bool PlayerData::CheckForCheats()
         return true;
 
     // the prices need a base
-    if (CurrentBase == 0)
+    if (CurrentBase == NO_BASE_ID)
         return false;
 
     CheatReason reason;

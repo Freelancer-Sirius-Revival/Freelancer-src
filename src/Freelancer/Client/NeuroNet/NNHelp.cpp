@@ -330,7 +330,7 @@ namespace
 
     // Uses the object in space that is the base or docks with it, else a base of a mission. False
     // without an ids_info; outVisitFlags can be set even then.
-    bool FindBaseInfocard(Universe::ISystem const* system, unsigned baseID,
+    bool FindBaseInfocard(Universe::ISystem const* system, UniverseBaseID baseID,
                           unsigned char& outVisitFlags, int& outIDsInfo)
     {
         Universe::SystemObject object;
@@ -367,7 +367,7 @@ namespace
         return FindMissionCreatedSolar(baseID, &position, &outIDsInfo) && outIDsInfo != 0;
     }
 
-    void AppendBaseInfocard(RenderDisplayList& card, unsigned baseID, unsigned char visitFlags,
+    void AppendBaseInfocard(RenderDisplayList& card, UniverseBaseID baseID, unsigned char visitFlags,
                             int idsInfo)
     {
         AppendText(card, DOUBLE_LINE_BREAK);
@@ -494,9 +494,9 @@ namespace
             return;
         LoadIDsIntoRdl(infocard, card);
         AppendText(card, LINE_BREAK);
-        unsigned const dockBase = eqObj->GetBase();
+        UniverseBaseID const dockBase = eqObj->GetBase();
         InfocardMapEntry const* entry = nullptr;
-        if (!InfocardMapFind(infocard, &entry) || dockBase == 0)
+        if (!InfocardMapFind(infocard, &entry) || dockBase == NO_BASE_ID)
             return;
 
         // Only the visit flags choose the lists here.
@@ -542,7 +542,7 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
 
 // All lists use one market, because its prices vary at random.
 // Retail: 0x00476080
-void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commodities,
+void NNHelpAppendBaseGoods(RenderDisplayList* card, UniverseBaseID baseID, bool commodities,
                            bool equipment, bool ships)
 {
     commodities = commodities && s_InfoCardBaseCommodities;
@@ -628,7 +628,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 AppendText(card, FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)baseName,
                                                 (unsigned)systemName));
 
-                unsigned const baseID = GetPlayerBaseID();
+                UniverseBaseID const baseID = GetPlayerBaseID();
                 unsigned char visitFlags = 0;
                 int idsInfo = 0;
                 if (FindBaseInfocard(system, baseID, visitFlags, idsInfo))

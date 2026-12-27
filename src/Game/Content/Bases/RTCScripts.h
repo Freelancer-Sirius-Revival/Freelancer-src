@@ -32,9 +32,9 @@ struct CharacterEncounterAction
 struct CharacterEncounter
 {
     // The room of "Location"; not set without that key.
-    unsigned int LocationID;
+    BaseRoomID LocationID;
     // The base of "Location"; not set without that key.
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     bool Autoplay;
     std::vector<RTCScriptRole> Roles;
     std::vector<int> ReservedSpots;                 // placements from [Reserve]
@@ -42,8 +42,8 @@ struct CharacterEncounter
     int MissionTextID;
     int LoadedMissionTextID;                        // MissionTextID as read from the ini
     // "relocate_player": where the player goes after the script; also the location of space.
-    unsigned int RelocateLocationID;
-    unsigned int StartRoomLocationID;               // "start_room"
+    BaseRoomID RelocateLocationID;
+    BaseRoomID StartRoomLocationID;                 // "start_room"
     // Names this run of the script in RTCDoneMessage; 0 before the start.
     unsigned int SequenceID;
     std::vector<CharacterEncounterAction> Actions;

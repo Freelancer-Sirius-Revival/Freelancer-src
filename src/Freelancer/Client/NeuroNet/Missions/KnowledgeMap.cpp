@@ -133,7 +133,7 @@ bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* o
                 key = (unsigned)Universe::GetSystem((StarSystemID)val->Value)->GetStridName();
                 break;
             case FmtStr::TAG_BASE:
-                key = (unsigned)Universe::GetBase(val->Value)->StridName;
+                key = (unsigned)Universe::GetBase((UniverseBaseID)val->Value)->StridName;
                 break;
             case FmtStr::TAG_REP_GROUP:
                 key = Reputation::GetName((ReputationGroupID)val->Value);
@@ -216,7 +216,7 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
         case FmtStr::TAG_BASE:
         {
             unsigned const key =
-                (unsigned)Universe::GetBase(val->Value)->StridName;
+                (unsigned)Universe::GetBase((UniverseBaseID)val->Value)->StridName;
             s_KnowledgeMap->MarkKnown(key);
             break;
         }

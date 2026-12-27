@@ -38,32 +38,32 @@ namespace GF
 
 // Does not test whether the base exists.
 // Retail: 0x06d17ca0
-SERVER_API unsigned int __cdecl FindBase(const char* name)
+SERVER_API UniverseBaseID __cdecl FindBase(const char* name)
 {
-    return CreateID(name);
+    return (UniverseBaseID)CreateID(name);
 }
 
 // Does not test whether the room exists.
 // Retail: 0x06d17cc0
-SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, const char* name)
+SERVER_API BaseRoomID __cdecl FindLocation(UniverseBaseID baseID, const char* name)
 {
     return MakeLocationID(baseID, name);
 }
 
 // Retail: 0x06d17ce0
-SERVER_API unsigned int __cdecl GetSpaceflightLocation()
+SERVER_API BaseRoomID __cdecl GetSpaceflightLocation()
 {
-    return g_SpaceflightLocationID.ID;
+    return (BaseRoomID)g_SpaceflightLocationID.ID;
 }
 
 // The base found last.
-static unsigned int s_CachedBasePosID = 0;
+static UniverseBaseID s_CachedBasePosID = NO_BASE_ID;
 
 static Vector s_CachedBasePos = { 0, 0, 0 };
 
 // The system must exist.
 // Retail: 0x06d17d20
-SERVER_API int __cdecl GetBasePosition(const StarSystemID& systemID, const unsigned int& baseID, Vector& outPos)
+SERVER_API int __cdecl GetBasePosition(const StarSystemID& systemID, const UniverseBaseID& baseID, Vector& outPos)
 {
     if (!IsSetID(baseID)) return PUB_RESULT_NOT_FOUND;
     if (!IsSetID(systemID)) return PUB_RESULT_NOT_FOUND;
@@ -172,7 +172,7 @@ SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, CostumeGend
 // Placements of characters in a room. index is not tested.
 
 // Retail: 0x06d180e0
-SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID)
+SERVER_API int __cdecl GetNumCharacterPlacements(BaseRoomID locationID)
 {
     RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;
@@ -183,7 +183,7 @@ SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID)
 // -1 in outIndex and the result -3 for an unknown name; PUB_RESULT_NOT_FOUND for an unknown room
 // leaves outIndex unchanged.
 // Retail: 0x06d18100
-SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, const char* name, int& outIndex)
+SERVER_API int __cdecl GetCharacterPlacementByName(BaseRoomID locationID, const char* name, int& outIndex)
 {
     RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return PUB_RESULT_NOT_FOUND;
@@ -203,7 +203,7 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, cons
 
 // "" for an unknown room.
 // Retail: 0x06d18140
-SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID, int index)
+SERVER_API const char* __cdecl GetCharacterPlacementName(BaseRoomID locationID, int index)
 {
     RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return "";
@@ -213,7 +213,7 @@ SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID
 
 // SETPOINT_CHAR_NPC for an unknown room.
 // Retail: 0x06d18170
-SERVER_API SetpointCharType __cdecl GetCharacterPlacementOccupancy(unsigned int locationID, int index)
+SERVER_API SetpointCharType __cdecl GetCharacterPlacementOccupancy(BaseRoomID locationID, int index)
 {
     RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return SETPOINT_CHAR_NPC;
@@ -223,7 +223,7 @@ SERVER_API SetpointCharType __cdecl GetCharacterPlacementOccupancy(unsigned int 
 
 // An unknown room leaves outPosture unchanged.
 // Retail: 0x06d181a0
-SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index, SetpointPosture& outPosture)
+SERVER_API int __cdecl GetCharacterPlacementPosture(BaseRoomID locationID, int index, SetpointPosture& outPosture)
 {
     RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return PUB_RESULT_NOT_FOUND;
@@ -234,7 +234,7 @@ SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int
 
 // A placement of a zone group, "zg/".
 // Retail: 0x06d181e0
-SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int index)
+SERVER_API bool __cdecl IsCharacterPlacementNormal(BaseRoomID locationID, int index)
 {
     RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return true;
@@ -244,7 +244,7 @@ SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int 
 
 // A placement of a zone script, "zs/".
 // Retail: 0x06d18210
-SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int index)
+SERVER_API bool __cdecl IsCharacterPlacementSpecial(BaseRoomID locationID, int index)
 {
     RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
@@ -254,7 +254,7 @@ SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int
 
 // retail: EnumerateCharacterPlacementIni
 // Retail: 0x06d18250
-SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
+SERVER_API void __cdecl EnumerateCharacterPlacementINI(BaseRoomID locationID,
     void (__cdecl *callback)(int, INIReader*, void*), void* context)
 {
     RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
@@ -265,7 +265,7 @@ SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
 
 // The key of the first character that filterID can see, 0 for none.
 // Retail: 0x06d18280
-SERVER_API unsigned int __cdecl GetCharacterOnPlacement(unsigned int locationID, GameClientID filterID, int placementIndex)
+SERVER_API unsigned int __cdecl GetCharacterOnPlacement(BaseRoomID locationID, GameClientID filterID, int placementIndex)
 {
     RoomEntry const* room = GetBaseDB()->FindLocation(locationID);
     if (!room) return 0;
@@ -274,7 +274,7 @@ SERVER_API unsigned int __cdecl GetCharacterOnPlacement(unsigned int locationID,
 
 // false for a placement without a name.
 // Retail: 0x06d182b0
-SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID, int index, SetpointProperties* outProps)
+SERVER_API bool __cdecl GetCharacterPlacementProperties(BaseRoomID locationID, int index, SetpointProperties* outProps)
 {
     RoomEntry const* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
@@ -310,7 +310,7 @@ SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle)
 
 // The offers that the session can see; 0 counts all.
 // Retail: 0x06d183c0
-SERVER_API int __cdecl GetMissionVendorOfferCount(unsigned int baseID, GameClientID sessionFilter)
+SERVER_API int __cdecl GetMissionVendorOfferCount(UniverseBaseID baseID, GameClientID sessionFilter)
 {
     return GetBaseDB()->CountMissionVendors(baseID, sessionFilter);
 }

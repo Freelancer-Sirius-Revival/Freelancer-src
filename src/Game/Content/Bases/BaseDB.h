@@ -100,7 +100,7 @@ struct BaseNpc
     std::vector<BaseNpcBribe> Bribes;
     std::vector<BaseNpcKnow> Knows;
     std::vector<BaseNpcRumor> Rumors;          // "rumor" and "rumor_type2"
-    std::vector<unsigned int> Rooms;            // location ids; empty for every room
+    std::vector<BaseRoomID> Rooms;              // location ids; empty for every room
 
     // Picks what the character offers the player. out->Kind is BAR_OFFER_NONE when there is
     // nothing.
@@ -110,7 +110,7 @@ struct BaseNpc
 // Reads the rest of the [GF_NPC] section. False when the nickname or a needed value of the
 // description is missing.
 bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
-                         unsigned int baseID);
+                         UniverseBaseID baseID);
 
 // "fixture = npc, placement, fidget, role" of an [mRoom].
 struct CBaseFixture : public CContentRefObject
@@ -126,7 +126,7 @@ struct CBaseFixture : public CContentRefObject
 // One [mRoom].
 struct BaseRoom
 {
-    unsigned int RoomID = 0;
+    BaseRoomID RoomID = NO_ROOM_ID;
     int CharacterDensity = 0;
     std::list<RefHandle<CBaseFixture>> Fixtures;
 };
@@ -165,17 +165,17 @@ struct BaseCommodity
 // One base: its mbases.ini data, bar rooms and bar scenes.
 struct CContentBase : public CCommReferrable
 {
-    explicit CContentBase(unsigned int baseID);
+    explicit CContentBase(UniverseBaseID baseID);
 
 
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     int Diff = 10;
     int LoadCount = 0;                                  // players on the base
     ReputationGroupID LocalFaction = NO_AFFILIATION;
     std::vector<BaseFaction> Factions;
     int VendorOffersMin = 0;                            // [MVendor] num_offers
     int VendorOffersMax = 0;                            // [MVendor] num_offers
-    std::map<unsigned int, BaseRoomState> RoomStates;  // key: room id
+    std::map<BaseRoomID, BaseRoomState> RoomStates;    // key: room id
     std::map<unsigned int, BaseNpc> Npcs;              // key: nickname id
     std::list<BarScene> BarScenes;
     std::vector<BaseRoom> Rooms;
@@ -187,7 +187,7 @@ struct CContentBase : public CCommReferrable
     // Reads the [mBase] values and the [BaseFaction] sections.
     void LoadFactions(INIReader* reader);
     // Null when no player has used the room yet.
-    BaseRoomState* FindRoomState(unsigned int roomID);
+    BaseRoomState* FindRoomState(BaseRoomID roomID);
 
     BarCharacterList::iterator AddBarCharacter(BarCharacterDesc const* desc);
     // Drops one use. An unused character is destroyed unless keepRoles has its role.
@@ -209,7 +209,7 @@ struct CContentBase : public CCommReferrable
     // The first object of the base's system that docks with this base. 0 for none.
     unsigned int FindDockObject(Vector* outPosition) const;
     // "character_density", 0 for an unknown room.
-    int GetRoomDensity(unsigned int roomID) const;
+    int GetRoomDensity(BaseRoomID roomID) const;
     // Appends to out; empties it when there are no goods.
     void GetCommoditiesForSale(std::vector<BaseCommodity>* out) const;
     // Appends to out; empties it when there are no goods.
@@ -224,7 +224,7 @@ private:
 };
 
 // Null for an unknown base.
-CContentBase* FindContentBaseInfo(unsigned int baseID);
+CContentBase* FindContentBaseInfo(UniverseBaseID baseID);
 // One record per base of the universe, then missions\mBases.ini.
 void __cdecl BuildContentBases();
 // Rebuilds the table. The [DynBaseInfo] sections of the save hold no state.

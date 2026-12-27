@@ -500,7 +500,7 @@ namespace
             return;
         if (base != nullptr)
             base->OnPlayerExit(baseExit.PlayerID);
-        state->OnBaseChange(0);
+        state->OnBaseChange(NO_BASE_ID);
     }
 
     void CGameSupport::OnPlayerSave(pub::Controller::PlayerSaveMessage const& save)
@@ -527,7 +527,7 @@ namespace
     {
         CContentPlayerState* const state = FindContentPlayerState(location.PlayerID);
         if (state != nullptr)
-            state->SetLocation(0);
+            state->SetLocation(NO_ROOM_ID);
     }
 
     void CGameSupport::OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit)

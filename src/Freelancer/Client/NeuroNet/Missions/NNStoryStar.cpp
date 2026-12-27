@@ -452,7 +452,7 @@ void StoryStarResolveIDs(FmtStr const* text)
         }
         case FmtStr::TAG_BASE:
         {
-            Universe::IBase const* const base = Universe::GetBase(id);
+            Universe::IBase const* const base = Universe::GetBase((UniverseBaseID)id);
             node->Value = base == nullptr ? 0 : (unsigned)base->StridName;
             break;
         }

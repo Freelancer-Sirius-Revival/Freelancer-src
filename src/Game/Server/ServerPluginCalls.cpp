@@ -79,16 +79,16 @@ namespace
                 IServerImpl::DestroyCharacter(charID, sessionID);
         }
 
-        void BaseEnter(unsigned int baseID, GameClientID sessionID) override
+        void BaseEnter(UniverseBaseID baseID, GameClientID sessionID) override
         {
-            CClientCall const call(DECOMP_SERVER_BASE_ENTER, sessionID, baseID, 0, 0, nullptr);
+            CClientCall const call(DECOMP_SERVER_BASE_ENTER, sessionID, (unsigned int)baseID, 0, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::BaseEnter(baseID, sessionID);
         }
 
-        void BaseExit(unsigned int baseID, GameClientID sessionID) override
+        void BaseExit(UniverseBaseID baseID, GameClientID sessionID) override
         {
-            CClientCall const call(DECOMP_SERVER_BASE_EXIT, sessionID, baseID, 0, 0, nullptr);
+            CClientCall const call(DECOMP_SERVER_BASE_EXIT, sessionID, (unsigned int)baseID, 0, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::BaseExit(baseID, sessionID);
         }

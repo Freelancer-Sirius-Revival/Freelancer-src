@@ -74,7 +74,7 @@ namespace
     CHotspot* s_HoveredHotspot = nullptr;
     bool s_HotspotInputLock = false;
 
-    unsigned s_GameflowLocationBase = 0;
+    UniverseBaseID s_GameflowLocationBase = NO_BASE_ID;
 
     void MoveHotspotHover(int const* point)
     {
@@ -352,21 +352,21 @@ namespace
             NNSystemInit(true);
             RefreshLoadingProgress();
 
-            unsigned const base = GetPlayerBaseID();
-            unsigned location = GetPlayerLocationID();
-            if (!SinglePlayer() && location != 0)
+            UniverseBaseID const base = GetPlayerBaseID();
+            BaseRoomID location = GetPlayerLocationID();
+            if (!SinglePlayer() && location != NO_ROOM_ID)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid non-empty location %d in multiplayer\n",
-                      __FILE__, __LINE__, location);
-                location = 0;
+                      __FILE__, __LINE__, (unsigned)location);
+                location = NO_ROOM_ID;
             }
-            if (location != 0 && LookupClientLocationRoom(location) == nullptr)
+            if (location != NO_ROOM_ID && LookupClientLocationRoom(location) == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Location 0x%08x of the player is no room of any base; "
                       "the start room of base 0x%08x is used\n",
-                      __FILE__, __LINE__, location, base);
-                location = 0;
+                      __FILE__, __LINE__, (unsigned)location, (unsigned)base);
+                location = NO_ROOM_ID;
             }
             if (IsSetID(base))
                 EnterGameflowBase(base, location, state->m_FromIntro);
@@ -424,7 +424,7 @@ bool ShutdownGameflow()
 }
 
 // Retail: 0x005588a0
-bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
+bool EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIntro)
 {
     LoadingScreenStart();
     ResetClientLocationController();
@@ -454,7 +454,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     SetClientLocationKeepAudio();
     RefreshLoadingProgress();
 
-    if (locationID == 0)
+    if (locationID == NO_ROOM_ID)
     {
         EnterClientLocationBase(baseID);
     }
@@ -500,8 +500,8 @@ void LeaveGameflowBase()
     StopAllClientSounds();
     UnloadClientSoundArchesByCategory(SOUND_PERSIST_GAMEFLOW);
     ReleaseFlashlightTextures();
-    SetPlayerBaseID(0);
-    SetPlayerLocationID(0);
+    SetPlayerBaseID(NO_BASE_ID);
+    SetPlayerLocationID(NO_ROOM_ID);
 }
 
 void SetGameflowArrivalDelayMs(unsigned delayMs)
@@ -522,12 +522,12 @@ void RequestGameflowLaunch()
 }
 
 // Retail: 0x0043d590
-void SetGameflowLocationBase(unsigned baseID)
+void SetGameflowLocationBase(UniverseBaseID baseID)
 {
     s_GameflowLocationBase = baseID;
 }
 
-unsigned GetGameflowLocationBase()
+UniverseBaseID GetGameflowLocationBase()
 {
     return s_GameflowLocationBase;
 }

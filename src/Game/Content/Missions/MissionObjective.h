@@ -85,7 +85,7 @@ public:
     CMissionObjective* Clone() override;
 
 private:
-    unsigned int m_BaseID;
+    UniverseBaseID m_BaseID;
 };
 
 // Type 2: "navmarker, <system>, <ids>, <int>, x, y, z".

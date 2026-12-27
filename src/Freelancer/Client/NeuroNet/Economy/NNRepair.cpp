@@ -720,7 +720,7 @@ bool CNNRepair::PlayerNeedsRepair()
 // Retail: 0x004b4670
 void CNNRepair::Update()
 {
-    if (GetClientLocationCurrentBase() == 0)
+    if (GetClientLocationCurrentBase() == NO_BASE_ID)
     {
         CWin3D::DeleteTree(this);
         return;

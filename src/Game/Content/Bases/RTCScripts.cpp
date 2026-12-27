@@ -37,7 +37,7 @@ namespace
     };
 
     // The room of the first value. The second value is its base; without one it is baseID.
-    unsigned int ReadRoom(INIReader& reader, unsigned int baseID)
+    BaseRoomID ReadRoom(INIReader& reader, UniverseBaseID baseID)
     {
         FixedString<0x40> roomName;
         roomName = reader.GetValueString(0);
@@ -54,7 +54,7 @@ namespace
     }
 
     // Reads a [Char] section.
-    RTCScriptRole ReadRole(INIReader& reader, unsigned int locationID)
+    RTCScriptRole ReadRole(INIReader& reader, BaseRoomID locationID)
     {
         RTCScriptRole role;
         role.Role.Clear();
@@ -95,8 +95,8 @@ CharacterEncounter::CharacterEncounter()
     : Autoplay(false)
     , MissionTextID(0)
     , LoadedMissionTextID(0)
-    , RelocateLocationID(0)
-    , StartRoomLocationID(0)
+    , RelocateLocationID(NO_ROOM_ID)
+    , StartRoomLocationID(NO_ROOM_ID)
     , SequenceID(0)
 {
 }

@@ -39,8 +39,8 @@ void SetPlayerRankLevel(int level);
 void HUDMessageQueueRequestRankRefresh();
 unsigned GetPlayerCredits();
 StarSystemID GetPlayerStarSystemID();
-unsigned GetPlayerBaseID();
-unsigned GetPlayerLocationID();
+UniverseBaseID GetPlayerBaseID();
+BaseRoomID GetPlayerLocationID();
 
 void SetPlayerShipArchetypeID(GameArchetypeID shipArchID);
 void SyncPlayerEquipDescList(EquipDescList const& source);
@@ -52,8 +52,8 @@ void SetPlayerRepVibe(int vibe);
 void SetPlayerHealthScale(float scale);
 void SetPlayerCredits(unsigned credits, int fromCharacterSelect);
 void SetPlayerStarSystemID(StarSystemID systemID);
-void SetPlayerBaseID(unsigned baseID);
-void SetPlayerLocationID(unsigned locationID);
+void SetPlayerBaseID(UniverseBaseID baseID);
+void SetPlayerLocationID(BaseRoomID locationID);
 
 // Three floats and nine floats, from every frame in space.
 float const* GetPlayerLastPosition();

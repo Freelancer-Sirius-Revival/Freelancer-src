@@ -265,10 +265,10 @@ StarSystemID LoadSystemKey(INIReader& reader, char const* path)
 }
 
 // For `base` and `last_base`. 0 and an error line for an unknown base.
-unsigned int LoadBaseKey(INIReader& reader, char const* key, char const* path)
+UniverseBaseID LoadBaseKey(INIReader& reader, char const* key, char const* path)
 {
-    unsigned int const baseID = Universe::GetBaseID(reader.GetValueString());
-    if (baseID == 0)
+    UniverseBaseID const baseID = Universe::GetBaseID(reader.GetValueString());
+    if (baseID == NO_BASE_ID)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: game (%s) has invalid %s name (%s) in player file (%s)\n",
@@ -406,8 +406,8 @@ void ResetForPlayerSection(PlayerData::SavedCharacter& record)
     record.Position = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(record.Orientation);
     record.SystemID = NO_SYSTEM_ID;
-    record.BaseID = 0;
-    record.LocationID = 0;
+    record.BaseID = NO_BASE_ID;
+    record.LocationID = NO_ROOM_ID;
     record.Description = L"";
     record.DescripStrID = 0;
     record.Money = DEFAULT_MONEY;
@@ -470,7 +470,7 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
         }
         else if (reader.IsValue("location"))
         {
-            record.LocationID = (unsigned int)reader.GetValueInt(0);
+            record.LocationID = (BaseRoomID)reader.GetValueInt(0);
         }
         else if (reader.IsValue("rank"))
         {
@@ -1167,8 +1167,8 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
     }
 
     WriteSaveLocation(out, written);
-    if (CurrentLocation != 0)
-        fprintf(out, "%s = %u\n", "location", CurrentLocation);
+    if (CurrentLocation != NO_ROOM_ID)
+        fprintf(out, "%s = %u\n", "location", (unsigned int)CurrentLocation);
 
     WriteSaveShip(out);
     if (!SinglePlayer())
@@ -1320,12 +1320,12 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     NumMissionSuccesses = record.NumMissionSuccesses;
     NumMissionFailures = record.NumMissionFailures;
     SaveFailureCount = 0;
-    CurrentLocation = 0;
+    CurrentLocation = NO_ROOM_ID;
     CharID = 0;
     ShipObjectID = 0;
     CreatedShipID = 0;
     LongEquipmentListPending = !SinglePlayer() && Equipment.Count() > CHARACTER_INFO_MAX_ITEMS;
-    ExitedBaseID = 0;
+    ExitedBaseID = NO_BASE_ID;
     AutosaveSkipPending = false;
     StartingRing.ID = record.StartingRing;
     RankLevel = record.Rank;

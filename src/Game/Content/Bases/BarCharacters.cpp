@@ -145,7 +145,7 @@ BarCharacterDesc::BarCharacterDesc()
 }
 
 BarCharacterDesc::BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID playerID,
-                                   unsigned int roomID, int placement)
+                                   BaseRoomID roomID, int placement)
     : BarCharacterDesc()
 {
     PlayerID = playerID;
@@ -158,7 +158,7 @@ BarCharacterDesc::BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID pla
 }
 
 BarCharacter::BarCharacter()
-    : UseCount(1), Behavior(NO_BASE_DB_HANDLE), CharacterID(0), RoomID(0),
+    : UseCount(1), Behavior(NO_BASE_DB_HANDLE), CharacterID(0), RoomID(NO_ROOM_ID),
       Affiliation(NO_AFFILIATION), Placement(-1), PlayerID(NO_CLIENT_ID), Gender(BAR_GENDER_UNSET), Voice(0), TalkCount(0)
 {
     Role.Clear();
@@ -426,7 +426,7 @@ namespace
                           unsigned int controllerID, CharacterBehaviorDescription* behavior)
     {
         behavior->Autoplay = (unsigned char)script.Autoplay;
-        behavior->LocationID = (int)script.LocationID;
+        behavior->LocationID = script.LocationID;
         behavior->RtcID = script.SequenceID;
         behavior->GenericScript = 0;
         behavior->BindSingleCharacter = 0;
@@ -467,7 +467,7 @@ namespace
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: [Char] %s of a scene in room 0x%08x is not in "
                         "specific_npc.ini and not in the room; the character is left out\n",
-                        __FILE__, __LINE__, role.Role.Data, script.LocationID);
+                        __FILE__, __LINE__, role.Role.Data, (unsigned int)script.LocationID);
                 continue;
             }
             roles.push_back(&role);

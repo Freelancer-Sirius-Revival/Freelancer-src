@@ -45,7 +45,7 @@ private:
 // and base_ships switch off. Commodities are listed with their price: those in stock at
 // or below good_buy, and those that the base buys at or above good_sell. Ammunition is left out.
 // The prices vary at random with the price variance of the base.
-void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, bool commodities,
+void NNHelpAppendBaseGoods(RenderDisplayList* card, UniverseBaseID baseID, bool commodities,
                            bool equipment, bool ships);
 
 // By the name of the equipment. A good without equipment has an empty name.
