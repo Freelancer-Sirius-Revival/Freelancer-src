@@ -63,7 +63,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
-| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*`, `comm_*`, `dialog_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection` | mission scripts, NPCs and Content |
+| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection` | mission scripts, NPCs and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
 | `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
@@ -289,7 +289,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `on_failure` | `quit` ends the run at a failed wait or click, `continue` goes on with the next step (`quit`). The run fails with both. |
 | `stop_event` | A counted event (as for `wait_event`) that ends the run as a failed step does, for example `mission_message.failure` (none). |
 | `out_dir` | Folder of the pictures, relative to the repository (`.out/<scenario>`). |
-| `story_start` | Script of a story mission from `m01b` to `m13`: the run loads a save in which this mission starts. `m03, launch_key_save_to_willard_battle` and `m10, key_save_hamburg` go on at this save point (`Act_Save`) of the mission. Not together with `save_file`. |
+| `story_start` | Script of a story mission from `m01b` to `m13`: the run loads a save in which this mission starts. `m02, key_save_scan_ashcroft`, `m03, launch_key_save_passage_entrance`, `m03, launch_key_save_to_willard_battle` and `m10, key_save_hamburg` go on at this save point (`Act_Save`) of the mission. Not together with `save_file`. |
 | `save_from` | Another single-player scenario with a check `autosave.<...>`: it runs first, and this run loads the `AutoSave.fl` that it has left. The run fails when the first one fails. |
 | `save_file`, `staged_save_name`, `char_name` | Save to load, its name during the run (`fl_probe_pilot.fl`; must have the form `fl_probe_*.fl`) and the `name` of its `[Player]` (`fl_probe_pilot`). |
 | `virtual_clock` | Frames per game second of the virtual clock, 1 to 1000 (0, real clocks). |
@@ -682,6 +682,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `comm_other_system.ini` | The limit for comm messages counts each system for itself (GA-248). |
 | `dialog_lines.ini` | The lines that a new mission dialog removes are not spoken, and triggers that wait for them fire in order (CB-290). A dialog that starts twice speaks no line more often than that. |
 | `dialog_replaced.ini` | Mission 3 ends when the last enemy dies shortly before the bombers arrive (CB-290). |
+| `script_*.ini` | Missions 2, 3 and 9 go on when the player is faster than the script expects or meets a patrol near the arch (CB-X1 to CB-X3). |
 | `offer_*.ini` | The game is closed while the offer of mission 5 or 11 stands, and the offer comes again when the save is loaded (CB-289). |
 | `inventory_selection.ini` | The selected item of the inventory stays the same when a wing is damaged and when it is lost (CB-282). |
 | `blast_planet_tumble.ini` | An explosion finds the planet beside it (CO-041), and ships tumble as their fuse says (GA-225). |
