@@ -129,6 +129,16 @@ When a section has no `Cnd_` line, `LoadTriggerSection` logs an error and leaves
 
 `Act_ActTrig` queues the target trigger. `DispatchTriggerEvent` activates the queued triggers after it has tested every active trigger, so a trigger does not receive the message during which it was activated. The queue is ordered by trigger ID (the hash of the nickname), not by file order, so a script that needs a sequence chains the triggers. `Act_DeactTrig` sets an active trigger `INACTIVE`, removes it from the active list and removes it from the queue.
 
+Two triggers that wait for different events can fire in either order. When both give an order to the same ship, the later one counts. To prevent an outdated order, the script has to deactivate its trigger with `Act_DeactTrig`.
+
+> **Original bugs, fixed in the decomp:** [CB-295](../retail_bugs_fixed.md#cb-295), [CB-296](../retail_bugs_fixed.md#cb-296), [CB-297](../retail_bugs_fixed.md#cb-297)
+>
+> - CB-295: In mission 3 the end of one line of Juni stops the convoy and the end of another sends it on. When the player destroys the pirates within about 20 s of their arrival, the convoy stops last and the mission never ends.
+> - CB-296: In mission 2 the end of King's lines stops King. When Ashcroft's escorts die within about 10 s after the player reaches the convoy, King already has the order to follow Ashcroft, and the mission fails without him.
+> - CB-297: In mission 9 the trigger of the battle at Tekagi's arch is active before the visit to the base of the Blood Dragons. Two patrols on the way are close enough to the arch to start the battle.
+
+[[CorrectMissionTriggers]] adds [four actions](../ini/missions.md#corrections-of-missions-2-3-and-9) to these scripts after they are loaded. A script of a mod that lacks one of the expected lines stays as it is.
+
 ```mermaid
 flowchart LR
   Init["InitState = ACTIVE<br/>activated by MISSION_START"] --> Active["ACTIVE<br/>on the active list"]
