@@ -30,8 +30,9 @@
 #include <utility>
 #include <vector>
 
-// A file that cannot be opened leaves its table empty. The client warns about unknown names in the
-// voice files of audio, Common about those in shiparch.ini.
+// A file that cannot be opened leaves its table empty. The client warns about unknown
+// sections in the voice files of audio and about unknown keys of [Voice] and [Sound], Common about
+// unknown names in shiparch.ini.
 // Retail: 0x06efe300
 void __cdecl LoadContentGameTables()
 {
@@ -40,18 +41,21 @@ void __cdecl LoadContentGameTables()
     OpenContentDataINI("audio\\voices_space_male.ini", &reader);
     LoadVoiceLines(&reader);
     reader.Reset();
+    reader.WarnUnknownNames(KEYS_ONLY);
     LoadVoiceProperties(&reader);
     reader.Close();
 
     OpenContentDataINI("audio\\voices_space_female.ini", &reader);
     LoadVoiceLines(&reader);
     reader.Reset();
+    reader.WarnUnknownNames(KEYS_ONLY);
     LoadVoiceProperties(&reader);
     reader.Close();
 
     OpenContentDataINI("audio\\voices_recognizable.ini", &reader);
     LoadVoiceLines(&reader);
     reader.Reset();
+    reader.WarnUnknownNames(KEYS_ONLY);
     LoadVoiceProperties(&reader);
     reader.Close();
 

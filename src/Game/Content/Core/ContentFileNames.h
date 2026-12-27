@@ -7,6 +7,12 @@
 
 #include "Common/INIReader.h"
 
+// For a reader that checks only the keys of its own sections: another reader of the same file warns
+// about sections.
+inline constexpr UnreadName KEYS_ONLY[] = {
+    {READ_ELSEWHERE, EVERY_SECTION, WHOLE_SECTION},
+};
+
 // Pilots (PilotPersonalities.cpp).
 inline constexpr UnreadName PILOT_NAMES[] = {
     {READ_NOWHERE, "BuzzPassByBlock", "buzz_break_direction_cone_angle"},
