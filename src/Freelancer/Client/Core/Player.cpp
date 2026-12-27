@@ -53,7 +53,7 @@ namespace
 
     std::list<CollisionGroupDesc> s_PlayerCollisionGroups;
 
-    unsigned s_PlayerShipArchetypeID = 0;
+    GameArchetypeID s_PlayerShipArchetypeID = NO_ARCHETYPE_ID;
 
     // 1 is full health.
     float s_PlayerHealthScale = 0.0f;
@@ -99,7 +99,7 @@ namespace
 } // namespace
 
 // Retail: 0x004c3e10
-unsigned GetPlayerShipArchetypeID()
+GameArchetypeID GetPlayerShipArchetypeID()
 {
     return s_PlayerShipArchetypeID;
 }
@@ -160,7 +160,7 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
 }
 
 // Retail: 0x004c45d0
-EquipDesc* FindPlayerNonMissionEquip(unsigned archID)
+EquipDesc* FindPlayerNonMissionEquip(GameArchetypeID archID)
 {
     EquipDesc* desc = s_PlayerEquipDescList.TraverseEquipmentType(archID, nullptr);
     while (desc != nullptr)
@@ -229,9 +229,9 @@ bool ReqModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int c
 }
 
 // Retail: 0x004c3df0
-void ReqPlayerShipArch(unsigned archID)
+void ReqPlayerShipArch(GameArchetypeID archID)
 {
-    g_Server->ReqShipArch(archID, GetPlayerConnectionID());
+    g_Server->ReqShipArch((unsigned int)archID, GetPlayerConnectionID());
 }
 
 // Retail: 0x004c4f50
@@ -265,22 +265,22 @@ void ReqPlayerGainCash(int amount)
 }
 
 // Retail: 0x004c41d0
-void ReqAddPlayerItemOnHardpoint(unsigned archID, CacheString const* hardpoint, float health)
+void ReqAddPlayerItemOnHardpoint(GameArchetypeID archID, CacheString const* hardpoint, float health)
 {
-    g_Server->ReqAddItem(archID, hardpoint->Value, 1, health, true, GetPlayerConnectionID());
+    g_Server->ReqAddItem((unsigned int)archID, hardpoint->Value, 1, health, true, GetPlayerConnectionID());
 }
 
 // Retail: 0x004c4200
-void ReqAddPlayerMountedCargo(unsigned archID, float health)
+void ReqAddPlayerMountedCargo(GameArchetypeID archID, float health)
 {
-    g_Server->ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME.Value, 1, health, true,
+    g_Server->ReqAddItem((unsigned int)archID, EquipDesc::CARGO_BAY_HP_NAME.Value, 1, health, true,
                          GetPlayerConnectionID());
 }
 
 // Retail: 0x004c4230
-void ReqAddPlayerCargo(unsigned archID, int count, float health)
+void ReqAddPlayerCargo(GameArchetypeID archID, int count, float health)
 {
-    g_Server->ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME.Value, count, health, false,
+    g_Server->ReqAddItem((unsigned int)archID, EquipDesc::CARGO_BAY_HP_NAME.Value, count, health, false,
                          GetPlayerConnectionID());
 }
 
@@ -376,7 +376,7 @@ unsigned GetPlayerLocationID()
 
 // The new ship has undamaged collision groups.
 // Retail: 0x004c3e20
-void SetPlayerShipArchetypeID(unsigned shipArchID)
+void SetPlayerShipArchetypeID(GameArchetypeID shipArchID)
 {
     if (s_PlayerShipArchetypeID == shipArchID)
         return;
@@ -389,7 +389,7 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
         if (shipArch == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error retrieving ship type %u",
-                  __FILE__, __LINE__, shipArchID);
+                  __FILE__, __LINE__, (unsigned)shipArchID);
             return;
         }
     }
@@ -552,7 +552,7 @@ void ClearPlayerVisitMap()
 
 void ClearPlayerShipArchAndHealth()
 {
-    s_PlayerShipArchetypeID = 0;
+    s_PlayerShipArchetypeID = NO_ARCHETYPE_ID;
     s_PlayerHealthScale = 0.0f;
 }
 

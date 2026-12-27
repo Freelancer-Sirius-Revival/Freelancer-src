@@ -184,7 +184,7 @@ bool AddPlayerWaypoint(Vector const& pos, StarSystemID systemID, unsigned object
 // Retail: 0x004c4610
 float GetPlayerShipHoldSize()
 {
-    if (GetPlayerShipArchetypeID() == 0)
+    if (GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID)
         return 0.0f;
     Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(GetPlayerShipArchetypeID());
     return shipArch->HoldSize;

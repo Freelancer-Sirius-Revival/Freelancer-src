@@ -134,7 +134,7 @@ void CObjectProp::Load(PropData const& data)
     case PETAL_CATEGORY_EQUIPMENT_CART:
     case PETAL_CATEGORY_PROP:
     {
-        unsigned const id = ResolveTemplate(templateObject);
+        unsigned const id = (unsigned)ResolveTemplate(templateObject);
         PetalInterfaceDatabase::PetalRecord const* record =
             PetalDBGet()->FindRecord(data.Type, id);
         LoadPetal(record, templateObject);
@@ -205,10 +205,10 @@ void CObjectProp::LoadPetal(PetalInterfaceDatabase::PetalRecord const* record,
 }
 
 // Retail: 0x00446280
-unsigned CObjectProp::ResolveTemplate(char const* templateObject)
+GameArchetypeID CObjectProp::ResolveTemplate(char const* templateObject)
 {
     if (templateObject[0] != '$')
-        return CreateID(templateObject);
+        return (GameArchetypeID)CreateID(templateObject);
 
     Universe::IBase const* base = Universe::GetBase(Owner->GetBaseID());
     if (_stricmp(templateObject, "$ship_sml_01") == 0)
@@ -244,7 +244,7 @@ unsigned CObjectProp::ResolveTemplate(char const* templateObject)
 
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid indirection template name %s in prop\n",
           __FILE__, __LINE__, templateObject);
-    return 0;
+    return NO_ARCHETYPE_ID;
 }
 
 // Retail: 0x004467e0
@@ -269,7 +269,7 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Loadout %s names equipment 0x%08x, which is not an equipment "
                   "archetype; the item is left out\n",
-                  __FILE__, __LINE__, loadoutName, item.GetArchID());
+                  __FILE__, __LINE__, loadoutName, (unsigned)item.GetArchID());
             continue;
         }
         AttachEquipment(&item, m_Hardpoints);

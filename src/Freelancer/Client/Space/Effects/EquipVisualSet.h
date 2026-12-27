@@ -29,7 +29,7 @@ struct EquipVisualSet
     // Reads the hardpoints of the ship. All are empty afterwards.
     void Populate(long rootInstance);
     // Null for an unknown archetype, logged once with the name of the hardpoint.
-    static Archetype::CEquipmentArchetype* FindEquipment(unsigned archID, char const* hardpoint);
+    static Archetype::CEquipmentArchetype* FindEquipment(GameArchetypeID archID, char const* hardpoint);
     // Puts the model of equip on a hardpoint. False when the hardpoint is taken or equip is null or
     // has no model.
     bool Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip);

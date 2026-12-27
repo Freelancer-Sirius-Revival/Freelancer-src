@@ -228,7 +228,7 @@ CNNDealer::CNNDealer()
 {
     ResetFields();
 
-    m_ShipPackageGoodID = 0;
+    m_ShipPackageGoodID = NO_GOOD_ID;
     m_WelcomeText = nullptr;
     m_WelcomeLine = nullptr;
     m_WelcomeHelp = nullptr;
@@ -261,7 +261,7 @@ CNNDealer::CNNDealer()
     m_TransferPanelHidden = true;
     m_PreviewingShip = false;
     m_ShipHullPrice = 0;
-    m_ShownInfoArchID = 0;
+    m_ShownInfoArchID = NO_ARCHETYPE_ID;
 
     m_BaseFeeling = GetBaseFactionFeeling();
 
@@ -532,7 +532,7 @@ void CNNDealer::CreateWelcomeControls()
     else if (TradeMode == TRADE_MODE_SHIP)
     {
         titleIDs = IDS_CARGO_TRANSFER;
-        helpIDs = GetPlayerShipArchetypeID() != 0 ? IDS_HELP_SHIP_DEALER_FINAL_STAGE
+        helpIDs = GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID ? IDS_HELP_SHIP_DEALER_FINAL_STAGE
                                                   : IDS_HELP_SHIP_DEALER_NO_CREDITS;
     }
     else if (TradeMode == TRADE_MODE_EQUIPMENT)
@@ -651,7 +651,7 @@ void CNNDealer::CreateShipDealerControls()
                                        NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
     // The rest needs a ship to trade in.
-    if (GetPlayerShipArchetypeID() == 0)
+    if (GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID)
         return;
 
     Vector const backPosition = {1.21f, -0.04f, 0.0f};
@@ -676,7 +676,7 @@ void CNNDealer::CreateShipDealerControls()
 
 // Limits maxCount to the nanobots or shield batteries that the ship can still take. A negative
 // limit means no limit. outReason is set when nothing fits.
-int CNNDealer::CapToConsumableLimit(int maxCount, unsigned archID,
+int CNNDealer::CapToConsumableLimit(int maxCount, GameArchetypeID archID,
                                     Archetype::CShipArchetype const& ship,
                                     BuyLimitReason* outReason)
 {
@@ -703,7 +703,7 @@ int CNNDealer::CapToPartnerShip(int maxCount, BuyLimitReason* outReason)
     if (item == nullptr || Inventory == nullptr)
         return maxCount;
 
-    if (item->ArchID != 0)
+    if (item->ArchID != NO_ARCHETYPE_ID)
     {
         Archetype::CEquipmentArchetype const* const equipment = Archetype::GetEquipment(item->ArchID);
         if (equipment != nullptr)
@@ -723,7 +723,7 @@ int CNNDealer::CapToPartnerShip(int maxCount, BuyLimitReason* outReason)
         }
     }
 
-    unsigned const archID = item->ArchID;
+    GameArchetypeID const archID = item->ArchID;
     if (archID == NANOBOT_ARCH_ID || archID == SHIELD_BATTERY_ARCH_ID)
     {
         Archetype::CShipArchetype const* const shipArch =
@@ -855,7 +855,7 @@ void CNNDealer::ShowSelectionControls(bool ownSelection, bool partnerSelection, 
 
 // BUY_REASON_NONE when nothing is against the purchase. maxCount is the number that could be
 // bought. Without a market the two requirements stay unchanged.
-BuyLimitReason CNNDealer::FindMarketRefusal(unsigned goodID, int maxCount, float* outRankRequired,
+BuyLimitReason CNNDealer::FindMarketRefusal(TradeGoodID goodID, int maxCount, float* outRankRequired,
                                             float* outFeelingRequired)
 {
     unsigned const baseID = GetClientLocationCurrentBase();
@@ -899,7 +899,7 @@ int CNNDealer::UpdateBuyPanel()
     BuyLimitReason reason = BUY_REASON_NONE;
     if (TradeMode != TRADE_MODE_SHIP)
     {
-        unsigned const goodID = GetSelectedMarketGood();
+        TradeGoodID const goodID = GetSelectedMarketGood();
         maxCount = GetMaxBuyCount(goodID, &reason);
         if (reason == BUY_REASON_NONE || reason == BUY_REASON_NO_CREDITS)
         {
@@ -1082,7 +1082,7 @@ void CNNDealer::Update()
     Inventory->SetDeselectBoughtGoodIfEmpty(false);
     if (m_SelectedIndex == NO_ROW || TradeMode == TRADE_MODE_SHIP)
         return;
-    unsigned const selectedGood = GetSelectedMarketGood();
+    TradeGoodID const selectedGood = GetSelectedMarketGood();
     if (maxCount != 0 || selectedGood != Inventory->GetPendingBuyGoodID())
         return;
     ClearSelection();
@@ -1235,7 +1235,7 @@ void CNNDealer::OnClick(CWinControl const* sender)
     }
     if (sender == m_ContinueButton && Inventory != nullptr)
     {
-        if (GetPlayerShipArchetypeID() == 0)
+        if (GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID)
             NNMainButtonOnModalOpen();
         else if (!m_PreviewingShip)
             BuyShip();
@@ -1355,11 +1355,11 @@ void CNNDealer::BuyShip()
         return;
     }
 
-    ClientMarketRequestBuy(GetClientLocationCurrentBase(), (unsigned)m_ShipPackageGoodID, 1);
+    ClientMarketRequestBuy(GetClientLocationCurrentBase(), m_ShipPackageGoodID, 1);
 
     // The partner shows the new ship with its loadout.
     EquipDescList newLoadout = Inventory->GetShip().Loadout;
-    unsigned const shipArchID = m_Ship.ShipArchID;
+    GameArchetypeID const shipArchID = m_Ship.ShipArchID;
 
     // The new ship is undamaged.
     std::list<CollisionGroupDesc> groups;
@@ -1387,7 +1387,7 @@ void CNNDealer::BuyShip()
 
 // The equipment dealer sorts by the filter of the item. The others list everything as a commodity,
 // except goods with a price of 0.
-NNItemFilter CNNDealer::MarketGoodFilter(unsigned archID) const
+NNItemFilter CNNDealer::MarketGoodFilter(GameArchetypeID archID) const
 {
     if (TradeMode == TRADE_MODE_EQUIPMENT)
         return NNItemFilterMode(archID);
@@ -1430,7 +1430,7 @@ void CNNDealer::RefreshMarketList()
             continue;
         int const stock = entry->Stock;
 
-        unsigned const archID = Good2Arch(entry->Info.GoodID);
+        GameArchetypeID const archID = Good2Arch(entry->Info.GoodID);
         ItemRow row;
         row.ArchID = archID;
         row.Filter = MarketGoodFilter(archID);
@@ -1465,8 +1465,8 @@ void CNNDealer::RefreshMarketList()
 
     if (TradeMode == TRADE_MODE_EQUIPMENT)
     {
-        unsigned const goodID = GetSelectedMarketGood();
-        if (goodID != 0 && Inventory != nullptr)
+        TradeGoodID const goodID = GetSelectedMarketGood();
+        if (goodID != NO_GOOD_ID && Inventory != nullptr)
             Inventory->GetShip().ShipView->SelectGood(goodID, true);
     }
 
@@ -1477,7 +1477,7 @@ void CNNDealer::RefreshMarketList()
 
 // Credits and free hardpoints are tested in Update.
 // Retail: 0x00482e00
-bool CNNDealer::CanBuyGood(unsigned goodID) const
+bool CNNDealer::CanBuyGood(TradeGoodID goodID) const
 {
     if (TradeMode != TRADE_MODE_EQUIPMENT)
         return true;
@@ -1644,8 +1644,8 @@ void CNNDealer::SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goo
 void CNNDealer::RefreshPartnerMountHardpoint()
 {
     Inventory->ClearPendingMountHardpoint();
-    unsigned const selected = GetSelectedMarketGood();
-    if (selected == 0 || (m_Mode != NN_FILTER_WEAPONS && m_Mode != NN_FILTER_EQUIPMENT))
+    TradeGoodID const selected = GetSelectedMarketGood();
+    if (selected == NO_GOOD_ID || (m_Mode != NN_FILTER_WEAPONS && m_Mode != NN_FILTER_EQUIPMENT))
         return;
     char const* const hardpoint =
         Inventory->GetShip().ShipView->FindHardpointForGood(selected, false);
@@ -1654,15 +1654,15 @@ void CNNDealer::RefreshPartnerMountHardpoint()
 }
 
 // Retail: 0x004837a0
-int CNNDealer::GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason)
+int CNNDealer::GetMaxBuyCount(TradeGoodID goodID, BuyLimitReason* outReason)
 {
     *outReason = BUY_REASON_NONE;
-    if (GetPlayerShipArchetypeID() == 0)
+    if (GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID)
     {
         *outReason = BUY_REASON_NO_SHIP;
         return 0;
     }
-    if (goodID == 0)
+    if (goodID == NO_GOOD_ID)
         return 0;
 
     ClientMarketGood const* const entry =
@@ -1697,9 +1697,9 @@ int CNNDealer::GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason)
     }
 
     // A good without a volume is only limited by the stock.
-    unsigned const archID = Good2Arch(entry->Info.GoodID);
+    GameArchetypeID const archID = Good2Arch(entry->Info.GoodID);
     double holdValue = entry->Stock;
-    if (archID != 0)
+    if (archID != NO_ARCHETYPE_ID)
     {
         Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
         if (equip != nullptr && equip->Volume != 0.0f)
@@ -1786,18 +1786,18 @@ void CNNDealer::RestorePlayerShipView()
 }
 
 // Retail: 0x00483d40
-void CNNDealer::ShowShipPackage(unsigned goodID)
+void CNNDealer::ShowShipPackage(TradeGoodID goodID)
 {
     if (TradeMode != TRADE_MODE_SHIP)
         return;
 
-    m_Ship.ShipArchID = 0;
+    m_Ship.ShipArchID = NO_ARCHETYPE_ID;
     m_Mode = Inventory->GetMode();
     CGoodInfo const* const package = GoodList::FindByID(goodID);
     if (package == nullptr)
         return;
 
-    m_ShipPackageGoodID = (int)package->ID;
+    m_ShipPackageGoodID = package->ID;
     CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
     m_Ship.ShipArchID = hull->ShipArchID;
     EquipDescList addons;
@@ -1811,15 +1811,15 @@ void CNNDealer::ShowShipPackage(unsigned goodID)
 
 // The list is sorted as in RefreshMarketList, so that the row matches.
 // Retail: 0x00483580
-unsigned CNNDealer::GetSelectedMarketGood()
+TradeGoodID CNNDealer::GetSelectedMarketGood()
 {
     if (m_SelectedIndex == NO_ROW)
-        return 0;
+        return NO_GOOD_ID;
     if (TradeMode != TRADE_MODE_COMMODITY && TradeMode != TRADE_MODE_EQUIPMENT)
-        return 0;
+        return NO_GOOD_ID;
 
     if (GetClientLocationCurrentRoom() == 0)
-        return 0;
+        return NO_GOOD_ID;
 
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> goods;
@@ -1841,7 +1841,7 @@ unsigned CNNDealer::GetSelectedMarketGood()
             return entry->Info.GoodID;
         ++row;
     }
-    return 0;
+    return NO_GOOD_ID;
 }
 
 // Retail: 0x00483df0

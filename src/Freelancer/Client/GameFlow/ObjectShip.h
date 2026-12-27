@@ -50,7 +50,7 @@ struct ObjectShipEngineFX
 
     // Shows the flame_effect of the engine archID for lifetime seconds. A negative lifetime never
     // ends.
-    void Start(unsigned archID, float lifetime, InstanceIndex instance, Vector const& pos,
+    void Start(GameArchetypeID archID, float lifetime, InstanceIndex instance, Vector const& pos,
                Matrix const& orient);
     // Moves the flame with the ship. After its lifetime the remaining particles fade out.
     void Update(float delta);
@@ -121,14 +121,14 @@ public:
 
     // Copies the list. RebuildModel shows it.
     void SetEquipment(EquipDescList const* list);
-    void SetShipArchetype(unsigned archID);
+    void SetShipArchetype(GameArchetypeID archID);
     void RebuildModel();
     // Shows an item that was added, unless it is in the cargo bay or was combined with an existing
     // one.
-    void MountEquipment(int combined, unsigned archID, unsigned short id,
+    void MountEquipment(int combined, GameArchetypeID archID, unsigned short id,
                         CacheString const* hardpoint, int count, float health);
     // Hides an item when removeResult is 0, which means that nothing of it is left.
-    void UnmountEquipment(int removeResult, unsigned archID, unsigned id,
+    void UnmountEquipment(int removeResult, GameArchetypeID archID, unsigned id,
                           CacheString const* hardpoint, unsigned count);
 
     // Starts the launch. Without a launch script the mission briefing follows at once.

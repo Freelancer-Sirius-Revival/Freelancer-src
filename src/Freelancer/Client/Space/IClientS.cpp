@@ -315,7 +315,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The server creates solar 0x%08x with solar archetype "
                     "0x%08x, which this client does not have; the solar is left out\n",
-                    __FILE__, __LINE__, info->ObjID, info->ArchetypeNickname);
+                    __FILE__, __LINE__, info->ObjID, (unsigned)info->ArchetypeNickname);
             return false;
         }
         arch->Load();
@@ -455,7 +455,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: The server creates ship 0x%08x with ship archetype 0x%08x, "
                     "which this client does not have; the ship is left out\n",
-                    __FILE__, __LINE__, info->ObjID, info->ArchetypeNickname);
+                    __FILE__, __LINE__, info->ObjID, (unsigned)info->ArchetypeNickname);
             return false;
         }
         arch->Load();
@@ -1615,7 +1615,7 @@ void IClientImpl::SendServerScanNotify(unsigned int /*clientID*/, unsigned int s
     {
         return;
     }
-    NNMissionMessageShowScanNotice(scannerID, goodID);
+    NNMissionMessageShowScanNotice(scannerID, (TradeGoodID)goodID);
 }
 
 // The multiplayer group of a ship.

@@ -904,7 +904,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
 {
     // An item that the client does not know cannot be shown. The trade is cancelled, so that the
     // player does not accept it unseen.
-    if (item->ArchID != 0 && Archetype::GetEquipment(item->ArchID) == nullptr)
+    if (item->ArchID != CREDITS_ARCH_ID && Archetype::GetEquipment(item->ArchID) == nullptr)
     {
         g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
         m_TradeClose->Disable();

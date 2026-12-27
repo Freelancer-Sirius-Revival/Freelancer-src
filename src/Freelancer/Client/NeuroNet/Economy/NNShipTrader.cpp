@@ -114,7 +114,7 @@ namespace
         int price = (int)ClientMarketGetPrice(market, hull.ID);
         for (EquipDesc const& addon : package.AddonLow)
         {
-            unsigned const addonGood = Arch2Good(addon.ArchID);
+            TradeGoodID const addonGood = Arch2Good(addon.ArchID);
             if (!IsSetID(addonGood))
                 continue;
             int const unit =
@@ -125,7 +125,7 @@ namespace
     }
 
     // A package without a hull good or ship archetype gives an offer without a name and a package.
-    ShipOffer MakeShipOffer(ClientMarket const* market, unsigned goodID, int marketIndex)
+    ShipOffer MakeShipOffer(ClientMarket const* market, TradeGoodID goodID, int marketIndex)
     {
         ShipOffer offer = {};
         offer.GoodID = goodID;
@@ -144,7 +144,7 @@ namespace
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: ship package %u has no hull good or ship archetype; "
                   "the dealer row stays empty\n",
-                  __FILE__, __LINE__, goodID);
+                  __FILE__, __LINE__, (unsigned)goodID);
             return offer;
         }
 
@@ -242,8 +242,8 @@ void CNNShipTrader::CreateShipRow(int index, ShipOffer const& offer)
 
 void CNNShipTrader::CreateCurrentShipControls()
 {
-    unsigned const playerShipArchID = GetPlayerShipArchetypeID();
-    if (playerShipArchID == 0)
+    GameArchetypeID const playerShipArchID = GetPlayerShipArchetypeID();
+    if (playerShipArchID == NO_ARCHETYPE_ID)
         return;
 
     {

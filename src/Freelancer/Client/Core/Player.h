@@ -11,7 +11,7 @@
 
 #include <list>
 
-unsigned GetPlayerShipArchetypeID();
+GameArchetypeID GetPlayerShipArchetypeID();
 EquipDescList& GetPlayerEquipDescList();
 unsigned GetPlayerEquipRevision();
 unsigned GetPlayerCollisionRevision();
@@ -19,7 +19,7 @@ unsigned GetPlayerCollisionRevision();
 bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                              float health, unsigned char equipped);
 // The first item of this archetype that does not belong to a mission; null for none.
-EquipDesc* FindPlayerNonMissionEquip(unsigned archID);
+EquipDesc* FindPlayerNonMissionEquip(GameArchetypeID archID);
 // Also takes the item off the ship model shown on a base. False when there is no item with this id.
 bool RemovePlayerEquip(unsigned short id, int count);
 // Adds to an item of the same kind when the archetype allows it, and puts the item on the ship
@@ -42,7 +42,7 @@ StarSystemID GetPlayerStarSystemID();
 unsigned GetPlayerBaseID();
 unsigned GetPlayerLocationID();
 
-void SetPlayerShipArchetypeID(unsigned shipArchID);
+void SetPlayerShipArchetypeID(GameArchetypeID shipArchID);
 void SyncPlayerEquipDescList(EquipDescList const& source);
 void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source);
 void SetPlayerBaseCostume(Costume const& source);
@@ -95,16 +95,16 @@ bool IsPlayerDocked();
 void ReqPlayerEquipment(EquipDescList const* list);
 bool ReqModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                                 float health, unsigned char equipped);
-void ReqPlayerShipArch(unsigned archID);
+void ReqPlayerShipArch(GameArchetypeID archID);
 void ReqPlayerHullStatus(float health);
 void ReqPlayerCollisionGroups(std::list<CollisionGroupDesc> const* groups);
 void ReqPlayerCash(int cash);
 void ReqPlayerSpendCash(int amount);
 void ReqPlayerGainCash(int amount);
 // Adds one item, mounted on hardpoint.
-void ReqAddPlayerItemOnHardpoint(unsigned archID, CacheString const* hardpoint, float health);
+void ReqAddPlayerItemOnHardpoint(GameArchetypeID archID, CacheString const* hardpoint, float health);
 // Adds one item to the cargo hold, mounted.
-void ReqAddPlayerMountedCargo(unsigned archID, float health);
+void ReqAddPlayerMountedCargo(GameArchetypeID archID, float health);
 // Adds count items to the cargo hold, not mounted.
-void ReqAddPlayerCargo(unsigned archID, int count, float health);
+void ReqAddPlayerCargo(GameArchetypeID archID, int count, float health);
 bool ReqRemovePlayerEquip(unsigned short id, int count);

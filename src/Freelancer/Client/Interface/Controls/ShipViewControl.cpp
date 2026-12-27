@@ -197,7 +197,7 @@ namespace
 } // namespace
 
 // Retail: 0x005835f0
-int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype const** outWeapon,
+int ShipViewEquipmentHPClass(GameArchetypeID archID, Archetype::CEquipmentArchetype const** outWeapon,
                              Archetype::CEquipmentArchetype const** outShield)
 {
     *outWeapon = nullptr;
@@ -892,7 +892,7 @@ bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, b
 {
     LoadEquipment(nullptr);
     m_ShipID.ID = newShipID->ID;
-    Archetype::CShipArchetype const* const ship = Archetype::GetShip(m_ShipID.ID);
+    Archetype::CShipArchetype const* const ship = Archetype::GetShip((GameArchetypeID)m_ShipID.ID);
 
     // Keeps the material libraries loaded until the mesh has them.
     Archetype::CliMaterialEntry* entries[4];
@@ -930,9 +930,9 @@ void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool /*flag*/)
 
 // The lookup logs an error for an unknown item.
 // Retail: 0x00585d90
-void CShipViewControl::SelectGood(unsigned goodID, bool /*flag*/)
+void CShipViewControl::SelectGood(TradeGoodID goodID, bool /*flag*/)
 {
-    if (goodID != 0)
+    if (goodID != NO_GOOD_ID)
     {
         CGoodInfo const* const good = GoodList::FindByID(goodID);
         if (good != nullptr)
@@ -985,9 +985,9 @@ char const* CShipViewControl::FindHardpointForEquipDesc(EquipDesc const* desc,
 
 // Among several free hardpoints for a weapon, takes the one that the hardpoint list shows first.
 // Retail: 0x00585f20
-char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMatch) const
+char const* CShipViewControl::FindHardpointForGood(TradeGoodID goodID, bool firstMatch) const
 {
-    if (m_Visuals == nullptr || goodID == 0)
+    if (m_Visuals == nullptr || goodID == NO_GOOD_ID)
         return nullptr;
 
     Archetype::CEquipmentArchetype const* weapon = nullptr;

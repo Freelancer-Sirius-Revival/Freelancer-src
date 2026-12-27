@@ -810,13 +810,13 @@ RenderDisplayList* ChatGetSystemName(StarSystemID systemID)
 }
 
 // Retail: 0x0046b6c0
-RenderDisplayList* ChatGetShipArchName(unsigned shipArchID)
+RenderDisplayList* ChatGetShipArchName(GameArchetypeID shipArchID)
 {
-    RenderDisplayList* const cached = CacheFindName(g_Chat->ShipArchNames, shipArchID);
+    RenderDisplayList* const cached = CacheFindName(g_Chat->ShipArchNames, (unsigned)shipArchID);
     if (cached != nullptr)
         return cached;
     Archetype::CShipArchetype const* const ship = Archetype::GetShip(shipArchID);
-    return CacheNewName(g_Chat->ShipArchNames, shipArchID, ship != nullptr,
+    return CacheNewName(g_Chat->ShipArchNames, (unsigned)shipArchID, ship != nullptr,
                         ship != nullptr ? (unsigned)ship->IDsName : 0);
 }
 

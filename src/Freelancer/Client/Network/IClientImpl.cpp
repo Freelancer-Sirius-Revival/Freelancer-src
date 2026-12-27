@@ -147,7 +147,7 @@ void IClientImpl::DisconnectClient(unsigned int /*clientID*/)
 // Retail: 0x00437510
 void IClientImpl::SendServerSetShipArch(unsigned int /*clientID*/, unsigned int shipArchID)
 {
-    SetPlayerShipArchetypeID(shipArchID);
+    SetPlayerShipArchetypeID((GameArchetypeID)shipArchID);
 }
 
 // FLPACKET_SERVER_SETHULLSTATUS.

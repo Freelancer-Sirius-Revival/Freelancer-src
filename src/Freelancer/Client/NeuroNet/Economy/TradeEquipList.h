@@ -18,7 +18,7 @@ class CCargoBarControl;
 class CNNButtonControl;
 
 // The entry for the credits of a trade list.
-constexpr unsigned CREDITS_ARCH_ID = 0;
+constexpr GameArchetypeID CREDITS_ARCH_ID = NO_ARCHETYPE_ID;
 
 // The selection mark of an entry is kept in EquipDesc::Cached.
 inline bool HasTradeMark(EquipDesc const* item) { return item->Cached != 0; }

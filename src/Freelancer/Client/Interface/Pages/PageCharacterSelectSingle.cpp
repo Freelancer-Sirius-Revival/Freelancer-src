@@ -350,7 +350,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     m_CharacterRank->AppendContent(rankText);
 
     m_CharacterShip->ClearContent();
-    if (info->ShipArchetype != 0)
+    if (info->ShipArchetype != NO_ARCHETYPE_ID)
     {
         Archetype::CShipArchetype const* const ship = Archetype::GetShip(info->ShipArchetype);
         if (ship != nullptr)

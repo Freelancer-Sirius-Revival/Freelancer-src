@@ -492,12 +492,12 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
         }
     }
 
-    unsigned const shipID = GetPlayerShipArchetypeID();
-    if (shipID == 0)
+    GameArchetypeID const shipArchID = GetPlayerShipArchetypeID();
+    if (shipArchID == NO_ARCHETYPE_ID)
     {
         return 0;
     }
-    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(shipID);
+    Archetype::CShipArchetype const* const shipArch = Archetype::GetShip(shipArchID);
     if (shipArch == nullptr)
     {
         return 0;
@@ -1637,7 +1637,7 @@ namespace
             static_cast<CLoot const*>(object)->ContentsArch();
         if (contents->Volume == 0.0f)
             return ZERO_VOLUME_LOOT_VALUE;
-        unsigned const contentsID = contents->GetID();
+        GameArchetypeID const contentsID = contents->GetID();
         if (contentsID == NANOBOT_ARCH_ID || contentsID == SHIELD_BATTERY_ARCH_ID)
             return REPAIR_LOOT_VALUE;
         CGoodInfo const* const good = GoodList::FindByID(Arch2Good(contentsID));

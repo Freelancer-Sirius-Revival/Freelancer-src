@@ -113,7 +113,7 @@ void CNNScanner::Update()
             selected = &desc;
     }
 
-    unsigned infoArchID = 0;
+    GameArchetypeID infoArchID = NO_ARCHETYPE_ID;
     if (m_ShowShipInfoCard)
         infoArchID = m_Ship.ShipArchID;
     else if (selected != nullptr)
@@ -178,7 +178,7 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 {
     if (msg == INV_SCANNER_PROP_SET_CARGO)
     {
-        m_Ship.ShipArchID = (unsigned)extra;
+        m_Ship.ShipArchID = (GameArchetypeID)extra;
         m_ScannedCargo.Clear();
         EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(value);
         if (source != &m_ScannedCargo)
@@ -213,7 +213,7 @@ bool CNNScanner::OnEvent(unsigned msgID)
 
 // An open panel would refuse the scanner, so it is closed first.
 // Retail: 0x004b6b60
-void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
+void OpenNNScanner(EquipDescList const* cargo, GameArchetypeID shipArchID)
 {
     NNMainButtonOnModalOpen();
 

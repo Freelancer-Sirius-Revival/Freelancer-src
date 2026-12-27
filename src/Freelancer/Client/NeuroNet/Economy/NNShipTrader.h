@@ -27,7 +27,7 @@ enum ShipOfferStatus
 
 struct ShipOffer
 {
-    unsigned GoodID;
+    TradeGoodID GoodID;
     CGoodInfo const* Package;   // null when the ship is unknown
     int Price;                  // with the addons
     int NameIDs;

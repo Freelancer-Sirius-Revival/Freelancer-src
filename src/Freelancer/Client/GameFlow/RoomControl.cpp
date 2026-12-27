@@ -1012,7 +1012,7 @@ void RoomShipPad::CreatePlayerShip()
     {
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: the player's ship 0x%08x is not in the ship files; it is not shown\n",
-                __FILE__, __LINE__, GetPlayerShipArchetypeID());
+                __FILE__, __LINE__, (unsigned)GetPlayerShipArchetypeID());
         return;
     }
     desc.Equipment = &GetPlayerEquipDescList();
@@ -1020,7 +1020,7 @@ void RoomShipPad::CreatePlayerShip()
 }
 
 // Retail: 0x00448700
-void RoomShipPad::CreateForSaleShip(unsigned goodID)
+void RoomShipPad::CreateForSaleShip(TradeGoodID goodID)
 {
     DealerShipDesc desc;
     desc.Pos = Place->Frame.Pos;
@@ -1033,7 +1033,7 @@ void RoomShipPad::CreateForSaleShip(unsigned goodID)
     if (desc.Ship == nullptr)
     {
         IDString name;
-        name.ID = goodID;
+        name.ID = (unsigned)goodID;
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: [Good] %s has no hull with an existing ship; it is not shown\n",
                 __FILE__, __LINE__, name.GetLogString());
@@ -1093,7 +1093,7 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket const* market)
     }
     PlayerPad = found;
 
-    if (PlayerPad != -1 && GetPlayerShipArchetypeID() != 0 &&
+    if (PlayerPad != -1 && GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID &&
         RtcSlider::IsEnabled("player_ship"))
     {
         Pads[PlayerPad].CreatePlayerShip();

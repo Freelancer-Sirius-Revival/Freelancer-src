@@ -928,7 +928,7 @@ void ExplosionArchAddRef(Archetype::Explosion const* expl)
         if (fx != nullptr)
             fx->AddRef();
     }
-    for (unsigned const debrisID : expl->InnardsDebrisObjects)
+    for (GameArchetypeID const debrisID : expl->InnardsDebrisObjects)
     {
         Archetype::CRootArchetype* const simple = Archetype::GetSimple(debrisID);
         if (simple != nullptr)
@@ -947,7 +947,7 @@ void ExplosionArchRelease(Archetype::Explosion const* expl)
         if (fx != nullptr)
             fx->Release();
     }
-    for (unsigned const debrisID : expl->InnardsDebrisObjects)
+    for (GameArchetypeID const debrisID : expl->InnardsDebrisObjects)
     {
         Archetype::CRootArchetype* const simple = Archetype::GetSimple(debrisID);
         if (simple != nullptr)

@@ -953,7 +953,7 @@ void CNavBar::Rebuild()
         if (m_VirtualRoom.size() == 0 || strcmp(m_VirtualRoom.c_str(), "Deck") == 0 ||
             strcmp(m_VirtualRoom.c_str(), "Planetscape") == 0)
         {
-            if (GetPlayerShipArchetypeID() != 0)
+            if (GetPlayerShipArchetypeID() != NO_ARCHETYPE_ID)
                 AddButton(HOTSPOT_LAUNCH, false, "IDS_HOTSPOT_LAUNCH", "IDS_HOTSPOT_LAUNCH");
         }
     }
@@ -1387,7 +1387,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     }
     case HOTSPOT_LAUNCH:
     {
-        if (!CheckLaunchEquipment() || GetPlayerShipArchetypeID() == 0)
+        if (!CheckLaunchEquipment() || GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID)
             return;
         CObjectShip* const ship = GFObjectShip();
         if (ship != nullptr)
@@ -1402,7 +1402,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     {
         RecordDealerVisit(type == HOTSPOT_START_DEALER ? VISIT_COMMODITIES : VISIT_EQUIPMENT);
         NNInventoryOpenDealer(type == HOTSPOT_START_DEALER ? TRADE_MODE_COMMODITY : TRADE_MODE_EQUIPMENT,
-                              nullptr, nullptr, 0);
+                              nullptr, nullptr, NO_GOOD_ID);
         return;
     }
     case HOTSPOT_FRONT_DESK:

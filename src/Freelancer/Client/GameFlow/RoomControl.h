@@ -136,7 +136,7 @@ struct RoomShipPad
     // Puts the player's ship on the pad.
     void CreatePlayerShip();
     // Puts the ship of the package goodID on the pad.
-    void CreateForSaleShip(unsigned goodID);
+    void CreateForSaleShip(TradeGoodID goodID);
 
     CRoomRuntime* Room;
     ShipPlaceInfo* Place;
