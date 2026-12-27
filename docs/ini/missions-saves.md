@@ -1,6 +1,6 @@
 # Story progress and mission state in single-player saves
 
-`Content.dll` saves story progress, active missions, random missions and player state in the `.fl` file. The multiplayer character file has only the section `[mPlayer]` of this page. All other sections occur in single-player saves. See [save files and initial world state](saves-and-initial-world.md) for the file format and the `[Player]`, `[Group]` and `[Time]` sections that the server and common code write.
+`Content.dll` saves story progress, active missions, random missions and player state in the `.fl` file. The multiplayer character file has only the section `[mPlayer]` of this page. All other sections occur in single-player saves. See [save files and initial world state](saves-and-initial-world.md) for the file format and the `[Player]`, `[Group]` and `[Time]` sections that the server and common code write, and [Saved games and character files](../architecture/saves-and-character-files.md) for the steps of a save and a load.
 
 ## File locations and loading order
 

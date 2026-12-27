@@ -91,7 +91,7 @@ The server skips sections missing either value without a message. If `zone` name
 
 Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates (`NewCharacter.fl`, `MPNewCharacter.fl`) and `NewPlayer.fl` are INI **text** parsed by `Server.dll` with `INIReader::OpenMemory` (`FLS1` XOR-scrambled or plain text; `FLSG` rejected; BINI not recognised).
 
-See [save files and templates](saves-and-initial-world.md) for the `[Player]` keys, file encoding and template placeholders.
+See [save files and templates](saves-and-initial-world.md) for the `[Player]` keys, file encoding and template placeholders, and [Saved games and character files](../architecture/saves-and-character-files.md) for the moments of a save and for editing a file.
 
 - **Locations.** The server stores character saves under `<user data>\Accts[\MultiPlayer]\<account directory>`. Single player also stores the restart file and autosave there. Templates are in the directory of the executable. See [save locations and overrides](saves-and-initial-world.md).
 - **Reading `[Player]`.** `PlayerData::LoadSaveRecord` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) reads only `[Player]` sections; `PlayerDB::ReadCharacterName` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) scans only `name` from the first `[Player]` section to populate the character list.

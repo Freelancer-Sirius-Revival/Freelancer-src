@@ -1,6 +1,6 @@
 # Initial world, save games and new-character templates
 
-`InitialWorld.ini` sets the starting faction relations and gate locks. Character templates supply the initial player data, and `.fl` saves record the state of each character. All three are INI text; saves can be [encoded](#container-format-of-fl-files).
+`InitialWorld.ini` sets the starting faction relations and gate locks. Character templates supply the initial player data, and `.fl` saves record the state of each character. All three are INI text; saves can be [encoded](#container-format-of-fl-files). The guide [Saved games and character files](../architecture/saves-and-character-files.md) describes when the game saves and loads and how to edit a file.
 
 **File locations**
 
