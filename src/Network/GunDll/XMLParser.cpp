@@ -10,6 +10,8 @@
 #include "XMLDocument.h"
 #include "GunDll/Protocol.h"
 
+#include <memory>
+#include <new>
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
@@ -59,6 +61,11 @@ namespace
         {L"amp;", 4, L'&'},
         {L"lt;", 3, L'<'},
         {L"gt;", 3, L'>'},
+    };
+
+    struct GunXMLDeleter
+    {
+        void operator()(CXmlDocument* document) const { GunXMLRelease(document); }
     };
 } // namespace
 
@@ -237,15 +244,15 @@ HRESULT CXmlSaxHandler::Pop(char** name)
 }
 
 // The terminators are written over characters that the lexer has already passed. Only the element
-// name is limited to 0x7e characters here; a longer attribute name fails in the conversion to
-// ANSI.
+// name is limited to 0x7e characters here; an attribute name of more than 0x7f characters fails in
+// the conversion to ANSI. The document takes over the two arrays when OpenElement succeeds.
 // Retail: 0x1001cd10
 HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
                                                wchar_t** starts, unsigned long* lengths)
 {
     unsigned long narrowed = 0;
-    char** names = nullptr;
-    wchar_t** values = nullptr;
+    GunBlockPtr<wchar_t*[]> values;
+    GunBlockPtr<char*[]> names;
     name[nameLength] = L'\0';
     HRESULT result = GunNarrowInPlace(name, nameLength, &narrowed);
     if (result < 0)
@@ -253,18 +260,12 @@ HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long name
     unsigned long pairs = count;
     if (count != 0)
     {
-        names = static_cast<char**>(GunAlloc((count + 1) * sizeof(void*)));
+        names.reset(static_cast<char**>(GunAlloc((count + 1) * sizeof(void*))));
         if (names == nullptr)
-        {
-            result = E_OUTOFMEMORY;
-            goto Cleanup;
-        }
-        values = static_cast<wchar_t**>(GunAlloc((count + 1) * sizeof(void*)));
+            return E_OUTOFMEMORY;
+        values.reset(static_cast<wchar_t**>(GunAlloc((count + 1) * sizeof(void*))));
         if (values == nullptr)
-        {
-            result = E_OUTOFMEMORY;
-            goto Cleanup;
-        }
+            return E_OUTOFMEMORY;
         pairs = count >> 1;
         for (unsigned long index = 0; index < pairs; ++index)
         {
@@ -272,13 +273,13 @@ HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long name
             attrName[lengths[index * 2]] = L'\0';
             result = GunNarrowInPlace(attrName, nameLength, &narrowed);
             if (result < 0)
-                goto Cleanup;
+                return result;
             names[index] = reinterpret_cast<char*>(attrName);
             wchar_t* const value = starts[index * 2 + 1];
             value[lengths[index * 2 + 1]] = L'\0';
             result = GunXMLDecodeEntities(value, lengths[index * 2 + 1], &narrowed);
             if (result < 0)
-                goto Cleanup;
+                return result;
             values[index] = value;
         }
         names[pairs] = nullptr;
@@ -286,15 +287,12 @@ HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long name
     }
     result = Push(reinterpret_cast<char*>(name));
     if (result < 0)
-        goto Cleanup;
-    result = CXmlDocument::OpenElement(m_Document, reinterpret_cast<char*>(name), pairs, names, values);
-    if (result >= 0)
         return result;
-Cleanup:
-    if (names != nullptr)
-        GunFree(names);
-    if (values != nullptr)
-        GunFree(values);
+    result = CXmlDocument::OpenElement(m_Document, reinterpret_cast<char*>(name), pairs, names.get(), values.get());
+    if (result < 0)
+        return result;
+    names.release();
+    values.release();
     return result;
 }
 
@@ -988,47 +986,31 @@ HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocu
 {
     XMLLexer lexer;
     CXmlSaxHandler handler;
-    wchar_t* source = nullptr;
-    HRESULT result;
-    CXmlDocument* const document = new (std::nothrow) CXmlDocument;
+    GunBlockPtr<wchar_t> copy;
+    std::unique_ptr<CXmlDocument, GunXMLDeleter> document(new (std::nothrow) CXmlDocument);
     if (document == nullptr)
-    {
-        result = E_OUTOFMEMORY;
-        goto FreeSource;
-    }
-    CXmlSaxHandler::SetDocument(&handler, document);
+        return E_OUTOFMEMORY;
+    CXmlSaxHandler::SetDocument(&handler, document.get());
     lexer.Init(&handler);
-    if (takeText)
+    if (!takeText)
     {
-        source = text;
+        copy.reset(GunStrDupW(text));
+        if (copy == nullptr)
+            return E_OUTOFMEMORY;
+        text = copy.get();
     }
-    else
-    {
-        source = GunStrDupW(text);
-        if (source == nullptr)
-        {
-            result = E_OUTOFMEMORY;
-            goto FreeDocument;
-        }
-    }
-    result = lexer.Parse(source, length);
+    HRESULT result = lexer.Parse(text, length);
     if (result < 0)
     {
         lexer.GetErrorPos(errorLine, errorColumn);
-        goto FreeDocument;
+        return result;
     }
     result = CXmlSaxHandler::Finish(&handler);
     if (result < 0)
-        goto FreeDocument;
-    CXmlDocument::SetText(document, source);
-    *documentOut = document;
-    return result;
-
-FreeDocument:
-    document->~CXmlDocument();
-    GunFree(document);
-FreeSource:
-    if (source != nullptr && !takeText)
-        GunFree(source);
+        return result;
+    // From here on the document owns the text, also a copy.
+    CXmlDocument::SetText(document.get(), text);
+    copy.release();
+    *documentOut = document.release();
     return result;
 }

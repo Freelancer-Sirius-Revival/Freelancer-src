@@ -13,6 +13,7 @@
 #pragma once
 
 #include "GunEventQueue.h"
+#include "GunMemory.h"
 #include "GunDll/GunDll.h"
 
 #include <windows.h>
@@ -30,7 +31,6 @@ class CGunEventQueue;
 class GunItemList;
 class CGunMessage;
 class CNetSinkBase;
-struct GunBlob;
 struct GunComInit;
 struct GunTransportEvent;
 
@@ -95,7 +95,7 @@ public:
     HRESULT __stdcall SendGunMessage(CGunMessage* message);
     // text in UTF-8 with its terminator, encrypted with the session key. GUN_E_NOTCONNECTED
     // without a session key.
-    HRESULT __stdcall EncryptString(GunBlob** blob, const wchar_t* text);
+    HRESULT __stdcall EncryptString(GunBlobPtr* blob, const wchar_t* text);
     // Posts a flush item unless one is waiting. Always S_OK.
     HRESULT __stdcall ScheduleHostDataFlush();
 

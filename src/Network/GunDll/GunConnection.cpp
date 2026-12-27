@@ -418,43 +418,26 @@ HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
 // The buffer is on the stack; four bytes per character are always enough for UTF-8. If the
 // encryption fails with the last error 0, the plain text is sent.
 // Retail: 0x10001b10
-HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* text)
+HRESULT __stdcall CGunConnection::EncryptString(GunBlobPtr* blob, const wchar_t* text)
 {
     GunBlob* newBlob = nullptr;
     const int size = (int)wcslen(text) * ENCRYPT_BYTES_PER_CHARACTER + ENCRYPT_BUFFER_SLACK;
     BYTE* const buffer = static_cast<BYTE*>(_alloca(size));
-    HRESULT result;
     if (buffer == nullptr)
-    {
-        result = E_OUTOFMEMORY;
-    }
-    else
-    {
-        int length = 0;
-        result = GunWideToUTF8(text, reinterpret_cast<char*>(buffer), size, &length);
-        if (result >= 0)
-        {
-            if (m_SessionKey == nullptr)
-            {
-                result = GUN_E_NOTCONNECTED;
-            }
-            else
-            {
-                DWORD written = (DWORD)length;
-                result = m_SessionKey->Encrypt(buffer, written, (DWORD)size, &written);
-                if (result >= 0)
-                {
-                    result = GunCreateBlob(&newBlob, written, buffer);
-                    if (result >= 0)
-                    {
-                        *blob = newBlob;
-                        newBlob = nullptr;
-                    }
-                }
-            }
-        }
-    }
-    GunFree(newBlob);
+        return E_OUTOFMEMORY;
+    int length = 0;
+    HRESULT result = GunWideToUTF8(text, reinterpret_cast<char*>(buffer), size, &length);
+    if (result < 0)
+        return result;
+    if (m_SessionKey == nullptr)
+        return GUN_E_NOTCONNECTED;
+    DWORD written = (DWORD)length;
+    result = m_SessionKey->Encrypt(buffer, written, (DWORD)size, &written);
+    if (result < 0)
+        return result;
+    result = GunCreateBlob(&newBlob, written, buffer);
+    if (result >= 0)
+        blob->reset(newBlob);
     return result;
 }
 
@@ -534,80 +517,58 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
 // Retail: 0x100070b0
 HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg const* message)
 {
-    CGunConInfoMsg reply;
-    DWORD clientRandom = 0;
-    GunBlob* wrappedKey = nullptr;
-    GunBlob* cdKey = nullptr;
-    CryptKey* newKey = nullptr;
-    HRESULT result;
     if (!message->IsReady())
+        return GUN_E_NOTINITIALIZED;
+    HRESULT result = message->GetHR();
+    if (result < 0)
     {
-        result = GUN_E_NOTINITIALIZED;
-        goto Done;
+        m_Status = IGunConnection::STATUS_FAILED;
+        m_LastError = result;
+        return result;
     }
+    if (m_CryptContext == nullptr)
     {
-        result = message->GetHR();
-        const unsigned long cx = message->GetCx();
-        const DWORD serverRandom = (DWORD)message->GetRandom();
-        const GunBlob* const serverKey = message->GetRsaKey();
-        if (result < 0)
-        {
-            m_Status = IGunConnection::STATUS_FAILED;
-            m_LastError = result;
-            goto Done;
-        }
+        m_CryptContext = new (std::nothrow) CryptContext;
         if (m_CryptContext == nullptr)
-        {
-            m_CryptContext = new (std::nothrow) CryptContext;
-            if (m_CryptContext == nullptr)
-            {
-                result = E_OUTOFMEMORY;
-                goto failed;
-            }
-            result = m_CryptContext->SetContainer(GUN_CRYPT_CONTAINER_NAME, true);
-            if (result < 0)
-                goto failed;
-        }
-        result = m_CryptContext->ImportPublicKey(serverKey);
+            return E_OUTOFMEMORY;
+        result = m_CryptContext->SetContainer(GUN_CRYPT_CONTAINER_NAME, true);
         if (result < 0)
-            goto failed;
-        result = m_CryptContext->GenRandom(sizeof(clientRandom), reinterpret_cast<BYTE*>(&clientRandom));
-        if (result < 0)
-            goto failed;
-        result = m_CryptContext->DeriveSessionKey(&newKey, clientRandom, serverRandom);
-        if (result < 0)
-            goto failed;
-        // The key of an earlier ConnectRes.
-        if (m_SessionKey != nullptr)
-        {
-            delete m_SessionKey;
-            m_SessionKey = nullptr;
-        }
-        result = newKey->ExportSimpleBlob(&wrappedKey);
-        if (result < 0)
-            goto failed;
-        m_SessionKey = newKey;
-        result = EncryptString(&cdKey, m_KeyName);
-        if (result < 0)
-            goto failed;
-        result = reply.Init(cx, (int)m_Locale, cdKey, m_AppGUIDText, wrappedKey);
-        if (result < 0)
-            goto failed;
+            return result;
+    }
+    result = m_CryptContext->ImportPublicKey(message->GetRsaKey());
+    if (result < 0)
+        return result;
+    DWORD clientRandom = 0;
+    result = m_CryptContext->GenRandom(sizeof(clientRandom), reinterpret_cast<BYTE*>(&clientRandom));
+    if (result < 0)
+        return result;
+
+    CGunConInfoMsg reply;
+    GunBlobPtr cdKey;
+    GunBlobPtr wrappedKey;
+    std::unique_ptr<CryptKey> newKey;
+    result = m_CryptContext->DeriveSessionKey(&newKey, clientRandom, (DWORD)message->GetRandom());
+    if (result < 0)
+        return result;
+    // The key of an earlier ConnectRes.
+    delete m_SessionKey;
+    m_SessionKey = nullptr;
+    result = newKey->ExportSimpleBlob(&wrappedKey);
+    if (result < 0)
+        return result;
+    m_SessionKey = newKey.release();
+
+    // EncryptString uses the new session key.
+    result = EncryptString(&cdKey, m_KeyName);
+    if (result >= 0)
+        result = reply.Init(message->GetCx(), (int)m_Locale, cdKey.get(), m_AppGUIDText, wrappedKey.get());
+    if (result >= 0)
         result = SendGunMessage(&reply);
-        if (result < 0)
-            goto failed;
-        newKey = nullptr;
-        goto Done;
-    }
-failed:
-    if (newKey != nullptr)
+    if (result < 0)
     {
+        delete m_SessionKey;
         m_SessionKey = nullptr;
-        delete newKey;
     }
-Done:
-    GunFree(wrappedKey);
-    GunFree(cdKey);
     return result;
 }
 

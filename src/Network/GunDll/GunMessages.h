@@ -286,6 +286,9 @@ public:
     struct LayoutCheck;
 
 private:
+    // Vid, VIdx and VTotal; each can be missing. On a failure the members keep their values.
+    HRESULT ParseView();
+
     unsigned long m_RowCount;
     GunRow** m_Rows;
     int m_Vid;

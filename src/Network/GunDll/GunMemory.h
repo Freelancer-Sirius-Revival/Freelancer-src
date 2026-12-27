@@ -8,6 +8,7 @@
 #include <windows.h>
 
 #include <cstddef>
+#include <memory>
 #include <new>
 
 // The tags are four letters.
@@ -34,6 +35,15 @@ void* GunAlloc(size_t size);
 // The library's operator delete. null and blocks with an unknown tag are left alone.
 void GunFree(void* data);
 
+struct GunFreeDeleter
+{
+    void operator()(void* data) const { GunFree(data); }
+};
+
+// Owns a block of GunAlloc that holds a T or, for T[], an array.
+template <typename T>
+using GunBlockPtr = std::unique_ptr<T, GunFreeDeleter>;
+
 // Copies length bytes of data into a new blob, which is one block of GunAlloc.
 HRESULT GunCreateBlob(struct GunBlob** blob, unsigned long length, const void* data);
 
@@ -43,6 +53,8 @@ struct GunBlob
     unsigned long Length;
     unsigned char* Bytes;
 };
+
+typedef GunBlockPtr<GunBlob> GunBlobPtr;
 
 // A pool of elements of one size. It keeps one freed element outside the lock and the others in a
 // list. With guards every element has a tag in front and behind; an element with wrong tags is
