@@ -196,9 +196,19 @@ SAVE_POINTS = {
 }
 
 
-def start_save(save: str, start_name: str) -> str:
+def save_position(script: MissionScript, trigger: str) -> str:
+    """The place of the save point `trigger`, "0, 0, 0" when the script gives none. A trigger with
+    Cnd_SpaceEnter sets it after the ship has got its place, so the save must have it."""
+    for name, values in script.triggers[trigger].actions:
+        if name == "Act_SetInitialPlayerPos":
+            return ", ".join(values[:3])
+    return "0, 0, 0"
+
+
+def start_save(save: str, start_name: str, position: str = "0, 0, 0") -> str:
     """The save `save` (plain text, on a base) changed so that the mission `start_name` starts with
-    it, or with `<mission>, <trigger>` goes on at that save point."""
+    it, or with `<mission>, <trigger>` goes on at that save point. `position`: the ship's place at a
+    save point in space."""
     mission, _, trigger = (part.strip().lower() for part in start_name.partition(","))
     start = STORY_STARTS.get(mission)
     if start is None:
@@ -230,7 +240,7 @@ def start_save(save: str, start_name: str) -> str:
         if section == "storyinfo":
             continue
         if section == "player" and key in changed:
-            line = f"{key} = {changed[key]}" if changed[key] is not None else "pos = 0, 0, 0"
+            line = f"{key} = {changed[key]}" if changed[key] is not None else f"pos = {position}"
         lines.append(line)
     return "\r\n".join(lines) + "\r\n"
 

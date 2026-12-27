@@ -323,6 +323,15 @@ class StartSaveTest(unittest.TestCase):
         lines = mission_script.start_save(self.SAVE, "m03, launch_key_save_to_willard_battle").splitlines()
         self.assertIn("system = Li02", lines)
 
+    def test_position(self):
+        text = "\n".join(["[Trigger]", "nickname = save_a", "Cnd_SpaceEnter = Li01",
+                          "Act_SetInitialPlayerPos = 10, -2, 30, 1, 0, 0, 0",
+                          "[Trigger]", "nickname = save_b", "Cnd_PlayerLaunch = no_params"])
+        script = mission_script.parse_mission(text, "m99")
+        self.assertEqual(mission_script.save_position(script, "save_a"), "10, -2, 30")
+        self.assertEqual(mission_script.save_position(script, "save_b"), "0, 0, 0")
+        self.assertIn("pos = 10, -2, 30", mission_script.start_save(self.SAVE, "m10, key_save_hamburg", "10, -2, 30"))
+
     def test_unknown_mission(self):
         for name in ("m00", "m10, no_trigger"):
             with self.subTest(name=name), self.assertRaises(ValueError):
