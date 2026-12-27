@@ -447,7 +447,7 @@ Any other header or key is ignored.
 
 ## 8. Petal database (`[Data] PetalDB`)
 
-`PetalInterfaceDatabase::LoadFromINI` in [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp) reads only `[ObjectTable]` sections and logs an error if it cannot open the file. The keys are `room` (category 0), `cart` (category 5, equipment cart) and `prop` (category 6), case-insensitive. An unknown key logs "Invalid category" and the line is ignored.
+`PetalInterfaceDatabase::LoadFromINI` in [PetalInterfaceDatabase.cpp](../../src/Game/Common/Archetypes/PetalInterfaceDatabase.cpp) reads only `[ObjectTable]` sections and logs an error if it cannot open the file. The keys are `room` (category 0), `cart` (category 5, equipment cart) and `prop` (category 6), case-insensitive.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|

@@ -102,6 +102,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unable to open Loadout file %s", __FILE__, __LINE__, path);
         return 0;
     }
+    reader.WarnUnknownNames();
 
     while (reader.ReadHeader())
     {
@@ -139,6 +140,10 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                           "%s(%d) : *** ERROR: %s: [Loadout] %s line before the nickname; the line "
                           "is left out\n",
                           __FILE__, __LINE__, reader.GetFileName(), reader.GetName());
+                }
+                else
+                {
+                    reader.AcceptName();
                 }
             }
             else if (reader.IsValue("equip"))
