@@ -67,14 +67,11 @@ namespace
             s_PresentAllowed = active;
         s_DrawsFramesWhileInactive = keepRunning && (s_DrawWhenInactive || IsSinglePlayerSession());
 
-        // Only full screen locks the cursor in the window at all times.
-        if (g_RenderSurfaceFullscreen && !s_AppActive && active)
-            g_RenderPostCreate = false;
+        if (!s_AppActive && active)
+            RenderMgrOnReactivated();
         s_AppActive = active;
         UpdateAudioFocus(active);
-        MouseSetEnabled(active, (int)g_RenderSurfaceWidth,
-                        (int)g_RenderSurfaceHeight, g_RenderSurfaceFullscreen);
-        RenderMgrUpdateCursorClip();
+        RenderMgrUpdateMouse();
     }
 
     bool OnSysCommandClose()
@@ -161,7 +158,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         return 0;
     case WM_ERASEBKGND:
         // The renderer draws the whole surface.
-        if (g_RenderPostCreate)
+        if (RenderMgrBuffersReady())
             return TRUE;
         break;
     case WM_ACTIVATEAPP:

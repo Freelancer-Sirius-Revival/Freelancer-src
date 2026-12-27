@@ -12,30 +12,24 @@ struct DisplaySettings;
 struct RenderMode;
 struct PipelineDisplayMode;
 
-// The style of the framed window ([Display] window_frame of decomp_extended.ini).
-extern int g_GameWindowedStyle;
-
 HWND CreateGameWindow(const char* className, DisplaySettings const* display, const char* title);
 void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height);
 
-extern HWND g_RenderMgrWindow;
 extern unsigned g_RenderSurfaceWidth;   // the size that the interface is laid out for
 extern unsigned g_RenderSurfaceHeight;
-extern bool g_RenderSurfaceFullscreen;
-extern bool g_RenderMgrShuttingDown;
-extern float g_RenderGamma;             // the gamma option plus [Graphics] gamma_min
-extern bool g_RenderDither;
 // The mip filter of the first texture stage, a D3DTEXTUREFILTERTYPE ([Graphics]
 // texture_mip_filter).
 extern int g_RenderMipFilter;
-// The buffers are usable. False makes the next frame create them again.
-extern bool g_RenderPostCreate;
-// The current frame could be started.
-extern bool g_RenderFrameBegun;
-// The x87 precision in bits: frames are drawn with the one that Direct3D leaves behind, everything
-// else runs with the wanted one.
-extern int g_FpuPrecisionWanted;
-extern int g_FpuPrecisionFound;
+
+// How much larger the framed window is than its surface ([Display] window_frame of
+// decomp_extended.ini).
+SIZE RenderMgrWindowFrameSize();
+// False after a lost device or a failed frame. The next frame creates the buffers again.
+bool RenderMgrBuffersReady();
+// The window is active again. Exclusive full screen needs new buffers then.
+void RenderMgrOnReactivated();
+// Call it when the game becomes active or inactive.
+void RenderMgrUpdateMouse();
 
 // False when the device has no gamma control.
 bool RenderMgrApplyGamma();

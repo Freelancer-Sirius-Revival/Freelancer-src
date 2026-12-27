@@ -57,10 +57,9 @@ namespace
         RECT workArea;
         if (!SystemParametersInfoA(SPI_GETWORKAREA, 0, &workArea, 0))
             return true;
-        RECT frame = {0, 0, width, height};
-        AdjustWindowRectEx(&frame, (DWORD)g_GameWindowedStyle, FALSE, 0);
-        return frame.right - frame.left <= workArea.right - workArea.left &&
-               frame.bottom - frame.top <= workArea.bottom - workArea.top;
+        SIZE const frame = RenderMgrWindowFrameSize();
+        return width + frame.cx <= workArea.right - workArea.left &&
+               height + frame.cy <= workArea.bottom - workArea.top;
     }
 
     // Smallest first.
