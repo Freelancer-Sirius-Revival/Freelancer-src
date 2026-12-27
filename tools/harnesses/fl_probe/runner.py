@@ -2067,6 +2067,8 @@ def running_processes(names: set[str]) -> list[tuple[str, int]]:
 
 
 GAME_PROCESS_NAMES = {"freelancer.exe", "flserver.exe"}
+# How long a multiplayer run waits for the server of the run before to exit.
+OTHER_SERVER_WAIT_S = 20.0
 SW_SHOWNOACTIVATE = 4
 SW_SHOWMINNOACTIVE = 7
 
@@ -2089,12 +2091,18 @@ def report_other_game_processes() -> list[dict[str, Any]]:
     return found
 
 
-def refuse_other_servers(processes: list[dict[str, Any]]) -> None:
+def refuse_other_servers(processes: list[dict[str, Any]], wait_s: float = OTHER_SERVER_WAIT_S) -> None:
     """A multiplayer scenario selects the first row of the server list. Another FLServer on this
-    machine is in that list too, and the test would join it and create a character there."""
-    servers = [str(p["pid"]) for p in processes if p["name"].lower() == "flserver.exe"]
+    machine is in that list too, and the test would join it and create a character there. A server
+    that is about to exit gets wait_s seconds."""
+    servers = [p["pid"] for p in processes if p["name"].lower() == "flserver.exe"]
+    deadline = time.monotonic() + wait_s
+    while servers and time.monotonic() < deadline:
+        time.sleep(0.5)
+        servers = [pid for _, pid in running_processes({"flserver.exe"})]
     if servers:
-        raise RuntimeError(f"FLServer.exe is already running (process {', '.join(servers)}): the test "
+        listing = ", ".join(str(pid) for pid in servers)
+        raise RuntimeError(f"FLServer.exe is already running (process {listing}): the test "
                            "client could join it. Close it first; nothing was started.")
 
 
