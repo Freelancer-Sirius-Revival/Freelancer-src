@@ -958,7 +958,7 @@ RmOfferQuery::RmOfferQuery()
     , OfferBase(0)
     , Difficulty(0.0f)
     , ObjectiveZone(0)
-    , PlayerID(0)
+    , PlayerID(NO_CLIENT_ID)
     , DestSys(NO_SYSTEM_ID)
 {
     ObjectivePos = {0.0f, 0.0f, 0.0f};
@@ -2602,7 +2602,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
         if (x * x + y * y + z * z == 0.0)
             return false;
     }
-    if (query->PlayerID == 0)
+    if (query->PlayerID == NO_CLIENT_ID)
         return false;
     if (query->DestSys == NO_SYSTEM_ID)
         return false;

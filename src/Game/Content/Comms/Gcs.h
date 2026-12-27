@@ -206,10 +206,10 @@ public:
 
     void ClearPlayerIDs() { m_PlayerIDs.clear(); }
     void ReservePlayerIDs(size_t count) { m_PlayerIDs.reserve(count); }
-    void AddPlayerID(unsigned int playerID) { m_PlayerIDs.push_back(playerID); }
+    void AddPlayerID(GameClientID playerID) { m_PlayerIDs.push_back(playerID); }
 
 private:
-    std::vector<unsigned int> m_PlayerIDs;
+    std::vector<GameClientID> m_PlayerIDs;
 };
 
 // A conversation owns its lines and plays them in order.

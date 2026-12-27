@@ -24,15 +24,15 @@ public:
     CRandomMissionObject(unsigned int controllerID, CRandomMissionData* data);
     ~CRandomMissionObject() override;
 
-    CMissionPlayer* GetOrCreatePlayer(unsigned int playerID) override;
+    CMissionPlayer* GetOrCreatePlayer(GameClientID playerID) override;
     // Takes the players of the new player's group.
-    void SetPlayer(unsigned int playerID) override;
+    void SetPlayer(GameClientID playerID) override;
     // Passes the message to the state machines.
     void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
     void OnMissionSucceed() override;
 
     virtual std::vector<CContentPlayerState*>* GetPlayerStates();
-    virtual std::map<unsigned int, CContentPlayerState*>* GetPlayerStateMap();
+    virtual std::map<GameClientID, CContentPlayerState*>* GetPlayerStateMap();
     // The number of lives left.
     virtual bool UpdatePlayerCountObjective(CMissionPlayer* player, bool* changed);
     virtual int DecrementPlayerCount();
@@ -40,18 +40,18 @@ public:
     virtual int GetPlayerCount() const;
     // Leaving the group counts as an abort.
     virtual void FailMission(RmFailReason reason);
-    virtual void RemoveMissionPlayer(unsigned int playerID, RmFailReason reason);
+    virtual void RemoveMissionPlayer(GameClientID playerID, RmFailReason reason);
     virtual void RefreshAllObjectives();
     // Sends the objectives only when one has changed.
-    virtual void RefreshObjectives(unsigned int playerID);
+    virtual void RefreshObjectives(GameClientID playerID);
     // The "launch to space" objective of a docked player.
     virtual bool UpdateDockedObjective(CMissionPlayer* player, bool* changed);
     // The path to the mission's system.
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
     // Each player name and faction counts once unless force is set.
-    virtual void ChangePlayerReputation(unsigned int playerID, unsigned int group, float delta,
+    virtual void ChangePlayerReputation(GameClientID playerID, unsigned int group, float delta,
                                         bool force, bool empathy);
-    virtual void ChangePlayerReputationAlways(unsigned int playerID, unsigned int group,
+    virtual void ChangePlayerReputationAlways(GameClientID playerID, unsigned int group,
                                               float delta);
     virtual void ChangeGroupReputation(unsigned int group, float delta, bool empathy);
     virtual void ChangeGroupReputationAlways(unsigned int group, float delta);
@@ -60,15 +60,15 @@ protected:
     // Handles the controller messages.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    void UpdatePlayerSystemFlags(unsigned int playerID, StarSystemID systemID);
+    void UpdatePlayerSystemFlags(GameClientID playerID, StarSystemID systemID);
     // After a load.
-    void RejoinPlayer(unsigned int playerID);
+    void RejoinPlayer(GameClientID playerID);
     // ABORT_MISSION.
-    void OnPlayerLeftGroup(unsigned int playerID);
-    void AddGroupMember(unsigned int playerID);
+    void OnPlayerLeftGroup(GameClientID playerID);
+    void AddGroupMember(GameClientID playerID);
     // Whether the player's reputation with the group was changed before. Also true for a player
     // whose name comes later.
-    bool HasReputationEntry(unsigned int playerID, unsigned int group);
+    bool HasReputationEntry(GameClientID playerID, unsigned int group);
     // Adds a life for each new name, up to 8.
     void AddPlayerName(std::wstring const& name);
 
@@ -78,7 +78,7 @@ protected:
     // In group order; in id order once a player has left or loaded.
     std::vector<CContentPlayerState*> m_PlayerStates;
     // By player id.
-    std::map<unsigned int, CContentPlayerState*> m_PlayerStateMap;
+    std::map<GameClientID, CContentPlayerState*> m_PlayerStateMap;
     // The lives of the group.
     int m_PlayerCount = 0;
     // Everybody who was in the mission.
@@ -112,7 +112,7 @@ public:
     void EndMission() override;
     void OnMissionSucceed() override;
     void FailMission(RmFailReason reason) override;
-    void RemoveMissionPlayer(unsigned int playerID, RmFailReason reason) override;
+    void RemoveMissionPlayer(GameClientID playerID, RmFailReason reason) override;
     // 1 for an unknown reason.
     virtual unsigned int GetReasonIDs(RmFailReason reason) const;
 

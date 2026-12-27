@@ -244,10 +244,10 @@ public:
 class CRmPlayerLeftMessage : public CStateMachineMessage
 {
 public:
-    explicit CRmPlayerLeftMessage(unsigned int playerID);
+    explicit CRmPlayerLeftMessage(GameClientID playerID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int PlayerID;
+    GameClientID PlayerID;
 };
 
 // A text with parameters: a string id and the values that Build puts into it.

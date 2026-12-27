@@ -58,7 +58,7 @@ struct CRmTreePath
 class CRmMissionDataBase : public pub::Controller::CCreateParms, public CContentRefObject
 {
 public:
-    unsigned int PlayerID = 0;
+    GameClientID PlayerID = NO_CLIENT_ID;
     StarSystemID DestSys = NO_SYSTEM_ID;
     int OfferGroup = -1;
     unsigned int EnemyGroup = NO_AFFILIATION;
@@ -117,7 +117,7 @@ enum RmCreateResult
 // What a new mission is made from.
 struct RmMissionRequest
 {
-    unsigned int PlayerID;
+    GameClientID PlayerID;
     unsigned int OfferBase;
     int OfferGroup;
     float Difficulty;
@@ -137,7 +137,7 @@ public:
                               CRandomMissionData** outMission);
     // Reads [RandomMission] of a saved game.
     virtual bool Load(INIReader* reader, CRandomMissionData** outMission,
-                      unsigned int playerID);
+                      GameClientID playerID);
     // Does nothing. The offers call it before they release the loader.
     virtual void ReleaseMission(CRandomMissionData* mission);
     virtual void GetOfferDescription(CRandomMissionData const* mission,
@@ -150,18 +150,18 @@ private:
     // Builds the offer from the seed. Returns RM_CREATE_OK or RM_CREATE_NO_OFFER.
     int FinalizeMission();
     // True when there is no way, or a gate on it is locked for the player.
-    bool IsRouteBlocked(StarSystemID fromSystem, StarSystemID toSystem, unsigned int playerID) const;
+    bool IsRouteBlocked(StarSystemID fromSystem, StarSystemID toSystem, GameClientID playerID) const;
     // 0 when there is none.
-    unsigned int PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
+    unsigned int PickObjectiveZone(GameClientID playerID, CSystemInfo* system,
                                    Vector const& position, float range);
     // Zones near the position, along the trade lanes and behind the jumps.
-    void CollectZonesInRange(unsigned int playerID, CSystemInfo* system,
+    void CollectZonesInRange(GameClientID playerID, CSystemInfo* system,
                              Vector const& position, float range,
                              std::vector<unsigned int>* outZones);
-    void CollectZonesAlongTradeLanes(unsigned int playerID, CSystemInfo* system,
+    void CollectZonesAlongTradeLanes(GameClientID playerID, CSystemInfo* system,
                                      Vector const& position, float range,
                                      std::vector<unsigned int>* outZones);
-    void CollectZonesThroughJumps(unsigned int playerID, CSystemInfo const* system,
+    void CollectZonesThroughJumps(GameClientID playerID, CSystemInfo const* system,
                                   Vector const& position, float range,
                                   std::vector<unsigned int>* outZones);
     // A random faction of the system that is hostile to offerGroup, or NO_AFFILIATION.

@@ -52,7 +52,7 @@ CStateMachineMessage* CRmMachineFailedMessage::Clone() const
 }
 
 // Retail: 0x06f86e40
-CRmPlayerLeftMessage::CRmPlayerLeftMessage(unsigned int playerID)
+CRmPlayerLeftMessage::CRmPlayerLeftMessage(GameClientID playerID)
     : CStateMachineMessage(RM_MSG_PLAYER_LEFT)
     , PlayerID(playerID)
 {

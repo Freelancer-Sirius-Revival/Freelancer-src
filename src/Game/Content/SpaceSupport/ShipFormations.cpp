@@ -42,7 +42,7 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
         }
     }
 
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players = GetContentPlayerStates();
+    std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players = GetContentPlayerStates();
     for (auto const& [playerID, player] : players)
     {
         CContentShipBase* ship = player->GetShipObject();
@@ -69,7 +69,7 @@ CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
                 return ship;
         }
 
-        std::map<unsigned int, std::unique_ptr<CContentPlayerState>> const& players = GetContentPlayerStates();
+        std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players = GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
         {
             CContentShipBase* ship = player->GetShipObject();

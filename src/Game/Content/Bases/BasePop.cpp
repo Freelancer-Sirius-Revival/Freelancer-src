@@ -35,13 +35,13 @@ namespace
         explicit CBasePop(unsigned int controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        bool HasPlayer(unsigned int playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
+        bool HasPlayer(GameClientID playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
 
     private:
-        void OnLocationEnter(unsigned int playerID, unsigned int roomID);
-        void OnLocationExit(unsigned int playerID);
+        void OnLocationEnter(GameClientID playerID, unsigned int roomID);
+        void OnLocationExit(GameClientID playerID);
         // Player id -> the characters created for the room the player is in.
-        std::map<unsigned int, std::vector<BarCharacterList::iterator>> m_PlayerNpcs;
+        std::map<GameClientID, std::vector<BarCharacterList::iterator>> m_PlayerNpcs;
     };
 
     // The part of a placement name found so far.
@@ -189,7 +189,7 @@ namespace
         s_BasePopInstance = this;
     }
 
-    void CBasePop::OnLocationEnter(unsigned int playerID, unsigned int roomID)
+    void CBasePop::OnLocationEnter(GameClientID playerID, unsigned int roomID)
     {
         CContentPlayerState const* state = FindContentPlayerState(playerID);
         if (state == nullptr)
@@ -220,9 +220,9 @@ namespace
     }
 
     // The characters of the room fixtures stay until the player leaves the base.
-    void CBasePop::OnLocationExit(unsigned int playerID)
+    void CBasePop::OnLocationExit(GameClientID playerID)
     {
-        std::map<unsigned int, std::vector<BarCharacterList::iterator>>::iterator found =
+        std::map<GameClientID, std::vector<BarCharacterList::iterator>>::iterator found =
             m_PlayerNpcs.find(playerID);
         if (found == m_PlayerNpcs.end())
             return;
@@ -250,7 +250,7 @@ namespace
 } // namespace
 
 // Retail: 0x06eb3390
-bool __cdecl BasePopHasPlayer(unsigned int playerID)
+bool __cdecl BasePopHasPlayer(GameClientID playerID)
 {
     CBasePop const* instance = s_BasePopInstance;
     if (instance == nullptr)
