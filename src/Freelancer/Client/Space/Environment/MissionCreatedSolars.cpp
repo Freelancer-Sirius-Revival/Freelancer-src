@@ -4,6 +4,7 @@
 
 #include "MissionCreatedSolars.h"
 
+#include "Common/ClientFileNames.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -39,6 +40,7 @@ namespace
         INIReader reader;
         if (!reader.Open(path, false))
             return;
+        reader.WarnUnknownNames(MISSION_CREATED_SOLAR_NAMES);
 
         unsigned baseID = 0;
         int idsInfo = 0;
@@ -100,6 +102,7 @@ bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
         INIReader reader;
         if (reader.Open(path, false))
         {
+            reader.WarnUnknownNames(KEYS_ONLY);
             while (reader.ReadHeader())
             {
                 if (!reader.IsHeader("MissionCreatedNonDockableSolar"))

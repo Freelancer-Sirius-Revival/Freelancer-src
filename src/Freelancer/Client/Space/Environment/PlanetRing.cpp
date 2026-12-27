@@ -7,6 +7,7 @@
 
 #include "DALib/DALib.h"
 #include "AsteroidBillboardBatch.h"
+#include "Common/ClientFileNames.h"
 #include "Common/Csys.h"
 #include "Common/INIColor.h"
 #include "Common/INIReader.h"
@@ -625,6 +626,7 @@ void CPlanetRing::Load(char const* iniPath,
     GetFileSysPath(fullPath, iniPath, DALib::g_DataFileSystem);
     if (reader.Open(fullPath, false) && reader.ReadHeader())
     {
+        reader.WarnUnknownNames(RING_NAMES);
         do
         {
             if (reader.IsHeader("TexturePanels"))

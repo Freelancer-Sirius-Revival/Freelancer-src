@@ -6,6 +6,7 @@
 #include "NebulaEffect.h"
 #include "NebulaEffectInternal.h"
 #include "Decomp/BitCast.h"
+#include "Common/ClientFileNames.h"
 #include "Common/ColorRGB.h"
 
 #include "Space/Effects/CliLauncher.h"
@@ -600,6 +601,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     }
     else
     {
+        reader.WarnUnknownNames(NEBULA_NAMES);
         while (reader.ReadHeader())
         {
             if (reader.IsHeader("Exterior"))

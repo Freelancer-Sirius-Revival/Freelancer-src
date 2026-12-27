@@ -8,6 +8,7 @@
 #include "CliAsteroid.h"
 #include "NebulaEffect.h"
 #include "Space/Objects/ClientObjDB.h"
+#include "Common/ClientFileNames.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
@@ -153,7 +154,11 @@ namespace
             while (reader.ReadValue())
             {
                 if (!reader.IsValue("nickname"))
+                {
+                    // Keys before the nickname are skipped.
+                    reader.AcceptName();
                     continue;
+                }
                 char const* nick = reader.GetValueString();
                 if (nick != nullptr && _stricmp(nick, nickname) == 0)
                     return true;
@@ -174,6 +179,7 @@ namespace
         INIReader reader;
         if (!reader.Open(iniPath, false))
             return STAR_SECTION_NOT_LOADED;
+        reader.WarnUnknownNames(KEYS_ONLY);
 
         bool const found = FindStarSection(reader, header, nickname);
         if (found)
@@ -932,6 +938,7 @@ StarLoadResult CStarSphere::Load(char const* iniPath, char const* nickname)
     }
     else
     {
+        reader.WarnUnknownNames(KEYS_ONLY);
         if (FindStarSection(reader, "star", nickname))
         {
             result = STAR_LOADED;
@@ -941,7 +948,7 @@ StarLoadResult CStarSphere::Load(char const* iniPath, char const* nickname)
                 {
                     m_Radius = reader.GetValueFloat(0);
                 }
-                else if (!starGlow && reader.IsValue("star_glow"))
+                else if (reader.IsValue("star_glow") && !starGlow)
                 {
                     starGlow =
                         m_StarGlow.LoadFromINI(iniPath, reader.GetValueString()) ==
@@ -957,19 +964,19 @@ StarLoadResult CStarSphere::Load(char const* iniPath, char const* nickname)
                         m_StarCenter.reset();
                     }
                 }
-                else if (!lensFlare && reader.IsValue("lens_flare"))
+                else if (reader.IsValue("lens_flare") && !lensFlare)
                 {
                     lensFlare =
                         m_LensFlare.LoadFromINI(iniPath, reader.GetValueString()) ==
                         STAR_SECTION_LOADED;
                 }
-                else if (!lensGlow && reader.IsValue("lens_glow"))
+                else if (reader.IsValue("lens_glow") && !lensGlow)
                 {
                     lensGlow =
                         m_SunBody.LensGlowLoadFromINI(iniPath, reader.GetValueString()) ==
                         STAR_SECTION_LOADED;
                 }
-                else if (!spines && reader.IsValue("spines"))
+                else if (reader.IsValue("spines") && !spines)
                 {
                     spines =
                         m_Spines.LoadFromINI(iniPath, reader.GetValueString()) ==

@@ -103,3 +103,24 @@ inline constexpr UnreadName GATE_TUNNEL_NAMES[] = {
     {READ_NOWHERE, "layer", "far_alpha_factor"},
     {READ_NOWHERE, "layer", "near_alpha_factor"},
 };
+
+// Nebulae (NebulaEffect.cpp).
+inline constexpr UnreadName NEBULA_NAMES[] = {
+    {READ_NOWHERE, "Exclusion Zones", "color"},
+    {READ_NOWHERE, "Fog", "fog_enabled"},
+    {READ_NOWHERE, "properties", WHOLE_SECTION},
+};
+
+// Rings of planets (PlanetRing.cpp).
+inline constexpr UnreadName RING_NAMES[] = {
+    {READ_NOWHERE, "Exterior", "fade_range"},
+    {READ_NOWHERE, "Exterior", "inner_edge"},
+    {READ_NOWHERE, "Exterior", "outer_edge"},
+    {READ_NOWHERE, "Exterior", "thickness_edge"},
+};
+
+// MissionCreatedSolars.ini (MissionCreatedSolars.cpp). FindMissionCreatedNonDockableSolar reads the
+// other section.
+inline constexpr UnreadName MISSION_CREATED_SOLAR_NAMES[] = {
+    {READ_ELSEWHERE, "MissionCreatedNonDockableSolar", WHOLE_SECTION},
+};
