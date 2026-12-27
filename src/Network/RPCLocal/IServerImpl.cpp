@@ -305,34 +305,34 @@ void IServerImpl::ReqChangeCash(int delta, GameClientID sessionID)
 }
 
 // Retail: 0x06d8d480
-void IServerImpl::BaseEnter(unsigned int baseID, GameClientID sessionID)
+void IServerImpl::BaseEnter(UniverseBaseID baseID, GameClientID sessionID)
 {
     SendToServer<CClientEnterBasePacket>(this, baseID);
 }
 // Retail: 0x06d8d4c0
-void IServerImpl::BaseExit(unsigned int baseID, GameClientID sessionID)
+void IServerImpl::BaseExit(UniverseBaseID baseID, GameClientID sessionID)
 {
     SendToServer<CClientExitBasePacket>(this, baseID);
 }
 // Retail: 0x06d8d400
-void IServerImpl::LocationEnter(unsigned int locationID, GameClientID sessionID)
+void IServerImpl::LocationEnter(BaseRoomID locationID, GameClientID sessionID)
 {
     SendToServer<CClientEnterLocationPacket>(this, locationID);
 }
 // Retail: 0x06d8d440
-void IServerImpl::LocationExit(unsigned int locationID, GameClientID sessionID)
+void IServerImpl::LocationExit(BaseRoomID locationID, GameClientID sessionID)
 {
     SendToServer<CClientExitLocationPacket>(this, locationID);
 }
 // Retail: 0x06d8d500
-void IServerImpl::BaseInfoRequest(unsigned int baseID, GameClientID sessionID, bool full)
+void IServerImpl::BaseInfoRequest(UniverseBaseID baseID, GameClientID sessionID, bool full)
 {
-    SendToServer<CClientRequestBaseInfoPacket>(this, PayloadClientInfoRequest{baseID, full});
+    SendToServer<CClientRequestBaseInfoPacket>(this, PayloadClientInfoRequest{(unsigned int)baseID, full});
 }
 // Retail: 0x06d8d550
-void IServerImpl::LocationInfoRequest(unsigned int locationID, GameClientID sessionID, bool full)
+void IServerImpl::LocationInfoRequest(BaseRoomID locationID, GameClientID sessionID, bool full)
 {
-    SendToServer<CClientRequestLocationInfoPacket>(this, PayloadClientInfoRequest{locationID, full});
+    SendToServer<CClientRequestLocationInfoPacket>(this, PayloadClientInfoRequest{(unsigned int)locationID, full});
 }
 
 // Retail: 0x06d8da40
@@ -627,7 +627,7 @@ void IServerImpl::DumpPacketStats(const char* /*name*/)
 {
 }
 // Retail: 0x06d8dbb0
-void IServerImpl::Dock(const unsigned int& baseID, const GameClientID& sessionID)
+void IServerImpl::Dock(const UniverseBaseID& baseID, const GameClientID& sessionID)
 {
     SendToServer<CClientDockPacket>(this, baseID);
 }

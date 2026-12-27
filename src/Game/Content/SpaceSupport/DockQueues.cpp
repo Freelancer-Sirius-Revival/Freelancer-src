@@ -969,9 +969,9 @@ void __cdecl DropPlayersLockedOutOfGate(WorldObjectID shipID, WorldObjectID dock
 // Retail: 0x06f6cb20
 bool __cdecl IsGroupAtDockBase(ReputationGroupID group, WorldObjectID objectID)
 {
-    unsigned int baseID = 0;
+    UniverseBaseID baseID = NO_BASE_ID;
     pub::SpaceObj::GetDockingTarget(objectID, baseID);
-    if (baseID == 0)
+    if (baseID == NO_BASE_ID)
         return false;
     CContentBase* base = FindContentBaseInfo(baseID);
     return base != nullptr && base->FindFaction(group) != nullptr;

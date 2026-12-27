@@ -82,7 +82,7 @@ struct MenuNavState
     void ReleaseActivePage();
 
     // The scene behind the menu.
-    void EnterIntroBase(unsigned baseID);
+    void EnterIntroBase(UniverseBaseID baseID);
 
 private:
     void EnterMainMenu();

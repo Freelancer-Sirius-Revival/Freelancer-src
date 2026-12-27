@@ -76,12 +76,12 @@ void TimerCheckKick()
 			const auto* config = FLHookConfig::c();
 			if (config->general.antiBaseIdle)
 			{ // anti base-idle check
-				uint baseId = 0;
+				UniverseBaseID baseId = NO_BASE_ID;
 				pub::Player::GetBase(client, baseId);
 				// Decomp port: also for a player who was docked before the setting was switched on.
-				if (baseId && !ClientInfo[client].iBaseEnterTime)
+				if (baseId != NO_BASE_ID && !ClientInfo[client].iBaseEnterTime)
 					ClientInfo[client].iBaseEnterTime = static_cast<uint>(time(nullptr));
-				if (baseId && ClientInfo[client].iBaseEnterTime
+				if (baseId != NO_BASE_ID && ClientInfo[client].iBaseEnterTime
 				&&	(time(0) - ClientInfo[client].iBaseEnterTime) >= config->general.antiBaseIdle)
 				{
 					AddKickLog(client, "Base idling");

@@ -40,7 +40,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
                            std::vector<TradeLaneRing> const& rings, Vector const* target);
 
 // True when the faction of reputation is at the base.
-bool __cdecl IsBaseOfAffiliation(int reputation, unsigned int baseID);
+bool __cdecl IsBaseOfAffiliation(int reputation, UniverseBaseID baseID);
 
 // An estimate of the square root, for the lengths of the paths.
 double __cdecl FastLength(double lengthSquared);

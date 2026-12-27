@@ -509,9 +509,9 @@ EvaluateResult CDockBehavior::Evaluate(unsigned int context)
     {
         if ((type & (OBJ_MOON | OBJ_PLANET)) == 0)
             return EVAL_UNAVAILABLE;
-        unsigned int base = 0;
+        UniverseBaseID base = NO_BASE_ID;
         candidate->GetBase(base);
-        if (base == 0)
+        if (base == NO_BASE_ID)
             return EVAL_UNAVAILABLE;
         if (m_SysMgr->TargetList.FindObjectDockingAtBase(candidate) == nullptr)
             return EVAL_UNAVAILABLE;

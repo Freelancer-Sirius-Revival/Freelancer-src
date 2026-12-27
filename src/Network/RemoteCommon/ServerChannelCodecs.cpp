@@ -102,7 +102,7 @@ void RPCServerBuildHardpointDictionary()
 }
 
 RPCServerCreateObjectFields::RPCServerCreateObjectFields()
-    : ObjID(NO_OBJECT_ID), ArchetypeID(NO_ARCHETYPE_ID), DockingBaseID(0), VibeHandle(0), VoiceID(0), HitPts(0),
+    : ObjID(NO_OBJECT_ID), ArchetypeID(NO_ARCHETYPE_ID), DockingBaseID(NO_BASE_ID), VibeHandle(0), VoiceID(0), HitPts(0),
       LoadoutID(0)
 {
     Position = {0.0f, 0.0f, 0.0f};

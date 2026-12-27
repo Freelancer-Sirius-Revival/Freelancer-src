@@ -31,7 +31,7 @@ protected:
 
 private:
     CClientGameobj* m_Gameobj;
-    unsigned m_BaseID;           // the base to land on
+    UniverseBaseID m_BaseID;     // the base to land on
     float m_Elapsed;
     float m_Speed;               // the speed of the ship at the start
     bool m_NoDockingCamera;     // the dock's archetype has no docking camera

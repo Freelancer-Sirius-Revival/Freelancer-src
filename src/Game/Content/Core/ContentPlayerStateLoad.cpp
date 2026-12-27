@@ -126,7 +126,7 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
     }
     if (reader->IsValue("base_visited"))
     {
-        AppendUnique(&BasesVisited, (unsigned int)reader->GetValueInt(0));
+        AppendUnique(&BasesVisited, (UniverseBaseID)reader->GetValueInt(0));
         return;
     }
     if (reader->IsValue("holes_visited"))
@@ -230,7 +230,7 @@ void CContentPlayerState::LoadValue(INIReader* reader)
     else if (reader->IsValue("vnpc"))
     {
         VnpcRecord record;
-        record.BaseID = (unsigned int)reader->GetValueInt(0);
+        record.BaseID = (UniverseBaseID)reader->GetValueInt(0);
         record.NpcID = (unsigned int)reader->GetValueInt(1);
         record.TalkCount = (unsigned int)reader->GetValueInt(2);
         record.MissionState = (unsigned int)reader->GetValueInt(3);

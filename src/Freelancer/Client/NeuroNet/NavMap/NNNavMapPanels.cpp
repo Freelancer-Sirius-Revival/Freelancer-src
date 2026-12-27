@@ -157,7 +157,7 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
         if (tag == FmtStr::TAG_BASE)
         {
             // The system with an object that docks with the base.
-            unsigned const baseID = token->Value;
+            UniverseBaseID const baseID = (UniverseBaseID)token->Value;
             for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
                  system = Universe::GetNextSystem())
             {

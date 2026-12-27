@@ -160,7 +160,7 @@ bool CNNNavMap::ShowZoneInfoCard()
     visit = (unsigned char)(visit | zone->GetVisit());
     int const idsInfo = zone->GetIDsInfo();
     int const idsName = zone->GetName();
-    ShowInfoCard(idsName, idsInfo, visit, 0);
+    ShowInfoCard(idsName, idsInfo, visit, NO_BASE_ID);
     return true;
 }
 
@@ -867,7 +867,7 @@ void CNNNavMap::ShowObjectTools()
 }
 
 // Retail: 0x004978c0
-unsigned CNNNavMap::ObjectBaseID(WorldObjectID objectID)
+UniverseBaseID CNNNavMap::ObjectBaseID(WorldObjectID objectID)
 {
     Universe::SystemObject object;
     unsigned const count = (unsigned)m_CurrentSystem->GetObjectCount();
@@ -876,12 +876,12 @@ unsigned CNNNavMap::ObjectBaseID(WorldObjectID objectID)
         if (m_CurrentSystem->GetSystemObject(index, &object) && (WorldObjectID)CreateID(object.Nickname.Data) == objectID)
             return object.BaseID;
     }
-    return 0;
+    return NO_BASE_ID;
 }
 
 // The card shows the goods of a base that the player has discovered.
 // Retail: 0x00497970
-void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID)
+void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, UniverseBaseID baseID)
 {
     if (idsName == 0 && idsInfo == 0)
         return;
@@ -903,7 +903,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         InfocardMapEntry const* entry = nullptr;
         if (InfocardMapFind((unsigned)idsInfo, &entry))
         {
-            if (baseID != 0)
+            if (baseID != NO_BASE_ID)
             {
                 bool const showCommodities =
                     (visit & VISIT_COMMODITIES) != 0 && entry->ShowCommodities;
@@ -1008,7 +1008,7 @@ void CNNNavMap::BuildBaseList()
         unsigned const count = (unsigned)system->GetObjectCount();
         for (unsigned index = 0; index < count; ++index)
         {
-            if (!system->GetSystemObject(index, &object) || object.BaseID == 0)
+            if (!system->GetSystemObject(index, &object) || object.BaseID == NO_BASE_ID)
                 continue;
             unsigned char objectVisit = GetPlayerVisitFlags(CreateID(object.Nickname.Data));
             objectVisit = (unsigned char)(objectVisit | object.Visit);

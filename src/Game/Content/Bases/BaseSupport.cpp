@@ -41,7 +41,7 @@ namespace
         {
             if (reader->IsValue("base"))
             {
-                unsigned int baseID;
+                UniverseBaseID baseID;
                 pub::GetBaseID(baseID, reader->GetValueString());
                 if (std::find(item->Bases.begin(), item->Bases.end(), baseID) == item->Bases.end())
                     item->Bases.push_back(baseID);
@@ -110,7 +110,7 @@ namespace
 // Retail: 0x06eb5f50
 void NewsBroadcastDescription::Init()
 {
-    BaseID = 0;
+    BaseID = NO_BASE_ID;
     Breaking = false;
     Autoselect = false;
     Icon = 0;
@@ -232,7 +232,7 @@ namespace
         BaseVisit visit;
         if (shipArchID != NO_ARCHETYPE_ID)
             BuildMissionVendorOffers(base, &visit, state);
-        unsigned int const baseID = base->BaseID;
+        UniverseBaseID const baseID = base->BaseID;
         for (NewsItem& item : g_NewsItems)
         {
             if (std::find(item.Bases.begin(), item.Bases.end(), baseID) == item.Bases.end())
@@ -313,7 +313,7 @@ namespace
             pub::Controller::ABOVE_NORMAL);
         IDString noVnpc;
         noVnpc.Clear();
-        state->JoinMissionAsGroup(controller, 0, &noVnpc, false, 0);
+        state->JoinMissionAsGroup(controller, NO_BASE_ID, &noVnpc, false, 0);
         pub::Controller::MissionResponseMessage forward = response;
         pub::Controller::_SendMessage(controller, pub::Controller::Message::MISSION_RESPONSE, &forward);
         return true;

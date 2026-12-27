@@ -505,7 +505,7 @@ namespace Market
 
 // 0 for a good that the base does not trade.
 // Retail: 0x06d185c0
-SERVER_API int __cdecl GetMinInventory(unsigned int baseID, TradeGoodID goodID, int& outInv)
+SERVER_API int __cdecl GetMinInventory(UniverseBaseID baseID, TradeGoodID goodID, int& outInv)
 {
     if (!IsSetID(baseID) || !IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
@@ -520,7 +520,7 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, TradeGoodID goodID, 
 // The price of the base, or the nominal price when the base does not trade the good. The good
 // must exist.
 // Retail: 0x06d18610
-SERVER_API int __cdecl GetPrice(unsigned int baseID, TradeGoodID goodID, float& outPrice)
+SERVER_API int __cdecl GetPrice(UniverseBaseID baseID, TradeGoodID goodID, float& outPrice)
 {
     if (!IsSetID(baseID) || !IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
@@ -558,7 +558,7 @@ SERVER_API int __cdecl GetGoodJumpDist(TradeGoodID goodID, unsigned int& outDist
 
 // A good that the base does not trade is not in demand.
 // Retail: 0x06d186c0
-SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, TradeGoodID goodID, bool& outDemand)
+SERVER_API int __cdecl IsGoodInDemand(UniverseBaseID baseID, TradeGoodID goodID, bool& outDemand)
 {
     outDemand = false;
     if (!IsSetID(baseID) || !IsSetID(goodID))
@@ -594,7 +594,7 @@ static bool MarketGoodInDemand(MarketGoodInfo const& entry)
 }
 
 // Retail: 0x06d18710
-SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount)
+SERVER_API int __cdecl GetNumCommoditiesForSale(UniverseBaseID baseID, int* outCount)
 {
     *outCount = 0;
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -613,7 +613,7 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
 
 // outCount: in the space of outGoods, out the number of ids written.
 // Retail: 0x06d18750
-SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, TradeGoodID* const outGoods,
+SERVER_API int __cdecl GetCommoditiesForSale(UniverseBaseID baseID, TradeGoodID* const outGoods,
                                              int* outCount)
 {
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -635,7 +635,7 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, TradeGoodID* c
 }
 
 // Retail: 0x06d18790
-SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount)
+SERVER_API int __cdecl GetNumCommoditiesInDemand(UniverseBaseID baseID, int* outCount)
 {
     *outCount = 0;
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -654,7 +654,7 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
 
 // outCount: in the space of outGoods, out the number of ids written.
 // Retail: 0x06d187d0
-SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, TradeGoodID* const outGoods,
+SERVER_API int __cdecl GetCommoditiesInDemand(UniverseBaseID baseID, TradeGoodID* const outGoods,
                                               int* outCount)
 {
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;

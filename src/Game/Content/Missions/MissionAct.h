@@ -187,7 +187,7 @@ public:
     void Execute() override;
 
 private:
-    unsigned int m_BaseID;
+    UniverseBaseID m_BaseID;
 };
 
 // Act_GiveNNObjs: renumbers the mission objectives.
@@ -654,8 +654,8 @@ public:
 private:
     FixedString<0x80> m_Path;
     int m_Handle;
-    unsigned int m_RoomID;
-    unsigned int m_BaseID;
+    BaseRoomID m_RoomID;
+    UniverseBaseID m_BaseID;
 };
 
 // Act_RemoveAmbient: stops an ambient script started by Act_AddAmbient.

@@ -1584,7 +1584,7 @@ int CClientShipGameobj::JumpInComplete(StarSystemID systemID)
 
 // Flies the ship into the dock. Without a dock the landing is over at once.
 // Retail: 0x00543b40
-void CClientShipGameobj::RequestLand(CClientGameobj const* dockGo, unsigned const* baseID)
+void CClientShipGameobj::RequestLand(CClientGameobj const* dockGo, UniverseBaseID const* baseID)
 {
     m_ShipFlags |= SHIP_FLAG_LANDING;
 
@@ -1618,7 +1618,7 @@ void CClientShipGameobj::RequestLand(CClientGameobj const* dockGo, unsigned cons
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
     {
         // The player asks for the base also with the id 0, which gives an error line.
-        if (*baseID == 0)
+        if (*baseID == NO_BASE_ID)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "Cannot land on BASE_ID_NONE");

@@ -77,7 +77,7 @@ constexpr unsigned int LOG_LINE_SIZE = 0x1000;
 void Server_SaveSinglePlayerState(ISave* writer);
 
 // IServerS.cpp: the ship lands on the base.
-void Server_LandPlayer(unsigned int baseID, GameClientID sessionID);
+void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID);
 
 // Dlls.cpp and PubMisc.cpp
 extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval);

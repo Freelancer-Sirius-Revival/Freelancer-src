@@ -117,6 +117,26 @@ def parse_mission(text: str, name: str) -> MissionScript:
     return script
 
 
+def _id_table() -> list[int]:
+    table = []
+    for value in range(256):
+        for _ in range(8):
+            value = value >> 1 ^ (0xA001 << 14 if value & 1 else 0)
+        table.append(value)
+    return table
+
+
+_ID_TABLE = _id_table()
+
+
+def nickname_id(name: str) -> int:
+    """The id of a nickname as CreateID (Common.dll) makes it, for the numbers in a save."""
+    crc = 0
+    for char in name.lower().encode("latin-1"):
+        crc = crc >> 8 ^ _ID_TABLE[(crc ^ char) & 0xFF]
+    return int.from_bytes(crc.to_bytes(4, "little"), "big") >> 2 | 0x80000000
+
+
 def find_script(data_dir: Path, name: str) -> Path | None:
     """`DATA/MISSIONS/*/<name>.ini`, case ignored."""
     for folder in sorted((data_dir / "MISSIONS").iterdir()):
@@ -155,19 +175,35 @@ STORY_STARTS = {
 }
 
 
-def start_save(save: str, mission: str) -> str:
-    """The save `save` (plain text, on a base) changed so that `mission` starts with it."""
-    start = STORY_STARTS.get(mission.lower())
+# The save points in space (Act_Save) that a run can start with: the system of the ship. The trigger
+# sets the position itself (Act_SetInitialPlayerPos).
+SAVE_POINTS = {("m10", "key_save_hamburg"): "Rh02"}
+
+
+def start_save(save: str, start_name: str) -> str:
+    """The save `save` (plain text, on a base) changed so that the mission `start_name` starts with
+    it, or with `<mission>, <trigger>` goes on at that save point."""
+    mission, _, trigger = (part.strip().lower() for part in start_name.partition(","))
+    start = STORY_STARTS.get(mission)
     if start is None:
-        raise ValueError(f"story_start {mission}: one of {', '.join(STORY_STARTS)}")
+        raise ValueError(f"story_start {start_name}: one of {', '.join(STORY_STARTS)}")
     changed = {"rank": str(start.rank), "system": start.base.partition("_")[0], "base": start.base}
     story = [f"Mission = {start.controller}", f"MissionNum = {start.stage}", "delta_worth = -1"]
+    state: list[str] = []
+    if trigger:
+        if (mission, trigger) not in SAVE_POINTS:
+            raise ValueError(f"story_start {start_name}: one of {', '.join(map(', '.join, SAVE_POINTS))}")
+        changed = {"rank": str(start.rank), "system": SAVE_POINTS[mission, trigger], "base": None}
+        story[1] = f"MissionNum = {start.stage + 1}"
+        state = ["[MissionState]", "mission_accepted = 1", "", "[TriggerSave]", f"trigger = {nickname_id(trigger)}", ""]
     lines: list[str] = []
     section = ""
     for line in save.splitlines():
         text = line.strip()
         if text.startswith("["):
             section = text.strip("[]").lower()
+            if section == "storyinfo":
+                lines += state
             lines.append(line)
             if section == "storyinfo":
                 lines += ["ship_bought = false", *story, ""]
@@ -175,7 +211,9 @@ def start_save(save: str, mission: str) -> str:
         key = text.partition("=")[0].strip().lower()
         if section == "storyinfo":
             continue
-        lines.append(f"{key} = {changed[key]}" if section == "player" and key in changed else line)
+        if section == "player" and key in changed:
+            line = f"{key} = {changed[key]}" if changed[key] is not None else "pos = 0, 0, 0"
+        lines.append(line)
     return "\r\n".join(lines) + "\r\n"
 
 
@@ -236,6 +274,13 @@ class RunCheck:
         return any((abs(fired_frame - frame) <= FRAME_SLACK or self.silent_since.get(trigger.name, frame) < frame)
                    and name in trigger.targets(action) for fired_frame, trigger in self.fired)
 
+    def named_before_start(self, name: str, frame: int) -> bool:
+        """Whether a trigger can have activated it before the plugin found the mission: a trigger that
+        fired and became active again in these frames is only reported as active."""
+        return frame <= self.start_frame + FRAME_SLACK and any(
+            self.state[trigger.name] == "active" and name in trigger.targets("Act_ActTrig")
+            for trigger in self.script.triggers.values())
+
     def check_timer(self, trigger: Trigger, event: dict[str, Any], frame: int) -> None:
         values = [float(value) for value in trigger.condition_values[:2] if re.fullmatch(r"-?[\d.]+(e-?\d+)?", value)]
         if not values or trigger.name not in self.on_tick or "tick" not in event:
@@ -265,7 +310,8 @@ class RunCheck:
                 continue
             change = event.get("change")
             if change == "on":
-                if not trigger.initially_active and not self.named_by_fired("Act_ActTrig", name, frame):
+                if not (trigger.initially_active or self.named_by_fired("Act_ActTrig", name, frame)
+                        or self.named_before_start(name, frame)):
                     self.report(frame, f"{name} became active, and no trigger that fired names it in Act_ActTrig")
                 self.set_state(name, "active", frame)
                 self.on_tick[name] = int(event.get("tick", 0))
@@ -297,7 +343,9 @@ class RunCheck:
             for name in trigger.targets("Act_DeactTrig"):
                 if name not in self.script.triggers:
                     continue
-                if self.states_near(name, frame) == {"active"}:
+                # Act_ActTrig of the same frame restarts the trigger: its state stays "active".
+                if (self.states_near(name, frame) == {"active"}
+                        and not self.named_by_fired("Act_ActTrig", name, frame)):
                     self.report(frame, f"{trigger.name} fired, and {name} stayed active")
             self.check_texts(frame, trigger)
 

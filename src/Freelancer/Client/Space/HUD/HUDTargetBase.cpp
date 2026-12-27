@@ -577,7 +577,7 @@ unsigned HUDObjectTypeIDs(CSimple const* object)
 namespace
 {
     // The last base that owned a docking ring, and its name.
-    unsigned s_CaptionOwnerBaseID = 0;
+    UniverseBaseID s_CaptionOwnerBaseID = NO_BASE_ID;
     unsigned s_CaptionOwnerIDsName = 0;
 
     void HUDWideTextAssign(HUDWideText* out, wchar_t const* source, size_t length)
@@ -683,8 +683,8 @@ namespace
     // base.
     unsigned HUDDockOwnerName(CEqObj const* ring, unsigned fallbackIDs)
     {
-        unsigned const ownerBase = ring->GetDockTarget();
-        if (ownerBase == 0)
+        UniverseBaseID const ownerBase = ring->GetDockTarget();
+        if (ownerBase == NO_BASE_ID)
         {
             return fallbackIDs;
         }
@@ -695,7 +695,7 @@ namespace
         for (CClientGameobj const* scan = ClientObjDB_GetKindHead(ClientGameobjKind::SOLAR); scan != nullptr;
              scan = scan->GetListNext())
         {
-            unsigned base = 0;
+            UniverseBaseID base = NO_BASE_ID;
             scan->GetBase(base);
             if (base != ownerBase)
             {
@@ -1029,7 +1029,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMo
     }
 
     // An object that belongs to a base: "Faction base", then its name.
-    if (eqObj->GetBase() != 0 && shortName != 0)
+    if (eqObj->GetBase() != NO_BASE_ID && shortName != 0)
     {
         if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
         {

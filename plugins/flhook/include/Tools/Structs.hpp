@@ -73,7 +73,7 @@ struct CLIENT_INFO
 	mstime tmKickTime;
 
 	// eventmode
-	uint iLastExitedBaseId;
+	UniverseBaseID iLastExitedBaseId;
 	bool bDisconnected;
 
 	// f1 laming

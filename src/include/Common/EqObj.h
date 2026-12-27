@@ -33,7 +33,7 @@ struct COMMON_API CEqObj : public CSimple
 {
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned DockingBaseID;   // a solar's "base"
+        UniverseBaseID DockingBaseID; // a solar's "base"
         unsigned VibeID;
         Costume SpaceCostume;
         unsigned VoiceID;
@@ -52,12 +52,12 @@ struct COMMON_API CEqObj : public CSimple
         WorldObjectID NextRing;          // next_ring
         unsigned TradelaneSpaceNameID;   // tradelane_space_name
         float AtmosphereRange;           // atmosphere_range
-        unsigned DockWithBaseID;         // dock_with
+        UniverseBaseID DockWithBaseID;   // dock_with
 
         // Sets only the docking base, voice, vibe and costume without its accessory ids.
         void SetEqObjDefaults()
         {
-            DockingBaseID = 0;
+            DockingBaseID = NO_BASE_ID;
             VibeID = (unsigned)NO_VIBE_ID;
             SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
             SpaceCostume.PartIDs[COSTUME_BODY] = 0;
@@ -165,9 +165,9 @@ public:
     bool IsControlExcluded(ControlExclusion flags) const;  // retail: is_control_excluded
     float GetCloakPercentage() const;  // retail: get_cloak_percentage
     int IsCloaked() const;  // retail: is_cloaked
-    unsigned GetBase() const;  // retail: get_base
+    UniverseBaseID GetBase() const;  // retail: get_base
     bool IsBase() const;  // retail: is_base
-    unsigned int const& GetDockTarget() const;  // retail: get_dock_target
+    UniverseBaseID const& GetDockTarget() const;  // retail: get_dock_target
     bool IsDock() const;  // retail: is_dock
     float GetPower() const;  // retail: get_power
     void SetPower(float newPower);  // retail: set_power
@@ -197,7 +197,7 @@ protected:
     virtual void LinkShields();  // retail: link_shields
 
     // An entry for each docking sphere, also if its animation fails.
-    void InitDockingPoints(unsigned int baseID);  // retail: init_docking_points
+    void InitDockingPoints(UniverseBaseID baseID);  // retail: init_docking_points
     // The sphere around the root group, in the space of the object.
     // retail: compute_explosion_dmg_bounding_sphere
     void ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const;
@@ -234,7 +234,7 @@ protected:
     float m_CloakPercent;
     ArchGroupManager m_ArchGroups;
     unsigned char m_WeaponsOffline; // the launchers do not work
-    unsigned m_DockingBaseID;
+    UniverseBaseID m_DockingBaseID;
 
 public:
     // One dock: whether it is open or opens, and its animation.
@@ -248,7 +248,7 @@ public:
     };
 
 protected:
-    unsigned m_DockingPointBaseID;
+    UniverseBaseID m_DockingPointBaseID;
     struct INotify* m_Notify;
     mutable bool m_ExplosionDmgCached;
     mutable float m_ExplosionDmgRadius;

@@ -46,12 +46,12 @@ float ClientMarketGetMinRep(ClientMarket const* market, TradeGoodID goodID);
 ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, TradeGoodID goodID);
 
 // These two send the request to the server.
-void ClientMarketRequestBuy(unsigned baseID, TradeGoodID goodID, int count);
+void ClientMarketRequestBuy(UniverseBaseID baseID, TradeGoodID goodID, int count);
 
-void ClientMarketRequestSell(unsigned baseID, TradeGoodID goodID, int count);
+void ClientMarketRequestSell(UniverseBaseID baseID, TradeGoodID goodID, int count);
 
 // baseID must be a base that is loaded.
-ClientMarket* GetClientLocationBaseMarket(unsigned baseID);
+ClientMarket* GetClientLocationBaseMarket(UniverseBaseID baseID);
 
 // The player must be at a base.
 BaseData* GetClientCurrentLocationBaseData();

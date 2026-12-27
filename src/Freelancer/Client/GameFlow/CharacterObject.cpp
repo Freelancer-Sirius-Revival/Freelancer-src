@@ -875,9 +875,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
         return;
     OnHotspotLeave(cookie, point);
 
-    ReputationGroupID const faction = m_Props.FactionID;
-    if (faction != NO_AFFILIATION)
-        MarkFactionMet(faction);
+    MarkFactionMet(m_Props.FactionID);
 
     if (CNavBar::BarCharacterClicked(this, m_Role))
         return;
@@ -999,7 +997,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
               "Invalid gender for character, cannot find GCS voice profile message name\n");
     }
 
-    unsigned const baseID = Owner->GetBaseID();
+    UniverseBaseID const baseID = Owner->GetBaseID();
 
     if (_stricmp(templateName, "$BGCS_Base_Name") == 0)
     {
@@ -1097,7 +1095,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
                                   CharPlaceInfo const* placement, unsigned behaviorKey,
                                   GFScriptSettings::StopCallback callback, void* context)
 {
-    unsigned const roomID = (room != nullptr) ? room->GetRoomID() : 0;
+    BaseRoomID const roomID = (room != nullptr) ? room->GetRoomID() : NO_ROOM_ID;
     char const* const placementName = (placement != nullptr) ? placement->Name.c_str() : nullptr;
     MetaNode<ScriptBehavior> const* const node =
         FindBehaviorNode(GetClientLocationRoomScriptBehaviors(roomID), behaviorKey);

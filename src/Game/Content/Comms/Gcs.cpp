@@ -463,7 +463,7 @@ void CGcsDockHailHandler::OnSystemLoaded(StarSystemID systemID)
         pub::SpaceObj::GetType(objects[index], type);
         if ((type & (OBJ_STATION | OBJ_CAPITAL)) == 0 || (type & OBJ_PLANET) != 0)
             continue;
-        unsigned int baseID = 0;
+        UniverseBaseID baseID = NO_BASE_ID;
         pub::SpaceObj::GetDockingTarget(objects[index], baseID);
         CContentBase const* const base = FindContentBaseInfo(baseID);
         if (base == nullptr || !base->HasVoiceInfo())

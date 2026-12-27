@@ -153,7 +153,7 @@ struct MissionSolar
     unsigned int LoadoutID;
     int VibeHandle;
     ReputationGroupID Faction;                        // reputation group; -1 for none
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     unsigned int VoiceID;
     unsigned int CostumeID;
     std::list<unsigned int> LabelIDs;                 // of the nickname and the labels

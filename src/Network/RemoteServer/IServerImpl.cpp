@@ -251,38 +251,38 @@ void IServerImpl::ReqChangeCash(int delta, GameClientID sessionID)
     SendToServer<CRequestChangeCashPacket>(this, delta);
 }
 
-void IServerImpl::BaseEnter(unsigned int baseID, GameClientID sessionID)
+void IServerImpl::BaseEnter(UniverseBaseID baseID, GameClientID sessionID)
 {
     SendToServer<CEnterBasePacket>(this, baseID);
 }
 
-void IServerImpl::BaseExit(unsigned int baseID, GameClientID sessionID)
+void IServerImpl::BaseExit(UniverseBaseID baseID, GameClientID sessionID)
 {
     SendToServer<CExitBasePacket>(this, baseID);
 }
 
-void IServerImpl::LocationEnter(unsigned int locationID, GameClientID sessionID)
+void IServerImpl::LocationEnter(BaseRoomID locationID, GameClientID sessionID)
 {
     SendToServer<CEnterLocationPacket>(this, locationID);
 }
 
-void IServerImpl::LocationExit(unsigned int locationID, GameClientID sessionID)
+void IServerImpl::LocationExit(BaseRoomID locationID, GameClientID sessionID)
 {
     SendToServer<CExitLocationPacket>(this, locationID);
 }
 
-void IServerImpl::BaseInfoRequest(unsigned int baseID, GameClientID sessionID, bool full)
+void IServerImpl::BaseInfoRequest(UniverseBaseID baseID, GameClientID sessionID, bool full)
 {
     CRequestBaseInfoPacket* packet = new CRequestBaseInfoPacket;
-    packet->ID = baseID;
+    packet->ID = (unsigned int)baseID;
     packet->Full = full;
     PushToServer(packet);
 }
 
-void IServerImpl::LocationInfoRequest(unsigned int locationID, GameClientID sessionID, bool full)
+void IServerImpl::LocationInfoRequest(BaseRoomID locationID, GameClientID sessionID, bool full)
 {
     CRequestLocationInfoPacket* packet = new CRequestLocationInfoPacket;
-    packet->ID = locationID;
+    packet->ID = (unsigned int)locationID;
     packet->Full = full;
     PushToServer(packet);
 }
@@ -315,12 +315,12 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, GameClientI
 
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
 {
-    SendToServer<CGFGoodBuyPacket>(this, info.BaseID, info.UnusedZero, (unsigned int)info.GoodID, info.Count);
+    SendToServer<CGFGoodBuyPacket>(this, (unsigned int)info.BaseID, info.UnusedZero, (unsigned int)info.GoodID, info.Count);
 }
 
 void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, GameClientID sessionID)
 {
-    SendToServer<CGFGoodSellPacket>(this, info.BaseID, (unsigned int)info.GoodID, info.Count);
+    SendToServer<CGFGoodSellPacket>(this, (unsigned int)info.BaseID, (unsigned int)info.GoodID, info.Count);
 }
 
 void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClientID sessionID)
@@ -655,7 +655,7 @@ void IServerImpl::DumpPacketStats(const char* name)
     factory->DumpStats(name);
 }
 
-void IServerImpl::Dock(const unsigned int& baseID, const GameClientID& sessionID)
+void IServerImpl::Dock(const UniverseBaseID& baseID, const GameClientID& sessionID)
 {
     SendToServer<CDockPacket>(this, baseID);
 }

@@ -77,7 +77,7 @@ public:
     // The costume of the mission commander, from [FactionProps].
     int McCostume = 0;
     unsigned int VoiceID = 0;
-    unsigned int OfferBase = 0;
+    UniverseBaseID OfferBase = NO_BASE_ID;
     ReputationGroupID OfferGroup = NO_AFFILIATION;
     ReputationGroupID HostileGroup = NO_AFFILIATION;
     float Difficulty = 0.0f;                    // difficulty number shown to the player

@@ -125,6 +125,11 @@ class ParseMissionTest(unittest.TestCase):
         self.assertEqual(parsed.objectives, {"obj_fly": 500, "obj_wait": 510})
         self.assertEqual(parsed.lines_sent_by(parsed.triggers["start"]), ["dx_hello", "dx_bye"])
 
+    def test_nickname_id(self):
+        # Numbers of a log and of a save of the game.
+        self.assertEqual(mission_script.nickname_id("Li01"), 2208796239)
+        self.assertEqual(mission_script.nickname_id("space_enter"), 2274586500)
+
     def test_reachable(self):
         self.assertEqual(mission_script.reachable(script()), {"start", "wait", "left", "bye", "watch"})
 
@@ -152,7 +157,22 @@ class FollowScriptTest(unittest.TestCase):
 
     def test_missing_deactivation(self):
         self.assert_problem(run_without(8), "wait fired, and left stayed active")
+
+    def test_restarted_trigger(self):
+        # Act_DeactTrig and Act_ActTrig in one frame: the trigger is active before and after it.
+        restart = script()
+        restart.triggers["wait"].actions.append(("Act_ActTrig", ["left"]))
+        events = run_without(8, 12)
+        self.assertEqual(mission_script.follow_script(events, restart, 60.0).problems, [])
+        self.assert_problem(events, "wait fired, and left stayed active")
         self.assert_problem(run_without(8), "watch fired, and left was not OFF")
+
+    def test_fired_before_the_start(self):
+        # start fired and was activated again before the plugin found the mission.
+        events = [trigger(1, "on", "start"), trigger(1, "on", "wait"), trigger(1, "on", "left")]
+        self.assertEqual(self.problems([GOOD_RUN[0], *events]), [])
+        self.assert_problem([GOOD_RUN[0], *events, trigger(9, "on", "bye")], "bye became active")
+        self.assert_problem([GOOD_RUN[0], trigger(1, "on", "wait")], "wait became active")
 
     def test_timer(self):
         early = [dict(event, tick=60) if event.get("change") == "fired" and event.get("name") == "wait" else event
@@ -258,9 +278,18 @@ class StartSaveTest(unittest.TestCase):
                                  "delta_worth = -1", ""])
         self.assertEqual(lines[-1], "rank = 5")
 
+    def test_save_point(self):
+        lines = mission_script.start_save(self.SAVE, "m10, key_save_hamburg").splitlines()
+        self.assertEqual(lines[:5], ["[Player]", "rank = 17", "money = 2000", "system = Rh02", "pos = 0, 0, 0"])
+        state = lines[lines.index("[MissionState]") + 1:lines.index("[StoryInfo]")]
+        self.assertEqual(state, ["mission_accepted = 1", "", "[TriggerSave]",
+                                 f"trigger = {mission_script.nickname_id('key_save_hamburg')}", ""])
+        self.assertIn("MissionNum = 32", lines)
+
     def test_unknown_mission(self):
-        with self.assertRaises(ValueError):
-            mission_script.start_save(self.SAVE, "m01a")
+        for name in ("m01a", "m10, no_trigger"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                mission_script.start_save(self.SAVE, name)
 
 
 class ReportsTest(unittest.TestCase):

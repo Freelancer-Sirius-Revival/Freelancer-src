@@ -411,8 +411,8 @@ void PlayerDB_LeaveBase(PlayerData& slot, GameClientID sessionID)
         }
         GetBaseDB()->UnloadBase(slot.CurrentBase);
     }
-    slot.CurrentBase = 0;
-    slot.CurrentLocation = 0;
+    slot.CurrentBase = NO_BASE_ID;
+    slot.CurrentLocation = NO_ROOM_ID;
     // EnteredBaseID stays.
 }
 

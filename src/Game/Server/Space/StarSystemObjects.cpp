@@ -378,7 +378,7 @@ namespace
 CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 {
     CSolar::CreateParms parms;
-    parms.DockingBaseID = 0;
+    parms.DockingBaseID = NO_BASE_ID;
     parms.VibeID = 0;
     parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
     parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
@@ -399,7 +399,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.NextRing = NO_OBJECT_ID;
     parms.TradelaneSpaceNameID = 0;
     parms.AtmosphereRange = 0.0f;
-    parms.DockWithBaseID = 0;
+    parms.DockWithBaseID = NO_BASE_ID;
 
     Archetype::CSolarArchetype* arch;
     CSolar::ReadObj(reader, arch, parms);

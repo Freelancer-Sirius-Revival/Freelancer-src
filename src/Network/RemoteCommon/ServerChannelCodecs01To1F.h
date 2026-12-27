@@ -102,11 +102,11 @@ using CServerLandPacket = CDwordTriplePacket<FLPACKET_SERVER_LAND>;
 using CServerSetStartRoomPacket = CDwordPairPacket<FLPACKET_SERVER_SETSTARTROOM>;
 
 // One dword each; Value starts uninitialised.
-using CServerGFCompleteNewsBroadcastListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, unsigned int, false>;
-using CServerGFCompleteCharListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, unsigned int, false>;
-using CServerGFCompleteMissionComputerListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, unsigned int, false>;
-using CServerGFCompleteScriptBehaviorListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, unsigned int, false>;
-using CServerGFCompleteAmbientScriptListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, unsigned int, false>;
+using CServerGFCompleteNewsBroadcastListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, UniverseBaseID, false>;
+using CServerGFCompleteCharListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, BaseRoomID, false>;
+using CServerGFCompleteMissionComputerListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, UniverseBaseID, false>;
+using CServerGFCompleteScriptBehaviorListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, BaseRoomID, false>;
+using CServerGFCompleteAmbientScriptListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, BaseRoomID, false>;
 
 // The base or room id, then the key of the entry to remove.
 using CServerGFDestroyNewsBroadcastPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYNEWSBROADCAST>;
@@ -171,8 +171,8 @@ struct RPCServerCharacterRecord
     GameArchetypeID ShipArchetype;
     unsigned int Money;
     StarSystemID SystemID;
-    unsigned int BaseID;
-    unsigned int LocationID;
+    UniverseBaseID BaseID;
+    BaseRoomID LocationID;
     unsigned int VoiceID;
     unsigned int Rank;
     // Sent as 0; nothing reads it.

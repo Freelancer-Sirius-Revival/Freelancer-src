@@ -155,6 +155,11 @@ include/Tools/Macros.hpp, include/Tools/Typedefs.hpp
   - The IDs of factions and of player groups have the decomp's types ReputationGroupID and PlayerGroupID, in
     include/Tools/Hk.hpp and Structs.hpp; source/HkInit.cpp; source/Helpers/Player.cpp and Solar.cpp;
     source/Hooks/ServerHooks.cpp; and in the plugin Stats.cpp.
+  - BaseId is the decomp's type for the ID of a base (UniverseBaseID in Common/IDTypes.h), used as SystemId.
+    The other files with this change are include/FLHook.hpp, include/Tools/Hk.hpp and Structs.hpp;
+    source/HkIEngineDeath.cpp, HkInit.cpp and Settings.cpp; source/Features/Timers.cpp;
+    source/Helpers/Admin.cpp, Client.cpp, Player.cpp and Solar.cpp; source/Hooks/ServerCalls.cpp; and of the
+    plugin Autobuy.cpp.
   - ShipId is the decomp's type for the ID of a space object (WorldObjectID in Common/IDTypes.h), also used
     for targets, solars and trade lane rings. The other files with this change are include/Tools/Hk.hpp
     and Structs.hpp; source/CCmds.cpp, Global.hpp, HkIEngine.cpp, HkIEngineDamage.cpp, HkIEngineDeath.cpp,
@@ -193,6 +198,8 @@ source/Hooks/ServerCalls.cpp (see Source)
   - Bug fix: LaunchComplete, JumpInComplete, ActivateEquip and GFGoodSell used the value of a result
     without a check (an NPC's ship has no client).
   - Bug fix: GFGoodSell took the absolute value of the count; a count above the hold is refused.
+  - Bug fix: GFGoodSell compared the good with the archetypes of the cargo, so it refused the sale of
+    a good that has another nickname than its equipment, and wrote it to the cheater log.
   - Bug fix: a character that the server refused ran the steps of a chosen one with a null name.
   - Bug fix: with an empty allowedFormations the choice of a formation read past the list.
   - Bug fix: without an account folder the check for the file "banned" read one for all accounts.

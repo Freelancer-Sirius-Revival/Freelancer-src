@@ -705,7 +705,7 @@ CRmMissionDataBase::~CRmMissionDataBase()
 void CRmMissionDataBase::Save(FILE* file)
 {
     fprintf(file, "offer_group = %d\n", (int)OfferGroup);
-    fprintf(file, "offer_base = %u\n", OfferBase);
+    fprintf(file, "offer_base = %u\n", (unsigned int)OfferBase);
     fprintf(file, "offer_ids = %d\n", OfferIDs);
     fprintf(file, "reward = %d\n", Reward);
     fprintf(file, "rep_reward = %g\n", (double)RepReward);
@@ -724,7 +724,7 @@ void CRmMissionDataBase::LoadValue(INIReader* reader)
     }
     if (reader->IsValue("offer_base"))
     {
-        OfferBase = (unsigned int)reader->GetValueInt(0);
+        OfferBase = (UniverseBaseID)reader->GetValueInt(0);
         return;
     }
     if (reader->IsValue("offer_ids"))

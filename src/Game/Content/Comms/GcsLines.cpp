@@ -154,7 +154,7 @@ FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix
 }
 
 // Retail: 0x06eeb110
-int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
+int __cdecl GetBaseMsgIDPrefix(UniverseBaseID baseID, FixedString<0x40>* out)
 {
     CContentBase* const base = FindContentBaseInfo(baseID);
     if (base == nullptr)
@@ -289,9 +289,9 @@ FixedString<0x40> __cdecl MakeObjectLocationName(WorldObjectID spaceObjID)
 {
     FixedString<0x40> result;
     result.Clear();
-    unsigned int baseID = 0;
+    UniverseBaseID baseID = NO_BASE_ID;
     pub::SpaceObj::GetDockingTarget(spaceObjID, baseID);
-    if (baseID == 0)
+    if (baseID == NO_BASE_ID)
     {
         unsigned int type = 0;
         pub::SpaceObj::GetType(spaceObjID, type);

@@ -25,7 +25,7 @@ struct NewsItem
     NewsItem& operator=(NewsItem const& other) = default;
     ~NewsItem();
 
-    std::vector<unsigned int> Bases;
+    std::vector<UniverseBaseID> Bases;
     StoryChapter FromStage;                                         // "rank" value 0
     StoryChapter ToStage;                                           // "rank" value 1
     CacheString Audio;                                     // owned text of Desc.AudioName

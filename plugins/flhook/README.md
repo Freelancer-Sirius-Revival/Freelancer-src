@@ -233,9 +233,9 @@ if (!ServerPluginsAddDamageEntry(*this, damage, SUBOBJ_ID_ROOT, current, newHitP
 (`src/Game/Server/ServerPluginCalls.cpp`). Without a plugin they only do what they did before:
 
 ```cpp
-void BaseEnter(unsigned int baseID, unsigned int sessionID) override
+void BaseEnter(UniverseBaseID baseID, GameClientID sessionID) override
 {
-    CClientCall const call(DECOMP_SERVER_BASE_ENTER, sessionID, baseID, 0, 0, nullptr);
+    CClientCall const call(DECOMP_SERVER_BASE_ENTER, sessionID, (unsigned int)baseID, 0, 0, nullptr);
     if (!call.IsRefused())
         IServerImpl::BaseEnter(baseID, sessionID);
 }

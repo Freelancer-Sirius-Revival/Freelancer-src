@@ -130,7 +130,7 @@ void CClientCreateNewCharacterPacket::Dump(std::ostream& out) const
     out << "   Fac: ";
     out << Wire.FactionID;
     out << "   Base: ";
-    out << Wire.BaseID;
+    out << (unsigned int)Wire.BaseID;
     out << "   Pkg: ";
     out << Wire.PackageID;
     out << "   Pilot: ";

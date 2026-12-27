@@ -111,7 +111,7 @@ namespace Plugins::Mark
 	/** @ingroup Mark
 	 * @brief Hook on BaseEnter. Clear marked objects.
 	 */
-	void BaseEnter([[maybe_unused]] uint& iBaseId, ClientId& client)
+	void BaseEnter([[maybe_unused]] BaseId& iBaseId, ClientId& client)
 	{
 		global->Mark[client].AutoMarkedObjects.clear();
 		global->Mark[client].DelayedAutoMarkedObjects.clear();

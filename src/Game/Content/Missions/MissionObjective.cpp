@@ -157,7 +157,7 @@ void CNNObjectiveBase::Parse(INIReader* reader)
     FixedString<0x40> text;
     CopyValue(text, reader, 1);
     if (IsNumberText(text.Data))
-        m_BaseID = (unsigned int)reader->GetValueInt(1);
+        m_BaseID = (UniverseBaseID)reader->GetValueInt(1);
     else
         pub::GetBaseID(m_BaseID, text.Data);
     IDs = reader->GetValueInt(2);
@@ -166,7 +166,7 @@ void CNNObjectiveBase::Parse(INIReader* reader)
 // Retail: 0x06f1aa80
 void CNNObjectiveBase::Save(FILE* file)
 {
-    fprintf(file, "%u, ", m_BaseID);
+    fprintf(file, "%u, ", (unsigned int)m_BaseID);
     fprintf(file, "%d", IDs);
 }
 

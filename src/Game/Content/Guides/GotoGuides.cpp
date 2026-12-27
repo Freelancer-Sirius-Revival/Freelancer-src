@@ -744,7 +744,7 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         unsigned int type;
         if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
             break;
-        unsigned int dockingTarget = 0;
+        UniverseBaseID dockingTarget = NO_BASE_ID;
         pub::SpaceObj::GetDockingTarget(m_DockTargetID, dockingTarget);
         bool const landed = (type & OBJ_STATION) != 0 && IsSetID(dock->BaseID) &&
                             dockingTarget == dock->BaseID;

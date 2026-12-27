@@ -348,7 +348,12 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
             triggerID = CreateID(nickname);
             known = m_TriggerMap.find(triggerID) != m_TriggerMap.end();
             if (known)
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: %s: line %d: a second [Trigger] %s; it is left out\n",
+                      __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(), nickname);
                 continue;
+            }
             // Load reuses the reader's value buffer.
             std::string const nicknameText(nickname);
             Trigger trigger;
@@ -1250,7 +1255,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const& loca
     CContentBase* base = player->GetBaseRecord();
     if (base != nullptr)
     {
-        unsigned int const locationID = location.LocationID;
+        BaseRoomID const locationID = location.LocationID;
         std::vector<RTCScriptRole> keepRoles;
         for (MissionRTC const& script : m_RTCScripts)
         {
@@ -1311,7 +1316,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     g_MissionScanClamp = true;
     IDString noVnpc;
     noVnpc.Clear();
-    PlayerState->JoinMissionAsGroup(ControllerID, 0, &noVnpc, true, m_JoinSaveStringID);
+    PlayerState->JoinMissionAsGroup(ControllerID, NO_BASE_ID, &noVnpc, true, m_JoinSaveStringID);
 }
 
 // Send costume hints before the triggers run and refresh objectives afterwards.
@@ -1527,8 +1532,8 @@ void CMissionScript::SaveMissionState(FILE* file)
         fprintf(file, "rtc = %s, %s\n", script.Path.Data, script.Repeatable ? "true" : "false");
     }
     for (MissionAmbientScene const& scene : AmbientScenes)
-        fprintf(file, "ambi_scene = %s, %u, %u\n", scene.Path.Data, scene.RoomID,
-                scene.BaseID);
+        fprintf(file, "ambi_scene = %s, %u, %u\n", scene.Path.Data, (unsigned int)scene.RoomID,
+                (unsigned int)scene.BaseID);
     for (FixedString<0x30> const& label : m_FriendlyFireOffLabels)
         fprintf(file, "friendly_fire_excused = %s\n", label.Data);
     fprintf(file, "story_cue = %d\n", m_StoryCue);
@@ -1561,7 +1566,7 @@ void CMissionScript::RejoinSavedMission()
         return;
     IDString objectiveIDs;
     objectiveIDs.Clear();
-    player->JoinMissionAsGroup(ControllerID, 0, &objectiveIDs, false, 0);
+    player->JoinMissionAsGroup(ControllerID, NO_BASE_ID, &objectiveIDs, false, 0);
     if (m_StoryEvents != nullptr)
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_JOINED, m_JoinedChapter, ControllerID);
 }
@@ -1587,8 +1592,8 @@ void CMissionScript::LoadMissionStateSection(INIReader* reader, bool* rtcRelease
             MissionAmbientScene scene;
             scene.Handle = -1;
             scene.Path = reader->GetValueString(0);
-            scene.RoomID = (unsigned int)reader->GetValueInt(1);
-            scene.BaseID = (unsigned int)reader->GetValueInt(2);
+            scene.RoomID = (BaseRoomID)reader->GetValueInt(1);
+            scene.BaseID = (UniverseBaseID)reader->GetValueInt(2);
             AmbientScenes.push_back(scene);
             continue;
         }

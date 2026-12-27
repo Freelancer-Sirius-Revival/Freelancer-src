@@ -192,8 +192,8 @@ NNItemFilter NNItemFilterMode(GameArchetypeID archID)
     if (arch == nullptr || arch->IDsName == 0)
         return NN_FILTER_NONE;
 
-    unsigned const baseID = GetClientLocationCurrentBase();
-    if (baseID != 0)
+    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    if (baseID != NO_BASE_ID)
     {
         ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
         if (market != nullptr &&
@@ -617,8 +617,8 @@ void CNNInventory::TransferEquipmentFromDealer()
     int const count = (int)source.Count();
     std::vector<TransferRecord> records((size_t)(count < 0 ? 0 : count));
     ClientMarket const* market = nullptr;
-    unsigned const baseID = GetClientLocationCurrentBase();
-    if (baseID != 0)
+    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    if (baseID != NO_BASE_ID)
         market = GetClientLocationBaseMarket(baseID);
 
     // An ID of 0 leaves the item on the old ship.
@@ -1171,7 +1171,7 @@ void CNNInventory::CreateControls()
         CreateShipInfoControls(ownWindow);
 
     // Nothing can be jettisoned at a base.
-    if (GetClientLocationCurrentBase() == 0)
+    if (GetClientLocationCurrentBase() == NO_BASE_ID)
         CreateJettisonControls(base);
 }
 
@@ -2120,8 +2120,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         item->SetEquipped(true);
         NNVoiceEnqueue(NN_VOICE_MOUNTED_ID, false);
 
-        // Takes the good id: an item whose good has another nickname makes no sound.
-        InventoryShipModel::PlayMountSound((GameArchetypeID)Arch2Good(item->ArchID));
+        InventoryShipModel::PlayMountSound(item->ArchID);
 
         JoinFirstWeaponGroup(item->ArchID, hardpoint);
 
@@ -2268,8 +2267,8 @@ void CNNInventory::SetDealIcon(unsigned row, CGoodInfo const& good, GameArchetyp
 {
     int iconIndex = DEAL_GOOD_SELL;
     unsigned ids = 0;
-    unsigned const baseID = GetClientLocationCurrentBase();
-    if (baseID != 0)
+    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    if (baseID != NO_BASE_ID)
     {
         ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
         if (Dealer != nullptr)
@@ -3356,8 +3355,8 @@ void CNNInventory::RefreshItemList(bool resync)
     }
 
     ItemListState rows;
-    unsigned const baseID = GetClientLocationCurrentBase();
-    if (baseID != 0)
+    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    if (baseID != NO_BASE_ID)
         rows.Market = GetClientLocationBaseMarket(baseID);
 
     // A ship dealer lists everything, and both of its windows show trade-in prices.

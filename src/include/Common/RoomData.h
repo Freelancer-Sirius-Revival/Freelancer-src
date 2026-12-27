@@ -262,7 +262,7 @@ public:
     void Load();  // retail: load
     // newRoomID is the id of "%X_%s" with the base id and the nickname.
     // retail: init
-    void Init(unsigned newBaseID, unsigned newRoomID, char const* newNickname, char const* newFile);
+    void Init(UniverseBaseID newBaseID, BaseRoomID newRoomID, char const* newNickname, char const* newFile);
     void Fixup(long instance);  // retail: fixup
     void Unfixup();  // retail: unfixup
 
@@ -328,8 +328,8 @@ private:
 
 public:
 
-    unsigned BaseID = 0;
-    unsigned RoomID = 0;
+    UniverseBaseID BaseID = NO_BASE_ID;
+    BaseRoomID RoomID = NO_ROOM_ID;
     bool Loaded = false;
     std::string Nickname;
     std::string FilePath;

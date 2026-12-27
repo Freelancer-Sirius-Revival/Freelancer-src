@@ -26,12 +26,12 @@
 namespace
 {
     // By base id.
-    std::map<unsigned int, CContentBase> s_ContentBases;
+    std::map<UniverseBaseID, CContentBase> s_ContentBases;
 } // namespace
 
 // Retail: 0x06ea7f60
 bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
-                         unsigned int baseID)
+                         UniverseBaseID baseID)
 {
     while (reader->ReadValue())
     {
@@ -77,7 +77,7 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
         }
         else if (reader->IsValue("room"))
         {
-            unsigned int roomID = pub::GF::FindLocation(baseID, reader->GetValueString());
+            BaseRoomID roomID = pub::GF::FindLocation(baseID, reader->GetValueString());
             npc->Rooms.push_back(roomID);
         }
     }
@@ -98,7 +98,7 @@ bool g_BaseMissionTypesInSinglePlayer = true;
 bool g_BaseMissionTypesInMultiplayer = true;
 
 // Retail: 0x06ea8f80
-CContentBase::CContentBase(unsigned int baseID)
+CContentBase::CContentBase(UniverseBaseID baseID)
     : BaseID(baseID)
 {
 }
@@ -169,7 +169,7 @@ void CContentBase::FindBaseSection(INIReader* reader) const
         return;
 
     char nickname[0x40] = "";
-    unsigned int const id = BaseID;
+    UniverseBaseID const id = BaseID;
     pub::GetBaseNickname(nickname, sizeof(nickname), id);
     while (reader->ReadHeader())
     {
@@ -232,7 +232,7 @@ void CContentBase::AssignNpcFactions()
             if (npcIt == Npcs.end())
             {
                 char baseNickname[0x40] = "";
-                unsigned int const baseID = BaseID;
+                UniverseBaseID const baseID = BaseID;
                 pub::GetBaseNickname(baseNickname, sizeof(baseNickname), baseID);
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [BaseFaction] 0x%08x names "
@@ -285,7 +285,7 @@ void CContentBase::Load(INIReader* reader)
             if (!LoadBaseNpc(&nickname, &npc, current, BaseID))
             {
                 char baseNickname[0x40] = "";
-                unsigned int const baseID = BaseID;
+                UniverseBaseID const baseID = BaseID;
                 pub::GetBaseNickname(baseNickname, sizeof(baseNickname), baseID);
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [GF_NPC] 0x%08x lacks a "
@@ -319,18 +319,18 @@ void CContentBase::Unload()
 }
 
 // Retail: 0x06eac110
-BaseRoomState* CContentBase::FindRoomState(unsigned int roomID)
+BaseRoomState* CContentBase::FindRoomState(BaseRoomID roomID)
 {
-    std::map<unsigned int, BaseRoomState>::iterator it = RoomStates.find(roomID);
+    std::map<BaseRoomID, BaseRoomState>::iterator it = RoomStates.find(roomID);
     if (it == RoomStates.end())
         return nullptr;
     return &it->second;
 }
 
 // Retail: 0x06eac0c0
-CContentBase* FindContentBaseInfo(unsigned int baseID)
+CContentBase* FindContentBaseInfo(UniverseBaseID baseID)
 {
-    std::map<unsigned int, CContentBase>::iterator it = s_ContentBases.find(baseID);
+    std::map<UniverseBaseID, CContentBase>::iterator it = s_ContentBases.find(baseID);
     if (it == s_ContentBases.end())
         return nullptr;
     return &it->second;
@@ -351,11 +351,11 @@ BaseFaction* CContentBase::FindFaction(ReputationGroupID group)
 // Retail: 0x06eab790
 void __cdecl BuildContentBases()
 {
-    unsigned int baseID = 0;
+    UniverseBaseID baseID = NO_BASE_ID;
     while (pub::NextBaseID(baseID))
     {
         CContentBase base(baseID);
-        s_ContentBases.insert(std::pair<unsigned int const, CContentBase>(baseID, base));
+        s_ContentBases.insert(std::pair<UniverseBaseID const, CContentBase>(baseID, base));
     }
 
     INIReader reader;
@@ -366,22 +366,31 @@ void __cdecl BuildContentBases()
     }
     while (!reader.IsEnd())
     {
+        // After an [MBase] with an unknown base its other sections follow.
         if (!reader.IsHeader("mBase"))
-            break;
+        {
+            reader.ReadHeader();
+            continue;
+        }
         // Any first key counts as the nickname here, but FindBaseSection needs its name. This call
         // is only for the warning about unknown names.
         reader.ReadValue();
         (void)reader.IsValue("nickname");
-        unsigned int id;
+        UniverseBaseID id;
         if (pub::GetBaseID(id, reader.GetValueString()) == 0)
         {
-            std::map<unsigned int, CContentBase>::iterator it = s_ContentBases.find(id);
+            std::map<UniverseBaseID, CContentBase>::iterator it = s_ContentBases.find(id);
             if (it != s_ContentBases.end())
             {
                 it->second.LoadFactions(&reader);
                 continue;
             }
         }
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: %s: line %d: [MBase] %s is no base of universe.ini; its "
+              "sections are ignored\n",
+              __FILE__, __LINE__, reader.GetFileName(), reader.GetLineNum(),
+              reader.GetValueString());
         reader.ReadHeader();
     }
 }
@@ -402,7 +411,7 @@ void __cdecl LoadDynBaseInfo(INIReader* reader)
             if (!reader->IsValue("nickname"))
                 continue;
 
-            unsigned int id;
+            UniverseBaseID id;
             pub::GetBaseID(id, reader->GetValueString());
             break;
         }
@@ -454,7 +463,7 @@ namespace
     // Finds the first object that docks with BaseID.
     struct CBaseDockObjectFinder : public pub::System::CSysObjEnumerator
     {
-        unsigned int BaseID = 0;
+        UniverseBaseID BaseID = NO_BASE_ID;
         Vector* OutPosition = nullptr;
         WorldObjectID* OutNickname = nullptr;
 
@@ -491,7 +500,7 @@ WorldObjectID CContentBase::FindDockObject(Vector* outPosition) const
 }
 
 // Retail: 0x06eac2c0
-int CContentBase::GetRoomDensity(unsigned int roomID) const
+int CContentBase::GetRoomDensity(BaseRoomID roomID) const
 {
     for (BaseRoom const& room : Rooms)
     {

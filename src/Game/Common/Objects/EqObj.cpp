@@ -74,8 +74,8 @@ CEqObj::CEqObj(Class objectClass)
     m_CloakPercent = 0.0f;
     m_ArchGroups.Init(this);
     m_WeaponsOffline = 0;
-    m_DockingBaseID = 0;
-    m_DockingPointBaseID = 0;
+    m_DockingBaseID = NO_BASE_ID;
+    m_DockingPointBaseID = NO_BASE_ID;
     // Only the client connects a listener.
     m_Notify = nullptr;
     m_ExplosionDmgCached = false;
@@ -384,7 +384,7 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
 
 // One entry for each docking sphere, also if its animation does not exist.
 // Retail: 0x062aadc0
-void CEqObj::InitDockingPoints(unsigned int baseID)
+void CEqObj::InitDockingPoints(UniverseBaseID baseID)
 {
     m_DockingPointBaseID = baseID;
 
@@ -988,7 +988,7 @@ bool CEqObj::IsControlExcluded(ControlExclusion flags) const
 }
 
 // Retail: 0x06287690
-unsigned CEqObj::GetBase() const
+UniverseBaseID CEqObj::GetBase() const
 {
     return m_DockingBaseID;
 }
@@ -996,11 +996,11 @@ unsigned CEqObj::GetBase() const
 // Retail: 0x06287670
 bool CEqObj::IsBase() const
 {
-    return m_DockingBaseID != 0;
+    return m_DockingBaseID != NO_BASE_ID;
 }
 
 // Retail: 0x062876a0
-unsigned int const& CEqObj::GetDockTarget() const
+UniverseBaseID const& CEqObj::GetDockTarget() const
 {
     return m_DockingPointBaseID;
 }
@@ -1008,7 +1008,7 @@ unsigned int const& CEqObj::GetDockTarget() const
 // Retail: 0x06287680
 bool CEqObj::IsDock() const
 {
-    return m_DockingPointBaseID != 0;
+    return m_DockingPointBaseID != NO_BASE_ID;
 }
 
 // Retail: 0x062876b0

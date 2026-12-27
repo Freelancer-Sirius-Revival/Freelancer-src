@@ -208,7 +208,7 @@ struct RmOfferQuery
     int Reward;
     float RepReward;
     float RepHit;
-    unsigned int OfferBase;
+    UniverseBaseID OfferBase;
     float Difficulty;
     SpaceZoneID ObjectiveZone;
     Vector ObjectivePos;

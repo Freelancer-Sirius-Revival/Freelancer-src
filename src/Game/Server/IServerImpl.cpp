@@ -366,7 +366,7 @@ namespace
     // a base.
     bool CanChangeShip(GameClientID sessionID)
     {
-        return SinglePlayer() || g_Players[sessionID].EnteredBaseID != 0;
+        return SinglePlayer() || g_Players[sessionID].EnteredBaseID != NO_BASE_ID;
     }
 
     // A damaged packet can contain infinity or NaN. The request is then ignored.
@@ -468,7 +468,7 @@ void IServerImpl::ReqChangeCash(int delta, GameClientID sessionID)
 // Landing on another base than the one left last counts as a change of the system. In multiplayer
 // the test for cheats starts again from this ship and equipment.
 // Retail: 0x06d17630
-void IServerImpl::BaseEnter(unsigned int baseID, GameClientID sessionID)
+void IServerImpl::BaseEnter(UniverseBaseID baseID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
@@ -477,11 +477,11 @@ void IServerImpl::BaseEnter(unsigned int baseID, GameClientID sessionID)
     slot.SendLongEquipmentList();
     if (IsSetID(slot.EnteredBaseID)) return;
 
-    unsigned int const exitedBase = slot.ExitedBaseID;
+    UniverseBaseID const exitedBase = slot.ExitedBaseID;
     Universe::IBase const* base = Universe::GetBase(baseID);
     if (base == nullptr) return;
 
-    if (exitedBase != 0 && baseID != 0 && exitedBase != baseID)
+    if (exitedBase != NO_BASE_ID && baseID != NO_BASE_ID && exitedBase != baseID)
     {
         StarSystemID const oldSystem = slot.SystemID;
         StarSystemID const newSystem = base->SystemID;
@@ -515,7 +515,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, GameClientID sessionID)
 
 // A player who is not on this base is disconnected in multiplayer.
 // Retail: 0x06d177b0
-void IServerImpl::BaseExit(unsigned int baseID, GameClientID sessionID)
+void IServerImpl::BaseExit(UniverseBaseID baseID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     if (!IsSetID(g_Players[sessionID].EnteredBaseID))
@@ -541,13 +541,13 @@ void IServerImpl::BaseExit(unsigned int baseID, GameClientID sessionID)
     g_Players[sessionID].AutoSave();
 
     g_Players[sessionID].ExitedBaseID = g_Players[sessionID].CurrentBase;
-    g_Players[sessionID].CurrentBase = 0;
-    g_Players[sessionID].EnteredBaseID = 0;
+    g_Players[sessionID].CurrentBase = NO_BASE_ID;
+    g_Players[sessionID].EnteredBaseID = NO_BASE_ID;
 }
 
 // Ignored when the player is in a room already or not on a base.
 // Retail: 0x06d17970
-void IServerImpl::LocationEnter(unsigned int locationID, GameClientID sessionID)
+void IServerImpl::LocationEnter(BaseRoomID locationID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     if (IsSetID(g_Players[sessionID].CurrentLocation)) return;
@@ -561,7 +561,7 @@ void IServerImpl::LocationEnter(unsigned int locationID, GameClientID sessionID)
 
 // A player who is not in this room is disconnected in multiplayer.
 // Retail: 0x06d17a10
-void IServerImpl::LocationExit(unsigned int locationID, GameClientID sessionID)
+void IServerImpl::LocationExit(BaseRoomID locationID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     if (!IsSetID(g_Players[sessionID].CurrentBase) ||
@@ -574,12 +574,12 @@ void IServerImpl::LocationExit(unsigned int locationID, GameClientID sessionID)
     pub::Controller::LocationMessage roomEvent = { locationID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_EXIT, &roomEvent);
     GetBaseDB()->ExitLocation(sessionID, locationID);
-    g_Players[sessionID].CurrentLocation = 0;
+    g_Players[sessionID].CurrentLocation = NO_ROOM_ID;
 }
 
 // full starts the updates of the base, otherwise they stop.
 // Retail: 0x06d17ad0
-void IServerImpl::BaseInfoRequest(unsigned int baseID, GameClientID sessionID, bool full)
+void IServerImpl::BaseInfoRequest(UniverseBaseID baseID, GameClientID sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot const* player = &g_Players[sessionID];
@@ -589,7 +589,7 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, GameClientID sessionID, b
     GetBaseDB()->BaseInfo(sessionID, baseID, full);
 }
 // Retail: 0x06d17b40
-void IServerImpl::LocationInfoRequest(unsigned int locationID, GameClientID sessionID, bool full)
+void IServerImpl::LocationInfoRequest(BaseRoomID locationID, GameClientID sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot const* player = &g_Players[sessionID];
@@ -602,7 +602,7 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, GameClientID sess
 // Retail: 0x06d45710
 void IServerImpl::GFObjSelect(unsigned int characterID, GameClientID sessionID)
 {
-    unsigned int const currentBase = g_Players[sessionID].CurrentBase;
+    UniverseBaseID const currentBase = g_Players[sessionID].CurrentBase;
     if (!IsSetID(currentBase)) return;
     if (Universe::GetBase(currentBase) == nullptr) return;
     pub::Controller::BarCharacterSelectMessage selectEvent = { characterID, sessionID };

@@ -47,7 +47,7 @@ struct RPCServerCreateObjectFields
 
     WorldObjectID ObjID;
     GameArchetypeID ArchetypeID;        // CEqObjCreateInfo::ArchetypeNickname
-    unsigned int DockingBaseID;
+    UniverseBaseID DockingBaseID;
     int VibeHandle;
     RPCServerCostume Costume;           // CostumeHead to CostumeAccessory
     unsigned int VoiceID;

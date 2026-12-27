@@ -114,11 +114,11 @@ namespace Hk::Solar
 		return cpp::fail(Error::InvalidBase);
 	}
 
-	cpp::result<ReputationGroupID, Error> GetAffiliation(BaseId solarId)
+	cpp::result<ReputationGroupID, Error> GetAffiliation(uint solarId)
 	{
 		// Decomp port: a base has the affiliation of its object in space. Callers pass either id.
 		const auto* base = Universe::GetFirstBase();
-		while (base && base->NicknameID != solarId && (uint)base->SpaceObjectID != solarId)
+		while (base && (uint)base->NicknameID != solarId && (uint)base->SpaceObjectID != solarId)
 			base = Universe::GetNextBase();
 		const WorldObjectID spaceObjId = base ? base->SpaceObjectID : (WorldObjectID)solarId;
 

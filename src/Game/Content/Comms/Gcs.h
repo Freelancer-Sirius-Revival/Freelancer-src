@@ -46,7 +46,7 @@ FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix
                                         unsigned int voiceID);
 
 // The voice prefix of a base (msg_id_prefix). *out stays as it is for an unknown base.
-int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out);
+int __cdecl GetBaseMsgIDPrefix(UniverseBaseID baseID, FixedString<0x40>* out);
 // The same for a faction.
 int __cdecl GetFactionMsgIDPrefix(ReputationGroupID factionID, FixedString<0x40>* out);
 

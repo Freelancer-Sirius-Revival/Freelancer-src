@@ -30,7 +30,7 @@ struct CEqObjCreateInfo
     CEqObjCreateInfo()
         : ObjID(NO_OBJECT_ID)
         , ArchetypeNickname(NO_ARCHETYPE_ID)
-        , DockingBaseID(0)
+        , DockingBaseID(NO_BASE_ID)
         , VibeHandle(NO_VIBE_ID)
         , CostumeHead(0)
         , CostumeBody(0)
@@ -57,7 +57,7 @@ struct CEqObjCreateInfo
     {
         ObjID = NO_OBJECT_ID;
         ArchetypeNickname = NO_ARCHETYPE_ID;
-        DockingBaseID = 0;
+        DockingBaseID = NO_BASE_ID;
         VoiceID = 0;
         LoadoutID = 0;
         MarkedBy = false;
@@ -71,7 +71,7 @@ struct CEqObjCreateInfo
 
     WorldObjectID ObjID;
     GameArchetypeID ArchetypeNickname;  // the id of the archetype
-    unsigned int DockingBaseID;
+    UniverseBaseID DockingBaseID;
     int VibeHandle;                     // the reputation vibe
     // The space costume. Only CostumeAccessoryCount accessories are valid.
     unsigned int CostumeHead;

@@ -65,7 +65,7 @@ namespace
         MirrorPropertyBucket<MissionVendorProperties> MissionOffers;
         MirrorPropertyBucket<NewsBroadcastProperties> News;
         ClientMarket Market;
-        unsigned StartLocationID; // start room of the server, 0 = none
+        BaseRoomID StartLocationID; // start room of the server, 0 = none
     };
 
     // What the server sent about a loaded room.
@@ -93,21 +93,21 @@ namespace
     };
 
     std::list<LocationBaseEntry> s_LocationBases;
-    std::map<unsigned, LocationRoomEntry*> s_LocationRooms;
-    std::map<unsigned, LocationBaseEntry*> s_LocationBaseByID;
+    std::map<BaseRoomID, LocationRoomEntry*> s_LocationRooms;
+    std::map<UniverseBaseID, LocationBaseEntry*> s_LocationBaseByID;
 
-    void UnloadLocationBase(unsigned baseID);
-    LocationBaseEntry* FindLocationBaseEntry(unsigned baseID);
-    LocationRoomEntry* FindLocationRoomEntry(unsigned locationID);
-    void EnsureRoomRuntime(LocationRoomEntry* entry, unsigned locationID);
+    void UnloadLocationBase(UniverseBaseID baseID);
+    LocationBaseEntry* FindLocationBaseEntry(UniverseBaseID baseID);
+    LocationRoomEntry* FindLocationRoomEntry(BaseRoomID locationID);
+    void EnsureRoomRuntime(LocationRoomEntry* entry, BaseRoomID locationID);
     IServer* GetLocationServer();
 
-    unsigned s_LocationCurrentBase = 0;
-    unsigned s_LocationCurrentRoom = 0;
+    UniverseBaseID s_LocationCurrentBase = NO_BASE_ID;
+    BaseRoomID s_LocationCurrentRoom = NO_ROOM_ID;
     // The entry of the current room; null while there is none.
     LocationRoomEntry* s_LocationCurrentRoomEntry = nullptr;
     // The queued change and its time in seconds.
-    unsigned s_LocationPendingRoom = 0;
+    BaseRoomID s_LocationPendingRoom = NO_ROOM_ID;
     bool s_LocationPendingAudio = false;
     float s_LocationPendingElapsed = 0.0f;
     float s_LocationPendingDelay = 0.0f;
@@ -128,7 +128,7 @@ namespace
     LocationControllerTeardown s_LocationControllerTeardown;
 
     // Retail: 0x0043bab0
-    void ApplyLocationAudio(unsigned locationID)
+    void ApplyLocationAudio(BaseRoomID locationID)
     {
         // Modded data can name a room that does not exist.
         LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
@@ -165,7 +165,7 @@ void SetClientLocationNoServerNotify(bool disabled)
     s_LocationNoServerNotify = disabled;
 }
 
-void ApplyClientLocationAudio(unsigned locationID)
+void ApplyClientLocationAudio(BaseRoomID locationID)
 {
     ApplyLocationAudio(locationID);
 }
@@ -202,10 +202,10 @@ void BuildClientLocationMaps()
     for (LocationBaseEntry& base : s_LocationBases)
     {
         s_LocationBaseByID.insert(
-            std::map<unsigned, LocationBaseEntry*>::value_type(base.Base->BaseID, &base));
+            std::map<UniverseBaseID, LocationBaseEntry*>::value_type(base.Base->BaseID, &base));
         for (LocationRoomEntry& room : base.Rooms)
         {
-            s_LocationRooms.insert(std::map<unsigned, LocationRoomEntry*>::value_type(
+            s_LocationRooms.insert(std::map<BaseRoomID, LocationRoomEntry*>::value_type(
                 room.Room->RoomID, &room));
         }
     }
@@ -218,7 +218,7 @@ void ClearClientLocationMaps()
     {
         for (LocationRoomEntry const& room : base.Rooms)
         {
-            unsigned const locationID = room.Room->RoomID;
+            BaseRoomID const locationID = room.Room->RoomID;
             LocationRoomEntry* const roomEntry = FindLocationRoomEntry(locationID);
             if (roomEntry->RefCount > 0)
             {
@@ -227,7 +227,7 @@ void ClearClientLocationMaps()
             }
         }
 
-        unsigned const baseID = base.Base->BaseID;
+        UniverseBaseID const baseID = base.Base->BaseID;
         LocationBaseEntry* const baseEntry = FindLocationBaseEntry(baseID);
         if (baseEntry->RefCount > 0)
         {
@@ -243,17 +243,17 @@ void ClearClientLocationMaps()
     CNavBar::DestroyBar();
 }
 
-RoomData* LookupClientLocationRoom(unsigned locationID)
+RoomData* LookupClientLocationRoom(BaseRoomID locationID)
 {
     // Decomp-only: null for an unknown room; the original crashes.
-    std::map<unsigned, LocationRoomEntry*>::const_iterator it = s_LocationRooms.find(locationID);
+    std::map<BaseRoomID, LocationRoomEntry*>::const_iterator it = s_LocationRooms.find(locationID);
     if (it == s_LocationRooms.end() || it->second == nullptr)
         return nullptr;
     return it->second->Room;
 }
 
 // Retail: 0x0043a2b0
-BaseData* LookupClientLocationBase(unsigned baseID)
+BaseData* LookupClientLocationBase(UniverseBaseID baseID)
 {
     return FindLocationBaseEntry(baseID)->Base;
 }
@@ -273,19 +273,19 @@ namespace
     DecompExtended::Registration s_LocationKeysRegistration(LOCATION_KEYS);
 
     // Retail: 0x00439590
-    LocationBaseEntry* FindLocationBaseEntry(unsigned baseID)
+    LocationBaseEntry* FindLocationBaseEntry(UniverseBaseID baseID)
     {
-        std::map<unsigned, LocationBaseEntry*>::const_iterator it =
+        std::map<UniverseBaseID, LocationBaseEntry*>::const_iterator it =
             s_LocationBaseByID.find(baseID);
         if (it != s_LocationBaseByID.end())
             return it->second;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base id %d\n",
-              __FILE__, __LINE__, baseID);
+              __FILE__, __LINE__, (unsigned)baseID);
         return nullptr;
     }
 
     // Ends the game when the base has no ini file: without rooms there is nothing to show.
-    LocationBaseEntry* FindEnteredBaseEntry(unsigned baseID)
+    LocationBaseEntry* FindEnteredBaseEntry(UniverseBaseID baseID)
     {
         LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
         if (entry == nullptr)
@@ -293,20 +293,20 @@ namespace
             DACOM_FatalError(__FILE__, __LINE__,
                              "The player enters base 0x%08x, which has no base ini file in "
                              "universe.ini; the game cannot go on",
-                             baseID);
+                             (unsigned)baseID);
         }
         return entry;
     }
 
     // Retail: 0x00439610
-    LocationRoomEntry* FindLocationRoomEntry(unsigned locationID)
+    LocationRoomEntry* FindLocationRoomEntry(BaseRoomID locationID)
     {
-        std::map<unsigned, LocationRoomEntry*>::const_iterator it =
+        std::map<BaseRoomID, LocationRoomEntry*>::const_iterator it =
             s_LocationRooms.find(locationID);
         if (it != s_LocationRooms.end())
             return it->second;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location id %d\n",
-              __FILE__, __LINE__, locationID);
+              __FILE__, __LINE__, (unsigned)locationID);
         return nullptr;
     }
 
@@ -338,7 +338,7 @@ namespace
     // Loads a room that is not loaded yet. Waits until the server has sent its characters,
     // behaviours and ambient scripts.
     // Retail: 0x00439d80
-    void EnsureRoomRuntime(LocationRoomEntry* entry, unsigned locationID)
+    void EnsureRoomRuntime(LocationRoomEntry* entry, BaseRoomID locationID)
     {
         // Only logs an error when the base is missing.
         FindLocationBaseEntry(entry->Room->BaseID);
@@ -360,10 +360,10 @@ namespace
 
     // Loads a base that is not loaded yet. Waits until the server has sent its missions and news.
     // Retail: 0x004397a0
-    void LoadLocationBase(LocationBaseEntry* entry, unsigned baseID)
+    void LoadLocationBase(LocationBaseEntry* entry, UniverseBaseID baseID)
     {
         entry->Runtime = new LocationBaseRuntime();
-        entry->Runtime->StartLocationID = 0;
+        entry->Runtime->StartLocationID = NO_ROOM_ID;
 
         for (LocationRoomEntry const& room : entry->Rooms)
         {
@@ -408,7 +408,7 @@ namespace
             {
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: the system of base 0x%08x is not in universe.ini\n",
-                        __FILE__, __LINE__, baseID);
+                        __FILE__, __LINE__, (unsigned)baseID);
             }
             unsigned const objectCount =
                 system != nullptr ? (unsigned)system->GetObjectCount() : 0;
@@ -445,7 +445,7 @@ namespace
 
     // The base must be known. The data of its rooms stays loaded.
     // Retail: 0x00439b50
-    void UnloadLocationBase(unsigned baseID)
+    void UnloadLocationBase(UniverseBaseID baseID)
     {
         LocationBaseEntry* const found = FindLocationBaseEntry(baseID);
         IServer* const server = GetLocationServer();
@@ -460,27 +460,27 @@ namespace
 // others need a known base or room.
 
 // Retail: 0x0043a8d0
-void* GetClientLocationBaseRuntime(unsigned baseID)
+void* GetClientLocationBaseRuntime(UniverseBaseID baseID)
 {
     LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     return static_cast<void*>(entry->Runtime);
 }
 
-MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(unsigned baseID)
+MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(UniverseBaseID baseID)
 {
     LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     return &entry->Runtime->MissionOffers;
 }
 
 // Retail: 0x0043a630
-MirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(unsigned baseID)
+MirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(UniverseBaseID baseID)
 {
     LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     return &entry->Runtime->News;
 }
 
 // Retail: 0x0043a510
-ClientMarket* GetClientLocationBaseMarket(unsigned baseID)
+ClientMarket* GetClientLocationBaseMarket(UniverseBaseID baseID)
 {
     LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     return &entry->Runtime->Market;
@@ -494,15 +494,15 @@ BaseData* GetClientCurrentLocationBaseData()
 }
 
 // Retail: 0x0043a5a0
-void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID)
+void SetClientLocationBaseStartLocation(UniverseBaseID baseID, BaseRoomID locationID)
 {
-    if (locationID != 0 && LookupClientLocationRoom(locationID) == nullptr)
+    if (locationID != NO_ROOM_ID && LookupClientLocationRoom(locationID) == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Start location 0x%08x of base 0x%08x is no room of any base; "
               "the base's start room is used\n",
-              __FILE__, __LINE__, locationID, baseID);
-        locationID = 0;
+              __FILE__, __LINE__, (unsigned)locationID, (unsigned)baseID);
+        locationID = NO_ROOM_ID;
     }
     LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
@@ -510,7 +510,7 @@ void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID)
 }
 
 // Retail: 0x0043aaf0
-void SetClientLocationBaseMissionListComplete(unsigned baseID)
+void SetClientLocationBaseMissionListComplete(UniverseBaseID baseID)
 {
     LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
@@ -526,7 +526,7 @@ void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer)
 }
 
 // Retail: 0x0043a9f0
-void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key)
+void EraseClientLocationBaseMissionOffer(UniverseBaseID baseID, unsigned long key)
 {
     LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
@@ -542,7 +542,7 @@ void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news)
 }
 
 // Retail: 0x0043a750
-void EraseClientLocationBaseNews(unsigned baseID, unsigned long key)
+void EraseClientLocationBaseNews(UniverseBaseID baseID, unsigned long key)
 {
     LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
@@ -550,7 +550,7 @@ void EraseClientLocationBaseNews(unsigned baseID, unsigned long key)
 }
 
 // Retail: 0x0043a860
-void SetClientLocationBaseNewsListComplete(unsigned baseID)
+void SetClientLocationBaseNewsListComplete(UniverseBaseID baseID)
 {
     LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
@@ -558,7 +558,7 @@ void SetClientLocationBaseNewsListComplete(unsigned baseID)
 }
 
 // Retail: 0x0043ab60
-void* GetClientLocationRoomState(unsigned locationID)
+void* GetClientLocationRoomState(BaseRoomID locationID)
 {
     LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
     return static_cast<void*>(entry->State);
@@ -567,7 +567,7 @@ void* GetClientLocationRoomState(unsigned locationID)
 namespace
 {
     // Null for an unknown room.
-    LocationRoomState* FindClientLocationRoomState(unsigned locationID)
+    LocationRoomState* FindClientLocationRoomState(BaseRoomID locationID)
     {
         LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
         return (entry != nullptr) ? entry->State : nullptr;
@@ -586,7 +586,7 @@ void UpsertClientLocationRoomCharacter(CharacterProperties const& character)
 }
 
 // Retail: 0x0043ace0
-void SetClientLocationRoomCharactersComplete(unsigned locationID)
+void SetClientLocationRoomCharactersComplete(BaseRoomID locationID)
 {
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
@@ -602,7 +602,7 @@ void UpsertClientLocationRoomScriptBehavior(ScriptBehavior const& behavior)
 }
 
 // Retail: 0x0043ae70
-void EraseClientLocationRoomScriptBehavior(unsigned locationID, unsigned long key)
+void EraseClientLocationRoomScriptBehavior(BaseRoomID locationID, unsigned long key)
 {
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
@@ -610,7 +610,7 @@ void EraseClientLocationRoomScriptBehavior(unsigned locationID, unsigned long ke
 }
 
 // Retail: 0x0043af80
-void SetClientLocationRoomScriptBehaviorsComplete(unsigned locationID)
+void SetClientLocationRoomScriptBehaviorsComplete(BaseRoomID locationID)
 {
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
@@ -626,7 +626,7 @@ void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& script
 }
 
 // Retail: 0x0043b110
-void EraseClientLocationRoomAmbientScript(unsigned locationID, unsigned long key)
+void EraseClientLocationRoomAmbientScript(BaseRoomID locationID, unsigned long key)
 {
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
@@ -634,14 +634,14 @@ void EraseClientLocationRoomAmbientScript(unsigned locationID, unsigned long key
 }
 
 // Retail: 0x0043b220
-void SetClientLocationRoomAmbientScriptsComplete(unsigned locationID)
+void SetClientLocationRoomAmbientScriptsComplete(BaseRoomID locationID)
 {
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
         state->AmbientScripts.Complete = true;
 }
 
-MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsigned locationID)
+MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(BaseRoomID locationID)
 {
     // The room must be known.
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
@@ -649,7 +649,7 @@ MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsig
 }
 
 // Retail: 0x0043ad50
-MirrorPropertyBucket<ScriptBehavior>* GetClientLocationRoomScriptBehaviors(unsigned locationID)
+MirrorPropertyBucket<ScriptBehavior>* GetClientLocationRoomScriptBehaviors(BaseRoomID locationID)
 {
     // The room must be known.
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
@@ -658,7 +658,7 @@ MirrorPropertyBucket<ScriptBehavior>* GetClientLocationRoomScriptBehaviors(unsig
 
 // Retail: 0x0043aff0
 MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScripts(
-    unsigned locationID)
+    BaseRoomID locationID)
 {
     // The room must be known.
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
@@ -666,7 +666,7 @@ MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScrip
 }
 
 // Retail: 0x0043a340
-bool IsClientLocationRoomLoaded(unsigned locationID)
+bool IsClientLocationRoomLoaded(BaseRoomID locationID)
 {
     // The room change that follows logs the error for an unknown room.
     LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
@@ -687,7 +687,7 @@ CRoomRuntime* GetClientCurrentLocationRuntime()
 }
 
 // Retail: 0x0043a080
-void UnloadClientLocationRoomState(unsigned locationID)
+void UnloadClientLocationRoomState(BaseRoomID locationID)
 {
     LocationRoomEntry* entry = FindLocationRoomEntry(locationID);
     IServer* const server = GetLocationServer();
@@ -728,7 +728,7 @@ namespace
     // Retail: 0x0043b970
     void LeaveCurrentRoom()
     {
-        unsigned const location = s_LocationCurrentRoom;
+        BaseRoomID const location = s_LocationCurrentRoom;
         if (!IsSetID(location))
             return;
         NNArrivalTextDestroy();
@@ -739,13 +739,13 @@ namespace
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationExit(location, GetPlayerConnectionID());
-        s_LocationCurrentRoom = 0;
+        s_LocationCurrentRoom = NO_ROOM_ID;
         s_LocationCurrentRoomEntry = nullptr;
         NotifyInventoryLocationLeft();
     }
 
     // The last user unloads the base.
-    void LeaveBase(unsigned baseID)
+    void LeaveBase(UniverseBaseID baseID)
     {
         LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
         entry->RefCount -= 1;
@@ -754,25 +754,25 @@ namespace
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->BaseExit(baseID, GetPlayerConnectionID());
-        s_LocationCurrentBase = 0;
+        s_LocationCurrentBase = NO_BASE_ID;
         CNavBar::DestroyBar();
     }
 
     // The base of a room; 0 for no or an unknown room.
-    unsigned LocationBaseOf(unsigned location)
+    UniverseBaseID LocationBaseOf(BaseRoomID location)
     {
-        if (location == 0)
-            return 0;
+        if (location == NO_ROOM_ID)
+            return NO_BASE_ID;
         RoomData const* const room = BaseDataListGet()->GetUnloadedRoomData(location);
         if (room == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find location %d\n",
-                  __FILE__, __LINE__, location);
-            return 0;
+                  __FILE__, __LINE__, (unsigned)location);
+            return NO_BASE_ID;
         }
         LocationBaseEntry const* const entry = FindLocationBaseEntry(room->BaseID);
         if (entry == nullptr)
-            return 0;
+            return NO_BASE_ID;
         return entry->Base->BaseID;
     }
 } // namespace
@@ -780,10 +780,10 @@ namespace
 // Retail: 0x00439200
 void ResetClientLocationController()
 {
-    s_LocationCurrentBase = 0;
-    s_LocationCurrentRoom = 0;
+    s_LocationCurrentBase = NO_BASE_ID;
+    s_LocationCurrentRoom = NO_ROOM_ID;
     s_LocationCurrentRoomEntry = nullptr;
-    s_LocationPendingRoom = 0;
+    s_LocationPendingRoom = NO_ROOM_ID;
     s_LocationPendingAudio = false;
     s_LocationPendingElapsed = 0.0f;
     s_LocationPendingDelay = 0.0f;
@@ -793,7 +793,7 @@ void ResetClientLocationController()
 // Retail: 0x00439540
 void TickClientLocationController(float deltaSeconds)
 {
-    unsigned const pending = s_LocationPendingRoom;
+    BaseRoomID const pending = s_LocationPendingRoom;
     if (!IsSetID(pending))
         return;
     s_LocationPendingElapsed += deltaSeconds;
@@ -808,20 +808,20 @@ void TickClientLocationController(float deltaSeconds)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Room change to location 0x%08x, which is no room of any base, "
               "is refused\n",
-              __FILE__, __LINE__, pending);
-        s_LocationPendingRoom = 0;
+              __FILE__, __LINE__, (unsigned)pending);
+        s_LocationPendingRoom = NO_ROOM_ID;
         s_LocationPendingAudio = false;
         return;
     }
     ChangeClientLocation(pending);
     if (s_LocationPendingAudio)
         ApplyLocationAudio(s_LocationPendingRoom);
-    s_LocationPendingRoom = 0;
+    s_LocationPendingRoom = NO_ROOM_ID;
     s_LocationPendingAudio = false;
 }
 
 // Retail: 0x0043ba90
-void QueueClientLocationChange(unsigned location, float delay, bool withAudio)
+void QueueClientLocationChange(BaseRoomID location, float delay, bool withAudio)
 {
     s_LocationPendingRoom = location;
     s_LocationPendingAudio = withAudio;
@@ -830,12 +830,12 @@ void QueueClientLocationChange(unsigned location, float delay, bool withAudio)
 }
 
 // Retail: 0x0043b290
-void EnterClientLocationBase(unsigned baseID)
+void EnterClientLocationBase(UniverseBaseID baseID)
 {
     SetClientLocationBase(baseID);
 
-    unsigned startLocation = FindLocationBaseEntry(baseID)->Runtime->StartLocationID;
-    if (startLocation == 0)
+    BaseRoomID startLocation = FindLocationBaseEntry(baseID)->Runtime->StartLocationID;
+    if (startLocation == NO_ROOM_ID)
     {
         if (s_WarnMissingStartLocation && GetLocalServerInterface() != nullptr)
         {
@@ -850,7 +850,7 @@ void EnterClientLocationBase(unsigned baseID)
         DACOM_FatalError(__FILE__, __LINE__,
                          "Base 0x%08x has start room 0x%08x, which is no room of the base in its "
                          "base ini file; the game cannot go on",
-                         baseID, startLocation);
+                         (unsigned)baseID, (unsigned)startLocation);
     }
 
     ApplyLocationAudio(startLocation);
@@ -858,7 +858,7 @@ void EnterClientLocationBase(unsigned baseID)
 }
 
 // Retail: 0x0043b570
-void SetClientLocationBase(unsigned baseID)
+void SetClientLocationBase(UniverseBaseID baseID)
 {
     s_LocationCurrentBase = baseID;
     IServer* const server = GetLocationServer();
@@ -871,15 +871,15 @@ void SetClientLocationBase(unsigned baseID)
 }
 
 // Retail: 0x0043b6b0
-void ChangeClientLocation(unsigned location)
+void ChangeClientLocation(BaseRoomID location)
 {
     s_LocationInTransition = true;
 
-    unsigned const oldBase = LocationBaseOf(s_LocationCurrentRoom);
-    unsigned const newBase = LocationBaseOf(location);
+    UniverseBaseID const oldBase = LocationBaseOf(s_LocationCurrentRoom);
+    UniverseBaseID const newBase = LocationBaseOf(location);
 
     LeaveCurrentRoom();
-    if (oldBase != 0 && newBase != 0 && oldBase != newBase)
+    if (oldBase != NO_BASE_ID && newBase != NO_BASE_ID && oldBase != newBase)
     {
         LeaveBase(oldBase);
         SetClientLocationBase(newBase);
@@ -889,7 +889,7 @@ void ChangeClientLocation(unsigned location)
     }
 
     s_LocationCurrentRoom = location;
-    s_LocationCurrentRoomEntry = location != 0 ? FindLocationRoomEntry(location) : nullptr;
+    s_LocationCurrentRoomEntry = location != NO_ROOM_ID ? FindLocationRoomEntry(location) : nullptr;
     // The queued room itself stays, because TickClientLocationController still needs it.
     s_LocationPendingElapsed = 0.0f;
     s_LocationPendingDelay = 0.0f;
@@ -904,7 +904,7 @@ void ChangeClientLocation(unsigned location)
         DACOM_FatalError(__FILE__, __LINE__,
                          "The player enters location 0x%08x, which is no room of a base ini "
                          "file; the game cannot go on",
-                         s_LocationCurrentRoom);
+                         (unsigned)s_LocationCurrentRoom);
     }
     if (roomEntry->RefCount == 0)
         EnsureRoomRuntime(roomEntry, s_LocationCurrentRoom);
@@ -915,7 +915,7 @@ void ChangeClientLocation(unsigned location)
 // Retail: 0x0043b3e0
 void LeaveClientLocationBase()
 {
-    unsigned const base = s_LocationCurrentBase;
+    UniverseBaseID const base = s_LocationCurrentBase;
     if (!IsSetID(base))
         return;
 
@@ -934,7 +934,7 @@ void DrawClientLocation()
     runtime->Draw();
 }
 
-unsigned GetClientLocationCurrentBase()
+UniverseBaseID GetClientLocationCurrentBase()
 {
     return s_LocationCurrentBase;
 }
@@ -961,7 +961,7 @@ int GetClientCurrentBaseStridName()
     return record->StridName;
 }
 
-unsigned GetClientLocationCurrentRoom()
+BaseRoomID GetClientLocationCurrentRoom()
 {
     return s_LocationCurrentRoom;
 }

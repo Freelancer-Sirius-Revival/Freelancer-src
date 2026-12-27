@@ -202,15 +202,15 @@ using CServerActivateObjectPacket = CLocalPacket<FLPACKET_SERVER_ACTIVATEOBJECT,
 
 using CServerLandPacket = CLocalPacket<FLPACKET_SERVER_LAND, ServerLandInfo>;
 
-using CServerGFCompleteNewsBroadcastListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, unsigned int>;
+using CServerGFCompleteNewsBroadcastListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, UniverseBaseID>;
 
-using CServerGFCompleteMissionComputerListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, unsigned int>;
+using CServerGFCompleteMissionComputerListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, UniverseBaseID>;
 
-using CServerGFCompleteCharListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, unsigned int>;
+using CServerGFCompleteCharListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, BaseRoomID>;
 
-using CServerGFCompleteScriptBehaviorListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, unsigned int>;
+using CServerGFCompleteScriptBehaviorListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, BaseRoomID>;
 
-using CServerGFCompleteAmbientScriptListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, unsigned int>;
+using CServerGFCompleteAmbientScriptListPacket = CLocalPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, BaseRoomID>;
 
 using CServerSystemSwitchOutPacket = CLocalPacket<FLPACKET_SERVER_SYSTEM_SWITCH_OUT, ServerSystemSwitchOutInfo>;
 
@@ -420,7 +420,7 @@ public:
     void Dump(std::ostream& out) const override;
 };
 
-using CClientEnterBasePacket = CLocalPacket<FLPACKET_CLIENT_ENTERBASE, unsigned int>;
+using CClientEnterBasePacket = CLocalPacket<FLPACKET_CLIENT_ENTERBASE, UniverseBaseID>;
 
 using CClientRequestBaseInfoPacket = CLocalPacket<FLPACKET_CLIENT_REQUESTBASEINFO, PayloadClientInfoRequest>;
 
@@ -430,11 +430,11 @@ using CClientGFRequestShipInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_GFR
 
 using CClientSystemSwitchOutCompletePacket = CLocalPacket<FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, WorldObjectID>;
 
-using CClientExitBasePacket = CLocalPacket<FLPACKET_CLIENT_EXITBASE, unsigned int>;
+using CClientExitBasePacket = CLocalPacket<FLPACKET_CLIENT_EXITBASE, UniverseBaseID>;
 
-using CClientEnterLocationPacket = CLocalPacket<FLPACKET_CLIENT_ENTERLOCATION, unsigned int>;
+using CClientEnterLocationPacket = CLocalPacket<FLPACKET_CLIENT_ENTERLOCATION, BaseRoomID>;
 
-using CClientExitLocationPacket = CLocalPacket<FLPACKET_CLIENT_EXITLOCATION, unsigned int>;
+using CClientExitLocationPacket = CLocalPacket<FLPACKET_CLIENT_EXITLOCATION, BaseRoomID>;
 
 using CClientRequestCreateShipPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUESTCREATESHIP>;
 
@@ -480,7 +480,7 @@ using CClientDebugLoadSystemPacket = CLocalPacket<FLPACKET_CLIENT_DBGLOADSYSTEM,
 
 using CClientDebugFreeSystemPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_DBGFREESYSTEM>;
 
-using CClientDockPacket = CLocalPacket<FLPACKET_CLIENT_DOCK, unsigned int>;
+using CClientDockPacket = CLocalPacket<FLPACKET_CLIENT_DOCK, UniverseBaseID>;
 
 using CClientDebugConsolePacket = CLocalPacket<FLPACKET_CLIENT_DBGCONSOLE, PayloadClientDbgConsole>;
 

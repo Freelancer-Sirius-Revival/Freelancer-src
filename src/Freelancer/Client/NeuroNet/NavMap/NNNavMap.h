@@ -227,8 +227,8 @@ public:
     bool MouseEvent(Win3DMouseEvent const* event) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
     // The base of the object of the current system with this id, 0 for none.
-    unsigned ObjectBaseID(WorldObjectID objectID);
-    void ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID);
+    UniverseBaseID ObjectBaseID(WorldObjectID objectID);
+    void ShowInfoCard(int idsName, int idsInfo, unsigned char visit, UniverseBaseID baseID);
     // False without a mission. Some missions cannot be aborted.
     static bool CanAbortMission();
     void AskAbortMission();
@@ -278,7 +278,7 @@ public:
     void AnimateItems();
     // The position of the object that docks with the base, of a solar created by a mission, or
     // zero. The last result for an object of the system is cached. Returns out.
-    Vector* CachedBasePosition(Vector* out, unsigned baseID, Universe::ISystem const* system);
+    Vector* CachedBasePosition(Vector* out, UniverseBaseID baseID, Universe::ISystem const* system);
     // The objects, trade lanes and zones of the system. Without a visited object or zone there are
     // no trade lanes.
     void BuildSystemItems();
@@ -420,8 +420,8 @@ private:
     Vector m_MeshPosition;                  // of the three map meshes
     Vector m_ZoomedMeshPosition;            // of the background mesh in the zoomed view
     bool m_ResourcesLoaded;
-    static constexpr unsigned NO_CACHED_BASE = 0xffffffff;
-    unsigned m_CachedBaseID;
+    static constexpr UniverseBaseID NO_CACHED_BASE = (UniverseBaseID)0xffffffff;
+    UniverseBaseID m_CachedBaseID;
     Vector m_CachedBasePosition;
     std::vector<NavMapSegment> m_LaneSegments;
     // Filled by BuildSystemItems, emptied by BuildLaneSegments.
@@ -741,7 +741,7 @@ extern NavMapPluginSwitches g_NavMapPluginSwitches;
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor);
 
 // CNNNavMap::CachedBasePosition without the cache. Returns out.
-Vector* NavMapBasePosition(Vector* out, unsigned baseID, StarSystemID systemID);
+Vector* NavMapBasePosition(Vector* out, UniverseBaseID baseID, StarSystemID systemID);
 
 // The smallest zone around pos in the XZ plane, null for none. named and info ask for a zone with a
 // name or an info card. Without showAll only visited zones count.

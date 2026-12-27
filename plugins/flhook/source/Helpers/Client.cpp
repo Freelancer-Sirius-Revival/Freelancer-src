@@ -128,11 +128,11 @@ namespace Hk::Client
 		if (client == UnknownClientId)
 			return false;
 
-		uint iBase = 0;
+		UniverseBaseID iBase = NO_BASE_ID;
 		StarSystemID iSystem = NO_SYSTEM_ID;
 		pub::Player::GetBase(client, iBase);
 		pub::Player::GetSystem(client, iSystem);
-		if (!iBase && iSystem == NO_SYSTEM_ID)
+		if (iBase == NO_BASE_ID && iSystem == NO_SYSTEM_ID)
 			return true;
 		else
 			return false;
@@ -285,7 +285,7 @@ namespace Hk::Client
 	}
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<const std::wstring, Error> GetBaseNickByID(uint baseId)
+	cpp::result<const std::wstring, Error> GetBaseNickByID(UniverseBaseID baseId)
 	{
 		char base[1024] = "";
 		pub::GetBaseNickname(base, sizeof(base), baseId);
@@ -355,10 +355,10 @@ namespace Hk::Client
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	void GetItemsForSale(uint baseId, std::list<TradeGoodID>& lstItems)
+	void GetItemsForSale(UniverseBaseID baseId, std::list<TradeGoodID>& lstItems)
 	{
 		std::array<uint, 1024> goods;
-		const uint count = DecompApi::Server().GetGoodsForSale(baseId, goods.data(), goods.size());
+		const uint count = DecompApi::Server().GetGoodsForSale((uint)baseId, goods.data(), goods.size());
 		lstItems.clear();
 		for (uint i = 0; i < count; i++)
 			lstItems.push_back((TradeGoodID)goods[i]);

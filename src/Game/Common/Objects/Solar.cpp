@@ -121,7 +121,7 @@ void CSolar::Init(CreateParms const& parms)
 
     m_DockingBaseID = parms.DockingBaseID;
 
-    unsigned const dockWithBaseID = parms.DockWithBaseID;
+    UniverseBaseID const dockWithBaseID = parms.DockWithBaseID;
     m_DockingPointBaseID = dockWithBaseID;
 
     // Only a message.
@@ -641,9 +641,9 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         else if (reader.IsValue("base"))
         {
             char const* baseName = reader.GetValueString();
-            unsigned const baseID = Universe::GetBaseID(baseName);
+            UniverseBaseID const baseID = Universe::GetBaseID(baseName);
             parms.DockingBaseID = baseID;
-            if (baseID == 0)
+            if (baseID == NO_BASE_ID)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find base %s for solar object.",
                       __FILE__, __LINE__, baseName);
@@ -652,9 +652,9 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         else if (reader.IsValue("dock_with"))
         {
             char const* baseName = reader.GetValueString();
-            unsigned const baseID = Universe::GetBaseID(baseName);
+            UniverseBaseID const baseID = Universe::GetBaseID(baseName);
             parms.DockWithBaseID = baseID;
-            if (baseID == 0)
+            if (baseID == NO_BASE_ID)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not find docking target %s for solar object.",
                       __FILE__, __LINE__, baseName);

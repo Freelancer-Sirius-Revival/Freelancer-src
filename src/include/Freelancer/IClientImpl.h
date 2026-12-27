@@ -54,29 +54,29 @@ public:
     void SendServerSetAddItem(GameClientID clientID, int addResult, const EquipDesc& item) override;
     void SendServerSetRemoveItem(GameClientID clientID, int removeResult, unsigned short itemID,
                                  int count) override;
-    void SendServerSetStartRoom(GameClientID clientID, unsigned int baseID, unsigned int roomID) override;
-    void SendServerGFDestroyCharacter(GameClientID clientID, unsigned int roomID, unsigned int key) override;
+    void SendServerSetStartRoom(GameClientID clientID, UniverseBaseID baseID, BaseRoomID roomID) override;
+    void SendServerGFDestroyCharacter(GameClientID clientID, BaseRoomID roomID, unsigned int key) override;
     void SendServerGFUpdateChar(GameClientID clientID, const unsigned char* data, unsigned int size) override;
-    void SendServerGFCompleteCharList(GameClientID clientID, unsigned int roomID) override;
+    void SendServerGFCompleteCharList(GameClientID clientID, BaseRoomID roomID) override;
     void SendServerGFScriptBehavior(GameClientID clientID, const unsigned char* data, unsigned int size) override;
-    void SendServerGFDestroyScriptBehavior(GameClientID clientID, unsigned int roomID,
+    void SendServerGFDestroyScriptBehavior(GameClientID clientID, BaseRoomID roomID,
                                            unsigned int behaviorID) override;
-    void SendServerGFCompleteScriptBehaviorList(GameClientID clientID, unsigned int roomID) override;
+    void SendServerGFCompleteScriptBehaviorList(GameClientID clientID, BaseRoomID roomID) override;
     void SendServerGFUpdateAmbientScript(GameClientID clientID, const unsigned char* data,
                                          unsigned int size) override;
-    void SendServerGFDestroyAmbientScript(GameClientID clientID, unsigned int roomID, unsigned int key) override;
-    void SendServerGFCompleteAmbientScriptList(GameClientID clientID, unsigned int roomID) override;
-    void SendServerGFDestroyMissionComputer(GameClientID clientID, unsigned int baseID, unsigned int key) override;
+    void SendServerGFDestroyAmbientScript(GameClientID clientID, BaseRoomID roomID, unsigned int key) override;
+    void SendServerGFCompleteAmbientScriptList(GameClientID clientID, BaseRoomID roomID) override;
+    void SendServerGFDestroyMissionComputer(GameClientID clientID, UniverseBaseID baseID, unsigned int key) override;
     void SendServerGFUpdateMissionComputer(GameClientID clientID, const unsigned char* data,
                                            unsigned int size) override;
-    void SendServerGFCompleteMissionComputerList(GameClientID clientID, unsigned int baseID) override;
+    void SendServerGFCompleteMissionComputerList(GameClientID clientID, UniverseBaseID baseID) override;
     void SendServerGFMissionVendorAcceptance(GameClientID clientID, const unsigned char* data,
                                              unsigned int size) override;
     void SendServerGFMissionVendorWhyEmpty(GameClientID clientID, unsigned int reason) override;
-    void SendServerGFDestroyNewsBroadcast(GameClientID clientID, unsigned int baseID, unsigned int key) override;
+    void SendServerGFDestroyNewsBroadcast(GameClientID clientID, UniverseBaseID baseID, unsigned int key) override;
     void SendServerGFUpdateNewsBroadcast(GameClientID clientID, const unsigned char* data,
                                          unsigned int size) override;
-    void SendServerGFCompleteNewsBroadcastList(GameClientID clientID, unsigned int baseID) override;
+    void SendServerGFCompleteNewsBroadcastList(GameClientID clientID, UniverseBaseID baseID) override;
     void SendServerCreateSolar(GameClientID clientID, const CSolarCreateInfo& info) override;
     void SendServerCreateShip(GameClientID clientID, const CShipCreateInfo& info) override;
     void SendServerCreateLoot(GameClientID clientID, const ServerCreateLootRequest& info) override;

@@ -1025,11 +1025,11 @@ namespace ConsoleServer
 
         // The base a word names: a nickname, "." for the last base, or part of a name (case
         // kept; *, ** or *N for a later match). Null after an error line.
-        Universe::IBase* FindBase(wchar_t const* args, unsigned int lastBase)
+        Universe::IBase* FindBase(wchar_t const* args, UniverseBaseID lastBase)
         {
             if (wcscmp(args, L".") == 0)
                 return Universe::GetBase(lastBase);
-            Universe::IBase* base = Universe::GetBase(NicknameID(args));
+            Universe::IBase* base = Universe::GetBase((UniverseBaseID)NicknameID(args));
             if (base != nullptr)
                 return base;
             wchar_t text[128];
@@ -1060,11 +1060,11 @@ namespace ConsoleServer
             DecompPlayerInfo info = {sizeof(info)};
             if (Server().GetPlayer((unsigned int)Player(), &info) == 0)
                 return;
-            unsigned int const lastBase = g_Players[Player()].LastBaseID;
+            UniverseBaseID const lastBase = g_Players[Player()].LastBaseID;
             if (*args == L'\0')
             {
                 Universe::IBase const* const base =
-                    Universe::GetBase(info.BaseID != 0 ? info.BaseID : lastBase);
+                    Universe::GetBase(info.BaseID != 0 ? (UniverseBaseID)info.BaseID : lastBase);
                 if (base == nullptr)
                     Print(COLOUR_ERROR, L"Base not found.");
                 else
@@ -1076,7 +1076,7 @@ namespace ConsoleServer
                 // Docked: only the client can leave the base without a launch. The single player
                 // server runs in the game's process, where the client part exports this.
                 Universe::IBase const* const target = FindBase(args, lastBase);
-                if (target == nullptr || target->NicknameID == info.BaseID)
+                if (target == nullptr || target->NicknameID == (UniverseBaseID)info.BaseID)
                     return;
                 typedef int(__cdecl * EnterBaseFn)(unsigned int);
                 HMODULE const client = GetModuleHandleA("console_client.dll");
@@ -1086,7 +1086,7 @@ namespace ConsoleServer
                                       : nullptr;
                 wchar_t name[128];
                 BaseName(target, name, sizeof(name) / sizeof(name[0]));
-                if (enterBase == nullptr || enterBase(target->NicknameID) == 0)
+                if (enterBase == nullptr || enterBase((unsigned int)target->NicknameID) == 0)
                     Printf(COLOUR_ERROR, L"Cannot go to %s now.", name);
                 else
                     Printf(COLOUR_TEXT, L"Going to %s.", name);

@@ -24,11 +24,11 @@
 // Helpers local to this file.
 namespace
 {
-    // The packets with two ids.
-    template<typename PacketType, auto Method>
+    // The packets with two ids; the first one is a base or a room.
+    template<typename PacketType, auto Method, typename FirstType, typename SecondType = unsigned int>
     void DeliverPair(const PacketType& packet, IClient* client, IChatClient*)
     {
-        (client->*Method)(LOCAL_CLIENT_ID, packet.Wire.First, packet.Wire.Second);
+        (client->*Method)(LOCAL_CLIENT_ID, (FirstType)packet.Wire.First, (SecondType)packet.Wire.Second);
     }
 
     void DeliverScanNotify(const CServerScanNotifyPacket& packet, IClient* client, IChatClient*)
@@ -859,7 +859,7 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_LAND),
       RPCDeliverAs<DeliverRecord<CServerLandPacket, &IClient::SendServerLand>> },
     { FLPacketOpcode(FLPACKET_SERVER_SETSTARTROOM),
-      RPCDeliverAs<DeliverPair<CServerSetStartRoomPacket, &IClient::SendServerSetStartRoom>> },
+      RPCDeliverAs<DeliverPair<CServerSetStartRoomPacket, &IClient::SendServerSetStartRoom, UniverseBaseID, BaseRoomID>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST),
       RPCDeliverAs<DeliverRecord<CServerGFCompleteNewsBroadcastListPacket, &IClient::SendServerGFCompleteNewsBroadcastList>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETECHARLIST),
@@ -871,15 +871,15 @@ const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST),
       RPCDeliverAs<DeliverRecord<CServerGFCompleteAmbientScriptListPacket, &IClient::SendServerGFCompleteAmbientScriptList>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyNewsBroadcastPacket, &IClient::SendServerGFDestroyNewsBroadcast>> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyNewsBroadcastPacket, &IClient::SendServerGFDestroyNewsBroadcast, UniverseBaseID>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYCHARACTER),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyCharacterPacket, &IClient::SendServerGFDestroyCharacter>> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyCharacterPacket, &IClient::SendServerGFDestroyCharacter, BaseRoomID>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyMissionComputerPacket, &IClient::SendServerGFDestroyMissionComputer>> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyMissionComputerPacket, &IClient::SendServerGFDestroyMissionComputer, UniverseBaseID>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyScriptBehaviorPacket, &IClient::SendServerGFDestroyScriptBehavior>> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyScriptBehaviorPacket, &IClient::SendServerGFDestroyScriptBehavior, BaseRoomID>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyAmbientScriptPacket, &IClient::SendServerGFDestroyAmbientScript>> },
+      RPCDeliverAs<DeliverPair<CServerGFDestroyAmbientScriptPacket, &IClient::SendServerGFDestroyAmbientScript, BaseRoomID>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFSCRIPTBEHAVIOR),
       RPCDeliverAs<DeliverBytes<CServerGFScriptBehaviorPacket, &IClient::SendServerGFScriptBehavior>> },
     { FLPacketOpcode(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER),

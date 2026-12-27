@@ -238,15 +238,15 @@ SERVER_API int __cdecl GetAttitude(int const& vibeA, int const& vibeB, float& ou
 namespace GF
 {
 // The id of the room name on the base.
-SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, char const* name);
+SERVER_API BaseRoomID __cdecl FindLocation(UniverseBaseID baseID, char const* name);
 
-SERVER_API unsigned int __cdecl GetSpaceflightLocation();
+SERVER_API BaseRoomID __cdecl GetSpaceflightLocation();
 
 // The position of the solar that belongs to the base.
-SERVER_API int __cdecl GetBasePosition(const StarSystemID& systemID, const unsigned int& baseID,
+SERVER_API int __cdecl GetBasePosition(const StarSystemID& systemID, const UniverseBaseID& baseID,
                                        Vector& outPos);
 
-SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, char const* name,
+SERVER_API int __cdecl GetCharacterPlacementByName(BaseRoomID locationID, char const* name,
                                                    int& outIndex);
 
 SERVER_API int __cdecl GetBodyPart(char const* name, BodypartType typeID);
@@ -264,9 +264,9 @@ SERVER_API void __cdecl CharacterDestroy(unsigned int* handle);
 SERVER_API void __cdecl CharacterSetBehavior(unsigned int characterID, unsigned long behaviorHandle);
 SERVER_API unsigned long __cdecl CharacterBehaviorCreate(CharacterBehaviorDescription const& description);
 SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle);
-SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID);
-SERVER_API char const* __cdecl GetCharacterPlacementName(unsigned int locationID, int index);
-SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index,
+SERVER_API int __cdecl GetNumCharacterPlacements(BaseRoomID locationID);
+SERVER_API char const* __cdecl GetCharacterPlacementName(BaseRoomID locationID, int index);
+SERVER_API int __cdecl GetCharacterPlacementPosture(BaseRoomID locationID, int index,
                                                     SetpointPosture& outPosture);
 SERVER_API unsigned long __cdecl NewsBroadcastCreate(NewsBroadcastDescription const& description);
 SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle);
@@ -317,7 +317,7 @@ struct SysObj
     int IDsName;
     int IDsInfo;
     char Reputation[0x20];      // cut to 31 characters
-    unsigned int DockWith;
+    UniverseBaseID DockWith;
     StarSystemID GotoSystemID;
     StarSystemID SystemID;
 };
@@ -525,22 +525,22 @@ SERVER_API bool __cdecl SinglePlayer();
 // 0 starts. Each call searches from the start.
 SERVER_API bool __cdecl NextSystemID(StarSystemID& outID);
 // 0 starts. Each call searches from the start.
-SERVER_API bool __cdecl NextBaseID(unsigned int& outID);
+SERVER_API bool __cdecl NextBaseID(UniverseBaseID& outID);
 SERVER_API int __cdecl GetSystemID(StarSystemID& outID, const char* nickname);
 SERVER_API int __cdecl GetSystemGateConnection(const WorldObjectID& gateID, StarSystemID& outConnectedSystemID);
-SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname);
+SERVER_API int __cdecl GetBaseID(UniverseBaseID& outID, const char* nickname);
 // Single player only. Type 1 writes the autosave; any other value is the description id of a
 // mission save.
 SERVER_API int __cdecl Save(GameClientID playerID, unsigned int saveType);
 SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const StarSystemID& systemID);
-SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& baseID);
+SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const UniverseBaseID& baseID);
 SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int maxLen, const StarSystemID& systemID);
-SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int maxLen, const unsigned int& baseID);
-SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned int& baseID);
-SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* const outLocations, unsigned int maxCount, unsigned int& outCount);
-SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const unsigned int& roomID);
-SERVER_API int __cdecl GetBases(const StarSystemID& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount);
-SERVER_API int __cdecl GetSystem(StarSystemID& outSystemID, const unsigned int& baseID);
+SERVER_API unsigned int __cdecl GetBaseNickname(char* outBuffer, unsigned int maxLen, const UniverseBaseID& baseID);
+SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const UniverseBaseID& baseID);
+SERVER_API int __cdecl GetLocations(const UniverseBaseID& baseID, BaseRoomID* const outLocations, unsigned int maxCount, unsigned int& outCount);
+SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const BaseRoomID& roomID);
+SERVER_API int __cdecl GetBases(const StarSystemID& systemID, UniverseBaseID* const outBases, unsigned int maxCount, unsigned int& outCount);
+SERVER_API int __cdecl GetSystem(StarSystemID& outSystemID, const UniverseBaseID& baseID);
 SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname);  // retail: GetNicknameId
 // retail: TranslateSystemToMsgIdPrefix
 SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(StarSystemID systemID, FixedString<64>& outPrefix);
@@ -559,18 +559,18 @@ SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath);  // retail: DL
 
 namespace Market
 {
-    SERVER_API int __cdecl GetMinInventory(unsigned int baseID, TradeGoodID goodID, int& outInv);
-    SERVER_API int __cdecl GetPrice(unsigned int baseID, TradeGoodID goodID, float& outPrice);
+    SERVER_API int __cdecl GetMinInventory(UniverseBaseID baseID, TradeGoodID goodID, int& outInv);
+    SERVER_API int __cdecl GetPrice(UniverseBaseID baseID, TradeGoodID goodID, float& outPrice);
     SERVER_API int __cdecl GetNominalPrice(TradeGoodID goodID, float& outPrice);
     SERVER_API int __cdecl GetGoodJumpDist(TradeGoodID goodID, unsigned int& outDist);
-    SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, TradeGoodID goodID, bool& outDemand);
-    SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount);
+    SERVER_API int __cdecl IsGoodInDemand(UniverseBaseID baseID, TradeGoodID goodID, bool& outDemand);
+    SERVER_API int __cdecl GetNumCommoditiesForSale(UniverseBaseID baseID, int* outCount);
     // outCount: the size of outGoods, then the ids written.
-    SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, TradeGoodID* const outGoods,
+    SERVER_API int __cdecl GetCommoditiesForSale(UniverseBaseID baseID, TradeGoodID* const outGoods,
                                                  int* outCount);
-    SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount);
+    SERVER_API int __cdecl GetNumCommoditiesInDemand(UniverseBaseID baseID, int* outCount);
     // outCount: the size of outGoods, then the ids written.
-    SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, TradeGoodID* const outGoods,
+    SERVER_API int __cdecl GetCommoditiesInDemand(UniverseBaseID baseID, TradeGoodID* const outGoods,
                                                   int* outCount);
 }
 
@@ -643,7 +643,7 @@ namespace Player
     // Lets the plugins of the server change how NPCs call a player. Decomp-only.
     SERVER_API void __cdecl ChangeCallSign(DecompServerCallSignArgs& callSign);
     SERVER_API int __cdecl SendNNMessage(GameClientID playerID, unsigned int messageID);
-    SERVER_API int __cdecl ForceLand(GameClientID playerID, unsigned int baseID);
+    SERVER_API int __cdecl ForceLand(GameClientID playerID, UniverseBaseID baseID);
     SERVER_API int __cdecl RevertCamera(GameClientID playerID);
     SERVER_API int __cdecl SetCamera(GameClientID playerID, const Transform& camera, float fov,
                                      float aspect);
@@ -668,7 +668,7 @@ namespace Player
     SERVER_API int __cdecl GetShip(const GameClientID& playerID, WorldObjectID& outShipObjID);
     // Also on a base.
     SERVER_API int __cdecl GetSystem(const GameClientID& playerID, StarSystemID& outSystemID);
-    SERVER_API int __cdecl GetBase(const GameClientID& playerID, unsigned int& outBaseID);
+    SERVER_API int __cdecl GetBase(const GameClientID& playerID, UniverseBaseID& outBaseID);
     SERVER_API int __cdecl GetAssetValue(const GameClientID& playerID, float& outValue);
     SERVER_API int __cdecl GetRank(const GameClientID& playerID, int& outRank);
     SERVER_API int __cdecl SetRank(GameClientID playerID, int rank);
@@ -734,7 +734,7 @@ namespace SpaceObj
     SERVER_API int __cdecl GetJumpTarget(const WorldObjectID& objID, StarSystemID& outSystemID,
                                          WorldObjectID& outGateID);
 
-    SERVER_API int __cdecl GetDockingTarget(const WorldObjectID& objID, unsigned int& outTarget);
+    SERVER_API int __cdecl GetDockingTarget(const WorldObjectID& objID, UniverseBaseID& outTarget);
 
     SERVER_API int __cdecl GetRep(WorldObjectID objID, int& outRep);
 

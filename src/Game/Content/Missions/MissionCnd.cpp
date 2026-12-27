@@ -44,7 +44,7 @@ namespace
     unsigned int const ID_STATE_OFF = CreateID("OFF");
 
     // "ANY" is case-sensitive and leaves the id at 0.
-    void ParseBaseCondition(INIReader& reader, unsigned int& baseID)
+    void ParseBaseCondition(INIReader& reader, UniverseBaseID& baseID)
     {
         FixedString<0x20> name;
         name = reader.GetValueString(0);
@@ -63,14 +63,14 @@ namespace
         return *static_cast<IDType const*>(eventParms) == id;
     }
 
-    void ParseLocationCondition(INIReader& reader, unsigned int& locationID, unsigned int& baseID)
+    void ParseLocationCondition(INIReader& reader, BaseRoomID& locationID, UniverseBaseID& baseID)
     {
         pub::GetBaseID(baseID, reader.GetValueString(1));
         locationID = pub::GF::FindLocation(baseID, reader.GetValueString(0));
     }
 
-    bool MatchesPlayerLocation(CMissionScript const* mission, unsigned int locationID,
-                               unsigned int baseID, void const* eventParms)
+    bool MatchesPlayerLocation(CMissionScript const* mission, BaseRoomID locationID,
+                               UniverseBaseID baseID, void const* eventParms)
     {
         if (eventParms == nullptr)
             return false;
@@ -86,8 +86,8 @@ namespace
             static_cast<pub::Controller::LocationMessage const*>(eventParms)->LocationID;
     }
 
-    void ParseCharacterCondition(INIReader& reader, FixedString<0x20>& name, unsigned int& baseID,
-                                 unsigned int& locationID)
+    void ParseCharacterCondition(INIReader& reader, FixedString<0x20>& name, UniverseBaseID& baseID,
+                                 BaseRoomID& locationID)
     {
         name = reader.GetValueString(0);
         pub::GetBaseID(baseID, reader.GetValueString(2));
@@ -202,7 +202,7 @@ void CCnd::Load(INIReader* /*reader*/)
 
 CCndBaseEnter::CCndBaseEnter(CMissionScript* mission)
     : CCnd(mission)
-    , m_BaseID(0)
+    , m_BaseID(NO_BASE_ID)
 {
 }
 
@@ -220,7 +220,7 @@ bool CCndBaseEnter::Matches(pub::Controller::Message /*eventID*/, void const* ev
 
 CCndBaseExit::CCndBaseExit(CMissionScript* mission)
     : CCnd(mission)
-    , m_BaseID(0)
+    , m_BaseID(NO_BASE_ID)
 {
 }
 
@@ -299,8 +299,8 @@ void CCndCargoScanned::OnActivate()
 
 CCndCharSelect::CCndCharSelect(CMissionScript* mission)
     : CCnd(mission)
-    , m_LocationID(0)
-    , m_BaseID(0)
+    , m_LocationID(NO_ROOM_ID)
+    , m_BaseID(NO_BASE_ID)
 {
     m_Character.Clear();
 }
@@ -1295,8 +1295,8 @@ void CCndLaunchComplete::OnActivate()
 
 CCndLocEnter::CCndLocEnter(CMissionScript* mission)
     : CCnd(mission)
-    , m_LocationID(0)
-    , m_BaseID(0)
+    , m_LocationID(NO_ROOM_ID)
+    , m_BaseID(NO_BASE_ID)
 {
 }
 
@@ -1314,8 +1314,8 @@ bool CCndLocEnter::Matches(pub::Controller::Message /*eventID*/, void const* eve
 
 CCndLocExit::CCndLocExit(CMissionScript* mission)
     : CCnd(mission)
-    , m_LocationID(0)
-    , m_BaseID(0)
+    , m_LocationID(NO_ROOM_ID)
+    , m_BaseID(NO_BASE_ID)
 {
 }
 
@@ -2006,8 +2006,8 @@ bool CCndRTCDone::Matches(pub::Controller::Message /*eventID*/, void const* even
 
 CCndRumorHeard::CCndRumorHeard(CMissionScript* mission)
     : CCnd(mission)
-    , m_LocationID(0)
-    , m_BaseID(0)
+    , m_LocationID(NO_ROOM_ID)
+    , m_BaseID(NO_BASE_ID)
 {
     m_Rumor.Clear();
 }

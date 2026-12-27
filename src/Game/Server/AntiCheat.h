@@ -12,6 +12,7 @@
 #pragma once
 
 enum class GameArchetypeID : unsigned int;  // Common/IDTypes.h
+enum class UniverseBaseID : unsigned int;  // Common/IDTypes.h
 enum class StarSystemID : unsigned int;  // Common/IDTypes.h
 enum class GameClientID : unsigned int;
 enum class WorldObjectID : unsigned int;  // Common/IDTypes.h
@@ -56,7 +57,7 @@ bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArche
 bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, GameClientID sessionID);
 // The base where the ship may land: the ship must be in the dock queue and inside the docking
 // sphere. 0 otherwise, which is logged.
-unsigned int QueuedDockBase(unsigned int baseID, GameClientID sessionID);
+UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID);
 
 // Hail: logged when the ship is not that of the sender. LaunchComplete, JumpInComplete: logged
 // when the object is in another system.

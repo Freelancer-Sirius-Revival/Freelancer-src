@@ -856,8 +856,8 @@ void CNNDealer::ShowSelectionControls(bool ownSelection, bool partnerSelection, 
 BuyLimitReason CNNDealer::FindMarketRefusal(TradeGoodID goodID, int maxCount, float* outRankRequired,
                                             float* outFeelingRequired)
 {
-    unsigned const baseID = GetClientLocationCurrentBase();
-    ClientMarket const* const market = baseID != 0 ? GetClientLocationBaseMarket(baseID) : nullptr;
+    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    ClientMarket const* const market = baseID != NO_BASE_ID ? GetClientLocationBaseMarket(baseID) : nullptr;
     if (market == nullptr)
         return BUY_REASON_NONE;
 
@@ -1388,8 +1388,8 @@ NNItemFilter CNNDealer::MarketGoodFilter(GameArchetypeID archID) const
     if (TradeMode == TRADE_MODE_EQUIPMENT)
         return NNItemFilterMode(archID);
 
-    unsigned const baseID = GetClientLocationCurrentBase();
-    if (baseID == 0)
+    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    if (baseID == NO_BASE_ID)
         return NN_FILTER_COMMODITY;
     ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
     if (market != nullptr && ClientMarketGetPrice(market, Arch2Good(archID)) == 0.0f)
@@ -1478,8 +1478,8 @@ bool CNNDealer::CanBuyGood(TradeGoodID goodID) const
     if (TradeMode != TRADE_MODE_EQUIPMENT)
         return true;
 
-    unsigned const baseID = GetClientLocationCurrentBase();
-    if (baseID == 0)
+    UniverseBaseID const baseID = GetClientLocationCurrentBase();
+    if (baseID == NO_BASE_ID)
         return false;
     ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
     if (market == nullptr)
@@ -1814,7 +1814,7 @@ TradeGoodID CNNDealer::GetSelectedMarketGood()
     if (TradeMode != TRADE_MODE_COMMODITY && TradeMode != TRADE_MODE_EQUIPMENT)
         return NO_GOOD_ID;
 
-    if (GetClientLocationCurrentRoom() == 0)
+    if (GetClientLocationCurrentRoom() == NO_ROOM_ID)
         return NO_GOOD_ID;
 
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
@@ -1849,7 +1849,7 @@ float CNNDealer::GetBaseFactionFeeling()
         return UNKNOWN_FACTION_FEELING;
 
     // The object in space that the player docks with to reach the base.
-    unsigned const baseID = GetPlayerBaseID();
+    UniverseBaseID const baseID = GetPlayerBaseID();
     Universe::SystemObject object;
     unsigned const count = (unsigned)system->GetObjectCount();
     for (unsigned index = 0; index < count; ++index)

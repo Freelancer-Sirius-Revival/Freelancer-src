@@ -96,7 +96,7 @@ namespace
     ClientState s_SpaceNextState = CLIENT_STATE_STAY;
 
     // The base of a landing that is over. 0 for none.
-    unsigned s_PendingLandBase = 0;
+    UniverseBaseID s_PendingLandBase = NO_BASE_ID;
 
     // The system of a jump that is over. 0 for none.
     StarSystemID s_PendingJumpSystem = NO_SYSTEM_ID;
@@ -381,9 +381,9 @@ bool CSpaceApp::SkipToDockTarget()
     manager->GetDockingPort(port, portIndex);
     if (port == nullptr)
         return false;
-    unsigned dockTarget = 0;
+    UniverseBaseID dockTarget = NO_BASE_ID;
     port->GetDockTarget(dockTarget);
-    if (dockTarget == 0)
+    if (dockTarget == NO_BASE_ID)
         return false;
     GameClientID const connection = GetPlayerConnectionID();
     GetLocalServerInterface()->Dock(dockTarget, connection);
@@ -487,16 +487,16 @@ void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
 }
 
 // Retail: 0x00548ef0
-void SetPendingLandBase(unsigned const* baseID)
+void SetPendingLandBase(UniverseBaseID const* baseID)
 {
     s_PendingLandBase = *baseID;
 }
 
 // Retail: 0x0054bc60
-void EnterBaseFromDock(unsigned const* baseID)
+void EnterBaseFromDock(UniverseBaseID const* baseID)
 {
     SetPlayerBaseID(*baseID);
-    SetPlayerLocationID(0);
+    SetPlayerLocationID(NO_ROOM_ID);
     s_SpaceNextState = CLIENT_STATE_DOCKED;
 }
 
@@ -593,13 +593,13 @@ namespace
             return;
         }
 
-        if (s_PendingLandBase == 0)
+        if (s_PendingLandBase == NO_BASE_ID)
             return;
 
         SetPlayerBaseID(s_PendingLandBase);
-        SetPlayerLocationID(0);
+        SetPlayerLocationID(NO_ROOM_ID);
         s_SpaceNextState = CLIENT_STATE_BASE;
-        s_PendingLandBase = 0;
+        s_PendingLandBase = NO_BASE_ID;
     }
 
     // Needed before the client enters the system.

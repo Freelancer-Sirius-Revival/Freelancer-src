@@ -823,7 +823,7 @@ void CGuideDesc::SetTargets(WorldObjectID originID, WorldObjectID destinationID,
 // Retail: 0x06f06300
 CContentBase* CGuideDesc::FindTargetBase(WorldObjectID objectID, int rep) const
 {
-    unsigned int baseID = 0;
+    UniverseBaseID baseID = NO_BASE_ID;
     unsigned int objectType;
     pub::SpaceObj::GetType(objectID, objectType);
     if ((objectType & OBJ_JUMP_GATE) != 0)
@@ -832,14 +832,14 @@ CContentBase* CGuideDesc::FindTargetBase(WorldObjectID objectID, int rep) const
         WorldObjectID jumpTarget;
         pub::SpaceObj::GetJumpTarget(objectID, systemID, jumpTarget);
         unsigned int const MAX_BASES = 20;
-        unsigned int bases[MAX_BASES];
+        UniverseBaseID bases[MAX_BASES];
         unsigned int count = 0;
         pub::GetBases(systemID, bases, MAX_BASES, count);
-        std::vector<unsigned int> candidates;
+        std::vector<UniverseBaseID> candidates;
         candidates.reserve(count);
         for (unsigned int index = 0; index < count; ++index)
             candidates.push_back(bases[index]);
-        while (!candidates.empty() && baseID == 0)
+        while (!candidates.empty() && baseID == NO_BASE_ID)
         {
             int const pick = RandomIndex((int)candidates.size());
             if (IsBaseOfAffiliation(rep, candidates[(size_t)pick]))

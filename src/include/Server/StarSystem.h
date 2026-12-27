@@ -224,7 +224,7 @@ public:
     // or it is the player's ship. In multiplayer the player is saved first when it is his ship.
     // dockTargetID is 0 for no dock target.
     void OnObjectLanded(WorldObjectID const* objID, WorldObjectID const* dockTargetID,
-                          unsigned int const* baseID);
+                          UniverseBaseID const* baseID);
 
     // Follow a new object and create it on the client. Nothing happens when m_ShipGone is set or
     // the object is destroyed. In multiplayer ships, loot and objects out of range are created
@@ -260,10 +260,10 @@ struct SystemDockEntry
 {
     BaseWatcher Object;
     BaseWatcher Target;
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     bool Land;
 
-    SystemDockEntry() : BaseID(0), Land(false) {}
+    SystemDockEntry() : BaseID(NO_BASE_ID), Land(false) {}
     // The watchers register again; a copy of their links would be wrong.
     SystemDockEntry(SystemDockEntry const& other)
         : BaseID(other.BaseID), Land(other.Land)
@@ -465,7 +465,7 @@ public:
 
     // Adds the solars that belong to baseID. 0 takes all with a base, and jump gates, jump holes
     // and airlock gates without one.
-    void CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigned int baseID);
+    void CollectDockableSolars(std::list<CSrvGameObject*>& out, UniverseBaseID baseID);
 
     // Sends a comm message to the players who take part or, with broadcast, are within 10000 of
     // the sender.
@@ -543,7 +543,7 @@ public:
 
     // target can be null. Copies *baseID and *land.
     void QueueDock(CSrvGameObject const* object, CSrvGameObject const* target,
-                    unsigned int const* baseID, bool const* land);
+                    UniverseBaseID const* baseID, bool const* land);
 
     // Sends SYSTEM_UNLOADED and unloads the system, if it is loaded.
     void Shutdown();

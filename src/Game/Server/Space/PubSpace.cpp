@@ -831,9 +831,9 @@ SERVER_API int __cdecl GetAtmosphereRange(const WorldObjectID& objID, float& out
 
 // The dock target, or else the base.
 // Retail: 0x06cf9880
-SERVER_API int __cdecl GetDockingTarget(const WorldObjectID& objIDRef, unsigned int& outTarget)
+SERVER_API int __cdecl GetDockingTarget(const WorldObjectID& objIDRef, UniverseBaseID& outTarget)
 {
-    outTarget = 0;
+    outTarget = NO_BASE_ID;
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
     if (obj == nullptr) return PUB_RESULT_NOT_FOUND;
@@ -841,7 +841,7 @@ SERVER_API int __cdecl GetDockingTarget(const WorldObjectID& objIDRef, unsigned 
     if (raw == nullptr || !IsObjectClass(raw, CObject::CLASS_EQ_OBJ))
         return 0;
     CEqObj const* const ceq = static_cast<CEqObj*>(raw);
-    unsigned int secondary = ceq->GetDockTarget();
+    UniverseBaseID secondary = ceq->GetDockTarget();
     if (IsSetID(secondary))
     {
         outTarget = secondary;

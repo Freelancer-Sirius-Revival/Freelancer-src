@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Exports.h"
+#include "IDTypes.h"
 
 #include <map>
 #include <set>
@@ -41,7 +42,7 @@ struct NewCharPackage
 // The home base from a "base" line of a [Faction].
 struct NewCharExtra
 {
-    unsigned ID;       // the id of the base
+    UniverseBaseID ID; // the id of the base
     std::string Value; // the nickname of the base
 };
 
@@ -50,7 +51,7 @@ struct NewCharFaction
 {
     unsigned NicknameID;
     std::string RepGroup;
-    std::set<unsigned> Bases;
+    std::set<UniverseBaseID> Bases;
     std::set<unsigned> Packages;
     std::set<unsigned> Pilots;
 };
@@ -64,7 +65,7 @@ namespace NewChar
         virtual NewCharFaction const* FindFaction(unsigned nicknameID) const = 0;
         virtual NewCharPackage const* FindPackage(unsigned nicknameID) const = 0;
         virtual NewCharPilot const* FindPilot(unsigned nicknameID) const = 0;
-        virtual NewCharExtra const* FindExtra(unsigned id) const = 0;
+        virtual NewCharExtra const* FindExtra(UniverseBaseID id) const = 0;
         virtual bool ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*),
                                     void* context) const = 0;
         virtual void Shutdown() = 0;
@@ -76,7 +77,7 @@ namespace NewChar
         virtual bool RemoveFaction(unsigned nicknameID) = 0;
         virtual bool RemovePackage(unsigned nicknameID) = 0;
         virtual bool RemovePilot(unsigned nicknameID) = 0;
-        virtual bool RemoveExtra(unsigned id) = 0;
+        virtual bool RemoveExtra(UniverseBaseID id) = 0;
         virtual bool Load(char const* path) = 0;
     };
 
@@ -105,8 +106,8 @@ namespace NewChar
         bool RemovePilot(unsigned nicknameID) override;
 
         bool InsertExtra(NewCharExtra const& extra) override;
-        bool RemoveExtra(unsigned id) override;
-        NewCharExtra const* FindExtra(unsigned id) const override;
+        bool RemoveExtra(UniverseBaseID id) override;
+        NewCharExtra const* FindExtra(UniverseBaseID id) const override;
 
         bool InsertFaction(NewCharFaction const& faction) override;
         bool InsertPackage(NewCharPackage const& package) override;
@@ -116,7 +117,7 @@ namespace NewChar
         std::map<unsigned, NewCharPilot> m_Pilots;
         std::map<unsigned, NewCharPackage> m_Packages;
         std::map<unsigned, NewCharFaction> m_Factions;
-        std::map<unsigned, NewCharExtra> m_Extras;
+        std::map<UniverseBaseID, NewCharExtra> m_Extras;
     };
 
     COMMON_API extern IDatabase* g_TheDB;  // retail: TheDB

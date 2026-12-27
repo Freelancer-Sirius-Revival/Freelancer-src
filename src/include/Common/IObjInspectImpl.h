@@ -262,8 +262,8 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     int GetRank(Uint& outRank) const override;  // retail: get_rank
     int GetAffiliation(ReputationGroupID& outAffil) const override;  // retail: get_affiliation
     int GetType(Uint& outType) const override;  // retail: get_type
-    int GetBase(Uint& outBase) const override;  // retail: get_base
-    int GetDockTarget(Uint& outDock) const override;  // retail: get_dock_target
+    int GetBase(UniverseBaseID& outBase) const override;  // retail: get_base
+    int GetDockTarget(UniverseBaseID& outDock) const override;  // retail: get_dock_target
     int GetZoneProps(unsigned long& outProps) const override;  // retail: get_zone_props
     float GetScannerInterference() const override;  // retail: get_scanner_interference
     int GetPower(float& outPower) const override;  // retail: get_power

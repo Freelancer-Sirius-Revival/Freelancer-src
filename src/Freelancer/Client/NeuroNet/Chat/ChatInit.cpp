@@ -821,13 +821,13 @@ RenderDisplayList* ChatGetShipArchName(GameArchetypeID shipArchID)
 }
 
 // Retail: 0x0046b890
-RenderDisplayList* ChatGetBaseName(unsigned baseID)
+RenderDisplayList* ChatGetBaseName(UniverseBaseID baseID)
 {
-    RenderDisplayList* const cached = CacheFindName(g_Chat->BaseNames, baseID);
+    RenderDisplayList* const cached = CacheFindName(g_Chat->BaseNames, (unsigned)baseID);
     if (cached != nullptr)
         return cached;
     Universe::IBase const* const base = Universe::GetBase(baseID);
-    return CacheNewName(g_Chat->BaseNames, baseID, base != nullptr,
+    return CacheNewName(g_Chat->BaseNames, (unsigned)baseID, base != nullptr,
                         base != nullptr ? (unsigned)base->StridName : 0);
 }
 

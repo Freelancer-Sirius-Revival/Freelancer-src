@@ -190,14 +190,14 @@ void IClientImpl::SendServerSetRemoveItem(GameClientID /*clientID*/, int /*remov
 
 // FLPACKET_SERVER_SETSTARTROOM.
 // Retail: 0x00437620
-void IClientImpl::SendServerSetStartRoom(GameClientID /*clientID*/, unsigned int baseID, unsigned int roomID)
+void IClientImpl::SendServerSetStartRoom(GameClientID /*clientID*/, UniverseBaseID baseID, BaseRoomID roomID)
 {
     SetClientLocationBaseStartLocation(baseID, roomID);
 }
 
 // FLPACKET_SERVER_GFDESTROYCHARACTER does nothing.
 // Retail: 0x004376e0
-void IClientImpl::SendServerGFDestroyCharacter(GameClientID /*clientID*/, unsigned int /*roomID*/,
+void IClientImpl::SendServerGFDestroyCharacter(GameClientID /*clientID*/, BaseRoomID /*roomID*/,
                                                unsigned int /*key*/)
 {
 }
@@ -226,7 +226,7 @@ void IClientImpl::SendServerGFUpdateChar(GameClientID /*clientID*/, const unsign
 
 // FLPACKET_SERVER_GFCOMPLETECHARLIST.
 // Retail: 0x00437700
-void IClientImpl::SendServerGFCompleteCharList(GameClientID /*clientID*/, unsigned int roomID)
+void IClientImpl::SendServerGFCompleteCharList(GameClientID /*clientID*/, BaseRoomID roomID)
 {
     SetClientLocationRoomCharactersComplete(roomID);
 }
@@ -243,7 +243,7 @@ void IClientImpl::SendServerGFScriptBehavior(GameClientID /*clientID*/, const un
 
 // FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR.
 // Retail: 0x004377c0
-void IClientImpl::SendServerGFDestroyScriptBehavior(GameClientID /*clientID*/, unsigned int roomID,
+void IClientImpl::SendServerGFDestroyScriptBehavior(GameClientID /*clientID*/, BaseRoomID roomID,
                                                     unsigned int behaviorID)
 {
     EraseClientLocationRoomScriptBehavior(roomID, behaviorID);
@@ -251,7 +251,7 @@ void IClientImpl::SendServerGFDestroyScriptBehavior(GameClientID /*clientID*/, u
 
 // FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST.
 // Retail: 0x004377e0
-void IClientImpl::SendServerGFCompleteScriptBehaviorList(GameClientID /*clientID*/, unsigned int roomID)
+void IClientImpl::SendServerGFCompleteScriptBehaviorList(GameClientID /*clientID*/, BaseRoomID roomID)
 {
     SetClientLocationRoomScriptBehaviorsComplete(roomID);
 }
@@ -268,7 +268,7 @@ void IClientImpl::SendServerGFUpdateAmbientScript(GameClientID /*clientID*/, con
 
 // FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT.
 // Retail: 0x00437890
-void IClientImpl::SendServerGFDestroyAmbientScript(GameClientID /*clientID*/, unsigned int roomID,
+void IClientImpl::SendServerGFDestroyAmbientScript(GameClientID /*clientID*/, BaseRoomID roomID,
                                                    unsigned int key)
 {
     EraseClientLocationRoomAmbientScript(roomID, key);
@@ -276,14 +276,14 @@ void IClientImpl::SendServerGFDestroyAmbientScript(GameClientID /*clientID*/, un
 
 // FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST.
 // Retail: 0x004378b0
-void IClientImpl::SendServerGFCompleteAmbientScriptList(GameClientID /*clientID*/, unsigned int roomID)
+void IClientImpl::SendServerGFCompleteAmbientScriptList(GameClientID /*clientID*/, BaseRoomID roomID)
 {
     SetClientLocationRoomAmbientScriptsComplete(roomID);
 }
 
 // FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER: the base runtime's MissionVendorProperties erase.
 // Retail: 0x004378d0
-void IClientImpl::SendServerGFDestroyMissionComputer(GameClientID /*clientID*/, unsigned int baseID,
+void IClientImpl::SendServerGFDestroyMissionComputer(GameClientID /*clientID*/, UniverseBaseID baseID,
                                                      unsigned int key)
 {
     EraseClientLocationBaseMissionOffer(baseID, key);
@@ -302,7 +302,7 @@ void IClientImpl::SendServerGFUpdateMissionComputer(GameClientID /*clientID*/, c
 
 // FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST: marks the base's mission list complete.
 // Retail: 0x00437990
-void IClientImpl::SendServerGFCompleteMissionComputerList(GameClientID /*clientID*/, unsigned int baseID)
+void IClientImpl::SendServerGFCompleteMissionComputerList(GameClientID /*clientID*/, UniverseBaseID baseID)
 {
     SetClientLocationBaseMissionListComplete(baseID);
 }
@@ -326,7 +326,7 @@ void IClientImpl::SendServerGFMissionVendorWhyEmpty(GameClientID /*clientID*/, u
 
 // FLPACKET_SERVER_GFDESTROYNEWSBROADCAST: the base runtime's NewsBroadcastProperties erase.
 // Retail: 0x00437a50
-void IClientImpl::SendServerGFDestroyNewsBroadcast(GameClientID /*clientID*/, unsigned int baseID,
+void IClientImpl::SendServerGFDestroyNewsBroadcast(GameClientID /*clientID*/, UniverseBaseID baseID,
                                                    unsigned int key)
 {
     EraseClientLocationBaseNews(baseID, key);
@@ -345,7 +345,7 @@ void IClientImpl::SendServerGFUpdateNewsBroadcast(GameClientID /*clientID*/, con
 
 // FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST: marks the base's news list complete.
 // Retail: 0x00437b10
-void IClientImpl::SendServerGFCompleteNewsBroadcastList(GameClientID /*clientID*/, unsigned int baseID)
+void IClientImpl::SendServerGFCompleteNewsBroadcastList(GameClientID /*clientID*/, UniverseBaseID baseID)
 {
     SetClientLocationBaseNewsListComplete(baseID);
 }

@@ -13,7 +13,7 @@ struct CContentPlayerState;
 // A random mission for the player from a base and a reputation group. False when none was
 // found; out can hold a loader even then.
 bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState const* player,
-                                   unsigned int baseID, ReputationGroupID group,
+                                   UniverseBaseID baseID, ReputationGroupID group,
                                    BarMissionOfferData* out);
 
 struct BaseVisit;

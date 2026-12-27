@@ -430,7 +430,7 @@ void CMissionNagDist::OnDockEvent(pub::Controller::DockEventMessage const& dock,
     unsigned int type = 0;
     if (pub::SpaceObj::GetType(TargetID, type) != 0)
         return;
-    unsigned int dockTarget = 0;
+    UniverseBaseID dockTarget = NO_BASE_ID;
     pub::SpaceObj::GetDockingTarget(TargetID, dockTarget);
     if ((type & OBJ_STATION) != 0 && IsSetID(dock.BaseID) && dockTarget == dock.BaseID)
     {

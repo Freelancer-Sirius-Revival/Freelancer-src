@@ -352,7 +352,7 @@ void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, in
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: No docking rings for base %X",
                   __FILE__, __LINE__,
-                  g_Players[playerID].ExitedBaseID);
+                  (unsigned int)g_Players[playerID].ExitedBaseID);
 
             // This searches for an object by the id of the base.
             CSrvGameObject const* const base = system->FindObject((WorldObjectID)g_Players[playerID].ExitedBaseID);
@@ -361,17 +361,17 @@ void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, in
 
             if (baseSimple == nullptr)
             {
-                unsigned int const baseID = g_Players[playerID].ExitedBaseID;
+                UniverseBaseID const baseID = g_Players[playerID].ExitedBaseID;
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: Base %s has no object in its system to launch from; "
                       "the ship launches at the system's origin\n",
-                      __FILE__, __LINE__, FormatLogID(baseID, true));
+                      __FILE__, __LINE__, FormatLogID((unsigned int)baseID, true));
                 *outPos = {0.0f, 0.0f, 0.0f};
                 Matrix const identity(1.0f, 0.0f, 0.0f,
                                       0.0f, 1.0f, 0.0f,
                                       0.0f, 0.0f, 1.0f);
                 *outOrient = MatrixToQuaternion(identity);
-                g_Players[playerID].ExitedBaseID = 0;
+                g_Players[playerID].ExitedBaseID = NO_BASE_ID;
                 return;
             }
             Vector const& basePos = baseSimple->GetPosition();
@@ -432,7 +432,7 @@ void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, in
             *outOrient = MatrixToQuaternion(launchOrient);
         }
 
-        g_Players[playerID].ExitedBaseID = 0;
+        g_Players[playerID].ExitedBaseID = NO_BASE_ID;
         return;
     }
 

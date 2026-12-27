@@ -57,9 +57,11 @@ constexpr DWORD kBtVoid = 1;
 constexpr DWORD kBtChar = 2;
 constexpr DWORD kBtWChar = 3;
 constexpr DWORD kBtInt = 6;
+constexpr DWORD kBtUInt = 7;
 constexpr DWORD kBtFloat = 8;
 constexpr DWORD kBtBool = 10;
 constexpr DWORD kBtLong = 13;
+constexpr DWORD kBtULong = 14;
 constexpr DWORD kBtChar16 = 30;
 constexpr DWORD kBtChar32 = 31;
 constexpr DWORD kBtChar8 = 32;
@@ -257,7 +259,9 @@ ValuePlan BuildValue(ULONG type) {
             break;
         }
     } else if (tag == kTagEnum) {
-        value.kind = ValueKind::Signed;
+        // The ID types are enums over unsigned int.
+        const DWORD baseType = TypeInfoDword(type, TI_GET_BASETYPE);
+        value.kind = baseType == kBtUInt || baseType == kBtULong ? ValueKind::Unsigned : ValueKind::Signed;
     } else if (tag == kTagPointer) {
         value.kind = ValueKind::Pointer;
         value.element = std::make_shared<ValuePlan>(BuildValue(TypeInfoDword(type, TI_GET_TYPEID)));

@@ -35,7 +35,7 @@ enum MissionOfferKind : unsigned;  // Controller.h
 // BASE_ENTER, BASE_EXIT: a player lands on a base or leaves it.
 struct BaseMessage
 {
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     GameClientID PlayerID;
 };
 
@@ -64,7 +64,7 @@ struct PlayerLoadMessage
 struct PlayerLaunchMessage
 {
     GameClientID PlayerID;
-    unsigned int ExitedBaseID;  // the base the player left; not read
+    UniverseBaseID ExitedBaseID; // the base the player left; not read
 };
 
 // COMM_COMPLETE: a comm line has ended. The server sends the report of the client to every
@@ -140,7 +140,7 @@ struct BarCharacterSelectMessage
 // GF_GOOD_BUY: a player has bought a good. No controller reads it.
 struct GoodBuyMessage
 {
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     TradeGoodID GoodID;
     unsigned int Count;
     GameClientID PlayerID;
@@ -149,7 +149,7 @@ struct GoodBuyMessage
 // GF_GOOD_SELL: a player has sold a good. No controller reads it.
 struct GoodSellMessage
 {
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     TradeGoodID GoodID;
     unsigned int Count;
     GameClientID PlayerID;
@@ -219,7 +219,7 @@ struct JumpInCompleteMessage
 struct DockEventMessage
 {
     WorldObjectID ShipID;
-    unsigned int BaseID;        // the base of the entry
+    UniverseBaseID BaseID;      // the base of the entry
     WorldObjectID TargetID;     // the dock target; 0 when that object has a docking base
     bool Land;                  // the ship has landed and its docking ends; the padding is not set
 };
@@ -334,7 +334,7 @@ struct LaunchCompleteMessage
 // LOCATION_ENTER, LOCATION_EXIT: a player enters or leaves a room of a base.
 struct LocationMessage
 {
-    unsigned int LocationID;
+    BaseRoomID LocationID;
     GameClientID PlayerID;
 };
 

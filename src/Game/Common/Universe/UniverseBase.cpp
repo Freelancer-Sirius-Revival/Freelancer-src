@@ -30,7 +30,7 @@ namespace CmnUniverse
 {
     CBase::CBase()
     {
-        NicknameID = 0;
+        NicknameID = NO_BASE_ID;
         Nickname.Clear();
         File.Clear();
         SystemID = NO_SYSTEM_ID;
@@ -56,7 +56,7 @@ namespace CmnUniverse
     }
 
     // Retail: 0x062d1ad0
-    unsigned CBase::GetID() const { return NicknameID; }
+    UniverseBaseID CBase::GetID() const { return NicknameID; }
     // Retail: 0x062a66a0
     char const* CBase::GetNickname() const { return Nickname.Value; }
     // Retail: 0x0629fb90

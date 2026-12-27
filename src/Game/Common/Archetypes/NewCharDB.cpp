@@ -84,7 +84,7 @@ bool NewChar::CDatabase::Load(char const* path)
                 {
                     // The server looks up the home base of a new character by its id.
                     NewCharExtra extra;
-                    extra.ID = CreateID(reader.GetValueString());
+                    extra.ID = (UniverseBaseID)CreateID(reader.GetValueString());
                     extra.Value.assign(reader.GetValueString());
                     InsertExtra(extra);
                     faction.Bases.insert(extra.ID);
@@ -285,15 +285,15 @@ bool NewChar::CDatabase::InsertPilot(NewCharPilot const& pilot)
 }
 
 // Retail: 0x06314970
-bool NewChar::CDatabase::RemoveExtra(unsigned id)
+bool NewChar::CDatabase::RemoveExtra(UniverseBaseID id)
 {
     return m_Extras.erase(id) != 0;
 }
 
 // Retail: 0x06313f00
-NewCharExtra const* NewChar::CDatabase::FindExtra(unsigned id) const
+NewCharExtra const* NewChar::CDatabase::FindExtra(UniverseBaseID id) const
 {
-    std::map<unsigned, NewCharExtra>::const_iterator it = m_Extras.find(id);
+    std::map<UniverseBaseID, NewCharExtra>::const_iterator it = m_Extras.find(id);
     if (it == m_Extras.end())
         return nullptr;
     return &it->second;

@@ -58,7 +58,7 @@ namespace
     // Hostile objects count within 2500 m of the player's ship.
     constexpr float HOSTILE_CONTACT_RANGE_SQUARED = 2500.0f * 2500.0f;
 
-    bool IsVnpcRecordOf(VnpcRecord const& record, unsigned int baseID, unsigned int npcID)
+    bool IsVnpcRecordOf(VnpcRecord const& record, UniverseBaseID baseID, unsigned int npcID)
     {
         return (record.BaseID == baseID || !s_BarNpcRecordsPerBase) && record.NpcID == npcID;
     }
@@ -200,7 +200,7 @@ Vector* CContentPlayerState::GetPosition(Vector* out) const
     }
     else
     {
-        unsigned int const baseID = m_BaseRecord != nullptr ? m_BaseRecord->BaseID : 0;
+        UniverseBaseID const baseID = m_BaseRecord != nullptr ? m_BaseRecord->BaseID : NO_BASE_ID;
         StarSystemID const systemID = m_SystemRecord != nullptr ? m_SystemRecord->GetSystemID() : NO_SYSTEM_ID;
         pub::GF::GetBasePosition(systemID, baseID, position);
     }
@@ -229,7 +229,7 @@ void CContentPlayerState::OnSystemChange(StarSystemID systemID)
 }
 
 // Retail: 0x06f479b0
-void CContentPlayerState::OnBaseChange(unsigned int baseID)
+void CContentPlayerState::OnBaseChange(UniverseBaseID baseID)
 {
     m_BaseRecord = FindContentBaseInfo(baseID);
     if (!IsSetID(baseID))
@@ -239,7 +239,7 @@ void CContentPlayerState::OnBaseChange(unsigned int baseID)
 }
 
 // Retail: 0x06f47b90
-void CContentPlayerState::SetLocation(unsigned int locationID)
+void CContentPlayerState::SetLocation(BaseRoomID locationID)
 {
     m_LocationID = locationID;
 }
@@ -278,7 +278,7 @@ void CContentPlayerState::Save(FILE* file)
         pub::GetBaseNickname(baseNickname, sizeof(baseNickname), record.BaseID);
         IDString vnpcID;
         vnpcID.ID = record.NpcID;
-        fprintf(file, "%s = %u, %u, %u, %u ; %s, %s\n", "vnpc", record.BaseID,
+        fprintf(file, "%s = %u, %u, %u, %u ; %s, %s\n", "vnpc", (unsigned int)record.BaseID,
                 record.NpcID, record.TalkCount, record.MissionState, baseNickname,
                 vnpcID.GetString());
     }
@@ -403,7 +403,7 @@ void CContentPlayerState::AddRumor(unsigned int id)
 }
 
 // Retail: 0x06f48ca0
-void CContentPlayerState::RecordVnpcTalk(unsigned int baseID, unsigned int npcID)
+void CContentPlayerState::RecordVnpcTalk(UniverseBaseID baseID, unsigned int npcID)
 {
     if (npcID == 0)
         return;
@@ -479,8 +479,8 @@ void ContentPlayerStats::Save(FILE* file) const
 
     for (StarSystemID systemID : SystemsVisited)
         fprintf(file, "sys_visited = %u\n", (unsigned int)systemID);
-    for (unsigned int baseID : BasesVisited)
-        fprintf(file, "base_visited = %u\n", baseID);
+    for (UniverseBaseID baseID : BasesVisited)
+        fprintf(file, "base_visited = %u\n", (unsigned int)baseID);
     for (WorldObjectID holeID : HolesVisited)
         fprintf(file, "holes_visited = %u\n", (unsigned int)holeID);
 }
@@ -760,11 +760,11 @@ void CContentPlayerState::CountRandomMissionFailed(RmMissionType missionType)
 
 // vnpcOwner is the base of the bar character vnpc.
 // Retail: 0x06f488b0
-void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned int vnpcOwner,
+void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, UniverseBaseID vnpcOwner,
                                              IDString const* vnpc, bool notify,
                                              unsigned int notifyArg)
 {
-    if (vnpcOwner != 0 && !vnpc->IsEmpty())
+    if (vnpcOwner != NO_BASE_ID && !vnpc->IsEmpty())
     {
         for (VnpcRecord& record : m_Vnpcs)
         {
@@ -787,7 +787,7 @@ void CContentPlayerState::JoinMissionAsGroup(unsigned int controllerID, unsigned
 }
 
 // Retail: 0x06f48770
-bool CContentPlayerState::FindVnpcMissionState(unsigned int baseID, unsigned int npcID,
+bool CContentPlayerState::FindVnpcMissionState(UniverseBaseID baseID, unsigned int npcID,
                                          VnpcMissionState* outValue) const
 {
     for (VnpcRecord const& record : m_Vnpcs)
@@ -802,7 +802,7 @@ bool CContentPlayerState::FindVnpcMissionState(unsigned int baseID, unsigned int
 }
 
 // Retail: 0x06f48c60
-unsigned int CContentPlayerState::GetVnpcTalkCount(unsigned int baseID, unsigned int npcID) const
+unsigned int CContentPlayerState::GetVnpcTalkCount(UniverseBaseID baseID, unsigned int npcID) const
 {
     for (VnpcRecord const& record : m_Vnpcs)
     {

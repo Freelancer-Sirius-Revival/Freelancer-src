@@ -152,7 +152,7 @@ struct SPUseItem // retail: SSPUseItem
 
 struct GFGoodBuyInfo // retail: SGFGoodBuyInfo
 {
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     unsigned int UnusedZero;   // 0 from the client; nothing reads it
     TradeGoodID GoodID;
     unsigned int Count;
@@ -161,7 +161,7 @@ static_assert(sizeof(GFGoodBuyInfo) == 0x10, "SGFGoodBuyInfo sizeof 0x10");
 
 struct GFGoodSellInfo // retail: SGFGoodSellInfo
 {
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     TradeGoodID GoodID;
     unsigned int Count;
 };
@@ -378,7 +378,7 @@ struct CreateCharacterInfo // retail: SCreateCharacterInfo
     wchar_t Name[24];
     // Ids of the tables in NewChar::g_TheDB:
     unsigned int FactionID;  // [Faction]
-    unsigned int BaseID;  // the home base, `base` in [Faction]
+    UniverseBaseID BaseID; // the home base, `base` in [Faction]
     unsigned int PackageID;  // [Package]
     unsigned int PilotID;  // [Pilot]
 };

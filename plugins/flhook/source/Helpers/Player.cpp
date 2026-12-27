@@ -232,10 +232,10 @@ namespace Hk::Player
 
 	///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	cpp::result<void, Error> Beam(const std::variant<GameClientID, std::wstring>& player, const std::variant<uint, std::wstring>& baseVar)
+	cpp::result<void, Error> Beam(const std::variant<GameClientID, std::wstring>& player, const std::variant<UniverseBaseID, std::wstring>& baseVar)
 	{
 		ClientId client = Hk::Client::ExtractClientID(player);
-		uint baseId = 0;
+		UniverseBaseID baseId = NO_BASE_ID;
 
 		// check if logged in
 		if (client == UnknownClientId)
@@ -262,7 +262,7 @@ namespace Hk::Player
 		}
 		else
 		{
-			baseId = std::get<uint>(baseVar);
+			baseId = std::get<UniverseBaseID>(baseVar);
 		}
 
 		if (std::ranges::find(FLHookConfig::c()->general.noBeamBasesHashed, baseId) != FLHookConfig::c()->general.noBeamBasesHashed.end())
@@ -381,11 +381,11 @@ namespace Hk::Player
 		if (volume > 0.0f && volume * static_cast<float>(iCount) > remaining)
 			return cpp::fail(Error::NotEnoughCargoSpace);
 
-		uint iBase = 0;
+		UniverseBaseID iBase = NO_BASE_ID;
 		pub::Player::GetBase(client, iBase);
 
 		const auto add = [client, iBase, iGoodId, archId, bMission](int count) {
-			if (iBase)
+			if (iBase != NO_BASE_ID)
 				return DecompApi::Server().AddEquipment((uint)client, (uint)archId, count, 1.0f, nullptr, bMission) != 0;
 			return pub::Player::AddCargo(client, iGoodId, count, 1.0f, bMission) == 0;
 		};
@@ -905,7 +905,7 @@ namespace Hk::Player
 		wcsncpy_s(newcharinfo.Name, character.c_str(), 23);
 
 		newcharinfo.FactionID = 0;
-		newcharinfo.BaseID = 0;
+		newcharinfo.BaseID = NO_BASE_ID;
 		newcharinfo.PackageID = 0;
 		newcharinfo.PilotID = 0;
 
@@ -918,7 +918,7 @@ namespace Hk::Player
 					if (ini.IsValue("nickname"))
 						newcharinfo.FactionID = CreateID(ini.GetValueString());
 					else if (ini.IsValue("base"))
-						newcharinfo.BaseID = CreateID(ini.GetValueString());
+						newcharinfo.BaseID = (BaseId)CreateID(ini.GetValueString());
 					else if (ini.IsValue("package"))
 						newcharinfo.PackageID = CreateID(ini.GetValueString());
 					else if (ini.IsValue("pilot"))
@@ -931,8 +931,8 @@ namespace Hk::Player
 
 		if (newcharinfo.FactionID == 0)
 			newcharinfo.FactionID = CreateID("new_player");
-		if (newcharinfo.BaseID == 0)
-			newcharinfo.BaseID = CreateID("Li01_01_Base");
+		if (newcharinfo.BaseID == NO_BASE_ID)
+			newcharinfo.BaseID = (BaseId)CreateID("Li01_01_Base");
 		if (newcharinfo.PackageID == 0)
 			newcharinfo.PackageID = CreateID("ge_fighter");
 		if (newcharinfo.PilotID == 0)
@@ -1009,14 +1009,14 @@ namespace Hk::Player
 		};
 
 		std::vector<Item> items;
-		uint iBaseId = 0;
+		UniverseBaseID iBaseId = NO_BASE_ID;
 		GameArchetypeID shipArchId = NO_ARCHETYPE_ID;
 		double fValue = 0.0;
 
 		if (ClientId client = Hk::Client::ExtractClientID(player); client != UnknownClientId && !Hk::Client::IsInCharSelectMenu(client))
 		{
 			const PlayerData& data = Players[client];
-			iBaseId = data.CurrentBase ? data.CurrentBase : data.LastBaseID;
+			iBaseId = data.CurrentBase != NO_BASE_ID ? data.CurrentBase : data.LastBaseID;
 			shipArchId = data.ShipArchetype;
 			fValue = data.Cash;
 			for (const auto& item : data.Equipment)
@@ -1032,8 +1032,8 @@ namespace Hk::Player
 			{
 				const std::wstring key = ToLower(stows(name));
 				const std::wstring value = stows(textValue);
-				if (!iBaseId && (key == L"base" || key == L"last_base"))
-					iBaseId = CreateID(textValue.c_str());
+				if (iBaseId == NO_BASE_ID && (key == L"base" || key == L"last_base"))
+					iBaseId = (BaseId)CreateID(textValue.c_str());
 				else if (key == L"cargo" || key == L"equip")
 					items.push_back({(ArchId)ToUInt(Trim(GetParam(value, ',', 0))), ToInt(Trim(GetParam(value, ',', 1)))});
 				else if (key == L"money")
@@ -1049,7 +1049,7 @@ namespace Hk::Player
 		{
 			const GoodId goodId = Arch2Good(item.archId);
 			float fItemValue = 0.0f;
-			if (!iBaseId || goodId == NO_GOOD_ID || !GoodList::FindByID(goodId) || pub::Market::GetPrice(iBaseId, goodId, fItemValue) != 0)
+			if (iBaseId == NO_BASE_ID || goodId == NO_GOOD_ID || !GoodList::FindByID(goodId) || pub::Market::GetPrice(iBaseId, goodId, fItemValue) != 0)
 				continue;
 
 			if (ArchIsCombinable(item.archId))
@@ -1112,9 +1112,9 @@ namespace Hk::Player
 			return cpp::fail(Error::PlayerNotLoggedIn);
 		}
 
-		uint base = 0;
+		UniverseBaseID base = NO_BASE_ID;
 		pub::Player::GetBase(client, base);
-		if (base)
+		if (base != NO_BASE_ID)
 		{
 			return base;
 		}

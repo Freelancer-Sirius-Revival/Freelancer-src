@@ -293,8 +293,8 @@ CRoomRuntime::CRoomRuntime()
 {
     m_ShipPads.Init();
 
-    m_BaseID = 0;
-    m_RoomID = 0;
+    m_BaseID = NO_BASE_ID;
+    m_RoomID = NO_ROOM_ID;
     m_Room = nullptr;
 
     for (unsigned index = 0; index < RoomData::ANIMATION_SLOTS; ++index)

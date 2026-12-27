@@ -67,9 +67,9 @@ namespace
     int s_PlayerRepVibe = -1;
 
     StarSystemID s_PlayerStarSystemID = NO_SYSTEM_ID;
-    unsigned s_PlayerBaseID = 0;
+    UniverseBaseID s_PlayerBaseID = NO_BASE_ID;
 
-    unsigned s_PlayerLocationID = 0;
+    BaseRoomID s_PlayerLocationID = NO_ROOM_ID;
 
     Vector s_PlayerLastPosition = {};
     float s_PlayerLastOrientation[9] = {};
@@ -363,13 +363,13 @@ StarSystemID GetPlayerStarSystemID()
     return s_PlayerStarSystemID;
 }
 
-unsigned GetPlayerBaseID()
+UniverseBaseID GetPlayerBaseID()
 {
     return s_PlayerBaseID;
 }
 
 // Retail: 0x004c4a00
-unsigned GetPlayerLocationID()
+BaseRoomID GetPlayerLocationID()
 {
     return s_PlayerLocationID;
 }
@@ -492,7 +492,7 @@ void SetPlayerStarSystemID(StarSystemID systemID)
 
 // Also sets the system. For an unknown base the system stays.
 // Retail: 0x004c4910
-void SetPlayerBaseID(unsigned baseID)
+void SetPlayerBaseID(UniverseBaseID baseID)
 {
     s_PlayerBaseID = baseID;
     if (!IsSetID(baseID))
@@ -502,7 +502,7 @@ void SetPlayerBaseID(unsigned baseID)
     {
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: base 0x%08x of the player is not in universe.ini\n",
-                __FILE__, __LINE__, baseID);
+                __FILE__, __LINE__, (unsigned)baseID);
         return;
     }
     s_PlayerStarSystemID = base->SystemID;
@@ -540,6 +540,8 @@ void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer)
 
 void MarkFactionMet(ReputationGroupID factionID)
 {
+    if (factionID == NO_AFFILIATION)
+        return;
     unsigned char const flags = GetPlayerVisitFlags((unsigned)factionID);
     if ((flags & VISIT_SHOWN) == 0)
         SetPlayerVisitFlags((unsigned)factionID, (unsigned char)(flags | VISIT_SHOWN | VISIT_FACTION), true);
@@ -571,7 +573,7 @@ void SetPlayerCollisionGroupHealth(unsigned short id, float health)
 }
 
 // Retail: 0x004c4a10
-void SetPlayerLocationID(unsigned locationID)
+void SetPlayerLocationID(BaseRoomID locationID)
 {
     s_PlayerLocationID = locationID;
 }
@@ -618,7 +620,7 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     SetPlayerBaseCostume(charInfo->BaseCostume);
     SetPlayerComCostume(charInfo->ComCostume);
 
-    unsigned baseID = charInfo->BaseID;
+    UniverseBaseID baseID = charInfo->BaseID;
     if (IsSetID(baseID))
     {
         SetPlayerStarSystemID(NO_SYSTEM_ID);
@@ -626,7 +628,7 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     }
     else
     {
-        SetPlayerBaseID(0);
+        SetPlayerBaseID(NO_BASE_ID);
         SetPlayerStarSystemID(charInfo->SystemID);
     }
 

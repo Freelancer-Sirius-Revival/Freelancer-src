@@ -349,7 +349,7 @@ IObjRW* AITargetList::FindObjectDockingAtBase(IObjInspect const* baseIface) cons
     if ((GetObjectTypeOrZero(baseIface) & (OBJ_MOON | OBJ_PLANET)) == 0)
         return nullptr;
 
-    unsigned baseID = 0;
+    UniverseBaseID baseID = NO_BASE_ID;
     baseIface->GetBase(baseID);
 
     ObjDBCursor iterState(OBJ_DOCKING_RING);
@@ -359,7 +359,7 @@ IObjRW* AITargetList::FindObjectDockingAtBase(IObjInspect const* baseIface) cons
     IObjRW* candidate = objDB->GetNext(&iterState);
     while (candidate != nullptr)
     {
-        unsigned dockTarget = 0;
+        UniverseBaseID dockTarget = NO_BASE_ID;
         candidate->GetDockTarget(dockTarget);
         if (dockTarget == baseID)
             return candidate;

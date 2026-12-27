@@ -111,7 +111,7 @@ namespace
         DecompPlayerInfo result = {sizeof(DecompPlayerInfo)};
         result.ClientID = clientID;
         result.SystemID = (unsigned int)player.SystemID;
-        result.BaseID = IsSetID(player.CurrentBase) ? player.CurrentBase : 0;
+        result.BaseID = IsSetID(player.CurrentBase) ? (unsigned int)player.CurrentBase : 0;
         result.ShipID = result.BaseID == 0 ? (unsigned int)player.ShipObjectID : 0;
         result.GroupID = (unsigned int)g_Players.GetGroupID(id);
         result.Admin = SinglePlayer() || (player.Account != nullptr && player.Account->Admin) ? 1 : 0;
@@ -172,7 +172,7 @@ namespace
 
     unsigned int __cdecl GetGoodsForSale(unsigned int baseID, unsigned int* goods, unsigned int capacity)
     {
-        BaseEntry const* const entry = IsSetID(baseID) ? GetBaseDB()->FindBase(baseID) : nullptr;
+        BaseEntry const* const entry = IsSetID(baseID) ? GetBaseDB()->FindBase((UniverseBaseID)baseID) : nullptr;
         if (entry == nullptr || goods == nullptr)
             return 0;
         unsigned int count = 0;

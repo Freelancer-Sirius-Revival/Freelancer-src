@@ -208,7 +208,7 @@ namespace
         return GetClientCurrentLocationRuntime();
     }
 
-    unsigned CurrentBaseID()
+    UniverseBaseID CurrentBaseID()
     {
         return GetClientCurrentLocationBaseData()->GetBaseID();
     }
@@ -353,7 +353,7 @@ CNavBar::CNavBar()
     , m_FadeStep(FADE_NONE)
     , m_FadeTimer(0.0f)
     , m_VirtualRoomPending(false)
-    , m_VirtualRoomLocation(0)
+    , m_VirtualRoomLocation(NO_ROOM_ID)
     , m_ScriptRunning(false)
     , m_LayoutDelay(0.0f)
     , m_RepairRedirect(false)
@@ -445,12 +445,12 @@ void CNavBar::OnLocationEntered()
 void CNavBar::Refresh()
 {
     bool const virtualRoom = !m_VirtualRoom.empty();
-    unsigned const location = virtualRoom ? 0 : GetClientLocationCurrentRoom();
+    BaseRoomID const location = virtualRoom ? NO_ROOM_ID : GetClientLocationCurrentRoom();
     for (NavBarButton& button : Buttons)
     {
         if (button.RoomSwitch)
         {
-            bool here = button.Type == location;
+            bool here = button.Type == (unsigned)location;
             if (virtualRoom)
                 here = m_VirtualRoom == button.Hotspot->RoomSwitch;
             button.Control->SetLit(here);
@@ -740,7 +740,7 @@ void CNavBar::TryOpenRepair()
     }
     else
     {
-        unsigned const location = GetClientLocationCurrentRoom();
+        BaseRoomID const location = GetClientLocationCurrentRoom();
         if (location != MakeLocationID(CurrentBaseID(), "Equipment"))
             return;
     }
@@ -929,10 +929,10 @@ void CNavBar::Rebuild()
         char const* const name = hotspot->Name.c_str();
         if (!hotspot->RoomSwitch.empty())
         {
-            unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch.c_str());
+            BaseRoomID const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch.c_str());
             std::string const& target =
                 hotspot->TargetVirtualRoom.empty() ? hotspot->RoomSwitch : hotspot->TargetVirtualRoom;
-            button = AddButton(location, true, target.c_str(), name);
+            button = AddButton((unsigned)location, true, target.c_str(), name);
         }
         else
         {
@@ -989,7 +989,7 @@ NavBarButton* CNavBar::AddButton(unsigned type, bool roomSwitch, char const* nam
     }
 
     if (type == 0xffffffff)
-        type = MakeLocationID(CurrentBaseID(), name);
+        type = (unsigned)MakeLocationID(CurrentBaseID(), name);
 
     CWinControl* const control = FindChild(controlName.c_str());
     if (control == nullptr)
@@ -1282,8 +1282,8 @@ void CNavBar::OnMoveFinished()
 void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
 {
     NNMainButtonOnModalOpen();
-    unsigned const location = MakeLocationID(CurrentBaseID(), "Equipment");
-    bool const physicalRoom = m_VirtualRoom.empty() && location != 0;
+    BaseRoomID const location = MakeLocationID(CurrentBaseID(), "Equipment");
+    bool const physicalRoom = m_VirtualRoom.empty() && location != NO_ROOM_ID;
     bool const inEquipment = physicalRoom ? GetClientLocationCurrentRoom() == location
                                           : _stricmp(m_VirtualRoom.c_str(), "Equipment") == 0;
     if (inEquipment)
@@ -1299,7 +1299,7 @@ void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
 
         if (physicalRoom)
         {
-            if (button.Type != location)
+            if (button.Type != (unsigned)location)
                 continue;
             OnButtonClicked(&button);
         }
@@ -1345,7 +1345,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
 
     // The button of the current room leaves the virtual room.
     unsigned const type = button->Type;
-    if (type != 0 && type == GetClientLocationCurrentRoom())
+    if (type != 0 && type == (unsigned)GetClientLocationCurrentRoom())
     {
         if (m_VirtualRoom.empty())
             return;

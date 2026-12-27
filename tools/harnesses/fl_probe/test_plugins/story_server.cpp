@@ -120,7 +120,7 @@ namespace
         int HitsPerFrame = 1;
         int DestroyedShips = 0;
         int DoneHits = 0;
-        unsigned int Target = 0;
+        WorldObjectID Target = NO_OBJECT_ID;
     };
 
     int const MAX_TARGETS = 256;
@@ -139,7 +139,7 @@ namespace
     std::map<unsigned int, TrackedMission> s_Missions;
     ShootOrder s_Shoot;
     std::vector<std::string> s_ProtectedLabels;
-    std::set<unsigned int> s_ProtectedObjects;
+    std::set<WorldObjectID> s_ProtectedObjects;
 
     std::string LowerCase(std::string text)
     {
@@ -358,18 +358,18 @@ namespace
             return 0;
         unsigned int const labelID = CreateID(label);
         int count = 0;
-        auto const add = [&](unsigned int objectID)
+        auto const add = [&](WorldObjectID objectID)
         {
-            bool const known = std::find(objects, objects + count, objectID) != objects + count;
-            if (objectID != 0 && !known && count < capacity && pub::SpaceObj::ExistsAndAlive(objectID) == 0)
-                objects[count++] = objectID;
+            bool const known = std::find(objects, objects + count, (unsigned int)objectID) != objects + count;
+            if (objectID != NO_OBJECT_ID && !known && count < capacity && pub::SpaceObj::ExistsAndAlive(objectID) == 0)
+                objects[count++] = (unsigned int)objectID;
         };
         for (LoadedController const& controller : *s_Controllers)
         {
             CMissionScript const* const script = dynamic_cast<CMissionScript const*>(controller.Interface);
             if (script == nullptr)
                 continue;
-            typedef std::multimap<unsigned int, unsigned int>::const_iterator LabelIterator;
+            typedef std::multimap<unsigned int, WorldObjectID>::const_iterator LabelIterator;
             std::pair<LabelIterator, LabelIterator> const range = script->LabelObjects.equal_range(labelID);
             for (LabelIterator entry = range.first; entry != range.second; ++entry)
                 add(entry->second);
@@ -398,14 +398,41 @@ namespace
         return s_Host->Server->MovePlayer((unsigned int)clientID, player.SystemID, position, orientation);
     }
 
+    int __cdecl FlyPlayer(float const position[3], unsigned int object, float range)
+    {
+        DecompPlayerInfo player;
+        if (FirstPlayer(player) == NO_CLIENT_ID || player.ShipID == 0)
+            return 0;
+        pub::AI::CDirectiveGotoOp order;
+        if (object != 0)
+        {
+            order.GotoKind = GOTO_KIND_OBJECT;
+            order.TargetID = (WorldObjectID)object;
+        }
+        else
+        {
+            order.GotoKind = GOTO_KIND_POINT;
+            order.Destination.x = position[0];
+            order.Destination.y = position[1];
+            order.Destination.z = position[2];
+        }
+        order.ArrivalRange = range;
+        // A ship with an order does not take another one.
+        pub::AI::CDirectiveCancelOp cancel;
+        pub::AI::SubmitDirective((WorldObjectID)player.ShipID, &cancel);
+        return pub::AI::SubmitDirective((WorldObjectID)player.ShipID, &order) == pub::AI::OP_R_TYPE_ACCEPTED ? 1 : 0;
+    }
+
     int __cdecl SetTarget(unsigned int object)
     {
         DecompPlayerInfo player;
         GameClientID const clientID = FirstPlayer(player);
         if (clientID == NO_CLIENT_ID || player.ShipID == 0 || s_ClientObjects == nullptr)
             return 0;
-        IObjRW* const ship = s_ClientObjects->FindByID(&player.ShipID);
-        IObjRW* const target = s_ClientObjects->FindByID(&object);
+        WorldObjectID const shipID = (WorldObjectID)player.ShipID;
+        WorldObjectID const targetID = (WorldObjectID)object;
+        IObjRW* const ship = s_ClientObjects->FindByID(&shipID);
+        IObjRW* const target = s_ClientObjects->FindByID(&targetID);
         if (ship == nullptr || target == nullptr)
             return 0;
         static_cast<IObjAffect*>(ship)->SetTarget(target, SUBOBJ_ID_NONE, clientID);
@@ -467,26 +494,26 @@ namespace
             return;
         for (int hit = 0; hit < s_Shoot.HitsPerFrame; ++hit)
         {
-            if (s_Shoot.Target != 0 && pub::SpaceObj::ExistsAndAlive(s_Shoot.Target) != 0)
+            if (s_Shoot.Target != NO_OBJECT_ID && pub::SpaceObj::ExistsAndAlive(s_Shoot.Target) != 0)
             {
                 ++s_Shoot.DestroyedShips;
-                s_Shoot.Target = 0;
+                s_Shoot.Target = NO_OBJECT_ID;
                 if (s_Shoot.DestroyedShips == s_Shoot.Ships)
                 {
                     EndShooting();
                     return;
                 }
             }
-            if (s_Shoot.Target == 0)
+            if (s_Shoot.Target == NO_OBJECT_ID)
             {
                 unsigned int objects[MAX_TARGETS];
                 if (FindObjects(s_Shoot.Label.c_str(), objects, MAX_TARGETS) == 0)
                     return;
-                s_Shoot.Target = objects[0];
+                s_Shoot.Target = (WorldObjectID)objects[0];
             }
             SPMunitionCollisionInfo info;
             info.ProjectileArchID = s_Shoot.Munition;
-            info.AttackerID = player.ShipID;
+            info.AttackerID = (WorldObjectID)player.ShipID;
             info.ObjectID = s_Shoot.Target;
             info.SubObjID = SUBOBJ_ID_ROOT;
             Matrix orientation;
@@ -516,7 +543,8 @@ namespace
         {
             unsigned int objects[MAX_TARGETS];
             int const count = FindObjects(label.c_str(), objects, MAX_TARGETS);
-            s_ProtectedObjects.insert(objects, objects + count);
+            for (int index = 0; index < count; ++index)
+                s_ProtectedObjects.insert((WorldObjectID)objects[index]);
         }
     }
 
@@ -560,10 +588,10 @@ namespace
     int __cdecl BeforeDamage(void*, void* args)
     {
         DecompServerDamageArgs const* const damage = static_cast<DecompServerDamageArgs const*>(args);
-        return s_ProtectedObjects.count(damage->ObjectID) != 0 ? DECOMP_SKIP : DECOMP_CONTINUE;
+        return s_ProtectedObjects.count((WorldObjectID)damage->ObjectID) != 0 ? DECOMP_SKIP : DECOMP_CONTINUE;
     }
 
-    StoryPluginApi const s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, SetTarget, Shoot, Protect};
+    StoryPluginApi const s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, FlyPlayer, SetTarget, Shoot, Protect};
 } // namespace
 
 extern "C" __declspec(dllexport) StoryPluginApi const* __cdecl StoryPluginGetApi()
