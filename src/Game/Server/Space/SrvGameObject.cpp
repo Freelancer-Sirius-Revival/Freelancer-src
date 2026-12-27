@@ -643,7 +643,7 @@ int CSrvGameObject::SetStrafeDir(StrafeDir) { return OBJ_RESULT_NOT_SUPPORTED; }
 int CSrvGameObject::LaunchComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3a0
-int CSrvGameObject::JumpInComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::JumpInComplete(StarSystemID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef3b0
 void CSrvGameObject::MarkForPlayer(unsigned int playerID, MarkObjMode markType)

@@ -49,7 +49,7 @@ namespace
     constexpr ZoneShape INVALID_ZONE_SHAPE = (ZoneShape)0;
 
     // Each is reported once.
-    std::set<unsigned int> s_ReportedFullConnectionSystems;
+    std::set<StarSystemID> s_ReportedFullConnectionSystems;
 } // namespace
 
 namespace pub
@@ -73,7 +73,7 @@ SERVER_API bool __cdecl VerifyID(unsigned int zoneID) // retail: VerifyId
 }
 
 // Retail: 0x06cfb940
-SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) // retail: GetId
+SERVER_API unsigned int __cdecl GetID(StarSystemID systemID, const char* name) // retail: GetId
 {
     Universe::IZone const* zone = Universe::GetZone(name);
     if (zone != nullptr)
@@ -84,14 +84,14 @@ SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) /
 }
 
 // Retail: 0x06cfb970
-SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID)
+SERVER_API StarSystemID __cdecl GetSystem(unsigned int zoneID)
 {
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
         return zone->SystemID;
     }
-    return 0;
+    return NO_SYSTEM_ID;
 }
 
 // The weights belong to the zone.
@@ -268,7 +268,7 @@ namespace System
 
 // Loads the system without a player. -1 for an unknown system.
 // Retail: 0x06cface0
-SERVER_API int __cdecl LoadSystem(const unsigned int& systemID)
+SERVER_API int __cdecl LoadSystem(const StarSystemID& systemID)
 {
     CStarSystem* sys = SysDB_LookupSystem(systemID);
     if (!sys)
@@ -281,7 +281,7 @@ SERVER_API int __cdecl LoadSystem(const unsigned int& systemID)
 
 // -3 when the system has no such solar. outID is set only on success.
 // Retail: 0x06cfb260
-SERVER_API int __cdecl Find(const unsigned int& systemID, const char* name, unsigned int& outID)
+SERVER_API int __cdecl Find(const StarSystemID& systemID, const char* name, unsigned int& outID)
 {
     if (name == nullptr || name[0] == '\0') return PUB_RESULT_INVALID_ARGUMENT;
     if (!IsSetID(systemID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -295,7 +295,7 @@ SERVER_API int __cdecl Find(const unsigned int& systemID, const char* name, unsi
 }
 
 // Retail: 0x06cfb8e0
-SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID)
+SERVER_API int __cdecl GetName(StarSystemID systemID, unsigned int& outNameID)
 {
     outNameID = 0;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
@@ -306,7 +306,7 @@ SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID)
 
 // The combined property flags of the zones at the position.
 // Retail: 0x06cfb880
-SERVER_API int __cdecl GetNestedProperties(const unsigned int& systemID, const Vector& position, unsigned long& outProps)
+SERVER_API int __cdecl GetNestedProperties(const StarSystemID& systemID, const Vector& position, unsigned long& outProps)
 {
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
@@ -320,7 +320,7 @@ SERVER_API int __cdecl GetNestedProperties(const unsigned int& systemID, const V
 // Appends to the enumerator. Connections without space are left out, with one line in the log for
 // each system.
 // Retail: 0x06cfb170
-SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, ConnectionEnumerator& enumerator, ConnectionType connectionType)
+SERVER_API int __cdecl EnumerateConnections(const StarSystemID& systemID, ConnectionEnumerator& enumerator, ConnectionType connectionType)
 {
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
@@ -366,7 +366,7 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
 
 // Stops when OnObject returns false. The names in the SysObj can lack the terminator.
 // Retail: 0x06cfb2e0
-SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnumerator& enumerator)
+SERVER_API int __cdecl EnumerateObjects(const StarSystemID& systemID, CSysObjEnumerator& enumerator)
 {
     int result = PUB_RESULT_NOT_FOUND;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
@@ -389,7 +389,7 @@ SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnu
         object.IDsInfo = record.IDsInfo;
         strncpy(object.Reputation, record.Reputation.Data, sizeof(object.Reputation));
         object.DockWith = record.DockWith;
-        object.GotoValue = record.GotoValue;
+        object.GotoSystemID = record.GotoSystemID;
         object.SystemID = systemID;
         if (!enumerator.OnObject(&object)) break;
     }
@@ -398,7 +398,7 @@ SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnu
 
 // The reader stands at the section of the zone.
 // Retail: 0x06cfad60
-SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumerator& enumerator)
+SERVER_API int __cdecl EnumerateZones(const StarSystemID& systemID, CZoneEnumerator& enumerator)
 {
     int result = PUB_RESULT_NOT_FOUND;
     Universe::ISystem const* sys = Universe::GetSystem(systemID);
@@ -424,7 +424,7 @@ SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumera
 
 // See CStarSystem::ScanObjects.
 // Retail: 0x06cfad10
-SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* const buffer,
+SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, unsigned int* const buffer,
                                     unsigned int maxResults, const Vector& position, float radius,
                                     unsigned int typeMask, unsigned int& outCount)
 {
@@ -437,7 +437,7 @@ SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* c
 
 // The zones that touch the sphere, at most maxZones.
 // Retail: 0x06cfb640
-SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, float radius,
+SERVER_API int __cdecl InZones(StarSystemID systemID, const Vector& position, float radius,
                                        unsigned int* const outZones, unsigned int maxZones,
                                        unsigned int& outCount)
 {
@@ -466,7 +466,7 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, fl
 
 // The same for a view frustum.
 // Retail: 0x06cfb760
-SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform,
+SERVER_API int __cdecl InZones(StarSystemID systemID, const Transform& transform,
                                           float angleX, float angleY, float distance,
                                           unsigned int* const outZones, unsigned int maxZones,
                                           unsigned int& outCount)

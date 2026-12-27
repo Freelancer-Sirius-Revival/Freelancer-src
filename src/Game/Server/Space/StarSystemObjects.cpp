@@ -389,7 +389,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.ParentNicknameID = 0;
     parms.Destructible = 0;
     parms.Dynamic = 0;
-    parms.DestSystem = 0;
+    parms.DestSystem = NO_SYSTEM_ID;
     parms.DestGateID = 0;
     parms.PrevRing = 0;
     parms.NextRing = 0;
@@ -435,7 +435,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 
     CSolar::CreateParms parms;
     parms.ParentNicknameID = 0;
-    parms.DestSystem = 0;
+    parms.DestSystem = NO_SYSTEM_ID;
     parms.DestGateID = 0;
     parms.PrevRing = 0;
     parms.NextRing = 0;

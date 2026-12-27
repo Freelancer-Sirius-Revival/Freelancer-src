@@ -130,4 +130,4 @@ void Server_LoadSinglePlayerState(INIReader& reader);
 // the switch. false when the player has no ship in space, and for another system also when it
 // does not exist, the ship is leaving through a dock or gate, or another move waits.
 bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation,
-                           unsigned int systemID = 0);
+                           StarSystemID systemID = NO_SYSTEM_ID);

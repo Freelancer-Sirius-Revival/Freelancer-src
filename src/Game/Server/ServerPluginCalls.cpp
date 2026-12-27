@@ -114,9 +114,9 @@ namespace
                 IServerImpl::LaunchComplete(baseObjID, objectID);
         }
 
-        void JumpInComplete(unsigned int systemID, unsigned int objectID) override
+        void JumpInComplete(StarSystemID systemID, unsigned int objectID) override
         {
-            CClientCall const call(DECOMP_SERVER_JUMP_IN_COMPLETE, 0, objectID, systemID, 0, nullptr);
+            CClientCall const call(DECOMP_SERVER_JUMP_IN_COMPLETE, 0, objectID, (unsigned int)systemID, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::JumpInComplete(systemID, objectID);
         }

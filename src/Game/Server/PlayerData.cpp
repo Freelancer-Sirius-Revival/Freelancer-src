@@ -175,7 +175,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         }
     }
 
-    SystemID = 0;
+    SystemID = NO_SYSTEM_ID;
     ShipObjectID = 0;
     CreatedShipID = 0;
     LongEquipmentListPending = false;
@@ -255,7 +255,7 @@ void PlayerData::Teardown()
 
     EquipIDGenerator.Reset();
 
-    SystemID = 0;
+    SystemID = NO_SYSTEM_ID;
     ShipObjectID = 0;
     CreatedShipID = 0;
     LongEquipmentListPending = false;
@@ -278,7 +278,7 @@ void PlayerData::Teardown()
 
 // Retail: 0x06d494f0
 PlayerData::PlayerData()
-    : CurrentLocation(0), CurrentBase(0), Cash(0), SystemID(0), ShipArchetype(0),
+    : CurrentLocation(0), CurrentBase(0), Cash(0), SystemID(NO_SYSTEM_ID), ShipArchetype(0),
       EnteredBaseID(0), Equipment(), CollisionGroups(), EquipSnapshotArch(0),
       EquipSnapshot(), RankLevel(0), MoneyNeededToNextRank(0),
       DifficultyScale(1.0f), NumKills(0), NumMissionSuccesses(0),

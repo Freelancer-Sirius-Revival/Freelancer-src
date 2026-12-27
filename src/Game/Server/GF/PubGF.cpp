@@ -63,7 +63,7 @@ static Vector s_CachedBasePos = { 0, 0, 0 };
 
 // The system must exist.
 // Retail: 0x06d17d20
-SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsigned int& baseID, Vector& outPos)
+SERVER_API int __cdecl GetBasePosition(const StarSystemID& systemID, const unsigned int& baseID, Vector& outPos)
 {
     if (!IsSetID(baseID)) return PUB_RESULT_NOT_FOUND;
     if (!IsSetID(systemID)) return PUB_RESULT_NOT_FOUND;

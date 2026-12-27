@@ -499,9 +499,9 @@ SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType)
 
 // 0 for an object between two systems.
 // Retail: 0x06cf8e00
-SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID)
+SERVER_API int __cdecl GetSystem(unsigned int objID, StarSystemID& outSystemID)
 {
-    outSystemID = 0;
+    outSystemID = NO_SYSTEM_ID;
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
@@ -896,7 +896,7 @@ SERVER_API int __cdecl GetArchetypeID(const unsigned int& goodID, unsigned int& 
 
 // -1 for an object that is no gate or jump hole.
 // Retail: 0x06cf9a40
-SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int& outSystemID, unsigned int& outGateID)
+SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, StarSystemID& outSystemID, unsigned int& outGateID)
 {
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject const* const obj = Server_LookupLiveObject(objIDRef);
@@ -1024,7 +1024,7 @@ namespace
 // selectionType limits the directions. When the place at distance 0 is occupied, the next distance
 // is the clearance, but at least MIN_SEARCH_RADIUS.
 // Retail: 0x06cf9bd0
-SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transform& baseTransform,
+SERVER_API int __cdecl GetEmptyPos(const StarSystemID& systemIDRef, const Transform& baseTransform,
                                    const float& startRadius, const float& clearance,
                                    const PosSelectionType& selectionType, Vector& outPos)
 {
@@ -1058,7 +1058,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
 
 // Also tests the atmospheres of the planets. -1 and outEmpty = true for an unknown system.
 // Retail: 0x06cfa060
-SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector& pos,
+SERVER_API int __cdecl IsPosEmpty(const StarSystemID& systemIDRef, const Vector& pos,
                                   const float& radius, bool& outEmpty)
 {
     outEmpty = true;
@@ -1110,7 +1110,7 @@ SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& ga
 // systemID 0 keeps the object between two systems. A ship that changes the system can be
 // controlled again.
 // Retail: 0x06cfa370
-SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& systemID,
+SERVER_API int __cdecl Relocate(const unsigned int& objID, const StarSystemID& systemID,
                                  const Vector& pos, const Matrix& orient)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;

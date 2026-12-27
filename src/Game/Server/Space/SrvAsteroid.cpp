@@ -32,7 +32,7 @@ namespace SrvAsteroid
 namespace
 {
 
-typedef std::map<unsigned int, SrvAsteroidSystem> SrvAsteroidSystemMap;
+typedef std::map<StarSystemID, SrvAsteroidSystem> SrvAsteroidSystemMap;
 
 SrvAsteroidSystemMap s_SrvAsteroidSystems;
 constexpr int DEFAULT_CUBE_SIZE = 250;
@@ -41,7 +41,7 @@ constexpr int DEFAULT_CUBE_SIZE = 250;
 
 // Counts the references to the system.
 // Retail: 0x06d032b0
-void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path)
+void SrvAsteroid_LoadSystem(StarSystemID systemID, const char* path)
 {
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it != s_SrvAsteroidSystems.end())
@@ -57,7 +57,7 @@ void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path)
 
 // The last call frees the system.
 // Retail: 0x06d03410
-void SrvAsteroid_UnloadSystem(unsigned int systemID)
+void SrvAsteroid_UnloadSystem(StarSystemID systemID)
 {
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it == s_SrvAsteroidSystems.end())
@@ -70,12 +70,12 @@ void SrvAsteroid_UnloadSystem(unsigned int systemID)
 // The live objects of one cube.
 struct SrvAsteroidCube
 {
-    unsigned int SystemID;
+    StarSystemID SystemID;
     // By asteroid id. Cubes without objects are erased.
     std::map<unsigned long, CSrvGameObject*> Objects;
 
     SrvAsteroidCube()
-        : SystemID(0)
+        : SystemID(NO_SYSTEM_ID)
     {
     }
 
@@ -96,12 +96,12 @@ struct SrvAsteroidField
     CmnAsteroid::AsteroidField* Field;
     std::map<unsigned long, SrvAsteroidCube> Cubes;      // by cube id
     int CubeSize;
-    unsigned int SystemID;
+    StarSystemID SystemID;
 
     SrvAsteroidField()
         : Field(nullptr)
         , CubeSize(DEFAULT_CUBE_SIZE)
-        , SystemID(0)
+        , SystemID(NO_SYSTEM_ID)
     {
     }
 
@@ -121,7 +121,7 @@ struct SrvAsteroidField
 void SrvAsteroid_UpdateSystem(IObjDB const* db)
 {
     Universe::ISystem const* info = db->GetZoneDB();
-    unsigned int systemID = info->NicknameID;
+    StarSystemID systemID = info->NicknameID;
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it == s_SrvAsteroidSystems.end())
         return;
@@ -132,7 +132,7 @@ void SrvAsteroid_UpdateSystem(IObjDB const* db)
 // Single player: uses the fields of the client. Do not call it twice for a system: the fields
 // would be there twice.
 // Retail: 0x06d03500
-void SrvAsteroid_MapSystem(unsigned int systemID)
+void SrvAsteroid_MapSystem(StarSystemID systemID)
 {
     CmnAsteroid::AsteroidSystem* cmn = CmnAsteroid::Find(systemID);
     if (cmn == nullptr)
@@ -148,7 +148,7 @@ void SrvAsteroid_MapSystem(unsigned int systemID)
 // Retail: 0x06d03710
 SrvAsteroidSystem::SrvAsteroidSystem()
     : m_CmnSystem(nullptr)
-    , m_SystemID(0)
+    , m_SystemID(NO_SYSTEM_ID)
     , m_RefCount(0)
 {
 }
@@ -270,7 +270,7 @@ void SrvAsteroidSystem::Update()
 }
 
 // Retail: 0x06d03d70
-void SrvAsteroidSystem::SetSysID(unsigned int systemID)
+void SrvAsteroidSystem::SetSysID(StarSystemID systemID)
 {
     m_SystemID = systemID;
 }
@@ -282,7 +282,7 @@ void SrvAsteroidSystem::SetCmnSystem(CmnAsteroid::AsteroidSystem* sys)
     m_CmnSystem = sys;
     if (sys == nullptr)
     {
-        m_SystemID = 0;
+        m_SystemID = NO_SYSTEM_ID;
         return;
     }
     sys->AddRef();
@@ -332,7 +332,7 @@ void SrvAsteroidField::Load(char const* path)
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: [Asteroids] of system %s names file %s, which cannot be opened; the "
                 "field has no asteroids\n",
-                __FILE__, __LINE__, FormatLogID(SystemID, true), path);
+                __FILE__, __LINE__, FormatLogID((unsigned int)SystemID, true), path);
         return;
     }
 
@@ -547,7 +547,7 @@ void CSrvMedMine::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& da
 
 // Creates the volume that detects ships.
 // Retail: 0x06d04d60
-void CSrvMedMine::Arm(float detectRadius, unsigned int systemID)
+void CSrvMedMine::Arm(float detectRadius, StarSystemID systemID)
 {
     m_IntruderCount = 0;
 

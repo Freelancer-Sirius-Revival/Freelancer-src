@@ -78,7 +78,7 @@ void CSrvGuided::Arm()
     PhySys::CController::Register(static_cast<PhySys::CController*>(this), m_Object);
 
     // the first Update must steer
-    unsigned int const systemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
+    StarSystemID const systemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     m_LastSeekStep = PhySys::GetStepCount(systemID) - 1;
 
     Archetype::CMunitionArchetype const* const arch =

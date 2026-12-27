@@ -11,6 +11,8 @@
 
 #pragma once
 
+enum class StarSystemID : unsigned int;  // Common/IDTypes.h
+
 struct SPObjCollisionInfo;
 struct SPBadLandsObjCollisionInfo;
 struct SPMunitionCollisionInfo;
@@ -45,7 +47,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
                              unsigned int sessionID);
 // Only for a player in space near the position, with loot and an amount that a zone there gives.
 // Measures the rate.
-bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned int lootID,
+bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, unsigned int lootID,
                         unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID);
 // Only for the sender's ship and finite values. Measures the speed and jumps of the position.
 bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, unsigned int sessionID);

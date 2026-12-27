@@ -1414,12 +1414,12 @@ const wchar_t* PlayerDB::GetActiveCharacterName(unsigned int sessionID) const
 }
 
 // Retail: 0x06d546b0
-unsigned int PlayerDB::CountPlayersInSystem(int systemID) const
+unsigned int PlayerDB::CountPlayersInSystem(StarSystemID systemID) const
 {
     unsigned int count = 0;
     for (PlayerData const& slot : m_PlayerSlots)
     {
-        if (slot.ClientID != 0 && (int)slot.SystemID == systemID)
+        if (slot.ClientID != 0 && slot.SystemID == systemID)
         {
             count++;
         }
@@ -1468,7 +1468,7 @@ void PlayerDB::SendGroupID(unsigned int playerID, unsigned int groupID)
 
 // To all players.
 // Retail: 0x06d54900
-void PlayerDB::SendSystemID(unsigned int playerID, unsigned int systemID)
+void PlayerDB::SendSystemID(unsigned int playerID, StarSystemID systemID)
 {
     unsigned int maxPlayers = PlayerDB_GetMaxPlayers();
     for (unsigned int i = 1; i <= maxPlayers; i++)

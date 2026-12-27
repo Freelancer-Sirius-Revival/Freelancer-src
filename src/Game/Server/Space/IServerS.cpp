@@ -54,7 +54,7 @@ struct GroupPositionEntry
 {
     Vector Position;         // zero without a ship; not set for a member on a base
     unsigned int BaseID;     // 0 when the member has a ship
-    unsigned int SystemID;
+    StarSystemID SystemID;
     unsigned int RepVibe;
 };
 static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 bytes");
@@ -78,7 +78,7 @@ Vector ClientLaunchStart(CStarSystem* sys, unsigned int launchObjID, Vector cons
 struct PendingSystemMove
 {
     unsigned int ShipID;
-    unsigned int SystemID;
+    StarSystemID SystemID;
     Vector Position;
     Matrix Orientation;
     unsigned long long SentTicks;  // GetTickCount64
@@ -106,7 +106,7 @@ PendingSystemMove const* FindPendingSystemMove(unsigned int sessionID)
 void SwitchShipOut(unsigned int sessionID, CSrvGameObject* ship, CStarSystem* sys,
                    unsigned int gateID, CStarSystem* destSys, PhySys::CreateParms& outParms)
 {
-    unsigned int const destSystemID = destSys->GetSystemInfo()->NicknameID;
+    StarSystemID const destSystemID = destSys->GetSystemInfo()->NicknameID;
 
     pub::Controller::ShipLeftSystemMessage shipLeft;
     shipLeft.ShipID = ship->GetID();
@@ -197,7 +197,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     if (!IsObjectClass(gateRaw, CObject::CLASS_SOLAR)) return;
     CSolar const* const gateSolar = static_cast<CSolar*>(gateRaw);
 
-    unsigned int const destSystemID = gateSolar->GetDestSystem();
+    StarSystemID const destSystemID = gateSolar->GetDestSystem();
     IDString destGate = gateSolar->GetDestGate();
 
     // The gate leads to a system that does not exist: the game cannot go on. In multiplayer only
@@ -211,12 +211,12 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
             DACOM_FatalError(__FILE__, __LINE__,
                              "Gate %s leads to system %s, which does not exist; the game "
                              "cannot go on",
-                             gateName, FormatLogID(destSystemID, true));
+                             gateName, FormatLogID((unsigned int)destSystemID, true));
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Gate %s leads to system %s, which does not exist; player %u "
               "is disconnected\n",
-              __FILE__, __LINE__, gateName, FormatLogID(destSystemID, true), sessionID);
+              __FILE__, __LINE__, gateName, FormatLogID((unsigned int)destSystemID, true), sessionID);
         g_ClientInterface->DisconnectClient(sessionID);
         return;
     }
@@ -238,7 +238,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
               "%s(%d) : *** ERROR: Gate %s names arrival object %s in system %s, which "
               "does not exist; the ship arrives at the system's origin\n",
               __FILE__, __LINE__, gateSolar->GetNickname().GetLogString(),
-              destGate.GetLogString(), FormatLogID(destSystemID, true));
+              destGate.GetLogString(), FormatLogID((unsigned int)destSystemID, true));
         pos = {0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(orient);
     }
@@ -287,7 +287,7 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID)
 
 // Neither id is tested against the session.
 // Retail: 0x06cefae0
-void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID)
+void IServerImpl::JumpInComplete(StarSystemID systemID, unsigned int objectID)
 {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
@@ -495,7 +495,7 @@ void IServerImpl::SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info,
 
 // In multiplayer the position and the loot must fit (AntiCheat::AcceptMineAsteroid).
 // Retail: 0x06cf07d0
-void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID,
+void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, unsigned int lootID,
                       unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID)
 {
     CStarSystem* const system = SysDB_LookupSystem(systemID);
@@ -508,7 +508,7 @@ void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, un
 
 // The ship of another player is only recorded, not refused.
 // Retail: 0x06cf0800
-void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID)
+void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, StarSystemID systemID)
 {
     AntiCheat::ObserveHail(shipID);
     if (Server_LookupGameObject(shipID) == nullptr)
@@ -525,7 +525,7 @@ void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, 
     AntiCheat::ObserveCommComplete(speakerID, listenerID);
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
-    unsigned int systemRef = 0;
+    StarSystemID systemRef = NO_SYSTEM_ID;
     if (Server_FindObject(listenerID, obj, sys) && sys != nullptr)
         systemRef = sys->GetSystemInfo()->NicknameID;
     else if (Server_FindObject(speakerID, obj, sys) && sys != nullptr)
@@ -1462,7 +1462,7 @@ void IServerImpl::DumpPacketStats(const char* name)
 //
 // Decomp-only.
 bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation,
-                           unsigned int systemID)
+                           StarSystemID systemID)
 {
     if (!g_Players.IsValid(playerID))
         return false;
@@ -1478,7 +1478,7 @@ bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix
         return false;
 
     Matrix const rotation = orientation != nullptr ? *orientation : ship->Cobj()->GetOrientation();
-    if (systemID != 0 && systemID != player.SystemID)
+    if (systemID != NO_SYSTEM_ID && systemID != player.SystemID)
     {
         // not while the ship uses a dock or gate or waits for another move
         if (static_cast<CSrvShip*>(ship)->DockedObjID != 0 ||
@@ -1489,7 +1489,7 @@ bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix
         s_PendingSystemMoves[playerID] = {shipID, systemID, position, rotation, GetTickCount64()};
         ServerSystemSwitchOutInfo switchOut;
         switchOut.ShipID = shipID;
-        switchOut.GateID = systemID;
+        switchOut.GateID = (unsigned int)systemID;  // a system instead of a gate
         g_ClientInterface->SendServerSystemSwitchOut(playerID, switchOut);
         return true;
     }

@@ -252,10 +252,10 @@ bool LoadShipKey(INIReader& reader, PlayerData::SavedCharacter& record, char con
 }
 
 // 0 and an error line for an unknown system.
-unsigned int LoadSystemKey(INIReader& reader, char const* path)
+StarSystemID LoadSystemKey(INIReader& reader, char const* path)
 {
-    unsigned int const systemID = Universe::GetSystemID(reader.GetValueString());
-    if (systemID == 0)
+    StarSystemID const systemID = Universe::GetSystemID(reader.GetValueString());
+    if (systemID == NO_SYSTEM_ID)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: game (%s) has invalid system name (%s) in player file (%s)\n",
@@ -405,7 +405,7 @@ void ResetForPlayerSection(PlayerData::SavedCharacter& record)
 {
     record.Position = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(record.Orientation);
-    record.SystemID = 0;
+    record.SystemID = NO_SYSTEM_ID;
     record.BaseID = 0;
     record.LocationID = 0;
     record.Description = L"";
@@ -726,7 +726,7 @@ bool PlayerData::AutoSave()
 {
     if (IsMPServer())
     {
-        if (!SelectedCharacter.IsValid() || SystemID == 0)
+        if (!SelectedCharacter.IsValid() || SystemID == NO_SYSTEM_ID)
             return false;
 
         // The record exists as long as the character is selected.
@@ -1163,7 +1163,7 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
     {
         g_Fdump(FDUMP_ERROR,
             "%s(%d) : *** ERROR: system %u of a character does not exist; the save gets no system line\n",
-            __FILE__, __LINE__, SystemID);
+            __FILE__, __LINE__, (unsigned int)SystemID);
     }
 
     WriteSaveLocation(out, written);

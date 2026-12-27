@@ -133,7 +133,7 @@ ISpatialPartition* __thiscall CStarSystem::GetBucket(unsigned typeMask) const
 }
 
 // Retail: 0x06d06ea0
-void CStarSystem::Init(unsigned int systemID)
+void CStarSystem::Init(StarSystemID systemID)
 {
     m_SystemInfo = const_cast<Universe::ISystem*>(Universe::GetSystem(systemID));
     if (!SinglePlayer())
@@ -149,7 +149,7 @@ void CStarSystem::Load()
     if (Loaded)
         return;
 
-    unsigned int const systemID = m_SystemInfo->NicknameID;
+    StarSystemID const systemID = m_SystemInfo->NicknameID;
 
     PhySys::Startup(systemID);
 
@@ -195,7 +195,7 @@ void CStarSystem::Load()
 
     Loaded = true;
 
-    unsigned int eventData = systemID;
+    StarSystemID eventData = systemID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_LOADED, &eventData);
 }
 
@@ -208,7 +208,7 @@ void CStarSystem::Shutdown()
 
     Loaded = false;
 
-    unsigned int systemID = m_SystemInfo->NicknameID;
+    StarSystemID systemID = m_SystemInfo->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemID);
 
     Unload();
@@ -450,13 +450,13 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
 
 // Single player also unloads the system.
 // Retail: 0x06d087f0
-void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSystemID)
+void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, StarSystemID destSystemID)
 {
     RemovePlayer(sessionID);
 
     g_Players[sessionID].FlushPendingVisits();
 
-    if (destSystemID != 0)
+    if (destSystemID != NO_SYSTEM_ID)
     {
         pub::Controller::SystemExitMessage payload;
         payload.SystemID = m_SystemInfo->NicknameID;
@@ -469,7 +469,7 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
         return;
 
     Loaded = false;
-    unsigned int systemNickname = m_SystemInfo->NicknameID;
+    StarSystemID systemNickname = m_SystemInfo->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
     Unload();
 }
@@ -865,7 +865,7 @@ void CStarSystem::Unload()
         m_Spatial = nullptr;
     }
 
-    unsigned int const systemID = m_SystemInfo->NicknameID;
+    StarSystemID const systemID = m_SystemInfo->NicknameID;
     SrvAsteroid::SrvAsteroid_UnloadSystem(systemID);
     CmnAsteroid::Unload(systemID);
     m_MedAsteroids.DeleteAll();
@@ -881,7 +881,7 @@ void SysDB_Initialize()
     Universe::ISystem const* sys = Universe::GetFirstSystem();
     while (sys != nullptr)
     {
-        unsigned int const sysID = sys->NicknameID;
+        StarSystemID const sysID = sys->NicknameID;
         CStarSystem temp;
         std::pair<SysDB::SysMapType::iterator, bool> const inserted =
             SysDB::g_SysMap.insert(SysDB::SysMapType::value_type(sysID, temp));
@@ -929,11 +929,11 @@ void Server_StepSystems(float dt)
     if (!SinglePlayer())
         AnimDB::Update(dt);
 
-    static std::vector<unsigned int> steppedSystems;
+    static std::vector<StarSystemID> steppedSystems;
     for (PlayerData* player = g_Players.TraverseActive(nullptr); player != nullptr;
          player = g_Players.TraverseActive(player))
     {
-        unsigned int const systemID = player->SystemID;
+        StarSystemID const systemID = player->SystemID;
         if (std::find(steppedSystems.begin(), steppedSystems.end(), systemID) != steppedSystems.end())
             continue;
 

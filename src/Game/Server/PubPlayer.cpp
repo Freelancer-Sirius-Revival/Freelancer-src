@@ -89,7 +89,7 @@ SERVER_API int __cdecl CfgInterfaceNotification(unsigned int playerID, unsigned 
 }
 
 // Retail: 0x06d54a80
-SERVER_API int __cdecl GetSystem(const unsigned int& playerID, unsigned int& outSystemID)
+SERVER_API int __cdecl GetSystem(const unsigned int& playerID, StarSystemID& outSystemID)
 {
     PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;

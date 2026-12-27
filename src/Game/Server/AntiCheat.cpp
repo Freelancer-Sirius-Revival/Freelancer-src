@@ -204,9 +204,9 @@ namespace
         unsigned int Suppressed = 0;
 
         // The current and the previous place and ship, with the time of the change.
-        unsigned int KnownSystemID = 0;
+        StarSystemID KnownSystemID = NO_SYSTEM_ID;
         unsigned int KnownBaseID = 0;
-        unsigned int PreviousSystemID = 0;
+        StarSystemID PreviousSystemID = NO_SYSTEM_ID;
         double LocationChangedAt = 0.0;
         unsigned int KnownShipID = 0;
         unsigned int PreviousShipID = 0;
@@ -790,7 +790,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
     return true;
 }
 
-bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned int lootID,
+bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, unsigned int lootID,
                         unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID)
 {
     if (SinglePlayer())
@@ -804,12 +804,13 @@ bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned 
     // about the old system are accepted for a few seconds.
     bool const settled = LocationSettled(*state, player);
     bool const inSpaceHere = !IsSetID(player.CurrentBase) && systemID == player.SystemID;
-    bool const lateReport = !settled && systemID == state->PreviousSystemID && systemID != 0;
+    bool const lateReport = !settled && systemID == state->PreviousSystemID && systemID != NO_SYSTEM_ID;
     if (!inSpaceHere && !lateReport)
     {
         if (settled)
             ReportImpossible(sessionID, "mining", "system %s, player in system %s base %s",
-                             FormatLogID(systemID), FormatLogID(player.SystemID), FormatLogID(player.CurrentBase));
+                             FormatLogID((unsigned int)systemID), FormatLogID((unsigned int)player.SystemID),
+                             FormatLogID(player.CurrentBase));
         return false;
     }
     if (!IsFinite(position))
@@ -1016,10 +1017,11 @@ void ObserveCompletion(char const* check, unsigned int objectID)
     CStarSystem* system = nullptr;
     if (!Server_FindObject(objectID, obj, system) || system == nullptr)
         return;
-    unsigned int const systemID = system->GetSystemInfo()->NicknameID;
+    StarSystemID const systemID = system->GetSystemInfo()->NicknameID;
     if (systemID != player.SystemID)
         ReportObserved(sender, check, "object %s in system %s, the sender is in system %s",
-                       FormatLogID(objectID), FormatLogID(systemID), FormatLogID(player.SystemID));
+                       FormatLogID(objectID), FormatLogID((unsigned int)systemID),
+                       FormatLogID((unsigned int)player.SystemID));
 }
 
 void ObserveCommComplete(unsigned int speakerID, unsigned int listenerID)
