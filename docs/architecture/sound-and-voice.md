@@ -136,7 +136,7 @@ to: sources\.resize\(maxVoices\);
 caption: The sources with the highest scores go to the mixer.
 :::
 
-Two limits apply. The option for the total sound elements sets how many sources the client passes on. `maxSoundChannels` in the `[SoundManager]` section of `dacom.ini` sets how many of them SoundManager.dll plays. The stock value is 24, so a higher value of the option has no effect until `maxSoundChannels` is raised too.
+Two limits apply. The option for the total sound elements sets how many sources the client passes on. `maxSoundChannels` in the `[SoundManager]` section of `dacom.ini` sets how many of them SoundManager.dll plays. It is 128, more than the option allows. The original value is 24, so there the option has no effect above 24.
 
 A source that is out of range or over the limit continues silently. When it is heard again, it plays from the position that it has reached by then.
 
@@ -321,7 +321,7 @@ An unknown line is skipped with the warning `invalid MSG id` in the log. The oth
 | `[Data] sounds`, `[Data] voices` | `freelancer.ini` | Files with sounds and voices, one key for each file |
 | `[CFG]` | `audio\SoundCFG.ini` | Fade time of music, [ducking](#/guide/sound-and-voice?section=level), panning of messages. The [table](../ini/client-audio-misc.md#3-soundcfgini) lists the keys that the game reads. |
 | `[Constants] MUSIC_CROSS_FADE_DELAY`, `[CommConsts]` | `constants.ini` | Time between music changes, distances and levels of messages |
-| `[SoundManager] maxSoundChannels` | `dacom.ini` | Sounds at the same time (24) |
+| `[SoundManager] maxSoundChannels` | `dacom.ini` | Sounds at the same time (128, original: 24) |
 | Dialogue, effects and music volume, 3D sound | options, audio page | Volume of the categories. The effects slider also sets the interface volume, the music slider the ambience volume. |
 | Total sound elements | options, video page | Sources that the client passes to the mixer |
 | Maximum sound distance | options, video page | Factor for `max` of every `range` |

@@ -215,7 +215,7 @@ Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/Soun
 | `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. |
 | `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. |
 | `speakerConfiguration` | int | not applied | Applied after the device is created **only if the key is present with a non-empty value**. The comment in the original file lists `HEADPHONES 1, STEREO 2, QUAD 7, SURROUND 8` (the DirectSound speaker configuration values). Not validated. |
-| `maxSoundChannels` | int | 0 (automatic) | Maximum simultaneous sounds. 0 means "derive from the hardware": the larger of the free hardware 3D and mixing buffers, but at least 8, and unchanged when the card reports none. |
+| `maxSoundChannels` | int | 0 (automatic) | Maximum simultaneous sounds. 0 means "derive from the hardware": the larger of the free hardware 3D and mixing buffers, but at least 8, and unchanged when the card reports none. The file of the decomp has 128, the original file 24. |
 | `use2DHW` | bool | 1 | Use hardware 2D buffers. |
 | `use3DHW` | bool | 1 | Use hardware 3D buffers. |
 | `ALLOW_HW_TO_SW` | bool | 0 | Allow a hardware sound to be re-created in software; effective only if `use2DHW` or `use3DHW` is on. |
