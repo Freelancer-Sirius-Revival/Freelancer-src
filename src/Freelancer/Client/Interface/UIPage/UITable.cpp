@@ -61,7 +61,10 @@ Vector CUITable::RayToLocal(Vector const* ray) const
     return TransformPoint(m_InverseTransform, scaled);
 }
 
-CWinfactory<CUITable> g_UITableFactory("UITable");
+namespace
+{
+    CWinfactory<CUITable> s_UITableFactory("UITable");
+} // namespace
 
 // Retail: 0x00597cd0
 CUITable::CUITable()

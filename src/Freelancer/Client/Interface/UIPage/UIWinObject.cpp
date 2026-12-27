@@ -101,4 +101,7 @@ void CUIWinObject::Draw()
     CWinObject::Draw();
 }
 
-CWinfactory<CUIWinObject> g_UIWinObjectFactory("UIWinObject");
+namespace
+{
+    CWinfactory<CUIWinObject> s_UIWinObjectFactory("UIWinObject");
+} // namespace

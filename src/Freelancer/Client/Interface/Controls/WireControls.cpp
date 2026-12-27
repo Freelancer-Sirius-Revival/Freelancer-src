@@ -30,13 +30,13 @@
 #include <string.h>
 #include <windows.h>
 
-CWinfactory<CWireStaticControl> g_WireStaticControlFactory("WireStaticControl");
-CWinfactory<CWireButtonControl> g_WireButtonControlFactory("WireButtonControl");
-CWinfactory<CRichTextWireButtonControl> g_RichTextWireButtonControlFactory(
-    "RichTextWireButtonControl");
-
 namespace
 {
+    CWinfactory<CWireStaticControl> s_WireStaticControlFactory("WireStaticControl");
+    CWinfactory<CWireButtonControl> s_WireButtonControlFactory("WireButtonControl");
+    CWinfactory<CRichTextWireButtonControl> s_RichTextWireButtonControlFactory(
+        "RichTextWireButtonControl");
+
     float const WIRE_BLINK_SECONDS = 1.0f;
 
     float s_WireLineWidth = 0.003f;

@@ -52,7 +52,10 @@ namespace
     }
 } // namespace
 
-CRolloverFactory g_RolloverFactory("Rollover");
+namespace
+{
+    CRolloverFactory s_RolloverFactory("Rollover");
+} // namespace
 
 CNNRolloverControl::CNNRolloverControl()
     : m_HoldSeconds(0.0f)

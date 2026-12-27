@@ -36,4 +36,7 @@ bool CUITextEdit::Create(CWin3D* newParent, void* data)
     return result;
 }
 
-CWinfactory<CUITextEdit> g_UITextEditFactory("UITextEdit");
+namespace
+{
+    CWinfactory<CUITextEdit> s_UITextEditFactory("UITextEdit");
+} // namespace

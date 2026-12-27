@@ -32,10 +32,10 @@
 #include <math.h>
 #include <string.h>
 
-CWinfactory<CShipViewControl> g_ShipViewControlFactory("ShipViewControl");
-
 namespace
 {
+    CWinfactory<CShipViewControl> s_ShipViewControlFactory("ShipViewControl");
+
     // [ShipPreview] fixed_camera_distance.
     bool s_UseFixedCameraDistance = true;
     // [ShipPreview] camera_distance.

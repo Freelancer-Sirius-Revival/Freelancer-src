@@ -50,9 +50,11 @@ namespace
     }
 } // namespace
 
-CWinfactory<CUIFastTable> g_UIFastTableFactory("UIFastTable");
-
-CWinfactory<CUIScrollTable> g_UIScrollTableFactory("UIScrollTable");
+namespace
+{
+    CWinfactory<CUIFastTable> s_UIFastTableFactory("UIFastTable");
+    CWinfactory<CUIScrollTable> s_UIScrollTableFactory("UIScrollTable");
+} // namespace
 
 UIFastTableTip::UIFastTableTip()
 {

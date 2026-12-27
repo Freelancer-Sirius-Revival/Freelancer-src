@@ -26,10 +26,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-CWinfactory<CScrollControl> g_ScrollControlFactory("ScrollControl");
-
 namespace
 {
+    CWinfactory<CScrollControl> s_ScrollControlFactory("ScrollControl");
+
     // Time between two steps of a held button or back plate.
     constexpr double SCROLL_REPEAT_SECONDS = 0.3;
 

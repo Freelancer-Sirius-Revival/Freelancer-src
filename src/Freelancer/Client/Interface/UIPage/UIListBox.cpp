@@ -61,4 +61,7 @@ void CUIListBox::Draw()
     CUIListBoxBase::Draw();
 }
 
-CWinfactory<CUIListBox> g_UIListBoxFactory("UIListBox");
+namespace
+{
+    CWinfactory<CUIListBox> s_UIListBoxFactory("UIListBox");
+} // namespace

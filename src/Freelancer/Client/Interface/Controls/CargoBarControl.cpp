@@ -20,10 +20,10 @@
 #include <string.h>
 #include <wchar.h>
 
-CWinfactory<CCargoBarControl> g_CargoBarControlFactory("CargoBarControl");
-
 namespace
 {
+    CWinfactory<CCargoBarControl> s_CargoBarControlFactory("CargoBarControl");
+
     // The part of value that holds RENDER_ARG_NO_WIRE_RENDER: no border.
     uintptr_t const RENDER_FLAGS_HIGH_WORD = 0xffff0000;
 } // namespace

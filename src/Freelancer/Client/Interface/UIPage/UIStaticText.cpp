@@ -62,4 +62,7 @@ void CUIStaticText::Draw()
     CTextWin::Draw();
 }
 
-CWinfactory<CUIStaticText> g_UIStaticTextFactory("UIStaticText");
+namespace
+{
+    CWinfactory<CUIStaticText> s_UIStaticTextFactory("UIStaticText");
+} // namespace
