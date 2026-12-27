@@ -324,7 +324,7 @@ class StartSaveTest(unittest.TestCase):
         self.assertIn("system = Li02", lines)
 
     def test_unknown_mission(self):
-        for name in ("m01a", "m10, no_trigger"):
+        for name in ("m00", "m10, no_trigger"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 mission_script.start_save(self.SAVE, name)
 

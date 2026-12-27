@@ -159,6 +159,7 @@ class StoryStart:
 
 
 STORY_STARTS = {
+    "m01a": StoryStart("Mission_01a", 1, "Li01_01_Base", 0),
     "m01b": StoryStart("Mission_01b", 3, "Li01_02_Base", 1),
     "m02": StoryStart("Mission_02", 7, "Li01_01_Base", 3),
     "m03": StoryStart("Mission_03", 10, "Li01_01_Base", 5),
@@ -175,10 +176,22 @@ STORY_STARTS = {
 }
 
 
-# The save points in space (Act_Save) that a run can start with: the system of the ship. The trigger
-# sets the position itself (Act_SetInitialPlayerPos).
+# The save points (Act_Save) that a run can start with: the system of the ship, or the base. In
+# space the trigger sets the position itself (Act_SetInitialPlayerPos or Act_RelocateShip).
 SAVE_POINTS = {
+    ("m01a", "saveit"): "Li01",
+    ("m01a", "w_tutorialsave"): "Li01",
+    ("m01b", "bse_save"): "Li01_02_Base",
+    ("m01b", "key_save_debris_field"): "Li01",
+    ("m01b", "key_save_locate_base"): "Li01",
+    ("m01b", "key_save_back_to_pitts"): "Li01",
+    ("m02", "key_save_first_save_game"): "Li01",
+    ("m02", "key_save_fly_to_debris"): "Li03",
+    ("m02", "key_save_scan_ashcroft"): "Li03",
+    ("m02", "key_save_jump_new_york"): "Li03",
+    ("m03", "launch_key_save_passage_entrance"): "Li02",
     ("m03", "launch_key_save_to_willard_battle"): "Li02",
+    ("m04", "key_save_station_attack"): "Li01",
     ("m10", "key_save_hamburg"): "Rh02",
 }
 
@@ -196,7 +209,9 @@ def start_save(save: str, start_name: str) -> str:
     if trigger:
         if (mission, trigger) not in SAVE_POINTS:
             raise ValueError(f"story_start {start_name}: one of {', '.join(map(', '.join, SAVE_POINTS))}")
-        changed = {"rank": str(start.rank), "system": SAVE_POINTS[mission, trigger], "base": None}
+        place = SAVE_POINTS[mission, trigger]
+        base = place if "_" in place else None
+        changed = {"rank": str(start.rank), "system": place.partition("_")[0], "base": base}
         story[1] = f"MissionNum = {start.stage + 1}"
         state = ["[MissionState]", "mission_accepted = 1", "", "[TriggerSave]", f"trigger = {nickname_id(trigger)}", ""]
     lines: list[str] = []
