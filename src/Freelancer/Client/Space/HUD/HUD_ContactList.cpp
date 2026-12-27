@@ -295,19 +295,6 @@ namespace
         return byObject && object != nullptr && object->GetID() == targetID;
     }
 
-    // Its radius is above g_LargeSolarRadius and it is no trade lane ring.
-    // Retail: 0x00540990
-    bool IsLargeSolarCandidate(CClientGameobj const* gameobj)
-    {
-        if (gameobj->Cobject()->GetRadius() <= g_LargeSolarRadius)
-        {
-            return false;
-        }
-        unsigned type = 0;
-        gameobj->GetType(type);
-        return (type & OBJ_TRADELANE_RING) == 0;
-    }
-
     // Makes the label of the object. A name that is too wide loses characters at the end, in name
     // too.
     FontString* ApplyRowLabel(CClientGameobj* gameobj, IFont* font, wchar_t* name)
@@ -679,16 +666,6 @@ HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW const* obj, int index)
 // Retail: 0x004d49b0
 HUDContactEntry::HUDContactEntry(HUDContactEntry const& other)
     : Kind(other.Kind)
-void HUDContactListRequestRefresh()
-{
-    s_RefreshRequested = true;
-}
-
-void HUDLowerPlayerName(CNNTextControl* name)
-{
-    name->Offset.y = (float)(name->Offset.y - s_PlayerNameDrop);
-}
-
     , Distance(other.Distance)
     , ID(other.ID)
     , Index(other.Index)
@@ -700,6 +677,16 @@ void HUDLowerPlayerName(CNNTextControl* name)
 IObjRW* HUDContactEntry::Object() const
 {
     return WatchedObject(Watcher);
+}
+
+void HUDContactListRequestRefresh()
+{
+    s_RefreshRequested = true;
+}
+
+void HUDLowerPlayerName(CNNTextControl* name)
+{
+    name->Offset.y = (float)(name->Offset.y - s_PlayerNameDrop);
 }
 
 // Retail: 0x004cf390
@@ -1479,7 +1466,7 @@ void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, fl
     for (unsigned item = 0; item < result.Count; ++item)
     {
         CClientGameobj* const gameobj = static_cast<CClientGameobj*>(result.Items[item]);
-        if (IsLargeSolarCandidate(gameobj))
+        if (ClientObjDB_CountsAsLargeSolar(gameobj))
         {
             continue;
         }

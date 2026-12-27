@@ -222,8 +222,9 @@ namespace
 
     constexpr float SPATIAL_UPDATE_RADIUS = 10000.0f;
 
-    // Solars with a radius above g_LargeSolarRadius, except trade lane rings. They are updated at
-    // any distance from the camera.
+    // Meters. [ContactList] large_solar_radius
+    float s_LargeSolarRadius = 200.0f;
+    // They are updated at any distance from the camera.
     std::vector<CClientGameobj*> s_LargeSolars;
 
     // Seconds between two updates of the ship's position: the shortest interval (elsewhere and in
@@ -327,12 +328,10 @@ namespace
     }
 } // namespace
 
-float g_LargeSolarRadius = 200.0f;
-
 namespace
 {
     const DecompExtended::Key CLIENT_OBJ_DB_KEYS[] = {
-        DecompExtended::Float("ContactList", "large_solar_radius", &g_LargeSolarRadius, 200.0f,
+        DecompExtended::Float("ContactList", "large_solar_radius", &s_LargeSolarRadius, 200.0f,
                             DecompExtended::SIDE_CLIENT, "m",
                             "Solars with a larger radius, except lane rings, are listed at any "
                             "range and updated every frame wherever the camera is. Multiplayer "
@@ -341,6 +340,16 @@ namespace
 
     DecompExtended::Registration s_ClientObjDbKeysRegistration(CLIENT_OBJ_DB_KEYS);
 } // namespace
+
+// Retail: 0x00540990
+bool ClientObjDB_CountsAsLargeSolar(IObjRW const* solar)
+{
+    if (solar->Cobject()->GetRadius() <= s_LargeSolarRadius)
+        return false;
+    Uint type = 0;
+    solar->GetType(type);
+    return (type & OBJ_TRADELANE_RING) == 0;
+}
 
 IObjDB* GetClientObjDB()
 {
@@ -356,13 +365,8 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     ClientGameobjKind const kind = go->GetManagerKind();
     if (kind == ClientGameobjKind::SOLAR)
     {
-        if (go->Cobject()->GetRadius() > g_LargeSolarRadius)
-        {
-            Uint type = 0;
-            go->GetType(type);
-            if ((type & OBJ_TRADELANE_RING) == 0)
-                s_LargeSolars.push_back(go);
-        }
+        if (ClientObjDB_CountsAsLargeSolar(go))
+            s_LargeSolars.push_back(go);
 
         s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].LinkGameobj(go);
 
@@ -447,13 +451,8 @@ namespace
         {
             IObjRW* const item = static_cast<IObjRW*>(result.Items[index]);
             // The large solars have their own loop below.
-            if (item->Cobject()->GetRadius() > g_LargeSolarRadius)
-            {
-                Uint type = 0;
-                item->GetType(type);
-                if ((type & OBJ_TRADELANE_RING) == 0)
-                    continue;
-            }
+            if (ClientObjDB_CountsAsLargeSolar(item))
+                continue;
             CClientGameobj* const go = dynamic_cast<CClientGameobj*>(item);
             if (go != nullptr)
                 go->Update(dt);
