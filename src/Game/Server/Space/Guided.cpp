@@ -377,7 +377,7 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
         return;
 
     SPMunitionCollisionInfo info = {};
-    info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;
+    info.ProjectileArchID = m_Object->GetArchetype()->GetID();
     info.AttackerID = cg->GetOwner();
     info.ObjectID = hit.Other->GetID();
     info.SubObjID = hit.OtherSubObjID;
@@ -540,7 +540,7 @@ void CSrvBullet::OnCollision(CollisionEvent const& hit)
 {
     CBeam const* const cb = Cbeam();
     SPMunitionCollisionInfo info = {};
-    info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;
+    info.ProjectileArchID = m_Object->GetArchetype()->GetID();
     info.AttackerID = cb->GetOwner();
     info.ObjectID = hit.Other->GetID();
     info.SubObjID = hit.OtherSubObjID;

@@ -382,7 +382,7 @@ namespace
 void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID)
 {
     if (!CanChangeShip(sessionID)) return;
-    g_Players[sessionID].SetShipArch(archID);
+    g_Players[sessionID].SetShipArch((GameArchetypeID)archID);
 }
 // Negative values become 0.
 // Retail: 0x06d17340
@@ -423,9 +423,9 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
     if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
-    unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
+    unsigned short const equipID = g_Players[sessionID].AddEquipment((GameArchetypeID)archID, hp, count, health, mounted,
                                                                      /*mission*/false, /*notify*/true);
-    AntiCheat::OnAddItem(archID, equipID != 0 ? count : 0, sessionID);
+    AntiCheat::OnAddItem((GameArchetypeID)archID, equipID != 0 ? count : 0, sessionID);
 }
 // The client has removed the item already, so it is not told. A sale is paid before.
 // Retail: 0x06d174e0

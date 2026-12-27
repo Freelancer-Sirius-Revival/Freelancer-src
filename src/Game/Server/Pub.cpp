@@ -505,14 +505,14 @@ namespace Market
 
 // 0 for a good that the base does not trade.
 // Retail: 0x06d185c0
-SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID, int& outInv)
+SERVER_API int __cdecl GetMinInventory(unsigned int baseID, TradeGoodID goodID, int& outInv)
 {
     if (!IsSetID(baseID) || !IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
     BaseData const* base = entry->Data;
-    std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
+    std::map<TradeGoodID, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
     outInv = (it != base->Market.end()) ? it->second.MinInventory : 0;
     return 0;
 }
@@ -520,14 +520,14 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID,
 // The price of the base, or the nominal price when the base does not trade the good. The good
 // must exist.
 // Retail: 0x06d18610
-SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float& outPrice)
+SERVER_API int __cdecl GetPrice(unsigned int baseID, TradeGoodID goodID, float& outPrice)
 {
     if (!IsSetID(baseID) || !IsSetID(goodID))
         return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
     BaseData const* base = entry->Data;
-    std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
+    std::map<TradeGoodID, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
     if (it != base->Market.end())
     {
         outPrice = it->second.Price;
@@ -538,7 +538,7 @@ SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float&
 }
 
 // Retail: 0x06d18660
-SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice)
+SERVER_API int __cdecl GetNominalPrice(TradeGoodID goodID, float& outPrice)
 {
     if (!IsSetID(goodID)) return PUB_RESULT_INVALID_ARGUMENT;
     CGoodInfo const* good = GoodList::FindByID(goodID);
@@ -548,7 +548,7 @@ SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice)
 }
 
 // Retail: 0x06d18690
-SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDist)
+SERVER_API int __cdecl GetGoodJumpDist(TradeGoodID goodID, unsigned int& outDist)
 {
     CGoodInfo const* good = GoodList::FindByID(goodID);
     if (!good) return PUB_RESULT_INVALID_ARGUMENT;
@@ -558,7 +558,7 @@ SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDis
 
 // A good that the base does not trade is not in demand.
 // Retail: 0x06d186c0
-SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand)
+SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, TradeGoodID goodID, bool& outDemand)
 {
     outDemand = false;
     if (!IsSetID(baseID) || !IsSetID(goodID))
@@ -566,7 +566,7 @@ SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, 
     BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
     BaseData const* base = entry->Data;
-    std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
+    std::map<TradeGoodID, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
     if (it != base->Market.end())
     {
         outDemand = (it->second.Type == TRANSACTION_BUY_AND_SELL ||
@@ -613,7 +613,7 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
 
 // outCount: in the space of outGoods, out the number of ids written.
 // Retail: 0x06d18750
-SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods,
+SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, TradeGoodID* const outGoods,
                                              int* outCount)
 {
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -654,7 +654,7 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
 
 // outCount: in the space of outGoods, out the number of ids written.
 // Retail: 0x06d187d0
-SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods,
+SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, TradeGoodID* const outGoods,
                                               int* outCount)
 {
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;

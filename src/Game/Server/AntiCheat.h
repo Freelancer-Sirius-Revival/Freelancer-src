@@ -11,6 +11,7 @@
 
 #pragma once
 
+enum class GameArchetypeID : unsigned int;  // Common/IDTypes.h
 enum class StarSystemID : unsigned int;  // Common/IDTypes.h
 
 struct SPObjCollisionInfo;
@@ -47,8 +48,8 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
                              unsigned int sessionID);
 // Only for a player in space near the position, with loot and an amount that a zone there gives.
 // Measures the rate.
-bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, unsigned int lootID,
-                        unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID);
+bool AcceptMineAsteroid(StarSystemID systemID, Vector const& position, GameArchetypeID lootID,
+                        GameArchetypeID secondaryLoot, unsigned int quantity, unsigned int sessionID);
 // Only for the sender's ship and finite values. Measures the speed and jumps of the position.
 bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, unsigned int sessionID);
 // The base where the ship may land: the ship must be in the dock queue and inside the docking
@@ -68,7 +69,7 @@ void MeasureTradeDistance(unsigned int sessionID, CSrvGameObject const* ownShip,
 // more of than at the landing.
 void ReportDetector(PlayerData const& player, char const* reason, long long surplus);
 // How many of archID the ship packages bought since the landing contain.
-int PackageCountThisVisit(unsigned int sessionID, unsigned int archID);
+int PackageCountThisVisit(unsigned int sessionID, GameArchetypeID archID);
 
 // The requests of a trade on a base, in the order in which they come.
 void OnGoodBuy(GFGoodBuyInfo const& info, unsigned int sessionID);
@@ -79,7 +80,7 @@ bool CashChange(int& delta, unsigned int sessionID);
 // false when the request must be ignored. Can lower cash.
 bool AcceptSetCash(int& cash, unsigned int sessionID);
 // After the item was added: charges the ammo of a package.
-void OnAddItem(unsigned int archID, int count, unsigned int sessionID);
+void OnAddItem(GameArchetypeID archID, int count, unsigned int sessionID);
 // Before the item is removed: pays the sale.
 void OnRemoveItem(unsigned short equipID, int count, unsigned int sessionID);
 } // namespace AntiCheat

@@ -346,7 +346,7 @@ bool CSrvLauncher::UseAmmo()
         if (projectile->RequiresAmmo)
         {
             int const rounds = s_FixAmmoPerBarrel ? (int)launcher->GetProjectilesPerFire() : 1;
-            player.RemoveCargo(projectile->Nickname.ID, rounds, 1.0f, false);
+            player.RemoveCargo(projectile->GetID(), rounds, 1.0f, false);
         }
     }
     return true;

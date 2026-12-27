@@ -179,10 +179,10 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided co
 void ServerLootDesc::Init()
 {
     LootID = 0;
-    ContentsNickname = 0;
+    ContentsNickname = NO_ARCHETYPE_ID;
     ContentsHitPts = 0.0f;
     Units = 0;
-    ContainerNickname = 0;
+    ContainerNickname = NO_ARCHETYPE_ID;
     HitPts = 0.0f;
     NameOverride = 0;
     Temporary = false;

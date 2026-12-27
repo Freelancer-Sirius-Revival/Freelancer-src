@@ -1028,8 +1028,8 @@ void CStarSystem::ProcessCollisions()
 
 // The loot appearance of the contents replaces an unknown container.
 // Retail: 0x06d0d9b0
-void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
-                                  unsigned int contentsArchID, int count)
+void CStarSystem::SpawnMinedLoot(Vector const& pos, GameArchetypeID containerArchID,
+                                  GameArchetypeID contentsArchID, int count)
 {
     FLootRecord rec;
     rec.ID = FLIDMaker::GetInstance()->AllocateObjectID();
@@ -1042,7 +1042,7 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
     rec.Count = count;
 
     Archetype::CEquipmentArchetype const* container = nullptr;
-    if (containerArchID != 0)
+    if (containerArchID != NO_ARCHETYPE_ID)
         container = Archetype::GetEquipment(containerArchID);
     if (container == nullptr)
     {

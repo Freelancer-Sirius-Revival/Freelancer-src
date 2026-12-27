@@ -750,7 +750,7 @@ void CTumbleAction::TumbleShip()
                   "for the engine_kill of its tumble fuse action; no engine is "
                   "deactivated\n",
                   __FILE__, __LINE__, GetOwner()->GetID(),
-                  equippedObject->GetArchetype()->GetID());
+                  (unsigned int)equippedObject->GetArchetype()->GetID());
         }
         else
         {

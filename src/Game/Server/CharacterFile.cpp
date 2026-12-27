@@ -230,8 +230,8 @@ void LoadTimestampKey(INIReader const& reader, PlayerData::SavedCharacter& recor
 bool LoadShipKey(INIReader& reader, PlayerData::SavedCharacter& record, char const* path)
 {
     // Ids are written as unsigned numbers, which the atoi of the UCRT would limit to 0x7fffffff.
-    record.ShipArchetype = (unsigned int)MsvcrtAtoi(reader.GetValueString());
-    if (record.ShipArchetype == 0)
+    record.ShipArchetype = (GameArchetypeID)MsvcrtAtoi(reader.GetValueString());
+    if (record.ShipArchetype == NO_ARCHETYPE_ID)
     {
         IDString nickname;
         nickname.ID = CreateID(reader.GetValueString());
@@ -373,7 +373,7 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter const& 
 {
     CacheString name;
     name.Value = StringAlloc(reader.GetValueString(0), false);
-    if (record.ShipArchetype == 0)
+    if (record.ShipArchetype == NO_ARCHETYPE_ID)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: collision_group %s specified BEFORE ship. Skipping.",
               __FILE__, __LINE__, name.Value);
@@ -1010,11 +1010,11 @@ void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
 
 void PlayerData::WriteSaveShip(FILE* out) const
 {
-    Archetype::CShipArchetype const* const ship = ShipArchetype != 0 ? Archetype::GetShip(ShipArchetype) : nullptr;
+    Archetype::CShipArchetype const* const ship = ShipArchetype != NO_ARCHETYPE_ID ? Archetype::GetShip(ShipArchetype) : nullptr;
     if (ship != nullptr)
     {
         char archBuf[32];
-        sprintf_s(archBuf, "%u", ship->GetID());
+        sprintf_s(archBuf, "%u", (unsigned int)ship->GetID());
         fprintf(out, "%s = %s\n", "ship_archetype", archBuf);
         if (RelativeHealth < 1.0f)
             fprintf(out, "%s = %g\n", "hull_status", (double)RelativeHealth);

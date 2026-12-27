@@ -501,9 +501,10 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, un
     CStarSystem* const system = SysDB_LookupSystem(systemID);
     // Freelancer 1.1 crashes for an unknown system.
     if (system == nullptr) return;
-    if (!AntiCheat::AcceptMineAsteroid(systemID, position, lootID, secondaryLoot, quantity, sessionID))
+    if (!AntiCheat::AcceptMineAsteroid(systemID, position, (GameArchetypeID)lootID,
+                                       (GameArchetypeID)secondaryLoot, quantity, sessionID))
         return;
-    system->SpawnMinedLoot(position, lootID, secondaryLoot, (int)quantity);
+    system->SpawnMinedLoot(position, (GameArchetypeID)lootID, (GameArchetypeID)secondaryLoot, (int)quantity);
 }
 
 // The ship of another player is only recorded, not refused.
