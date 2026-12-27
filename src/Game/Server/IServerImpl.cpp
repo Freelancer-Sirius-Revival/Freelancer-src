@@ -545,14 +545,17 @@ void IServerImpl::BaseExit(UniverseBaseID baseID, GameClientID sessionID)
     g_Players[sessionID].EnteredBaseID = NO_BASE_ID;
 }
 
-// Ignored when the player is in a room already or not on a base.
+// Ignored when the player is in a room already or not on a base, in multiplayer also when the room is
+// on another base. In single player the start_room of a story scene can be on another base.
 // Retail: 0x06d17970
 void IServerImpl::LocationEnter(BaseRoomID locationID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     if (IsSetID(g_Players[sessionID].CurrentLocation)) return;
     if (!IsSetID(g_Players[sessionID].CurrentBase)) return;
-    if (GetBaseDB()->FindLocation(locationID) == nullptr) return;
+    RoomEntry const* const room = GetBaseDB()->FindLocation(locationID);
+    if (room == nullptr) return;
+    if (!SinglePlayer() && room->BaseID != g_Players[sessionID].CurrentBase) return;
     g_Players[sessionID].CurrentLocation = locationID;
     GetBaseDB()->EnterLocation(sessionID, locationID);
     pub::Controller::LocationMessage roomEvent = { locationID, sessionID };

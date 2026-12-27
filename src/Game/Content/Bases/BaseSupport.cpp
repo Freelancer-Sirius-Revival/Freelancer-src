@@ -275,7 +275,8 @@ namespace
             return;
         BarCharacterList::iterator character;
         BaseRoomState* room = nullptr;
-        if (!base->FindBarCharacter(&character, &room, msg->CharacterID))
+        if (!base->FindBarCharacter(&character, &room, msg->CharacterID) ||
+            !character->IsSeenBy(msg->PlayerID))
             return;
         state->RecordVnpcTalk(base->BaseID, character->Nickname.ID);
         character->CountTalk();
@@ -356,7 +357,8 @@ namespace
             return false;
         for (BarCharacter& character : room->Characters)
         {
-            if (character.CharacterID != characterID || !character.Offer.Accept(state, &character))
+            if (character.CharacterID != characterID || !character.IsSeenBy(state->GetPlayerID()) ||
+                !character.Offer.Accept(state, &character))
                 continue;
             character.SetBehavior(NO_BASE_DB_HANDLE);
             BarOffer noOffer;

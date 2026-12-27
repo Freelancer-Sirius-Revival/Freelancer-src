@@ -200,7 +200,7 @@ With `multiplayer = true` the runner starts the staged FLServer, waits until it 
 - The client connects to this machine's own address. Windows Firewall can ask about the program; the runner leaves the prompt open and lists it as `firewall_prompts`.
 - The server passes when it hosted, ran, exited with code 0 without being killed, and its checks hold.
 - `idle_connect.exe` (`idle_connections`) opens connections that never log in. They can take the lowest client ids; the server's tests follow the first client with a character (`game_player`).
-- `second_player.exe` (`[second_step_N]`) is a second player beside the game's client ([Second player](#second-player)).
+- `second_player.exe` (`[second_step_N]`, `[third_step_N]`) is a second or third player beside the game's client ([Second player](#second-player)).
 - `original_server` runs a copy of an original installation's server in `.staging/original/`. The copy takes about 900 MB. Keys that need the PDBs of the server (`random_population`, `read_value`) and `freelancer_ini_client` / `freelancer_ini_server` do not work there.
 
 ### Logged events
@@ -710,6 +710,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini` | The menus of a multiplayer session, three of them with a second player. |
 | `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
 | `mp_trade_request.ini` | Three players: only the two players of a trade request can end it. |
+| `mp_foreign_ids.ini` | Three players: the server refuses persons, a room and a ship that are not the sender's, and a negative count in a trade. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
 | `mp_wreck_parts.ini` | A player who enters the system after a wreck has lost its parts sees the wreck without them (GA-246). |
 | `mp_wreck_destroyed.ini` | A player who enters the system after a wreck is destroyed does not see it (GA-247). |

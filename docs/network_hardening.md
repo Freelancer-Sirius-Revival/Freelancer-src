@@ -112,7 +112,9 @@ A refused request is ignored, unless the last column says otherwise.
 | HAIL | The system is unknown to Content.dll. | |
 | LAUNCH | The ship archetype of the player is unknown. | |
 | ENTERBASE | No character is selected (multiplayer), or the base is unknown. | |
+| ENTERLOCATION | The room is not on the player's base (multiplayer). | |
 | MISSIONRESPONSE | The player is not on a base. | |
+| GFSELECTOBJECT, MISSIONRESPONSE | The server shows the bar character only to another player. | |
 | CREATENEWCHAR | The session is not logged in. | |
 | PLAYER_TRADE, end of a request | The ID is not the sender's, and its player has no open request to the sender. | |
 | PLAYER_TRADE, accept | One side has no ship archetype or no ship in space, or its cargo has no item with the offered count. | The trade ends for both, and nothing is exchanged. |
