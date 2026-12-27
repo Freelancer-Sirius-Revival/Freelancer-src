@@ -70,7 +70,8 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
 | `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
 | `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
-| `story` | `story_*` | after changes to the missions in `Content.dll`, to the AI or to the scenes; not part of `full` |
+| `story` | `story_m<mission>` | after changes to the missions in `Content.dll`, to the AI or to the scenes; not part of `full` |
+| `story_paths` | `story_m<mission>_fail_*`, `story_m<mission>_load_*`, `story_m<mission>_refuse` and others | after the same changes: failures, refused offers, starts from the saves in a mission; not part of `full` |
 | `flhook` | `mp_flhook_*` | after changes to `plugins/flhook` or to the server's part of the plugin interface; needs the build of `plugins/flhook/FLHook.sln`; never part of the other passes |
 | `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
@@ -289,8 +290,10 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | `on_failure` | `quit` ends the run at a failed wait or click, `continue` goes on with the next step (`quit`). The run fails with both. |
 | `stop_event` | A counted event (as for `wait_event`) that ends the run as a failed step does, for example `mission_message.failure` (none). |
 | `out_dir` | Folder of the pictures, relative to the repository (`.out/<scenario>`). |
-| `story_start` | Script of a story mission from `m01b` to `m13`: the run loads a save in which this mission starts. `m02, key_save_scan_ashcroft`, `m03, launch_key_save_passage_entrance`, `m03, launch_key_save_to_willard_battle` and `m10, key_save_hamburg` go on at this save point (`Act_Save`) of the mission. Not together with `save_file`. |
+| `story_start` | Script of a story mission from `m01a` to `m13`: the run loads a save in which this mission starts. `m02, key_save_fly_to_debris` goes on at this save point (`Act_Save`) of the mission; `SAVE_POINTS` in `mission_script.py` lists the save points. The save is then the `AutoSave.fl` of the run too. Not together with `save_file`. |
 | `save_from` | Another single-player scenario with a check `autosave.<...>`: it runs first, and this run loads the `AutoSave.fl` that it has left. The run fails when the first one fails. |
+| `steps_before = <scenario>, <event>` | The steps of another scenario up to the one that waits for this event run in front of the own steps. `<scenario>, <first event>, <last event>` begins behind the step that waits for the first event. All steps get new numbers; `<name>.joined.ini` beside the log has them. |
+| `steps_after = <scenario>, <event>` | The steps of another scenario behind the one that waits for this event run after the own steps, to the end or with `<scenario>, <first event>, <last event>` to the last event and a `quit`. |
 | `save_file`, `staged_save_name`, `char_name` | Save to load, its name during the run (`fl_probe_pilot.fl`; must have the form `fl_probe_*.fl`) and the `name` of its `[Player]` (`fl_probe_pilot`). |
 | `virtual_clock` | Frames per game second of the virtual clock, 1 to 1000 (0, real clocks). |
 | `virtual_clock_pace` | `realtime` or `none`, as fast as possible (`realtime`). |
@@ -523,8 +526,9 @@ The plugin `test_plugins/story_server.cpp` reads the triggers of the running scr
 | `player_fly` | Gives the ship the order that the game's Goto key gives: it flies to `to`, a place or a moving object, and stops `distance` metres (0) before it. Ships that follow the player keep up. |
 | `player_ring` | Passes the rings `rings` (nicknames, comma separated) one after the other in `seconds` each (0.2): places the ship `distance` metres (50) in front of a ring, then for the last 0.1 seconds behind it. |
 | `player_target` | Selects `object`. Then the keys of the game act on it: `F3` docks, `F4` joins the formation, `O` scans the cargo. `B` collects the loot near the ship without a target. |
-| `player_shoot` | Sends hits of the ship's first gun on the objects with the label `target` to the server, one object after the other, also during the next steps. `hits_per_frame` (1), `munition` (that of the gun), at most `ships` destroyed objects or `hits` hits (0, no limit). `target = none` ends it. |
+| `player_shoot` | Sends hits of the ship's first gun on the objects with the label `target` to the server, one object after the other, also during the next steps. `hits_per_frame` (1), `munition` (that of the gun), at most `ships` destroyed objects or `hits` hits (0, no limit). `attacker` (the player's ship): the ship whose hits they are, for example `label:<label>` of an enemy that destroys a friend. `target = none` ends it. |
 | `protect` | The objects with the label `target` take no damage. |
+| `destroy` | The objects with the label `target` explode, also those that the mission has made invulnerable to weapons. In the game a collision destroys such a ship. |
 
 `label:<label>` is the object with this label or nickname in the script that is nearest to the player.
 
@@ -539,7 +543,10 @@ Clicks that a mission needs:
 
 - A message in space stops the game until `mouse_click` with `control = MMOkButton`. First wait for the trigger that shows it.
 - The offer of a mission: `control = OfferDialogAcceptButton` with `settle = false`, because the scene goes on behind it.
+- The log after a failed mission: `control = LoadAutosaveButton` loads the automatic save in the same run.
 - The briefing after the launch button: `control = NavMapContinueButton`. It takes no click while it opens, so the next step waits 3 s for the launch with `retry_from`.
+
+A run can load a saved game of its mission. `story_mission.<mission>` then goes on counting (`count = 2` for the second start), and the trigger events count from 0. `story.script` compares each part of the run with the script; the first triggers of a part are those of the save.
 
 `mission_script.py` reads the script and checks the run against it. It also has two reports:
 

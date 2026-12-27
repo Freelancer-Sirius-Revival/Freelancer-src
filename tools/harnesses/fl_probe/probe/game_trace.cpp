@@ -470,6 +470,15 @@ void CountGameEvent(const std::string& name) {
     LeaveCriticalSection(&g_Lock);
 }
 
+void ForgetGameEvents(const std::string& prefix) {
+    EnterCriticalSection(&g_Lock);
+    auto it = g_GameEventCounts.lower_bound(prefix);
+    while (it != g_GameEventCounts.end() && it->first.compare(0, prefix.size(), prefix) == 0) {
+        it = g_GameEventCounts.erase(it);
+    }
+    LeaveCriticalSection(&g_Lock);
+}
+
 int GetGameEventCount(const std::string& name) {
     EnterCriticalSection(&g_Lock);
     const auto it = g_GameEventCounts.find(name);

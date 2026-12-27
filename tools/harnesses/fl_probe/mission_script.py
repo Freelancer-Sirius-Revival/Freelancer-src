@@ -173,6 +173,7 @@ class StoryStart:
 
 
 STORY_STARTS = {
+    "m01a": StoryStart("Mission_01a", 1, "Li01_01_Base", 0),
     "m01b": StoryStart("Mission_01b", 3, "Li01_02_Base", 1),
     "m02": StoryStart("Mission_02", 7, "Li01_01_Base", 3),
     "m03": StoryStart("Mission_03", 10, "Li01_01_Base", 5),
@@ -189,12 +190,35 @@ STORY_STARTS = {
 }
 
 
-# The save points in space (Act_Save) that a run can start with: the system of the ship. The trigger
-# sets the position itself (Act_SetInitialPlayerPos).
+# The save points (Act_Save) that a run can start with: the system of the ship and its position, or
+# the base. A trigger with Cnd_PlayerLaunch sets the position itself (Act_SetInitialPlayerPos). One
+# with Cnd_SpaceEnter comes too late for that: the ship starts where the save has it.
 SAVE_POINTS = {
-    ("m02", "key_save_scan_ashcroft"): "Li03",
+    ("m01a", "saveit"): "Li01, -34680, -110, -26410",
+    ("m01a", "w_tutorialsave"): "Li01, 3953, -200, -50300",
+    ("m01b", "bse_save"): "Li01_02_Base",
+    ("m01b", "key_save_debris_field"): "Li01, 57710, -576, -68758",
+    ("m01b", "key_save_locate_base"): "Li01, 46300, 300, -66115",
+    ("m01b", "key_save_back_to_pitts"): "Li01, 55371, 0, -51358",
+    ("m02", "key_save_first_save_game"): "Li01, -28936, 0, -29266",
+    ("m02", "key_save_fly_to_debris"): "Li03, 6640, 0, 83346",
+    ("m02", "key_save_scan_ashcroft"): "Li03, -32678, 0, 37083",
+    ("m02", "key_save_jump_new_york"): "Li03, -21245, 0, 58956",
     ("m03", "launch_key_save_passage_entrance"): "Li02",
     ("m03", "launch_key_save_to_willard_battle"): "Li02",
+    ("m04", "key_save_station_attack"): "Li01",
+    ("m05", "key_save_to_sprague"): "Bw01, -19439, -274, -14726",
+    ("m05", "key_save_leaving_sprague"): "Bw01",
+    ("m05", "key_save_battleship"): "Br03, 67434, 74, -45322",
+    ("m06", "winner"): "Br05, -11231, 0, -11180",
+    ("m06", "glor_leave_save"): "Br05_02_Base",
+    ("m07", "launch_key_save_after_agents"): "Br04",
+    ("m07", "launch_key_save_after_stokes"): "Br04",
+    ("m07", "launch_key_save_to_broken_tradelane"): "Bw10",
+    ("m07", "launch_key_save_outside_shinkaku"): "Bw09",
+    ("m07", "launch_key_save_at_fleet_battle"): "Bw09",
+    ("m09", "key_save_at_ryuku"): "Ku07, -52600, 0, 7600",
+    ("m09", "launch_key_save_escape"): "Ku07",
     ("m10", "key_save_hamburg"): "Rh02",
 }
 
@@ -209,10 +233,13 @@ def start_save(save: str, start_name: str) -> str:
     changed = {"rank": str(start.rank), "system": start.base.partition("_")[0], "base": start.base}
     story = [f"Mission = {start.controller}", f"MissionNum = {start.stage}", "delta_worth = -1"]
     state: list[str] = []
+    position = ""
     if trigger:
         if (mission, trigger) not in SAVE_POINTS:
             raise ValueError(f"story_start {start_name}: one of {', '.join(map(', '.join, SAVE_POINTS))}")
-        changed = {"rank": str(start.rank), "system": SAVE_POINTS[mission, trigger], "base": None}
+        place, _, position = SAVE_POINTS[mission, trigger].partition(",")
+        base = place if "_" in place else None
+        changed = {"rank": str(start.rank), "system": place.partition("_")[0], "base": base}
         story[1] = f"MissionNum = {start.stage + 1}"
         state = ["[MissionState]", "mission_accepted = 1", "", "[TriggerSave]", f"trigger = {nickname_id(trigger)}", ""]
     lines: list[str] = []
@@ -231,7 +258,7 @@ def start_save(save: str, start_name: str) -> str:
         if section == "storyinfo":
             continue
         if section == "player" and key in changed:
-            line = f"{key} = {changed[key]}" if changed[key] is not None else "pos = 0, 0, 0"
+            line = f"{key} = {changed[key]}" if changed[key] is not None else f"pos = {position.strip() or '0, 0, 0'}"
         lines.append(line)
     return "\r\n".join(lines) + "\r\n"
 
@@ -248,11 +275,38 @@ def first_mission(events: list[dict[str, Any]]) -> str:
     return next((str(ev.get("mission", "")) for ev in events if ev.get("event") == "story_mission"), "")
 
 
-class RunCheck:
-    """Follows the trigger events of one mission and compares them with the script."""
+def split_loads(events: list[dict[str, Any]], mission: str) -> list[list[dict[str, Any]]]:
+    """The events in parts, one for each time that the mission was loaded. A part begins behind the
+    last trigger event of the part before it, because texts of a start come before its first event."""
+    parts: list[list[dict[str, Any]]] = [[]]
+    end = 0  # behind the last event of the mission in the present part
+    started = False
+    for event in events:
+        ours = event.get("mission") == mission and event.get("event") in ("story_mission", "trigger",
+                                                                          "story_mission_end")
+        if ours and event.get("event") == "story_mission":
+            if started:
+                parts.append(parts[-1][end:])
+                del parts[-2][end:]
+            started = True
+        parts[-1].append(event)
+        if ours:
+            end = len(parts[-1])
+    return parts
 
-    def __init__(self, events: list[dict[str, Any]], script: MissionScript, fps: float) -> None:
+
+class RunCheck:
+    """Follows the trigger events of one mission and compares them with the script. `before`: the
+    check of the same mission before a saved game was loaded in the run."""
+
+    def __init__(self, events: list[dict[str, Any]], script: MissionScript, fps: float,
+                 before: RunCheck | None = None) -> None:
         self.script = script
+        # The triggers that a saved game can start with: that of an Act_Save, or all active ones.
+        self.saved = {name for item in script.triggers.values() for name in item.targets("Act_Save")}
+        if before is not None:
+            self.saved |= before.seen_active
+        self.seen_active: set[str] = set(before.seen_active) if before is not None else set()
         self.fps = fps
         self.problems: list[str] = []
         self.state = {name: "inactive" for name in script.triggers}
@@ -295,10 +349,11 @@ class RunCheck:
 
     def named_before_start(self, name: str, frame: int) -> bool:
         """Whether a trigger can have activated it before the plugin found the mission: a trigger that
-        fired and became active again in these frames is only reported as active."""
-        return frame <= self.start_frame + FRAME_SLACK and any(
+        fired and became active again in these frames is only reported as active. A saved game starts
+        with the triggers that it names."""
+        return frame <= self.start_frame + FRAME_SLACK and (name in self.saved or any(
             self.state[trigger.name] == "active" and name in trigger.targets("Act_ActTrig")
-            for trigger in self.script.triggers.values())
+            for trigger in self.script.triggers.values()))
 
     def check_timer(self, trigger: Trigger, event: dict[str, Any], frame: int) -> None:
         values = [float(value) for value in trigger.condition_values[:2] if re.fullmatch(r"-?[\d.]+(e-?\d+)?", value)]
@@ -333,6 +388,7 @@ class RunCheck:
                         or self.named_before_start(name, frame)):
                     self.report(frame, f"{name} became active, and no trigger that fired names it in Act_ActTrig")
                 self.set_state(name, "active", frame)
+                self.seen_active.add(name)
                 self.on_tick[name] = int(event.get("tick", 0))
             elif change == "off":
                 if not self.named_by_fired("Act_DeactTrig", name, frame):
@@ -345,6 +401,10 @@ class RunCheck:
                     self.set_state(name, "active", frame)
                     self.on_tick[name] = int(event.get("tick", 0))
                 self.lines.update(self.script.lines_sent_by(trigger))
+                # Deactivated and activated by the same trigger: the plugin reports no change.
+                for restarted in set(trigger.targets("Act_DeactTrig")) & set(trigger.targets("Act_ActTrig")):
+                    if self.state.get(restarted) == "active":
+                        self.on_tick[restarted] = int(event.get("tick", 0))
 
     def check_effects(self) -> None:
         """What the actions of the fired triggers must have caused."""
@@ -400,10 +460,18 @@ class RunCheck:
 def follow_script(events: list[dict[str, Any]], script: MissionScript, fps: float) -> RunCheck:
     """Compares the run with the script. Every activation, deactivation, firing, objective and
     message must have its cause in a trigger that fired, and every fired trigger must have had its
-    effects; `problems` lists what does not fit."""
-    check = RunCheck(events, script, fps)
-    check.follow()
-    check.check_effects()
+    effects; `problems` lists what does not fit. A run that loads a saved game of the mission is
+    compared in parts, and the result has the state at its end."""
+    check: RunCheck | None = None
+    for part in split_loads(events, script.name):
+        before, check = check, RunCheck(part, script, fps, check)
+        check.follow()
+        check.check_effects()
+        if before is not None:
+            check.problems = before.problems + check.problems
+            check.fired = before.fired + check.fired
+            check.events = before.events + check.events
+    assert check is not None
     return check
 
 
@@ -424,7 +492,7 @@ def check_story(events: list[dict[str, Any]], checks: list[tuple[str, str]], scr
     - `story.order = <trigger>, ...`: the triggers fired in this order. A further `story.order`
       goes on behind the last trigger of the one before it.
     - `story.fired`, `story.not_fired = <trigger>, ...`: each fired; none fired.
-    - `story.active_at_end = <trigger>, ...`: no other trigger was active when the mission ended."""
+    - `story.active_at_end = <trigger>, ...`: no other trigger was active when the mission last ended."""
     mission = script.name
     results: list[dict[str, Any]] = []
 
@@ -435,7 +503,8 @@ def check_story(events: list[dict[str, Any]], checks: list[tuple[str, str]], scr
         add("story.script", mission, "no such script in DATA\\MISSIONS", False)
         return results
     fired = [str(ev.get("name", "")).lower() for ev in trigger_events(events, mission) if ev.get("change") == "fired"]
-    ended = next((ev for ev in events if ev.get("event") == "story_mission_end" and ev.get("mission") == mission), None)
+    ended = next((ev for ev in reversed(events) if ev.get("event") == "story_mission_end"
+                  and ev.get("mission") == mission), None)
     position = 0
     for key, expected in checks:
         names = _names(expected)

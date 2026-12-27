@@ -381,7 +381,7 @@ enum class StepAction {
     TypeText,
     WaitState,
     Scene,  // camera, marker, annotate, pop_sphere (RunSceneStep)
-    Story,  // player_move, player_follow, player_fly, player_ring, player_target, player_shoot, protect (RunStoryStep)
+    Story,  // player_move, player_follow, player_fly, player_ring, player_target, player_shoot, protect, destroy (RunStoryStep)
     Quit
 };
 
@@ -976,6 +976,8 @@ struct NpcCreation {
 };
 extern std::vector<NpcCreation> g_NpcCreations;
 void CountGameEvent(const std::string& name);
+// The events whose names begin with prefix count from 0 again.
+void ForgetGameEvents(const std::string& prefix);
 int GetGameEventCount(const std::string& name);
 // The first and the last position in the objectives of the player's mission (mission_objectives).
 extern float g_ObjectivePosition[3];

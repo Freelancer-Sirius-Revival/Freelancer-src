@@ -18,7 +18,7 @@ namespace probe {
 // Events: story_mission.<script>, trigger_on.<name>, trigger_fired.<name>, trigger_off.<name>,
 // story_mission_end.<script>, player_shoot_done. <script> is the name of the file in
 // DATA\MISSIONS. on and off are read once per frame and logged in the order of the trigger ids,
-// fired when it happens.
+// fired when it happens. When a mission is loaded again, the trigger events count from 0.
 //
 // Steps (StepAction::Story). Each one ends when the game has accepted it and fails like wait_event
 // after `timeout` seconds:
@@ -36,7 +36,10 @@ namespace probe {
 // - player_target: selects `object`.
 // - player_shoot: hits of the player's gun on `target`, a label of the mission; the hits go on
 //   during the next steps. `ships`, `hits`, `hits_per_frame`, `munition`; `target = none` ends them.
+//   With `attacker` they are the hits of that ship.
 // - protect: the objects with the label `target` take no damage.
+// - destroy: the objects with the label `target` explode, as after a collision, also those that the
+//   mission has made invulnerable to weapons.
 
 namespace {
 
@@ -71,6 +74,9 @@ void __cdecl OnStoryEvent(const char* kind, const char* counter, const char* fie
         line += std::string(",") + fields;
     }
     WriteGameEvent(line + ",\"frame\":" + std::to_string(g_TotalFrames));
+    if (std::strcmp(kind, "story_mission") == 0 && GetGameEventCount(counter) > 0) {
+        ForgetGameEvents("trigger_");
+    }
     if (counter[0] != '\0') {
         CountGameEvent(counter);
     }
@@ -198,12 +204,17 @@ bool RunPlayerRing(const ProbeStep& step) {
 bool RunPlayerShoot(const ProbeStep& step) {
     const std::string target = StepValue(step, "target");
     if (ToLower(target) == "none") {
-        return g_StoryApi->Shoot("", "", 0, 0, 0) != 0;
+        return g_StoryApi->Shoot("", "", 0, 0, 0, 0) != 0;
+    }
+    const std::string attackerSpec = StepValue(step, "attacker");
+    const unsigned int attacker = attackerSpec.empty() ? 0 : SceneObjectOf(attackerSpec);
+    if (!attackerSpec.empty() && attacker == 0) {
+        return false;
     }
     return g_StoryApi->Shoot(target.c_str(), StepValue(step, "munition").c_str(),
                               std::atoi(StepValue(step, "ships", "0").c_str()),
                               std::atoi(StepValue(step, "hits", "0").c_str()),
-                              (std::max)(1, std::atoi(StepValue(step, "hits_per_frame", "1").c_str()))) != 0;
+                              (std::max)(1, std::atoi(StepValue(step, "hits_per_frame", "1").c_str())), attacker) != 0;
 }
 
 }  // namespace
@@ -293,6 +304,9 @@ bool RunStoryStep(const ProbeStep& step) {
     }
     if (step.sceneAction == "player_shoot") {
         return RunPlayerShoot(step);
+    }
+    if (step.sceneAction == "destroy") {
+        return g_StoryApi->DestroyObjects(StepValue(step, "target").c_str()) != 0;
     }
     g_StoryApi->Protect(StepValue(step, "target").c_str());
     return true;

@@ -194,6 +194,19 @@ class FollowScriptTest(unittest.TestCase):
                                 for event in GOOD_RUN]]
         self.assertEqual(self.problems(paused), [])
 
+    def test_restarted_timer(self):
+        text = "\n".join(["[Trigger]", "nickname = begin", "InitState = ACTIVE", "Cnd_True = no_params",
+                          "Act_ActTrig = limit", "Act_ActTrig = gate", "[Trigger]", "nickname = gate",
+                          "Cnd_Timer = 1", "Act_DeactTrig = limit", "Act_ActTrig = limit",
+                          "[Trigger]", "nickname = limit", "Cnd_Timer = 2"])
+        events = [GOOD_RUN[0], trigger(1, "on", "begin"), trigger(1, "fired", "begin"), trigger(2, "on", "limit"),
+                  trigger(2, "on", "gate"), trigger(62, "fired", "gate"), trigger(182, "fired", "limit")]
+        parsed = mission_script.parse_mission(text, "m99")
+        self.assertEqual(mission_script.follow_script(events, parsed, 60.0).problems, [])
+        parsed.triggers["gate"].actions.clear()
+        found = mission_script.follow_script(events, parsed, 60.0).problems
+        self.assertTrue(any("limit fired 3.00 s after its activation" in problem for problem in found), found)
+
     def test_line_that_nobody_sent(self):
         changed = mission_script.parse_mission(SCRIPT.replace("Act_StartDialog = dlg_hello", "")
                                                .replace("Act_AdjAcct = 5", "Act_StartDialog = dlg_hello"), "m99")
@@ -275,6 +288,41 @@ class StartAndRepeatTest(unittest.TestCase):
         self.assertEqual(self.problems(run), [])
 
 
+class LoadedGameTest(unittest.TestCase):
+    """A run that loads a saved game of the mission."""
+
+    LOADED = [{"event": "mission_objectives", "text_id": 500, "frame": 300},
+              {"event": "story_mission", "mission": "m99", "frame": 302},
+              trigger(302, "on", "wait"), trigger(302, "on", "left")]
+
+    def check(self, events: list[dict], text: str = SCRIPT) -> mission_script.RunCheck:
+        return mission_script.follow_script(events, mission_script.parse_mission(text, "m99"), 60.0)
+
+    def test_triggers_of_the_saved_game(self):
+        first = GOOD_RUN[:6]
+        check = self.check(first + self.LOADED)
+        self.assertEqual(check.problems, [])
+        self.assertEqual(check.active_at_end(), ["left", "wait"])
+        self.assertEqual([trigger.name for _, trigger in check.fired], ["start"])
+        # Not active in the first part.
+        self.assertEqual(len(self.check(first + self.LOADED + [trigger(302, "on", "watch")]).problems), 1)
+        # Active too late for the start.
+        self.assertEqual(len(self.check(first + self.LOADED[:2] + [trigger(350, "on", "wait")]).problems), 1)
+
+    def test_save_point(self):
+        self.assertEqual(len(self.check(self.LOADED[:3]).problems), 1)
+        saving = SCRIPT.replace("Act_AdjAcct = 5", "Act_Save = wait, 1")
+        self.assertEqual(self.check(self.LOADED[:3], saving).problems, [])
+
+    def test_problems_of_every_part(self):
+        self.assertEqual(len(self.check(run_without(3, 13) + self.LOADED).problems), 1)
+        self.assertEqual(len(self.check(self.LOADED + run_without(3)).problems), 3)
+
+    def test_text_belongs_to_the_part_of_its_trigger(self):
+        parts = mission_script.split_loads(GOOD_RUN[:6] + self.LOADED, "m99")
+        self.assertEqual([len(part) for part in parts], [6, 4])
+
+
 class StartSaveTest(unittest.TestCase):
     SAVE = "\n".join(["[Player]", "rank = 0", "money = 2000", "system = Li01", "base = Li01_01_Base", "",
                       "[StoryInfo]", "ship_bought = true", "Mission = No_Mission", "", "[Group]", "rank = 5"])
@@ -296,9 +344,12 @@ class StartSaveTest(unittest.TestCase):
         self.assertIn("MissionNum = 32", lines)
         lines = mission_script.start_save(self.SAVE, "m03, launch_key_save_to_willard_battle").splitlines()
         self.assertIn("system = Li02", lines)
+        # A trigger that leaves the ship where it is.
+        lines = mission_script.start_save(self.SAVE, "m01a, w_tutorialsave").splitlines()
+        self.assertIn("pos = 3953, -200, -50300", lines)
 
     def test_unknown_mission(self):
-        for name in ("m01a", "m10, no_trigger"):
+        for name in ("m00", "m10, no_trigger"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 mission_script.start_save(self.SAVE, name)
 
