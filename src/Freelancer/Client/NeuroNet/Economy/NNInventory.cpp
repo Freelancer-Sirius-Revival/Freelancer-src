@@ -2961,6 +2961,24 @@ namespace
     }
 } // namespace
 
+// Remembers the selected item in m_FocusEquipID before a new revision replaces the items of the loadout.
+// Returns false without one. The windows of a dealer choose the item themselves.
+// Decomp-only.
+bool CNNInventory::KeepSelectionForResync()
+{
+    if (Dealer != nullptr || m_DealerMode || m_Ship.ShipView == nullptr)
+        return false;
+    if (m_LastEquipRevision == (int)GetPlayerEquipRevision() &&
+        m_LastCollisionRevision == (int)GetPlayerCollisionRevision())
+        return false;
+
+    EquipDesc const* const selected = GetSelectedItem();
+    if (selected == nullptr)
+        return false;
+    m_FocusEquipID = selected->ID;
+    return true;
+}
+
 // A new equipment revision reloads the equipment, a new collision revision the hull.
 void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
 {
@@ -3020,6 +3038,7 @@ void CNNInventory::ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode)
         if (m_Ship.ShipView != nullptr)
             m_Ship.ShipView->LoadEquipment(&GetPlayerEquipDescList());
         m_Ship.SortFrom(&GetPlayerEquipDescList());
+        m_SelectedItem = nullptr;
 
         if (dealerTradeMode == TRADE_MODE_EQUIPMENT)
         {
@@ -3326,14 +3345,19 @@ void CNNInventory::UpdateSelectionInfo(ItemListState const& rows, bool rebuilt)
     }
 }
 
-// Runs again when the number of rows has changed, because that can move the page.
+// Runs again when the number of rows has changed, because that can move the page, and when a new
+// revision has moved the selected item to another row.
 // Retail: 0x0047d2f0
 void CNNInventory::RefreshItemList(bool resync)
 {
     NNTradeMode const dealerTradeMode = (Dealer != nullptr) ? Dealer->TradeMode : TRADE_MODE_NONE;
 
+    bool keepSelection = false;
     if (resync && GetPlayerShipArchetypeID() != 0)
+    {
+        keepSelection = KeepSelectionForResync();
         ResyncWithPlayerLoadout(dealerTradeMode);
+    }
 
     if (m_PlayerCash != nullptr)
     {
@@ -3356,9 +3380,13 @@ void CNNInventory::RefreshItemList(bool resync)
     AddMissingAmmoRows(rows);
     UpdateSelectionControls(rows);
 
-    bool const rebuild = rows.Count != m_LastRowCount;
+    bool const selectionMoved = keepSelection && rows.FocusIndex != m_SelectedIndex;
+    bool const rebuild = rows.Count != m_LastRowCount || selectionMoved;
     if (rebuild)
     {
+        // The jettison quantity belongs to an item that is gone.
+        if (selectionMoved && rows.FocusIndex == NO_ROW)
+            ShowQuantityControls(false);
         AdjustItemScroll(rows.Count, rows.FocusIndex);
         RefreshItemList(resync);
     }

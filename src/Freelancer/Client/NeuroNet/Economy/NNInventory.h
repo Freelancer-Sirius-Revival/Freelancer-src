@@ -305,6 +305,7 @@ private:
     void MarkSelectionOnDealerShip();
 
     struct ItemListState;
+    bool KeepSelectionForResync();
     void ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode);
     int ItemSalePrice(ItemListState const& rows, EquipDesc const& item, CGoodInfo const* good,
                       NNItemFilter filter);

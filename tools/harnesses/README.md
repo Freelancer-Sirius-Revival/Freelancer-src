@@ -606,6 +606,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `npc_loot_transport.ini` | An armoured transport leaves a crate outside the range of its tractor beam and takes one within it (CO-076). |
 | `ai_fixes.ini` | The AI expects the real top speed in a zone with damage (CO-073), ships that share an `[ObjList]` keep their priority (GA-213), and the end of a mission unlocks the manoeuvres (GA-011). |
 | `npc_escort_loot_target.ini` | An escort fires only its guns at the crate that the player has selected (XS-011). |
+| `inventory_selection.ini` | The selected item of the inventory stays the same when a wing is damaged and when it is lost (CB-282). |
 | `blast_planet_tumble.ini` | An explosion finds the planet beside it (CO-041), and ships tumble as their fuse says (GA-225). |
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |
 | `rm_*.ini`, `pop_sphere_system.ini` | Random mission offers and their zones, population exclusion spheres (GA-054, GA-055). |
