@@ -309,9 +309,9 @@ void CSystemInfo::LoadSolarNpcs(INIReader* reader)
             bool hasBase = desc.Base != nullptr;
             if (!hasBase)
             {
-                unsigned int dockTarget;
+                UniverseBaseID dockTarget;
                 pub::SpaceObj::GetDockingTarget(pub::GetNicknameID(desc.Nickname.Data), dockTarget);
-                hasBase = dockTarget != 0;
+                hasBase = dockTarget != NO_BASE_ID;
             }
 
             // An object with only a pilot is no solar NPC.

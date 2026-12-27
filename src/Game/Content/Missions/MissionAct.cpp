@@ -357,7 +357,7 @@ void CActAdjAcct::Execute()
 // Retail: 0x06ec8a30
 CActForceLand::CActForceLand(CMissionScript* mission)
     : CAct(mission)
-    , m_BaseID(0)
+    , m_BaseID(NO_BASE_ID)
 {
 }
 
@@ -1321,8 +1321,8 @@ void CActLightFuse::Execute()
 CActAddAmbient::CActAddAmbient(CMissionScript* mission)
     : CAct(mission)
     , m_Handle(-1)
-    , m_RoomID(0)
-    , m_BaseID(0)
+    , m_RoomID(NO_ROOM_ID)
+    , m_BaseID(NO_BASE_ID)
 {
     m_Path.Clear();
 }

@@ -96,8 +96,8 @@ struct MissionAmbientScene
 {
     FixedString<0x80> Path;
     int Handle;
-    unsigned int RoomID;
-    unsigned int BaseID;
+    BaseRoomID RoomID;
+    UniverseBaseID BaseID;
 };
 
 struct CMissionScript : CMissionObject
@@ -208,7 +208,7 @@ struct CMissionScript : CMissionObject
     void AddRTCScript(MissionRTC script) { m_RTCScripts.push_back(std::move(script)); }
     std::list<FixedString<0x30>> const& GetFriendlyFireOffLabels() const { return m_FriendlyFireOffLabels; }
     void AddFriendlyFireOffLabel(FixedString<0x30> const& label) { m_FriendlyFireOffLabels.push_back(label); }
-    unsigned int GetCurrentLocationID() const { return m_CurrentLocationID; }
+    BaseRoomID GetCurrentLocationID() const { return m_CurrentLocationID; }
     float GetElapsedTime() const { return m_ElapsedTime; }
 
 protected:
@@ -252,7 +252,7 @@ protected:
     // Labels without friendly fire.
     std::list<FixedString<0x30>> m_FriendlyFireOffLabels;
     // The room the player entered last.
-    unsigned int m_CurrentLocationID = 0;
+    BaseRoomID m_CurrentLocationID = NO_ROOM_ID;
     // Mission time in seconds.
     float m_ElapsedTime = 0.0f;
 public:

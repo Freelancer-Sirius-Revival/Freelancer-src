@@ -962,7 +962,7 @@ RmOfferQuery::RmOfferQuery()
     , Reward(0)
     , RepReward(0.0f)
     , RepHit(0.0f)
-    , OfferBase(0)
+    , OfferBase(NO_BASE_ID)
     , Difficulty(0.0f)
     , ObjectiveZone(NO_ZONE_ID)
     , PlayerID(NO_CLIENT_ID)
@@ -2576,7 +2576,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
                 "%s(%d) : *** ERROR: A random mission names the system 0x%08x, the zone 0x%08x "
                 "and the base 0x%08x, and one of them does not exist; the mission is left out\n",
                 __FILE__, __LINE__, (unsigned int)query->DestSys, (unsigned int)query->ObjectiveZone,
-                query->OfferBase);
+                (unsigned int)query->OfferBase);
         return false;
     }
 
@@ -2595,7 +2595,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
         return false;
     if (query->RepHit >= 0.0f)
         return false;
-    if (query->OfferBase == 0)
+    if (query->OfferBase == NO_BASE_ID)
         return false;
     if (query->Difficulty < 0.0f || std::isnan(query->Difficulty))
         return false;

@@ -33,7 +33,7 @@ namespace
 
 // Retail: 0x06f041c0
 bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState const* player,
-                                   unsigned int baseID, ReputationGroupID group,
+                                   UniverseBaseID baseID, ReputationGroupID group,
                                    BarMissionOfferData* out)
 {
     out->Type = mission->Type.Data;
@@ -181,7 +181,7 @@ namespace
 // Retail: 0x06f04ab0
 void MissionVendorOfferDescription::Init()
 {
-    BaseID = 0;
+    BaseID = NO_BASE_ID;
     OfferID = 0;
     OfferKind = 0;
     MissionClass = 0;

@@ -38,7 +38,7 @@ namespace
         bool HasPlayer(GameClientID playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
 
     private:
-        void OnLocationEnter(GameClientID playerID, unsigned int roomID);
+        void OnLocationEnter(GameClientID playerID, BaseRoomID roomID);
         void OnLocationExit(GameClientID playerID);
         // Player id -> the characters created for the room the player is in.
         std::map<GameClientID, std::vector<BarCharacterList::iterator>> m_PlayerNpcs;
@@ -57,7 +57,7 @@ namespace
     // Collects the placements for BasePop: those whose name holds the parts "zg", "npc", one
     // starting with 'm', and "a", in this order. '\' and '/' separate the parts.
     // Retail: 0x06eb4720
-    void CollectBasePopPlacements(unsigned int roomID, std::vector<int>* out)
+    void CollectBasePopPlacements(BaseRoomID roomID, std::vector<int>* out)
     {
         int const count = pub::GF::GetNumCharacterPlacements(roomID);
         for (int index = 0; index < count; ++index)
@@ -112,7 +112,7 @@ namespace
     // nickname of the npc.
     // Retail: 0x06eb2b10
     BarCharacterList::iterator CreateBasePopCharacter(CContentPlayerState const* player,
-                                                       CContentBase* base, unsigned int roomID,
+                                                       CContentBase* base, BaseRoomID roomID,
                                                        int placement, BaseNpc const* npc)
     {
         BarCharacterDesc desc(npc->Desc, player->GetPlayerID(), roomID, placement);
@@ -128,7 +128,7 @@ namespace
     }
 
     // The factions with a weight, each with its npcs that may be in this room.
-    std::vector<BaseFaction> CollectRoomFactions(CContentBase const& base, unsigned int roomID)
+    std::vector<BaseFaction> CollectRoomFactions(CContentBase const& base, BaseRoomID roomID)
     {
         std::vector<BaseFaction> factions;
         for (BaseFaction const& baseFaction : base.Factions)
@@ -139,7 +139,7 @@ namespace
             faction.Npcs.clear();
             for (unsigned int npcID : baseFaction.Npcs)
             {
-                std::vector<unsigned int> const& rooms = base.Npcs.find(npcID)->second.Rooms;
+                std::vector<BaseRoomID> const& rooms = base.Npcs.find(npcID)->second.Rooms;
                 if (rooms.empty() || std::find(rooms.begin(), rooms.end(), roomID) != rooms.end())
                     faction.Npcs.push_back(npcID);
             }
@@ -153,7 +153,7 @@ namespace
     // already sees count too.
     // Retail: 0x06eb2ca0
     void SpawnBasePopCharacters(std::vector<int>* placements, CContentPlayerState const* player,
-                                CContentBase* base, unsigned int roomID,
+                                CContentBase* base, BaseRoomID roomID,
                                 std::vector<BarCharacterList::iterator>* out)
     {
         int present = 0;
@@ -189,7 +189,7 @@ namespace
         s_BasePopInstance = this;
     }
 
-    void CBasePop::OnLocationEnter(GameClientID playerID, unsigned int roomID)
+    void CBasePop::OnLocationEnter(GameClientID playerID, BaseRoomID roomID)
     {
         CContentPlayerState const* state = FindContentPlayerState(playerID);
         if (state == nullptr)

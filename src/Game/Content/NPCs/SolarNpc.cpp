@@ -28,7 +28,7 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     {
         if (desc->Base != nullptr)
             return result;
-        unsigned int baseID;
+        UniverseBaseID baseID;
         pub::GetBaseID(baseID, reader->GetValueString());
         desc->Base = FindContentBaseInfo(baseID);
         return result;

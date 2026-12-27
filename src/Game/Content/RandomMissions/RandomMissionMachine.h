@@ -46,12 +46,12 @@ class CRmLootPlayerMessage : public CStateMachineMessage
 {
 public:
     CRmLootPlayerMessage(unsigned int type, unsigned int objectID, unsigned int shipID,
-                         unsigned int baseID);
+                         UniverseBaseID baseID);
     CStateMachineMessage* Clone() const override;
 
     unsigned int ObjectID;
     unsigned int ShipID;
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
 };
 
 class CRmShipMessage : public CStateMachineMessage

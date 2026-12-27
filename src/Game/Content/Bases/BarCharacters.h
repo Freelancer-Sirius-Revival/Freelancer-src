@@ -93,7 +93,7 @@ struct BarCharacterDesc
 {
     BarCharacterDesc();
     // The name, faction, looks and voice of npc. Role, Fidget and Nickname stay empty.
-    BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID playerID, unsigned int roomID,
+    BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID playerID, BaseRoomID roomID,
                      int placement);
 
     GameClientID PlayerID;              // the only player who sees the character
@@ -101,7 +101,7 @@ struct BarCharacterDesc
     int IndividualName;
     Costume Appearance;
     unsigned int Voice;
-    unsigned int RoomID;
+    BaseRoomID RoomID;
     int Placement;
     FixedString<32> Role;
     FixedString<64> Fidget;
@@ -123,7 +123,7 @@ struct BarCharacter
     int UseCount;                  // visits and scenes that hold this character
     unsigned long Behavior;         // -1 for none
     unsigned int CharacterID;
-    unsigned int RoomID;
+    BaseRoomID RoomID;
     ReputationGroupID Affiliation;
     int Placement;
     FixedString<32> Role;
@@ -184,7 +184,7 @@ struct BarScene
     CContentBase* Base;
     int SceneID;
     GameClientID PlayerID;
-    unsigned int RoomID;
+    BaseRoomID RoomID;
     std::vector<int> Placements;
     std::vector<BarCharacterList::iterator> Characters;
 

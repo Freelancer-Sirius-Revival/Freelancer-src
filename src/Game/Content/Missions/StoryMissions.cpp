@@ -32,8 +32,8 @@ namespace
     constexpr int MISSION01A_START_STATE = 3;
     constexpr int MISSION01B_START_STATE = 4;
 
-    unsigned int s_Li0101BaseID = 0;
-    unsigned int s_Li0102BaseID = 0;
+    UniverseBaseID s_Li0101BaseID = NO_BASE_ID;
+    UniverseBaseID s_Li0102BaseID = NO_BASE_ID;
 
     // A script mission whose ini path comes from the save.
     class CGenericMission : public CMissionScript
@@ -186,11 +186,11 @@ namespace
                 return;
             if (m_BaseEnterHandled)
                 return;
-            unsigned int baseID = 0;
+            UniverseBaseID baseID = NO_BASE_ID;
             pub::GetBaseID(baseID, "Li01_02_base");
             IDString vnpc;
             vnpc.Clear();
-            PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
+            PlayerState->JoinMissionAsGroup(ControllerID, NO_BASE_ID, &vnpc, false, 0);
             GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, GetJoinedChapter(),
                                         ControllerID);
             SpacePopSetAttackClamp(true);
@@ -239,7 +239,7 @@ namespace
         m_BaseEnterHandled = true;
         IDString vnpc;
         vnpc.Clear();
-        PlayerState->JoinMissionAsGroup(ControllerID, 0, &vnpc, false, 0);
+        PlayerState->JoinMissionAsGroup(ControllerID, NO_BASE_ID, &vnpc, false, 0);
         GetStoryEvents()->OnMissionEvent(STORY_MISSION_EVENT_JOINED, GetJoinedChapter(),
                                     ControllerID);
         SpacePopSetAttackClamp(true);
