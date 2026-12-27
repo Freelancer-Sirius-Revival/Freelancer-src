@@ -204,6 +204,7 @@ public:
     bool TickVoice(float dt);
     // Also advances the head and closes the window when the speaker no longer exists.
     void WindowTick(float dt, CGameCamera* cam);
+    // The server gets CommComplete with CANCELLED now and none at the end of the linger time.
     void Cancel();
     void CloseWindow();
     void DrawFrame();
@@ -227,6 +228,7 @@ private:
     float m_Linger;
     CNNTextControl* m_CommText;
     bool m_WasBusy;
+    bool m_Cancelled;
     unsigned m_CompleteSender;
     unsigned m_CompleteReceiver;
     unsigned m_CompleteMsgID;
@@ -241,6 +243,8 @@ struct CommSlot
     CommChannel* Channel;
     int Priority;                 // of the message that plays
     bool Active;
+    // The first message of the queue has ended the one before and plays when the channel is free.
+    bool Interrupted;
     bool Deferred;
 };
 
@@ -272,6 +276,8 @@ public:
     CommChannel& GetOtherChannel() { return m_OtherChannel; }
 
 private:
+    // False when the sender is not in space or too far away. Sets the attenuation of the message.
+    bool IsAudible(CommMessage* msg) const;
     static bool SetDistanceAttenuation(CommMessage* msg, CObject const* sender, IObjRW const* listener);
 
     CommChannel m_PlayerChannel;

@@ -740,6 +740,7 @@ CommChannel::CommChannel()
       m_Linger(0.0f),
       m_CommText(nullptr),
       m_WasBusy(false),
+      m_Cancelled(false),
       m_CompleteSender(0),
       m_CompleteReceiver(0),
       m_CompleteMsgID(0)
@@ -777,6 +778,7 @@ void CommChannel::Reset()
     m_Body = nullptr;
     m_NoPortrait = false;
     m_WasBusy = false;
+    m_Cancelled = false;
     m_CompleteSender = 0;
     m_CompleteReceiver = 0;
     m_CompleteMsgID = 0;
@@ -1032,7 +1034,7 @@ bool CommChannel::TickVoice(float dt)
         if (!busy)
         {
             m_WasBusy = false;
-            if (SinglePlayer() || s_ReportCompleteInMultiplayer)
+            if (!m_Cancelled && (SinglePlayer() || s_ReportCompleteInMultiplayer))
             {
                 g_Server->CommComplete(m_CompleteSender, m_CompleteReceiver, m_CompleteMsgID,
                                        CommResult::SUCCESS);
@@ -1115,6 +1117,7 @@ void CommChannel::Cancel()
         g_Server->CommComplete(m_CompleteSender, m_CompleteReceiver, m_CompleteMsgID,
                                CommResult::CANCELLED);
     }
+    m_Cancelled = true;
     StopVoice();
 }
 
@@ -1276,6 +1279,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     m_PlayerSlot.Channel = nullptr;
     m_PlayerSlot.Priority = 0;
     m_PlayerSlot.Active = false;
+    m_PlayerSlot.Interrupted = false;
     m_PlayerSlot.Deferred = false;
     m_OtherSlot = m_PlayerSlot;
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
@@ -1496,8 +1500,8 @@ void CHUD_Receiver::CommCancelled(CommMessage const* msg)
 }
 
 // Looks at the first message of the queue. A message with a priority above
-// g_CommConflictPriorityCutoff waits until the channel is free, any other is dropped while the
-// channel is busy.
+// g_CommConflictPriorityCutoff or one that has ended the message before it waits until the channel
+// is free. Any other is dropped while the channel is busy.
 // Retail: 0x004ce4c0
 void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
 {
@@ -1506,6 +1510,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     {
         slot->Priority = 0;
         slot->Active = false;
+        slot->Interrupted = false;
     }
     CommMessage head;
     if (!slot->Inbox->Peek(&head))
@@ -1525,9 +1530,10 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
         CommCancelled(&dropped);
     }
     // A higher message ends one with a negative priority.
-    if (slot->Active && slot->Priority < 0 && best > slot->Priority)
+    if (slot->Active && !slot->Interrupted && slot->Priority < 0 && best > slot->Priority && IsAudible(&head))
     {
         slot->Channel->Cancel();
+        slot->Interrupted = true;
     }
     if (droppedFlag)
     {
@@ -1539,7 +1545,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
         Dispatch(slot, &head);
         slot->Deferred = false;
     }
-    else if (best > g_CommConflictPriorityCutoff)
+    else if (slot->Interrupted || best > g_CommConflictPriorityCutoff)
     {
         if (!slot->Deferred)
         {
@@ -1567,23 +1573,10 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
               __FILE__, __LINE__, msg->VoiceID);
         return;
     }
-    msg->Attenuation = 0.0f;
-
-    CWatchable const* const targetWatch = CHUDItem::m_Target.Target();
-    IObjRW const* const targetRw = ObjRwFromWatchable(targetWatch);
-    if (targetWatch != nullptr && targetRw != nullptr && msg->Sender != 0)
+    if (!IsAudible(msg))
     {
-        CObject* const senderObject = CommObjectOf(msg->Sender);
-        if (senderObject == nullptr)
-        {
-            CommCancelled(msg);
-            return;
-        }
-        if (!IsPlayerObjRwID(msg->Sender) && !SetDistanceAttenuation(msg, senderObject, targetRw))
-        {
-            CommCancelled(msg);
-            return;
-        }
+        CommCancelled(msg);
+        return;
     }
 
     slot->Priority = MaxVoicePriority(msg);
@@ -1616,6 +1609,20 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
         return;
     }
     slot->Channel->PlayNoPortrait(msg, !letterbox);
+}
+
+bool CHUD_Receiver::IsAudible(CommMessage* msg) const
+{
+    msg->Attenuation = 0.0f;
+    CWatchable const* const targetWatch = CHUDItem::m_Target.Target();
+    IObjRW const* const targetRw = ObjRwFromWatchable(targetWatch);
+    if (targetWatch == nullptr || targetRw == nullptr || msg->Sender == 0)
+        return true;
+
+    CObject const* const senderObject = CommObjectOf(msg->Sender);
+    if (senderObject == nullptr)
+        return false;
+    return IsPlayerObjRwID(msg->Sender) || SetDistanceAttenuation(msg, senderObject, targetRw);
 }
 
 // By the distance from the hull of the sender. False when a message between others is out of
