@@ -52,6 +52,7 @@
     <ClInclude Include="SaveGame.h" />
     <ClInclude Include="..\..\include\Server\ISave.h" />
     <ClInclude Include="ServerFuse.h" />
+    <ClInclude Include="ServerFileNames.h" />
     <ClInclude Include="CharacterNameIndex.h" />
     <ClInclude Include="ServerInternal.h" />
     <ClInclude Include="Space\SrvGameObject.h" />

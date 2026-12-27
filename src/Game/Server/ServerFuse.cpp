@@ -3,6 +3,7 @@
 // Retail: Server.dll, classes ServerFuse, ServerFuseDB and the ServerFuseAction subclasses.
 
 #include "ServerFuse.h"
+#include "ServerFileNames.h"
 
 #include "Common/INIReader.h"
 #include "Common/Equip.h"
@@ -880,6 +881,7 @@ void ServerFuseDB::LoadFile(char const* path)
     INIReader reader;
     if (!reader.Open(path, false))
         return;
+    reader.WarnUnknownNames(FUSE_NAMES);
     reader.ReadHeader();
     while (!reader.IsEnd())
     {
