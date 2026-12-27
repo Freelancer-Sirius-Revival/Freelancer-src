@@ -357,8 +357,6 @@ bool EngineCharacterBody::PlayAnimation(char const* name, float startTime, float
     return result == GR_OK;
 }
 
-EngineCharacterCache g_EngineCharacterCache;
-
 // Retail: 0x004c98c0
 EngineCharacterCache::EngineCharacterCache()
 {

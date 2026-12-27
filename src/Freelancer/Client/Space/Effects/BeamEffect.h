@@ -101,7 +101,7 @@ public:
 struct EffectArch;
 struct CSpaceCamera;
 
-extern int g_BeamEffectLiveCount;
-// Null until the first beam.
-struct TexShape;
-extern TexShape const* g_BeamEffectTexture;
+// All beams of a frame are drawn together. BeamBatchBegin comes before their BuildGeometry and
+// returns false when there is no beam to draw. Only after true, BeamBatchDraw draws them.
+bool BeamBatchBegin();
+void BeamBatchDraw(ICamera* cam);

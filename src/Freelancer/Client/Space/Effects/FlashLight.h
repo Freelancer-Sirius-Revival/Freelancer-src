@@ -76,9 +76,6 @@ private:
 // Draws nothing when the options for effects or flash lights are off.
 void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera);
 
-// Textures of fx\efx.txm. Null outside a base.
-extern void* g_FlashlightBulbTexture;
-extern void* g_FlashlightShineTexture;
-
+// The textures of all flash lights, from fx\efx.txm.
 void LoadFlashlightTextures();
 void ReleaseFlashlightTextures();

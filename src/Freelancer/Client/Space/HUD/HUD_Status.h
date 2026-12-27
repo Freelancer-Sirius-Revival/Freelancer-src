@@ -27,9 +27,9 @@ CHUD_Status* GetHUDStatus();
 bool HUDStatusIsTurretView();
 bool HUDStatusIsRearView();
 
-// The steering keys turn the camera in the turret view, not the ship ([TurretView]
+// The turret view is open and its steering keys turn the camera, not the ship ([TurretView]
 // steering_keys_turn_camera).
-extern bool g_TurretViewKeysTurnCamera;
+bool HUDStatusKeysTurnCamera();
 
 // Weapon list, nanobots and batteries, captions of the flight modes, and the commands for all of
 // them.

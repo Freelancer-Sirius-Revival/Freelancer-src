@@ -144,5 +144,3 @@ private:
 
     std::list<EngineCharacterCacheNode> m_Nodes;
 };
-
-extern EngineCharacterCache g_EngineCharacterCache;

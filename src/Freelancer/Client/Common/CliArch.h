@@ -517,8 +517,6 @@ namespace Archetype
         void Create(int typeID, ICliObj** out) override;
     };
 
-    extern CCliObjFactoryArchetype g_CliObjFactory;
-
     // deferApply leaves the materials to RealizeMaterials.
     bool CliObjPreloadMaterials(ICliObj* companion, bool deferApply);
 

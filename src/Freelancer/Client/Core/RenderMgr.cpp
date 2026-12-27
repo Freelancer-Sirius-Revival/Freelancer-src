@@ -44,21 +44,29 @@ namespace
     constexpr unsigned START_MODE_HEIGHT = 600;
     constexpr unsigned HARDWARE_GEOMETRY_MODE_WIDTH = 1024;
     constexpr unsigned HARDWARE_GEOMETRY_MODE_HEIGHT = 768;
+
+    // The x87 precision in bits. Frames are drawn with the one that Direct3D leaves behind,
+    // everything else runs with FPU_PRECISION_WANTED.
+    constexpr int FPU_PRECISION_WANTED = 53;
+    int s_FpuPrecisionFound = 24;
+
+    HWND s_RenderMgrWindow = nullptr;
+    bool s_SurfaceFullscreen = false;
+    bool s_ShuttingDown = false;
+    // The buffers are usable. False makes the next frame create them again.
+    bool s_BuffersReady = true;
+    // The current frame could be started.
+    bool s_FrameBegun = false;
+    // The gamma option plus [Graphics] gamma_min.
+    float s_RenderGamma = 1.3f;
+    bool s_RenderDither = true;
+    // The style of the framed window.
+    int s_FramedWindowStyle = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 } // namespace
 
-int g_FpuPrecisionWanted = 53;
-int g_FpuPrecisionFound = 24;
-HWND g_RenderMgrWindow = nullptr;
 unsigned g_RenderSurfaceWidth = FALLBACK_SURFACE_WIDTH;
 unsigned g_RenderSurfaceHeight = FALLBACK_SURFACE_HEIGHT;
-bool g_RenderSurfaceFullscreen = false;
-bool g_RenderMgrShuttingDown = false;
-bool g_RenderPostCreate = true;
-bool g_RenderFrameBegun = false;
-float g_RenderGamma = 1.3f;
-bool g_RenderDither = true;
 int g_RenderMipFilter = D3DTEXF_LINEAR;
-int g_GameWindowedStyle = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 
 namespace
 {
@@ -82,7 +90,7 @@ namespace
                              "setting; the slider adds 0 to 1. Takes effect in full screen and in "
                              "a window. Original: 1.")
             .AtLeast(0.1),
-        DecompExtended::Enum("Display", "window_frame", &g_GameWindowedStyle,
+        DecompExtended::Enum("Display", "window_frame", &s_FramedWindowStyle,
                            WINDOW_FRAME_TITLE_BAR, WINDOW_FRAME_NAMES, DecompExtended::SIDE_CLIENT,
                            "Frame of the framed window ([Display] mode = window, -w). title_bar: "
                            "title bar with window menu and minimise button. none: no frame. "
@@ -176,7 +184,7 @@ namespace
     {
         g_RenderSurfaceWidth = (unsigned)width;
         g_RenderSurfaceHeight = (unsigned)height;
-        g_RenderSurfaceFullscreen = false;
+        s_SurfaceFullscreen = false;
         s_BorderlessLaidOut = true;
 
         const LONG visible = GetWindowLongA(hwnd, GWL_STYLE) & WS_VISIBLE;
@@ -194,12 +202,9 @@ namespace
         MONITORINFO info;
         if (!GetAdapterMonitorInfo(hwnd, &info))
             return;
-        RECT frame = {0, 0, 0, 0};
-        AdjustWindowRectEx(&frame, (DWORD)g_GameWindowedStyle, FALSE, 0);
-        const int fitWidth =
-            (info.rcWork.right - info.rcWork.left) - (frame.right - frame.left);
-        const int fitHeight =
-            (info.rcWork.bottom - info.rcWork.top) - (frame.bottom - frame.top);
+        const SIZE frame = RenderMgrWindowFrameSize();
+        const int fitWidth = (info.rcWork.right - info.rcWork.left) - frame.cx;
+        const int fitHeight = (info.rcWork.bottom - info.rcWork.top) - frame.cy;
         if (s_ResolutionWidth > 0 && s_ResolutionHeight > 0 && s_ResolutionWidth <= fitWidth &&
             s_ResolutionHeight <= fitHeight)
         {
@@ -278,10 +283,10 @@ namespace
             return;
         MONITORINFO info;
         RECT window;
-        if (!GetAdapterMonitorInfo(g_RenderMgrWindow, &info) ||
-            !GetWindowRect(g_RenderMgrWindow, &window) || EqualRect(&window, &info.rcMonitor))
+        if (!GetAdapterMonitorInfo(s_RenderMgrWindow, &info) ||
+            !GetWindowRect(s_RenderMgrWindow, &window) || EqualRect(&window, &info.rcMonitor))
             return;
-        RenderMgrCreateBuffers(g_RenderMgrWindow, &g_Display, &g_Display);
+        RenderMgrCreateBuffers(s_RenderMgrWindow, &g_Display, &g_Display);
     }
 
     IRenderPipeline* FramePipeline()
@@ -301,7 +306,7 @@ namespace
     // Retail: 0x00424f30
     bool TryBeginFrame()
     {
-        g_RenderFrameBegun = false;
+        s_FrameBegun = false;
         if (!ClientAppDrawsFrames())
             return false;
 
@@ -312,31 +317,31 @@ namespace
             SetFpuExceptionTrap(false);
 
         // Draw with the precision that Direct3D uses.
-        if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
-            SetFpuPrecision(g_FpuPrecisionFound);
+        if (s_FpuPrecisionFound != FPU_PRECISION_WANTED)
+            SetFpuPrecision(s_FpuPrecisionFound);
 
-        if (g_RenderPostCreate)
-            g_RenderFrameBegun = FramePipeline()->BeginScene() >= 0;
+        if (s_BuffersReady)
+            s_FrameBegun = FramePipeline()->BeginScene() >= 0;
 
-        if (!g_RenderFrameBegun)
+        if (!s_FrameBegun)
         {
             // The device was lost or the last frame failed: create the buffers again.
             Sleep(DEVICE_RECOVERY_WAIT_MILLISECONDS);
-            if (RenderMgrCreateBuffers(g_RenderMgrWindow, &g_Display, &g_Display))
+            if (RenderMgrCreateBuffers(s_RenderMgrWindow, &g_Display, &g_Display))
             {
                 FramePipeline()->ClearBuffers(D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, nullptr);
                 if (FramePipeline()->SwapBuffers() >= 0)
-                    g_RenderFrameBegun = FramePipeline()->BeginScene() >= 0;
+                    s_FrameBegun = FramePipeline()->BeginScene() >= 0;
             }
-            if (!g_RenderFrameBegun)
+            if (!s_FrameBegun)
                 return false;
         }
 
-        const int ditherEnable = (g_Display.ColorBpp == 16 && g_RenderDither) ? 1 : 0;
+        const int ditherEnable = (g_Display.ColorBpp == 16 && s_RenderDither) ? 1 : 0;
         FramePipeline()->SetRenderState(D3DRS_DITHERENABLE, ditherEnable);
         FramePipeline()->SetTextureStageState(0, D3DTSS_MIPFILTER, g_RenderMipFilter);
 
-        return g_RenderFrameBegun;
+        return s_FrameBegun;
     }
 
     // Only after TryBeginFrame returned true.
@@ -359,8 +364,8 @@ namespace
             SetFpuExceptionTrap(true);
 
         // Back to the precision of the rest of the game.
-        if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
-            SetFpuPrecision(g_FpuPrecisionWanted);
+        if (s_FpuPrecisionFound != FPU_PRECISION_WANTED)
+            SetFpuPrecision(FPU_PRECISION_WANTED);
     }
 
     // Retail: 0x00425140
@@ -368,7 +373,7 @@ namespace
     {
         Win3DOnPresentFrame();
         // Even a success code other than 0 makes the next frame create the buffers again.
-        g_RenderPostCreate = FramePipeline()->SwapBuffers() == 0;
+        s_BuffersReady = FramePipeline()->SwapBuffers() == 0;
     }
 
     void ShrinkToDesktop(RenderMode& mode)
@@ -387,9 +392,9 @@ namespace
     void RestoreFpuPrecision()
     {
         const unsigned int control = _control87(0, 0);
-        g_FpuPrecisionFound = ((control & _MCW_PC) == _PC_24) ? 24 : 53;
-        if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
-            SetFpuPrecision(g_FpuPrecisionWanted);
+        s_FpuPrecisionFound = ((control & _MCW_PC) == _PC_24) ? 24 : 53;
+        if (s_FpuPrecisionFound != FPU_PRECISION_WANTED)
+            SetFpuPrecision(FPU_PRECISION_WANTED);
     }
 } // namespace
 
@@ -405,7 +410,7 @@ bool RenderMgrApplyGamma()
     if (pipe->QueryInterface(IID_IGammaControl, reinterpret_cast<void**>(&gamma)) == 0)
     {
         gamma->SetGammaEnable((unsigned char)g_Display.Fullscreen);
-        ok = gamma->SetGammaFunction(RP_GAMMA_RED | RP_GAMMA_GREEN | RP_GAMMA_BLUE, g_RenderGamma,
+        ok = gamma->SetGammaFunction(RP_GAMMA_RED | RP_GAMMA_GREEN | RP_GAMMA_BLUE, s_RenderGamma,
                                       0.0f, 1.0f, 0.0f) >= 0;
     }
     if (gamma != nullptr)
@@ -418,14 +423,14 @@ void ApplyGammaRampOption(float value)
 {
     if (value < 0.0f)
         return;
-    g_RenderGamma = (float)(value + s_GammaMin);
+    s_RenderGamma = (float)(value + s_GammaMin);
     RenderMgrApplyGamma();
 }
 
 // Retail: 0x00424630
 void ApplyDitherControlOption(float value)
 {
-    g_RenderDither = value >= DITHER_OPTION_ON;
+    s_RenderDither = value >= DITHER_OPTION_ON;
 }
 
 // Retail: 0x004246d0
@@ -450,7 +455,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         return false;
 
     RenderMode local = *mode;
-    g_RenderPostCreate = false;
+    s_BuffersReady = false;
 
     // Decomp-only: the borderless window has the size of its monitor.
     const bool borderless = local.Fullscreen == 0 && s_BorderlessWindow;
@@ -527,24 +532,48 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         g_ClientGlobals.CurrentState->Resize((int)g_RenderSurfaceWidth,
                                        (int)g_RenderSurfaceHeight);
     }
-    MouseSetEnabled(ClientAppIsActive(), (int)g_RenderSurfaceWidth,
-                    (int)g_RenderSurfaceHeight, g_RenderSurfaceFullscreen);
-    RenderMgrUpdateCursorClip();
-    g_RenderPostCreate = true;
+    RenderMgrUpdateMouse();
+    s_BuffersReady = true;
     return true;
+}
+
+SIZE RenderMgrWindowFrameSize()
+{
+    RECT frame = {0, 0, 0, 0};
+    AdjustWindowRectEx(&frame, (DWORD)s_FramedWindowStyle, FALSE, 0);
+    return {frame.right - frame.left, frame.bottom - frame.top};
+}
+
+bool RenderMgrBuffersReady()
+{
+    return s_BuffersReady;
+}
+
+void RenderMgrOnReactivated()
+{
+    if (s_SurfaceFullscreen)
+        s_BuffersReady = false;
+}
+
+void RenderMgrUpdateMouse()
+{
+    // Only full screen locks the cursor in the window at all times.
+    MouseSetEnabled(ClientAppIsActive(), (int)g_RenderSurfaceWidth, (int)g_RenderSurfaceHeight,
+                    s_SurfaceFullscreen);
+    RenderMgrUpdateCursorClip();
 }
 
 // Retail: 0x004247c0
 void ShutdownRenderMgr(bool restoreWindowedMode)
 {
-    if (g_RenderMgrShuttingDown)
+    if (s_ShuttingDown)
     {
-        g_RenderMgrShuttingDown = false;
+        s_ShuttingDown = false;
         return;
     }
 
-    HWND const hwnd = g_RenderMgrWindow;
-    g_RenderMgrShuttingDown = true;
+    HWND const hwnd = s_RenderMgrWindow;
+    s_ShuttingDown = true;
     RenderMgrReleaseCursorClip();
     ApplyGameWindowLayout(hwnd, false, SHUTDOWN_WINDOW_SIZE, SHUTDOWN_WINDOW_SIZE);
     if (DALib::g_Pipeline != nullptr && restoreWindowedMode)
@@ -558,7 +587,7 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
         DALib::g_VertexBuffer->VBMgrReleaseAll();
         DALib::g_Pipeline->DestroyGPUResources();
     }
-    g_RenderMgrShuttingDown = false;
+    s_ShuttingDown = false;
 }
 
 // Retail: 0x004246e0
@@ -579,14 +608,14 @@ HWND CreateGameWindow(const char* className, DisplaySettings const* display, con
         RECT rc = {0, 0, width, height};
         x = CW_USEDEFAULT;
         y = CW_USEDEFAULT;
-        if (AdjustWindowRect(&rc, (DWORD)g_GameWindowedStyle, FALSE))
+        if (AdjustWindowRect(&rc, (DWORD)s_FramedWindowStyle, FALSE))
             width = rc.right - rc.left;
         height = rc.bottom - rc.top;
     }
 
-    g_RenderMgrWindow = CreateWindowExA(0, className, title, (DWORD)g_GameWindowedStyle, x, y, width,
+    s_RenderMgrWindow = CreateWindowExA(0, className, title, (DWORD)s_FramedWindowStyle, x, y, width,
                                         height, nullptr, nullptr, instance, nullptr);
-    return g_RenderMgrWindow;
+    return s_RenderMgrWindow;
 }
 
 // Retail: 0x00424870
@@ -594,7 +623,7 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
 {
     g_RenderSurfaceWidth = width;
     g_RenderSurfaceHeight = height;
-    g_RenderSurfaceFullscreen = fullscreen;
+    s_SurfaceFullscreen = fullscreen;
     s_BorderlessLaidOut = false;
     KillTimer(hwnd, CURSOR_CLIP_TIMER_ID);
 
@@ -616,7 +645,7 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
         return;
     }
 
-    SetWindowLongA(hwnd, GWL_STYLE, (LONG)g_GameWindowedStyle);
+    SetWindowLongA(hwnd, GWL_STYLE, (LONG)s_FramedWindowStyle);
     SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
                  SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED);
     RECT frame;
@@ -630,7 +659,7 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
     AdjustWindowRectEx(&frame, style, menu, exStyle);
     SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, frame.right - frame.left, frame.bottom - frame.top,
                  SWP_NOMOVE | SWP_NOCOPYBITS);
-    ShowWindow(hwnd, g_RenderMgrShuttingDown ? SW_HIDE : SW_SHOWNORMAL);
+    ShowWindow(hwnd, s_ShuttingDown ? SW_HIDE : SW_SHOWNORMAL);
     InvalidateRect(nullptr, nullptr, TRUE);
 }
 
@@ -646,12 +675,12 @@ bool StartupRenderPipeline()
 // Retail: 0x00424cb0
 bool RenderMgrFrameReady()
 {
-    return ClientAppIsActive() && g_RenderPostCreate && g_RenderFrameBegun;
+    return ClientAppIsActive() && s_BuffersReady && s_FrameBegun;
 }
 
 bool RenderMgrFrameReadyToDraw()
 {
-    return ClientAppDrawsFrames() && g_RenderPostCreate && g_RenderFrameBegun;
+    return ClientAppDrawsFrames() && s_BuffersReady && s_FrameBegun;
 }
 
 namespace
@@ -963,9 +992,9 @@ void RenderMgrUpdateCursorClip()
 {
     // This looks at the window itself, not at the activation messages: Windows can activate a
     // window without bringing it to the front, and it can drop the limit at any time.
-    HWND const window = g_RenderMgrWindow;
+    HWND const window = s_RenderMgrWindow;
     RECT rect;
-    const bool hold = s_BorderlessLaidOut && !g_RenderMgrShuttingDown && window != nullptr &&
+    const bool hold = s_BorderlessLaidOut && !s_ShuttingDown && window != nullptr &&
                       GetForegroundWindow() == window && !IsIconic(window) && MouseConfinedInWindow() &&
                       GetWindowRect(window, &rect);
     if (!hold)

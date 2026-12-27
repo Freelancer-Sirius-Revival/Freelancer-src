@@ -518,8 +518,6 @@ namespace
         ChatShutdown();
         NNSystemShutdown();
         ClearButtonMontage();
-        // Always null (Globals.h).
-        CWin3D::DeleteTree(g_WinDebugRoot);
         CWin3D::ShutdownManager();
         ShutdownUISoundTable();
         StopAllClientSounds();

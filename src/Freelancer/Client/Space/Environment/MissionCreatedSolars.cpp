@@ -9,69 +9,82 @@
 #include "Common/CmnMisc.h"
 
 #include <map>
+#include <vector>
 
-std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
-bool g_MissionCreatedSolarsLoaded = false;
-
-// Tries once, also when the file is missing. A section can have several bases.
-// Retail: 0x00476c40
-void LoadMissionCreatedSolars()
+namespace
 {
-    if (g_MissionCreatedSolarsLoaded)
-        return;
-
-    char path[MAX_PATH];
-    g_MissionCreatedSolarsLoaded = true;
-    GetFileSysPath(path, "Universe\\MissionCreatedSolars.ini", nullptr);
-
-    INIReader reader;
-    if (!reader.Open(path, false))
-        return;
-
-    unsigned baseID = 0;
-    int idsInfo = 0;
-    Vector pos = {0.0f, 0.0f, 0.0f};
-    while (reader.ReadHeader())
+    // A base of a section [MissionCreatedSolar].
+    struct MissionCreatedSolar
     {
-        if (!reader.IsHeader("MissionCreatedSolar"))
-            continue;
+        unsigned BaseID;
+        Vector Pos;
+        int IDsInfo;
+    };
 
-        bool hasBase = false;
-        bool hasInfo = false;
-        bool hasPos = false;
-        while (reader.ReadValue())
+    // In the order of the file.
+    std::vector<MissionCreatedSolar> s_MissionCreatedSolars;
+    bool s_MissionCreatedSolarsLoaded = false;
+
+    // Tries once, also when the file is missing. A section can have several bases.
+    // Retail: 0x00476c40
+    void LoadMissionCreatedSolars()
+    {
+        if (s_MissionCreatedSolarsLoaded)
+            return;
+
+        char path[MAX_PATH];
+        s_MissionCreatedSolarsLoaded = true;
+        GetFileSysPath(path, "Universe\\MissionCreatedSolars.ini", nullptr);
+
+        INIReader reader;
+        if (!reader.Open(path, false))
+            return;
+
+        unsigned baseID = 0;
+        int idsInfo = 0;
+        Vector pos = {0.0f, 0.0f, 0.0f};
+        while (reader.ReadHeader())
         {
-            if (reader.IsValue("base"))
-            {
-                baseID = CreateID(reader.GetValueString());
-                hasBase = true;
-            }
-            else if (reader.IsValue("ids_info"))
-            {
-                idsInfo = (int)reader.GetValueFloat(0);
-                hasInfo = true;
-            }
-            else if (reader.IsValue("pos"))
-            {
-                pos = reader.GetVector();
-                hasPos = true;
-            }
-
-            // A base is complete with these three keys.
-            if (!hasBase || !hasInfo || !hasPos)
+            if (!reader.IsHeader("MissionCreatedSolar"))
                 continue;
 
-            MissionCreatedSolar record;
-            record.BaseID = baseID;
-            record.Pos = pos;
-            record.IDsInfo = idsInfo;
-            g_MissionCreatedSolars.push_back(record);
-            hasBase = false;
-            hasInfo = false;
-            hasPos = false;
+            bool hasBase = false;
+            bool hasInfo = false;
+            bool hasPos = false;
+            while (reader.ReadValue())
+            {
+                if (reader.IsValue("base"))
+                {
+                    baseID = CreateID(reader.GetValueString());
+                    hasBase = true;
+                }
+                else if (reader.IsValue("ids_info"))
+                {
+                    idsInfo = (int)reader.GetValueFloat(0);
+                    hasInfo = true;
+                }
+                else if (reader.IsValue("pos"))
+                {
+                    pos = reader.GetVector();
+                    hasPos = true;
+                }
+
+                // A base is complete with these three keys.
+                if (!hasBase || !hasInfo || !hasPos)
+                    continue;
+
+                MissionCreatedSolar record;
+                record.BaseID = baseID;
+                record.Pos = pos;
+                record.IDsInfo = idsInfo;
+                s_MissionCreatedSolars.push_back(record);
+                hasBase = false;
+                hasInfo = false;
+                hasPos = false;
+            }
         }
     }
-}
+} // namespace
 
 // From the sections [MissionCreatedNonDockableSolar].
 bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
@@ -119,10 +132,8 @@ bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo)
 {
     LoadMissionCreatedSolars();
 
-    int const count = (int)g_MissionCreatedSolars.size();
-    for (int index = 0; index < count; ++index)
+    for (MissionCreatedSolar const& record : s_MissionCreatedSolars)
     {
-        MissionCreatedSolar const& record = g_MissionCreatedSolars[index];
         if (record.BaseID != baseID)
             continue;
         *outPos = record.Pos;

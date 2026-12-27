@@ -825,9 +825,8 @@ namespace
         if (diffX * diffX > SEND_THRESHOLD_SQ || diffY * diffY > SEND_THRESHOLD_SQ ||
             diffZ * diffZ > SEND_THRESHOLD_SQ)
         {
-            SetPlayerBehaviorDirectionGated(-steer.y, -steer.x, -steer.z);
+            SteerPlayerByKeys(-steer.y, -steer.x, -steer.z);
             s_LastSentSteer = steer;
-            g_PlayerKeyRoll = -steer.z;
         }
     }
 } // namespace
@@ -849,7 +848,7 @@ void CHUDCamera::Update(float deltaSeconds)
             s_HUDFireHeld = false;
     }
 
-    Vector const aim = g_HUDTargetableObjects->GetAimPoint();
+    Vector const aim = HUDGetAimPoint();
 
     if (ship != nullptr)
         AimGuns(ship, aim);

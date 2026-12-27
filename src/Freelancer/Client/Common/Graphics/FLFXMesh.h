@@ -4,9 +4,7 @@
 
 #pragma once
 
-struct IFxMeshFactory;
-
-extern IFxMeshFactory* g_FLFXMeshFactory;
-
-// The factory has one reference. *out is null when there is no memory; the result is always true.
-bool FLFXMeshFactoryCreate(IFxMeshFactory** out);
+// Creates the factory and gives it to the effect runtime. Does nothing without the runtime or when
+// there is a factory already.
+void BindEffectMeshFactory();
+void ReleaseEffectMeshFactory();

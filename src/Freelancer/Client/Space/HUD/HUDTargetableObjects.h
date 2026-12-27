@@ -111,11 +111,11 @@ public:
 
     bool OnEvent(unsigned msgID) override;
 
-    Vector GetAimPoint() const;
-
     void HideAlerts();
 
 private:
+    friend Vector HUDGetAimPoint();
+
     // The arrow at the border of the screen that is under the mouse.
     enum class HoveredArrow
     {
@@ -286,7 +286,8 @@ private:
     bool m_PickPending;
 };
 
-extern CHUDTargetableObjects* g_HUDTargetableObjects;
+// The point in the world at which the weapons aim. Only while the HUD exists.
+Vector HUDGetAimPoint();
 
 // Nothing happens without the letterbox.
 void HUDTargetableObjectsHideAlertsInLetterbox();

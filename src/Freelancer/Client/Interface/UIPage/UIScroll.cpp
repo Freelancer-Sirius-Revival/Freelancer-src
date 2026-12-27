@@ -29,6 +29,8 @@ namespace
     // Of the shorter side of the control.
     constexpr double ARROW_SIZE_FRACTION = 0.2;
 
+    // The shapes of SCROLL_SHAPE_FILE.
+    ShapeDB s_ScrollShapeDB;
     bool s_ScrollShapesLoaded = false;
     TexShape const* s_ScrollArrowShape = nullptr;
     TexShape const* s_ScrollTopBottomShape = nullptr;
@@ -40,7 +42,7 @@ namespace
     // Retail: 0x00595730
     TexShape const* ScrollShapeFind(char const* name)
     {
-        TexShape const* const shape = g_UIShapeDB.Find(name);
+        TexShape const* const shape = s_ScrollShapeDB.Find(name);
         if (shape == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -171,7 +173,7 @@ namespace
 void UIScrollClearShapes()
 {
     if (s_ScrollShapesLoaded)
-        g_UIShapeDB.Clear();
+        s_ScrollShapeDB.Clear();
 }
 
 // The first scroll bar loads the textures of all.
@@ -211,7 +213,7 @@ CUIScroll::CUIScroll()
     if (!s_ScrollShapesLoaded)
     {
         s_ScrollShapesLoaded = true;
-        g_UIShapeDB.Load(SCROLL_SHAPE_FILE, DALib::g_DataFileSystem);
+        s_ScrollShapeDB.Load(SCROLL_SHAPE_FILE, DALib::g_DataFileSystem);
         s_ScrollArrowShape = ScrollShapeFind("HUD_sliderarrow");
         s_ScrollTopBottomShape = ScrollShapeFind("HUD_slidertextopbottom");
         s_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");

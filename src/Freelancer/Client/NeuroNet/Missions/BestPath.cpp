@@ -221,7 +221,7 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, StarSystemID* outSystem) 
 void BestPathObjectivesChanged()
 {
     g_NavMapEvents.RouteChanged = true;
-    g_HUDContactListRefreshRequested = true;
+    HUDContactListRequestRefresh();
     if (s_BestPaths.empty())
         return;
 

@@ -186,7 +186,7 @@ bool CTurretCamera::ReadSteering(float deltaSeconds, float& outYaw, float& outPi
 
     // The mouse steers after a short delay, and not while mouse flight flies the ship.
     m_MouseAimTime += (float)GetClientFrameTimeCapped();
-    if (m_MouseAimTime < TURRET_MOUSE_AIM_DELAY || g_TurretViewMouseFliesShip)
+    if (m_MouseAimTime < TURRET_MOUSE_AIM_DELAY || MouseFlightSteersInTurretView())
         return false;
 
     // The distance of the cursor from the centre, -1 to 1.

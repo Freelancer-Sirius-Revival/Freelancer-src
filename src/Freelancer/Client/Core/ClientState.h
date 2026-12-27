@@ -24,12 +24,9 @@ enum ClientState : int
 };
 IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState = nullptr);
 
-// The character that LOAD_GAME logs in.
+// Queues LOAD_GAME for the character. It is entered instead of the state that Update returns. Does
+// nothing for an empty charID.
 struct CharacterID;
-extern CharacterID g_LoadGameCharacterID;
-// Entered instead of the state that Update returns.
-extern ClientState g_PendingClientStateID;
-// Queues LOAD_GAME. Does nothing for an empty charID.
 void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave);
 // The queued state, which is cleared, or else stateID.
 ClientState ConsumePendingClientState(ClientState stateID);

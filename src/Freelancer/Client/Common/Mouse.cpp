@@ -57,6 +57,9 @@ namespace
     // Far from every cursor position.
     int const NO_LAST_CLICK = -777;
 
+    // The shapes of mouse.ini.
+    ShapeDB s_MouseShapeDB;
+
     // The cursor movement per mouse count as a fraction of the surface width ([Mouse] cursor_speed
     // of decomp_extended.ini).
     double s_MouseAxisScale = 0.00125;
@@ -731,7 +734,7 @@ namespace
         if (s_CurrentCursor != nullptr)
         {
             float const time = (float)GetClientElapsedTime();
-            s_CurrentCursor->Animate(&g_MouseShapeDB, time);
+            s_CurrentCursor->Animate(&s_MouseShapeDB, time);
         }
 
         if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0 || GetGameOption(GAME_OPT_DRAW_MOUSE) == 0)
@@ -1123,7 +1126,7 @@ void MouseFrameUpdate()
 // Retail: 0x0041e5c0
 void MouseInitCursors()
 {
-    g_MouseShapeDB.Load("mouse.ini", DALib::g_DataFileSystem);
+    s_MouseShapeDB.Load("mouse.ini", DALib::g_DataFileSystem);
     MouseCursor::LoadCursors("mouse.ini", DALib::g_DataFileSystem);
     s_CursorsReady = true;
     MouseSetCursor("DEFAULT", false);
@@ -1154,7 +1157,7 @@ void MouseShutdown()
     }
     s_CursorCount = 0;
     s_TargetCursorVariantsBuilt = false;
-    g_MouseShapeDB.Clear();
+    s_MouseShapeDB.Clear();
     s_CursorsReady = false;
 }
 

@@ -27,11 +27,14 @@
 #include <cmath>
 #include <cstdint>
 
-int g_BeamEffectLiveCount = 0;
-TexShape const* g_BeamEffectTexture = nullptr;
-
 namespace
 {
+    int s_BeamEffectLiveCount = 0;
+    // Null until the first beam.
+    TexShape const* s_BeamEffectTexture = nullptr;
+    // The beams of one frame.
+    EffectVertexBatch s_BeamBatch;
+
     constexpr float HALF = 0.5f;
     constexpr float ONE = 1.0f;
     constexpr float UV_CORE = 0.75f;
@@ -116,13 +119,26 @@ CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
     m_Age = BEAM_AGE_NOT_STARTED;
     m_FadeTimeLeft = BEAM_NO_FADE;
     m_ExtendTime = BEAM_EXTEND_TIME;
-    ++g_BeamEffectLiveCount;
+    ++s_BeamEffectLiveCount;
 }
 
 // Retail: 0x004f9510
 CBeamEffect::~CBeamEffect()
 {
-    --g_BeamEffectLiveCount;
+    --s_BeamEffectLiveCount;
+}
+
+bool BeamBatchBegin()
+{
+    if (s_BeamEffectLiveCount == 0 || s_BeamEffectTexture == nullptr)
+        return false;
+    s_BeamBatch.Reset();
+    return true;
+}
+
+void BeamBatchDraw(ICamera* cam)
+{
+    s_BeamBatch.Flush(cam, *s_BeamEffectTexture);
 }
 
 // All beams share one texture and one list.
@@ -142,13 +158,13 @@ bool CBeamEffect::Start(EffectArch const* effectArch)
     EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
     LinkToTypeList();
 
-    if (g_BeamEffectTexture != nullptr)
+    if (s_BeamEffectTexture != nullptr)
         return true;
 
     // Logs an error when it is missing.
-    g_BeamEffectTexture = g_EffectShapeDB.Find("code_beam");
+    s_BeamEffectTexture = g_EffectShapeDB.Find("code_beam");
 
-    if (g_BeamEffectTexture != nullptr)
+    if (s_BeamEffectTexture != nullptr)
         return true;
 
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -195,7 +211,7 @@ void CBeamEffect::Kill()
 // Retail: 0x004f9980
 bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
-    if (g_BeamEffectTexture == nullptr)
+    if (s_BeamEffectTexture == nullptr)
         return m_Visible;
 
     // The detail of the effects is too low for the priority of beams.
@@ -301,7 +317,7 @@ bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float intensity)
 {
     BeamEffectArch const* const arch = this->m_Arch;
-    EffectVertexBatch* const batch = &g_EffectVertexBatch;
+    EffectVertexBatch* const batch = &s_BeamBatch;
 
     float nearR = arch->CoreWidth;
     if (t == 0.0f && m_UseLookDir)
@@ -401,7 +417,7 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
 void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float intensity)
 {
     BeamEffectArch const* const arch = this->m_Arch;
-    EffectVertexBatch* const batch = &g_EffectVertexBatch;
+    EffectVertexBatch* const batch = &s_BeamBatch;
 
     // In the first frame flash_size is the width. The head is at least as wide as the core.
     float nearR = arch->CoreWidth;

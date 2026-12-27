@@ -55,11 +55,7 @@ namespace
     }
 } // namespace
 
-ShapeDB g_MouseShapeDB;
-ShapeDB g_HUDShapeDB;
 ShapeDB g_EffectShapeDB;
-ShapeDB g_StarSphereShapeDB;
-ShapeDB g_UIShapeDB;
 
 TextureRef::TextureRef() : Texture(nullptr), AlphaCache(ALPHA_UNPROBED)
 {
@@ -594,10 +590,6 @@ int WarmUpEffectShapes()
         result = g_EffectShapeDB.Load(file, nullptr);
     }
 
-    if (DALib::g_FxRuntime != nullptr && g_FLFXMeshFactory == nullptr &&
-        FLFXMeshFactoryCreate(&g_FLFXMeshFactory))
-    {
-        DALib::g_FxRuntime->BindMeshFactory(g_FLFXMeshFactory);
-    }
+    BindEffectMeshFactory();
     return result;
 }

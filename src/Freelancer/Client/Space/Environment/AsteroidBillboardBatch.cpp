@@ -20,8 +20,6 @@ void BillboardVertexCursor::Advance()
     Ptr += Stride;
 }
 
-AsteroidBillboardBatch g_AsteroidBillboardBatch(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
-
 // Retail: 0x0054daf0
 AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned fvf)
     : Prim(D3DPT_FORCE_DWORD)

@@ -48,11 +48,7 @@ void EffectSystemShutdown()
 {
     EffectTypeListKillAll();
 
-    if (g_FLFXMeshFactory != nullptr)
-    {
-        g_FLFXMeshFactory->Release();
-        g_FLFXMeshFactory = nullptr;
-    }
+    ReleaseEffectMeshFactory();
 
     g_EffectShapeDB.Clear();
 
@@ -232,11 +228,7 @@ bool CEffectBase::IsBehindCamera(ICamera const* camera, Vector const& viewPos, f
 
 bool CEffectBase::IsTooFar(Vector const& viewPos, float radius, float perf) const
 {
-    EffectTypeInfo const* const typeInfo = EffectTypeInfoByIndex((int)EffectTypeID);
-    float const pbubbleNear = typeInfo->PbubbleNear * g_EffectDistanceScale;
-    float const pbubbleFar = typeInfo->PbubbleFar * g_EffectDistanceScale;
-    float const limit = (pbubbleFar - pbubbleNear) * (1.0f - perf) + pbubbleNear;
-    return -viewPos.z - radius >= limit;
+    return -viewPos.z - radius >= EffectTypeDrawDistance((int)EffectTypeID, perf);
 }
 
 bool CEffectBase::IsBesideView(CSpaceCamera const* cam, Vector const& viewPos, float radius)

@@ -2,7 +2,7 @@
 
 #pragma once
 
-// The order of g_EffectTypeTable.
+// The index of the row in the table of the effect types.
 enum EffectType : int
 {
     EFT_NONE = 0x0,
@@ -57,7 +57,7 @@ enum EffectType : int
 
 constexpr int EFFECT_TYPE_COUNT = EFT_NUMTYPES;
 
-// lod_type of [EffectType] and type of [EffectLOD]. The index of the row in g_EffectLODTable.
+// lod_type of [EffectType] and type of [EffectLOD]. The index of the row in the table of the sizes.
 enum EffectLODType
 {
     EFT_LOD_NONE = 0,
@@ -103,13 +103,6 @@ struct EffectLODSizes
     bool RowBlend(ICamera const* cam, float distance, float radius, float* outBlend) const;
 };
 
-extern EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT];
-
-// [Effects] distance_scale of decomp_extended.ini: a factor for the pbubble distances of particle
-// and beam effects.
-extern float g_EffectDistanceScale;
-extern EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS];
-
 // EFFECT_TYPE_COUNT for an unknown name.
 int EffectTypeIndexFromName(char const* nickname);
 
@@ -118,6 +111,10 @@ EffectTypeInfo* EffectTypeInfoByIndex(int index);
 
 // False when the effects option leaves out this type. index must be valid.
 bool EffectTypeWithinPerf(int index);
+
+// How far from the camera effects of this type are drawn: from pbubble far at a perf of 0 to pbubble
+// near at 1, times [Effects] distance_scale of decomp_extended.ini. index must be valid.
+float EffectTypeDrawDistance(int index, float perf);
 
 // Reads one [EffectType] section.
 bool LoadEffectTypeSection(class INIReader* reader);

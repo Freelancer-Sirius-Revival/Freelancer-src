@@ -375,17 +375,8 @@ namespace
                 break;
             }
         }
-        LoadMissionCreatedSolars();
-        int const solarCount = (int)g_MissionCreatedSolars.size();
-        for (int index = 0; index < solarCount; ++index)
-        {
-            if (g_MissionCreatedSolars[index].BaseID == baseID)
-            {
-                outIDsInfo = g_MissionCreatedSolars[index].IDsInfo;
-                return outIDsInfo != 0;
-            }
-        }
-        return false;
+        Vector position;
+        return FindMissionCreatedSolar(baseID, &position, &outIDsInfo) && outIDsInfo != 0;
     }
 
     void AppendBaseInfocard(RenderDisplayList& card, unsigned baseID, unsigned char visitFlags,

@@ -342,7 +342,11 @@ bool IsShipWithAffiliation(IObjRW const* object)
     return Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == VIBE_RESULT_OK;
 }
 
-CHUDTargetableObjects* g_HUDTargetableObjects = nullptr;
+namespace
+{
+    // While the HUD exists.
+    CHUDTargetableObjects* s_HUDTargetableObjects = nullptr;
+} // namespace
 
 // Retail: 0x004e8fe0
 CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
@@ -368,7 +372,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     for (int index = 0; index < (int)_countof(holders); ++index)
         holders[index]->Construct();
 
-    g_HUDTargetableObjects = this;
+    s_HUDTargetableObjects = this;
     SetPosition(&Placement.translation);
     if (CWin3D::Create(nullptr, nullptr))
         RegisterEvent(USER_BUTTON0);
@@ -550,7 +554,7 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
     m_SelectedWaypoint.ReleaseWithAnim();
     m_NonselectedWaypoint.ReleaseWithAnim();
 
-    g_HUDTargetableObjects = nullptr;
+    s_HUDTargetableObjects = nullptr;
     m_LeadMarkers.clear();
 }
 
@@ -618,9 +622,9 @@ bool CHUDTargetableObjects::OnEvent(unsigned msgID)
 }
 
 // Retail: 0x004f1da0
-Vector CHUDTargetableObjects::GetAimPoint() const
+Vector HUDGetAimPoint()
 {
-    return m_AimPoint;
+    return s_HUDTargetableObjects->m_AimPoint;
 }
 
 void CHUDTargetableObjects::HideAlerts()
@@ -634,11 +638,11 @@ void CHUDTargetableObjects::HideAlerts()
 // Retail: 0x004ec400
 void HUDTargetableObjectsHideAlertsInLetterbox()
 {
-    if (g_HUDTargetableObjects == nullptr)
+    if (s_HUDTargetableObjects == nullptr)
         return;
     if (!IsLetterboxVisible())
         return;
-    g_HUDTargetableObjects->HideAlerts();
+    s_HUDTargetableObjects->HideAlerts();
 }
 
 // outDistance is always set, the others only when the point is on the screen.

@@ -59,7 +59,5 @@ private:
     AsteroidBillboardBatch& operator=(AsteroidBillboardBatch const&) = delete;
 };
 
-extern AsteroidBillboardBatch g_AsteroidBillboardBatch;
-
 // table: pairs of a state and a value up to a state of 0.
 void BillboardApplyRenderStates(IRenderPipeline* pipeline, unsigned const* table);

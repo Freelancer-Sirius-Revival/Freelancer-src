@@ -77,10 +77,6 @@ extern ClientGlobals g_ClientGlobals;
 // "+X" of the command line.
 extern bool g_FpExceptionTrap;
 
-// Always null: there is no window class "WinDebug".
-struct CWin3D;
-extern CWin3D* g_WinDebugRoot;
-
 bool InitializeEngine(const ClientCommandLine* commandLine);
 
 // Shows the string and, below it, the text (null for none), and ends the program.

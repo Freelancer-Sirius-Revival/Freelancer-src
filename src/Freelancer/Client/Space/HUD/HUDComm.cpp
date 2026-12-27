@@ -63,14 +63,16 @@
 #include <list>
 #include <string>
 
-CommInbox g_CommInboxPlayer;
-CommInbox g_CommInboxOther;
-CommDuck g_CommDuck = {0.0f, 0.0f, -1.0f, 0};
-
 // Helpers local to this file.
 namespace
 {
     CHUD_Receiver* s_HUDCommInstance = nullptr;
+
+    // Lowers channel B while a message with ducking plays. Starts anew with each comm window.
+    CommDuck s_CommDuck = {0.0f, 0.0f, -1.0f, 0};
+
+    // The heads of the speakers. They stay loaded as long as the comm window exists.
+    EngineCharacterCache s_HeadCache;
 
     // The window is hidden while the nav map is open, and in multiplayer the server does not hear
     // of the end of a message.
@@ -198,12 +200,12 @@ namespace
     void PushCommDuck()
     {
         PushClientSoundDucking();
-        if (g_CommDuck.RefCount == 0)
+        if (s_CommDuck.RefCount == 0)
         {
-            g_CommDuck.TargetDB = GetClientCommDuckDownBy();
-            g_CommDuck.FadeRemaining = GetClientCommDuckDownTime();
+            s_CommDuck.TargetDB = GetClientCommDuckDownBy();
+            s_CommDuck.FadeRemaining = GetClientCommDuckDownTime();
         }
-        ++g_CommDuck.RefCount;
+        ++s_CommDuck.RefCount;
     }
 
     CObject* ObjectOfSimple(CSimple* simple)
@@ -382,22 +384,24 @@ void ClientSendComm(unsigned, unsigned sender, unsigned receiver, unsigned voice
     record.PermutationIDs = permutationIDs;
     record.Linger = linger;
 
-    CommInbox* inbox = &g_CommInboxOther;
-    IObjRW const* const player = GetPlayerObjRW();
-    if (player != nullptr && (player->GetID() == sender ||
-                              player->GetID() == receiver))
-    {
-        inbox = &g_CommInboxPlayer;
-    }
+    if (s_HUDCommInstance != nullptr)
+        s_HUDCommInstance->Queue(record);
+}
 
-    if (inbox->Count >= COMM_INBOX_CAPACITY)
+void CHUD_Receiver::Queue(CommMessage const& msg)
+{
+    IObjRW const* const player = GetPlayerObjRW();
+    bool const ofPlayer =
+        player != nullptr && (player->GetID() == msg.Sender || player->GetID() == msg.Receiver);
+    CommInbox& inbox = ofPlayer ? m_PlayerSlot.Inbox : m_OtherSlot.Inbox;
+    if (inbox.Count >= COMM_INBOX_CAPACITY)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
               "inbox overflow - too many comm messages");
         return;
     }
-    inbox->Records[inbox->Count] = record;
-    ++inbox->Count;
+    inbox.Records[inbox.Count] = msg;
+    ++inbox.Count;
 }
 
 // Retail: 0x004ca670
@@ -470,7 +474,7 @@ void CommVoice::DropDucking()
     if (m_Ducking)
     {
         PopClientSoundDucking();
-        g_CommDuck.Release();
+        s_CommDuck.Release();
         m_Ducking = false;
     }
 }
@@ -844,7 +848,7 @@ void CommChannel::Appearance(CObject* speakerObject, Costume speakerCostume, uns
 // start again for the window.
 void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
 {
-    m_Body = g_EngineCharacterCache.FindOrCreate(costume);
+    m_Body = s_HeadCache.FindOrCreate(costume);
     if (m_Body == nullptr)
     {
         return;
@@ -1275,13 +1279,6 @@ void CommDrawStatic(int const* rect)
 // Retail: 0x004cd350
 CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndCommButton(nullptr)
 {
-    m_PlayerSlot.Inbox = nullptr;
-    m_PlayerSlot.Channel = nullptr;
-    m_PlayerSlot.Priority = 0;
-    m_PlayerSlot.Active = false;
-    m_PlayerSlot.Interrupted = false;
-    m_PlayerSlot.Deferred = false;
-    m_OtherSlot = m_PlayerSlot;
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
     memset(&m_FemaleOffset, 0, sizeof(m_FemaleOffset));
@@ -1335,13 +1332,8 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     m_PlayerChannel.m_Window.WinPos = {-1.068f, 0.65f, -2.392f};
 
     m_PlayerSlot.Channel = &m_PlayerChannel;
-    m_PlayerSlot.Inbox = &g_CommInboxPlayer;
-    m_OtherSlot.Inbox = &g_CommInboxOther;
     m_OtherSlot.Channel = &m_OtherChannel;
-    g_CommDuck.TargetDB = 0.0f;
-    g_CommDuck.CurrentDB = 0.0f;
-    g_CommDuck.FadeRemaining = -1.0f;
-    g_CommDuck.RefCount = 0;
+    s_CommDuck = {0.0f, 0.0f, -1.0f, 0};
     SetHUDCommInstance(this);
 
     m_LowEndCommButton = WinFactoryCreate("LowEndCommButton", "ButtonControl", this, nullptr);
@@ -1371,17 +1363,9 @@ CHUD_Receiver::~CHUD_Receiver()
     {
         delete m_Light;
     }
-    g_EngineCharacterCache.DeleteAll();
+    s_HeadCache.DeleteAll();
     SetHUDCommInstance(nullptr);
     m_Camera.ClearWatched();
-}
-
-// Retail: 0x004cdf30
-bool CHUD_Receiver::Init()
-{
-    g_CommInboxPlayer.Count = 0;
-    g_CommInboxOther.Count = 0;
-    return true;
 }
 
 // Retail: 0x00406d10
@@ -1412,11 +1396,11 @@ void CHUD_Receiver::Update()
     float const dt = (float)GetClientFrameTimeCapped();
     UpdateSlot(&m_PlayerSlot, dt);
     UpdateSlot(&m_OtherSlot, dt);
-    ClientSoundFadeDB(g_CommDuck.CurrentDB, g_CommDuck.TargetDB, dt, &g_CommDuck.FadeRemaining,
-                      &g_CommDuck.CurrentDB);
+    ClientSoundFadeDB(s_CommDuck.CurrentDB, s_CommDuck.TargetDB, dt, &s_CommDuck.FadeRemaining,
+                      &s_CommDuck.CurrentDB);
     if (m_OtherSlot.Channel != nullptr)
     {
-        m_OtherSlot.Channel->m_DuckDB = g_CommDuck.CurrentDB;
+        m_OtherSlot.Channel->m_DuckDB = s_CommDuck.CurrentDB;
     }
     m_PlayerChannel.WindowTick(dt, &m_Camera);
 }
@@ -1513,7 +1497,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
         slot->Interrupted = false;
     }
     CommMessage head;
-    if (!slot->Inbox->Peek(&head))
+    if (!slot->Inbox.Peek(&head))
     {
         return;
     }
@@ -1524,7 +1508,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     if (best < 0 && slot->Active && best < slot->Priority)
     {
         CommMessage dropped;
-        slot->Inbox->Pop(&dropped);
+        slot->Inbox.Pop(&dropped);
         droppedFlag = true;
         dropped.Result = CommResult::CANCELLED;
         CommCancelled(&dropped);
@@ -1541,7 +1525,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     }
     if (finished)
     {
-        slot->Inbox->Pop(&head);
+        slot->Inbox.Pop(&head);
         Dispatch(slot, &head);
         slot->Deferred = false;
     }
@@ -1555,7 +1539,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     else
     {
         CommMessage dropped;
-        slot->Inbox->Pop(&dropped);
+        slot->Inbox.Pop(&dropped);
         dropped.Result = CommResult::CANCELLED;
         CommCancelled(&dropped);
     }
@@ -1712,7 +1696,7 @@ void HUDCommPreloadCostume(Costume const* speakerCostume)
     {
         return;
     }
-    if (g_EngineCharacterCache.FindOrCreate(*speakerCostume) == nullptr)
+    if (s_HeadCache.FindOrCreate(*speakerCostume) == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load costume %d/%d\n", __FILE__, __LINE__,
               speakerCostume->PartIDs[COSTUME_BODY], speakerCostume->PartIDs[COSTUME_HEAD]);

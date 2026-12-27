@@ -25,7 +25,6 @@
 #include "Common/DecompExtended.h"
 #include "Common/Universe.h"
 #include "Space/Effects/EffectBase.h"
-#include "Space/Effects/EffectVertexBatch.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
 #include "Common/Graphics/LightGrid.h"
@@ -235,12 +234,6 @@ namespace
 
     float s_DrawCtxZFar = DEFAULT_DISTANT_FAR_PLANE;
     float s_SpaceDrawFar = FAR_CLIP_MARGIN + DEFAULT_DRAW_RANGE;
-
-    // The [Ambient] colour, and the same after the option AMBIENT.
-    unsigned char (&g_AmbientBaseRGB)[3] = g_StarSysAmbientRGB;
-    unsigned char (&g_AmbientWorkRGB)[3] = g_StarSysAmbientWorkRGB;
-    // The ambient colour in a nebula with a colour of its own.
-    unsigned char s_AmbientLerpRGB[3] = {0, 0, 0};
 
     bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
@@ -531,16 +524,8 @@ void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera
         return;
     }
 
-    int const ambientOpt = GetGameOption(GAME_OPT_AMBIENT);
-    for (int c = 0; c < 3; ++c)
-    {
-        int sum = (int)g_AmbientBaseRGB[c] + ambientOpt;
-        if (sum > 0xff)
-            sum = 0xff;
-        g_AmbientWorkRGB[c] = (unsigned char)sum;
-    }
-
-    unsigned char const* ambientPtr = g_AmbientWorkRGB;
+    unsigned char ambient[3];
+    StarSysGetAmbientColor(ambient);
     if (nebula != nullptr)
     {
         unsigned char const* const src = nebula->GetAmbientBytes();
@@ -549,11 +534,10 @@ void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera
             // Not clamped: only the low byte is kept.
             for (int c = 0; c < 3; ++c)
             {
-                int const work = (int)g_AmbientWorkRGB[c];
-                int const diff = (int)src[c] - work;
-                s_AmbientLerpRGB[c] = (unsigned char)(int)(diff * fogFactor + work + 0.5f);
+                int const system = (int)ambient[c];
+                int const diff = (int)src[c] - system;
+                ambient[c] = (unsigned char)(int)(diff * fogFactor + system + 0.5f);
             }
-            ambientPtr = s_AmbientLerpRGB;
         }
 
         // FogFactor returns the fog end for a position.
@@ -564,7 +548,7 @@ void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera
         FogApplyColorAndRange(fogRGB, fogStart, fogEnd);
     }
 
-    EngineLightSetAmbientRGBBytes(ambientPtr);
+    EngineLightSetAmbientRGBBytes(ambient);
 
     CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
     int const lightLimit = s_ObjectLightCount < DeviceLightLimit() ? s_ObjectLightCount : DeviceLightLimit();
@@ -799,8 +783,6 @@ namespace
         if (clampedDt > EFFECT_MAX_STEP_SECONDS)
             clampedDt = EFFECT_MAX_STEP_SECONDS;
 
-        bool didBeamBatch = false;
-
         if (typeIndex < EFT_CUSTOM_EFFECTS && GetGameOption(GAME_OPT_PARTICLES) != 0 && alchemy != nullptr)
         {
             Genresult const beginHr = alchemy->BeginDraw();
@@ -821,17 +803,11 @@ namespace
 
         if (typeIndex < 0)
         {
-            if (g_BeamEffectLiveCount != 0 && g_BeamEffectTexture != nullptr)
-            {
-                didBeamBatch = true;
-                g_EffectVertexBatch.Reset();
-            }
+            bool const drawBeams = BeamBatchBegin();
             for (int t = EFT_CODE_PROJ_EFFECT; t < EFFECT_TYPE_COUNT; ++t)
                 EffectTypeBucketWalk(cam, clampedDt, t);
-            if (didBeamBatch)
-            {
-                EffectVertexBatch::Flush(AsCamera(cam));
-            }
+            if (drawBeams)
+                BeamBatchDraw(AsCamera(cam));
         }
 
         int savedInnerDepthFunc = 0;
@@ -1405,16 +1381,7 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
         return;
 
     for (CStarSphere* const star : GetStarSphereList())
-    {
-        if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE && g_SunHiddenByNebula)
-        {
-            star->SetZoneOcclusion(1.0f);
-        }
-        else
-        {
-            star->Draw(this, 1.0f);
-        }
-    }
+        star->Draw(this, 1.0f, s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE);
 }
 
 // Draws the flares after the cockpit.

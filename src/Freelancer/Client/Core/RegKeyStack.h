@@ -31,4 +31,4 @@ private:
 };
 
 // The registry path of the game below HKEY_CURRENT_USER.
-extern char const* g_FreelancerRegKey;
+constexpr char FREELANCER_REGISTRY_KEY[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";

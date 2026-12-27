@@ -3,7 +3,6 @@
 #include "EffectVertexBatch.h"
 
 #include "DALib/DALib.h"
-#include "BeamEffect.h"
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "Common/Fuse.h" // before any use of std::vector<unsigned short>, which Common.dll exports
@@ -12,8 +11,6 @@
 #include "X86Math/X86Math.h"
 
 #include <cstdint>
-
-EffectVertexBatch g_EffectVertexBatch;
 
 namespace
 {
@@ -80,12 +77,6 @@ namespace
             state = p[2];
             p = p + 2;
         }
-    }
-
-    // Null without a texture.
-    RpTextureHandle* ResolveBeamTextureHandle(TexShape const* shape, int frame)
-    {
-        return shape->GetGPUHandle(frame);
     }
 } // namespace
 
@@ -184,16 +175,14 @@ void EffectVertexBatch::DrawPrimitive()
 }
 
 // Retail: 0x004f9de0
-void EffectVertexBatch::Flush(ICamera* cam)
+void EffectVertexBatch::Flush(ICamera* cam, TexShape const& shape) const
 {
-    EffectVertexBatch const* const batch = &g_EffectVertexBatch;
-
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
     ApplyTssTable(DALib::g_Pipeline, 0, TSS_STAGE0);
     ApplyTssTable(DALib::g_Pipeline, 1, TSS_STAGE1);
     ApplyRsTable(DALib::g_Pipeline, RS_SETUP);
 
-    DALib::g_Pipeline->SetTextureStageTexture(0, ResolveBeamTextureHandle(g_BeamEffectTexture, 0));
+    DALib::g_Pipeline->SetTextureStageTexture(0, shape.GetGPUHandle());
 
     DALib::g_Pipeline->SetRenderState(D3DRS_CLIPPING, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -210,11 +199,11 @@ void EffectVertexBatch::Flush(ICamera* cam)
     IRenderPipeline* const modelviewPipe = DALib::g_Pipeline;
     modelviewPipe->SetModelview(cam->GetViewTransform());
 
-    if (!batch->m_Indices.empty())
+    if (!m_Indices.empty())
     {
         DALib::g_Pipeline->DrawIndexedPrimitiveUp(
-            D3DPT_TRIANGLELIST, EFFECT_FVF, batch->m_Vertices.data(), (unsigned)batch->m_Vertices.size(),
-            batch->m_Indices.data(), (unsigned)batch->m_Indices.size(), 0);
+            D3DPT_TRIANGLELIST, EFFECT_FVF, m_Vertices.data(), (unsigned)m_Vertices.size(),
+            m_Indices.data(), (unsigned)m_Indices.size(), 0);
     }
 
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, savedLighting);

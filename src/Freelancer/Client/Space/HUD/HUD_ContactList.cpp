@@ -63,15 +63,14 @@
 #include <string>
 #include <wchar.h>
 
-bool g_HUDContactListRefreshRequested = false;
-
 float g_DefaultRadarRange = 2500.0f;
-
-double g_PlayerNameDrop = 0.004;
 
 // Helpers local to this file.
 namespace
 {
+    // The next Draw builds the list again.
+    bool s_RefreshRequested = false;
+
     // Constants local to this file.
     // No list mode, and no layout yet.
     int const NO_PANEL_MODE = -1;
@@ -79,6 +78,8 @@ namespace
     int const ROW_NAME_CHARS = 0x100;
     int const METRES_PER_KILOMETRE = 1000;
 
+    // Names of players are drawn this much lower than other names.
+    double s_PlayerNameDrop = 0.004;
     float s_RebuildSeconds = 1.5f;
     float s_SolarQueryRadius = 14000.0f;
     int s_RangeMetresLimit = 2000;
@@ -106,7 +107,7 @@ namespace
                             "below it limits the contact list, the cursor and the pick to its "
                             "range; a scanner at or above it does not.")
             .AtLeast(0.0),
-        DecompExtended::Double("Hud", "player_name_drop", &g_PlayerNameDrop, 0.004,
+        DecompExtended::Double("Hud", "player_name_drop", &s_PlayerNameDrop, 0.004,
                              DecompExtended::SIDE_CLIENT, "interface units",
                              "Vertical offset below other names for player "
                              "names in the contact list and target panel."),
@@ -292,19 +293,6 @@ namespace
         }
         IObjRW const* const object = waypoint->ResolveObject();
         return byObject && object != nullptr && object->GetID() == targetID;
-    }
-
-    // Its radius is above g_LargeSolarRadius and it is no trade lane ring.
-    // Retail: 0x00540990
-    bool IsLargeSolarCandidate(CClientGameobj const* gameobj)
-    {
-        if (gameobj->Cobject()->GetRadius() <= g_LargeSolarRadius)
-        {
-            return false;
-        }
-        unsigned type = 0;
-        gameobj->GetType(type);
-        return (type & OBJ_TRADELANE_RING) == 0;
     }
 
     // Makes the label of the object. A name that is too wide loses characters at the end, in name
@@ -691,6 +679,16 @@ IObjRW* HUDContactEntry::Object() const
     return WatchedObject(Watcher);
 }
 
+void HUDContactListRequestRefresh()
+{
+    s_RefreshRequested = true;
+}
+
+void HUDLowerPlayerName(CNNTextControl* name)
+{
+    name->Offset.y = (float)(name->Offset.y - s_PlayerNameDrop);
+}
+
 // Retail: 0x004cf390
 CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
 {
@@ -717,7 +715,7 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
     m_HUDSmallFont = FindMenuFontImp("HudSmall");
     m_PlayerNameFont = FindMenuFontImp("PlayerName");
     m_NameRefreshTimer = 0.0f;
-    g_HUDContactListRefreshRequested = false;
+    s_RefreshRequested = false;
 }
 
 // Retail: 0x004cf5d0
@@ -930,9 +928,7 @@ bool CHUD_ContactList::OnDoubleClick(CWinControl const* sender)
     if (row == NO_ROW)
         return false;
     SelectEntry((int)m_ScrollPos + row);
-    // With g_TargetPanelAlwaysWireframe the contact list stays open.
-    g_HUDTargetPanel->SetMode(g_TargetPanelAlwaysWireframe ? TARGET_PANEL_CONTACT_LIST
-                                                           : TARGET_PANEL_TARGET);
+    g_HUDTargetPanel->ShowClickedContact();
     PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
     return true;
 }
@@ -1470,7 +1466,7 @@ void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, fl
     for (unsigned item = 0; item < result.Count; ++item)
     {
         CClientGameobj* const gameobj = static_cast<CClientGameobj*>(result.Items[item]);
-        if (IsLargeSolarCandidate(gameobj))
+        if (ClientObjDB_CountsAsLargeSolar(gameobj))
         {
             continue;
         }
@@ -1702,10 +1698,10 @@ void CHUD_ContactList::Draw()
     {
         return;
     }
-    if (g_HUDContactListRefreshRequested)
+    if (s_RefreshRequested)
     {
         m_Dirty = true;
-        g_HUDContactListRefreshRequested = false;
+        s_RefreshRequested = false;
     }
 
     m_NameRefreshTimer = (float)(GetClientFrameTimeCapped() + m_NameRefreshTimer);
@@ -1929,7 +1925,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry const& entry, IObjRW c
             nameText->SetFont(m_PlayerNameFont);
         }
         nameText->RestoreHomeOffset();
-        nameText->Offset.y = (float)(nameText->Offset.y - g_PlayerNameDrop);
+        HUDLowerPlayerName(nameText);
     }
     else
     {

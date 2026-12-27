@@ -1950,8 +1950,6 @@ namespace Archetype
         }
     }
 
-    CCliObjFactoryArchetype g_CliObjFactory;
-
     // Retail: 0x00407310
     bool CliObjPreloadMaterials(ICliObj* companion, bool deferApply)
     {

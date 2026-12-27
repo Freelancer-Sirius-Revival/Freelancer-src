@@ -21,9 +21,9 @@ namespace Universe
 
 IObjDB* GetClientObjDB();
 
-// Meters. A solar with a larger radius is updated at any distance, and the contact list always
-// shows it ([ContactList] large_solar_radius).
-extern float g_LargeSolarRadius;
+// A solar with a radius above [ContactList] large_solar_radius that is no trade lane ring. It is
+// updated at any distance, and the contact list always shows it.
+bool ClientObjDB_CountsAsLargeSolar(IObjRW const* solar);
 
 // Adds go to the list of its kind. With remotePhysics the client sends the position of the ship
 // to the server.
