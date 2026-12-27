@@ -532,21 +532,6 @@ unsigned GetGameflowLocationBase()
     return s_GameflowLocationBase;
 }
 
-bool g_MissionBriefingNavMapUp = false;
-bool g_MissionBriefingContinue = false;
-
-// Retail: 0x0043d570
-bool IsMissionBriefingNavMapUp()
-{
-    return g_MissionBriefingNavMapUp;
-}
-
-// Retail: 0x0043d580
-void RequestMissionBriefingContinue()
-{
-    g_MissionBriefingContinue = true;
-}
-
 // Retail: 0x00558d60
 void ResetGameflowRoomLetterbox()
 {

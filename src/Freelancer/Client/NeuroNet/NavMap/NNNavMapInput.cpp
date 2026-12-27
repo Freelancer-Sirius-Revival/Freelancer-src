@@ -10,7 +10,7 @@
 #include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h"
 #include "NeuroNet/Economy/NNCommodityByBase.h"
-#include "GameFlow/GF.h"
+#include "Interface/MissionBriefing.h"
 #include "Space/HUD/HUD_Waypoint.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"

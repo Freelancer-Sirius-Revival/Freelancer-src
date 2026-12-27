@@ -9,7 +9,7 @@
 #include "Core/Player.h"
 #include "Core/PlayerReputation.h"
 #include "Common/Fonts/FontString.h"
-#include "GameFlow/GF.h"
+#include "Interface/MissionBriefing.h"
 #include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Network/LoginMgr.h"
