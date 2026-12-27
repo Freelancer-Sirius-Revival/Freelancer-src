@@ -41,7 +41,7 @@ The [random missions and population](#/atlas/random-missions-and-population) pag
 
 - **Random mission**: a mission offered on the job board of a base. The code calls its encounter a vignette ([[CRmVignetteMachine]], `RandomMissions\VignetteParams.ini`).
 - **Population**: the NPC ships that [[CSpacePop]] spawns around each player from the `encounter` entries of the surrounding zones, independent of missions.
-- **Population exclusion sphere**: a centre and a radius in `g_SpacePopExclusionSpheres`. [[CSpacePop]] spawns no population ship for a player inside a sphere and places none inside one.
+- **Population exclusion sphere**: a centre and a radius in `s_SpacePopExclusionSpheres`. [[CSpacePop]] spawns no population ship for a player inside a sphere and places none inside one.
 - **Mission zone**: a `[zone]` of a system INI for which [[SystemZone::Parse]] sets `Lawful`, `Unlawful` or both. Only mission zones are candidates for the objective of a random mission.
 - **Exclusion zone**: a `[zone]` that an asteroid field or nebula file lists under `[Exclusion Zones]`. An asteroid field has no asteroids inside the zone and a nebula is thinned out inside it. Not related to population exclusion spheres.
 
@@ -148,7 +148,7 @@ caption: The sphere list for one system: records with that system ID and records
 
 ```mermaid
 flowchart TB
-  Vignette["Random mission<br/>SystemID = mission system"] --> Add["Add record to g_SpacePopExclusionSpheres"]
+  Vignette["Random mission<br/>SystemID = mission system"] --> Add["Add record to s_SpacePopExclusionSpheres"]
   Story["Act_RandomPopSphere<br/>SystemID = 0"] --> Add
   Add --> OfSystem["Select records for the player's system"]
   OfSystem --> Around{"Player position inside a sphere?"}

@@ -2030,7 +2030,7 @@ struct PopSphereAccess {
     uintptr_t add = 0;
     uintptr_t remove = 0;
     int params = 0;  // 5 with the systemID parameter, 4 without
-    const uint8_t* vector = nullptr;  // &g_SpacePopExclusionSpheres
+    const uint8_t* vector = nullptr;  // &s_SpacePopExclusionSpheres
     long firstOffset = 0;             // the vector's first and last pointers (_First, _Last)
     long size = 0;
     long xOffset = 0;  // the record's members, from the PDB
