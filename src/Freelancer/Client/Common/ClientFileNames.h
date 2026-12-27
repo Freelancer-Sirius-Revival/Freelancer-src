@@ -88,3 +88,18 @@ inline constexpr UnreadName SOUND_CONFIG_NAMES[] = {
 inline constexpr UnreadName VOICE_NAMES[] = {
     {READ_ELSEWHERE, "mVoiceProp", WHOLE_SECTION},
 };
+
+// Debris (Debris.cpp). ArchetypeLoader.cpp of Common warns about the sections of the file.
+inline constexpr UnreadName DEBRIS_NAMES[] = {
+    {READ_NOWHERE, "Debris", "rotation_inertia"},
+    {READ_ELSEWHERE, EVERY_SECTION, WHOLE_SECTION},
+};
+
+// gate_tunnel.ini (GateTunnel.cpp). near_alpha and far_alpha count only in [layer].
+inline constexpr UnreadName GATE_TUNNEL_NAMES[] = {
+    {READ_NOWHERE, "gate_tunnel", "fade_distance"},
+    {READ_NOWHERE, "gate_tunnel", "far_alpha"},
+    {READ_NOWHERE, "gate_tunnel", "near_alpha"},
+    {READ_NOWHERE, "layer", "far_alpha_factor"},
+    {READ_NOWHERE, "layer", "near_alpha_factor"},
+};

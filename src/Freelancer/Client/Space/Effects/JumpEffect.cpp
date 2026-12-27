@@ -204,11 +204,6 @@ namespace
             {
                 s_JumpShipEffectDesc->IDs[JUMP_EFFECT_DONE_NONPLAYER].ID = CreateID(reader.GetValueString());
             }
-            else
-            {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                      "UNKNOWN jump ship effect parameter");
-            }
         }
     }
 } // namespace
@@ -233,6 +228,7 @@ void JumpEffectINILoad()
 
     if (!opened)
         return;
+    reader.WarnUnknownNames();
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("JumpGateEffect"))
@@ -332,11 +328,6 @@ void JumpEffectINILoad()
                         record.JumpBackgroundColor[index] = (unsigned char)(
                             (int)reader.GetValueFloat((unsigned)index));
                     }
-                }
-                else
-                {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                          "UNKNOWN jumpeffect parameter");
                 }
             }
 

@@ -99,6 +99,7 @@ int EffectArchLoadINI(char const* path, bool reload)
     INIReader reader;
     if (reader.Open(path, false) && reader.ReadHeader())
     {
+        reader.WarnUnknownNames();
         do
         {
             if (reader.IsHeader("Effect"))

@@ -157,6 +157,7 @@ void LightAnimationLoad(char const* path)
     INIReader reader;
     if (!reader.Open(path, false) || !reader.ReadHeader())
         return;
+    reader.WarnUnknownNames();
 
     do
     {

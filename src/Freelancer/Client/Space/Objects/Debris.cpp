@@ -6,6 +6,7 @@
 
 #include "Space/Effects/Action_Explode.h"
 #include "ClientObjDB.h"
+#include "Common/ClientFileNames.h"
 #include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Common/PhySys.h"
@@ -120,6 +121,7 @@ int LoadDebrisArchFile(char const* path, bool quiet)
     INIReader reader;
     if (reader.Open(path, false))
     {
+        reader.WarnUnknownNames(DEBRIS_NAMES);
         while (reader.ReadHeader())
         {
             if (reader.IsHeader("Debris"))

@@ -3,6 +3,7 @@
 #include "GateTunnel.h"
 
 #include "Space/Objects/ClientShipGameobj.h"
+#include "Common/ClientFileNames.h"
 #include "Common/Object.h"
 #include "Common/INIReader.h"
 #include "Common/Graphics/EngineLight.h"
@@ -768,6 +769,7 @@ void CGateTunnel::LoadINI(char const* path)
     INIReader reader;
     if (!reader.Open(path, false))
         return;
+    reader.WarnUnknownNames(GATE_TUNNEL_NAMES);
 
     CGateTunnel* tunnel = nullptr;
     while (reader.ReadHeader())

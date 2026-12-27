@@ -103,6 +103,11 @@ bool BeamEffectLoadSection(INIReader* reader)
         {
             current->ParseValue(reader);
         }
+        else
+        {
+            // Keys before the nickname are skipped.
+            reader->AcceptName();
+        }
         haveValue = reader->ReadValue();
     }
     if (current != nullptr)
@@ -143,6 +148,11 @@ bool VisEffectLoadSection(INIReader* reader)
                 char const* const texture = reader->GetValueString();
                 entry->Textures.push_back(std::string(TextOrEmpty(texture)));
             }
+        }
+        else
+        {
+            // Keys before the nickname are skipped.
+            reader->AcceptName();
         }
         haveValue = reader->ReadValue();
     }

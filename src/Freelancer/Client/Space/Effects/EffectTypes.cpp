@@ -226,11 +226,11 @@ bool LoadEffectTypeSection(INIReader* reader)
                           "pbubble ranges backwards");
                 }
             }
-            else
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: EffectType (%s) has unknown parameter (%s)",
-                      __FILE__, __LINE__, current->Nickname, reader->GetFileName());
-            }
+        }
+        else
+        {
+            // Keys before the nickname are skipped.
+            reader->AcceptName();
         }
         haveValue = reader->ReadValue();
     }
