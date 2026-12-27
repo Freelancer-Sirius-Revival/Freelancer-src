@@ -533,16 +533,16 @@ MissileTest g_MissileTest;
 bool EquipMissileTestShip(unsigned int playerId) {
     HMODULE server = GetModuleHandleA("server.dll");
     HMODULE common = GetModuleHandleA("common.dll");
-    const auto getLoadoutId = reinterpret_cast<FnIdByName>(GetProcAddress(server, "?GetLoadoutID@pub@@YAHAAIPBD@Z"));
-    const auto getEquipmentId = reinterpret_cast<FnIdByName>(GetProcAddress(server, "?GetEquipmentID@pub@@YAHAAIPBD@Z"));
+    const auto getLoadoutId = reinterpret_cast<FnIdByName>(FindExport(server, "?GetLoadoutID@pub@@YAHAAIPBD@Z"));
+    const auto getEquipmentId = reinterpret_cast<FnIdByName>(FindExport(server, "?GetEquipmentID@pub@@YAHAAIPBD@Z"));
     const auto getLoadout = reinterpret_cast<FnGetLoadout>(
-        GetProcAddress(server, "?GetLoadout@pub@@YAHAAUEquipDescVector@@ABI@Z"));
-    const auto getShipArch = reinterpret_cast<FnPlayerGetId>(GetProcAddress(server, "?GetShipID@Player@pub@@YAHABIAAI@Z"));
+        FindExport(server, "?GetLoadout@pub@@YAHAAUEquipDescVector@@ABI@Z"));
+    const auto getShipArch = reinterpret_cast<FnPlayerGetId>(FindExport(server, "?GetShipID@Player@pub@@YAHABIAAI@Z"));
     const auto setShipAndLoadout = reinterpret_cast<FnSetShipAndLoadout>(
-        GetProcAddress(server, "?SetShipAndLoadout@Player@pub@@YAHABIIABUEquipDescVector@@@Z"));
-    const auto destroyVector = reinterpret_cast<FnVectorMember>(GetProcAddress(common, "??1EquipDescVector@@QAE@XZ"));
+        FindExport(server, "?SetShipAndLoadout@Player@pub@@YAHABIIABUEquipDescVector@@@Z"));
+    const auto destroyVector = reinterpret_cast<FnVectorMember>(FindExport(common, "??1EquipDescVector@@QAE@XZ"));
     const auto cargoBay = reinterpret_cast<const char* const*>(
-        GetProcAddress(common, "?CARGO_BAY_HP_NAME@EquipDesc@@2UCacheString@@B"));
+        FindExport(common, "?CARGO_BAY_HP_NAME@EquipDesc@@2UCacheString@@B"));
     if (!getLoadoutId || !getEquipmentId || !getLoadout || !getShipArch || !setShipAndLoadout ||
         !destroyVector || !cargoBay) {
         WriteLogLine("\"event\":\"missile_test_setup\",\"ok\":false,\"detail\":\"exports\"");
@@ -599,13 +599,13 @@ bool EquipMissileTestShip(unsigned int playerId) {
 void LaunchTestMissile(unsigned int playerId, unsigned int ship, unsigned int system) {
     HMODULE server = GetModuleHandleA("server.dll");
     const auto createLoot = reinterpret_cast<FnCreateLoot>(
-        GetProcAddress(server, "?CreateLoot@SpaceObj@pub@@YAHAAIABULootInfo@12@@Z"));
+        FindExport(server, "?CreateLoot@SpaceObj@pub@@YAHAAIABULootInfo@12@@Z"));
     const auto destroyObject = reinterpret_cast<FnDestroyObject>(
-        GetProcAddress(server, "?Destroy@SpaceObj@pub@@YAHIW4DestroyType@@@Z"));
+        FindExport(server, "?Destroy@SpaceObj@pub@@YAHIW4DestroyType@@@Z"));
     const auto setTarget = reinterpret_cast<FnServerRequest>(
-        GetProcAddress(server, "?SetTarget@IServerImpl@@UAEXIABUSetTargetInfo@@@Z"));
+        FindExport(server, "?SetTarget@IServerImpl@@UAEXIABUSetTargetInfo@@@Z"));
     const auto fireWeapon = reinterpret_cast<FnServerRequest>(
-        GetProcAddress(server, "?FireWeapon@IServerImpl@@UAEXIABUFireWeaponInfo@@@Z"));
+        FindExport(server, "?FireWeapon@IServerImpl@@UAEXIABUFireWeaponInfo@@@Z"));
     void* const serverImpl = reinterpret_cast<void*>(GetProcAddress(server, "g_Server"));
     if (!createLoot || !destroyObject || !setTarget || !fireWeapon || !serverImpl) {
         WriteLogLine("\"event\":\"missile_launch\",\"ok\":false,\"detail\":\"exports\"");
@@ -641,7 +641,7 @@ void LaunchTestMissile(unsigned int playerId, unsigned int ship, unsigned int sy
         lootResult = createLoot(crateId, crate);
     } else {
         const auto createId = reinterpret_cast<FnCreateIdProbe>(
-            GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+            FindExport(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
         crateId = createId != nullptr ? createId(g_Config.missileTestObject.c_str()) : 0;
     }
     g_MissileTestTarget = lootResult == 0 ? crateId : 0;
@@ -672,10 +672,10 @@ void LaunchTestMissile(unsigned int playerId, unsigned int ship, unsigned int sy
     fire.end = fire.last;
     // The ship's own rounds before and after the shot.
     auto enumerateShipCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
-        GetProcAddress(server, "?EnumerateCargo@SpaceObj@pub@@YAHABIAAUCCargoEnumerator@2@@Z"));
+        FindExport(server, "?EnumerateCargo@SpaceObj@pub@@YAHABIAAUCCargoEnumerator@2@@Z"));
     if (enumerateShipCargo == nullptr) {
         enumerateShipCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
-            GetProcAddress(server, "?EnumerateCargo@SpaceObj@pub@@YAHABIAAUCargoEnumerator@2@@Z"));
+            FindExport(server, "?EnumerateCargo@SpaceObj@pub@@YAHABIAAUCargoEnumerator@2@@Z"));
     }
     auto shipRounds = [&]() {
         CargoCollector shipCargo;
@@ -771,12 +771,12 @@ void InstallMissileHooks(HMODULE serverDll) {
         return;
     }
     g_Missile.getVelocity = reinterpret_cast<FnPhySysGetVector>(
-        GetProcAddress(common, "?GetVelocity@PhySys@@YA?AVVector@@PBUCObject@@@Z"));
+        FindExport(common, "?GetVelocity@PhySys@@YA?AVVector@@PBUCObject@@@Z"));
     g_Missile.getAngularVelocityOS = reinterpret_cast<FnPhySysGetVector>(
-        GetProcAddress(common, "?GetAngularVelocityOS@PhySys@@YA?AVVector@@PBUCObject@@@Z"));
+        FindExport(common, "?GetAngularVelocityOS@PhySys@@YA?AVVector@@PBUCObject@@@Z"));
     g_Missile.getCurrentTime = reinterpret_cast<FnPhySysGetTime>(
         FindExport(common, "?GetCurrentTime@PhySys@@YA?AVIVP_Time@@I@Z"));
-    g_Missile.getId = reinterpret_cast<FnSimpleGetId>(GetProcAddress(common, "?GetID@CSimple@@QBEABIXZ"));
+    g_Missile.getId = reinterpret_cast<FnSimpleGetId>(FindExport(common, "?GetID@CSimple@@QBEABIXZ"));
     const bool resolved = ResolveTraceExports() && g_Missile.getVelocity && g_Missile.getAngularVelocityOS &&
                           g_Missile.getCurrentTime && g_Missile.getId;
     bool update = false;
@@ -849,7 +849,7 @@ void LaunchCopyWatchTick() {
 void InstallRcTraceHooks(HMODULE serverDll) {
     HMODULE common = GetModuleHandleA("common.dll");
     if (common != nullptr) {
-        g_RcGetId = reinterpret_cast<FnSimpleGetId>(GetProcAddress(common, "?GetID@CSimple@@QBEABIXZ"));
+        g_RcGetId = reinterpret_cast<FnSimpleGetId>(FindExport(common, "?GetID@CSimple@@QBEABIXZ"));
     }
     const bool begin = PatchModuleIat(serverDll, "Common.dll",
                                       "?RCBegin@PhySys@@YAXPAUCSimple@@ABVVector@@1ABVQuaternion@@1@Z",
@@ -988,7 +988,7 @@ unsigned int SolarSpawnObjectId() {
         return g_Projectiles.solarId;
     }
     const auto createId = reinterpret_cast<FnCreateIdProbe>(
-        GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+        FindExport(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
     if (createId != nullptr) {
         g_Projectiles.solarId = createId(g_Config.solarSpawnNickname.c_str());
     }
@@ -1032,23 +1032,23 @@ void ReadShipHealth(unsigned int ship, float& hull, float& shield) {
 bool SpawnTestSolar(unsigned int playerId, unsigned int ship, unsigned int system) {
     HMODULE server = GetModuleHandleA("server.dll");
     HMODULE common = GetModuleHandleA("common.dll");
-    const auto repAlloc = reinterpret_cast<FnRepAlloc>(GetProcAddress(server, "?Alloc@Reputation@pub@@YAHAAHABUFmtStr@@1@Z"));
+    const auto repAlloc = reinterpret_cast<FnRepAlloc>(FindExport(server, "?Alloc@Reputation@pub@@YAHAAHABUFmtStr@@1@Z"));
     const auto repSetAffiliation = reinterpret_cast<FnRepSetAffiliation>(
-        GetProcAddress(server, "?SetAffiliation@Reputation@pub@@YAHABHABI@Z"));
+        FindExport(server, "?SetAffiliation@Reputation@pub@@YAHABHABI@Z"));
     const auto repSetAttitude = reinterpret_cast<FnRepSetAttitude>(
-        GetProcAddress(server, "?SetAttitude@Reputation@pub@@YAHABH0M@Z"));
-    const auto playerGetRep = reinterpret_cast<FnPlayerGetRep>(GetProcAddress(server, "?GetRep@Player@pub@@YAHABIAAH@Z"));
+        FindExport(server, "?SetAttitude@Reputation@pub@@YAHABH0M@Z"));
+    const auto playerGetRep = reinterpret_cast<FnPlayerGetRep>(FindExport(server, "?GetRep@Player@pub@@YAHABIAAH@Z"));
     const auto repGetGroup = reinterpret_cast<FnIdByName>(
-        GetProcAddress(server, "?GetReputationGroup@Reputation@pub@@YAHAAIPBD@Z"));
+        FindExport(server, "?GetReputationGroup@Reputation@pub@@YAHAAIPBD@Z"));
     const auto createSolar = reinterpret_cast<FnCreateSolar>(
-        GetProcAddress(server, "?CreateSolar@SpaceObj@pub@@YAHAAIABUSolarInfo@12@@Z"));
+        FindExport(server, "?CreateSolar@SpaceObj@pub@@YAHAAIABUSolarInfo@12@@Z"));
     const auto submitState = reinterpret_cast<FnSubmitState>(
-        GetProcAddress(server, "?SubmitState@AI@pub@@YA?AW4OpRtype@12@IPAVCBaseOp@12@@Z"));
+        FindExport(server, "?SubmitState@AI@pub@@YA?AW4OpRtype@12@IPAVCBaseOp@12@@Z"));
     const auto getStateGraph = reinterpret_cast<FnGetStateGraph>(
-        GetProcAddress(common, "?GetStateGraph@StateGraph@pub@@YAHPBDW4Type@12@@Z"));
+        FindExport(common, "?GetStateGraph@StateGraph@pub@@YAHPBDW4Type@12@@Z"));
     const auto paramsCtor = reinterpret_cast<FnThiscallNoArgs>(
-        GetProcAddress(common, "??0CSetPersonalityParams@AI@pub@@QAE@XZ"));
-    const auto createId = reinterpret_cast<FnCreateIdProbe>(GetProcAddress(common, "?CreateID@@YAIPBD@Z"));
+        FindExport(common, "??0CSetPersonalityParams@AI@pub@@QAE@XZ"));
+    const auto createId = reinterpret_cast<FnCreateIdProbe>(FindExport(common, "?CreateID@@YAIPBD@Z"));
     if (!repAlloc || !repSetAffiliation || !repSetAttitude || !playerGetRep || !repGetGroup || !createSolar || !submitState ||
         !getStateGraph || !paramsCtor || !createId) {
         WriteGameEvent("\"event\":\"solar_spawn\",\"ok\":false,\"detail\":\"exports\"");
@@ -1156,9 +1156,9 @@ void SolarWatchTick(unsigned int ship, ULONGLONG nowMs) {
     using FnExistsAndAlive = int(__cdecl*)(unsigned int obj);
     HMODULE server = GetModuleHandleA("server.dll");
     const auto getAttitude =
-        reinterpret_cast<FnGetAttitude>(GetProcAddress(server, "?GetAttitude@Reputation@pub@@YAHABH0AAM@Z"));
+        reinterpret_cast<FnGetAttitude>(FindExport(server, "?GetAttitude@Reputation@pub@@YAHABH0AAM@Z"));
     const auto existsAndAlive =
-        reinterpret_cast<FnExistsAndAlive>(GetProcAddress(server, "?ExistsAndAlive@SpaceObj@pub@@YAHI@Z"));
+        reinterpret_cast<FnExistsAndAlive>(FindExport(server, "?ExistsAndAlive@SpaceObj@pub@@YAHI@Z"));
     const unsigned int solar = g_SolarSpawn.objectId;
     unsigned int target = 0;
     if (g_TraceFns.getTarget(solar, target) != 0) {
@@ -1225,10 +1225,10 @@ void InstallProjectileCount() {
         return;
     }
     g_Projectiles.hookTried = true;
-    void* const init = reinterpret_cast<void*>(GetProcAddress(common, "?Init@CProjectile@@UAEXABUCreateParms@1@@Z"));
-    void** const vtable = reinterpret_cast<void**>(GetProcAddress(common, "??_7CBeam@@6B@"));
+    void* const init = reinterpret_cast<void*>(FindExport(common, "?Init@CProjectile@@UAEXABUCreateParms@1@@Z"));
+    void** const vtable = reinterpret_cast<void**>(FindExport(common, "??_7CBeam@@6B@"));
     g_Projectiles.getOwner =
-        reinterpret_cast<FnProjectileOwner>(GetProcAddress(common, "?GetOwner@CProjectile@@QBEABIXZ"));
+        reinterpret_cast<FnProjectileOwner>(FindExport(common, "?GetOwner@CProjectile@@QBEABIXZ"));
     int slot = -1;
     for (int i = 0; init != nullptr && vtable != nullptr && g_Projectiles.getOwner != nullptr && i < 64; ++i) {
         if (vtable[i] == init) {

@@ -6,6 +6,7 @@
 
 #include "solar_shield_watch.h"
 #include "Decomp/PluginServer.h"
+#include "../export_lookup.h"
 
 DECOMP_PLUGIN_DECLARE("fl_probe_solar_shield", "");
 
@@ -24,7 +25,7 @@ namespace
     template <class Function>
     Function ServerExport(char const* name)
     {
-        return reinterpret_cast<Function>(GetProcAddress(GetModuleHandleA("Server.dll"), name));
+        return reinterpret_cast<Function>(FindExport(GetModuleHandleA("Server.dll"), name));
     }
 
     void DestroyHulls()

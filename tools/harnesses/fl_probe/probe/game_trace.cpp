@@ -145,7 +145,7 @@ bool DecompControllerMessages() {
         if (!server) {
             return false;
         }
-        s_Decomp = GetProcAddress(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCCargoEnumerator@2@@Z") != nullptr
+        s_Decomp = FindExport(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCCargoEnumerator@2@@Z") != nullptr
                        ? 1
                        : 0;
     }
@@ -565,9 +565,9 @@ void MaybeTracePositions() {
         return;
     }
     const auto getShip = reinterpret_cast<FnPlayerGetShip>(
-        GetProcAddress(server, "?GetShip@Player@pub@@YAHABIAAI@Z"));
+        FindExport(server, "?GetShip@Player@pub@@YAHABIAAI@Z"));
     const auto getLocation = reinterpret_cast<FnSpaceObjGetLocation>(
-        GetProcAddress(server, "?GetLocation@SpaceObj@pub@@YAHIAAVVector@@AAVMatrix@@@Z"));
+        FindExport(server, "?GetLocation@SpaceObj@pub@@YAHIAAVVector@@AAVMatrix@@@Z"));
     if (!getShip || !getLocation) {
         return;
     }
@@ -904,9 +904,9 @@ void LogGroupFeelings() {
     }
     HMODULE server = GetModuleHandleA("server.dll");
     const auto byName = reinterpret_cast<FnGroupByName>(
-        GetProcAddress(server, "?GetReputationGroup@Reputation@pub@@YAHAAIPBD@Z"));
+        FindExport(server, "?GetReputationGroup@Reputation@pub@@YAHAAIPBD@Z"));
     const auto feeling = reinterpret_cast<FnGroupFeeling>(
-        GetProcAddress(server, "?GetReputation@Reputation@pub@@YAHABI0AAM@Z"));
+        FindExport(server, "?GetReputation@Reputation@pub@@YAHABI0AAM@Z"));
     if (byName == nullptr || feeling == nullptr) {
         WriteLogLine("\"event\":\"group_feeling\",\"ok\":false");
         return;
@@ -943,10 +943,10 @@ void LogPlayerFeelings(unsigned int playerId) {
             continue;
         }
         const auto byName = reinterpret_cast<FnGroupByName>(
-            GetProcAddress(server, "?GetReputationGroup@Reputation@pub@@YAHAAIPBD@Z"));
-        const auto getRep = reinterpret_cast<FnPlayerGetRep>(GetProcAddress(server, "?GetRep@Player@pub@@YAHABIAAH@Z"));
+            FindExport(server, "?GetReputationGroup@Reputation@pub@@YAHAAIPBD@Z"));
+        const auto getRep = reinterpret_cast<FnPlayerGetRep>(FindExport(server, "?GetRep@Player@pub@@YAHABIAAH@Z"));
         const auto feeling = reinterpret_cast<FnRepFeeling>(
-            GetProcAddress(server, "?GetReputation@Reputation@pub@@YAHABHABIAAM@Z"));
+            FindExport(server, "?GetReputation@Reputation@pub@@YAHABHABIAAM@Z"));
         unsigned int group = 0;
         int rep = 0;
         float value = 0.0f;
@@ -1262,34 +1262,34 @@ bool ResolveTraceExports() {
     }
     TraceExports fns;
     fns.getShip = reinterpret_cast<FnPlayerGetId>(
-        GetProcAddress(server, "?GetShip@Player@pub@@YAHABIAAI@Z"));
+        FindExport(server, "?GetShip@Player@pub@@YAHABIAAI@Z"));
     fns.getSystem = reinterpret_cast<FnPlayerGetId>(
         FindExport(server, "?GetSystem@Player@pub@@YAHABIAAI@Z"));
     fns.getBase = reinterpret_cast<FnPlayerGetId>(
-        GetProcAddress(server, "?GetBase@Player@pub@@YAHABIAAI@Z"));
+        FindExport(server, "?GetBase@Player@pub@@YAHABIAAI@Z"));
     fns.inspectCash = reinterpret_cast<FnPlayerInspectCash>(
-        GetProcAddress(server, "?InspectCash@Player@pub@@YAHABIAAH@Z"));
+        FindExport(server, "?InspectCash@Player@pub@@YAHABIAAH@Z"));
     // The decomp's export names the enumerator CCargoEnumerator, the original's CargoEnumerator.
     fns.enumerateCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
-        GetProcAddress(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCCargoEnumerator@2@@Z"));
+        FindExport(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCCargoEnumerator@2@@Z"));
     if (fns.enumerateCargo == nullptr) {
         fns.enumerateCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
-            GetProcAddress(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCargoEnumerator@2@@Z"));
+            FindExport(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCargoEnumerator@2@@Z"));
     }
     fns.scanObjects = reinterpret_cast<FnScanObjects>(
         FindExport(server, "?ScanObjects@System@pub@@YAHABIQAIIABVVector@@MIAAI@Z"));
     fns.getLocation = reinterpret_cast<FnSpaceObjGetLocation>(
-        GetProcAddress(server, "?GetLocation@SpaceObj@pub@@YAHIAAVVector@@AAVMatrix@@@Z"));
+        FindExport(server, "?GetLocation@SpaceObj@pub@@YAHIAAVVector@@AAVMatrix@@@Z"));
     fns.getMotion = reinterpret_cast<FnObjGetMotion>(
-        GetProcAddress(server, "?GetMotion@SpaceObj@pub@@YAHIAAVVector@@0@Z"));
+        FindExport(server, "?GetMotion@SpaceObj@pub@@YAHIAAVVector@@0@Z"));
     fns.getHealth = reinterpret_cast<FnObjGetHealth>(
-        GetProcAddress(server, "?GetHealth@SpaceObj@pub@@YAHABIAAM1@Z"));
+        FindExport(server, "?GetHealth@SpaceObj@pub@@YAHABIAAM1@Z"));
     fns.getShieldHealth = reinterpret_cast<FnObjGetShieldHealth>(
-        GetProcAddress(server, "?GetShieldHealth@SpaceObj@pub@@YAHABIAAM1AA_N@Z"));
+        FindExport(server, "?GetShieldHealth@SpaceObj@pub@@YAHABIAAM1AA_N@Z"));
     fns.getTarget = reinterpret_cast<FnObjGetId>(
-        GetProcAddress(server, "?GetTarget@SpaceObj@pub@@YAHABIAAI@Z"));
+        FindExport(server, "?GetTarget@SpaceObj@pub@@YAHABIAAI@Z"));
     fns.getType = reinterpret_cast<FnObjGetType>(
-        GetProcAddress(server, "?GetType@SpaceObj@pub@@YAHIAAI@Z"));
+        FindExport(server, "?GetType@SpaceObj@pub@@YAHIAAI@Z"));
     const bool complete = fns.getShip && fns.getSystem && fns.getBase && fns.inspectCash &&
                           fns.enumerateCargo && fns.scanObjects && fns.getLocation &&
                           fns.getMotion && fns.getHealth && fns.getShieldHealth &&

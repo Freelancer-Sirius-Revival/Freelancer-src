@@ -38,7 +38,6 @@
 // Helpers local to this file.
 namespace
 {
-    unsigned int const NO_OBJECT_ID = 0;
     unsigned int const ANY_OBJECT_TYPE = 0xffffffff;
     // Metres. Ships leave the lane at a ring farther than this from the player.
     int s_TradeLaneEntryDistance = 5000;
@@ -1187,11 +1186,11 @@ namespace
 
         GuideTargets targets;
         targets.Origin =
-            PickLeaderDockTarget(system, leader, NO_OBJECT_ID, behind, TARGET_SEARCH_RANGE);
+            PickLeaderDockTarget(system, leader, (unsigned int)NO_OBJECT_ID, behind, TARGET_SEARCH_RANGE);
         if (wander)
         {
             if (targets.Origin == 0)
-                targets.Origin = PickLeaderDockTarget(system, leader, NO_OBJECT_ID, ANYWHERE,
+                targets.Origin = PickLeaderDockTarget(system, leader, (unsigned int)NO_OBJECT_ID, ANYWHERE,
                                                       NO_RANGE_LIMIT);
             targets.Destination = targets.Origin;
             return targets;
@@ -1214,7 +1213,7 @@ namespace
         PathPointRange const range = GetTargetRange(*plan, true);
         GuideTargets targets;
         targets.Destination = system->PickPathDockTarget(
-            leader.ClassIDs, affiliation, NO_OBJECT_ID, path, range.First, range.Last,
+            leader.ClassIDs, affiliation, (unsigned int)NO_OBJECT_ID, path, range.First, range.Last,
             0.0f, ANY_OBJECT_TYPE);
 
         std::vector<int> points;
@@ -1241,11 +1240,11 @@ namespace
     {
         GuideTargets targets;
         if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE)
-            targets.Destination = PickLeaderDockTarget(system, leader, NO_OBJECT_ID,
+            targets.Destination = PickLeaderDockTarget(system, leader, (unsigned int)NO_OBJECT_ID,
                                                        leader->Position, TARGET_SEARCH_RANGE);
         if (targets.Destination == 0)
             targets.Destination =
-                PickLeaderDockTarget(system, leader, NO_OBJECT_ID, ANYWHERE, NO_RANGE_LIMIT);
+                PickLeaderDockTarget(system, leader, (unsigned int)NO_OBJECT_ID, ANYWHERE, NO_RANGE_LIMIT);
         targets.Origin =
             PickLeaderDockTarget(system, leader, targets.Destination, ANYWHERE, NO_RANGE_LIMIT);
         return targets;

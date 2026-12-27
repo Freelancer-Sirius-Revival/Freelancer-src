@@ -8,6 +8,7 @@
 
 #include "Decomp/PluginClient.h"
 #include "Server/SpaceObjInfo.h"
+#include "../export_lookup.h"
 
 #include <windows.h>
 #include <stdio.h>
@@ -43,7 +44,7 @@ namespace
     template <class Function>
     Function Export(char const* module, char const* name)
     {
-        return reinterpret_cast<Function>(GetProcAddress(GetModuleHandleA(module), name));
+        return reinterpret_cast<Function>(FindExport(GetModuleHandleA(module), name));
     }
 
     void Log(char const* contents, char const* result)

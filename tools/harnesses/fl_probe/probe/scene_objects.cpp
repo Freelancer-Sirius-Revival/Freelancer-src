@@ -234,9 +234,9 @@ void ResolveCommonObjectAccess() {
         return;
     }
     a.resolved = true;
-    a.findFirst = reinterpret_cast<FnObjectFindFirst>(GetProcAddress(common, "?FindFirst@CObject@@SAPAU1@W4Class@1@@Z"));
-    a.findNext = reinterpret_cast<FnObjectFindNext>(GetProcAddress(common, "?FindNext@CObject@@SAPAU1@XZ"));
-    a.getOwner = reinterpret_cast<FnProjectileGetOwner>(GetProcAddress(common, "?GetOwner@CProjectile@@QBEABIXZ"));
+    a.findFirst = reinterpret_cast<FnObjectFindFirst>(FindExport(common, "?FindFirst@CObject@@SAPAU1@W4Class@1@@Z"));
+    a.findNext = reinterpret_cast<FnObjectFindNext>(FindExport(common, "?FindNext@CObject@@SAPAU1@XZ"));
+    a.getOwner = reinterpret_cast<FnProjectileGetOwner>(FindExport(common, "?GetOwner@CProjectile@@QBEABIXZ"));
     WriteLogLine(std::string("\"event\":\"common_objects_access\",\"find_first\":") +
                  (a.findFirst != nullptr ? "true" : "false") + ",\"find_next\":" +
                  (a.findNext != nullptr ? "true" : "false") + ",\"get_owner\":" +
@@ -811,7 +811,7 @@ FnCreateId SceneCreateId() {
         if (common != nullptr) {
             fn = reinterpret_cast<FnCreateId>(GetProcAddress(common, "CreateID"));
             if (fn == nullptr) {
-                fn = reinterpret_cast<FnCreateId>(GetProcAddress(common, "?CreateID@@YAIPBD@Z"));
+                fn = reinterpret_cast<FnCreateId>(FindExport(common, "?CreateID@@YAIPBD@Z"));
             }
         }
     }
@@ -1170,7 +1170,7 @@ bool ScenePoint(const std::string& spec, double out[3], float* rotOut) {
         return true;
     }
     const auto getHardpoint = reinterpret_cast<FnGetHardpoint>(
-        GetProcAddress(GetModuleHandleA("server.dll"), "?GetHardpoint@SpaceObj@pub@@YAHABIPBDPAVVector@@PAVMatrix@@@Z"));
+        FindExport(GetModuleHandleA("server.dll"), "?GetHardpoint@SpaceObj@pub@@YAHABIPBDPAVVector@@PAVMatrix@@@Z"));
     float hp[3] = {};
     float hpRot[9] = {};
     if (getHardpoint == nullptr || !HardpointGuarded(getHardpoint, id, hardpoint.c_str(), hp, hpRot)) {

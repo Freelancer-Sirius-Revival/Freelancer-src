@@ -5,6 +5,7 @@
 // The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
 #include "Decomp/PluginClient.h"
+#include "../export_lookup.h"
 
 #include <windows.h>
 #include <stdio.h>
@@ -38,7 +39,7 @@ namespace
     template <class Function>
     Function ServerExport(char const* name)
     {
-        return reinterpret_cast<Function>(GetProcAddress(GetModuleHandleA("Server.dll"), name));
+        return reinterpret_cast<Function>(FindExport(GetModuleHandleA("Server.dll"), name));
     }
 
     void LightFuse(char const* fuseName)

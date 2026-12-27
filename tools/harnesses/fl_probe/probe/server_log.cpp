@@ -78,7 +78,7 @@ void KeepPlayerInvulnerable() {
     }
     g_ServerSide.invulnerableShip = ship;
     const auto setInvincible = reinterpret_cast<FnSetInvincible>(
-        GetProcAddress(GetModuleHandleA("server.dll"), "?SetInvincible@SpaceObj@pub@@YAHI_N0M@Z"));
+        FindExport(GetModuleHandleA("server.dll"), "?SetInvincible@SpaceObj@pub@@YAHI_N0M@Z"));
     const int result = setInvincible != nullptr ? setInvincible(ship, true, false, 0.0f) : -1;
     char msg[200];
     std::snprintf(msg, sizeof(msg),
@@ -258,7 +258,7 @@ void WatchObjectsTick() {
         return;
     }
     const auto createId = reinterpret_cast<FnCreateIdProbe>(
-        GetProcAddress(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
+        FindExport(GetModuleHandleA("common.dll"), "?CreateID@@YAIPBD@Z"));
     g_WatchStates.resize(g_Config.watchObjects.size());
     for (size_t i = 0; i < g_Config.watchObjects.size(); ++i) {
         const ProbeConfig::WatchObject& spec = g_Config.watchObjects[i];
