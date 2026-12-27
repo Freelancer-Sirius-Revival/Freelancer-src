@@ -90,7 +90,7 @@ Approximate times, without the waits for locks:
 | `full` | 25 minutes |
 | `menus_mp` | 4 minutes |
 | `engine` | 20 s |
-| `story` | 1 minute |
+| `story` | 6 minutes |
 | `flhook` | 31 minutes |
 | `compat` | 1 minute; the first run also copies the original installation |
 
