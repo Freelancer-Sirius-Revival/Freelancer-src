@@ -211,7 +211,7 @@ namespace
 		CheckError("absent GetSystem", GetSystem(ABSENT_CLIENT), Error::PlayerNotLoggedIn);
 		CheckError("absent GetGroupID", GetGroupID(ABSENT_CLIENT), Error::InvalidClientId);
 		CheckError("absent GetGroupMembers", GetGroupMembers(ABSENT_CLIENT), Error::PlayerNotLoggedIn);
-		CheckError("absent AddToGroup", AddToGroup(ABSENT_CLIENT, 1), Error::InvalidClientId);
+		CheckError("absent AddToGroup", AddToGroup(ABSENT_CLIENT, static_cast<PlayerGroupID>(1)), Error::InvalidClientId);
 		CheckError("absent MarkObj", MarkObj(ABSENT_CLIENT, 1, 1), Error::PlayerNotLoggedIn);
 		CheckError("absent GetPvpKills", GetPvpKills(ABSENT_CLIENT), Error::PlayerNotLoggedIn);
 		CheckError("absent IncrementPvpKills", IncrementPvpKills(ABSENT_CLIENT), Error::PlayerNotLoggedIn);
@@ -256,7 +256,7 @@ namespace
 		CheckError("system of no nickname", Hk::Player::GetSystemByNickname("no_such_system"), Error::InvalidSystem);
 
 		const auto affiliation = Hk::Solar::GetAffiliation(base);
-		uint police = 0;
+		ReputationGroupID police = NO_AFFILIATION;
 		pub::Reputation::GetReputationGroup(police, "li_p_grp");
 		CheckValue("affiliation of a base", affiliation, police);
 		CheckValue("affiliation of its object", Hk::Solar::GetAffiliation(Universe::GetBase(base)->SpaceObjectID), police);
@@ -329,7 +329,7 @@ namespace
 		CheckOk("SetRep", SetRep(client, L"li_n_grp", 0.5f));
 		const auto rep = GetRep(client, L"li_n_grp");
 		Check("rep", rep.has_value() && Near(rep.value(), 0.5, 0.001), std::to_string(rep.has_value() ? rep.value() : -9));
-		uint group = 0;
+		ReputationGroupID group = NO_AFFILIATION;
 		pub::Reputation::GetReputationGroup(group, "li_n_grp");
 		CheckOk("rep by group id", GetRep(name, group));
 		CheckError("SetRep of no group", SetRep(client, L"no_such_grp", 0.5f), Error::InvalidRepGroup);
@@ -366,8 +366,8 @@ namespace
 		CheckError("client of ship 0", Hk::Client::GetClientIdByShip(0), Error::InvalidShip);
 		Check("IsInRange on a base", !IsInRange(client, 1e9f));
 
-		CheckValue("group", GetGroupID(client), 0);
-		CheckError("AddToGroup of no group", AddToGroup(client, 4711), Error::InvalidGroupId);
+		CheckValue("group", GetGroupID(client), NO_PLAYER_GROUP_ID);
+		CheckError("AddToGroup of no group", AddToGroup(client, static_cast<PlayerGroupID>(4711)), Error::InvalidGroupId);
 		const auto members = GetGroupMembers(client);
 		Check("group members", members.has_value() && members.value().size() == 1 && members.value()[0].character == name);
 		CheckOk("PlaySoundEffect", Hk::Client::PlaySoundEffect(client, CreateID("ui_receive_money")));
