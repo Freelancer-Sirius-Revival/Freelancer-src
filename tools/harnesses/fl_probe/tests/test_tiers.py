@@ -29,6 +29,7 @@ SCENARIOS = {
     "n_smoke_missions": "missions, smoke",
     "o_smoke": "smoke",
     "p_story": "story",
+    "p_story_paths": "story_paths",
     "p_menus": "menus",
     "q_menus_mp": "menus_mp",
 }
@@ -82,6 +83,7 @@ class SelectPassTest(unittest.TestCase):
         self.assertEqual(self.select("engine", "compat"), ["i_engine", "h_compat"])
         self.assertEqual(self.select("measure"), ["m_measure"])
         self.assertEqual(self.select("story"), ["p_story"])
+        self.assertEqual(self.select("story_paths"), ["p_story_paths"])
         self.assertEqual(self.select("menus_mp", "menus"), ["a_quick", "p_menus", "q_menus_mp"])
         self.assertEqual(self.select("guide", "full")[-3:], ["f_full", "i_engine", "g_guide"])
 
