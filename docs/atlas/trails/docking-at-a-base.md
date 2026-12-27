@@ -51,7 +51,7 @@ to: response, false\);
 
 ## Port assignment and queueing
 
-On `DOCK_HOST_RESPONSE_PROCEED` Content calls `pub::SpaceObj::Dock` with the port and breaks up the ship's formation, except at a jump gate, airlock gate or jump hole, where the other members dock behind the ship. On `BUSY` the ship joins `g_DockWaitingShips` behind the waiting players when it is a player's ship, has a player in its formation or is a mission or random mission ship, and at the end otherwise.
+On `DOCK_HOST_RESPONSE_PROCEED` Content calls `pub::SpaceObj::Dock` with the port and breaks up the ship's formation, except at a jump gate, airlock gate or jump hole, where the other members dock behind the ship. On `BUSY` the ship joins `s_DockWaitingShips` behind the waiting players when it is a player's ship, has a player in its formation or is a mission or random mission ship, and at the end otherwise.
 
 :::excerpt HandleDockRequest
 from: if \(response == DOCK_HOST_RESPONSE_PROCEED\)
