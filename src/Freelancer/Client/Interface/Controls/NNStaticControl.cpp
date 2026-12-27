@@ -30,10 +30,10 @@
 #include <math.h>
 #include <string.h>
 
-CWinfactory<CNNStaticControl> g_StaticControlFactory("StaticControl");
-
 namespace
 {
+    CWinfactory<CNNStaticControl> s_StaticControlFactory("StaticControl");
+
     // Smallest squared difference from the start angles that Update corrects.
     float const ANGLE_EPSILON_SQUARED = 0.0001f;
     // Vertical, in degrees.

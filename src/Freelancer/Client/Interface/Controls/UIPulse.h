@@ -35,14 +35,14 @@ bool NNUIPulseDirection();
 extern ColorRGBA8 g_HUDChromeColorRGBA;
 
 // The [Interface] settings can change cyan, amber and grey.
-extern ColorRGBA8 g_NNPaletteCyan;      // idle
-extern ColorRGBA8 g_NNPaletteGreen;     // friendly
-extern ColorRGBA8 g_NNPaletteRed;       // hostile
-extern ColorRGBA8 g_NNPaletteAmber;     // pulse
-extern ColorRGBA8 g_NNPalettePurple;
-extern ColorRGBA8 g_NNPaletteBlue;
-extern ColorRGBA8 g_NNPaletteGrey;      // inactive
-extern ColorRGBA8 g_NNPalettePaleGreen;
-extern ColorRGBA8 g_NNPalettePink;
-extern ColorRGBA8 g_NNPaletteWhite;     // neutral
-extern ColorRGBA8 g_NNPaletteViolet;
+extern ColorRGBA8 g_NNPaletteCyan;              // idle
+extern ColorRGBA8 const NN_PALETTE_GREEN;       // friendly
+extern ColorRGBA8 const NN_PALETTE_RED;         // hostile
+extern ColorRGBA8 g_NNPaletteAmber;             // pulse
+extern ColorRGBA8 const NN_PALETTE_PURPLE;
+extern ColorRGBA8 const NN_PALETTE_BLUE;
+extern ColorRGBA8 g_NNPaletteGrey;              // inactive
+extern ColorRGBA8 const NN_PALETTE_PALE_GREEN;
+extern ColorRGBA8 const NN_PALETTE_PINK;
+extern ColorRGBA8 const NN_PALETTE_WHITE;       // neutral
+extern ColorRGBA8 const NN_PALETTE_VIOLET;

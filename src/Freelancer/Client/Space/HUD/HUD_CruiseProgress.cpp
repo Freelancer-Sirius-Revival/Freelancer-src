@@ -160,7 +160,7 @@ void CHUD_CruiseProgress::Draw()
     {
         m_Charging = false;
         text->SetCachedDraw(false, false);
-        text->SetColourOverride(g_NNPaletteRed, true);
+        text->SetColourOverride(NN_PALETTE_RED, true);
         int const seconds = (int)ceilf(-elapsed);
         // No '%' at the end: the CRT rejects an incomplete conversion.
         swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d", m_CountdownCaption, seconds);

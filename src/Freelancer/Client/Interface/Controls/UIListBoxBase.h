@@ -60,7 +60,3 @@ private:
     CUIListBoxBase(CUIListBoxBase const&) = delete;
     CUIListBoxBase& operator=(CUIListBoxBase const&) = delete;
 };
-
-// Colours of the frame.
-extern ColorRGBA8 g_ListBoxShadeRGBA;
-extern ColorRGBA8 g_ListBoxLightRGBA;

@@ -8,12 +8,17 @@
 #include "EngBase/IEngineInstance.h"
 #include "CliArch.h"
 
+#include <array>
+#include <string>
 #include <vector>
 
 struct AnimScriptSet;
+struct FmtStr;
 
-// "Sector C4" instead of "Sector 4C": [Interface] sector_letter_first of decomp_extended.ini.
-extern bool g_SectorLetterFirst;
+// The string ids of the two characters in the name of a sector, "C" and "4" in "Sector C4".
+// [Interface] sector_letter_first sets their order. sector: the row in the low three bits, the
+// column in the next three.
+std::array<unsigned, 2> GetSectorNameIDs(unsigned sector);
 
 // The display name of a reputation instance. An empty one is built from the pilot's name and
 // stored.
@@ -23,6 +28,9 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end);
 // terminator.
 void MiscUtilAppendIDs(wchar_t** cursor, wchar_t const* end, unsigned ids);
 
+// The text of FmtStr::Sprintf, with at most 0xfff characters.
+std::wstring FmtStrText(FmtStr const& fmt);
+
 // The size of a buffer for FormatGroupedNumber, with the terminator.
 constexpr int GROUPED_NUMBER_SIZE = 0xff;
 
@@ -30,6 +38,12 @@ constexpr int GROUPED_NUMBER_SIZE = 0xff;
 // dollar sign. Only values below 1,000,000,000 have correct groups. out has GROUPED_NUMBER_SIZE
 // characters; a prefix that does not fit is cut.
 void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs);
+
+// The same text as a string.
+std::wstring GroupedNumberText(int value, int prefixIDs);
+
+// The text of swprintf, with at most 0xfff characters.
+std::wstring FormatText(wchar_t const* format, ...);
 
 // The caller frees the copy. *out also gets it.
 wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids);

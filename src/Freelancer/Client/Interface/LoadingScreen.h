@@ -73,9 +73,6 @@ private:
     CLoadingScreen& operator=(CLoadingScreen const&) = delete;
 };
 
-// The bar is visible.
-extern bool g_LoadingScreenStarted;
-
 void LoadingScreenCreateProgressBar();
 void LoadingScreenRegister();
 void LoadingScreenStart();

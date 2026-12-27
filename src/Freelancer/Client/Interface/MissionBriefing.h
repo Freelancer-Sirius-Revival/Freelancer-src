@@ -8,3 +8,8 @@
 #include "Core/IEnvironment.h"
 
 IEnvironment* GetMissionBriefingState();
+
+// True while the briefing creates its nav map, which then shows the mission and leaves with
+// RequestMissionBriefingContinue.
+bool IsMissionBriefingNavMapUp();
+void RequestMissionBriefingContinue();

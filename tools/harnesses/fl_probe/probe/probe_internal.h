@@ -1034,7 +1034,7 @@ struct Win3DAccess {
     long parentOffset = -1;
     long userDataOffset = -1;
     // The direct lookup: s_Registry (count, head, tail), the interface camera
-    // g_Win3DSceneCamera, CWin3D::Flags and CWin3D::Placement, and the CSpaceCamera members of
+    // s_Win3DSceneCamera, CWin3D::Flags and CWin3D::Placement, and the CSpaceCamera members of
     // the screen mapping.
     bool registryOk = false;
     const uint8_t* registry = nullptr;

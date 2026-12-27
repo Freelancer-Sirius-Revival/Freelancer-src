@@ -42,6 +42,7 @@ public:
     static bool RunModalMessage(char const* message);
 
 private:
+    Win3DModalScope m_ModalScope;
     // Whether the cursor was drawn before the box opened.
     bool m_CursorDrawFlag;
     CNNTextControl* m_Text;

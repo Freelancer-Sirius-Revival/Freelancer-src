@@ -17,7 +17,6 @@
 #include "GameFlow/NavBar.h"
 #include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNModal.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
@@ -199,8 +198,7 @@ void CNNMissionMessage::ShowScannerName()
     GetShipPilotNameWhole(object, &pilot.Name);
     if (pilot.Name.Text != nullptr && pilot.Name.Text[0] != 0)
     {
-        wcscpy(g_NNTextScratchB, pilot.Name.Text);
-        m_Title->SetText(g_NNTextScratchB);
+        m_Title->SetText(pilot.Name.Text);
     }
 }
 
@@ -249,9 +247,9 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
 
     if (m_Kind == MISSION_MESSAGE_POP_UP)
     {
-        s_NNMissionMessageTitle.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-        CharUpperW(g_NNTextScratchB);
-        m_Title->SetText(g_NNTextScratchB);
+        std::wstring title = FmtStrText(s_NNMissionMessageTitle);
+        CharUpperW(title.data());
+        m_Title->SetText(title.c_str());
 
         if ((s_NNMissionMessageButtons & POP_UP_BUTTON_YES) != 0)
         {
@@ -330,8 +328,7 @@ bool CNNMissionMessage::Create(CWin3D*, void* data)
     m_Text = CreateRichTextWin("MissionMessageText", 0.77f, 0.37f, &textOffset,
                                RICH_TEXT_AUTO_SCROLLBAR);
 
-    s_NNMissionMessageText.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    SetPaneText(m_Text, g_NNTextScratchB);
+    SetPaneText(m_Text, FmtStrText(s_NNMissionMessageText).c_str());
 
     SetOffset(0.0f, 0.076f, -1.288f);
     SetPosition(&Placement.translation);

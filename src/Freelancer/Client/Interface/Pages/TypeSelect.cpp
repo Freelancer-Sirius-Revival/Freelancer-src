@@ -4,7 +4,6 @@
 
 #include "TypeSelect.h"
 
-#include "Core/Globals.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"
@@ -262,18 +261,11 @@ void CTypeSelect::BuildVersion()
     versionText->Init("Normal", &versionPos, nullptr, MAIN_COLUMN_BOX_WIDTH, MAIN_COLUMN_BOX_HEIGHT,
                       NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    wchar_t format[0x100];
-    GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
-    // The game's version is in the high word.
-    unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
-    wchar_t text[0x100];
-    swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
-    // The version of the decomp follows.
-    size_t const gameVersionLength = wcslen(text);
-    swprintf(text + gameVersionLength, _countof(text) - gameVersionLength,
+    wchar_t decompVersion[0x100];
+    swprintf(decompVersion, _countof(decompVersion),
              DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
              DecompVersion::MINOR, DecompVersion::PATCH);
-    versionText->SetText(text);
+    versionText->SetText((GameVersionText() + decompVersion).c_str());
 }
 
 // Deletes the pictures and the version line. The buttons are members.

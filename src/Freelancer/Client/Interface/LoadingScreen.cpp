@@ -24,18 +24,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
-bool g_LoadingScreenStarted = false;
-
 namespace
 {
     // After Reset.
     constexpr double BAR_DELAY_SECONDS = 2.0;
     constexpr float MIN_UPDATE_INTERVAL_SECONDS = 0.05f;
     constexpr float RESTART_ANIMATION_STEP = -1.0f;
-} // namespace
 
-namespace
-{
+    // The bar is visible.
+    bool s_LoadingScreenStarted = false;
+
     CLoadingScreen s_LoadingScreen;
 } // namespace
 
@@ -44,7 +42,7 @@ CLoadingProgressBar::CLoadingProgressBar()
     Period = 3.0f;
     Bar = nullptr;
     Text = nullptr;
-    g_LoadingScreenStarted = false;
+    s_LoadingScreenStarted = false;
     Flags &= ~WIN3D_ACTIVE;
     Fraction = 0.0f;
 }
@@ -80,7 +78,7 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
 // Retail: 0x00578cd0
 void CLoadingProgressBar::Update()
 {
-    if (g_LoadingScreenStarted)
+    if (s_LoadingScreenStarted)
     {
         SetHiddenWithChildren(false);
         Flags |= WIN3D_ACTIVE;
@@ -96,7 +94,7 @@ void CLoadingProgressBar::Update()
 // Retail: 0x00578d10
 void CLoadingProgressBar::UpdateInactive()
 {
-    if (g_LoadingScreenStarted)
+    if (s_LoadingScreenStarted)
     {
         SetHiddenWithChildren(false);
         Flags |= WIN3D_ACTIVE;
@@ -112,7 +110,7 @@ void CLoadingProgressBar::Draw()
 // Retail: 0x00579110
 CLoadingScreen::CLoadingScreen()
 {
-    g_LoadingScreenStarted = false;
+    s_LoadingScreenStarted = false;
     m_Clear = true;
     m_Disabled = false;
     m_ProgressBar = nullptr;
@@ -130,7 +128,7 @@ void CLoadingScreen::Refresh()
         return;
 
     long long const now = Timing::ReadTicks();
-    if (!g_LoadingScreenStarted)
+    if (!s_LoadingScreenStarted)
     {
         long long const sinceReset = now - m_ResetTicks;
         if (Timing::Seconds(sinceReset) > BAR_DELAY_SECONDS)
@@ -147,7 +145,7 @@ void CLoadingScreen::Refresh()
 // Retail: 0x00578f50
 void CLoadingScreen::Start()
 {
-    g_LoadingScreenStarted = true;
+    s_LoadingScreenStarted = true;
     Update(RESTART_ANIMATION_STEP);
 }
 
@@ -174,7 +172,7 @@ void CLoadingScreen::Update(float deltaSeconds)
         ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
     }
 
-    if (m_ProgressBar != nullptr && g_LoadingScreenStarted)
+    if (m_ProgressBar != nullptr && s_LoadingScreenStarted)
     {
         Win3DBeginDraw();
         CLoadingProgressBar* const bar = m_ProgressBar;
@@ -239,7 +237,7 @@ void LoadingScreenRegister()
 void CLoadingScreen::Reset()
 {
     s_LoadingScreen.m_ResetTicks = Timing::ReadTicks();
-    g_LoadingScreenStarted = false;
+    s_LoadingScreenStarted = false;
     s_LoadingScreen.m_Clear = false;
 }
 
@@ -287,6 +285,6 @@ void CLoadingScreen::SetClear(bool value)
 // Retail: 0x00579290
 void LoadingScreenStart()
 {
-    g_LoadingScreenStarted = true;
+    s_LoadingScreenStarted = true;
     s_LoadingScreen.Update(RESTART_ANIMATION_STEP);
 }

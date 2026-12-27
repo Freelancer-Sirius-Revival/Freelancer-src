@@ -25,7 +25,6 @@
 #include "NeuroNet/NavMap/NNNavMap.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Space/PlayerBehavior.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Space/Environment/StarSys.h"
@@ -108,16 +107,9 @@ namespace
         return group;
     }
 
-    void AppendScratchB(RenderDisplayList& card)
+    void AppendText(RenderDisplayList& card, std::wstring const& text)
     {
-        AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
-                              card, false);
-    }
-
-    void AppendText(RenderDisplayList& card, wchar_t const* text)
-    {
-        wcscpy(g_NNTextScratchB, text);
-        AppendScratchB(card);
+        AppendTextMaybeXMLRdl(text.c_str(), (unsigned)text.size(), card, false);
     }
 
     // The title and the indent of the first item.
@@ -133,11 +125,7 @@ namespace
     void AppendPricedItem(RenderDisplayList& card, unsigned nameIDs, float price)
     {
         LoadIDsIntoRdl(nameIDs, card);
-        FormatGroupedNumber(g_NNTextScratchA, (int)price, -1);
-        wcscpy(g_NNTextScratchB, PRICE_LEAD);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        wcscat(g_NNTextScratchB, ITEM_TAIL);
-        AppendScratchB(card);
+        AppendText(card, PRICE_LEAD + GroupedNumberText((int)price, -1) + ITEM_TAIL);
     }
 
     // out is empty when there is no string.
@@ -148,9 +136,9 @@ namespace
     }
 
     // Without a percent sign.
-    void FormatPercentLine(wchar_t* out, int value)
+    std::wstring PercentLine(int value)
     {
-        _swprintf(out, L"%d\n", value);
+        return std::to_wstring(value) + LINE_BREAK;
     }
 
     // A waypoint always counts as known.
@@ -162,11 +150,11 @@ namespace
         return visit;
     }
 
-    void FormatPlayerWaypointNumber(wchar_t* out, int waypointIndex)
+    std::wstring PlayerWaypointNumberLine(int waypointIndex)
     {
         PlayerWaypointRecord const* const record = GetPlayerWaypoint(waypointIndex);
         int const number = record != nullptr ? record->AutoID : waypointIndex + 1;
-        swprintf(out, g_NNTextScratchCapacity, L" %d\n", number);
+        return L" " + std::to_wstring(number) + LINE_BREAK;
     }
 
     // The first numbered stop of the route, so that the waypoint of a random mission shows its
@@ -410,14 +398,9 @@ namespace
         if (player == nullptr)
             return;
 
-        int const capacity = g_NNTextScratchCapacity;
-        GetIDsStringWWithRawFallback((unsigned)systemName, g_NNTextScratchA, capacity);
-        wcscpy(g_NNTextScratchB, g_NNTextScratchA);
-        GetIDsStringWWithRawFallback(IDS_SYSTEM_COMMA, g_NNTextScratchA, capacity);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        NavMapSectorName(&player->GetPosition(), g_NNTextScratchA);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        AppendScratchB(card);
+        wchar_t sector[0x100];
+        NavMapSectorName(&player->GetPosition(), sector);
+        AppendText(card, GetIDsText((unsigned)systemName) + GetIDsText(IDS_SYSTEM_COMMA) + sector);
 
         Universe::IZone const* const zone = NavMapZoneAt(
             system, &player->GetPosition(), true, false, false);
@@ -430,17 +413,9 @@ namespace
         LoadIDsIntoRdl((unsigned)zone->GetIDsInfo(), card);
     }
 
-    // Appends to g_NNTextScratchB.
-    void AddLineText(unsigned ids)
-    {
-        GetIDsStringWWithRawFallback(ids, g_NNTextScratchA, g_NNTextScratchCapacity);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-    }
-
-    void AddAttitudeLine(IObjRW const* player, IObjRW const* object)
+    std::wstring AttitudeLine(IObjRW const* player, IObjRW const* object)
     {
         AttitudeClass const attitude = GetAttitudeClass(player, object);
-        AddLineText(IDS_ATTITUDE);
         unsigned attitudeIDs = 0;
         if (IsPlayerGroupMember(player, object))
             attitudeIDs = IDS_GROUP_MEMBER;
@@ -450,74 +425,65 @@ namespace
             attitudeIDs = IDS_ATTITUDE_NEUTRAL;
         else if (attitude == ATTITUDE_FRIENDLY)
             attitudeIDs = IDS_ATTITUDE_FRIENDLY;
+        std::wstring line = GetIDsText(IDS_ATTITUDE);
         if (attitudeIDs != 0)
-            AddLineText(attitudeIDs);
-        wcscat(g_NNTextScratchB, LINE_BREAK);
+            line += GetIDsText(attitudeIDs);
+        return line + LINE_BREAK;
     }
 
-    void AddHullAndShieldLines(CSimple const* simple)
+    std::wstring HullAndShieldLines(CSimple const* simple)
     {
         float const maxHitPts = simple->GetMaxHitPts();
         int const hull = (int)((double)simple->GetHitPts() / maxHitPts * 100.0);
-        AddLineText(IDS_HEALTH);
-        FormatPercentLine(g_NNTextScratchA, hull);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
+        std::wstring const hullLine = GetIDsText(IDS_HEALTH) + PercentLine(hull);
 
         if (!IsObjectClass(simple, CObject::CLASS_EQ_OBJ))
-            return;
+            return hullLine;
         float shieldMax = 0.0f;
         float shieldCur = 0.0f;
         HUDSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(simple)),
                                  &shieldMax, &shieldCur, nullptr);
         if (shieldMax <= 0.0f)
-            return;
+            return hullLine;
         int const shield = (int)((double)shieldCur / shieldMax * 100.0);
-        AddLineText(IDS_SHIELD);
-        FormatPercentLine(g_NNTextScratchA, shield);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
+        return hullLine + GetIDsText(IDS_SHIELD) + PercentLine(shield);
     }
 
-    // Returns the info card of the ship's faction, 0 without one.
-    unsigned AddFactionLine(CShip const* ship)
+    // Appends to text. Returns the info card of the ship's faction, 0 without one.
+    unsigned AddFactionLine(CShip const* ship, std::wstring& text)
     {
         unsigned const group = FactionNameIDs(ship->GetGroupName());
         if (group == 0)
             return 0;
-        AddLineText(IDS_FACTION);
         wchar_t groupName[0x80];
         IDsIntoOrEmpty(group, groupName, (int)(sizeof(groupName) / sizeof(groupName[0])));
-        wcscat(g_NNTextScratchB, groupName);
-        wcscat(g_NNTextScratchB, LINE_BREAK);
+        text += GetIDsText(IDS_FACTION) + groupName + LINE_BREAK;
 
         int const vibe = (int)ship->GetVibe();
         unsigned affiliation = 0;
         Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
         unsigned const affiliationCard = Reputation::GetInfoCard(affiliation);
         if (affiliationCard != 0)
-            wcscat(g_NNTextScratchB, LINE_BREAK);
+            text += LINE_BREAK;
         return affiliationCard;
     }
 
     // A waypoint of the player shows its number, one of the route its marker.
-    void AddWaypointLine()
+    std::wstring WaypointLine()
     {
         bool userWaypoint = false;
         int waypointIndex = 0;
         if (!CHUD_Waypoint::GetInstance()->GetWaypointEntry(&userWaypoint, &waypointIndex))
-            return;
+            return std::wstring();
         if (userWaypoint)
         {
-            AddLineText((unsigned)s_PlayerWaypointLabelIDs);
-            FormatPlayerWaypointNumber(g_NNTextScratchA, waypointIndex);
-            wcscat(g_NNTextScratchB, g_NNTextScratchA);
-            return;
+            return GetIDsText((unsigned)s_PlayerWaypointLabelIDs) +
+                   PlayerWaypointNumberLine(waypointIndex);
         }
         BestPathWaypoint const* const waypoint = MissionWaypointStop(waypointIndex);
         if (waypoint == nullptr)
-            return;
-        waypoint->Marker.Sprintf(g_NNTextScratchA, g_NNTextScratchCapacity);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-        wcscat(g_NNTextScratchB, LINE_BREAK);
+            return std::wstring();
+        return FmtStrText(waypoint->Marker) + LINE_BREAK;
     }
 
     // The lists of goods need a base and an entry in InfocardMap.ini.
@@ -659,8 +625,8 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
             int const baseName = GetClientCurrentBaseStridName();
             if (baseName != 0 && systemName != 0)
             {
-                FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)baseName, (unsigned)systemName);
-                AppendScratchB(card);
+                AppendText(card, FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)baseName,
+                                                (unsigned)systemName));
 
                 unsigned const baseID = GetPlayerBaseID();
                 unsigned char visitFlags = 0;
@@ -722,54 +688,48 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
     card.Append(CStyleNode(TEXT_STYLE_BODY));
 
     unsigned char const visit = InfoVisitFlags(simple);
-    g_NNTextScratchB[0] = L'\0';
     wchar_t name[0x80];
 
     if ((visit & VISIT_SHOWN) == 0)
     {
         IDsIntoOrEmpty(HUDObjectTypeIDs(simple), name, (int)(sizeof(name) / sizeof(name[0])));
-        wcscat(g_NNTextScratchB, name);
-        CharUpperW(g_NNTextScratchB);
-        m_Title->SetText(g_NNTextScratchB);
-        GetIDsStringWWithRawFallback(IDS_UNKNOWN_NO_FURTHER_DATA_AVAILABLE, g_NNTextScratchB, g_NNTextScratchCapacity);
-        AppendScratchB(card);
+        CharUpperW(name);
+        m_Title->SetText(name);
+        AppendText(card, GetIDsText(IDS_UNKNOWN_NO_FURTHER_DATA_AVAILABLE));
     }
     else
     {
         IDsIntoOrEmpty(HUDWaypointNameIDs(target, GetObjectIDsName(target)), name,
                        (int)(sizeof(name) / sizeof(name[0])));
-        wcscat(g_NNTextScratchB, name);
-        CharUpperW(g_NNTextScratchB);
-        m_Title->SetText(g_NNTextScratchB);
-        g_NNTextScratchB[0] = L'\0';
+        CharUpperW(name);
+        m_Title->SetText(name);
 
+        std::wstring text;
         IObjRW const* const player = GetPlayerObjRW();
         HUDWideText pilot = {nullptr, 0};
         GetShipPilotNameWhole(target, &pilot);
         if (pilot.Text != nullptr && pilot.Text[0] != L'\0')
         {
-            AddLineText(IDS_PILOT);
-            wcscat(g_NNTextScratchB, pilot.Text);
-            wcscat(g_NNTextScratchB, LINE_BREAK);
+            text += GetIDsText(IDS_PILOT) + pilot.Text + LINE_BREAK;
         }
 
         if (player != nullptr && (typeBits & (OBJ_SHIP_MASK | OBJ_STATION)) != 0)
-            AddAttitudeLine(player, object);
+            text += AttitudeLine(player, object);
 
         if ((typeBits & OBJ_SHIP_MASK) != 0)
         {
-            AddHullAndShieldLines(simple);
+            text += HullAndShieldLines(simple);
             if (IsObjectClass(target, CObject::CLASS_SHIP))
-                infoIDs = AddFactionLine(static_cast<CShip const*>(target));
+                infoIDs = AddFactionLine(static_cast<CShip const*>(target), text);
         }
 
         if ((typeBits & OBJ_WAYPOINT) != 0)
-            AddWaypointLine();
+            text += WaypointLine();
 
         // For loot the text so far becomes the title.
         if ((typeBits & OBJ_LOOT) != 0)
         {
-            m_Title->SetText(g_NNTextScratchB);
+            m_Title->SetText(text.c_str());
             CObject const* const loot = object->Cobject();
             if (loot != nullptr && IsObjectClass(loot, CObject::CLASS_LOOT))
             {
@@ -786,8 +746,8 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
             }
         }
 
-        if (g_NNTextScratchB[0] != L'\0')
-            AppendScratchB(card);
+        if (!text.empty())
+            AppendText(card, text);
         if (infoIDs != 0)
             LoadIDsIntoRdl(infoIDs, card);
 

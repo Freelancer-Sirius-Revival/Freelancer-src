@@ -217,4 +217,7 @@ bool CUITextMsgButton::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
-CWinfactory<CUITextMsgButton> g_UITextMsgButtonFactory("UITextMsgButton");
+namespace
+{
+    CWinfactory<CUITextMsgButton> s_UITextMsgButtonFactory("UITextMsgButton");
+} // namespace

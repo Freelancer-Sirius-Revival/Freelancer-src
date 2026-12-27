@@ -18,7 +18,6 @@
 #include "Space/HUD/HUDTarget.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
@@ -584,9 +583,9 @@ void CNNNavMap::DrawJumpLinks()
         }
         else if (link.Kind == NAV_MAP_LINK_BEST_PATH || link.Kind == NAV_MAP_LINK_WAYPOINT)
         {
-            ColorRGBA8 edge = g_NNPaletteViolet;
+            ColorRGBA8 edge = NN_PALETTE_VIOLET;
             edge.a = 0;
-            NavMapDrawBand(from, to, g_NNPaletteViolet, edge, NAV_MAP_LINK_WIDTH);
+            NavMapDrawBand(from, to, NN_PALETTE_VIOLET, edge, NAV_MAP_LINK_WIDTH);
         }
     }
 
@@ -602,9 +601,9 @@ namespace
 
     void DrawRouteLeg(NavMapItem const* from, NavMapItem const* to, float width)
     {
-        ColorRGBA8 edge = g_NNPaletteViolet;
+        ColorRGBA8 edge = NN_PALETTE_VIOLET;
         edge.a = 0;
-        NavMapDrawTexturedBand(*from->Mesh.GetPosition(), *to->Mesh.GetPosition(), g_NNPaletteViolet,
+        NavMapDrawTexturedBand(*from->Mesh.GetPosition(), *to->Mesh.GetPosition(), NN_PALETTE_VIOLET,
                                edge, width);
     }
 
@@ -725,18 +724,12 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
     item->LabelStarred = item->LabelCrowded;
     if (GetIDsStringWWithRawFallback((unsigned)item->StridName, name, (int)_countof(name)) == 0)
         name[0] = 0;
+    std::wstring label = name;
     if (item->LabelStarred)
-    {
-        wcscpy(g_NNTextScratchB, L"*");
-        wcscat(g_NNTextScratchB, name);
-    }
-    else
-    {
-        wcscpy(g_NNTextScratchB, name);
-    }
-    item->Label->SetText(g_NNTextScratchB);
+        label.insert(0, 1, L'*');
+    item->Label->SetText(label.c_str());
     int extent[2] = {0, 0};
-    font->MeasureString(extent, g_NNTextScratchB, -1);
+    font->MeasureString(extent, label.c_str(), -1);
     item->LabelWidth = (float)(unsigned)extent[0];
 }
 
@@ -966,7 +959,7 @@ void CNNNavMap::DrawGroupMarkers()
     if (m_GroupMarkerMesh.EngineInstance == INVALID_INSTANCE_INDEX)
     {
         m_GroupMarkerMesh.LoadFromPath(NAV_MAP_GROUP_MARKER_MESH, 0, false);
-        m_GroupMarkerMesh.SetColor(g_NNPaletteGreen);
+        m_GroupMarkerMesh.SetColor(NN_PALETTE_GREEN);
     }
 
     float const markerScale = MarkerSize(m_ShipMarkerSize, m_Transition) /

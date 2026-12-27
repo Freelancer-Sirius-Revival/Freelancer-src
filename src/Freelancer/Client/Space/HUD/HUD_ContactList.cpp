@@ -1855,13 +1855,13 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry const& entry, IObjRW 
     ColorRGBA8 colour;
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
-        colour = g_NNPaletteViolet;
+        colour = NN_PALETTE_VIOLET;
     }
     else
     {
         colour = HUDReputationColor(player, obj);
-        if (colour.r == g_NNPaletteWhite.r && colour.g == g_NNPaletteWhite.g &&
-            colour.b == g_NNPaletteWhite.b)
+        if (colour.r == NN_PALETTE_WHITE.r && colour.g == NN_PALETTE_WHITE.g &&
+            colour.b == NN_PALETTE_WHITE.b)
         {
             CShip const* const ship = HUDShipOfObjRw(obj);
             if (ship != nullptr && !ship->IsPlayer())
@@ -1947,7 +1947,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry const& entry, IObjRW c
     ColorRGBA8 colour;
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
-        colour = g_NNPaletteViolet;
+        colour = NN_PALETTE_VIOLET;
     }
     else
     {

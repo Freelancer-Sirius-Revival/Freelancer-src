@@ -36,7 +36,6 @@ CNNConfirm::CNNConfirm()
 // Retail: 0x00488320
 CNNConfirm::~CNNConfirm()
 {
-    --g_ModalCaptureCount;
     Win3DSetKeyFocus(nullptr);
 }
 
@@ -89,7 +88,6 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_ENTER);
     Win3DSetKeyFocus(this);
-    ++g_ModalCaptureCount;
 
     return CWin3D::Create(newParent, data);
 }

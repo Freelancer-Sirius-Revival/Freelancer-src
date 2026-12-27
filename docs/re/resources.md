@@ -70,9 +70,9 @@ Each constant in `src/include/Decomp/DecompStrings.h` contains an ID and an Engl
 Call `DecompStrings::Get` (`src/Game/Common/Core/DecompStrings.cpp` in `Common.dll`) to retrieve a string.
 
 ```cpp
-    swprintf(g_NNTextScratchB, 0x1000,
-             DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
-             (int)(feelingRequired * 100.0f));
+    std::wstring const problem =
+        FormatText(DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
+                   (int)(feelingRequired * 100.0f));
 ```
 
 `Get` caches each string for the life of the process. It falls back to English if the DLL or entry

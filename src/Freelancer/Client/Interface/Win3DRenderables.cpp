@@ -4,6 +4,7 @@
 
 #include "Win3DRenderables.h"
 #include "Win3D.h"
+#include "Common/Fuse.h" // std::vector<unsigned short>, which Common.dll exports
 #include "Common/Graphics/OpenGL.h"
 #include "DACOM/DACOM.h"
 #include "Common/Fonts/FontAtlas.h"
@@ -18,10 +19,53 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <vector>
 #include <windows.h>
 
-ImmedBatcher g_ImmedBatchA;
-ImmedBatcher g_ImmedBatchB;
+namespace
+{
+    // D3DFVF_XYZ | D3DFVF_DIFFUSE.
+    struct ImmedVertex
+    {
+        float x;
+        float y;
+        float z;
+        unsigned long Color;
+    };
+
+    // A list of lines.
+    struct ImmedBatcher
+    {
+    private:
+        IRPVertexBuffer* m_VB = nullptr;
+        IRPIndexBuffer* m_IB = nullptr;
+        IRPDraw* m_Draw = nullptr;
+        std::vector<ImmedVertex> m_Vertices;
+        std::vector<unsigned short> m_Indices;
+        bool m_Dirty = true;   // drawn; the next reset empties the lists
+        bool m_Ortho = false;  // drawn in 2D
+
+    public:
+        bool IsDirty() const { return m_Dirty; }
+        void SetOrtho(bool value) { m_Ortho = value; }
+        // Empties the lists.
+        void Rewind();
+
+        // A line from a to b in color that fades to edgeColor at the distance width on both sides.
+        // Draws both lists first when this one is full.
+        void AddLine(Vector const* a, Vector const* b, unsigned long color, unsigned long edgeColor,
+                     float width);
+
+        // Draws the lines. The lists stay filled until the reset.
+        void Flush();
+        void Create();
+        void Destroy();
+    };
+
+    // Of the wire controls and of the HUD.
+    ImmedBatcher s_WireBatch;
+    ImmedBatcher s_HUDBatch;
+} // namespace
 
 void ImmedBatcher::Rewind()
 {
@@ -177,19 +221,19 @@ void ImmedBatcher::Destroy()
 // Retail: 0x005a29b0
 void Win3DImmedBatchReset()
 {
-    if (g_ImmedBatchA.IsDirty())
-        g_ImmedBatchA.Rewind();
-    if (!g_ImmedBatchB.IsDirty())
+    if (s_WireBatch.IsDirty())
+        s_WireBatch.Rewind();
+    if (!s_HUDBatch.IsDirty())
         return;
 
-    g_ImmedBatchB.Rewind();
+    s_HUDBatch.Rewind();
 }
 
 // Retail: 0x005a2a20
 void Win3DImmedBatchFlushAll()
 {
-    g_ImmedBatchA.Flush();
-    g_ImmedBatchB.Flush();
+    s_WireBatch.Flush();
+    s_HUDBatch.Flush();
 }
 
 // Retail: 0x005a2a40
@@ -225,23 +269,29 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
 // Retail: 0x005a2970
 void Win3DImmedBatchCreateAll()
 {
-    g_ImmedBatchA.Create();
-    g_ImmedBatchB.Create();
-    g_ImmedBatchB.SetOrtho(true);
+    s_WireBatch.Create();
+    s_HUDBatch.Create();
+    s_HUDBatch.SetOrtho(true);
 }
 
 // Retail: 0x005a2990
 void Win3DImmedBatchDestroyAll()
 {
-    g_ImmedBatchA.Destroy();
-    g_ImmedBatchB.Destroy();
+    s_WireBatch.Destroy();
+    s_HUDBatch.Destroy();
+}
+
+void Win3DImmedDrawWireLine(Vector const* a, Vector const* b, unsigned long color,
+                            unsigned long edgeColor, float width)
+{
+    s_WireBatch.AddLine(a, b, color, edgeColor, width);
 }
 
 // Retail: 0x005a2940
 void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
                         unsigned long edgeColor, float width)
 {
-    g_ImmedBatchB.AddLine(a, b, color, edgeColor, width);
+    s_HUDBatch.AddLine(a, b, color, edgeColor, width);
 }
 
 // Retail: 0x00417f10

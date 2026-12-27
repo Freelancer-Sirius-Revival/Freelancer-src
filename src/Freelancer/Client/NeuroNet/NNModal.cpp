@@ -26,7 +26,6 @@
 #include "NeuroNet/Missions/NNMissionMessage.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "GameFlow/RoomControl.h"

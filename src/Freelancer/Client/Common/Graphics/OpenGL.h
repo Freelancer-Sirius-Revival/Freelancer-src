@@ -146,9 +146,6 @@ void Win3DResetState();
 // Turns the projection cache on, unless GAME_OPT_LIKE_PETAL is set.
 void Win3DOnPresentFrame();
 
-// Used by Win3DEnd.
-extern Transform g_Win3DModelview;
-
 void Win3DIdentityRotation3X3(Matrix* out);
 
 // camera may be null; then xform is the modelview, with the shear of a shifted widescreen HUD

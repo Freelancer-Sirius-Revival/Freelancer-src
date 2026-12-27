@@ -37,7 +37,6 @@
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
@@ -485,7 +484,7 @@ void CHUD_Core::Draw()
         m_LastThrust = thrust;
         if (thrust < LOW_THRUST_PERCENT)
         {
-            m_ThrustText->SetColourOverride(g_NNPaletteRed, true);
+            m_ThrustText->SetColourOverride(NN_PALETTE_RED, true);
         }
         else
         {

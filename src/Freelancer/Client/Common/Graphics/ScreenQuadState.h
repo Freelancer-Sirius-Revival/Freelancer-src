@@ -81,16 +81,11 @@ bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float s
                                    float* outHalfW, float* outHalfH,
                                    float* outInvDepth);
 
-// The key that stands for the current list in ScreenQuadFlush.
-extern unsigned long g_ScreenQuadCurrentListKey;
-
 // Draws and empties the list of key, then selects the default list. Other lists stay queued.
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key);
 
-// Draws the tiles without filtering.
-extern bool g_BigImageTilePointFilter;
-
-// Draws one tile of a BigImage (BigImageDesc::DrawTile, XImage.h) at once, clipped to the surface.
+// Draws one tile of a BigImage (BigImageDesc::DrawTile, XImage.h) at once, without filtering and
+// clipped to the surface.
 // destXy: left, top, right, bottom. uvQuad: u and v of four corners; the first is at
 // the left bottom, the last at the right top.
 void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned long packedColor,

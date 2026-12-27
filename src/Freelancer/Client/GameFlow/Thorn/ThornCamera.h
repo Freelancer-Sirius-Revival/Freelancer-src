@@ -12,47 +12,6 @@
 
 class CRoomCamera;
 
-// The cameras of all scripts. Of the slots that can be active, the one with the highest priority
-// controls the camera of its room.
-
-struct GFCameraSlot
-{
-    CRoomCamera* Camera;
-    Vector Pos;
-    Matrix Orient;
-    float HalfFovXDeg;
-    float ZNear;
-    float ZFar;
-};
-
-struct GFCameraPool
-{
-    static const int SLOT_COUNT = 256;
-    static const int EMPTY_PRIORITY = -256;
-    static const int NO_SLOT = -1;
-    static const int FREE_PRIORITY = -1;
-
-    GFCameraSlot Slots[SLOT_COUNT];
-    int Priority[SLOT_COUNT];
-    bool CanBeActive[SLOT_COUNT];
-    bool Occupied[SLOT_COUNT];
-    int ActiveIndex;
-
-    // Empties all slots.
-    GFCameraPool();
-    ~GFCameraPool();
-    void Reset();
-
-    // Returns the slot, or NO_SLOT when all are taken. The slot becomes active when it can and its
-    // priority is higher than that of the active one. The camera does not change yet.
-    int Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBeActive);
-
-    // When the slot was active, the next one takes over and its values go to its camera.
-    void Free(int slot);
-};
-
-extern GFCameraPool g_GFCameraPool;
-
 struct CThornCamera : CThornComponent
 {
     CThornCamera(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
@@ -79,7 +38,7 @@ struct CThornCamera : CThornComponent
     InstanceIndex GetEngineInstance() const override;
 
 private:
-    int m_PoolSlot; // NO_SLOT until Register, and when the pool was full
+    int m_PoolSlot; // -1 until Register, and when the pool was full
 };
 
 struct CThornCameraReference : CThornReference

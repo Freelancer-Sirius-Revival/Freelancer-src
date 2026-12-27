@@ -10,6 +10,7 @@
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUDComm.h"
 #include "Common/Fonts/IDsStrings.h"
+#include "Common/MiscUtil.h"
 #include "Common/Mouse.h"
 #include "GameFlow/LocationController.h"
 #include "NeuroNet/Economy/InfocardMap.h"
@@ -24,7 +25,6 @@
 #include "NeuroNet/Economy/NNTrade.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "GameFlow/RoomControl.h"
@@ -313,9 +313,8 @@ namespace
         }
     }
 
-    // nameIDs is the name of the system. Uses g_NNTextScratchA, so out must be another buffer.
-    // False when the file has no caption for the system.
-    bool FormatTerritoryCaption(unsigned nameIDs, wchar_t* out)
+    // nameIDs is the name of the system. False when the file has no caption for the system.
+    bool FormatTerritoryCaption(unsigned nameIDs, std::wstring& out)
     {
         LoadTerritoryCaptions();
         if (s_TerritoryCaptions.empty())
@@ -328,29 +327,23 @@ namespace
         if (found == s_TerritoryCaptions.end())
             return false;
 
-        wchar_t* const systemName = g_NNTextScratchA;
-        GetIDsStringWWithRawFallback(nameIDs, systemName, g_NNTextScratchCapacity / 2);
+        std::wstring const systemName = GetIDsText(nameIDs);
         TerritoryCaption const& caption = found->second;
         wchar_t house[0x80] = L"";
         if (caption.HouseIDs != 0)
             GetIDsStringWWithRawFallback(caption.HouseIDs, house,
                                          (int)(sizeof(house) / sizeof(house[0])));
-        _swprintf(out, caption.Format.c_str(), systemName, house);
+        out = FormatText(caption.Format.c_str(), systemName.c_str(), house);
         if (s_TerritoryCaps)
-            CharUpperW(out);
+            CharUpperW(out.data());
         return true;
     }
 } // namespace
 
-void FormatTwoNames(unsigned formatIDs, unsigned firstIDs, unsigned secondIDs)
+std::wstring FormatTwoNames(unsigned formatIDs, unsigned firstIDs, unsigned secondIDs)
 {
-    wchar_t format[ARRIVAL_FORMAT_CHARS];
-    GetIDsStringWWithRawFallback(formatIDs, format, ARRIVAL_FORMAT_CHARS);
-    int const half = g_NNTextScratchCapacity / 2;
-    wchar_t* const second = g_NNTextScratchA + half;
-    GetIDsStringWWithRawFallback(firstIDs, g_NNTextScratchA, half);
-    GetIDsStringWWithRawFallback(secondIDs, second, half);
-    _swprintf(g_NNTextScratchB, format, g_NNTextScratchA, second);
+    return FormatText(GetIDsText(formatIDs).c_str(), GetIDsText(firstIDs).c_str(),
+                      GetIDsText(secondIDs).c_str());
 }
 
 CNNArrivalText::CNNArrivalText()
@@ -373,7 +366,7 @@ bool CNNArrivalText::Create(CWin3D*, void* data)
                                   0.06f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                   TEXT_ANCHOR_TOP_LEFT);
 
-    m_Caption->SetColourOverride(g_NNPalettePaleGreen, true);
+    m_Caption->SetColourOverride(NN_PALETTE_PALE_GREEN, true);
     m_Caption->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);
@@ -458,11 +451,12 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
     if (baseIDs == 0 || systemIDs == 0)
         return;
 
-    FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)baseIDs, (unsigned)systemIDs);
-    CharUpperW(g_NNTextScratchB);
+    std::wstring caption =
+        FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, (unsigned)baseIDs, (unsigned)systemIDs);
+    CharUpperW(caption.data());
 
-    m_Caption->SetText(g_NNTextScratchB);
-    int const length = (int)wcslen(g_NNTextScratchB);
+    m_Caption->SetText(caption.c_str());
+    int const length = (int)caption.size();
 
     // Typing and holding the caption end with arrivalTime.
     if (arrivalTime <= 0.0f)
@@ -498,10 +492,11 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
     if (systemIDs == 0)
         return;
 
-    if (FormatTerritoryCaption((unsigned)(systemIDs + s_ArrivalSystemNameOffset),
-                               g_NNTextScratchB))
+    unsigned const nameIDs = (unsigned)(systemIDs + s_ArrivalSystemNameOffset);
+    std::wstring caption;
+    if (FormatTerritoryCaption(nameIDs, caption))
     {
-        m_Caption->SetText(g_NNTextScratchB);
+        m_Caption->SetText(caption.c_str());
         if (resetDelay)
             Delay = ARRIVAL_SHOW_DELAY_SECONDS;
         return;
@@ -509,20 +504,16 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 
     if (regionIDs != 0)
     {
-        FormatTwoNames(IDS_SYSTEM_AND_SPACE_FORMAT, (unsigned)(systemIDs + s_ArrivalSystemNameOffset),
-                       regionIDs);
-        CharUpperW(g_NNTextScratchB);
-        m_Caption->SetText(g_NNTextScratchB);
+        caption = FormatTwoNames(IDS_SYSTEM_AND_SPACE_FORMAT, nameIDs, regionIDs);
+        CharUpperW(caption.data());
+        m_Caption->SetText(caption.c_str());
     }
     else
     {
-        wchar_t format[ARRIVAL_FORMAT_CHARS];
-        GetIDsStringWWithRawFallback(IDS_SYSTEM_SENTENCE_FORMAT, format, ARRIVAL_FORMAT_CHARS);
-        GetIDsStringWWithRawFallback((unsigned)(systemIDs + s_ArrivalSystemNameOffset),
-                                     g_NNTextScratchA, g_NNTextScratchCapacity / 2);
-        _swprintf(g_NNTextScratchB, format, g_NNTextScratchA);
-        CharUpperW(g_NNTextScratchB);
-        m_Caption->SetText(g_NNTextScratchB);
+        caption = FormatText(GetIDsText(IDS_SYSTEM_SENTENCE_FORMAT).c_str(),
+                             GetIDsText(nameIDs).c_str());
+        CharUpperW(caption.data());
+        m_Caption->SetText(caption.c_str());
         Delay = ARRIVAL_SHOW_DELAY_SECONDS;
     }
 
@@ -539,9 +530,9 @@ void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
     if (nameIDs == 0 || systemIDs == 0)
         return;
 
-    FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, nameIDs, (unsigned)systemIDs);
-    CharUpperW(g_NNTextScratchB);
-    m_Caption->SetText(g_NNTextScratchB);
+    std::wstring caption = FormatTwoNames(IDS_BASE_AND_SYSTEM_FORMAT, nameIDs, (unsigned)systemIDs);
+    CharUpperW(caption.data());
+    m_Caption->SetText(caption.c_str());
     Delay = ARRIVAL_SHOW_DELAY_SECONDS;
 }
 

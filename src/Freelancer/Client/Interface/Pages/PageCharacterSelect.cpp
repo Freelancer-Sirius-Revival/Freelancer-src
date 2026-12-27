@@ -25,20 +25,16 @@
 #include "Interface/UIPage/UITextMsgButton.h"
 #include "Common/Graphics/OpenGL.h"
 #include "MenuNavState.h"
+#include "PageCharacterCreate.h"
 
 #include "Resources/StringIDs.h"
 
 #include <stdint.h>
 #include <stdlib.h>
-#include <string.h>
 #include <wchar.h>
 #include <algorithm>
 #include <string>
 #include <vector>
-
-CharacterID g_NoCharacterID;
-
-CharacterCreateSelection g_CharacterCreateSelection;
 
 namespace
 {
@@ -126,22 +122,21 @@ namespace
         return characterOrder.Ascending ? result : -result;
     }
 
-    // The first faction that has a base, a package and a pilot, with the first of each. False when
-    // the file of the key NewCharDB in freelancer.ini has no such faction.
+    // Gives the page for a new character the first faction that has a base, a package and a pilot,
+    // with the first of each. False when the file of the key NewCharDB in freelancer.ini has no
+    // such faction.
     bool SelectFirstFaction()
     {
-        memset(&g_CharacterCreateSelection, 0, sizeof(g_CharacterCreateSelection));
-        std::vector<NewCharFaction> const& factions = g_LoginMgr.GetFactions();
-        for (size_t index = 0; index < factions.size(); ++index)
+        for (NewCharFaction const& faction : g_LoginMgr.GetFactions())
         {
-            NewCharFaction const& faction = factions[index];
             if (faction.Bases.empty() || faction.Packages.empty() || faction.Pilots.empty())
                 continue;
-            g_CharacterCreateSelection.FactionIndex = (int)index;
-            g_CharacterCreateSelection.Info.FactionID = faction.NicknameID;
-            g_CharacterCreateSelection.Info.BaseID = *faction.Bases.begin();
-            g_CharacterCreateSelection.Info.PackageID = *faction.Packages.begin();
-            g_CharacterCreateSelection.Info.PilotID = *faction.Pilots.begin();
+            CreateCharacterInfo selection = {};
+            selection.FactionID = faction.NicknameID;
+            selection.BaseID = *faction.Bases.begin();
+            selection.PackageID = *faction.Packages.begin();
+            selection.PilotID = *faction.Pilots.begin();
+            GetPageCharacterCreate().SetSelection(selection);
             return true;
         }
         g_Fdump(FDUMP_ERROR,
@@ -190,7 +185,6 @@ CPageCharacterSelect::CPageCharacterSelect()
     , m_LoadRequested(false)
     , m_IntroBaseLeft(false)
 {
-    m_CurrentCharacter = g_NoCharacterID;
 }
 
 // Retail: 0x0056aeb0
@@ -309,7 +303,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_Title->AppendStyle(TEXT_STYLE_SCREEN_TITLE);
     m_Title->AppendReference(m_TitleText);
 
-    m_SelectedCharacter = g_NoCharacterID;
+    m_SelectedCharacter.Invalidate();
 
     // A page file can have another number of columns.
     if (m_CharacterTable->GetColEdges().size() == CHARACTER_COLUMN_COUNT)
@@ -442,7 +436,7 @@ void CPageCharacterSelect::RebuildTable()
     }
     else
     {
-        m_SelectedCharacter = g_NoCharacterID;
+        m_SelectedCharacter.Invalidate();
     }
 
     unsigned row = 1;
@@ -590,7 +584,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned value, unsigned
 void CPageCharacterSelect::SelectClickedRow()
 {
     CharacterID const oldSelection = m_SelectedCharacter;
-    m_SelectedCharacter = g_NoCharacterID;
+    m_SelectedCharacter.Invalidate();
     unsigned clickedRow = 0;
     if (!m_CharacterTable->GetSelectedRow(&clickedRow))
         return;
@@ -639,7 +633,7 @@ void CPageCharacterSelect::DeleteSelectedCharacter()
     if (destroyed == SERVER_WAIT_ANSWERED)
     {
         m_CharacterTable->ClearSelection();
-        m_SelectedCharacter = g_NoCharacterID;
+        m_SelectedCharacter.Invalidate();
     }
     else if (destroyed == SERVER_WAIT_CANCELLED)
     {
@@ -662,7 +656,7 @@ void CPageCharacterSelect::DeleteSelectedCharacter()
 // Retail: 0x0056a230
 void CPageCharacterSelect::UpdateButtons()
 {
-    bool const hasSelection = m_SelectedCharacter != g_NoCharacterID;
+    bool const hasSelection = m_SelectedCharacter.IsValid();
     m_LoadCharacter->SetAvailable(hasSelection);
     m_DeleteCharacter->SetAvailable(hasSelection);
     m_NewCharacter->SetAvailable(g_LoginMgr.Characters.Count() <

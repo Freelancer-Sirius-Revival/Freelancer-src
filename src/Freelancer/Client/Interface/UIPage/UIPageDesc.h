@@ -37,7 +37,7 @@ struct UIPayloadTextMsgButton
     int Command;             // value of WIN_MSG_COMMAND
     int CaptionID;           // string id of the text, 0 = CaptionUTF16
     // Path of the mesh, "<default>", or null for none ("<none>").
-    char* StyleName;
+    char const* StyleName;
 };
 
 // For CUIListBox, CUIWinDeform, CUIRichTextWin and CUIShipViewControl.
@@ -82,8 +82,6 @@ struct UIPageData
     UIWidgetEntry** Entries;       // ends with null; null before LoadFromFile
     char const* File;              // for messages; null before LoadFromFile
 };
-
-extern char g_UIPageDefaultStyle[];
 
 // Owns all memory of the entries. LoadFromFile and the destructor free it.
 class UIPageDesc

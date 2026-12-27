@@ -217,7 +217,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW const* object, HUDContac
     ColorRGBA8 color;
     if (waypoint)
     {
-        color = g_NNPaletteViolet;
+        color = NN_PALETTE_VIOLET;
     }
     else
     {
@@ -402,12 +402,12 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW const* object, Transf
 
     if (healthBar && health > 0.0f)
     {
-        Win3DColor3Ub(g_NNPaletteRed.r, g_NNPaletteRed.g, g_NNPaletteRed.b);
+        Win3DColor3Ub(NN_PALETTE_RED.r, NN_PALETTE_RED.g, NN_PALETTE_RED.b);
         EmitBarQuad(m_HealthBarRect, health, true);
     }
     if (shieldActive && shieldFraction > 0.0f)
     {
-        Win3DColor3Ub(g_NNPaletteBlue.r, g_NNPaletteBlue.g, g_NNPaletteBlue.b);
+        Win3DColor3Ub(NN_PALETTE_BLUE.r, NN_PALETTE_BLUE.g, NN_PALETTE_BLUE.b);
         EmitBarQuad(m_ShieldBarRect, shieldFraction, true);
     }
     Win3DEnd();
@@ -415,7 +415,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW const* object, Transf
     if (healthBar)
     {
         Win3DBegin(WIN3D_LINE_LOOP);
-        SetDimmedPaletteColor(g_NNPaletteRed);
+        SetDimmedPaletteColor(NN_PALETTE_RED);
         EmitBarQuad(m_HealthBarRect, 0.0f, false);
         Win3DEnd();
     }
@@ -423,7 +423,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW const* object, Transf
         return;
 
     Win3DBegin(WIN3D_LINE_LOOP);
-    SetDimmedPaletteColor(g_NNPaletteBlue);
+    SetDimmedPaletteColor(NN_PALETTE_BLUE);
     EmitBarQuad(m_ShieldBarRect, 0.0f, false);
     Win3DEnd();
 }

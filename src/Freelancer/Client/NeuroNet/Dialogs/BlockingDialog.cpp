@@ -21,13 +21,11 @@ CBlockingDialog::CBlockingDialog()
     : CursorDrawFlag(true)
 {
     PushClientTimingPause();
-    ++g_ModalCaptureCount;
 }
 
 // Retail: 0x00474420
 CBlockingDialog::~CBlockingDialog()
 {
-    --g_ModalCaptureCount;
     Win3DSetKeyFocus(nullptr);
     PopClientTimingPause();
 }

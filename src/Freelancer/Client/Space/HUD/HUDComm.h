@@ -211,7 +211,7 @@ private:
     friend class CHUD_Receiver;
 
     void CreatePortrait(Costume const& costume, CVoiceProfile* profile);
-    bool BuildCaption();
+    bool BuildCaption(std::wstring& caption);
 
     CommWindow m_Window;
     EngineCharacterBody* m_Body;

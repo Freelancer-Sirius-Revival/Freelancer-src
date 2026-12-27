@@ -60,4 +60,7 @@ void CUIShipViewControl::SetTransform(Transform const* newXform)
     SetViewSize(viewExtent);
 }
 
-CWinfactory<CUIShipViewControl> g_UIShipViewControlFactory("UIShipViewControl");
+namespace
+{
+    CWinfactory<CUIShipViewControl> s_UIShipViewControlFactory("UIShipViewControl");
+} // namespace

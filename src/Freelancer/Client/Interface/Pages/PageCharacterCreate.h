@@ -5,15 +5,15 @@
 
 #pragma once
 
-// Shows and completes g_CharacterCreateSelection, which CPageCharacterSelect fills.
-// CLoginMgr::CreateNewCharacter sends it.
+// CPageCharacterSelect chooses faction, base, ship and pilot, this page adds the name.
+// CLoginMgr::CreateNewCharacter sends them.
 
 #include "Common/RenderDisplayList.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
+#include "Server/IServerTypes.h"
 
 enum MenuState : int;
-struct CreateCharacterInfo;
 class CUIRichTextWin;
 class CUITextEdit;
 class CUITextMsgButton;
@@ -39,8 +39,7 @@ enum CharacterCreateLeave : int
 class CPageCharacterCreate : public UIPage::CMasterWin
 {
 public:
-    // newSelection must outlive the page.
-    explicit CPageCharacterCreate(CreateCharacterInfo* newSelection);
+    CPageCharacterCreate();
     ~CPageCharacterCreate() override;
 
     bool Create(CWin3D* newParent, void* payload) override;
@@ -51,6 +50,9 @@ public:
     bool ProcessMessage(unsigned msg, unsigned command, unsigned extra) override;
     bool OnEvent(unsigned msgID) override;
 
+    // Call it before Load.
+    void SetSelection(CreateCharacterInfo const& value) { m_Selection = value; }
+
     MenuState GetResult() const;
     // Loads the page file and creates the page. False when the file cannot be read.
     bool Load(char const* fullPath);
@@ -60,7 +62,7 @@ private:
     UIPageDesc m_Desc;
     // MENU_STATE_NONE until the page is left.
     MenuState m_Result;
-    CreateCharacterInfo* m_Selection;
+    CreateCharacterInfo m_Selection;
     RenderDisplayList m_BackText;
     double m_SlideT;                       // time of the movement, see SLIDE_IN_START
     bool m_Leaving;

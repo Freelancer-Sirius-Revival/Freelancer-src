@@ -20,7 +20,6 @@
 #include "Interface/UISounds.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Core/PerfOptions.h"
 #include "Space/PlayerBehavior.h"
@@ -300,7 +299,7 @@ namespace
         return -1;
     }
 
-    void AppendCaptionLine(unsigned ids, int& lineCount)
+    void AppendCaptionLine(std::wstring& caption, unsigned ids, int& lineCount)
     {
         wchar_t idsText[0x100];
         if (GetIDsStringWWithRawFallback(ids, idsText, _countof(idsText)) == 0)
@@ -309,9 +308,9 @@ namespace
         }
         if (lineCount > 0)
         {
-            wcscat(g_NNTextScratchB, L"\n");
+            caption += L'\n';
         }
-        wcscat(g_NNTextScratchB, idsText);
+        caption += idsText;
         ++lineCount;
     }
 } // namespace
@@ -838,9 +837,10 @@ void CommChannel::Appearance(CObject* speakerObject, Costume speakerCostume, uns
     font->EnableMultiLine();
     m_CommText->SetColourOverride(g_HUDChromeColorRGBA, true);
 
-    if (BuildCaption())
+    std::wstring caption;
+    if (BuildCaption(caption))
     {
-        m_CommText->SetText(g_NNTextScratchB);
+        m_CommText->SetText(caption.c_str());
     }
 }
 
@@ -921,11 +921,11 @@ void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
     }
 }
 
-// The caption in g_NNTextScratchB: pilot and group, or the name of the object, then m_NameIDs
-// when there is only one line. False without a text.
-bool CommChannel::BuildCaption()
+// Pilot and group, or the name of the object, then m_NameIDs when there is only one line. False
+// without a text.
+bool CommChannel::BuildCaption(std::wstring& caption)
 {
-    g_NNTextScratchB[0] = 0;
+    caption.clear();
     int lineCount = 0;
     CSimple* const watched = SimpleOfWatchable(GetSpeaker().Target());
     if (watched != nullptr)
@@ -933,7 +933,7 @@ bool CommChannel::BuildCaption()
         HUDWideText pilot = {nullptr, 0};
         if (GetShipPilotNameWhole(ObjectOfSimple(watched), &pilot) != 0)
         {
-            wcscat(g_NNTextScratchB, pilot.Text);
+            caption += pilot.Text;
             lineCount = 1;
         }
         CSimple* const again = SimpleOfWatchable(GetSpeaker().Target());
@@ -943,7 +943,7 @@ bool CommChannel::BuildCaption()
             unsigned const groupIDs = static_cast<CShip const*>(ObjectOfSimple(again))->GetGroupName();
             if (groupIDs != 0)
             {
-                AppendCaptionLine(groupIDs, lineCount);
+                AppendCaptionLine(caption, groupIDs, lineCount);
             }
         }
         if (lineCount == 0)
@@ -952,7 +952,7 @@ bool CommChannel::BuildCaption()
                 GetObjectIDsName(ObjectOfSimple(SimpleOfWatchable(GetSpeaker().Target())));
             if (nameIDsOfObject != 0)
             {
-                AppendCaptionLine(nameIDsOfObject, lineCount);
+                AppendCaptionLine(caption, nameIDsOfObject, lineCount);
             }
         }
         if (pilot.Text != nullptr)
@@ -962,7 +962,7 @@ bool CommChannel::BuildCaption()
     }
     if (m_NameIDs != 0 && lineCount < 2)
     {
-        AppendCaptionLine(m_NameIDs, lineCount);
+        AppendCaptionLine(caption, m_NameIDs, lineCount);
     }
     return lineCount > 0;
 }

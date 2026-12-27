@@ -14,10 +14,11 @@
 #include <new>
 #include <string>
 
-char g_UIPageDefaultStyle[] = "<default>";
-
 namespace
 {
+    // CUITextMsgButton replaces it with the path of the standard mesh.
+    char const DEFAULT_STYLE[] = "<default>";
+
     bool TypeIs(char const* type, char const* name)
     {
         return strcmp(type, name) == 0;
@@ -223,8 +224,8 @@ UIWidgetEntry* UIPageDesc::ParseTextMsgButtonLine(char const* line, char const* 
     payload->CaptionID = captionID;
     if (TypeIs(style, "<none>"))
         payload->StyleName = nullptr;
-    else if (style[0] == '\0' || strcmp(style, g_UIPageDefaultStyle) == 0)
-        payload->StyleName = g_UIPageDefaultStyle;
+    else if (style[0] == '\0' || strcmp(style, DEFAULT_STYLE) == 0)
+        payload->StyleName = DEFAULT_STYLE;
     else
         payload->StyleName = TrackedDup(style);
     return entry;

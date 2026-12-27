@@ -12,7 +12,6 @@
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNError.h"
-#include "PageCharacterSelect.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
@@ -41,7 +40,7 @@
 
 namespace
 {
-    CPageCharacterCreate g_PageCharacterCreate(&g_CharacterCreateSelection.Info);
+    CPageCharacterCreate s_PageCharacterCreate;
 
     wchar_t const HIGENEKO[] = L"higeneko";
     // "higeneko" in hiragana.
@@ -79,14 +78,14 @@ namespace
 
 CPageCharacterCreate& GetPageCharacterCreate()
 {
-    return g_PageCharacterCreate;
+    return s_PageCharacterCreate;
 }
 
 // Retail: 0x0055fea0
-CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
+CPageCharacterCreate::CPageCharacterCreate()
     : UIPage::CMasterWin(m_Desc.GetPageData())
     , m_Result(MENU_STATE_NONE)
-    , m_Selection(newSelection)
+    , m_Selection{}
     , m_SlideT(0.0)
     , m_Leaving(false)
     , m_LeaveDirection(CHAR_CREATE_LEAVE_NONE)
@@ -199,7 +198,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     ShowSelection();
 
     m_CharacterName->Activate();
-    m_CharacterName->SetMaxLength(_countof(m_Selection->Name) - 1);
+    m_CharacterName->SetMaxLength(_countof(m_Selection.Name) - 1);
     m_CharacterName->AddFilterChars(NAME_FILTER, _countof(NAME_FILTER));
     m_CharacterName->SetFixedStyle(true);
 
@@ -234,7 +233,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 void CPageCharacterCreate::ShowSelection()
 {
     m_CharacterName->ClearText();
-    m_CharacterName->SetText(m_Selection->Name, nullptr);
+    m_CharacterName->SetText(m_Selection.Name, nullptr);
 
     m_StartingDesc->ClearContent();
     m_StartingDesc->AppendStyle(TEXT_STYLE_LIST);
@@ -242,11 +241,11 @@ void CPageCharacterCreate::ShowSelection()
     m_StartingDesc->AppendParagraph();
     m_StartingDesc->AppendStyle(TEXT_STYLE_BODY);
     m_StartingDesc->AppendJustify(TEXT_JUSTIFY_CENTER);
-    m_StartingDesc->AppendReference(*ChatGetBaseName(m_Selection->BaseID));
+    m_StartingDesc->AppendReference(*ChatGetBaseName(m_Selection.BaseID));
     m_StartingDesc->AppendParagraph();
     m_StartingDesc->AppendParagraph();
 
-    NewCharPackage const* const package = NewChar::g_TheDB->FindPackage(m_Selection->PackageID);
+    NewCharPackage const* const package = NewChar::g_TheDB->FindPackage(m_Selection.PackageID);
     if (package != nullptr)
     {
         m_StartingDesc->AppendStyle(TEXT_STYLE_LIST);
@@ -278,7 +277,7 @@ void CPageCharacterCreate::ShowSelection()
         }
     }
 
-    NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection->PilotID);
+    NewCharPilot const* const pilot = NewChar::g_TheDB->FindPilot(m_Selection.PilotID);
     if (pilot == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
@@ -312,13 +311,13 @@ void CPageCharacterCreate::ShowSelection()
 
 void CPageCharacterCreate::ReadNameIntoSelection()
 {
-    m_CharacterName->GetText(m_Selection->Name, _countof(m_Selection->Name));
+    m_CharacterName->GetText(m_Selection.Name, _countof(m_Selection.Name));
     // Easter egg.
-    if (wcscmp(m_Selection->Name, HIGENEKO) == 0)
+    if (wcscmp(m_Selection.Name, HIGENEKO) == 0)
     {
-        wcscpy(m_Selection->Name, HIGENEKO_KANA);
+        wcscpy(m_Selection.Name, HIGENEKO_KANA);
         m_CharacterName->ClearText();
-        m_CharacterName->SetText(m_Selection->Name, nullptr);
+        m_CharacterName->SetText(m_Selection.Name, nullptr);
     }
 }
 
@@ -327,10 +326,10 @@ void CPageCharacterCreate::Confirm()
 {
     ReadNameIntoSelection();
 
-    if (m_Selection->Name[0] == L'\0')
+    if (m_Selection.Name[0] == L'\0')
         return;
 
-    ServerWaitResult const code = g_LoginMgr.CreateNewCharacter(*m_Selection);
+    ServerWaitResult const code = g_LoginMgr.CreateNewCharacter(m_Selection);
     if (code == SERVER_WAIT_ANSWERED)
     {
         BeginLeave(CHAR_CREATE_LEAVE_CREATED);

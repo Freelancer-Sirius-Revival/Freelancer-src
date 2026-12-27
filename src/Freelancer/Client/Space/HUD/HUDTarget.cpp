@@ -24,7 +24,6 @@
 #include "NeuroNet/NNHelp.h"
 #include "NeuroNet/NNMessaging.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/NNToolTipControl.h"
 #include "NeuroNet/NNScanner.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -144,9 +143,6 @@ namespace
     };
 
     DecompExtended::Registration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
-
-    wchar_t* const RANK_LINE = g_NNTextScratchB;
-    wchar_t* const RANK_SUFFIX = g_NNTextScratchA;
 
     // Seconds between two updates of the labels and buttons. A timer with this value makes the
     // next update refresh them.
@@ -1813,10 +1809,9 @@ void CHUDTarget::UpdateRankLine(CShip const* viewShip)
     if (m_Rank != m_ShownRank)
     {
         m_ShownRank = m_Rank;
-        GetIDsStringWWithRawFallback(IDS_TARGET_LEVEL, RANK_LINE, g_NNTextScratchCapacity);
-        swprintf(RANK_SUFFIX, NN_TEXT_SCRATCH_CAPACITY, L" %d", (int)m_Rank);
-        wcscat(RANK_LINE, RANK_SUFFIX);
-        m_RankText->SetText(RANK_LINE);
+        std::wstring const line =
+            GetIDsText(IDS_TARGET_LEVEL) + L" " + std::to_wstring((int)m_Rank);
+        m_RankText->SetText(line.c_str());
     }
 }
 

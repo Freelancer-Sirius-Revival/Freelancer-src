@@ -35,12 +35,12 @@
 #include <math.h>
 #include <string.h>
 
-CWinfactory<CNNButtonControl> g_ButtonControlFactory("ButtonControl");
-CWinfactory<CNNToggleButtonControl> g_ToggleButtonControlFactory("ToggleButtonControl");
-CWinfactory<CNNRichTextButtonControl> g_RichTextButtonControlFactory("RichTextButtonControl");
-
 namespace
 {
+    CWinfactory<CNNButtonControl> s_ButtonControlFactory("ButtonControl");
+    CWinfactory<CNNToggleButtonControl> s_ToggleButtonControlFactory("ToggleButtonControl");
+    CWinfactory<CNNRichTextButtonControl> s_RichTextButtonControlFactory("RichTextButtonControl");
+
     // Colour of a selected or pressed button, without and with "action_button".
     ColorRGBA8 s_ButtonSelectedColour = {0xff, 0xff, 0x00, 0xff};
     ColorRGBA8 s_ActionButtonSelectedColour = {0xff, 0xff, 0x00, 0xff};

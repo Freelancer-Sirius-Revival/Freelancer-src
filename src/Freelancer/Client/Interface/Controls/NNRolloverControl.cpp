@@ -15,7 +15,6 @@
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
 #include "NeuroNet/Missions/KnowledgeMap.h"
-#include "TextScratch.h"
 #include "UIPulse.h"
 #include "Core/PerfOptions.h"
 #include "Space/Letterbox.h"
@@ -52,7 +51,10 @@ namespace
     }
 } // namespace
 
-CRolloverFactory g_RolloverFactory("Rollover");
+namespace
+{
+    CRolloverFactory s_RolloverFactory("Rollover");
+} // namespace
 
 CNNRolloverControl::CNNRolloverControl()
     : m_HoldSeconds(0.0f)
@@ -252,9 +254,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     m_Entry.IDsAlt = record.IDsAlt;
     if (record.IDsAlt != 0)
     {
-        GetIDsStringWWithRawFallback((unsigned)record.IDsAlt, g_NNTextScratchB,
-                                     g_NNTextScratchCapacity);
-        SetText(g_NNTextScratchB);
+        SetText(GetIDsText((unsigned)record.IDsAlt).c_str());
     }
     else
     {
@@ -302,9 +302,7 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float holdSec
         SetText(info->Caption.Text);
         return;
     }
-    GetIDsStringWWithRawFallback((unsigned)info->IDsAlt, g_NNTextScratchB,
-                                 g_NNTextScratchCapacity);
-    SetText(g_NNTextScratchB);
+    SetText(GetIDsText((unsigned)info->IDsAlt).c_str());
     KnowledgeMapReveal((unsigned)info->IDsAlt);
 }
 

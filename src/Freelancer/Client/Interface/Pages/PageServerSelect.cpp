@@ -11,7 +11,6 @@
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"
-#include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
 #include "Interface/LoadingScreen.h"
 #include "Network/LoginMgr.h"
@@ -419,12 +418,7 @@ void CPageServerSelect::CreateVersionText()
     Vector const position = {0.32f, -0.35f, -1.0f};
     versionText->Init("Normal", &position, nullptr, 0.25f, height, NO_TEXT, FONT_ALIGN_CENTER,
                       NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    wchar_t format[0x100];
-    GetIDsStringWWithRawFallback((unsigned)g_VersionFormatIds, format, _countof(format));
-    unsigned const versionWord = HIWORD((unsigned)g_ClientGlobals.PackedVersion);
-    wchar_t text[0x100];
-    swprintf(text, _countof(text), format, HIBYTE(versionWord), LOBYTE(versionWord));
-    versionText->SetText(text);
+    versionText->SetText(GameVersionText().c_str());
     m_Version->HideAndDeactivate();
 }
 
