@@ -26,7 +26,7 @@
 namespace
 {
     // By nickname id.
-    std::map<unsigned int, CVoiceProfile> s_VoiceProfiles;
+    std::map<VoiceProfileID, CVoiceProfile> s_VoiceProfiles;
 
     // The result of CVoiceProfile::GetSoundFile for a profile with a .utf, valid until the next
     // call.
@@ -50,7 +50,7 @@ CVoiceMsg::CVoiceMsg()
 // Retail: 0x00431200
 char const* CVoiceMsg::GetFileName() const
 {
-    return m_Owner->GetSoundFile(m_ID.ID);
+    return m_Owner->GetSoundFile((VoiceLineID)m_ID.ID);
 }
 
 // A use counts even if the wav cannot be loaded.
@@ -87,7 +87,7 @@ CVoiceProfile::CVoiceProfile() : m_Name(nullptr)
 }
 
 // Retail: 0x00431410
-void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
+void CVoiceProfile::SetSoundFile(VoiceLineID msgID, char const* file)
 {
     if (!m_UTFPath.empty())
         return;
@@ -95,7 +95,7 @@ void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
 }
 
 // Retail: 0x004314e0
-char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
+char const* CVoiceProfile::GetSoundFile(VoiceLineID msgID)
 {
     if (!m_UTFPath.empty())
     {
@@ -106,7 +106,7 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
         return s_VoiceFileScratch;
     }
 
-    std::map<unsigned int, std::string>::const_iterator it = m_SoundFiles.find(msgID);
+    std::map<VoiceLineID, std::string>::const_iterator it = m_SoundFiles.find(msgID);
     if (it == m_SoundFiles.end())
         return "";
     return it->second.c_str();
@@ -130,9 +130,9 @@ IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 }
 
 // Retail: 0x00431630
-CVoiceMsg* CVoiceProfile::FindMessage(unsigned int msgID)
+CVoiceMsg* CVoiceProfile::FindMessage(VoiceLineID msgID)
 {
-    std::map<unsigned int, CVoiceMsg>::iterator it = m_Messages.find(msgID);
+    std::map<VoiceLineID, CVoiceMsg>::iterator it = m_Messages.find(msgID);
     if (it == m_Messages.end())
         return nullptr;
     return &it->second;
@@ -192,14 +192,14 @@ CVoiceProfile* CVoiceProfile::ReadVoiceSection(INIReader& reader)
 
     if (extendLength != 0)
     {
-        std::map<unsigned int, CVoiceProfile>::iterator found =
-            s_VoiceProfiles.find(CreateID(extendName));
+        std::map<VoiceProfileID, CVoiceProfile>::iterator found =
+            s_VoiceProfiles.find((VoiceProfileID)CreateID(extendName));
         return found != s_VoiceProfiles.end() ? &found->second : nullptr;
     }
 
-    std::pair<std::map<unsigned int, CVoiceProfile>::iterator, bool> inserted =
+    std::pair<std::map<VoiceProfileID, CVoiceProfile>::iterator, bool> inserted =
         s_VoiceProfiles.insert(
-            std::map<unsigned int, CVoiceProfile>::value_type(local.m_ID.ID, local));
+            std::map<VoiceProfileID, CVoiceProfile>::value_type((VoiceProfileID)local.m_ID.ID, local));
     if (!inserted.second)
         return nullptr;
 
@@ -218,7 +218,7 @@ void CVoiceProfile::ReadSoundSection(INIReader& reader)
         if (reader.IsValue("file"))
         {
             // The file belongs to the msg read before it, so "msg" must come first.
-            SetSoundFile(msg.m_ID.ID, reader.GetValueString());
+            SetSoundFile((VoiceLineID)msg.m_ID.ID, reader.GetValueString());
         }
         else if (reader.IsValue("priority"))
         {
@@ -244,10 +244,10 @@ void CVoiceProfile::ReadSoundSection(INIReader& reader)
               "%s(%d) : *** ERROR: Voice (%s) missing [Sound] msg parameter",
               __FILE__, __LINE__, GetName());
     }
-    else if (m_Messages.find(msg.m_ID.ID) == m_Messages.end())
+    else if (m_Messages.find((VoiceLineID)msg.m_ID.ID) == m_Messages.end())
     {
         // The first message with an id wins.
-        m_Messages.insert(std::map<unsigned int, CVoiceMsg>::value_type(msg.m_ID.ID, msg));
+        m_Messages.insert(std::map<VoiceLineID, CVoiceMsg>::value_type((VoiceLineID)msg.m_ID.ID, msg));
     }
 }
 
@@ -291,9 +291,9 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
 }
 
 // Retail: 0x00430ab0
-CVoiceProfile* LookupClientVoice(unsigned int voiceID)
+CVoiceProfile* LookupClientVoice(VoiceProfileID voiceID)
 {
-    std::map<unsigned int, CVoiceProfile>::iterator found = s_VoiceProfiles.find(voiceID);
+    std::map<VoiceProfileID, CVoiceProfile>::iterator found = s_VoiceProfiles.find(voiceID);
     if (found == s_VoiceProfiles.end())
         return nullptr;
     return &found->second;

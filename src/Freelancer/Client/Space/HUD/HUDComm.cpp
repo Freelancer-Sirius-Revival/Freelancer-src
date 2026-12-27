@@ -178,10 +178,10 @@ namespace
     }
 
     // The caption without a text. More than 16 texts count as 16.
-    unsigned LastTextID(CommMessage const* msg)
+    VoiceLineID LastTextID(CommMessage const* msg)
     {
         if (msg->TextCount == 0)
-            return msg->CaptionIDs;
+            return (VoiceLineID)msg->CaptionIDs;
         int const slots = (int)(sizeof(msg->TextIDs) / sizeof(msg->TextIDs[0]));
         int const last = (msg->TextCount < slots) ? msg->TextCount - 1 : slots - 1;
         return msg->TextIDs[last];
@@ -319,7 +319,7 @@ namespace
 CommMessage::CommMessage()
     : Sender(NO_OBJECT_ID),
       Receiver(NO_OBJECT_ID),
-      VoiceID(0),
+      VoiceID(NO_VOICE_ID),
       CaptionIDs(0),
       TextCount(1),
       PermutationIDs(0),
@@ -364,9 +364,9 @@ bool CommInbox::Pop(CommMessage* out)
 
 // Messages from and to the player's ship have a queue of their own.
 // Retail: 0x0053bfb0
-void ClientSendComm(GameClientID, WorldObjectID sender, WorldObjectID receiver, unsigned voiceID,
-                    Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
-                    int textCount, unsigned permutationIDs, float linger, bool)
+void ClientSendComm(GameClientID, WorldObjectID sender, WorldObjectID receiver,
+                    VoiceProfileID voiceID, Costume const& senderCostume, unsigned captionIDs,
+                    VoiceLineID const* textIDs, int textCount, unsigned permutationIDs, float linger, bool)
 {
     CommMessage record;
     record.Sender = sender;
@@ -377,7 +377,7 @@ void ClientSendComm(GameClientID, WorldObjectID sender, WorldObjectID receiver, 
     record.CaptionIDs = captionIDs;
     if (textCount > 0)
     {
-        memcpy(record.TextIDs, textIDs, (size_t)textCount * sizeof(unsigned));
+        memcpy(record.TextIDs, textIDs, (size_t)textCount * sizeof(record.TextIDs[0]));
     }
     record.TextCount = textCount;
     record.PermutationIDs = permutationIDs;
@@ -490,11 +490,11 @@ void CommVoice::StopVoice()
 // outLastMsgID gets the last line that is played. The server hears it at the end of the message.
 // Retail: 0x004cae10
 void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
-                      WorldObjectID* outSender, WorldObjectID* outReceiver, unsigned* outLastMsgID)
+                      WorldObjectID* outSender, WorldObjectID* outReceiver, VoiceLineID* outLastMsgID)
 {
     *outSender = NO_OBJECT_ID;
     *outReceiver = NO_OBJECT_ID;
-    *outLastMsgID = 0;
+    *outLastMsgID = NO_LINE_ID;
     m_Attenuation = msg->Attenuation;
     m_Positional = positionalArg;
     CVoiceProfile* const profile = LookupClientVoice(msg->VoiceID);
@@ -503,7 +503,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     int permutation[COMM_PERMUTATION_SLOTS];
     int const permutationCount = ReadPlayOrder(msg, permutation);
 
-    unsigned lastMsgID = 0;
+    VoiceLineID lastMsgID = NO_LINE_ID;
     for (int index = 0; index < msg->TextCount; ++index)
     {
         if (index >= permutationCount)
@@ -523,12 +523,12 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
                   __FILE__, __LINE__, part, msg->TextCount);
             continue;
         }
-        unsigned const msgID = msg->TextIDs[part];
+        VoiceLineID const msgID = msg->TextIDs[part];
         CVoiceMsg* const voiceMsg = profile->FindMessage(msgID);
         if (voiceMsg == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid MSG id (%u) for voice profile (%s)\n",
-                  __FILE__, __LINE__, msgID, profile->GetName());
+                  __FILE__, __LINE__, (unsigned int)msgID, profile->GetName());
             continue;
         }
         CommLine line;
@@ -746,7 +746,7 @@ CommChannel::CommChannel()
       m_Cancelled(false),
       m_CompleteSender(NO_OBJECT_ID),
       m_CompleteReceiver(NO_OBJECT_ID),
-      m_CompleteMsgID(0)
+      m_CompleteMsgID(NO_LINE_ID)
 {
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
@@ -784,7 +784,7 @@ void CommChannel::Reset()
     m_Cancelled = false;
     m_CompleteSender = NO_OBJECT_ID;
     m_CompleteReceiver = NO_OBJECT_ID;
-    m_CompleteMsgID = 0;
+    m_CompleteMsgID = NO_LINE_ID;
 }
 
 // Retail: 0x004cad10
@@ -1554,7 +1554,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
     if (profile == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid VOICE id (%u) attempted to speak\n",
-              __FILE__, __LINE__, msg->VoiceID);
+              __FILE__, __LINE__, (unsigned int)msg->VoiceID);
         return;
     }
     if (!IsAudible(msg))

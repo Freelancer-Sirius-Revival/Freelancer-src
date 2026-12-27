@@ -197,10 +197,10 @@ namespace
         }
         else
         {
-            CVoiceProfile* const profile = LookupClientVoice(CreateID(voice));
+            CVoiceProfile* const profile = LookupClientVoice((VoiceProfileID)CreateID(voice));
             if (profile == nullptr)
                 return 0;
-            arch = profile->FindMessage(CreateID(sound));
+            arch = profile->FindMessage((VoiceLineID)CreateID(sound));
         }
         if (arch == nullptr)
             return 0;

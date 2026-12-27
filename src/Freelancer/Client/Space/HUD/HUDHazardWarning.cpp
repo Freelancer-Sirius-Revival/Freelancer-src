@@ -50,21 +50,21 @@ namespace
     DecompExtended::Registration s_HazardWarningKeysRegistration(HAZARD_WARNING_KEYS);
 
     // Freelancer 1.1 asks for "anomaly_detected", which the voice files do not have.
-    unsigned const VOICE_ANOMALY_DETECTED = CreateID("nnv_anomaly_detected");
+    VoiceLineID const VOICE_ANOMALY_DETECTED = (VoiceLineID)CreateID("nnv_anomaly_detected");
 
-    unsigned const VOICE_DANGER = CreateID("danger");
+    VoiceLineID const VOICE_DANGER = (VoiceLineID)CreateID("danger");
 
-    unsigned const VOICE_RADIATION_DAMAGE = CreateID("radiation_damage_detected");
+    VoiceLineID const VOICE_RADIATION_DAMAGE = (VoiceLineID)CreateID("radiation_damage_detected");
 
-    unsigned const VOICE_MINES_DETECTED = CreateID("mines_detected");
+    VoiceLineID const VOICE_MINES_DETECTED = (VoiceLineID)CreateID("mines_detected");
 
-    unsigned const VOICE_VOLATILE_GASES = CreateID("volatile_gases_detected");
+    VoiceLineID const VOICE_VOLATILE_GASES = (VoiceLineID)CreateID("volatile_gases_detected");
 
-    unsigned const VOICE_WARNING = CreateID("warning");
+    VoiceLineID const VOICE_WARNING = (VoiceLineID)CreateID("warning");
 
-    unsigned const VOICE_SENSOR_EFFICIENCY = CreateID("sensor_efficiency_reduced");
+    VoiceLineID const VOICE_SENSOR_EFFICIENCY = (VoiceLineID)CreateID("sensor_efficiency_reduced");
 
-    unsigned const VOICE_INCREASED_DRAG = CreateID("increased_drag_detected");
+    VoiceLineID const VOICE_INCREASED_DRAG = (VoiceLineID)CreateID("increased_drag_detected");
 
     HUDHazardWarning s_HUDHazardWarning = {0, HAZARD_SAMPLE_SECONDS};
 

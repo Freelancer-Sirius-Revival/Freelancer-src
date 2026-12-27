@@ -85,7 +85,7 @@ private:
     Csys m_Local;
 
     // Finds the voice line for the character actor with the voice voiceID.
-    void ResolveVoice(void const* voiceID, CCharacterObject const* actor);
+    void ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* actor);
 };
 
 struct CThornPlayerEngineSound : CThornComponent

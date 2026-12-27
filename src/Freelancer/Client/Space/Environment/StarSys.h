@@ -95,9 +95,9 @@ void StarSysEnter(StarSystemID systemID);
 void StarSysUpdate(float dt);
 
 // The message is loaded for this system.
-bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID);
+bool StarSysHasVoiceMessage(VoiceProfileID voiceID, VoiceLineID msgID);
 // Holds the message until the system is left.
-void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID);
+void StarSysPreloadVoiceMessage(VoiceProfileID voiceID, VoiceLineID msgID);
 
 // Music set by a mission. fade in seconds.
 void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned battleMusic,

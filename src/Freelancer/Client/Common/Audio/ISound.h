@@ -8,6 +8,8 @@
 #include <list>
 #include <string>
 
+#include "Common/IDTypes.h"
+
 struct IFileSystem;
 
 // The volume category; the comments name the option.
@@ -68,15 +70,15 @@ namespace Archetype
     struct IVoice
     {
         // Ignored when the profile has a .utf.
-        virtual void SetSoundFile(unsigned int msgID, char const* file) = 0;
+        virtual void SetSoundFile(VoiceLineID msgID, char const* file) = 0;
         // Valid until the next call. "" when the message is unknown.
-        virtual char const* GetSoundFile(unsigned int msgID) = 0;
+        virtual char const* GetSoundFile(VoiceLineID msgID) = 0;
         // The profile's .utf, null without one. The caller releases it.
         virtual IFileSystem* OpenScriptFileSystem() = 0;
-        virtual unsigned int GetID() const = 0;
+        virtual VoiceProfileID GetID() const = 0;
         virtual char const* GetName() const = 0;
         // Null when absent.
-        virtual IVoiceMsg* FindMessage(unsigned int msgID) = 0;
+        virtual IVoiceMsg* FindMessage(VoiceLineID msgID) = 0;
         // `script =`
         virtual std::list<std::string>& GetScripts() = 0;
         // Always "".

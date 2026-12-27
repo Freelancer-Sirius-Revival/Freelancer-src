@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "Common/IDTypes.h"
+
 void NNVoiceInit();
 
 // Starts the next line when the current one has finished. frameTime is unused.
@@ -12,6 +14,6 @@ void NNVoiceTick(float frameTime);
 
 // The queue holds at most four lines. A line that is already in it is ignored. keyBit2 is bit 2 of
 // the play key's flags.
-void NNVoiceEnqueue(unsigned msgID, bool keyBit2);
+void NNVoiceEnqueue(VoiceLineID msgID, bool keyBit2);
 
 void NNVoiceEnqueueByName(char const* name);

@@ -19,11 +19,11 @@
 // Constants and helpers local to this file.
 namespace
 {
-    unsigned const SHIELD_DESTROYED_ID = CreateID("shield_destroyed");
-    unsigned const SHIELD_DEACTIVATED_ID = CreateID("shield_deactivated");
-    unsigned const SHIELD_ACTIVATED_ID = CreateID("shield_activated");
-    unsigned const SHIELD_FAILED_ID = CreateID("nnv_shield_failed");
-    unsigned const SHIELD_RESTORED_ID = CreateID("shield_restored");
+    VoiceLineID const SHIELD_DESTROYED_ID = (VoiceLineID)CreateID("shield_destroyed");
+    VoiceLineID const SHIELD_DEACTIVATED_ID = (VoiceLineID)CreateID("shield_deactivated");
+    VoiceLineID const SHIELD_ACTIVATED_ID = (VoiceLineID)CreateID("shield_activated");
+    VoiceLineID const SHIELD_FAILED_ID = (VoiceLineID)CreateID("nnv_shield_failed");
+    VoiceLineID const SHIELD_RESTORED_ID = (VoiceLineID)CreateID("shield_restored");
 
     // The archetype of the shield generator that decides for the shield; null without one.
     Archetype::ICliObj* CliShieldGenCompanion(CEquip* equip)

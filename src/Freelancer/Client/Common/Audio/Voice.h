@@ -53,10 +53,10 @@ struct CVoiceProfile : Archetype::IVoice
 private:
     IDString m_ID;                                  // "nickname"
     char* m_Name;
-    std::map<unsigned int, CVoiceMsg> m_Messages;
+    std::map<VoiceLineID, CVoiceMsg> m_Messages;
     std::list<std::string> m_Scripts;                // "script"
     std::string m_UTFPath;                           // DATA\AUDIO\<nickname>.utf, empty when it does not exist
-    std::map<unsigned int, std::string> m_SoundFiles; // "file" per message
+    std::map<VoiceLineID, std::string> m_SoundFiles;  // "file" per message
 
     // Each reads one section, up to the next header.
     static CVoiceProfile* ReadVoiceSection(INIReader& reader);
@@ -66,15 +66,15 @@ public:
     CVoiceProfile();
 
     // Ignored when the profile has a .utf.
-    void SetSoundFile(unsigned int msgID, char const* file) override;
+    void SetSoundFile(VoiceLineID msgID, char const* file) override;
     // The name inside the .utf is "0x%X" of the message id.
-    char const* GetSoundFile(unsigned int msgID) override;
+    char const* GetSoundFile(VoiceLineID msgID) override;
     // The caller releases it.
     IFileSystem* OpenScriptFileSystem() override;
-    unsigned int GetID() const override { return m_ID.ID; }
+    VoiceProfileID GetID() const override { return (VoiceProfileID)m_ID.ID; }
     // The id as text, not m_Name.
     char const* GetName() const override { return m_ID.GetString(); }
-    CVoiceMsg* FindMessage(unsigned int msgID) override;
+    CVoiceMsg* FindMessage(VoiceLineID msgID) override;
     std::list<std::string>& GetScripts() override { return m_Scripts; }
     char const* GetUnusedString() const override { return ""; }
 
@@ -85,6 +85,6 @@ public:
 };
 
 // Null when unknown.
-CVoiceProfile* LookupClientVoice(unsigned int voiceID);
+CVoiceProfile* LookupClientVoice(VoiceProfileID voiceID);
 
 void ClearClientVoices();

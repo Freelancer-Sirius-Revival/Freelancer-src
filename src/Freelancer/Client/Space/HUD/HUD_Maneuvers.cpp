@@ -75,8 +75,9 @@ namespace
 
     CHUD_Maneuvers* s_HUDManeuvers = nullptr;
 
-    unsigned const MANEUVER_VOICE_CANCELLED = CreateID("cancelled");
-    unsigned const MANEUVER_VOICE_TRADE_LANE_DISRUPTED = CreateID("nnvoice_trade_lane_disrupted");
+    VoiceLineID const MANEUVER_VOICE_CANCELLED = (VoiceLineID)CreateID("cancelled");
+    VoiceLineID const MANEUVER_VOICE_TRADE_LANE_DISRUPTED =
+        (VoiceLineID)CreateID("nnvoice_trade_lane_disrupted");
 
     HUDNamedValue const MANEUVER_COMMANDS[] = {
         {"Dock", USER_MANEUVER_DOCK},
@@ -109,9 +110,9 @@ namespace
 
     WorldObjectID const FORMATION_REQUEST_SECOND_ID = NO_OBJECT_ID;
 
-    void QueueManeuverVoice(unsigned voiceID)
+    void QueueManeuverVoice(VoiceLineID lineID)
     {
-        NNVoiceEnqueue(voiceID, false);
+        NNVoiceEnqueue(lineID, false);
     }
 
     IDirectiveInfo MakeDirectiveInfo(DirectiveInfoKind kind, int behaviorID)

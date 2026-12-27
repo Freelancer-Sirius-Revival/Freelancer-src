@@ -46,7 +46,8 @@ CNNMainButton* g_NNMainButton = nullptr;
 
 namespace
 {
-    unsigned const NN_VOICE_CLICK_ON_CHARACTERS_ID = CreateID("click_on_characters_and_buttons");
+    VoiceLineID const NN_VOICE_CLICK_ON_CHARACTERS_ID =
+        (VoiceLineID)CreateID("click_on_characters_and_buttons");
 
     constexpr float UNCLAIMED_MOUSE_HINT_SECONDS = 8.0f;
 } // namespace

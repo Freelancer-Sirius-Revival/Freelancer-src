@@ -461,14 +461,14 @@ void CThornDeformable::Stop()
 }
 
 // Retail: 0x00452df0
-bool CThornDeformable::FindActor(char const* actorName, void** outVoiceID,
+bool CThornDeformable::FindActor(char const* actorName, VoiceProfileID* outVoiceID,
                                  CCharacterObject** outActor) const
 {
     if (actorName == nullptr)
         return false;
     if (_stricmp(m_ActorName, actorName) != 0)
         return false;
-    *outVoiceID = reinterpret_cast<void*>((uintptr_t)m_Character->GetProps().VoiceID);
+    *outVoiceID = m_Character->GetProps().VoiceID;
     *outActor = m_Character;
     return true;
 }

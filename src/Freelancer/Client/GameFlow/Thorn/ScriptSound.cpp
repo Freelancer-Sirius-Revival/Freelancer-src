@@ -129,7 +129,7 @@ bool CThornSound::IsHoldingScript() const
 // of bases and factions, and "$BGCS_Trent_<name>_<n>" picks a random line from 0 to n - 1. m_Arch
 // does not change when the line, the voice or the needed character is missing.
 // Retail: 0x004570a0
-void CThornSound::ResolveVoice(void const* voiceID, CCharacterObject const* actor)
+void CThornSound::ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* actor)
 {
     if (!m_Voice || m_Template == nullptr || m_Template[0] == '\0')
         return;
@@ -171,12 +171,12 @@ void CThornSound::ResolveVoice(void const* voiceID, CCharacterObject const* acto
         m_HoldScript = false;
     }
 
-    unsigned int const messageID = CreateID(messageName);
-    unsigned int const voice = (unsigned int)reinterpret_cast<uintptr_t>(voiceID);
-    CVoiceProfile* const profile = LookupClientVoice(voice);
+    VoiceLineID const messageID = (VoiceLineID)CreateID(messageName);
+    CVoiceProfile* const profile = LookupClientVoice(voiceID);
     if (profile == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Voice profile %u does not exist\n", __FILE__, __LINE__, voice);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Voice profile %u does not exist\n", __FILE__, __LINE__,
+              (unsigned int)voiceID);
         return;
     }
     CVoiceMsg* const message = profile->FindMessage(messageID);
@@ -186,7 +186,7 @@ void CThornSound::ResolveVoice(void const* voiceID, CCharacterObject const* acto
         return;
     }
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Voice profile %s (%x) does not support message %s",
-          __FILE__, __LINE__, profile->GetName(), voice, messageName);
+          __FILE__, __LINE__, profile->GetName(), (unsigned int)voiceID, messageName);
 }
 
 // Retail: 0x00457400
@@ -369,7 +369,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
 {
     if (!m_Voice)
         return;
-    void* voiceID = nullptr;
+    VoiceProfileID voiceID = NO_VOICE_ID;
     CCharacterObject* actor = nullptr;
     bool found = false;
     for (int index = 0; index < count; ++index)
