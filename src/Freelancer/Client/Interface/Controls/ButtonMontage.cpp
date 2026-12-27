@@ -80,6 +80,7 @@ void LoadButtonMontage()
     INIReader reader;
     if (!reader.Open(path, false) || !reader.ReadHeader())
         return;
+    reader.WarnUnknownNames();
 
     do
     {
@@ -113,6 +114,9 @@ void LoadButtonMontage()
             }
             else
             {
+                // The key is the name of a tile.
+                reader.AcceptName();
+
                 TexShape* shape = nullptr;
                 if (textureIndex == MONTAGE_TEXTURE_TARGETING_ELEMENT)
                 {

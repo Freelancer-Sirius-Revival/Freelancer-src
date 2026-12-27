@@ -7,6 +7,7 @@
 #include "FLFXMesh.h"
 
 #include "Alchemy/Alchemy.h"
+#include "Common/ClientFileNames.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "Core/Globals.h"
@@ -323,6 +324,8 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     }
     else
     {
+        reader.WarnUnknownNames(SHAPE_NAMES);
+
         LoadState state;
         state.Library = library;
         state.LoadedGroups = &loadedGroups;
@@ -468,12 +471,6 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
                 currentShape = nullptr;
             }
         }
-        else
-        {
-            char message[0x200];
-            sprintf(message, "unknown [Shape] parameter %s", reader.GetNamePtr());
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__, message);
-        }
     }
 }
 
@@ -529,11 +526,6 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
             y = reader.GetValueFloat(1);
             w = reader.GetValueFloat(2);
             h = reader.GetValueFloat(3);
-        }
-        else
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s\nunknown shape parameter",
-                  __FILE__, __LINE__, EMPTY);
         }
     }
 

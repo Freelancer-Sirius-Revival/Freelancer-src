@@ -5,6 +5,7 @@
 #include "WinControl.h"
 #include "Space/HUD/WidescreenHUDShiftScope.h"
 
+#include "Common/ClientFileNames.h"
 #include "Common/INIReader.h"
 #include "Core/GameOptions.h"
 #include "Interface/Controls/NNToolTipControl.h"
@@ -235,6 +236,7 @@ void CWinControl::LoadINI(char const* path)
     INIReader ini;
     if (!ini.Open(path, false) || !ini.FindHeader("BaseFrame") || !ini.IsHeader("BaseFrame"))
         return;
+    ini.WarnUnknownNames(NAVBAR_NAMES);
 
     while (ini.ReadValue())
     {
@@ -279,6 +281,11 @@ void CWinControl::LoadINI(char const* path)
     // A name keeps at most 31 characters anyway.
     while (ini.ReadHeader())
     {
+        // CNavBar::Create reads this section. The other sections have the names of the controls.
+        if (ini.IsHeader("NavBar"))
+            continue;
+        ini.AcceptName();
+
         char sectionName[0x100];
         strncpy(sectionName, ini.GetHeaderPtr(), sizeof(sectionName) - 1);
         sectionName[sizeof(sectionName) - 1] = '\0';
@@ -289,6 +296,8 @@ void CWinControl::LoadINI(char const* path)
                 WinFactoryCreate(sectionName, ini.GetValueString(), this, &ini);
                 break;
             }
+            // Keys before the class name are skipped.
+            ini.AcceptName();
         }
     }
 }

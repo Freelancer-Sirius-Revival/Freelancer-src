@@ -9,6 +9,7 @@
 #include "Core/Globals.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
+#include "Common/ClientFileNames.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Network/LoginMgr.h"
@@ -1460,6 +1461,7 @@ void CNNPreferences::LoadKeyList(char const* path)
               __FILE__, __LINE__, path);
         return;
     }
+    reader.WarnUnknownNames(KEY_LIST_NAMES);
     int group = 0;
     while (reader.ReadHeader())
     {
@@ -1767,6 +1769,7 @@ bool CNNPreferences::LoadOptList(char const* path)
               __FILE__, __LINE__, path);
         return opened;
     }
+    reader.WarnUnknownNames();
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("Interface"))

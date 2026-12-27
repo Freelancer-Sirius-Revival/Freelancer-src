@@ -164,6 +164,7 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
         return;
     if (!reader.ReadHeader())
         return;
+    reader.WarnUnknownNames();
 
     // A [Style] without a "name" replaces the one before it.
     unsigned int styleID = 0;

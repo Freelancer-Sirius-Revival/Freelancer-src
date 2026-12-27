@@ -338,6 +338,7 @@ int GraphLibraryLoad(char const* path)
         MessageBoxA(nullptr, path, "Error: unable to open IGraph file", MB_OK);
         return created;
     }
+    reader.WarnUnknownNames();
 
     char name[0x80];
     name[0] = '\0';

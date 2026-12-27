@@ -23,6 +23,7 @@ void InfocardMap::Load()
     {
         return;
     }
+    reader.WarnUnknownNames();
     do
     {
         if (!reader.IsHeader("InfocardMapTable") || !reader.ReadValue())

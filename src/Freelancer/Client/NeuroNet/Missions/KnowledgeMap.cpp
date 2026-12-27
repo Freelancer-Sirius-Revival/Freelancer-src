@@ -48,6 +48,7 @@ void KnowledgeMap::Load()
     {
         return;
     }
+    reader.WarnUnknownNames();
     do
     {
         if (!reader.IsHeader("KnowledgeMapTable") || !reader.ReadValue())

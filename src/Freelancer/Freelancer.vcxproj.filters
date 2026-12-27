@@ -1088,6 +1088,9 @@
     <ClInclude Include="Client\Common\ColorRGBA8.h">
       <Filter>Common</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Common\ClientFileNames.h">
+      <Filter>Common</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Common\INIColor.h">
       <Filter>Common</Filter>
     </ClInclude>

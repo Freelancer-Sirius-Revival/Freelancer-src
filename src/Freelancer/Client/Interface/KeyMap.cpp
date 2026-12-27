@@ -224,6 +224,7 @@ bool LoadKeyMapINI(char const* relPath, bool fatal)
     INIReader reader;
     if (!reader.Open(fullPath, fatal))
         return false;
+    reader.WarnUnknownNames();
 
     if (!reader.ReadHeader() || !reader.IsHeader("KeyMap=1.1"))
     {

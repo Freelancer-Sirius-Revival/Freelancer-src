@@ -243,6 +243,7 @@ namespace
         INIReader reader;
         if (!reader.Open(path, false))
             return;
+        reader.WarnUnknownNames();
 
         unsigned codePage = CP_ACP;
         while (reader.ReadHeader())

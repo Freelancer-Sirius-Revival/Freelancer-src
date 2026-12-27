@@ -4,6 +4,7 @@
 
 #include "FontImp.h"
 
+#include "Common/ClientFileNames.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/FontQuality.h"
@@ -526,6 +527,7 @@ int LoadFonts(char const* path, IFileSystem* filesys)
     INIReader reader;
     if (!reader.Open(fullPath, false) || !reader.ReadHeader())
         return count;
+    reader.WarnUnknownNames(FONT_NAMES);
 
     do
     {

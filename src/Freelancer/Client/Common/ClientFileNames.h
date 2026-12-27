@@ -1,0 +1,52 @@
+// The names in the files of the client that give no warning although the checking reader does not
+// ask for them. One table per kind of file, see INIReader::WarnUnknownNames.
+//
+// Decomp-only: no retail counterpart.
+
+#pragma once
+
+#include "Common/INIReader.h"
+
+// For a reader that checks only the keys of its own sections: another reader of the same file warns
+// about sections.
+inline constexpr UnreadName KEYS_ONLY[] = {
+    {READ_ELSEWHERE, EVERY_SECTION, WHOLE_SECTION},
+};
+
+// navbar.ini (WinControl.cpp).
+inline constexpr UnreadName NAVBAR_NAMES[] = {
+    {READ_NOWHERE, "BaseFrame", "mouse_offset"},
+};
+
+// keylist.ini (NNPreferences.cpp).
+inline constexpr UnreadName KEY_LIST_NAMES[] = {
+    {READ_NOWHERE, "Group", "name"},
+};
+
+// hud.ini (HUD.cpp).
+inline constexpr UnreadName HUD_NAMES[] = {
+    {READ_NOWHERE, "Receiver", "action"},
+    {READ_NOWHERE, "Receiver", "delay"},
+    {READ_NOWHERE, "Receiver", "object"},
+    {READ_NOWHERE, "Receiver", "open"},
+    {READ_NOWHERE, "Receiver", "shut"},
+    {READ_NOWHERE, "Receiver", "tool_tip_id"},
+    {READ_NOWHERE, "Steer", "color"},
+    {READ_NOWHERE, "Steer", "size"},
+};
+
+// Fonts (LoadFonts in FontImp.cpp). AddPrivateFontFiles reads [FontFiles].
+inline constexpr UnreadName FONT_NAMES[] = {
+    {READ_ELSEWHERE, "FontFiles", WHOLE_SECTION},
+};
+
+// Files with [Texture] and [Shape] (ShapeDB.cpp). Mouse.cpp reads the other section of mouse.ini,
+// StarSphere.cpp those of stararch.ini.
+inline constexpr UnreadName SHAPE_NAMES[] = {
+    {READ_ELSEWHERE, "Cursor", WHOLE_SECTION},
+    {READ_ELSEWHERE, "lens_flare", WHOLE_SECTION},
+    {READ_ELSEWHERE, "lens_glow", WHOLE_SECTION},
+    {READ_ELSEWHERE, "spines", WHOLE_SECTION},
+    {READ_ELSEWHERE, "star", WHOLE_SECTION},
+    {READ_ELSEWHERE, "star_glow", WHOLE_SECTION},
+};

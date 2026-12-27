@@ -130,6 +130,7 @@ void CNNRolloverControl::LoadRolloverTable()
         return;
     if (!reader.ReadHeader())
         return;
+    reader.WarnUnknownNames();
     do
     {
         if (!reader.IsHeader("RolloverTable") || !reader.ReadValue())

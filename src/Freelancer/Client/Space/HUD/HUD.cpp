@@ -4,6 +4,7 @@
 
 #include "HUD.h"
 
+#include "Common/ClientFileNames.h"
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"
@@ -451,6 +452,7 @@ void LoadHUDElementsFromINI()
     }
     else if (reader.ReadHeader())
     {
+        reader.WarnUnknownNames(HUD_NAMES);
         do
         {
             if (reader.IsHeader("HUD"))
@@ -461,10 +463,7 @@ void LoadHUDElementsFromINI()
 
             CHUDItem* const item = CreateHUDItem(reader);
             if (item == nullptr)
-            {
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: HUD - unknown INI entry '%s'\n", __FILE__, __LINE__, reader.GetHeaderPtr());
                 continue;
-            }
 
             if (item->Init())
             {

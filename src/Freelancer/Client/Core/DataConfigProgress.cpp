@@ -55,6 +55,7 @@ namespace
         GetFileSysPath(resolvedPath, introINIPath, DALib::g_DataFileSystem);
         if (!reader.Open(resolvedPath, false))
             return;
+        reader.WarnUnknownNames();
 
         while (reader.ReadHeader())
         {

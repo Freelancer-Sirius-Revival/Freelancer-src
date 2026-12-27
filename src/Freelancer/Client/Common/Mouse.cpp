@@ -15,6 +15,7 @@
 #include "Interface/KeyMap.h"
 #include "NeuroNet/NNModal.h"
 #include "Space/PlayerBehavior.h"
+#include "Common/ClientFileNames.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/OpenGL.h"
 
@@ -891,6 +892,8 @@ namespace
         {
             if (reader.IsValue("nickname"))
                 return true;
+            // Keys before the nickname are skipped.
+            reader.AcceptName();
         }
         return false;
     }
@@ -915,6 +918,7 @@ namespace
 
         if (!reader.Open(fullPath, false) || !reader.ReadHeader())
             return;
+        reader.WarnUnknownNames(KEYS_ONLY);
 
         do
         {
