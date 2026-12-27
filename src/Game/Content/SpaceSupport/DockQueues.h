@@ -5,10 +5,8 @@
 
 #pragma once
 
-// g_DockWaitingShips has the ships that wait for a terminal, g_DockingShips those that have one
-// and fly to it, and g_DockLaunchQueues the ships that wait to launch from a dock target.
-// g_DockTerminals has the terminal states of the current message. A dock target refuses a ship
-// at or below the attitude g_DockHostileAttitude.
+// A ship waits for a terminal, or it has one and flies to it: then it is docking. A dock target
+// refuses a ship at or below the attitude [Docking] hostile_attitude of decomp_extended.ini.
 // TERM_BERTH, TERM_PAD and TERM_RING take ships that can use berths, the moors ships of their
 // size, TERM_JUMP and TERM_AIRLOCK every ship.
 
@@ -17,7 +15,6 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 
-#include <list>
 #include <vector>
 
 class CContentShipBase;
@@ -27,43 +24,6 @@ struct CSystemInfo;
 // Ships dock at the first and launch from the second.
 constexpr int RING_DOCK_TERMINAL = 0;
 constexpr int RING_LAUNCH_TERMINAL = 1;
-
-// A ship that waits or docks.
-struct DockQueueEntry
-{
-    // Sets Time to the game time.
-    DockQueueEntry(StarSystemID systemID, WorldObjectID shipID, WorldObjectID dockTargetID,
-                   int dockIndex);
-
-    StarSystemID SystemID;
-    WorldObjectID ShipID;
-    WorldObjectID DockTargetID;
-    int DockIndex;                   // -1 for any terminal
-    // The ship is leaving: the entry has no timeout and ends when the ship is off the dock
-    // point. In a waiting entry it is false.
-    bool FinishOnClear = false;
-    double Time;                     // game time
-    // From the dock request. Lost while the ship waits.
-    bool NoTimeout = false;
-};
-
-struct DockTerminal
-{
-    WorldObjectID DockTargetID;
-    int DockIndex;
-    bool Occupied;
-};
-
-extern std::list<DockQueueEntry> g_DockWaitingShips;
-extern std::list<DockQueueEntry> g_DockingShips;
-extern std::vector<DockTerminal> g_DockTerminals;
-// The states last sent to the dock targets.
-extern std::vector<DockTerminal> g_DockTerminalsApplied;
-extern float g_DockHostileAttitude;
-
-// The first entry of the ship, or end().
-std::list<DockQueueEntry>::iterator __cdecl FindDockQueueEntry(std::list<DockQueueEntry>* list,
-                                                                WorldObjectID shipID);
 
 // Cancels the docking of the ship when the leader is about to jump or to enter an airlock.
 void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, unsigned int formationID);
@@ -75,18 +35,27 @@ bool __cdecl GetShipDockingTarget(WorldObjectID shipID, WorldObjectID* dockTarge
 // Switches the docking lights of the ship, or with formation those of its whole formation.
 void __cdecl SetDockEquipment(WorldObjectID shipID, bool on, bool formation, CSystemInfo* system);
 
-// Removes the ship from both lists; with formation, the rest of its formation too. passThrough
-// is not used.
+// The ship no longer waits or docks; with formation, the rest of its formation neither.
 void __cdecl CancelShipDocking(WorldObjectID shipID, bool formation);
 
 void __cdecl UpdateDockQueues();
 
-// Removes *it, which gets the next entry, and gives waiting ships their terminals. The terminal
-// becomes free only when no ship waits to launch from the target.
-void __cdecl FinishDocking(std::list<DockQueueEntry>::iterator* it);
+// Ends the docking of the ship and gives waiting ships their terminals. False when the ship is
+// not docking.
+bool FinishShipDocking(WorldObjectID shipID);
 
-// On DOCK_HOST_RESPONSE_PROCEED the ship is in g_DockingShips. DOCK_HOST_RESPONSE_NO_TERMINAL
-// also stands for an unknown ship.
+// FinishShipDocking when the docking is in another system than systemID.
+void FinishShipDockingOutside(WorldObjectID shipID, StarSystemID systemID);
+
+// The ship comes out of the terminal, which stays occupied until the ship is off the dock point.
+void AddLeavingShip(StarSystemID systemID, WorldObjectID shipID, WorldObjectID dockTargetID,
+                    int dockIndex);
+
+// The docking ends when the ship is off the dock point. False when the ship is not docking.
+bool SetDockingShipLeaving(WorldObjectID shipID);
+
+// On DOCK_HOST_RESPONSE_PROCEED the ship is docking. DOCK_HOST_RESPONSE_NO_TERMINAL also stands
+// for an unknown ship.
 DockHostResponse __cdecl TryStartDocking(StarSystemID systemID, WorldObjectID shipID,
                             WorldObjectID dockTargetID, int* dockIndex, bool noTimeout);
 
@@ -118,9 +87,6 @@ void __cdecl BreakFormationAtDock(StarSystemID systemID, WorldObjectID shipID,
 void __cdecl DockFormationFollowers(StarSystemID systemID, WorldObjectID shipID,
                                     WorldObjectID dockTargetID, int dockIndex);
 
-// Never frees an occupied terminal of the list.
-void __cdecl MarkDockTerminal(WorldObjectID dockTargetID, int dockIndex, bool occupied);
-
 // A wingman follows a leader who is about to jump or to enter an airlock.
 void __cdecl FollowLeaderIntoDock(CContentShipBase const* ship);
 
@@ -140,6 +106,12 @@ bool __cdecl IsGroupAtDockBase(ReputationGroupID group, WorldObjectID objectID);
 bool __cdecl CanUseDockTarget(std::vector<unsigned int> const& classIDs, ReputationGroupID group,
                               WorldObjectID dockTargetID);
 
-// Sends the changed terminal states to the dock targets and tells the controllers about newly
-// occupied ones. Empties g_DockTerminals.
+// Sends the changed terminal states of the current message to the dock targets and tells the
+// controllers about newly occupied ones.
 void __cdecl ApplyDockTerminalStates();
+
+// Forgets the states last sent, so each terminal is sent again.
+void ForgetSentDockTerminalStates();
+
+// Forgets one terminal state of the destroyed dock target.
+void ForgetDockTarget(WorldObjectID dockTargetID);

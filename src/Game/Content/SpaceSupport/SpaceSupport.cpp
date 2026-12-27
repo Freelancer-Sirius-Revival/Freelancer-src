@@ -48,11 +48,13 @@
 // The message router sets its timers on this controller too.
 unsigned int g_SpaceSupportControllerID = 0;
 
-std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
-
-// Types and helpers local to this file.
+// Types, variables and helpers local to this file.
 namespace
 {
+    // The ships whose guide gets every message. An entry is set to null by UnregisterGuidedShip
+    // and removed after the next message.
+    std::list<CContentNpcShip*> s_GuidedShips;
+
     // Seconds.
     float s_SpaceSupportHeartbeat = 1.0f;
 
@@ -415,24 +417,6 @@ namespace
         AddPhantomLootItems(ship->GetReputationRank(), items);
     }
 
-    std::list<DockQueueEntry>::iterator FindDockingShip(WorldObjectID shipID)
-    {
-        return FindDockQueueEntry(&g_DockingShips, shipID);
-    }
-
-    void EraseFirstTerminalOf(std::vector<DockTerminal>* terminals, WorldObjectID dockTargetID)
-    {
-        for (std::vector<DockTerminal>::iterator it = terminals->begin(); it != terminals->end();
-             ++it)
-        {
-            if (it->DockTargetID == dockTargetID)
-            {
-                terminals->erase(it);
-                return;
-            }
-        }
-    }
-
     // The messages that the radio chatter gets before CSpaceSupport acts on them. It gets
     // SYSTEM_LOADED and SYSTEM_UNLOADED afterwards.
     bool IsChatterMessage(pub::Controller::Message messageID)
@@ -546,7 +530,7 @@ namespace
             break;
         case Message::SYSTEM_UNLOADED:
             FindSystemInfo(*static_cast<StarSystemID const*>(parms))->UnloadFull();
-            g_DockTerminalsApplied.clear();
+            ForgetSentDockTerminalStates();
             break;
         case Message::TIMER_EXPIRED:
             OnTimerExpired(*static_cast<pub::Controller::TimerExpired const*>(parms));
@@ -567,12 +551,12 @@ namespace
         if (messageID != Message::JUMPGATE_ACT)
             ApplyDockTerminalStates();
 
-        for (CContentNpcShip* guidedShip : g_SpaceSupportGuidedShips)
+        for (CContentNpcShip* guidedShip : s_GuidedShips)
         {
             if (guidedShip != nullptr)
                 guidedShip->ForwardToGuide(messageID, parms);
         }
-        g_SpaceSupportGuidedShips.remove(nullptr);
+        s_GuidedShips.remove(nullptr);
     }
 
     void CSpaceSupport::OnCommComplete(pub::Controller::CommCompleteMessage const& done)
@@ -599,19 +583,14 @@ namespace
             return;
         BreakFormationAtDock(system->GetSystemID(), docked.ShipID, true, false);
         SetDockEquipment(docked.ShipID, false, false, nullptr);
-        std::list<DockQueueEntry>::iterator it = FindDockingShip(docked.ShipID);
-        if (it == g_DockingShips.end())
-            return;
-        FinishDocking(&it);
-        UpdateDockQueues();
+        if (FinishShipDocking(docked.ShipID))
+            UpdateDockQueues();
     }
 
     // A new request replaces the one that the ship already has.
     void CSpaceSupport::OnDockRequest(pub::Controller::DockRequestMessage const& request)
     {
-        std::list<DockQueueEntry>::iterator it = FindDockingShip(request.ShipID);
-        if (it != g_DockingShips.end())
-            FinishDocking(&it);
+        FinishShipDocking(request.ShipID);
         HandleDockRequest(&request);
     }
 
@@ -714,19 +693,13 @@ namespace
             CancelShipDocking(dock.ShipID, false);
             return;
         }
-        std::list<DockQueueEntry>::iterator it = FindDockingShip(dock.ShipID);
-        if (it == g_DockingShips.end())
-            return;
-        it->FinishOnClear = true;
-        MarkDockTerminal(it->DockTargetID, it->DockIndex, false);
-        UpdateDockQueues();
+        if (SetDockingShipLeaving(dock.ShipID))
+            UpdateDockQueues();
     }
 
     void CSpaceSupport::OnLaunchComplete(pub::Controller::LaunchCompleteMessage const& launch)
     {
-        std::list<DockQueueEntry>::iterator it = FindDockingShip(launch.ShipID);
-        if (it != g_DockingShips.end())
-            FinishDocking(&it);
+        FinishShipDocking(launch.ShipID);
     }
 
     void CSpaceSupport::OnPlayerManeuver(pub::Controller::PlayerManeuverMessage const& maneuver)
@@ -767,25 +740,23 @@ namespace
             return;
         WorldObjectID shipID = NO_OBJECT_ID;
         pub::Player::GetShip(spaceEnter.PlayerID, shipID);
-        DockQueueEntry entry(spaceEnter.SystemID, shipID, spaceEnter.LaunchObjID,
-                             spaceEnter.LaunchIndex);
-        entry.FinishOnClear = true;
-        g_DockingShips.push_back(entry);
+        AddLeavingShip(spaceEnter.SystemID, shipID, spaceEnter.LaunchObjID,
+                       spaceEnter.LaunchIndex);
         if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
         {
             // For all dock targets.
             static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
-                ->SuppressHail(entry.ShipID, nullptr,
+                ->SuppressHail(shipID, nullptr,
                                CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
         }
         CGcsLaunchEvent event;
         event.System = FindSystemInfo(spaceEnter.SystemID);
         pub::SpaceObj::TerminalInfo info;
-        pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, entry.DockIndex, info);
-        event.Speaker = entry.DockTargetID;
+        pub::SpaceObj::GetTerminalInfo(spaceEnter.LaunchObjID, spaceEnter.LaunchIndex, info);
+        event.Speaker = spaceEnter.LaunchObjID;
         event.DockType = info.Type;
-        event.Listener = entry.ShipID;
-        event.DockIndex = entry.DockIndex;
+        event.Listener = shipID;
+        event.DockIndex = spaceEnter.LaunchIndex;
         g_GcsConversations.QueueConversation(&event);
     }
 
@@ -794,7 +765,7 @@ namespace
     void CSpaceSupport::OnSpaceExit(pub::Controller::SpaceExitMessage const& spaceExit)
     {
         if (!IsSetID(spaceExit.SystemID) || !IsContentSystemOccupied(spaceExit.SystemID))
-            g_DockLaunchQueues.clear();
+            DropAllQueuedLaunches();
         CSystemInfo* system = FindSystemInfo(spaceExit.SystemID);
         if (system != nullptr)
             system->OnPlayerChanged();
@@ -805,7 +776,7 @@ namespace
     {
         if (!IsSetID(systemExit.SystemID) ||
             !IsContentSystemOccupied(systemExit.SystemID))
-            g_DockLaunchQueues.clear();
+            DropAllQueuedLaunches();
         CSystemInfo* system = FindSystemInfo(systemExit.SystemID);
         if (system == nullptr)
             return;
@@ -813,10 +784,7 @@ namespace
         if (player->GetShipObject() != nullptr)
         {
             // The ship keeps its docking entry when it stays in the system.
-            std::list<DockQueueEntry>::iterator it =
-                FindDockingShip(player->GetShipObject()->SpaceObjID);
-            if (it != g_DockingShips.end() && it->SystemID != systemExit.ToSystemID)
-                FinishDocking(&it);
+            FinishShipDockingOutside(player->GetShipObject()->SpaceObjID, systemExit.ToSystemID);
         }
         system->RemovePlayer(player);
     }
@@ -843,9 +811,7 @@ namespace
             return;
         WorldObjectID shipID = NO_OBJECT_ID;
         pub::Player::GetShip(systemEnter.PlayerID, shipID);
-        DockQueueEntry entry(systemEnter.SystemID, shipID, systemEnter.ArrivalObjID, 0);
-        entry.FinishOnClear = true;
-        g_DockingShips.push_back(entry);
+        AddLeavingShip(systemEnter.SystemID, shipID, systemEnter.ArrivalObjID, 0);
     }
 
     void CSpaceSupport::OnTimerExpired(pub::Controller::TimerExpired const& timer)
@@ -947,7 +913,7 @@ namespace
             pub::Audio::SetMusic(destroyed.OwnerPlayer, track);
         }
 
-        g_DockLaunchQueues.erase(objectID);
+        DropQueuedLaunches(objectID);
         RemoveContentNpcGateLock(objectID);
         GameClientID const allPlayers = NO_CLIENT_ID;
         UnregisterContentGateLock(allPlayers, objectID);
@@ -957,10 +923,29 @@ namespace
             system->RemoveMissionObject(objectID);
         }
         CancelShipDocking(objectID, false);
-        EraseFirstTerminalOf(&g_DockTerminals, objectID);
-        EraseFirstTerminalOf(&g_DockTerminalsApplied, objectID);
+        ForgetDockTarget(objectID);
     }
 } // namespace
+
+// Retail: 0x06f60d60
+void __cdecl RegisterGuidedShip(CContentNpcShip* ship)
+{
+    s_GuidedShips.push_back(ship);
+}
+
+// Sets the entry to null, because the list may be in use.
+// Retail: 0x06f60da0
+void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
+{
+    for (CContentNpcShip*& guidedShip : s_GuidedShips)
+    {
+        if (guidedShip == ship)
+        {
+            guidedShip = nullptr;
+            return;
+        }
+    }
+}
 
 // Retail: 0x06f616e0
 bool __cdecl TestExclusionSpheres(Vector const& position,

@@ -11,10 +11,7 @@ class CContentNpcShip;
 class Vector;
 struct CSystemInfo;
 
-// The ships whose guide gets every SpaceSupport message. An entry is set to null by
-// UnregisterGuidedShip and removed after the next message.
-extern std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
-
+// The guide of a registered ship gets every SpaceSupport message.
 void __cdecl RegisterGuidedShip(CContentNpcShip* ship);
 void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship);
 
