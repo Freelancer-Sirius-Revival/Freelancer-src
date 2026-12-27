@@ -527,6 +527,7 @@ The plugin `test_plugins/story_server.cpp` reads the triggers of the running scr
 | `player_target` | Selects `object`. Then the keys of the game act on it: `F3` docks, `F4` joins the formation, `O` scans the cargo. `B` collects the loot near the ship without a target. |
 | `player_shoot` | Sends hits of the ship's first gun on the objects with the label `target` to the server, one object after the other, also during the next steps. `hits_per_frame` (1), `munition` (that of the gun), at most `ships` destroyed objects or `hits` hits (0, no limit). `attacker` (the player's ship): the ship whose hits they are, for example `label:<label>` of an enemy that destroys a friend. `target = none` ends it. |
 | `protect` | The objects with the label `target` take no damage. |
+| `destroy` | The objects with the label `target` explode, also those that the mission has made invulnerable to weapons. In the game a collision destroys such a ship. |
 
 `label:<label>` is the object with this label or nickname in the script that is nearest to the player.
 

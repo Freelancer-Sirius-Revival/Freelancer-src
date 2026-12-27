@@ -47,6 +47,10 @@ struct StoryPluginApi
 
     // The objects with this label take no damage. An empty label removes all of them.
     void(__cdecl* Protect)(char const* label);
+
+    // Destroys the objects with this label, as an explosion does, also when the mission has made
+    // them invulnerable. Returns their number.
+    int(__cdecl* DestroyObjects)(char const* label);
 };
 
 #define STORY_PLUGIN_MODULE "fl_probe_story_server.dll"

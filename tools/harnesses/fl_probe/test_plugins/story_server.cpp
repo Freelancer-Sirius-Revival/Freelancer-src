@@ -539,6 +539,15 @@ namespace
             s_ProtectedLabels.push_back(label);
     }
 
+    int __cdecl DestroyObjects(char const* label)
+    {
+        unsigned int objects[MAX_TARGETS];
+        int const count = FindObjects(label, objects, MAX_TARGETS);
+        for (int index = 0; index < count; ++index)
+            pub::SpaceObj::Destroy((WorldObjectID)objects[index], DESTROY_FUSE);
+        return count;
+    }
+
     void FindProtectedObjects()
     {
         s_ProtectedObjects.clear();
@@ -594,7 +603,7 @@ namespace
         return s_ProtectedObjects.count((WorldObjectID)damage->ObjectID) != 0 ? DECOMP_SKIP : DECOMP_CONTINUE;
     }
 
-    StoryPluginApi const s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, FlyPlayer, SetTarget, Shoot, Protect};
+    StoryPluginApi const s_Api = {sizeof(StoryPluginApi), IsConnected, Connect, Tick, FindObjects, MovePlayer, FlyPlayer, SetTarget, Shoot, Protect, DestroyObjects};
 } // namespace
 
 extern "C" __declspec(dllexport) StoryPluginApi const* __cdecl StoryPluginGetApi()

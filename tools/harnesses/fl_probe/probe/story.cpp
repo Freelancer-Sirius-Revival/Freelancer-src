@@ -38,6 +38,8 @@ namespace probe {
 //   during the next steps. `ships`, `hits`, `hits_per_frame`, `munition`; `target = none` ends them.
 //   With `attacker` they are the hits of that ship.
 // - protect: the objects with the label `target` take no damage.
+// - destroy: the objects with the label `target` explode, as after a collision, also those that the
+//   mission has made invulnerable to weapons.
 
 namespace {
 
@@ -302,6 +304,9 @@ bool RunStoryStep(const ProbeStep& step) {
     }
     if (step.sceneAction == "player_shoot") {
         return RunPlayerShoot(step);
+    }
+    if (step.sceneAction == "destroy") {
+        return g_StoryApi->DestroyObjects(StepValue(step, "target").c_str()) != 0;
     }
     g_StoryApi->Protect(StepValue(step, "target").c_str());
     return true;
