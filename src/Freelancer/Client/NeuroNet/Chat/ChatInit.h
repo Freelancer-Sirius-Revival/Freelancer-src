@@ -31,10 +31,7 @@ extern const ChatID CHAT_ID_GROUP_INVITE;  // {4, 1}, control messages of a grou
 // Registers the styles of TextStyles.h.
 void ChatRegisterTextStyles();
 
-// The target with which the input line opens.
-extern ChatID g_ChatInputTarget;
-
-// Also for the input line when it is open.
+// The target with which the input line opens. An open input line gets it too.
 void ChatSetInputTarget(ChatID target);
 
 // [Chat] input_width and input_height, as fractions of the screen.
@@ -144,11 +141,12 @@ struct ChatState
     ChatNameCache BaseNames;
     ChatMessageStore Messages;
     ChatChannelTable Channels;
+    ChatID InputTarget = CHAT_ID_SYSTEM;     // changed by ChatSetInputTarget
+    CNNGroupControl* GroupControl = nullptr; // its destructor clears the pointer
 };
 
 // Null before ChatInit and after ChatShutdown.
 extern ChatState* g_Chat;
-extern CNNGroupControl* g_ChatGroupControl;
 
 // Takes the messages while g_Chat is null.
 ChatMessageEntry* ChatScratchEntry();

@@ -49,7 +49,7 @@ public:
     void OnDeactivating() override;
     bool OnEvent(unsigned msgID) override;
 
-    // Changes the prefix, the text style and the colour of the frame, but not g_ChatInputTarget.
+    // Changes the prefix, the text style and the colour of the frame. ChatState::InputTarget stays.
     void SetTarget(ChatID const& id);
     void NextTarget();
     void PrevTarget();

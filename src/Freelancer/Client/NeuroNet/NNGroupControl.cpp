@@ -171,8 +171,8 @@ CNNGroupControl::CNNGroupControl()
 // Retail: 0x00460170
 CNNGroupControl::~CNNGroupControl()
 {
-    if (g_ChatGroupControl == this)
-        g_ChatGroupControl = nullptr;
+    if (g_Chat != nullptr && g_Chat->GroupControl == this)
+        g_Chat->GroupControl = nullptr;
 }
 
 // Retail: 0x00460520

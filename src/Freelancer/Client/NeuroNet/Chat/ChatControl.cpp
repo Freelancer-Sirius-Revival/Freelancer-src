@@ -487,8 +487,8 @@ void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entr
     {
         StartCellText(text, TEXT_JUSTIFY_LEFT, TEXT_STYLE_CHAT_PLAYER);
         text.Append(CStyleNode(BroadcastChannelStyle(entry.Key)));
-        if (entry.Key == CHAT_ID_GROUP.ID && g_ChatGroupControl != nullptr)
-            enabled = !g_ChatGroupControl->GetGroupMembers().empty();
+        if (entry.Key == CHAT_ID_GROUP.ID && g_Chat->GroupControl != nullptr)
+            enabled = !g_Chat->GroupControl->GetGroupMembers().empty();
     }
 
     ToolTipHoverInfo* const tip = m_BroadcastList->GetRowTip(row);
@@ -523,7 +523,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     if (m_Table == nullptr)
         return;
 
-    ChatID const current = g_ChatInputTarget;
+    ChatID const current = g_Chat->InputTarget;
 
     std::vector<ChatControlEntry> entries(m_Table->Names.size());
     int count = 0;
@@ -569,7 +569,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 // Retail: 0x00465ab0
 void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled)
 {
-    ChatID const current = g_ChatInputTarget;
+    ChatID const current = g_Chat->InputTarget;
     UIFastTableCell* cell = nullptr;
 
     if (m_PrivateList->GetCell(row, 0, &cell))
@@ -706,7 +706,8 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         entry.Info = ChatControlInfoFor(m_Table, key);
         if (key == ownKey)
             entries.push_back(entry);
-        else if (g_ChatGroupControl->GetGroupMembers().find(key) != g_ChatGroupControl->GetGroupMembers().end())
+        else if (g_Chat->GroupControl->GetGroupMembers().find(key) !=
+                 g_Chat->GroupControl->GetGroupMembers().end())
             groupEntries.push_back(entry);
         else
             otherEntries.push_back(entry);
@@ -800,7 +801,7 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
             if (payload != nullptr)
                 target = static_cast<CRowData*>(payload)->ChatChannel;
         }
-        if (target.ID == g_ChatInputTarget.ID)
+        if (target.ID == g_Chat->InputTarget.ID)
             return true;
 
         ChatSetInputTarget(target);

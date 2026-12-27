@@ -38,7 +38,7 @@ const ChatID CHAT_ID_UNIVERSE(ChatAddress::UNIVERSE);
 const ChatID CHAT_ID_NONE(ChatAddress::CONSOLE);
 const ChatID CHAT_ID_GROUP_INVITE(ChatAddress::GROUP_CONTROL);
 
-ChatID g_ChatInputTarget;
+ChatState* g_Chat = nullptr;
 
 float g_ChatInputWidth = 0.46f;
 float g_ChatInputHeight = 0.065f;
@@ -148,7 +148,8 @@ namespace
 
 void ChatSetInputTarget(ChatID target)
 {
-    g_ChatInputTarget = target;
+    if (g_Chat != nullptr)
+        g_Chat->InputTarget = target;
     CWin3D* const input = Win3DFindByName("CTID");
     if (input != nullptr)
     {
@@ -186,9 +187,6 @@ void ChatRegisterTextStyles()
     }
     StyleCollection::SetStyle(TEXT_STYLE_LIST, style);
 }
-
-ChatState* g_Chat = nullptr;
-CNNGroupControl* g_ChatGroupControl = nullptr;
 
 namespace
 {
@@ -486,7 +484,6 @@ void ChatInit()
 {
     // MaxCount is the last index, not the number of messages.
     g_Chat = new ChatState(s_ChatHistoryLines, s_ChatRecentLines - 1, s_ChatDisplayTimeMs);
-    g_ChatInputTarget = CHAT_ID_SYSTEM;
 
     BuildPrefix(s_ChatPrefixNewPlayer, IDS_MP_NEW_PLAYER_COLON, L"DEBUG - New player:");
     BuildPrefix(s_ChatPrefixDepartingPlayer, IDS_DEPARTING_PLAYER, L"DEBUG - Departing player:");
@@ -509,24 +506,22 @@ void ChatInit()
             g_Chat->Channels.AddChannel(CHAT_ID_NONE, label);
     }
 
-    g_ChatGroupControl = static_cast<CNNGroupControl*>(
+    CNNGroupControl* const group = static_cast<CNNGroupControl*>(
         WinFactoryCreate("NN_GroupControl", "NN_GroupControl", nullptr, nullptr));
-    if (g_ChatGroupControl != nullptr)
+    g_Chat->GroupControl = group;
+    if (group != nullptr)
     {
         Vector const position = {0.0f, 0.0f, -1.0f};
-        g_ChatGroupControl->SetPosition(&position);
-        g_ChatGroupControl->HideAndDeactivate();
+        group->SetPosition(&position);
+        group->HideAndDeactivate();
     }
 }
 
 // Retail: 0x00469b30
 void ChatShutdown()
 {
-    if (g_ChatGroupControl != nullptr)
-    {
-        CWin3D::DeleteTree(g_ChatGroupControl);
-        g_ChatGroupControl = nullptr;
-    }
+    if (g_Chat != nullptr)
+        CWin3D::DeleteTree(g_Chat->GroupControl);
     ChatDestroyMsgWin();
     delete g_Chat;
     g_Chat = nullptr;
@@ -538,8 +533,8 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 {
     if (sender.ID == CHAT_ID_GROUP_INVITE.ID)
     {
-        if (g_ChatGroupControl != nullptr)
-            g_ChatGroupControl->HandleInviteMessage(buffer, sizeBytes);
+        if (g_Chat != nullptr && g_Chat->GroupControl != nullptr)
+            g_Chat->GroupControl->HandleInviteMessage(buffer, sizeBytes);
         return;
     }
 
@@ -696,7 +691,7 @@ void ChatSetInputOpen(bool open)
         }
         CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
         line->SetCloseAfterSend(true);
-        line->SetTarget(g_ChatInputTarget);
+        line->SetTarget(g_Chat->InputTarget);
         line->Activate();
         line->SetMaxLength(s_ChatInputMaxChars);
         line->SetLayoutFlag(true);
@@ -757,14 +752,16 @@ namespace
         if (SinglePlayer())
             return;
 
-        CNNGroupControl* const group = g_ChatGroupControl;
-        if (group != nullptr)
-        {
-            group->ClearMembersAndRequests();
-            group->RefreshRequestDisplay();
-        }
         if (g_Chat != nullptr)
+        {
+            CNNGroupControl* const group = g_Chat->GroupControl;
+            if (group != nullptr)
+            {
+                group->ClearMembersAndRequests();
+                group->RefreshRequestDisplay();
+            }
             g_Chat->Channels.RemovePlayerChannels();
+        }
 
         ChatShowMsgWin(false);
         ChatSetInputOpen(false);
@@ -791,17 +788,15 @@ void ChatResetForConnect()
 // Retail: 0x0046b500
 void ChatGroupTradeRequestReceived(unsigned shipID)
 {
-    if (g_ChatGroupControl != nullptr)
-        g_ChatGroupControl->AddTradeRequest(shipID);
+    if (g_Chat != nullptr && g_Chat->GroupControl != nullptr)
+        g_Chat->GroupControl->AddTradeRequest(shipID);
 }
 
 // Retail: 0x0046b520
 void ChatGroupTradeRequestRemoved(unsigned shipID)
 {
-    CNNGroupControl* const group = g_ChatGroupControl;
-    if (group == nullptr)
-        return;
-    group->RemoveTradeRequest(shipID);
+    if (g_Chat != nullptr && g_Chat->GroupControl != nullptr)
+        g_Chat->GroupControl->RemoveTradeRequest(shipID);
 }
 
 // Retail: 0x0046b0f0

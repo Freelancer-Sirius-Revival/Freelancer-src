@@ -51,7 +51,7 @@ namespace
 
     bool ChatGroupIsEmpty()
     {
-        CNNGroupControl const* const group = g_ChatGroupControl;
+        CNNGroupControl const* const group = g_Chat->GroupControl;
         return group == nullptr || group->GetGroupMembers().empty();
     }
 
