@@ -4,6 +4,7 @@
 // Retail: Common.dll, Common\Ini.cpp and Common\Parse.cpp.
 
 #include "Common/INIReader.h"
+#include "UnknownNamesInternal.h"
 #include "Core/MsvcrtAtof.h"
 
 #include "DALib/DALib.h"
@@ -50,6 +51,9 @@ namespace
     // One element more for the terminator when the text fills the buffer.
     const unsigned int BINI_WIDE_CHARS = 0x100;
     wchar_t s_BiniWideScratch[BINI_WIDE_CHARS + 1];
+
+    // Unknown names of one file in the log.
+    unsigned int const MAX_UNKNOWN_NAMES = 100;
 
     ILoadingScreen* s_LoadingScreen = nullptr;
 
@@ -415,8 +419,27 @@ char const* INIReader::BiniFile::JoinParams()
     return m_Joined;
 }
 
+char const* INIReader::BiniFile::SectionNickname() const
+{
+    char const* cursor = reinterpret_cast<char const*>(m_Block) + BINI_BLOCK_BYTES;
+    for (int index = 0; index < m_Block->ValueCount && cursor < m_StringBase; index += 1)
+    {
+        BINI_Value const* const value = reinterpret_cast<BINI_Value const*>(cursor);
+        BiniParam const* const param = reinterpret_cast<BiniParam const*>(cursor + BINI_VALUE_BYTES);
+        if (value->ParamCount > 0 && param->Type == BINI_PARAM_STRING &&
+            CallDacomStricmp(String(value->NameOffset), "nickname") == 0)
+            return String(param->StringOffset);
+        cursor += BINI_VALUE_BYTES + value->ParamCount * BINI_PARAM_BYTES;
+    }
+    return EMPTY_C;
+}
+
 // Retail: 0x0630f660
 INIReader::INIReader()
+    : m_WarnUnknownNames(false)
+    , m_LastNameIsKey(false)
+    , m_LastNameAccepted(true)
+    , m_UnknownNames(0)
 {
     m_Text.LineNum = 0;
     m_Header[0] = '\0';
@@ -485,6 +508,10 @@ bool INIReader::OpenMemory(char const* buffer, unsigned int bytes)
 // Retail: 0x0630f770
 void INIReader::Close()
 {
+    m_WarnUnknownNames = false;
+    m_LastNameAccepted = true;
+    m_UnknownNames = 0;
+
     if (m_BiniFlag)
         m_Bini.Close();
     else
@@ -494,6 +521,8 @@ void INIReader::Close()
 // Retail: 0x0630f920
 void INIReader::Reset()
 {
+    m_LastNameAccepted = true;
+
     if (m_BiniFlag)
     {
         m_Bini.m_Block = nullptr;
@@ -510,6 +539,8 @@ void INIReader::Reset()
 // Retail: 0x0630f6f0
 void INIReader::Seek(unsigned int pos)
 {
+    m_LastNameAccepted = true;
+
     if (m_BiniFlag)
         m_Bini.Seek(pos);
     else
@@ -618,9 +649,11 @@ bool INIReader::ReadBiniHeader()
 // Retail: 0x06310070
 bool INIReader::ReadHeader()
 {
-    if (m_BiniFlag)
-        return ReadBiniHeader();
-    return ReadTextHeader();
+    CheckLastName();
+    bool const found = m_BiniFlag ? ReadBiniHeader() : ReadTextHeader();
+    m_LastNameIsKey = false;
+    m_LastNameAccepted = !found;
+    return found;
 }
 
 // Stays in front of the next section.
@@ -668,9 +701,15 @@ bool INIReader::ReadTextValue()
 // Retail: 0x06310170
 bool INIReader::ReadValue()
 {
-    if (!m_BiniFlag)
-        return ReadTextValue();
+    CheckLastName();
+    bool const found = m_BiniFlag ? ReadBiniValue() : ReadTextValue();
+    m_LastNameIsKey = true;
+    m_LastNameAccepted = !found;
+    return found;
+}
 
+bool INIReader::ReadBiniValue()
+{
     // Before the first section and after the last one there is no block.
     if (m_Bini.m_Block == nullptr || m_Bini.m_ValueIndex >= m_Bini.m_Block->ValueCount)
         return false;
@@ -698,6 +737,8 @@ bool INIReader::FindHeader(char const* name)
     {
         if (IsHeader(name))
             return true;
+        // The caller looks for one section and says nothing about the others.
+        AcceptName();
     }
     return false;
 }
@@ -705,13 +746,21 @@ bool INIReader::FindHeader(char const* name)
 // Retail: 0x063103c0
 bool INIReader::IsHeader(char const* name) const
 {
-    return CallDacomStricmp(GetHeaderPtr(), name) == 0;
+    if (CallDacomStricmp(GetHeaderPtr(), name) != 0)
+        return false;
+    if (!m_LastNameIsKey)
+        m_LastNameAccepted = true;
+    return true;
 }
 
 // Retail: 0x06310410
 bool INIReader::IsValue(char const* name) const
 {
-    return CallDacomStricmp(GetNamePtr(), name) == 0;
+    if (CallDacomStricmp(GetNamePtr(), name) != 0)
+        return false;
+    if (m_LastNameIsKey)
+        m_LastNameAccepted = true;
+    return true;
 }
 
 // Empty when there is no current section.
@@ -1005,6 +1054,9 @@ void INIReader::GetState(State& out) const
 // Retail: 0x06310fc0
 void INIReader::SetState(State const& in)
 {
+    // A name that was only looked at is read again.
+    m_LastNameAccepted = true;
+
     if (m_BiniFlag)
     {
         std::uintptr_t const base = (std::uintptr_t)m_Bini.GetView();
@@ -1085,4 +1137,58 @@ bool INIReader::IsNumber(char const* candidate) const
         signLocked = false;
     }
     return true;
+}
+
+void INIReader::WarnUnknownNames()
+{
+    m_WarnUnknownNames = UnknownNameWarningsEnabled();
+}
+
+void INIReader::AcceptName()
+{
+    m_LastNameAccepted = true;
+}
+
+// Called before the next section or key is read, while the line number still belongs to the last
+// one.
+void INIReader::CheckLastName()
+{
+    if (m_LastNameAccepted || !m_WarnUnknownNames)
+        return;
+    m_LastNameAccepted = true;
+
+    char const* const key = m_LastNameIsKey ? GetNamePtr() : nullptr;
+    if (!IsExpectedUnreadName(GetHeaderPtr(), key))
+        WarnUnknownName(key);
+}
+
+// key is null for a section.
+void INIReader::WarnUnknownName(char const* key)
+{
+    m_UnknownNames += 1;
+    if (m_UnknownNames > MAX_UNKNOWN_NAMES)
+    {
+        if (m_UnknownNames == MAX_UNKNOWN_NAMES + 1)
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: further unknown names are not listed\n",
+                    __FILE__, __LINE__, GetFileName());
+        return;
+    }
+
+    // A BINI file has no lines. The nickname gives the place.
+    char place[0x100];
+    char const* const nickname = m_BiniFlag ? m_Bini.SectionNickname() : EMPTY_C;
+    if (nickname[0] != '\0')
+        _snprintf(place, sizeof(place), "[%s] %s", GetHeaderPtr(), nickname);
+    else if (m_BiniFlag)
+        _snprintf(place, sizeof(place), "[%s]", GetHeaderPtr());
+    else
+        _snprintf(place, sizeof(place), "line %u: [%s]", m_Text.LineNum, GetHeaderPtr());
+    place[sizeof(place) - 1] = '\0';
+
+    if (key != nullptr)
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: %s: unknown key %s; the line is ignored\n",
+                __FILE__, __LINE__, GetFileName(), place, key);
+    else
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s: %s: unknown section; it is ignored\n",
+                __FILE__, __LINE__, GetFileName(), place);
 }

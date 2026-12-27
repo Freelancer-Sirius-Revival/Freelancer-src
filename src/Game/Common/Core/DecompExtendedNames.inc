@@ -255,6 +255,7 @@
 {"Log", "spew_timestamps"},
 {"Log", "spew_to_console"},
 {"Log", "warn_missing_start_location"},
+{"Log", "warn_unknown_ini_names"},
 {"Log", "warn_internal_on_hardpoint"},
 {"Loot", "phantom_loot_excludes_nomads"},
 {"Loot", "wreck_loot_once"},

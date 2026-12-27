@@ -222,6 +222,13 @@ public:
     COMMON_API void SetState(State const& in);  // retail: set_state
     COMMON_API bool IsNumber(char const* candidate) const;  // retail: is_number
 
+    // Decomp-only. Call it after Open; it applies until Close. The log names each section for which
+    // no IsHeader call was true, and each key for which no IsValue call was true, before the next
+    // one is read, except for the names in UnknownNames.cpp.
+    COMMON_API void WarnUnknownNames();
+    // Decomp-only. For a section or key that was recognised without IsHeader or IsValue.
+    COMMON_API void AcceptName();
+
 private:
     // The size of the buffer for all parameters of a BINI value. Longer texts are cut.
     static unsigned int const JOIN_CHARS = 0x1000;
@@ -237,6 +244,7 @@ private:
         BiniParam const* ParamAt(unsigned int index) const;
         char const* String(unsigned int offset) const;
         char const* JoinParams();                           // separated by ", "
+        char const* SectionNickname() const;                // empty without one
 
         friend class INIReader;
 
@@ -253,7 +261,10 @@ private:
     bool ReadTextHeader();
     bool ReadTextValue();
     bool ReadBiniHeader();
+    bool ReadBiniValue();
     double ValueAsNumber(unsigned int index);
+    void CheckLastName();
+    void WarnUnknownName(char const* key);
 
     TextFile32 m_Text;
     char m_Header[NAME_CHARS];
@@ -262,4 +273,10 @@ private:
     wchar_t m_ValueWide[NAME_CHARS];
     BiniFile m_Bini;
     bool m_BiniFlag;
+
+    // For WarnUnknownNames, about the section or key that was read last.
+    bool m_WarnUnknownNames;
+    bool m_LastNameIsKey;
+    mutable bool m_LastNameAccepted;
+    unsigned int m_UnknownNames;
 };

@@ -641,7 +641,7 @@ Declared in [EngineLight.cpp](../../src/Freelancer/Client/Common/Graphics/Engine
 
 ## `[Log]`
 
-Declared in [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp), [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp), [LocationController.cpp](../../src/Freelancer/Client/GameFlow/LocationController.cpp), [EqObj.cpp](../../src/Game/Common/Objects/EqObj.cpp).
+Declared in [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp), [Main.cpp](../../src/Freelancer/Client/Core/Main.cpp), [LocationController.cpp](../../src/Freelancer/Client/GameFlow/LocationController.cpp), [UnknownNames.cpp](../../src/Game/Common/INI/UnknownNames.cpp), [EqObj.cpp](../../src/Game/Common/Objects/EqObj.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
@@ -652,6 +652,7 @@ Declared in [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings
 | `spew_timestamps` | bool | true | - | true, false | client | Prefix each client log message in FLSpew.txt and the optional console with the local date and time, including milliseconds. The original writes no time. |
 | `spew_to_console` | bool | false | - | true, false | client | The game opens a console window at start and writes its log lines there too, whether or not spew_log writes the file. Closing that window ends the game. |
 | `warn_missing_start_location` | bool | false | - | true, false | client | Warn, as the original does, when the local server supplies no start room and the client uses the base's default room. |
+| `warn_unknown_ini_names` | bool | true | - | true, false | client and server | Warn when a file of ship, equipment, solar, asteroid or explosion archetypes has a section or key that the game does not know, usually a typing error of a mod. The message names the file and the line. The original skips such lines without a message. |
 | `warn_internal_on_hardpoint` | bool | false | - | true, false | client and server | Warn, as the original does, when the game ignores a hardpoint on internal equipment. |
 
 ## `[Loot]`
