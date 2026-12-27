@@ -167,14 +167,14 @@ namespace
         if (parms.InertiaSet != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
-        std::map<StarSystemID, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(parms.SystemID);
-        if (systemIt == g_PhysicalSystems.end())
+        CPhysicalSystem* const system = PhySys_FindSystemOrNull(parms.SystemID);
+        if (system == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
                   "Tried to create physics before Ipion was initialized.");
             return;
         }
-        systemIt->second.CreatePolygonBody(object, &bodyTemplate);
+        system->CreatePolygonBody(object, &bodyTemplate);
     }
 
     void PhySys_AppendPart(CObject* object, unsigned partID, long instance)

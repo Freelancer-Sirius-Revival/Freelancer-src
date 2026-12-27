@@ -30,11 +30,6 @@ namespace PhySys
 
 namespace CmnPhySys
 {
-    std::map<StarSystemID, CPhysicalSystem> g_PhysicalSystems;
-}
-
-namespace CmnPhySys
-{
     // Moves the parts of object to where their joints put them.
     // Retail: 0x062883c0
     void PhySys_UpdateJointedChildren(long instance, CObject const* object)

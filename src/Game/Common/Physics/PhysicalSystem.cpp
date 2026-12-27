@@ -51,9 +51,12 @@ namespace
     constexpr float BULLET_LENGTH_FUDGE = 0.0f;
 } // namespace
 
-// Helpers local to this file.
+// Variables and helpers local to this file.
 namespace
 {
+    // By system id, from the first PhySys::Startup to the last PhySys::Shutdown of the system.
+    std::map<StarSystemID, CPhysicalSystem> s_PhysicalSystems;
+
     // In metres.
     float s_CollisionTolerance = 0.01f;
 
@@ -484,6 +487,17 @@ IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& 
     return Environment->create_ball(&ballRadius, bodyTemplate, &rotation, &ballPosition);
 }
 
+CPhysicalSystem& CmnPhySys::PhySys_FindSystem(StarSystemID systemID)
+{
+    return s_PhysicalSystems.find(systemID)._Ptr->_Myval.second;
+}
+
+CPhysicalSystem* CmnPhySys::PhySys_FindSystemOrNull(StarSystemID systemID)
+{
+    std::map<StarSystemID, CPhysicalSystem>::iterator const it = s_PhysicalSystems.find(systemID);
+    return it != s_PhysicalSystems.end() ? &it->second : nullptr;
+}
+
 // Adds a reference to the system, and creates it first if necessary.
 // Retail: 0x06289510
 void __cdecl PhySys::Startup(StarSystemID systemID)
@@ -494,11 +508,11 @@ void __cdecl PhySys::Startup(StarSystemID systemID)
                                                    (float)g_PhySysConsts.MaterialElasticity);
     }
 
-    std::map<StarSystemID, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
-    if (it == g_PhysicalSystems.end())
+    std::map<StarSystemID, CPhysicalSystem>::iterator it = s_PhysicalSystems.find(systemID);
+    if (it == s_PhysicalSystems.end())
     {
         // IVP keeps the address of the system, so it is built inside the map.
-        it = g_PhysicalSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
+        it = s_PhysicalSystems.emplace(std::piecewise_construct, std::forward_as_tuple(systemID),
                                        std::forward_as_tuple(systemID)).first;
     }
 
@@ -509,16 +523,16 @@ void __cdecl PhySys::Startup(StarSystemID systemID)
 // Retail: 0x06289910
 void __cdecl PhySys::Shutdown(StarSystemID systemID)
 {
-    std::map<StarSystemID, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
-    if (it != g_PhysicalSystems.end())
+    std::map<StarSystemID, CPhysicalSystem>::iterator it = s_PhysicalSystems.find(systemID);
+    if (it != s_PhysicalSystems.end())
     {
         CPhysicalSystem& system = it->second;
         system.Release();
         if (system.RefCount == 0)
-            g_PhysicalSystems.erase(it);
+            s_PhysicalSystems.erase(it);
     }
 
-    if (!g_PhysicalSystems.empty())
+    if (!s_PhysicalSystems.empty())
         return;
 
     delete g_PhySysMaterial;
@@ -531,6 +545,26 @@ void __cdecl PhySys::Update(StarSystemID systemID, float dt)
 {
     // The system must exist, see PhySys_FindSystem.
     PhySys_FindSystem(systemID).Update(dt);
+}
+
+void PhySys_ForgetCollisions(CObject const* object)
+{
+    for (auto& [systemID, system] : s_PhysicalSystems)
+    {
+        for (PhySys::CollisionEvent& event : system.Collisions)
+        {
+            if (event.ObjectA == object)
+                event.ObjectA = nullptr;
+            if (event.ObjectB == object)
+                event.ObjectB = nullptr;
+        }
+    }
+}
+
+// Retail: 0x06288960
+bool __cdecl PhySys::AnyActive()
+{
+    return !s_PhysicalSystems.empty();
 }
 
 // The nearest hits come first. Hits without an object are left out.
