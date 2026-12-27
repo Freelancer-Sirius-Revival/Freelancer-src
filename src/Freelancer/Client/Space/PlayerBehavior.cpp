@@ -21,15 +21,13 @@
 #include "Letterbox.h"
 #include "Interface/Win3D.h"
 
-// [TurretView] mouse_flies_ship
-bool g_TurretViewMouseFliesShip = false;
-
-float g_PlayerKeyRoll = 0.0f;
-
 // Helpers local to this file.
 namespace
 {
     float s_PlayerThrottle = 0.0f;
+
+    // The roll of the keys, which mouse flight keeps with [Controls] roll_in_mouse_flight.
+    float s_PlayerKeyRoll = 0.0f;
 
     bool s_MouseFlightLocked = false;
 
@@ -112,6 +110,9 @@ namespace
         manager->UpdateCurrentBehaviorDirection(dir);
     }
 
+    // [TurretView] mouse_flies_ship
+    bool s_TurretViewMouseFliesShip = false;
+
     // [Cruise] zero_throttle_on_exit
     bool s_ZeroThrottleOnCruiseExit = false;
 
@@ -119,7 +120,7 @@ namespace
     bool s_RollInMouseFlight = true;
 
     const DecompExtended::Key PLAYER_BEHAVIOR_KEYS[] = {
-        DecompExtended::Bool("TurretView", "mouse_flies_ship", &g_TurretViewMouseFliesShip, false,
+        DecompExtended::Bool("TurretView", "mouse_flies_ship", &s_TurretViewMouseFliesShip, false,
                            DecompExtended::SIDE_CLIENT,
                            "In the turret view mouse flight steers the ship and the mouse no "
                            "longer turns the turret camera; otherwise the mouse turns the "
@@ -243,7 +244,13 @@ float GetLastPlayerThrottle()
 // Retail: 0x004c78d0
 void SetPlayerBehaviorDirectionGated(float x, float y, float z)
 {
-    SetDirectionUnlessViewBlocks(x, y, z, g_TurretViewKeysTurnCamera);
+    SetDirectionUnlessViewBlocks(x, y, z, HUDStatusKeysTurnCamera());
+}
+
+void SteerPlayerByKeys(float x, float y, float z)
+{
+    SetPlayerBehaviorDirectionGated(x, y, z);
+    s_PlayerKeyRoll = z;
 }
 
 CShip* GetPlayerShipObject()
@@ -285,6 +292,11 @@ bool IsMouseFlightLocked()
     return s_MouseFlightLocked;
 }
 
+bool MouseFlightSteersInTurretView()
+{
+    return s_TurretViewMouseFliesShip;
+}
+
 // Retail: 0x004c7c40
 void ToggleMouseFlightLock()
 {
@@ -317,7 +329,7 @@ namespace
 
         // A roll key that is held down keeps rolling.
         Vector zero;
-        zero = {0.0f, 0.0f, s_RollInMouseFlight ? g_PlayerKeyRoll : 0.0f};
+        zero = {0.0f, 0.0f, s_RollInMouseFlight ? s_PlayerKeyRoll : 0.0f};
         manager->UpdateCurrentBehaviorDirection(zero);
     }
 } // namespace
@@ -383,8 +395,8 @@ void UpdateMouseFlightDirection()
         float const halfH = (int)g_RenderSurfaceHeight * 0.5f;
         float const normY = (MouseFlightAdjustedCursorY(cursorY) - halfH) / halfH;
 
-        SetDirectionUnlessViewBlocks(normX, normY, s_RollInMouseFlight ? g_PlayerKeyRoll : 0.0f,
-                                     !g_TurretViewMouseFliesShip);
+        SetDirectionUnlessViewBlocks(normX, normY, s_RollInMouseFlight ? s_PlayerKeyRoll : 0.0f,
+                                     !s_TurretViewMouseFliesShip);
 
         s_MouseFlightEngaged = true;
         return;

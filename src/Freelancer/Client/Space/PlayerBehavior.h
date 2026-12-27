@@ -7,13 +7,6 @@
 
 #include "Common/StrafeDir.h"
 
-// Mouse flight also steers in the turret view, and the turret camera no longer follows the mouse
-// ([TurretView] mouse_flies_ship).
-extern bool g_TurretViewMouseFliesShip;
-
-// The roll of the keyboard, which mouse flight keeps with [Controls] roll_in_mouse_flight.
-extern float g_PlayerKeyRoll;
-
 // Null without a ship.
 struct IObjRW;
 
@@ -47,8 +40,12 @@ void SetPlayerThrottle(float throttle);
 float GetLastPlayerThrottle();
 
 // A direction other than zero is ignored in the rear view, and in the turret view while its keys
-// turn the camera (g_TurretViewKeysTurnCamera).
+// turn the camera ([TurretView] steering_keys_turn_camera).
 void SetPlayerBehaviorDirectionGated(float x, float y, float z);
+
+// The same for the steering keys. Mouse flight keeps the roll z with [Controls]
+// roll_in_mouse_flight.
+void SteerPlayerByKeys(float x, float y, float z);
 
 // False without an engine.
 bool GetPlayerEngineCruiseActive();
@@ -63,6 +60,10 @@ bool IsMouseFlightUnlocked();
 bool IsMouseFlightLocked();
 
 void ToggleMouseFlightLock();
+
+// Mouse flight also steers the ship in the turret view, and the turret camera does not follow the
+// mouse ([TurretView] mouse_flies_ship).
+bool MouseFlightSteersInTurretView();
 
 // The press of a mouse button that no control took. The left button starts the delay of mouse
 // flight.

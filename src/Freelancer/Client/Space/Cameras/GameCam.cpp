@@ -825,9 +825,8 @@ namespace
         if (diffX * diffX > SEND_THRESHOLD_SQ || diffY * diffY > SEND_THRESHOLD_SQ ||
             diffZ * diffZ > SEND_THRESHOLD_SQ)
         {
-            SetPlayerBehaviorDirectionGated(-steer.y, -steer.x, -steer.z);
+            SteerPlayerByKeys(-steer.y, -steer.x, -steer.z);
             s_LastSentSteer = steer;
-            g_PlayerKeyRoll = -steer.z;
         }
     }
 } // namespace

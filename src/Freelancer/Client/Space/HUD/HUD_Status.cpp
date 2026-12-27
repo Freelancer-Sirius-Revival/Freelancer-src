@@ -90,8 +90,6 @@ namespace
     CHUD_Status* s_HUDStatus = nullptr;
 } // namespace
 
-bool g_TurretViewKeysTurnCamera = true;
-
 namespace
 {
     float s_RefreshSeconds = 0.1f;
@@ -109,6 +107,7 @@ namespace
     bool s_AutoLevelToggle = true;
     bool s_ExplicitGroupAssignment = true;
     bool s_ShowWeaponGroups = true;
+    bool s_TurretViewKeysTurnCamera = true;
 
     const DecompExtended::Key STATUS_KEYS[] = {
         DecompExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 0.1f,
@@ -158,7 +157,7 @@ namespace
                            DecompExtended::SIDE_CLIENT,
                            "The auto-level key switches auto-level on and off; otherwise it "
                            "keeps the current state."),
-        DecompExtended::Bool("TurretView", "steering_keys_turn_camera", &g_TurretViewKeysTurnCamera,
+        DecompExtended::Bool("TurretView", "steering_keys_turn_camera", &s_TurretViewKeysTurnCamera,
                            true, DecompExtended::SIDE_CLIENT,
                            "In the turret view the steering keys turn the camera; otherwise "
                            "they steer the ship."),
@@ -230,6 +229,11 @@ CHUD_Status* GetHUDStatus()
 bool HUDStatusIsTurretView()
 {
     return s_HUDStatus->TurretView;
+}
+
+bool HUDStatusKeysTurnCamera()
+{
+    return s_HUDStatus != nullptr && s_HUDStatus->TurretView && s_TurretViewKeysTurnCamera;
 }
 
 bool HUDStatusIsRearView()
@@ -1739,7 +1743,7 @@ void CHUD_Status::TurnShipOrCamera(unsigned direction)
                                               USER_X_UNROTATE};
     if (RearView)
         return;
-    bool const turnCamera = TurretView && g_TurretViewKeysTurnCamera;
+    bool const turnCamera = TurretView && s_TurretViewKeysTurnCamera;
     HUDPostCommand(turnCamera ? TURRET_COMMANDS[direction] : SHIP_COMMANDS[direction], true);
 }
 
