@@ -21,18 +21,6 @@ class CUIRichTextWin;
 class CUIScroll;
 class CUITextMsgButton;
 
-// "No character".
-extern CharacterID g_NoCharacterID;
-
-// The new character: what the server gets, and the index of its faction. This page fills it before
-// CPageCharacterCreate opens, which adds the name.
-struct CharacterCreateSelection
-{
-    CreateCharacterInfo Info;
-    int FactionIndex;
-};
-extern CharacterCreateSelection g_CharacterCreateSelection;
-
 // Where the page goes after it has moved out.
 enum CharacterSelectLeave
 {

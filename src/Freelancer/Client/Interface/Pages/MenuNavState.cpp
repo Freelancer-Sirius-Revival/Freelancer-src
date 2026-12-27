@@ -267,7 +267,7 @@ void MenuNavState::EnterState(MenuState state)
 
     case MENU_STATE_SERVER_SELECT:
     {
-        GetPageCharacterSelect().SetCurrentCharacter(g_NoCharacterID);
+        GetPageCharacterSelect().SetCurrentCharacter(CharacterID());
         LoadingScreenStart();
         ShutdownServerConnection();
         ReleaseActivePage();
@@ -414,7 +414,7 @@ void MenuNavState::EnterMainMenu()
     CTypeSelect& column = GetTypeSelect();
     column.Create(nullptr, nullptr);
     ActivePage = &column;
-    GetPageCharacterSelect().SetCurrentCharacter(g_NoCharacterID);
+    GetPageCharacterSelect().SetCurrentCharacter(CharacterID());
 }
 
 void MenuNavState::EnterLogin()
