@@ -290,15 +290,15 @@ public:
     }
 
     // Retail: 0x06d886d0
-    void SendServerSetStartRoom(GameClientID clientID, unsigned int baseID, unsigned int roomID) override
+    void SendServerSetStartRoom(GameClientID clientID, UniverseBaseID baseID, BaseRoomID roomID) override
     {
-        SendToClient<CServerSetStartRoomPacket>(clientID, baseID, roomID);
+        SendToClient<CServerSetStartRoomPacket>(clientID, (unsigned int)baseID, (unsigned int)roomID);
     }
 
     // Retail: 0x06d88720
-    void SendServerGFDestroyCharacter(GameClientID clientID, unsigned int roomID, unsigned int key) override
+    void SendServerGFDestroyCharacter(GameClientID clientID, BaseRoomID roomID, unsigned int key) override
     {
-        SendToClient<CServerGFDestroyCharacterPacket>(clientID, roomID, key);
+        SendToClient<CServerGFDestroyCharacterPacket>(clientID, (unsigned int)roomID, key);
     }
 
     // Retail: 0x06d88770
@@ -308,7 +308,7 @@ public:
     }
 
     // Retail: 0x06d887c0
-    void SendServerGFCompleteCharList(GameClientID clientID, unsigned int roomID) override
+    void SendServerGFCompleteCharList(GameClientID clientID, BaseRoomID roomID) override
     {
         SendToClient<CServerGFCompleteCharListPacket>(clientID, roomID);
     }
@@ -320,14 +320,14 @@ public:
     }
 
     // Retail: 0x06d88850
-    void SendServerGFDestroyScriptBehavior(GameClientID clientID, unsigned int roomID,
+    void SendServerGFDestroyScriptBehavior(GameClientID clientID, BaseRoomID roomID,
                                            unsigned int behaviorID) override
     {
-        SendToClient<CServerGFDestroyScriptBehaviorPacket>(clientID, roomID, behaviorID);
+        SendToClient<CServerGFDestroyScriptBehaviorPacket>(clientID, (unsigned int)roomID, behaviorID);
     }
 
     // Retail: 0x06d888a0
-    void SendServerGFCompleteScriptBehaviorList(GameClientID clientID, unsigned int roomID) override
+    void SendServerGFCompleteScriptBehaviorList(GameClientID clientID, BaseRoomID roomID) override
     {
         SendToClient<CServerGFCompleteScriptBehaviorListPacket>(clientID, roomID);
     }
@@ -340,21 +340,21 @@ public:
     }
 
     // Retail: 0x06d88930
-    void SendServerGFDestroyAmbientScript(GameClientID clientID, unsigned int roomID, unsigned int key) override
+    void SendServerGFDestroyAmbientScript(GameClientID clientID, BaseRoomID roomID, unsigned int key) override
     {
-        SendToClient<CServerGFDestroyAmbientScriptPacket>(clientID, roomID, key);
+        SendToClient<CServerGFDestroyAmbientScriptPacket>(clientID, (unsigned int)roomID, key);
     }
 
     // Retail: 0x06d88980
-    void SendServerGFCompleteAmbientScriptList(GameClientID clientID, unsigned int roomID) override
+    void SendServerGFCompleteAmbientScriptList(GameClientID clientID, BaseRoomID roomID) override
     {
         SendToClient<CServerGFCompleteAmbientScriptListPacket>(clientID, roomID);
     }
 
     // Retail: 0x06d889c0
-    void SendServerGFDestroyMissionComputer(GameClientID clientID, unsigned int baseID, unsigned int key) override
+    void SendServerGFDestroyMissionComputer(GameClientID clientID, UniverseBaseID baseID, unsigned int key) override
     {
-        SendToClient<CServerGFDestroyMissionComputerPacket>(clientID, baseID, key);
+        SendToClient<CServerGFDestroyMissionComputerPacket>(clientID, (unsigned int)baseID, key);
     }
 
     // Retail: 0x06d88a10
@@ -365,7 +365,7 @@ public:
     }
 
     // Retail: 0x06d88a60
-    void SendServerGFCompleteMissionComputerList(GameClientID clientID, unsigned int baseID) override
+    void SendServerGFCompleteMissionComputerList(GameClientID clientID, UniverseBaseID baseID) override
     {
         SendToClient<CServerGFCompleteMissionComputerListPacket>(clientID, baseID);
     }
@@ -384,9 +384,9 @@ public:
     }
 
     // Retail: 0x06d88b30
-    void SendServerGFDestroyNewsBroadcast(GameClientID clientID, unsigned int baseID, unsigned int key) override
+    void SendServerGFDestroyNewsBroadcast(GameClientID clientID, UniverseBaseID baseID, unsigned int key) override
     {
-        SendToClient<CServerGFDestroyNewsBroadcastPacket>(clientID, baseID, key);
+        SendToClient<CServerGFDestroyNewsBroadcastPacket>(clientID, (unsigned int)baseID, key);
     }
 
     // Retail: 0x06d88b80
@@ -397,7 +397,7 @@ public:
     }
 
     // Retail: 0x06d88bd0
-    void SendServerGFCompleteNewsBroadcastList(GameClientID clientID, unsigned int baseID) override
+    void SendServerGFCompleteNewsBroadcastList(GameClientID clientID, UniverseBaseID baseID) override
     {
         SendToClient<CServerGFCompleteNewsBroadcastListPacket>(clientID, baseID);
     }

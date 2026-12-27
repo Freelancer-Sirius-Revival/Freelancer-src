@@ -747,7 +747,7 @@ void CCreateNewCharacterPacket::Dump(std::ostream& out) const
 {
     // Prints the address of the name, not its text.
     out << "   Name: " << static_cast<const void*>(Name)
-        << "   Fac: " << FactionID << "   Base: " << BaseID
+        << "   Fac: " << FactionID << "   Base: " << (unsigned int)BaseID
         << "   Pkg: " << PackageID << "   Pilot: " << PilotID << "\n";
 }
 

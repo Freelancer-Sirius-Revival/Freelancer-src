@@ -141,13 +141,13 @@ namespace
 
     void HandleBaseInfoRequest(const CRequestBaseInfoPacket& packet, IServer* server, GameClientID clientID)
     {
-        server->BaseInfoRequest(packet.ID, clientID, packet.Full != 0);
+        server->BaseInfoRequest((UniverseBaseID)packet.ID, clientID, packet.Full != 0);
     }
 
     void HandleLocationInfoRequest(const CRequestLocationInfoPacket& packet,
                                    IServer* server, GameClientID clientID)
     {
-        server->LocationInfoRequest(packet.ID, clientID, packet.Full != 0);
+        server->LocationInfoRequest((BaseRoomID)packet.ID, clientID, packet.Full != 0);
     }
 
     void HandleSPObjCollision(const CObjectCollisionPacket& packet, IServer* server, GameClientID clientID)
@@ -164,7 +164,7 @@ namespace
     void HandleGFGoodSell(const CGFGoodSellPacket& packet, IServer* server, GameClientID clientID)
     {
         GFGoodSellInfo info;
-        info.BaseID = packet.First;
+        info.BaseID = (UniverseBaseID)packet.First;
         info.GoodID = (TradeGoodID)packet.Second;
         info.Count = packet.Third;
         server->GFGoodSell(info, clientID);
@@ -173,7 +173,7 @@ namespace
     void HandleGFGoodBuy(const CGFGoodBuyPacket& packet, IServer* server, GameClientID clientID)
     {
         GFGoodBuyInfo info;
-        info.BaseID = packet.First;
+        info.BaseID = (UniverseBaseID)packet.First;
         info.UnusedZero = packet.Second;
         info.GoodID = (TradeGoodID)packet.Third;
         info.Count = packet.Fourth;

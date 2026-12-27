@@ -70,7 +70,7 @@ using CHailPacket = CDwordTriplePacket<FLPACKET_CLIENT_HAIL, true>;
 using CGFGoodBuyPacket = CDwordQuadPacket<FLPACKET_CLIENT_GFGOODBUY>;
 using CCommCompletePacket = CDwordQuadPacket<FLPACKET_CLIENT_COMMCOMPLETE>;
 
-using CDockPacket = CScalarPacket<FLPACKET_CLIENT_DOCK, unsigned int, false>;
+using CDockPacket = CScalarPacket<FLPACKET_CLIENT_DOCK, UniverseBaseID, false>;
 using CCargoScanPacket = CDwordPairPacket<FLPACKET_CLIENT_CARGOSCAN>;
 using CGFGoodVaporizedPacket = CDwordTriplePacket<FLPACKET_CLIENT_GFGOODVAPORIZED>;
 
@@ -307,10 +307,10 @@ public:
     unsigned int EquipID;
 };
 
-using CEnterBasePacket = CScalarPacket<FLPACKET_CLIENT_ENTERBASE, unsigned int, false>;
-using CExitBasePacket = CScalarPacket<FLPACKET_CLIENT_EXITBASE, unsigned int, false>;
-using CEnterLocationPacket = CScalarPacket<FLPACKET_CLIENT_ENTERLOCATION, unsigned int, false>;
-using CExitLocationPacket = CScalarPacket<FLPACKET_CLIENT_EXITLOCATION, unsigned int, false>;
+using CEnterBasePacket = CScalarPacket<FLPACKET_CLIENT_ENTERBASE, UniverseBaseID, false>;
+using CExitBasePacket = CScalarPacket<FLPACKET_CLIENT_EXITBASE, UniverseBaseID, false>;
+using CEnterLocationPacket = CScalarPacket<FLPACKET_CLIENT_ENTERLOCATION, BaseRoomID, false>;
+using CExitLocationPacket = CScalarPacket<FLPACKET_CLIENT_EXITLOCATION, BaseRoomID, false>;
 using CSystemSwitchOutCompletePacket = CScalarPacket<FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE, unsigned int, false>;
 
 class CRequestLaunchPacket : public CScalarPacket<FLPACKET_CLIENT_REQUESTLAUNCH, unsigned int, false>
@@ -475,7 +475,7 @@ public:
     // Decode copies at most 24 characters.
     wchar_t Name[64];
     unsigned int FactionID;
-    unsigned int BaseID;
+    UniverseBaseID BaseID;
     unsigned int PackageID;
     unsigned int PilotID;
 };

@@ -445,7 +445,7 @@ namespace
         ServerLandInfo info;
         info.ShipID = packet.First;
         info.DockID = packet.Second;
-        info.BaseID = packet.Third;
+        info.BaseID = (UniverseBaseID)packet.Third;
         client->SendServerLand(LOCAL_CLIENT_ID, info);
     }
 
@@ -813,10 +813,11 @@ namespace
         (client->*method)(LOCAL_CLIENT_ID, packet.Value);
     }
 
-    template<typename PacketType, auto method>
+    // The first number is a base or a room.
+    template<typename PacketType, auto method, typename FirstType, typename SecondType = unsigned int>
     void ForwardPair(const PacketType& packet, IClient* client)
     {
-        (client->*method)(LOCAL_CLIENT_ID, packet.First, packet.Second);
+        (client->*method)(LOCAL_CLIENT_ID, (FirstType)packet.First, (SecondType)packet.Second);
     }
 
     void HandleServerScanNotify(const CServerScanNotifyPacket& packet, IClient* client)
@@ -898,7 +899,7 @@ namespace
         { FLPACKET_SERVER_ACTIVATEOBJECT, HandlePacketAs<HandleServerActivateObject> },
         { FLPACKET_SERVER_LAND, HandlePacketAs<HandleServerLand> },
         { FLPACKET_SERVER_SETSTARTROOM,
-          HandlePacketAs<ForwardPair<CServerSetStartRoomPacket, &IClient::SendServerSetStartRoom>> },
+          HandlePacketAs<ForwardPair<CServerSetStartRoomPacket, &IClient::SendServerSetStartRoom, UniverseBaseID, BaseRoomID>> },
         { FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST,
           HandlePacketAs<ForwardValue<CServerGFCompleteNewsBroadcastListPacket, &IClient::SendServerGFCompleteNewsBroadcastList>> },
         { FLPACKET_SERVER_GFCOMPLETECHARLIST,
@@ -910,15 +911,15 @@ namespace
         { FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST,
           HandlePacketAs<ForwardValue<CServerGFCompleteAmbientScriptListPacket, &IClient::SendServerGFCompleteAmbientScriptList>> },
         { FLPACKET_SERVER_GFDESTROYNEWSBROADCAST,
-          HandlePacketAs<ForwardPair<CServerGFDestroyNewsBroadcastPacket, &IClient::SendServerGFDestroyNewsBroadcast>> },
+          HandlePacketAs<ForwardPair<CServerGFDestroyNewsBroadcastPacket, &IClient::SendServerGFDestroyNewsBroadcast, UniverseBaseID>> },
         { FLPACKET_SERVER_GFDESTROYCHARACTER,
-          HandlePacketAs<ForwardPair<CServerGFDestroyCharacterPacket, &IClient::SendServerGFDestroyCharacter>> },
+          HandlePacketAs<ForwardPair<CServerGFDestroyCharacterPacket, &IClient::SendServerGFDestroyCharacter, BaseRoomID>> },
         { FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER,
-          HandlePacketAs<ForwardPair<CServerGFDestroyMissionComputerPacket, &IClient::SendServerGFDestroyMissionComputer>> },
+          HandlePacketAs<ForwardPair<CServerGFDestroyMissionComputerPacket, &IClient::SendServerGFDestroyMissionComputer, UniverseBaseID>> },
         { FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR,
-          HandlePacketAs<ForwardPair<CServerGFDestroyScriptBehaviorPacket, &IClient::SendServerGFDestroyScriptBehavior>> },
+          HandlePacketAs<ForwardPair<CServerGFDestroyScriptBehaviorPacket, &IClient::SendServerGFDestroyScriptBehavior, BaseRoomID>> },
         { FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT,
-          HandlePacketAs<ForwardPair<CServerGFDestroyAmbientScriptPacket, &IClient::SendServerGFDestroyAmbientScript>> },
+          HandlePacketAs<ForwardPair<CServerGFDestroyAmbientScriptPacket, &IClient::SendServerGFDestroyAmbientScript, BaseRoomID>> },
         { FLPACKET_SERVER_GFSCRIPTBEHAVIOR,
           HandlePacketAs<ForwardBlock<CServerGFScriptBehaviorPacket, &IClient::SendServerGFScriptBehavior>> },
         { FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER,
