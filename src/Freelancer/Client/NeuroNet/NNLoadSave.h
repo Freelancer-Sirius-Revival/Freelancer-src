@@ -162,7 +162,5 @@ void OpenNNLoadSave(NNLoadSaveMode mode);
 // Call it after filling the lists and before the first draw.
 void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float depth);
 
-// The string of DescripStrID, loaded into g_NNLoadSaveText, or else the description of the record.
-wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info);
-
-extern wchar_t g_NNLoadSaveText[0x100];
+// The string of DescripStrID, or else the description of the record.
+std::wstring NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info);

@@ -44,12 +44,7 @@
 namespace
 {
     CWinfactory<CNNLoadSave> s_NNLoadSaveFactory("NN_LoadSave");
-} // namespace
 
-wchar_t g_NNLoadSaveText[0x100];
-
-namespace
-{
     char const BLACK_PLANE_MESH[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
     char const FRAME_MESH[] = "Interface\\LoadSave\\LS_background.cmp";
     char const BUTTON_MESH[] = "Interface\\LoadSave\\FRONT_button.cmp";
@@ -729,8 +724,7 @@ void CNNLoadSave::RefreshSaveList()
                 continue;
             NNLoadSaveEntry entry;
             entry.Info = info;
-            wchar_t const* const entryText = NNLoadSaveEntryText(info);
-            entry.Name.assign(entryText, wcslen(entryText));
+            entry.Name = NNLoadSaveEntryText(info);
             _FILETIME const stamp = {info->TimestampLow, info->TimestampHigh};
             wchar_t const* const timeText = FiletimeToWstring(stamp);
             entry.Time.assign(timeText, wcslen(timeText));
@@ -856,24 +850,8 @@ void CNNLoadSave::SelectSave(int index)
 
     if (m_DescripEdit != nullptr)
     {
-        wchar_t const* description = nullptr;
-        if (info->DescripStrID != 0)
-        {
-            if (GetIDsStringWWithRawFallback(
-                    info->DescripStrID, g_NNLoadSaveText,
-                    (int)(sizeof(g_NNLoadSaveText) / sizeof(g_NNLoadSaveText[0]))) == 0)
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
-                      __FILE__, __LINE__, info->DescripStrID);
-            }
-            description = g_NNLoadSaveText;
-        }
-        else
-        {
-            description = info->Description.c_str();
-        }
         m_DescripEdit->ClearText();
-        m_DescripEdit->SetText(description, nullptr);
+        m_DescripEdit->SetText(NNLoadSaveEntryText(info).c_str(), nullptr);
     }
 
     // The restart and autosave records cannot be overwritten or deleted.
@@ -964,18 +942,16 @@ void OpenNNLoadSave(NNLoadSaveMode mode)
 }
 
 // Retail: 0x00488b70
-wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info)
+std::wstring NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info)
 {
-    if (info->DescripStrID != 0)
+    if (info->DescripStrID == 0)
+        return info->Description.c_str();
+
+    wchar_t text[0x100] = L"";
+    if (GetIDsStringWWithRawFallback(info->DescripStrID, text, (int)_countof(text)) == 0)
     {
-        if (GetIDsStringWWithRawFallback(
-                info->DescripStrID, g_NNLoadSaveText,
-                (int)(sizeof(g_NNLoadSaveText) / sizeof(g_NNLoadSaveText[0]))) == 0)
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
-                  __FILE__, __LINE__, info->DescripStrID);
-        }
-        return g_NNLoadSaveText;
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n",
+              __FILE__, __LINE__, info->DescripStrID);
     }
-    return info->Description.c_str();
+    return text;
 }
