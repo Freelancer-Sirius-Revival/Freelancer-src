@@ -342,7 +342,7 @@ Each body part takes the `sex` of the most recent `[Skeleton]`, the most recent 
 | `[PetalAnimations]` | Only `anim` is read; each section is stored as one separate list. |
 | `[DetailSwitchTable]` | Switch table (6.2). Each section appends a table and becomes the "current" table. |
 | `[Accessory]` | Accessory definition (6.3). |
-| `[Body]`, `[Head]`, `[LeftHand]`, `[RightHand]` | Body-part definition (6.4); header compared case-insensitively. Any other header logs "Unknown header ... in bodyparts.ini". |
+| `[Body]`, `[Head]`, `[LeftHand]`, `[RightHand]` | Body-part definition (6.4); header compared case-insensitively. |
 
 | Section.Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -390,13 +390,13 @@ Within each body-part type, the first definition of an ID wins.
 
 ### 6.5 `[Data] costumes` (`CostumeDescriptions::LoadCostumes`)
 
-The loader logs an error if it cannot open the file. It reads only `[Costume]` sections and warns about other headers.
+The loader logs an error if it cannot open the file. It reads only `[Costume]` sections.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | string / number | 0 | ID as for accessories. A block without `nickname` is inserted with id 0. |
 | `accessory` | nickname | none | Repeatable; up to 8 accessories (the decomp drops the ninth, the original overruns the record). An unknown accessory logs a warning. |
-| `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | The key is the body-part type (compared case-insensitively); the value is the nickname of a part of that type defined in `bodyparts`. An unknown type logs "Invalid part type"; an unknown part logs a warning. The first part with a non-zero sex fixes the costume's gender. |
+| `Body`, `Head`, `LeftHand`, `RightHand` | nickname | none | The key is the body-part type (compared case-insensitively); the value is the nickname of a part of that type defined in `bodyparts`. An unknown part logs a warning. The first part with a non-zero sex fixes the costume's gender. |
 
 A costume whose id already exists keeps the first definition.
 
