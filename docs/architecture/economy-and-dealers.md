@@ -324,7 +324,7 @@ The client calculates every price and limit in this guide and sends the results.
 
 The examples add three offers to Planet Manhattan. The stock files are binary INI files. Decode a file to text before you edit it. The game reads both forms.
 
-`ids_name` is the number of a string in a resource DLL. The examples use stock strings, so the game shows "Fertilizers" for the commodity.
+`ids_name` is the number of a string in a resource DLL. The examples use stock strings, so the game shows the name "Fertilizers" and the infocard of Boron for the commodity.
 
 ### Commodity
 
