@@ -182,7 +182,7 @@ Read by `CNNPreferences::LoadOptList`; also read once in "seed mode" on a first 
 | `[Video]` | Video page |
 | `[Audio]` | Audio page |
 
-A page shows 14 rows; a shorter section gets blank rows at its end. Keys other than `option` are ignored.
+A page shows 14 rows; a shorter section gets blank rows at its end.
 
 The client adds the rows WINDOWED and BORDERLESS FULL SCREEN ([display modes](../deviations.md#display-modes-and-gamma-correction)) below the resolution row (`1334`) of `[Interface]`. If the page then has more than 14 rows, its blank rows are removed. If it is still too long, the two rows are left out.
 
@@ -390,7 +390,7 @@ Fixed name `cameras.ini` ([SpaceApp.cpp](../../src/Freelancer/Client/Space/Space
 | `[RearViewCamera]` | rear-view camera |
 | `[DeathCamera]` | camera used after the player's ship is destroyed |
 
-An unknown section name logs `Unknown camera type?` and the section is skipped. Every key goes to `SetProperty(name, value)`; a key that is not recognised logs `unknown property` and loading continues. Recognised keys (the same four for every camera; only the first parameter of the value is used and it is converted with `atof`, [SpaceCamera.cpp](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp)):
+No program reads the section `[ChaseCamera]` of the original's file. Every key goes to `SetProperty(name, value)`. Recognised keys (the same four for every camera; only the first parameter of the value is used and it is converted with `atof`, [SpaceCamera.cpp](../../src/Freelancer/Client/Space/Cameras/SpaceCamera.cpp)):
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -411,7 +411,9 @@ The client-side ship archetype key `cockpit = <path>` ([CliArch.cpp](../../src/F
 |---|---|---|---|---|
 | `[Cockpit]` | `mesh` | string | empty | Cockpit model. An empty value loads no mesh. If the model contains a part whose name contains `cam`, that part supplies the head position and orientation. |
 | `[Cockpit]` | `material_library` | string | empty | Material library for the cockpit mesh. |
-| `[Cockpit]` | `head_turn` | number, number | `30, 25` | Not used. |
+| `[Cockpit]` | `head_turn` | number, number | - | Set in the original's files, not read. |
+| `[Cockpit]` | `int_brightness` | number | - | Set in the original's files, not read. |
+| `[CockpitCamera]` | `znear` | number | - | Set in two of the original's files, not read. The key counts in `cameras.ini`. |
 
 After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fovx) / tan(half fovy)` within 0.05 of 1.333) or `cockpit aspect ... is not PC-compatible?` is logged (warning only).
 

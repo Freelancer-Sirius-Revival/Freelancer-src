@@ -42,7 +42,7 @@ tooltip = 1234
 * `[BaseFrame]` configures the parent window. Loading stops without a message if the file or this section is missing.
 * After `[BaseFrame]`, each section can create one child control. The section name becomes the child's name, truncated to 31 characters.
 * The loader skips the keys before the first `class_name` of a section, so `class_name` must come first. It selects a registered factory, and the created control parses the remaining lines (section 2).
-* Class names are **case-sensitive**. A section with an unknown or missing `class_name` creates no child and logs nothing. The separate `[NavBar]` section (section 3) uses this behaviour.
+* Class names are **case-sensitive**. A section with an unknown or missing `class_name` creates no child. The loader skips the separate `[NavBar]` section (section 3).
 
 Registered `class_name` values: `BlockingDialog`, `ButtonControl`, `CargoBarControl`, `ChatControl`, `ChatTextInputDisplay`, `EditControl`, `MissionLogMoveFromNNWindow`, `MissionLogMoveToNNWindow`, `MissionObjectiveWindow`, `MsgWin`, `NN_ArrivalText`, `NN_CommodityByBase`, `NN_Confirm`, `NN_Dealer`, `NN_Error`, `NN_Exit`, `NN_GroupControl`, `NN_Help`, `NN_Inventory`, `NN_LoadSave`, `NN_MainButton`, `NN_MissionVendor`, `NN_NetworkOperation`, `NN_News`, `NN_OfferDialog`, `NN_Pause`, `NN_PlayerInfo`, `NN_Preferences`, `NN_Prompt`, `NN_Repair`, `NN_Scanner`, `NN_ShipTrader`, `NN_Trade`, `NavBar`, `NeuroNetMissionMessage`, `NeuroNetNavMap`, `NeuroNetStoryStar`, `RichTextButtonControl`, `RichTextEditWin`, `RichTextWin`, `RichTextWireButtonControl`, `Rollover`, `ScrollControl`, `ServerFilterDialog`, `ShipViewControl`, `StaticControl`, `TextControl`, `ToggleButtonControl`, `ToolTip`, `UICycle`, `UIFastTable`, `UIListBox`, `UIRichTextWin`, `UIScroll`, `UIScrollTable`, `UIShipViewControl`, `UIStaticText`, `UITable`, `UITextEdit`, `UITextMsgButton`, `UIWinDeform`, `UIWinObject`, `WinControl`, `WireButtonControl`, `WireStaticControl` (`CWinfactory<T>` in [WinFactory.h](../../src/Freelancer/Client/Interface/WinFactory.h)).
 
@@ -56,6 +56,7 @@ Only the classes in section 2 read additional keys. Other classes build their co
 | `offset` | vector | `0, 0, 0` | Position of the window relative to its parent. |
 | `mouse_size` | vector | `0, 0, 0` | Half-extents of the mouse hit box. |
 | `no_z_enable` | flag | off | Not used in `[BaseFrame]`. |
+| `mouse_offset` | vector | - | Set in the original's file, not read. |
 | `z_order` | number -> unsigned | Win3D default (unchanged) | Draw layer. Not validated. |
 | `tooltip` | number -> int | `0` | String-resource id of the hover tooltip; `0` = none. |
 | `behavior`, `subcontrol`, `class_name` | - | - | No effect in `[BaseFrame]`: `behavior` and `subcontrol` are recognised and skipped, `class_name` is not tested there. |
@@ -64,7 +65,7 @@ Only the classes in section 2 read additional keys. Other classes build their co
 
 ## 2. Control sections
 
-Each control reads the keys after `class_name = <Class>` until the end of its section, ignoring unknown keys. Set `hardpoint = <name>` to attach the control to a hardpoint on the **parent's** mesh. The control follows that hardpoint as it moves. The attachment uses the identity transform if the parent is not a window control or the hardpoint is missing.
+Each control reads the keys after `class_name = <Class>` until the end of its section. Set `hardpoint = <name>` to attach the control to a hardpoint on the **parent's** mesh. The control follows that hardpoint as it moves. The attachment uses the identity transform if the parent is not a window control or the hardpoint is missing.
 
 ### 2.1 `ButtonControl`, `ToggleButtonControl`, `RichTextButtonControl`
 
@@ -206,7 +207,7 @@ Read by `ReadHUDSection` in [HUD.cpp](../../src/Freelancer/Client/Space/HUD/HUD.
 | `[Steer]` | steering arrow | `radius`, `range` (4.6) |
 | `[ContactList]`, `[CruiseProgress]`, `[DamageIndicator]`, `[Core]`, `[Status]`, `[Target]`, `[Targetable_Objects]`, `[Waypoint]` | the corresponding HUD elements | **no keys are read**; the section only has to exist for the element to be created |
 
-A section name that no element accepts logs `HUD - unknown INI entry` and is skipped. If several sections of the same name exist, one element is created for each. An element whose `Init` fails is discarded. `[Waypoint]`, `[Status]`, `[Target]` and `[Targetable_Objects]` are created even when the file leaves them out; an error in the log names the section.
+If several sections of the same name exist, one element is created for each. An element whose `Init` fails is discarded. `[Waypoint]`, `[Status]`, `[Target]` and `[Targetable_Objects]` are created even when the file leaves them out; an error in the log names the section.
 
 ### 4.3 `[Button]`
 
@@ -237,6 +238,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 | `speaker_rotate` | number ×3 | zero rotation | Euler angles of the speaker model in degrees, about the x, y and z axis. |
 | `video_fovx` | number | camera default | **Half** horizontal field of view, in degrees, of the speaker-portrait camera (`fovx` in `cameras.ini` is the *full* angle). |
 | `backdrop` | string | none | Texture drawn behind the speaker. |
+| `object`, `action`, `shut`, `open`, `delay`, `tool_tip_id` | - | - | Set in the original's file, not read. |
 
 ### 4.5 `[Maneuvers]`
 
@@ -254,6 +256,7 @@ A section name that no element accepts logs `HUD - unknown INI entry` and is ski
 |---|---|---|---|
 | `radius` | number | `40` | Dead zone of the steering arrow: the arrow length is `0` while the cursor is within `radius` (same units as `range`) of the screen centre. |
 | `range` | number | `200` | Steering-arrow scale: the arrow length is the cursor distance from the screen centre divided by `range * width / 800` pixels (`width`: the 4:3-equivalent surface width). Mouse steering does not read it. |
+| `color`, `size` | - | - | Set in the original's file, not read. |
 
 ---
 

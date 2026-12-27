@@ -253,7 +253,8 @@ The [client](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp) read
 * Put `[TexturePanels]` before any band or billboard that uses its shapes. Shape names resolve immediately.
 * Put `[Field]` before `[Band]` and `[AsteroidBillboards]` so both receive its tint. Exclusion bands receive the final tint after loading.
 * A missing file leaves the field registered and logs `asteroid field ini file (%s) could not be opened`. A field without a zone logs `Asteroid field (%s) must be hooked up to a zone`.
-* Unknown sections and keys have no effect. Integer conversions truncate towards zero.
+* No program reads the section `[properties]` of the original's files.
+* Integer conversions truncate towards zero.
 
 ### 3.1 `[TexturePanels]`
 
@@ -325,6 +326,7 @@ Moving asteroids that are spawned around the camera (`CliDynamicAsteroid::ParseI
 | `max_angular_velocity` | float | 5 | Largest spin per axis of the asteroid's own frame in radians per second. Each axis takes a uniform value in `-max_angular_velocity..max_angular_velocity` each time the asteroid is placed. |
 | `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the field's `diffuse_color` and `ambient_color` for these asteroids, each product capped at 1 (`ApplyParentTints`). |
 | `zone` | str (whole value) | field zone | The field loader reads the spawn zone in a second pass. The last valid zone wins. Unknown names log "DynamicAsteroids, linked to missing Zone (%s)". Without a valid name, asteroids spawn in the field's own zone. |
+| `placement_offset` | float | - | Set in the original's files, not read. |
 
 Example (synthetic):
 
@@ -349,7 +351,7 @@ size = 300, 800
 
 * Colours use `0..255` values divided by 255 unless stated otherwise.
 * Switches truncate to integers before the client tests for a non-zero value. For example, `0.5` leaves a switch off.
-* The loader skips unknown sections and ignores all keys in `[ObjectFog]`. No code reads the `[properties]` section (stock `flag = nebula`) or the `[Fog]` key `fog_enabled` of the stock files.
+* The loader ignores all keys in `[ObjectFog]`. No code reads the `[properties]` section (stock `flag = nebula`) or the `[Fog]` key `fog_enabled` of the stock files.
 
 | Section | Purpose |
 |---|---|
@@ -480,6 +482,7 @@ A positive `duration` creates a [directional light](../../src/Freelancer/Client/
 | `shell_scalar` | float | 1.0 | The shell mesh is scaled by zone radius × `shell_scalar` / 1000, so a mesh of radius 1000 matches the zone at 1.0 (`DrawExclusionShell`). Values below 1.0 are raised to 1.0. |
 | `max_alpha` | float | 1.0 | Shell alpha at full fade-in: the alpha is `max_alpha × clamp((immersion - 0.2) × 1.25, 0, 1)`, so the shell appears at immersion 0.2 and reaches `max_alpha` at 1 (`DrawExclusionShell`). Values above 1.0 are lowered to 1.0. |
 | `exclusion_tint` | float x3 (/255) | `1, 1, 1` | Tint of the shell, each channel capped at 1.0. Without this key the shell has the colours of its texture. In the original it is black then and does not show ([CB-177](../retail_bugs_fixed.md#cb-177)). |
+| `color` | float x3 | - | Set in one of the original's files (`ku04_hiyo_cloud.ini`), not read. |
 
 Example (synthetic):
 

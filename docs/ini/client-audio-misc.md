@@ -44,8 +44,6 @@ A section without `nickname` (or whose nickname is empty) is skipped with `Sound
 | `lod1` | nickname | none | Nickname of another sound archetype used as the lower-detail variant; sets **both** LOD slots. Not validated (an unknown name is resolved at play time). |
 | `lod2` | nickname | none | Second LOD slot only. |
 
-Any other key logs `unknown [Sound] parameter` and is ignored.
-
 ---
 
 ## 2. Voice profiles (`[Voice]`, `[Sound]`)
@@ -62,7 +60,7 @@ Read by `CVoiceProfile::ReadVoiceSection`.
 | `extend` | string (<=127 chars) | none | Name of an existing profile. When present, **this `[Voice]` section does not create a profile**: the following `[Sound]` sections are added to the named profile instead (an unknown name means the following sections are rejected with `[Sound] listed outside [Voice] block`). |
 | `script` | string, **repeated** | none | A script name appended to the profile's script list. |
 
-Other keys log `Voice (...) has invalid parameter`. A profile whose nickname is already registered is dropped together with the `[Sound]` sections that follow it (the first definition wins). For a new profile the loader looks for `<Data>\audio\<nickname>.utf`; when that file exists, the loader takes the audio of every message from it by message id and ignores the per-message `file` keys below.
+A profile whose nickname is already registered is dropped together with the `[Sound]` sections that follow it (the first definition wins). For a new profile the loader looks for `<Data>\audio\<nickname>.utf`; when that file exists, the loader takes the audio of every message from it by message id and ignores the per-message `file` keys below.
 
 ### 2.2 `[Sound]` / `[VoiceSound]` (inside a profile)
 
@@ -75,8 +73,6 @@ Read by `CVoiceProfile::ReadSoundSection`.
 | `priority` | int | `0` | Playback priority, stored as a signed byte. Not validated. |
 | `attenuation` | int | `0` | Volume attenuation, stored as a signed byte. Not validated. |
 | `duration` | - | - | Accepted and ignored. |
-
-Other keys log `invalid [Sound] parameter`.
 
 ---
 
@@ -103,6 +99,8 @@ Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientINIData` ([Data
 | `ear_doppler_factor` | none | Doppler factor passed to the sound manager (`SetDopplerFactor`) when the key is present and the sound manager exists. |
 | `ear_rolloff_factor` | none | Distance rolloff factor (`SetRolloffFactor`), same conditions. |
 
+No program reads these keys of the original's file: `default_crv_attenuation`, `default_crv_pitch`, `default_loop_style`, `default_reverb`, `master_ambient`, `master_interface`, `master_music`, `master_sfx` and `master_voice` in `[CFG]`, and the section `[reverb]`.
+
 ---
 
 ## 4. Effect types and LOD (`[EffectType]`, `[EffectLOD]`)
@@ -125,8 +123,6 @@ Overrides the built-in parameters of one effect type. The built-in values (table
 | `run_time` | number | per type | Run time in seconds; table entries use `-1` for continuous effects (a negative value sets a flag on the effect archetype, see [EffectTypes.h](../../src/Freelancer/Client/Space/Effects/EffectTypes.h)). |
 | `fps` | number | - | No effect. |
 | `pbubble` | number, number | per type | Near and far distance (both multiplied by the effect distance scale). The per-frame visibility test of particle and beam effects passes only while the distance to the effect's near edge is below `near + (far - near) * generic_effect_perf`. A warning `pbubble ranges backwards` is logged when far < near (the values are still stored). |
-
-Any other key logs `EffectType (...) has unknown parameter`.
 
 ### 4.2 `[EffectLOD]`
 
@@ -237,8 +233,6 @@ Read by `ShapeDB::ReadTextureSection`.
 | `tex_shape` | string | none | Creates a shape with the name of this texture that covers the whole texture. The texture is not selected for the following lines. A missing texture is skipped. |
 | `dim` | 4 numbers | none | `dim = x, y, w, h`: sets the rectangle of the shape just started by `shape_name` (see 5.3). All four values are required; further values have no effect. A `dim` without a preceding `shape_name` logs an error and is ignored; it ends the shape (a second `dim` needs a new `shape_name`). |
 
-Any other key logs `unknown [Shape] parameter` (the message says `[Shape]` even inside `[Texture]`) and is ignored.
-
 ### 5.2 `[Shape]` section (repeated)
 
 Each `[Shape]` defines a region on the most recent `[Texture]`. Without a selected texture the loader logs `bad texture id`.
@@ -252,8 +246,6 @@ Read by `ShapeDB::ReadShapeSection`.
 | `w`, `h` | number | `0` | Size of the rectangle. |
 | `upper_left`, `lower_right` | number, number | - | No effect. |
 | `dim` | 4 numbers | - | Sets `x`, `y`, `w` and `h` at once. Omitted values are `0`; further values have no effect. |
-
-Any other key logs `unknown shape parameter`.
 
 ### 5.3 Rectangle rules
 
@@ -278,6 +270,7 @@ Applied by `TexShape::SetRect` to every shape:
 | `death_method` | string | `vanishing` | `exploding` or `vanishing` (case-insensitive). Any other value leaves the previous setting (the default, `vanishing`). Once a draw pass has found a vanishing piece outside the view or beyond its LOD distance, the piece is removed as soon as its remaining time is below the maximum minus the minimum lifetime. |
 | `linear_drag` | number | `0` | Linear drag. Not validated. |
 | `angular_drag` | number ×3 | `0, 0, 0` | Angular drag per axis. Not validated. |
+| `rotation_inertia` | number ×3 | - | Set in the original's file, not read. |
 
 ---
 
@@ -345,7 +338,8 @@ Read by `CPlanetRing::ParseExteriorSection`.
 | `detail_shape` | string | none | Optional second shape drawn as detail over the first. It is left out when the texture detail option of the game is low. |
 | `detail_tile` | number, number | `10, 2` | Tiling of the detail shape across and along the ring; the second value is truncated to an integer. |
 | `opacity` | number | `1.0` | Ring opacity. |
-| `thickness_edge`, `inner_edge`, `outer_edge` | number | - | No effect. |
+| `thickness_edge`, `inner_edge`, `outer_edge` | number | - | Set in the original's files, not read. |
+| `fade_range` | number, number | - | Set in the original's files, not read. |
 | `num_segments` | number -> int | `32` | Number of segments around the ring (the mesh has `2 * num_segments` vertices). With `0` or less the ring is not drawn. |
 | `transition_dist` | number | `150` | Width of the fade band above and below the ring zone, outside its outer radius and inside its inner radius, over which a point's immersion falls from 1 to 0; the camera's immersion sets the visibility of the ring's cloud layers. |
 

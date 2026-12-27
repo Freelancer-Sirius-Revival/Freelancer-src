@@ -17,7 +17,7 @@ The loaders log nothing for a file they cannot open. See [notation](client-world
 
 ## 1. Effect archive files (`[Data] effects`)
 
-**Define visuals before referencing them.** `EffectArchLoadINI` reads sections in file order and skips unknown headers. Put each `[VisEffect]` or beam before the `[Effect]` that references it, either in the same file or in an earlier `effects` file. For `snd_effect`, list the corresponding `sounds` file first in `[Data]`. The client looks up `lgt_effect` when the effect runs.
+**Define visuals before referencing them.** `EffectArchLoadINI` reads sections in file order. Put each `[VisEffect]` or beam before the `[Effect]` that references it, either in the same file or in an earlier `effects` file. For `snd_effect`, list the corresponding `sounds` file first in `[Data]`. The client looks up `lgt_effect` when the effect runs.
 
 | Header | Reader | Purpose |
 |---|---|---|
@@ -29,7 +29,7 @@ The loaders log nothing for a file they cannot open. See [notation](client-world
 
 ### 1.1 `[Effect]`
 
-`EffectArch::ParseValue` in [EffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/EffectArch.cpp). The registry is keyed by `nickname`. A nickname that already exists logs "[Effect] nickname = %s value is not unique. Aborted second version." and the second section is discarded. Unknown keys are ignored without a message. `nickname` has no special position, but an effect without one is registered under id 0.
+`EffectArch::ParseValue` in [EffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/EffectArch.cpp). The registry is keyed by `nickname`. A nickname that already exists logs "[Effect] nickname = %s value is not unique. Aborted second version." and the second section is discarded. `nickname` has no special position, but an effect without one is registered under id 0.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -62,7 +62,7 @@ lgt_radius = 12
 
 ### 1.2 `[VisEffect]`
 
-`VisEffectLoadSection`. The section is keyed by its **first `nickname`**; keys before it are dropped. Entries are found case-insensitively and an existing entry is **modified, not replaced**: a second section with the same nickname overwrites scalar keys and appends further `textures`. Unknown keys are ignored.
+`VisEffectLoadSection`. The section is keyed by its **first `nickname`**; keys before it are dropped. Entries are found case-insensitively and an existing entry is **modified, not replaced**: a second section with the same nickname overwrites scalar keys and appends further `textures`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -74,7 +74,7 @@ lgt_radius = 12
 
 ### 1.3 `[BeamSpear]` and `[BeamBolt]`
 
-Both headers use `BeamEffectLoadSection`; the header decides the kind. Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0`. Unknown keys are ignored.
+Both headers use `BeamEffectLoadSection`; the header decides the kind. Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Both headers use `BeamEffectLoadSection`; the header decides the kind. Keys befo
 
 ## 2. Light animations: `fx\lightanim.ini`
 
-`LightAnimationLoad` in [GameLight.cpp](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp). Each `[LightAnim]` section is one animation; other headers are skipped. Animations are looked up by name (case-insensitive) from the launcher key `light_anim` ([client-world-fx-archetypes.md](client-world-fx-archetypes.md)) and by `lgt_effect` of `[Effect]`. A section without `frame`, or with a single frame whose time is above 0, is left out with an error line.
+`LightAnimationLoad` in [GameLight.cpp](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp). Each `[LightAnim]` section is one animation. Animations are looked up by name (case-insensitive) from the launcher key `light_anim` ([client-world-fx-archetypes.md](client-world-fx-archetypes.md)) and by `lgt_effect` of `[Effect]`. A section without `frame`, or with a single frame whose time is above 0, is left out with an error line.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -150,6 +150,8 @@ Read by `CGateTunnel::ReadTunnelSection`.
 | `max_rotation` | float | +pi | Upper bound. |
 | `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `GetValueInt`. The original samples the blue offset from the red curve (CB-016 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). |
 | `max_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Upper bound. |
+| `fade_distance` | float | - | Set in the original's file, not read. |
+| `near_alpha`, `far_alpha` | float | - | Set here in the original's file, not read. The keys count in `[layer]`. |
 
 ### 3.2 `[layer]`
 
@@ -169,6 +171,7 @@ Read by `CGateTunnel::ReadLayerSection`.
 | `dv` | float | 0.07 | Texture scroll per second in V. |
 | `v_scale` | float | 10 | Texture repeats along the tunnel length. |
 | `texture` | str (whole value) | none | Shape name in the effect shape library (`[Data] effect_shapes`). A miss logs the library's warning and "Couldn't find Effect shape %s for the Gate Tunnel"; the layer then has no texture. |
+| `near_alpha_factor`, `far_alpha_factor` | float | - | Set in the original's file, not read. |
 
 Example (synthetic):
 
@@ -211,11 +214,11 @@ A descriptor has up to five glow rings, each created at its own time. `JumpEffec
 | `jump_ambient` | byte x3 | `0, 0, 0` | Ambient RGB during the jump (low 8 bits of the truncated value). |
 | `jump_background_color` | byte x3 | `0, 0, 0` | Background RGB during the jump. |
 
-The ring count of a descriptor is the smallest of the three counters (effects, hardpoints, create times). Any other key logs the warning "UNKNOWN jumpeffect parameter".
+The ring count of a descriptor is the smallest of the three counters (effects, hardpoints, create times).
 
 ### 4.2 `[JumpShipEffect]`
 
-Each section replaces the previous one (the descriptor is rebuilt), so the **last** `[JumpShipEffect]` section wins. If the file has none, a default with empty ids is created at first use and the warning "no JumpShipEffectDesc was loaded, creating a default" is logged. Any other key logs "UNKNOWN jump ship effect parameter".
+Each section replaces the previous one (the descriptor is rebuilt), so the **last** `[JumpShipEffect]` section wins. If the file has none, a default with empty ids is created at first use and the warning "no JumpShipEffectDesc was loaded, creating a default" is logged.
 
 Read by `ReadJumpShipEffectSection`.
 
