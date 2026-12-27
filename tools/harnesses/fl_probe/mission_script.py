@@ -177,7 +177,10 @@ STORY_STARTS = {
 
 # The save points in space (Act_Save) that a run can start with: the system of the ship. The trigger
 # sets the position itself (Act_SetInitialPlayerPos).
-SAVE_POINTS = {("m10", "key_save_hamburg"): "Rh02"}
+SAVE_POINTS = {
+    ("m03", "launch_key_save_to_willard_battle"): "Li02",
+    ("m10", "key_save_hamburg"): "Rh02",
+}
 
 
 def start_save(save: str, start_name: str) -> str:
