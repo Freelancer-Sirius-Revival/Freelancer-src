@@ -366,8 +366,12 @@ void __cdecl BuildContentBases()
     }
     while (!reader.IsEnd())
     {
+        // After an [MBase] with an unknown base its other sections follow.
         if (!reader.IsHeader("mBase"))
-            break;
+        {
+            reader.ReadHeader();
+            continue;
+        }
         // Any first key counts as the nickname here, but FindBaseSection needs its name. This call
         // is only for the warning about unknown names.
         reader.ReadValue();
@@ -382,6 +386,11 @@ void __cdecl BuildContentBases()
                 continue;
             }
         }
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: %s: line %d: [MBase] %s is no base of universe.ini; its "
+              "sections are ignored\n",
+              __FILE__, __LINE__, reader.GetFileName(), reader.GetLineNum(),
+              reader.GetValueString());
         reader.ReadHeader();
     }
 }
