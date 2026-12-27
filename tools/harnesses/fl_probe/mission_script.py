@@ -176,20 +176,20 @@ STORY_STARTS = {
 }
 
 
-# The save points (Act_Save) that a run can start with: the system of the ship, or the base. In
-# space the trigger sets the position itself (Act_SetInitialPlayerPos or Act_RelocateShip), or it
-# follows here, because the trigger goes on where the ship was.
+# The save points (Act_Save) that a run can start with: the system of the ship and its position, or
+# the base. A trigger with Cnd_PlayerLaunch sets the position itself (Act_SetInitialPlayerPos). One
+# with Cnd_SpaceEnter comes too late for that: the ship starts where the save has it.
 SAVE_POINTS = {
-    ("m01a", "saveit"): "Li01",
+    ("m01a", "saveit"): "Li01, -34680, -110, -26410",
     ("m01a", "w_tutorialsave"): "Li01, 3953, -200, -50300",
     ("m01b", "bse_save"): "Li01_02_Base",
-    ("m01b", "key_save_debris_field"): "Li01",
-    ("m01b", "key_save_locate_base"): "Li01",
-    ("m01b", "key_save_back_to_pitts"): "Li01",
-    ("m02", "key_save_first_save_game"): "Li01",
-    ("m02", "key_save_fly_to_debris"): "Li03",
-    ("m02", "key_save_scan_ashcroft"): "Li03",
-    ("m02", "key_save_jump_new_york"): "Li03",
+    ("m01b", "key_save_debris_field"): "Li01, 57710, -576, -68758",
+    ("m01b", "key_save_locate_base"): "Li01, 46300, 300, -66115",
+    ("m01b", "key_save_back_to_pitts"): "Li01, 55371, 0, -51358",
+    ("m02", "key_save_first_save_game"): "Li01, -28936, 0, -29266",
+    ("m02", "key_save_fly_to_debris"): "Li03, 6640, 0, 83346",
+    ("m02", "key_save_scan_ashcroft"): "Li03, -32678, 0, 37083",
+    ("m02", "key_save_jump_new_york"): "Li03, -21245, 0, 58956",
     ("m03", "launch_key_save_passage_entrance"): "Li02",
     ("m03", "launch_key_save_to_willard_battle"): "Li02",
     ("m04", "key_save_station_attack"): "Li01",
