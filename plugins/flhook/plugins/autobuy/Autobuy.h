@@ -23,7 +23,7 @@ namespace Plugins::Autobuy
 
 	struct AutobuyCartItem
 	{
-		uint archId = 0;
+		GameArchetypeID archId = NO_ARCHETYPE_ID;
 		uint count = 0;
 		std::wstring description;
 	};
@@ -57,7 +57,7 @@ namespace Plugins::Autobuy
 		std::unique_ptr<Config> config = nullptr;
 		std::map<uint, AutobuyInfo> autobuyInfo;
 		ReturnCode returnCode = ReturnCode::Default;
-		std::unordered_map<uint, int> ammoLimits;
+		std::unordered_map<GameArchetypeID, int> ammoLimits;
 		// Decomp port: the player whose landing the server handles now, else 0.
 		uint landingClient = 0;
 	};

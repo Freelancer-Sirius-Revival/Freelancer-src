@@ -6,7 +6,7 @@ struct CARGO_INFO
 {
 	uint iId;
 	int iCount;
-	uint iArchId;
+	GameArchetypeID iArchId;
 	float fStatus;
 	bool bMission;
 	bool bMounted;
@@ -280,7 +280,7 @@ struct LootableZone
 struct Light
 {
 	std::string nickname;
-	uint archId;
+	GameArchetypeID archId;
 	float bulbSize;
 	float glowSize;
 	float intensity;

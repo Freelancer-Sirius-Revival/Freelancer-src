@@ -132,7 +132,7 @@ namespace Hk
 		DLL cpp::result<void, Error> LockAccountAccess(CAccount* acc, bool bKick);
 		DLL cpp::result<void, Error> UnlockAccountAccess(CAccount* acc);
 		DLL cpp::result<void, Error> PlaySoundEffect(ClientId client, uint soundId);
-		DLL void GetItemsForSale(uint baseId, std::list<uint>& lstItems);
+		DLL void GetItemsForSale(uint baseId, std::list<TradeGoodID>& lstItems);
 		DLL EngineState GetEngineState(ClientId client);
 		DLL EquipmentType GetEqType(Archetype::Equipment* eq);
 	} // namespace Client
@@ -221,7 +221,7 @@ namespace Hk
 		DLL cpp::result<void, Error> SaveChar(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const std::list<CARGO_INFO>, Error> EnumCargo(const std::variant<uint, std::wstring>& player, int& iRemainingHoldSize);
 		DLL cpp::result<void, Error> RemoveCargo(const std::variant<uint, std::wstring>& player, ushort cargoId, int count);
-		DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, uint iGoodId, int iCount, bool bMission);
+		DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, GoodId iGoodId, int iCount, bool bMission);
 		DLL cpp::result<void, Error> AddCargo(const std::variant<uint, std::wstring>& player, const std::wstring& wscGood, int iCount, bool bMission);
 		DLL cpp::result<void, Error> Rename(const std::variant<uint, std::wstring>& player, const std::wstring& wscNewCharname, bool bOnlyDelete);
 		// Decomp port: for the movechar command of the rename plugin. Kicks the players of both accounts.
@@ -239,7 +239,7 @@ namespace Hk
 		DLL std::string GetPlayerSystemS(ClientId client);
 		DLL bool IsInRange(ClientId client, float fDistance);
 		DLL cpp::result<void, Error> SetEquip(const std::variant<uint, std::wstring>& player, const st6::list<EquipDesc>& equip);
-		DLL cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, uint iGoodId, const std::string& scHardpoint);
+		DLL cpp::result<void, Error> AddEquip(const std::variant<uint, std::wstring>& player, GoodId iGoodId, const std::string& scHardpoint);
 		DLL void DelayedKick(ClientId client, uint secs);
 		DLL void DeleteCharacter(CAccount* acc, const std::wstring& character);
 		DLL cpp::result<void, Error> NewCharacter(CAccount* acc, std::wstring& character);
@@ -256,7 +256,7 @@ namespace Hk
 		DLL cpp::result<const BaseId, Error> GetCurrentBase(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const SystemId, Error> GetSystem(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<const ShipId, Error> GetShip(const std::variant<uint, std::wstring>& player);
-		DLL cpp::result<const uint, Error> GetShipID(const std::variant<uint, std::wstring>& player);
+		DLL cpp::result<const ArchId, Error> GetShipID(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<void, Error> MarkObj(const std::variant<uint, std::wstring>& player, uint objId, int markStatus);
 		DLL cpp::result<int, Error> GetPvpKills(const std::variant<uint, std::wstring>& player);
 		DLL cpp::result<void, Error> SetPvpKills(const std::variant<uint, std::wstring>& player, int killAmount);

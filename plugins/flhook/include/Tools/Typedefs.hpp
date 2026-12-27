@@ -20,8 +20,8 @@ using ShipId = const uint;
 using EquipId = const uint;
 using BaseId = const uint;
 using RepId = const ushort;
-using GoodId = const uint;
-using ArchId = const uint;
+using GoodId = const TradeGoodID;
+using ArchId = const GameArchetypeID;
 
 using st6_malloc_t = void* (*)(size_t);
 using st6_free_t = void (*)(void*);
