@@ -32,14 +32,14 @@ struct COMMON_API EquipDesc
 
     unsigned short GetID() const;  // retail: get_id
     CacheString const& GetHardpoint() const;  // retail: get_hardpoint
-    unsigned GetArchID() const;  // retail: get_arch_id
+    GameArchetypeID GetArchID() const;  // retail: get_arch_id
     unsigned char IsEquipped() const;  // retail: is_equipped
     int GetCount() const;  // retail: get_count
     void SetTemporary(bool on);  // retail: set_temporary
     int GetOwner() const;  // retail: get_owner
     void SetOwner(int newOwner);  // retail: set_owner
     void SetID(unsigned short newID);  // retail: set_id
-    void SetArchID(unsigned arch);  // retail: set_arch_id
+    void SetArchID(GameArchetypeID arch);  // retail: set_arch_id
     void SetCount(int newCount);  // retail: set_count
     void SetHardpoint(CacheString const& hp);  // retail: set_hardpoint
     void SetEquipped(unsigned char on);  // retail: set_equipped
@@ -60,7 +60,7 @@ struct COMMON_API EquipDesc
     // The selection mark of the client's trade screens.
     unsigned char Cached;
     unsigned short ID;
-    unsigned ArchID;
+    GameArchetypeID ArchID;
     CacheString Hardpoint;
     unsigned char Equipped;
     float Health;                   // 0 to 1
@@ -94,7 +94,7 @@ struct COMMON_API EquipDescVector
     // The first item with this archetype after prev, or the first one if prev is null. Null if
     // there is none.
     // retail: traverse_equipment_type
-    EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
+    EquipDesc* TraverseEquipmentType(GameArchetypeID type, EquipDesc const* prev);
 
     std::vector<EquipDesc>::iterator begin() { return m_Items.begin(); }
     std::vector<EquipDesc>::const_iterator begin() const { return m_Items.begin(); }
@@ -129,15 +129,15 @@ public:
     EquipDesc const* FindEquipmentItem(CacheString const& hp) const;  // retail: find_equipment_item
 
     // retail: traverse_equipment_type
-    EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
+    EquipDesc* TraverseEquipmentType(GameArchetypeID type, EquipDesc const* prev);
     // retail: traverse_equipment_type
-    EquipDesc const* TraverseEquipmentType(unsigned type, EquipDesc const* prev) const;
+    EquipDesc const* TraverseEquipmentType(GameArchetypeID type, EquipDesc const* prev) const;
 
     // An item without the mission flag. For an archetype that stacks: the first one with at least
     // needCount units. For others: an item that is not mounted, with the smallest targetHealth -
     // Health.
     // retail: find_matching_cargo
-    EquipDesc const* FindMatchingCargo(unsigned type, int needCount, float targetHealth) const;
+    EquipDesc const* FindMatchingCargo(GameArchetypeID type, int needCount, float targetHealth) const;
 
     // REMOVE_WHOLE_STACK removes the item. A part of a stack leaves the rest with full health.
     // Returns -1 if there is no such item, 0 if it is gone and 1 if some are left.

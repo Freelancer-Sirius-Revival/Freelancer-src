@@ -141,7 +141,7 @@ struct BarCharacterSelectMessage
 struct GoodBuyMessage
 {
     unsigned int BaseID;
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
     unsigned int PlayerID;
 };
@@ -150,7 +150,7 @@ struct GoodBuyMessage
 struct GoodSellMessage
 {
     unsigned int BaseID;
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
     unsigned int PlayerID;
 };
@@ -188,7 +188,7 @@ struct CargoJettisonedMessage
 {
     unsigned int ShipID;
     unsigned short EquipID;     // of the cargo
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     unsigned int Count;
 };
 
@@ -229,7 +229,7 @@ struct LootSpawnedMessage
 {
     unsigned int LootID;
     unsigned int SourceObjID;   // the object that dropped it
-    unsigned int GoodID;
+    TradeGoodID GoodID;
     int Count;
 };
 

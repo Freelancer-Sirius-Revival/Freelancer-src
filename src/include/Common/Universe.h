@@ -74,7 +74,7 @@ namespace Universe
     {
         FixedString<64> Nickname;   // nickname
         Vector Pos;             // pos
-        unsigned ArchetypeID;   // archetype
+        GameArchetypeID ArchetypeID; // archetype
         int IDsName;            // ids_name
         int IDsInfo;            // ids_info, ids_info_card or infocard_ids
         FixedString<32> Reputation; // reputation
@@ -153,21 +153,21 @@ namespace Universe
         virtual char const* GetFile() const = 0;
         virtual StarSystemID GetSystem() const = 0;
         virtual char const* GetBgcsBaseRunBy() const = 0;
-        virtual unsigned GetShipSml01() const = 0;
-        virtual unsigned GetShipSml02() const = 0;
-        virtual unsigned GetShipSml03() const = 0;
-        virtual unsigned GetShipMdm01() const = 0;
-        virtual unsigned GetShipMdm02() const = 0;
-        virtual unsigned GetShipMdm03() const = 0;
-        virtual unsigned GetShipLrg01() const = 0;
-        virtual unsigned GetShipLrg02() const = 0;
-        virtual unsigned GetShipLrg03() const = 0;
-        virtual unsigned GetTerrainTiny() const = 0;
-        virtual unsigned GetTerrainSml() const = 0;
-        virtual unsigned GetTerrainMdm() const = 0;
-        virtual unsigned GetTerrainLrg() const = 0;
-        virtual unsigned GetTerrainDyna01() const = 0;
-        virtual unsigned GetTerrainDyna02() const = 0;
+        virtual GameArchetypeID GetShipSml01() const = 0;
+        virtual GameArchetypeID GetShipSml02() const = 0;
+        virtual GameArchetypeID GetShipSml03() const = 0;
+        virtual GameArchetypeID GetShipMdm01() const = 0;
+        virtual GameArchetypeID GetShipMdm02() const = 0;
+        virtual GameArchetypeID GetShipMdm03() const = 0;
+        virtual GameArchetypeID GetShipLrg01() const = 0;
+        virtual GameArchetypeID GetShipLrg02() const = 0;
+        virtual GameArchetypeID GetShipLrg03() const = 0;
+        virtual GameArchetypeID GetTerrainTiny() const = 0;
+        virtual GameArchetypeID GetTerrainSml() const = 0;
+        virtual GameArchetypeID GetTerrainMdm() const = 0;
+        virtual GameArchetypeID GetTerrainLrg() const = 0;
+        virtual GameArchetypeID GetTerrainDyna01() const = 0;
+        virtual GameArchetypeID GetTerrainDyna02() const = 0;
         virtual bool IsAutosaveForbidden() const = 0;
         virtual void SetSystem(StarSystemID newSystemID) = 0;
         virtual unsigned GetSpaceObjectID() const = 0;
@@ -185,15 +185,15 @@ namespace Universe
         // strid_name. 0 without one.
         unsigned SpaceObjectID;
         unsigned char SpaceObjectVisit;
-        unsigned ShipSml[3];
-        unsigned ShipMdm[3];
-        unsigned ShipLrg[3];
-        unsigned TerrainTiny;
-        unsigned TerrainSml;
-        unsigned TerrainMdm;
-        unsigned TerrainLrg;
-        unsigned TerrainDyna01;
-        unsigned TerrainDyna02;
+        GameArchetypeID ShipSml[3];
+        GameArchetypeID ShipMdm[3];
+        GameArchetypeID ShipLrg[3];
+        GameArchetypeID TerrainTiny;
+        GameArchetypeID TerrainSml;
+        GameArchetypeID TerrainMdm;
+        GameArchetypeID TerrainLrg;
+        GameArchetypeID TerrainDyna01;
+        GameArchetypeID TerrainDyna02;
         bool AutosaveForbidden;
     };
 

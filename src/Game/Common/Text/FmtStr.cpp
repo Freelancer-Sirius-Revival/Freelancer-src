@@ -377,9 +377,9 @@ void FmtStr::AppendString(unsigned int id)
 }
 
 // Retail: 0x0630da70
-void FmtStr::AppendGood(const unsigned int& id)
+void FmtStr::AppendGood(const TradeGoodID& id)
 {
-    AppendValueNode(FmtStr::TAG_GOOD, id, KIND_GOOD);
+    AppendValueNode(FmtStr::TAG_GOOD, (unsigned int)id, KIND_GOOD);
 }
 
 // Retail: 0x0630dac0

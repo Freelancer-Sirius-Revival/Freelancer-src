@@ -67,7 +67,7 @@ namespace Archetype
         float InnardsDebrisStartTime;
         float InnardsDebrisNum;
         float InnardsDebrisRadius;
-        std::vector<unsigned> InnardsDebrisObjects;  // ids of simple archetypes
+        std::vector<GameArchetypeID> InnardsDebrisObjects; // ids of simple archetypes
         std::vector<ExplosionDebrisType> DebrisTypes;
     };
 }

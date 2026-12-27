@@ -55,7 +55,7 @@ struct PlayerData
         unsigned int DescripStrID;                   // `descrip_strid`
         unsigned int TimestampLow;                   // `tstamp`, second value
         unsigned int TimestampHigh;                  // `tstamp`, first value
-        unsigned int ShipArchetype;                  // `ShipArchetype`
+        GameArchetypeID ShipArchetype;               // `ShipArchetype`
         int Money;                                   // `money`
         int NumKills;
         int NumMissionSuccesses;
@@ -87,7 +87,7 @@ struct PlayerData
 
         SavedCharacter()
             : Name(), Description(), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
-              ShipArchetype(0), Money(0), NumKills(0), NumMissionSuccesses(0),
+              ShipArchetype(NO_ARCHETYPE_ID), Money(0), NumKills(0), NumMissionSuccesses(0),
               NumMissionFailures(0), HullStatus(1.0f), Equipment(), CollisionGroups(),
               BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), BaseID(0),
               LastBaseID(0), LocationID(0), SystemID(NO_SYSTEM_ID), StartingRing(0), Rank(0),
@@ -113,7 +113,7 @@ struct PlayerData
     // Adds an item and returns its id. Without a selected character in multiplayer it returns
     // SUBOBJ_ID_NONE. Without mission, a good that can be stacked is added to an existing stack.
     // notify sends FLPACKET_SERVER_SETADDITEM.
-    unsigned short AddEquipment(unsigned int archID, CacheString const& hardpoint, int count,
+    unsigned short AddEquipment(GameArchetypeID archID, CacheString const& hardpoint, int count,
                                  float health, bool equipped, bool mission,
                                  bool notify);
 
@@ -121,7 +121,7 @@ struct PlayerData
     void RemoveEquipment(unsigned short id, int count, bool notify);
 
     // Removes count units of the first matching cargo.
-    void RemoveCargo(unsigned int archID, int count, float health, bool notify);
+    void RemoveCargo(GameArchetypeID archID, int count, float health, bool notify);
 
     // Changes the item id.
     void ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count, float health,
@@ -166,7 +166,7 @@ struct PlayerData
     void SetCollisionGroups(std::list<CollisionGroupDesc> const& groups);
 
     // A new ship starts with undamaged collision groups. An unknown archetype is refused.
-    void SetShipArch(unsigned int shipArch);
+    void SetShipArch(GameArchetypeID shipArch);
 
     // Replaces the equipment. Items without an id get a new one.
     void LoadEquipment(EquipDescList const& newList);
@@ -281,7 +281,7 @@ struct PlayerData
     Vector const& GetInitialPos() const { return InitialPos; }
     Matrix const& GetInitialOrnt() const { return InitialOrnt; }
 
-    unsigned int GetShipArchetype() const { return ShipArchetype; }
+    GameArchetypeID GetShipArchetype() const { return ShipArchetype; }
     float GetRelativeHealth() const { return RelativeHealth; }
     EquipDescList const& GetEquipment() const { return Equipment; }
     std::list<CollisionGroupDesc> const& GetCollisionGroups() const { return CollisionGroups; }
@@ -319,7 +319,7 @@ public:
 
     int Cash;                          // 0 to max_cash of [Economy]
     StarSystemID SystemID;
-    unsigned int ShipArchetype;
+    GameArchetypeID ShipArchetype;
 
     // The base that BaseEnter has set, 0 for none. In multiplayer the requests of the client for
     // ship, equipment and cash are accepted only while it is not 0.
@@ -336,7 +336,7 @@ public:
     std::list<CollisionGroupDesc> CollisionGroups;
 
     // The ship and equipment at the last landing.
-    unsigned int EquipSnapshotArch;
+    GameArchetypeID EquipSnapshotArch;
     EquipDescList EquipSnapshot;
 
     // The costume on bases.

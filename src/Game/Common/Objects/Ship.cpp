@@ -525,16 +525,16 @@ int CShip::GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) 
 
 // Only the first stack counts. -1 if the item is no ammunition.
 // Retail: 0x062b3220
-int CShip::GetAmmoCapacityRemaining(unsigned equipArchID) const
+int CShip::GetAmmoCapacityRemaining(GameArchetypeID equipArchID) const
 {
     int const limit = g_MaxPlayerAmmo;
-    if (equipArchID == 0)
+    if (equipArchID == NO_ARCHETYPE_ID)
         return -1;
 
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     while (CEquip const* equip = GetEquipManager().Traverse(walk))
     {
-        if (equip->EquipArch()->Nickname.ID != equipArchID)
+        if (equip->EquipArch()->GetID() != equipArchID)
             continue;
 
         Archetype::AClassType const classType = equip->EquipArch()->GetClassType();
@@ -583,7 +583,7 @@ int CShip::GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch)
     case Archetype::A_CLASS_MINE:
     case Archetype::A_CLASS_COUNTER_MEASURE:
     {
-        int const ammoRemaining = GetAmmoCapacityRemaining(cargoArch->Nickname.ID);
+        int const ammoRemaining = GetAmmoCapacityRemaining(cargoArch->GetID());
         if (spaceForType >= ammoRemaining)
             spaceForType = ammoRemaining;
         return spaceForType;

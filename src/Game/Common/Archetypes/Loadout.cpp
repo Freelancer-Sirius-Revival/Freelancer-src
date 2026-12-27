@@ -16,12 +16,12 @@
 namespace
 {
     // A number is the archetype id, any other text a nickname.
-    unsigned ParseArchToken(char const* text)
+    GameArchetypeID ParseArchToken(char const* text)
     {
         unsigned const asInt = MsvcrtAtoi(text);
         if (asInt != 0)
-            return asInt;
-        return CreateNicknameID(text);
+            return (GameArchetypeID)asInt;
+        return (GameArchetypeID)CreateNicknameID(text);
     }
 } // namespace
 
@@ -119,7 +119,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                 unsigned const nicknameID = CreateNicknameID(reader.GetValueString());
                 Loadout::Map fresh;
                 fresh.NicknameID = 0;
-                fresh.ShipArchetypeID = 0;
+                fresh.ShipArchetypeID = NO_ARCHETYPE_ID;
                 std::pair<std::map<unsigned, Loadout::Map>::iterator, bool> const inserted =
                     s_Loadouts.insert(std::pair<unsigned const, Loadout::Map>(nicknameID, fresh));
                 current = &inserted.first->second;
@@ -128,7 +128,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                 {
                     current->Items.Clear();
                     current->IDMaker.Reset();
-                    current->ShipArchetypeID = 0;
+                    current->ShipArchetypeID = NO_ARCHETYPE_ID;
                 }
             }
             else if (current == nullptr)
@@ -159,7 +159,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
             else if (reader.IsValue("archetype"))
             {
                 // For the plugin interface (GetLoadoutArchetype).
-                current->ShipArchetypeID = CreateNicknameID(reader.GetValueString());
+                current->ShipArchetypeID = (GameArchetypeID)CreateNicknameID(reader.GetValueString());
             }
         }
     }

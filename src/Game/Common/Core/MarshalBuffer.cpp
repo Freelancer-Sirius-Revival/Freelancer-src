@@ -353,7 +353,7 @@ void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
     PutInt((int)list.Count());
     for (EquipDesc const& item : list)
     {
-        PutU32(item.ArchID);
+        PutU32((unsigned int)item.ArchID);
         PutString(item.Hardpoint.Value);
         PutInt(item.Count);
         PutFloat(item.Health);
@@ -372,7 +372,7 @@ EquipDescList MarshalBuffer::GetEquipDescList()
     for (int index = 0; index < itemCount; ++index)
     {
         EquipDesc item;
-        item.ArchID = GetU32();
+        item.ArchID = (GameArchetypeID)GetU32();
 
         // hpText is never freed.
         char const* hpText = GetString();
@@ -399,7 +399,7 @@ void MarshalBuffer::PutGoodDescList(const CGoodDescList& list)
     MetaNode<GoodDesc>* node = nullptr;
     while (list.Traverse(node, true))
     {
-        PutU32(node->Data->GoodID);
+        PutU32((unsigned int)node->Data->GoodID);
         PutInt(node->Data->Count);
         PutFloat(node->Data->Price);
         PutFloat(node->Data->UnusedValue);
@@ -414,7 +414,7 @@ CGoodDescList MarshalBuffer::GetGoodDescList()
     for (int index = 0; index < itemCount; ++index)
     {
         GoodDesc* item = new GoodDesc;
-        item->GoodID = GetU32();
+        item->GoodID = (TradeGoodID)GetU32();
         item->Count = GetInt();
         item->Price = GetFloat();
         item->UnusedValue = GetFloat();

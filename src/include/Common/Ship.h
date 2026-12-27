@@ -130,7 +130,7 @@ public:
     int GetRepairKitCapacityRemaining() const;  // retail: get_repair_kit_capacity_remaining
     int GetShieldBatteryCapacityRemaining() const;  // retail: get_shield_battery_capacity_remaining
     // retail: get_ammo_capacity_remaining
-    int GetAmmoCapacityRemaining(unsigned equipClassType) const;
+    int GetAmmoCapacityRemaining(GameArchetypeID equipArchID) const;
     // retail: get_ammo_capacity_remaining
     int GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) const;
     // retail: get_space_for_cargo_type
