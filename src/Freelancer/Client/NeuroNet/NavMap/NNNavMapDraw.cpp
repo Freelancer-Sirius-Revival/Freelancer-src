@@ -191,13 +191,16 @@ namespace
         title->Draw();
     }
 
+    void DrawIfVisible(CWinControl* control)
+    {
+        if (control != nullptr && control->HasFlag(WIN3D_VISIBLE))
+            control->Draw();
+    }
+
     void DrawVisible(std::initializer_list<CWinControl*> controls)
     {
         for (CWinControl* const control : controls)
-        {
-            if (control != nullptr && control->HasFlag(WIN3D_VISIBLE))
-                control->Draw();
-        }
+            DrawIfVisible(control);
     }
 } // namespace
 
@@ -534,9 +537,9 @@ void CNNNavMap::Draw()
                  m_JumpGateButton, m_SelectObjectButton, m_InfoCard, m_CloseInfocardButton,
                  m_CloseInfocardText});
     for (CWinControl* const letter : m_GridLetters)
-        DrawVisible({letter});
+        DrawIfVisible(letter);
     for (CWinControl* const number : m_GridNumbers)
-        DrawVisible({number});
+        DrawIfVisible(number);
 
     if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_BASE_LIST)
         DrawBaseList();
@@ -548,7 +551,7 @@ void CNNNavMap::Draw()
     }
     else if (!IsMapCovered())
     {
-        DrawVisible({m_SystemNameText});
+        DrawIfVisible(m_SystemNameText);
     }
 }
 

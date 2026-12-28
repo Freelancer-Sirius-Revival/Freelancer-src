@@ -10,7 +10,6 @@
 #include "Core/Globals.h"
 #include "Core/RenderMgr.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Network/LoginMgr.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Common/Fonts/FontString.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -24,7 +23,6 @@
 #include "Interface/Controls/WireControls.h"
 
 #include "Common/INIReader.h"
-#include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
 #include "Render/Slots.h"

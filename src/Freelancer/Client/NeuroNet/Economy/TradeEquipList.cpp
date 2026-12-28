@@ -140,7 +140,6 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
 
 CTradeEquipListLine::CTradeEquipListLine(CTradeEquipList* newOwner)
     : Owner(newOwner)
-    , Item(nullptr)
 {
 }
 

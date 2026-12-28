@@ -52,6 +52,10 @@ namespace
     float const NAV_MAP_TOOL_SPACING = 0.038f;
     // The smallest marker (Size * m_SystemScale) that can be selected.
     float const NAV_MAP_SELECT_MIN_SIZE = 700.0f;
+    // The corner of the map view below the buttons of the political and the patrol filter. U and V
+    // are below 0 or above 1 in the margin around the map.
+    float const NAV_MAP_FILTER_CORNER_U = 0.81f;
+    float const NAV_MAP_FILTER_CORNER_V = -0.0133f;
 
     Vector MapToWorld(Vector const& point, float scale)
     {
@@ -792,6 +796,11 @@ void CNNNavMap::ShowObjectTools()
     float u = 0.0f;
     float v = 0.0f;
     if (!CursorMapFraction(&u, &v))
+        return;
+
+    if ((g_NavMapChoices.FilterMode == NAV_MAP_FILTER_POLITICAL ||
+         g_NavMapChoices.FilterMode == NAV_MAP_FILTER_PATROL) && u > NAV_MAP_FILTER_CORNER_U &&
+        v < NAV_MAP_FILTER_CORNER_V)
         return;
 
     PlaceObjectTools(rayPos);

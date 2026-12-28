@@ -67,9 +67,6 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
     for (CGoodInfo const* const good : *list)
     {
         ClientMarketGood entry;
-        entry.Stock = 0;
-        entry.PriceScale = 0.0f;
-        entry.CanBuy = false;
         TradeGoodID const key = good->ID;
 
         std::map<TradeGoodID, MarketGoodInfo> const* const source =
