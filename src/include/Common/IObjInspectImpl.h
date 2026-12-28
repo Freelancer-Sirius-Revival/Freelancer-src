@@ -84,9 +84,10 @@ struct IObjAffect
 
     // The server and the client have their own implementations.
     //
-    // sourceClient is the player who sent the request: the server does not send the result to him
-    // again. In single player a value other than 0 also leaves out the local simulation. For the
-    // client NO_SOURCE_CLIENT and its own id are local requests.
+    // sourceClient is the player who sent the request, NO_CLIENT_ID for the server itself or
+    // NO_SOURCE_CLIENT for the AI. The server does not send the result to that player again. In
+    // single player his client has already changed the object, which both sides share, so the server
+    // only sends the notice. For the client NO_SOURCE_CLIENT and its own id are local requests.
 
     virtual int SetThrottle(float throttle) = 0;
 

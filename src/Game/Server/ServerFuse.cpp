@@ -764,12 +764,10 @@ void CMakeInvincibleAction::Trigger(WorldObjectID sourceID, unsigned short subOb
 {
     if (!IsTriggered())
     {
-        Invincibility command;
-        command.Type = INVINCIBILITY_FUSE;
-        command.Protect = m_TurnOn;
-        command.FromPlayers = m_TurnOn;
-        command.MaxHPLoss = m_TurnOn ? 0.0f : 1.0f;
-        GetOwner()->SetInvincible(command);
+        if (m_TurnOn)
+            GetOwner()->ProtectFully(INVINCIBILITY_FUSE);
+        else
+            GetOwner()->EndProtection(INVINCIBILITY_FUSE);
     }
     CFuseAction::Trigger(sourceID, subObjID);
 }

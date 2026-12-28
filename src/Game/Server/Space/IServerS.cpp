@@ -1025,15 +1025,7 @@ void IServerImpl::SPRequestInvincibility(WorldObjectID shipID, bool invincible,
     if (!player) return;
     if (player->ShipObjectID != shipID) return;
 
-    Invincibility cmd = {};
-    cmd.Type = reason;
-    cmd.FromPlayers = invincible;
-    cmd.Protect = invincible;
-    if (!invincible)
-    {
-        cmd.MaxHPLoss = 1.0f;
-    }
-    else
+    if (invincible)
     {
         if (reason == INVINCIBILITY_DOCKING)
         {
@@ -1065,7 +1057,10 @@ void IServerImpl::SPRequestInvincibility(WorldObjectID shipID, bool invincible,
         return;
     if (obj->IsDestroyed())
         return;
-    obj->SetInvincible(cmd);
+    if (invincible)
+        obj->ProtectFully(reason);
+    else
+        obj->EndProtection(reason);
 }
 
 // For an object with an AI. In single player the controllers are told too.

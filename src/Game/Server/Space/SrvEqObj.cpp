@@ -259,11 +259,8 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
         return -4;
 
     int result = 0;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
-
-    // In single player the client has done it already.
-    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
+    GameClientID const client = GetRequestingClient(sourceClient);
+    if (!HasClientApplied(client))
     {
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr)
@@ -277,7 +274,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
                 result = OBJ_RESULT_REFUSED;
         }
 
-        if (sourceClient == NO_CLIENT_ID && result != 0)
+        if (client == NO_CLIENT_ID && result != 0)
             return result;
     }
 
@@ -286,8 +283,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
     info.TractorEquipID = *equipID;
     info.TargetIDs.push_back(target->GetID());
 
-    GameClientID const skipPlayerID = sourceClient;
-    GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
+    GetOwnerSystem()->SendTractorObjects(client, info);
 
     return result;
 }
@@ -301,10 +297,8 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
-
-    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
+    GameClientID const client = GetRequestingClient(sourceClient);
+    if (!HasClientApplied(client))
     {
         CETractor* const tractor = CETractor::Cast(Ceqobj()->GetEquipManager().FindByID(*equipID));
         if (tractor == nullptr)
@@ -325,7 +319,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
                 result = -4;
         }
 
-        if (sourceClient == NO_CLIENT_ID && result != 0)
+        if (client == NO_CLIENT_ID && result != 0)
             return result;
     }
 
@@ -335,8 +329,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
     for (IObjRW const* target : targets)
         info.TargetIDs.push_back(target->GetID());
 
-    GameClientID const skipPlayerID = sourceClient;
-    GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
+    GetOwnerSystem()->SendTractorObjects(client, info);
 
     return result;
 }
@@ -350,11 +343,10 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
+    GameClientID const client = GetRequestingClient(sourceClient);
 
     bool changed = false;
-    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
+    if (!HasClientApplied(client))
     {
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
@@ -376,12 +368,12 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
             }
         }
 
-        if (sourceClient == NO_CLIENT_ID && (!changed || result != 0))
+        if (client == NO_CLIENT_ID && (!changed || result != 0))
             return result;
     }
 
     WorldObjectID const objID = GetID();
-    GetOwnerSystem()->NotifySetTarget(objID, *equipID, target, subTarget, sourceClient);
+    GetOwnerSystem()->NotifySetTarget(objID, *equipID, target, subTarget, client);
     return result;
 }
 
@@ -393,11 +385,10 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, GameClie
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
+    GameClientID const client = GetRequestingClient(sourceClient);
 
     bool changed = false;
-    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
+    if (!HasClientApplied(client))
     {
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
@@ -421,12 +412,12 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, GameClie
             }
         }
 
-        if (sourceClient == NO_CLIENT_ID && (!changed || result != 0))
+        if (client == NO_CLIENT_ID && (!changed || result != 0))
             return result;
     }
 
     WorldObjectID const objID = GetID();
-    GetOwnerSystem()->NotifyActivateEquip(objID, *equipID, activate, sourceClient);
+    GetOwnerSystem()->NotifyActivateEquip(objID, *equipID, activate, client);
     return result;
 }
 

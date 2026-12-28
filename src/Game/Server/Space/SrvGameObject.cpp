@@ -486,14 +486,26 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
         m_Invincibilities.push_back(cmd);
 }
 
+void CSrvGameObject::ProtectFully(InvincibilityReason reason)
+{
+    Invincibility cmd;
+    cmd.Type = reason;
+    cmd.Protect = true;
+    cmd.FromPlayers = true;
+    cmd.MaxHPLoss = 0.0f;
+    SetInvincible(cmd);
+}
+
+void CSrvGameObject::EndProtection(InvincibilityReason reason)
+{
+    Invincibility cmd;
+    cmd.Type = reason;
+    SetInvincible(cmd);
+}
+
 CObject* CSrvGameObject::Cobj() const
 {
-    CObject* obj = m_Object;
-    if (obj == nullptr)
-        return nullptr;
-    if (!IsObjectClass(obj, CObject::CLASS_SIMPLE))
-        return nullptr;
-    return obj;
+    return ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE);
 }
 
 // Retail: 0x06cef1c0

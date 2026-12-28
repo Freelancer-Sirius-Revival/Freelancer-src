@@ -57,7 +57,7 @@ CSrvShip::CSrvShip()
 {
     DockedObjID = NO_OBJECT_ID;
     m_DockExitTimer = 0.0f;
-    m_DockInUse = false;
+    m_RequestOpen = false;
     m_PendingRequest = nullptr;
     m_JettisonTimer = 0.0f;
     m_PendingBayCloses = 0;
@@ -117,12 +117,7 @@ void CSrvShip::ApplyLaunchInvincibility(WorldObjectID launchObjID)
     m_LaunchInvincible = true;
     m_LaunchObjID = launchObjID;
     m_ReportTimeout = COMPLETION_REPORT_SECONDS;
-    Invincibility cmd = {};
-    cmd.Type = INVINCIBILITY_LAUNCH;
-    cmd.Protect = true;
-    cmd.FromPlayers = true;
-    cmd.MaxHPLoss = 0.0f;
-    SetInvincible(cmd);
+    ProtectFully(INVINCIBILITY_LAUNCH);
 }
 
 // The time of a report that is still missing goes on.
@@ -482,14 +477,14 @@ void CSrvShip::RequestReturned(RequestEventType requestType, int response, int e
         if (!m_PendingRequest->OnResult(requestType, response, extra))
         {
             m_PendingRequest = nullptr;
-            m_DockInUse = false;
+            m_RequestOpen = false;
         }
         return;
     }
     GameClientID ownerPlayer = Csimple()->GetOwnerPlayer();
     WorldObjectID const id = GetID();
     g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, extra);
-    m_DockInUse = requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY;
+    m_RequestOpen = requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY;
 }
 
 // Retail: 0x06d01f30
@@ -539,10 +534,7 @@ int CSrvShip::LaunchComplete(WorldObjectID baseObjID)
         return 0;
 
     m_LaunchInvincible = false;
-    Invincibility cmd = {};
-    cmd.Type = INVINCIBILITY_LAUNCH;
-    cmd.MaxHPLoss = 1.0f;
-    SetInvincible(cmd);
+    EndProtection(INVINCIBILITY_LAUNCH);
     pub::Controller::LaunchCompleteMessage msg;
     msg.BaseObjID = baseObjID;
     msg.ShipID = GetID();
@@ -559,10 +551,7 @@ int CSrvShip::JumpInComplete(StarSystemID systemID)
     msg.SystemID = systemID;
     msg.ShipID = GetID();
     SendToAll<Message::JUMP_IN_COMPLETE>(msg);
-    Invincibility cmd = {};
-    cmd.Type = INVINCIBILITY_DOCKING;
-    cmd.MaxHPLoss = 1.0f;
-    SetInvincible(cmd);
+    EndProtection(INVINCIBILITY_DOCKING);
     return 0;
 }
 
@@ -571,9 +560,7 @@ int CSrvShip::JumpInComplete(StarSystemID systemID)
 int CSrvShip::JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient)
 {
     (void)sourceClient;
-    if (GetOwnerSystem() == nullptr)
-        return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
 
     CECargo* const cargo =
@@ -618,19 +605,14 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, GameClientID sour
     return 0;
 }
 
-// In single player the client has done it already. The server does not announce the same target
-// again.
+// The server does not announce the same target again.
 // Retail: 0x06d02340
 int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient)
 {
-    if (GetOwnerSystem() == nullptr)
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
-        return OBJ_RESULT_REFUSED;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
-
-    if (!(SinglePlayer() && sourceClient != NO_CLIENT_ID))
+    GameClientID const client = GetRequestingClient(sourceClient);
+    if (!HasClientApplied(client))
     {
         bool changed = false;
         CShip* const raw = static_cast<CShip*>(m_Object);
@@ -640,12 +622,11 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID s
             raw->SetTarget(target);
             raw->SetSubTarget(subTarget);
         }
-        if (sourceClient == NO_CLIENT_ID && !changed)
+        if (client == NO_CLIENT_ID && !changed)
             return 0;
     }
 
-    WorldObjectID const id = GetID();
-    GetOwnerSystem()->NotifySetTarget(id, SUBOBJ_ID_NONE, target, subTarget, sourceClient);
+    GetOwnerSystem()->NotifySetTarget(GetID(), SUBOBJ_ID_NONE, target, subTarget, client);
     return 0;
 }
 
@@ -653,14 +634,10 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID s
 // Retail: 0x06d02410
 int CSrvShip::ToggleCruise(bool engage, bool instant, GameClientID sourceClient)
 {
-    if (GetOwnerSystem() == nullptr)
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
-        return OBJ_RESULT_REFUSED;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
-
-    if (!(SinglePlayer() && sourceClient != NO_CLIENT_ID))
+    GameClientID const client = GetRequestingClient(sourceClient);
+    if (!HasClientApplied(client))
     {
         bool changed = false;
         CEEngine* const engine =
@@ -671,16 +648,15 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, GameClientID sourceClient)
         if (engine->IsCruiseEngaged() != engage)
         {
             changed = true;
-            if (engage && sourceClient == NO_CLIENT_ID)
+            if (engage && client == NO_CLIENT_ID)
                 ToggleThrusters(false, NO_CLIENT_ID);
             engine->EngageCruise(engage, instant);
         }
-        if (sourceClient == NO_CLIENT_ID && !changed)
+        if (client == NO_CLIENT_ID && !changed)
             return 0;
     }
 
-    WorldObjectID const id = GetID();
-    GetOwnerSystem()->NotifyCruise(id, engage, instant, sourceClient);
+    GetOwnerSystem()->NotifyCruise(GetID(), engage, instant, client);
     return 0;
 }
 
@@ -688,15 +664,10 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, GameClientID sourceClient)
 // Retail: 0x06d02500
 int CSrvShip::ToggleThrusters(bool activate, GameClientID sourceClient)
 {
-    if (GetOwnerSystem() == nullptr)
+    if (!CanAct())
         return OBJ_RESULT_REFUSED;
-    if (IsDestroyed())
-        return OBJ_RESULT_REFUSED;
-    int const result = 0;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
-
-    if (!(SinglePlayer() && sourceClient != NO_CLIENT_ID))
+    GameClientID const client = GetRequestingClient(sourceClient);
+    if (!HasClientApplied(client))
     {
         bool changed = false;
         CEqObj* const raw = static_cast<CEqObj*>(m_Object);
@@ -706,7 +677,7 @@ int CSrvShip::ToggleThrusters(bool activate, GameClientID sourceClient)
             return OBJ_RESULT_REFUSED;
         bool const cruiseActive = static_cast<CEEngine*>(engine)->IsCruiseEngaged();
         bool const engineActive = engine->IsActive();
-        if (sourceClient == NO_CLIENT_ID && activate)
+        if (client == NO_CLIENT_ID && activate)
         {
             if (cruiseActive)
                 return OBJ_RESULT_REFUSED;
@@ -726,13 +697,12 @@ int CSrvShip::ToggleThrusters(bool activate, GameClientID sourceClient)
                 thruster->Activate(activate);
             }
         }
-        if (sourceClient == NO_CLIENT_ID && !changed)
-            return result;
+        if (client == NO_CLIENT_ID && !changed)
+            return 0;
     }
 
-    WorldObjectID const id = GetID();
-    GetOwnerSystem()->NotifyThrusters(id, activate, sourceClient);
-    return result;
+    GetOwnerSystem()->NotifyThrusters(GetID(), activate, client);
+    return 0;
 }
 
 // Helpers local to this file.
@@ -756,10 +726,10 @@ namespace
 int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
                   bool noTimeout, CRequestCB* callback)
 {
-    if (m_DockInUse)
+    if (m_RequestOpen)
         return 0;
     m_PendingRequest = callback;
-    m_DockInUse = true;
+    m_RequestOpen = true;
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
@@ -796,7 +766,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* ta
         SendToAll<Message::TRADELANE_REQUEST>(msg);
         return 0;
     }
-    m_DockInUse = false;
+    m_RequestOpen = false;
     return 0;
 }
 
@@ -805,7 +775,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* ta
 int CSrvShip::RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int /*unusedValue*/)
 {
     m_PendingRequest = nullptr;
-    m_DockInUse = false;
+    m_RequestOpen = false;
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
@@ -831,10 +801,7 @@ int CSrvShip::RequestCancel(RequestEventType requestType, WorldObjectID const* t
         SendToAll<Message::TRADELANE_RELEASE>(msg);
     }
 
-    Invincibility cmd = {};
-    cmd.Type = INVINCIBILITY_DOCKING;
-    cmd.MaxHPLoss = 1.0f;
-    SetInvincible(cmd);
+    EndProtection(INVINCIBILITY_DOCKING);
     return 0;
 }
 

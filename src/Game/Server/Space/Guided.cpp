@@ -443,14 +443,13 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
 // Retail: 0x06cf4c10
 int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient)
 {
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
+    GameClientID const client = GetRequestingClient(sourceClient);
 
     if (Cguided()->Munitionarch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
         return OBJ_RESULT_NOT_SUPPORTED;
 
     bool changed = false;
-    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
+    if (!HasClientApplied(client))
     {
         CGuided* const cg = Cguided();
         if (cg->GetTarget() != target || cg->GetSubTarget() != subTarget)
@@ -460,12 +459,12 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, GameClientID
             cg->SetSubTarget(subTarget);
         }
 
-        if (sourceClient == NO_CLIENT_ID && !changed)
+        if (client == NO_CLIENT_ID && !changed)
             return 0;
     }
 
     WorldObjectID const objID = GetID();
-    GetOwnerSystem()->NotifySetTarget(objID, SUBOBJ_ID_ROOT, target, subTarget, sourceClient);
+    GetOwnerSystem()->NotifySetTarget(objID, SUBOBJ_ID_ROOT, target, subTarget, client);
 
     return 0;
 }

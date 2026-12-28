@@ -14,6 +14,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/Object.h"
 #include "Common/Archetype.h"
+#include "Common/CmnMisc.h"
 #include "Common/DamageList.h"
 #include "Common/DirectiveOps.h"
 #include "Server/Exports.h"
@@ -52,6 +53,18 @@ int GetExplosionBandAt(ExplosionDamageEvent const& blast, double distance);
 // Tells the AI of the object. Nothing happens for null, for an object that can have no AI and for
 // one that has none yet.
 void SendBehaviorEvent(CObject* object, BehaviorManagerEvent::Type type, void const* data);
+
+// The client that gets no notice of the change. A request by the AI counts as one by the server.
+inline GameClientID GetRequestingClient(GameClientID sourceClient)
+{
+    return sourceClient == NO_SOURCE_CLIENT ? NO_CLIENT_ID : sourceClient;
+}
+
+// Whether the object is already changed: in single player the client and the server share it.
+inline bool HasClientApplied(GameClientID client)
+{
+    return SinglePlayer() && client != NO_CLIENT_ID;
+}
 
 // rand() to [0, 1)
 constexpr float RAND_SCALE_FLOAT = 1.0f / (RAND_MAX + 1.0f);
@@ -127,6 +140,9 @@ public:
 
     // Replaces the command of the same type.
     void SetInvincible(Invincibility const& cmd);
+    // Against all damage until EndProtection with the same reason.
+    void ProtectFully(InvincibilityReason reason);
+    void EndProtection(InvincibilityReason reason);
 
     bool IsInvincibleToPlayers() const;
     bool IsInvincible() const;
@@ -355,9 +371,10 @@ public:
     // armorReduces: the armour of the ship counts.
     bool DamageHullScaled(float amount, bool armorReduces, DamageList& damage);
 
-private:
     // false for a destroyed object and outside of a system.
     bool CanAct() const;
+
+private:
     void ClearDockQueue();
     // The fuse on this object, or null.
     CServerFuse* FindFuse(IDString const& fuseID);
@@ -627,7 +644,7 @@ public:
     void ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel);
 
     void SetDockExitTimer(float value) { m_DockExitTimer = value; }
-    bool GetDockInUse() const { return m_DockInUse; }
+    bool IsRequestOpen() const { return m_RequestOpen; }
 
     WorldObjectID DockedObjID;           // The dock object that the ship leaves through, 0 in normal
                                          // flight. Update then only waits until the ship is gone.
@@ -637,7 +654,7 @@ private:
 
     float m_DockExitTimer;                  // seconds that an AI ship waits in multiplayer
     // A request is open.
-    bool m_DockInUse;
+    bool m_RequestOpen;
     IObjAffect::CRequestCB* m_PendingRequest;
     // the cargo that waits for the bay
     EquipDescList m_Jettison;

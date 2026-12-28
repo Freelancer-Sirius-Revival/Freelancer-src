@@ -301,12 +301,6 @@ SERVER_API int __cdecl SetInvincible(WorldObjectID objID, bool invincible, bool 
         cmd.FromPlayers = !playerCanDamage;
         cmd.MaxHPLoss = maxHPLoss;
     }
-    else
-    {
-        cmd.Protect = false;
-        cmd.FromPlayers = false;
-        cmd.MaxHPLoss = 1.0f;
-    }
     obj->SetInvincible(cmd);
     return 0;
 }
@@ -1202,7 +1196,7 @@ SERVER_API int __cdecl Dock(const WorldObjectID& shipID, const WorldObjectID& ta
     if (obj != nullptr)
     {
         ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
-        if (shipRw != nullptr && shipRw->GetDockInUse())
+        if (shipRw != nullptr && shipRw->IsRequestOpen())
         {
             shipRw->RequestReturned(REQUEST_EVENT_DOCK, (int)response, dockPort);
             result = 0;

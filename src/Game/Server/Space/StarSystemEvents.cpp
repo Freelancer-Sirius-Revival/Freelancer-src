@@ -113,12 +113,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* do
         if ((dock->GetTypeBits() & OBJ_JUMP_GATE) == 0 && (dock->GetTypeBits() & OBJ_JUMP_HOLE) == 0)
             return;
 
-        Invincibility cmd;
-        cmd.Type = INVINCIBILITY_DOCKING;
-        cmd.Protect = true;
-        cmd.FromPlayers = true;
-        cmd.MaxHPLoss = 0.0f;
-        shipObj->SetInvincible(cmd);
+        shipObj->ProtectFully(INVINCIBILITY_DOCKING);
         return;
     }
 
