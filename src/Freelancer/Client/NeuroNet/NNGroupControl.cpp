@@ -512,21 +512,20 @@ void CNNGroupControl::AddTradeRequest(WorldObjectID shipID)
             return;
     }
 
+    // Without the ship there is no sender, so the request could not be answered.
+    CClientGameobj const* const ship = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
+    if (ship == nullptr)
+        return;
+
     // The player who owns the ship; for any other object the local player.
+    CObject* const obj = ship->GetObject();
+    GameClientID owner = GetPlayerConnectionID();
+    if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
+        owner = static_cast<CSimple*>(obj)->GetOwnerPlayer();
+
     NNGroupRequest request;
-    request.From = CHAT_ID_NONE;
+    request.From = ChatIDForPlayer(owner);
     request.ShipID = shipID;
-    CClientGameobj const* const go = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
-    if (go != nullptr)
-    {
-        CObject* const obj = go->GetObject();
-        GameClientID owner;
-        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            owner = static_cast<CSimple*>(obj)->GetOwnerPlayer();
-        else
-            owner = GetPlayerConnectionID();
-        request.From = ChatIDForPlayer(owner);
-    }
 
     request.TimestampMs = GroupNowMsRounded();
     m_Requests.push_back(request);
