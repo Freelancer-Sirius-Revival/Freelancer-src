@@ -440,5 +440,5 @@ The decomp logs an error or warning and leaves the part or item out.
 
 - [[CEqObj::AllocEquip]] leaves out a gun, mine dropper or countermeasure dropper whose `projectile_archetype` does not exist.
 - [[CEqObj::LoadArchGroups]] leaves out a collision group from a save or packet that the archetype does not have; the client's ship screens skip it as well ([CA-014](../retail_bugs_fixed.md#ca-014) and [CB-006](../retail_bugs_fixed.md#cb-006)).
-- [[ArchGroup::AttachDamageObjs]] attaches nothing for a `dmg_obj` that names no `[Simple]` archetype.
+- [[ArchGroup::AttachDamageObjs]] attaches nothing for a `dmg_obj` that names no `[Simple]` archetype, nor a cap whose model has no hardpoint `DpConnect`.
 - A `.sur` part without a surface builds no body, and the ship's controllers are not attached to the missing body.

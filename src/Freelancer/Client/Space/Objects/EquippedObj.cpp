@@ -210,7 +210,7 @@ void CClientEquippedObj::Notify(Event code, void* param)
     case INotify::ARCH_GROUP_SEPARATED:
     {
         ArchGroup* const group = static_cast<ArchGroup*>(param);
-        CObject* const partObject = group->RetreiveDestroyedObj();
+        CObject* const partObject = group->RetrieveDestroyedObj();
         if (IsExploding())
         {
             SpawnPartDebris(partObject, &group->DebrisTypeName(), nullptr);
