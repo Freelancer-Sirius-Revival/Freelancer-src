@@ -28,7 +28,7 @@
 #include <windows.h>
 
 // Changes when the display changes. Never 0, which marks a layout that has not been made.
-// writer is FontDeviceReset, which bumps it and wraps 0 back to 1.
+// FontDeviceReset sets it.
 int g_FontLayoutGeneration = 1;
 
 namespace

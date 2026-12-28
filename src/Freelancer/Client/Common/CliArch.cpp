@@ -28,9 +28,9 @@
 #include <vector>
 #include <windows.h>
 
-// The range of the camera's turn angles.
 namespace
 {
+    // The range of the camera's turn angles.
     const float MIN_TURN_ANGLE_DEGREES = 0.0f;
     const float MAX_TURN_ANGLE_DEGREES = 90.0f;
 

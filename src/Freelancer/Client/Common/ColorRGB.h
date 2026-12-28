@@ -1,5 +1,7 @@
 // A colour as three floats, each 0 to 1 when it goes to the renderer. Values read from ini files
 // and sums of lights can be larger.
+//
+// Decomp-only: no retail counterpart.
 
 #pragma once
 

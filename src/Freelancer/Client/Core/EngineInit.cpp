@@ -228,7 +228,6 @@ namespace
         default:
             return FALSE;
         }
-        return FALSE;
     }
 
     void MenuUIInitToolTipAndRollover()

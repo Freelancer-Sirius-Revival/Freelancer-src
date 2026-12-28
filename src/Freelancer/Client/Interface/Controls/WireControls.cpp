@@ -203,8 +203,6 @@ void CWireStaticControl::Draw()
     else if (m_Highlighted || (m_Hovered && PulseWhileHovered))
     {
         NNUIPulseBlend(&colour);
-        ColorRGBA8 scratch = {0, 0, 0, 0};
-        NNUIPulseBlend(&scratch);
     }
     else
     {

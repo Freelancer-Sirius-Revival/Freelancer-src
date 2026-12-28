@@ -483,8 +483,3 @@ void CPageCharacterCreate::Update()
     CWin3D::Update();
 }
 
-// Retail: 0x00566500
-void CPageCharacterCreate::Draw()
-{
-    CWin3D::Draw();
-}

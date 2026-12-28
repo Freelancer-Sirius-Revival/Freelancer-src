@@ -530,7 +530,6 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
             // Without any size value the shape is the whole texture.
             shape->Texture = state.CurrentTexture;
             state.Library->CreatePlaybackGroup(state.CurrentTexture, nullptr);
-            shape->SetFullRect();
             shape->SetRect(x, y, w, h);
         }
     }

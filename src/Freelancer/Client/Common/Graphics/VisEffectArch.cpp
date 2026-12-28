@@ -22,9 +22,6 @@ namespace
     const float BRIGHT_MIN = 0.01f;
     const float BRIGHT_MAX = 1.0f;
 
-    // The four letters and the terminator.
-    const int MATCH_LENGTH = 5;
-
     struct ALENameLess
     {
         bool operator()(std::string const& a, std::string const& b) const
@@ -41,25 +38,9 @@ namespace
     // By nickname, without regard to case.
     std::map<std::string, BeamEffectArch, ALENameLess> s_BeamArches;
 
-    // Compares at most five characters.
-    bool Match5(char const* value, char const* literal)
+    bool IsText(char const* value, char const* text)
     {
-        if (value == nullptr || literal == nullptr)
-            return false;
-        int remain = MATCH_LENGTH;
-        char const* a = value;
-        char const* b = literal;
-        bool equal = true;
-        while (remain != 0)
-        {
-            remain -= 1;
-            equal = (*a == *b);
-            if (!equal)
-                break;
-            a += 1;
-            b += 1;
-        }
-        return equal;
+        return value != nullptr && strcmp(value, text) == 0;
     }
 
     // Retail: 0x0042ed30
@@ -276,22 +257,14 @@ bool BeamEffectArch::ParseValue(INIReader* reader)
     if (reader->IsValue("head_texture"))
     {
         // Anything other than ball is star.
-        char const* value = reader->GetValueString();
-        if (!Match5(value, "star") && Match5(value, "ball"))
-            HeadTextureKind = HEAD_TEXTURE_BALL;
-        else
-            HeadTextureKind = HEAD_TEXTURE_STAR;
+        HeadTextureKind = IsText(reader->GetValueString(), "ball") ? HEAD_TEXTURE_BALL : HEAD_TEXTURE_STAR;
         return true;
     }
     if (!reader->IsValue("trail_texture"))
         return false;
 
     // Anything other than thin is wide.
-    char const* value = reader->GetValueString();
-    if (!Match5(value, "wide") && Match5(value, "thin"))
-        TrailTextureKind = TRAIL_TEXTURE_THIN;
-    else
-        TrailTextureKind = TRAIL_TEXTURE_WIDE;
+    TrailTextureKind = IsText(reader->GetValueString(), "thin") ? TRAIL_TEXTURE_THIN : TRAIL_TEXTURE_WIDE;
     return true;
 }
 
