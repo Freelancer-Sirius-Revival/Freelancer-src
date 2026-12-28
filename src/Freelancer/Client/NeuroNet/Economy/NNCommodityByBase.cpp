@@ -37,6 +37,7 @@
 #include "Resources/StringIDs.h"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <math.h>
 #include <stdio.h>
@@ -48,7 +49,6 @@ namespace
 {
     CWinfactory<CNNCommodityByBase> s_NNCommodityByBaseFactory("NN_CommodityByBase");
 
-    constexpr int COLUMN_TITLE_COUNT = COMMODITY_COLUMN_BUY_SELL + 1;
 } // namespace
 
 namespace
@@ -57,15 +57,27 @@ namespace
     char const COMMODITY_BY_BASE_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
     // The columns: a title and 13 lines of text each.
-    float const CBB_PRICE_X = -0.39f;
-    float const CBB_BUY_SELL_X = -0.272f;
-    float const CBB_BASE_X = -0.099f;
-    float const CBB_SYSTEM_X = 0.176f;
-    float const CBB_TITLE_Y = 0.19f;
-    float const CBB_PRICE_WIDTH = 0.1f; // the buy / sell column too
-    float const CBB_BASE_WIDTH = 0.26f;
-    float const CBB_SYSTEM_WIDTH = 0.2f;
-    float const CBB_TEXT_HEIGHT = 0.03f;
+    constexpr float TITLE_Y = 0.19f;
+    constexpr float FIRST_LINE_Y = 0.153f;
+    constexpr float LINE_HEIGHT = 0.03f;
+
+    struct ColumnLook
+    {
+        char const* TitleName;
+        char const* CellName;   // with the number of the line
+        float X;
+        float Width;
+        unsigned TitleIDs;
+    };
+
+    // Indexed by CommodityByBaseColumn.
+    ColumnLook const COLUMNS[COMMODITY_COLUMNS] = {
+        {},
+        {"CommodityByBasePriceTitle", "CommodityByBasePrice%d", -0.39f, 0.1f, IDS_PRICES},
+        {"CommodityByBaseBaseTitle", "CommodityByBaseBase%d", -0.099f, 0.26f, IDS_BASE_NAMES},
+        {"CommodityByBaseSystemTitle", "CommodityByBaseSystem%d", 0.176f, 0.2f, IDS_SYSTEM_NAMES},
+        {"CommodityByBaseBuySellTitle", "CommodityByBuySellPrice%d", -0.272f, 0.1f, IDS_BASE_SELLS},
+    };
 
     // [Market] base_price_list.
     bool s_BasePriceList = true;
@@ -279,6 +291,17 @@ CNNCommodityByBase::~CNNCommodityByBase()
 {
 }
 
+CWinControl* CNNCommodityByBase::CreateColumnText(CommodityByBaseColumn column, char const* name,
+                                                  float y, char const* style, unsigned ids)
+{
+    Vector const position = {COLUMNS[column].X, y, 0.0f};
+    CWinControl* const text = CreateTextControl(
+        name, style, &position, nullptr, COLUMNS[column].Width, LINE_HEIGHT, ids, FONT_ALIGN_START,
+        NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    text->SetClickable(true);
+    return text;
+}
+
 void CNNCommodityByBase::Close()
 {
     CWin3D::DeleteTree(this);
@@ -319,77 +342,22 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
                                             NO_TOOL_TIP, NO_COMMAND);
     }
 
+    for (int index = COMMODITY_COLUMN_PRICE; index < COMMODITY_COLUMNS; ++index)
     {
-        Vector const position = {CBB_PRICE_X, CBB_TITLE_Y, 0.0f};
-        m_PriceTitle = CreateTextControl("CommodityByBasePriceTitle", "SubHeader", &position,
-                                         nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT, IDS_PRICES,
-                                         FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_PriceTitle->SetClickable(true);
-    }
-    {
-        Vector const position = {CBB_BASE_X, CBB_TITLE_Y, 0.0f};
-        m_BaseTitle = CreateTextControl("CommodityByBaseBaseTitle", "SubHeader", &position, nullptr,
-                                        CBB_BASE_WIDTH, CBB_TEXT_HEIGHT, IDS_BASE_NAMES,
-                                        FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_BaseTitle->SetClickable(true);
-    }
-    {
-        Vector const position = {CBB_SYSTEM_X, CBB_TITLE_Y, 0.0f};
-        m_SystemTitle = CreateTextControl("CommodityByBaseSystemTitle", "SubHeader", &position,
-                                          nullptr, CBB_SYSTEM_WIDTH, CBB_TEXT_HEIGHT,
-                                          IDS_SYSTEM_NAMES, FONT_ALIGN_START, NO_TOOL_TIP,
-                                          TEXT_ANCHOR_TOP_LEFT);
-        m_SystemTitle->SetClickable(true);
-    }
-    {
-        Vector const position = {CBB_BUY_SELL_X, CBB_TITLE_Y, 0.0f};
-        m_BuySellTitle = CreateTextControl("CommodityByBaseBuySellTitle", "SubHeader", &position,
-                                           nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT,
-                                           IDS_BASE_SELLS, FONT_ALIGN_START, NO_TOOL_TIP,
-                                           TEXT_ANCHOR_TOP_LEFT);
-        m_BuySellTitle->SetClickable(true);
-    }
-
-    float const lineTop = 0.153f;
-    float const lineStep = 0.03f;
-    for (int line = 0; line < VISIBLE_ROWS; ++line)
-    {
-        float const y = lineTop - (float)line * lineStep;
-        char name[0xf0];
-        CommodityByBaseRowControls& controls = m_Rows[line];
-
-        FormatToBuffer(name, "CommodityByBasePrice%d", line);
-        Vector const pricePosition = {CBB_PRICE_X, y, 0.0f};
-        controls.Price = CreateTextControl(
-            name, "ItemName", &pricePosition, nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT, NO_TEXT,
-            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        controls.Price->SetClickable(true);
-
-        FormatToBuffer(name, "CommodityByBuySellPrice%d", line);
-        Vector const buySellPosition = {CBB_BUY_SELL_X, y, 0.0f};
-        controls.BuySell = CreateTextControl(
-            name, "ItemName", &buySellPosition, nullptr, CBB_PRICE_WIDTH, CBB_TEXT_HEIGHT, NO_TEXT,
-            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        controls.BuySell->SetClickable(true);
-
-        FormatToBuffer(name, "CommodityByBaseBase%d", line);
-        Vector const basePosition = {CBB_BASE_X, y, 0.0f};
-        controls.Base = CreateTextControl(name, "ItemName", &basePosition, nullptr, CBB_BASE_WIDTH,
-                                          CBB_TEXT_HEIGHT, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
-                                          TEXT_ANCHOR_TOP_LEFT);
-        controls.Base->SetClickable(true);
-
-        FormatToBuffer(name, "CommodityByBaseSystem%d", line);
-        Vector const systemPosition = {CBB_SYSTEM_X, y, 0.0f};
-        controls.System = CreateTextControl(
-            name, "ItemName", &systemPosition, nullptr, CBB_SYSTEM_WIDTH, CBB_TEXT_HEIGHT, NO_TEXT,
-            FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        controls.System->SetClickable(true);
+        CommodityByBaseColumn const column = (CommodityByBaseColumn)index;
+        m_Titles[column] = CreateColumnText(column, COLUMNS[column].TitleName, TITLE_Y, "SubHeader",
+                                            COLUMNS[column].TitleIDs);
+        for (int line = 0; line < VISIBLE_ROWS; ++line)
+        {
+            char name[0xf0];
+            FormatToBuffer(name, COLUMNS[column].CellName, line);
+            m_Cells[line][column] = CreateColumnText(
+                column, name, FIRST_LINE_Y - (float)line * LINE_HEIGHT, "ItemName", NO_TEXT);
+        }
     }
 
     {
-        Vector const position = {0.391f, 0.232f,
-                                 -1.288f};
+        Vector const position = {0.391f, 0.232f, -1.288f};
         m_Scroll = CreateUIScroll("CommodityByBaseScroll", &position, 0.019f, 0.406f, 0, 5, 3,
                                   WIN_VERTICAL);
     }
@@ -417,31 +385,22 @@ void CNNCommodityByBase::RefreshRows()
     int row = m_FirstRow;
     for (int line = 0; line < VISIBLE_ROWS; ++line, ++row)
     {
-        CommodityByBaseRowControls& controls = m_Rows[line];
-        if (row >= count)
+        CWinControl* const* const cells = m_Cells[line];
+        for (int column = COMMODITY_COLUMN_PRICE; column < COMMODITY_COLUMNS; ++column)
         {
-            controls.Base->HideAndDeactivate();
-            controls.Price->HideAndDeactivate();
-            controls.System->HideAndDeactivate();
-            controls.BuySell->HideAndDeactivate();
-            continue;
+            if (row < count)
+                cells[column]->ShowAndActivate();
+            else
+                cells[column]->HideAndDeactivate();
         }
-
-        controls.Base->ShowAndActivate();
-        controls.Price->ShowAndActivate();
-        controls.System->ShowAndActivate();
-        controls.BuySell->ShowAndActivate();
+        if (row >= count)
+            continue;
 
         CommodityByBaseRow const& data = m_Bases[row];
-
-        controls.Price->SetText(GroupedNumberText(data.Price, -1).c_str());
-
-        unsigned const sellsIDs = data.BaseSells ? IDS_TABLE_YES : IDS_TABLE_NO;
-        controls.BuySell->SetTextIDs(sellsIDs);
-
-        controls.Base->SetText(data.BaseName.c_str());
-
-        controls.System->SetText(data.SystemName.c_str());
+        cells[COMMODITY_COLUMN_PRICE]->SetText(GroupedNumberText(data.Price, -1).c_str());
+        cells[COMMODITY_COLUMN_BUY_SELL]->SetTextIDs(data.BaseSells ? IDS_TABLE_YES : IDS_TABLE_NO);
+        cells[COMMODITY_COLUMN_BASE]->SetText(data.BaseName.c_str());
+        cells[COMMODITY_COLUMN_SYSTEM]->SetText(data.SystemName.c_str());
     }
 
     int const extra = count - VISIBLE_ROWS;
@@ -490,9 +449,8 @@ void CNNCommodityByBase::OnClick(CWinControl const* sender)
 
     for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
-        CommodityByBaseRowControls const& controls = m_Rows[line];
-        if (sender == controls.Base || sender == controls.Price || sender == controls.System ||
-            sender == controls.BuySell)
+        if (std::find(std::begin(m_Cells[line]), std::end(m_Cells[line]), sender) !=
+            std::end(m_Cells[line]))
         {
             ShowBaseOnMap(line);
             return;
@@ -502,14 +460,11 @@ void CNNCommodityByBase::OnClick(CWinControl const* sender)
 
 CommodityByBaseColumn CNNCommodityByBase::FindColumn(CWinControl const* title) const
 {
-    if (title == m_PriceTitle)
-        return COMMODITY_COLUMN_PRICE;
-    if (title == m_BaseTitle)
-        return COMMODITY_COLUMN_BASE;
-    if (title == m_SystemTitle)
-        return COMMODITY_COLUMN_SYSTEM;
-    if (title == m_BuySellTitle)
-        return COMMODITY_COLUMN_BUY_SELL;
+    for (int column = COMMODITY_COLUMN_PRICE; column < COMMODITY_COLUMNS; ++column)
+    {
+        if (title == m_Titles[column])
+            return (CommodityByBaseColumn)column;
+    }
     return COMMODITY_COLUMN_NONE;
 }
 
@@ -545,44 +500,27 @@ void CNNCommodityByBase::Update()
     Vector ray;
     Win3DCursorRay(&ray);
 
-    CWinControl* const titles[COLUMN_TITLE_COUNT] = {nullptr, m_PriceTitle, m_BaseTitle,
-                                                     m_SystemTitle, m_BuySellTitle};
-    for (int column = COMMODITY_COLUMN_PRICE; column < COLUMN_TITLE_COUNT; ++column)
+    for (int column = COMMODITY_COLUMN_PRICE; column < COMMODITY_COLUMNS; ++column)
     {
-        CWinControl* const title = titles[column];
-        if (title == nullptr || !title->HasFlag(WIN3D_VISIBLE))
-            continue;
+        CWinControl* const title = m_Titles[column];
         ColorRGBA8 color = g_NNPaletteCyan;
         if (m_SortColumn == column)
-        {
             color = g_NNPaletteAmber;
-        }
         else if (title->HitTest(&ray))
-        {
-            ColorRGBA8 pulse = {0, 0, 0, 0};
-            NNUIPulseBlend(&pulse);
-            color = pulse;
-        }
+            NNUIPulseBlend(&color);
         title->SetColourOverride(color, true);
     }
 
-    for (int line = 0; line < VISIBLE_ROWS; ++line)
+    for (CWinControl* const(&cells)[COMMODITY_COLUMNS] : m_Cells)
     {
-        CommodityByBaseRowControls const& controls = m_Rows[line];
-        if (controls.Base == nullptr || !controls.Base->HasFlag(WIN3D_VISIBLE))
-            continue;
+        bool hovered = false;
+        for (int column = COMMODITY_COLUMN_PRICE; column < COMMODITY_COLUMNS; ++column)
+            hovered = hovered || cells[column]->HitTest(&ray);
         ColorRGBA8 color = g_NNPaletteCyan;
-        if (controls.Base->HitTest(&ray) || controls.BuySell->HitTest(&ray) ||
-            controls.Price->HitTest(&ray) || controls.System->HitTest(&ray))
-        {
-            ColorRGBA8 pulse = {0, 0, 0, 0};
-            NNUIPulseBlend(&pulse);
-            color = pulse;
-        }
-        controls.Base->SetColourOverride(color, true);
-        controls.BuySell->SetColourOverride(color, true);
-        controls.Price->SetColourOverride(color, true);
-        controls.System->SetColourOverride(color, true);
+        if (hovered)
+            NNUIPulseBlend(&color);
+        for (int column = COMMODITY_COLUMN_PRICE; column < COMMODITY_COLUMNS; ++column)
+            cells[column]->SetColourOverride(color, true);
     }
 }
 
