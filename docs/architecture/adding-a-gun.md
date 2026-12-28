@@ -26,7 +26,7 @@ This guide adds a gun to the game with new INI files, so no stock file except `f
 | `DATA\EQUIPMENT\mod_gun_equip.ini` (new) | Projectile and gun | [2](#/guide/adding-a-gun?section=step-2-the-projectile), [3](#/guide/adding-a-gun?section=step-3-the-gun) |
 | `DATA\EQUIPMENT\mod_gun_good.ini` (new) | Price and icon | [4](#/guide/adding-a-gun?section=step-4-the-good) |
 | `DATA\EQUIPMENT\mod_gun_market.ini` (new) | Offer at a base | [5](#/guide/adding-a-gun?section=step-5-the-offer) |
-| `EXE\ModGunText.dll` (new) | Name and infocard | [6](#/guide/adding-a-gun?section=step-6-texts-in-an-own-dll) |
+| `EXE\ModGunText.dll` (new) | Name and infocard | [6](#/guide/adding-a-gun?section=step-6-texts-in-your-own-dll) |
 | `EXE\freelancer.ini` | Names of the new files | [7](#/guide/adding-a-gun?section=step-7-freelancer-ini) |
 
 The sections refer to each other by nickname:
@@ -126,7 +126,7 @@ from: ^\[BaseGood\]
 
 `Li01_01_Base` is Planet Manhattan. The values are the level of the player, the reputation, two stock values, the kind of offer and the price factor. The economy guide documents them for [offers](#/guide/economy-and-dealers?section=offers-stock-level-and-reputation) and [prices](#/guide/economy-and-dealers?section=market-price-of-a-good-at-a-base). For a second base, add another `[BaseGood]` section with the same `MarketGood` line.
 
-## Step 6: Texts in an own DLL
+## Step 6: Texts in your own DLL
 
 The game reads names and infocards from the string tables of resource DLLs. Write the texts into `mod_gun_text.rc`:
 
