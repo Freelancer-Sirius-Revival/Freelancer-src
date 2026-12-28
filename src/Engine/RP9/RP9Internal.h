@@ -549,3 +549,8 @@ void FdumpHr(const char* format, HRESULT hr, int line, const char* file);
 void FdumpIBCreate(HRESULT hr, unsigned int bytes);
 
 void ReleaseIBGPU(Rp9IB* wrapper);
+
+// 0 for a format id without a descriptor.
+unsigned int PixelFormatBitsPerPixel(unsigned int pfID);
+
+void Rp9Caps8FromCaps9(const D3DCAPS9& caps9, Rp9Caps8* out);
