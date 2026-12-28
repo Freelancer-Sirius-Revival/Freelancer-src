@@ -97,7 +97,7 @@ private:
     IRenderPipeline* m_Pipeline;
     IRPVertexBuffer* m_RpVertexBuffer;
     IRPIndexBuffer* m_RpIndexBuffer;
-    unsigned char* m_ScratchBuffer; // owned; the copied vertices and indices
+    std::unique_ptr<unsigned char[]> m_ScratchBuffer; // the copied vertices and indices
     unsigned long m_BufferSize;
     unsigned long m_Bin1SortOrder;
     std::unique_ptr<BatchBin> m_Bins[BATCH_BIN_COUNT];

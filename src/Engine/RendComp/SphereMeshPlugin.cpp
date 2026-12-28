@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <new>
 #include <string>
 #include <vector>
@@ -908,9 +909,7 @@ public:
         if (!IsValidHandle(handle))
             return false;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
-        CSphereAnim* anim = new (std::nothrow) CSphereAnim();
-        if (anim == nullptr)
-            return false;
+        std::unique_ptr<CSphereAnim> anim = std::make_unique<CSphereAnim>();
         anim->Init(sphere, instID);
         // A negative radius is not scaled.
         Vector center = {0.0f, 0.0f, 0.0f};
@@ -920,20 +919,17 @@ public:
         g_Services.Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, extent, &center);
         // A model can name the sphere in several levels of detail. The first one keeps the
         // instance.
-        if (AddInstance(instID, anim) != anim)
-            delete anim;
+        if (AddInstance(instID, anim.get()) == anim.get())
+            anim.release();
         return true;
     }
 
     void* DACOM_API Claim(IFileSystem* file) override
     {
-        CSphereHandle* handle = new (std::nothrow) CSphereHandle();
-        if (handle == nullptr)
+        std::unique_ptr<CSphereHandle> handle = std::make_unique<CSphereHandle>();
+        if (handle->Load(file, g_Services.MaterialLibrary) < 0)
             return nullptr;
-        if (handle->Load(file, g_Services.MaterialLibrary) >= 0)
-            return handle;
-        delete handle;
-        return nullptr;
+        return handle.release();
     }
 
     // Retail: 0x06c29b90

@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <new>
 #include <utility>
 
@@ -150,8 +151,20 @@ public:
     }
 };
 
-// The wrapper owns the entire VWireData leaf. A failed read, or a leaf shorter than its header
-// and the indices it counts, leaves the VMeshWire node open.
+// Helpers local to this file.
+namespace
+{
+    // Whether the leaf has its header and all indices that the header counts.
+    bool WireDataFits(const unsigned char* leaf, unsigned long size)
+    {
+        if (size < sizeof(VwireDataHeader))
+            return false;
+        const unsigned long count = reinterpret_cast<const VwireDataHeader*>(leaf)->Count;
+        return size >= sizeof(VwireDataHeader) + count * sizeof(unsigned short);
+    }
+} // namespace
+
+// When the leaf is missing or damaged, the VMeshWire node stays open.
 int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
     IFileSystem* file = fileSystem;
@@ -161,35 +174,27 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
 
     FileSystemDesc desc;
     desc.Init("VWireData", "FileSystem");
-    unsigned char* blob = nullptr;
-    int read = 0;
+    std::unique_ptr<unsigned char[]> blob;
     const int handle = file->OpenByDesc(&desc);
     if (handle != (int)NO_FILE_HANDLE)
     {
         const unsigned long size = file->GetSize((unsigned long)handle, 0);
-        unsigned char* buffer = new unsigned char[size];
+        blob.reset(new unsigned char[size]);
         unsigned long readCount = 0;
-        read = file->Read((unsigned long)handle, buffer, size, &readCount, 0);
-        if (read != 0 &&
-            (size < sizeof(VwireDataHeader) ||
-             size < sizeof(VwireDataHeader) +
-                        (unsigned long)reinterpret_cast<const VwireDataHeader*>(buffer)->Count *
-                            sizeof(unsigned short)))
-            read = 0;
-        if (read != 0)
-            blob = buffer;
-        else
-            delete[] buffer;
+        if (file->Read((unsigned long)handle, blob.get(), size, &readCount, 0) == 0 ||
+            !WireDataFits(blob.get(), size))
+            blob.reset();
         file->CloseFile((unsigned long)handle);
     }
-    if (read == 0)
+    if (blob == nullptr)
     {
         FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
                 "couldnt load vmeshwire persistant wire_data; bad version?");
         return 0;
     }
 
-    VwireDataHeader* header = reinterpret_cast<VwireDataHeader*>(blob);
+    // The wrapper deletes the leaf.
+    VwireDataHeader* header = reinterpret_cast<VwireDataHeader*>(blob.release());
     CVmeshWireInstance* wire =
         new CVmeshWireInstance(header, VMeshDataIDForPart(file, header->CRC));
     if (result >= 0)

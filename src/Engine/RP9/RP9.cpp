@@ -519,11 +519,10 @@ namespace
     // Retail: 0x06d01000
     const char* MgsdbFindFlag(MgsdbDatabase const* db, unsigned long crc)
     {
-        const MgsdbRecordSet* set = db->GetRecords();
-        for (size_t index = 0; index < set->Records.size(); ++index)
+        for (const MgsdbRecord& record : db->GetRecords().Records)
         {
-            if (DACOM_CRC::GetCRC32(set->Records[index].Name.c_str()) == crc)
-                return set->Records[index].Value.c_str();
+            if (DACOM_CRC::GetCRC32(record.Name.c_str()) == crc)
+                return record.Value.c_str();
         }
         return nullptr;
     }
@@ -693,13 +692,7 @@ void CDirectX9::EnumAdapters()
         Rp9Adapter& adapter = adapters[index];
         ReadAdapterIdentifier8(index, &adapter.Identifier);
         m_D3D->GetAdapterDisplayMode(index, &adapter.DisplayMode);
-        adapter.ModeCount = AdapterModeCount(index);
-        adapter.Modes = new Rp9AdapterMode[adapter.ModeCount];
-        for (unsigned long mode = 0; mode < adapter.ModeCount; ++mode)
-        {
-            adapter.Modes[mode].PfIndices[0] = PfIndex(0);
-            adapter.Modes[mode].PfIndices[1] = PfIndex(0);
-        }
+        adapter.Modes.assign(AdapterModeCount(index), Rp9AdapterMode{{PfIndex(0), PfIndex(0)}});
         D3DCAPS9 caps9;
         memset(&caps9, 0, sizeof(caps9));
         m_D3D->GetDeviceCaps(index, (D3DDEVTYPE)(m_DeviceType), &caps9);
@@ -941,15 +934,11 @@ void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
 
     if (!m_MgsdbPath.empty())
     {
-        MgsdbDatabase* db = MgsdbDatabase::Create();
-        if (db != nullptr)
-        {
-            Rp9Identifier8 ident;
-            ReadAdapterIdentifier8(m_AdapterIndex, &ident);
-            if (db->Load(m_MgsdbPath.c_str(), &ident, caps, 0, m_Ability[Render::DEVICE_ABILITY_VIDEO_MEMORY], 0))
-                ApplyMgsdbFlags(db);
-            db->Destroy();
-        }
+        MgsdbDatabase db;
+        Rp9Identifier8 ident;
+        ReadAdapterIdentifier8(m_AdapterIndex, &ident);
+        if (db.Load(m_MgsdbPath.c_str(), &ident, caps, 0, m_Ability[Render::DEVICE_ABILITY_VIDEO_MEMORY], 0))
+            ApplyMgsdbFlags(&db);
     }
 
     ApplyAbilityOverrides();
@@ -1598,13 +1587,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
 Genresult DACOM_API CDirectX9::ShutdownPipeline()
 {
     DestroyGPUResources();
-    std::vector<Rp9Adapter>& adapters = m_Adapters;
-    for (std::vector<Rp9Adapter>::iterator it = adapters.begin(); it != adapters.end(); ++it)
-    {
-        delete[] it->Modes;
-        it->Modes = nullptr;
-    }
-    adapters.resize(0);
+    m_Adapters.clear();
     m_WindowGamma.ReleaseDeviceObjects();
     if (m_Device != nullptr)
     {
@@ -1656,7 +1639,6 @@ Genresult DACOM_API CDirectX9::GetPipelineState(int id, int* out)
     return GR_OK;
 }
 
-// The mode array in the result belongs to the pipeline and is freed by ShutdownPipeline.
 // Retail: 0x06d082d1
 Genresult DACOM_API CDirectX9::GetDeviceInfo(Rp9Adapter* adapterOut)
 {

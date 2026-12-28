@@ -8,10 +8,9 @@
 #include "Rp9D3d8Types.h"
 
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
-
-class MgsdbDatabase;
 
 struct MgsdbRecord
 {
@@ -21,15 +20,12 @@ struct MgsdbRecord
 
 struct MgsdbRecordSet
 {
-    explicit MgsdbRecordSet(MgsdbDatabase* owner);
-
     // Replaces the value of a record with the same name, ignoring case.
     void Insert(const char* name, const char* value);
-    // Ignores case. A value that fills the buffer has no terminating null.
+    // Ignores case. A value that does not fit into the buffer is cut.
     bool Find(const char* name, char* out, size_t outSize) const;
 
     std::vector<MgsdbRecord> Records;
-    MgsdbDatabase* Owner;
 };
 
 // What the key of an "if" is compared with.
@@ -65,16 +61,11 @@ enum MgsdbOs
 class MgsdbDatabase
 {
 public:
-    // Null when there is no memory.
-    static MgsdbDatabase* Create();
-
     MgsdbDatabase();
-    ~MgsdbDatabase();
 
     bool Load(const char* path, const Rp9Identifier8* ident, const Rp9Caps8* caps,
               unsigned long ram, unsigned long videoRam, unsigned long cpuSpeed);
-    void Destroy();
-    MgsdbRecordSet* GetRecords() const;
+    const MgsdbRecordSet& GetRecords() const { return m_Records; }
     // Null when there is no such set.
     MgsdbRecordSet* FindPropertySet(const char* name);
     // Empty until Load has found the adapter.
@@ -108,16 +99,16 @@ private:
     bool ReadVendorDevice();
     bool ReadTrailingApplyToAll();
     bool ReadBlock(MgsdbRecordSet* target);
-    void DeletePropertySet(MgsdbRecordSet* set);
+    void RemoveDetailSet(const MgsdbRecordSet* set);
     bool ReadDetailLimit();
     bool ReadPropertySetUse(MgsdbRecordSet* target);
 
-    char* m_Buffer;
+    // In the text of the file, only during Load.
     const char* m_Cursor;
     const char* m_End;
     const char* m_LineStart;
     unsigned long m_Line;
-    MgsdbRecordSet* m_Records;
+    MgsdbRecordSet m_Records;
     bool m_ErrorFlag;
     std::string m_Error;
     std::string m_DeviceName;
@@ -127,9 +118,8 @@ private:
     unsigned long m_VideoRam;
     Rp9Identifier8 m_Ident;
     Rp9Caps8 m_Caps;
-    // Owned.
-    std::map<std::string, MgsdbRecordSet*> m_PropertySets;
-    // The sets by their OverallGraphicDetail value; not owned.
+    std::map<std::string, std::unique_ptr<MgsdbRecordSet>> m_PropertySets;
+    // The sets by their OverallGraphicDetail value. They belong to m_PropertySets.
     std::map<std::string, MgsdbRecordSet*> m_DetailSets;
 };
 

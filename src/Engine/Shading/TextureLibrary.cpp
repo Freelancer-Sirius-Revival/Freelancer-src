@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <vector>
 #include "SDK/D3D8Min.h"
 
@@ -328,12 +329,10 @@ namespace
     }
 
     // Retail: 0x06ebf2b0
-    bool DecodeTGATexture(const unsigned char* blob, unsigned long* outFormat,
-                          unsigned char* palette, unsigned char** outPixels)
+    // The header must be supported. palette is written only for an image with a palette.
+    std::unique_ptr<unsigned char[]> DecodeTGATexture(const unsigned char* blob, unsigned long* outFormat,
+                                                      unsigned char* palette)
     {
-        // The caller owns *outPixels.
-        if (!IsTGAHeaderSupported(blob))
-            return false;
         GetTGASourceFormat(blob, outFormat);
         const unsigned char type = blob[TGA_IMAGE_TYPE] & TGA_IMAGE_TYPE_MASK;
         if (type == TGA_COLOR_MAPPED)
@@ -350,8 +349,8 @@ namespace
         const int width = (short)ReadU16(blob, TGA_WIDTH);
         const int height = (short)ReadU16(blob, TGA_HEIGHT);
         const unsigned long pitch = ((PixelFormatGetDesc(*outFormat)->Bpp + 7) >> 3) * width;
-        unsigned char* pixels = new unsigned char[height * pitch];
-        *outPixels = pixels;
+        std::unique_ptr<unsigned char[]> image(new unsigned char[height * pitch]);
+        unsigned char* const pixels = image.get();
         const unsigned char* source = blob + blob[TGA_ID_LENGTH] + TGA_HEADER_SIZE;
         if (type == TGA_COLOR_MAPPED)
             source += ((short)ReadU16(blob, TGA_COLOR_MAP_FIRST) +
@@ -384,7 +383,7 @@ namespace
                     pixels[destinationRow * pitch + pitch - byte - 1] = source[row * pitch + byte];
             }
         }
-        return true;
+        return image;
     }
 
     // Whether the file has all data that DecodeTGATexture reads. A file with run-length coding is
@@ -1209,15 +1208,13 @@ void CTextureLibrary::UploadTGALevel(RpTextureHandle* handle, int level, unsigne
     }
     unsigned long uploadFormat = 0;
     unsigned char palette[TGA_PALETTE_ENTRIES * (0xff >> 3)];
-    unsigned char* pixels = nullptr;
-    DecodeTGATexture(blob, &uploadFormat, palette, &pixels);
+    const std::unique_ptr<unsigned char[]> pixels = DecodeTGATexture(blob, &uploadFormat, palette);
     const int width = (short)ReadU16(blob, TGA_WIDTH);
     const int height = (short)ReadU16(blob, TGA_HEIGHT);
     const unsigned long pitch = ((PixelFormatGetDesc(uploadFormat)->Bpp + 7) >> 3) * width;
     unsigned int format = uploadFormat;
     const Genresult result = m_Pipeline->SetTextureLevelData(handle, level, width, height, pitch,
-        &format, pixels, nullptr, uploadFormat == TEXTURE_FORMAT_P8 ? palette : nullptr);
-    delete[] pixels;
+        &format, pixels.get(), nullptr, uploadFormat == TEXTURE_FORMAT_P8 ? palette : nullptr);
     if (result < 0)
         TextureTGAWarning(__LINE__, "load_tga_mips: %s: dx couldnt load mip %d !", name, mip);
 }

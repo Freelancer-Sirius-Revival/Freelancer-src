@@ -59,8 +59,7 @@ struct Rp9Adapter
     D3DDISPLAYMODE DisplayMode;
     Rp9Caps8 Caps;
     unsigned long CanRenderWindowed;
-    Rp9AdapterMode* Modes;
-    unsigned long ModeCount;
+    std::vector<Rp9AdapterMode> Modes;
 };
 
 // A created vertex buffer or one of the pool.

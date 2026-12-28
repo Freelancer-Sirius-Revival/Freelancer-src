@@ -33,14 +33,11 @@ public:
     {
         if (file->OpenNode("VMeshPart") == 0)
             return nullptr;
-        CFVMeshPart* part = new CFVMeshPart();
+        std::unique_ptr<CFVMeshPart> part = std::make_unique<CFVMeshPart>();
         if (part->Claim(file) < 0)
-        {
-            delete part;
-            part = nullptr;
-        }
+            part.reset();
         file->OpenNode("..");
-        return part;
+        return part.release();
     }
 
     // Not implemented; returns null.
