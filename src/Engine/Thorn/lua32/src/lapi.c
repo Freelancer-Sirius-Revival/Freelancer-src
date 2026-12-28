@@ -205,7 +205,7 @@ lua_Object lua_createtable (void)
 }
 
 
-lua_Object lua_getglobal (char *name)
+lua_Object lua_getglobal (const char *name)
 {
   luaD_checkstack(2);  /* may need that to call T.M. */
   luaV_getglobal(luaS_new(name));
@@ -213,14 +213,14 @@ lua_Object lua_getglobal (char *name)
 }
 
 
-lua_Object lua_rawgetglobal (char *name)
+lua_Object lua_rawgetglobal (const char *name)
 {
   TaggedString *ts = luaS_new(name);
   return put_luaObject(&ts->u.s.globalval);
 }
 
 
-void lua_setglobal (char *name)
+void lua_setglobal (const char *name)
 {
   checkCparams(1);
   luaD_checkstack(2);  /* may need that to call T.M. */
@@ -228,7 +228,7 @@ void lua_setglobal (char *name)
 }
 
 
-void lua_rawsetglobal (char *name)
+void lua_rawsetglobal (const char *name)
 {
   TaggedString *ts = luaS_new(name);
   checkCparams(1);

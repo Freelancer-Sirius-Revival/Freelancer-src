@@ -204,7 +204,7 @@ docs](#fixes), the comment gives the ID or heading of the entry.
   with several exits. An object that is created in one place and deleted in one other place, such as
   the message store of `ChatInit` and `ChatShutdown`, keeps `new` and `delete`.
   - The original has no `unique_ptr`. The type came with C++11 in 2011, and the game is from 2003.
-    The decomp is built as C++17 and uses it because the declaration then names the owner and every
+    The decomp is built as C++23 and uses it because the declaration then names the owner and every
     path deletes the object.
   - The object is deleted at the same point as before. A `reset()` replaces a `delete` in the middle
     of a function.
