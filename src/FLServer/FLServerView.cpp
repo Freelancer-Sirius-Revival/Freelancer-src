@@ -22,7 +22,7 @@
 namespace
 {
     // Guards the console view pointer, the change of FDUMP and the log buffer.
-    HANDLE const s_LogMutex = CreateMutexA(NULL, FALSE, NULL);
+    HANDLE const s_LogMutex = CreateMutexA(nullptr, FALSE, nullptr);
 } // namespace
 
 // Constants local to this file.
@@ -40,9 +40,9 @@ namespace
 namespace
 {
     // The console view while it exists.
-    CFLServerView* s_LogView = NULL;
+    CFLServerView* s_LogView = nullptr;
     // FDUMP before the view replaced it.
-    void(__cdecl* s_PrevFdump)(int, const char*, ...) = NULL;
+    void(__cdecl* s_PrevFdump)(int, const char*, ...) = nullptr;
     // One byte more than the formatter fills, for the terminator after an added '\n'.
     char s_LogBuffer[LOG_LINE_CHARS + 1];
 
@@ -78,7 +78,7 @@ namespace
             while (MsgWaitForMultipleObjects(1, &s_LogMutex, FALSE, INFINITE, QS_SENDMESSAGE) == WAIT_OBJECT_0 + 1)
             {
                 MSG msg;
-                PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+                PeekMessageA(&msg, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
             }
         }
         ~LogLock() { ReleaseMutex(s_LogMutex); }
@@ -101,7 +101,6 @@ IMPLEMENT_DYNCREATE(CFLServerView, CRichEditView)
 
 BEGIN_MESSAGE_MAP(CFLServerView, CRichEditView)
     ON_WM_DESTROY()
-    ON_WM_KEYDOWN()
     ON_COMMAND(ID_FILE_PRINT, &CRichEditView::OnFilePrint)
     ON_COMMAND(ID_FILE_PRINT_DIRECT, &CRichEditView::OnFilePrint)
     ON_COMMAND(ID_FILE_PRINT_PREVIEW, &CRichEditView::OnFilePrintPreview)
@@ -123,7 +122,7 @@ CFLServerView::~CFLServerView()
 {
     LogLock const lock;
     g_Fdump = s_PrevFdump;
-    s_LogView = NULL;
+    s_LogView = nullptr;
 }
 
 // Retail: 0x0040e050
@@ -131,10 +130,10 @@ void CFLServerView::OnInitialUpdate()
 {
     CRichEditView::OnInitialUpdate();
     SetViewTextColor(this, COLOR_TEXT);
-    ::SendMessageA(m_hWnd, EM_SETREADONLY, TRUE, 0);
-    ::SendMessageA(m_hWnd, EM_SETBKGNDCOLOR, 0, COLOR_CONSOLE_BACKGROUND);
+    GetRichEditCtrl().SetReadOnly(TRUE);
+    GetRichEditCtrl().SetBackgroundColor(FALSE, COLOR_CONSOLE_BACKGROUND);
     m_rectMargin.SetRect(PRINT_MARGIN_TWIPS, PRINT_MARGIN_TWIPS, PRINT_MARGIN_TWIPS, PRINT_MARGIN_TWIPS);
-    if (g_App != NULL)
+    if (g_App != nullptr)
     {
         CString title;
         LoadStringChecked(title, IDS_FREELANCER_SERVER);
@@ -155,26 +154,20 @@ BOOL CFLServerView::OnPreparePrinting(CPrintInfo* info)
 void CFLServerView::OnDestroy()
 {
     IRichEditOle* const richEditOle = m_lpRichEditOle;
-    if (richEditOle != NULL)
+    if (richEditOle != nullptr)
     {
         richEditOle->AddRef();
     }
     CRichEditView::OnDestroy();
     COleClientItem* activeItem = GetDocument()->GetInPlaceActiveItem(this);
-    if (activeItem != NULL && activeItem->GetActiveView() == this)
+    if (activeItem != nullptr && activeItem->GetActiveView() == this)
     {
         activeItem->Deactivate();
     }
-    if (richEditOle != NULL)
+    if (richEditOle != nullptr)
     {
         richEditOle->Release();
     }
-}
-
-// Retail: 0x0040e680
-void CFLServerView::OnKeyDown(UINT charValue, UINT repCnt, UINT flags)
-{
-    CRichEditView::OnKeyDown(charValue, repCnt, flags);
 }
 
 // Deletes the oldest lines. ServerLogf corrects the line count.
@@ -191,12 +184,11 @@ bool CFLServerView::TrimLines()
         return true;
 
     ctrl.SetSel(0, chars);
-    ::SendMessageA(m_hWnd, EM_SETREADONLY, FALSE, 0);
-    ::SendMessageA(m_hWnd, WM_CLEAR, 0, 0);
-    ::SendMessageA(m_hWnd, EM_SETREADONLY, TRUE, 0);
+    ctrl.SetReadOnly(FALSE);
+    ctrl.Clear();
+    ctrl.SetReadOnly(TRUE);
     ctrl.SetSel(-1, -1);
-    int lines = (int)::SendMessageA(m_hWnd, EM_GETLINECOUNT, 0, 0);
-    ctrl.LineScroll(lines, 0);
+    ctrl.LineScroll(ctrl.GetLineCount(), 0);
     return true;
 }
 
@@ -234,7 +226,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
     }
     OutputDebugStringA(s_LogBuffer);
 
-    if (s_LogView == NULL)
+    if (s_LogView == nullptr)
         return 0;
     SetViewTextColor(s_LogView, COLOR_DEFAULT);
     if (level == LOG_LEVEL_WARNING)
@@ -258,12 +250,13 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
             now.wDay, now.wHour, now.wMinute, now.wSecond);
         timestamp[sizeof(timestamp) - 1] = '\0';
     }
-    s_LogView->GetRichEditCtrl().SetSel(-1, -1);
+    CRichEditCtrl& console = s_LogView->GetRichEditCtrl();
+    console.SetSel(-1, -1);
     if (timestamp[0] != '\0')
     {
-        SendMessageA(s_LogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)timestamp);
+        console.ReplaceSel(timestamp);
     }
-    SendMessageA(s_LogView->m_hWnd, EM_REPLACESEL, 0, (LPARAM)s_LogBuffer);
+    console.ReplaceSel(s_LogBuffer);
 
     s_LogView->CountLine();
     if (s_LogView->GetLineCount() > control.MaxConsoleLines && s_LogView->TrimLines())
@@ -283,7 +276,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
         return 0;
 
     FILE* file = fopen("c:\\fl-server-errors.log", "a+");
-    if (file == NULL)
+    if (file == nullptr)
         return 0;
 
     if (s_ErrorLogLine == 1)

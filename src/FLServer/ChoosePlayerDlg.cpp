@@ -69,7 +69,7 @@ void CChoosePlayerDlg::OnCancel()
 // Retail: 0x004039a0
 void CChoosePlayerDlg::OnOK()
 {
-    const int selection = (int)::SendMessage(m_PlayerList.m_hWnd, LB_GETCURSEL, 0, 0);
+    const int selection = m_PlayerList.GetCurSel();
     if (selection > LB_ERR)
     {
         CaseInsensitiveWString characterName;

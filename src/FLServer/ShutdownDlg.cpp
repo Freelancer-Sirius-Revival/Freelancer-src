@@ -27,7 +27,6 @@ void CShutdownDlg::DoDataExchange(CDataExchange* dx)
 }
 
 BEGIN_MESSAGE_MAP(CShutdownDlg, CDialog)
-    ON_WM_TCARD()
     ON_WM_TIMER()
 END_MESSAGE_MAP()
 
@@ -47,11 +46,6 @@ BOOL CShutdownDlg::OnInitDialog()
     return TRUE;
 }
 
-// Retail: 0x00415f80
-void CShutdownDlg::OnTCard(UINT action, DWORD actionData)
-{
-}
-
 // Retail: 0x00415f90
 void CShutdownDlg::OnTimer(UINT_PTR idEvent)
 {
@@ -61,20 +55,8 @@ void CShutdownDlg::OnTimer(UINT_PTR idEvent)
         return;
     }
 
-    bool done;
-    if (m_WaitThread == WAIT_STARTUP_THREAD)
-    {
-        done = g_App->PollStartupThread();
-    }
-    else if (m_WaitThread == WAIT_SHUTDOWN_THREAD)
-    {
-        done = g_App->PollShutdownThread();
-    }
-    else
-    {
-        return;
-    }
-
+    bool const done = m_WaitThread == WAIT_STARTUP_THREAD ? g_App->PollStartupThread()
+                                                          : g_App->PollShutdownThread();
     if (done)
     {
         EndDialog(0);

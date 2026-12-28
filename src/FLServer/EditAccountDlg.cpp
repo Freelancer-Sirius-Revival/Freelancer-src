@@ -45,7 +45,7 @@ BOOL CEditAccountDlg::OnInitDialog()
         m_CharacterList.AddItem(character->c_str(), 0);
         ++character;
     }
-    ::SendMessageA(m_BannedCheck.m_hWnd, BM_SETCHECK, !m_Account->NotBanned, 0);
+    m_BannedCheck.SetCheck(!m_Account->NotBanned);
     UnlockServer();
     return TRUE;
 }
@@ -71,7 +71,7 @@ void CEditAccountDlg::OnDeleteCharacter()
     {
         return;
     }
-    const int selection = (int)::SendMessageA(m_CharacterList.m_hWnd, LB_GETCURSEL, 0, 0);
+    const int selection = m_CharacterList.GetCurSel();
     if (selection <= LB_ERR)
     {
         return;
@@ -85,7 +85,7 @@ void CEditAccountDlg::OnDeleteCharacter()
     g_Players.DeleteCharacterFromName(characterName);
     g_Players.UnlockAccountAccess(m_Account->Name);
     UnlockServer();
-    ::SendMessageA(m_CharacterList.m_hWnd, LB_DELETESTRING, selection, 0);
+    m_CharacterList.DeleteString(selection);
     m_DeleteCharacterButton.EnableWindow(FALSE);
 }
 
@@ -104,7 +104,7 @@ void CEditAccountDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 // Retail: 0x004096e0
 void CEditAccountDlg::OnOK()
 {
-    const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
+    const bool banned = m_BannedCheck.GetCheck() != BST_UNCHECKED;
     LockServer();
     if (m_Account->NotBanned == banned)
     {
@@ -123,7 +123,7 @@ void CEditAccountDlg::OnKickAccount()
 {
     LockServer();
     g_Players.LockAccountAccess(m_Account->Name);
-    const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
+    const bool banned = m_BannedCheck.GetCheck() != BST_UNCHECKED;
     if (m_Account->NotBanned == banned)
     {
         g_Players.BanAccount(m_Account->Name, banned);

@@ -34,7 +34,6 @@ private:
 
 protected:
     afx_msg void OnDestroy();
-    afx_msg void OnKeyDown(UINT charValue, UINT repCnt, UINT flags);
 
     DECLARE_MESSAGE_MAP()
 };

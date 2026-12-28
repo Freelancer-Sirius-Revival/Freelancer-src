@@ -49,24 +49,24 @@ public:
     ServerControl();
 
     void SetAppGUID(GUID const& guid);
-    bool SetINIPath(const char* path);
+    void SetINIPath(const char* path);
     bool SetClientModulePath(const char* modulePath);
     bool SetMaxPlayers(unsigned int maxPlayers);
     bool OpenLog(const char* fileName);
     bool CloseLog();
     bool WriteLog(const char* data, int count);
-    bool AddLogCategory(int category);
+    void AddLogCategory(int category);
     bool SetLogLevel(ServerLogLevel level);
     bool SetMaxConsoleLines(unsigned int value);
     bool SetConsoleTrimLines(unsigned int value);
     // For the -h option, which has no effect.
     static bool IsValidUpdateRate(float rate);
     bool SetTitle(const char* prefix);
-    bool SetListServerHost(const char* hostName);
-    bool SetListServerPort(int port);
-    bool SetServerName(const wchar_t* name);
-    bool SetServerDescription(const wchar_t* text);
-    bool SetServerPort(unsigned int port);
+    void SetListServerHost(const char* hostName);
+    void SetListServerPort(int port);
+    void SetServerName(const wchar_t* name);
+    void SetServerDescription(const wchar_t* text);
+    void SetServerPort(unsigned int port);
     void SetBandwidthLogPath(const char* path);
     void SetAllowNewPlayers(bool value);
     bool GetAllowNewPlayers() const;

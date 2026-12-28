@@ -30,14 +30,13 @@ protected:
     virtual BOOL OnInitDialog();
     virtual void OnOK();
 
-    // Set by OnInitDialog; MFC's temporary wrappers.
-    CWnd* m_MaxPlayersSpin;
-    CWnd* m_ServerNameEdit;
-    CWnd* m_DescriptionEdit;
-    CWnd* m_PasswordEdit;
-    CWnd* m_MaxPlayersEdit;
-    CWnd* m_InternetCheck;
-    CWnd* m_AllowNewPlayersCheck;
-    CWnd* m_PvpCheck;
-    CWnd* m_LegalNotice;
+    CSpinButtonCtrl m_MaxPlayersSpin;
+    CRichEditCtrl m_ServerNameEdit;
+    CRichEditCtrl m_DescriptionEdit;
+    CRichEditCtrl m_PasswordEdit;
+    CEdit m_MaxPlayersEdit;
+    CButton m_InternetCheck;
+    CButton m_AllowNewPlayersCheck;
+    CButton m_PvpCheck;
+    CWnd m_LegalNotice;
 };

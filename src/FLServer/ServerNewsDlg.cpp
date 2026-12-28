@@ -36,7 +36,7 @@ BOOL CServerNewsDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
     LockServer();
-    ::SendMessageA(m_NewsEdit.m_hWnd, EM_EXLIMITTEXT, 0, NEWS_TEXT_BYTES);
+    m_NewsEdit.LimitText(NEWS_TEXT_BYTES);
     SetRichEditText(m_NewsEdit.m_hWnd, g_Motd.c_str());
     UnlockServer();
     return TRUE;

@@ -18,7 +18,7 @@ public:
 
     // Makes a frame that cannot be resized.
     virtual BOOL LoadFrame(UINT idResource, DWORD defaultStyle = WS_OVERLAPPEDWINDOW | FWS_ADDTOTITLE,
-        CWnd* parentWnd = NULL, CCreateContext* context = NULL) override;
+        CWnd* parentWnd = nullptr, CCreateContext* context = nullptr) override;
 
     // Closes an open log first.
     void OpenBandwidthLog(const char* path);

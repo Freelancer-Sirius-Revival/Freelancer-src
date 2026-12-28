@@ -17,7 +17,7 @@ std::wstring g_Motd;
 void SaveMotd()
 {
     FILE* file = fopen(g_Players.GetLocalUserPath("motd.dat").c_str(), "wb");
-    if (file == NULL)
+    if (file == nullptr)
     {
         return;
     }
