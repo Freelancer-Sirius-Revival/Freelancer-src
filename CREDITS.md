@@ -57,37 +57,6 @@ dmutlu, DragonFire, FireFlyEx, Freestalker.fl, IrateRedKite, Jeider, Keenan Weav
 Skotty, Thaddeus and Whiskas T-Mech. The list of byte patches also names Rimshot and Whiskas, for
 patches the decomp does not take.
 
-## FLHook
-
-The folder [plugins/flhook](plugins/flhook/README.md) contains a port of FLHook, the extension framework
-for the Freelancer server, with 15 of its plugins. The source is
-[HD Edition's fork](https://github.com/FLHDE/FLHook) of [The Starport's FLHook](https://github.com/TheStarport/FLHook)
-(4.0.33 line). FLHook and the port are under the [GNU GPL version 3](plugins/flhook/LICENSE). The
-[NOTICE](plugins/flhook/NOTICE) file names the source commit and every change.
-
-- Development, as the fork's README states: mc_horst (initial development), w0dk4 (versions 1.5.5 to
-  1.6.0, supervision of 1.6.0 to 2.0.0), FriendlyFire (supervision of 2.1.0 and later), Laz and
-  Raikkonen (supervision of 4.0.0 and later).
-- Thanked in this README: FriendlyFire (start of the rewrite), Nen (testing and plugins), Aingar
-  (plugins and code quality), and all who worked on FLHook before.
-- Contributors to the fork's repository, which includes the history of The Starport's: adoxa, Aingar,
-  alley, BC46, cannon, Crazy, dwmunster, Friendly0Fire, friendlyfire, IrateRedKite, Lazrius, MrNen,
-  Nekura, oliverpechey, raikkonen, Schmackbolzen, Shiniri, w0dk4, wire0, zibbizor.
-
-The authors of the plugins, as their source files state:
-
-| Plugin | Author | Ported to FLHook 4 by |
-|---|---|---|
-| `afk`, `betting`, `sound_manager`, `stats` | Raikkonen | - |
-| `autobuy` | unknown | Aingar |
-| `bountyhunt`, `kill_tracker` | \|\|KOS\|\|Acid | Raikkonen |
-| `cash_manager` | Lazrius and MrNen | - |
-| `condata` | w0dk4 | - |
-| `crash_catcher` | Cannon | Laz |
-| `mark` | M0tah | Raikkonen |
-| `message`, `misc_commands`, `rename` | Cannon | Raikkonen |
-| `restarts` | Cannon | Raikkonen and Nen |
-
 ## The Starport wiki lists
 
 The project uses two community references from The Starport. The lists below preserve
