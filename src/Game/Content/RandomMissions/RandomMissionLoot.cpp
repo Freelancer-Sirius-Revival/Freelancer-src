@@ -156,7 +156,6 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
 // Retail: 0x06f564d0
 RmBonusLootEntry const* __cdecl PickRmBonusLoot(ReputationGroupID faction, float difficulty)
 {
-    RmBonusLootEntry const* picked = nullptr;
     std::vector<RmBonusLootCandidate> candidates;
 
     std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::iterator allIt =
@@ -166,32 +165,10 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(ReputationGroupID faction, float
     CollectBonusLootCandidates(allIt, difficulty, &candidates);
     CollectBonusLootCandidates(factionIt, difficulty, &candidates);
 
-    if (candidates.empty())
-        return picked;
-
-    double sum = 0.0;
-    for (RmBonusLootCandidate const& candidate : candidates)
-    {
-        sum = sum + candidate.Weight;
-    }
-    float const total = (float)sum;
-
-    // Null when all the weights are 0.
-    if (sum == 0.0)
-        return picked;
-
-    float const target = (float)((double)RandomUnit() * total);
-    double accumulated = 0.0;
-    for (RmBonusLootCandidate const& candidate : candidates)
-    {
-        accumulated = accumulated + candidate.Weight;
-        if (target < accumulated || target == accumulated)
-        {
-            picked = candidate.Record;
-            break;
-        }
-    }
-    return picked;
+    // None when all the weights are 0.
+    std::vector<RmBonusLootCandidate>::iterator const picked =
+        PickByWeight(candidates, &RmBonusLootCandidate::Weight);
+    return picked != candidates.end() ? picked->Record : nullptr;
 }
 
 // Retail: 0x06f95040
@@ -340,12 +317,7 @@ RmKillableSolar* __cdecl PickKillableSolar(ReputationGroupID faction, RmSolarTyp
 
     if (candidates.empty())
         return nullptr;
-    // Does not call rand for a single value.
-    int count = (int)candidates.size();
-    int index = 0;
-    if (count - 1 != 0)
-        index = RandomIndex(count);
-    return candidates[index];
+    return candidates[PickIndex((int)candidates.size())];
 }
 
 // Retail: 0x06f95890
@@ -407,9 +379,5 @@ RmCriticalLoot* __cdecl PickCriticalLoot(ReputationGroupID faction, RmCriticalLo
 
     if (candidates.empty())
         return nullptr;
-    int count = (int)candidates.size();
-    int index = 0;
-    if (count - 1 != 0)
-        index = RandomIndex(count);
-    return candidates[index];
+    return candidates[PickIndex((int)candidates.size())];
 }

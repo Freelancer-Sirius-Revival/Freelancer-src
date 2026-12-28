@@ -104,8 +104,7 @@ namespace
     template <typename T>
     T TakeRandom(std::vector<T>* values)
     {
-        int const count = (int)values->size();
-        int const index = count == 1 ? 0 : RandomIndex(count);
+        int const index = PickIndex((int)values->size());
         T const value = (*values)[index];
         values->erase(values->begin() + index);
         return value;

@@ -21,6 +21,7 @@
 #include "Server/SpaceObjInfo.h"
 
 #include <cstdlib>
+#include <iterator>
 
 // Helpers local to this file.
 namespace
@@ -277,18 +278,9 @@ NpcShipArch* __cdecl PickFactionShipLineArch(ReputationGroupID group, EncounterS
             candidates.push_back(closest);
     }
 
-    int const count = (int)candidates.size();
-    if (count == 0)
+    if (candidates.empty())
         return closest;
-    int index = 0;
-    if (count - 1 != 0)
-        index = RandomIndex(count);
-    std::list<NpcShipArch*>::iterator picked = candidates.begin();
-    for (int step = index; step != 0; --step)
-        ++picked;
-    if (picked == candidates.end())
-        return closest;
-    return *picked;
+    return *std::next(candidates.begin(), PickIndex((int)candidates.size()));
 }
 
 // Retail: 0x06f36cf0
@@ -406,22 +398,8 @@ void __cdecl FilterCargoPicks(std::vector<TradeGoodID> const& goods,
 // Retail: 0x06f36c60
 CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const& picks)
 {
-    double sum = 0.0;
-    for (CargoPick const& pick : picks)
-        sum += pick.Weight;
-    float const total = (float)sum;
-    if (picks.empty() || total == 0.0f)
-        return &picks.back();
-
-    float const roll = (float)((double)RandomUnit() * total);
-    double running = 0.0;
-    for (CargoPick const& pick : picks)
-    {
-        running += pick.Weight;
-        if (roll <= running)
-            return &pick;
-    }
-    return &picks.back();
+    std::vector<CargoPick>::const_iterator const picked = PickByWeight(picks, &CargoPick::Weight);
+    return picked != picks.end() ? &*picked : &picks.back();
 }
 
 // Helpers local to this file.

@@ -59,10 +59,7 @@ namespace
     {
         if (values.empty())
             return values.end();
-        int count = (int)values.size();
-        if (count - 1 == 0)
-            return values.begin();
-        return values.begin() + RandomIndex(count);
+        return values.begin() + PickIndex((int)values.size());
     }
 
     // Draws again until a value fits. At least one must.

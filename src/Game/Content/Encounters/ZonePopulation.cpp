@@ -208,28 +208,6 @@ namespace
             pool->push_back(std::pair<unsigned int, float>((unsigned int)index, population->Encounters[index].Chance));
         }
     }
-
-    // Draws an encounter by its chance. The size of pool when none is drawn; *empty when all
-    // chances are 0.
-    EncounterPool::size_type PickFromPool(EncounterPool const* pool, bool* empty)
-    {
-        double sum = 0.0;
-        for (EncounterPool::value_type const& entry : *pool)
-            sum += (double)entry.second;
-        float const sumStored = (float)sum;
-        *empty = sum == 0.0;
-        if (*empty)
-            return pool->size();
-        float const roll = (float)((double)RandomUnit() * (double)sumStored);
-        double running = 0.0;
-        for (EncounterPool::size_type index = 0; index < pool->size(); ++index)
-        {
-            running += (double)(*pool)[index].second;
-            if ((double)roll <= running)
-                return index;
-        }
-        return pool->size();
-    }
 } // namespace
 
 // An encounter that fails to refresh is removed.
@@ -270,13 +248,12 @@ int ZonePopulation::Populate(SpawnRequest const* request, float time,
     BuildEncounterPool(this, &pool);
     for (;;)
     {
-        bool empty;
-        EncounterPool::size_type const picked = PickFromPool(&pool, &empty);
-        if (empty || picked == pool.size() || drawnCount != 0)
+        EncounterPool::iterator const picked = PickByWeight(pool, &EncounterPool::value_type::second);
+        if (picked == pool.end() || drawnCount != 0)
             break;
         bool const starred = false;
-        drawnCount = Encounters[pool[picked].first].Spawn(request, starred, DensityRestrictions);
-        pool.erase(pool.begin() + picked);
+        drawnCount = Encounters[picked->first].Spawn(request, starred, DensityRestrictions);
+        pool.erase(picked);
     }
     return starredCount + drawnCount;
 }
@@ -324,13 +301,12 @@ int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float time, unsign
     BuildEncounterPool(this, &pool);
     for (;;)
     {
-        bool empty;
-        EncounterPool::size_type const picked = PickFromPool(&pool, &empty);
-        if (empty || picked == pool.size())
+        EncounterPool::iterator const picked = PickByWeight(pool, &EncounterPool::value_type::second);
+        if (picked == pool.end())
             break;
         if ((unsigned int)(drawnCount + starredCount) >= maxCount)
             break;
-        ZoneEncounter& encounter = Encounters[pool[picked].first];
+        ZoneEncounter& encounter = Encounters[picked->first];
         encounter.Refresh(time);
         bool const starred = false;
         int const created = encounter.Spawn(request, starred, DensityRestrictions);
@@ -340,7 +316,7 @@ int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float time, unsign
             drawnCount += created;
             continue;
         }
-        pool.erase(pool.begin() + picked);
+        pool.erase(picked);
     }
     return starredCount + drawnCount;
 }

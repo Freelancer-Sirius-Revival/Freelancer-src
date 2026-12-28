@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <list>
 
 using pub::Controller::Message;
@@ -697,14 +698,7 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const& cla
         return DOCK_HOST_RESPONSE_PROCEED;
     }
 
-    int count = (int)candidates.size();
-    int pick = 0;
-    if (count - 1 != 0)
-        pick = RandomIndex(count);
-    std::list<int>::iterator chosen = candidates.begin();
-    for (; pick != 0; --pick)
-        ++chosen;
-    *dockIndex = *chosen;
+    *dockIndex = *std::next(candidates.begin(), PickIndex((int)candidates.size()));
     return DOCK_HOST_RESPONSE_PROCEED;
 }
 

@@ -260,11 +260,7 @@ bool CFactionProps::PickVoice(unsigned int roles, VoiceProfileID* out) const
 
     while (!candidates.empty())
     {
-        int const count = (int)candidates.size();
-        int pick = 0;
-        if (count != 1)
-            pick = RandomIndex(count);
-
+        int const pick = PickIndex((int)candidates.size());
         VoiceProperties const* props = FindVoiceProperties(candidates[pick]);
         if (props != nullptr && props->SupportsRoles(roles))
         {

@@ -415,15 +415,6 @@ namespace
         }
     }
 
-    // Does not call rand for a single element.
-    int RandomIndexUnlessSingle(int count)
-    {
-        int index = 0;
-        if (count - 1 != 0)
-            index = RandomIndex(count);
-        return index;
-    }
-
     // The factions of the zone that are in classFactions.
     void CollectPopulatedPairs(WeightedVector<ReputationGroupID> const* population,
                                std::vector<ReputationGroupID> const& classFactions,
@@ -443,7 +434,7 @@ namespace
     void PickAttacker(CRandEncParams* params, std::list<std::pair<ReputationGroupID, float>>* allowed)
     {
         int const count = (int)allowed->size();
-        int const index = RandomIndexUnlessSingle(count);
+        int const index = PickIndex(count);
         std::list<std::pair<ReputationGroupID, float>>::iterator picked = allowed->begin();
         for (unsigned int step = (unsigned int)index; step != 0; --step)
             ++picked;
@@ -591,7 +582,7 @@ namespace
 
             if (rings.empty())
                 return false;
-            lane->TargetTradelane = rings[RandomIndexUnlessSingle((int)rings.size())].ObjectID;
+            lane->TargetTradelane = rings[PickIndex((int)rings.size())].ObjectID;
             lane->TargetObjectID = lane->TargetTradelane;
         }
         else

@@ -101,14 +101,6 @@ namespace
             return -1;
         return left.size() != right.size() ? 1 : 0;
     }
-
-    // Does not call rand for a single value.
-    unsigned int PickIndex(unsigned int count)
-    {
-        if (count - 1 == 0)
-            return 0;
-        return (unsigned int)(RandomIndex((int)count));
-    }
 } // namespace
 
 // Retail: 0x06f01d70
@@ -208,8 +200,7 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
         }
         else
         {
-            unsigned int const index = PickIndex((unsigned int)candidates.size());
-            chosen = candidates[index];
+            chosen = candidates[PickIndex((int)candidates.size())];
         }
     }
     else if (scripts.empty())
@@ -218,7 +209,7 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
     }
     else
     {
-        chosen = scripts.begin() + PickIndex((unsigned int)scripts.size());
+        chosen = scripts.begin() + PickIndex((int)scripts.size());
     }
 
     if (chosen == scripts.end())

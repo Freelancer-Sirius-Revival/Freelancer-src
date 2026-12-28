@@ -140,11 +140,7 @@ namespace
     template <typename IDType>
     IDType PickRandomID(std::vector<IDType> const& ids)
     {
-        int const count = (int)ids.size();
-        int index = 0;
-        if (count - 1 != 0)
-            index = RandomIndex(count);
-        return ids[index];
+        return ids[PickIndex((int)ids.size())];
     }
 } // namespace
 

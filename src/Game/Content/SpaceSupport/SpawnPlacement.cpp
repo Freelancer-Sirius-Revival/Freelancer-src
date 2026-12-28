@@ -512,9 +512,7 @@ namespace
     std::vector<std::vector<TradeLaneRing>>::iterator
     PickLane(std::vector<std::vector<TradeLaneRing>>* lanes)
     {
-        int const count = (int)lanes->size();
-        int const pick = count - 1 == 0 ? 0 : RandomIndex(count);
-        return lanes->begin() + pick;
+        return lanes->begin() + PickIndex((int)lanes->size());
     }
 
     // Looks for a ring near the player whose lane has no traffic there. *outRingID is 0 when

@@ -520,27 +520,12 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, Reputati
         choices.push_back(choice);
     }
 
-    if (!choices.empty())
-    {
-        float sum = 0.0f;
-        for (unsigned int index = 0; index < choices.size(); ++index)
-            sum += choices[index].Weight;
-        if (sum != 0.0f)
-        {
-            float const target = RandomUnit() * sum;
-            float running = 0.0f;
-            for (unsigned int index = 0; index < choices.size(); ++index)
-            {
-                running += choices[index].Weight;
-                if (target <= running)
-                {
-                    *out = choices[index].Size;
-                    return;
-                }
-            }
-        }
-    }
-    out->Count = 0;
+    std::vector<RmFormationSizeChoice>::iterator const picked =
+        PickByWeight(choices, &RmFormationSizeChoice::Weight);
+    if (picked != choices.end())
+        *out = picked->Size;
+    else
+        out->Count = 0;
 }
 
 // Variables local to this file.
