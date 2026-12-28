@@ -266,6 +266,11 @@ bool CNNPreferences::KeyEvent(unsigned key, unsigned char const* modifiers)
         CancelChanges();
         return true;
     }
+    if (m_VideoConfirm)
+    {
+        RestoreVideoMode();
+        return true;
+    }
     RequestPage(PREF_PAGE_ESCAPE);
     StopPreviewSounds();
     return true;

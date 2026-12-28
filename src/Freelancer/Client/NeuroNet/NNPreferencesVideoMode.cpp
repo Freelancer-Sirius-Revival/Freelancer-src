@@ -74,7 +74,11 @@ void CNNPreferences::CountDownVideoConfirmation(double dt)
     m_ConfirmCountdown -= dt;
     if (m_ConfirmCountdown <= 0.0)
     {
-        CancelChanges();
+        // The question of a page change is about all changes of the page.
+        if (m_ConfirmMode)
+            CancelChanges();
+        else
+            RestoreVideoMode();
         return;
     }
     wchar_t seconds[0x40];
@@ -85,22 +89,31 @@ void CNNPreferences::CountDownVideoConfirmation(double dt)
 void CNNPreferences::HandleVideoConfirmation(CWin3D const* source)
 {
     if (source == m_OverwriteButton)
-    {
-        m_VideoConfirm = false;
-        HideVideoConfirmDialog();
-        m_CurrentMode = m_SelectedMode;
-    }
+        KeepVideoMode();
     else if (source == m_DialogCancelButton)
-    {
-        TryApplyVideoMode(m_CurrentMode);
-        m_VideoConfirm = false;
-        HideVideoConfirmDialog();
-        m_SelectedMode = m_CurrentMode;
-    }
-    else
-    {
-        return;
-    }
+        RestoreVideoMode();
+}
+
+void CNNPreferences::KeepVideoMode()
+{
+    m_CurrentMode = m_SelectedMode;
+    CloseVideoConfirmation();
+}
+
+void CNNPreferences::RestoreVideoMode()
+{
+    TryApplyVideoMode(m_CurrentMode);
+    m_SelectedMode = m_CurrentMode;
+    CloseVideoConfirmation();
+}
+
+void CNNPreferences::CloseVideoConfirmation()
+{
+    m_VideoConfirm = false;
+    HideDialogControls();
+    SetRowsHidden(false);
+    for (OptionRowControls& controls : m_OptionRows)
+        controls.Caption->SetClickable(true);
     RefreshRows(IDS_RESOLUTION);
     UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
 }
@@ -167,14 +180,6 @@ void CNNPreferences::SelectDefaultResolution()
         m_VideoModeCycle->SetScrollValue(cycleValue);
         SetSliderOption(IDS_RESOLUTION, cycleValue, row);
     }
-}
-
-void CNNPreferences::HideVideoConfirmDialog()
-{
-    HideDialogControls();
-    SetRowsHidden(false);
-    for (OptionRowControls& controls : m_OptionRows)
-        controls.Caption->SetClickable(true);
 }
 
 // A width or height of 0 accepts any size. A bpp of 0 or less uses out->ColorBpp.

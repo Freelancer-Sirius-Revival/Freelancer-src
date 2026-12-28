@@ -565,13 +565,8 @@ void CNNPreferences::GotoRequestedPage()
         {
             m_ClosingAnim = true;
             m_Anim = 0.0;
-            int const slide[] = {PREF_PAGE_KEY_MAP, PREF_PAGE_INTERFACE, PREF_PAGE_VIDEO,
-                                 PREF_PAGE_AUDIO, PREF_PAGE_CLOSE};
-            for (int index = 0; index < (int)_countof(slide); ++index)
-            {
-                CNNButtonControl* const button = m_PageButtons[slide[index]];
+            for (CNNButtonControl* const button : m_PageButtons)
                 button->Clickable = false;
-            }
             LeaveCurrentPage();
             SavePerfOptions(PERF_OPTIONS_FILE);
             return;

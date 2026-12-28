@@ -231,6 +231,9 @@ private:
     void ShowControlTip(CWin3D const* source);
     void HandlePageConfirmation(CWin3D const* source);
     void HandleVideoConfirmation(CWin3D const* source);
+    void KeepVideoMode();
+    void RestoreVideoMode();
+    void CloseVideoConfirmation();
     void HandleKeyConfirmation(CWin3D const* source);
 
     // Null when the current page shows no options.
@@ -262,7 +265,6 @@ private:
     void ShowKeyDialog();
     void FindKeyConflict(int vk, unsigned mods);
     bool TryBindKey(int vk, unsigned mods);
-    void HideVideoConfirmDialog();
     std::vector<KeyRow> const& CurrentKeyGroup() const;
     void SelectGroup(int group);
     void StartPageChange(PrefPage page);

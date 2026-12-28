@@ -717,7 +717,8 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
         SetModeOption(id, on);
     }
 
-    if (id == IDS_APPLY_RESOLUTION_CHANGE)
+    // A default value for the button does not press it.
+    if (id == IDS_APPLY_RESOLUTION_CHANGE && row >= 0)
     {
         if (TryApplyVideoMode(m_SelectedMode))
         {
