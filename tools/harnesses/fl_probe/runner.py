@@ -22,14 +22,17 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from . import local_packets, mission_script, probe_lock, probe_mute, server_socket
+    from . import local_packets, mission_script, probe_lock, probe_mute, server_socket, trace_checks
 except ImportError:  # runner.py run as a script
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
     import local_packets
     import mission_script
     import probe_lock
     import probe_mute
     import server_socket
+    import trace_checks
 
+from tools.bini_to_text import bini_to_text
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 HARNESSES_DIR = PACKAGE_DIR.parent
@@ -365,6 +368,44 @@ def resolve_test_plugins(entries: list[str], force: bool = False) -> list[tuple[
     return resolved
 
 
+def build_resource_dll(script: Path) -> Path:
+    """A DLL that has only the resources of a script (.rc), with the commands of the guide
+    docs/architecture/adding-a-gun.md."""
+    out_dir = BUILD_DIR / "resource_dlls" / hashlib.sha1(str(script).lower().encode()).hexdigest()[:8]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dll_path = out_dir / f"{script.stem}.dll"
+    if dll_path.is_file() and dll_path.stat().st_mtime >= script.stat().st_mtime:
+        return dll_path
+    res_path = dll_path.with_suffix(".res")
+    lines = ["@echo off", f'call "{find_vcvars32()}" >nul || exit /b 1',
+             f'rc /nologo /fo "{res_path}" "{script}" || exit /b 1',
+             f'link /nologo /dll /noentry /machine:x86 /out:"{dll_path}" "{res_path}" || exit /b 1']
+    build_cmd = out_dir / "_build.cmd"
+    build_cmd.write_text("\r\n".join(lines) + "\r\n", encoding="ascii")
+    res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(out_dir),
+                         capture_output=True, text=True, check=False, timeout=120)
+    if res.returncode != 0 or not dll_path.is_file():
+        raise RuntimeError(f"Building {dll_path.name} failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
+    return dll_path
+
+
+def resolve_resource_dlls(scenario_path: Path, entries: list[str], repo_bin: Path) -> list[tuple[Path, Path]]:
+    """`resource_dll = <script>.rc -> <name>.dll`: builds the DLL (build_resource_dll) and returns
+    (built file, place beside the staged EXE). The game itself must not have a DLL of this name."""
+    resolved: list[tuple[Path, Path]] = []
+    for entry in entries:
+        src_raw, arrow, name = (p.strip() for p in entry.partition("->"))
+        if not arrow or not re.fullmatch(r"\w+\.dll", name, re.I) or not src_raw.lower().endswith(".rc"):
+            raise ValueError(f"resource_dll needs '<script>.rc -> <name>.dll': {entry!r}")
+        src = (scenario_path.parent / src_raw).resolve()
+        if not src.is_file():
+            raise FileNotFoundError(f"resource_dll source not found: {src}")
+        if (repo_bin / name).exists():
+            raise ValueError(f"resource_dll cannot replace a DLL of the game: {name!r}")
+        resolved.append((build_resource_dll(src), (STAGING_DIR / "bin").resolve() / name))
+    return resolved
+
+
 def build_idle_connect(force: bool = False) -> Path:
     """idle_connect.exe: DirectPlay 8 connections to the run's FLServer that never log in."""
     cpp_path = PACKAGE_DIR / "idle_connect.cpp"
@@ -601,6 +642,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     account_files: list[str] = []
     socket_lines: list[str] = []
     test_plugins: list[str] = []
+    resource_dlls: list[str] = []
     settings_lines: list[str] = []
     data_files: list[tuple[str, str]] = []
     ini_lines: list[tuple[str, str]] = []
@@ -644,9 +686,11 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 socket_lines.append(val)
             elif key_l == "test_plugin":
                 test_plugins.append(val)
+            elif key_l == "resource_dll":
+                resource_dlls.append(val)
             elif key_l == "decomp_extended":
                 settings_lines.append(val)
-            elif key_l in ("data_file", "data_append", "data_prepend", "data_insert", "data_replace"):
+            elif key_l in ("data_file", "data_append", "data_prepend", "data_insert", "data_replace", "data_remove"):
                 data_files.append((key_l, val))
             elif key_l in FREELANCER_INI_KEYS:
                 ini_lines.append((key_l, val))
@@ -670,6 +714,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         "account_files": account_files,
         "socket_lines": socket_lines,
         "test_plugins": test_plugins,
+        "resource_dlls": resource_dlls,
         "settings_lines": settings_lines,
         "data_files": data_files,
         "ini_lines": ini_lines,
@@ -941,45 +986,6 @@ def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_l
     return [(src, dst) for dst in targets]
 
 
-def bini_to_text(data: bytes) -> str:
-    """The text form of a data file: a binary INI file (`BINI` header) decoded, any other file
-    as it is."""
-    if data[:4] != b"BINI":
-        return data.decode("latin1")
-    strings = data[struct.unpack_from("<I", data, 8)[0]:]
-
-    def text(offset: int) -> str:
-        return strings[offset:strings.index(b"\0", offset)].decode("latin1")
-
-    def number(kind: int, raw: bytes) -> str:
-        if kind == 1:
-            return str(struct.unpack("<i", raw)[0])
-        value = struct.unpack("<f", raw)[0]
-        for digits in range(6, 10):
-            out = f"{value:.{digits}g}"
-            if struct.pack("<f", float(out)) == raw:
-                return out
-        return repr(value)
-
-    lines: list[str] = []
-    pos, end = 12, struct.unpack_from("<I", data, 8)[0]
-    while pos < end:
-        name, count = struct.unpack_from("<HH", data, pos)
-        pos += 4
-        lines.append(f"[{text(name)}]")
-        for _ in range(count):
-            key, values = struct.unpack_from("<HB", data, pos)
-            pos += 3
-            parts = []
-            for _ in range(values):
-                kind, raw = data[pos], data[pos + 1:pos + 5]
-                parts.append(text(struct.unpack("<I", raw)[0]) if kind == 3 else number(kind, raw))
-                pos += 5
-            lines.append(f"{text(key)} = {', '.join(parts)}" if parts else text(key))
-        lines.append("")
-    return "\r\n".join(lines) + "\r\n"
-
-
 DataAnchor = tuple[str, str, str]  # (section, key, value) of a data_insert or data_replace, lower case
 
 
@@ -1024,17 +1030,33 @@ def insert_into_section(base: str, added: str, anchor: DataAnchor, replace: bool
     raise ValueError(f"data_{'replace' if replace else 'insert'}: no section [{section}] with '{key} = {value}'")
 
 
+def data_destination(text: str) -> tuple[str, ...]:
+    """The parts of a path below DATA in lower case."""
+    path = Path(text.replace("\\", "/"))
+    parts = tuple(p.lower() for p in path.parts)
+    if path.is_absolute() or not parts or ".." in parts or "." in parts:
+        raise ValueError(f"data_file destination must be a plain path below DATA: {text!r}")
+    if parts[0] == "data":
+        parts = parts[1:]
+    if not parts:
+        raise ValueError(f"data_file destination names no file: {text!r}")
+    return parts
+
+
 def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]
-                       ) -> dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]:
+                       ) -> dict[tuple[str, ...], tuple[Path | None, str, DataAnchor | None]]:
     """Resolve `data_file`, `data_append`, `data_prepend = <src> -> <dst>` and
     `data_insert`, `data_replace = <src> -> <dst> @ [Section] key = value` entries: src relative
     to the scenario folder, dst a path below the game's DATA folder (case-insensitive). The staged
     copy reads src instead of the game's file (`data_file`), or the game's file in text form
     followed by src (`data_append`), after src (`data_prepend`), with src at the end of the first
     section that matches the anchor (`data_insert`) or with src in place of the anchor's line in
-    that section (`data_replace`)."""
-    resolved: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]] = {}
+    that section (`data_replace`). `data_remove = <dst>` leaves the game's file out."""
+    resolved: dict[tuple[str, ...], tuple[Path | None, str, DataAnchor | None]] = {}
     for kind, entry in entries:
+        if kind == "data_remove":
+            resolved[data_destination(entry)] = (None, kind, None)
+            continue
         if "->" not in entry:
             raise ValueError(f"{kind} needs '<src> -> <dst>': {entry!r}")
         src_raw, dst_raw = (p.strip() for p in entry.split("->", 1))
@@ -1048,14 +1070,7 @@ def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]
         src = src if src.is_absolute() else (scenario_path.parent / src).resolve()
         if not src.is_file():
             raise FileNotFoundError(f"data_file source not found: {src}")
-        dst_rel = Path(dst_raw.replace("\\", "/"))
-        parts = tuple(p.lower() for p in dst_rel.parts)
-        if dst_rel.is_absolute() or not parts or ".." in parts or "." in parts:
-            raise ValueError(f"data_file destination must be a plain path below DATA: {dst_raw!r}")
-        if parts[0] == "data":
-            parts = parts[1:]
-        if not parts:
-            raise ValueError(f"data_file destination names no file: {dst_raw!r}")
+        parts = data_destination(dst_raw)
         if kind == "data_append" and parts in resolved and resolved[parts][1] == "data_append":
             # Several data_append lines of one destination add their sources in order (any other
             # repeated destination: the last line wins).
@@ -1083,7 +1098,7 @@ def remove_data_overlay(staging_data: Path) -> None:
 
 
 def build_data_overlay(staging_data: Path, target_data: Path,
-                       overlay: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]) -> None:
+                       overlay: dict[tuple[str, ...], tuple[Path | None, str, DataAnchor | None]]) -> None:
     """Replace the staged DATA junction with a folder that reads as the game's DATA folder except
     for the overlay files: along each overlay path the folders are real, every other entry is a
     junction (folders) or a copy (files) of the game's own."""
@@ -1117,6 +1132,8 @@ def build_data_overlay(staging_data: Path, target_data: Path,
             key = prefix + (entry.name.lower(),)
             seen.add(entry.name.lower())
             dst = real / entry.name
+            if key in overlay and overlay[key][1] == "data_remove":
+                continue
             if key in overlay:
                 write_overlay(dst, entry, key)
             elif key in folders:
@@ -1128,6 +1145,8 @@ def build_data_overlay(staging_data: Path, target_data: Path,
         # Overlay files and folders that the game's DATA folder does not have.
         for key in overlay:
             if key[:-1] == prefix and key[-1] not in seen:
+                if overlay[key][1] == "data_remove":
+                    raise ValueError(f"data_remove: no file {'/'.join(key)}")
                 write_overlay(real / key[-1], None, key)
         for key in folders:
             if key[:-1] == prefix and key[-1] not in seen:
@@ -3197,7 +3216,8 @@ def _run_scenario(
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
     stage_files += resolve_test_plugins(parsed["test_plugins"], force_build)
     # --set data_files=off: the run with the game's own data (no data_file / data_append /
-    # data_prepend / data_insert / data_replace of the scenario), for a comparison with the stock data.
+    # data_prepend / data_insert / data_replace / data_remove of the scenario), for a comparison
+    # with the stock data.
     data_entries = parsed["data_files"]
     if probe_meta.get("data_files", "").strip().lower() == "off":
         data_entries = []
@@ -3257,15 +3277,20 @@ def _run_scenario(
                          "folder in the staging folder")
     for key, value in user_file_checks:
         parse_user_file_check(key, value)
+    trace_check_lines = [(k, v) for k, v in checks if k in trace_checks.TRACE_KEYS]
+    for key, value in trace_check_lines:
+        trace_checks.parse_trace_check(key, value)
     checks = [(k, v) for k, v in checks
               if k not in SPEW_KEYS + ("exit_code",) and not k.startswith("story.")
-              and k not in SAVE_KEYS and k not in USER_FILE_KEYS and k not in AUTOSAVE_KEYS]
+              and k not in SAVE_KEYS and k not in USER_FILE_KEYS and k not in AUTOSAVE_KEYS
+              and k not in trace_checks.TRACE_KEYS]
     expected_exit = _parse_number(exit_checks[-1]) if exit_checks else 0
 
     if bin_dir is None:
         repo_bin = REPO_ROOT / "bin"
     else:
         repo_bin = (bin_dir if bin_dir.is_absolute() else (Path.cwd() / bin_dir)).resolve()
+    stage_files += resolve_resource_dlls(scenario_path, parsed["resource_dlls"], repo_bin)
 
     if out_dir is None:
         if "out_dir" in probe_meta and probe_meta["out_dir"]:
@@ -3795,6 +3820,7 @@ def _run_scenario(
         expect_results.append({"key": "save_from", "expected": save_from,
                                "observed": "passed" if first_run["passed"] else "failed", "ok": first_run["passed"]})
     expect_results += check_spew(spew_out, spew_checks)
+    expect_results += trace_checks.check_trace(trace_path, trace_check_lines)
     for key, pattern in autosave_checks:
         line = f"trigger = {mission_script.nickname_id(pattern)}" if key == "autosave.trigger" else pattern
         found = check_spew(autosave_out, [(AUTOSAVE_KEYS[key], line)])[0]

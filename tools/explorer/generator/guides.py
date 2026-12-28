@@ -270,6 +270,10 @@ def _parse_front_matter(
     return meta, body, end_idx + 2, errors
 
 
+# Files outside the projects that a guide may quote: the examples for modders. The Explorer has no page for them.
+DATA_EXCERPT_SUFFIXES = (".ini", ".rc")
+
+
 def _extract_excerpt_lines(
     repo_root: Path,
     resolver: AnchorResolver,
@@ -278,6 +282,10 @@ def _extract_excerpt_lines(
     to_pat: str | None,
 ) -> tuple[dict | None, str | None]:
     kind, target, err = resolver.resolve(anchor)
+    has_page = True
+    if (err or not target) and anchor.lower().endswith(DATA_EXCERPT_SUFFIXES):
+        target, err = _validate_repo_relative_file(repo_root, anchor, "excerpt")
+        kind, has_page = "file", False
     if err or not target:
         return None, err or f"unresolved excerpt anchor '{anchor}'"
 
@@ -358,6 +366,7 @@ def _extract_excerpt_lines(
             "startLine": actual_start,
             "endLine": actual_end,
             "code": "\n".join(chosen),
+            **({} if has_page else {"noPage": True}),
         },
         None,
     )
@@ -961,7 +970,8 @@ def parse_and_validate_guide(
                     exc["caption"] = opts["caption"]
                 if exc["symbolId"]:
                     linked_symbols.add(exc["symbolId"])
-                linked_files.add(exc["file"])
+                if not exc.get("noPage"):
+                    linked_files.add(exc["file"])
                 blocks.append({"type": "excerpt", **exc})
             continue
 

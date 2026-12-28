@@ -64,7 +64,7 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below.
 | `nudge_force` | float | 0.0 | Force with which the AI pushes the ship in any direction, for example to dodge. |
 | `strafe_force` | float | 0.0 | Strafe force. |
 | `strafe_power_usage` | float | 0.0 | Thruster energy per second that strafing uses. The ship stops strafing when its thruster energy is too low. |
-| `ids_info1`, `ids_info2`, `ids_info3` | int | 0 | Extra infocard string ids. |
+| `ids_info1`, `ids_info2`, `ids_info3` | int | 0 | Infocard texts of the ship dealer: description, names of the values and values. The game does not calculate the values. The guide [Adding a ship](../architecture/adding-a-ship.md#step-5-the-texts) has an example. |
 | `ship_class` | int | 0 | Ship class number; not validated. |
 | `nanobot_limit` | int | -1 | Maximum number of nanobots; -1 = not set. |
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. |

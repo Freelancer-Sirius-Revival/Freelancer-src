@@ -98,6 +98,11 @@ export function setRepositoryRef(ref: string) {
   repositoryRef = ref;
 }
 
+/** The lines of a repository file on GitHub, for a file without a page in the Explorer. */
+export function repositoryLinesHref(path: string, startLine: number, endLine: number): string {
+  return `${REPOSITORY_FILES}${repositoryRef}/${path}#L${startLine}-L${endLine}`;
+}
+
 function repositoryHref(guide: GuideDetail, href: string): string {
   if (!href || EXPLORER_OR_WEB_HREF.test(href)) return href;
   const target = new URL(href, new URL(guide.sourcePath, location.origin + '/'));

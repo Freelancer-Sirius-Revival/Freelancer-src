@@ -86,7 +86,7 @@ The server reads the section that matches the current mode (single-player or mul
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `DLL` | string (repeated) | none | Resource DLL loaded with `LoadLibrary` (string tables, infocards). The order defines the resource-module index the game uses to look up string IDs, so reordering the lines changes which DLL a string ID resolves to. A DLL that does not load keeps its index; the client logs an error. |
+| `DLL` | string (repeated) | none | Resource DLL loaded with `LoadLibrary` (string tables, infocards). The order defines the resource-module index the game uses to look up string IDs, so reordering the lines changes which DLL a string ID resolves to. A DLL that does not load keeps its index; the client logs an error. A string ID is `index * 65536 + number`: index 0 is the resources of the EXE, 1 the first `DLL` line, and `number` the number of the string in the DLL. An infocard ID names an HTML resource (type 23) with RDL text, or a string if the DLL has no such resource. The guide [Adding a gun](../architecture/adding-a-gun.md#step-6-texts-in-your-own-dll) has an example. |
 
 ## `[Error]`
 

@@ -1,12 +1,14 @@
 """Unit tests for the staged game data of the fl_probe runner: data_file, data_append,
-data_prepend, data_insert and data_replace entries and the DATA overlay they build (text files only)."""
+data_prepend, data_insert, data_replace and data_remove entries and the DATA overlay they build (text files only)."""
 
 from __future__ import annotations
 
+import struct
 import tempfile
 import unittest
 from pathlib import Path
 
+from tools import bini_to_text
 from tools.harnesses.fl_probe import runner
 
 
@@ -185,6 +187,37 @@ class DataOverlayTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runner.build_data_overlay(root / "staged", game,
                                           {("a.ini",): (root / "add.ini", "data_insert", ("ship", "nickname", "z"))})
+
+    def test_remove(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            game = root / "game_data"
+            (game / "universe").mkdir(parents=True)
+            (game / "universe" / "path.ini").write_bytes(b"path\r\n")
+            (game / "universe" / "other.ini").write_bytes(b"other\r\n")
+            overlay = runner.resolve_data_files(root / "x.ini", [("data_remove", "Universe\\path.ini")])
+            runner.build_data_overlay(root / "staged", game, overlay)
+            self.assertEqual([p.name for p in (root / "staged" / "universe").iterdir()], ["other.ini"])
+            self.assertTrue((game / "universe" / "path.ini").is_file())
+            with self.assertRaises(ValueError):
+                runner.build_data_overlay(root / "staged", game, {("universe", "none.ini"): (None, "data_remove", None)})
+            runner.remove_data_overlay(root / "staged")
+
+    def test_decode_folder(self):
+        # [Ship] with the lines `mass = 1.5, 2, x` and `flag`.
+        strings = b"Ship\0mass\0x\0flag\0"
+        body = (struct.pack("<HH", 0, 2) + struct.pack("<HB", 5, 3) + struct.pack("<Bf", 2, 1.5) +
+                struct.pack("<Bi", 1, 2) + struct.pack("<BI", 3, 10) + struct.pack("<HB", 12, 0))
+        data = b"BINI" + struct.pack("<II", 1, 12 + len(body)) + body + strings
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = Path(tmp) / "a", Path(tmp) / "b"
+            (source / "c").mkdir(parents=True)
+            (source / "c" / "ship.ini").write_bytes(data)
+            (source / "note.txt").write_bytes(b"x")
+            self.assertEqual(bini_to_text.decode(source, target), 1)
+            self.assertEqual((target / "c" / "ship.ini").read_bytes(), b"[Ship]\r\nmass = 1.5, 2, x\r\nflag\r\n\r\n")
+            with self.assertRaises(FileExistsError):
+                bini_to_text.decode(source, target)
 
     def test_text_file_passes_through_bini_to_text(self):
         self.assertEqual(runner.bini_to_text(b"[Ship]\r\nname = caf\xe9\r\n"), "[Ship]\r\nname = caf\u00e9\r\n")

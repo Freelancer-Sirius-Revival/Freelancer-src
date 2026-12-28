@@ -121,6 +121,20 @@ export function codeSpans(file: FileDetail, start = 1, end = Infinity, indent = 
 /**
  * Highlight C++ code with Shiki and optionally link known symbol spans per line.
  */
+/** Lines of an INI file: comments, [Section] lines and the values. */
+export function highlightIniLines(code: string): string[] {
+  const span = (name: string, text: string) => `<span style="color:${v(name)}">${escapeHtml(text)}</span>`;
+  return code.split('\n').map((line) => {
+    const comment = line.indexOf(';');
+    const text = comment < 0 ? line : line.slice(0, comment);
+    const tail = comment < 0 ? '' : span('comment', line.slice(comment));
+    if (/^\s*\[/.test(text)) return span('type', text) + tail;
+    const equals = text.indexOf('=');
+    if (equals < 0) return escapeHtml(text) + tail;
+    return span('fg', text.slice(0, equals + 1)) + span('string', text.slice(equals + 1)) + tail;
+  });
+}
+
 export async function highlightCppLines(
   code: string,
   theme: Theme,

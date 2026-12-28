@@ -7,8 +7,8 @@
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
   import MissionBranch from '../components/MissionBranch.svelte';
   import { loadDocument, loadDocumentIndex, loadGuideDetail, loadVersions } from '../lib/data';
-  import { guideHeadings, renderGuideMarkdown, sectionId, sectionOfBlock, setRepositoryRef } from '../lib/guide-headings';
-  import { highlightCppLines } from '../lib/highlight';
+  import { guideHeadings, renderGuideMarkdown, repositoryLinesHref, sectionId, sectionOfBlock, setRepositoryRef } from '../lib/guide-headings';
+  import { highlightCppLines, highlightIniLines } from '../lib/highlight';
   import { lazyClip, mediaSizeStyle } from '../lib/guide-media';
   import { isRestoring } from '../lib/scroll-memory';
   import { DOCS_INDEX, docHref, fileHref, guideHref, symbolHref } from '../lib/router';
@@ -100,7 +100,10 @@
     let cancelled = false;
     gd.blocks.forEach((blk, idx) => {
       if (blk.type === 'excerpt') {
-        highlightCppLines(blk.code, t, undefined, blk.startLine).then((lines) => {
+        const highlighted = blk.file.toLowerCase().endsWith('.ini')
+          ? Promise.resolve(highlightIniLines(blk.code))
+          : highlightCppLines(blk.code, t, undefined, blk.startLine);
+        highlighted.then((lines) => {
           if (!cancelled) excerptHtml = { ...excerptHtml, [idx]: lines };
         });
       }
@@ -372,7 +375,11 @@
                   {/if}
                   <span class="faint"> — {blk.file}:{blk.startLine}–{blk.endLine}</span>
                 </span>
-                <a class="btn" href={excerptFileHref(idx, blk.file, blk.startLine, blk.endLine)}>Open in file →</a>
+                {#if blk.noPage}
+                  <a class="btn" href={repositoryLinesHref(blk.file, blk.startLine, blk.endLine)}>Open on GitHub →</a>
+                {:else}
+                  <a class="btn" href={excerptFileHref(idx, blk.file, blk.startLine, blk.endLine)}>Open in file →</a>
+                {/if}
               </div>
               {#if blk.caption}
                 <div class="excerpt-cap muted">{blk.caption}</div>

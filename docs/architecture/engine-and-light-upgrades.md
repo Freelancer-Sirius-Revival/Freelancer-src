@@ -99,7 +99,7 @@ caption: The three NN_FILTER_NONE conditions and the cargo bay tab for HP_TYPE_I
 
 ## Example data for guide_engine
 
-The stock INI files are binary (`BINI`). Decode a file to text before editing it; `INIReader` reads both forms. Use a separate installation and save, because the save will contain the new engine.
+The stock INI files are binary (`BINI`). [Decode a file to text](../ini/parsers.md#turning-a-bini-file-into-text) before editing it; `INIReader` reads both forms. Use a separate installation and save, because the save will contain the new engine.
 
 ### Engine section
 
