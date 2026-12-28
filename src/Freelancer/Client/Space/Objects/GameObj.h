@@ -27,7 +27,6 @@
 #include <vector>
 
 enum AttitudeClass : int;
-enum EffectType : int;
 struct SpaceCommand;
 struct EffectArch;
 struct CParticleEffect;
@@ -107,8 +106,8 @@ public:
     // Stops the effect and clears companion. False when it is not in the list. The empty entry
     // stays until the next Sweep.
     bool Remove(EffectCompanion* companion);
-    // Stops all effects, or only those of one type.
-    void Clear(EffectType effectType);
+    // Stops all effects.
+    void Clear();
     // For a part that comes off: its live effects move to newOwner, the others stop. With null
     // all stop.
     void DetachPart(long partIndex, CClientGameobj* newOwner);
@@ -228,10 +227,9 @@ public:
     unsigned char GetFlags() const { return m_Flags; }
     bool GetWatchListed() const { return m_WatchListed; }
     void AddAction(IAction* action) { m_Actions.Add(action); }
-    // RemoveEffect leaves an empty entry until the next sweep. EFT_NONE clears all effects.
+    // RemoveEffect leaves an empty entry until the next sweep.
     void InsertEffect(EffectCompanion const* companion) { m_EffectList.Insert(*companion); }
     bool RemoveEffect(EffectCompanion* companion) { return m_EffectList.Remove(companion); }
-    void ClearEffects(EffectType effectType) { m_EffectList.Clear(effectType); }
     void SweepEffects() { m_EffectList.Sweep(); }
 
     void SetOwnerPlayer(GameClientID playerID);

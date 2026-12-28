@@ -177,7 +177,7 @@ CClientGameobj::~CClientGameobj()
         m_HitEffects[index] = nullptr;
     }
 
-    m_EffectList.Clear(EFT_NONE);
+    m_EffectList.Clear();
     m_Actions.Free();
     if (m_ExplosionArch != nullptr)
         ExplosionArchRelease(m_ExplosionArch);
@@ -522,7 +522,7 @@ void CClientGameobj::Explode(Vector const* pos)
         MarkForRemoval(true);
         return;
     }
-    m_EffectList.Clear(EFT_NONE);
+    m_EffectList.Clear();
     Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
     Vector const copy = *where;
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, &copy));

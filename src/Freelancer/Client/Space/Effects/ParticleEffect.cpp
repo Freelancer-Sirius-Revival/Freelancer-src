@@ -631,18 +631,17 @@ namespace
 
     // The started parts go into companionOut and the list of listOwner, both can be null. The
     // references of the caller are released. False when no part runs.
-    bool HandOverParts(EffectArch* effectArch, CEffectBase* particle, ISoundSource* sound,
-                       CGameLight* light, CClientGameobj* listOwner, EffectCompanion* companionOut)
+    bool HandOverParts(CEffectBase* particle, ISoundSource* sound, CGameLight* light,
+                       CClientGameobj* listOwner, EffectCompanion* companionOut)
     {
         OwnedEffectCompanion parts;
-        parts.EffectArchetype = effectArch;
         parts.Sound = sound;
         parts.Effect = particle;
         parts.Light = light;
 
         bool const alive = parts.IsAlive();
         if (alive && companionOut != nullptr)
-            companionOut->Init(effectArch, particle, sound, light);
+            companionOut->Init(particle, sound, light);
         if (alive && listOwner != nullptr)
             listOwner->InsertEffect(&parts);
         return alive;
@@ -694,7 +693,7 @@ bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGam
 
     StartParts(effectArch, particle, sound, light);
 
-    return HandOverParts(effectArch, particle, sound, light, listOwner, companionOut);
+    return HandOverParts(particle, sound, light, listOwner, companionOut);
 }
 
 bool CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
@@ -748,7 +747,7 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
 
     StartParts(effectArch, particle, sound, light);
 
-    return HandOverParts(effectArch, particle, sound, light, nullptr, companionOut);
+    return HandOverParts(particle, sound, light, nullptr, companionOut);
 }
 
 // Retail: 0x00514070

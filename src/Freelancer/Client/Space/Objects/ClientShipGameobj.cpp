@@ -275,7 +275,6 @@ void CreateEffectOnGameobj(CClientGameobj* go, EffectArch* arch, long engineInde
         return;
 
     OwnedEffectCompanion companion;
-    companion.EffectArchetype = arch;
     if (GetGameOption(GAME_OPT_PARTICLES) != 0 && arch->VisEffect != nullptr &&
         arch->VisEffect->Nickname[0] != '\0')
         companion.Effect = new CParticleEffect(0);

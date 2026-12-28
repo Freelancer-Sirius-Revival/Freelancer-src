@@ -61,12 +61,8 @@ bool CCliTractorEquipFX::StartBeam()
     bool const ok = beam->Init(this);
     if (ok)
     {
-        EffectCompanion local = {nullptr, nullptr, beam, nullptr};
-        m_Host->InsertEffect(&local);
-
-        m_BeamCompanion.Clear();
-        m_BeamCompanion.Effect = beam;
-        beam->AddRef();
+        m_BeamCompanion.Init(beam, nullptr, nullptr);
+        m_Host->InsertEffect(&m_BeamCompanion);
     }
     beam->Release();
     return ok;
