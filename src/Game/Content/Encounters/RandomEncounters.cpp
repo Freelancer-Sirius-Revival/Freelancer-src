@@ -625,15 +625,13 @@ namespace
         return lane->AttackerRep != NO_AFFILIATION || PickLaneAttacker(lane);
     }
 
-    // The target is the ship named by target_ship_name, else the player's ship.
+    // The target is the ship named by target_ship_name. When it is not in the player's system at the
+    // first call, the player's ship is the target.
     void FindLaneAttackTarget(CRandEncTLParams* lane, CContentPlayerShip const* playerShip)
     {
         if (IsSetID(lane->GotoTargetID))
             return;
-        // System is set when the player enters a lane. Before that the name is looked up in the
-        // system of the player.
-        CSystemInfo* const system =
-            lane->System != nullptr ? lane->System : lane->Player->GetSystemRecord();
+        CSystemInfo* const system = lane->Player->GetSystemRecord();
         if (lane->TargetShipName.Length != 0 && system != nullptr)
         {
             WorldObjectID const targetID =

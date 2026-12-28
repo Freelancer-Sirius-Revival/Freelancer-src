@@ -53,7 +53,6 @@ namespace
     }
 } // namespace
 
-// The caller must set RankLevel and ShipArchID.
 // Retail: 0x06f31670
 NpcNameRequest::NpcNameRequest(int nameIndex, int formationSize, int escortNumber,
                                  int desig, int desigNumber)

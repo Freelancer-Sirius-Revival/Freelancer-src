@@ -23,7 +23,6 @@
 #include "Decomp/TextBuffer.h"
 
 #include <algorithm>
-#include <cstdint>
 #include <cstring>
 #include <utility>
 #include <string.h>
