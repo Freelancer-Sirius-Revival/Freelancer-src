@@ -382,28 +382,28 @@ bool CLaunchBehavior::StartLaunchSequence()
                                     &m_OuterPoint, nullptr);
 
     Vector scratch = m_MiddlePoint.translation - m_DockPoint.translation;
-    Vector dir1;
-    VecNormalize3(&scratch, &dir1);
+    Vector dockToMiddle;
+    VecNormalize3(&scratch, &dockToMiddle);
 
     scratch = m_OuterPoint.translation - m_MiddlePoint.translation;
-    Vector dir2;
-    VecNormalize3(&scratch, &dir2);
+    Vector middleToOuter;
+    VecNormalize3(&scratch, &middleToOuter);
 
-    float const dot1 = ClampedDot3(dir1, dir2);
+    float const bendCos = ClampedDot3(dockToMiddle, middleToOuter);
 
     Vector const middleZ = MatrixColumn2(m_MiddlePoint.rotation);
-    float const dot2 = ClampedDot3(middleZ, dir1);
+    float const middleFacingCos = ClampedDot3(middleZ, dockToMiddle);
 
     scratch = MatrixColumn2(m_DockPoint.rotation) + middleZ + MatrixColumn2(m_OuterPoint.rotation);
-    Vector dir3;
-    VecNormalize3(&scratch, &dir3);
+    Vector meanFacing;
+    VecNormalize3(&scratch, &meanFacing);
 
-    double const dot3 = ClampedDot3(dir1, dir3);
+    double const meanFacingCos = ClampedDot3(dockToMiddle, meanFacing);
 
-    double const straightDot1 = 0.999;
-    double const straightDot2 = 0.99;
-    double const straightDot3 = 0.9999;
-    if (dot1 > straightDot1 && dot2 > straightDot2 && dot3 > straightDot3)
+    double const straightBendCos = 0.999;
+    double const straightMiddleCos = 0.99;
+    double const straightMeanCos = 0.9999;
+    if (bendCos > straightBendCos && middleFacingCos > straightMiddleCos && meanFacingCos > straightMeanCos)
         m_StraightLaunch = true;
     else
         m_StraightLaunch = false;

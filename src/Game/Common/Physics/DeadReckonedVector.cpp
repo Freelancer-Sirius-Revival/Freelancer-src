@@ -180,30 +180,30 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
     Vector const p1 = m_Samples[1];
     Vector const p2 = m_Samples[2];
 
-    Vector d1 = p1 - p0;
-    Vector d2 = p1 - p2;
-    double const len1 = LengthXZY(d1);
-    double const len2 = LengthXZY(d2);
+    Vector newestToMiddle = p1 - p0;
+    Vector oldestToMiddle = p1 - p2;
+    double const newestLength = LengthXZY(newestToMiddle);
+    double const oldestLength = LengthXZY(oldestToMiddle);
 
     bool quadraticFit = false;
-    if (dt01 == 0.0 || dt12 == 0.0 || len1 == 0.0 || len2 == 0.0)
+    if (dt01 == 0.0 || dt12 == 0.0 || newestLength == 0.0 || oldestLength == 0.0)
     {
         // Without a curve the correction is a straight line.
         nearStraight = true;
     }
     else
     {
-        double const invLen1 = 1.0 / len1;
-        d1.x = (float)(d1.x * invLen1);
-        d1.y = (float)(d1.y * invLen1);
-        d1.z = (float)(d1.z * invLen1);
-        double const invLen2 = 1.0 / len2;
-        d2.x = (float)(d2.x * invLen2);
-        d2.y = (float)(d2.y * invLen2);
-        d2.z = (float)(d2.z * invLen2);
+        double const invNewestLength = 1.0 / newestLength;
+        newestToMiddle.x = (float)(newestToMiddle.x * invNewestLength);
+        newestToMiddle.y = (float)(newestToMiddle.y * invNewestLength);
+        newestToMiddle.z = (float)(newestToMiddle.z * invNewestLength);
+        double const invOldestLength = 1.0 / oldestLength;
+        oldestToMiddle.x = (float)(oldestToMiddle.x * invOldestLength);
+        oldestToMiddle.y = (float)(oldestToMiddle.y * invOldestLength);
+        oldestToMiddle.z = (float)(oldestToMiddle.z * invOldestLength);
 
-        double const dot = ((double)d2.x * d1.x + (double)d2.z * d1.z) +
-                           (double)d2.y * d1.y;
+        double const dot = ((double)oldestToMiddle.x * newestToMiddle.x + (double)oldestToMiddle.z * newestToMiddle.z) +
+                           (double)oldestToMiddle.y * newestToMiddle.y;
 
         // A sharp turn (dot above 0) gets no curve.
         if (dot <= 0.0)
