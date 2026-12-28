@@ -32,6 +32,7 @@ SCENARIOS = {
     "p_story_paths": "story_paths",
     "p_menus": "menus",
     "q_menus_mp": "menus_mp",
+    "q_release": "release",
     "r_not_in_full": "settings\nin_full = false",
 }
 
@@ -70,7 +71,7 @@ class SelectPassTest(unittest.TestCase):
         self.assertEqual(self.select("mp", "crash"), ["a_quick", "b_crash", "j_guide_crash", "c_mp", "d_settings_mp"])
         self.assertEqual(self.select("mp", "settings"), ["a_quick", "d_settings_mp", "r_not_in_full", "c_mp"])
 
-    def test_full_runs_engine_and_excludes_scenarios_of_story_menus_mp_compat_guide_measure_and_smoke_only(self):
+    def test_full_runs_engine_and_excludes_scenarios_of_story_menus_mp_compat_release_guide_measure_and_smoke_only(self):
         self.assertEqual(self.select("full"),
                          ["a_quick", "b_crash", "j_guide_crash", "e_missions", "n_smoke_missions",
                           "d_settings_mp", "p_menus", "c_mp", "f_full", "i_engine"])
@@ -88,6 +89,7 @@ class SelectPassTest(unittest.TestCase):
         self.assertEqual(self.select("guide"), ["g_guide", "j_guide_crash"])
         self.assertEqual(self.select("engine", "compat"), ["i_engine", "h_compat"])
         self.assertEqual(self.select("measure"), ["m_measure"])
+        self.assertEqual(self.select("release"), ["q_release"])
         self.assertEqual(self.select("story"), ["p_story"])
         self.assertEqual(self.select("story_paths"), ["p_story_paths"])
         self.assertEqual(self.select("menus_mp", "menus"), ["a_quick", "p_menus", "q_menus_mp"])

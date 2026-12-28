@@ -78,7 +78,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
-| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `rm_critical_loot`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
+| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `rm_critical_loot`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
 | `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
@@ -89,6 +89,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `story_paths` | `story_m<mission>_*`: failed missions, refused offers, reminders, limits and starts from the saves of a mission | after the same changes as `story`; not part of `full` |
 | `flhook` | `mp_flhook_*` | after changes to `plugins/flhook` or to the server's part of the plugin interface; needs the build of `plugins/flhook/FLHook.sln`; never part of the other passes |
 | `compat` | `compat_original_server`, `compat_original_client`, `compat_original_two_players` | on request and before a release; never part of the other passes |
+| `release` | `ai_fixes`, `comm_priority`, `dialog_lines`, `npc_loot`, `npc_loot_scan`, `npc_loot_transport`, `mp_detector_loot`, `mp_detector_same_ship`, `mp_solar_shield` | before a release, and after changes to the code they test; slow, so they are not part of `missions`, `mp` and `full` |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot`, `modding_*` | the pictures and clips of the guides; `modding_*` checks the example mods of the guides for modders (files in `scenarios/modding/<example>/`) |
 | `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies`, `mp_detector_third_ship`, `mp_admin_teleport_accepted` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`), whose checks run in `mp_lane_ride` and `mp_session`; `intro_movies` after changes to `movie.dll`; `mp_detector_third_ship` after changes to ship purchases or to the check of the equipment at a launch; `mp_admin_teleport_accepted` after changes to the teleport of the nav map |
 
@@ -99,10 +100,10 @@ Approximate times, without the waits for locks:
 | `quick` | 10 s |
 | `smoke` | 2 minutes |
 | `crash` | 2 minutes |
-| `missions` | 12 minutes |
+| `missions` | 9 minutes |
 | `settings` | 5.5 minutes |
 | `menus` | 2.5 minutes |
-| `mp` | 18 minutes |
+| `mp` | 20 minutes |
 | `full` | 37 minutes |
 | `menus_mp` | 3.5 minutes |
 | `engine` | 20 s |
@@ -110,6 +111,7 @@ Approximate times, without the waits for locks:
 | `story_paths` | 80 minutes |
 | `flhook` | 32 minutes |
 | `compat` | 3 minutes; the first run also copies the original installation |
+| `release` | 9 minutes |
 
 ## Source files of the probe
 

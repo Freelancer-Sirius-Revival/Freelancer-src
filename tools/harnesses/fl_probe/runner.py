@@ -4510,10 +4510,12 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
 # `in_full = false`, which only the passes of its own tiers run; `engine`
 # runs alone or in `full`; `story` (the original missions), `story_paths` (their failures, refused offers,
 # reminders and saves), `menus_mp` (the menus that need a server), `flhook` (needs the build of
-# plugins/flhook), `compat`, `guide` and `measure` run only on their own.
+# plugins/flhook), `compat`, `release` (slow scenarios of `missions` and `mp`), `guide` and `measure`
+# run only on their own.
 PASS_AREAS = ("crash", "missions", "settings", "menus", "mp")
-PASS_OWN = ("engine", "story", "story_paths", "menus_mp", "flhook", "compat", "guide", "measure")
-FULL_EXCLUDED = ("smoke", "story", "story_paths", "menus_mp", "flhook", "compat", "guide", "measure")
+PASS_OWN = ("engine", "story", "story_paths", "menus_mp", "flhook", "compat", "release", "guide", "measure")
+FULL_EXCLUDED = ("smoke", "story", "story_paths", "menus_mp", "flhook", "compat", "release", "guide",
+                 "measure")
 PASS_NAMES = ("quick", "smoke") + PASS_AREAS + ("full",) + PASS_OWN
 # The expectation set a pass applies where a scenario has it: the checks of the current build
 # (a scenario's `pass_expect` names another).
