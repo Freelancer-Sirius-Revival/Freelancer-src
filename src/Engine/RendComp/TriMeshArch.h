@@ -11,6 +11,7 @@
 #include "Shading/Shading.h"
 
 #include <cstddef>
+#include <memory>
 #include <vector>
 
 struct IMaterial;
@@ -114,10 +115,10 @@ struct TriMeshGroup
     void* MaterialContext = nullptr;
     unsigned long MinIndex = 0;                // smallest index in the file; it is subtracted from Indices
     unsigned long MaxIndex = 0;                // largest index in the file
-    unsigned short* Indices = nullptr;
+    std::unique_ptr<unsigned short[]> Indices;
     unsigned long IndexCount = 0;
-    unsigned short* EdgeIndices = nullptr;     // two for each edge, into the positions
-    float* EdgeAngles = nullptr;               // one for each edge
+    std::unique_ptr<unsigned short[]> EdgeIndices; // two for each edge, into the positions
+    std::unique_ptr<float[]> EdgeAngles;           // one for each edge
     unsigned long EdgeCount = 0;               // number of edge indices
     RpVertexSrcDesc* Vertices = nullptr;
     RpVertexSrcDesc* SharedVertices = nullptr; // those of the archetype
@@ -132,16 +133,16 @@ constexpr int UV_SKIP_VERTEX = -1;
 // The animation of the texture coordinates. The texts are the names in the file.
 struct TriMeshUVAnim
 {
-    unsigned long LookupCount;  // "UV0_anim_lookup"
-    long* Lookup;               // the vertex of each entry, or UV_SKIP_VERTEX
-    unsigned long FrameCount;   // "UV0_frame_count"
-    float* Frames;              // "UV0_anim": u and v for each entry and frame
-    float Fps;                  // "UV0_fps"
-    unsigned long Interpolate;  // "UV0_interpolate"
-    float Period;               // seconds
+    unsigned long LookupCount = 0;     // "UV0_anim_lookup"
+    std::unique_ptr<long[]> Lookup;    // the vertex of each entry, or UV_SKIP_VERTEX
+    unsigned long FrameCount = 0;      // "UV0_frame_count"
+    std::unique_ptr<float[]> Frames;   // "UV0_anim": u and v for each entry and frame
+    float Fps = 0.0f;                  // "UV0_fps"
+    unsigned long Interpolate = 0;     // "UV0_interpolate"
+    float Period = 0.0f;               // seconds
 };
 
-TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source);
+std::unique_ptr<TriMeshGroup> TriMeshGroupCopy(const TriMeshGroup* source);
 void TriMeshStreamFree(RpVertexStream* stream);
 void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest,
                        unsigned long indexCount);
@@ -186,15 +187,15 @@ public:
     };
 
     int HookUpMaterials() { return m_HookFacet.HookUpMaterials(); }
-    const std::vector<TriMeshGroup*>& GetGroups() const { return m_Groups; }
+    const std::vector<std::unique_ptr<TriMeshGroup>>& GetGroups() const { return m_Groups; }
     const TriMeshUVAnim& GetUVAnim() const { return m_UVAnim; }
 
 private:
     CHookFacet m_HookFacet;
     CRenderableFacet m_RenderableFacet;
-    std::vector<TriMeshGroup*> m_Groups;
+    std::vector<std::unique_ptr<TriMeshGroup>> m_Groups;
 public:
-    RpVertexSrcDesc Vertices;             // shared by the face groups
+    RpVertexSrcDesc Vertices = {};        // shared by the face groups
 private:
     TriMeshUVAnim m_UVAnim;
     // TriMeshArchFlag bits.
@@ -207,7 +208,8 @@ private:
     // The open face group; m_Groups.size() when none is open.
     size_t m_Cursor;
     unsigned long m_LockedMask;
-    unsigned short* m_Locked[MESH_LOCK_COUNT]; // copies of the indices of the locked channels
+    // Copies of the indices of the locked channels.
+    std::unique_ptr<unsigned short[]> m_Locked[MESH_LOCK_COUNT];
     bool m_Editing;
     IMaterialLibrary* m_MaterialLibrary;
     IRenderPipeline* m_Pipeline;
