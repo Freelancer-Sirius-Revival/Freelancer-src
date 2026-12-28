@@ -65,20 +65,23 @@ CObserver::~CObserver()
 // Helpers local to this file.
 namespace
 {
+    void SendTarget(GameClientID playerID, WorldObjectID objectID, unsigned short subObjectID,
+                    WorldObjectID targetID, unsigned short targetSubID)
+    {
+        SetTargetInfo info;
+        info.ObjectID = objectID;
+        info.SubObjID = subObjectID;
+        info.TargetObjectID = targetID;
+        info.TargetSubObjID = targetSubID;
+        g_ClientInterface->SendCommonSetTarget(playerID, info);
+    }
+
     // The client also needs the targets of the ship and of its guns.
     void SendShipTargets(GameClientID playerID, CShip const* ship)
     {
         IObjRW const* const target = ship->GetTarget();
-        unsigned short const subTarget = ship->GetSubTarget();
         if (target != nullptr)
-        {
-            SetTargetInfo msg;
-            msg.ObjectID = ship->GetID();
-            msg.SubObjID = SUBOBJ_ID_NONE;
-            msg.TargetObjectID = target->GetID();
-            msg.TargetSubObjID = subTarget;
-            g_ClientInterface->SendCommonSetTarget(playerID, msg);
-        }
+            SendTarget(playerID, ship->GetID(), SUBOBJ_ID_NONE, target->GetID(), ship->GetSubTarget());
 
         // the traversal returns only guns
         EquipTraverser walk(EQUIP_TYPE_GUN);
@@ -87,21 +90,14 @@ namespace
             CSimple* gunTarget = nullptr;
             unsigned short gunSub = SUBOBJ_ID_NONE;
             gun->GetTarget(gunTarget, gunSub);
-            if (gunTarget == nullptr)
-                continue;
-
-            SetTargetInfo msg;
-            msg.ObjectID = ship->GetID();
-            msg.SubObjID = gun->GetID();
-            msg.TargetObjectID = gunTarget->GetID();
-            msg.TargetSubObjID = gunSub;
-            g_ClientInterface->SendCommonSetTarget(playerID, msg);
+            if (gunTarget != nullptr)
+                SendTarget(playerID, ship->GetID(), gun->GetID(), gunTarget->GetID(), gunSub);
         }
     }
 } // namespace
 
 // Sends the packet that creates the object, and its targets.
-void CObserver::SendObjectCreation(GameClientID playerID, CSrvGameObject const* obj)
+void CObserver::SendObjectCreation(CSrvGameObject const* obj)
 {
     CObject* const raw = obj != nullptr ? obj->Cobj() : nullptr;
     if (raw == nullptr)
@@ -114,7 +110,7 @@ void CObserver::SendObjectCreation(GameClientID playerID, CSrvGameObject const* 
         ServerLootDesc desc;
         desc.NameOverride = 0;
         ServerLootDescFill(&desc, loot);
-        desc.MarkedBy = obj->IsMarkedBy(playerID);
+        desc.MarkedBy = obj->IsMarkedBy(m_PlayerID);
 
         ServerCreateLootRequest req;
         req.OwnerID = loot->GetOwner();
@@ -122,7 +118,7 @@ void CObserver::SendObjectCreation(GameClientID playerID, CSrvGameObject const* 
         req.Items = &desc;
         req.Count = 1;
 
-        g_ClientInterface->SendServerCreateLoot(playerID, req);
+        g_ClientInterface->SendServerCreateLoot(m_PlayerID, req);
     }
     else if (IsObjectClass(raw, CObject::CLASS_SHIP))
     {
@@ -130,12 +126,12 @@ void CObserver::SendObjectCreation(GameClientID playerID, CSrvGameObject const* 
         CShipCreateInfo info;
         CShipCreateInfoFill(&info, ship);
 
-        info.PlayerVibeHandle = g_Players[playerID].RepVibe;
-        info.MarkedBy = obj->IsMarkedBy(playerID);
+        info.PlayerVibeHandle = g_Players[m_PlayerID].RepVibe;
+        info.MarkedBy = obj->IsMarkedBy(m_PlayerID);
 
-        g_ClientInterface->SendServerCreateShip(playerID, info);
+        g_ClientInterface->SendServerCreateShip(m_PlayerID, info);
 
-        SendShipTargets(playerID, ship);
+        SendShipTargets(m_PlayerID, ship);
     }
     else if (isCounter || IsObjectClass(raw, CObject::CLASS_MINE))
     {
@@ -145,7 +141,7 @@ void CObserver::SendObjectCreation(GameClientID playerID, CSrvGameObject const* 
         if (isCounter)
             g_ClientInterface->SendServerCreateCounter(m_PlayerID, info);
         else
-            g_ClientInterface->SendServerCreateMine(playerID, info);
+            g_ClientInterface->SendServerCreateMine(m_PlayerID, info);
     }
     else if (IsObjectClass(raw, CObject::CLASS_GUIDED))
     {
@@ -157,28 +153,21 @@ void CObserver::SendObjectCreation(GameClientID playerID, CSrvGameObject const* 
 
         IObjRW const* const target = static_cast<IObjRW*>(guided->GetTarget());
         if (target != nullptr)
-        {
-            SetTargetInfo msg;
-            msg.ObjectID = guided->GetID();
-            msg.SubObjID = SUBOBJ_ID_NONE;
-            msg.TargetObjectID = target->GetID();
-            msg.TargetSubObjID = guided->GetSubTarget();
-            g_ClientInterface->SendCommonSetTarget(playerID, msg);
-        }
+            SendTarget(m_PlayerID, guided->GetID(), SUBOBJ_ID_NONE, target->GetID(), guided->GetSubTarget());
     }
 }
 
 // An object without a packet of its own also counts as created.
 void CObserver::CreateOnClient(SystemTrackedObject* record)
 {
-    SendObjectCreation(m_PlayerID, record->Object);
+    SendObjectCreation(record->Object);
     record->CreatedOnClient = true;
     record->Simulation.Reset();
 }
 
 // Orders the updates by the time since the last one, the oldest first. An object out of sight is
 // removed from the client instead.
-void CObserver::QueuePositionUpdate(GameClientID playerID, SystemTrackedObject* record, TrackedList& pending)
+void CObserver::QueuePositionUpdate(SystemTrackedObject* record, TrackedList& pending)
 {
     CSrvGameObject const* const obj = record->Object;
     if (!ShouldBeVisible(obj))
@@ -186,7 +175,7 @@ void CObserver::QueuePositionUpdate(GameClientID playerID, SystemTrackedObject* 
         ServerDestroyObjectInfo msg;
         msg.ObjectID = obj->GetID();
         msg.DestroyType = DESTROY_VANISH;
-        g_ClientInterface->SendServerDestroyObject(playerID, msg);
+        g_ClientInterface->SendServerDestroyObject(m_PlayerID, msg);
         record->CreatedOnClient = false;
         return;
     }
@@ -211,7 +200,7 @@ void CObserver::QueuePositionUpdate(GameClientID playerID, SystemTrackedObject* 
 }
 
 // The prediction goes on from the same position.
-void CObserver::SendPositionUpdate(GameClientID playerID, SystemTrackedObject* record)
+void CObserver::SendPositionUpdate(SystemTrackedObject* record)
 {
     CSrvGameObject const* const obj = record->Object;
 
@@ -234,12 +223,12 @@ void CObserver::SendPositionUpdate(GameClientID playerID, SystemTrackedObject* r
         msg.State = (unsigned char)obj->GetBehaviorID();
     }
 
-    g_ClientInterface->SendCommonUpdateObject(playerID, msg);
+    g_ClientInterface->SendCommonUpdateObject(m_PlayerID, msg);
     record->Simulation.RemoteUpdate(position, orient, m_ElapsedTime);
 }
 
 // An object out of sight keeps waiting.
-void CObserver::RetryPendingDamage(GameClientID playerID)
+void CObserver::RetryPendingDamage()
 {
     std::vector<CSrvGameObject*> retry;
     for (WorldObjectID id : m_PendingDamageIDs)
@@ -251,7 +240,7 @@ void CObserver::RetryPendingDamage(GameClientID playerID)
 
     for (CSrvGameObject const* obj : retry)
     {
-        if (!HasBandwidth(playerID))
+        if (!HasBandwidth(m_PlayerID))
             return;
 
         DamageList damage;
@@ -259,7 +248,7 @@ void CObserver::RetryPendingDamage(GameClientID playerID)
 
         obj->GetDamageList(damage, FULL_DAMAGE_LIST_CEILING);
         if (!damage.Entries.empty())
-            g_ClientInterface->SendServerDamageObject(playerID, obj->GetID(), damage);
+            g_ClientInterface->SendServerDamageObject(m_PlayerID, obj->GetID(), damage);
 
         m_PendingDamageIDs.erase(obj->GetID());
     }
@@ -273,9 +262,8 @@ void CObserver::Update(double dt)
     if (SinglePlayer())
         return;
 
-    GameClientID const playerID = m_PlayerID;
     m_ElapsedTime += dt;
-    CSrvGameObject const* const self = Server_LookupGameObject(g_Players[playerID].ShipObjectID);
+    CSrvGameObject const* const self = Server_LookupGameObject(g_Players[m_PlayerID].ShipObjectID);
     if (self != nullptr)
         m_Position = self->GetPosition();
 
@@ -295,14 +283,14 @@ void CObserver::Update(double dt)
             uncreated.push_back(record);
     }
 
-    if (!HasBandwidth(playerID))
+    if (!HasBandwidth(m_PlayerID))
         return;
     for (SystemTrackedObject* record : uncreated)
     {
         CSrvGameObject const* const obj = record->Object;
         if (!ShouldBeVisible(obj))
             continue;
-        if (!HasBandwidth(playerID))
+        if (!HasBandwidth(m_PlayerID))
             return;
 
         CreateOnClient(record);
@@ -311,20 +299,20 @@ void CObserver::Update(double dt)
 
     for (SystemTrackedObject* record : created)
     {
-        if (!HasBandwidth(playerID))
+        if (!HasBandwidth(m_PlayerID))
             return;
-        QueuePositionUpdate(playerID, record, pending);
+        QueuePositionUpdate(record, pending);
     }
 
     for (SystemTrackedObject* record : pending)
     {
-        if (!HasBandwidth(playerID))
+        if (!HasBandwidth(m_PlayerID))
             return;
-        SendPositionUpdate(playerID, record);
+        SendPositionUpdate(record);
     }
 
-    if (HasBandwidth(playerID))
-        RetryPendingDamage(playerID);
+    if (HasBandwidth(m_PlayerID))
+        RetryPendingDamage();
 }
 
 // The prediction uses the update even when the client does not know the object.
@@ -437,18 +425,9 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 
     if (node == m_Tracked.end())
     {
-        // the own ship of the player
-        GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
-        if (ownerPlayer == m_PlayerID)
-        {
+        bool const ownShip = obj->Csimple()->GetOwnerPlayer() == m_PlayerID;
+        if (ownShip || (obj->GetTypeBits() & SOLAR_TYPE_BITS) != 0)
             g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
-            return false;
-        }
-
-        if ((obj->GetTypeBits() & SOLAR_TYPE_BITS) != 0)
-        {
-            g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
-        }
         return false;
     }
 

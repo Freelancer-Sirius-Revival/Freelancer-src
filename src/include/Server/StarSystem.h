@@ -147,11 +147,11 @@ private:
     // In the order in which they were added.
     OwnedTrackedList m_Tracked;
 
-    void SendObjectCreation(GameClientID playerID, CSrvGameObject const* obj);
+    void SendObjectCreation(CSrvGameObject const* obj);
     void CreateOnClient(SystemTrackedObject* record);
-    void QueuePositionUpdate(GameClientID playerID, SystemTrackedObject* record, TrackedList& pending);
-    void SendPositionUpdate(GameClientID playerID, SystemTrackedObject* record);
-    void RetryPendingDamage(GameClientID playerID);
+    void QueuePositionUpdate(SystemTrackedObject* record, TrackedList& pending);
+    void SendPositionUpdate(SystemTrackedObject* record);
+    void RetryPendingDamage();
     // Follows the object. true when the client has to create it now; it counts as created then.
     bool TrackAndShow(CSrvGameObject* obj);
     // Stops following the object. true when the client knows it.
