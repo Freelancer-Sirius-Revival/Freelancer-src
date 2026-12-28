@@ -1189,8 +1189,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
 
     if (entry.Fate != DamageEntry::SubObjFate::NONE)
     {
-        if (Ceqobj() != nullptr)
-            m_DockQueue.clear();
+        ClearDockQueue();
         if (entry.Fate == DamageEntry::SubObjFate::LOOT)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",

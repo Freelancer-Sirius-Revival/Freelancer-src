@@ -358,6 +358,7 @@ public:
 private:
     // false for a destroyed object and outside of a system.
     bool CanAct() const;
+    void ClearDockQueue();
     // The fuse on this object, or null.
     CServerFuse* FindFuse(IDString const& fuseID);
     void SendFuse(WorldObjectID sourceID, IDString const& fuseID, unsigned short subObjID, float atT,

@@ -648,6 +648,13 @@ void CSrvEqObj::ProcessDockQueue()
     }
 }
 
+// The list of the system has the solar once for each request.
+void CSrvEqObj::ClearDockQueue()
+{
+    for (; !m_DockQueue.empty(); m_DockQueue.pop_front())
+        GetOwnerSystem()->RemoveDockingSolar(this);
+}
+
 // Whether the hardpoint HpMount of the ship is inside.
 bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 {
@@ -713,9 +720,7 @@ bool CSrvEqObj::IsShipQueued(WorldObjectID shipID) const
 // Retail: 0x06ce7c80
 void CSrvEqObj::DestroyNotify()
 {
-    // one for each request
-    for (DockRequest const& request : m_DockQueue)
-        GetOwnerSystem()->RemoveDockingSolar(this);
+    ClearDockQueue();
 
     // In single player the ship of the player stays connected.
     if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID))
@@ -842,6 +847,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
                     WorldObjectID const selfID = GetID();
                     SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_OBJECT_DYING, &selfID);
 
+                    // The requests stay: ships can still dock while the fuse burns.
                     for (DockRequest const& request : m_DockQueue)
                         GetOwnerSystem()->RemoveDockingSolar(this);
 
