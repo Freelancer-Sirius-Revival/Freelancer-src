@@ -22,6 +22,7 @@
 #include "Server/Pub.h"
 
 #include <cstring>
+#include <vector>
 
 // Helpers local to this file.
 namespace
@@ -100,22 +101,25 @@ namespace
         g_NpcShipEvents.StartTimer(npcShip, DIRECTIVE_COMM_MUTE_TIME);
     }
 
-    // Submits the op to every other ship of the formation.
+    // The other ships of the formation. Empty for a ship outside a system or a formation.
+    std::vector<CContentNpcShip*> GetFormationMates(CContentShipBase const* ship)
+    {
+        std::vector<CContentNpcShip*> mates;
+        CSystemInfo const* system = ship->GetSystem();
+        if (system == nullptr || ship->GetFormationID() == NO_FORMATION_ID)
+            return mates;
+        for (CContentNpcShip* other : system->GetSpaceObjs())
+        {
+            if (other->SpaceObjID != ship->SpaceObjID && other->GetFormationID() == ship->GetFormationID())
+                mates.push_back(other);
+        }
+        return mates;
+    }
+
     void SubmitStateToFormation(CContentShipBase const* ship, pub::AI::CBaseOp* op)
     {
-        CSystemInfo const* system = ship->GetSystem();
-        if (system == nullptr)
-            return;
-        for (CContentNpcShip const* other : system->GetSpaceObjs())
-        {
-            if (other->SpaceObjID == ship->SpaceObjID)
-                continue;
-            if (ship->GetFormationID() == NO_FORMATION_ID)
-                continue;
-            if (other->GetFormationID() != ship->GetFormationID())
-                continue;
-            pub::AI::SubmitState(other->SpaceObjID, op);
-        }
+        for (CContentNpcShip const* mate : GetFormationMates(ship))
+            pub::AI::SubmitState(mate->SpaceObjID, op);
     }
 
     void ParseGotoKind(char const* kind, uint8_t* noCruise, uint8_t* cruise)
@@ -184,71 +188,55 @@ namespace
             *failTextID = reader->GetValueInt(first + 11);
     }
 
-    // The caller owns the reference of the new directive. Null for a type without a class.
-    // Retail: 0x06f24870
-    CObjListDirective* CreateObjListDirective(ObjListDirectiveType type)
+    // The caller owns the reference of the new directive.
+    template <class Directive>
+    CObjListDirective* CreateDirective()
     {
-        switch (type)
-        {
-        case OBJLIST_AVOIDANCE: return new CObjListAvoidance();
-        case OBJLIST_DELAY: return new CObjListDelay();
-        case OBJLIST_IDLE: return new CObjListIdle();
-        case OBJLIST_GOTO_SHIP: return new CObjListGotoShip();
-        case OBJLIST_GOTO_SPLINE: return new CObjListGotoSpline();
-        case OBJLIST_GOTO_VEC: return new CObjListGotoVec();
-        case OBJLIST_TRAIL: return new CObjListTrail();
-        case OBJLIST_FOLLOW: return new CObjListFollow();
-        case OBJLIST_GUIDE: return new CObjListGuide();
-        case OBJLIST_GUIDE_SHIP: return new CObjListGuideShip();
-        case OBJLIST_FACE: return new CObjListFace();
-        case OBJLIST_SET_LIFE_TIME: return new CObjListSetLifeTime();
-        case OBJLIST_SET_PRIORITY: return new CObjListSetPriority();
-        case OBJLIST_STAY_IN_RANGE: return new CObjListStayInRange();
-        case OBJLIST_STAY_OUT_OF_RANGE: return new CObjListStayOutOfRange();
-        case OBJLIST_MAKE_NEW_FORMATION: return new CObjListMakeNewFormation();
-        case OBJLIST_FOLLOW_PLAYER: return new CObjListFollowPlayer();
-        case OBJLIST_BREAK_FORMATION: return new CObjListBreakFormation();
-        case OBJLIST_CANCEL_OBJECTIVE: return new CObjListCancelObjective();
-        case OBJLIST_DOCK: return new CObjListDock();
-        case OBJLIST_INSTANT_TRADELANE: return new CObjListInstantTradelane();
-        case OBJLIST_LAUNCH: return new CObjListLaunch();
-        case OBJLIST_WAIT_FOR_PLAYER_MANEUVER: return new CObjListWaitForPlayerManeuver();
-        case OBJLIST_TRACTOR_BEAM: return new CObjListTractorBeam();
-        default: return nullptr;
-        }
+        return new Directive();
     }
 
     struct ObjListKey
     {
         char const* Key;
-        ObjListDirectiveType Type;
+        CObjListDirective* (*Create)();
     };
 
     ObjListKey const OBJ_LIST_DIRECTIVE_KEYS[] = {
-        {"Avoidance", OBJLIST_AVOIDANCE},
-        {"BreakFormation", OBJLIST_BREAK_FORMATION},
-        {"CancelObjective", OBJLIST_CANCEL_OBJECTIVE},
-        {"Delay", OBJLIST_DELAY},
-        {"Idle", OBJLIST_IDLE},
-        {"Dock", OBJLIST_DOCK},
-        {"InstantTradelane", OBJLIST_INSTANT_TRADELANE},
-        {"Follow", OBJLIST_FOLLOW},
-        {"Guide", OBJLIST_GUIDE},
-        {"GuideShip", OBJLIST_GUIDE_SHIP},
-        {"GotoShip", OBJLIST_GOTO_SHIP},
-        {"GotoSpline", OBJLIST_GOTO_SPLINE},
-        {"GotoVec", OBJLIST_GOTO_VEC},
-        {"Face", OBJLIST_FACE},
-        {"Launch", OBJLIST_LAUNCH},
-        {"MakeNewFormation", OBJLIST_MAKE_NEW_FORMATION},
-        {"FollowPlayer", OBJLIST_FOLLOW_PLAYER},
-        {"SetPriority", OBJLIST_SET_PRIORITY},
-        {"SetLifeTime", OBJLIST_SET_LIFE_TIME},
-        {"StayInRange", OBJLIST_STAY_IN_RANGE},
-        {"StayOutOfRange", OBJLIST_STAY_OUT_OF_RANGE},
-        {"Trail", OBJLIST_TRAIL},
-        {"WaitForPlayerManeuver", OBJLIST_WAIT_FOR_PLAYER_MANEUVER},
+        {"Avoidance", CreateDirective<CObjListAvoidance>},
+        {"BreakFormation", CreateDirective<CObjListBreakFormation>},
+        {"CancelObjective", CreateDirective<CObjListCancelObjective>},
+        {"Delay", CreateDirective<CObjListDelay>},
+        {"Idle", CreateDirective<CObjListIdle>},
+        {"Dock", CreateDirective<CObjListDock>},
+        {"InstantTradelane", CreateDirective<CObjListInstantTradelane>},
+        {"Follow", CreateDirective<CObjListFollow>},
+        {"Guide", CreateDirective<CObjListGuide>},
+        {"GuideShip", CreateDirective<CObjListGuideShip>},
+        {"GotoShip", CreateDirective<CObjListGotoShip>},
+        {"GotoSpline", CreateDirective<CObjListGotoSpline>},
+        {"GotoVec", CreateDirective<CObjListGotoVec>},
+        {"Face", CreateDirective<CObjListFace>},
+        {"Launch", CreateDirective<CObjListLaunch>},
+        {"MakeNewFormation", CreateDirective<CObjListMakeNewFormation>},
+        {"FollowPlayer", CreateDirective<CObjListFollowPlayer>},
+        {"SetPriority", CreateDirective<CObjListSetPriority>},
+        {"SetLifeTime", CreateDirective<CObjListSetLifeTime>},
+        {"StayInRange", CreateDirective<CObjListStayInRange>},
+        {"StayOutOfRange", CreateDirective<CObjListStayOutOfRange>},
+        {"Trail", CreateDirective<CObjListTrail>},
+        {"WaitForPlayerManeuver", CreateDirective<CObjListWaitForPlayerManeuver>},
     };
+
+    // Null for a key that is no directive.
+    ObjListKey const* FindDirectiveKey(INIReader* reader)
+    {
+        for (ObjListKey const& entry : OBJ_LIST_DIRECTIVE_KEYS)
+        {
+            if (reader->IsValue(entry.Key))
+                return &entry;
+        }
+        return nullptr;
+    }
 } // namespace
 
 // Retail: 0x06f25260
@@ -265,22 +253,12 @@ void __cdecl LoadObjList(INIReader* reader, MissionDirectiveList* list, unsigned
         if (reader->IsValue("system"))
             continue;
 
-        ObjListDirectiveType type = OBJLIST_UNKNOWN;
-        for (int index = 0;
-             index < (int)(sizeof(OBJ_LIST_DIRECTIVE_KEYS) / sizeof(OBJ_LIST_DIRECTIVE_KEYS[0]));
-             ++index)
-        {
-            if (reader->IsValue(OBJ_LIST_DIRECTIVE_KEYS[index].Key))
-            {
-                type = OBJ_LIST_DIRECTIVE_KEYS[index].Type;
-                break;
-            }
-        }
-        if (type == OBJLIST_UNKNOWN)
+        ObjListKey const* const entry = FindDirectiveKey(reader);
+        if (entry == nullptr)
             continue;
 
         RefHandle<CObjListDirective> directive;
-        directive.Adopt(CreateObjListDirective(type));
+        directive.Adopt(entry->Create());
         directive->SetName(reader->GetLinePtr());
         directive->Parse(reader);
         list->push_back(directive);
@@ -726,20 +704,10 @@ bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
         npcShip->Longevity = (float)m_LifeTime;
         npcShip->LifeTime = (float)m_LifeTime;
     }
-    CSystemInfo const* system = ship->GetSystem();
-    if (system != nullptr)
+    for (CContentNpcShip* mate : GetFormationMates(ship))
     {
-        for (CContentNpcShip* other : system->GetSpaceObjs())
-        {
-            if (ship->SpaceObjID == other->SpaceObjID)
-                continue;
-            if (ship->GetFormationID() == NO_FORMATION_ID)
-                continue;
-            if (other->GetFormationID() != ship->GetFormationID())
-                continue;
-            other->Longevity = (float)m_LifeTime;
-            other->LifeTime = (float)m_LifeTime;
-        }
+        mate->Longevity = (float)m_LifeTime;
+        mate->LifeTime = (float)m_LifeTime;
     }
     ship->AdvanceDirective();
     return true;
