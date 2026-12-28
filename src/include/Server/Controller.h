@@ -214,7 +214,7 @@ template <> struct MessageRecord<Message::TETHER_OBJECT>            { using Type
 // Content's StoryLauncher creates the story with a CStoryCreateParms. The server passes the
 // object on unread.
 struct CCreateParms { virtual ~CCreateParms() = default; };  // retail: CreateParms
-struct CStoryCreateParms final : CCreateParms { GameClientID PlayerID; };
+struct CStoryCreateParms final : CCreateParms { GameClientID PlayerID = NO_CLIENT_ID; };
 
 // Returns NO_CONTROLLER_ID on a failure. During a broadcast the controller joins the list
 // afterwards.

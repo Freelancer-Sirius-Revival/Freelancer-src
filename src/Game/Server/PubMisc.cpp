@@ -76,13 +76,11 @@ void Server_ExpireTimers(float dt)
             expired.splice(expired.end(), s_Timers, timer);
             if (expired.size() == MAX_EXPIRED_PER_TICK)
             {
-                FixedString<256> text;
-                Server_FormatTString256(&text,
-                    "%u timers are trying to fire on the same frame.  Only %u will fire now.  "
-                    "The next ones will fire on the next frame.",
-                    (unsigned int)(s_Timers.size() + expired.size()), MAX_EXPIRED_PER_TICK);
-                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                      __FILE__, __LINE__, text.Data);
+                g_Fdump(FDUMP_WARNING,
+                        "%s(%d) : *** WARNING: %u timers are trying to fire on the same frame.  "
+                        "Only %u will fire now.  The next ones will fire on the next frame.",
+                        __FILE__, __LINE__, (unsigned int)(s_Timers.size() + expired.size()),
+                        MAX_EXPIRED_PER_TICK);
             }
         }
     }

@@ -193,46 +193,16 @@ HRESULT GunAttributeTable::HasAttribute(const char* name)
     return S_OK;
 }
 
-// During a ForEach the node is only marked, otherwise it is removed.
 // Retail: 0x1001b5e0
 HRESULT GunAttributeTable::RemoveAttribute(const char* name)
 {
     if (name == nullptr)
         return E_POINTER;
-    Node const* const head = &m_Buckets[m_Hash(name) & m_Mask];
-    Node* node = head->Next;
-    while (node != head)
-    {
-        Node* const next = node->Next;
-        if ((node->Bucket & REMOVED_BIT) != 0)
-        {
-            UnlinkAndFree(node);
-        }
-        else
-        {
-            GunAttribute* const attribute = node->Value;
-            if (m_Compare(attribute, name))
-            {
-                if (m_IterationDepth == 0)
-                {
-                    UnlinkAndFree(node);
-                    --m_Count;
-                }
-                else if ((node->Bucket & REMOVED_BIT) == 0)
-                {
-                    node->Bucket |= REMOVED_BIT;
-                    node->Value = nullptr;
-                    --m_Count;
-                }
-                if (attribute == nullptr)
-                    return GUN_E_ATTRIBUTENOTFOUND;
-                delete attribute;
-                return S_OK;
-            }
-        }
-        node = next;
-    }
-    return GUN_E_ATTRIBUTENOTFOUND;
+    GunAttribute const* const attribute = Remove(name);
+    if (attribute == nullptr)
+        return GUN_E_ATTRIBUTENOTFOUND;
+    delete attribute;
+    return S_OK;
 }
 
 // Retail: 0x1001b700
@@ -248,46 +218,14 @@ bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* n
 {
     (void)node;
     GunAttributeTable* const destination = static_cast<GunAttributeTable*>(destinationIn);
-    GunAttribute* const copy = new (std::nothrow) GunAttribute(*attribute);
+    std::unique_ptr<GunAttribute> copy(new (std::nothrow) GunAttribute(*attribute));
     if (copy == nullptr)
         return false;
 
-    Node const* const head = &destination->m_Buckets[destination->m_Hash(attribute->Name) & destination->m_Mask];
-    Node* current = head->Next;
-    while (current != head)
-    {
-        Node* const next = current->Next;
-        if ((current->Bucket & REMOVED_BIT) != 0)
-        {
-            UnlinkAndFree(current);
-        }
-        else
-        {
-            GunAttribute* const old = current->Value;
-            if (destination->m_Compare(old, attribute->Name))
-            {
-                if (destination->m_IterationDepth == 0)
-                {
-                    UnlinkAndFree(current);
-                    --destination->m_Count;
-                }
-                else
-                {
-                    destination->MarkRemoved(current, nullptr, nullptr);
-                }
-                if (old != nullptr)
-                    delete old;
-                break;
-            }
-        }
-        current = next;
-    }
-
-    if (!destination->LinkFront(copy, destination->m_Hash(copy->Name) & destination->m_Mask))
-    {
-        delete copy;
+    delete destination->Remove(attribute->Name);
+    if (!destination->LinkFront(copy.get(), destination->m_Hash(copy->Name) & destination->m_Mask))
         return false;
-    }
+    copy.release();
     return true;
 }
 

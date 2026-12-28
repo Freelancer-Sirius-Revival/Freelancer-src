@@ -141,6 +141,8 @@ public:
     void Trigger(WorldObjectID sourceID, unsigned short subObjID) override;
 
 private:
+    void PickIntactItem();
+
     CacheString m_Hardpoint; // hardpoint
     DamageEntry::SubObjFate m_Fate; // fate: debris, disappear, loot
 };

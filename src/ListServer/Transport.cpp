@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <memory>
 #include <new>
 
 const GUID FREELANCER_APP_GUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
@@ -174,7 +175,7 @@ HRESULT Transport::HandleIndicateConnect(DPNMSG_INDICATE_CONNECT* indicate)
         NoteRefusal("(unreadable address)", "address");
         return E_FAIL;
     }
-    Peer* const peer = new (std::nothrow) Peer;
+    std::unique_ptr<Peer> peer(new (std::nothrow) Peer);
     if (peer == nullptr)
         return E_OUTOFMEMORY;
     peer->Address = address;
@@ -195,11 +196,10 @@ HRESULT Transport::HandleIndicateConnect(DPNMSG_INDICATE_CONNECT* indicate)
     LeaveCriticalSection(&m_Lock);
     if (limit != nullptr)
     {
-        delete peer;
         NoteRefusal(address, limit);
         return E_FAIL;
     }
-    indicate->pvPlayerContext = peer;
+    indicate->pvPlayerContext = peer.release();
     indicate->pvReplyData = nullptr;
     indicate->dwReplyDataSize = 0;
     return S_OK;

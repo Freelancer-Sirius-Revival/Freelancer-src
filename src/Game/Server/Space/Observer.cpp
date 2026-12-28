@@ -60,8 +60,6 @@ CObserver::CObserver(GameClientID playerID)
 // Retail: 0x06cf52d0
 CObserver::~CObserver()
 {
-    for (SystemTrackedObject* record : m_Tracked)
-        delete record;
 }
 
 // Helpers local to this file.
@@ -277,8 +275,9 @@ void CObserver::Update(double dt)
     TrackedList uncreated;
     TrackedList created;
     TrackedList pending;
-    for (SystemTrackedObject* record : m_Tracked)
+    for (std::unique_ptr<SystemTrackedObject> const& tracked : m_Tracked)
     {
+        SystemTrackedObject* const record = tracked.get();
         if (record->CreatedOnClient)
         {
             created.push_back(record);
@@ -330,7 +329,7 @@ void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
     if (SinglePlayer())
         return;
 
-    for (SystemTrackedObject* const tracked : m_Tracked)
+    for (std::unique_ptr<SystemTrackedObject> const& tracked : m_Tracked)
     {
         if (tracked->Object->GetID() != rec->ObjectID)
             continue;
@@ -400,7 +399,7 @@ void CObserver::CreateSolarForPlayer(CSolarCreateInfo const* info, CSrvGameObjec
 // Retail: 0x06cf6730
 void CObserver::SendRemoteCargoUpdate(CSrvGameObject const* obj)
 {
-    std::list<SystemTrackedObject*>::iterator const node = FindByPointer(obj);
+    OwnedTrackedList::iterator const node = FindByPointer(obj);
     if (node == m_Tracked.end())
         return;
     if (!(*node)->CreatedOnClient)
@@ -429,7 +428,7 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
     wire.ObjectID = obj->GetID();
     wire.DestroyType = (unsigned int)kind;
 
-    std::list<SystemTrackedObject*>::iterator const node = FindByID(wire.ObjectID);
+    OwnedTrackedList::iterator const node = FindByID(wire.ObjectID);
 
     if (node == m_Tracked.end())
     {
@@ -448,13 +447,11 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
         return false;
     }
 
-    SystemTrackedObject* const record = *node;
-    if (record->CreatedOnClient)
+    if ((*node)->CreatedOnClient)
     {
         g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
     }
 
-    delete record;
     m_Tracked.erase(node);
     return true;
 }
@@ -655,11 +652,10 @@ bool CObserver::TrackAndShow(CSrvGameObject* obj)
 
 bool CObserver::Untrack(WorldObjectID objID)
 {
-    TrackedList::iterator const node = FindByID(objID);
+    OwnedTrackedList::iterator const node = FindByID(objID);
     if (node == m_Tracked.end())
         return false;
     bool const wasCreatedOnClient = (*node)->CreatedOnClient;
-    delete *node;
     m_Tracked.erase(node);
     return wasCreatedOnClient;
 }
@@ -668,13 +664,11 @@ bool CObserver::Untrack(WorldObjectID objID)
 // Retail: 0x06cf7140
 SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 {
-    SystemTrackedObject* const record = new SystemTrackedObject;
+    SystemTrackedObject* const record = m_Tracked.emplace_back(std::make_unique<SystemTrackedObject>()).get();
     record->Object = obj;
 
     // in single player the client gets every object at once
     record->CreatedOnClient = SinglePlayer();
-
-    m_Tracked.push_back(record);
 
     if (record->CreatedOnClient)
         return record;
@@ -769,9 +763,9 @@ bool CObserver::IsObjectIDVisible(WorldObjectID objID)
     return IsObjectVisible(obj);
 }
 
-std::list<SystemTrackedObject*>::iterator CObserver::FindByID(WorldObjectID objID)
+CObserver::OwnedTrackedList::iterator CObserver::FindByID(WorldObjectID objID)
 {
-    for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
+    for (OwnedTrackedList::iterator node = m_Tracked.begin();
          node != m_Tracked.end(); ++node)
     {
         if ((*node)->Object->GetID() == objID)
@@ -780,9 +774,9 @@ std::list<SystemTrackedObject*>::iterator CObserver::FindByID(WorldObjectID objI
     return m_Tracked.end();
 }
 
-std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObject const* obj)
+CObserver::OwnedTrackedList::iterator CObserver::FindByPointer(CSrvGameObject const* obj)
 {
-    for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
+    for (OwnedTrackedList::iterator node = m_Tracked.begin();
          node != m_Tracked.end(); ++node)
     {
         if ((*node)->Object == obj)
@@ -803,7 +797,7 @@ bool CObserver::IsObjectVisible(CSrvGameObject const* obj)
     if (obj->Csimple()->GetOwnerPlayer() == m_PlayerID)
         return true;
 
-    std::list<SystemTrackedObject*>::iterator const node = FindByPointer(obj);
+    OwnedTrackedList::iterator const node = FindByPointer(obj);
     if (node != m_Tracked.end())
         return (*node)->CreatedOnClient;
 
@@ -813,7 +807,7 @@ bool CObserver::IsObjectVisible(CSrvGameObject const* obj)
 // Retail: 0x06cf7440
 void CObserver::CollectCreatedOwners(std::set<GameClientID>* owners)
 {
-    for (SystemTrackedObject const* const record : m_Tracked)
+    for (std::unique_ptr<SystemTrackedObject> const& record : m_Tracked)
     {
         CSrvGameObject const* const obj = record->Object;
         if (obj == nullptr)

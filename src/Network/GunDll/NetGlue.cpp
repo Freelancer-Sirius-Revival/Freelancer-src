@@ -13,8 +13,6 @@
 
 #include <new>
 
-GUID g_GunInstanceGUID = {};
-
 HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result)
 {
     GunTransportEvent event;
@@ -128,7 +126,8 @@ HRESULT __stdcall CNetSink::OnDisconnected(HRESULT reason)
 HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* host, unsigned long port,
                                          GUID application, CNetSinkBase* sink)
 {
-    GUID instance = g_GunInstanceGUID;
+    // GUID_NULL means any session instance.
+    GUID const instance = {};
     CGunDP8Client* client = nullptr;
     CGunQueue* queue = nullptr;
     if (!comInit->IsAllocatorReady())

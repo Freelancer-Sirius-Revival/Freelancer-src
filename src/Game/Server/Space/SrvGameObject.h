@@ -15,6 +15,7 @@
 #include "Common/Object.h"
 #include "Common/Archetype.h"
 #include "Common/DamageList.h"
+#include "Common/DirectiveOps.h"
 #include "Server/Exports.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
@@ -599,13 +600,20 @@ public:
     struct EquipState
     {
         SubObjectID::EquipIDMaker EquipIDs;
-        void const* Data;
+        void const* Data = nullptr;
     };
 
     void SetEquipState(EquipState const& state);
 
-    // Protects the ship until LaunchComplete.
-    void ApplyLaunchInvincibility();
+    // Protects the ship until LaunchComplete. launchObjID is the object it leaves.
+    void ApplyLaunchInvincibility(WorldObjectID launchObjID);
+    bool IsLaunching() const { return m_LaunchInvincible; }
+    WorldObjectID GetLaunchObjectID() const { return m_LaunchObjID; }
+
+    // Decomp-only: the ship of a multiplayer client has arrived through a jump gate or hole. The
+    // protection of the jump lasts until JumpInComplete.
+    void BeginJumpIn();
+    bool IsJumpingIn() const { return m_JumpingIn; }
 
     void TickZoneDamage(float dt);
 
@@ -623,6 +631,9 @@ public:
     WorldObjectID DockedObjID;           // The dock object that the ship leaves through, 0 in normal
                                          // flight. Update then only waits until the ship is gone.
 private:
+    // Decomp-only: ends a launch or an arrival that the client has not reported in time.
+    void TickReportTimeout(float dt);
+
     float m_DockExitTimer;                  // seconds that an AI ship waits in multiplayer
     // A request is open.
     bool m_DockInUse;
@@ -635,6 +646,10 @@ private:
     void const* m_EquipStateData;
     // The protection of ApplyLaunchInvincibility is active.
     bool m_LaunchInvincible;
+    WorldObjectID m_LaunchObjID;
+    bool m_JumpingIn;
+    // Seconds that the client has left to report the end of the launch or of the arrival.
+    float m_ReportTimeout;
     float m_AccumulatedDamage;
     float m_AccumulatedDamageTime;
 
@@ -902,11 +917,17 @@ CSrvGameObject* Server_LookupGameObject(WorldObjectID objID);
 // null for a destroyed object, too.
 CSrvGameObject* Server_LookupLiveObject(WorldObjectID flid);
 
-// Where a player who leaves a base appears. outObjID is 0 and outKind (the index in LaunchPos) is
-// -1 when it is not at an object. Clears the ExitedBaseID of the player.
-class Quaternion;
-void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, int* outKind,
-                              Vector* outPos, Quaternion* outOrient);
+// Where a player who leaves a base appears.
+struct LaunchPoint
+{
+    WorldObjectID ObjectID = NO_OBJECT_ID;  // NO_OBJECT_ID when the point is not at an object
+    int Port = pub::AI::NO_DOCK_PORT;       // the index in LaunchPos
+    Vector Position = {};
+    Quaternion Orientation = {};
+};
+
+// Clears the ExitedBaseID of the player.
+LaunchPoint Server_GetLaunchPosition(GameClientID playerID);
 
 // Asks the controllers for a free terminal of the object. pub::AI::NO_DOCK_PORT when none of them
 // calls pub::ReportFreeTerminal.

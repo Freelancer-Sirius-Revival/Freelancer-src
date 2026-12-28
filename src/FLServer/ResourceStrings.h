@@ -7,10 +7,6 @@
 #pragma once
 
 #include <windows.h>
-#include <vector>
-
-// In load order.
-extern std::vector<HMODULE> g_ResourceDlls;
 
 // Returns the module's ids base, (index << 16).
 unsigned int AddResourceDll(HMODULE module);
@@ -19,5 +15,5 @@ unsigned int AddResourceDll(HMODULE module);
 // buf is null. A missing string gives 0 and an empty buf.
 int LoadResourceString(HMODULE module, unsigned int id, wchar_t* buf, int bufChars);
 
-// An ids value whose DLL index is not in g_ResourceDlls reads from the EXE.
+// An ids value with an unknown DLL index reads from the EXE.
 int LoadIDsString(unsigned int ids, wchar_t* buf, int bufChars);

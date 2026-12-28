@@ -105,17 +105,14 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString const& charID)
     std::list<CaseInsensitiveWString>::iterator it = Characters.begin();
     for (; it != Characters.end(); ++it)
     {
-        char hash[MAX_PATH];
-        char fileName[MAX_PATH];
-        Server_AccountDirName(hash, it->c_str());
-        _makepath(fileName, nullptr, "", hash, "fl");
-        if (charID.compare(0, charID.size(), fileName, strlen(fileName)) != 0)
+        std::string const fileName = Server_AccountDirName(it->c_str()) + ".fl";
+        if (charID.compare(0, charID.size(), fileName.c_str()) != 0)
             continue;
 
         char accountPath[MAX_PATH];
         Server_BuildAccountDir(accountPath, Name.c_str());
         char filePath[MAX_PATH];
-        _makepath(filePath, nullptr, accountPath, hash, "fl");
+        _makepath(filePath, nullptr, accountPath, fileName.c_str(), nullptr);
         _unlink(filePath);
         Characters.erase(it);
         return;

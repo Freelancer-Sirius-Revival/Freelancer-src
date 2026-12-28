@@ -182,12 +182,12 @@ the fields of this table. `Info` points to a record of `Server/IServerTypes.h`.
 | `DECOMP_SERVER_CHARACTER_SELECT` | Info CharacterID. |
 | `DECOMP_SERVER_CREATE_CHARACTER` | Info CreateCharacterInfo. |
 | `DECOMP_SERVER_DESTROY_CHARACTER` | Info CharacterID. |
-| `DECOMP_SERVER_BASE_ENTER` | ObjectID the base. |
+| `DECOMP_SERVER_BASE_ENTER` | ObjectID the base. Not for a [refused report](security.md#player-reports). |
 | `DECOMP_SERVER_BASE_EXIT` | ObjectID the base. |
 | `DECOMP_SERVER_GOOD_SELL` | Info GFGoodSellInfo. |
 | `DECOMP_SERVER_PLAYER_LAUNCH` | ObjectID the new ship. |
-| `DECOMP_SERVER_LAUNCH_COMPLETE` | ObjectID the ship, Value the object it left. ClientID 0. |
-| `DECOMP_SERVER_JUMP_IN_COMPLETE` | ObjectID the ship, Value the system. ClientID 0. |
+| `DECOMP_SERVER_LAUNCH_COMPLETE` | ObjectID the ship, Value the object it left. ClientID 0. In multiplayer once per launch, from the owner of the ship. |
+| `DECOMP_SERVER_JUMP_IN_COMPLETE` | ObjectID the ship, Value the system. ClientID 0. In multiplayer once per jump, from the owner of the ship. |
 | `DECOMP_SERVER_SYSTEM_SWITCH_OUT_COMPLETE` | ObjectID the ship. |
 | `DECOMP_SERVER_SHIP_UPDATE` | ObjectID the ship, Info SPObjUpdateInfo. |
 | `DECOMP_SERVER_MUNITION_COLLISION` | Info SPMunitionCollisionInfo. |

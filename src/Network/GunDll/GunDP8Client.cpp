@@ -18,6 +18,7 @@
 #include <mmsystem.h>
 
 #include <cstring>
+#include <memory>
 #include <new>
 #include <wchar.h>
 
@@ -56,31 +57,17 @@ namespace
 HRESULT __stdcall CGunDP8Client::Create(CGunDP8Client** client, CGunAllocator* newAllocator,
                                         CGunNetCallbacks* newCallbacks, CGunQueue* newQueue)
 {
-    CGunDP8Client* newClient = nullptr;
-    HRESULT result;
-    if (newAllocator == nullptr || newCallbacks == nullptr || client == nullptr)
-    {
-        result = E_INVALIDARG;
-    }
-    else
-    {
-        newClient = new (std::nothrow) CGunDP8Client(newAllocator, newCallbacks, newQueue);
-        if (newClient == nullptr)
-        {
-            result = E_OUTOFMEMORY;
-        }
-        else
-        {
-            result = newClient->Init();
-            if (result < 0)
-            {
-                delete newClient;
-                newClient = nullptr;
-            }
-        }
-    }
-    if (client != nullptr)
-        *client = newClient;
+    if (client == nullptr)
+        return E_INVALIDARG;
+    *client = nullptr;
+    if (newAllocator == nullptr || newCallbacks == nullptr)
+        return E_INVALIDARG;
+    std::unique_ptr<CGunDP8Client> newClient(new (std::nothrow) CGunDP8Client(newAllocator, newCallbacks, newQueue));
+    if (newClient == nullptr)
+        return E_OUTOFMEMORY;
+    const HRESULT result = newClient->Init();
+    if (result >= 0)
+        *client = newClient.release();
     return result;
 }
 
@@ -178,6 +165,13 @@ HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const 
     return result;
 }
 
+std::unique_ptr<CGunRecordReader> CGunDP8Client::CreateReader(const void* data, unsigned long size)
+{
+    if (size == 0)
+        return nullptr;
+    return std::unique_ptr<CGunRecordReader>(new (std::nothrow) CGunRecordReader(
+        static_cast<const unsigned char*>(data), size, &m_RecordContext, this));
+}
 
 void CGunDP8Client::HandleReceive(const void* body, unsigned long context)
 {
@@ -220,12 +214,9 @@ void CGunDP8Client::HandleConnectComplete(void* body, unsigned long context)
         outcome = complete->hResultCode == DPNERR_HOSTREJECTEDCONNECTION ? GUN_CONNECT_REJECTED : GUN_CONNECT_FAILED;
     GunStripTransportRecords(reinterpret_cast<const unsigned char**>(const_cast<const void**>(&complete->pvApplicationReplyData)),
                              &complete->dwApplicationReplyDataSize, this, &m_RecordContext, complete->dwSize);
-    CGunRecordReader* reader = nullptr;
-    if (complete->dwApplicationReplyDataSize > 0)
-        reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(complete->pvApplicationReplyData),
-                                                     complete->dwApplicationReplyDataSize, &m_RecordContext, this);
-    m_Callbacks->OnConnectComplete(complete->hAsyncOp, outcome, reader, context);
-    delete reader;
+    std::unique_ptr<CGunRecordReader> const reader =
+        CreateReader(complete->pvApplicationReplyData, complete->dwApplicationReplyDataSize);
+    m_Callbacks->OnConnectComplete(complete->hAsyncOp, outcome, reader.get(), context);
 }
 
 void CGunDP8Client::HandleSendComplete(const void* body, unsigned long context)
@@ -253,12 +244,9 @@ void CGunDP8Client::HandleTerminateSession(const void* body, unsigned long conte
         reason = GUN_TERMINATE_HOST;
     else
         reason = terminate->hResultCode != DPNERR_USERCANCEL ? GUN_TERMINATE_OTHER : GUN_TERMINATE_CANCELLED;
-    CGunRecordReader* reader = nullptr;
-    if (terminate->dwTerminateDataSize > 0)
-        reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(terminate->pvTerminateData),
-                                                     terminate->dwTerminateDataSize, &m_RecordContext, this);
-    m_Callbacks->OnTerminateSession(reason, reader, context);
-    delete reader;
+    std::unique_ptr<CGunRecordReader> const reader =
+        CreateReader(terminate->pvTerminateData, terminate->dwTerminateDataSize);
+    m_Callbacks->OnTerminateSession(reason, reader.get(), context);
 }
 
 // Handles one item of the transport queue on the thread that dispatches it.
@@ -400,89 +388,100 @@ CGunQueue* CGunDP8Client::GetQueue() const
     return m_Queue;
 }
 
-// The host is a name of at most 64 characters or an IPv4 address. The local port is a free one
-// that is found by binding a socket for a moment. DirectPlay is initialised a second time here;
-// the result does not matter.
+// Helpers local to this file.
+namespace
+{
+    HRESULT CreateTCPAddress(IDirectPlay8Address** address)
+    {
+        const HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_ADDRESS, nullptr, CLSCTX_ALL,
+                                                GUN_IID_DIRECT_PLAY8_ADDRESS, reinterpret_cast<void**>(address));
+        if (result < 0)
+            return result;
+        return (*address)->SetSP(&GUN_CLSID_TCP_IP_PROVIDER);
+    }
+
+    // The host is a name of at most 63 characters or an IPv4 address. A longer name fails.
+    HRESULT SetHost(IDirectPlay8Address* address, GunConnectRequest const& request)
+    {
+        wchar_t hostText[HOST_NAME_CHARS];
+        if (request.Host == nullptr)
+            wsprintfW(hostText, GUN_DOTTED_FORMAT, request.HostPort.Address[0], request.HostPort.Address[1],
+                      request.HostPort.Address[2], request.HostPort.Address[3]);
+        else if (MultiByteToWideChar(CP_ACP, 0, request.Host, -1, hostText, HOST_NAME_CHARS) == 0)
+            return E_INVALIDARG;
+        const HRESULT result = address->AddComponent(DPNA_KEY_HOSTNAME, hostText,
+                                                     ((DWORD)wcslen(hostText) + 1) * sizeof(wchar_t),
+                                                     DPNA_DATATYPE_STRING);
+        if (result < 0)
+            return result;
+        const DWORD port = request.HostPort.Port;
+        return address->AddComponent(DPNA_KEY_PORT, &port, sizeof(port), DPNA_DATATYPE_DWORD);
+    }
+
+    // Found by binding a socket for a moment. 0 when that fails.
+    DWORD FindFreeLocalPort()
+    {
+        const SOCKET socketObject = socket(AF_INET, SOCK_DGRAM, 0);
+        if (socketObject == INVALID_SOCKET)
+            return 0;
+        sockaddr_in local;
+        std::memset(&local, 0, sizeof(local));
+        local.sin_family = AF_INET;
+        if (bind(socketObject, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) == 0)
+        {
+            int length = sizeof(local);
+            if (getsockname(socketObject, reinterpret_cast<sockaddr*>(&local), &length) < 0)
+                local.sin_port = 0;
+        }
+        closesocket(socketObject);
+        return ntohs(local.sin_port);
+    }
+} // namespace
+
+// DirectPlay is initialised a second time here; the result does not matter.
+HRESULT CGunDP8Client::StartConnect(GunConnectRequest const& request, IDirectPlay8Address* hostAddress,
+                                    IDirectPlay8Address* deviceAddress)
+{
+    DPN_APPLICATION_DESC desc;
+    std::memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(DPN_APPLICATION_DESC);
+    desc.dwFlags = DPNSESSION_CLIENT_SERVER;
+    desc.guidApplication = request.Application;
+    desc.guidInstance = request.Instance;
+
+    m_DirectPlay->Initialize(this, &CGunDP8Client::MessageHandler, 0);
+    DPNHANDLE handle = 0;
+    const HRESULT result = m_DirectPlay->Connect(&desc, hostAddress, deviceAddress, nullptr, nullptr, nullptr, 0,
+                                                 nullptr, &handle, 0);
+    if (request.HandleOut != nullptr)
+        *request.HandleOut = handle;
+    return result == DPNSUCCESS_PENDING ? S_OK : result;
+}
+
+// Without a free local port DirectPlay chooses one.
 // A failure closes the transport, which posts a TERMINATE_SESSION.
 // Retail: 0x10030610
 HRESULT CGunDP8Client::DoConnect(GunConnectRequest const* request)
 {
-    DPN_APPLICATION_DESC desc;
-    std::memset(&desc, 0, sizeof(desc));
-    desc.guidApplication = request->Application;
-    desc.guidInstance = request->Instance;
-    IDirectPlay8Address* hostAddress = nullptr;
     IDirectPlay8Address* deviceAddress = nullptr;
-    DWORD port = 0;
-    desc.dwSize = sizeof(DPN_APPLICATION_DESC);
-    desc.dwFlags = DPNSESSION_CLIENT_SERVER;
-    desc.pwszPassword = nullptr;
-    DPNHANDLE handle;
-    wchar_t hostText[HOST_NAME_CHARS];
-    HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_ADDRESS, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_ADDRESS,
-                                      reinterpret_cast<void**>(&deviceAddress));
+    IDirectPlay8Address* hostAddress = nullptr;
+    HRESULT result = CreateTCPAddress(&deviceAddress);
     if (result >= 0)
-        result = deviceAddress->SetSP(&GUN_CLSID_TCP_IP_PROVIDER);
+        result = CreateTCPAddress(&hostAddress);
     if (result >= 0)
-        result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_ADDRESS, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_ADDRESS,
-                                  reinterpret_cast<void**>(&hostAddress));
-    if (result >= 0)
-        result = hostAddress->SetSP(&GUN_CLSID_TCP_IP_PROVIDER);
+        result = SetHost(hostAddress, *request);
     if (result >= 0)
     {
-        if (request->Host != nullptr)
-            MultiByteToWideChar(CP_ACP, 0, request->Host, -1, hostText, HOST_NAME_CHARS);
-        else
-            wsprintfW(hostText, GUN_DOTTED_FORMAT, request->HostPort.Address[0], request->HostPort.Address[1],
-                      request->HostPort.Address[2], request->HostPort.Address[3]);
-        result = hostAddress->AddComponent(DPNA_KEY_HOSTNAME, hostText,
-                                           ((DWORD)wcslen(hostText) + 1) * sizeof(wchar_t), DPNA_DATATYPE_STRING);
-        if (result >= 0)
-        {
-            port = request->HostPort.Port;
-            result = hostAddress->AddComponent(DPNA_KEY_PORT, &port, sizeof(port), DPNA_DATATYPE_DWORD);
-        }
-        if (result >= 0)
-        {
-            const SOCKET socketObject = socket(AF_INET, SOCK_DGRAM, 0);
-            if (socketObject != INVALID_SOCKET)
-            {
-                sockaddr_in local;
-                std::memset(&local, 0, sizeof(local));
-                local.sin_family = AF_INET;
-                if (bind(socketObject, reinterpret_cast<const sockaddr*>(&local), sizeof(local)) == 0)
-                {
-                    int length = sizeof(local);
-                    if (getsockname(socketObject, reinterpret_cast<sockaddr*>(&local), &length) < 0)
-                        local.sin_port = 0;
-                }
-                closesocket(socketObject);
-                if (local.sin_port != 0)
-                {
-                    DWORD localPort = ntohs(local.sin_port);
-                    result = deviceAddress->AddComponent(DPNA_KEY_PORT, &localPort, sizeof(localPort),
-                                                         DPNA_DATATYPE_DWORD);
-                }
-            }
-            if (result >= 0)
-            {
-                m_DirectPlay->Initialize(this, &CGunDP8Client::MessageHandler, 0);
-                result = m_DirectPlay->Connect(&desc, hostAddress, deviceAddress, nullptr, nullptr, nullptr, 0,
-                                             nullptr, &handle, 0);
-                if (request->HandleOut != nullptr)
-                    *request->HandleOut = handle;
-                if (result == DPNSUCCESS_PENDING)
-                    result = S_OK;
-            }
-        }
+        const DWORD localPort = FindFreeLocalPort();
+        if (localPort != 0)
+            result = deviceAddress->AddComponent(DPNA_KEY_PORT, &localPort, sizeof(localPort), DPNA_DATATYPE_DWORD);
     }
+    if (result >= 0)
+        result = StartConnect(*request, hostAddress, deviceAddress);
     if (result < 0)
         Close(0);
     if (hostAddress != nullptr)
-    {
         hostAddress->Release();
-        hostAddress = nullptr;
-    }
     if (deviceAddress != nullptr)
         deviceAddress->Release();
     return result;
@@ -539,12 +538,8 @@ void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
 {
     const unsigned char* const head = reinterpret_cast<const unsigned char*>(record);
     const unsigned char* const data = head + record->Offset + sizeof(GunClockRecord);
-    CGunRecordReader* reader = nullptr;
-    if (record->Length > 0)
-        reader = new (std::nothrow) CGunRecordReader(data, record->Length, &m_RecordContext, this);
-    m_Callbacks->OnClockRecord(record->Phase, head + sizeof(GunClockRecord), reader);
-    if (reader != nullptr)
-        delete reader;
+    std::unique_ptr<CGunRecordReader> const reader = CreateReader(data, record->Length);
+    m_Callbacks->OnClockRecord(record->Phase, head + sizeof(GunClockRecord), reader.get());
 }
 
 

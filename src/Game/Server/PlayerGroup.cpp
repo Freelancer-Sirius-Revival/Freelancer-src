@@ -184,11 +184,7 @@ bool CPlayerGroup::DelMember(GameClientID playerID)
     leaver.SetGroupMission(NO_CONTROLLER_ID, NO_CLIENT_ID);
     g_ClientInterface->SendServerMiscObjUpdateMission(playerID, NO_CONTROLLER_ID, NO_CLIENT_ID);
 
-    ServerSetMissionObjectivesInfo noObjectives;
-    noObjectives.MissionID = NO_CONTROLLER_ID;
-    noObjectives.Entries = nullptr;
-    noObjectives.Count = 0;
-    noObjectives.MissionType = 0;
+    ServerSetMissionObjectivesInfo const noObjectives;
     g_ClientInterface->SendServerSetMissionObjectives(playerID, noObjectives);
 
     g_Players.SendGroupID(playerID, NO_PLAYER_GROUP_ID);
