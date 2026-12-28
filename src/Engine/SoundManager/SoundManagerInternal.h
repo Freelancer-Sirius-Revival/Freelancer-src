@@ -1,8 +1,8 @@
 // Declarations private to SoundManager.dll: the sound archetype, the sound instances, the
 // manager object, and the DirectSound and EAX identifiers it uses.
 //
-// The ABI that other modules see is src/include/SoundManager/SoundManager.h; the implementation is in
-// SoundManager.cpp.
+// The interfaces for other modules are in src/include/SoundManager/SoundManager.h, the implementation is in
+// SoundManager.cpp, SoundListener.cpp and WavLib.cpp.
 //
 // Retail: SoundManager.dll.
 
@@ -239,7 +239,7 @@ public:
     SoundInstanceList::iterator FindInstanceByKey(const void* playKey) const;
     SoundInstance* CreateInstanceFromKey(ISoundSource* playKey);
     bool IsAttached(ISoundSource const* playKey) const;
-    bool MixerApplyInstance(SoundInstance* instance);
+    void MixerApplyInstance(SoundInstance* instance);
     void MixerApplyEax(SoundInstance* instance);
     void RefreshInstancePose(SoundInstance* instance);
     bool MixerAllowCreate(ISoundSource* playKey);
@@ -254,7 +254,7 @@ private:
     void ReadSoftware3DAlgorithm();
     void ApplyConeSettings(SoundInstance* instance, unsigned long apply);
     void ApplyBuffer3D(SoundInstance* instance, bool was3d, unsigned long apply);
-    bool ApplySoftware3DPan(SoundInstance* instance, float dist);
+    void ApplySoftware3DPan(SoundInstance* instance);
     bool StopDetachedInstances();
     bool StopSkippedSource(ISoundSource const* playKey, bool channelLimitReached);
     void StartInstance(SoundInstance* instance);

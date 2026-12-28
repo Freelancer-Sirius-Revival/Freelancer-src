@@ -1,10 +1,10 @@
 // The streaming sound component: plays music, ambience and the sound of cutscenes from WAV files, also
 // with MP3 data, through ACM decoding into a DirectSound buffer that a worker thread keeps filled.
 //
-// CSoundStreamer implements IStreamer2: device start-up and the
-// worker thread that pumps the streams; each stream is a StreamingSound (StreamingSound.cpp). If
-// no DirectSound object is passed to InitializeDevice the streamer creates its own. The classes
-// are in SoundStreamerInternal.h, the ABI in src/include/SoundStreamer/SoundStreamer.h.
+// CSoundStreamer implements IStreamer2: it starts the device and the worker thread that fills the streams.
+// Each stream is a StreamingSound (StreamingSound.cpp). Without a DirectSound object in InitializeDevice, the
+// streamer creates its own. The classes are declared in SoundStreamerInternal.h, the interfaces in
+// src/include/SoundStreamer/SoundStreamer.h.
 //
 // Retail: SoundStreamer.dll, Src\SoundStreamer\SoundStreamer.cpp.
 
@@ -57,7 +57,6 @@ namespace
 {
     CSoundStreamer* s_Streamer = nullptr;
 
-    // FDUMP sites of the streamer object report SoundStreamer.cpp.
     void FdumpStreamer(unsigned int flags, int line, const char* message)
     {
         FdumpAt((int)flags, __FILE__, line, message);
@@ -105,7 +104,6 @@ namespace
         return result;
     }
 
-    // CreateInstance writes straight into the caller's out slot.
     Genresult CreateFileSystem(const char* path, IDAComponent** out)
     {
         FileSystemDesc desc;
@@ -159,7 +157,6 @@ namespace
 // conversions on it.
 HACMDRIVER g_FraunhoferDriver = nullptr;
 
-// FDUMP is DACOM's statically initialised handler.
 void Fdump(unsigned int flags, const char* file, int line, const char* message)
 {
     FdumpAt((int)flags, file, line, message);
@@ -600,7 +597,6 @@ BOOL WINAPI DllMain(HINSTANCE /*Instance*/, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
-        // No DisableThreadLibraryCalls.
         RegisterComponentFactory<CComponentFactoryOf<CSoundStreamer, IStreamer2>>(COMPONENT_NAME,
                                                                                   DACOM_REGISTER_PRIORITY_LOWER);
     }

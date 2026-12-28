@@ -1,11 +1,10 @@
 // The sound-effects component: DirectSound mixing of short sounds, the 3D listener, spatial
 // sources, EAX reverb and the sound archetypes (decoded sample data shared by playing sources).
 //
-// CSoundManager implements ISoundManager and its status facet; the instance
-// list holds the playing sources, and a DirectSound notification thread wraps looping buffers
-// and retires finished one-shots. The WavLib WAV reader (WavLib.cpp) is linked in. The
-// classes are declared in SoundManagerInternal.h, the ABI in src/include/SoundManager/SoundManager.h.
-// The listener and the reverb are in SoundListener.cpp.
+// CSoundManager implements ISoundManager and ISoundManagerStatus. Its instance list holds the playing
+// sources; a DirectSound notification thread wraps looping buffers and retires finished one-shots. The
+// listener and the reverb are in SoundListener.cpp, the reader of WAV files is in WavLib.cpp. The classes are
+// declared in SoundManagerInternal.h, the interfaces in src/include/SoundManager/SoundManager.h.
 //
 // Retail: SoundManager.dll, Src\SoundManager\SoundMan.cpp.
 
@@ -64,10 +63,6 @@ namespace
     constexpr float OCTAVES_PER_PITCH_UNIT = 0.01f;
     constexpr unsigned long MILLISECONDS_PER_SECOND = 1000;
     constexpr float SECONDS_PER_MILLISECOND = 0.001f;
-    // The magic number of the fast inverse square root.
-    constexpr long INVERSE_SQRT_MAGIC = 0x5F3759DF;
-    // MaybeMigrateHwSw: INSTANCE_WANT_HARDWARE shifted down by this is INSTANCE_HARDWARE.
-    constexpr unsigned long WANT_HARDWARE_TO_HARDWARE_SHIFT = 3;
 
     // The wait per group of events when the notify thread has more than one group.
     constexpr DWORD NOTIFY_GROUP_WAIT_MS = 5;
@@ -181,7 +176,6 @@ namespace
               FormatFdumpText(buf, "SoundMgr:Couldn't create archetype %d.\n", archID));
     }
 
-    // Signed-char range tests.
     bool IsGUIDHexDigit(char c)
     {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
@@ -254,22 +248,6 @@ namespace
         memcpy(out->Data4, data4, sizeof(data4));
     }
 
-    // Retail: 0x06ee54e0
-    void StoreVec3(Vector* dest, float x, float y, float z)
-    {
-        *dest = {x, y, z};
-    }
-
-    // Each component is rounded to float; Z and Y are computed first.
-    // Retail: 0x06ee5500
-    void SubVec3(Vector* out, const Vector* a, const Vector* b)
-    {
-        const float z = (float)((double)a->z - (double)b->z);
-        const float y = (float)((double)a->y - (double)b->y);
-        const float x = (float)((double)a->x - (double)b->x);
-        *out = {x, y, z};
-    }
-
     void NoticeArch(int line, const char* fmt, ISoundSource const* playKey)
     {
         if (s_DisplayExtraDebug == 0)
@@ -307,22 +285,9 @@ namespace
         }
     };
 
-    // Used by MixerApplyInstance: the fast inverse square root, times x. The products are
-    // kept in double (x87, /arch:IA32) and rounded to float once at the end.
-    float QuakeDistance(float distSq)
-    {
-        long bits = *reinterpret_cast<long*>(&distSq);
-        bits = INVERSE_SQRT_MAGIC - (bits >> 1);
-        const float y = *reinterpret_cast<float*>(&bits);
-        const double inverseDistance = y;
-        const double squaredDistance = distSq;
-        const double half = ((inverseDistance * inverseDistance) * squaredDistance) * (double)0.5f;
-        return (float)((((double)1.5f - half) * inverseDistance) * squaredDistance);
-    }
-
-    // Used by MixerApplyInstance, only when DistSq > MinDistSq:
+    // The attenuation of a source farther away than its minimum distance, in decibels:
     // 10 * log10(minDistance / (minDistance + rolloffFactor * (dist * distanceFactor - minDistance)))
-    // + clientAtten. No guard on the log argument.
+    // + clientAtten.
     float SoftwareAttenuation(float minDistance, float dist, float distanceFactor,
                               float rolloffFactor, float clientAtten)
     {
@@ -331,9 +296,7 @@ namespace
         return (float)(10.0 * log10(minimum / (minimum + rolloffFactor * beyondMinimum)) + clientAtten);
     }
 
-    // Clamp to [-100, 100], then pow(2.0, pitch * 0.01f). NaN is clamped by neither test.
-    // The product is not rounded to float and _CIpow leaves the result on the FPU stack, so
-    // the multiplier is a double.
+    // The factor for the frequency: a pitch of 100 is one octave up, -100 one octave down.
     // Retail: 0x06ee1670
     double PitchToMultiplier(float pitch)
     {
@@ -344,15 +307,13 @@ namespace
         return pow(2.0, (double)pitch * (double)OCTAVES_PER_PITCH_UNIT);
     }
 
-    // MSVCRT ftol: truncate toward zero into a 64-bit integer and return the low 32 bits.
+    // Truncates toward zero. A value that is not a number gives 0.
     unsigned long Ftol32(double value)
     {
         return (unsigned long)(long long)value;
     }
 
-    // The duration, scaled by pitch when the archetype has SOUND_ARCH_FREQUENCY. A NaN
-    // pitch is not "== 0" and goes on to the division. The duration is rounded to float first;
-    // the division stays on the FPU.
+    // The duration, scaled by pitch when the archetype has SOUND_ARCH_FREQUENCY.
     // Retail: 0x06ee16c0
     unsigned long ScaledDurationMs(CSoundArchetype* archetype, ISoundSource* playKey)
     {
@@ -569,13 +530,11 @@ bool CSoundManager::MaybeMigrateHwSw(SoundInstance* instance, unsigned long atta
     {
         instance->StatusFlags |= INSTANCE_WANT_HARDWARE;
     }
-    flags = instance->StatusFlags;
-    const bool needsRestart =
-        ((((flags >> WANT_HARDWARE_TO_HARDWARE_SHIFT) ^ flags) & INSTANCE_HARDWARE) != 0);
-    if (!needsRestart)
+    const bool wantsHardware = (instance->StatusFlags & INSTANCE_WANT_HARDWARE) != 0;
+    const bool hasHardware = (instance->StatusFlags & INSTANCE_HARDWARE) != 0;
+    if (wantsHardware == hasHardware)
         return false;
-    flags &= ~INSTANCE_HARDWARE;
-    instance->StatusFlags = flags;
+    instance->StatusFlags &= ~INSTANCE_HARDWARE;
     if (s_DisplayExtraDebug != 0 && attachedIndex > m_FreeHwMixingBuffers)
     {
         char line[0x2000];
@@ -585,7 +544,7 @@ bool CSoundManager::MaybeMigrateHwSw(SoundInstance* instance, unsigned long atta
                   instance->PlayKey->GetArchID(), (int)attachedIndex,
                   (int)m_FreeHwMixingBuffers));
     }
-    return needsRestart;
+    return true;
 }
 
 // Retail: 0x06ee11f0
@@ -874,7 +833,6 @@ unsigned long DACOM_API CSoundManager::GetSpeakerConfig() const
 Genresult DACOM_API CSoundManager::EaxGetInstance(void const* id, GUID const* set, unsigned long prop, void* buf,
                                                  unsigned long cb, unsigned long* pcb)
 {
-    // The global instance list, matched on the play key. The Get result is ignored.
     Genresult result = GR_GENERIC;
     const SoundInstanceList::iterator found = FindInstanceByKey(id);
     if (found == s_Instances.end())
@@ -1006,7 +964,6 @@ bool CSoundManager::IsAttached(ISoundSource const* playKey) const
 
 void CSoundManager::RefreshInstancePose(SoundInstance* instance)
 {
-    // DistSq stays on the FPU and is rounded once to float.
     if (instance->PlayKey->Is3d() == 0)
         return;
     instance->Position = m_Position;
@@ -1018,19 +975,13 @@ void CSoundManager::RefreshInstancePose(SoundInstance* instance)
     instance->Position.z *= (float)m_CoordScale;
     instance->MaxDistSq = instance->MaxDistance * instance->MaxDistance;
     instance->MinDistSq = instance->MinDistance * instance->MinDistance;
-    Vector delta;
-    SubVec3(&delta, &instance->Position, &m_Position);
-    instance->Direction = delta;
-    const double dirX = instance->Direction.x;
-    const double dirY = instance->Direction.y;
-    const double dirZ = instance->Direction.z;
-    instance->DistSq = (float)((dirX * dirX + dirY * dirY) + dirZ * dirZ);
+    instance->Direction = instance->Position - m_Position;
+    instance->DistSq = Dot(instance->Direction, instance->Direction);
 }
 
 bool CSoundManager::MixerAllowCreate(ISoundSource* playKey)
 {
-    // Inline in the mixer. A distance-culled archetype (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE) is
-    // allowed only when max^2 > dist^2; equal and NaN deny.
+    // A source with SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE gets an instance only within its maximum distance.
     if (!playKey->Is3d())
         return true;
     const int archID = playKey->GetArchID();
@@ -1040,24 +991,16 @@ bool CSoundManager::MixerAllowCreate(ISoundSource* playKey)
     bool allow = true;
     if ((archetype->GetFlags() & SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE) != 0)
     {
-        // The position local is not pre-initialised; GetPosition fills it.
-        Vector srcPos;
+        Vector srcPos = {};
         playKey->GetPosition(&srcPos);
         srcPos.z *= (float)m_CoordScale;
         float maxDist = FLT_MAX;
         playKey->GetMaxDistance(&maxDist);
-        // Each difference is rounded to float.
-        const float dz = (float)((double)srcPos.z - m_Position.z);
-        const float dy = (float)((double)srcPos.y - m_Position.y);
-        const float dx = (float)((double)srcPos.x - m_Position.x);
-        Vector delta;
-        StoreVec3(&delta, dx, dy, dz);
-        const double distSq = ((double)delta.z * delta.z +
-                               (double)delta.y * delta.y) +
-                              (double)delta.x * delta.x;
-        const double maxSq = (double)maxDist * maxDist;
-        if (!(maxSq > distSq))
-            allow = false;
+        const Vector delta = srcPos - m_Position;
+        const float distSq = Dot(delta, delta);
+        const float maxSq = maxDist * maxDist;
+        // Also false for a position that is not a number.
+        allow = maxSq > distSq;
     }
     archetype->Release();
     return allow;
@@ -1065,7 +1008,6 @@ bool CSoundManager::MixerAllowCreate(ISoundSource* playKey)
 
 void CSoundManager::MixerApplyEax(SoundInstance* instance)
 {
-    // The tail of MixerApplyInstance. The QuerySupport result is ignored; only its SET bit is tested.
     if ((m_CapsFlags & SOUND_FLAG_EAX) == 0)
         return;
     unsigned long probe = 0;
@@ -1085,21 +1027,18 @@ void CSoundManager::MixerApplyEax(SoundInstance* instance)
 // Helpers local to this file.
 namespace
 {
-    // Sets the pan when it differs from the buffer's. True when it was set.
-    bool SetBufferPan(IDirectSoundBuffer* buffer, long wantPan)
+    // Sets the pan when it differs from the buffer's.
+    void SetBufferPan(IDirectSoundBuffer* buffer, long wantPan)
     {
         long currentPan = 0;
         buffer->GetPan(&currentPan);
-        if (wantPan == currentPan)
-            return false;
-        buffer->SetPan(wantPan);
-        return true;
+        if (wantPan != currentPan)
+            buffer->SetPan(wantPan);
     }
 
     // Sets the buffer's frequency from the archetype's sample rate and the source's pitch.
     void ApplyPitch(SoundInstance* instance, CSoundArchetype const* archetype)
     {
-        // Unsigned clamp to [DSBFREQUENCY_MIN, DSBFREQUENCY_MAX].
         const int rate = (int)archetype->GetSamplesPerSec();
         float pitch;
         if (instance->PlayKey->GetPitch(&pitch) >= 0)
@@ -1135,14 +1074,11 @@ void CSoundManager::ApplyConeSettings(SoundInstance* instance, unsigned long app
             outside = DS3D_MAXCONEANGLE;
         buffer3d->SetConeAngles(inside, outside, apply);
 
-        // Zeroed vector, result ignored.
         Vector coneDir = {};
         playKey->GetConeOrientation(&coneDir);
-        coneDir.z = (float)((double)m_CoordScale *
-                                       (double)coneDir.z);
+        coneDir.z *= (float)m_CoordScale;
         buffer3d->SetConeOrientation(coneDir.x, coneDir.y, coneDir.z, apply);
 
-        // Zeroed, result ignored; NaN passes both clamps.
         float outsideVol = 0.0f;
         playKey->GetConeOutsideVolume(&outsideVol);
         float scaledVol = outsideVol * MILLIBELS_PER_DECIBEL;
@@ -1183,8 +1119,7 @@ void CSoundManager::ApplyBuffer3D(SoundInstance* instance, bool was3d, unsigned 
     Vector velocity = {};
     if (playKey->GetVelocity(&velocity) >= 0)
     {
-        velocity.z = (float)((double)m_CoordScale *
-                                        (double)velocity.z);
+        velocity.z *= (float)m_CoordScale;
         buffer3d->SetVelocity(velocity.x, velocity.y, velocity.z, apply);
     }
 
@@ -1196,36 +1131,19 @@ void CSoundManager::ApplyBuffer3D(SoundInstance* instance, bool was3d, unsigned 
     buffer3d->SetPosition(instance->Position.x, instance->Position.y, instance->Position.z, apply);
 }
 
-// Pans a 3D source without a 3D buffer by its direction from the listener. True when the pan was
-// set.
-bool CSoundManager::ApplySoftware3DPan(SoundInstance* instance, float dist)
+// Pans a 3D source without a 3D buffer by its direction from the listener.
+void CSoundManager::ApplySoftware3DPan(SoundInstance* instance)
 {
-    // Listener right = Up x Front on the FPU; the normalised direction is stored
-    // back as floats. No clamp on the pan.
-    const double rightX = (double)m_Up.y * m_Front.z -
-                          (double)m_Up.z * m_Front.y;
-    const double rightY = (double)m_Front.x * m_Up.z -
-                          (double)m_Front.z * m_Up.x;
-    const double rightZ = (double)m_Front.y * m_Up.x -
-                          (double)m_Front.x * m_Up.y;
-    const double invDist = 1.0 / (double)dist;
-    instance->Direction.x = (float)(invDist * instance->Direction.x);
-    instance->Direction.y = (float)(invDist * instance->Direction.y);
-    instance->Direction.z = (float)(invDist * instance->Direction.z);
-    const double dot = ((double)instance->Direction.z * rightZ +
-                        (double)instance->Direction.y * rightY) +
-                       (double)instance->Direction.x * rightX;
-    const long wantPan = (long)Ftol32(dot * m_Max3DPan);
-    return SetBufferPan(instance->Buffer, wantPan);
+    const Vector right = Cross(m_Up, m_Front);
+    instance->Direction = Normalize(instance->Direction);
+    SetBufferPan(instance->Buffer, (long)Ftol32(Dot(instance->Direction, right) * m_Max3DPan));
 }
 
 // Apply the source settings to the duplicate buffer. Without a DirectSound 3D interface,
 // compute attenuation and pan from the listener pose here.
 // Retail: 0x06ee64c0
-bool CSoundManager::MixerApplyInstance(SoundInstance* instance)
+void CSoundManager::MixerApplyInstance(SoundInstance* instance)
 {
-    // The mixer ignores the result. The listener pose is set by ApplyListenerFromSource, not
-    // here.
     ISoundSource* playKey = instance->PlayKey;
 
     // The play key and DirectSound use opposite values for immediate and deferred updates.
@@ -1252,37 +1170,29 @@ bool CSoundManager::MixerApplyInstance(SoundInstance* instance)
     const bool is3d = playKey->Is3d();
     instance->Positional = is3d;
 
-    // 3D: set when the sound just became 3D; 2D: set when it just stopped being 3D. Any
-    // SetPan / SetVolume below sets it too.
-    unsigned char changed;
     IDirectSound3DBuffer* buffer3d = instance->Buffer3d;
     if (is3d)
     {
-        changed = !was3d ? 1 : 0;
         if (buffer3d != nullptr)
         {
             ApplyBuffer3D(instance, was3d, apply);
         }
         else
         {
-            // Software 3D: Dist = DistSq * invsqrt(DistSq) (one Newton step).
-            const float dist = QuakeDistance(instance->DistSq);
             if (instance->DistSq > instance->MinDistSq)
-                clientAtten = SoftwareAttenuation(instance->MinDistance, dist, m_DistanceFactor,
+                clientAtten = SoftwareAttenuation(instance->MinDistance, sqrtf(instance->DistSq), m_DistanceFactor,
                                                   m_RolloffFactor, clientAtten);
 
-            if ((instance->DsCapsFlags & DSBCAPS_CTRLPAN) != 0 && ApplySoftware3DPan(instance, dist))
-                changed = 1;
+            if ((instance->DsCapsFlags & DSBCAPS_CTRLPAN) != 0)
+                ApplySoftware3DPan(instance);
         }
     }
     else
     {
-        changed = was3d;
-        if (buffer3d != nullptr && was3d != 0)
+        if (buffer3d != nullptr && was3d)
             buffer3d->SetMode(DS3DMODE_DISABLE, apply);
         if ((instance->DsCapsFlags & DSBCAPS_CTRLPAN) != 0)
         {
-            // Signed clamp.
             long clientPan = 0;
             if (playKey->GetPan(&clientPan) >= 0)
             {
@@ -1290,8 +1200,7 @@ bool CSoundManager::MixerApplyInstance(SoundInstance* instance)
                     clientPan = DSBPAN_LEFT;
                 else if (clientPan > DSBPAN_RIGHT)
                     clientPan = DSBPAN_RIGHT;
-                if (SetBufferPan(instance->Buffer, clientPan))
-                    changed = 1;
+                SetBufferPan(instance->Buffer, clientPan);
             }
         }
     }
@@ -1304,7 +1213,6 @@ bool CSoundManager::MixerApplyInstance(SoundInstance* instance)
     const float archGain = archetype->GetGain();
     archetype->Release();
 
-    // Computed on the FPU; NaN passes both clamps.
     double volume = (((double)archGain + m_MasterGain) + clientAtten) * MILLIBELS_PER_DECIBEL;
     if (volume > DSBVOLUME_MAX)
         volume = DSBVOLUME_MAX;
@@ -1315,19 +1223,14 @@ bool CSoundManager::MixerApplyInstance(SoundInstance* instance)
     long currentVolume = 0;
     instance->Buffer->GetVolume(&currentVolume);
     if (wantVolume != currentVolume)
-    {
         instance->Buffer->SetVolume(wantVolume);
-        changed = 1;
-    }
 
     MixerApplyEax(instance);
-    return changed;
 }
 
 // Retail: 0x06ee6070
 bool CSoundManager::OneShotAlreadyExpired(ISoundSource* playKey)
 {
-    // Unsigned compare.
     if (playKey->IsLooping())
         return false;
     const int archID = playKey->GetArchID();
@@ -2029,7 +1932,6 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
 // Retail: 0x06ee4a90
 Genresult DACOM_API CSoundManager::GetDirectSound(IDirectSound** out) const
 {
-    // No check on out.
     if (m_DirectSound == nullptr)
     {
         *out = nullptr;
@@ -2061,7 +1963,6 @@ struct SoundDeviceSnapshot
 // Retail: 0x06ee4ad0
 Genresult CSoundManager::GetDeviceSnapshot(void* out)
 {
-    // No memset. The caps copies are dwFree*, not dwMax*.
     SoundDeviceSnapshot* snapshot = static_cast<SoundDeviceSnapshot*>(out);
     snapshot->CapsFlags = m_CapsFlags;
     snapshot->MaxChannels = m_MaxChannels;
@@ -2265,7 +2166,6 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
         }
         else if (MixerAllowCreate(playKey))
         {
-            // The MaybeMigrateHwSw result is unused here.
             SoundInstance* const created = CreateInstanceFromKey(playKey);
             if (created != nullptr)
             {
