@@ -1135,15 +1135,9 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
         }
     }
 
-    if (sequence->HasScripts())
-    {
-        sequence->Play();
-        return;
-    }
-    // A mod or its server can send a behaviour without a script. It ends at once.
-    g_GFScriptManager.DestroySequence(sequence);
-    if (callback != nullptr)
-        callback(context, false);
+    // A mod or its server can send a behaviour without a script. The sequence then ends in the next
+    // frame.
+    sequence->Play();
 }
 
 // Retail: 0x00435cf0

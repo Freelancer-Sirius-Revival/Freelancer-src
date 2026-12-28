@@ -196,7 +196,8 @@ void GFScriptSequence::Play()
     RefreshLoadingProgress();
     m_Playing = true;
     Setup();
-    StartEntry(0);
+    if (!m_Entries.empty())
+        StartEntry(0);
     m_Active = true;
 }
 
@@ -622,8 +623,8 @@ bool GFScriptSequence::Update(int ms)
     if (!m_Active)
         return true;
 
-    bool skippedToEnd = false;
-    while (m_Skip)
+    bool atEnd = m_Entries.empty();
+    while (m_Skip && !atEnd)
     {
         CurrentScript().SkipToEnd();
         CurrentScript().Update(0);
@@ -632,7 +633,7 @@ bool GFScriptSequence::Update(int ms)
         if (m_Current >= (int)m_Entries.size())
         {
             m_Current = NO_CURRENT_ENTRY;
-            skippedToEnd = true;
+            atEnd = true;
             break;
         }
 
@@ -642,7 +643,7 @@ bool GFScriptSequence::Update(int ms)
         StartEntry(m_Current);
     }
 
-    if (!skippedToEnd)
+    if (!atEnd)
     {
         if (!CurrentScript().Update(ms))
             return !m_Active;
@@ -723,7 +724,6 @@ void CGFScriptManager::Update(int ms)
     }
 }
 
-// A playing sequence always has a current entry.
 // Retail: 0x00456740
 void CGFScriptManager::DrawEffects(CRoomRuntime const* room, ICamera* camera)
 {
@@ -733,7 +733,9 @@ void CGFScriptManager::DrawEffects(CRoomRuntime const* room, ICamera* camera)
             continue;
         if (!sequence->m_Playing)
             continue;
-        sequence->CurrentScript().DrawEffects(camera);
+        GFScript* const script = sequence->CurrentScriptOrNull();
+        if (script != nullptr)
+            script->DrawEffects(camera);
     }
 }
 

@@ -49,8 +49,7 @@ struct GFScriptSequence
     // answers.
     void SetDialog(CharacterDialogType offerType, int offerID, pub::Controller::MissionOfferKind offerKind,
                    FmtStr const& dialogName, FmtStr const& dialogDescription);
-    bool HasScripts() const { return !m_Entries.empty(); }
-    // At least one script is needed.
+    // Without a script the sequence ends in the next Update.
     void Play();
     void StartEntry(int index);
     // Saves the camera of the room, loads the animations and fades out the background sounds.
