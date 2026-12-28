@@ -62,7 +62,7 @@ Content records trade lane rings, jump gates and jump holes, and makes solar NPC
 
 ### 3.4 Zone sections (`SystemZoneEnumerator.cpp` and `ZonePopulation.cpp`)
 
-[`SystemZone::Parse`](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp) reads each zone. When encounters are enabled, [`ZonePopulation::ParseValue`](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp) reads the remaining population keys. [Common.dll](world-data.md) reads zone geometry and property flags.
+[`SystemZone::Parse`](../../src/Game/Content/Universe/SystemZoneEnumerator.cpp) reads each zone. When encounters are enabled, [`ZonePopulation::ParseValue`](../../src/Game/Content/Encounters/ZonePopulation.cpp) reads the remaining population keys. [Common.dll](world-data.md) reads zone geometry and property flags.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -159,13 +159,14 @@ fixture = example_npc, placement_name, fidget_script, role
 * **Pass 1** (`BuildContentBases`, [BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp); `CContentBase::LoadFactions`). **Put `nickname` first in every `[MBase]`.** The loader passes the first value to `GetBaseID` regardless of the key name. It reads the rest of the section and any `[BaseFaction]` sections before the next `[MBase]`. An unknown base ends the entire scan unless another `[MBase]` follows immediately.
 * **Pass 2** (`CContentBase::Load`). When the first player enters a base, the loader reopens the file and matches the `[MBase]` nickname without regard to case. It reads `[MVendor]`, `[GF_NPC]` and `[mRoom]` until the next `[MBase]`, skipping `[BaseFaction]`.
 
-### 5.1 `[MBase]` (pass 1, rest of the section after the nickname line)
+### 5.1 `[MBase]` (pass 1)
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
+| `nickname` | string | none | Nickname of the base in `universe.ini`. It must be the first key of the section. |
 | `local_faction` | string | -1 | Reputation group nickname of the base's local faction. The first talk with a bar character that is not a bartender or shopkeeper plays script segment `D07AG` when the character's affiliation is this group, otherwise `D07BG` (`GenericScripts.cpp`). |
 | `diff` | int | 10 | Read and stored; no code uses it. |
-| `msg_id_prefix` | string | empty | Voice-line name of the base, such as `gcs_refer_base_Li01_01_Base`. NPC voice lines that name the base as a place play `<prefix>-` (separator [`[Comm] base_name_separator`](decomp_extended.md#comm)). Only a base with a non-empty value lets its station or capital ship hail population NPC ships that come within 2,500 m. At most 63 characters. |
+| `msg_id_prefix` | string | empty | Voice-line name of the base, such as `gcs_refer_base_Li01_01_Base`. NPC voice lines that name the base as a place play `<prefix>-` (separator [`[Comm] base_name_separator`](decomp_extended.md#comm)). Only a base with a non-empty value lets its station or capital ship hail population NPC ships that come within 2,500 m. At most 63 characters. Read by `CCommReferrable::ReadCommINIData` ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
 
 ### 5.2 `[BaseFaction]` (pass 1)
 

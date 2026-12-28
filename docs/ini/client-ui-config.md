@@ -174,7 +174,7 @@ The row of `USER_PAUSE` cannot be edited.
 
 ### 2.2 `optlist.ini`
 
-Read by `CNNPreferences::LoadOptList`; also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`). Three sections, each a list of `option` lines:
+Read by `CNNPreferences::LoadOptList`; also read once in "seed mode" on a first run to compute default performance settings (`SeedGraphicsDefaults`, [NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp)). Three sections, each a list of `option` lines:
 
 | Section | Page |
 |---|---|
@@ -186,7 +186,11 @@ A page shows 14 rows; a shorter section gets blank rows at its end.
 
 The client adds the rows WINDOWED and BORDERLESS FULL SCREEN ([display modes](../deviations.md#display-modes-and-gamma-correction)) below the resolution row (`1334`) of `[Interface]`. If the page then has more than 14 rows, its blank rows are removed. If it is still too long, the two rows are left out.
 
-`option` (repeated, one row each) takes **positional** parameters:
+Every section has this key:
+
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| `option` | int, int, int, bool, bool, int, int (repeated) | none | One row of the page. The parameters are positional: |
 
 | Param | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -319,7 +323,7 @@ Later runs load these saved values directly. *Defaults* restores cockpit and tra
 
 ### 5.1 Fonts file (`[TrueType]`)
 
-`[Data] fonts = ...` (for example `fonts\fonts.ini`). Loaded by `LoadFonts` ([FontImp.cpp](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp)). One `[TrueType]` section per named font (other sections ignored).
+`[Data] fonts = ...` (for example `fonts\fonts.ini`). Loaded by `LoadFonts` ([FontImp.cpp](../../src/Freelancer/Client/Common/Fonts/FontImp.cpp)). One `[TrueType]` section per named font.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -328,6 +332,12 @@ Later runs load these saved values directly. *Defaults* restores cockpit and tra
 | `fixed_height` | number | `0.0` | Font height as a fraction of the screen height ([FontImp.h](../../src/Freelancer/Client/Common/Fonts/FontImp.h)). The font is created non-bold, non-italic, non-underlined. Not validated. |
 
 A font that cannot be created logs `failed to create FONT font <nickname>` and is not counted; loading continues.
+
+`[FontFiles]` (repeated, decomp only) names font files that the game loads before it creates the fonts, so they need no installation:
+
+| Key | Type | Default | Meaning / allowed values |
+|---|---|---|---|
+| any name | path (repeated) | none | Decomp only. Font file, relative to the data folder. Only this process can use it. A file that cannot be loaded logs a warning. |
 
 ### 5.2 Rich fonts file
 

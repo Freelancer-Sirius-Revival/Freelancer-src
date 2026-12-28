@@ -285,7 +285,7 @@ Read by `CMaterialBatcher::StartupFromOuter` ([MaterialBatcher.cpp](../../src/En
 
 ### 12.2 `[BatchedMaterials]`
 
-Read by `CMaterialBatcher::ParseBatchedMaterials`; repeatable lines, evaluated in file order.
+Read by `CMaterialBatcher::ParseBatchedMaterials` ([MaterialBatcher.cpp](../../src/Engine/Shading/MaterialBatcher.cpp)); repeatable lines, evaluated in file order.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
