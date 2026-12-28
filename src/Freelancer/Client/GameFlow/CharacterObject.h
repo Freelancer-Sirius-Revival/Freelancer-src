@@ -13,6 +13,7 @@
 #include "Hotspot.h"
 #include "RoomControl.h"
 
+#include <memory>
 #include <string>
 
 class DetailSwitchTable;
@@ -129,8 +130,8 @@ struct CCharacterObject : CRoomObject
     void AddAimHandle(void const* handle);
     void RemoveAimHandle(void const* handle);
     // Turns a $BGCS_* name into the name of a voice message in voices.ini, by gender, base and
-    // faction. The result is in a static buffer and valid until the next call.
-    char const* ResolveBgcsContextToken(char const* templateName) const;
+    // faction.
+    std::string ResolveBgcsContextToken(char const* templateName) const;
 
     struct PartCacheEntry
     {
@@ -160,9 +161,9 @@ private:
     long m_AccessoryInstances[MAX_ACCESSORIES];      // -1 = none
     CHardpointSummary m_AccessoryHardpoints[MAX_ACCESSORIES];
     int m_AccessoryCount;
-    CCharacterHotspot* m_Hotspot;
+    std::unique_ptr<CCharacterHotspot> m_Hotspot;
     bool m_Hovered;                     // the mouse is over the hotspot
-    wchar_t* m_DisplayName;              // shown as tooltip
+    std::wstring m_DisplayName;          // shown as tooltip
     CharacterRole m_Role;
     CHardpointSummary m_Hardpoints;       // of the body
     PartCacheEntry m_Parts[PART_CACHE_ENTRIES];
@@ -184,6 +185,7 @@ private:
     void Load(CharacterDesc const& desc);
     void LoadAccessory(int index, Accessory const& accessory);
     void ConnectAccessory(int index, Accessory const& accessory);
+    int PickLod(int part, float distance) const;
     // Chooses the LODs by the distance to camera.
     void PickLods(ICamera const* camera);
 

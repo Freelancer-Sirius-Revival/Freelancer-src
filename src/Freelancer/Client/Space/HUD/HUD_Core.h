@@ -9,18 +9,14 @@
 #include "HUDTarget.h"
 #include "Interface/WinControl.h"
 
-
 class CEqObj;
-class INIReader;
-
 class CNNTextControl;
+struct CShip;
+class INIReader;
 
 // Shield hit points above the point where the shield goes offline, and their maximum, for all
 // shields of object. outAnyActive may be null. It is only set to true, never to false.
 void HUDSampleShieldHitPoints(CEqObj const* object, float* outMax, float* outCur, bool* outAnyActive);
-
-// Set by the constructor of CHUDTarget. Null when there is no panel.
-extern CHUDTarget* g_HUDTargetPanel;
 
 class CHUD_Core : public CHUDItem, public CWinControl, public CEventHandler
 {
@@ -36,6 +32,8 @@ public:
 
     // Up to 16 chips. designY is a line of a 768-line display.
     void DrawBars(float designY, unsigned long color, float ratio);
+    void UpdateSpeedText(int speed);
+    void UpdateThrustText(CShip const* ship);
 
 private:
     CWinControl* m_HealthBar;

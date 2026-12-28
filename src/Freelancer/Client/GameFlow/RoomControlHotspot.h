@@ -63,7 +63,7 @@ protected:
     ExitDoorMode m_Mode;
 
 private:
-    float m_Elapsed; // seconds, set by Activate
+    float m_Elapsed = 0.0f; // seconds, set by Activate
 };
 
 class CLaunchButton : public CExitDoorButton

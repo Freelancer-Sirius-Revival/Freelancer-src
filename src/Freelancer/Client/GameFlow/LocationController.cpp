@@ -40,6 +40,7 @@
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 
+#include <memory>
 #include <initializer_list>
 #include <list>
 #include <map>
@@ -65,7 +66,7 @@ namespace
         MirrorPropertyBucket<MissionVendorProperties> MissionOffers;
         MirrorPropertyBucket<NewsBroadcastProperties> News;
         ClientMarket Market;
-        BaseRoomID StartLocationID; // start room of the server, 0 = none
+        BaseRoomID StartLocationID = NO_ROOM_ID; // start room of the server, 0 = none
     };
 
     // What the server sent about a loaded room.
@@ -78,17 +79,17 @@ namespace
 
     struct LocationRoomEntry
     {
-        RoomData* Room;
-        LocationRoomState* State;
-        CRoomRuntime* Runtime;
-        int RefCount;
+        RoomData* Room = nullptr;
+        std::unique_ptr<LocationRoomState> State;
+        CRoomRuntime* Runtime = nullptr;
+        int RefCount = 0;
     };
 
     struct LocationBaseEntry
     {
-        BaseData* Base;
-        LocationBaseRuntime* Runtime;
-        int RefCount;
+        BaseData* Base = nullptr;
+        std::unique_ptr<LocationBaseRuntime> Runtime;
+        int RefCount = 0;
         std::list<LocationRoomEntry> Rooms;
     };
 
@@ -182,20 +183,12 @@ void BuildClientLocationMaps()
     std::list<BaseData*> const* const baseDataItems = baseList->GetBaseDataList();
     for (BaseData* const base : *baseDataItems)
     {
-        s_LocationBases.push_back(LocationBaseEntry());
-        LocationBaseEntry& entry = s_LocationBases.back();
+        LocationBaseEntry& entry = s_LocationBases.emplace_back();
         entry.Base = base;
-        entry.Runtime = nullptr;
-        entry.RefCount = 0;
 
         for (RoomData* const room : base->Rooms)
         {
-            LocationRoomEntry roomEntry;
-            roomEntry.Room = room;
-            roomEntry.State = nullptr;
-            roomEntry.Runtime = nullptr;
-            roomEntry.RefCount = 0;
-            entry.Rooms.push_back(roomEntry);
+            entry.Rooms.emplace_back().Room = room;
         }
     }
 
@@ -342,7 +335,7 @@ namespace
     {
         // Only logs an error when the base is missing.
         FindLocationBaseEntry(entry->Room->BaseID);
-        entry->State = new LocationRoomState();
+        entry->State = std::make_unique<LocationRoomState>();
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationInfoRequest(locationID, GetPlayerConnectionID(), true);
@@ -362,8 +355,7 @@ namespace
     // Retail: 0x004397a0
     void LoadLocationBase(LocationBaseEntry* entry, UniverseBaseID baseID)
     {
-        entry->Runtime = new LocationBaseRuntime();
-        entry->Runtime->StartLocationID = NO_ROOM_ID;
+        entry->Runtime = std::make_unique<LocationBaseRuntime>();
 
         for (LocationRoomEntry const& room : entry->Rooms)
         {
@@ -451,8 +443,7 @@ namespace
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->BaseInfoRequest(baseID, GetPlayerConnectionID(), false);
-        delete found->Runtime;
-        found->Runtime = nullptr;
+        found->Runtime.reset();
     }
 } // namespace
 
@@ -463,7 +454,7 @@ namespace
 void* GetClientLocationBaseRuntime(UniverseBaseID baseID)
 {
     LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
-    return static_cast<void*>(entry->Runtime);
+    return static_cast<void*>(entry->Runtime.get());
 }
 
 MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(UniverseBaseID baseID)
@@ -561,7 +552,7 @@ void SetClientLocationBaseNewsListComplete(UniverseBaseID baseID)
 void* GetClientLocationRoomState(BaseRoomID locationID)
 {
     LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
-    return static_cast<void*>(entry->State);
+    return static_cast<void*>(entry->State.get());
 }
 
 namespace
@@ -570,7 +561,7 @@ namespace
     LocationRoomState* FindClientLocationRoomState(BaseRoomID locationID)
     {
         LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
-        return (entry != nullptr) ? entry->State : nullptr;
+        return (entry != nullptr) ? entry->State.get() : nullptr;
     }
 } // namespace
 
@@ -697,8 +688,7 @@ void UnloadClientLocationRoomState(BaseRoomID locationID)
     if (entry->Runtime != nullptr)
         DestroyRoomRuntime(entry->Runtime);
     entry->Runtime = nullptr;
-    delete entry->State;
-    entry->State = nullptr;
+    entry->State.reset();
 }
 
 // Retail: 0x00438c90

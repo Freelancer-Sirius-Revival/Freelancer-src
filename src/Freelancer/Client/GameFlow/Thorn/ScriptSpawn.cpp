@@ -67,78 +67,22 @@ void GFScript::Spawn()
     {
         ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
         bool const reference = (snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0;
-        bool const litAmbient = (snap->Flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
-        bool const litDynamic = (snap->Flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
-        bool fog = true;
-        if (ThornGetUserString(m_Engine, index, "nofog") != nullptr)
-            fog = false;
-        bool runningLights = false;
-        if (ThornGetUserString(m_Engine, index, "running_lights") != nullptr)
-            runningLights = true;
         char const* const priorityName = ThornGetUserString(m_Engine, index, "priority");
         if (priorityName != nullptr && !RtcSlider::IsEnabled(priorityName))
             continue;
 
-        CThornComponent* object = nullptr;
-        switch (snap->Type)
-        {
-        case THORN_ENTITY_SCENE:
-        {
-            ApplySceneUserStrings(index);
-            lastScene = SpawnScene(snap); // can be null
-            object = lastScene;
-            break;
-        }
-        case THORN_ENTITY_MARKER:
-            object = SpawnMarker(snap);
-            break;
-        case THORN_ENTITY_SOUND:
-            if (reference)
-                object = SpawnSoundReference(snap);
-            else if (_stricmp(snap->TemplateName, "PlayerShipSound") != 0)
-                object = SpawnSound(index, snap);
-            else
-                object = SpawnPlayerEngineSound(snap);
-            break;
-        case THORN_ENTITY_DEFORMABLE:
-            object = SpawnDeformable(index, snap);
-            break;
-        case THORN_ENTITY_COMPOUND:
-            object = SpawnCompound(index, snap);
-            break;
-        case THORN_ENTITY_MONITOR:
-            object = SpawnMonitor(snap);
-            break;
-        case THORN_ENTITY_CAMERA:
-            object = reference ? SpawnCameraReference(snap) : SpawnCamera(snap);
-            break;
-        case THORN_ENTITY_LIGHT:
-            object = reference ? SpawnLightReference(snap) : SpawnLight(snap);
-            break;
-        case THORN_ENTITY_PSYS:
-        {
-            // Without a "priority" the option "script_particles" decides.
-            if (priorityName == nullptr && !RtcSlider::IsEnabled("script_particles"))
-                break;
-            char const* const templateObject = snap->TemplateName;
-            if (_stricmp(templateObject, "PlayerShipEngines") == 0)
-            {
-                object = SpawnPlayerEnginePsys(snap);
-                break;
-            }
-            // The hover effect needs the ship.
-            if (_stricmp(templateObject, "PlayerShipHover") == 0 && GFObjectShip() == nullptr)
-                break;
-            object = SpawnPsys(snap);
-            break;
-        }
-        default:
-            // No object for the other types.
-            break;
-        }
-
+        CThornComponent* const object = SpawnEntity(index, snap, reference, priorityName != nullptr);
+        // Null when the scene could not be made.
+        if (snap->Type == THORN_ENTITY_SCENE)
+            lastScene = static_cast<CThornScene*>(object);
         if (object != nullptr)
+        {
+            bool const litAmbient = (snap->Flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
+            bool const litDynamic = (snap->Flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
+            bool const fog = ThornGetUserString(m_Engine, index, "nofog") == nullptr;
+            bool const runningLights = ThornGetUserString(m_Engine, index, "running_lights") != nullptr;
             object->SetFlags(litAmbient, litDynamic, fog, runningLights);
+        }
         m_Spawned[index] = object;
     }
 
@@ -169,6 +113,51 @@ void GFScript::Spawn()
             continue;
 
         ApplySnapshot(snap, object);
+    }
+}
+
+// Null for a type without an object and for an effect that is not shown.
+CThornComponent* GFScript::SpawnEntity(int index, ThornEntitySnap const* snap, bool reference, bool hasPriority)
+{
+    switch (snap->Type)
+    {
+    case THORN_ENTITY_SCENE:
+        ApplySceneUserStrings(index);
+        return SpawnScene(snap);
+    case THORN_ENTITY_MARKER:
+        return SpawnMarker(snap);
+    case THORN_ENTITY_SOUND:
+        if (reference)
+            return SpawnSoundReference(snap);
+        if (_stricmp(snap->TemplateName, "PlayerShipSound") == 0)
+            return SpawnPlayerEngineSound(snap);
+        return SpawnSound(index, snap);
+    case THORN_ENTITY_DEFORMABLE:
+        return SpawnDeformable(index, snap);
+    case THORN_ENTITY_COMPOUND:
+        return SpawnCompound(index, snap);
+    case THORN_ENTITY_MONITOR:
+        return SpawnMonitor(snap);
+    case THORN_ENTITY_CAMERA:
+        return reference ? SpawnCameraReference(snap) : SpawnCamera(snap);
+    case THORN_ENTITY_LIGHT:
+        return reference ? SpawnLightReference(snap) : SpawnLight(snap);
+    case THORN_ENTITY_PSYS:
+    {
+        // Without a "priority" the option "script_particles" decides.
+        if (!hasPriority && !RtcSlider::IsEnabled("script_particles"))
+            return nullptr;
+        char const* const templateObject = snap->TemplateName;
+        if (_stricmp(templateObject, "PlayerShipEngines") == 0)
+            return SpawnPlayerEnginePsys(snap);
+        // The hover effect needs the ship.
+        if (_stricmp(templateObject, "PlayerShipHover") == 0 && GFObjectShip() == nullptr)
+            return nullptr;
+        return SpawnPsys(snap);
+    }
+    default:
+        // No object for the other types.
+        return nullptr;
     }
 }
 
@@ -244,18 +233,18 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
     char const* const segment = entityName + prefixLength;
 
     SetpointProperties props;
-    props.ExtractFromName(m_Name);
+    props.ExtractFromName(m_Name.c_str());
     props.SetSegment(segment);
     char const* const mapped = props.CombineToName();
     // Null if the name of the script is no setpoint name.
     SetpointInfo const* const info =
-        mapped != nullptr ? m_Room->GetRoom()->FindSetpointGeneric(mapped, m_ScriptFile) : nullptr;
+        mapped != nullptr ? m_Room->GetRoom()->FindSetpointGeneric(mapped, m_ScriptFile.c_str()) : nullptr;
     if (info == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Generic script %s applied on trigger %s uses special marker %s "
               "mapping to %s which not exist in setpoint layer\n",
-              __FILE__, __LINE__, m_ScriptFile, m_Name, entityName, TextOrEmpty(mapped));
+              __FILE__, __LINE__, m_ScriptFile.c_str(), m_Name.c_str(), entityName, TextOrEmpty(mapped));
         return;
     }
 
@@ -290,7 +279,7 @@ CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
 
     CThornMarker* const marker = new CThornMarker(m_Frame, this, snap);
     SetpointInfo const* const info =
-        m_Room->GetRoom()->FindSetpoint(snap->Name, m_ScriptFile);
+        m_Room->GetRoom()->FindSetpoint(snap->Name, m_ScriptFile.c_str());
     if (info != nullptr)
     {
         Csys const local = m_Frame.TransToFrame(info->Frame);
@@ -327,18 +316,18 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
     char const* const segment = entityName + prefixLength;
 
     SetpointProperties props;
-    props.ExtractFromName(m_Name);
+    props.ExtractFromName(m_Name.c_str());
     props.SetSegment(segment);
     char const* const mapped = props.CombineToName();
     // Null if the name of the script is no setpoint name.
     RoomCameraInfo const* const info =
-        mapped != nullptr ? m_Room->GetRoom()->FindCameraGeneric(mapped, m_ScriptFile) : nullptr;
+        mapped != nullptr ? m_Room->GetRoom()->FindCameraGeneric(mapped, m_ScriptFile.c_str()) : nullptr;
     if (info == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot find remapped special camera %s implied by special "
               "camera name %s and character hardpoint name %s\n",
-              __FILE__, __LINE__, TextOrEmpty(mapped), entityName, m_Name);
+              __FILE__, __LINE__, TextOrEmpty(mapped), entityName, m_Name.c_str());
         return;
     }
 
@@ -372,7 +361,7 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
     }
 
     RoomCameraInfo const* const info =
-        m_Room->GetRoom()->FindCamera(snap->Name, m_ScriptFile);
+        m_Room->GetRoom()->FindCamera(snap->Name, m_ScriptFile.c_str());
     if (info == nullptr)
     {
         CThornCameraReference* const reference = new CThornCameraReference(m_Frame, this, snap);
@@ -486,7 +475,7 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: template %s of sound %s in script %s has no voice line\n",
-                    __FILE__, __LINE__, snap->TemplateName, snap->Name, m_ScriptFile);
+                    __FILE__, __LINE__, snap->TemplateName, snap->Name, m_ScriptFile.c_str());
         }
     }
     sound->BindTemplate(templateObject, voice);
@@ -497,7 +486,7 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Voice profile sound %s in script %s needs a speaker property",
-                  __FILE__, __LINE__, snap->TemplateName, m_ScriptFile);
+                  __FILE__, __LINE__, snap->TemplateName, m_ScriptFile.c_str());
         }
         sound->SetSpeaker(speaker);
     }

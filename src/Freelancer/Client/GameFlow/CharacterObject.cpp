@@ -95,9 +95,6 @@ namespace
 namespace
 {
 
-    // The result of ResolveBgcsContextToken.
-    char s_BgcsContextBuffer[256];
-
     // The body that all player characters share.
     CharacterLODSet s_SharedCharacterLOD;
 
@@ -195,14 +192,14 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 
     // Deformable2 opens each part by its path.
     DeformLODDesc lodSlots[BODYPART_TYPE_COUNT][MAX_LODS_PER_PART];
-    char paths[BODYPART_TYPE_COUNT][0x400];
+    std::string paths[BODYPART_TYPE_COUNT];
     int count = 0;
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (!HasMesh(part))
             continue;
-        strcpy(paths[count], GetFullFilename(part->Mesh.c_str()));
+        paths[count] = GetFullFilename(part->Mesh.c_str());
         for (int lod = 0; lod < MAX_LODS_PER_PART; ++lod)
         {
             lodSlots[count][lod].FileSystem = nullptr;
@@ -210,7 +207,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         }
         entries[count].LODCount = MAX_LODS_PER_PART;
         entries[count].LODs = lodSlots[count];
-        entries[count].Path = paths[count];
+        entries[count].Path = paths[count].c_str();
         entries[count].Flags = partFlags;
         entries[count].LODLimit = (index == BODYPART_BODY) ? SKIN_ALL_LODS : childLODLimit;
         ++count;
@@ -349,7 +346,6 @@ CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& des
         m_LOD.Counts[index] = 0;
         m_LOD.Tables[index] = nullptr;
     }
-    m_Hotspot = nullptr;
     m_Role = CHARACTER_ROLE_NONE;
     m_Placement = nullptr;
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
@@ -360,7 +356,6 @@ CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& des
     }
     m_AccessoryCount = 0;
     m_Hovered = false;
-    m_DisplayName = nullptr;
     m_OwnScript = nullptr;
     m_OwnScriptPlaying = false;
     m_ScriptState = CHARACTER_SCRIPT_OWN;
@@ -385,12 +380,10 @@ CCharacterObject::~CCharacterObject()
             DALib::g_Engine->DestroyInstance(m_AccessoryInstances[index]);
         m_AccessoryHardpoints[index].Clear();
     }
-    MallocWstrfree(&m_DisplayName);
     m_Hardpoints.Clear();
     m_Props.Destroy();
     if (!m_SharedDeform && m_LOD.Instance != nullptr)
         DALib::g_Deform->Destroy(m_LOD.Instance);
-    delete m_Hotspot;
 }
 
 void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
@@ -498,7 +491,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_AccessoryCount = (int)m_Props.Cost.AccessoryCount;
     RefreshLoadingProgress();
 
-    m_Hotspot = new CCharacterHotspot();
+    m_Hotspot = std::make_unique<CCharacterHotspot>();
     m_Hotspot->SetCharacter(this);
     m_Hotspot->Enabled = true;
     m_Hotspot->Owner = this;
@@ -506,9 +499,9 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     UpdateHotspotEnabled();
 
     if (m_Props.NameIDs != 0)
-        MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.NameIDs);
-    else
-        MallocWstrcpy(&m_DisplayName, m_Props.NameWide);
+        m_DisplayName = GetIDsText(m_Props.NameIDs);
+    else if (m_Props.NameWide != nullptr)
+        m_DisplayName = m_Props.NameWide;
 
     NoUpdate = true;
     StartOwnScript(m_Props.Script, desc.ScriptSpatial);
@@ -585,12 +578,12 @@ void CCharacterObject::Update(double deltaSeconds)
     // Shows the name as a tooltip above the top left corner of the hotspot.
     if (!m_Hovered)
         return;
-    if (m_DisplayName == nullptr)
+    if (m_DisplayName.empty())
         return;
 
     ToolTipHoverInfo info;
     ToolTipHoverInit(&info);
-    ToolTipHoverSetCaption(&info, m_DisplayName);
+    ToolTipHoverSetCaption(&info, m_DisplayName.c_str());
     info.IDs = (int)reinterpret_cast<intptr_t>(this);
 
     // Direction from the camera to that corner.
@@ -612,6 +605,25 @@ void CCharacterObject::Update(double deltaSeconds)
     NNToolTipFeedHover(&info);
 }
 
+// The first LOD whose switch distance is not below the distance, -1 for none. With
+// low_character_lod a distant character gets the next LOD. After the last one the body keeps it and
+// the other parts disappear.
+int CCharacterObject::PickLod(int part, float distance) const
+{
+    int const count = m_LOD.Counts[part];
+    int index = 0;
+    while (index < count && m_LOD.SwitchDistances[part][index] < distance)
+        ++index;
+    if (index == count)
+        return -1;
+    if (!RtcSlider::IsEnabled("low_character_lod") ||
+        (float)m_LOD.Tables[part]->GetSwitchDistance(100.0f) >= distance)
+        return index;
+    if (index + 1 < count)
+        return index + 1;
+    return part == BODYPART_BODY ? index : -1;
+}
+
 // Retail: 0x00444f90
 void CCharacterObject::PickLods(ICamera const* camera)
 {
@@ -627,9 +639,6 @@ void CCharacterObject::PickLods(ICamera const* camera)
     // wide screen shows the same LODs as a 4:3 screen of the same height.
     float const surfaceWidth = (float)WidescreenEquivalentSurfaceWidth();
 
-    // The first LOD whose switch distance is not below the distance. With low_character_lod a
-    // distant character gets the next LOD; after the last one the body keeps it and the other parts
-    // disappear.
     int written = 0;
     for (int part = 0; part < BODYPART_TYPE_COUNT; ++part)
     {
@@ -640,30 +649,7 @@ void CCharacterObject::PickLods(ICamera const* camera)
         float const adjusted =
             m_LOD.Tables[part]->AdjustDistance(distance, halfFov, surfaceWidth) /
             s_CharacterDetailScale;
-        int pick = -1;
-        int index = 0;
-        for (index = 0; index < count; ++index)
-        {
-            if (m_LOD.SwitchDistances[part][index] >= adjusted)
-                break;
-        }
-        if (index < count)
-        {
-            pick = index;
-            if (RtcSlider::IsEnabled("low_character_lod"))
-            {
-                float const full = (float)m_LOD.Tables[part]->GetSwitchDistance(100.0f);
-                if (full < adjusted)
-                {
-                    if (index + 1 < count)
-                        pick = index + 1;
-                    else if (part == BODYPART_BODY)
-                        pick = m_LOD.Counts[BODYPART_BODY] - 1;
-                    else
-                        pick = -1;
-                }
-            }
-        }
+        int const pick = PickLod(part, adjusted);
         m_LODIDs[written] = pick;
         ++written;
     }
@@ -983,75 +969,67 @@ void CCharacterObject::ReplaceProps(CharacterProperties const& props)
 }
 
 // Retail: 0x00445720
-char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) const
+std::string CCharacterObject::ResolveBgcsContextToken(char const* templateName) const
 {
+    std::string message;
     int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.Cost);
     if (gender == GENDER_MALE)
-        strcpy(s_BgcsContextBuffer, "gcs_ml_");
+        message = "gcs_ml_";
     else if (gender == GENDER_FEMALE)
-        strcpy(s_BgcsContextBuffer, "gcs_fm_");
+        message = "gcs_fm_";
     else
     {
-        s_BgcsContextBuffer[0] = '\0';
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid gender for character, cannot find GCS voice profile message name\n");
     }
 
-    UniverseBaseID const baseID = Owner->GetBaseID();
-
     if (_stricmp(templateName, "$BGCS_Base_Name") == 0)
     {
-        // Without the ending _base.
-        strcat(s_BgcsContextBuffer, "W02aF_");
-        strcat(s_BgcsContextBuffer, Universe::GetBase(baseID)->Nickname.Value);
-        int const length = (int)strlen(s_BgcsContextBuffer);
-        int const suffixLength = (int)strlen("_base");
-        if (length <= suffixLength)
-            return s_BgcsContextBuffer;
-        char* const suffix = s_BgcsContextBuffer + (length - suffixLength);
-        if (_stricmp(suffix, "_base") != 0)
-            return s_BgcsContextBuffer;
-        *suffix = '\0';
-        return s_BgcsContextBuffer;
+        std::string baseName = Universe::GetBase(Owner->GetBaseID())->Nickname.Value;
+        size_t const suffixLength = strlen("_base");
+        if (baseName.size() >= suffixLength &&
+            _stricmp(baseName.c_str() + baseName.size() - suffixLength, "_base") == 0)
+        {
+            baseName.resize(baseName.size() - suffixLength);
+        }
+        return message + "W02aF_" + baseName;
     }
 
     if (_stricmp(templateName, "$BGCS_Base_Run_By") == 0)
     {
-        char const* const runBy = Universe::GetBase(baseID)->GetBgcsBaseRunBy();
-        strcat(s_BgcsContextBuffer, runBy);
-        if (runBy[0] != '\0')
-            return s_BgcsContextBuffer;
-        g_Fdump(FDUMP_ERROR,
-              "%s(%d) : *** ERROR: No BGCS_base_run_by specified for base %s, cannot resolve "
-              "voice profile message %s\n",
-              __FILE__, __LINE__, Universe::GetBase(baseID)->Nickname.Value, templateName);
-        return s_BgcsContextBuffer;
+        Universe::IBase const* const base = Universe::GetBase(Owner->GetBaseID());
+        char const* const runBy = base->GetBgcsBaseRunBy();
+        if (runBy[0] == '\0')
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: No BGCS_base_run_by specified for base %s, cannot resolve "
+                  "voice profile message %s\n",
+                  __FILE__, __LINE__, base->Nickname.Value, templateName);
+        }
+        return message + runBy;
     }
 
-    char const* prefix = nullptr;
     if (_stricmp(templateName, "$BGCS_My_Faction_ML") == 0 ||
         _stricmp(templateName, "$BGCS_My_Faction_FM") == 0)
     {
-        prefix = "D06aG_";
+        message += "D06aG_";
     }
     else if (_stricmp(templateName, "$BGCS_Faction_Rebuff_ML") == 0 ||
              _stricmp(templateName, "$BGCS_Faction_Rebuff_FM") == 0)
     {
-        prefix = "A03aG_";
+        message += "A03aG_";
     }
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Unknown GCS generic voice profile message %s\n",
               __FILE__, __LINE__, templateName);
-        return s_BgcsContextBuffer;
+        return message;
     }
 
-    strcat(s_BgcsContextBuffer, prefix);
     FixedString<16> nickname;
     nickname.Clear();
     Reputation::GetNickname(nickname, m_Props.FactionID);
-    strcat(s_BgcsContextBuffer, nickname.Data);
-    return s_BgcsContextBuffer;
+    return message + nickname.Data;
 }
 
 // Retail: 0x00443e90

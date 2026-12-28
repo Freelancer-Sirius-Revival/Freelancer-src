@@ -7,6 +7,7 @@
 
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
+#include "Decomp/TextOrEmpty.h"
 #include "DACOM/DACOM.h"
 #include "GameFlow/CharacterObject.h"
 #include "GameFlow/ObjectShip.h"
@@ -21,6 +22,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 namespace
 {
@@ -33,8 +35,6 @@ namespace
 // Retail: 0x00456d80
 CThornSound::CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, owner, desc),
-      m_Template(nullptr),
-      m_Speaker(nullptr),
       m_Voice(false),
       m_Spatial(false),
       m_Ambient(false),
@@ -60,8 +60,6 @@ CThornSound::CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
 // Retail: 0x00456ee0
 CThornSound::~CThornSound()
 {
-    MallocStrfree(&m_Template);
-    MallocStrfree(&m_Speaker);
     if (!m_Music && !m_Ambient)
     {
         GetOwner()->RemoveSoundEvent(m_Handle);
@@ -82,7 +80,7 @@ CThornSound::~CThornSound()
 // Retail: 0x00456ff0
 void CThornSound::BindTemplate(char const* templateName, bool voice)
 {
-    MallocStrcpy(&m_Template, templateName);
+    m_Template = TextOrEmpty(templateName);
     m_Voice = voice;
     if (_stricmp(templateName, "BackgroundAmbient") == 0)
     {
@@ -96,10 +94,10 @@ void CThornSound::BindTemplate(char const* templateName, bool voice)
         BindClientBackgroundMusic(&m_Handle);
         return;
     }
-    if (!m_Voice && m_Template != nullptr && m_Template[0] != '\0')
+    if (!m_Voice && !m_Template.empty())
     {
         IDString templateID;
-        templateID.ID = CreateID(m_Template);
+        templateID.ID = CreateID(m_Template.c_str());
         m_Arch = LookupClientSoundArch(&templateID);
     }
 }
@@ -108,7 +106,7 @@ void CThornSound::BindTemplate(char const* templateName, bool voice)
 void CThornSound::SetSpeaker(char const* speaker)
 {
     if (speaker != nullptr)
-        MallocStrcpy(&m_Speaker, speaker);
+        m_Speaker = speaker;
 }
 
 // Retail: 0x004572d0
@@ -131,47 +129,42 @@ bool CThornSound::IsHoldingScript() const
 // Retail: 0x004570a0
 void CThornSound::ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* actor)
 {
-    if (!m_Voice || m_Template == nullptr || m_Template[0] == '\0')
+    if (!m_Voice || m_Template.empty())
         return;
 
     CCharacterObject const* const talker = actor;
-    char const* messageName = m_Template;
-    if (_stricmp(m_Template, "$BGCS_Base_Name") == 0 || _stricmp(m_Template, "$BGCS_Base_Run_By") == 0 ||
-        _stricmp(m_Template, "$BGCS_My_Faction_ML") == 0 ||
-        _stricmp(m_Template, "$BGCS_My_Faction_FM") == 0)
+    std::string messageName = m_Template;
+    if (_stricmp(m_Template.c_str(), "$BGCS_Base_Name") == 0 || _stricmp(m_Template.c_str(), "$BGCS_Base_Run_By") == 0 ||
+        _stricmp(m_Template.c_str(), "$BGCS_My_Faction_ML") == 0 ||
+        _stricmp(m_Template.c_str(), "$BGCS_My_Faction_FM") == 0)
     {
         if (talker == nullptr)
             return;
-        messageName = talker->ResolveBgcsContextToken(m_Template);
+        messageName = talker->ResolveBgcsContextToken(m_Template.c_str());
         m_HoldScript = false;
     }
-    if (_stricmp(m_Template, "$BGCS_Faction_Rebuff_ML") == 0 ||
-        _stricmp(m_Template, "$BGCS_Faction_Rebuff_FM") == 0)
+    if (_stricmp(m_Template.c_str(), "$BGCS_Faction_Rebuff_ML") == 0 ||
+        _stricmp(m_Template.c_str(), "$BGCS_Faction_Rebuff_FM") == 0)
     {
         if (talker == nullptr)
             return;
-        messageName = talker->ResolveBgcsContextToken(m_Template);
+        messageName = talker->ResolveBgcsContextToken(m_Template.c_str());
         m_HoldScript = true;
     }
 
-    // A longer name (in a mod) gives no voice line.
-    char scratch[0x100];
-    if (_strnicmp(m_Template, "$BGCS_Trent_", strlen("$BGCS_Trent_")) == 0)
+    if (_strnicmp(m_Template.c_str(), "$BGCS_Trent_", strlen("$BGCS_Trent_")) == 0)
     {
-        if (strlen(m_Template) >= sizeof(scratch))
-            return;
-        strcpy(scratch, m_Template);
-        char* const underscore = strrchr(scratch, '_');
-        int const count = MsvcrtAtoi(underscore + 1);
+        size_t const underscore = messageName.rfind('_');
+        int const count = MsvcrtAtoi(messageName.c_str() + underscore + 1);
         int const product = rand() * count;
         // From 0 to count - 1.
         int const pick = (product + ((product >> 31) & RAND_MAX)) >> RAND_VALUE_BITS;
-        _ltoa(pick, underscore, 10);
-        messageName = scratch + (sizeof("$B") - 1);
+        size_t const prefixLength = strlen("$B");
+        messageName = messageName.substr(prefixLength, underscore - prefixLength) + std::to_string(pick);
         m_HoldScript = false;
     }
 
-    VoiceLineID const messageID = (VoiceLineID)CreateID(messageName);
+    VoiceLineID const messageID = (VoiceLineID)CreateID(messageName.c_str());
     CVoiceProfile* const profile = LookupClientVoice(voiceID);
     if (profile == nullptr)
     {
@@ -186,7 +179,7 @@ void CThornSound::ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* a
         return;
     }
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Voice profile %s (%x) does not support message %s",
-          __FILE__, __LINE__, profile->GetName(), (unsigned int)voiceID, messageName);
+          __FILE__, __LINE__, profile->GetName(), (unsigned int)voiceID, messageName.c_str());
 }
 
 // Retail: 0x00457400
@@ -375,7 +368,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
     for (int index = 0; index < count; ++index)
     {
         CThornComponent const* const entity = table[index];
-        if (entity != nullptr && entity->FindActor(m_Speaker, &voiceID, &actor))
+        if (entity != nullptr && entity->FindActor(m_Speaker.c_str(), &voiceID, &actor))
         {
             found = true;
             break;
@@ -386,7 +379,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Speaker name %s for sound %s in script %s does not match any "
               "entity names, sound cannot play",
-              __FILE__, __LINE__, m_Speaker, m_Template, GetOwner()->GetScriptFile());
+              __FILE__, __LINE__, m_Speaker.c_str(), m_Template.c_str(), GetOwner()->GetScriptFile());
     }
     ResolveVoice(voiceID, actor);
 }

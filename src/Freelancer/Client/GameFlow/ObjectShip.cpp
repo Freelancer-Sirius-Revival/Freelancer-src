@@ -25,14 +25,13 @@
 #include "Common/NewCharDB.h"
 #include "Common/RTCSlider.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
 #include "X86Math/X86Math.h"
 
 #include <list>
-#include <stdarg.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 namespace
@@ -61,31 +60,14 @@ namespace
         }
         out.translation = negated;
     }
-
-    // Retail: 0x00447ec0
-    void FormatHardpointName(CacheString* out, char const* format, ...)
-    {
-        char buffer[0x100];
-        va_list args;
-        va_start(args, format);
-        vsprintf(buffer, format, args);
-        va_end(args);
-        out->Value = StringAlloc(buffer, false);
-    }
 } // namespace
 
 // Retail: 0x00446bf0
 ObjectShipDesc::ObjectShipDesc()
-    : Ship(nullptr), LaunchScript(nullptr), Shadow(false), FloorHeight(0.0f), Equipment(nullptr)
+    : Ship(nullptr), Shadow(false), FloorHeight(0.0f), Equipment(nullptr)
 {
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
-}
-
-// Retail: 0x00446c50
-ObjectShipDesc::~ObjectShipDesc()
-{
-    MallocStrfree(&LaunchScript);
 }
 
 // Retail: 0x00446c60
@@ -101,6 +83,28 @@ ObjectShipEngineFX::~ObjectShipEngineFX()
     Particles.Destroy();
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Null for an engine without a flame effect and for other equipment.
+    EffectArch const* EngineFlameEffect(GameArchetypeID archID)
+    {
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+        if (equip == nullptr || equip->GetClassType() != Archetype::A_CLASS_ENGINE)
+            return nullptr;
+        IDString const* const flame = Archetype::CliEngineFlameEffect(equip->Companion);
+        if (flame->IsEmpty())
+            return nullptr;
+        EffectArch const* const arch = FindEffectArch(&flame->ID);
+        if (arch == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot load engine flame effect ID=%u, name=%s\n",
+                    __FILE__, __LINE__, flame->ID, flame->GetLogString());
+        }
+        return arch;
+    }
+} // namespace
+
 // Retail: 0x00446ca0
 void ObjectShipEngineFX::Start(GameArchetypeID archID, float lifetime, InstanceIndex instance,
                                 Vector const& pos, Matrix const& orient)
@@ -112,31 +116,9 @@ void ObjectShipEngineFX::Start(GameArchetypeID archID, float lifetime, InstanceI
     Stopping = false;
     Lifetime = 0.0f;
 
-    Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
-    if (equip->GetClassType() == Archetype::A_CLASS_ENGINE)
-    {
-        IDString const* const flame = Archetype::CliEngineFlameEffect(equip->Companion);
-        if (!flame->IsEmpty())
-        {
-            EffectArch const* const arch = FindEffectArch(&flame->ID);
-            if (arch != nullptr)
-            {
-                if (Particles.Create(arch->VisEffect))
-                {
-                    Stopping = false;
-                    Lifetime = lifetime;
-                    Update(0.0f);
-                    return;
-                }
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: Cannot load engine flame effect ID=%u, name=%s\n",
-                      __FILE__, __LINE__, flame->ID, flame->GetLogString());
-            }
-        }
-    }
+    EffectArch const* const arch = EngineFlameEffect(archID);
+    if (arch != nullptr && Particles.Create(arch->VisEffect))
+        Lifetime = lifetime;
     Update(0.0f);
 }
 
@@ -203,9 +185,7 @@ CObjectShip* GFObjectShip()
 CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
     : CRoomObject(owner),
       m_Ship(nullptr),
-      m_LaunchScript(nullptr),
       m_Shadow(false),
-      m_Equipment(nullptr),
       m_Instance(ROOM_OBJECT_NO_INSTANCE),
       m_ScriptState(SHIP_SCRIPT_NONE)
 {
@@ -215,8 +195,6 @@ CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
 // Retail: 0x00446fb0
 CObjectShip::~CObjectShip()
 {
-    delete m_Equipment;
-    MallocStrfree(&m_LaunchScript);
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
     m_EngineFX.clear();
@@ -240,11 +218,10 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
     m_Ship = desc.Ship;
     m_Pos = desc.Pos;
     m_Orient = desc.Orient;
-    MallocStrcpy(&m_LaunchScript, desc.LaunchScript);
+    m_LaunchScript = desc.LaunchScript;
     m_Shadow = desc.Shadow;
     SetFloorHeight(desc.FloorHeight);
-    m_Equipment = new EquipDescList();
-    *m_Equipment = *desc.Equipment;
+    m_Equipment = *desc.Equipment;
     m_ScriptState = SHIP_SCRIPT_NONE;
     RebuildModel();
     RenderMode = ROOM_RENDER_MESH;
@@ -289,8 +266,8 @@ void CObjectShip::RebuildModel()
         m_Visuals.Populate(m_Instance);
         if (RtcSlider::IsEnabled("ship_loadouts"))
         {
-            m_Visuals.AttachAll(m_Equipment);
-            m_Visuals.AddFlashLights(m_Equipment);
+            m_Visuals.AttachAll(&m_Equipment);
+            m_Visuals.AddFlashLights(&m_Equipment);
         }
         BuildHardpointArrays();
     }
@@ -415,11 +392,11 @@ void CObjectShip::StartEngineEffects()
 
     GameArchetypeID const archID = it->GetArchID();
     int const nozzles = m_Ship->NumExhaustNozzles;
-    CacheString hpName;
     for (int number = 1; number <= nozzles; ++number)
     {
-        FormatHardpointName(&hpName, "HpEngine0%d", number);
-        int const index = m_Visuals.GetSummary()->FindName(hpName.Value);
+        char hardpoint[0x20];
+        FormatToBuffer(hardpoint, "HpEngine0%d", number);
+        int const index = m_Visuals.GetSummary()->FindName(hardpoint);
         if (index == NO_HARDPOINT)
             continue;
         HardpointInfo const& info = m_Visuals.GetSummary()->GetInfo(index);
@@ -468,11 +445,11 @@ void CObjectShip::StartEngineSound()
 
         Archetype::ICliObj* const companion = equip->Companion;
         int const nozzles = m_Ship->NumExhaustNozzles;
-        CacheString hpName;
         for (int number = 1; number <= nozzles; ++number)
         {
-            FormatHardpointName(&hpName, "HpEngine0%d", number);
-            int const index = m_Visuals.GetSummary()->FindName(hpName.Value);
+            char hardpoint[0x20];
+            FormatToBuffer(hardpoint, "HpEngine0%d", number);
+            int const index = m_Visuals.GetSummary()->FindName(hardpoint);
             if (index == NO_HARDPOINT)
                 continue;
 
@@ -537,9 +514,7 @@ void CObjectShip::SetEngineSoundAttenuation(float attenuation)
 // Retail: 0x00448540
 void CObjectShip::SetEquipment(EquipDescList const* list)
 {
-    delete m_Equipment;
-    m_Equipment = new EquipDescList();
-    *m_Equipment = *list;
+    m_Equipment = *list;
 }
 
 // Retail: 0x00448680
@@ -586,7 +561,7 @@ void CObjectShip::UnmountEquipment(int removeResult, GameArchetypeID /*ArchId*/,
 // Retail: 0x00447cd0
 void CObjectShip::PlayLaunchScript()
 {
-    if (m_LaunchScript == nullptr)
+    if (m_LaunchScript.empty())
     {
         RequestGameflowMissionBriefing();
         return;
@@ -601,7 +576,7 @@ void CObjectShip::PlayLaunchScript()
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, settings);
     Csys frame;
     frame.SetIdentity();
-    sequence->AddScript(m_LaunchScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
+    sequence->AddScript(m_LaunchScript.c_str(), SCRIPT_ENTRY_PLAIN, &frame, nullptr);
     sequence->Play();
     m_ScriptState = SHIP_SCRIPT_LAUNCHING;
     RequestGameflowLaunch();

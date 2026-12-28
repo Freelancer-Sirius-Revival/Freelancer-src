@@ -29,6 +29,7 @@ struct CSpaceCamera;
 struct IObjRW;
 class CNNTextControl;
 struct CObject;
+struct CEqObj;
 struct CShip;
 struct CSimple;
 
@@ -57,12 +58,10 @@ struct HUDInstanceBounds
 // Finds the part that lies closest to a ray.
 struct HUDSpherePick
 {
-    Vector Origin;
-    Vector Dir;                // unit length
-    int HitCount;
-    float BestKey;              // -cosine of the best hit
-
-    HUDSpherePick();
+    Vector Origin{};
+    Vector Dir{};               // unit length
+    int HitCount = 0;
+    float BestKey = 0.0f;       // -cosine of the best hit
 
     // Starts a new search.
     void Setup(Vector const* from, Vector const* to);
@@ -142,20 +141,23 @@ unsigned HUDObjectTypeIDs(CSimple const* object);
 // 0 without a name.
 unsigned GetObjectIDsName(CObject const* object);
 
-// At most 23 characters. Empty when object is not a ship with a pilot. Returns the length.
-unsigned GetShipPilotName(CObject const* object, HUDWideText* out);
+// "Faction - " for the start of a name. Empty without a faction, or when its name is blank.
+std::wstring HUDFactionPrefix(CEqObj const* object);
 
-// The whole name of the pilot. Uses both shared text buffers and leaves them empty.
-unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out);
+// At most 23 characters. Empty when object is not a ship with a pilot.
+std::wstring GetShipPilotName(CObject const* object);
 
-// The sector on the nav map, for example "D-5". out needs room for 0x60 characters.
-void NavMapSectorName(Vector const* pos, wchar_t* out);
+// The whole name of the pilot.
+std::wstring GetShipPilotNameWhole(CObject const* object);
+
+// The sector on the nav map, for example "D-5".
+std::wstring NavMapSectorName(Vector const* pos);
 
 unsigned HUDObjectKindIDs(unsigned typeBits);
 
 // "A->B" with the ends of the trade lane, in the direction in which the player looks at the ring.
-// False when a ring of the lane is not in space or the text does not fit.
-bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity);
+// False when a ring of the lane is not in space.
+bool HUDTradelaneCaption(std::wstring& outCaption, CSimple const* object);
 
 enum HUDCaptionMode : int
 {
@@ -164,10 +166,9 @@ enum HUDCaptionMode : int
     CAPTION_NAME_AND_LOCATION = 2,
 };
 
-// The caption for the target panel, the contact list and the labels in space, built in the shared
-// text buffers. False when the object has no such line. factionShortName puts the faction before
-// the name of a ship.
-bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMode mode,
+// The caption for the target panel, the contact list and the labels in space. False when the object
+// has no such line. factionShortName puts the faction before the name of a pilot.
+bool HUDBuildObjectCaption(CSimple const* object, std::wstring& outCaption, HUDCaptionMode mode,
                            bool factionShortName);
 
 class CHUDTargetBase : public CHUDItem, public CWinControl, public CButtonMover, public CEventHandler
@@ -230,20 +231,20 @@ protected:
         EQUIP_TYPE_CLOAK;
     static constexpr int ATTACHED_EQUIP_MASK = ATTACHED_NO_SHIELD_MASK | EQUIP_TYPE_SHIELD;
 
-    float m_ViewRadius;
-    Vector m_ViewCenter;
+    float m_ViewRadius = 0.0f;
+    Vector m_ViewCenter{};
     BaseWatcher m_ViewObject;
     PartCache m_PartCache;
-    unsigned short m_SubTargetID;
+    unsigned short m_SubTargetID = SUBOBJ_ID_NONE;
     CGameCamera m_ViewCamera;
-    bool m_SubTargetPickEnabled;
-    Vector m_HitCenter;
-    float m_HitHalfWidth;
-    float m_HitHalfHeight;
-    CWinControl* m_ToggleButton;
-    CWinControl* m_ViewPanel;
-    bool m_Expanded;
-    Vector m_HomePosition;
+    bool m_SubTargetPickEnabled = false;
+    Vector m_HitCenter{};
+    float m_HitHalfWidth = 0.0f;
+    float m_HitHalfHeight = 0.0f;
+    CWinControl* m_ToggleButton = nullptr;
+    CWinControl* m_ViewPanel = nullptr;
+    bool m_Expanded = false;
+    Vector m_HomePosition{};
 
 private:
     void SetViewportToHitBox(float screenShift);

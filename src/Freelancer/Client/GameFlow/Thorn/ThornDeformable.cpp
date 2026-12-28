@@ -56,7 +56,6 @@ CThornDeformable::CThornDeformable(Csys const& scriptFrame, GFScript* owner,
                                    ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, owner, desc),
       m_Character(nullptr),
-      m_ActorName(nullptr),
       m_FloorHeight(0.0f)
 {
 }
@@ -428,7 +427,7 @@ Genresult DACOM_API CThornDeformable::GetOrientation(Matrix* outOrient9)
 // Retail: 0x00452130
 void CThornDeformable::Stop()
 {
-    MallocStrfree(&m_ActorName);
+    m_ActorName.clear();
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
@@ -464,9 +463,7 @@ void CThornDeformable::Stop()
 bool CThornDeformable::FindActor(char const* actorName, VoiceProfileID* outVoiceID,
                                  CCharacterObject** outActor) const
 {
-    if (actorName == nullptr)
-        return false;
-    if (_stricmp(m_ActorName, actorName) != 0)
+    if (actorName[0] == '\0' || _stricmp(m_ActorName.c_str(), actorName) != 0)
         return false;
     *outVoiceID = m_Character->GetProps().VoiceID;
     *outActor = m_Character;

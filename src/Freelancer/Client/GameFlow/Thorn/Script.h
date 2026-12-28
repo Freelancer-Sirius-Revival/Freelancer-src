@@ -110,6 +110,7 @@ struct GFScript
     void Teardown();
     // Creates one object per entity.
     void Spawn();
+    CThornComponent* SpawnEntity(int index, ThornEntitySnap const* snap, bool reference, bool hasPriority);
 
     // Fills out for a START_SOUND event of an entity that this script created. Returns false for
     // other events and for the engine sound of the player's ship.
@@ -130,6 +131,7 @@ struct GFScript
     // Creates the objects and starts the script.
     void Start(IScriptEngine* engine, char const* scriptFile, char const* name,
                GFScriptSettings const& settings);
+    void StartFadeAtEnd(unsigned remainingMs);
     // Returns true when the script has ended.
     bool Update(int ms);
     void Restart();
@@ -178,7 +180,7 @@ struct GFScript
     float GetPlayerFloorHeight() const { return m_PlayerFloorHeight; }
     void* GetPlayerDeformInstance() const { return m_PlayerDeformInstance; }
     CCharacterObject* GetPlayerCharacter() const { return m_PlayerCharacter; }
-    char* GetScriptFile() const { return m_ScriptFile; }
+    char const* GetScriptFile() const { return m_ScriptFile.c_str(); }
 
 private:
     Csys m_Frame;                       // identity unless SetFrame was called
@@ -198,8 +200,8 @@ private:
     float m_PlayerFloorHeight;
     void* m_PlayerDeformInstance;
     CCharacterObject* m_PlayerCharacter;
-    char* m_Name;                       // malloc'd
-    char* m_ScriptFile;                 // malloc'd
+    std::string m_Name;                 // of the sequence, empty for none
+    std::string m_ScriptFile;
     std::list<GFScriptSoundEvent> m_SoundEvents;
 };
 
@@ -219,7 +221,7 @@ public:
 
     struct Entry
     {
-        CCharacterObject* Object;
+        CCharacterObject* Object = nullptr;
         std::string Name;
     };
 

@@ -9,8 +9,6 @@
 #include "Core/Player.h"
 #include "Space/Environment/StarSys.h"
 #include "Space/Objects/GameObj.h"
-#include "Common/Geometry.h"
-#include "Common/Solar.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/Fonts/FontImp.h"
@@ -39,7 +37,6 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
-#include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/Archetype.h"
@@ -53,15 +50,14 @@
 #include "Common/DecompExtended.h"
 
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <string>
-#include <wchar.h>
 
 float g_DefaultRadarRange = 2500.0f;
 
@@ -75,20 +71,15 @@ namespace
     // No list mode, and no layout yet.
     int const NO_PANEL_MODE = -1;
     int const NOT_LAID_OUT = -1;
-    int const ROW_NAME_CHARS = 0x100;
     int const METRES_PER_KILOMETRE = 1000;
+    wchar_t const* const UNKNOWN_NAME = L"???";
 
     // Names of players are drawn this much lower than other names.
     double s_PlayerNameDrop = 0.004;
     float s_RebuildSeconds = 1.5f;
-    float s_SolarQueryRadius = 14000.0f;
     int s_RangeMetresLimit = 2000;
     int s_RangeDecimalLimit = 10000;
     int s_RangeFarLimit = 999999;
-    bool s_ImportantShowsShips = true;
-    bool s_ImportantShowsSolars = true;
-    bool s_ImportantShowsHostileFreighters = true;
-    bool s_ImportantShowsHostileFighters = true;
     bool s_AllPlayersShowFaction = false;
     int s_InitialFilter = CONTACT_FILTER_IMPORTANT;
 
@@ -116,12 +107,6 @@ namespace
                             "Time between two rebuilds of the contact list (which objects it "
                             "lists, their order and range); 0 rebuilds every frame. Original: 3.")
             .AtLeast(0.0),
-        DecompExtended::Float("ContactList", "solar_range", &s_SolarQueryRadius, 14000.0f,
-                            DecompExtended::SIDE_CLIENT, "m",
-                            "Range of stations, planets, jump gates and other solars that are "
-                            "not large. Lane rings, platforms, depots and nomads keep 14000 m. "
-                            "Multiplayer advantage: solars listed at a longer range.")
-            .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_metres_limit", &s_RangeMetresLimit, 2000,
                           DecompExtended::SIDE_CLIENT, "m",
                           "Distances below this limit are shown in metres, from the limit on in "
@@ -137,19 +122,6 @@ namespace
                           "Distance from which the contact list shows 'Far' instead of the "
                           "number. Original: 99999.")
             .AtLeast(0.0),
-        DecompExtended::Bool("ContactList", "important_shows_ships", &s_ImportantShowsShips, true,
-                           DecompExtended::SIDE_CLIENT,
-                           "The Important filter lists hostile ships and other players."),
-        DecompExtended::Bool("ContactList", "important_shows_solars", &s_ImportantShowsSolars,
-                           true, DecompExtended::SIDE_CLIENT,
-                           "The Important filter lists near hostile solars and nomads."),
-        DecompExtended::Bool("ContactList", "important_shows_hostile_freighters",
-                           &s_ImportantShowsHostileFreighters, true, DecompExtended::SIDE_CLIENT,
-                           "The Important filter lists hostile freighters and miners."),
-        DecompExtended::Bool("ContactList", "important_shows_hostile_fighters",
-                           &s_ImportantShowsHostileFighters, true, DecompExtended::SIDE_CLIENT,
-                           "The Important filter lists hostile fighters (ships that are not "
-                           "freighters, miners, transports, capital ships or nomads)."),
         DecompExtended::Bool("ContactList", "all_players_show_faction", &s_AllPlayersShowFaction,
                            false, DecompExtended::SIDE_CLIENT,
                            "Prefix every player's name with their faction abbreviation. "
@@ -163,10 +135,6 @@ namespace
 
     DecompExtended::Registration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);
 
-    // The rows contain the target of the player. Otherwise RebuildContacts adds it.
-    bool s_ContactTargetListed = false;
-    WorldObjectID s_ContactTargetID = NO_OBJECT_ID;
-    Vector s_ContactPlayerPos = {0.0f, 0.0f, 0.0f};
     // Scroll position of the last layout.
     int s_ContactListLastScroll = NOT_LAID_OUT;
 
@@ -198,9 +166,6 @@ namespace
         IDS_WEAPONS_PLATFORM, IDS_DEPOT, IDS_TIP_PLAYER, IDS_GROUP_MEMBER,
     };
 
-    float const UNLIMITED_RANGE = 1.0e30f;
-    float const NEAR_RANGE = 14000.0f;
-    float const NEAR_RANGE_SQ = NEAR_RANGE * NEAR_RANGE;
     float const NAME_REFRESH_SECONDS = 30.0f;
     float const LABEL_WIDTH_SCALE = 125.0f;
     float const LABEL_WIDTH_FACTOR = 0.00125f;
@@ -211,93 +176,8 @@ namespace
     float const NAME_ROW_OFFSET = 0.015f;
     float const ICON_ROW_TOP = 0.00100000016f;
 
-    bool IsNomadEqObj(CObject const* object)
-    {
-        if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-        {
-            return false;
-        }
-        Archetype::CEqObjArchetype const* const arch = static_cast<Archetype::CEqObjArchetype const*>(object->GetArchetype());
-        return arch != nullptr && arch->Nomad;
-    }
-
-    // Another player: member of the player's group or not.
-    ContactKind OtherPlayerKind(CShip const* ship)
-    {
-        PlayerGroupID const group = ship->GroupID;
-        if (group != NO_PLAYER_GROUP_ID)
-        {
-            IObjRW* const player = GetPlayerObjRW();
-            CShip const* const playerShip = HUDShipOfObjRw(player);
-            if (playerShip != nullptr && playerShip->GroupID == group)
-            {
-                return CONTACT_GROUP_MEMBER;
-            }
-        }
-        return CONTACT_OTHER_PLAYER;
-    }
-
-    bool IsShortNameShown(unsigned shortName)
-    {
-        return shortName != 0 && shortName != 0xffffffff && shortName != IDS_SHORT_NAME_BLANK &&
-               shortName != IDS_SHORT_NAME_BLANK_2;
-    }
-
-    // An empty string when the text is missing.
-    void IDsInto(unsigned ids, wchar_t* buf, int chars)
-    {
-        if (GetIDsStringWWithRawFallback(ids, buf, chars) == 0)
-        {
-            buf[0] = 0;
-        }
-    }
-
-    // The row shows the target. A waypoint row also counts when CHUD_Waypoint lies at its
-    // position, and with byObject when its object is the target.
-    // Retail: 0x004d4120
-    bool IsEntryTarget(HUDContactEntry const* entry, WorldObjectID targetID, bool byObject)
-    {
-        if (entry->Object() != nullptr && entry->ID == targetID)
-        {
-            return true;
-        }
-        if (entry->Kind == CONTACT_PLAYER_WAYPOINT)
-        {
-            int const index = entry->Index;
-            if (index >= GetPlayerWaypointCount())
-            {
-                return false;
-            }
-            PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
-            if (CHUD_Waypoint::GetInstance()->IsWaypointAt(&record->Pos))
-            {
-                return true;
-            }
-            return byObject && record->ObjectID != NO_OBJECT_ID && record->ObjectID == targetID;
-        }
-        if (entry->Kind != CONTACT_BEST_PATH_WAYPOINT)
-            return false;
-
-        int const index = entry->Index;
-        if (index >= BestPathGetWaypointCount())
-        {
-            return false;
-        }
-        BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
-        Vector pos;
-        StarSystemID system = NO_SYSTEM_ID;
-        if (waypoint->ResolvePosition(&pos, &system) &&
-            CHUD_Waypoint::GetInstance()->IsWaypointAt(&pos))
-        {
-            return true;
-        }
-        IObjRW const* const object = waypoint->ResolveObject();
-        return byObject && object != nullptr && object->GetID() == targetID;
-    }
-
-    // Makes the label of the object. A name that is too wide loses characters at the end, in name
-    // too.
-    FontString* ApplyRowLabel(CClientGameobj* gameobj, IFont* font, wchar_t* name)
+    // Makes the label of the object. A name that is too wide loses characters at the end.
+    FontString* ApplyRowLabel(CClientGameobj* gameobj, IFont* font, std::wstring name)
     {
         gameobj->SetHUDLabelValid(true);
         FontString* const label = gameobj->GetHUDLabel();
@@ -305,119 +185,18 @@ namespace
         label->SetScale(LABEL_SCALE, -1.0f);
         IFont* const measure = label->FontIface;
         int size[2] = {0, 0};
-        measure->MeasureString(size, name, -1);
+        measure->MeasureString(size, name.c_str(), -1);
         // Decomp-only: the limit follows the height on a wide screen, as the rest of the
         // interface. Freelancer 1.1 uses the width.
         float const limit = (float)(
             WidescreenEquivalentSurfaceWidth() * LABEL_WIDTH_SCALE * LABEL_WIDTH_FACTOR);
-        while ((float)(unsigned)size[0] > limit)
+        while ((float)(unsigned)size[0] > limit && name.size() > 1)
         {
-            int const last = (int)wcslen(name) - 1;
-            if (last <= 0)
-            {
-                break;
-            }
-            name[last] = 0;
-            measure->MeasureString(size, name, last);
+            name.pop_back();
+            measure->MeasureString(size, name.c_str(), (int)name.size());
         }
-        label->SetText(name);
+        label->SetText(name.c_str());
         return label;
-    }
-
-    // Meters from the player, for an object to its surface. 0 for an index outside of the list.
-    float PlayerWaypointDistance(int index)
-    {
-        if (index >= GetPlayerWaypointCount())
-        {
-            return 0.0f;
-        }
-        PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
-        float distance = (float)LengthX87(record->Pos - s_ContactPlayerPos);
-        if (record->ObjectID == NO_OBJECT_ID)
-        {
-            return distance;
-        }
-        CClientGameobj const* const gameobj = ClientObjDB_FindObject(record->ObjectID, ANY_GAMEOBJ_KIND);
-        if (gameobj == nullptr)
-        {
-            return distance;
-        }
-        distance = (float)(int)distance;
-        Vector center;
-        float const radius = gameobj->Cobject()->GetPhysicalRadiusR(center);
-        return distance - radius;
-    }
-
-    // Meters from the player, for an object to its surface. 0 for an index outside of the path,
-    // without a position or in another system.
-    float BestPathPointDistance(int index)
-    {
-        if (index >= BestPathGetWaypointCount())
-        {
-            return 0.0f;
-        }
-        BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
-        Vector pos;
-        StarSystemID system = NO_SYSTEM_ID;
-        if (!waypoint->ResolvePosition(&pos, &system))
-        {
-            return 0.0f;
-        }
-        if (system != Universe::GetSystem(GetPlayerStarSystemID())->GetID())
-        {
-            return 0.0f;
-        }
-        float distance = (float)LengthX87(pos - s_ContactPlayerPos);
-        IObjRW const* const resolved = waypoint->ResolveObject();
-        if (resolved == nullptr)
-        {
-            return distance;
-        }
-        distance = (float)(int)distance;
-        Vector center;
-        float const radius = resolved->Cobject()->GetPhysicalRadiusR(center);
-        return distance - radius;
-    }
-
-    // The surface of the object is farther away than rangeLimit.
-    bool IsSurfaceBeyond(CClientGameobj const* gameobj, Vector const& pos, float rangeLimit)
-    {
-        Vector center;
-        float const radius = gameobj->Cobject()->GetPhysicalRadiusR(center);
-        return fabs(LengthX87(center - pos) - radius) > rangeLimit;
-    }
-
-    ContactKind NPCShipKind(CShip const* ship)
-    {
-        unsigned const typeBits = ship->GetType();
-        if ((typeBits & (OBJ_FREIGHTER | OBJ_MINING)) != 0)
-        {
-            return CONTACT_FREIGHTER;
-        }
-        if ((typeBits & OBJ_TRANSPORT) != 0)
-        {
-            return CONTACT_TRANSPORT;
-        }
-        if ((typeBits & OBJ_CAPITAL) != 0)
-        {
-            return CONTACT_BATTLESHIP;
-        }
-        return IsNomadEqObj(ship) ? CONTACT_NOMAD : CONTACT_SHIP;
-    }
-
-    WorldObjectID FirstBestPathObjectID()
-    {
-        if (BestPathGetWaypointCount() <= 0)
-        {
-            return NO_OBJECT_ID;
-        }
-        BestPathWaypoint const* const first = BestPathGetWaypoint(0);
-        if (first == nullptr)
-        {
-            return NO_OBJECT_ID;
-        }
-        IObjRW const* const resolved = first->ResolveObject();
-        return resolved != nullptr ? resolved->GetID() : NO_OBJECT_ID;
     }
 
     WorldObjectID ShipTargetID(IObjRW* player)
@@ -446,149 +225,74 @@ namespace
         return next >= count ? 0 : next;
     }
 
-    // False when there is nothing to show; a name of one space is then emptied.
-    bool AppendFactionName(unsigned shortName, wchar_t* name)
-    {
-        if (!IsShortNameShown(shortName))
-        {
-            return false;
-        }
-        wchar_t faction[0x80];
-        IDsInto(shortName, faction, _countof(faction));
-        wcscat(name, faction);
-        if (wcslen(name) == 1 && name[0] == L' ')
-        {
-            name[0] = 0;
-            return false;
-        }
-        return true;
-    }
-
     // "Waypoint N" for a waypoint of the player, "mission waypoint" for a point of the route.
-    void AppendWaypointName(HUDContactEntry const& entry, wchar_t* name)
+    std::wstring WaypointName(HUDContactEntry const& entry)
     {
         if (entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
-        {
-            GetIDsStringWWithRawFallback(IDS_MISSION_WAYPOINT, name, ROW_NAME_CHARS - 1);
-            return;
-        }
+            return GetIDsText(IDS_MISSION_WAYPOINT);
         if (entry.Kind != CONTACT_PLAYER_WAYPOINT)
-        {
-            wcscat(name, L"???");
-            return;
-        }
+            return UNKNOWN_NAME;
         if (entry.Index >= GetPlayerWaypointCount())
-        {
-            GetIDsStringWWithRawFallback(IDS_WAYPOINT, name, ROW_NAME_CHARS - 1);
-            return;
-        }
-        PlayerWaypointRecord const* const record = GetPlayerWaypoint(entry.Index);
-        wchar_t format[0x40];
-        GetIDsStringWWithRawFallback(IDS_CONTACT_PLAYER_WAYPOINT_N, format, _countof(format));
-        swprintf(name, ROW_NAME_CHARS, format, record->AutoID);
+            return GetIDsText(IDS_WAYPOINT);
+        return FormatText(GetIDsText(IDS_CONTACT_PLAYER_WAYPOINT_N).c_str(),
+                          GetPlayerWaypoint(entry.Index)->AutoID);
     }
 
     // The faction, then the name of the pilot or else the type of the ship. False without a
     // faction and a pilot.
-    bool AppendNPCShipName(CShip const* ship, wchar_t* name)
+    bool GetNPCShipName(CShip const* ship, std::wstring& outName)
     {
-        int const vibe = (int)ship->GetVibe();
-        unsigned shortName = 0;
-        ReputationGroupID group = NO_AFFILIATION;
-        if (Reputation::Vibe::GetAffiliation(vibe, group, false) == VIBE_RESULT_OK)
-        {
-            shortName = Reputation::GetShortName(group);
-        }
-        FmtStr nameA;
-        FmtStr nameB;
+        std::wstring const faction = HUDFactionPrefix(ship);
+        FmtStr shipName;
+        FmtStr pilotName;
         wchar_t const* display = nullptr;
-        if (Reputation::Vibe::GetName(vibe, nameA, nameB, display) == VIBE_RESULT_OK &&
-            nameA.GetMadLibID() == 0 && nameB.GetMadLibID() != 0)
+        if (Reputation::Vibe::GetName((int)ship->GetVibe(), shipName, pilotName, display) == VIBE_RESULT_OK &&
+            shipName.GetMadLibID() == 0 && pilotName.GetMadLibID() != 0)
         {
-            if (IsShortNameShown(shortName))
-            {
-                wchar_t faction[0x80];
-                IDsInto(shortName, faction, _countof(faction));
-                wcscat(name, faction);
-                wcscat(name, L" - ");
-            }
-            wchar_t pilot[0xff];
-            nameB.Sprintf(pilot, _countof(pilot));
-            wcscat(name, pilot);
+            outName = faction + FmtStrText(pilotName);
             return true;
         }
-
-        bool const named = AppendFactionName(shortName, name);
-        if (named)
-        {
-            wcscat(name, L" - ");
-        }
-        wchar_t typeName[0x80];
-        IDsInto(GetObjectIDsName(ship), typeName, _countof(typeName));
-        wcscat(name, typeName);
-        return named;
+        if (faction.empty())
+            return false;
+        outName = faction + GetIDsText(GetObjectIDsName(ship));
+        return true;
     }
 
     // A player, or an NPC on the watch list. The faction is added on the watch list, or for all
     // players with s_AllPlayersShowFaction. False when no name was found.
-    bool AppendPlayerShipName(CShip const* ship, HUDContactEntry const& entry, IObjRW const* player, wchar_t* name)
+    bool GetPlayerShipName(CShip const* ship, HUDContactEntry const& entry, IObjRW const* player,
+                           std::wstring& outName)
     {
-        int const vibe = (int)ship->GetVibe();
-        bool named = false;
+        std::wstring faction;
         if (entry.WatchListed || s_AllPlayersShowFaction)
-        {
-            ReputationGroupID group = NO_AFFILIATION;
-            if (Reputation::Vibe::GetAffiliation(vibe, group, false) == VIBE_RESULT_OK &&
-                AppendFactionName(Reputation::GetShortName(group), name))
-            {
-                wcscat(name, L" - ");
-                named = true;
-            }
-        }
+            faction = HUDFactionPrefix(ship);
         if (player != nullptr && entry.ID == player->GetID())
         {
-            wcscat(name, GetPlayerCharacterName());
+            outName = faction + GetPlayerCharacterName();
             return true;
         }
-        FmtStr nameA;
-        FmtStr nameB;
+        FmtStr shipName;
+        FmtStr pilotName;
         wchar_t const* display = nullptr;
-        if (Reputation::Vibe::GetName(vibe, nameA, nameB, display) == VIBE_RESULT_OK)
+        if (Reputation::Vibe::GetName((int)ship->GetVibe(), shipName, pilotName, display) == VIBE_RESULT_OK)
         {
-            wcscat(name, display);
-            named = true;
+            outName = faction + display;
+            return true;
         }
-        return named;
+        outName = faction;
+        return !faction.empty();
     }
 
     // The caption of the lane for a trade lane ring, otherwise the name of the object.
-    void AppendObjectName(CSimple const* simple, wchar_t* name)
+    std::wstring ObjectName(CSimple const* simple)
     {
-        if ((simple->GetType() & OBJ_TRADELANE_RING) == 0)
+        std::wstring name;
+        if ((simple->GetType() & OBJ_TRADELANE_RING) != 0 &&
+            HUDBuildObjectCaption(simple, name, CAPTION_LOCATION, false))
         {
-            wchar_t idsName[0x80];
-            IDsInto(GetObjectIDsName(simple), idsName, _countof(idsName));
-            wcscat(name, idsName);
-            return;
+            return name;
         }
-
-        HUDWideText caption;
-        caption.Text = nullptr;
-        caption.Capacity = 0;
-        if (HUDBuildObjectCaption(simple, &caption, CAPTION_LOCATION, false))
-        {
-            wcscpy(name, caption.Text);
-        }
-        else
-        {
-            wchar_t idsName[0x80];
-            IDsInto(GetObjectIDsName(simple), idsName, _countof(idsName));
-            wcscat(name, idsName);
-        }
-        if (caption.Text != nullptr)
-        {
-            free(caption.Text);
-        }
+        return GetIDsText(GetObjectIDsName(simple));
     }
 } // namespace
 
@@ -606,60 +310,6 @@ void CHUD_ContactList::SwapRowLabels()
         CNNTextControl* const text = m_NameTexts[row];
         m_RowLabels[row] = text->GetFontString();
         text->SetFontString(label);
-    }
-}
-
-// Sets the distance for the sort, from the player to the surface of the object, and notes when
-// this is the target.
-// Retail: 0x004cf030
-HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW const* obj, int index)
-    : Kind(kind)
-    , Distance(0.0f)
-    , ID(NO_OBJECT_ID)
-    , Index(index)
-    , WatchListed(false)
-{
-    Watcher.Set(obj);
-
-    IObjRW const* const watched = Object();
-    if (watched != nullptr)
-    {
-        ID = watched->GetID();
-        if (s_ContactTargetID == ID)
-        {
-            s_ContactTargetListed = true;
-        }
-        if (watched != GetPlayerObjRW())
-        {
-            Vector center;
-            float const radius = watched->Cobject()->GetPhysicalRadiusR(center);
-            Distance = (float)(LengthX87(center - s_ContactPlayerPos) - radius);
-            if (Distance < 0.0f)
-            {
-                Distance = 0.0f;
-            }
-        }
-    }
-    else if (Kind == CONTACT_PLAYER_WAYPOINT)
-    {
-        Distance = PlayerWaypointDistance(Index);
-        if (!s_ContactTargetListed && IsEntryTarget(this, s_ContactTargetID, true))
-        {
-            s_ContactTargetListed = true;
-        }
-    }
-    else if (Kind == CONTACT_BEST_PATH_WAYPOINT)
-    {
-        if (!s_ContactTargetListed && IsEntryTarget(this, s_ContactTargetID, true))
-        {
-            s_ContactTargetListed = true;
-        }
-        Distance = BestPathPointDistance(Index);
-    }
-
-    if (Distance < 0.0f)
-    {
-        Distance = 0.0f;
     }
 }
 
@@ -739,7 +389,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < CONTACT_LIST_ROWS; ++index)
     {
         char controlName[0x100];
-        _snprintf(controlName, sizeof(controlName), "ContactListRangeText%d", index);
+        FormatToBuffer(controlName, "ContactListRangeText%d", index);
         float const rowTop = ROW_TOP - index * ROW_STEP;
         Vector const rangePos = {-0.126f, rowTop + RANGE_ROW_OFFSET, 0.0f};
         m_RangeTexts[index] = CreateTextControl(controlName, "HudSmall", &rangePos, nullptr, 0.043f,
@@ -747,7 +397,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                                 TEXT_ANCHOR_CENTER);
         m_RangeTexts[index]->SetClickable(true);
 
-        _snprintf(controlName, sizeof(controlName), "ContactListNameText%d", index);
+        FormatToBuffer(controlName, "ContactListNameText%d", index);
         Vector const namePos = {-0.107f, rowTop + NAME_ROW_OFFSET, 0.0f};
         m_NameTexts[index] = CreateTextControl(controlName, "HudSmall", &namePos, nullptr,
                                                LABEL_SCALE, ROW_STEP, NO_TEXT, FONT_ALIGN_START,
@@ -761,7 +411,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < CONTACT_LIST_ROWS; ++index)
     {
         char controlName[0x100];
-        _snprintf(controlName, sizeof(controlName), "ContactListIcon%d", index);
+        FormatToBuffer(controlName, "ContactListIcon%d", index);
         Vector const iconPos = {-0.17f, ICON_ROW_TOP - index * ROW_STEP, 0.0f};
         m_Icons[index] = CreateButtonControl(BUTTON_FLAG_ACTION, controlName,
                                              "Interface\\hud\\HUD_contactwaypoint.3db", nullptr,
@@ -1043,651 +693,6 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
     return true;
 }
 
-// The first type that matches wins. CONTACT_NONE when the object has no kind.
-// Retail: 0x004d3fd0
-ContactKind CHUD_ContactList::ClassifyContact(CSimple const* object)
-{
-    if (object == nullptr)
-    {
-        return CONTACT_NONE;
-    }
-    unsigned const typeBits = object->GetType();
-    if (IsObjectClass(object, CObject::CLASS_SHIP))
-    {
-        CShip const* const ship = static_cast<CShip const*>(object);
-        if (ship->IsPlayer())
-        {
-            return OtherPlayerKind(ship);
-        }
-        if ((typeBits & (OBJ_FREIGHTER | OBJ_MINING)) != 0)
-        {
-            return CONTACT_FREIGHTER;
-        }
-        if (IsNomadEqObj(object))
-        {
-            return CONTACT_NOMAD;
-        }
-        if ((typeBits & OBJ_TRANSPORT) != 0)
-        {
-            return CONTACT_TRANSPORT;
-        }
-        return (typeBits & OBJ_CAPITAL) != 0 ? CONTACT_BATTLESHIP : CONTACT_SHIP;
-    }
-    if ((typeBits & OBJ_TRADELANE_RING) != 0)
-    {
-        return CONTACT_TRADE_LANE;
-    }
-    if ((typeBits & (OBJ_MOON | OBJ_PLANET)) != 0)
-    {
-        return CONTACT_PLANET;
-    }
-    if ((typeBits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
-    {
-        return CONTACT_JUMP_GATE;
-    }
-    if ((typeBits & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
-    {
-        return CONTACT_STATION;
-    }
-    if ((typeBits & (OBJ_SATELLITE | OBJ_WEAPONS_PLATFORM | OBJ_MISSION_SATELLITE)) != 0)
-    {
-        return CONTACT_WEAPON_PLATFORM;
-    }
-    if ((typeBits & OBJ_DESTROYABLE_DEPOT) != 0)
-    {
-        return CONTACT_LOOTABLE_DEPOT;
-    }
-    return (typeBits & OBJ_LOOT) != 0 ? CONTACT_LOOT : CONTACT_NONE;
-}
-
-// Retail: 0x004d0250
-void CHUD_ContactList::AddShipEntry(CShip const* ship, CClientGameobj const* gameobj)
-{
-    if (gameobj != nullptr)
-        m_Contacts.push_back(HUDContactEntry(ClassifyContact(ship), gameobj));
-}
-
-// Collects the contacts of the filter, the watch list and the target. The formation list keeps
-// its order, the others are sorted by distance.
-// Retail: 0x004d0490
-void CHUD_ContactList::RebuildContacts()
-{
-    if (ShouldSkipLocalServerTick())
-    {
-        return;
-    }
-    m_Contacts.clear();
-
-    IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr)
-    {
-        return;
-    }
-    CShip const* const playerShip = HUDShipOfObjRw(player);
-    if (playerShip == nullptr)
-    {
-        return;
-    }
-
-    s_ContactPlayerPos = player->GetPosition();
-    Vector const playerPos = s_ContactPlayerPos;
-    s_ContactTargetID = NO_OBJECT_ID;
-    s_ContactTargetListed = false;
-    WorldObjectID excludeID = NO_OBJECT_ID;
-
-    // The object at the first waypoint of the route is left out; the waypoint has a row of its
-    // own.
-    if (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL)
-    {
-        IObjRW const* const target = playerShip->GetTarget();
-        if (target != nullptr)
-        {
-            CSimple const* const targetSimple = ObjectCast<CSimple>(target->Cobject(), CObject::CLASS_SIMPLE);
-            s_ContactTargetID = targetSimple->GetID();
-        }
-        excludeID = FirstBestPathObjectID();
-    }
-
-    // A scanner with a shorter range than g_DefaultRadarRange limits the list.
-    float range = g_DefaultRadarRange;
-    if (m_Scanner != nullptr)
-    {
-        range = static_cast<CEScanner const*>(m_Scanner)->GetRadarRange();
-    }
-    bool limited = false;
-    float rangeLimit = UNLIMITED_RANGE;
-    if (range < g_DefaultRadarRange)
-    {
-        rangeLimit = range;
-        limited = true;
-    }
-    float const rangeSq = range * range;
-
-    TargetPanelMode const panelMode = g_HUDTargetPanel->GetMode(false);
-    if (panelMode == TARGET_PANEL_FORMATION)
-    {
-        AddFormationContacts(playerShip);
-    }
-    else
-    {
-        AddShipContacts(player, playerPos, rangeSq, excludeID);
-
-        AddLootContacts(playerPos, limited, rangeLimit, excludeID);
-
-        AddSolarContacts(playerPos, limited, rangeLimit, excludeID);
-
-        AddWaypointContacts();
-    }
-
-    AddWatchListContacts(excludeID);
-
-    if (panelMode != TARGET_PANEL_FORMATION &&
-        (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL))
-    {
-        AddUnlistedTarget(playerShip);
-    }
-
-    if (panelMode != TARGET_PANEL_FORMATION)
-    {
-        m_Contacts.sort([](HUDContactEntry const& left, HUDContactEntry const& right)
-                      { return left.Distance < right.Distance; });
-    }
-}
-
-// The target has a row with every filter.
-void CHUD_ContactList::AddUnlistedTarget(CShip const* playerShip)
-{
-    IObjRW const* const target = playerShip->GetTarget();
-    if (target == nullptr || s_ContactTargetListed)
-    {
-        return;
-    }
-    CSimple const* const simple = ObjectCast<CSimple>(target->Cobject(), CObject::CLASS_SIMPLE);
-    ContactKind const kind = ClassifyContact(simple);
-    if (kind == CONTACT_NONE)
-    {
-        return;
-    }
-    CClientGameobj const* const gameobj = ClientObjDB_FindObject(simple->GetID(), ANY_GAMEOBJ_KIND);
-    if (gameobj != nullptr)
-    {
-        m_Contacts.push_back(HUDContactEntry(kind, gameobj));
-    }
-}
-
-void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
-{
-    if (SinglePlayer())
-    {
-        AddLeaderAndFollowers(playerShip);
-    }
-    else
-    {
-        AddGroupMembers(playerShip);
-    }
-}
-
-void CHUD_ContactList::AddLeaderAndFollowers(CShip const* playerShip)
-{
-    IObjRW* const leader = WatchedObject(playerShip->GetFormationLeader());
-    if (leader == nullptr)
-    {
-        return;
-    }
-    CShip const* const leaderShip = HUDShipOfObjRw(leader);
-    if (leaderShip == nullptr)
-    {
-        return;
-    }
-    AddShipEntry(leaderShip, ClientObjDB_FindObject(leader->GetID(), ClientGameobjKind::SHIP));
-    int const followerCount = (int)leaderShip->GetFormationFollowerSlots().size();
-    for (int follower = 0; follower < followerCount; ++follower)
-    {
-        IObjRW const* const followerRw = leaderShip->GetFormationFollowerSlots()[follower].Get();
-        if (followerRw != nullptr)
-        {
-            AddShipByID(followerRw->GetID());
-        }
-    }
-}
-
-// Without a formation leader only the head of the group sees the list.
-void CHUD_ContactList::AddGroupMembers(CShip const* playerShip)
-{
-    int const memberCount = (int)GetFormationMemberCount();
-    if (WatchedObject(playerShip->GetFormationLeader()) == nullptr &&
-        (memberCount == 0 || GetFormationMemberID(0) != playerShip->GetID()))
-    {
-        return;
-    }
-    for (int member = 0; member < memberCount; ++member)
-    {
-        WorldObjectID const memberID = GetFormationMemberID((unsigned)member);
-        if (memberID != NO_OBJECT_ID)
-        {
-            AddShipByID(memberID);
-        }
-    }
-}
-
-void CHUD_ContactList::AddShipByID(WorldObjectID shipID)
-{
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
-    if (gameobj == nullptr)
-    {
-        return;
-    }
-    CShip const* const ship = HUDShipOfObjRw(gameobj);
-    if (ship != nullptr)
-    {
-        AddShipEntry(ship, gameobj);
-    }
-}
-
-// NPC ships need a faction and must be in the range of the scanner. Players are listed at any
-// distance.
-void CHUD_ContactList::AddShipContacts(IObjRW const* player, Vector const& playerPos, float rangeSq, WorldObjectID excludeID)
-{
-    if (!((m_FilterMode == CONTACT_FILTER_IMPORTANT && s_ImportantShowsShips) ||
-          m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL))
-    {
-        return;
-    }
-    for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::SHIP); gameobj != nullptr;
-         gameobj = gameobj->GetListNext())
-    {
-        CShip const* const ship = HUDShipOfObjRw(gameobj);
-        if (ship == nullptr)
-        {
-            continue;
-        }
-        if (ship->GetCloakPercentage() >= 1.0f)
-        {
-            continue;
-        }
-        if (ship->GetID() == excludeID)
-        {
-            continue;
-        }
-        // Players also outside of the range.
-        IObjRW const* const gameobjRw = gameobj;
-        bool inRange = false;
-        if (gameobjRw != player)
-        {
-            inRange = LengthSquaredX87(ship->GetPosition() - playerPos) < rangeSq;
-        }
-        if (!inRange && (!ship->IsPlayer() || gameobjRw == player))
-        {
-            continue;
-        }
-
-        AttitudeClass const attitude = gameobj->GetCachedAttitude();
-        if (!ship->IsPlayer())
-        {
-            int const vibe = (int)ship->GetVibe();
-            ReputationGroupID group = NO_AFFILIATION;
-            if (Reputation::Vibe::GetAffiliation(vibe, group, false) != VIBE_RESULT_OK ||
-                group == NO_AFFILIATION)
-            {
-                continue;
-            }
-        }
-        if (ship->IsPlayer())
-        {
-            bool const playersShown =
-                m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL ||
-                m_FilterMode == CONTACT_FILTER_SHIPS;
-            if (!playersShown)
-            {
-                continue;
-            }
-            m_Contacts.push_back(HUDContactEntry(OtherPlayerKind(ship), gameobjRw));
-            continue;
-        }
-        ContactKind const kind = NPCShipKind(ship);
-        // Hostile ships are shown with every filter for ships, freighters and fighters only when
-        // their key allows it.
-        bool hostileShown = attitude == ATTITUDE_HOSTILE;
-        if (kind == CONTACT_FREIGHTER && !s_ImportantShowsHostileFreighters)
-        {
-            hostileShown = false;
-        }
-        if (kind == CONTACT_SHIP && !s_ImportantShowsHostileFighters)
-        {
-            hostileShown = false;
-        }
-        if (hostileShown || m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL)
-        {
-            m_Contacts.push_back(HUDContactEntry(kind, gameobjRw));
-        }
-    }
-}
-
-// Up to the limit of the scanner, measured to the surface, or else 14 km.
-void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, WorldObjectID excludeID)
-{
-    if (m_FilterMode != CONTACT_FILTER_LOOT && m_FilterMode != CONTACT_FILTER_ALL)
-    {
-        return;
-    }
-    for (CClientGameobj const* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::LOOT); gameobj != nullptr;
-         gameobj = gameobj->GetListNext())
-    {
-        if (gameobj->GetID() == excludeID)
-        {
-            continue;
-        }
-        if (limited)
-        {
-            if (IsSurfaceBeyond(gameobj, playerPos, rangeLimit))
-            {
-                continue;
-            }
-        }
-        else
-        {
-            if (LengthSquaredX87(gameobj->GetPosition() - playerPos) > NEAR_RANGE_SQ)
-            {
-                continue;
-            }
-        }
-        m_Contacts.push_back(HUDContactEntry(CONTACT_LOOT, gameobj));
-    }
-}
-
-// The large solars come from a list of their own, because the spatial query does not reach their
-// centers.
-void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, WorldObjectID excludeID)
-{
-    if (!((m_FilterMode == CONTACT_FILTER_IMPORTANT && s_ImportantShowsSolars) ||
-          m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL ||
-          m_FilterMode == CONTACT_FILTER_LOOT))
-    {
-        return;
-    }
-    AddLargeSolars(playerPos, limited, rangeLimit, excludeID);
-    AddNearbySolars(playerPos, limited, rangeLimit, excludeID);
-}
-
-void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, float rangeLimit,
-                                      WorldObjectID excludeID)
-{
-    size_t largeIt = 0;
-    for (CClientGameobj* gameobj = ClientObjDB_LargeSolarFirst(&largeIt); gameobj != nullptr;
-         gameobj = ClientObjDB_LargeSolarNext(&largeIt))
-    {
-        CObject const* const object = CObjectOfObjRW(gameobj);
-        CEqObj const* eqObj = nullptr;
-        CSolar const* solar = nullptr;
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-        {
-            eqObj = static_cast<CEqObj const*>(object);
-            if (eqObj->GetCloakPercentage() >= 1.0f)
-            {
-                continue;
-            }
-            if (IsObjectClass(object, CObject::CLASS_SOLAR))
-            {
-                solar = static_cast<CSolar const*>(object);
-                if (!solar->GetParentNickname().IsEmpty())
-                {
-                    continue;
-                }
-            }
-        }
-        if (solar == nullptr || solar->GetID() == excludeID)
-        {
-            continue;
-        }
-        if (limited && IsSurfaceBeyond(gameobj, playerPos, rangeLimit))
-        {
-            continue;
-        }
-        double const distSq = LengthSquaredX87(eqObj->GetPosition() - playerPos);
-        AddSolarByType(solar, gameobj, distSq, m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL);
-    }
-}
-
-// Within s_SolarQueryRadius of the player, without the large solars.
-void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, float rangeLimit,
-                                       WorldObjectID excludeID)
-{
-    // Null in a system without solars.
-    ISpatialPartition* const spatial =
-        GetClientObjDB()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
-    Geometry::Sphere query;
-    query.center = playerPos;
-    query.radius = s_SolarQueryRadius;
-    SpatialQueryResult result;
-    if (spatial == nullptr || SpatialFill(spatial, &query, &result) == 0)
-    {
-        return;
-    }
-    for (unsigned item = 0; item < result.Count; ++item)
-    {
-        CClientGameobj* const gameobj = static_cast<CClientGameobj*>(result.Items[item]);
-        if (ClientObjDB_CountsAsLargeSolar(gameobj))
-        {
-            continue;
-        }
-        if (gameobj->GetID() == excludeID)
-        {
-            continue;
-        }
-        CObject const* const object = gameobj->Cobject();
-        CEqObj const* eqObj = nullptr;
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-        {
-            if (static_cast<CEqObj const*>(object)->GetCloakPercentage() >= 1.0f)
-            {
-                continue;
-            }
-            eqObj = static_cast<CEqObj const*>(object);
-        }
-        CSimple const* const simple = ObjectCast<CSimple>(object, CObject::CLASS_SIMPLE);
-        if (simple == nullptr)
-        {
-            continue;
-        }
-        if (eqObj != nullptr && IsObjectClass(eqObj, CObject::CLASS_SOLAR) &&
-            !static_cast<CSolar const*>(eqObj)->GetParentNickname().IsEmpty())
-        {
-            continue;
-        }
-        if (limited && IsSurfaceBeyond(gameobj, playerPos, rangeLimit))
-        {
-            continue;
-        }
-        double const distSq = LengthSquaredX87(simple->GetPosition() - playerPos);
-        AddSolarByType(simple, gameobj, distSq, m_FilterMode == CONTACT_FILTER_LOOT || m_FilterMode == CONTACT_FILTER_ALL);
-    }
-}
-
-// Adds a row when the filter shows this type. distSq is the square of the distance to the player.
-void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gameobj, double distSq,
-                                      bool depotsShown)
-{
-    bool const solarsShown = m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL;
-    AttitudeClass const attitude = gameobj->GetCachedAttitude();
-    // Hostile solars within 14 km are important.
-    bool const nearbyHostile = attitude == ATTITUDE_HOSTILE && m_FilterMode == CONTACT_FILTER_IMPORTANT &&
-                               distSq < NEAR_RANGE_SQ;
-    bool const shown = solarsShown || nearbyHostile;
-    unsigned const typeBits = simple->GetType();
-    if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
-    {
-        if (HUDIsUnvisitedSolar(simple))
-        {
-            return;
-        }
-        if ((typeBits & OBJ_TRADELANE_RING) != 0)
-        {
-            if (distSq >= NEAR_RANGE_SQ || !shown)
-            {
-                return;
-            }
-            m_Contacts.push_back(HUDContactEntry(CONTACT_TRADE_LANE, gameobj));
-        }
-        else if ((typeBits & (OBJ_MOON | OBJ_PLANET)) != 0)
-        {
-            if (shown)
-            {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_PLANET, gameobj));
-            }
-        }
-        else if ((typeBits & OBJ_CAPITAL) != 0)
-        {
-            return;
-        }
-        else if ((typeBits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
-        {
-            if (shown)
-            {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_JUMP_GATE, gameobj));
-            }
-        }
-        else if (shown)
-        {
-            m_Contacts.push_back(HUDContactEntry(CONTACT_STATION, gameobj));
-        }
-        return;
-    }
-    if (distSq >= NEAR_RANGE_SQ)
-    {
-        return;
-    }
-    if (IsNomadEqObj(simple) && m_FilterMode != CONTACT_FILTER_LOOT)
-    {
-        if (attitude == ATTITUDE_HOSTILE || solarsShown)
-        {
-            m_Contacts.push_back(HUDContactEntry(CONTACT_NOMAD, gameobj));
-        }
-        return;
-    }
-    if ((typeBits & (OBJ_SATELLITE | OBJ_WEAPONS_PLATFORM | OBJ_MISSION_SATELLITE)) != 0)
-    {
-        if (!HUDIsUnvisitedSolar(simple) && shown)
-        {
-            m_Contacts.push_back(HUDContactEntry(CONTACT_WEAPON_PLATFORM, gameobj));
-        }
-        return;
-    }
-    if ((typeBits & OBJ_DESTROYABLE_DEPOT) == 0)
-        return;
-
-    if (!HUDIsUnvisitedSolar(simple) && (depotsShown || nearbyHostile))
-    {
-        m_Contacts.push_back(HUDContactEntry(CONTACT_LOOTABLE_DEPOT, gameobj));
-    }
-}
-
-// The first waypoint of the player in this system and the first point of the route.
-void CHUD_ContactList::AddWaypointContacts()
-{
-    if (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL)
-    {
-        int const waypointCount = GetPlayerWaypointCount();
-        for (int waypoint = 0; waypoint < waypointCount; ++waypoint)
-        {
-            PlayerWaypointRecord const* const record = GetPlayerWaypoint(waypoint);
-            if (record != nullptr && record->SystemID == GetPlayerStarSystemID())
-            {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_PLAYER_WAYPOINT, nullptr, waypoint));
-                break;
-            }
-        }
-        int pathCount = BestPathGetWaypointCount();
-        if (pathCount > 1)
-        {
-            pathCount = 1;
-        }
-        Universe::ISystem const* const system =
-            Universe::GetSystem(GetPlayerStarSystemID());
-        for (int point = 0; point < pathCount; ++point)
-        {
-            BestPathWaypoint const* const waypoint = BestPathGetWaypoint(point);
-            if (waypoint->ResolveObject() != nullptr)
-            {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_BEST_PATH_WAYPOINT, nullptr, point));
-                continue;
-            }
-            Vector pos;
-            StarSystemID pointSystem = NO_SYSTEM_ID;
-            if (waypoint->ResolvePosition(&pos, &pointSystem) &&
-                pointSystem == system->GetID())
-            {
-                m_Contacts.push_back(HUDContactEntry(CONTACT_BEST_PATH_WAYPOINT, nullptr, point));
-            }
-        }
-    }
-}
-
-// Rows that are there already are only marked. Watchers without an object are removed.
-void CHUD_ContactList::AddWatchListContacts(WorldObjectID excludeID)
-{
-    bool deadWatcher = false;
-    std::list<BaseWatcher> const& watchList = GameobjWatchList();
-    for (BaseWatcher const& watcher : watchList)
-    {
-        IObjRW const* const watched = WatchedObject(watcher);
-        if (watched == nullptr)
-        {
-            deadWatcher = true;
-            continue;
-        }
-        CSimple const* const simple = ObjectCast<CSimple>(watched->Cobject(), CObject::CLASS_SIMPLE);
-        if (simple == nullptr || simple->GetID() == excludeID)
-        {
-            continue;
-        }
-        ContactKind const kind = ClassifyContact(simple);
-        if (kind == CONTACT_NONE)
-        {
-            continue;
-        }
-        bool allowed = true;
-        if (m_FilterMode == CONTACT_FILTER_LOOT)
-        {
-            allowed = kind == CONTACT_LOOT;
-        }
-        else if (m_FilterMode == CONTACT_FILTER_SHIPS)
-        {
-            allowed = kind == CONTACT_SHIP || kind == CONTACT_BATTLESHIP ||
-                       kind == CONTACT_FREIGHTER || kind == CONTACT_TRANSPORT ||
-                       kind == CONTACT_NOMAD;
-        }
-        else if (m_FilterMode == CONTACT_FILTER_SOLARS)
-        {
-            allowed = kind == CONTACT_PLANET || kind == CONTACT_STATION ||
-                       kind == CONTACT_JUMP_GATE || kind == CONTACT_TRADE_LANE ||
-                       kind == CONTACT_WEAPON_PLATFORM || kind == CONTACT_LOOTABLE_DEPOT;
-        }
-        if (!allowed)
-        {
-            continue;
-        }
-        bool listed = false;
-        for (HUDContactEntry& entry : m_Contacts)
-        {
-            if (entry.Object() == watched)
-            {
-                entry.WatchListed = true;
-                listed = true;
-                break;
-            }
-        }
-        if (!listed)
-        {
-            m_Contacts.push_back(HUDContactEntry(kind, watched));
-            m_Contacts.back().WatchListed = true;
-        }
-    }
-    if (deadWatcher)
-    {
-        GameobjWatchListRemove(nullptr);
-    }
-}
-
 // Builds the list again when it is time. The rows are laid out again after that and after
 // scrolling, otherwise only their icons and colors change.
 // Retail: 0x004d24b0
@@ -1721,89 +726,57 @@ void CHUD_ContactList::Draw()
     IObjRW* const player = GetPlayerObjRW();
     WorldObjectID const playerTargetID = ShipTargetID(player);
 
-    // The first visible row.
     unsigned const count = (unsigned)m_Contacts.size();
-    unsigned maxTop = 0;
-    if (count > CONTACT_LIST_ROWS)
-    {
-        maxTop = count - CONTACT_LIST_ROWS;
-    }
-    if (m_ScrollPos > maxTop)
-    {
-        m_ScrollPos = maxTop;
-    }
-    std::list<HUDContactEntry>::iterator it = m_Contacts.begin();
-    for (unsigned step = 0; step != m_ScrollPos; ++step)
-    {
-        if (it == m_Contacts.end())
-        {
-            break;
-        }
-        ++it;
-    }
+    unsigned const maxTop = count > CONTACT_LIST_ROWS ? count - CONTACT_LIST_ROWS : 0;
+    m_ScrollPos = (std::min)(m_ScrollPos, maxTop);
 
-    if (s_ContactListLastScroll == (int)m_ScrollPos && !rebuilt)
-    {
-        int row = 0;
-        while (it != m_Contacts.end())
-        {
-            if (!RefreshRow(row, *it, player, playerTargetID))
-            {
-                ++it;
-                continue;
-            }
-            ++row;
-            if (row >= CONTACT_LIST_ROWS)
-            {
-                break;
-            }
-            ++it;
-        }
-
-        SwapRowLabels();
-        CWinControl::Draw();
-        SwapRowLabels();
-        PostDraw();
-        return;
-    }
-
-    s_ContactListLastScroll = (int)m_ScrollPos;
-    bool refreshNames = false;
-    if (m_NameRefreshTimer > NAME_REFRESH_SECONDS)
-    {
+    bool const layOut = rebuilt || s_ContactListLastScroll != (int)m_ScrollPos;
+    bool const refreshNames = layOut && m_NameRefreshTimer > NAME_REFRESH_SECONDS;
+    if (refreshNames)
         m_NameRefreshTimer = 0.0f;
-        refreshNames = true;
-    }
+    s_ContactListLastScroll = (int)m_ScrollPos;
 
     int row = 0;
-    while (it != m_Contacts.end())
+    for (std::list<HUDContactEntry>::iterator it = std::next(m_Contacts.begin(), m_ScrollPos);
+         it != m_Contacts.end() && row < CONTACT_LIST_ROWS; ++it)
     {
-        if (!LayOutRow(row, *it, player, playerTargetID, refreshNames))
-        {
-            ++it;
-            continue;
-        }
-        ++row;
-        if (row >= CONTACT_LIST_ROWS)
-        {
-            break;
-        }
-        ++it;
+        bool const shown = layOut ? LayOutRow(row, *it, player, playerTargetID, refreshNames)
+                                  : RefreshRow(row, *it, player, playerTargetID);
+        if (shown)
+            ++row;
     }
 
-    for (int hidden = row; hidden < CONTACT_LIST_ROWS; ++hidden)
+    if (layOut)
     {
-        m_RangeTexts[hidden]->HideAndDeactivate();
-        m_NameTexts[hidden]->HideAndDeactivate();
-        m_Icons[hidden]->HideAndDeactivate();
+        for (int hidden = row; hidden < CONTACT_LIST_ROWS; ++hidden)
+        {
+            m_RangeTexts[hidden]->HideAndDeactivate();
+            m_NameTexts[hidden]->HideAndDeactivate();
+            m_Icons[hidden]->HideAndDeactivate();
+        }
+        m_Scroll->SetScrollRange(0, (int)m_Contacts.size() - 1);
     }
-
-    m_Scroll->SetScrollRange(0, (int)m_Contacts.size() - 1);
 
     SwapRowLabels();
     CWinControl::Draw();
     SwapRowLabels();
     PostDraw();
+}
+
+// The target is amber.
+void CHUD_ContactList::ColourRow(int row, ColorRGBA8 colour, bool target)
+{
+    if (target)
+    {
+        colour = g_NNPaletteAmber;
+    }
+    else
+    {
+        Vector ray;
+        Win3DCursorRay(&ray);
+        PulseRowUnderCursor(row, ray, colour);
+    }
+    SetRowColour(row, colour);
 }
 
 // True when the list was built again.
@@ -1825,6 +798,31 @@ bool CHUD_ContactList::RebuildWhenDue()
     m_Dirty = false;
     return true;
 }
+
+// Helpers local to this file.
+namespace
+{
+    bool IsWaypointEntry(HUDContactEntry const& entry)
+    {
+        return entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT;
+    }
+
+    ColorRGBA8 EntryColour(HUDContactEntry const& entry, IObjRW const* player)
+    {
+        return IsWaypointEntry(entry) ? NN_PALETTE_VIOLET : HUDReputationColor(player, entry.Object());
+    }
+
+    // Players have no faction and do not count.
+    bool IsShipWithoutFaction(IObjRW* object)
+    {
+        CShip const* const ship = HUDShipOfObjRw(object);
+        if (ship == nullptr || ship->IsPlayer())
+            return false;
+        ReputationGroupID group = NO_AFFILIATION;
+        return Reputation::Vibe::GetAffiliation((int)ship->GetVibe(), group, false) != VIBE_RESULT_OK ||
+               group == NO_AFFILIATION;
+    }
+} // namespace
 
 // False when the object is gone or is a neutral NPC without a faction. The row then takes the
 // next contact, and the list is built again in the next frame.
@@ -1852,42 +850,15 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry const& entry, IObjRW 
         IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL);
     SetRowIcon(row, entry.Kind, obj);
 
-    ColorRGBA8 colour;
-    if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
+    ColorRGBA8 const colour = EntryColour(entry, player);
+    bool const neutral = colour.r == NN_PALETTE_WHITE.r && colour.g == NN_PALETTE_WHITE.g &&
+                         colour.b == NN_PALETTE_WHITE.b;
+    if (neutral && !IsWaypointEntry(entry) && IsShipWithoutFaction(obj))
     {
-        colour = NN_PALETTE_VIOLET;
+        m_Dirty = true;
+        return false;
     }
-    else
-    {
-        colour = HUDReputationColor(player, obj);
-        if (colour.r == NN_PALETTE_WHITE.r && colour.g == NN_PALETTE_WHITE.g &&
-            colour.b == NN_PALETTE_WHITE.b)
-        {
-            CShip const* const ship = HUDShipOfObjRw(obj);
-            if (ship != nullptr && !ship->IsPlayer())
-            {
-                int const vibe = (int)ship->GetVibe();
-                ReputationGroupID group = NO_AFFILIATION;
-                if (Reputation::Vibe::GetAffiliation(vibe, group, false) != VIBE_RESULT_OK ||
-                    group == NO_AFFILIATION)
-                {
-                    m_Dirty = true;
-                    return false;
-                }
-            }
-        }
-    }
-    if (target)
-    {
-        colour = g_NNPaletteAmber;
-    }
-    else
-    {
-        Vector ray;
-        Win3DCursorRay(&ray);
-        PulseRowUnderCursor(row, ray, colour);
-    }
-    SetRowColour(row, colour);
+    ColourRow(row, colour, target);
     return true;
 }
 
@@ -1909,8 +880,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry const& entry, IObjRW c
 
     SetRowRange(row, entry);
 
-    wchar_t name[ROW_NAME_CHARS];
-    name[0] = 0;
+    std::wstring name;
     if (!SetRowName(row, entry, obj, player, refreshNames, name))
     {
         return false;
@@ -1938,32 +908,13 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry const& entry, IObjRW c
     nameText->SetOwnOffset(nameText->Offset);
     if (m_RowLabels[row] == nullptr)
     {
-        m_NameTexts[row]->SetText(name);
+        m_NameTexts[row]->SetText(name.c_str());
     }
 
     bool const target = IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL);
     SetRowIcon(row, entry.Kind, obj);
 
-    ColorRGBA8 colour;
-    if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
-    {
-        colour = NN_PALETTE_VIOLET;
-    }
-    else
-    {
-        colour = HUDReputationColor(player, obj);
-    }
-    if (target)
-    {
-        colour = g_NNPaletteAmber;
-    }
-    else
-    {
-        Vector ray;
-        Win3DCursorRay(&ray);
-        PulseRowUnderCursor(row, ray, colour);
-    }
-    SetRowColour(row, colour);
+    ColourRow(row, EntryColour(entry, player), target);
     m_Icons[row]->SetToolTipIDs(CONTACT_TOOLTIP_IDS[entry.Kind]);
     return true;
 }
@@ -2009,22 +960,22 @@ void CHUD_ContactList::SetRowColour(int row, ColorRGBA8 const& colour)
 void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 {
     int const metres = (int)entry.Distance;
-    char rangeText[0x2000];
+    char rangeText[0x20];
     CNNTextControl* const rangeControl = m_RangeTexts[row];
     if (metres < s_RangeMetresLimit)
     {
-        _snprintf(rangeText, sizeof(rangeText), "%d", metres);
+        FormatToBuffer(rangeText, "%d", metres);
         rangeControl->SetNumberText(rangeText);
     }
     else if (metres < s_RangeDecimalLimit)
     {
-        _snprintf(rangeText, sizeof(rangeText), "%d.%dK", metres / METRES_PER_KILOMETRE,
-                  (metres % METRES_PER_KILOMETRE) / (METRES_PER_KILOMETRE / 10));
+        FormatToBuffer(rangeText, "%d.%dK", metres / METRES_PER_KILOMETRE,
+                       (metres % METRES_PER_KILOMETRE) / (METRES_PER_KILOMETRE / 10));
         rangeControl->SetNumberText(rangeText);
     }
     else if (metres < s_RangeFarLimit)
     {
-        _snprintf(rangeText, sizeof(rangeText), "%dK", metres / METRES_PER_KILOMETRE);
+        FormatToBuffer(rangeText, "%dK", metres / METRES_PER_KILOMETRE);
         rangeControl->SetNumberText(rangeText);
     }
     else
@@ -2036,12 +987,11 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 // Uses the label of the object or makes a new one. refreshNames renews the names of trade lane
 // rings, which can change direction. False for a ship without a name.
 bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW const* player,
-                                  bool refreshNames,
-                                  wchar_t* name)
+                                  bool refreshNames, std::wstring& outName)
 {
     if (obj == nullptr)
     {
-        AppendWaypointName(entry, name);
+        outName = WaypointName(entry);
         return true;
     }
 
@@ -2050,7 +1000,6 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
         !(refreshNames && entry.Kind == CONTACT_TRADE_LANE))
     {
         m_RowLabels[row] = gameobj->GetHUDLabel();
-        wcscat(name, L"???");
         return true;
     }
 
@@ -2059,12 +1008,12 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     if (ship != nullptr)
     {
         bool const named = (!ship->IsPlayer() && !entry.WatchListed)
-                               ? AppendNPCShipName(ship, name)
-                               : AppendPlayerShipName(ship, entry, player, name);
+                               ? GetNPCShipName(ship, outName)
+                               : GetPlayerShipName(ship, entry, player, outName);
         if (named)
         {
             m_RowLabels[row] = ApplyRowLabel(gameobj, ship->IsPlayer() ? m_PlayerNameFont : m_HUDSmallFont,
-                                             name);
+                                             outName);
             return true;
         }
     }
@@ -2076,7 +1025,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     CSimple const* const simple = ObjectCast<CSimple>(object, CObject::CLASS_SIMPLE);
     if (simple == nullptr)
     {
-        wcscat(name, L"???");
+        outName = UNKNOWN_NAME;
         return true;
     }
     if (entry.Kind == CONTACT_NOMAD && (simple->GetType() & OBJ_SHIP_MASK) != 0)
@@ -2085,13 +1034,11 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     }
     if (HUDIsUnvisitedSolar(simple))
     {
-        wchar_t typeName[0x80];
-        IDsInto(HUDObjectTypeIDs(simple), typeName, _countof(typeName));
-        wcscat(name, typeName);
+        outName = GetIDsText(HUDObjectTypeIDs(simple));
         return true;
     }
-    AppendObjectName(simple, name);
-    m_RowLabels[row] = ApplyRowLabel(gameobj, m_HUDSmallFont, name);
+    outName = ObjectName(simple);
+    m_RowLabels[row] = ApplyRowLabel(gameobj, m_HUDSmallFont, outName);
     return true;
 }
 

@@ -59,7 +59,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <wchar.h>
 
 // Helpers local to this file.
 namespace
@@ -289,6 +288,8 @@ namespace
                    scanner->ScannerArch()->CargoScanRange;
     }
 } // namespace
+
+CHUDTarget* g_HUDTargetPanel = nullptr;
 
 // Retail: 0x004dfbd0
 HUDSubTargetFlash::HUDSubTargetFlash()
@@ -821,20 +822,10 @@ void CHUDTarget::UpdateLabels()
     bool const show =
         m_Expanded && !CButtonMover::IsActive() && !CButtonScaler::IsActive();
 
-    wchar_t idsText[0x80];
-    wchar_t subName[0x100];
-
     if (HUDIsUnknownTarget(simple))
     {
-        subName[0] = 0;
-        if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, _countof(idsText)) == 0)
-        {
-            idsText[0] = 0;
-        }
-        wcscpy(subName, idsText);
-        m_ShipName->SetText(subName);
+        m_ShipName->SetText(GetIDsText(HUDObjectTypeIDs(simple)).c_str());
         m_ShipName->SetVisible(show);
-        m_SubtargetName->Hide();
         return;
     }
 
@@ -856,108 +847,39 @@ void CHUDTarget::UpdateLabels()
         label->SetOwnOffset(label->Offset);
     }
 
-    HUDWideText caption = {nullptr, 0};
-    if (HUDBuildObjectCaption(simple, &caption, CAPTION_NAME, true))
-    {
-        m_ShipName->SetText(caption.Text);
-        m_ShipName->SetVisible(show);
-        bool subDone = false;
-        if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
-        {
-            GetSubTargetName(subName);
-            if (subName[0] != 0)
-            {
-                m_SubtargetName->SetText(subName);
-                m_SubtargetName->SetVisible(show);
-                subDone = true;
-            }
-        }
-        if (!subDone)
-        {
-            // Without a place the label keeps its old text.
-            if (HUDBuildObjectCaption(simple, &caption, CAPTION_LOCATION, true))
-            {
-                m_SubtargetName->SetText(caption.Text);
-            }
-            m_SubtargetName->SetVisible(show);
-        }
-    }
-    else
+    std::wstring caption;
+    if (!HUDBuildObjectCaption(simple, caption, CAPTION_NAME, true))
     {
         ShowFallbackLabels(simple, ship, show);
+        return;
     }
+    m_ShipName->SetText(caption.c_str());
+    m_ShipName->SetVisible(show);
 
-    if (caption.Text != nullptr)
-    {
-        free(caption.Text);
-    }
+    // Without a place the label stays blank.
+    std::wstring const subTargetName = GetSubTargetName();
+    if (!subTargetName.empty())
+        m_SubtargetName->SetText(subTargetName.c_str());
+    else if (HUDBuildObjectCaption(simple, caption, CAPTION_LOCATION, true))
+        m_SubtargetName->SetText(caption.c_str());
+    m_SubtargetName->SetVisible(show);
 }
 
 // For a target without a caption: name of the pilot or of the object, then the subtarget or the
 // group.
 void CHUDTarget::ShowFallbackLabels(CSimple const* simple, CShip const* ship, bool show)
 {
-    wchar_t nameText[0x100];
-    wchar_t subText[0x100];
-    wchar_t idsText[0x80];
-    wchar_t subName[0x100];
-    nameText[0] = 0;
-    subText[0] = 0;
-    if (HUDIsUnknownTarget(simple))
-    {
-        if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, _countof(idsText)) == 0)
-        {
-            idsText[0] = 0;
-        }
-        wcscpy(nameText, idsText);
-    }
-    else
-    {
-        bool havePilot = false;
-        HUDWideText pilot = {nullptr, 0};
-        GetShipPilotName(simple, &pilot);
-        if (pilot.Text != nullptr && pilot.Text[0] != 0)
-        {
-            wcscpy(nameText, pilot.Text);
-            havePilot = true;
-        }
-        if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
-        {
-            GetSubTargetName(subName);
-            if (subName[0] != 0)
-            {
-                wcscpy(subText, subName);
-            }
-        }
-        else if (ship != nullptr)
-        {
-            unsigned const group = ship->GetGroupName();
-            if (group != 0)
-            {
-                if (GetIDsStringWWithRawFallback(group, idsText, _countof(idsText)) == 0)
-                {
-                    idsText[0] = 0;
-                }
-                wcscpy(subText, idsText);
-            }
-        }
-        if (!havePilot)
-        {
-            wchar_t archName[0x80];
-            if (GetIDsStringWWithRawFallback(GetObjectIDsName(simple), archName, _countof(archName)) == 0)
-            {
-                archName[0] = 0;
-            }
-            wcscpy(nameText, archName);
-        }
-        if (pilot.Text != nullptr)
-        {
-            free(pilot.Text);
-        }
-    }
-    m_ShipName->SetText(nameText);
+    std::wstring name = GetShipPilotName(simple);
+    if (name.empty())
+        name = GetIDsText(GetObjectIDsName(simple));
+
+    std::wstring subText = GetSubTargetName();
+    if (m_SubTargetFlash.SubID == SUBOBJ_ID_NONE && ship != nullptr && ship->GetGroupName() != 0)
+        subText = GetIDsText(ship->GetGroupName());
+
+    m_ShipName->SetText(name.c_str());
     m_ShipName->SetVisible(show);
-    m_SubtargetName->SetText(subText);
+    m_SubtargetName->SetText(subText.c_str());
     m_SubtargetName->SetVisible(show);
 }
 
@@ -1136,11 +1058,8 @@ void CHUDTarget::Update()
     if (m_FirstUpdate)
     {
         m_FirstUpdate = false;
-        bool const sessionExpanded = TestGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED);
-        if (sessionExpanded != m_Expanded)
-        {
+        if (TestGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED) != m_Expanded)
             ToggleExpanded();
-        }
     }
 
     DropInvalidTarget();
@@ -1156,25 +1075,11 @@ void CHUDTarget::Update()
     }
 
     if (m_Expanded)
-    {
         UpdateFormationButton();
-    }
 
-    CShip const* playerShip = nullptr;
-    {
-        CObject* const targetObject = CObjectOfObjRw(WatchedObject(CHUDItem::m_Target));
-        if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP))
-        {
-            playerShip = static_cast<CShip*>(targetObject);
-            IObjRW const* const current = SyncPlayerTarget();
-            if (current == nullptr && m_HadViewObject && m_Expanded)
-            {
-                m_Mode = TARGET_PANEL_CONTACT_LIST;
-            }
-            SetViewObject(current);
-            m_HadViewObject = WatchedObject(m_ViewObject) != nullptr;
-        }
-    }
+    CShip const* const playerShip = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
+    if (playerShip != nullptr)
+        FollowPlayerTarget();
 
     if (m_Mode != m_ShownMode || s_AlwaysShowWireframe)
         LightModeButtons();
@@ -1184,26 +1089,14 @@ void CHUDTarget::Update()
         m_ClearPlayerTarget = false;
         HUDPostCommand(USER_CLOSEST_ENEMY, false);
         if (SyncPlayerTarget() != nullptr)
-        {
             PlayOrRewindUISoundSlot(UI_SOUND_TARGET_CHANGE);
-        }
     }
 
-    if (!s_AlwaysShowWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
+    bool const listMode = m_Expanded && m_Mode != TARGET_PANEL_TARGET;
+    if (!s_AlwaysShowWireframe && listMode)
     {
         if (m_ShownMode == TARGET_PANEL_TARGET)
-        {
-            // Only these controls stay in the list modes.
-            SetHiddenWithChildren(true);
-            ShowAndActivate();
-            m_ViewPanel->ShowAndActivate();
-            m_CloseButton->ShowAndActivate();
-            m_ContactListButton->ShowAndActivate();
-            m_NextEnemyButton->ShowAndActivate();
-            m_TargetButton->ShowAndActivate();
-            m_FormationButton->SetVisible(m_FormationAvailable);
-            m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
-        }
+            ShowListModeControls();
         m_ShownMode = m_Mode;
         CWin3D::Update();
         CButtonMover::Update();
@@ -1215,40 +1108,69 @@ void CHUDTarget::Update()
     if (!s_AlwaysShowWireframe && m_Expanded && m_ShownMode != TARGET_PANEL_TARGET)
     {
         m_ShownMode = m_Mode;
-        m_ShipName->ShowAndActivate();
-        m_SubtargetName->ShowAndActivate();
-        m_RankText->ShowAndActivate();
-        m_PreviousButton->ShowAndActivate();
-        m_NextButton->ShowAndActivate();
-        m_TradeButton->ShowAndActivate();
-        m_ToggleButton->HideAndDeactivate();
+        ShowTargetModeControls();
     }
 
     CHUDTargetBase::Update();
 
-    if (playerShip != nullptr && WatchedObject(m_ViewObject) != nullptr)
+    if (playerShip == nullptr || WatchedObject(m_ViewObject) == nullptr)
     {
-        unsigned short const sub = playerShip->GetSubTarget();
-        bool const changed = sub != m_SubTargetFlash.SubID;
-        m_SubTargetFlash.Update((float)GetClientFrameTimeCapped(), sub);
-        if (s_AlwaysShowWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
-        {
-            HideTargetDetails();
-            UpdateButtons(false);
-            return;
-        }
-        if (m_Expanded && changed)
-        {
-            UpdateLabels();
-            m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
-        }
+        HideTargetDetails();
+        m_TradeButton->HideAndDeactivate();
         UpdateButtons(true);
         return;
     }
 
-    HideTargetDetails();
-    m_TradeButton->HideAndDeactivate();
+    unsigned short const subTarget = playerShip->GetSubTarget();
+    bool const changed = subTarget != m_SubTargetFlash.SubID;
+    m_SubTargetFlash.Update((float)GetClientFrameTimeCapped(), subTarget);
+    if (listMode)
+    {
+        HideTargetDetails();
+        UpdateButtons(false);
+        return;
+    }
+    if (m_Expanded && changed)
+    {
+        UpdateLabels();
+        m_SubtargetName->SetTypewriter(s_NameTypewriter, NAME_TYPEWRITER_MS);
+    }
     UpdateButtons(true);
+}
+
+// Without a target the expanded panel goes to the contact list.
+void CHUDTarget::FollowPlayerTarget()
+{
+    IObjRW const* const current = SyncPlayerTarget();
+    if (current == nullptr && m_HadViewObject && m_Expanded)
+        m_Mode = TARGET_PANEL_CONTACT_LIST;
+    SetViewObject(current);
+    m_HadViewObject = WatchedObject(m_ViewObject) != nullptr;
+}
+
+// Only these controls stay in the list modes.
+void CHUDTarget::ShowListModeControls()
+{
+    SetHiddenWithChildren(true);
+    ShowAndActivate();
+    m_ViewPanel->ShowAndActivate();
+    m_CloseButton->ShowAndActivate();
+    m_ContactListButton->ShowAndActivate();
+    m_NextEnemyButton->ShowAndActivate();
+    m_TargetButton->ShowAndActivate();
+    m_FormationButton->SetVisible(m_FormationAvailable);
+    m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
+}
+
+void CHUDTarget::ShowTargetModeControls()
+{
+    m_ShipName->ShowAndActivate();
+    m_SubtargetName->ShowAndActivate();
+    m_RankText->ShowAndActivate();
+    m_PreviousButton->ShowAndActivate();
+    m_NextButton->ShowAndActivate();
+    m_TradeButton->ShowAndActivate();
+    m_ToggleButton->HideAndDeactivate();
 }
 
 // Drops a target that is cloaked or too far away. A marked target has no maximum distance.
@@ -1884,47 +1806,21 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
     return ship->GetTarget();
 }
 
-// In the order of the subtarget ids. When their number has changed, it goes on after the first.
 // Retail: 0x004e4ba0
 void CHUDTarget::SelectNextSubTarget()
 {
-    int const count = RebuildSubTargets(&m_SubTargets);
-    if (m_SubTargetCount != count)
-    {
-        m_SubTargetCount = count;
-        m_SubTargetCursor = 0;
-    }
-    if (m_SubTargetCount <= 0 || WatchedObject(m_ViewObject) == nullptr)
-    {
-        return;
-    }
-    ++m_SubTargetCursor;
-    if (m_SubTargetCursor >= m_SubTargetCount)
-    {
-        m_SubTargetCursor = 0;
-    }
-    int const wanted = m_SubTargetCursor;
-    unsigned short key = SUBOBJ_ID_NONE;
-    int index = 0;
-    for (std::pair<unsigned short const, long> const& subTarget : m_SubTargets)
-    {
-        if (index == wanted)
-        {
-            key = subTarget.first;
-            break;
-        }
-        ++index;
-    }
-    if (key == SUBOBJ_ID_NONE)
-    {
-        return;
-    }
-    SpaceSendSetTarget(WatchedObject(m_ViewObject)->GetID(), key);
+    StepSubTarget(1);
 }
 
-// In the order of the subtarget ids. When their number has changed, it starts with the last.
 // Retail: 0x004e4cc0
 void CHUDTarget::SelectPreviousSubTarget()
+{
+    StepSubTarget(-1);
+}
+
+// In the order of the subtarget ids, from one end to the other. When their number has changed, it
+// starts at the first, so that the next one is the second and the previous one the last.
+void CHUDTarget::StepSubTarget(int step)
 {
     int const count = RebuildSubTargets(&m_SubTargets);
     if (m_SubTargetCount != count)
@@ -1932,32 +1828,18 @@ void CHUDTarget::SelectPreviousSubTarget()
         m_SubTargetCount = count;
         m_SubTargetCursor = 0;
     }
-    if (m_SubTargetCount <= 0 || WatchedObject(m_ViewObject) == nullptr)
-    {
+    if (count <= 0 || WatchedObject(m_ViewObject) == nullptr)
         return;
-    }
-    --m_SubTargetCursor;
-    if (m_SubTargetCursor < 0)
-    {
-        m_SubTargetCursor = m_SubTargetCount - 1;
-    }
-    int const wanted = m_SubTargetCursor;
-    unsigned short key = SUBOBJ_ID_NONE;
-    int index = 0;
-    for (std::pair<unsigned short const, long> const& subTarget : m_SubTargets)
-    {
-        if (index == wanted)
-        {
-            key = subTarget.first;
-            break;
-        }
-        ++index;
-    }
-    if (key == SUBOBJ_ID_NONE)
-    {
-        return;
-    }
-    SpaceSendSetTarget(WatchedObject(m_ViewObject)->GetID(), key);
+
+    m_SubTargetCursor += step;
+    if (m_SubTargetCursor >= count)
+        m_SubTargetCursor = 0;
+    else if (m_SubTargetCursor < 0)
+        m_SubTargetCursor = count - 1;
+
+    unsigned short const subID = std::next(m_SubTargets.begin(), m_SubTargetCursor)->first;
+    if (subID != SUBOBJ_ID_NONE)
+        SpaceSendSetTarget(WatchedObject(m_ViewObject)->GetID(), subID);
 }
 
 // Collision groups and equipment with a name, by subtarget id.
@@ -1988,44 +1870,26 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
     return (int)map->size();
 }
 
+// Empty without a subtarget.
 // Retail: 0x004e49c0
-void CHUDTarget::GetSubTargetName(wchar_t* out)
+std::wstring CHUDTarget::GetSubTargetName() const
 {
-    out[0] = 0;
     if (m_SubTargetFlash.SubID == SUBOBJ_ID_NONE)
-    {
-        return;
-    }
-    CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-    {
-        return;
-    }
-    CEqObj const* const eqObj = static_cast<CEqObj*>(object);
-    wchar_t name[0x80];
-    unsigned length = 0;
+        return std::wstring();
+    CEqObj const* const eqObj =
+        ObjectCast<CEqObj>(CObjectOfObjRw(WatchedObject(m_ViewObject)), CObject::CLASS_EQ_OBJ);
+    if (eqObj == nullptr)
+        return std::wstring();
+
     ArchGroup const* const group = eqObj->GetArchGroups().FindByID(m_SubTargetFlash.SubID);
     if (group != nullptr)
-    {
-        length = GetIDsStringWWithRawFallback(
-            HUDCollisionGroupTypeIDs(group->GetCollisionGroupType()), name, _countof(name));
-    }
-    else
-    {
-        CAttachedEquip const* const attached =
-            CAttachedEquip::Cast(eqObj->GetEquipManager().FindByID(m_SubTargetFlash.SubID));
-        if (attached == nullptr || !attached->IsConnected())
-        {
-            return;
-        }
-        length = GetIDsStringWWithRawFallback(
-            (unsigned)attached->EquipArch()->IDsName, name, _countof(name));
-    }
-    if (length == 0)
-    {
-        name[0] = 0;
-    }
-    wcscpy(out, name);
+        return GetIDsText(HUDCollisionGroupTypeIDs(group->GetCollisionGroupType()));
+
+    CAttachedEquip const* const attached =
+        CAttachedEquip::Cast(eqObj->GetEquipManager().FindByID(m_SubTargetFlash.SubID));
+    if (attached == nullptr || !attached->IsConnected())
+        return std::wstring();
+    return GetIDsText((unsigned)attached->EquipArch()->IDsName);
 }
 
 // Returns the next hardpoint in pixels of the view, also when its position is not found.

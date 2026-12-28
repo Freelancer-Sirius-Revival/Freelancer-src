@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+class CEquip;
 struct CObject;
 struct IObjRW;
 
@@ -22,7 +23,7 @@ int const NO_CURRENT_WEAPON_GROUP = -1;
 struct WeaponGroup
 {
     std::vector<std::string> Hardpoints;
-    int ID;
+    int ID = 0;
 };
 
 class WeaponGroups
@@ -66,16 +67,18 @@ public:
 
 private:
     BaseWatcher m_Ship;
-    std::vector<WeaponGroup*> m_Groups;
-    std::string m_Text;
+    std::vector<WeaponGroup> m_Groups;
+    std::string m_Text;                  // for SetWeaponGroup, which borrows the bytes in single player
     int m_Current;                       // NO_CURRENT_WEAPON_GROUP when weapons are chosen one by one
 
     // Null without a ship.
     CObject* GetShipObject() const;
 
-    void DeleteGroups();
+    // The reference is valid until the next new group.
+    WeaponGroup& FindOrAddGroup(int id);
 
-    WeaponGroup* FindOrAddGroup(int id);
+    // gun is on m_Ship.
+    void AimAtShipTarget(CEquip const* gun);
 
     WeaponGroups(WeaponGroups const&) = delete;
     WeaponGroups& operator=(WeaponGroups const&) = delete;

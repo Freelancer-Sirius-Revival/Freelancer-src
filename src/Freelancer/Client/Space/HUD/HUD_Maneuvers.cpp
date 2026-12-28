@@ -39,12 +39,12 @@
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
 
 #include <algorithm>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 // Helpers local to this file.
@@ -244,6 +244,41 @@ namespace
             factor = PLANET_ARRIVAL_RADII;
         return std::max<float>(factor * radius, MIN_TARGET_ARRIVAL_RANGE);
     }
+
+    // Turns to the target, or keeps the present direction.
+    pub::AI::CDirectiveFaceOp FaceDirective(CShip const* ship, IObjRW const* target)
+    {
+        pub::AI::CDirectiveFaceOp op;
+        op.KillEngine = 1;
+        if (target != nullptr)
+        {
+            op.Mode = FACE_KIND_OBJECT;
+            op.TargetID = target->GetID();
+            return op;
+        }
+        op.Mode = FACE_KIND_POINT;
+        op.TargetID = NO_OBJECT_ID;
+        PointAlongShipZ(ship, -FACE_POINT_DISTANCE, &op.FacePoint);
+        return op;
+    }
+
+    // Flies to the target, or straight on.
+    pub::AI::CDirectiveGotoOp GotoDirective(CShip const* ship, IObjRW const* target)
+    {
+        pub::AI::CDirectiveGotoOp op;
+        op.FlyThrough = 0;
+        if (target != nullptr)
+        {
+            op.GotoKind = GOTO_KIND_OBJECT;
+            op.TargetID = target->GetID();
+            op.ArrivalRange = TargetArrivalRange(target);
+            return op;
+        }
+        op.GotoKind = GOTO_KIND_POINT;
+        op.ArrivalRange = POINT_ARRIVAL_RANGE;
+        PointAlongShipZ(ship, -GOTO_POINT_DISTANCE, &op.Destination);
+        return op;
+    }
 } // namespace
 
 // Looks through count entries, upper and lower case are equal. outValue keeps its value when
@@ -349,7 +384,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
         char buttonName[0x64];
-        sprintf(buttonName, "ManeuverButton%d", i);
+        FormatToBuffer(buttonName, "ManeuverButton%d", i);
         Vector const pos = {BUTTON_HOME_OFFSETS[i][0], BUTTON_HOME_OFFSETS[i][1],
                             BUTTON_HOME_OFFSETS[i][2]};
         HUDManeuver const& maneuver = m_Maneuvers.data()[i];
@@ -474,11 +509,6 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         return true;
 
     case USER_MANEUVER_BRAKE_REVERSE:
-        if (!HUDCommandRecord()->KeyDown)
-        {
-            SetPlayerBrakeReverse(false);
-            return true;
-        }
         SetPlayerBrakeReverse(true);
         return true;
 
@@ -518,18 +548,15 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
     case USER_MANEUVER_FORMATION:
     case USER_MANEUVER_STRAFE:
     case USER_MANEUVER_FREE_FLIGHT:
-    {
-        HUDManeuver const* const first = m_Maneuvers.data();
         for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
         {
-            if (first[i].CommandID == (int)msgID)
+            if (m_Maneuvers[i].CommandID == (int)msgID)
             {
-                ActivateManeuver(&first[i]);
-                return true;
+                ActivateManeuver(&m_Maneuvers[i]);
+                break;
             }
         }
         return true;
-    }
 
     default:
         // USER_MANEUVER_SLIDE_EVADE has no effect.
@@ -686,7 +713,41 @@ intptr_t CHUD_Maneuvers::OnControlNotify(WinControlNotify event, CWinControl* se
     return 0;
 }
 
-// Chooses mesh and color of the buttons and places the visible ones next to each other.
+// The active maneuver stays available. Dock also stays available at a disrupted trade lane, so that
+// a click gives the warning.
+bool CHUD_Maneuvers::IsManeuverAvailable(int behaviorID, IBehaviorManager* behavior)
+{
+    bool const active = behavior->GetCurrentBehaviorIndex() == behaviorID;
+    if (behaviorID == BEHAVIOR_NONE || behaviorID == BEHAVIOR_DRASTIC_EVADE)
+        return active;
+    // Also for the active maneuver: BEHAVIOR_FACE takes over the target of the player here.
+    bool const possible = behavior->ExternalPlayerEvaluate(behaviorID) != EVAL_UNAVAILABLE;
+    return active || possible || (behaviorID == BEHAVIOR_DOCK && IsTargetTradeLaneDisrupted());
+}
+
+// The gray mesh is for the active maneuver, the one under the mouse and those not available.
+void CHUD_Maneuvers::ShowManeuverButton(CWinControl* button, HUDManeuver const* maneuver,
+                                        IBehaviorManager* behavior)
+{
+    bool const available = IsManeuverAvailable(maneuver->BehaviorID, behavior);
+    bool gray = !available;
+    button->Show();
+    button->SetColourOverride(g_NNPaletteGrey, !available);
+    if (available)
+    {
+        bool const active = maneuver->BehaviorID == behavior->GetCurrentBehaviorIndex();
+        button->SetLit(active);
+        Vector ray;
+        bool const highlighted =
+            active || (!HUDIsMousePickBlocked() && button->HitTest(Win3DGetMouseRay(&ray)));
+        gray = highlighted && maneuver->GrayMesh.Length != 0;
+    }
+    button->SetMesh(gray ? maneuver->GrayMesh.Data : maneuver->Mesh.Data, nullptr);
+    static_cast<CNNButtonControl*>(button)->MontageTile =
+        gray ? maneuver->GrayMontageTile : maneuver->MontageTile;
+}
+
+// Places the buttons next to each other and chooses mesh and color.
 // Retail: 0x004d88f0
 void CHUD_Maneuvers::UpdateButtons()
 {
@@ -694,84 +755,17 @@ void CHUD_Maneuvers::UpdateButtons()
     if (ship == nullptr)
         return;
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
-    int const current = behavior->GetCurrentBehaviorIndex();
-    int const maneuverCount = (int)m_Maneuvers.size();
-
-    int const order[MANEUVER_BUTTON_COUNT] = {0, 2, 1, 3};
-    int shown = 0;
-    for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
-    {
-        int const index = order[i];
-        HUDManeuver const* const maneuver = &m_Maneuvers.data()[index];
-        int const id = maneuver->BehaviorID;
-
-        // The active maneuver stays available. Dock also stays available at a disrupted trade
-        // lane, so that a click gives the warning.
-        bool available = true;
-        if ((id == BEHAVIOR_NONE || id == BEHAVIOR_DRASTIC_EVADE) && current != id)
-        {
-            available = false;
-        }
-        else if (behavior->ExternalPlayerEvaluate(id) == EVAL_UNAVAILABLE)
-        {
-            if ((maneuver->BehaviorID != BEHAVIOR_DOCK || !IsTargetTradeLaneDisrupted()) &&
-                current != maneuver->BehaviorID)
-            {
-                available = false;
-            }
-        }
-
-        CWinControl* const button = m_Buttons[index];
-        if (available)
-        {
-            ++shown;
-            button->Show();
-            button->SetColourOverride(g_NNPaletteGrey, false);
-            bool const currentFlag = maneuver->BehaviorID == current;
-            button->SetLit(currentFlag);
-
-            bool gray = currentFlag;
-            if (!gray && !HUDIsMousePickBlocked())
-            {
-                Vector ray;
-                gray = button->HitTest(Win3DGetMouseRay(&ray));
-            }
-            if (gray && maneuver->GrayMesh.Length != 0)
-            {
-                button->SetMesh(maneuver->GrayMesh.Data, nullptr);
-                static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->GrayMontageTile;
-            }
-            else
-            {
-                button->SetMesh(maneuver->Mesh.Data, nullptr);
-                static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->MontageTile;
-            }
-        }
-        else
-        {
-            button->Show();
-            button->SetMesh(maneuver->GrayMesh.Data, nullptr);
-            static_cast<CNNButtonControl*>(button)->MontageTile = maneuver->GrayMontageTile;
-            button->SetColourOverride(g_NNPaletteGrey, true);
-            ++shown;
-        }
-    }
-    SetFrameButtonCount(shown);
+    SetFrameButtonCount(MANEUVER_BUTTON_COUNT);
 
     // Centered.
-    float const start = (shown & 1) != 0 ? 0.0f : MANEUVER_BUTTON_SPACING / 2.0f;
-    float x = start - (shown / 2) * MANEUVER_BUTTON_SPACING;
-    for (int i = 0; i < maneuverCount; ++i)
+    float x = -MANEUVER_BUTTON_SPACING * (MANEUVER_BUTTON_COUNT - 1) / 2.0f;
+    for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
-        CWinControl* const button = m_Buttons[i];
-        if (!button->HasFlag(WIN3D_VISIBLE))
-            continue;
-        Vector const pos = {x, 0.1777f, 0.5f};
-        button->SetOwnOffset(pos);
-        x = x + MANEUVER_BUTTON_SPACING;
+        m_Buttons[i]->SetOwnOffset(Vector{x, 0.1777f, 0.5f});
+        ShowManeuverButton(m_Buttons[i], &m_Maneuvers[i], behavior);
+        x += MANEUVER_BUTTON_SPACING;
     }
-
-    UpdateTabAndCruise(current);
+    UpdateTabAndCruise(behavior->GetCurrentBehaviorIndex());
 }
 
 // Retail: 0x004d8bf0
@@ -820,126 +814,13 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
         return false;
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
 
-    IDirectiveInfo const info = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, behaviorID);
-    bool result = false;
-
-    switch (behaviorID)
+    bool const formationRequest = behaviorID == BEHAVIOR_FORMATION && !formationAccepted;
+    if (formationRequest && m_FormationState != FORMATION_STATE_REQUESTED)
     {
-    case BEHAVIOR_NONE:
-    case BEHAVIOR_FREE_FLIGHT:
-    {
-        IDirectiveInfo const freeFlight = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_FREE_FLIGHT);
-        result = behavior->SetCurrentDirective(freeFlight, nullptr);
-        ResetPlayerBehaviorDirection();
-        break;
-    }
-
-    case BEHAVIOR_TRAIL:
-    {
-        pub::AI::CDirectiveTrailOp op;
-        IObjRW const* const target = ship->GetTarget();
-        if (target == nullptr)
-            return false;
-        op.TargetID = target->GetID();
-        op.TrailDistance = m_TrailDistance;
-        result = behavior->SetCurrentDirective(info, &op);
-        break;
-    }
-
-    case BEHAVIOR_STRAFE:
-    {
-        pub::AI::CDirectiveStrafeOp op;
-        IObjRW const* const target = ship->GetTarget();
-        if (target == nullptr)
-            return false;
-        op.TargetID = target->GetID();
-        result = behavior->SetCurrentDirective(info, &op);
-        break;
-    }
-
-    case BEHAVIOR_FACE:
-    {
-        pub::AI::CDirectiveFaceOp op;
-        IObjRW const* const target = ship->GetTarget();
-        if (target != nullptr)
-        {
-            op.TargetID = target->GetID();
-            op.Mode = FACE_KIND_OBJECT;
-            op.KillEngine = 1;
-        }
-        else
-        {
-            Vector point;
-            PointAlongShipZ(ship, -FACE_POINT_DISTANCE, &point);
-            op.Mode = FACE_KIND_POINT;
-            op.TargetID = NO_OBJECT_ID;
-            op.KillEngine = 1;
-            op.FacePoint = point;
-        }
-        result = behavior->SetCurrentDirective(info, &op);
-        break;
-    }
-
-    case BEHAVIOR_GOTO:
-    {
-        pub::AI::CDirectiveGotoOp op;
-        op.FlyThrough = 0;
-        IObjRW const* const target = ship->GetTarget();
-        if (target != nullptr)
-        {
-            op.GotoKind = GOTO_KIND_OBJECT;
-            op.TargetID = target->GetID();
-            op.ArrivalRange = TargetArrivalRange(target);
-        }
-        else
-        {
-            op.GotoKind = GOTO_KIND_POINT;
-            op.ArrivalRange = POINT_ARRIVAL_RANGE;
-            Vector point;
-            PointAlongShipZ(ship, -GOTO_POINT_DISTANCE, &point);
-            op.Destination = point;
-        }
-        result = behavior->SetCurrentDirective(info, &op);
-        if (target == nullptr)
-            ResetPlayerBehaviorDirection();
-        break;
-    }
-
-    case BEHAVIOR_FORMATION:
-    {
-        if (formationAccepted)
-        {
-            pub::AI::CDirectiveFormationOp op;
-            behavior->SetCurrentDirective(info, &op);
-            break;
-        }
-        if (m_FormationState == FORMATION_STATE_REQUESTED)
-            break;
-
         RequestFormation(ship, behavior);
         return true;
     }
-
-    case BEHAVIOR_DOCK:
-    {
-        pub::AI::CDirectiveDockOp op;
-        IObjRW const* const target = ship->GetTarget();
-        if (target == nullptr)
-            return false;
-        op.DockObjectID = target->GetID();
-        result = behavior->SetCurrentDirective(info, &op);
-        break;
-    }
-
-    case BEHAVIOR_CRUISE:
-    case BEHAVIOR_LOOT:
-        result = behavior->SetCurrentDirective(info, nullptr);
-        break;
-
-    default:
-        // The others have no directive, only the message to the server.
-        break;
-    }
+    bool const result = !formationRequest && StartDirective(behaviorID, ship, behavior);
 
     IObjRW const* const target = ship->GetTarget();
     if (target == nullptr)
@@ -951,6 +832,82 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
     maneuver.ManeuverID = (unsigned)behaviorID;
     g_Server->SetManeuver(GetPlayerConnectionID(), maneuver);
     return result;
+}
+
+// False when the ship cannot do it, or when the maneuver needs a target and there is none.
+bool CHUD_Maneuvers::StartDirective(int behaviorID, CShip const* ship, IBehaviorManager* behavior) const
+{
+    IDirectiveInfo const info = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, behaviorID);
+    IObjRW const* const target = ship->GetTarget();
+
+    switch (behaviorID)
+    {
+    case BEHAVIOR_NONE:
+    case BEHAVIOR_FREE_FLIGHT:
+    {
+        IDirectiveInfo const freeFlight = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, BEHAVIOR_FREE_FLIGHT);
+        bool const result = behavior->SetCurrentDirective(freeFlight, nullptr);
+        ResetPlayerBehaviorDirection();
+        return result;
+    }
+
+    case BEHAVIOR_TRAIL:
+    {
+        if (target == nullptr)
+            return false;
+        pub::AI::CDirectiveTrailOp op;
+        op.TargetID = target->GetID();
+        op.TrailDistance = m_TrailDistance;
+        return behavior->SetCurrentDirective(info, &op);
+    }
+
+    case BEHAVIOR_STRAFE:
+    {
+        if (target == nullptr)
+            return false;
+        pub::AI::CDirectiveStrafeOp op;
+        op.TargetID = target->GetID();
+        return behavior->SetCurrentDirective(info, &op);
+    }
+
+    case BEHAVIOR_FACE:
+    {
+        pub::AI::CDirectiveFaceOp op = FaceDirective(ship, target);
+        return behavior->SetCurrentDirective(info, &op);
+    }
+
+    case BEHAVIOR_GOTO:
+    {
+        pub::AI::CDirectiveGotoOp op = GotoDirective(ship, target);
+        bool const result = behavior->SetCurrentDirective(info, &op);
+        if (target == nullptr)
+            ResetPlayerBehaviorDirection();
+        return result;
+    }
+
+    case BEHAVIOR_FORMATION:
+    {
+        pub::AI::CDirectiveFormationOp op;
+        return behavior->SetCurrentDirective(info, &op);
+    }
+
+    case BEHAVIOR_DOCK:
+    {
+        if (target == nullptr)
+            return false;
+        pub::AI::CDirectiveDockOp op;
+        op.DockObjectID = target->GetID();
+        return behavior->SetCurrentDirective(info, &op);
+    }
+
+    case BEHAVIOR_CRUISE:
+    case BEHAVIOR_LOOT:
+        return behavior->SetCurrentDirective(info, nullptr);
+
+    default:
+        // The others have no directive, only the message to the server.
+        return false;
+    }
 }
 
 // Asks the formation leader of the target, or the target itself. Nothing happens without a

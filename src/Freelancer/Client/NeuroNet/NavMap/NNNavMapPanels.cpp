@@ -63,8 +63,6 @@ namespace
     {
         std::wstring text =
             FormatText(GetIDsText(IDS_NAVMAP_PLAYER_WAYPOINT_N).c_str(), record->AutoID);
-        wchar_t sector[0x100];
-        NavMapSectorName(&record->Pos, sector);
         Universe::ISystem const* const system = Universe::GetSystem(record->SystemID);
         if (system != nullptr)
         {
@@ -72,7 +70,7 @@ namespace
             text += L'\n';
             text += FormatText(GetIDsText(IDS_SYSTEM_NAME_FORMAT).c_str(), systemName.c_str());
         }
-        return text + L'\n' + sector;
+        return text + L'\n' + NavMapSectorName(&record->Pos);
     }
 } // namespace
 

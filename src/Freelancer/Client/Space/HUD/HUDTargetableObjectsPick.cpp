@@ -133,6 +133,30 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
     return out;
 }
 
+namespace
+{
+    // The first waypoint of the player or of the route. Returns true.
+    bool SelectWaypoint(bool ofPlayer)
+    {
+        if (ofPlayer)
+            CHUD_Waypoint::SelectPlayerWaypoint(0);
+        else
+            CHUD_Waypoint::SelectBestPath(0);
+        return true;
+    }
+} // namespace
+
+// The waypoint with the mouse in its bracket. Null for none.
+HUDContactRecord const* CHUDTargetableObjects::WaypointAt(int cursorX, int cursorY) const
+{
+    for (HUDContactRecord const* const record : {&m_WaypointRecord, &m_BestPathRecord})
+    {
+        if (record->OnScreen && CursorInBracket(record->Screen, record->ScreenRadius, cursorX, cursorY))
+            return record;
+    }
+    return nullptr;
+}
+
 // The arrows at the border come first, then the brackets, then the ray. A quiet pick selects no
 // waypoint; that happens when the button is released.
 // Retail: 0x004ed9f0
@@ -156,15 +180,8 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         m_PickID = m_HoveredObjectID;
         return true;
     case HoveredArrow::WAYPOINT:
-        if (quiet)
-            return false;
-        CHUD_Waypoint::SelectPlayerWaypoint(0);
-        return true;
     case HoveredArrow::BEST_PATH:
-        if (quiet)
-            return false;
-        CHUD_Waypoint::SelectBestPath(0);
-        return true;
+        return !quiet && SelectWaypoint(m_HoveredArrow == HoveredArrow::WAYPOINT);
     case HoveredArrow::NONE:
         break;
     }
@@ -174,35 +191,11 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    HUDContactRecord const* record = nullptr;
-    if (m_WaypointRecord.OnScreen &&
-        CursorInBracket(m_WaypointRecord.Screen, m_WaypointRecord.ScreenRadius, cursorX, cursorY))
-    {
-        record = &m_WaypointRecord;
-    }
-    else if (m_BestPathRecord.OnScreen &&
-             CursorInBracket(m_BestPathRecord.Screen, m_BestPathRecord.ScreenRadius, cursorX,
-                             cursorY))
-    {
-        record = &m_BestPathRecord;
-    }
+    HUDContactRecord const* const waypoint = WaypointAt(cursorX, cursorY);
 
     // A contact with a smaller bracket wins over the waypoint.
-    if (record != nullptr && (m_HotIndex < 0 || m_HotScreenRadius > record->ScreenRadius))
-    {
-        if (record == &m_WaypointRecord)
-        {
-            if (!quiet)
-                CHUD_Waypoint::SelectPlayerWaypoint(0);
-        }
-        else if (!quiet)
-        {
-            CHUD_Waypoint::SelectBestPath(0);
-        }
-        m_PickID = NO_OBJECT_ID;
-        m_PickSubObjID = SUBOBJ_ID_NONE;
-        return !quiet;
-    }
+    if (waypoint != nullptr && (m_HotIndex < 0 || m_HotScreenRadius > waypoint->ScreenRadius))
+        return !quiet && SelectWaypoint(waypoint == &m_WaypointRecord);
 
     if (m_HotIndex >= 0 && PickHotContact())
         return m_PickID != NO_OBJECT_ID;

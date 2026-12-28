@@ -14,6 +14,8 @@
 #include "Common/Csys.h"
 #include "ThornComponent.h"
 
+#include <string>
+
 struct CCharacterObject;
 struct ISoundSource;
 namespace Archetype
@@ -61,8 +63,8 @@ struct CThornSound : CThornComponent
     void SetUseScriptFade(bool value) { m_UseScriptFade = value; }
 
 private:
-    char* m_Template;                // malloc'd, without "VoiceProfile"
-    char* m_Speaker;                 // malloc'd; the entity that speaks a voice line
+    std::string m_Template;          // without "VoiceProfile"
+    std::string m_Speaker;           // the entity that speaks a voice line, empty for none
     bool m_Voice;
     bool m_Spatial;
     bool m_Ambient;

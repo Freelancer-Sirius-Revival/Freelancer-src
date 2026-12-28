@@ -9,6 +9,7 @@
 #include "AnimScriptSet.h"
 #include "NeuroNet/Economy/BaseMarket.h"
 #include "Math/Math3D.h"
+#include <memory>
 #include <list>
 #include <stdint.h>
 #include <string>
@@ -131,17 +132,15 @@ void ClearRoomObjectList();
 // A pad of the room and the ship on it.
 struct RoomShipPad
 {
-    // Deletes the ships.
-    void Clear();
     // Puts the player's ship on the pad.
     void CreatePlayerShip();
     // Puts the ship of the package goodID on the pad.
     void CreateForSaleShip(TradeGoodID goodID);
 
-    CRoomRuntime* Room;
-    ShipPlaceInfo* Place;
-    CObjectShip* Ship;
-    CDealerShipObject* ForSale;
+    CRoomRuntime* Room = nullptr;
+    ShipPlaceInfo* Place = nullptr;
+    std::unique_ptr<CObjectShip> Ship;
+    std::unique_ptr<CDealerShipObject> ForSale;
 };
 
 struct RoomShipPadTable
@@ -221,15 +220,15 @@ private:
     std::vector<RoomCharPlacement> m_Placements;
     // Indexed by RoomSceneFlag.
     bool m_SceneFlags[4];
-    CCharacterObject* m_Characters[CHARACTER_SLOTS];
-    std::vector<CObjectProp*> m_Props;
+    std::unique_ptr<CCharacterObject> m_Characters[CHARACTER_SLOTS];
+    std::vector<std::unique_ptr<CObjectProp>> m_Props;
     std::vector<FlashLight*> m_Flashlights;
     RoomShipPadTable m_ShipPads;
     // The scene scripts by type.
     std::vector<RoomSceneScript> m_SceneAmbient;
     std::vector<RoomSceneScript> m_SceneTraffic;
     std::vector<RoomSceneScript> m_SceneOnce;
-    std::vector<CRoomButton*> m_Controllers;
+    std::vector<std::unique_ptr<CRoomButton>> m_Controllers;
     // The camera movement in progress, in seconds: from the camera at its start to a camera of the
     // ini file.
     bool m_CameraMoving;
@@ -294,7 +293,6 @@ public:
 
     void Draw();
 
-    void DeleteButtons();
     void LoadProps();
     void DeleteCharacter(int slot);
 

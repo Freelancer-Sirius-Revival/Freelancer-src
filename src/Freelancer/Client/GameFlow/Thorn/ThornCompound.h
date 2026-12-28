@@ -60,7 +60,7 @@ private:
     CRoomObject* m_Object;               // can be null
     long m_Instance;
     void* m_AnimScript;                  // COMPOUND_NO_ANIM_SCRIPT = none
-    bool m_UseScene;                    // the object uses the ambient colour of the scene
+    bool m_UseScene = false;            // the object uses the ambient colour of the scene
     Csys m_Offset;                       // of the instance relative to the entity
     Csys m_Local;                        // the pose that the script set last
     unsigned long m_Playback[MOTION_SLOTS]; // playback ids of g_Anim

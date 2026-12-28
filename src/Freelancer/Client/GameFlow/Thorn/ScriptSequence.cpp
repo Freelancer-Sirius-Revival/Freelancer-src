@@ -86,9 +86,7 @@ namespace
 
 // Retail: 0x00454e20
 GFScriptEntry::GFScriptEntry()
-    : Script(nullptr),
-      Engine(nullptr),
-      ScriptFile(nullptr),
+    : Engine(nullptr),
       Kind(SCRIPT_ENTRY_PLAIN)
 {
     Frame.SetIdentity();
@@ -99,9 +97,7 @@ GFScriptEntry::~GFScriptEntry()
 {
     if (Script != nullptr)
         Script->Teardown();
-    MallocStrfree(&ScriptFile);
     ThornScriptDestroy(&Engine);
-    delete Script;
 }
 
 // Retail: 0x00454820
@@ -110,14 +106,13 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* room, GFScriptSequence* seq)
     if (Script != nullptr)
     {
         ThornScriptDestroy(&Engine);
-        delete Script;
-        Script = nullptr;
-        Engine = GFLoadScriptEngine(ScriptFile);
+        Script.reset();
+        Engine = GFLoadScriptEngine(ScriptFile.c_str());
     }
-    Script = new GFScript();
+    Script = std::make_unique<GFScript>();
     Script->SetRoom(room, seq);
     Script->SetFrame(Frame);
-    return Script;
+    return Script.get();
 }
 
 // Retail: 0x00454920
@@ -141,11 +136,8 @@ GFScriptSequence::GFScriptSequence(CRoomRuntime* room, GFScriptSettings const& s
       m_OfferShown(false),
       m_OfferAnswered(false),
       m_OfferAccepted(false),
-      m_OfferDialog(nullptr),
       m_InfoShown(false),
-      m_InfoClosed(false),
-      m_InfoDialog(nullptr),
-      m_Name(nullptr)
+      m_InfoClosed(false)
 {
     m_PlayerCsys.SetIdentity();
 }
@@ -163,11 +155,8 @@ GFScriptSequence::~GFScriptSequence()
         m_Entries.pop_back();
     m_DialogName.Destroy();
     m_DialogDescription.Destroy();
-    delete m_OfferDialog;
-    m_OfferDialog = nullptr;
-    delete m_InfoDialog;
-    m_InfoDialog = nullptr;
-    MallocStrfree(&m_Name);
+    m_OfferDialog.reset();
+    m_InfoDialog.reset();
     ClearProps();
     m_Characters.clear();
 }
@@ -175,8 +164,7 @@ GFScriptSequence::~GFScriptSequence()
 // Retail: 0x00454e80
 void GFScriptSequence::SetName(char const* name)
 {
-    MallocStrfree(&m_Name);
-    MallocStrcpy(&m_Name, name);
+    m_Name = TextOrEmpty(name);
 }
 
 // The text on arrival waits for the length of the script.
@@ -185,12 +173,12 @@ void GFScriptSequence::AddScript(char const* file, ScriptEntryKind kind, Csys co
                                   IScriptEngine* scriptEngine)
 {
     GFScriptEntry& entry = m_Entries.emplace_back();
-    MallocStrcpy(&entry.ScriptFile, file);
+    entry.ScriptFile = file;
     entry.Kind = kind;
     entry.Frame = *frame;
     IScriptEngine* engine = scriptEngine;
     if (engine == nullptr)
-        engine = GFLoadScriptEngine(entry.ScriptFile);
+        engine = GFLoadScriptEngine(entry.ScriptFile.c_str());
     entry.Engine = engine;
     // A script that did not load stays in the list with a null engine and ends at once.
     if (engine != nullptr)
@@ -234,14 +222,14 @@ void GFScriptSequence::StartEntry(int index)
         settings.Fade = true;
 
     GFScriptEntry const& started = m_Entries[m_Current];
-    started.Script->Start(started.Engine, started.ScriptFile, m_Name, settings);
+    started.Script->Start(started.Engine, started.ScriptFile.c_str(), m_Name.c_str(), settings);
 
     if (m_Settings.Transition && GFScriptSequenceSkipLatch() && m_Playing && m_Settings.Skippable)
         m_Skip = true;
     if (m_Settings.HoldTime)
         HoldGameflowTime();
 
-    GFScript const* const script = m_Entries[m_Current].Script;
+    GFScript const* const script = m_Entries[m_Current].Script.get();
     if (!m_PlayerSaved && script->HasPlayerActor())
     {
         m_PlayerSaved = true;
@@ -272,8 +260,8 @@ void GFScriptSequence::StartEntry(int index)
     unsigned char flags = 0;
     if (KnowledgeMapLookupFmtStr(&m_DialogDescription, &id, &flags))
         NavMapRequestFocus(id, (flags & VISIT_ZONE) != 0);
-    m_InfoDialog = static_cast<CNNOfferDialog*>(
-        WinFactoryCreate("ScriptSequence_InfoDialog", "NN_OfferDialog", nullptr, nullptr));
+    m_InfoDialog.reset(static_cast<CNNOfferDialog*>(
+        WinFactoryCreate("ScriptSequence_InfoDialog", "NN_OfferDialog", nullptr, nullptr)));
     m_InfoDialog->Open(OFFER_DIALOG_INFO, &m_DialogDescription, true, &GFScriptSequence::OnInfoDialogClosed, this);
     if (m_Settings.Letterbox)
     {
@@ -399,13 +387,12 @@ void GFScriptSequence::StopPlayback(bool aborted)
 }
 
 // The answer of the server can arrive during MissionResponse, so the dialog can be closed already.
-void GFScriptSequence::CloseDialog(CNNOfferDialog*& dialog, bool& shown)
+void GFScriptSequence::CloseDialog(std::unique_ptr<CNNOfferDialog>& dialog, bool& shown)
 {
     if (!shown)
         return;
 
-    delete dialog;
-    dialog = nullptr;
+    dialog.reset();
     if (m_Settings.Letterbox)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
@@ -442,8 +429,8 @@ bool GFScriptSequence::OfferHasOnlyAcceptBranch() const
 // Retail: 0x00455850
 void GFScriptSequence::ShowOfferDialog(bool singleButton)
 {
-    m_OfferDialog = static_cast<CNNOfferDialog*>(
-        WinFactoryCreate("ScriptSequence_OfferDialog", "NN_OfferDialog", nullptr, nullptr));
+    m_OfferDialog.reset(static_cast<CNNOfferDialog*>(
+        WinFactoryCreate("ScriptSequence_OfferDialog", "NN_OfferDialog", nullptr, nullptr)));
 
     FmtStr text;
     OfferDialogType type = OFFER_DIALOG_MISSION;
@@ -645,8 +632,7 @@ bool GFScriptSequence::Update(int ms)
     {
         m_Entries[m_Current].Script->SkipToEnd();
         m_Entries[m_Current].Script->Update(0);
-        if (m_Entries[m_Current].Script != nullptr)
-            m_Entries[m_Current].Script->Teardown();
+        m_Entries[m_Current].Script->Teardown();
         m_Current = NextEntryIndex();
         if (m_Current >= (int)m_Entries.size())
         {
@@ -665,8 +651,7 @@ bool GFScriptSequence::Update(int ms)
     {
         if (!m_Entries[m_Current].Script->Update(ms))
             return !m_Active;
-        if (m_Entries[m_Current].Script != nullptr)
-            m_Entries[m_Current].Script->Teardown();
+        m_Entries[m_Current].Script->Teardown();
         m_Current = NextEntryIndex();
         if (m_Current < (int)m_Entries.size())
         {
@@ -734,7 +719,7 @@ void CGFScriptManager::Update(int ms)
             continue;
         if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
-        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script;
+        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script.get();
         if (script == nullptr)
             continue;
         for (CThornComponent* const object : script->GetSpawned())
@@ -768,7 +753,7 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, char 
             continue;
         if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
-        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script;
+        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script.get();
         if (script == nullptr)
             continue;
         for (CThornComponent* const object : script->GetSpawned())

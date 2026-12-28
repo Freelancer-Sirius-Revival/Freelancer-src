@@ -88,6 +88,9 @@ private:
     void OnClick(CWinControl const* sender);
     void ShowFallbackLabels(CSimple const* simple, CShip const* ship, bool show);
     void DropInvalidTarget();
+    void FollowPlayerTarget();
+    void ShowListModeControls();
+    void ShowTargetModeControls();
     void ToggleScanner();
     void OpenPanel(TargetPanelMode mode);
     void SwitchToTarget();
@@ -104,10 +107,10 @@ private:
     void SelectSubTarget(bool next);
     void SelectNextSubTarget();
     void SelectPreviousSubTarget();
+    void StepSubTarget(int step);
     // Returns the number of entries.
     int RebuildSubTargets(std::map<unsigned short, long>* map);
-    // out has room for 0x80 characters.
-    void GetSubTargetName(wchar_t* out);
+    std::wstring GetSubTargetName() const;
     // Goes on with the first hardpoint after the last one.
     void NextHardpointScreenPos(Vector* outScreen);
     void DrawScanSweep();
@@ -170,3 +173,6 @@ private:
     CHUDTarget(CHUDTarget const&) = delete;
     CHUDTarget& operator=(CHUDTarget const&) = delete;
 };
+
+// Null when there is no panel.
+extern CHUDTarget* g_HUDTargetPanel;

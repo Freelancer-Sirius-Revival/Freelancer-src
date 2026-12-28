@@ -84,6 +84,9 @@ public:
 
 private:
     bool CancelManeuver();
+    bool IsManeuverAvailable(int behaviorID, IBehaviorManager* behavior);
+    void ShowManeuverButton(CWinControl* button, HUDManeuver const* maneuver, IBehaviorManager* behavior);
+    bool StartDirective(int behaviorID, CShip const* ship, IBehaviorManager* behavior) const;
     void RequestFormation(CShip const* ship, IBehaviorManager* behavior);
 
     CWinControl* m_Buttons[MANEUVER_BUTTON_COUNT];

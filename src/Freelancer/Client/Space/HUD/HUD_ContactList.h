@@ -11,6 +11,7 @@
 
 #include <list>
 #include <stdint.h>
+#include <string>
 
 class CEquip;
 struct CShip;
@@ -78,6 +79,9 @@ struct HUDContactEntry
 private:
     HUDContactEntry& operator=(HUDContactEntry const&) = delete;
 };
+
+// Whether the row of the entry shows the target of the player.
+bool IsEntryTarget(HUDContactEntry const* entry, WorldObjectID targetID, bool byObject);
 
 int const CONTACT_LIST_ROWS = 8;
 int const CONTACT_LIST_ICON_COUNT = 16;
@@ -155,6 +159,7 @@ private:
     void AddWatchListContacts(WorldObjectID excludeID);
     void AddUnlistedTarget(CShip const* playerShip);
     bool RebuildWhenDue();
+    void ColourRow(int row, ColorRGBA8 colour, bool target);
     bool RefreshRow(int row, HUDContactEntry const& entry, IObjRW const* player, WorldObjectID playerTargetID);
     bool LayOutRow(int row, HUDContactEntry const& entry, IObjRW const* player, WorldObjectID playerTargetID,
                    bool refreshNames);
@@ -162,8 +167,9 @@ private:
     void PulseRowUnderCursor(int row, Vector const& ray, ColorRGBA8& colour);
     void SetRowColour(int row, ColorRGBA8 const& colour);
     void SetRowRange(int row, HUDContactEntry const& entry);
+    // outName stays empty when an object keeps its label.
     bool SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW const* player, bool refreshNames,
-                    wchar_t* name);
+                    std::wstring& outName);
 
     // Exchanges the labels of the rows with the strings of the name texts. A second call puts
     // them back.

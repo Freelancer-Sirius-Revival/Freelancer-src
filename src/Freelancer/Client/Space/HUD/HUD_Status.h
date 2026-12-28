@@ -31,34 +31,21 @@ bool HUDStatusIsRearView();
 // steering_keys_turn_camera).
 bool HUDStatusKeysTurnCamera();
 
-// Weapon list, nanobots and batteries, captions of the flight modes, and the commands for all of
-// them.
-
-struct HUDStatusCaption : HUDWideText
-{
-    HUDStatusCaption();
-    ~HUDStatusCaption();
-
-private:
-    HUDStatusCaption(HUDStatusCaption const&) = delete;
-    HUDStatusCaption& operator=(HUDStatusCaption const&) = delete;
-};
-
 // A row of the weapon list.
 struct HUDStatusWeapon
 {
-    unsigned short SubID;
-    int AmmoCount;
-    int IDsName;
-    bool Active;
+    unsigned short SubID = SUBOBJ_ID_NONE;
+    int AmmoCount = 0;
+    int IDsName = 0;
+    bool Active = false;
     std::string Hardpoint;  // name of the hardpoint
-    int SortKey;            // from FindHardpointRow
+    int SortKey = 0;        // from FindHardpointRow
 };
 
 struct HUDStatusHPRow
 {
     std::string Hardpoint;
-    int Row;
+    int Row = 0;
 };
 
 int const HUD_WEAPON_ROWS = 10;
@@ -100,6 +87,7 @@ public:
     // lane.
     bool IsLootInReach();
 
+    void ShowWeaponRow(int row, int index);
     void ShowWeaponRows();
 
     // False without a server or a ship, or while the interface has the mouse.
@@ -124,7 +112,6 @@ public:
 
     // Row of the table of hardpoint types, 0 when nothing fits.
     int FindHardpointRow(char const* hardpoint);
-
 
 private:
     bool m_PendingWeaponGroupInit;
@@ -156,7 +143,7 @@ private:
     int m_WeaponTopRow;              // first visible row
     bool m_PendingExpandedSync;
     bool m_DockingOrTradeLaneCaption;
-    HUDStatusCaption m_Caption;
+    std::wstring m_Caption;             // route in the trade lane
     CWinControl* m_LootButton;
     // The buttons for nanobots and batteries, and their counts.
     std::vector<PanelRowControl> m_RowControls;
@@ -168,6 +155,10 @@ private:
     int m_GroupOrder[WEAPON_GROUP_COUNT] = {0, 1, 2, 3, 4, 5};
     FontString m_ReloadTimes[HUD_WEAPON_ROWS];  // empty while the weapon can fire
 
+    void CreateWeaponRows();
+    void CreateRepairControls();
+    void SetRowVisible(int row, bool visible);
+    void SetWeaponListVisible(bool visible);
     void OnClick(CWinControl const* sender);
     void UpdateDockingCaption();
     void UpdateWeaponListVisibility();

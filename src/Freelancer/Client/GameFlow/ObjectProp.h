@@ -14,6 +14,7 @@
 #include "Space/Effects/FlashLight.h"
 #include "RoomControl.h"
 
+#include <memory>
 #include <list>
 #include <string>
 
@@ -56,7 +57,7 @@ public:
     bool RoomMain;                                // from RoomPropInfo
 private:
     AnimScriptSet m_Scripts;
-    CHardpointSummary* m_Hardpoints;                  // only with a loadout
+    std::unique_ptr<CHardpointSummary> m_Hardpoints;  // only with a loadout
     std::list<InstanceIndex> m_Attached;             // equipment of the loadout
     FlashLightSet m_Flashlights;
 
