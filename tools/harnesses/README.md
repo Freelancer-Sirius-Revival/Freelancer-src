@@ -783,6 +783,8 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade, equipment of the other ship and a duel in space. |
 | `mp_trade_request.ini` | Three players: only the two players of a trade request can end it. |
 | `mp_affiliation.ini` | Three players in two systems: the new affiliation of a player reaches him and the player beside him (GA-284). |
+| `mp_false_sale.ini` | The server refuses a sale that differs from its announcement and pays the next one (GA-285). |
+| `mp_sales.ini` | Mounted, damaged and new equipment and parts of a stack are sold, and the server pays each sale (GA-285). |
 | `mp_foreign_ids.ini` | Three players: the server refuses persons, a room and a ship that are not the sender's, and a negative count in a trade. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
 | `mp_wreck_destroyed.ini` | A player who enters the system after two wrecks have lost their parts and one of them is destroyed sees the first without the parts (GA-246) and does not see the other (GA-247). |

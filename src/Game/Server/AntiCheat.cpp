@@ -557,32 +557,23 @@ namespace
 
     // What a sale pays. A stackable item gets its full price. For any other item the server does
     // not know whether the client counts it as used, so it pays the claim, up to the higher of
-    // the two prices. It pays only for units that the player has. When the removed item does not fit
-    // the sale, or the price is unknown, it logs that and pays the claim.
-    int SaleAmount(PlayerData const& player, PendingSale const& sale, unsigned short equipID, int count,
+    // the two prices. It pays only for units that the player has. When the price is unknown, it pays
+    // the claim.
+    int SaleAmount(PlayerData const& player, PendingSale const& sale, EquipDesc const& item, int count,
                    GameClientID sessionID)
     {
-        EquipDesc const* const item = player.Equipment.FindEquipmentItem(equipID);
-        if (item == nullptr || count <= 0 || sale.BaseID != player.CurrentBase ||
-            Arch2Good(item->ArchID) != sale.GoodID || (unsigned int)count != sale.Count)
-        {
-            ReportObserved(sessionID, "cash_sale", "claimed %d, sold %u of good %s at base %s, removed %d of item %u",
-                           sale.Claim, sale.Count, FormatLogID((unsigned int)sale.GoodID), FormatLogID((unsigned int)sale.BaseID),
-                           count, (unsigned int)equipID);
-            return sale.Claim;
-        }
         int price = 0;
         if (!ContainedUnitPrice(player, sale.BaseID, sale.GoodID, price))
             return sale.Claim;
 
-        count = std::min<int>(count, item->Count);
+        count = std::min<int>(count, item.Count);
         double const full = (double)(float)price * (double)count;
         double const usedUnit = (double)(float)price * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
         double const used = (double)count * usedUnit;
         if (full > (double)INT_MAX || used > (double)INT_MAX)
             return sale.Claim;
         int amount = (int)full;
-        if (!ArchIsCombinable(item->ArchID))
+        if (!ArchIsCombinable(item.ArchID))
         {
             int const most = (int)full > (int)used ? (int)full : (int)used;
             amount = sale.Claim < most ? sale.Claim : most;
@@ -1367,7 +1358,7 @@ bool CashChange(int& delta, GameClientID sessionID)
         return true;
     }
 
-    // The payment of a sale. OnRemoveItem pays it.
+    // The payment of a sale. AcceptRemoveItem pays it.
     if (delta <= 0)
         return true;
     state->Sale.Active = true;
@@ -1434,20 +1425,37 @@ void OnAddItem(GameArchetypeID archID, int count, GameClientID sessionID)
     player.AdjustCash(-(int)cost, false);
 }
 
-void OnRemoveItem(unsigned short equipID, int count, GameClientID sessionID)
+bool AcceptRemoveItem(unsigned short equipID, int count, GameClientID sessionID)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
-        return;
+        return true;
     state->Ammo = PendingAmmo();
     if (!state->Sale.Sold)
     {
         DropSale(*state, sessionID, "a removal followed with no sale");
-        return;
+        return true;
     }
     PendingSale const sale = state->Sale;
     state->Sale = PendingSale();
     PlayerData& player = g_Players[sessionID];
-    player.AdjustCash(SaleAmount(player, sale, equipID, count, sessionID), false);
+    EquipDesc const* const item = player.Equipment.FindEquipmentItem(equipID);
+    if (item == nullptr)
+    {
+        // An older list from the server can bring a sold item back on the client for a moment.
+        ReportObserved(sessionID, "cash_sale", "claimed %d for item %u, which is not on board", sale.Claim,
+                       (unsigned int)equipID);
+        return false;
+    }
+    if (count <= 0 || sale.BaseID != player.CurrentBase ||
+        Arch2Good(item->ArchID) != sale.GoodID || (unsigned int)count != sale.Count)
+    {
+        ReportImpossible(sessionID, "cash_sale", "claimed %d, sold %u of good %s at base %s, removed %d of item %u",
+                         sale.Claim, sale.Count, FormatLogID((unsigned int)sale.GoodID),
+                         FormatLogID((unsigned int)sale.BaseID), count, (unsigned int)equipID);
+        return false;
+    }
+    player.AdjustCash(SaleAmount(player, sale, *item, count, sessionID), false);
+    return true;
 }
 } // namespace AntiCheat
