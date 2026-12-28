@@ -597,6 +597,9 @@
     <ClCompile Include="Client\Common\Graphics\GraphLibrary.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Common\DataFile.cpp">
+      <Filter>Common</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Common\MiscUtil.cpp">
       <Filter>Common</Filter>
     </ClCompile>
@@ -1447,6 +1450,9 @@
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\GraphLibrary.h">
       <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\DataFile.h">
+      <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\MiscUtil.h">
       <Filter>Common</Filter>

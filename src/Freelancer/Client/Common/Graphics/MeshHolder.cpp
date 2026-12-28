@@ -6,6 +6,7 @@
 
 #include "DALib/DALib.h"
 #include "Common/Archetype.h"
+#include "Common/DataFile.h"
 #include "Common/Object.h"
 #include "Common/Hierarchy.h"
 #include "Common/Csys.h"
@@ -118,30 +119,20 @@ void CClientMeshHolder::ReleaseWithAnim()
 // Retail: 0x00420dd0
 bool CMeshHolder::Load(char const* path, char const* auxPath)
 {
-    bool ok = false;
+    Microsoft::WRL::ComPtr<IFileSystem> const file = OpenDataFile(path);
+    if (file == nullptr)
+        return false;
 
-    FileSystemDesc desc;
-    desc.Init(path, "FileSystem");
+    Release();
+    SetMaterials(path, auxPath);
 
-    IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
-    {
-        Release();
-        SetMaterials(path, auxPath);
+    long handle = INVALID_ARCHETYPE_INDEX;
+    if (!Archetype::LoadMesh(file.Get(), &handle, nullptr))
+        return false;
 
-        long handle = INVALID_ARCHETYPE_INDEX;
-        ok = Archetype::LoadMesh(fsOut, &handle, nullptr);
-        if (ok)
-        {
-            EngineInstance = DALib::g_Engine->CreateInstance(handle, nullptr);
-            DALib::g_Engine->ReleaseHandle(handle);
-        }
-    }
-
-    if (fsOut != nullptr)
-        fsOut->Release();
-    return ok;
+    EngineInstance = DALib::g_Engine->CreateInstance(handle, nullptr);
+    DALib::g_Engine->ReleaseHandle(handle);
+    return true;
 }
 
 // Retail: 0x00420f30
@@ -269,17 +260,14 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
         return HasInstance();
     }
 
-    FileSystemDesc desc;
-    desc.Init(relPath, "FileSystem");
-    IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
+    Microsoft::WRL::ComPtr<IFileSystem> const file = OpenDataFile(relPath);
+    if (file != nullptr)
     {
         ReleaseWithAnim();
         SetMaterials(relPath, materialPath);
 
         long loadedHandle = INVALID_ARCHETYPE_INDEX;
-        if (Archetype::LoadMesh(fsOut, &loadedHandle, &m_AnimOrArchIndex))
+        if (Archetype::LoadMesh(file.Get(), &loadedHandle, &m_AnimOrArchIndex))
         {
             const ArchetypeIndex loaded = loadedHandle;
             // Win3DModelCacheClear releases the handle.
@@ -292,10 +280,7 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
         }
     }
 
-    bool const result = HasInstance();
-    if (fsOut != nullptr)
-        fsOut->Release();
-    return result;
+    return HasInstance();
 }
 
 // Retail: 0x0059e980
@@ -315,34 +300,25 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
         return true;
     }
 
-    bool result = false;
-    FileSystemDesc desc;
-    desc.Init(path, "FileSystem");
-    IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
-    {
-        IFileSystem* const filesys = fsOut;
-        Archetype::CliMaterialEntry* const material =
-            Archetype::ResolveMaterialEntryFromFs(filesys, path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
-        Archetype::CliMaterialEntry* const auxMaterial =
-            Archetype::ResolveMaterialEntry(auxPath, true, DEFAULT_TEXTURE_SIZE_LIMIT);
+    Microsoft::WRL::ComPtr<IFileSystem> const file = OpenDataFile(path);
+    if (file == nullptr)
+        return false;
 
-        long loadedHandle = INVALID_ARCHETYPE_INDEX;
-        int animIndex = CClientMeshHolder::NO_ANIM_SCRIPT;
-        if (Archetype::LoadMesh(filesys, &loadedHandle, &animIndex))
-        {
-            // The previous materials of the entry are overwritten, not released.
-            Win3DModelCacheEntry& entry = FindOrAddModelCacheEntry(loadedHandle);
-            entry.MaterialEntry = material;
-            entry.AuxMaterialEntry = auxMaterial;
-            result = true;
-        }
-    }
+    Archetype::CliMaterialEntry* const material =
+        Archetype::ResolveMaterialEntryFromFs(file.Get(), path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
+    Archetype::CliMaterialEntry* const auxMaterial =
+        Archetype::ResolveMaterialEntry(auxPath, true, DEFAULT_TEXTURE_SIZE_LIMIT);
 
-    if (fsOut != nullptr)
-        fsOut->Release();
-    return result;
+    long loadedHandle = INVALID_ARCHETYPE_INDEX;
+    int animIndex = CClientMeshHolder::NO_ANIM_SCRIPT;
+    if (!Archetype::LoadMesh(file.Get(), &loadedHandle, &animIndex))
+        return false;
+
+    // The previous materials of the entry are overwritten, not released.
+    Win3DModelCacheEntry& entry = FindOrAddModelCacheEntry(loadedHandle);
+    entry.MaterialEntry = material;
+    entry.AuxMaterialEntry = auxMaterial;
+    return true;
 }
 
 // Retail: 0x0059e8d0

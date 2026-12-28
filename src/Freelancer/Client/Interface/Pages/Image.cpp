@@ -9,6 +9,7 @@
 #include "Core/RenderMgr.h"
 #include "Core/Widescreen.h"
 #include "Render/PixelFormat.h"
+#include "Common/DataFile.h"
 #include "Common/Graphics/ScreenQuadState.h"
 #include "Common/Graphics/OpenGL.h"
 
@@ -324,25 +325,15 @@ bool CUIImage::LoadTGA(char const* path)
     if (m_BigImage != nullptr)
         return true;
 
-    FileSystemDesc desc;
-    desc.Init(GetIntroConfigState()->TGAPath, "FileSystem");
-    IFileSystem* subFs = nullptr;
-    if (DALib::g_DataFileSystem->CreateInstance(&desc,
-                                    reinterpret_cast<void**>(&subFs)) != 0)
-    {
-        if (subFs != nullptr)
-        {
-            subFs->Release();
-            subFs = nullptr;
-        }
+    Microsoft::WRL::ComPtr<IFileSystem> const folder = OpenDataFile(GetIntroConfigState()->TGAPath);
+    if (folder == nullptr)
         return false;
-    }
 
     bool result = false;
     {
-        ImageMappedFile mapped(subFs);
+        ImageMappedFile mapped(folder.Get());
         bool const opened = mapped.Open(path, NO_FILE_HANDLE) == MAPPED_FILE_OK;
-        unsigned long const fileSize = opened ? subFs->GetSize(mapped.Handle, nullptr) : 0;
+        unsigned long const fileSize = opened ? folder->GetSize(mapped.Handle, nullptr) : 0;
         if (opened && fileSize < TGA_HEADER_SIZE)
         {
             g_Fdump(FDUMP_ERROR, INCOMPLETE_TGA, __FILE__, __LINE__, path);
@@ -415,8 +406,6 @@ bool CUIImage::LoadTGA(char const* path)
             }
         }
     }
-    if (subFs != nullptr)
-        subFs->Release();
     return result;
 }
 

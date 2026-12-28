@@ -5,6 +5,7 @@
 #include "Win3D.h"
 
 #include "Common/CliArch.h"
+#include "Common/DataFile.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Graphics/EngineLight.h"
 #include "ClientIMEFocus.h"
@@ -1011,17 +1012,13 @@ void Win3DStartupManager(int width, int height)
     MouseInitCursors();
     Win3DImmedBatchCreateAll();
 
-    FileSystemDesc desc;
-    desc.Init("interface\\interface.generic.vms", "FileSystem");
-    IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(&desc,
-                                                               reinterpret_cast<void**>(&fsOut)) >= 0)
+    char const* const materialPath = "interface\\interface.generic.vms";
+    Microsoft::WRL::ComPtr<IFileSystem> const materials = OpenDataFile(materialPath);
+    if (materials != nullptr)
     {
         s_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(
-            fsOut, desc.Path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
+            materials.Get(), materialPath, true, DEFAULT_TEXTURE_SIZE_LIMIT);
     }
-    if (fsOut != nullptr)
-        fsOut->Release();
 }
 
 // Retail: 0x0059d6d0
