@@ -18,6 +18,7 @@
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -26,6 +27,7 @@
 #include <map>
 #include <new>
 #include <vector>
+#include <wrl/client.h>
 
 #pragma comment(lib, "dacom.lib")
 #pragma comment(lib, "ddraw.lib")
@@ -1905,6 +1907,57 @@ HRESULT CDirectX9::CreateScratchIndexBuffer()
     return hr;
 }
 
+// The mode of the desktop or, for a fullscreen device, the wanted one. *outIndex is its index, -1
+// for the desktop. A negative ModeIndex means: search for a mode with the wanted size and colour
+// depth.
+HRESULT CDirectX9::FindDisplayMode(const RenderMode& desc, D3DDISPLAYMODE* outDisplay, int* outIndex)
+{
+    *outIndex = -1;
+    HRESULT hr = m_D3D->GetAdapterDisplayMode(m_AdapterIndex, outDisplay);
+    if (hr < 0 || desc.Fullscreen == 0)
+        return hr;
+
+    unsigned int index = (unsigned int)desc.ModeIndex;
+    if (desc.ModeIndex < 0)
+    {
+        RenderMode wanted = desc;
+        if (wanted.ColorBpp == -1)
+            wanted.ColorBpp = (int)(PixelFormatBitsPerPixel(PfIndex((unsigned int)outDisplay->Format)));
+        hr = (HRESULT)(SelectMode(&wanted, &index));
+        if (hr < 0)
+            return hr;
+    }
+    *outIndex = (int)index;
+    return EnumAdapterMode(m_AdapterIndex, index, outDisplay);
+}
+
+HRESULT CDirectX9::OpenOrResetDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present)
+{
+    if (m_Device == nullptr)
+        return OpenDevice(hwnd, present);
+    const HRESULT hr = m_Device->Reset(present);
+    if (hr < 0)
+        FdumpHr("create_device: %s", hr, __LINE__, __FILE__);
+    return hr;
+}
+
+// Interval and SwapFlip are the requested values, because the client passes this mode back for the
+// next mode change and SwapBuffers uses it to recover the device.
+void CDirectX9::StoreDeviceMode(const RenderMode& desc, const D3DPRESENT_PARAMETERS& present, int modeIndex)
+{
+    m_BbPfIndex = PfIndex((unsigned int)present.BackBufferFormat);
+    m_Mode.ModeIndex = modeIndex;
+    m_Mode.Width = (int)present.BackBufferWidth;
+    m_Mode.Height = (int)present.BackBufferHeight;
+    m_Mode.ColorBpp = (int)(PixelFormatBitsPerPixel(m_BbPfIndex));
+    m_Mode.DepthBpp = DepthFormatZBits(present.AutoDepthStencilFormat);
+    m_Mode.StencilBpp = DepthFormatStencilBits(present.AutoDepthStencilFormat);
+    m_Mode.Interval = desc.Interval;
+    m_Mode.BufferCount = (int)(present.BackBufferCount + 1);
+    m_Mode.SwapFlip = desc.SwapFlip;
+    m_Mode.Fullscreen = present.Windowed == 0 ? 1 : 0;
+}
+
 // Creates or resets the device. Fails while the device is lost.
 // Retail: 0x06d08811
 Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode)
@@ -1913,76 +1966,37 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
         NeedStartup("create_buffers() called outside of startup/shutdown", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    const RenderMode* desc = mode;
     if (m_Device != nullptr &&
         m_Device->TestCooperativeLevel() == D3DERR_DEVICELOST)
         return GR_GENERIC;
     DestroyGPUResources();
-    D3DFORMAT backBuffer = D3DFMT_UNKNOWN;
-    int modeIndex = -1;
+
     D3DDISPLAYMODE display;
-    HRESULT hr = m_D3D->GetAdapterDisplayMode(m_AdapterIndex, &display);
+    int modeIndex = -1;
+    HRESULT hr = FindDisplayMode(*mode, &display, &modeIndex);
     if (hr < 0)
     {
         FdumpHr("create_buffers_select_mode: %s", hr, __LINE__, __FILE__);
         return (Genresult)(hr);
     }
-    // A negative ModeIndex means: search for a mode with the wanted size and colour depth.
-    if (desc->Fullscreen != 0)
-    {
-        modeIndex = desc->ModeIndex;
-        if (modeIndex < 0)
-        {
-            RenderMode wanted = *desc;
-            if (desc->ColorBpp == -1)
-                wanted.ColorBpp = (int)(PixelFormatBitsPerPixel(PfIndex(
-                    (unsigned int)display.Format)));
-            unsigned int selected = 0;
-            hr = (HRESULT)(SelectMode(&wanted, &selected));
-            if (hr < 0)
-            {
-                FdumpHr("create_buffers_select_mode: %s", hr, __LINE__, __FILE__);
-                return (Genresult)(hr);
-            }
-            modeIndex = (int)selected;
-            hr = EnumAdapterMode(m_AdapterIndex, (UINT)modeIndex, &display);
-            if (hr < 0)
-            {
-                FdumpHr("create_buffers_select_mode: %s", hr, __LINE__, __FILE__);
-                return (Genresult)(hr);
-            }
-            backBuffer = display.Format;
-        }
-        else
-        {
-            hr = EnumAdapterMode(m_AdapterIndex, (UINT)modeIndex, &display);
-            if (hr < 0)
-            {
-                FdumpHr("create_buffers_select_mode: %s", hr, __LINE__, __FILE__);
-                return (Genresult)(hr);
-            }
-        }
-    }
-    const unsigned int displayPf = PfIndex((unsigned int)display.Format);
-    if (backBuffer == D3DFMT_UNKNOWN)
-        backBuffer = PickBackBufferFormat(display.Format, desc->ColorBpp);
+    const D3DFORMAT backBuffer = PickBackBufferFormat(display.Format, mode->ColorBpp);
     if (backBuffer == D3DFMT_UNKNOWN)
         return GR_GENERIC;
     // -1 means as many depth bits as colour bits.
-    int wantedZ = desc->DepthBpp;
+    int wantedZ = mode->DepthBpp;
     if (wantedZ == -1)
         wantedZ = (int)(PixelFormatBitsPerPixel(PfIndex((unsigned int)backBuffer)));
-    int wantedS = desc->StencilBpp;
+    int wantedS = mode->StencilBpp;
     const D3DFORMAT depth = PickDepthFormat(display.Format, backBuffer, &wantedZ, &wantedS);
     if (depth == D3DFMT_UNKNOWN)
         return GR_GENERIC;
 
     D3DPRESENT_PARAMETERS present;
     memset(&present, 0, sizeof(present));
-    present.BackBufferWidth = (UINT)desc->Width;
-    present.BackBufferHeight = (UINT)desc->Height;
+    present.BackBufferWidth = (UINT)mode->Width;
+    present.BackBufferHeight = (UINT)mode->Height;
     present.BackBufferFormat = backBuffer;
-    SetSwapParameters(desc, &present);
+    SetSwapParameters(mode, &present);
     present.MultiSampleType = PickMultiSampleType(backBuffer, depth, present.Windowed);
     present.MultiSampleQuality = 0;
     if (present.MultiSampleType != D3DMULTISAMPLE_NONE)
@@ -1993,42 +2007,18 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     present.Flags =
         (m_SwapFlags & SWAP_FLAG_LOCKABLE_BACKBUFFER) != 0 ? D3DPRESENTFLAG_LOCKABLE_BACKBUFFER : 0;
     present.FullScreen_RefreshRateInHz = 0;
-    if (m_Device == nullptr)
-    {
-        hr = OpenDevice(hwnd, &present);
-        if (hr < 0)
-            return (Genresult)(hr);
-    }
-    else
-    {
-        hr = m_Device->Reset(&present);
-        if (hr < 0)
-        {
-            FdumpHr("create_device: %s", hr, __LINE__, __FILE__);
-            return (Genresult)(hr);
-        }
-    }
+    hr = OpenOrResetDevice(hwnd, &present);
+    if (hr < 0)
+        return (Genresult)(hr);
 
     hr = CreateScratchIndexBuffer();
     if (hr < 0)
         return (Genresult)(hr);
 
     m_DeviceReady |= DEVICE_READY_BUFFERS;
-    m_DisplayPfIndex = displayPf;
-    m_BbPfIndex = PfIndex((unsigned int)present.BackBufferFormat);
+    m_DisplayPfIndex = PfIndex((unsigned int)display.Format);
     m_Hwnd = hwnd;
-    m_Mode.ModeIndex = modeIndex;
-    m_Mode.Width = (int)present.BackBufferWidth;
-    m_Mode.Height = (int)present.BackBufferHeight;
-    m_Mode.ColorBpp = (int)(PixelFormatBitsPerPixel(m_BbPfIndex));
-    m_Mode.DepthBpp = DepthFormatZBits(present.AutoDepthStencilFormat);
-    m_Mode.StencilBpp = DepthFormatStencilBits(present.AutoDepthStencilFormat);
-    m_Mode.Interval = desc->Interval;
-    m_Mode.BufferCount = (int)(present.BackBufferCount + 1);
-    // The requested value, because the client passes this mode back for the next mode change and
-    // SwapBuffers uses it to recover the device.
-    m_Mode.SwapFlip = desc->SwapFlip;
-    m_Mode.Fullscreen = present.Windowed == 0 ? 1 : 0;
+    StoreDeviceMode(*mode, present, modeIndex);
     // Must be set before the default render states, which include the depth bias.
     m_RenderStates.SetDepthBiasZBits(m_Mode.DepthBpp);
     if (outMode != nullptr)
@@ -2180,6 +2170,37 @@ Genresult DACOM_API CDirectX9::GetModeBlob(unsigned long* outAdapter, RenderMode
     return (Genresult)(m_AdapterIndex);
 }
 
+// Copies the back buffer into m_LockBufferSurf, which gets the given size. With a window override
+// that is only its top left part.
+HRESULT CDirectX9::CopyBackBuffer(int width, int height, D3DFORMAT format)
+{
+    Microsoft::WRL::ComPtr<IDirect3DSurface9> back;
+    HRESULT hr = m_Device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back);
+    if (hr < 0)
+    {
+        FdumpHr("lock_buffer_get_back_buffer: %s", hr, __LINE__, __FILE__);
+        return hr;
+    }
+    hr = m_Device->CreateOffscreenPlainSurface((UINT)width, (UINT)height, format, D3DPOOL_SYSTEMMEM,
+                                               &m_LockBufferSurf, nullptr);
+    if (hr < 0)
+    {
+        FdumpHr("lock_buffer_create_copy: %s", hr, __LINE__, __FILE__);
+        return hr;
+    }
+
+    // GetRenderTargetData can copy only the whole back buffer.
+    const RECT part = {0, 0, width, height};
+    if (m_WindowOverride == nullptr)
+        hr = m_Device->GetRenderTargetData(back.Get(), m_LockBufferSurf);
+    else
+        hr = Rp9LoadSurfaceFromSurface(m_LockBufferSurf, nullptr, nullptr, back.Get(), nullptr,
+                                       &part, D3DX_FILTER_NONE, 0);
+    if (hr < 0)
+        FdumpHr("lock_buffer_copy: %s", hr, __LINE__, __FILE__);
+    return hr;
+}
+
 // Copies the back buffer into a read-only surface, which stays locked until UnlockBuffer.
 // Retail: 0x06d09f96
 Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
@@ -2201,97 +2222,37 @@ Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
         return GR_GENERIC;
     }
 
-    IDirect3DSurface9* back = nullptr;
-    HRESULT hr = m_Device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back);
-    if (hr < 0)
-    {
-        FdumpHr("lock_buffer_get_back_buffer: %s", hr, __LINE__, __FILE__);
-        if (back != nullptr)
-        {
-            back->Release();
-            back = nullptr;
-        }
-        return (Genresult)(hr);
-    }
-
-    // With a window override only the top left part of the back buffer is copied.
-    RECT area = {};
-    const RECT* srcRects = nullptr;
-    unsigned int rectCount = 0;
     int width = m_Mode.Width;
     int height = m_Mode.Height;
     if (m_WindowOverride != nullptr)
     {
-        if ((unsigned int)m_WindowW < (unsigned int)width)
-            width = m_WindowW;
-        if ((unsigned int)m_WindowH < (unsigned int)height)
-            height = m_WindowH;
-        SetRect(&area, 0, 0, width, height);
-        srcRects = &area;
-        rectCount = 1;
+        width = (int)std::min<unsigned int>((unsigned int)m_WindowW, (unsigned int)width);
+        height = (int)std::min<unsigned int>((unsigned int)m_WindowH, (unsigned int)height);
     }
-    else
-        SetRect(&area, 0, 0, width, height);
-    width = area.right - area.left;
-    height = area.bottom - area.top;
-
-    const unsigned int d3DFormat = PfToD3d(m_BbPfIndex);
-    if (m_LockBufferSurf != nullptr)
+    const unsigned int format = PfToD3d(m_BbPfIndex);
+    HRESULT hr = CopyBackBuffer(width, height, (D3DFORMAT)format);
+    D3DLOCKED_RECT locked = {};
+    if (hr >= 0)
     {
-        m_LockBufferSurf->Release();
-        m_LockBufferSurf = nullptr;
+        const bool sysLock = (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0;
+        hr = m_LockBufferSurf->LockRect(&locked, nullptr,
+                                        D3DLOCK_READONLY | (sysLock ? 0ul : D3DLOCK_NOSYSLOCK));
+        if (hr < 0)
+            FdumpHr("lock_buffer_lock_rect: %s", hr, __LINE__, __FILE__);
     }
-    hr = m_Device->CreateOffscreenPlainSurface((UINT)width, (UINT)height,
-                                              (D3DFORMAT)(d3DFormat), D3DPOOL_SYSTEMMEM,
-                                              &m_LockBufferSurf, nullptr);
     if (hr < 0)
     {
-        FdumpHr("lock_buffer_create_copy: %s", hr, __LINE__, __FILE__);
-        if (back != nullptr)
-        {
-            back->Release();
-            back = nullptr;
-        }
+        if (m_LockBufferSurf != nullptr)
+            m_LockBufferSurf->Release();
+        m_LockBufferSurf = nullptr;
         return (Genresult)(hr);
     }
 
-    // GetRenderTargetData can copy only the whole back buffer.
-    if (rectCount == 0)
-        hr = m_Device->GetRenderTargetData(back, m_LockBufferSurf);
-    else
-        hr = Rp9LoadSurfaceFromSurface(m_LockBufferSurf, nullptr, nullptr, back, nullptr,
-                                       srcRects, D3DX_FILTER_NONE, 0);
-    if (hr < 0)
-        FdumpHr("lock_buffer_copy: %s", hr, __LINE__, __FILE__);
-
-    if (hr >= 0)
-    {
-        unsigned long lockFlags = (m_SwapFlags & SWAP_FLAG_USE_SYSLOCK) != 0 ? 0ul : D3DLOCK_NOSYSLOCK;
-        lockFlags |= D3DLOCK_READONLY;
-        D3DLOCKED_RECT locked;
-        hr = m_LockBufferSurf->LockRect(&locked, nullptr, lockFlags);
-        if (hr < 0)
-            FdumpHr("lock_buffer_lock_rect: %s", hr, __LINE__, __FILE__);
-        else
-        {
-            out->Pitch = locked.Pitch;
-            out->Bits = locked.pBits;
-            out->Format = (int)PfIndex(d3DFormat);
-            out->Width = (unsigned int)width;
-            out->Height = (unsigned int)height;
-        }
-    }
-
-    if (hr < 0 && m_LockBufferSurf != nullptr)
-    {
-        m_LockBufferSurf->Release();
-        m_LockBufferSurf = nullptr;
-    }
-    if (back != nullptr)
-    {
-        back->Release();
-        back = nullptr;
-    }
+    out->Pitch = locked.Pitch;
+    out->Bits = locked.pBits;
+    out->Format = (int)PfIndex(format);
+    out->Width = (unsigned int)width;
+    out->Height = (unsigned int)height;
     return (Genresult)(hr);
 }
 

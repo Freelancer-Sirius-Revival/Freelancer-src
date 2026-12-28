@@ -16,6 +16,7 @@
 #include "X86Math/X86Math.h"
 #include "Math/VectorX87.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -651,7 +652,7 @@ namespace
     struct ShadowInstance
     {
         InstanceIndex ID;
-        float Radius;
+        float FloorHeight;
     };
 
     struct ShadowCorner
@@ -673,14 +674,12 @@ namespace
         int Written;
         int MaxVerts;
         unsigned long ColorValue;
-        float u;
-        float v;
         unsigned long ExpanderCount;
         ShadowCorner Saved[SHADOW_QUAD_REPEATED_CORNERS];
 
         void Reset(char* dest, int vertexLimit, unsigned long fvf);
         void WriteRaw(const ShadowCorner* corner);
-        void Emit(float x, float y, float z);
+        void Emit(float x, float y, float z, float u, float v);
     };
 
     // Finds the place of each channel in the vertex format of the buffer, which can differ from the
@@ -708,8 +707,6 @@ namespace
         Written = 0;
         MaxVerts = vertexLimit;
         ColorValue = COLOR_OPAQUE_WHITE;
-        u = 0.0f;
-        v = 0.0f;
         ExpanderCount = 0;
     }
 
@@ -732,7 +729,7 @@ namespace
     // Writes one corner. After every fourth corner it repeats corners 0 and 2, so each quad becomes
     // the triangles (0,1,2) and (3,0,2).
     // Retail: 0x066ff460
-    void ShadowVertWriter::Emit(float x, float y, float z)
+    void ShadowVertWriter::Emit(float x, float y, float z, float u, float v)
     {
         ShadowCorner corner;
         corner.x = x;
@@ -769,6 +766,72 @@ namespace
         if (texture.Library->GetTextureFrame(texture.Record, 0, &frame) < 0)
             return nullptr;
         return frame.Handle;
+    }
+
+    // What throws a shadow. Extents is the box of GetBounds: the largest and the smallest x, y and
+    // z.
+    struct ShadowCaster
+    {
+        const Transform* Xform;
+        Vector Position;
+        float Extents[6];
+    };
+
+    // Without bounds the caster has a small box, a little behind its position.
+    ShadowCaster MeasureShadowCaster(IEngine* engine, IRenderer2* renderer, InstanceIndex instance,
+                                     bool useBounds)
+    {
+        ShadowCaster caster;
+        caster.Xform = engine->GetInstanceTransform(instance);
+        caster.Position = caster.Xform->translation;
+        const ArchetypeIndex archetype = engine->GetInstanceArchetype(instance);
+        engine->ReleaseHandle(archetype);
+        if (useBounds && archetype != INVALID_ARCHETYPE_INDEX &&
+            renderer->GetBounds(archetype, 1.0f, caster.Extents) >= 0)
+            return caster;
+
+        caster.Extents[0] = SHADOW_EXTENT_X;
+        caster.Extents[1] = -SHADOW_EXTENT_X;
+        caster.Extents[2] = 0.0f;
+        caster.Extents[3] = SHADOW_EXTENT_ADD;
+        caster.Extents[4] = SHADOW_EXTENT_Z;
+        caster.Extents[5] = -SHADOW_EXTENT_Z;
+        const Matrix& rotation = caster.Xform->rotation;
+        caster.Position.x += SHADOW_Z_BIAS * rotation.e[0][2];
+        caster.Position.y += SHADOW_Z_BIAS * rotation.e[1][2];
+        caster.Position.z += SHADOW_Z_BIAS * rotation.e[2][2];
+        return caster;
+    }
+
+    // The opacity from the height above the floor as a fraction of SHADOW_FADE_RANGE. A shadow of
+    // 0 or less is not drawn.
+    double ShadowOpacity(double height, bool fadeAlpha)
+    {
+        return fadeAlpha ? std::min<double>((double)SHADOW_ALPHA_SUB - height, 1.0) : (double)SHADOW_ALPHA_CONST;
+    }
+
+    // A quad below the caster that turns with it, at the height floorHeight.
+    void WriteShadowQuad(ShadowVertWriter& writer, const ShadowCaster& caster, float floorHeight)
+    {
+        const float* const extents = caster.Extents;
+        const Matrix& rotation = caster.Xform->rotation;
+        const double angle = std::atan2((double)rotation.e[0][2], (double)rotation.e[2][2]);
+        const double sinA = std::sin(angle) * s_ShadowQuadScale;
+        const double cosA = std::cos(angle) * s_ShadowQuadScale;
+        const double widthX = (double)extents[0] - extents[1];
+        const float widthZ = (float)((double)extents[4] - extents[5]);
+        const float centerX = (float)((0.5 * widthX + extents[1]) + caster.Position.x);
+        const float centerZ = (float)(((double)widthZ * 0.5 + extents[5]) + caster.Position.z);
+        const float hx = (float)(widthX * cosA);
+        const float hy = (float)(widthX * sinA);
+        const float zx = (float)((double)widthZ * cosA);
+        const float zy = (float)((double)widthZ * sinA);
+        const float left = (float)((double)centerX - hx);
+        const float back = (float)((double)centerZ - hy);
+        writer.Emit(left + zy, floorHeight, zx + hy + centerZ, 0.0f, 0.0f);
+        writer.Emit(left - zy, floorHeight, hy + centerZ - zx, 0.0f, 1.0f);
+        writer.Emit(hx + centerX - zy, floorHeight, back - zx, 1.0f, 1.0f);
+        writer.Emit(zy + hx + centerX, floorHeight, back + zx, 1.0f, 0.0f);
     }
 
     // Shadow quads use depth bias with depth writes disabled. A device without bias support fails
@@ -818,87 +881,23 @@ namespace
             const ShadowInstance* instances = static_cast<const ShadowInstance*>(shadowInstances);
             for (int index = 0; index < instanceCount; ++index)
             {
-                IEngine* engine = m_Engine;
-                const Transform* transform = engine->GetInstanceTransform(instances[index].ID);
-                float posX = transform->translation.x;
-                float posY = transform->translation.y;
-                float posZ = transform->translation.z;
-                ArchetypeIndex archetype = engine->GetInstanceArchetype(instances[index].ID);
-                engine->ReleaseHandle(archetype);
-                float extents[6];
-                bool usedFallback = true;
-                if (useBounds && archetype != INVALID_ARCHETYPE_INDEX)
-                    usedFallback = m_Renderer->GetBounds(archetype, 1.0f, extents) < 0;
-                if (usedFallback)
-                {
-                    extents[0] = SHADOW_EXTENT_X;
-                    extents[1] = -SHADOW_EXTENT_X;
-                    extents[2] = 0.0f;
-                    extents[3] = SHADOW_EXTENT_ADD;
-                    extents[4] = SHADOW_EXTENT_Z;
-                    extents[5] = -SHADOW_EXTENT_Z;
-                    const float offsetX = (float)((double)SHADOW_Z_BIAS * transform->rotation.e[0][2]);
-                    const float offsetY = (float)((double)SHADOW_Z_BIAS * transform->rotation.e[1][2]);
-                    const float offsetZ = (float)((double)SHADOW_Z_BIAS * transform->rotation.e[2][2]);
-                    posX = (float)((double)offsetX + posX);
-                    posY = (float)((double)offsetY + posY);
-                    posZ = (float)((double)offsetZ + posZ);
-                }
-                float radius = instances[index].Radius;
+                const ShadowCaster caster =
+                    MeasureShadowCaster(m_Engine, m_Renderer, instances[index].ID, useBounds);
+                float floorHeight = instances[index].FloorHeight;
                 if (addExtent)
-                    radius = (float)((double)radius + extents[3]);
-                double fade = (double)posY - radius;
-                if (fade < 0.0)
-                    fade = 0.0;
-                // Too high above the floor.
-                if (fade > SHADOW_FADE_RANGE)
+                    floorHeight += caster.Extents[3];
+                const double height = std::max<double>(0.0, (double)caster.Position.y - floorHeight);
+                if (height > SHADOW_FADE_RANGE)
                     continue;
-                fade /= SHADOW_FADE_RANGE;
+                const double fade = height / SHADOW_FADE_RANGE;
                 if (scaleQuad)
                     s_ShadowQuadScale = (float)((fade * fade) * SHADOW_FADE_QUAD + SHADOW_SCALE_BIAS);
-                double alpha = SHADOW_ALPHA_CONST;
-                if (fadeAlpha)
-                {
-                    alpha = (double)SHADOW_ALPHA_SUB - fade;
-                    if (alpha < 0.0)
-                        continue;
-                    if (alpha > 1.0)
-                        alpha = 1.0;
-                }
-                if (alpha <= 0.0)
+                const double opacity = ShadowOpacity(fade, fadeAlpha);
+                if (opacity <= 0.0)
                     continue;
-                const int colorByte = (int)((alpha * alpha) * SHADOW_COLOR_SCALE);
+                const int colorByte = (int)((opacity * opacity) * SHADOW_COLOR_SCALE);
                 writer.ColorValue = ((unsigned long)colorByte << COLOR_ALPHA_SHIFT) | COLOR_RGB_WHITE;
-                const double angle = std::atan2((double)transform->rotation.e[0][2], (double)transform->rotation.e[2][2]);
-                const double sinA = std::sin(angle) * s_ShadowQuadScale;
-                const double cosA = std::cos(angle) * s_ShadowQuadScale;
-                const double widthX = (double)extents[0] - extents[1];
-                const float widthZ = (float)((double)extents[4] - extents[5]);
-                const float centerX = (float)((0.5 * widthX + extents[1]) + posX);
-                const float centerZ = (float)(((double)widthZ * 0.5 + extents[5]) + posZ);
-                const float hx = (float)(widthX * cosA);
-                const float hy = (float)(widthX * sinA);
-                const float zx = (float)((double)widthZ * cosA);
-                const float zy = (float)((double)widthZ * sinA);
-                const float left = (float)((double)centerX - hx);
-                writer.u = 0.0f;
-                writer.v = 0.0f;
-                writer.Emit((float)((double)left + zy), radius,
-                    (float)(((double)zx + hy) + centerZ));
-                writer.u = 0.0f;
-                writer.v = 1.0f;
-                writer.Emit((float)((double)left - zy), radius,
-                    (float)(((double)hy + centerZ) - zx));
-                const double back = (double)centerZ - hy;
-                const float backStored = (float)back;
-                writer.u = 1.0f;
-                writer.v = 1.0f;
-                writer.Emit((float)(((double)hx + centerX) - zy), radius,
-                    (float)(back - zx));
-                writer.u = 1.0f;
-                writer.v = 0.0f;
-                writer.Emit((float)(((double)zy + hx) + centerX), radius,
-                    (float)((double)backStored + zx));
+                WriteShadowQuad(writer, caster, floorHeight);
             }
             interfaces.Manager->UnlockVertexMemory(&lockOut);
             if (writer.Written != 0)

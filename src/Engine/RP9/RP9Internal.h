@@ -421,7 +421,11 @@ public:
     D3DFORMAT PickBackBufferFormat(D3DFORMAT displayFormat, int bits);
     void SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS* present);
     D3DMULTISAMPLE_TYPE PickMultiSampleType(D3DFORMAT backBuffer, D3DFORMAT depth, BOOL windowed);
+    HRESULT FindDisplayMode(const RenderMode& desc, D3DDISPLAYMODE* outDisplay, int* outIndex);
     HRESULT OpenDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present);
+    HRESULT OpenOrResetDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present);
+    void StoreDeviceMode(const RenderMode& desc, const D3DPRESENT_PARAMETERS& present, int modeIndex);
+    HRESULT CopyBackBuffer(int width, int height, D3DFORMAT format);
     HRESULT CreateScratchIndexBuffer();
     // In the coordinates of the adapter's monitor.
     void GetOutputClientRect(RECT* outRect);

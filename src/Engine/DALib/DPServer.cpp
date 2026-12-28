@@ -643,6 +643,15 @@ namespace
         return (unsigned char)(LINK_QUALITY_FULL - (long)(saturation * 255.0));
     }
 
+    // Answers a ping with the link quality of the client.
+    void SendLinkQuality(IDirectPlay8Server* server, CDPClientProxy* proxy, DPNID playerID)
+    {
+        const unsigned char quality = LinkQualityByte(proxy->GetLinkSaturation());
+        DPN_BUFFER_DESC bufferDesc{sizeof(quality), (unsigned char*)(&quality)};
+        DPNHANDLE asyncHandle = 0;
+        server->SendTo(playerID, &bufferDesc, 1, 0, proxy, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
+    }
+
     void DeleteProxy(CDPClientProxy* proxy)
     {
         s_ConnectionGate.Closed(proxy);
@@ -668,23 +677,13 @@ void CDPServer::DispatchMsgs()
         switch (msg->Type)
         {
         case SERVER_MSG_RECEIVE:
-        {
-            if (msg->Size == PING_MESSAGE_SIZE)
-            {
-                const unsigned char quality = LinkQualityByte(proxy->GetLinkSaturation());
-                DPN_BUFFER_DESC bufferDesc{sizeof(quality), (unsigned char*)(&quality)};
-                DPNHANDLE asyncHandle = 0;
-                if (m_Server != nullptr)
-                    m_Server->SendTo(proxy->m_PlayerID, &bufferDesc, 1, 0, proxy, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
-            }
-            else
-            {
+            if (msg->Size != PING_MESSAGE_SIZE)
                 proxy->OnReceive(msg->Data, msg->Size);
-            }
+            else if (m_Server != nullptr)
+                SendLinkQuality(m_Server, proxy, proxy->m_PlayerID);
             if (msg->ReceiveBufferHandle != 0 && m_Server != nullptr)
                 m_Server->ReturnBuffer(msg->ReceiveBufferHandle, 0);
             break;
-        }
         case SERVER_MSG_PLAYER_CREATED:
             proxy->OnConnect(0);
             s_ConnectionGate.Created(proxy);

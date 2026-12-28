@@ -1120,6 +1120,121 @@ const char* Rp9HrToString(HRESULT hr)
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The pixels that Rp9LoadSurfaceFromMemory reads.
+    struct SourcePixels
+    {
+        const uint8_t* Memory;
+        D3DFORMAT Format;
+        UINT Pitch;
+        const PALETTEENTRY* Palette;
+        RECT Area;
+
+        UINT Width() const { return (UINT)(Area.right - Area.left); }
+        UINT Height() const { return (UINT)(Area.bottom - Area.top); }
+        // The first pixel, or the first block of a DXT format. bytesPerPixel is not used for DXT.
+        const uint8_t* First(UINT bytesPerPixel) const
+        {
+            if (IsDxtFormat(Format))
+                return Memory + (size_t)(Area.top / (LONG)DXT_BLOCK_SIZE) * Pitch +
+                       (size_t)(Area.left / (LONG)DXT_BLOCK_SIZE) * DxtBlockBytes(Format);
+            return Memory + (size_t)Area.top * Pitch + (size_t)Area.left * bytesPerPixel;
+        }
+    };
+
+    // The surface has the format and the size of the source.
+    HRESULT CopyRows(const D3DLOCKED_RECT& locked, const SourcePixels& source)
+    {
+        UINT rowBytes;
+        UINT rows;
+        UINT bytesPerPixel = 0;
+        if (IsDxtFormat(source.Format))
+        {
+            rowBytes = ComputeSurfacePitch(source.Format, source.Width());
+            rows = ComputeSurfaceRows(source.Format, source.Height());
+        }
+        else
+        {
+            bytesPerPixel = UncompressedBytesPerPixel(source.Format);
+            if (bytesPerPixel == 0)
+                return D3DERR_INVALIDCALL;
+            rowBytes = source.Width() * bytesPerPixel;
+            rows = source.Height();
+        }
+        const uint8_t* const first = source.First(bytesPerPixel);
+        for (UINT row = 0; row < rows; ++row)
+            std::memcpy((uint8_t*)locked.pBits + (size_t)row * locked.Pitch,
+                        first + (size_t)row * source.Pitch, rowBytes);
+        return D3D_OK;
+    }
+
+    // Pixels of the colour colorKey become 0; a colorKey of 0 keeps all.
+    HRESULT ReadSourceARGB(const SourcePixels& source, D3DCOLOR colorKey, std::vector<uint32_t>& outPixels)
+    {
+        const UINT width = source.Width();
+        const UINT height = source.Height();
+        if (IsDxtFormat(source.Format))
+        {
+            DecompressDxtToARGB(source.First(0), source.Pitch, source.Format, width, height, outPixels);
+            return D3D_OK;
+        }
+
+        const UINT bytesPerPixel = UncompressedBytesPerPixel(source.Format);
+        if (bytesPerPixel == 0)
+            return D3DERR_INVALIDCALL;
+        outPixels.resize((size_t)width * (size_t)height);
+        const uint8_t* const first = source.First(bytesPerPixel);
+        for (UINT y = 0; y < height; ++y)
+        {
+            const uint8_t* const row = first + (size_t)y * source.Pitch;
+            for (UINT x = 0; x < width; ++x)
+            {
+                uint32_t color = ReadPixelARGB(row + (size_t)x * bytesPerPixel, source.Format, source.Palette);
+                if (colorKey != 0 && (color & ARGB_COLOR_MASK) == (colorKey & ARGB_COLOR_MASK))
+                    color = 0;
+                outPixels[(size_t)y * width + x] = color;
+            }
+        }
+        return D3D_OK;
+    }
+
+    // Writes the pixels of source into the locked rectangle of dstW x dstH pixels.
+    HRESULT ConvertIntoSurface(const D3DLOCKED_RECT& locked, D3DFORMAT dstFormat, UINT dstW, UINT dstH,
+                               const SourcePixels& source, DWORD filter, D3DCOLOR colorKey)
+    {
+        const bool sameSize = source.Width() == dstW && source.Height() == dstH;
+        if (source.Format == dstFormat && sameSize && colorKey == 0)
+            return CopyRows(locked, source);
+        if (IsDxtFormat(dstFormat))
+            return E_NOTIMPL;
+        const UINT dstBpp = UncompressedBytesPerPixel(dstFormat);
+        if (dstBpp == 0)
+            return D3DERR_INVALIDCALL;
+
+        std::vector<uint32_t> pixels;
+        const HRESULT hr = ReadSourceARGB(source, colorKey, pixels);
+        if (FAILED(hr))
+            return hr;
+        if (!sameSize)
+        {
+            std::vector<uint32_t> resampled;
+            ResampleARGB(pixels.data(), source.Width(), source.Height(), resampled, dstW, dstH, filter);
+            pixels.swap(resampled);
+        }
+
+        for (UINT y = 0; y < dstH; ++y)
+        {
+            uint8_t* const dstRow = (uint8_t*)locked.pBits + (size_t)y * locked.Pitch;
+            const uint32_t* const srcRow = pixels.data() + (size_t)y * dstW;
+            for (UINT x = 0; x < dstW; ++x)
+                WritePixelARGB(dstRow + (size_t)x * dstBpp, dstFormat, srcRow[x]);
+        }
+        return D3D_OK;
+    }
+} // namespace
+
 // A DXT surface takes only data of its own format and size.
 HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
                                  const PALETTEENTRY* /*DstPalette*/,
@@ -1144,111 +1259,19 @@ HRESULT Rp9LoadSurfaceFromMemory(IDirect3DSurface9* dstSurface,
     if (dstRect != nullptr)
         effDst = *dstRect;
 
-    const UINT srcW = (UINT)(srcRect->right - srcRect->left);
-    const UINT srcH = (UINT)(srcRect->bottom - srcRect->top);
+    const SourcePixels source = {(const uint8_t*)srcMemory, srcFormat, srcPitch, srcPalette, *srcRect};
     const UINT dstW = (UINT)(effDst.right - effDst.left);
     const UINT dstH = (UINT)(effDst.bottom - effDst.top);
-    if (srcW == 0 || srcH == 0 || dstW == 0 || dstH == 0)
+    if (source.Width() == 0 || source.Height() == 0 || dstW == 0 || dstH == 0)
         return D3DERR_INVALIDCALL;
 
     D3DLOCKED_RECT locked;
     hr = dstSurface->LockRect(&locked, (dstRect != nullptr) ? &effDst : nullptr, 0);
     if (FAILED(hr))
         return hr;
-
-    const uint8_t* srcBase = (const uint8_t*)srcMemory;
-    uint8_t* dstBase = (uint8_t*)locked.pBits;
-
-    if (srcFormat == dstDesc.Format && srcW == dstW && srcH == dstH && colorKey == 0)
-    {
-        if (IsDxtFormat(srcFormat))
-        {
-            const UINT rowBytes = ComputeSurfacePitch(srcFormat, srcW);
-            const UINT rows = ComputeSurfaceRows(srcFormat, srcH);
-            const uint8_t* s = srcBase + ((size_t)(srcRect->top / (LONG)DXT_BLOCK_SIZE) * srcPitch) +
-                               ((size_t)(srcRect->left / (LONG)DXT_BLOCK_SIZE) * DxtBlockBytes(srcFormat));
-            for (UINT r = 0; r < rows; ++r)
-                std::memcpy(dstBase + (size_t)r * locked.Pitch, s + (size_t)r * srcPitch, rowBytes);
-        }
-        else
-        {
-            const UINT bpp = UncompressedBytesPerPixel(srcFormat);
-            if (bpp == 0)
-            {
-                dstSurface->UnlockRect();
-                return D3DERR_INVALIDCALL;
-            }
-            const UINT rowBytes = srcW * bpp;
-            const uint8_t* s = srcBase + (size_t)srcRect->top * srcPitch + (size_t)srcRect->left * bpp;
-            for (UINT y = 0; y < srcH; ++y)
-                std::memcpy(dstBase + (size_t)y * locked.Pitch, s + (size_t)y * srcPitch, rowBytes);
-        }
-        dstSurface->UnlockRect();
-        return D3D_OK;
-    }
-
-    if (IsDxtFormat(dstDesc.Format))
-    {
-        dstSurface->UnlockRect();
-        return E_NOTIMPL;
-    }
-
-    const UINT dstBpp = UncompressedBytesPerPixel(dstDesc.Format);
-    if (dstBpp == 0)
-    {
-        dstSurface->UnlockRect();
-        return D3DERR_INVALIDCALL;
-    }
-
-    std::vector<uint32_t> srcARGB;
-    if (IsDxtFormat(srcFormat))
-    {
-        const uint8_t* s = srcBase + ((size_t)(srcRect->top / (LONG)DXT_BLOCK_SIZE) * srcPitch) +
-                           ((size_t)(srcRect->left / (LONG)DXT_BLOCK_SIZE) * DxtBlockBytes(srcFormat));
-        DecompressDxtToARGB(s, srcPitch, srcFormat, srcW, srcH, srcARGB);
-    }
-    else
-    {
-        const UINT srcBpp = UncompressedBytesPerPixel(srcFormat);
-        if (srcBpp == 0)
-        {
-            dstSurface->UnlockRect();
-            return D3DERR_INVALIDCALL;
-        }
-        srcARGB.resize((size_t)srcW * (size_t)srcH);
-        for (UINT y = 0; y < srcH; ++y)
-        {
-            const uint8_t* row = srcBase + (size_t)(srcRect->top + (LONG)y) * srcPitch +
-                                 (size_t)srcRect->left * srcBpp;
-            uint32_t* out = srcARGB.data() + (size_t)y * srcW;
-            for (UINT x = 0; x < srcW; ++x)
-            {
-                uint32_t c = ReadPixelARGB(row + (size_t)x * srcBpp, srcFormat, srcPalette);
-                if (colorKey != 0 && (c & ARGB_COLOR_MASK) == (colorKey & ARGB_COLOR_MASK))
-                    c = 0;
-                out[x] = c;
-            }
-        }
-    }
-
-    std::vector<uint32_t> resampled;
-    const uint32_t* finalPixels = srcARGB.data();
-    if (srcW != dstW || srcH != dstH)
-    {
-        ResampleARGB(srcARGB.data(), srcW, srcH, resampled, dstW, dstH, filter);
-        finalPixels = resampled.data();
-    }
-
-    for (UINT y = 0; y < dstH; ++y)
-    {
-        uint8_t* dstRow = dstBase + (size_t)y * locked.Pitch;
-        const uint32_t* srcRow = finalPixels + (size_t)y * dstW;
-        for (UINT x = 0; x < dstW; ++x)
-            WritePixelARGB(dstRow + (size_t)x * dstBpp, dstDesc.Format, srcRow[x]);
-    }
-
+    hr = ConvertIntoSurface(locked, dstDesc.Format, dstW, dstH, source, filter, colorKey);
     dstSurface->UnlockRect();
-    return D3D_OK;
+    return hr;
 }
 
 HRESULT Rp9LoadSurfaceFromSurface(IDirect3DSurface9* dstSurface,
@@ -1491,6 +1514,25 @@ HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
     return D3D_OK;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // size is the width and height of the level.
+    HRESULT LoadCubeLevel(IDirect3DCubeTexture9* cube, D3DCUBEMAP_FACES face, UINT level, UINT size,
+                          const uint8_t* pixels, D3DFORMAT format, UINT pitch)
+    {
+        IDirect3DSurface9* surface = nullptr;
+        HRESULT hr = cube->GetCubeMapSurface(face, level, &surface);
+        if (FAILED(hr))
+            return hr;
+        const RECT area = {0, 0, (LONG)size, (LONG)size};
+        hr = Rp9LoadSurfaceFromMemory(surface, nullptr, nullptr, pixels, format, pitch, nullptr, &area,
+                                      D3DX_FILTER_NONE, 0);
+        surface->Release();
+        return hr;
+    }
+} // namespace
+
 // The file has all levels of a face together, so levels that the texture does not have are skipped.
 HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
                                              LPCVOID srcData,
@@ -1550,22 +1592,11 @@ HRESULT Rp9CreateCubeTextureFromFileInMemory(IDirect3DDevice9* device,
             if (cur + bytes > end)
                 break;
 
-            if (level < createdLevels)
+            hr = level < createdLevels ? LoadCubeLevel(cube, D3D_FACES[f], level, dim, cur, srcFmt, pitch) : D3D_OK;
+            if (FAILED(hr))
             {
-                IDirect3DSurface9* surf = nullptr;
-                hr = cube->GetCubeMapSurface(D3D_FACES[f], level, &surf);
-                if (SUCCEEDED(hr))
-                {
-                    RECT r = { 0, 0, (LONG)dim, (LONG)dim };
-                    hr = Rp9LoadSurfaceFromMemory(surf, nullptr, nullptr, cur, srcFmt, pitch,
-                                                  nullptr, &r, D3DX_FILTER_NONE, 0);
-                    surf->Release();
-                }
-                if (FAILED(hr))
-                {
-                    cube->Release();
-                    return hr;
-                }
+                cube->Release();
+                return hr;
             }
             cur += bytes;
             dim = std::max<UINT>(1u, dim >> 1);

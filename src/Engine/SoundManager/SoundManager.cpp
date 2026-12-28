@@ -2149,6 +2149,69 @@ void CSoundManager::DumpDeviceNotices()
     Fdump(FDUMP_NOTICE, __LINE__, FormatFdumpText(line, "SoundMgr:Max channels set to %d.\n", m_MaxChannels));
 }
 
+// The configured device, or the default one when that fails.
+bool CSoundManager::OpenDevice()
+{
+    CoCreateInstance(CLSID_DIRECT_SOUND, nullptr, CLSCTX_INPROC_SERVER, IID_DIRECT_SOUND_RETAIL,
+                     reinterpret_cast<void**>(&m_DirectSound));
+    if (m_DirectSound == nullptr)
+        return false;
+    if (m_DirectSound->Initialize(&m_DeviceGUID) >= 0)
+        return true;
+
+    char warning[FDUMP_TEXT_SIZE];
+    Fdump(FDUMP_WARNING, __LINE__,
+          FormatFdumpText(warning, "SoundManager:Couldn't create DSound device %s.\n", m_DeviceIDString));
+    if (m_DirectSound->Initialize(nullptr) >= 0)
+        return true;
+
+    Fdump(FDUMP_WARNING, __LINE__, "SoundManager:Couldn't initialize default DSound device.\n");
+    m_DirectSound->Release();
+    m_DirectSound = nullptr;
+    return false;
+}
+
+// The number of channels, unless it is configured, and the hardware buffers that the device can
+// really create.
+void CSoundManager::DetectHardwareBuffers(const DSCAPS& caps)
+{
+    m_FreeHw3DBuffers = caps.dwFreeHw3DAllBuffers;
+    m_FreeHwMixingBuffers = caps.dwFreeHwMixingAllBuffers;
+    if (caps.dwFreeHwMixingAllBuffers + caps.dwFreeHw3DAllBuffers != 0 && m_MaxChannels == 0)
+    {
+        m_MaxChannels = std::max<unsigned long>(caps.dwFreeHw3DAllBuffers, caps.dwFreeHwMixingAllBuffers);
+        m_MaxChannels = std::max<unsigned long>(m_MaxChannels, MIN_HW_MAX_CHANNELS);
+    }
+
+    m_CapsFlags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
+    if ((caps.dwFlags & DSCAPS_EMULDRIVER) != 0 || caps.dwUnlockTransferRateHwBuffers != 0)
+    {
+        m_Flags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
+        Fdump(FDUMP_NOTICE, __LINE__, "ISA or slow sound card detected. Disabling HW buffers.\n");
+        return;
+    }
+    WAVEFORMATEX format;
+    FillProbeFormat(&format);
+    if ((m_Flags & SOUND_FLAG_HW2D) != 0 && CanCreateProbeBuffer(m_DirectSound, DSBCAPS_LOCHARDWARE, &format))
+        m_CapsFlags |= SOUND_FLAG_HW2D;
+    if ((m_Flags & SOUND_FLAG_HW3D) != 0 &&
+        CanCreateProbeBuffer(m_DirectSound, DSBCAPS_LOCHARDWARE | DSBCAPS_CTRL3D, &format))
+        m_CapsFlags |= SOUND_FLAG_HW3D;
+}
+
+// The configured output format.
+void CSoundManager::SetPrimaryFormat()
+{
+    WAVEFORMATEX format = {};
+    format.wFormatTag = WAVE_FORMAT_PCM;
+    format.nChannels = (WORD)m_Channels;
+    format.nSamplesPerSec = m_SampleRate;
+    format.nBlockAlign = (WORD)((m_Channels * m_BitsPerSample) >> 3);
+    format.nAvgBytesPerSec = m_SampleRate * format.nBlockAlign;
+    format.wBitsPerSample = (WORD)m_BitsPerSample;
+    m_Primary->SetFormat(&format);
+}
+
 // Fall back to the default device, probe hardware support and start the primary buffer.
 // Retail: 0x06ee5730
 Genresult CSoundManager::CreateDirectSound()
@@ -2157,49 +2220,15 @@ Genresult CSoundManager::CreateDirectSound()
     if (m_DirectSound != nullptr)
         return GR_GENERIC;
 
-    const HRESULT initHr = CoInitialize(nullptr);
-    if (initHr < 0)
+    if (CoInitialize(nullptr) < 0)
         return GR_GENERIC;
     m_CoInitialized = true;
-
-    CoCreateInstance(CLSID_DIRECT_SOUND, nullptr, CLSCTX_INPROC_SERVER, IID_DIRECT_SOUND_RETAIL,
-                     reinterpret_cast<void**>(&m_DirectSound));
-    if (m_DirectSound == nullptr)
+    if (!OpenDevice())
         return GR_GENERIC;
-
-    HRESULT hr = m_DirectSound->Initialize(&m_DeviceGUID);
-    if (hr < 0)
-    {
-        char warn[0x2000];
-        Fdump(FDUMP_WARNING, __LINE__,
-              FormatFdumpText(warn, "SoundManager:Couldn't create DSound device %s.\n",
-                                m_DeviceIDString));
-        hr = m_DirectSound->Initialize(nullptr);
-        if (hr < 0)
-        {
-            Fdump(FDUMP_WARNING, __LINE__, "SoundManager:Couldn't initialize default DSound device.\n");
-            m_DirectSound->Release();
-            m_DirectSound = nullptr;
-            return GR_GENERIC;
-        }
-    }
-
     m_DirectSound->SetCooperativeLevel(m_Window, DSSCL_PRIORITY);
-
     DSCAPS caps = {};
     caps.dwSize = sizeof(caps);
     m_DirectSound->GetCaps(&caps);
-    m_FreeHw3DBuffers = caps.dwFreeHw3DAllBuffers;
-    m_FreeHwMixingBuffers = caps.dwFreeHwMixingAllBuffers;
-    if (caps.dwFreeHwMixingAllBuffers + caps.dwFreeHw3DAllBuffers != 0 && m_MaxChannels == 0)
-    {
-        unsigned long mix = caps.dwFreeHw3DAllBuffers;
-        if (mix < caps.dwFreeHwMixingAllBuffers)
-            mix = caps.dwFreeHwMixingAllBuffers;
-        m_MaxChannels = mix;
-        if (m_MaxChannels < MIN_HW_MAX_CHANNELS)
-            m_MaxChannels = MIN_HW_MAX_CHANNELS;
-    }
 
     DSBUFFERDESC primaryDesc = {};
     primaryDesc.dwSize = sizeof(primaryDesc);
@@ -2213,42 +2242,9 @@ Genresult CSoundManager::CreateDirectSound()
         return GR_GENERIC;
     }
 
-    m_CapsFlags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
-    if ((caps.dwFlags & DSCAPS_EMULDRIVER) != 0 || caps.dwUnlockTransferRateHwBuffers != 0)
-    {
-        m_Flags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
-        char isa[0x2000];
-        Fdump(FDUMP_NOTICE, __LINE__,
-              FormatFdumpText(isa, "ISA or slow sound card detected. Disabling HW buffers.\n"));
-    }
-    else
-    {
-        WAVEFORMATEX fmt;
-        FillProbeFormat(&fmt);
-        if ((m_Flags & SOUND_FLAG_HW2D) != 0)
-        {
-            if (CanCreateProbeBuffer(m_DirectSound, DSBCAPS_LOCHARDWARE, &fmt))
-                m_CapsFlags |= SOUND_FLAG_HW2D;
-        }
-        if ((m_Flags & SOUND_FLAG_HW3D) != 0)
-        {
-            if (CanCreateProbeBuffer(m_DirectSound, DSBCAPS_LOCHARDWARE | DSBCAPS_CTRL3D, &fmt))
-                m_CapsFlags |= SOUND_FLAG_HW3D;
-        }
-    }
-
+    DetectHardwareBuffers(caps);
     m_Primary->QueryInterface(IID_DIRECT_SOUND3D_LISTENER_RETAIL, reinterpret_cast<void**>(&m_Listener));
-
-    unsigned long blockAlign = (m_Channels * m_BitsPerSample) >> 3;
-    unsigned long avgBytes = m_SampleRate * blockAlign;
-    WAVEFORMATEX primaryFmt = {};
-    primaryFmt.wFormatTag = WAVE_FORMAT_PCM;
-    primaryFmt.nChannels = (WORD)m_Channels;
-    primaryFmt.nSamplesPerSec = m_SampleRate;
-    primaryFmt.nAvgBytesPerSec = avgBytes;
-    primaryFmt.nBlockAlign = (WORD)blockAlign;
-    primaryFmt.wBitsPerSample = (WORD)m_BitsPerSample;
-    m_Primary->SetFormat(&primaryFmt);
+    SetPrimaryFormat();
 
     SetEaxPreview(m_EaxEnv, m_EaxVol, m_EaxDecay, m_EaxDamp);
     m_Primary->Play(0, 0, DSBPLAY_LOOPING);

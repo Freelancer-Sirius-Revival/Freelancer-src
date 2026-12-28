@@ -58,6 +58,15 @@ namespace
     };
     ThornLoadState s_Load;
 
+    // The Lua objects of a function stay valid until its block ends.
+    struct LuaBlock
+    {
+        LuaBlock() { lua_beginblock(); }
+        ~LuaBlock() { lua_endblock(); }
+        LuaBlock(const LuaBlock&) = delete;
+        LuaBlock& operator=(const LuaBlock&) = delete;
+    };
+
     bool FindLuaEntityHandle(const char* name, int* outHandle)
     {
         const std::map<std::string, int>::const_iterator found = s_LuaEntityHandles.find(name);
@@ -667,14 +676,14 @@ namespace
         ReadFloatField(props, "transition_duration", &destination->TransitionDuration);
     }
 
-    ThornEntitySnap* LoadAudioEntityDesc(lua_Object table, char*& templateName)
+    void LoadAudioEntityDesc(lua_Object table, char*& templateName, ThornEntitySnap* descriptor)
     {
         const lua_Object audio = GetFieldOrNil(table, "audioprops");
-        if (templateName == nullptr && lua_istable(audio) != 0)
-            templateName = lua_getstring(GetFieldOrNil(audio, "archetype"));
-        ThornEntitySnap* descriptor = new ThornEntitySnap{};
         if (lua_istable(audio) == 0)
-            return descriptor;
+            return;
+
+        if (templateName == nullptr)
+            templateName = lua_getstring(GetFieldOrNil(audio, "archetype"));
         ThornAudio8& props = descriptor->Audio;
         ReadFloatField(audio, "attenuation", &props.Attenuation);
         ReadFloatField(audio, "pan", &props.Pan);
@@ -684,7 +693,6 @@ namespace
         ReadIntField(audio, "aout", &props.Aout);
         ReadFloatField(audio, "atout", &props.Atout);
         ReadFloatField(audio, "rmix", &props.Rmix);
-        return descriptor;
     }
 
     int ReadSceneStartMilliseconds(lua_Object object)
@@ -781,122 +789,103 @@ namespace
         }
     }
 
+    // Null without a template name, empty for "NULL".
+    char* ReadTemplateName(lua_Object table)
+    {
+        const lua_Object value = GetFieldOrNil(table, "template_name");
+        if (lua_isstring(value) == 0)
+            return nullptr;
+        char* const templateName = lua_getstring(value);
+        return std::strcmp(templateName, "NULL") == 0 ? const_cast<char*>("") : templateName;
+    }
+
+    // Reads the fields that belong to the type of the descriptor, and the template name that
+    // stands in for a missing one. False for an unknown type. persist keeps the object of a motion
+    // path.
+    bool LoadEntityTypeDesc(lua_Object table, ThornEntitySnap* descriptor,
+                            ScopedComponent<IPersistString>& persist)
+    {
+        switch (descriptor->Type)
+        {
+        case THORN_ENTITY_COMPOUND:
+        case THORN_ENTITY_DEFORMABLE:
+        case THORN_ENTITY_PSYS:
+        {
+            if (descriptor->TemplateName == nullptr)
+                descriptor->TemplateName = descriptor->Name;
+            const bool psys = descriptor->Type == THORN_ENTITY_PSYS;
+            const lua_Object properties = GetFieldOrNil(table, psys ? "psysprops" : "compoundprops");
+            if (lua_istable(properties) != 0)
+                ReadFloatField(properties, psys ? "sparam" : "floor_height",
+                               psys ? &descriptor->PsysSparam : &descriptor->FloorHeight);
+            return true;
+        }
+        case THORN_ENTITY_CAMERA:
+        case THORN_ENTITY_MONITOR:
+            LoadCameraEntityDesc(table, descriptor);
+            return true;
+        case THORN_ENTITY_LIGHT:
+            LoadLightEntityDesc(table, descriptor);
+            return true;
+        case THORN_ENTITY_SOUND:
+            LoadAudioEntityDesc(table, descriptor->TemplateName, descriptor);
+            if (descriptor->TemplateName == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: THORN: sound entity %s has neither template_name nor "
+                        "audioprops.archetype; it stays silent\n",
+                        __FILE__, __LINE__, TextOrEmpty(descriptor->Name));
+                descriptor->TemplateName = const_cast<char*>("");
+            }
+            return true;
+        case THORN_ENTITY_MARKER:
+        case THORN_ENTITY_HARDPOINT:
+            return true;
+        case THORN_ENTITY_SCENE:
+        case THORN_ENTITY_SUB_SCENE:
+            LoadSceneEntityDesc(table, descriptor);
+            return true;
+        case THORN_ENTITY_MOTION_PATH:
+            InstantiateMotionPath(descriptor, GetFieldOrNil(table, "pathprops"), persist);
+            return true;
+        default:
+            return false;
+        }
+    }
+
     // The entity is in the map before its user properties are read.
     // Retail: 0x06f28a60
     void ForeachEntity()
     {
-        lua_beginblock();
+        const LuaBlock block;
         const lua_Object fallbackName = lua_lua2C(1);
         const lua_Object table = lua_lua2C(2);
         if (lua_istable(table) == 0)
-        {
-            lua_endblock();
             return;
-        }
         const lua_Object typeObject = GetFieldOrNil(table, "type");
         if (lua_isnil(typeObject) != 0)
-        {
-            lua_endblock();
             return;
-        }
-        const unsigned int identity[9] = {
-            THORN_FLOAT_ONE_BITS, 0, 0, 0, THORN_FLOAT_ONE_BITS, 0, 0, 0, THORN_FLOAT_ONE_BITS};
-        const unsigned int positionBits[3] = {0, 0, 0};
-        const int type = LuaNumberToInt(typeObject);
-        const int flags = LuaNumberToInt(GetFieldOrNil(table, "flags"));
+
+        ThornEntitySnap descriptor = {};
+        MatrixSetIdentity(descriptor.Orient);
+        descriptor.Type = LuaNumberToInt(typeObject);
+        descriptor.Flags = LuaNumberToInt(GetFieldOrNil(table, "flags"));
         const lua_Object nameObject = GetFieldOrNil(table, "entity_name");
-        char* name = lua_getstring(lua_isstring(nameObject) != 0 ? nameObject : fallbackName);
-        char* templateName = nullptr;
-        const lua_Object templateObject = GetFieldOrNil(table, "template_name");
-        if (lua_isstring(templateObject) != 0)
-        {
-            templateName = lua_getstring(templateObject);
-            if (std::strcmp(templateName, "NULL") == 0)
-                templateName = const_cast<char*>("");
-        }
-        const unsigned char ltGroup = ReadOptionalByte(table, "lt_grp");
-        const unsigned char sortGroup = ReadOptionalByte(table, "srt_grp");
-        const unsigned char userFlags = ReadOptionalByte(table, "usr_flg");
+        descriptor.Name = lua_getstring(lua_isstring(nameObject) != 0 ? nameObject : fallbackName);
+        descriptor.TemplateName = ReadTemplateName(table);
+        descriptor.LtGrp = ReadOptionalByte(table, "lt_grp");
+        descriptor.SrtGrp = ReadOptionalByte(table, "srt_grp");
+        descriptor.UsrFlg = ReadOptionalByte(table, "usr_flg");
+        // Keeps the path object until the entity has its own reference.
+        ScopedComponent<IPersistString> persist;
+        if (!LoadEntityTypeDesc(table, &descriptor, persist))
+            return;
 
-        {
-            // Keeps the path object until the entity has its own reference.
-            ScopedComponent<IPersistString> persist;
-            ThornEntitySnap* descriptor = nullptr;
-            switch (type)
-            {
-            case THORN_ENTITY_COMPOUND:
-            case THORN_ENTITY_DEFORMABLE:
-            case THORN_ENTITY_PSYS:
-            {
-                if (templateName == nullptr)
-                    templateName = name;
-                descriptor = new ThornEntitySnap{};
-                float* output = type == THORN_ENTITY_PSYS ? &descriptor->PsysSparam : &descriptor->FloorHeight;
-                *output = 0.0f;
-                const lua_Object properties = GetFieldOrNil(table, type == THORN_ENTITY_PSYS ? "psysprops" : "compoundprops");
-                if (lua_istable(properties) != 0)
-                    ReadFloatField(properties, type == THORN_ENTITY_PSYS ? "sparam" : "floor_height", output);
-                break;
-            }
-            case THORN_ENTITY_CAMERA:
-            case THORN_ENTITY_MONITOR:
-                descriptor = new ThornEntitySnap{};
-                LoadCameraEntityDesc(table, descriptor);
-                break;
-            case THORN_ENTITY_LIGHT:
-                descriptor = new ThornEntitySnap{};
-                LoadLightEntityDesc(table, descriptor);
-                break;
-            case THORN_ENTITY_SOUND:
-                descriptor = LoadAudioEntityDesc(table, templateName);
-                if (templateName == nullptr)
-                {
-                    g_Fdump(FDUMP_ERROR,
-                            "%s(%d) : *** ERROR: THORN: sound entity %s has neither template_name nor "
-                            "audioprops.archetype; it stays silent\n",
-                            __FILE__, __LINE__, name != nullptr ? name : "");
-                    templateName = const_cast<char*>("");
-                }
-                break;
-            case THORN_ENTITY_MARKER:
-            case THORN_ENTITY_HARDPOINT:
-                descriptor = new ThornEntitySnap{};
-                break;
-            case THORN_ENTITY_SCENE:
-            case THORN_ENTITY_SUB_SCENE:
-                descriptor = new ThornEntitySnap{};
-                LoadSceneEntityDesc(table, descriptor);
-                break;
-            case THORN_ENTITY_MOTION_PATH:
-                descriptor = new ThornEntitySnap{};
-                descriptor->MotionPath.PathType = nullptr;
-                descriptor->MotionPath.MotionPath = nullptr;
-                InstantiateMotionPath(descriptor, GetFieldOrNil(table, "pathprops"), persist);
-                break;
-            default:
-                break;
-            }
-
-            if (descriptor != nullptr)
-            {
-                descriptor->Type = type;
-                descriptor->Flags = flags;
-                std::memcpy(&descriptor->Pos, positionBits, sizeof(positionBits));
-                std::memcpy(&descriptor->Orient, identity, sizeof(identity));
-                descriptor->Name = name;
-                descriptor->TemplateName = templateName;
-                descriptor->LtGrp = ltGroup;
-                descriptor->SrtGrp = sortGroup;
-                descriptor->UsrFlg = userFlags;
-                LoadEntitySpatialDesc(table, descriptor);
-                s_Load.Engine->AddEntity(descriptor, &s_Load.EntityHandle);
-                PublishEntityHandle(descriptor->Name);
-                ReadUserProperties(table);
-                s_Load.EntityHandle = THORN_NO_ENTITY;
-                delete descriptor;
-            }
-        }
-        lua_endblock();
+        LoadEntitySpatialDesc(table, &descriptor);
+        s_Load.Engine->AddEntity(&descriptor, &s_Load.EntityHandle);
+        PublishEntityHandle(descriptor.Name);
+        ReadUserProperties(table);
+        s_Load.EntityHandle = THORN_NO_ENTITY;
     }
 
     // Without a duration the event lasts as long as the script, unless the record has flags of its
@@ -1060,7 +1049,7 @@ namespace
     }
 
     // An event at time 0 starts one millisecond later.
-    void ParseStartIkEvent(lua_Object props, ThornEventDesc& common)
+    void ParseStartIkEvent(lua_Object props, ThornEventDesc common)
     {
         if (common.StartMs == 0)
             common.StartMs = FIRST_IK_START_MS;
@@ -1207,91 +1196,29 @@ namespace
         FdumpLuaError(__LINE__, message);
     }
 
-    // START becomes START_SOUND or START_MOTION by the type of the primary. A path animation whose
-    // secondary is not a path becomes ATTACH_ENTITY.
-    // Retail: 0x06f25340
-    void ForeachEvent()
+    // Null when the name is nil or the script has no such entity.
+    const ThornEntitySnap* FindEventEntity(lua_Object name, int* outIndex)
     {
-        lua_beginblock();
-        const lua_Object table = lua_lua2C(2);
-        if (lua_istable(table) == 0)
-        {
-            lua_endblock();
-            return;
-        }
-        int type = LuaNumberToInt(GetIndexOrNil(table, 2));
-        ThornEventDesc common = {};
-        common.StartMs = LuaSecondsToMilliseconds(GetIndexOrNil(table, 1));
-        common.UniqueID = THORN_NO_EVENT_ID;
-        common.PrimaryIndex = THORN_NO_ENTITY;
-        common.SecondaryIndex = THORN_NO_ENTITY;
-        common.ParamCurvePeriod = NO_CURVE_PERIOD;
-        if (type == UNDEFINED_EVENT)
-        {
-            lua_endblock();
-            return;
-        }
-        const lua_Object names = GetIndexOrNil(table, 3);
-        if (lua_istable(names) == 0)
-        {
-            lua_endblock();
-            return;
-        }
-        const ThornEntitySnap* primaryDesc = nullptr;
-        const ThornEntitySnap* secondaryDesc = nullptr;
-        const lua_Object primaryName = GetIndexOrNil(names, 1);
-        if (lua_isnil(primaryName) == 0 &&
-            FindLuaEntityHandle(lua_getstring(primaryName), &common.PrimaryIndex))
-        {
-            primaryDesc = s_Load.Engine->GetEntityDesc(common.PrimaryIndex);
-        }
-        const lua_Object secondaryName = GetIndexOrNil(names, 2);
-        if (lua_isnil(secondaryName) == 0)
-        {
-            if (FindLuaEntityHandle(lua_getstring(secondaryName), &common.SecondaryIndex))
-            {
-                secondaryDesc = s_Load.Engine->GetEntityDesc(common.SecondaryIndex);
-            }
-            else
-            {
-                char message[8192];
-                FormatToBuffer(message, "THORN: Failed to create event of type %d(%s).  Secondary entity not found.\n",
-                               type, ThornEventTypeDebugName((unsigned int)type));
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
-            }
-        }
-        // These types need the primary entity's descriptor.
-        if (primaryDesc == nullptr && (type == THORN_TYPE_SCRIPT_START || type == THORN_TYPE_START_MOTION))
-        {
-            ReportMissingPrimaryEntity(type, primaryName);
-            lua_endblock();
-            return;
-        }
-        const lua_Object props = ParseEventCommon(table, common);
-        if (type == THORN_TYPE_PATH_ANIM && secondaryDesc != nullptr &&
-            secondaryDesc->Type > 0 && secondaryDesc->Type <= THORN_ENTITY_HARDPOINT)
-            type = THORN_TYPE_ATTACH_ENTITY;
-        else if (type == THORN_TYPE_SCRIPT_START)
-            type = primaryDesc->Type == THORN_ENTITY_SOUND
-                ? THORN_TYPE_START_SOUND : THORN_TYPE_START_MOTION;
-        if (type == THORN_TYPE_START_SOUND)
-        {
-            if ((common.Flags & THORN_FLAG_POSITION) != 0 && primaryDesc == nullptr)
-            {
-                ReportMissingPrimaryEntity(type, primaryName);
-                if (common.ParamCurve != nullptr)
-                    common.ParamCurve->Release();
-                lua_endblock();
-                return;
-            }
-            if ((common.Flags & THORN_FLAG_POSITION) != 0)
-            {
-                ThornEntitySnap spatialSnap = *primaryDesc;
-                spatialSnap.Flags |= THORN_ENTITY_FLAG_SOUND_SPATIAL;
-                s_Load.Engine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
-            }
-            common.Flags &= ~(THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION);
-        }
+        if (lua_isnil(name) != 0 || !FindLuaEntityHandle(lua_getstring(name), outIndex))
+            return nullptr;
+        return s_Load.Engine->GetEntityDesc(*outIndex);
+    }
+
+    // START becomes START_SOUND or START_MOTION by the type of the primary, which must exist. A path
+    // animation whose secondary is not a path becomes ATTACH_ENTITY.
+    int ResolveEventType(int type, const ThornEntitySnap* primary, const ThornEntitySnap* secondary)
+    {
+        if (type == THORN_TYPE_SCRIPT_START)
+            return primary->Type == THORN_ENTITY_SOUND ? THORN_TYPE_START_SOUND : THORN_TYPE_START_MOTION;
+        if (type == THORN_TYPE_PATH_ANIM && secondary != nullptr && secondary->Type > 0 &&
+            secondary->Type <= THORN_ENTITY_HARDPOINT)
+            return THORN_TYPE_ATTACH_ENTITY;
+        return type;
+    }
+
+    void AddEventOfType(int type, lua_Object props, const ThornEventDesc& common,
+                        const ThornEntitySnap* primary)
+    {
         switch (type)
         {
         case THORN_TYPE_USER_EVENT: ParseUserEvent(props, common); break;
@@ -1303,7 +1230,7 @@ namespace
         case THORN_TYPE_SPATIAL_PROP_ANIM: ParseSpatialEvent(props, common); break;
         case THORN_TYPE_ATTACH_ENTITY: ParseAttachEvent(props, common); break;
         case THORN_TYPE_CONNECT_HARDPOINTS: ParseConnectEvent(props, common); break;
-        case THORN_TYPE_START_MOTION: ParseMotionEvent(props, common, primaryDesc); break;
+        case THORN_TYPE_START_MOTION: ParseMotionEvent(props, common, primary); break;
         case THORN_TYPE_START_IK: ParseStartIkEvent(props, common); break;
         case THORN_TYPE_START_SUB_SCENE: ParseSubSceneEvent(props, common); break;
         case THORN_TYPE_START_PSYS: ParseStartPsysEvent(common); break;
@@ -1318,7 +1245,62 @@ namespace
                 common.ParamCurve->Release();
             break;
         }
-        lua_endblock();
+    }
+
+    // Retail: 0x06f25340
+    void ForeachEvent()
+    {
+        const LuaBlock block;
+        const lua_Object table = lua_lua2C(2);
+        if (lua_istable(table) == 0)
+            return;
+        int type = LuaNumberToInt(GetIndexOrNil(table, 2));
+        if (type == UNDEFINED_EVENT)
+            return;
+        const lua_Object names = GetIndexOrNil(table, 3);
+        if (lua_istable(names) == 0)
+            return;
+
+        ThornEventDesc common = {};
+        common.StartMs = LuaSecondsToMilliseconds(GetIndexOrNil(table, 1));
+        common.UniqueID = THORN_NO_EVENT_ID;
+        common.PrimaryIndex = THORN_NO_ENTITY;
+        common.SecondaryIndex = THORN_NO_ENTITY;
+        common.ParamCurvePeriod = NO_CURVE_PERIOD;
+        const lua_Object primaryName = GetIndexOrNil(names, 1);
+        const lua_Object secondaryName = GetIndexOrNil(names, 2);
+        const ThornEntitySnap* const primary = FindEventEntity(primaryName, &common.PrimaryIndex);
+        const ThornEntitySnap* const secondary = FindEventEntity(secondaryName, &common.SecondaryIndex);
+        if (lua_isnil(secondaryName) == 0 && common.SecondaryIndex == THORN_NO_ENTITY)
+            g_Fdump(FDUMP_WARNING,
+                    "%s(%d) : WARNING:General:THORN: Failed to create event of type %d(%s).  "
+                    "Secondary entity not found.\n",
+                    __FILE__, __LINE__, type, ThornEventTypeDebugName((unsigned int)type));
+        // These types need the primary entity's descriptor.
+        if (primary == nullptr && (type == THORN_TYPE_SCRIPT_START || type == THORN_TYPE_START_MOTION))
+        {
+            ReportMissingPrimaryEntity(type, primaryName);
+            return;
+        }
+
+        const lua_Object props = ParseEventCommon(table, common);
+        type = ResolveEventType(type, primary, secondary);
+        if (type == THORN_TYPE_START_SOUND && (common.Flags & THORN_FLAG_POSITION) != 0)
+        {
+            if (primary == nullptr)
+            {
+                ReportMissingPrimaryEntity(type, primaryName);
+                if (common.ParamCurve != nullptr)
+                    common.ParamCurve->Release();
+                return;
+            }
+            ThornEntitySnap spatialSnap = *primary;
+            spatialSnap.Flags |= THORN_ENTITY_FLAG_SOUND_SPATIAL;
+            s_Load.Engine->UpdateEntity(common.PrimaryIndex, &spatialSnap);
+        }
+        if (type == THORN_TYPE_START_SOUND)
+            common.Flags &= ~(THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION);
+        AddEventOfType(type, props, common, primary);
     }
 } // namespace
 
@@ -1424,13 +1406,10 @@ namespace
             return GR_GENERIC;
         }
         s_Load.TableEntryCount = 0;
-        lua_beginblock();
+        const LuaBlock block;
         const lua_Object entities = lua_getglobal("entities");
-        if (lua_isnil(entities) != 0 || lua_istable(entities) == 0)
-        {
-            lua_endblock();
+        if (lua_istable(entities) == 0)
             return GR_GENERIC;
-        }
         lua_pushobject(entities);
         lua_pushcfunction(CountTableEntry);
         lua_callfunction(lua_getglobal("foreach"));
@@ -1446,7 +1425,6 @@ namespace
         m_EventCount = s_Load.TableEntryCount;
         m_DurationMs = (unsigned int)LuaSecondsToMilliseconds(lua_getglobal("duration"));
         s_Load.DurationMs = m_DurationMs;
-        lua_endblock();
         return GR_OK;
     }
 
@@ -1461,7 +1439,7 @@ namespace
         s_Load.EntityHandle = THORN_NO_ENTITY;
         // An event must not find an entity of the scene before by its name.
         s_LuaEntityHandles.clear();
-        lua_beginblock();
+        const LuaBlock block;
         if (m_EntityCount != 0)
         {
             lua_pushobject(lua_getglobal("entities"));
@@ -1474,7 +1452,6 @@ namespace
             lua_pushcfunction(ForeachEvent);
             lua_callfunction(lua_getglobal("foreach"));
         }
-        lua_endblock();
         return GR_OK;
     }
 } // namespace

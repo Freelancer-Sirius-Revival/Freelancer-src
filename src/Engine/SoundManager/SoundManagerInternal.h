@@ -245,6 +245,9 @@ public:
     Genresult DACOM_API GetInstanceStatus(int index, SoundInstanceStatus* out) override;
 
     Genresult CreateDirectSound();
+    bool OpenDevice();
+    void DetectHardwareBuffers(const DSCAPS& caps);
+    void SetPrimaryFormat();
     void DumpDeviceNotices();
     void ApplyListener();
     CSoundArchetype* LookupArchetype(int id) const;

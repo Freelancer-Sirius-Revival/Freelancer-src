@@ -419,69 +419,75 @@ namespace
             return true;
         }
 
+        // A line that starts with a word. The lexer has read the word.
+        bool ParseKey(INILexer& lexer, const char* sourceName)
+        {
+            const std::string first = lexer.GetText();
+            std::string tail;
+            const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, &tail);
+            if (tailResult == INI_TOKEN_NEWLINE)
+            {
+                AddKey(first, tail, nullptr, sourceName);
+                return true;
+            }
+            if (tailResult != INI_TOKEN_EQUALS)
+            {
+                WarnSyntax(sourceName, "a key is followed by neither '=' nor the line end");
+                return false;
+            }
+
+            std::string value;
+            if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, &value) != INI_TOKEN_NEWLINE)
+            {
+                WarnSyntax(sourceName, "a value does not end at the line end");
+                return false;
+            }
+            AddKey(first, tail, value.c_str(), sourceName);
+            return true;
+        }
+
+        // The rest of a line after '['. A name without ']' at the line end is skipped.
+        bool ParseSection(INILexer& lexer, const char* sourceName)
+        {
+            std::string name;
+            const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, &name);
+            if (nameResult == INI_TOKEN_CLOSE_BRACKET)
+                m_CurrentSection = AddSection(name.c_str());
+            else if (nameResult != INI_TOKEN_NEWLINE)
+            {
+                WarnSyntax(sourceName, "a section name does not end with ']'");
+                return false;
+            }
+            return true;
+        }
+
         // An included file continues the current section and can start others for the lines after
         // it.
         // Retail: 0x065b17d0
         bool Parse(INILexer& lexer, const char* sourceName)
         {
-            std::string first;
-            std::string tail;
-            std::string value;
-
-            int token = lexer.Next();
-            while (token != INI_TOKEN_END)
+            for (int token = lexer.Next(); token != INI_TOKEN_END; token = lexer.Next())
             {
+                bool parsed = true;
                 switch (token)
                 {
                 case INI_TOKEN_WORD:
-                {
-                    first = lexer.GetText();
-                    const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, &tail);
-                    if (tailResult == INI_TOKEN_EQUALS)
-                    {
-                        if (ReadPhrase(lexer, INI_TOKEN_NEWLINE, &value) != INI_TOKEN_NEWLINE)
-                        {
-                            WarnSyntax(sourceName, "a value does not end at the line end");
-                            return false;
-                        }
-                        AddKey(first, tail, value.c_str(), sourceName);
-                    }
-                    else if (tailResult == INI_TOKEN_NEWLINE)
-                    {
-                        AddKey(first, tail, nullptr, sourceName);
-                    }
-                    else
-                    {
-                        WarnSyntax(sourceName, "a key is followed by neither '=' nor the line end");
-                        return false;
-                    }
+                    parsed = ParseKey(lexer, sourceName);
                     break;
-                }
                 case INI_TOKEN_INCLUDE:
-                    if (!ParseInclude(lexer, sourceName))
-                        return false;
+                    parsed = ParseInclude(lexer, sourceName);
                     break;
                 case INI_TOKEN_OPEN_BRACKET:
-                {
-                    const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, &first);
-                    if (nameResult == INI_TOKEN_CLOSE_BRACKET)
-                    {
-                        m_CurrentSection = AddSection(first.c_str());
-                    }
-                    else if (nameResult != INI_TOKEN_NEWLINE)
-                    {
-                        WarnSyntax(sourceName, "a section name does not end with ']'");
-                        return false;
-                    }
+                    parsed = ParseSection(lexer, sourceName);
                     break;
-                }
                 case INI_TOKEN_NEWLINE:
                     break;
                 default:
                     WarnSyntax(sourceName, "a stray ']' or '=', or a word that is too long");
                     break;
                 }
-                token = lexer.Next();
+                if (!parsed)
+                    return false;
             }
             return true;
         }
