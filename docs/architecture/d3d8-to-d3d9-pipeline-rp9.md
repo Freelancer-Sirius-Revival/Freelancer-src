@@ -179,7 +179,7 @@ When device creation with hardware or mixed vertex processing fails, [[CDirectX9
 
 ### Presentation and back buffer capture
 
-[[EndClientRenderScene]] closes the scene and [[PresentClientRenderFrame]] calls [[CDirectX9::SwapBuffers]]. In a window, the present interval is `ONE` with `[Graphics] vsync = true` (default) and `IMMEDIATE` with `false`. The swap effect is `DISCARD` with multisampling and `COPY` without. The shipped `bin/DACOM.INI` sets `HANDLE_SWAPLOSS = false`. When it is on and both `Present` and `TestCooperativeLevel` return `D3DERR_DEVICELOST`, RP9 calls `CreateBuffers` with the saved mode.
+[[EndClientRenderScene]] closes the scene and [[PresentClientRenderFrame]] calls [[CDirectX9::SwapBuffers]]. In a window, the present interval is `ONE` with `[Graphics] vsync = true` (default) and `IMMEDIATE` with `false`. The swap effect is `DISCARD` with multisampling and `COPY` without. The shipped `bin/DACOM.INI` sets `HANDLE_SWAPLOSS = false`. When it is on and `Present` returns `D3DERR_DEVICELOST`, RP9 calls `CreateBuffers` with the saved mode as soon as `TestCooperativeLevel` returns `D3DERR_DEVICENOTRESET`.
 
 > **Original bug, fixed in the decomp:** [EN-049](../retail_bugs_fixed.md#en-049)
 >

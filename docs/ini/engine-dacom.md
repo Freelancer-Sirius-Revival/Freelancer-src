@@ -156,7 +156,7 @@ The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherNam
 | `HARDWARE_VERTEXPROCESSING` | bool | 0 | Not read: **hardware processing (0x40) is chosen whenever neither of the two keys above is non-zero.** The vertex-processing keys are mutually exclusive in this priority order. |
 | `LOCKABLE_BACKBUFFER` | bool | 0 | Non-zero creates the back buffer with `D3DPRESENTFLAG_LOCKABLE_BACKBUFFER` and without multisampling; `LockBuffer` fails without it. (The comment in the original `DACOM.INI` misspells it `LOCAKABLE_BACKBUFFER`; the misspelling is never read.) |
 | `USE_SYSLOCK` | bool | 0 | 0 adds `D3DLOCK_NOSYSLOCK` to texture and buffer locks. |
-| `HANDLE_SWAPLOSS` | bool | **1** | Non-zero: when `Present` and then `TestCooperativeLevel` return `D3DERR_DEVICELOST`, the pipeline re-creates its buffers. |
+| `HANDLE_SWAPLOSS` | bool | **1** | Non-zero: after a lost device, the pipeline re-creates its buffers as soon as the device can be reset ([EN-X10](../retail_bugs_fixed.md#en-x10)). |
 
 ### 8.2 Pipeline properties (read for every entry, default applies when absent)
 
@@ -210,7 +210,7 @@ Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/Soun
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 39 characters). The all-zero GUID selects the default device. A text that ends too early logs a warning and selects the default device. The digits are not checked. |
-| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive). `FULL`, `LIGHT` and `BASIC` select the DirectSound 3D algorithms HRTF-full, HRTF-light and no-virtualisation; `USER` selects the null algorithm GUID; `NONE` also uses the null GUID and changes the DirectSound3D creation flags (clears 0x10, sets 0x40). Any other text clears the algorithm bits and selects none. |
+| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive). With `NONE`, a sound that asks for neither a position in space nor a pan gets a buffer with a pan control instead of a 3D one. The other values change only a line in FLSpew.txt: DirectSound chooses the algorithm. |
 | `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). |
 | `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. |
 | `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. |
