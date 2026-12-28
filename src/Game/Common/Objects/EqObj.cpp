@@ -60,7 +60,6 @@ namespace
 
 // Retail: 0x062a9010
 CEqObj::CEqObj(Class objectClass)
-
     : CSimple(objectClass)
 {
     m_EquipManager.Init(this);
@@ -632,33 +631,39 @@ bool CEqObj::GetActivateState(std::vector<bool>& outStates)
     return anyActive;
 }
 
+CEquip* CEqObj::EquipOf(unsigned short subObjID)
+{
+    return SubObjectID::IsEquipID(subObjID) ? m_EquipManager.FindByID(subObjID) : nullptr;
+}
+
+CEquip const* CEqObj::EquipOf(unsigned short subObjID) const
+{
+    return SubObjectID::IsEquipID(subObjID) ? m_EquipManager.FindByID(subObjID) : nullptr;
+}
+
+ArchGroup* CEqObj::GroupOf(unsigned short subObjID)
+{
+    return SubObjectID::IsArchGroupID(subObjID) ? m_ArchGroups.FindByID(subObjID) : nullptr;
+}
+
+ArchGroup const* CEqObj::GroupOf(unsigned short subObjID) const
+{
+    return SubObjectID::IsArchGroupID(subObjID) ? m_ArchGroups.FindByID(subObjID) : nullptr;
+}
+
 // If it fails, out is the velocity of the whole object.
 // Retail: 0x062ab330
 bool CEqObj::GetSubObjVelocity(unsigned short subObjID, Vector& out) const
 {
     out = GetVelocity();
     Vector local;
-    if (SubObjectID::IsEquipID(subObjID))
-    {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
-        if (eq == nullptr)
-            return false;
-        CExternalEquip const* external = CExternalEquip::Cast(eq);
-        if (external == nullptr)
-            return false;
-        if (!external->GetVelocity(local))
-            return false;
-    }
-    else
-    {
-        if (!SubObjectID::IsArchGroupID(subObjID))
-            return false;
-        ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
-        if (group == nullptr)
-            return false;
-        if (!group->GetVelocity(local))
-            return false;
-    }
+    bool found = false;
+    if (CExternalEquip const* const external = CExternalEquip::Cast(EquipOf(subObjID)))
+        found = external->GetVelocity(local);
+    else if (ArchGroup const* const group = GroupOf(subObjID))
+        found = group->GetVelocity(local);
+    if (!found)
+        return false;
     out = local;
     return true;
 }
@@ -666,28 +671,13 @@ bool CEqObj::GetSubObjVelocity(unsigned short subObjID, Vector& out) const
 // Retail: 0x062ab3f0
 bool CEqObj::GetSubObjCenterOfMass(unsigned short subObjID, Vector& out) const
 {
-    if (SubObjectID::IsEquipID(subObjID))
-    {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
-        if (eq == nullptr)
-            return false;
-        CExternalEquip const* external = CExternalEquip::Cast(eq);
-        if (external == nullptr)
-            return false;
-        Vector local{ 0.0f, 0.0f, 0.0f };
-        if (!external->GetCenterOfMass(local))
-            return false;
-        out = local;
-        return true;
-    }
-    if (!SubObjectID::IsArchGroupID(subObjID))
-        return false;
-
-    ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
-    if (group == nullptr)
-        return false;
-    Vector local{ 0.0f, 0.0f, 0.0f };
-    if (!group->GetCenterOfMass(local))
+    Vector local;
+    bool found = false;
+    if (CExternalEquip const* const external = CExternalEquip::Cast(EquipOf(subObjID)))
+        found = external->GetCenterOfMass(local);
+    else if (ArchGroup const* const group = GroupOf(subObjID))
+        found = group->GetCenterOfMass(local);
+    if (!found)
         return false;
     out = local;
     return true;
@@ -697,21 +687,12 @@ bool CEqObj::GetSubObjCenterOfMass(unsigned short subObjID, Vector& out) const
 bool CEqObj::GetSubObjMaxHitPts(unsigned short subObjID, float& out) const
 {
     out = 0.0f;
-    if (SubObjectID::IsEquipID(subObjID))
-    {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
-        if (eq == nullptr)
-            return false;
-        out = eq->GetMaxHitPoints();
-        return true;
-    }
-    if (!SubObjectID::IsArchGroupID(subObjID))
+    if (CEquip const* const equip = EquipOf(subObjID))
+        out = equip->GetMaxHitPoints();
+    else if (ArchGroup const* const group = GroupOf(subObjID))
+        out = (float)group->GetMaxHitPoints();
+    else
         return false;
-
-    ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
-    if (group == nullptr)
-        return false;
-    out = (float)group->GetMaxHitPoints();
     return true;
 }
 
@@ -720,58 +701,37 @@ bool CEqObj::GetSubObjMaxHitPts(unsigned short subObjID, float& out) const
 bool CEqObj::GetSubObjRelativeHealth(unsigned short subObjID, float& out) const
 {
     out = 0.0f;
-    if (SubObjectID::IsEquipID(subObjID))
-    {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
-        if (eq == nullptr)
-            return false;
-        out = (float)eq->GetRelativeHealth();
-        return true;
-    }
-    if (SubObjectID::IsArchGroupID(subObjID))
-    {
-        ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
-        if (group == nullptr)
-            return false;
-        out = (float)group->GetRelativeHealth();
-        return true;
-    }
     if (subObjID == SUBOBJ_ID_ROOT)
-    {
         out = (float)CSimple::GetRelativeHealth();
-        return true;
-    }
-    return false;
+    else if (CEquip const* const equip = EquipOf(subObjID))
+        out = (float)equip->GetRelativeHealth();
+    else if (ArchGroup const* const group = GroupOf(subObjID))
+        out = (float)group->GetRelativeHealth();
+    else
+        return false;
+    return true;
 }
 
 // Only attached equipment has an instance.
 // Retail: 0x062ab990
 long CEqObj::SubObjIDToInst(unsigned short subObjID) const
 {
-    if (SubObjectID::IsEquipID(subObjID))
-    {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
-        if (eq == nullptr)
-            return INVALID_INSTANCE_INDEX;
-        CAttachedEquip const* const attached = CAttachedEquip::Cast(eq);
-        if (attached == nullptr)
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                  "Tried to get inst for non-attached equipment.");
-            return INVALID_INSTANCE_INDEX;
-        }
-        return attached->GetRootIndex();
-    }
-    if (SubObjectID::IsArchGroupID(subObjID))
-    {
-        ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
-        if (group == nullptr)
-            return INVALID_INSTANCE_INDEX;
-        return group->GetRootIndex();
-    }
     if (subObjID == SUBOBJ_ID_ROOT)
         return m_EngineInstanceID;
-    return INVALID_INSTANCE_INDEX;
+    if (ArchGroup const* const group = GroupOf(subObjID))
+        return group->GetRootIndex();
+
+    CEquip const* const equip = EquipOf(subObjID);
+    if (equip == nullptr)
+        return INVALID_INSTANCE_INDEX;
+    CAttachedEquip const* const attached = CAttachedEquip::Cast(equip);
+    if (attached == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
+              "Tried to get inst for non-attached equipment.");
+        return INVALID_INSTANCE_INDEX;
+    }
+    return attached->GetRootIndex();
 }
 
 // An existing manager gets the new graph.
@@ -839,15 +799,7 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
     outOrient = this->m_Transform.rotation;
 
     double const FALLBACK_ANGLE = PI_FLOAT;
-    double const cosA = X87Cos(FALLBACK_ANGLE);
-    double const sinA = X87Sin(FALLBACK_ANGLE);
-    for (int col = 0; col < 3; ++col)
-    {
-        double const row0 = outOrient.e[0][col];
-        double const row2 = outOrient.e[2][col];
-        outOrient.e[0][col] = (float)(sinA * row2 + row0 * cosA);
-        outOrient.e[2][col] = (float)(cosA * row2 - row0 * sinA);
-    }
+    TurnRows(outOrient, 2, 0, X87Cos(FALLBACK_ANGLE), X87Sin(FALLBACK_ANGLE));
     return false;
 }
 
@@ -1098,77 +1050,33 @@ float CEqObj::GetTotalMaxHitPts() const
 // Retail: 0x062ab620
 float CEqObj::GetTotalRelativeHealth() const
 {
-    float hit = GetHitPts();
-    float maximum = GetMaxHitPts();
-
-    EquipTraverser trav(TotalHitPointsMask());
-    while (CEquip const* eq = m_EquipManager.Traverse(trav))
-    {
-        hit += eq->GetHitPoints();
-        maximum += eq->GetMaxHitPoints();
-    }
-
-    ArchGrpTraverser groupTrav;
-    while (ArchGroup const* group = m_ArchGroups.Traverse(groupTrav))
-    {
-        if (!group->IsDead())
-        {
-            hit += group->GetHitPoints();
-            maximum = (float)(maximum + group->GetMaxHitPoints());
-        }
-    }
-    if (maximum < 0.0f || maximum == 0.0f)
-        return 0.0f;
-    return hit / maximum;
+    float const maximum = GetTotalMaxHitPts();
+    return maximum <= 0.0f ? 0.0f : GetTotalHitPts() / maximum;
 }
 
 // Retail: 0x062ab720
 bool CEqObj::GetSubObjHitPts(unsigned short subObjID, float& outHitPts) const
 {
     outHitPts = 0.0f;
-    if (SubObjectID::IsEquipID(subObjID))
-    {
-        CEquip const* eq = m_EquipManager.FindByID(subObjID);
-        if (eq != nullptr)
-        {
-            outHitPts = eq->GetHitPoints();
-            return true;
-        }
-    }
-    else if (SubObjectID::IsArchGroupID(subObjID))
-    {
-        ArchGroup const* group = m_ArchGroups.FindByID(subObjID);
-        if (group != nullptr)
-        {
-            outHitPts = group->GetHitPoints();
-            return true;
-        }
-    }
-    return false;
+    if (CEquip const* const equip = EquipOf(subObjID))
+        outHitPts = equip->GetHitPoints();
+    else if (ArchGroup const* const group = GroupOf(subObjID))
+        outHitPts = group->GetHitPoints();
+    else
+        return false;
+    return true;
 }
 
 // Retail: 0x062ab7a0
 bool CEqObj::SetSubObjHitPts(unsigned short subObjID, float hitPts)
 {
-    if (SubObjectID::IsEquipID(subObjID))
-    {
-        CEquip* eq = m_EquipManager.FindByID(subObjID);
-        if (eq != nullptr)
-        {
-            eq->SetHitPoints(hitPts);
-            return true;
-        }
-    }
-    else if (SubObjectID::IsArchGroupID(subObjID))
-    {
-        ArchGroup* group = m_ArchGroups.FindByID(subObjID);
-        if (group != nullptr)
-        {
-            group->SetHitPoints(hitPts);
-            return true;
-        }
-    }
-    return false;
+    if (CEquip* const equip = EquipOf(subObjID))
+        equip->SetHitPoints(hitPts);
+    else if (ArchGroup* const group = GroupOf(subObjID))
+        group->SetHitPoints(hitPts);
+    else
+        return false;
+    return true;
 }
 
 // An instance that belongs to nothing else belongs to the root.
@@ -1327,12 +1235,8 @@ void CEqObj::Disconnect(IObjDB const* objDB)
     CSimple::Disconnect(objDB);
 
     // The results of the first scanner are from the old database.
-    CEquip* eq = const_cast<CEquip*>(m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER));
-    if (eq != nullptr)
-    {
-        CEScanner* const scanner = static_cast<CEScanner*>(eq);
+    if (CEScanner* const scanner = CEScanner::Cast(m_EquipManager.FindFirst(EQUIP_TYPE_SCANNER)))
         scanner->EmptyResults();
-    }
 }
 
 // Retail: 0x062a92a0

@@ -71,8 +71,6 @@ struct COMMON_API CEqObj : public CSimple
 protected:
     explicit CEqObj(Class objectClass = CLASS_EQ_OBJ);
 
-public:
-protected:
     virtual ~CEqObj();
 
     CEqObj& operator=(CEqObj const&) = delete;
@@ -209,6 +207,11 @@ public:
                                    float& outRadius, Vector& outCenter) const;
 
 private:
+    // The equipment or collision group with this id, null for any other id.
+    CEquip* EquipOf(unsigned short subObjID);
+    CEquip const* EquipOf(unsigned short subObjID) const;
+    ArchGroup* GroupOf(unsigned short subObjID);
+    ArchGroup const* GroupOf(unsigned short subObjID) const;
     void UpdateDockingAnimations(float dt);  // retail: update_docking_animations
     void DestroyEquipment(DamageList const& damage, bool allowSeparation);  // retail: destroy_equipment
 
