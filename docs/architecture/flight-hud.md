@@ -133,7 +133,7 @@ A click in the contact list, on a bracket or on a part in the target panel calls
 
 | Cause | Effect |
 |---|---|
-| Cutscene bars visible | Panels are not drawn. [[CHUD_Maneuvers::OnEvent]] ignores its commands. |
+| Cutscene bars visible | Panels are not drawn, except the arrows of [[CHUD_DamageIndicator]]. [[CHUD_Maneuvers::OnEvent]] ignores its commands. |
 | Cursor hidden by a script | Panels are not drawn and [[HUDIsMousePickBlocked]] is true. |
 | `[Hud] hide_key` pressed once | The panels and markers are not drawn. Keys still work. |
 | `[Hud] hide_key` pressed twice | The cursor is hidden too. |
