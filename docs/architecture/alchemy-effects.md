@@ -96,6 +96,10 @@ The hash is case-sensitive and covers the effect name inside the `.ale` file, no
 
 The effect library section `ALEffectLib` of the `.ale` file lists the nodes of each effect by ID and pairs each emitter with an appearance. [[AlchemyImpl::CFXEffectObject::BindRec8Associates]] connects the pairs when the effect is created.
 
+- [[src/Engine/Alchemy/NodeLibraryFile.cpp]] reads the properties of the nodes from the section `AlchemyNodeLibrary`.
+- [[src/Engine/Alchemy/FXBillboardAppearance.cpp]] holds the property tables and the common drawing of the six appearances that are not `FxParticleAppearance` or `FxMeshAppearance`.
+- [[src/Engine/Alchemy/AppearancePool.cpp]] holds the particles. All nodes of one appearance class share a pool. When it is full, the oldest particle of the class makes room for a new one.
+
 ## Property evaluation by throttle and age
 
 An animated `.ale` property has two levels: one track per **outer time** key, and each track varies with an inner time.
