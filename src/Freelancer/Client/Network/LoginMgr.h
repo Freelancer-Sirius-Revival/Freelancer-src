@@ -109,6 +109,9 @@ enum ServerWaitResult : int
     SERVER_WAIT_NAME_REFUSED = 4,    // CreateNewCharacter only: no character came back
 };
 
+// CLoginMgr::GetLoginStatus until the server answers a login. The server never sends this value.
+constexpr LoginStatus LOGIN_STATUS_UNANSWERED = (LoginStatus)5;
+
 class CLoginMgr : public Gun2::IGUNQueueRead, public CDPClient
 {
 public:

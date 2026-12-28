@@ -44,9 +44,6 @@ bool g_NoPlayerDamage = false;
 // Constants local to this file.
 namespace
 {
-    // m_LoginStatus until the server answers a login; no LoginStatus value of the server.
-    constexpr LoginStatus LOGIN_STATUS_UNANSWERED = (LoginStatus)5;
-
     // The list server's port (28810) unless [ListServer] port sets another.
     constexpr unsigned int DEFAULT_LIST_SERVER_PORT = 28810;
 
@@ -780,6 +777,7 @@ ServerWaitResult CLoginMgr::Login()
     }
 
     m_LoginResponse = false;
+    m_LoginStatus = LOGIN_STATUS_UNANSWERED;
 
     LoginInfo info = {};
     info.CreateFlag = m_CreateAccount;
@@ -788,10 +786,10 @@ ServerWaitResult CLoginMgr::Login()
     g_Server->Login(info, GetPlayerConnectionID());
 
     ServerWaitResult const result = WaitForServerResponse(&m_LoginResponse, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    if (result == SERVER_WAIT_CANCELLED)
+        return SERVER_WAIT_CANCELLED;
     if (result != SERVER_WAIT_ANSWERED || m_LoginStatus != LOGIN_ACCEPTED)
-    {
         return SERVER_WAIT_FAILED;
-    }
 
     if (!SinglePlayer())
     {

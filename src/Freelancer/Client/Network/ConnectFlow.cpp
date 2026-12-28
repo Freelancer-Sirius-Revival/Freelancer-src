@@ -109,6 +109,8 @@ bool LoginToServer()
             if (SinglePlayer())
                 CNNError::RunModalText(DecompStrings::Get(DecompStrings::SAVES_FOLDER_FAILED), true,
                                        nullptr);
+            else if (g_LoginMgr.GetLoginStatus() == LOGIN_STATUS_UNANSWERED)
+                CNNError::RunModal(IDS_ERR_CONNECT_FAILED, true, nullptr);
             else
                 CNNError::RunModal(IDS_ERR_ACCOUNT_NOT_VALID, true, nullptr);
         }
