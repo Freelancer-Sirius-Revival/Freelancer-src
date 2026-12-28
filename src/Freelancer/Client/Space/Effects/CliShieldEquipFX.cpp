@@ -80,10 +80,7 @@ CCliShieldEquipFX::CCliShieldEquipFX(CEquip* equip, CClientGameobj* host)
 // Retail: 0x0052e2e0
 CCliShieldEquipFX::~CCliShieldEquipFX()
 {
-    if (m_CollapseSound != nullptr)
-        m_CollapseSound->Release();
-    if (m_RebuiltSound != nullptr)
-        m_RebuiltSound->Release();
+    CCliShieldEquipFX::ReleaseSounds();
 }
 
 void CCliShieldEquipFX::LoadSounds()
@@ -119,9 +116,15 @@ void CCliShieldEquipFX::ReloadSounds()
 void CCliShieldEquipFX::ReleaseSounds()
 {
     if (m_CollapseSound != nullptr)
+    {
         m_CollapseSound->Release();
+        m_CollapseSound = nullptr;
+    }
     if (m_RebuiltSound != nullptr)
+    {
         m_RebuiltSound->Release();
+        m_RebuiltSound = nullptr;
+    }
 }
 
 // The host gets SHIELD_ONLINE_STATE_CHANGED as well.
