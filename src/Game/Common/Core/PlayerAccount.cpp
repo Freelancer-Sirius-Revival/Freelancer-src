@@ -201,6 +201,10 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
 // Retail: 0x06307010
 bool CPlayerAccount::SetTextKey(char* key)
 {
+    // The player can type a shorter text.
+    if (strlen(key) <= TEXT_KEY_CHECK_OFFSET)
+        return false;
+
     char debugLine[0x2000];
     CMD5Hash keyHash;
     OutputDebugStringA(FormatFdumpText(debugLine, "Key length: %d\n", MD5_TEXT_LENGTH));
