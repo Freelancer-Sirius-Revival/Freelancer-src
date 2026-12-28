@@ -1075,6 +1075,17 @@ private:
     float m_Hi;
 };
 
+// The position and orientation at the end of a spawn line. Both can be missing.
+struct ScriptPlacement
+{
+    Transform Placement;
+    bool HasPosition = false;
+    bool HasOrientation = false;
+
+    ScriptPlacement();
+    void Parse(INIReader& reader, unsigned int firstValue);
+};
+
 // Act_SpawnShip: spawns a [MsnShip] / [MsnFormation] record, optionally at a new placement
 // and with other objectives.
 class CActSpawnShip : public CAct
@@ -1086,9 +1097,7 @@ public:
 
 private:
     FixedString<0x30> m_Name;        // [MsnShip] or [MsnFormation] nickname
-    Transform m_Placement;
-    bool m_Position;            // the line gives a position
-    bool m_Orientation;          // the line gives an orientation
+    ScriptPlacement m_Placement;
     unsigned int m_ObjList;      // replaces the first ship's init_objectives
 };
 
@@ -1131,9 +1140,7 @@ public:
 
 private:
     FixedString<0x30> m_Name;
-    Transform m_Placement;
-    bool m_Position;             // the line gives a position
-    bool m_Orientation;          // the line gives an orientation
+    ScriptPlacement m_Placement;
 };
 
 class CActSpawnFormation : public CAct
@@ -1145,9 +1152,7 @@ public:
 
 private:
     FixedString<0x30> m_Name;
-    Transform m_Placement;
-    bool m_Position;
-    bool m_Orientation;
+    ScriptPlacement m_Placement;
 };
 
 class CActSpawnLoot : public CAct
@@ -1159,9 +1164,7 @@ public:
 
 private:
     FixedString<0x30> m_Name;
-    Transform m_Placement;
-    bool m_Position;
-    bool m_Orientation;
+    ScriptPlacement m_Placement;
 };
 
 // Act_StartDialog: starts a mission dialog, optionally after a delay.

@@ -2746,15 +2746,29 @@ namespace
     }
 } // namespace
 
+ScriptPlacement::ScriptPlacement()
+{
+    TransformSetIdentity(Placement);
+}
+
+void ScriptPlacement::Parse(INIReader& reader, unsigned int firstValue)
+{
+    if (reader.IsValueEmpty(firstValue))
+        return;
+    HasPosition = true;
+    Placement.translation = reader.GetVector(firstValue);
+    if (reader.IsValueEmpty(firstValue + 3))
+        return;
+    HasOrientation = true;
+    Placement.rotation = ReadOrientation(reader, firstValue + 3);
+}
+
 // Retail: 0x06ec62b0
 CActSpawnShip::CActSpawnShip(CMissionScript* mission)
     : CAct(mission)
-    , m_Position(false)
-    , m_Orientation(false)
     , m_ObjList(0)
 {
     m_Name.Clear();
-    TransformSetIdentity(m_Placement);
 }
 
 // Retail: 0x06ec63f0
@@ -2764,14 +2778,7 @@ void CActSpawnShip::Parse(INIReader& reader)
     if (reader.IsValueEmpty(1))
         return;
     m_ObjList = CreateID(reader.GetValueString(1));
-    if (reader.IsValueEmpty(2))
-        return;
-    m_Position = true;
-    m_Placement.translation = reader.GetVector(2);
-    if (reader.IsValueEmpty(5))
-        return;
-    m_Orientation = true;
-    m_Placement.rotation = ReadOrientation(reader, 5);
+    m_Placement.Parse(reader, 2);
 }
 
 // "no_ol" keeps the record's objectives; an empty name also keeps its placement.
@@ -2788,13 +2795,13 @@ void CActSpawnShip::Execute()
     {
         if (m_ObjList != CreateID("no_ol"))
             group.Ships.front().InitObjectives.ID = m_ObjList;
-        if (m_Position)
+        if (m_Placement.HasPosition)
         {
             group.RelPos = false;
-            group.Position = m_Placement.translation;
+            group.Position = m_Placement.Placement.translation;
         }
-        if (m_Orientation)
-            group.Orientation = m_Placement.rotation;
+        if (m_Placement.HasOrientation)
+            group.Orientation = m_Placement.Placement.rotation;
     }
     m_Mission->SpawnMissionShipGroup(&group);
 }
@@ -2864,38 +2871,18 @@ void CActSpawnShipRel::Execute()
     }
 }
 
-// Helpers local to this file.
-namespace
-{
-    void ParseSpawnRecord(INIReader& reader, FixedString<0x30>* name, Transform* placement,
-                          bool* position, bool* orientation)
-    {
-        *name = reader.GetValueString(0);
-        if (reader.IsValueEmpty(1))
-            return;
-        *position = true;
-        placement->translation = reader.GetVector(1);
-        if (reader.IsValueEmpty(4))
-            return;
-        *orientation = true;
-        placement->rotation = ReadOrientation(reader, 4);
-    }
-} // namespace
-
 // Retail: 0x06ec6fc0
 CActSpawnSolar::CActSpawnSolar(CMissionScript* mission)
     : CAct(mission)
-    , m_Position(false)
-    , m_Orientation(false)
 {
-    TransformSetIdentity(m_Placement);
     m_Name.Clear();
 }
 
 // Retail: 0x06ec7450
 void CActSpawnSolar::Parse(INIReader& reader)
 {
-    ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
+    m_Name = reader.GetValueString(0);
+    m_Placement.Parse(reader, 1);
 }
 
 // Retail: 0x06ec7060
@@ -2909,30 +2896,29 @@ void CActSpawnSolar::Execute()
     }
     if (it == m_Mission->MissionSolars.end())
         return;
-    if (m_Position)
+    if (!m_Placement.HasPosition)
     {
-        if (!m_Orientation)
-            m_Placement.rotation = it->Orientation;
-        m_Mission->SpawnMissionSolar(m_Name, &m_Placement);
+        m_Mission->SpawnMissionSolar(m_Name, nullptr);
         return;
     }
-    m_Mission->SpawnMissionSolar(m_Name, nullptr);
+    Transform placement = m_Placement.Placement;
+    if (!m_Placement.HasOrientation)
+        placement.rotation = it->Orientation;
+    m_Mission->SpawnMissionSolar(m_Name, &placement);
 }
 
 // Retail: 0x06ec7130
 CActSpawnFormation::CActSpawnFormation(CMissionScript* mission)
     : CAct(mission)
-    , m_Position(false)
-    , m_Orientation(false)
 {
-    TransformSetIdentity(m_Placement);
     m_Name.Clear();
 }
 
 // Retail: 0x06ec7450
 void CActSpawnFormation::Parse(INIReader& reader)
 {
-    ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
+    m_Name = reader.GetValueString(0);
+    m_Placement.Parse(reader, 1);
 }
 
 // Retail: 0x06ec71d0
@@ -2943,32 +2929,30 @@ void CActSpawnFormation::Execute()
         return;
     for (CMissionShip& ship : it->Ships)
         ship.HitPoints = ship.OriginalHitPoints;
-    if (!m_Position)
+    if (!m_Placement.HasPosition)
     {
         m_Mission->SpawnMissionShipGroup(&*it);
         return;
     }
     MissionShipGroup group = *it;
-    group.Position = m_Placement.translation;
-    if (m_Orientation)
-        group.Orientation = m_Placement.rotation;
+    group.Position = m_Placement.Placement.translation;
+    if (m_Placement.HasOrientation)
+        group.Orientation = m_Placement.Placement.rotation;
     m_Mission->SpawnMissionShipGroup(&group);
 }
 
 // Retail: 0x06ec73f0
 CActSpawnLoot::CActSpawnLoot(CMissionScript* mission)
     : CAct(mission)
-    , m_Position(false)
-    , m_Orientation(false)
 {
     m_Name.Clear();
-    TransformSetIdentity(m_Placement);
 }
 
 // Retail: 0x06ec7450
 void CActSpawnLoot::Parse(INIReader& reader)
 {
-    ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
+    m_Name = reader.GetValueString(0);
+    m_Placement.Parse(reader, 1);
 }
 
 // Only a spawn in place stores the loot's id in the record.
@@ -2983,15 +2967,15 @@ void CActSpawnLoot::Execute()
     }
     if (it == m_Mission->MissionLoots.end())
         return;
-    if (!m_Position)
+    if (!m_Placement.HasPosition)
     {
         m_Mission->SpawnMissionLoot(&*it);
         return;
     }
     MissionLoot loot = *it;
-    loot.Info.Position = m_Placement.translation;
-    if (m_Orientation)
-        loot.Info.Orientation = m_Placement.rotation;
+    loot.Info.Position = m_Placement.Placement.translation;
+    if (m_Placement.HasOrientation)
+        loot.Info.Orientation = m_Placement.Placement.rotation;
     m_Mission->SpawnMissionLoot(&loot);
 }
 
