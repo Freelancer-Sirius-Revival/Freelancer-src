@@ -40,13 +40,7 @@ namespace
 // Retail: 0x062b1480
 bool CShip::GetTgtLeadFirePos(Vector& outPos) const
 {
-    IObjRW const* const targetObj = m_Target.Get();
-    if (targetObj != nullptr)
-    {
-        IObjInspect const* const targetInspect = targetObj;
-        return GetTgtLeadFirePos(targetInspect, outPos);
-    }
-    return GetTgtLeadFirePos(nullptr, outPos);
+    return GetTgtLeadFirePos(m_Target.Get(), outPos);
 }
 
 // Retail: 0x062b2300
@@ -196,14 +190,13 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
     return distSq < rangeSq;
 }
 
-// Only fighters and freighters count.
+// targeter is the ship that has or had this one as its target. Only fighters and freighters count.
 // Retail: 0x062b24d0
-void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
+void CShip::NotifySetTarget(CShip* targeter, bool isTarget)
 {
-    // targetShip is the ship that has or had this one as its target.
-    if ((targetShip->m_TypeBits & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
+    if ((targeter->m_TypeBits & (OBJ_FIGHTER | OBJ_FREIGHTER)) == 0)
         return;
-    WorldObjectID const targeterID = targetShip->GetID();
+    WorldObjectID const targeterID = targeter->GetID();
 
     if (isTarget)
     {
@@ -211,11 +204,11 @@ void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
         {
             if (watcher.Get() == nullptr)
             {
-                watcher.Watch(targetShip);
+                watcher.Watch(targeter);
                 return;
             }
         }
-        SimpleWatcher const temp(targetShip);
+        SimpleWatcher const temp(targeter);
         m_Targeters.push_back(temp);
         return;
     }
@@ -237,21 +230,11 @@ void CShip::SetSubTarget(unsigned short subTargetID)
 // Helpers local to this file.
 namespace
 {
-    double RoundedDistance(Vector const& to, Vector const& from)
+    // Rounded, so that the targeted enemy is not farther away than itself.
+    float Distance(Vector const& to, Vector const& from)
     {
-        float const x = (float)((double)to.x - from.x);
-        float const y = (float)((double)to.y - from.y);
-        float const z = (float)((double)to.z - from.z);
-        double const sum = (double)y * y + (double)z * z + (double)x * x;
-        return sqrt(sum);
-    }
-
-    double UnroundedDistance(Vector const& to, Vector const& from)
-    {
-        double const dx = (double)to.x - from.x;
-        double const dy = (double)to.y - from.y;
-        double const dz = (double)to.z - from.z;
-        return sqrt((dx * dx + dz * dz) + dy * dy);
+        Vector const delta = to - from;
+        return (float)sqrt((double)delta.y * delta.y + (double)delta.z * delta.z + (double)delta.x * delta.x);
     }
 } // namespace
 
@@ -263,113 +246,80 @@ IObjRW* CShip::HostileScanCandidate(BaseWatcher const& entry)
     return candidate;
 }
 
-// After the farthest enemy comes the nearest.
-// Retail: 0x062b1bf0
-IObjRW* CShip::NextEnemy()
+float CShip::DistanceToTargetedEnemy(float noEnemy) const
 {
-    IObjRW* best = nullptr;
-    float minAbove = ENEMY_SEARCH_FAR;
-    float currentDist = ENEMY_SEARCH_NEAR;
+    IObjRW const* const target = m_Target.Get();
+    if (target == nullptr || !IsEnemy(target))
+        return noEnemy;
+    return Distance(target->GetPosition(), m_Transform.translation);
+}
 
-    IObjRW const* const targetObj = m_Target.Get();
-    if (targetObj != nullptr && IsEnemy(targetObj))
-        currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_Transform.translation));
-
-    CEScanner const* const scanner =
-        static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
-
-    if (scanner != nullptr)
-    {
-        for (int i = 0; i < scanner->Scans.GetCount(); ++i)
-        {
-            IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
-            if (candidate == nullptr)
-                continue;
-            double const dist = RoundedDistance(candidate->GetPosition(), m_Transform.translation);
-            if (dist < minAbove && dist > currentDist)
-            {
-                minAbove = (float)dist;
-                best = candidate;
-            }
-        }
-        if (best != nullptr)
-            return best;
-    }
-
+IObjRW* CShip::FindNearestEnemyBeyond(float distance)
+{
+    CEScanner const* const scanner = CEScanner::Cast(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nullptr;
+
+    IObjRW* best = nullptr;
     float nearest = ENEMY_SEARCH_FAR;
-    for (int i = 0; i < scanner->Scans.GetCount(); ++i)
+    for (int index = 0; index < scanner->Scans.GetCount(); ++index)
     {
-        IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
+        IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[index]);
         if (candidate == nullptr)
             continue;
-        double const dist = UnroundedDistance(candidate->GetPosition(), m_Transform.translation);
-        if (dist < nearest)
+        float const candidateDistance = Distance(candidate->GetPosition(), m_Transform.translation);
+        if (candidateDistance > distance && candidateDistance < nearest)
         {
-            nearest = (float)dist;
+            nearest = candidateDistance;
             best = candidate;
         }
     }
     return best;
+}
+
+IObjRW* CShip::FindFarthestEnemyWithin(float distance)
+{
+    CEScanner const* const scanner = CEScanner::Cast(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    if (scanner == nullptr)
+        return nullptr;
+
+    IObjRW* best = nullptr;
+    float farthest = ENEMY_SEARCH_NEAR;
+    for (int index = 0; index < scanner->Scans.GetCount(); ++index)
+    {
+        IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[index]);
+        if (candidate == nullptr)
+            continue;
+        float const candidateDistance = Distance(candidate->GetPosition(), m_Transform.translation);
+        if (candidateDistance < distance && candidateDistance > farthest)
+        {
+            farthest = candidateDistance;
+            best = candidate;
+        }
+    }
+    return best;
+}
+
+// After the farthest enemy comes the nearest.
+// Retail: 0x062b1bf0
+IObjRW* CShip::NextEnemy()
+{
+    IObjRW* const next = FindNearestEnemyBeyond(DistanceToTargetedEnemy(ENEMY_SEARCH_NEAR));
+    return next != nullptr ? next : FindNearestEnemyBeyond(ENEMY_SEARCH_NEAR);
 }
 
 // After the nearest enemy comes the farthest.
 // Retail: 0x062b1f70
 IObjRW* CShip::PreviousEnemy()
 {
-    IObjRW* best = nullptr;
-    float maxBelow = ENEMY_SEARCH_NEAR;
-    float currentDist = ENEMY_SEARCH_FAR;
-
-    IObjRW const* const targetObj = m_Target.Get();
-    if (targetObj != nullptr && IsEnemy(targetObj))
-        currentDist = (float)(RoundedDistance(m_Target.Get()->GetPosition(), m_Transform.translation));
-
-    CEScanner const* const scanner =
-        static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
-
-    if (scanner != nullptr)
-    {
-        for (int i = 0; i < scanner->Scans.GetCount(); ++i)
-        {
-            IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
-            if (candidate == nullptr)
-                continue;
-            double const dist = RoundedDistance(candidate->GetPosition(), m_Transform.translation);
-            if (dist > maxBelow && dist < currentDist)
-            {
-                maxBelow = (float)dist;
-                best = candidate;
-            }
-        }
-        if (best != nullptr)
-            return best;
-    }
-
-    if (scanner == nullptr)
-        return nullptr;
-    float farthest = ENEMY_SEARCH_NEAR;
-    for (int i = 0; i < scanner->Scans.GetCount(); ++i)
-    {
-        IObjRW* const candidate = HostileScanCandidate(scanner->Scans.GetEntries()[i]);
-        if (candidate == nullptr)
-            continue;
-        double const dist = UnroundedDistance(candidate->GetPosition(), m_Transform.translation);
-        if (dist > farthest)
-        {
-            farthest = (float)dist;
-            best = candidate;
-        }
-    }
-    return best;
+    IObjRW* const previous = FindFarthestEnemyWithin(DistanceToTargetedEnemy(ENEMY_SEARCH_FAR));
+    return previous != nullptr ? previous : FindFarthestEnemyWithin(ENEMY_SEARCH_FAR);
 }
 
 // Retail: 0x062b1a40
 IObjRW* CShip::NextTarget(bool reverse)
 {
-    CEScanner const* const scanner =
-        static_cast<CEScanner const*>(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+    CEScanner const* const scanner = CEScanner::Cast(GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nullptr;
     int const count = scanner->Scans.GetCount();
@@ -398,7 +348,7 @@ IObjRW* CShip::NextTarget(bool reverse)
             index = count - 1;
         else if (index >= count)
             index = 0;
-        if (index < 0 || index >= count || index == current)
+        if (index == current)
             continue;
 
         IObjRW const* const candidate = WatchedObject(scanner->Scans.GetEntries()[index]);
