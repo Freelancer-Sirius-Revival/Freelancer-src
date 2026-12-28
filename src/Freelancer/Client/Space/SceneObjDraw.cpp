@@ -1169,9 +1169,7 @@ namespace
     // Without celestial bodies when the option PLANETS is off.
     void EnqueueLargeSolars(CSpaceCamera* cam)
     {
-        size_t it = 0;
-        for (CClientGameobj* go = ClientObjDB_LargeSolarFirst(&it); go != nullptr;
-             go = ClientObjDB_LargeSolarNext(&it))
+        for (CClientGameobj* const go : ClientObjDB_LargeSolars())
         {
             if (GetGameOption(GAME_OPT_PLANETS) == 0)
             {

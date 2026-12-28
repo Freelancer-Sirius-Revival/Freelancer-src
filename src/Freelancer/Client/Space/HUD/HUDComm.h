@@ -242,7 +242,6 @@ struct CommSlot
     bool Active = false;
     // The first message of the queue has ended the one before and plays when the channel is free.
     bool Interrupted = false;
-    bool Deferred = false;
 };
 
 // The noise of [HUD] static_txm over rect, in pixels.

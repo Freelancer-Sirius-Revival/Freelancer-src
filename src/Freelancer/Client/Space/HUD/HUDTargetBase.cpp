@@ -476,8 +476,18 @@ CObject* CObjectOfObjRW(IObjRW* objRW)
     return base != nullptr ? base->Cobject() : nullptr;
 }
 
+CObject const* CObjectOfObjRW(IObjRW const* objRW)
+{
+    return objRW != nullptr ? objRW->Cobject() : nullptr;
+}
+
 // Retail: 0x00543320
 CShip* HUDShipOfObjRw(IObjRW* objRw)
+{
+    return ObjectCast<CShip>(CObjectOfObjRW(objRw), CObject::CLASS_SHIP);
+}
+
+CShip const* HUDShipOfObjRw(IObjRW const* objRw)
 {
     return ObjectCast<CShip>(CObjectOfObjRW(objRw), CObject::CLASS_SHIP);
 }
@@ -1580,14 +1590,6 @@ CEquip* CHUDTargetBase::FindTargetEquip(unsigned short subID)
     {
         return nullptr;
     }
-    CObject* const object = CObjectOfObjRW(WatchedObject(CHUDItem::m_Target));
-    if (object == nullptr)
-    {
-        return nullptr;
-    }
-    if (!IsObjectClass(object, CObject::CLASS_SHIP))
-    {
-        return nullptr;
-    }
-    return static_cast<CEqObj*>(object)->GetEquipManager().FindByID(subID);
+    CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
+    return ship != nullptr ? ship->GetEquipManager().FindByID(subID) : nullptr;
 }

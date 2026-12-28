@@ -175,21 +175,6 @@ namespace
     Vector const MINIMIZED_FRAME_LOWERED = {-0.4105f, PANEL_ROW_LOWERED_Y, -1.0f};
     Vector const TOGGLE_OPEN_POSITION = {-0.375f, -0.27f, 0.0f};
 
-    CObject* CObjectOfObjRw(IObjRW* rw)
-    {
-        if (rw == nullptr)
-        {
-            return nullptr;
-        }
-        IObjInspectImpl const* const impl = static_cast<IObjInspectImpl*>(rw);
-        CBase const* const base = impl;
-        if (base == nullptr)
-        {
-            return nullptr;
-        }
-        return base->Cobject();
-    }
-
     bool IsGameobjDead(CClientGameobj const* gameobj)
     {
         return (gameobj->GetFlags() & GAMEOBJ_FLAG_DEAD) != 0;
@@ -285,14 +270,11 @@ namespace
     bool IsInCargoScanRange(IObjRW const* target)
     {
         IObjRW* const player = GetPlayerObjRW();
-        CObject* const playerObject = CObjectOfObjRw(player);
-        if (playerObject == nullptr || !IsObjectClass(playerObject, CObject::CLASS_SHIP))
-        {
+        CShip const* const ship = HUDShipOfObjRw(player);
+        if (ship == nullptr)
             return false;
-        }
-        CEqObj const* const playerEq = static_cast<CEqObj*>(playerObject);
         CEScanner const* const scanner =
-            CEScanner::Cast(playerEq->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
+            CEScanner::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
         return scanner != nullptr &&
                PositionDistance(target->GetPosition(), player->GetPosition()) <=
                    scanner->ScannerArch()->CargoScanRange;
@@ -752,11 +734,10 @@ void CHUDTarget::DrawViewObject()
     SetupViewCamera(GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK) != 0, VIEW_SCREEN_SHIFT);
 
     // A moon, planet or sun is drawn as a wire sphere.
-    CSimple* simple = nullptr;
-    CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
+    CSimple* const simple =
+        ObjectCast<CSimple>(CObjectOfObjRW(WatchedObject(m_ViewObject)), CObject::CLASS_SIMPLE);
+    if (simple != nullptr)
     {
-        simple = static_cast<CSimple*>(object);
         if ((simple->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
         {
             Win3DDisable(WIN3D_DEPTH_TEST);
@@ -791,11 +772,9 @@ void CHUDTarget::DrawViewObject()
     {
         return;
     }
-    if (simple == nullptr || !IsObjectClass(simple, CObject::CLASS_EQ_OBJ))
-    {
+    CEqObj const* const eqObj = ObjectCast<CEqObj>(simple, CObject::CLASS_EQ_OBJ);
+    if (eqObj == nullptr)
         return;
-    }
-    CEqObj const* const eqObj = static_cast<CEqObj*>(static_cast<CObject*>(simple));
     Vector where;
     if (!eqObj->GetSubObjCenterOfMass(m_SubTargetFlash.SubID, where))
     {
@@ -822,12 +801,10 @@ void CHUDTarget::UpdateLabels()
     m_ShipName->SetTextIDs(IDS_BLANK);
     m_SubtargetName->SetTextIDs(IDS_BLANK);
 
-    CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
-    {
+    CSimple const* const simple =
+        ObjectCast<CSimple>(CObjectOfObjRW(WatchedObject(m_ViewObject)), CObject::CLASS_SIMPLE);
+    if (simple == nullptr)
         return;
-    }
-    CSimple const* const simple = static_cast<CSimple*>(object);
 
     bool const show =
         m_Expanded && !CButtonMover::IsActive() && !CButtonScaler::IsActive();
@@ -839,7 +816,7 @@ void CHUDTarget::UpdateLabels()
         return;
     }
 
-    CShip const* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
+    CShip const* const ship = ObjectCast<CShip>(simple, CObject::CLASS_SHIP);
     bool const playerShip = ship != nullptr && ship->IsPlayer();
 
     // The name of a player has a font of its own and lies lower.
@@ -995,10 +972,8 @@ void CHUDTarget::OnClick(CWinControl const* sender)
     }
     else if (sender == m_RequestGroupButton)
     {
-        CObject* const object = CObjectOfObjRw(view);
-        if (GetPlayerObjRW() != nullptr && object != nullptr &&
-            IsObjectClass(object, CObject::CLASS_SHIP) &&
-            static_cast<CSimple*>(object)->GetOwnerPlayer() != NO_CLIENT_ID)
+        CShip const* const ship = HUDShipOfObjRw(view);
+        if (GetPlayerObjRW() != nullptr && ship != nullptr && ship->GetOwnerPlayer() != NO_CLIENT_ID)
             HUDPostCommand(USER_GROUP_INVITE, false);
     }
     else if (sender == m_CommButton)
@@ -1027,9 +1002,8 @@ void CHUDTarget::HailFromRadioKey()
     if (view == nullptr || player == nullptr)
         return;
 
-    CObject* const viewObject = CObjectOfObjRw(view);
-    if (viewObject == nullptr || !IsObjectClass(viewObject, CObject::CLASS_SHIP) ||
-        static_cast<CShip*>(viewObject)->IsPlayer())
+    CShip const* const ship = HUDShipOfObjRw(view);
+    if (ship == nullptr || ship->IsPlayer())
         return;
 
     StarSystemID const systemID = GetPlayerStarSystemID();
@@ -1197,10 +1171,9 @@ void CHUDTarget::DropInvalidTarget()
         return;
     }
 
-    CObject const* const object = gameobj->Cobject();
+    CShip const* const ship = HUDShipOfObjRw(gameobj);
     bool clear = false;
-    if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP) &&
-        static_cast<CEqObj const*>(object)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE)
+    if (ship != nullptr && ship->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE)
     {
         clear = true;
     }
@@ -1415,12 +1388,9 @@ bool CHUDTarget::OnEvent(unsigned msgID)
     {
         return false;
     }
-    CObject* const playerObject = CObjectOfObjRw(player);
-    if (playerObject == nullptr || !IsObjectClass(playerObject, CObject::CLASS_SHIP))
-    {
+    CShip* const playerShipObject = HUDShipOfObjRw(player);
+    if (playerShipObject == nullptr)
         return false;
-    }
-    CShip* const playerShipObject = static_cast<CShip*>(playerObject);
     CClientShipGameobj* const playerShip = static_cast<CClientShipGameobj*>(playerGameobj);
 
     switch (msgID)
@@ -1518,17 +1488,9 @@ void CHUDTarget::InviteTargetToGroup()
     CShip const* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
     if (ship == nullptr)
         return;
-    IObjRW const* const shipTarget = ship->GetTarget();
-    if (shipTarget == nullptr)
-        return;
-
-    CObject const* const targetObject = shipTarget->Cobject();
-    if (targetObject != nullptr && IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
-        static_cast<CSimple const*>(targetObject)->GetOwnerPlayer() != NO_CLIENT_ID)
-    {
-        GameClientID const owner = static_cast<CSimple const*>(targetObject)->GetOwnerPlayer();
-        NNGroupSendWireMessage(BaseGroupMessage::INVITE, ChatIDForPlayer(owner));
-    }
+    CShip const* const targetShip = HUDShipOfObjRw(ship->GetTarget());
+    if (targetShip != nullptr && targetShip->GetOwnerPlayer() != NO_CLIENT_ID)
+        NNGroupSendWireMessage(BaseGroupMessage::INVITE, ChatIDForPlayer(targetShip->GetOwnerPlayer()));
 }
 
 void CHUDTarget::OnTradeRequestEnded()
@@ -1543,16 +1505,10 @@ void CHUDTarget::RequestTrade()
     {
         return;
     }
-    CObject* const viewObjectPtr = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    if (viewObjectPtr == nullptr || !IsObjectClass(viewObjectPtr, CObject::CLASS_SIMPLE))
-    {
+    CSimple const* const simple =
+        ObjectCast<CSimple>(CObjectOfObjRW(WatchedObject(m_ViewObject)), CObject::CLASS_SIMPLE);
+    if (simple == nullptr || simple->GetOwnerPlayer() == NO_CLIENT_ID)
         return;
-    }
-    CSimple const* const simple = static_cast<CSimple*>(viewObjectPtr);
-    if (simple->GetOwnerPlayer() == NO_CLIENT_ID)
-    {
-        return;
-    }
     g_Server->RequestTrade(GetPlayerConnectionID(), simple->GetOwnerPlayer());
     s_TradeRequested = true;
     RenderDisplayList const* const ownerName =
@@ -1658,7 +1614,7 @@ void CHUDTarget::UpdateButtons(bool full)
         UpdateLabels();
     }
 
-    CObject const* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
+    CObject const* const viewCObject = CObjectOfObjRW(WatchedObject(m_ViewObject));
     CShip const* const viewShip = ObjectCast<CShip>(viewCObject, CObject::CLASS_SHIP);
     bool const loot = viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_LOOT);
     if (full)
@@ -1740,8 +1696,7 @@ void CHUDTarget::UpdateScanButton(CShip const* viewShip)
 // Retail: 0x004e27e0
 void CHUDTarget::UpdateTradeButton()
 {
-    CObject const* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    CSimple const* const viewShip = ObjectCast<CSimple>(viewCObject, CObject::CLASS_SHIP);
+    CShip const* const viewShip = HUDShipOfObjRw(WatchedObject(m_ViewObject));
     float distance = SCAN_DEFAULT_DISTANCE;
     IObjRW const* const player = GetPlayerObjRW();
     bool withdraw = true;
@@ -1833,10 +1788,10 @@ void CHUDTarget::StepSubTarget(int step)
 int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
 {
     map->clear();
-    CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
+    CEqObj* const eqObj =
+        ObjectCast<CEqObj>(CObjectOfObjRW(WatchedObject(m_ViewObject)), CObject::CLASS_EQ_OBJ);
+    if (eqObj != nullptr)
     {
-        CEqObj* const eqObj = static_cast<CEqObj*>(object);
         ArchGrpTraverser groupWalk;
         while (ArchGroup const* group = eqObj->GetArchGroups().Traverse(groupWalk))
         {
@@ -1863,7 +1818,7 @@ std::wstring CHUDTarget::GetSubTargetName() const
     if (m_SubTargetFlash.SubID == SUBOBJ_ID_NONE)
         return std::wstring();
     CEqObj const* const eqObj =
-        ObjectCast<CEqObj>(CObjectOfObjRw(WatchedObject(m_ViewObject)), CObject::CLASS_EQ_OBJ);
+        ObjectCast<CEqObj>(CObjectOfObjRW(WatchedObject(m_ViewObject)), CObject::CLASS_EQ_OBJ);
     if (eqObj == nullptr)
         return std::wstring();
 

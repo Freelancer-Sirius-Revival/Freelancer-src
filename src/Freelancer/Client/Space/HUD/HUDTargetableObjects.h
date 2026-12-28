@@ -178,7 +178,6 @@ private:
                             ColorRGBA8 const& color);
     void DrawReticleCorners(Vector const& p, Vector const& corner, float scale, ColorRGBA8 const& color);
     void DrawWaypointTile(Vector const& p, float scale, ColorRGBA8 const& color);
-    void DrawReticleBars(Transform const& reticle, HUDTargetBars const& bars);
     void DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, Vector const& p, float scale,
                            bool waypointObject);
     void DrawShipToughness(IObjRW const* object, Vector const& p, float scale);
@@ -192,7 +191,6 @@ private:
                                float size);
     void DrawContactArrow(HUDContactRecord const* record, Vector const& arrowPos, ColorRGBA8 const& color,
                           float angle);
-    void DrawOffScreenTargetBars(IObjRW const* object, Transform const& arrowXform);
     // Also gives asteroids that move a lead mark.
     void CollectLeadMarkers();
     void DrawLeadMarkers();

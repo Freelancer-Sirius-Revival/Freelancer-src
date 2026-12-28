@@ -288,12 +288,9 @@ void CHUDTargetableObjects::DrawTargetReticle()
             continue;
         Vector const point = ReticleLabelPoint(
             record.Screen.x, record.Screen.y - record.ScreenRadius - PLAYER_NAME_GAP);
-        CObject const* const object = contact->Cobject();
-        if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
-            continue;
-        CShip const* const ship = static_cast<CShip const*>(object);
-
-        DrawPlayerNameLabel(ship, point);
+        CShip const* const ship = HUDShipOfObjRw(contact);
+        if (ship != nullptr)
+            DrawPlayerNameLabel(ship, point);
     }
 
     IObjRW const* const shipTarget = playerShip->GetTarget();
@@ -329,13 +326,8 @@ void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW const* shipTarget)
         if (gameobj != nullptr)
             targetRecord.WatchListed = gameobj->GetWatchListed();
     }
-    CObject const* const targetObject = shipTarget->Cobject();
-    if (targetObject != nullptr &&
-        IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
-        static_cast<CShip const*>(targetObject)->IsPlayer())
-    {
-        targetRecord.PlayerShip = true;
-    }
+    CShip const* const targetShip = HUDShipOfObjRw(shipTarget);
+    targetRecord.PlayerShip = targetShip != nullptr && targetShip->IsPlayer();
 
     Vector const center = shipTarget->GetCenterOfMass();
     Vector partCenter;
@@ -384,27 +376,27 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
 // Helpers local to this file.
 namespace
 {
-    void EmitReticleBarQuad(HUDMeshRect const& rect, float fraction, bool fill)
+    // The whole bar with a fraction of 1.
+    void EmitBarQuad(HUDMeshRect const& rect, float fraction, BarPlane plane)
     {
-        float const right = rect.Left + (fill ? fraction * rect.Width : rect.Width);
-        Win3DVertex3f(rect.Left, rect.Bottom, 0.0f);
-        Win3DVertex3f(right, rect.Bottom, 0.0f);
-        Win3DVertex3f(right, rect.Top, 0.0f);
-        Win3DVertex3f(rect.Left, rect.Top, 0.0f);
+        float const right = rect.Left + fraction * rect.Width;
+        float const corners[4][2] = {{rect.Left, rect.Bottom}, {right, rect.Bottom}, {right, rect.Top}, {rect.Left, rect.Top}};
+        for (float const* const corner : corners)
+        {
+            if (plane == BarPlane::XY)
+                Win3DVertex3f(corner[0], corner[1], 0.0f);
+            else
+                Win3DVertex3f(corner[0], 0.0f, corner[1]);
+        }
     }
 
-    void SetReticleBarColor(ColorRGBA8 const& colour, bool dimmed)
+    void DrawBarFrame(HUDMeshRect const& rect, ColorRGBA8 const& colour, BarPlane plane)
     {
-        if (dimmed)
-        {
-            Win3DColor4Ub((unsigned char)(((int)colour.r * 3) / 4),
-                          (unsigned char)(((int)colour.g * 3) / 4),
-                          (unsigned char)(((int)colour.b * 3) / 4), 0xff);
-        }
-        else
-        {
-            Win3DColor4Ub(colour.r, colour.g, colour.b, 0xff);
-        }
+        Win3DBegin(WIN3D_LINE_LOOP);
+        Win3DColor3Ub((unsigned char)(colour.r * 3 / 4), (unsigned char)(colour.g * 3 / 4),
+                      (unsigned char)(colour.b * 3 / 4));
+        EmitBarQuad(rect, 1.0f, plane);
+        Win3DEnd();
     }
 
     Vector WithY(Vector const& p, float y)
@@ -510,7 +502,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW const* object, HUDContactR
     reticle.translation = p;
     if (waypoint)
         reticle.translation += Vector{WAYPOINT_BARS_OFFSET_X, -WAYPOINT_BARS_OFFSET_Y, 0.0f};
-    DrawReticleBars(reticle, GetTargetBars(object->Cobject()));
+    DrawTargetBars(GetTargetBars(object->Cobject()), m_ReticleHealthRect, m_ReticleShieldsRect, reticle, BarPlane::XY);
 
     // A waypoint has only the range and its name.
     float const reticleHeight = m_ReticleRect.Top;
@@ -594,45 +586,34 @@ void CHUDTargetableObjects::DrawWaypointTile(Vector const& p, float scale, Color
     NNMontageDrawTileAt(m_WaypointTarget, &p, waypointColor, size, MONTAGE_MIRROR_NONE, 0.0f);
 }
 
-void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, HUDTargetBars const& bars)
+void DrawTargetBars(HUDTargetBars const& bars, HUDMeshRect const& healthRect, HUDMeshRect const& shieldRect,
+                    Transform const& place, BarPlane plane)
 {
-    // The bars are drawn with the transform of the reticle: background, fill and frame.
-    Transform const modelView = MultiplyTransforms(reticle, Win3DGetCamera()->WorldXform);
+    Transform const modelView = MultiplyTransforms(place, Win3DGetCamera()->WorldXform);
     Win3DBindModelview(nullptr, &modelView);
     Win3DBegin(WIN3D_QUADS);
-    Win3DColor4Ub(0, 0, 0, 0xff);
-
+    Win3DColor3Ub(0, 0, 0);
     if (bars.HasHealth)
-        EmitReticleBarQuad(m_ReticleHealthRect, 0.0f, false);
+        EmitBarQuad(healthRect, 1.0f, plane);
     if (bars.HasShield)
-        EmitReticleBarQuad(m_ReticleShieldsRect, 0.0f, false);
+        EmitBarQuad(shieldRect, 1.0f, plane);
 
     if (bars.HasHealth && bars.Health > 0.0f)
     {
-        SetReticleBarColor(NN_PALETTE_RED, false);
-        EmitReticleBarQuad(m_ReticleHealthRect, bars.Health, true);
+        Win3DColor3Ub(NN_PALETTE_RED.r, NN_PALETTE_RED.g, NN_PALETTE_RED.b);
+        EmitBarQuad(healthRect, bars.Health, plane);
     }
     if (bars.HasShield && bars.Shield > 0.0f)
     {
-        SetReticleBarColor(NN_PALETTE_BLUE, false);
-        EmitReticleBarQuad(m_ReticleShieldsRect, bars.Shield, true);
+        Win3DColor3Ub(NN_PALETTE_BLUE.r, NN_PALETTE_BLUE.g, NN_PALETTE_BLUE.b);
+        EmitBarQuad(shieldRect, bars.Shield, plane);
     }
     Win3DEnd();
 
     if (bars.HasHealth)
-    {
-        Win3DBegin(WIN3D_LINE_LOOP);
-        SetReticleBarColor(NN_PALETTE_RED, true);
-        EmitReticleBarQuad(m_ReticleHealthRect, 0.0f, false);
-        Win3DEnd();
-    }
+        DrawBarFrame(healthRect, NN_PALETTE_RED, plane);
     if (bars.HasShield)
-    {
-        Win3DBegin(WIN3D_LINE_LOOP);
-        SetReticleBarColor(NN_PALETTE_BLUE, true);
-        EmitReticleBarQuad(m_ReticleShieldsRect, 0.0f, false);
-        Win3DEnd();
-    }
+        DrawBarFrame(shieldRect, NN_PALETTE_BLUE, plane);
 }
 
 // The label is kept while the object, the amount of loot and the visit state are the same. The

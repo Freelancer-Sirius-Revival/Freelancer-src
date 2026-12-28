@@ -1490,15 +1490,19 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     }
     int const best = MaxVoicePriority(&head);
 
-    // A message with a negative priority is dropped while a higher one plays.
-    bool droppedFlag = false;
-    if (best < 0 && slot->Active && best < slot->Priority)
+    auto const dropHead = [this, slot]
     {
         CommMessage dropped;
         slot->Inbox.Pop(&dropped);
-        droppedFlag = true;
         dropped.Result = CommResult::CANCELLED;
         CommCancelled(&dropped);
+    };
+
+    // A message with a negative priority is dropped while a higher one plays.
+    if (best < 0 && slot->Active && best < slot->Priority)
+    {
+        dropHead();
+        return;
     }
     // A higher message ends one with a negative priority.
     if (slot->Active && !slot->Interrupted && slot->Priority < 0 && best > slot->Priority && IsAudible(&head))
@@ -1506,30 +1510,15 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
         slot->Channel->Cancel();
         slot->Interrupted = true;
     }
-    if (droppedFlag)
-    {
-        return;
-    }
     if (finished)
     {
         slot->Inbox.Pop(&head);
         Dispatch(slot, &head);
-        slot->Deferred = false;
+        return;
     }
-    else if (slot->Interrupted || best > g_CommConsts.CommConflictPriorityCutoff)
-    {
-        if (!slot->Deferred)
-        {
-            slot->Deferred = true;
-        }
-    }
-    else
-    {
-        CommMessage dropped;
-        slot->Inbox.Pop(&dropped);
-        dropped.Result = CommResult::CANCELLED;
-        CommCancelled(&dropped);
-    }
+    // A message that is important enough waits, the others are dropped.
+    if (!slot->Interrupted && best <= g_CommConsts.CommConflictPriorityCutoff)
+        dropHead();
 }
 
 // The talking head only for a message to the player with a costume, and not under the letterbox.

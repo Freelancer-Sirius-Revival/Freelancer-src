@@ -568,41 +568,23 @@ void CHUD_ContactList::AddShipContacts(IObjRW const* player, Vector const& playe
         {
             continue;
         }
-        // Players also outside of the range.
-        IObjRW const* const gameobjRw = gameobj;
-        bool inRange = false;
-        if (gameobjRw != player)
-        {
-            inRange = LengthSquaredX87(ship->GetPosition() - playerPos) < rangeSq;
-        }
-        if (!inRange && (!ship->IsPlayer() || gameobjRw == player))
-        {
+        if (gameobj == player)
             continue;
-        }
+        bool const isPlayer = ship->IsPlayer();
+        bool const inRange = LengthSquaredX87(ship->GetPosition() - playerPos) < rangeSq;
+        if (!inRange && !isPlayer)
+            continue;
 
         AttitudeClass const attitude = gameobj->GetCachedAttitude();
-        if (!ship->IsPlayer())
+        if (isPlayer)
         {
-            int const vibe = (int)ship->GetVibe();
-            ReputationGroupID group = NO_AFFILIATION;
-            if (Reputation::Vibe::GetAffiliation(vibe, group, false) != VIBE_RESULT_OK ||
-                group == NO_AFFILIATION)
-            {
-                continue;
-            }
-        }
-        if (ship->IsPlayer())
-        {
-            bool const playersShown =
-                m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL ||
-                m_FilterMode == CONTACT_FILTER_SHIPS;
-            if (!playersShown)
-            {
-                continue;
-            }
-            m_Contacts.push_back(HUDContactEntry(OtherPlayerKind(ship), gameobjRw));
+            m_Contacts.push_back(HUDContactEntry(OtherPlayerKind(ship), gameobj));
             continue;
         }
+        ReputationGroupID group = NO_AFFILIATION;
+        if (Reputation::Vibe::GetAffiliation((int)ship->GetVibe(), group, false) != VIBE_RESULT_OK ||
+            group == NO_AFFILIATION)
+            continue;
         ContactKind const kind = NPCShipKind(ship);
         // Hostile ships are shown with every filter for ships, freighters and fighters only when
         // their key allows it.
@@ -617,7 +599,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW const* player, Vector const& playe
         }
         if (hostileShown || m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL)
         {
-            m_Contacts.push_back(HUDContactEntry(kind, gameobjRw));
+            m_Contacts.push_back(HUDContactEntry(kind, gameobj));
         }
     }
 }
@@ -671,9 +653,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
 void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, float rangeLimit,
                                       WorldObjectID excludeID)
 {
-    size_t largeIt = 0;
-    for (CClientGameobj* gameobj = ClientObjDB_LargeSolarFirst(&largeIt); gameobj != nullptr;
-         gameobj = ClientObjDB_LargeSolarNext(&largeIt))
+    for (CClientGameobj* const gameobj : ClientObjDB_LargeSolars())
     {
         CSolar const* const solar = ObjectCast<CSolar>(CObjectOfObjRW(gameobj), CObject::CLASS_SOLAR);
         if (solar == nullptr || solar->GetID() == excludeID)
