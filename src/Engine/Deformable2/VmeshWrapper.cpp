@@ -3,7 +3,6 @@
 // Retail: Deformable2.dll.
 
 #include "Deformable2Internal.h"
-#include "DeformMath.h"
 #include "Render/Slots.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"

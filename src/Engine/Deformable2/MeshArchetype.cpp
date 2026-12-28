@@ -3,7 +3,6 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp and DeformablePart.cpp.
 
 #include "Deformable2Internal.h"
-#include "DeformMath.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Render/Slots.h"
@@ -446,8 +445,7 @@ void CMeshArchetype::FitBoundSphere()
     unsigned int maxY = 0;
     unsigned int minZ = 0;
     unsigned int maxZ = 0;
-    unsigned int index = 1;
-    while (index < count)
+    for (unsigned int index = 1; index < count; ++index)
     {
         const float* const p = points + index * 3;
         if ((double)p[0] < points[minX * 3])
@@ -462,7 +460,6 @@ void CMeshArchetype::FitBoundSphere()
             minZ = index;
         else if ((double)p[2] > points[maxZ * 3 + 2])
             maxZ = index;
-        index += 1;
     }
     const float dx = points[maxX * 3] - points[minX * 3];
     const float dy = points[maxY * 3 + 1] - points[minY * 3 + 1];
@@ -479,8 +476,7 @@ void CMeshArchetype::FitBoundSphere()
     m_SphereRadius = (float)radius;
     float radiusSq = (float)(radius * radius);
 
-    index = 0;
-    while (index < count)
+    for (unsigned int index = 0; index < count; ++index)
     {
         const float* const p = points + index * 3;
         const Vector d = {p[0] - m_SphereCenter.x, p[1] - m_SphereCenter.y,
@@ -507,7 +503,6 @@ void CMeshArchetype::FitBoundSphere()
                               (float)((double)blend.y * inv),
                               (float)((double)blend.z * inv)};
         }
-        index += 1;
     }
 }
 

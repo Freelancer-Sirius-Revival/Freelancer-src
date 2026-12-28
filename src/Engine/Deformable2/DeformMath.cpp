@@ -4,9 +4,6 @@
 
 #include "DeformMath.h"
 #include "Math/X87Trig.h"
-#include "X86Math/X86Math.h"
-
-#include <cmath>
 
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
 {

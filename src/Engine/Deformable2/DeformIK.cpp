@@ -5,22 +5,15 @@
 
 #include "Deformable2Internal.h"
 #include "DeformMath.h"
-#include "EyeMaterial.h"
 #include "Render/ICamera.h"
-#include "Decomp/MsvcrtCompat.h"
 #include "Math/X87Trig.h"
 #include "X86Math/X86Math.h"
 
 #include <cstddef>
-#include <cstdarg>
 #include <cfloat>
 #include <cmath>
-#include <cstdint>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <map>
-#include <new>
 #include <vector>
 
 // Constants local to this file.
@@ -435,7 +428,7 @@ namespace
             // Find the start of the part that is not split yet. SuperDiagonal[0] is always 0.
             bool cancel = true;
             int l = k;
-            while (l >= 0)
+            for (; l >= 0; --l)
             {
                 if (SvdIsNegligible(SvdAbs(s.SuperDiagonal[l]), s.Norm))
                 {
@@ -444,7 +437,6 @@ namespace
                 }
                 if (SvdIsNegligible(SvdAbs(s.SingularValues[l - 1]), s.Norm))
                     break;
-                l -= 1;
             }
             if (cancel)
                 CancelSuperDiagonal(s, l, k);
@@ -552,14 +544,12 @@ void SvdMatrix::PseudoInverse(SvdMatrix* out)
     if (!SvdCmp(&work.m_Cell[0][0], w, &v.m_Cell[0][0]))
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "svdcmp: didnt approach a finite soln.");
 
-    int index = 0;
-    while (index < n)
+    for (int index = 0; index < n; ++index)
     {
         if ((double)w[index] < SVD_MIN_SINGULAR_VALUE)
             w[index] = 0.0f;
         else
             w[index] = (float)(1.0 / (double)w[index]);
-        index += 1;
     }
 
     SvdMatrix scaled;
@@ -624,8 +614,7 @@ void CIkEvent::Stop()
     while (cursor != m_StartJoint)
     {
         g_Services.Animation->UnregisterHandle((unsigned long)cursor);
-        cursor = (int)((ptrdiff_t)(
-            g_Services.Engine->GetInstanceParent(cursor)));
+        cursor = g_Services.Engine->GetInstanceParent(cursor);
     }
 }
 
@@ -926,7 +915,6 @@ namespace
     }
 } // namespace
 
-
 // Retail: 0x065fbf40
 CIkEvent::~CIkEvent()
 {
@@ -982,8 +970,7 @@ namespace
 // Stores the rotations relative to the joint above.
 void CIkEvent::WriteQuats(const IkDlsFrame* frame)
 {
-    int joint = 0;
-    while (joint < frame->JointIters)
+    for (int joint = 0; joint < frame->JointIters; ++joint)
     {
         if (!m_Joints[joint].Locked)
         {
@@ -991,7 +978,6 @@ void CIkEvent::WriteQuats(const IkDlsFrame* frame)
                 MultiplyMatrices(Transpose(frame->NewRot[joint]), frame->NewRot[joint + 1]);
             m_Joints[joint].Rotation = MatrixToQuaternion(local);
         }
-        joint += 1;
     }
 }
 
@@ -1068,18 +1054,14 @@ void SvdMatrix::MulVec(const IkVec* vec, IkVec* out) const
 void SvdMatrix::Damp(float damp)
 {
     const float lam2 = (float)((double)damp * (double)damp);
-    int row = 0;
-    while (row < m_RowCount)
+    for (int row = 0; row < m_RowCount; ++row)
     {
-        int col = 0;
-        while (col < m_ColCount)
+        for (int col = 0; col < m_ColCount; ++col)
         {
             if (row == col)
                 m_Cell[row][col] = (float)((double)lam2 +
                                                          (double)m_Cell[row][col]);
-            col += 1;
         }
-        row += 1;
     }
 }
 
@@ -1087,8 +1069,7 @@ void SvdMatrix::Damp(float damp)
 void CIkEvent::FillRestPull(const IkDlsFrame* frame, float* pull)
 {
     float* cursor = pull;
-    int joint = 0;
-    while (joint < frame->JointIters)
+    for (int joint = 0; joint < frame->JointIters; ++joint)
     {
         if (!m_Joints[joint].Locked)
         {
@@ -1097,7 +1078,6 @@ void CIkEvent::FillRestPull(const IkDlsFrame* frame, float* pull)
                                                MatrixToQuaternion(rest)));
             cursor += 3;
         }
-        joint += 1;
     }
 }
 
@@ -1157,8 +1137,7 @@ void CIkEvent::FillJacobian(IkDlsFrame* frame)
 {
     float* const cells = frame->J.Cells();
     int col = 0;
-    int link = 1;
-    while (link <= frame->JointIters)
+    for (int link = 1; link <= frame->JointIters; ++link)
     {
         if (frame->Pos)
         {
@@ -1181,7 +1160,6 @@ void CIkEvent::FillJacobian(IkDlsFrame* frame)
             IkDlsWriteIdentity(cells, col + SVD_MAX_DIM * frame->PosDim);
         if (!m_Joints[link - 1].Locked)
             col += 3;
-        link += 1;
     }
 }
 

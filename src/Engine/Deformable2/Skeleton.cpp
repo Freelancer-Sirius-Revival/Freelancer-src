@@ -3,7 +3,6 @@
 // Retail: Deformable2.dll, Src\Deformable2\Deformable.cpp.
 
 #include "Deformable2Internal.h"
-#include "DeformMath.h"
 #include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 
@@ -32,12 +31,10 @@ Skeleton::Skeleton()
 // Retail: 0x065f10c0
 void Skeleton::DestroyHandles()
 {
-    int index = 0;
-    while (index < BoneCount)
+    for (int index = 0; index < BoneCount; ++index)
     {
         g_Services.Engine->ReleaseHandle(
             Bones[index].Archetype);
-        index += 1;
     }
     g_Services.Engine->ReleaseHandle(EngineHandle);
 }
@@ -232,8 +229,7 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
     if (rootInst == INVALID_INSTANCE_INDEX)
         return true;
 
-    int boneIndex = 0;
-    while (boneIndex < m_Skeleton->BoneCount)
+    for (int boneIndex = 0; boneIndex < m_Skeleton->BoneCount; ++boneIndex)
     {
         if (m_BoneSlots[boneIndex].Instance == INVALID_INSTANCE_INDEX)
         {
@@ -242,7 +238,6 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
             CBoneRuntime* slot = BindOneBoneRuntime(boneIndex, boneInst);
             slot->Flags = (unsigned char)(slot->Flags | (unsigned int)BONE_FLAG_TRACK_SETTERS);
         }
-        boneIndex += 1;
     }
     return true;
 }

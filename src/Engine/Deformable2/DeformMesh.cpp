@@ -3,25 +3,12 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformableMesh.cpp.
 
 #include "Deformable2Internal.h"
-#include "EyeMaterial.h"
-#include "Render/ICamera.h"
-#include "Decomp/MsvcrtCompat.h"
 
-#include <cstddef>
-#include <cfloat>
-#include <cmath>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
 #include <map>
-#include <new>
-#include <vector>
-
 
 // Helpers local to this file.
 namespace
 {
-
     // The map holds no references.
     std::map<unsigned long, CDeformMesh*> s_MeshCache;
 } // namespace

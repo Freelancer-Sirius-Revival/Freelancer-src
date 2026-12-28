@@ -3,25 +3,18 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp.
 
 #include "Deformable2Internal.h"
-#include "DeformMath.h"
-#include "EyeMaterial.h"
 #include "Render/ICamera.h"
-#include "Decomp/MsvcrtCompat.h"
 #include "Decomp/TextBuffer.h"
 #include "Math/X87Trig.h"
 #include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdarg>
 #include <cfloat>
 #include <cmath>
-#include <cstdint>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
-#include <new>
 #include <vector>
 
 // Constants local to this file.
@@ -271,10 +264,8 @@ bool CDeformInstance::LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHo
         rootFs->FindClose(finder);
     }
     entry->LODCount = loadedCount;
-    if (loadedCount > 0 && !part.BindMeshes(holder, loaded, loadedCount))
-    {
-        FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "warning: couldnt create part.");
-    }
+    if (loadedCount > 0)
+        part.BindMeshes(holder, loaded, loadedCount);
     return loadedCount > 0;
 }
 
@@ -346,7 +337,6 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
     if (rootFs != nullptr)
     {
         rootFs->Release();
-        rootFs = nullptr;
     }
     if (failure == nullptr)
         return true;
@@ -386,8 +376,7 @@ void CDeformInstance::DestroyUnattachedBones()
     for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
     {
         FLODHolder const* lod = m_Parts[partIndex].LOD;
-        int bone = 1;
-        while (bone < lod->GetBindCursor())
+        for (int bone = 1; bone < lod->GetBindCursor(); ++bone)
         {
             CBoneRuntime* slot = &lod->GetBoneSlots()[bone];
             if (g_Services.Engine->GetInstanceParent(slot->Instance) == INVALID_INSTANCE_INDEX)
@@ -395,7 +384,6 @@ void CDeformInstance::DestroyUnattachedBones()
                 g_Services.Engine->DestroyInstance(slot->Instance);
                 slot->Instance = INVALID_INSTANCE_INDEX;
             }
-            bone += 1;
         }
     }
 }
@@ -444,17 +432,15 @@ InstanceIndex CDeformInstance::RootBoneInstance() const
     return RootBone().Instance;
 }
 
-
-// *outLOD is the SphereClass of the character: SPHERE_STRADDLING when its parts differ.
+// *outVisibility is the SphereClass of the character: SPHERE_STRADDLING when its parts differ.
 // Retail: 0x065f4070
-void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, void* renderArg,
+void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outVisibility, void* renderArg,
                                 unsigned long flags)
 {
-    *outLOD = 0;
+    *outVisibility = 0;
     if (m_PartCount <= 0)
         return;
-    int index = 0;
-    do
+    for (int index = 0; index < m_PartCount; ++index)
     {
         DeformPart* const part = &m_Parts[index];
         float radius = 0.0f;
@@ -470,31 +456,29 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
         if (rank > SPHERE_TOO_SMALL)
             part->DrawLive(camera, renderArg);
         if (index == 0)
-            *outLOD = rank;
-        else if (*outLOD != rank)
+            *outVisibility = rank;
+        else if (*outVisibility != rank)
         {
-            if (*outLOD < rank)
-                *outLOD = rank;
-            if (*outLOD >= SPHERE_STRADDLING)
-                *outLOD = SPHERE_STRADDLING;
+            if (*outVisibility < rank)
+                *outVisibility = rank;
+            if (*outVisibility >= SPHERE_STRADDLING)
+                *outVisibility = SPHERE_STRADDLING;
         }
-        index += 1;
-    } while (index < m_PartCount);
+    }
 
-    if (*outLOD < SPHERE_STRADDLING)
+    if (*outVisibility < SPHERE_STRADDLING)
         return;
     const InstanceIndex bone = RootBoneInstance();
     const int rank = g_Services.Renderer->RenderInstance(
         camera, bone, 1.0f, flags | DRAW_NO_CULL | DRAW_PICK_SWITCH, nullptr, renderArg);
-    if (*outLOD == rank)
+    if (*outVisibility == rank)
         return;
 
-    if (*outLOD < rank)
-        *outLOD = rank;
-    if (*outLOD >= SPHERE_STRADDLING)
-        *outLOD = SPHERE_STRADDLING;
+    if (*outVisibility < rank)
+        *outVisibility = rank;
+    if (*outVisibility >= SPHERE_STRADDLING)
+        *outVisibility = SPHERE_STRADDLING;
 }
-
 
 // Helpers local to this file.
 namespace
@@ -521,7 +505,7 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     SweepExpiredList();
     if (m_Parts == nullptr)
         return -1;
-    const int boneHandle = (int)((ptrdiff_t)(RootBone().Instance));
+    const int boneHandle = RootBone().Instance;
     if (sinkContext == nullptr)
         sinkContext = m_DefaultSinkContext;
     const int handle = (int)(g_Services.Animation->PlayScript(animScript, boneHandle, animName, this,
@@ -764,7 +748,7 @@ namespace
         while (joint != end)
         {
             g_Services.Animation->UnregisterHandle((unsigned long)joint);
-            joint = (int)((ptrdiff_t)(g_Services.Engine->GetInstanceParent(joint)));
+            joint = g_Services.Engine->GetInstanceParent(joint);
         }
     }
 } // namespace
@@ -791,12 +775,10 @@ bool CDeformInstance::CollectJointChain(const DeformAimDesc& aim, std::vector<in
             g_Services.Animation->RegisterHandle((unsigned long)cursor);
         }
         chain.push_back(cursor);
-        const InstanceIndex cursorInstance = cursor;
-        const int parent = (int)((ptrdiff_t)(g_Services.Engine->GetInstanceParent(cursorInstance)));
-        const EngineJointBlock* relative = g_Services.Engine->GetInstanceRelative(cursorInstance);
+        const EngineJointBlock* relative = g_Services.Engine->GetInstanceRelative(cursor);
         if (relative->Type == JOINT_TYPE_SPHERE)
             *sphereAxis = Length(relative->ChildPos) > MIN_SPHERE_AXIS_LENGTH;
-        cursor = parent;
+        cursor = g_Services.Engine->GetInstanceParent(cursor);
     }
     jointIDs->assign(chain.rbegin(), chain.rend());
     return true;
@@ -808,7 +790,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
 {
     int rootInstance = -1;
     if (m_Parts != nullptr)
-        rootInstance = (int)((ptrdiff_t)(RootBone().Instance));
+        rootInstance = RootBone().Instance;
 
     std::vector<int> jointIDs;
     bool sphereAxis = false;
@@ -869,12 +851,10 @@ bool CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
         return false;
     }
 
-    int partIndex = 0;
-    while (partIndex < m_PartCount)
+    for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
     {
         FLODHolder const* lod = m_Parts[partIndex].LOD;
-        int bone = 0;
-        while (bone < lod->GetBindCursor())
+        for (int bone = 0; bone < lod->GetBindCursor(); ++bone)
         {
             HardpointWalkCtx ctx;
             ctx.UserFn = userFn;
@@ -884,9 +864,7 @@ bool CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
                 &HardpointWalkCallback,
                 (ptrdiff_t)(lod->GetSkeleton()->Bones[bone].Archetype),
                 &ctx);
-            bone += 1;
         }
-        partIndex += 1;
     }
     if (hardpoint != nullptr)
         hardpoint->Release();
@@ -896,27 +874,20 @@ bool CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
 // A new mesh is skinned at once, and with it all other parts.
 void CDeformInstance::SelectLODs(float dt, const int* lodIDs)
 {
-    unsigned char changed = 0;
-    int index = 0;
-    while (index < m_PartCount)
+    bool changed = false;
+    for (int index = 0; index < m_PartCount; ++index)
     {
-        changed = (unsigned char)(
-            changed | m_Parts[index].SelectLOD(lodIDs[index]));
-        index += 1;
+        if (m_Parts[index].SelectLOD(lodIDs[index]))
+            changed = true;
     }
-    if (changed != 0)
+    if (changed)
         m_TimeUntilSkin = -1.0f;
-    const double remaining = (double)m_TimeUntilSkin - (double)dt;
-    m_TimeUntilSkin = (float)remaining;
-    if (remaining > 0.0)
+    m_TimeUntilSkin -= dt;
+    if (m_TimeUntilSkin > 0.0f)
         return;
     m_TimeUntilSkin = s_SkinInterval;
-    int part = 0;
-    while (part < m_PartCount)
-    {
+    for (int part = 0; part < m_PartCount; ++part)
         m_Parts[part].MarkSkinDirty();
-        part += 1;
-    }
 }
 
 // pos.y is not used: the animation gives the height.
@@ -1020,8 +991,7 @@ bool CDeformInstance::GetMeshStats(unsigned int* out) const
     out[MESH_STAT_BOUND_BONES] = 0;
     out[MESH_STAT_SKINNED_BONES] = 0;
     out[MESH_STAT_EYE_UV_TRANSFORMS] = 0;
-    int index = 0;
-    while (index < m_PartCount)
+    for (int index = 0; index < m_PartCount; ++index)
     {
         DeformPart const* part = &m_Parts[index];
         const unsigned int lod = (unsigned int)part->LODIndex;
@@ -1043,7 +1013,6 @@ bool CDeformInstance::GetMeshStats(unsigned int* out) const
                 out[MESH_STAT_EYE_UV_TRANSFORMS] += (unsigned int)archetype->m_EyeUVTransformCount;
             }
         }
-        index += 1;
     }
     return true;
 }
