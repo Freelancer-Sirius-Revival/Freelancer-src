@@ -309,6 +309,9 @@
     <ClCompile Include="Client\Space\Objects\ClientShipGameobj.cpp">
       <Filter>Space\Objects</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\Objects\ClientShipOrders.cpp">
+      <Filter>Space\Objects</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\Objects\Munition.cpp">
       <Filter>Space\Objects</Filter>
     </ClCompile>

@@ -404,6 +404,7 @@
     <ClCompile Include="Client\Space\Objects\EquippedObj.cpp" />
     <ClCompile Include="Client\Space\Objects\ClientSolarGameobj.cpp" />
     <ClCompile Include="Client\Space\Objects\ClientShipGameobj.cpp" />
+    <ClCompile Include="Client\Space\Objects\ClientShipOrders.cpp" />
     <ClCompile Include="Client\Space\Objects\Munition.cpp" />
     <ClCompile Include="Client\Space\Objects\Debris.cpp" />
     <ClCompile Include="Client\Space\Effects\Action_Explode.cpp" />
