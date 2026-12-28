@@ -49,9 +49,9 @@ namespace CmnAsteroid
 
     constexpr unsigned long NO_CUBE_ID = 0;
 
-    // Turns outOrient, which must be the identity, by one of the four angles around each axis. The
-    // seed alone decides about the result, so client and server get the same asteroids. False if
-    // the cube is empty; freq is the probability for this, a negative one means never.
+    // The orientation of a cube: turned by one of the four angles around each axis. The seed alone
+    // decides about the result, so client and server get the same asteroids. False and the identity
+    // if the cube is empty; freq is the probability for this, a negative one means never.
     // retail: compute_cube_orientation
     COMMON_API bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient,
                                                    AxisRotations const& rot, float freq);

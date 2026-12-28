@@ -147,11 +147,12 @@ namespace
     std::map<StarSystemID, AsteroidSystem> s_AsteroidSystems;
 } // namespace
 
-// An empty cube leaves outOrient as it is.
 // Retail: 0x062a4010
 bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisRotations const& rot,
                                     float freq)
 {
+    MatrixSetIdentity(*outOrient);
+
     unsigned randState = seed;
     unsigned warmCount = (NextLcgRaw(randState) >> 13) & 3;
     for (; warmCount != 0; --warmCount)
@@ -286,10 +287,6 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
     CubeID = cubeIDValue;
     Pos = posIn;
     StateTimer = 0.0f;
-    for (int row = 0; row < 3; ++row)
-        for (int col = 0; col < 3; ++col)
-            Orient.e[row][col] = (row == col) ? 1.0f : 0.0f;
-
     Empty = !ComputeCubeOrientation(CubeID, &Orient, rot, freq);
     if (Empty)
         return;

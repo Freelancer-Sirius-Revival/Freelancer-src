@@ -1035,7 +1035,6 @@ bool CliAsteroid::FindCube(Vector const& cubePos, Matrix& outOrient) const
     float emptyFreq = 0.0f;
     if (IsCubeExcluded(cubePos, emptyFreq))
         return false;
-    MatrixSetIdentity(outOrient);
     unsigned long const cubeID = CmnAsteroid::ComputeCubeID(cubePos);
     return cubeID != CmnAsteroid::NO_CUBE_ID &&
            CmnAsteroid::ComputeCubeOrientation(cubeID, &outOrient, m_CmnField->GetRotations(),
