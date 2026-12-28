@@ -976,11 +976,7 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
         return OBJ_RESULT_REFUSED;
 
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    CEquip* const equip = eqObj->GetEquipManager().FindByID(*equipID);
-    if (equip == nullptr)
-        return OBJ_RESULT_NOT_FOUND;
-
-    CETractor* const tractor = CETractor::Cast(equip);
+    CETractor* const tractor = CETractor::Cast(eqObj->GetEquipManager().FindByID(*equipID));
     if (tractor == nullptr)
         return OBJ_RESULT_NOT_FOUND;
     int accepted = 0;
@@ -1016,11 +1012,11 @@ int CClientEquippedObj::TractorSingle(unsigned short const* equipID, IObjRW cons
         return -4;
 
     CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-    CEquip* const equip = eqObj->GetEquipManager().FindByID(*equipID);
-    if (equip == nullptr)
+    CETractor* const tractor = CETractor::Cast(eqObj->GetEquipManager().FindByID(*equipID));
+    if (tractor == nullptr)
         return OBJ_RESULT_NOT_FOUND;
 
-    if (static_cast<CETractor*>(equip)->AddTarget(TractorLootOf(target)) != TRACTOR_OK)
+    if (tractor->AddTarget(TractorLootOf(target)) != TRACTOR_OK)
         return OBJ_RESULT_REFUSED;
 
     if (!local)
