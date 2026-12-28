@@ -42,6 +42,14 @@ public:
         PushToClient(clientID, packet);
     }
 
+    // data is a block of operator new, which is freed here.
+    template<typename PacketType>
+    void SendOwnedBlock(GameClientID clientID, unsigned char* data, unsigned int size)
+    {
+        SendToClient<PacketType>(clientID, data, size);
+        ::operator delete(data);
+    }
+
     // Retail: 0x06d8b310
     void SendCommonFireWeapon(GameClientID clientID, const FireWeaponInfo& info) override
     {
@@ -687,32 +695,28 @@ public:
         SendToClient<CServerSetStoryCuePacket>(clientID, cueID);
     }
 
-    // The packet copies the text.
     // Retail: 0x06d8b4f0
     void SendCommonSetWeaponGroup(GameClientID clientID, const unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonSetWeaponGroupPacket>(clientID, TextCopied{}, data, size);
+        SendToClient<CCommonSetWeaponGroupPacket>(clientID, data, size);
     }
 
-    // The packet takes data over and frees it. The same holds for REQUEST_GROUP_POSITIONS,
-    // SET_MISSION_LOG, SET_INTERFACE_STATE and REQUEST_RANK_LEVEL.
     // Retail: 0x06d8b540
     void SendCommonSetVisitedState(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonSetVisitedStatePacket>(clientID, BufferTakenOver{}, data, size);
+        SendOwnedBlock<CCommonSetVisitedStatePacket>(clientID, data, size);
     }
 
-    // The packet copies data. The same holds for REQUEST_PLAYER_STATS.
     // Retail: 0x06d8b590
     void SendCommonRequestBestPath(GameClientID clientID, const unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonRequestBestPathPacket>(clientID, BufferCopied{}, data, size);
+        SendToClient<CCommonRequestBestPathPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d8b610
     void SendCommonRequestPlayerStats(GameClientID clientID, const unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonRequestPlayerStatsPacket>(clientID, BufferCopied{}, data, size);
+        SendToClient<CCommonRequestPlayerStatsPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d8b690
@@ -725,25 +729,25 @@ public:
     // Retail: 0x06d8b7a0
     void SendCommonRequestGroupPositions(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonRequestGroupPositionsPacket>(clientID, BufferTakenOver{}, data, size);
+        SendOwnedBlock<CCommonRequestGroupPositionsPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d8b7f0
     void SendCommonSetMissionLog(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonSetMissionLogPacket>(clientID, BufferTakenOver{}, data, size);
+        SendOwnedBlock<CCommonSetMissionLogPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d8b840
     void SendCommonSetInterfaceState(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonSetInterfaceStatePacket>(clientID, BufferTakenOver{}, data, size);
+        SendOwnedBlock<CCommonSetInterfaceStatePacket>(clientID, data, size);
     }
 
     // Retail: 0x06d8b890
     void SendCommonRequestRankLevel(GameClientID clientID, unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonRequestRankLevelPacket>(clientID, BufferTakenOver{}, data, size);
+        SendOwnedBlock<CCommonRequestRankLevelPacket>(clientID, data, size);
     }
 
     // Retail: 0x06d8a480

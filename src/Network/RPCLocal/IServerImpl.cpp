@@ -497,28 +497,26 @@ void IServerImpl::RTCDone(GameClientID sessionID, unsigned int rtcID)
     SendToServer<CClientRTCDonePacket>(this, rtcID);
 }
 
-// The packet copies the text.
 // Retail: 0x06d8dfb0
 void IServerImpl::SetWeaponGroup(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonSetWeaponGroupPacket>(this, TextCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonSetWeaponGroupPacket>(this, data, (unsigned int)size);
 }
 
-// The packets of the next seven methods with a block copy its bytes.
 // Retail: 0x06d8e000
 void IServerImpl::SetVisitedState(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonSetVisitedStatePacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonSetVisitedStatePacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e080
 void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonRequestBestPathPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonRequestBestPathPacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e100
 void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonRequestPlayerStatsPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonRequestPlayerStatsPacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e180
 void IServerImpl::PopUpDialog(GameClientID sessionID, PopUpButton button)
@@ -528,22 +526,22 @@ void IServerImpl::PopUpDialog(GameClientID sessionID, PopUpButton button)
 // Retail: 0x06d8e1c0
 void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonRequestGroupPositionsPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonRequestGroupPositionsPacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e240
 void IServerImpl::SetMissionLog(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonSetMissionLogPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonSetMissionLogPacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e2c0
 void IServerImpl::SetInterfaceState(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonSetInterfaceStatePacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonSetInterfaceStatePacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e340
 void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonRequestRankLevelPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonRequestRankLevelPacket>(this, data, (unsigned int)size);
 }
 
 // The trade messages all use COMMON_PLAYER_TRADE; its sub-type tells them apart.

@@ -667,7 +667,7 @@ namespace
         desc.SetID(packet.EquipID);
         desc.SetArchID(packet.ArchID);
         desc.SetCount((int)packet.Count);
-        desc.SetStatus(packet.Status);
+        desc.SetStatus(packet.Health);
         desc.MakeInternal();
         desc.SetEquipped(0);
         desc.Mission = (packet.Mission != 0);

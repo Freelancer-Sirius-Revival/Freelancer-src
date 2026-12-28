@@ -1,5 +1,5 @@
 // How rpclocal hands a received packet to its receiver: the function of each channel and direction,
-// the Deliver functions that several packets share, and the block helper of the Fill functions.
+// and the Deliver functions that several packets share.
 //
 // The sender passes its arguments to the packet's Fill function (PacketClassesInternal.h,
 // PayloadChannel<n>Internal.h); the Deliver function of the packet calls one method of the receiver
@@ -12,9 +12,6 @@
 #include "TransportInternal.h"
 #include "../RemoteCommon/PacketHandlerTable.h"
 #include "RPC/IClient.h"
-
-#include <cstring>
-#include <new>
 
 struct IServer;
 
@@ -37,11 +34,18 @@ void DeliverRecord(const PacketType& packet, IClient* client, IChatClient*)
     (client->*Method)(LOCAL_CLIENT_ID, packet.Wire);
 }
 
-// The packets with one byte block.
-template<typename PacketType, auto Method>
-void DeliverBuffer(const PacketType& packet, IClient* client, IChatClient*)
+// The bytes of a packet with one byte block (a vector or a string). The methods of the receivers have
+// a parameter that is not const, but only read.
+template<typename BlockType>
+unsigned char* BlockBytes(const BlockType& block)
 {
-    (client->*Method)(LOCAL_CLIENT_ID, static_cast<unsigned char*>(packet.Wire.Buffer), packet.Wire.Size);
+    return const_cast<unsigned char*>(reinterpret_cast<const unsigned char*>(block.data()));
+}
+
+template<typename PacketType, auto Method>
+void DeliverBytes(const PacketType& packet, IClient* client, IChatClient*)
+{
+    (client->*Method)(LOCAL_CLIENT_ID, BlockBytes(packet.Wire), (unsigned int)packet.Wire.size());
 }
 
 // The packets that carry the argument of a method of IServer that takes the session first.
@@ -49,12 +53,4 @@ template<typename PacketType, auto Method>
 void DeliverRecordToServer(const PacketType& packet, IServer* server, GameClientID sessionID)
 {
     (server->*Method)(sessionID, packet.Wire);
-}
-
-// A copy of the bytes in a block that the packet owns, also for a size of 0.
-inline void* RPCCopyBlock(const void* source, unsigned int size)
-{
-    void* block = ::operator new(size);
-    std::memcpy(block, source, size);
-    return block;
 }

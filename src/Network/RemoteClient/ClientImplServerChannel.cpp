@@ -706,7 +706,7 @@ void CClientImpl::SendServerObjectCargoUpdate(GameClientID clientID, WorldObject
     packet->EquipID = item.ID;
     packet->ArchID = item.ArchID;
     packet->Count = (unsigned short)item.Count;
-    packet->Status = item.Health;
+    packet->Health = item.Health;
     packet->Mission = item.Mission;
     PushToClient(clientID, packet);
 }

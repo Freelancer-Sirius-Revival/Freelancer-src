@@ -202,7 +202,7 @@ namespace
     EquipDescList ToEquipDescList(const RPCEquipWireList& equipment)
     {
         EquipDescList list;
-        equipment.ApplyTo(list, false);
+        equipment.ApplyTo(list);
         return list;
     }
 
@@ -224,12 +224,12 @@ namespace
 // Internal items are sent without a hardpoint name.
 void Fill(CClientRequestEquipmentPacket& packet, const EquipDescList& equipment)
 {
-    packet.Wire.AddItems(equipment, HardpointRule::SKIP_INTERNAL, false);
+    packet.Wire.AddItems(equipment);
 }
 
 void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo)
 {
-    packet.Wire.AddItems(cargo, HardpointRule::SKIP_INTERNAL, false);
+    packet.Wire.AddItems(cargo);
 }
 
 namespace

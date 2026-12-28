@@ -36,13 +36,6 @@ namespace
         client->SendServerScanNotify(LOCAL_CLIENT_ID, (WorldObjectID)packet.Wire.First, (TradeGoodID)packet.Wire.Second);
     }
 
-    // The packets with one byte block.
-    template<typename PacketType, auto Method>
-    void DeliverBytes(const PacketType& packet, IClient* client, IChatClient*)
-    {
-        (client->*Method)(LOCAL_CLIENT_ID, packet.Wire.data(), (unsigned int)packet.Wire.size());
-    }
-
     void DeliverRequestCreateShipResp(const CServerRequestCreateShipRespPacket& packet,
                                       IClient* client, IChatClient*)
     {
@@ -103,7 +96,7 @@ namespace
     EquipDescVector ToEquipDescVector(const RPCEquipWireList& equipment)
     {
         EquipDescList items;
-        equipment.ApplyTo(items, false);
+        equipment.ApplyTo(items);
         return EquipDescVector(items);
     }
 
@@ -355,7 +348,7 @@ namespace
         desc.SetID(wire.EquipID);
         desc.SetArchID(wire.ArchID);
         desc.SetCount((int)wire.Count);
-        desc.SetStatus(wire.Status);
+        desc.SetStatus(wire.Health);
         desc.MakeInternal();
         desc.SetEquipped(false);
         desc.Mission = wire.Mission;
@@ -432,11 +425,9 @@ namespace
         const PayloadServerCharacterInfo& wire = packet.Wire;
         // set owns the records and deletes them after the call.
         CharacterSet set;
-        for (const RPCCharacterInfoWireRecord& source : wire.Records)
+        for (const CharacterSet::CharacterInfo& source : wire.Records)
         {
-            CharacterSet::CharacterInfo* record = new CharacterSet::CharacterInfo();
-            RPCCharacterInfoRecordFromWire(*record, source);
-            set.Characters.Append(record);
+            set.Characters.Append(new CharacterSet::CharacterInfo(source));
         }
         set.SaveFailureCount = wire.SaveFailureCount;
         client->SendServerCharacterInfo(LOCAL_CLIENT_ID, set);
@@ -713,7 +704,7 @@ void Fill(CServerObjectCargoUpdatePacket& packet, WorldObjectID objectID, const 
     wire.EquipID = item.ID;
     wire.ArchID = item.ArchID;
     wire.Count = (unsigned short)item.Count;  // cut to a word
-    wire.Status = item.Health;
+    wire.Health = item.Health;
     wire.Mission = item.Mission;
 }
 
@@ -815,8 +806,7 @@ void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
                 continue;
             }
         }
-        wire.Records.emplace_back();
-        RPCCharacterInfoRecordToWire(wire.Records.back(), *record);
+        wire.Records.push_back(*record);
         previous = record;
     }
     wire.SaveFailureCount = characters.SaveFailureCount;

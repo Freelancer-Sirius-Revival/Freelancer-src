@@ -126,12 +126,12 @@ public:
 class CServerObjectCargoUpdatePacket : public CFieldPacket<CServerObjectCargoUpdatePacket, FLPACKET_SERVER_OBJECTCARGOUPDATE>
 {
 public:
-    auto Fields() { return std::tie(ObjectID, ArchID, EquipID, Count, Status, Mission); }
+    auto Fields() { return std::tie(ObjectID, ArchID, EquipID, Count, Health, Mission); }
     WorldObjectID ObjectID = NO_OBJECT_ID;
     GameArchetypeID ArchID = NO_ARCHETYPE_ID;
     unsigned short EquipID = 0;
     unsigned short Count = 1; // low word of EquipDesc::Count
-    float Status = 1.0f;      // EquipDesc::Health
+    float Health = 1.0f;
     unsigned char Mission = 0;
 };
 

@@ -24,9 +24,9 @@ namespace
 {
     // The packets with one byte block.
     template<typename PacketType, void (IServer::*Method)(GameClientID, unsigned char*, int)>
-    void DeliverBufferToServer(const PacketType& packet, IServer* server, GameClientID sessionID)
+    void DeliverBytesToServer(const PacketType& packet, IServer* server, GameClientID sessionID)
     {
-        (server->*Method)(sessionID, static_cast<unsigned char*>(packet.Wire.Buffer), (int)packet.Wire.Size);
+        (server->*Method)(sessionID, BlockBytes(packet.Wire), (int)packet.Wire.size());
     }
 
     void DeliverUpdateObjectToServer(const CCommonUpdateObjectPacket& packet, IServer* server,
@@ -43,13 +43,13 @@ namespace
         server->SPObjUpdate(info, sessionID);
     }
 
-    // Without a body Size and Buffer stay 0.
+    // data can be null.
     void FillChatBody(PayloadCommonChatMsg& wire, unsigned int size, const void* data)
     {
-        if (data != nullptr && size != 0)
+        if (data != nullptr)
         {
-            wire.Size = size;
-            wire.Buffer = RPCCopyBlock(data, size);
+            const unsigned char* const bytes = static_cast<const unsigned char*>(data);
+            wire.Buffer.assign(bytes, bytes + size);
         }
     }
 
@@ -59,7 +59,7 @@ namespace
     {
         const PayloadCommonChatMsg& wire = packet.Wire;
         chatClient->SendCommonChatMsg(ChatID((unsigned int)LOCAL_CLIENT_ID), ChatID(wire.SenderID),
-                                      wire.Size, wire.Buffer);
+                                      (unsigned long)wire.Buffer.size(), wire.Buffer.data());
     }
 
     void DeliverChatMsgToServer(const CCommonChatMsgPacket& packet, IServer*,
@@ -73,7 +73,8 @@ namespace
         const PayloadCommonChatMsg& wire = packet.Wire;
         const ChatID sender((unsigned short)sessionID);
         const ChatID target(wire.TargetID);
-        chatServer->SubmitChat(sender, wire.Size, wire.Buffer, target, NO_CHAT_SYSTEM_ID);
+        chatServer->SubmitChat(sender, (unsigned long)wire.Buffer.size(), wire.Buffer.data(), target,
+                               NO_CHAT_SYSTEM_ID);
     }
 
     void DeliverStopTradelane(const CCommonStopTradeLanePacket& packet,
@@ -343,27 +344,27 @@ namespace
           HandlePacketAs<DeliverRecord<CCommonGoTradeLanePacket, &IClient::SendCommonGoTradeLane>> },
         { FLPACKET_COMMON_STOPTRADELANE,           HandlePacketAs<DeliverStopTradelane> },
         { FLPACKET_COMMON_SET_WEAPON_GROUP,
-          HandlePacketAs<DeliverBuffer<CCommonSetWeaponGroupPacket, &IClient::SendCommonSetWeaponGroup>> },
+          HandlePacketAs<DeliverBytes<CCommonSetWeaponGroupPacket, &IClient::SendCommonSetWeaponGroup>> },
         { FLPACKET_COMMON_PLAYER_TRADE,            HandlePacketAs<DeliverPlayerTrade> },
         { FLPACKET_COMMON_SET_VISITED_STATE,
-          HandlePacketAs<DeliverBuffer<CCommonSetVisitedStatePacket, &IClient::SendCommonSetVisitedState>> },
+          HandlePacketAs<DeliverBytes<CCommonSetVisitedStatePacket, &IClient::SendCommonSetVisitedState>> },
         { FLPACKET_COMMON_JETTISONCARGO,
           HandlePacketAs<DeliverRecord<CCommonJettisonCargoPacket, &IClient::SendCommonJettisonCargo>> },
         { FLPACKET_COMMON_ACTIVATETHRUSTERS,
           HandlePacketAs<DeliverRecord<CCommonActivateThrustersPacket, &IClient::SendCommonActivateThrusters>> },
         { FLPACKET_COMMON_REQUEST_BEST_PATH,
-          HandlePacketAs<DeliverBuffer<CCommonRequestBestPathPacket, &IClient::SendCommonRequestBestPath>> },
+          HandlePacketAs<DeliverBytes<CCommonRequestBestPathPacket, &IClient::SendCommonRequestBestPath>> },
         { FLPACKET_COMMON_REQUEST_GROUP_POSITIONS,
-          HandlePacketAs<DeliverBuffer<CCommonRequestGroupPositionsPacket, &IClient::SendCommonRequestGroupPositions>> },
+          HandlePacketAs<DeliverBytes<CCommonRequestGroupPositionsPacket, &IClient::SendCommonRequestGroupPositions>> },
         { FLPACKET_COMMON_REQUEST_PLAYER_STATS,
-          HandlePacketAs<DeliverBuffer<CCommonRequestPlayerStatsPacket, &IClient::SendCommonRequestPlayerStats>> },
+          HandlePacketAs<DeliverBytes<CCommonRequestPlayerStatsPacket, &IClient::SendCommonRequestPlayerStats>> },
         { FLPACKET_COMMON_SET_MISSION_LOG,
-          HandlePacketAs<DeliverBuffer<CCommonSetMissionLogPacket, &IClient::SendCommonSetMissionLog>> },
+          HandlePacketAs<DeliverBytes<CCommonSetMissionLogPacket, &IClient::SendCommonSetMissionLog>> },
         { FLPACKET_COMMON_REQUEST_RANK_LEVEL,
-          HandlePacketAs<DeliverBuffer<CCommonRequestRankLevelPacket, &IClient::SendCommonRequestRankLevel>> },
+          HandlePacketAs<DeliverBytes<CCommonRequestRankLevelPacket, &IClient::SendCommonRequestRankLevel>> },
         { FLPACKET_COMMON_POP_UP_DIALOG,           HandlePacketAs<DeliverPopUpDialog> },
         { FLPACKET_COMMON_SET_INTERFACE_STATE,
-          HandlePacketAs<DeliverBuffer<CCommonSetInterfaceStatePacket, &IClient::SendCommonSetInterfaceState>> },
+          HandlePacketAs<DeliverBytes<CCommonSetInterfaceStatePacket, &IClient::SendCommonSetInterfaceState>> },
         { FLPACKET_COMMON_TRACTOROBJECTS,
           HandlePacketAs<DeliverRecord<CCommonTractorObjectsPacket, &IClient::SendCommonTractorObjects>> },
     };
@@ -383,27 +384,27 @@ namespace
           HandlePacketAs<DeliverRecordToServer<CCommonGoTradeLanePacket, &IServer::GoTradelane>> },
         { FLPACKET_COMMON_STOPTRADELANE,     HandlePacketAs<DeliverStopTradelaneToServer> },
         { FLPACKET_COMMON_SET_WEAPON_GROUP,
-          HandlePacketAs<DeliverBufferToServer<CCommonSetWeaponGroupPacket, &IServer::SetWeaponGroup>> },
+          HandlePacketAs<DeliverBytesToServer<CCommonSetWeaponGroupPacket, &IServer::SetWeaponGroup>> },
         { FLPACKET_COMMON_PLAYER_TRADE,      HandlePacketAs<DeliverPlayerTradeToServer> },
         { FLPACKET_COMMON_SET_VISITED_STATE,
-          HandlePacketAs<DeliverBufferToServer<CCommonSetVisitedStatePacket, &IServer::SetVisitedState>> },
+          HandlePacketAs<DeliverBytesToServer<CCommonSetVisitedStatePacket, &IServer::SetVisitedState>> },
         { FLPACKET_COMMON_JETTISONCARGO,
           HandlePacketAs<DeliverRecordToServer<CCommonJettisonCargoPacket, &IServer::JettisonCargo>> },
         { FLPACKET_COMMON_ACTIVATETHRUSTERS,
           HandlePacketAs<DeliverRecordToServer<CCommonActivateThrustersPacket, &IServer::ActivateThrusters>> },
         { FLPACKET_COMMON_REQUEST_BEST_PATH,
-          HandlePacketAs<DeliverBufferToServer<CCommonRequestBestPathPacket, &IServer::RequestBestPath>> },
+          HandlePacketAs<DeliverBytesToServer<CCommonRequestBestPathPacket, &IServer::RequestBestPath>> },
         { FLPACKET_COMMON_REQUEST_GROUP_POSITIONS,
-          HandlePacketAs<DeliverBufferToServer<CCommonRequestGroupPositionsPacket, &IServer::RequestGroupPositions>> },
+          HandlePacketAs<DeliverBytesToServer<CCommonRequestGroupPositionsPacket, &IServer::RequestGroupPositions>> },
         { FLPACKET_COMMON_REQUEST_PLAYER_STATS,
-          HandlePacketAs<DeliverBufferToServer<CCommonRequestPlayerStatsPacket, &IServer::RequestPlayerStats>> },
+          HandlePacketAs<DeliverBytesToServer<CCommonRequestPlayerStatsPacket, &IServer::RequestPlayerStats>> },
         { FLPACKET_COMMON_SET_MISSION_LOG,
-          HandlePacketAs<DeliverBufferToServer<CCommonSetMissionLogPacket, &IServer::SetMissionLog>> },
+          HandlePacketAs<DeliverBytesToServer<CCommonSetMissionLogPacket, &IServer::SetMissionLog>> },
         { FLPACKET_COMMON_REQUEST_RANK_LEVEL,
-          HandlePacketAs<DeliverBufferToServer<CCommonRequestRankLevelPacket, &IServer::RequestRankLevel>> },
+          HandlePacketAs<DeliverBytesToServer<CCommonRequestRankLevelPacket, &IServer::RequestRankLevel>> },
         { FLPACKET_COMMON_POP_UP_DIALOG,     HandlePacketAs<DeliverPopUpDialogToServer> },
         { FLPACKET_COMMON_SET_INTERFACE_STATE,
-          HandlePacketAs<DeliverBufferToServer<CCommonSetInterfaceStatePacket, &IServer::SetInterfaceState>> },
+          HandlePacketAs<DeliverBytesToServer<CCommonSetInterfaceStatePacket, &IServer::SetInterfaceState>> },
         { FLPACKET_COMMON_TRACTOROBJECTS,
           HandlePacketAs<DeliverRecordToServer<CCommonTractorObjectsPacket, &IServer::TractorObjects>> },
     };

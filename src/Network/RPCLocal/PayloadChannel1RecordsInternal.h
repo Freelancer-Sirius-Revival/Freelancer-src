@@ -20,8 +20,7 @@ struct PayloadCommonChatMsg
     // To the client: the sending player, the target on the copy that goes back to the sender, the
     // id of the universe or system channel, or a source such as the console. To the server: 0.
     unsigned int SenderID;
-    unsigned int Size;
-    void* Buffer;              // owned by the packet
+    std::vector<unsigned char> Buffer;
 };
 
 // To the client only the ship is sent and the rings are 0.
@@ -30,15 +29,6 @@ struct PayloadCommonStopTradelane
     WorldObjectID ShipID;
     WorldObjectID TradelaneRing1;
     WorldObjectID TradelaneRing2;
-};
-
-// The packets with one byte block. SET_WEAPON_GROUP, REQUEST_BEST_PATH and REQUEST_PLAYER_STATS
-// copy the caller's bytes. The other packets for the client take the caller's block over; those for
-// the server copy it.
-struct PayloadCommonBuffer
-{
-    void* Buffer;
-    unsigned int Size;
 };
 
 // COMMON_PLAYER_TRADE. A field that the action does not use keeps its default; EquipArchID is
