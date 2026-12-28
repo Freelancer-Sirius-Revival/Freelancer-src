@@ -27,6 +27,8 @@
 #include "Common/INIReader.h"
 #include "Server/Controller.h"
 #include "Content/Content.h"
+#include "Decomp/TextBuffer.h"
+#include "Decomp/TextOrEmpty.h"
 #include <cstddef>
 
 using pub::Controller::Message;
@@ -278,17 +280,6 @@ void Server_LoadInitialDlls(const char* iniPath)
         { "NORMAL", pub::Controller::NORMAL }, { "BELOW_NORMAL", pub::Controller::BELOW_NORMAL },
         { "LOWEST", pub::Controller::LOWEST },
     };
-    // Cuts src to size - 1 characters.
-    struct Bounded
-    {
-        static void Copy(char* dst, unsigned int size, const char* src)
-        {
-            unsigned int len = (unsigned int)strlen(src);
-            if (len >= size) len = size - 1;
-            memcpy(dst, src, len);
-            dst[len] = '\0';
-        }
-    };
 
     INIReader reader;
     pub::Controller::Priority priority = pub::Controller::HIGHEST;
@@ -304,30 +295,16 @@ void Server_LoadInitialDlls(const char* iniPath)
             {
                 if (reader.IsValue("path"))
                 {
-                    const char* pathValue = reader.GetValueString();
-                    if (pathValue == nullptr)
-                    {
-                        s_ControllerDllPath[0] = '\0';
-                    }
-                    else
-                    {
-                        Bounded::Copy(s_ControllerDllPath, sizeof(s_ControllerDllPath), pathValue);
-                    }
+                    CopyToBuffer(s_ControllerDllPath, TextOrEmpty(reader.GetValueString()));
                 }
                 else if (reader.IsValue("DLL"))
                 {
                     char dllName[MAX_PATH];
                     char interfaceName[MAX_PATH];
                     char priorityName[0x20];
-                    const char* value = reader.GetValueString(0);
-                    dllName[0] = '\0';
-                    if (value != nullptr) Bounded::Copy(dllName, sizeof(dllName), value);
-                    value = reader.GetValueString(1);
-                    interfaceName[0] = '\0';
-                    if (value != nullptr) Bounded::Copy(interfaceName, sizeof(interfaceName), value);
-                    value = reader.GetValueString(2);
-                    priorityName[0] = '\0';
-                    if (value != nullptr) Bounded::Copy(priorityName, sizeof(priorityName), value);
+                    CopyToBuffer(dllName, TextOrEmpty(reader.GetValueString(0)));
+                    CopyToBuffer(interfaceName, TextOrEmpty(reader.GetValueString(1)));
+                    CopyToBuffer(priorityName, TextOrEmpty(reader.GetValueString(2)));
                     for (unsigned int row = 0; row < sizeof(priorityTable) / sizeof(priorityTable[0]); ++row)
                     {
                         if (_stricmp(priorityTable[row].Name, priorityName) == 0)
@@ -408,7 +385,7 @@ SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath)
     char fullPath[MAX_PATH];
     if (dllPath[0] == '\\' || dllPath[1] == ':')
     {
-        strcpy(fullPath, dllPath);
+        CopyToBuffer(fullPath, dllPath);
     }
     else
     {

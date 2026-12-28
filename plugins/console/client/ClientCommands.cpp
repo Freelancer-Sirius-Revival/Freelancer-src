@@ -12,6 +12,7 @@
 #include <cstring>
 #include <cwchar>
 #include <cwctype>
+#include <string>
 
 namespace ConsoleClient
 {
@@ -57,28 +58,27 @@ namespace ConsoleClient
         // window's width.
         void PrintNames(wchar_t const* group)
         {
-            wchar_t line[0x100] = L"";
+            size_t const LINE_CHARS = 70;
+            std::wstring line;
             for (unsigned int index = 0; index < Console::COMMAND_COUNT; ++index)
             {
                 Console::CommandInfo const& command = Console::COMMANDS[index];
                 if (group != nullptr && wcscmp(command.Group, group) != 0)
                     continue;
-                wchar_t name[48];
+                std::wstring name = command.Name;
                 if (command.Alias != nullptr)
-                    swprintf(name, sizeof(name) / sizeof(name[0]), L"%s (%s)", command.Name, command.Alias);
-                else
-                    swprintf(name, sizeof(name) / sizeof(name[0]), L"%s", command.Name);
-                if (line[0] != L'\0' && wcslen(line) + wcslen(name) + 2 > 70)
+                    name += std::wstring(L" (") + command.Alias + L")";
+                if (!line.empty() && line.size() + name.size() + 2 > LINE_CHARS)
                 {
-                    Print(COLOUR_TEXT, line);
-                    line[0] = L'\0';
+                    Print(COLOUR_TEXT, line.c_str());
+                    line.clear();
                 }
-                if (line[0] != L'\0')
-                    wcscat(line, L", ");
-                wcscat(line, name);
+                if (!line.empty())
+                    line += L", ";
+                line += name;
             }
-            if (line[0] != L'\0')
-                Print(COLOUR_TEXT, line);
+            if (!line.empty())
+                Print(COLOUR_TEXT, line.c_str());
         }
 
         void CommandCommands(wchar_t const* /*args*/)

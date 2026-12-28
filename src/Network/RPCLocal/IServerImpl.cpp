@@ -13,6 +13,7 @@
 #include "RPC/IClient.h"
 #include "RPC/IServerImpl.h"
 #include "Common/CmnMisc.h"
+#include "Decomp/TextBuffer.h"
 #include <windows.h>
 #include <cstring>
 #include <cstdio>
@@ -108,8 +109,7 @@ bool IServerImpl::Startup(const StartupInfo& info)
 {
     // The client proxy loads this path later. A path of MAX_PATH characters or more is cut.
     LocalSession& session = RPCSession();
-    strncpy(session.CallerModulePath, info.ModulePath, MAX_PATH - 1);
-    session.CallerModulePath[MAX_PATH - 1] = '\0';
+    CopyToBuffer(session.CallerModulePath, info.ModulePath);
 
     typedef IServer* (*GetServerInterfaceFn)();
     typedef IChatServer* (*GetChatServerInterfaceFn)();

@@ -84,7 +84,7 @@ void Server_FLS1Transform(char* data, int length);
 char const* Server_GetAccountsRoot();
 
 // "%02x-%08x": length and CRC of the lower-case name.
-void Server_AccountDirName(char* out, wchar_t const* accountName);
+std::string Server_AccountDirName(wchar_t const* accountName);
 
 // The full path of an account folder, MAX_PATH characters. The folder has the name of
 // Server_AccountDirName in multiplayer and the name of the account in single player.

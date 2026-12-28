@@ -297,32 +297,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, GameClientID sessio
     // Also when the character is selected again without a login.
     AntiCheat::ResetSession(sessionID);
 
-    ServerSetReputationInfo info;
-    info.Attitude = 0.0f;
-    info.Affiliation = (ReputationGroupID)0;
-    info.Rank = 0;
-    info.RelationCount = 0;
-    info.VibeHandle = slot.RepVibe;
-    std::vector< ::Reputation::Relation> relations(VIBE_RELATION_CAPACITY);
-    info.Relations = relations.data();
-    wchar_t const* vibeName = nullptr;
-    ::Reputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
-                            info.RelationCount, info.Relations, info.NameA,
-                            info.NameB, vibeName);
-    if (vibeName == nullptr)
-    {
-        info.DisplayName[0] = L'\0';
-    }
-    else
-    {
-        wcscpy(info.DisplayName, vibeName);  // a reputation keeps at most 23 characters of a name
-    }
-
-    for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
-         active = g_Players.TraverseActive(active))
-    {
-        g_ClientInterface->SendServerSetReputation(active->ClientID, info);
-    }
+    Server_SendReputationToAll(slot.RepVibe);
 
     // ArrivalObjID and Position stay 0.
     pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
@@ -332,7 +307,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, GameClientID sessio
     SendToAll<Message::SYSTEM_ENTER>(enterEvent);
 
     ServerCharSelectVerifiedInfo verified;
-    verified.VibeHandle = info.VibeHandle;
+    verified.VibeHandle = slot.RepVibe;
     verified.ServerTime = Server_GetTime();
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
@@ -798,23 +773,6 @@ std::string Server_InitialWorldPath()
     char worldPath[MAX_PATH];
     _makepath(worldPath, nullptr, dataPath, s_InitialWorldFile, nullptr);
     return worldPath;
-}
-
-// The text must be shorter than 256 characters; this is not tested.
-// Retail: 0x06d5f040
-void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...)
-{
-    char local[sizeof(out->Data)];
-    va_list args;
-    va_start(args, fmt);
-    vsprintf(local, fmt, args);
-    va_end(args);
-    unsigned int len = (unsigned int)strlen(local);
-    if (len >= sizeof(local))
-        len = sizeof(local) - 1;
-    memcpy(out->Data, local, len);
-    out->Data[len] = '\0';
-    out->Length = len;
 }
 
 // Exported for FLServer.exe and RemoteClient.dll.

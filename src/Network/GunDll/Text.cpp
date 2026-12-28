@@ -33,16 +33,11 @@ char* GunStrDupA(const char* text)
 {
     if (text == nullptr)
         return nullptr;
-    char* const copy = static_cast<char*>(GunAlloc(strlen(text) + 1));
+    const size_t size = strlen(text) + 1;
+    char* const copy = static_cast<char*>(GunAlloc(size));
     if (copy == nullptr)
         return nullptr;
-    char* out = copy;
-    char character;
-    do
-    {
-        character = *text++;
-        *out++ = character;
-    } while (character != '\0');
+    memcpy(copy, text, size);
     return copy;
 }
 
@@ -51,10 +46,11 @@ wchar_t* GunStrDupW(const wchar_t* text)
 {
     if (text == nullptr)
         return nullptr;
-    wchar_t* const copy = static_cast<wchar_t*>(GunAlloc((wcslen(text) + 1) * sizeof(wchar_t)));
+    const size_t size = (wcslen(text) + 1) * sizeof(wchar_t);
+    wchar_t* const copy = static_cast<wchar_t*>(GunAlloc(size));
     if (copy == nullptr)
         return nullptr;
-    wcscpy(copy, text);
+    memcpy(copy, text, size);
     return copy;
 }
 

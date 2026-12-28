@@ -7,6 +7,7 @@
 #include "FLServerApp.h"
 #include "FLServerView.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdio>
 #include <ctime>
@@ -50,9 +51,8 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
     case 'b':
         if (param[1] == 0)
         {
-            time_t now;
-            char path[0x100];
-            sprintf(path, "FLServerBWLog-%u.txt", (unsigned int)time(&now));
+            char path[0x40];
+            FormatToBuffer(path, "FLServerBWLog-%u.txt", (unsigned int)time(nullptr));
             control.SetBandwidthLogPath(path);
         }
         else

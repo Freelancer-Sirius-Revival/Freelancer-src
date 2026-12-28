@@ -37,6 +37,8 @@ enum ServerLogCategory : int
 
 // Also the default of the Server Configuration dialog.
 const unsigned int DEFAULT_MAX_PLAYERS = 16;
+const unsigned int MAX_CONSOLE_LINES = 100000;
+const int DEFAULT_LIST_SERVER_PORT = 0x9988;
 
 // On failure returns false and out becomes "<Invalid resource id>".
 bool LoadStringChecked(CString& out, UINT id);
@@ -45,7 +47,6 @@ class ServerControl
 {
 public:
     ServerControl();
-    ~ServerControl();
 
     bool SetAppGUID(const GUID* guid);
     bool SetINIPath(const char* path);
@@ -75,36 +76,33 @@ public:
 
     StartupInfo const& GetStartupInfo() const { return StartupParams; }
 
-    char INIFileName[MAX_PATH];           // "freelancer.ini"
-    // "FLServerBWLog-%u.txt", from the command line.
-    char BandwidthLogPath[MAX_PATH];
-    char INIDir[0x100];                // directory of SetINIPath's argument
-    char INIDrive[3];
-    char INIPath[MAX_PATH];
-    char LocalServerINIPath[MAX_PATH];    // same directory, "SrvLocal-" + INIFileName
+    // "FLServerBWLog-%u.txt", from the command line. Empty without a log.
+    std::string BandwidthLogPath;
+    std::string INIPath = "freelancer.ini";
+    std::string LocalServerINIPath;       // same directory, "SrvLocal-freelancer.ini"
     // Set by the Server Configuration dialog.
     std::wstring ServerPassword;
     // The "Internet Accessible" box. Without it there is no gun thread and no list server report.
-    bool ListServerReporting;
+    bool ListServerReporting = false;
     // 1..MAX_CONSOLE_LINES; with more lines ServerLogf trims the console.
-    unsigned int MaxConsoleLines;
+    unsigned int MaxConsoleLines = MAX_CONSOLE_LINES;
     // Lines deleted by one trim: 1..MaxConsoleLines-1.
-    unsigned int ConsoleTrimLines;
-    char Title[0x100];                 // "<prefix> <version>"
-    std::string ListServerHost;        // [ListServer] hostname
-    int ListServerPort;                // [ListServer] port
-    std::wstring ServerName;           // at most 32 characters
-    std::wstring ServerDescription;    // at most 128 characters
-    std::ofstream* LogFile;
+    unsigned int ConsoleTrimLines = 200;
+    CString Title;                                 // "<prefix> <version>"
+    std::string ListServerHost = "localhost";      // [ListServer] hostname
+    int ListServerPort = DEFAULT_LIST_SERVER_PORT; // [ListServer] port
+    std::wstring ServerName;                       // at most 32 characters
+    std::wstring ServerDescription;                // at most 128 characters
+    std::ofstream LogFile;
     // A line with a level other than 0 is written only when its category is listed. The command
     // line adds categories.
-    std::vector<int> LogCategories;
-    ServerLogLevel LogLevel;           // 1..7
-    GUID AppGUID;                      // [Freelancer] AppGUID
-    StartupInfo StartupParams;
-    bool LogOpen;
+    std::vector<int> LogCategories = { LOG_CATEGORY_GENERAL };
+    ServerLogLevel LogLevel = LOG_LEVEL_TRACE1;    // 1..7
+    GUID AppGUID = {};                             // [Freelancer] AppGUID
+    StartupInfo StartupParams = {};
+    bool LogOpen = false;
     // Command line /X: zero-divide, overflow and invalid raise an exception.
-    bool UnmaskFpuExceptions;
+    bool UnmaskFpuExceptions = false;
     // Command line /C: a saved FLServer.cfg is accepted without showing the dialog.
-    bool AutoAcceptConfig;
+    bool AutoAcceptConfig = false;
 };

@@ -12,8 +12,7 @@
 #include "Server/StarSystem.h"
 #include "Server/PlayerDB.h"
 #include "Common/Universe.h"
-
-#include <cwchar>
+#include "Decomp/TextBuffer.h"
 
 // Retail: 0x00417700
 void GetSystemName(StarSystemID systemID, wchar_t* buf, int bufChars)
@@ -26,7 +25,7 @@ void GetSystemName(StarSystemID systemID, wchar_t* buf, int bufChars)
     }
     else
     {
-        wcscpy(buf, L"???");
+        CopyToBuffer(buf, (std::size_t)bufChars, L"???");
     }
     UnlockServer();
 }

@@ -5,7 +5,7 @@
 
 #include "StdAfx.h"
 #include "FLListBox.h"
-#include "Common/CmnMisc.h"
+#include "Decomp/HexText.h"
 
 // Retail: 0x0040fad0
 CFLListBox::CFLListBox()
@@ -67,9 +67,7 @@ END_MESSAGE_MAP()
 // Retail: 0x00410040
 void CFLListBox::AddItem(const wchar_t* text, DWORD_PTR data)
 {
-    char hex[0x400];
-    WideToHex(text, hex);
-    const LRESULT index = ::SendMessageA(m_hWnd, LB_ADDSTRING, 0, (LPARAM)hex);
+    const LRESULT index = ::SendMessageA(m_hWnd, LB_ADDSTRING, 0, (LPARAM)HexFromText(text).c_str());
     ::SendMessageA(m_hWnd, LB_SETITEMDATA, (WPARAM)index, (LPARAM)data);
 }
 
@@ -78,17 +76,13 @@ void CFLListBox::GetItemText(int index, CaseInsensitiveWString& outText)
 {
     CString hexText;
     GetText(index, hexText);
-    wchar_t text[0x400];
-    HexToWide(hexText, text);
-    outText.assign(text, wcslen(text));
+    outText = TextFromHex(hexText).c_str();
 }
 
 // Retail: 0x00410650
 int CFLListBox::SelectItem(const wchar_t* text)
 {
-    char hex[0x400];
-    WideToHex(text, hex);
-    return (int)::SendMessageA(m_hWnd, LB_SELECTSTRING, 0, (LPARAM)hex);
+    return (int)::SendMessageA(m_hWnd, LB_SELECTSTRING, 0, (LPARAM)HexFromText(text).c_str());
 }
 
 // Retail: 0x004100a0
@@ -168,8 +162,7 @@ void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
 
     CString hexText;
     GetText(drawInfo->itemID, hexText);
-    wchar_t text[0x400];
-    HexToWide(hexText, text);
+    std::wstring const text = TextFromHex(hexText);
 
     const DWORD_PTR data = drawInfo->itemData;
     const bool bold = IsItemBold(data);
@@ -197,7 +190,7 @@ void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
         dc->SetTextColor(color);
     }
     dc->SetBkColor(GetSysColor(selected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
-    TextOutW(dc->m_hDC, itemRect.left, itemRect.top, text, (int)wcslen(text));
+    TextOutW(dc->m_hDC, itemRect.left, itemRect.top, text.c_str(), (int)text.size());
     dc->SelectObject(oldFont);
 }
 

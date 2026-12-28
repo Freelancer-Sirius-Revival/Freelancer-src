@@ -888,6 +888,8 @@ void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* d
 // Helpers local to this file.
 namespace
 {
+// Size of the longest line of a save, which is also the longest entry of the mission log.
+constexpr unsigned int LOG_LINE_SIZE = 0x1000;
 // The greatest length of the text that Server_FormatMissionLogEntry writes for a header and for a
 // node.
 const unsigned int LOG_ENTRY_HEADER_TEXT = 10 + 2 + 5;

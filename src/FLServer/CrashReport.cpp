@@ -10,6 +10,7 @@
 
 #include "DALib/Net.h"
 #include "Common/ErrorHandler.h"
+#include "Decomp/TextBuffer.h"
 #include "SDK/DwSharedMem.h"
 
 #include <windows.h>
@@ -101,9 +102,9 @@ namespace
         block->ExceptionAddress = info->ExceptionRecord->ExceptionAddress;
         block->OfferFlags = 1;
         block->LetRunFlags = 0x10;
-        wcscpy(block->FormalAppName, s_CrashAppName);
-        strcpy(block->RegSubPath, "Microsoft\\PCHealth\\ErrorReporting\\DW");
-        strcpy(block->PidRegKey,
+        CopyToBuffer(block->FormalAppName, s_CrashAppName);
+        CopyToBuffer(block->RegSubPath, "Microsoft\\PCHealth\\ErrorReporting\\DW");
+        CopyToBuffer(block->PidRegKey,
             "HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\DigitalProductID");
 
         HKEY key;
@@ -142,7 +143,7 @@ namespace
         processInfo.dwThreadId = 0;
 
         char arguments[0x104];
-        wsprintfA(arguments, " -x -s %u", (UINT_PTR)mapping);
+        FormatToBuffer(arguments, " -x -s %u", (UINT_PTR)mapping);
         if (CreateProcessA("dw15.exe", arguments, NULL, NULL, TRUE,
             CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, NULL, NULL, &startupInfo,
             &processInfo) == 0)
@@ -252,7 +253,6 @@ namespace
 // Retail: 0x004090f0
 void InstallCrashHandler(const wchar_t* appName)
 {
-    wcsncpy(s_CrashAppName, appName, _countof(s_CrashAppName));
-    s_CrashAppName[_countof(s_CrashAppName) - 1] = L'\0';
+    CopyToBuffer(s_CrashAppName, appName);
     SetUnhandledExceptionFilter(CrashFilter);
 }

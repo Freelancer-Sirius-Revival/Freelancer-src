@@ -188,6 +188,7 @@ namespace
         ServerSetGroupFeelingsInfo info;
         std::memset(info.Name, 0, sizeof(info.Name));
         std::strncpy(info.Name, packet.Name.data(), packet.Name.size());
+        info.Name[sizeof(info.Name) - 1] = '\0';
         std::vector< ::Reputation::Relation> relations(packet.Relations.begin(), packet.Relations.end());
         info.RelationCount = (unsigned char)relations.size();
         info.Relations = relations.empty() ? nullptr : relations.data();

@@ -33,6 +33,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
 #include "Decomp/DecompStrings.h"
+#include "Decomp/TextBuffer.h"
 #include "Common/Timing.h"
 #include "Resources/StringIDs.h"
 #include "DACOM/FdumpSeverity.h"
@@ -254,20 +255,20 @@ namespace
     bool __cdecl CriticalWarning(unsigned int code, const char* text)
     {
         wchar_t title[0x100];
-        wchar_t message[0x1000];
+        wchar_t warning[0x1000];
         if (LoadIDsString(IDS_FREELANCER_CRITICAL_WARNING, title, _countof(title)) == 0)
         {
-            wcscpy(title, L"Freelancer Critical Warning");
+            CopyToBuffer(title, L"Freelancer Critical Warning");
         }
-        if (LoadIDsString(code, message, _countof(message)) == 0)
+        if (LoadIDsString(code, warning, _countof(warning)) == 0)
         {
-            wcscpy(message, L"Freelancer has encountered an unknown issue.\n");
+            CopyToBuffer(warning, L"Freelancer has encountered an unknown issue.\n");
         }
+        CStringW message(warning);
         if (text != NULL)
         {
-            wcscat(message, L"\n\n");
-            int length = (int)wcslen(message);
-            MultiByteToWideChar(CP_ACP, 0, text, -1, message + length, _countof(message) - length);
+            message += L"\n\n";
+            message += CStringW(text);
         }
         if (MessageBoxW(NULL, message, title, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES)
         {
@@ -307,17 +308,16 @@ namespace
     {
         HRESULT result = CoInitialize(NULL);
         unsigned int connectTime = 0;
-        wchar_t versionText[0x400];
         while (s_ServerRunning)
         {
             WaitForSingleObject(g_AppMutex, INFINITE);
             CGunWrapper* wrapper = g_App->GetGunWrapper();
             if (wrapper == NULL)
             {
-                _swprintf(versionText, L"%d", g_ServerVersion);
                 ServerControl const& control = g_App->GetServerControl();
                 wrapper = new CGunWrapper("gundll.dll", control.AppGUID,
-                    control.ListServerHost.c_str(), control.ListServerPort, versionText);
+                    control.ListServerHost.c_str(), control.ListServerPort,
+                    std::to_wstring((int)g_ServerVersion).c_str());
                 g_App->SetGunWrapper(wrapper);
             }
             if (g_App->GetGunWrapper() != NULL)
@@ -385,9 +385,7 @@ namespace
 
     void LoadMessageOfTheDay()
     {
-        char motdPath[0x400] = "";
-        g_Players.MakeLocalUserPath(motdPath, "motd.dat");
-        FILE* motdFile = fopen(motdPath, "rb");
+        FILE* motdFile = fopen(g_Players.GetLocalUserPath("motd.dat").c_str(), "rb");
         if (motdFile == NULL)
             return;
 
@@ -623,11 +621,11 @@ BOOL CFLServerApp::InitInstance()
     {
         return FALSE;
     }
-    ReadFreelancerINI(m_ServerControl.INIPath);
-    ReadFreelancerINI(m_ServerControl.LocalServerINIPath);
+    ReadFreelancerINI(m_ServerControl.INIPath.c_str());
+    ReadFreelancerINI(m_ServerControl.LocalServerINIPath.c_str());
     // Decomp-only: decomp_extended.ini from the data folder just opened and from beside the EXE,
     // or the file that [Data] decomp_extended names.
-    DecompExtended::LoadAtStart(m_ServerControl.INIPath, nullptr);
+    DecompExtended::LoadAtStart(m_ServerControl.INIPath.c_str(), nullptr);
 
     CServerConfigDlg configDlg(NULL);
     if (configDlg.DoModal() != IDOK)
@@ -814,7 +812,7 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
     SetRemoteClientResponseData(m_ServerControl.GetAllowPvp(), m_ServerControl.GetAllowNewPlayers(),
         (int)g_ServerVersion, m_ServerControl.ServerDescription.c_str(), g_Server.GetServerID(),
         g_Server.GetServerSig());
-    static_cast<CMainFrame*>(m_pMainWnd)->OpenBandwidthLog(m_ServerControl.BandwidthLogPath);
+    static_cast<CMainFrame*>(m_pMainWnd)->OpenBandwidthLog(m_ServerControl.BandwidthLogPath.c_str());
     return true;
 }
 
@@ -887,27 +885,21 @@ bool CFLServerApp::UpdateGunReport()
     IGunHost* host = m_GunWrapper != NULL ? m_GunWrapper->GetHost() : NULL;
     if (host != NULL && host->CreateSession(m_ServerControl.ServerName.c_str()) == 0)
     {
-        wchar_t text[0x400];
-        wchar_t* cursor = text;
         std::vector<unsigned long> ports;
         GetRemoteClientPort(ports);
-        std::vector<unsigned long>::iterator it = ports.begin();
-        while (it != ports.end())
+        CStringW options;
+        for (unsigned long const port : ports)
         {
-            cursor += _swprintf(cursor, L"%u", *it);
-            ++it;
-            if (it == ports.end())
+            if (!options.IsEmpty())
             {
-                break;
+                options += L",";
             }
-            wcscat(cursor, L",");
-            cursor += 1;
+            options.AppendFormat(L"%u", port);
         }
-        const wchar_t* password = m_ServerControl.ServerPassword.c_str();
-        _swprintf(cursor, L":%d:%d:%d:%d:%S:%d", m_ServerControl.GetStartupInfo().MaxPlayers,
-            wcslen(password) > 0 ? 1 : 0, (int)m_ServerControl.GetAllowPvp(),
+        options.AppendFormat(L":%d:%d:%d:%d:%S:%d", m_ServerControl.GetStartupInfo().MaxPlayers,
+            m_ServerControl.ServerPassword.empty() ? 0 : 1, (int)m_ServerControl.GetAllowPvp(),
             (int)m_ServerControl.GetAllowNewPlayers(), g_Server.GetServerSig(), g_Server.GetServerID());
-        host->SetProperty(GUN_SESSION_ITEM, "GameOpts", text);
+        host->SetProperty(GUN_SESSION_ITEM, "GameOpts", options);
         host->SetProperty(GUN_SESSION_ITEM, "GameDesc", m_ServerControl.ServerDescription.c_str());
     }
     else

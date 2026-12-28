@@ -70,9 +70,6 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
 } // namespace SpaceObj
 } // namespace pub
 
-// Size of a line of the mission log.
-constexpr unsigned int LOG_LINE_SIZE = 0x1000;
-
 // IServerImpl.cpp
 void Server_SaveSinglePlayerState(ISave* writer);
 
@@ -99,6 +96,9 @@ void Server_ControllerCleanup();
 // Destroys the waiting controllers, then sends heartbeats.
 void Server_UpdateControllers(float dt);
 
+// PubReputation.cpp: sends the name, rank and relations of a reputation to all players.
+void Server_SendReputationToAll(int vibeHandle);
+
 // ObjectLookup.cpp
 void Server_PlayerSubsystemInit(bool allowPvp);
 void Server_CleanupPhysics();
@@ -110,8 +110,6 @@ void Server_StepSystems(float dt);
 // PubMisc.cpp. Call it after Server_UpdateControllers.
 void Server_ExpireTimers(float dt);
 
-// IServerImpl.cpp
-void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...);
 // Everything the server sends to clients goes through these.
 extern IClient* g_ClientInterface;
 extern IChatClient* g_ChatClientInterface;

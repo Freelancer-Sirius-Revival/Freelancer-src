@@ -135,51 +135,43 @@ namespace
     // Width at which every pane is fully visible; 0 without the traffic panes.
     int s_TrafficPanesBarWidth = 0;
 
+    // The format comes from the resources.
+    template <class... Values>
+    CString FormatResourceString(UINT formatID, Values... values)
+    {
+        CString format;
+        LoadStringChecked(format, formatID);
+        CString text;
+        text.Format(format, values...);
+        return text;
+    }
+
     // Kilobytes received and sent.
     CString TrafficText(unsigned int bytesReceived, unsigned int bytesSent)
     {
-        CString format;
-        LoadStringChecked(format, IDS_BANDWIDTH_FORMAT);
-        char text[0x40];
-        sprintf(text, (LPCTSTR)format, (double)bytesReceived * BYTES_TO_KB, (double)bytesSent * BYTES_TO_KB);
-        return text;
+        return FormatResourceString(IDS_BANDWIDTH_FORMAT, (double)bytesReceived * BYTES_TO_KB,
+            (double)bytesSent * BYTES_TO_KB);
     }
 
     CString ConnectsText(int clientCount)
     {
-        CString format;
-        LoadStringChecked(format, IDS_CONNECTS_FORMAT);
-        char text[0x40];
-        sprintf(text, (LPCTSTR)format, clientCount);
-        return text;
+        return FormatResourceString(IDS_CONNECTS_FORMAT, clientCount);
     }
 
     // Kilobits per second.
     CString ThroughputText(unsigned int bits)
     {
-        CString format;
-        LoadStringChecked(format, IDS_THROUGHPUT_FORMAT);
-        char text[0x40];
-        sprintf(text, (LPCTSTR)format, (double)bits * BITS_TO_KBIT);
-        return text;
+        return FormatResourceString(IDS_THROUGHPUT_FORMAT, (double)bits * BITS_TO_KBIT);
     }
 
     CString PacketsOutText(unsigned int packets)
     {
-        CString format;
-        LoadStringChecked(format, IDS_PACKETS_OUT_FORMAT);
-        char text[0x40];
-        sprintf(text, (LPCTSTR)format, packets);
-        return text;
+        return FormatResourceString(IDS_PACKETS_OUT_FORMAT, packets);
     }
 
     CString PacketsInText(unsigned int packets)
     {
-        CString format;
-        LoadStringChecked(format, IDS_PACKETS_IN_FORMAT);
-        char text[0x40];
-        sprintf(text, (LPCTSTR)format, packets);
-        return text;
+        return FormatResourceString(IDS_PACKETS_IN_FORMAT, packets);
     }
 } // namespace
 
