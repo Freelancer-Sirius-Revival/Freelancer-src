@@ -144,7 +144,7 @@ caption: The client starts the launch action and suppresses collisions with the 
 |---|---|---|---|
 | Docking ring | [[CLaunchAction]] as physics controller on a fixed path | 240 m behind the launch point | after 3 s |
 | Station (type `STATION`, including battleships) or capital ship | a Launch directive for [[CLaunchBehavior]] | the launch point | when the behaviour ends |
-| Any other object | none: `Start` returns | the launch point | never: the action stays registered and the server's launch invincibility stays on |
+| Any other object | none: `Start` returns | the launch point | never: the action stays registered. The server's launch invincibility stays on, in multiplayer for 120 s |
 
 A `LAUNCH` without a launch object only moves the ship to the transmitted position.
 
@@ -279,7 +279,7 @@ caption: The launch camera ends when CLaunchAction clears the control exclusion.
 
 ## Launch completion and launch invincibility
 
-[[Server::IServerImpl::PlayerLaunch]] creates the server's ship and, for a launch from an object, calls [[CSrvShip::ApplyLaunchInvincibility]]. The ship takes no damage until the launch completes, without a time limit.
+[[Server::IServerImpl::PlayerLaunch]] creates the server's ship and, for a launch from an object, calls [[CSrvShip::ApplyLaunchInvincibility]]. The ship takes no damage until the launch completes. In multiplayer the server completes the launch itself when the client has not reported it after 120 s ([[CSrvShip::TickReportTimeout]]).
 
 At the end of the launch, `CLaunchAction` calls `LaunchComplete` on the ship with the ID of the launch object. On the client [[CClientShipGameobj::LaunchComplete]] sends it to the server, in single player and in multiplayer. [[Server::IServerImpl::LaunchComplete]] passes it to [[CSrvShip::LaunchComplete]], which ends the launch invincibility and dispatches `LAUNCH_COMPLETE`:
 
@@ -293,7 +293,7 @@ caption: The completion takes effect once per launch: it ends the protection and
 | `Cnd_LaunchComplete` ([[CCndLaunchComplete::Matches]]) | true for the labelled ship, and with a second value only for a launch from that object ([condition reference](../ini/missions-conditions.md)) |
 | [[CMissionNagGreet::HandleMessage]] | the greeting comm to the player's ship |
 
-In multiplayer, [[AntiCheat::AcceptCompletion]] refuses and logs a completion for an object in another system ([player reports](../security.md#player-reports)).
+In multiplayer a client reports the end of the launch of every ship that it sees. [[AntiCheat::AcceptLaunchComplete]] accepts only the first report of the ship's owner ([player reports](../security.md#player-reports)). The original server accepts the report of any client, so the launch invincibility of a ship ends when the first client that sees it has completed the launch, or when a changed client sends the report.
 
 > **Original bug, fixed in the decomp:** [CO-080](../retail_bugs_fixed.md#co-080)
 >
