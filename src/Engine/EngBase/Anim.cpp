@@ -7,7 +7,7 @@
 #include "EngBaseInternal.h"
 #include "Decomp/TextOrEmpty.h"
 #include "Decomp/TextBuffer.h"
-#include "ReadFile/ReadFile.h"
+#include "ReadFile/UtfNode.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -183,11 +183,7 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
         }
         if (findData.cFileName[0] == '.')
             continue;
-        FileSystemDesc desc;
-        desc.Init(findData.cFileName, NAME_FILE_SYSTEM);
-        desc.FindHandle = (unsigned long)findHandle;
-        IFileSystem* mapFs = nullptr;
-        fileSystem->CreateInstance(&desc, (void**)&mapFs);
+        IFileSystem* mapFs = OpenFoundUtfFolder(fileSystem, (unsigned long)findHandle, findData.cFileName);
         if (mapFs == nullptr)
             continue;
         if (std::strncmp(findData.cFileName, NAME_EVENT_MAP, EVENT_MAP_LENGTH) != 0)
@@ -198,15 +194,6 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
     fileSystem->GetFileSystemError();
     fileSystem->FindClose((unsigned long)findHandle);
 }
-
-// Helpers local to this file.
-namespace
-{
-    AnimNameEntry* InsertAnimName(CAnimScript* script, unsigned long crc)
-    {
-        return &script->Names[crc];
-    }
-} // namespace
 
 unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
 {
@@ -219,21 +206,13 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
     {
         do
         {
-            if (findData.cFileName[0] == '.')
+            if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || findData.cFileName[0] == '.')
                 continue;
-            FileSystemDesc desc;
-            desc.Init(findData.cFileName, NAME_FILE_SYSTEM);
-            desc.FindHandle = (unsigned long)findHandle;
-            IFileSystem* nestedFs = nullptr;
-            fileSystem->CreateInstance(&desc, (void**)&nestedFs);
+            IFileSystem* nestedFs =
+                OpenFoundUtfFolder(fileSystem, (unsigned long)findHandle, findData.cFileName);
             if (nestedFs == nullptr)
                 continue;
-            if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
-            {
-                AnimNameEntry* entry =
-                    InsertAnimName(script, DACOM_CRC::GetCRC32(findData.cFileName));
-                entry->LoadScriptMaps(findData.cFileName, nestedFs);
-            }
+            script->Names[DACOM_CRC::GetCRC32(findData.cFileName)].LoadScriptMaps(findData.cFileName, nestedFs);
             nestedFs->Release();
         } while (fileSystem->FindNext((unsigned long)findHandle,
                             &findData) != 0);
@@ -300,8 +279,7 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
         IFileSystem* nestedFs = nullptr;
         if (fileSystem->CreateInstance(&desc, (void**)&nestedFs) == 0)
         {
-            AnimNameEntry* entry = InsertAnimName(script, DACOM_CRC::GetCRC32(name));
-            entry->LoadScriptMaps(name, nestedFs);
+            script->Names[DACOM_CRC::GetCRC32(name)].LoadScriptMaps(name, nestedFs);
         }
         else
         {

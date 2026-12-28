@@ -170,21 +170,6 @@ namespace
         return rootFs;
     }
 
-    // Opens the entry that the search found.
-    IFileSystem* OpenFoundEntry(IFileSystem* rootFs, unsigned long finder, const char* name)
-    {
-        FileSystemDesc desc;
-        desc.Init(name, FILE_SYSTEM_NAME);
-        desc.FindHandle = finder;
-        IFileSystem* entryFs = nullptr;
-        if (rootFs->CreateInstance(&desc, (void**)(&entryFs)) < 0 && entryFs != nullptr)
-        {
-            entryFs->Release();
-            entryFs = nullptr;
-        }
-        return entryFs;
-    }
-
     constexpr unsigned int MAX_LOD_FRACTIONS = 8;
 
     // Returns the number of fractions; 1 without the node MultiLevel, which is open after this.
@@ -245,7 +230,7 @@ bool CDeformInstance::LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHo
                 continue;
             if (lodIndex != 0 && (entry->Flags & DEFORM_PART_LOD0_ONLY) != 0)
                 break;
-            IFileSystem* meshFs = OpenFoundEntry(rootFs, finder, findData.cFileName);
+            IFileSystem* meshFs = OpenFoundUtfFolder(rootFs, finder, findData.cFileName);
             if (meshFs == nullptr)
                 continue;
 

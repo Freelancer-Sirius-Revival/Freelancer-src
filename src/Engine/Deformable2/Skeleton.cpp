@@ -52,32 +52,22 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
             // Further bones of a modded model are left out.
             if (BoneCount >= MAX_BONE_COUNT)
                 break;
-            FileSystemDesc childDesc;
-            childDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
-            childDesc.FindHandle = finder;
-            IFileSystem* child = nullptr;
-            if (fs->CreateInstance(&childDesc,
-                                   (void**)(&child)) >= 0)
+            IFileSystem* child = OpenFoundUtfFolder(fs, finder, findData.cFileName);
+            if (child == nullptr)
+                continue;
+            const int skeletonNode = child->OpenNode("DFMSkeleton");
+            BoneSlot* bone = &Bones[BoneCount];
+            const bool read = ReadUtfValue(child, "Bone to root", &bone->BoneToRoot);
+            if (skeletonNode != 0)
+                child->OpenNode(PARENT_NODE);
+            if (read)
             {
-                const int skeletonNode = child->OpenNode("DFMSkeleton");
-                BoneSlot* bone = &Bones[BoneCount];
-                Transform buffer;
-                TransformSetIdentity(buffer);
-                const bool read = ReadUtfNode(child, "Bone to root", &buffer, sizeof(buffer));
-                if (read)
-                    BitCopy(bone->BoneToRoot, buffer);
-                if (skeletonNode != 0)
-                    child->OpenNode(PARENT_NODE);
-                if (read)
-                {
-                    NameKey boneName = MakeNameKey(findData.cFileName);
-                    bone->Archetype = (int)((ptrdiff_t)(
-                        g_Services.Engine->CreateArchetypeHandle(&boneName, child)));
-                    BoneCount += 1;
-                }
+                NameKey boneName = MakeNameKey(findData.cFileName);
+                bone->Archetype = (int)((ptrdiff_t)(
+                    g_Services.Engine->CreateArchetypeHandle(&boneName, child)));
+                BoneCount += 1;
             }
-            if (child != nullptr)
-                child->Release();
+            child->Release();
         } while (fs->FindNext(finder, &findData) != 0);
         fs->FindClose(finder);
     }

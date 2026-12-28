@@ -143,20 +143,16 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
         do
         {
             FaceGroup& group = m_FaceGroups.emplace_back();
-            FileSystemDesc childDesc;
-            childDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
-            childDesc.FindHandle = finder;
-            IFileSystem* child = nullptr;
-            if (fs->CreateInstance(&childDesc, (void**)(&child)) >= 0)
+            IFileSystem* child = OpenFoundUtfFolder(fs, finder, findData.cFileName);
+            if (child != nullptr)
+            {
                 LoadFaceGroup(&group, child, findData.cFileName);
+                child->Release();
+            }
             else
             {
-                char message[0x2000];
-                FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
-                        FormatFdumpText(message, "couldnt open dfm face group"));
+                FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "couldnt open dfm face group");
             }
-            if (child != nullptr)
-                child->Release();
         } while ((int)m_FaceGroups.size() < count && fs->FindNext(finder, &findData) != 0);
         fs->FindClose(finder);
     }
