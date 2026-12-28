@@ -20,6 +20,7 @@
 
 struct IServer;
 class IChatServer;
+class INIReader;
 class CServerFilter;
 struct ServerInfo;
 struct ServerCharSelectVerifiedInfo;
@@ -246,6 +247,11 @@ public:
     char const* GetLocalServerModule() const { return m_LocalServerModule.c_str(); }
 
 private:
+    // The sections of LoadConfig.
+    void ReadGameSection(INIReader& reader);
+    void ReadListServerSection(INIReader& reader);
+    void ReadLoginSection(INIReader& reader);
+
     // The steps of PingServers; now is its timeGetTime.
     void AgeLanServers(unsigned long now);
     void ExpireDirectEnums(unsigned long now);
