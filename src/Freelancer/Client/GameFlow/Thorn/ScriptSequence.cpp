@@ -121,10 +121,6 @@ GFScriptSequence::GFScriptSequence(CRoomRuntime* room, GFScriptSettings const& s
       m_Stopped(true),
       m_Playing(false),
       m_Skip(false),
-      m_PlayerSaved(false),
-      m_PlayerFloorHeight(0.0f),
-      m_PlayerDeformInstance(nullptr),
-      m_PlayerCharacter(nullptr),
       m_HasAmbient(false),
       m_HasMusic(false),
       m_Room(room),
@@ -133,13 +129,10 @@ GFScriptSequence::GFScriptSequence(CRoomRuntime* room, GFScriptSettings const& s
       m_OfferType(DIALOG_BLOWOFF),
       m_OfferID(0),
       m_OfferKind(pub::Controller::MISSION_OFFER_CONTROLLER),
-      m_OfferShown(false),
       m_OfferAnswered(false),
       m_OfferAccepted(false),
-      m_InfoShown(false),
       m_InfoClosed(false)
 {
-    m_PlayerCsys.SetIdentity();
 }
 
 // Retail: 0x00454bb0
@@ -214,62 +207,57 @@ void GFScriptSequence::StartEntry(int index)
     RefreshLoadingProgress();
     m_Current = index;
     GFScriptEntry& entry = m_Entries[index];
-    entry.Create(m_Room, this);
-    m_Entries[m_Current].Script->SetMirror(&m_Mirror);
+    GFScript* const script = entry.Create(m_Room, this);
+    script->SetMirror(&m_Mirror);
 
     GFScriptSettings settings = m_Settings;
     if (m_Settings.Location != NO_ROOM_ID && NextEntryIndex() >= (int)m_Entries.size())
         settings.Fade = true;
 
-    GFScriptEntry const& started = m_Entries[m_Current];
-    started.Script->Start(started.Engine, started.ScriptFile.c_str(), m_Name.c_str(), settings);
+    script->Start(entry.Engine, entry.ScriptFile.c_str(), m_Name.c_str(), settings);
 
     if (m_Settings.Transition && GFScriptSequenceSkipLatch() && m_Playing && m_Settings.Skippable)
         m_Skip = true;
     if (m_Settings.HoldTime)
         HoldGameflowTime();
 
-    GFScript const* const script = m_Entries[m_Current].Script.get();
-    if (!m_PlayerSaved && script->HasPlayerActor())
-    {
-        m_PlayerSaved = true;
-        m_PlayerCsys = script->GetPlayerCsys();
-        m_PlayerFloorHeight = script->GetPlayerFloorHeight();
-        m_PlayerDeformInstance = script->GetPlayerDeformInstance();
-        m_PlayerCharacter = script->GetPlayerCharacter();
-    }
+    if (!m_PlayerPose.has_value())
+        m_PlayerPose = script->GetPlayerPose();
 
-    if (m_Entries[m_Current].Kind == SCRIPT_ENTRY_OFFER && !m_OfferShown)
+    if (entry.Kind == SCRIPT_ENTRY_OFFER && m_OfferDialog == nullptr)
     {
         ShowOfferDialog(OfferHasOnlyAcceptBranch());
-        if (m_Settings.Letterbox)
-        {
-            SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
-            SetClientMouseCursorDrawFlag(true);
-        }
-        m_OfferShown = true;
+        HideLetterbox();
         m_OfferAnswered = false;
         m_OfferAccepted = false;
     }
-
-    // Show the place that the text names on the nav map.
-    if (m_Entries[m_Current].Kind != SCRIPT_ENTRY_INFO || m_InfoShown)
-        return;
-
-    unsigned id = 0;
-    unsigned char flags = 0;
-    if (KnowledgeMapLookupFmtStr(&m_DialogDescription, &id, &flags))
-        NavMapRequestFocus(id, (flags & VISIT_ZONE) != 0);
-    m_InfoDialog.reset(static_cast<CNNOfferDialog*>(
-        WinFactoryCreate("ScriptSequence_InfoDialog", "NN_OfferDialog", nullptr, nullptr)));
-    m_InfoDialog->Open(OFFER_DIALOG_INFO, &m_DialogDescription, true, &GFScriptSequence::OnInfoDialogClosed, this);
-    if (m_Settings.Letterbox)
+    else if (entry.Kind == SCRIPT_ENTRY_INFO && m_InfoDialog == nullptr)
     {
-        SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
-        SetClientMouseCursorDrawFlag(true);
+        ShowInfoDialog();
+        HideLetterbox();
+        m_InfoClosed = false;
     }
-    m_InfoShown = true;
-    m_InfoClosed = false;
+}
+
+void GFScriptSequence::HideLetterbox()
+{
+    if (!m_Settings.Letterbox)
+        return;
+    SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
+    SetClientMouseCursorDrawFlag(true);
+}
+
+void GFScriptSequence::ShowLetterbox()
+{
+    if (!m_Settings.Letterbox)
+        return;
+    SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
+    SetClientMouseCursorDrawFlag(false);
+}
+
+GFScript* GFScriptSequence::CurrentScriptOrNull() const
+{
+    return m_Current != NO_CURRENT_ENTRY ? m_Entries[m_Current].Script.get() : nullptr;
 }
 
 // The background sounds of the room fade out unless a script plays its own.
@@ -346,11 +334,11 @@ void GFScriptSequence::StopPlayback(bool aborted)
         moved = true;
     }
 
-    if (m_Settings.RestorePlayer && !moved && m_PlayerSaved)
+    if (m_Settings.RestorePlayer && !moved && m_PlayerPose.has_value())
     {
-        DALib::g_Deform->SetPosePos(m_PlayerDeformInstance, &m_PlayerCsys.Pos);
-        DALib::g_Deform->SetPoseOri(m_PlayerDeformInstance, &m_PlayerCsys.Orient);
-        m_PlayerCharacter->SetFloorHeight(m_PlayerFloorHeight);
+        DALib::g_Deform->SetPosePos(m_PlayerPose->DeformInstance, &m_PlayerPose->Pose.Pos);
+        DALib::g_Deform->SetPoseOri(m_PlayerPose->DeformInstance, &m_PlayerPose->Pose.Orient);
+        m_PlayerPose->Character->SetFloorHeight(m_PlayerPose->FloorHeight);
     }
 
     if (m_Settings.Letterbox && !moved)
@@ -387,26 +375,21 @@ void GFScriptSequence::StopPlayback(bool aborted)
 }
 
 // The answer of the server can arrive during MissionResponse, so the dialog can be closed already.
-void GFScriptSequence::CloseDialog(std::unique_ptr<CNNOfferDialog>& dialog, bool& shown)
+void GFScriptSequence::CloseDialog(std::unique_ptr<CNNOfferDialog>& dialog)
 {
-    if (!shown)
+    if (dialog == nullptr)
         return;
 
     dialog.reset();
-    if (m_Settings.Letterbox)
-    {
-        SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
-        SetClientMouseCursorDrawFlag(false);
-    }
-    m_Entries[m_Current].Script->SkipToEnd();
-    shown = false;
+    ShowLetterbox();
+    CurrentScript().SkipToEnd();
 }
 
 // Retail: 0x004557d0
 void GFScriptSequence::OnMissionOfferAnswered()
 {
     SetMissionOfferSequence(nullptr);
-    CloseDialog(m_OfferDialog, m_OfferShown);
+    CloseDialog(m_OfferDialog);
 }
 
 // Then the dialog has one button. An offer without further scripts still has two.
@@ -463,6 +446,18 @@ void GFScriptSequence::ShowOfferDialog(bool singleButton)
     m_OfferDialog->Open(type, &text, singleButton, &GFScriptSequence::OnOfferAnswer, this);
 }
 
+// Also shows the place that the text names on the nav map.
+void GFScriptSequence::ShowInfoDialog()
+{
+    unsigned id = 0;
+    unsigned char flags = 0;
+    if (KnowledgeMapLookupFmtStr(&m_DialogDescription, &id, &flags))
+        NavMapRequestFocus(id, (flags & VISIT_ZONE) != 0);
+    m_InfoDialog.reset(static_cast<CNNOfferDialog*>(
+        WinFactoryCreate("ScriptSequence_InfoDialog", "NN_OfferDialog", nullptr, nullptr)));
+    m_InfoDialog->Open(OFFER_DIALOG_INFO, &m_DialogDescription, true, &GFScriptSequence::OnInfoDialogClosed, this);
+}
+
 // The dialog for a group mission stays open until the server answers.
 // Retail: 0x004559b0
 void __cdecl GFScriptSequence::OnOfferAnswer(void* context, OfferAnswer answer)
@@ -504,7 +499,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, OfferAnswer answer)
         return;
     }
 
-    seq->CloseDialog(seq->m_OfferDialog, seq->m_OfferShown);
+    seq->CloseDialog(seq->m_OfferDialog);
 }
 
 // Retail: 0x00455b10
@@ -512,7 +507,7 @@ void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, OfferAnswer)
 {
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
     seq->m_InfoClosed = true;
-    seq->CloseDialog(seq->m_InfoDialog, seq->m_InfoShown);
+    seq->CloseDialog(seq->m_InfoDialog);
 }
 
 // Retail: 0x00455b80
@@ -581,7 +576,7 @@ int GFScriptSequence::FindNextBranchEntry(ScriptEntryKind branch) const
 // Retail: 0x00455fc0
 int GFScriptSequence::NextEntryIndex() const
 {
-    ScriptEntryKind const kind = m_Entries[m_Current].Kind;
+    ScriptEntryKind const kind = CurrentKind();
     switch (kind)
     {
     case SCRIPT_ENTRY_PLAIN:
@@ -630,9 +625,9 @@ bool GFScriptSequence::Update(int ms)
     bool skippedToEnd = false;
     while (m_Skip)
     {
-        m_Entries[m_Current].Script->SkipToEnd();
-        m_Entries[m_Current].Script->Update(0);
-        m_Entries[m_Current].Script->Teardown();
+        CurrentScript().SkipToEnd();
+        CurrentScript().Update(0);
+        CurrentScript().Teardown();
         m_Current = NextEntryIndex();
         if (m_Current >= (int)m_Entries.size())
         {
@@ -641,7 +636,7 @@ bool GFScriptSequence::Update(int ms)
             break;
         }
 
-        ScriptEntryKind const kind = m_Entries[m_Current].Kind;
+        ScriptEntryKind const kind = CurrentKind();
         if (kind == SCRIPT_ENTRY_OFFER || kind == SCRIPT_ENTRY_INFO)
             m_Skip = false;
         StartEntry(m_Current);
@@ -649,9 +644,9 @@ bool GFScriptSequence::Update(int ms)
 
     if (!skippedToEnd)
     {
-        if (!m_Entries[m_Current].Script->Update(ms))
+        if (!CurrentScript().Update(ms))
             return !m_Active;
-        m_Entries[m_Current].Script->Teardown();
+        CurrentScript().Teardown();
         m_Current = NextEntryIndex();
         if (m_Current < (int)m_Entries.size())
         {
@@ -670,7 +665,7 @@ bool GFScriptSequence::Update(int ms)
 // Retail: 0x004562e0
 void GFScriptSequence::RestartCurrent()
 {
-    m_Entries[m_Current].Script->Restart();
+    CurrentScript().Restart();
     m_Playing = true;
 }
 
@@ -679,7 +674,7 @@ void GFScriptSequence::AdvanceCurrent(float scale)
 {
     if (!m_Playing)
         return;
-    m_Entries[m_Current].Script->Advance(scale);
+    CurrentScript().Advance(scale);
 }
 
 // Retail: 0x00456540
@@ -717,9 +712,7 @@ void CGFScriptManager::Update(int ms)
         GFScriptSequence* const sequence = *it;
         if (!sequence->m_Settings.SoundsUseFade)
             continue;
-        if (sequence->m_Current == NO_CURRENT_ENTRY)
-            continue;
-        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script.get();
+        GFScript const* const script = sequence->CurrentScriptOrNull();
         if (script == nullptr)
             continue;
         for (CThornComponent* const object : script->GetSpawned())
@@ -740,7 +733,7 @@ void CGFScriptManager::DrawEffects(CRoomRuntime const* room, ICamera* camera)
             continue;
         if (!sequence->m_Playing)
             continue;
-        sequence->m_Entries[sequence->m_Current].Script->DrawEffects(camera);
+        sequence->CurrentScript().DrawEffects(camera);
     }
 }
 
@@ -751,9 +744,7 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, char 
     {
         if (!sequence->m_Settings.Findable)
             continue;
-        if (sequence->m_Current == NO_CURRENT_ENTRY)
-            continue;
-        GFScript const* const script = sequence->m_Entries[sequence->m_Current].Script.get();
+        GFScript const* const script = sequence->CurrentScriptOrNull();
         if (script == nullptr)
             continue;
         for (CThornComponent* const object : script->GetSpawned())

@@ -371,16 +371,10 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
 
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
     camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Settings.Priority, false);
-    float fov;
-    float nearValue;
-    float farValue;
-    fov = snap->Camera.Fovh;
-    nearValue = snap->Camera.NearPlane;
-    farValue = snap->Camera.FarPlane;
     SetGeoPose(camera, &info->Frame.Pos, &info->Frame.Orient);
-    camera->SetFov(&fov);
-    camera->SetNear(&nearValue);
-    camera->SetFar(&farValue);
+    camera->SetFov(&snap->Camera.Fovh);
+    camera->SetNear(&snap->Camera.NearPlane);
+    camera->SetFar(&snap->Camera.FarPlane);
     return camera;
 }
 
@@ -442,11 +436,8 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
     deformable->SetActorName(snap->Name);
     if (actor == "player")
     {
-        m_PlayerActor = true;
-        m_PlayerCharacter = character;
-        m_PlayerCsys = deformable->GetCharacterCsys();
-        m_PlayerFloorHeight = character->GetFloorHeight();
-        m_PlayerDeformInstance = deformable->GetDeformInstance();
+        m_PlayerPose = PlayerPose{deformable->GetCharacterCsys(), character->GetFloorHeight(),
+                                  deformable->GetDeformInstance(), character};
     }
     return deformable;
 }

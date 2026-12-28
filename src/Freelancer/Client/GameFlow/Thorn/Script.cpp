@@ -74,11 +74,7 @@ void GFScript::Init()
     m_SkipToEnd = false;
     m_TornDown = false;
     m_Finished = false;
-    m_PlayerActor = false;
-    m_PlayerCharacter = nullptr;
-    m_PlayerCsys.SetIdentity();
-    m_PlayerFloorHeight = 0.0f;
-    m_PlayerDeformInstance = nullptr;
+    m_PlayerPose.reset();
     m_FadeStarted = false;
 }
 

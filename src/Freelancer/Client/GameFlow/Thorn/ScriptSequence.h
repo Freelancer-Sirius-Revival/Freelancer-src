@@ -14,6 +14,7 @@
 #include <string>
 #include <deque>
 #include <memory>
+#include <optional>
 
 enum OfferAnswer : int;
 
@@ -94,7 +95,16 @@ private:
 
     bool OfferHasOnlyAcceptBranch() const;
     void ShowOfferDialog(bool singleButton);
-    void CloseDialog(std::unique_ptr<CNNOfferDialog>& dialog, bool& shown);
+    void ShowInfoDialog();
+    void CloseDialog(std::unique_ptr<CNNOfferDialog>& dialog);
+    // The bars and the cursor of a sequence with black bars.
+    void HideLetterbox();
+    void ShowLetterbox();
+    // There must be a current entry.
+    GFScript& CurrentScript() const { return *m_Entries[m_Current].Script; }
+    ScriptEntryKind CurrentKind() const { return m_Entries[m_Current].Kind; }
+    // Null without a current entry.
+    GFScript* CurrentScriptOrNull() const;
     int FindNextBranchEntry(ScriptEntryKind branch) const;
     // The entry after the current one. The current one again while the player or the server has not
     // answered.
@@ -104,11 +114,7 @@ private:
     bool m_Stopped;
     bool m_Playing;
     bool m_Skip;                    // run through the remaining scripts
-    bool m_PlayerSaved;             // the members below are set
-    Csys m_PlayerCsys;
-    float m_PlayerFloorHeight;
-    void* m_PlayerDeformInstance;
-    CCharacterObject* m_PlayerCharacter;
+    std::optional<PlayerPose> m_PlayerPose; // before the first script that moves him
     RoomCameraView m_RoomView{};    // the camera of the room before the sequence
     bool m_HasAmbient;              // a script plays its own ambient sound
     bool m_HasMusic;                // a script plays its own music
@@ -120,14 +126,12 @@ private:
     int m_OfferID;
     pub::Controller::MissionOfferKind m_OfferKind;
     FmtStr m_DialogName;            // text of the offer
-    FmtStr m_DialogDescription;            // text of a rumor or an info dialog
-    bool m_OfferShown;              // the dialog is open
+    FmtStr m_DialogDescription;     // text of a rumor or an info dialog
     bool m_OfferAnswered;           // by this player
     bool m_OfferAccepted;
-    std::unique_ptr<CNNOfferDialog> m_OfferDialog;
-    bool m_InfoShown;               // the dialog is open
+    std::unique_ptr<CNNOfferDialog> m_OfferDialog; // null when closed
     bool m_InfoClosed;
-    std::unique_ptr<CNNOfferDialog> m_InfoDialog;
+    std::unique_ptr<CNNOfferDialog> m_InfoDialog; // null when closed
     GFMirrorDatabase m_Mirror;
     std::string m_Name;             // of the setpoint where it plays, empty for none
     std::list<Character> m_Characters;
