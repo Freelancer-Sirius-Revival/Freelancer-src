@@ -635,8 +635,7 @@ namespace
     // Only for admins and the console.
     void SendUniverseChat(ChatID target, PlayerData const* senderSlot, GameClientID senderWord, ChatMessage& message)
     {
-        if (senderSlot != nullptr &&
-            !senderSlot->Account->Admin)
+        if (senderSlot != nullptr && (senderSlot->Account == nullptr || !senderSlot->Account->Admin))
         {
             ChatNotice(__LINE__, "Universe chat attempted from an account without the proper rights.\n");
             return;

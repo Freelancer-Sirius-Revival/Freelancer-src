@@ -413,7 +413,7 @@ public:
 
     UniverseBaseID LastBaseID;       // `last_base` of the save file, the base where the player landed last
 
-    CAccount* Account;
+    CAccount* Account;               // belongs to g_Players; null after the logout
 
     wchar_t AccountName[40];
 

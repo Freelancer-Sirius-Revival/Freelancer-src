@@ -861,6 +861,13 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString const& accountName)
 
     m_AccountNameMap.erase(it);
 
+    // A slot keeps the account of a refused login, and of a player whose logout waits.
+    for (PlayerData& slot : m_PlayerSlots)
+    {
+        if (slot.Account == account)
+            slot.Account = nullptr;
+    }
+
     delete account;
 }
 

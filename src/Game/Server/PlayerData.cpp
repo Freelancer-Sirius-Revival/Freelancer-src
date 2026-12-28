@@ -256,11 +256,10 @@ void PlayerData::Teardown()
     ClientID = NO_CLIENT_ID;
     CheatReported = false;
 
-    // Account itself stays.
-    CAccount* account = Account;
-    if (account != nullptr)
+    if (Account != nullptr)
     {
-        account->ClientID = NO_CLIENT_ID;
+        Account->ClientID = NO_CLIENT_ID;
+        Account = nullptr;
     }
 
     EquipIDGenerator.Reset();
