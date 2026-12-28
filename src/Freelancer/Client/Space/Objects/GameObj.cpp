@@ -291,10 +291,8 @@ LodResult CClientGameobj::PickLOD(CSpaceCamera* camera, LodResult cached)
         lod.Group = LOD_GROUP_NEAR;
         const float distSq = Dot(viewPoint, viewPoint);
 
-        Archetype::CCliObjArchetype const* companion = nullptr;
-        if (m_Object != nullptr && m_Object->GetArchetype() != nullptr)
-            companion = static_cast<Archetype::CCliObjArchetype const*>(
-                m_Object->GetArchetype()->Companion);
+        auto const* const companion =
+            static_cast<Archetype::CCliObjArchetype const*>(m_Object->GetArchetype()->Companion);
         const float distRender = companion->GetDistanceRender();
         const float distLOD = companion->GetLODPick();
 

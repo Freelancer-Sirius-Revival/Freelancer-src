@@ -431,11 +431,7 @@ IObjRW* CClientShipGameobj::PickNextTarget(GameClientID)
     float nearestDist = 1.0e9f;
     float nearestListedDist = 1.0e9f;
 
-    CObject* obj = const_cast<CObject*>(Cobject());
-    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_SHIP))
-        obj = nullptr;
-    CShip* const ship = static_cast<CShip*>(obj);
-
+    CShip* const ship = static_cast<CShip*>(m_Object);
     CEScanner const* const scanner = static_cast<CEScanner*>(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr)
         return nearest;

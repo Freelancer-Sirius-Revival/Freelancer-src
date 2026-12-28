@@ -294,13 +294,8 @@ namespace
 {
     void EquippedObjResolveExplosion(CClientGameobj* host)
     {
-        if (host == nullptr)
-            return;
-        CObject const* obj = host->GetObject();
-        if (obj == nullptr)
-            return;
-        Archetype::CRootArchetype const* arch = obj->GetArchetype();
-        if (arch == nullptr || arch->ExplosionArch.IsEmpty())
+        Archetype::CRootArchetype const* const arch = host->GetObject()->GetArchetype();
+        if (arch->ExplosionArch.IsEmpty())
             return;
         Archetype::Explosion* expl = Archetype::GetExplosion(arch->ExplosionArch);
         host->SetExplosionArch(expl);
