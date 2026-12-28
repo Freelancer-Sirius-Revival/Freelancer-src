@@ -16,10 +16,10 @@ The sections below describe the build from source.
 
 ```
 src\          the Visual Studio solution (Freelancer.sln) and all source code
-bin\          Release binaries, configuration files and resource DLLs
+bin\          configuration files; the Release build writes the programs into it
 plugins\      plugins of the game and the server: the single player console and FLHook
 docs\         documentation
-tools\        the code explorer, the settings file generator and the test harness
+tools\        the Code Explorer, the settings file generator, the tests and the release script
 EBUEula.dll   the license dialog of the original game
 EULA.RTF      the license text the dialog shows
 ```
@@ -29,11 +29,12 @@ EULA.RTF      the license text the dialog shows
 - A Freelancer installation with the `DATA` folder and eight resource DLLs in `EXE`.
   You can use modded game data. The repository excludes the game data.
 - Visual Studio 2026 (platform toolset v145) with the *Desktop development with C++* workload,
-  the *C++ MFC for latest v145 build tools (x86 & x64)* component (the dedicated server's window
+  the optional component *C++ MFC for x64/x86 (Latest MSVC)* (the dedicated server's window
   uses MFC) and a Windows SDK 10.0.x (the projects use the latest installed version). No DirectX SDK
   is needed. Everything builds as 32-bit.
-- For the Debug and DebugASan configurations, Python 3 on the `PATH`: a build step copies the
-  configuration files and the resource DLLs from `bin\` into their output folders.
+- Python 3 on the `PATH` for the Debug and DebugASan configurations (a build step copies the
+  configuration files and the resource DLLs from `bin\` into their output folders), the tests and the
+  Code Explorer. No Python packages are needed.
 - For multiplayer and the list server, the Windows feature DirectPlay (Windows Features,
   "Legacy Components").
 
@@ -60,18 +61,23 @@ Edit the configuration files in `bin\`. These are `DACOM.INI`, `dacomsrv.ini`,
 `decomp_extended.ini` template. Debug and DebugASan builds copy them to their output folders
 with the `bin\` paths rewritten.
 
+After a change to the code, run the [tests](tools/harnesses/README.md). The [code style](docs/code_style.md)
+describes the steps of a change and its rules.
+
 ## Installing and running
 
 The programs read the game data from `..\DATA`, relative to their own folder. There are two
 ways to set this up:
 
 - **In the repository.** Copy the `DATA` folder of an installed Freelancer into the repository
-  root, next to `src` and `bin`. Copy the eight resource DLLs from the installation's `EXE`
-  folder into `bin\`: `resources.dll`, `infocards.dll`, `misctext.dll`, `nameresources.dll`,
+  root, next to `src` and `bin`, or link it in a Command Prompt:
+  `mklink /J DATA "<installation>\DATA"`. Copy the eight resource DLLs from the installation's
+  `EXE` folder into `bin\`: `resources.dll`, `infocards.dll`, `misctext.dll`, `nameresources.dll`,
   `equipresources.dll`, `offerbriberesources.dll`, `misctextinfo2.dll` and
   `serverresources.dll`. Start `bin\freelancer.exe` (the game) or `bin\FLServer.exe` (the
   dedicated server) from inside `bin\`. Without `resources.dll` the programs stop at start
   with a message that names the missing file. `FLServer.exe` also needs `serverresources.dll`.
+  For `bin_debug\` and `binasan\`, build again after the DLLs are in `bin\`.
 - **In a game installation.** Copy the contents of `bin\` into the `EXE` folder of a copy of the
   Freelancer installation, replacing the original program files there. The installation's own
   resource DLLs stay in place, and its `DATA` folder is then `..\DATA`.
@@ -93,7 +99,7 @@ other default settings are those of Freelancer: HD Edition. The differences are 
 - **Display and interface.** Direct3D 9, a borderless window at desktop resolution,
   widescreen cameras and interface changes. [Deviations](docs/deviations.md) lists each one
   and the settings that restore the [original defaults](docs/deviations.md#defaults-that-differ-from-the-original).
-- **Bug fixes.** The [fixes](docs/retail_bugs_fixed.md) are always active, except nine
+- **Bug fixes.** The [fixes](docs/retail_bugs_fixed.md) are always active, except four
   [optional fixes](docs/deviations.md#optional-fixes) under `[Fixes]`. Some original bugs are
   [kept for compatibility](docs/retail_bugs_kept.md).
 - **Features of [Freelancer: HD Edition](docs/hd_edition.md)**, rebuilt in C++ without the
