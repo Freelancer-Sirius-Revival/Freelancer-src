@@ -143,7 +143,8 @@ bool CGcsConversationManager::Add(CRmConversationBase* conversation)
     if (!clone->IsValid())
         return false;
     clone->Start();
-    m_Conversations.push_back(std::move(clone));
+    if (!clone->GetLines().empty())
+        m_Conversations.push_back(std::move(clone));
     return true;
 }
 
@@ -270,6 +271,9 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
     if (!conversation->IsValid())
         return 0.0f;
     conversation->Start();
+    // Without a line nothing would ever finish it.
+    if (conversation->GetLines().empty())
+        return 1.0f;
     m_Conversations.push_back(std::move(conversation));
     if (type == GCS_EVENT_KILLED)
         return m_Conversations.back()->GetLines().front()->GetDuration();
