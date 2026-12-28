@@ -3,7 +3,8 @@
 // Item 0 is the session, the others are the players. A change posts one flush item; the next
 // DispatchQueue sends a HostData with the difference to the last one: New (new items with every
 // property), Mod (changed items with their added and changed properties; a removed one has an
-// empty value) and Del (the ids of removed items). Their order is that of the hash table.
+// empty value) and Del (the ids of removed items). Items and properties are in the order of the hash
+// table, in each bucket the oldest first.
 //
 // Retail: gundll.dll, CGunConnection host methods and the HostData difference.
 

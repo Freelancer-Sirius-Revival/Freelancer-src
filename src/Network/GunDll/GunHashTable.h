@@ -34,10 +34,13 @@ public:
     GunHashTable& operator=(const GunHashTable&) = delete;
     ~GunHashTable();
 
-    // Calls visit(value) for every value. false ends the walk and is the result. Values that are
-    // removed during the walk are only marked.
+    // Calls visit(value) for every value, in each bucket the newest first. false ends the walk and
+    // is the result. Values that are removed during the walk are only marked.
     template <class Visit>
-    bool ForEach(Visit visit);
+    bool ForEach(Visit visit) { return Walk(visit, &Node::Next); }
+    // The same with the oldest value of each bucket first.
+    template <class Visit>
+    bool ForEachOldestFirst(Visit visit) { return Walk(visit, &Node::Prev); }
     // null without one.
     ValueType* Find(KeyType key) const;
     // Takes the value out of the table without deleting it; null without one.
@@ -51,13 +54,16 @@ protected:
 private:
     Node* Bucket(KeyType key) { return &m_Buckets[m_Hash(key) % GUN_TABLE_BUCKETS]; }
     const Node* Bucket(KeyType key) const { return &m_Buckets[m_Hash(key) % GUN_TABLE_BUCKETS]; }
+    // Follows step from the head of each bucket.
+    template <class Visit>
+    bool Walk(Visit& visit, Node* Node::*step);
     static void UnlinkAndFree(Node* node);
 
     Node m_Buckets[GUN_TABLE_BUCKETS];
     CompareFn m_Compare;
     HashFn m_Hash;
     long m_Count = 0;
-    long m_IterationDepth = 0;          // running ForEach calls
+    long m_IterationDepth = 0;          // running walks
 };
 
 template <class ValueType, class KeyType>
@@ -84,13 +90,13 @@ GunHashTable<ValueType, KeyType>::~GunHashTable()
 
 template <class ValueType, class KeyType>
 template <class Visit>
-bool GunHashTable<ValueType, KeyType>::ForEach(Visit visit)
+bool GunHashTable<ValueType, KeyType>::Walk(Visit& visit, Node* Node::*step)
 {
     bool complete = true;
     ++m_IterationDepth;
     for (Node const& head : m_Buckets)
     {
-        for (Node const* node = head.Next; node != &head && complete; node = node->Next)
+        for (Node const* node = head.*step; node != &head && complete; node = node->*step)
         {
             if (!node->Removed)
                 complete = visit(node->Value);

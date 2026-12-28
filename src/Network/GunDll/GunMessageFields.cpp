@@ -30,7 +30,7 @@ namespace
     {
         GunXMLAppendOpen(out, GUN_ATTR_ITEM);
         GunXMLAppendAttr(out, GUN_ATTR_ITEM_ID, (int)item->ID);
-        item->ForEach([&out](GunAttribute const* property)
+        item->ForEachOldestFirst([&out](GunAttribute const* property)
         {
             GunXMLAppendAttr(out, property->Name, property->Value);
             return true;
@@ -377,12 +377,14 @@ HRESULT __stdcall GunReadNumList(const CXMLDocument* document, const XMLNode* pa
 
 // Host data
 
+// The items and the properties of a bucket are written with the oldest first. The HostData of the
+// original game has this order.
 // Retail: 0x1002c860
 void __stdcall GunWriteHostItemTable(std::wstring& out, const char* childName, GunItemList* items)
 {
     GunXMLAppend(out, FORMAT_LIST_OPEN, childName);
     if (items != nullptr)
-        items->ForEach([&out](GunAttributeTable* item) { return WriteHostItem(out, item); });
+        items->ForEachOldestFirst([&out](GunAttributeTable* item) { return WriteHostItem(out, item); });
     GunXMLAppendClose(out, childName);
 }
 
