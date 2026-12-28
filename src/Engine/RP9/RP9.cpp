@@ -477,10 +477,10 @@ void FdumpIBCreate(HRESULT hr, unsigned int bytes)
 // Retail: 0x06d01143
 CDirectX9::CDirectX9()
     : m_CreateFlags(0), m_SwapFlags(0), m_D3D(nullptr), m_Device(nullptr),
-      m_LockBufferSurf(nullptr), m_VidMem(0), m_VBPoolBytes(0), m_DeviceReady(0),
+      m_LockBufferSurf(nullptr), m_VidMem(0), m_DeviceReady(0),
       m_AdapterIndex(NO_ADAPTER), m_DeviceType(D3DDEVTYPE_HAL), m_DisplayPfIndex(0), m_BbPfIndex(0), m_Hwnd(nullptr),
       m_WindowX(0), m_WindowY(0), m_WindowW(0), m_WindowH(0), m_WindowOverride(nullptr),
-      m_DepthRangeValid(0), m_ViewportRectValid(0), m_DeviceBaseVertex(0)
+      m_DepthRangeValid(false), m_ViewportRectValid(false), m_DeviceBaseVertex(0)
 {
     // The stream cache starts as {0, 0, 0, NO_BASE_VERTEX, 0}.
     m_StreamCache.BaseVertex = NO_BASE_VERTEX;
@@ -574,11 +574,11 @@ D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBuff
             continue;
         if (best != nullptr && sDelta > bestSDelta)
             continue;
-        if (FAILED(m_D3D->CheckDeviceFormat(m_AdapterIndex, (D3DDEVTYPE)m_DeviceType, adapterFormat,
+        if (FAILED(m_D3D->CheckDeviceFormat(m_AdapterIndex, m_DeviceType, adapterFormat,
                                             D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE,
                                             row->Format)))
             continue;
-        if (FAILED(m_D3D->CheckDepthStencilMatch(m_AdapterIndex, (D3DDEVTYPE)m_DeviceType, adapterFormat,
+        if (FAILED(m_D3D->CheckDepthStencilMatch(m_AdapterIndex, m_DeviceType, adapterFormat,
                                                  backBufferFormat, row->Format)))
             continue;
         if (best != nullptr && sDelta >= bestSDelta && zDelta >= bestZDelta)
@@ -675,7 +675,7 @@ void CDirectX9::ApplyDefaultTextureStages()
         }
 
         Rp9TransformCache& textureTransform = m_DeviceStates.TextureTransforms[stage];
-        textureTransform.StoreAffine(&identity12);
+        textureTransform.StoreAffine(identity12);
         textureTransform.Commit(m_Device,
                            (D3DTRANSFORMSTATETYPE)(D3DTS_TEXTURE0 + stage));
         textureTransform.MarkApplied();
@@ -834,7 +834,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     // When the call fails, the caps are zero.
     D3DCAPS9 caps9;
     memset(&caps9, 0, sizeof(caps9));
-    m_D3D->GetDeviceCaps(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), &caps9);
+    m_D3D->GetDeviceCaps(m_AdapterIndex, m_DeviceType, &caps9);
     s_MaxActiveLights = caps9.MaxActiveLights;
     Rp9Caps8 caps;
     Rp9Caps8FromCaps9(caps9, &caps);
@@ -1008,7 +1008,7 @@ D3DFORMAT CDirectX9::PickBackBufferFormat(D3DFORMAT displayFormat, int bits)
         if ((int)(PixelFormatBitsPerPixel((unsigned int)pf)) != bits)
             continue;
         const D3DFORMAT candidate = (D3DFORMAT)(PfToD3d((unsigned int)pf));
-        if (m_D3D->CheckDeviceFormat(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), displayFormat,
+        if (m_D3D->CheckDeviceFormat(m_AdapterIndex, m_DeviceType, displayFormat,
                                      D3DUSAGE_RENDERTARGET, D3DRTYPE_SURFACE, candidate) >= 0)
             return candidate;
     }
@@ -1046,9 +1046,9 @@ D3DMULTISAMPLE_TYPE CDirectX9::PickMultiSampleType(D3DFORMAT backBuffer, D3DFORM
     for (unsigned long count = s_MultiSampleCount; count >= D3DMULTISAMPLE_2_SAMPLES; --count)
     {
         const D3DMULTISAMPLE_TYPE candidate = (D3DMULTISAMPLE_TYPE)count;
-        if (m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+        if (m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, m_DeviceType,
                                               backBuffer, windowed, candidate, nullptr) < 0 ||
-            m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+            m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, m_DeviceType,
                                               depth, windowed, candidate, nullptr) < 0)
             continue;
         if (count != s_MultiSampleCount)
@@ -1072,7 +1072,7 @@ HRESULT CDirectX9::OpenDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present)
     HWND focus = GetAncestor(hwnd, GA_ROOT);
     for (;;)
     {
-        hr = m_D3D->CreateDevice(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), focus,
+        hr = m_D3D->CreateDevice(m_AdapterIndex, m_DeviceType, focus,
                                 m_CreateFlags, present, &m_Device);
         if (hr >= 0 ||
             (m_CreateFlags & (D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_MIXED_VERTEXPROCESSING)) == 0)
@@ -1401,7 +1401,7 @@ Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
                  "lock_buffer: lock called but [RenderPipeline] wasnt configured with "
-                 "LOCAKABLE_BACKBUFFER", __FILE__);
+                 "LOCKABLE_BACKBUFFER", __FILE__);
         return GR_GENERIC;
     }
     if (m_LockBufferSurf != nullptr)

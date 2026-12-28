@@ -25,9 +25,9 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
     m_RenderStates.Flush(device);
     Rp9StreamCache& cache = m_StreamCache;
     bool streamDone = false;
-    if ((cache.Flags.Dirty & STREAM_DIRTY_INDICES) != 0)
+    if ((cache.Dirty & STREAM_DIRTY_INDICES) != 0)
     {
-        cache.Flags.Dirty = (unsigned char)(cache.Flags.Dirty & ~STREAM_DIRTY_INDICES);
+        cache.Dirty &= ~STREAM_DIRTY_INDICES;
         Rp9IB const* ib = cache.IndexBuffer;
         IDirect3DIndexBuffer9* ibGPU = nullptr;
         if (ib != nullptr)
@@ -42,9 +42,9 @@ void CDirectX9::FlushDrawState(IDirect3DDevice9* device)
             streamDone = true;
         }
     }
-    if (!streamDone && (cache.Flags.Dirty & STREAM_DIRTY_VERTEX_SOURCE) != 0)
+    if (!streamDone && (cache.Dirty & STREAM_DIRTY_VERTEX_SOURCE) != 0)
     {
-        cache.Flags.Dirty = (unsigned char)(cache.Flags.Dirty & ~STREAM_DIRTY_VERTEX_SOURCE);
+        cache.Dirty &= ~STREAM_DIRTY_VERTEX_SOURCE;
         Rp9VB const* vb = cache.VertexBuffer;
         IDirect3DVertexBuffer9* vbGPU = nullptr;
         unsigned long shader = 0;
@@ -251,7 +251,6 @@ Genresult DACOM_API CDirectX9::VBMgrReleaseAll()
     std::map<unsigned long, Rp9VB>& pool = m_VBPool;
     for (std::map<unsigned long, Rp9VB>::iterator it = pool.begin(); it != pool.end(); ++it)
         it->second.ReleaseGPU();
-    m_VBPoolBytes = 0;
     return GR_OK;
 }
 

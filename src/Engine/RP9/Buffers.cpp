@@ -49,7 +49,6 @@ void CDirectX9::GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count)
 {
     if (wrapper->GPU != nullptr && wrapper->Count >= count)
         return;
-    m_VBPoolBytes -= FvfStride(wrapper->Fvf) * wrapper->Count;
     unsigned int newCount = wrapper->Count;
     if (newCount == 0)
         newCount = VB_POOL_GROWTH_VERTICES;
@@ -60,10 +59,8 @@ void CDirectX9::GrowPoolVB(Rp9VB* wrapper, unsigned int fvf, unsigned int count)
     wrapper->Fvf = fvf;
     wrapper->Count = newCount;
     wrapper->Used = 0;
-    wrapper->LockStartVertex = 0;
     m_Device->CreateVertexBuffer(FvfStride(wrapper->Fvf) * wrapper->Count, wrapper->Flags, fvf,
                                 D3DPOOL_DEFAULT, &wrapper->GPU, nullptr);
-    m_VBPoolBytes += FvfStride(wrapper->Fvf) * wrapper->Count;
     if (wrapper == m_StreamCache.VertexBuffer)
         SelectVB(nullptr);
 }
@@ -270,7 +267,7 @@ Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexInd
         const unsigned int prevBase = cache.BaseVertex;
         if (prevIB != nullptr || prevBase != 0)
         {
-            cache.Flags.Dirty = (unsigned char)(cache.Flags.Dirty | STREAM_DIRTY_INDICES);
+            cache.Dirty |= STREAM_DIRTY_INDICES;
             cache.IndexBuffer = nullptr;
             cache.BaseVertex = 0;
         }
@@ -285,7 +282,7 @@ Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexInd
     const unsigned int currentBase = cache.BaseVertex;
     if (wrapper != current || baseVertex != currentBase)
     {
-        cache.Flags.Dirty = (unsigned char)(cache.Flags.Dirty | STREAM_DIRTY_INDICES);
+        cache.Dirty |= STREAM_DIRTY_INDICES;
         cache.IndexBuffer = wrapper;
         cache.BaseVertex = baseVertex;
     }
@@ -382,7 +379,6 @@ Genresult DACOM_API CDirectX9::ResizeVB(void* handle, unsigned int fvf, unsigned
     wrapper->Fvf = fvf;
     wrapper->Count = count;
     wrapper->Used = 0;
-    wrapper->LockStartVertex = 0;
     const unsigned int stride = FvfStride(wrapper->Fvf);
     const HRESULT hr = m_Device->CreateVertexBuffer(
         stride * wrapper->Count, wrapper->Flags,
@@ -479,7 +475,6 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
             if (wrapper->Used + requestBytes > capacityBytes)
             {
                 wrapper->Used = 0;
-                wrapper->LockStartVertex = 0;
                 lockFlags |= D3DLOCK_DISCARD;
                 startBytes = 0;
             }
@@ -493,9 +488,8 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
                                 &wrapper->Locked, lockFlags);
         if (hr >= 0)
         {
-            wrapper->LockStartVertex = startBytes / stride;
             if (offset != nullptr)
-                *offset = wrapper->LockStartVertex;
+                *offset = startBytes / stride;
             *out = wrapper->Locked;
             wrapper->Used = startBytes + requestBytes;
         }
@@ -534,7 +528,7 @@ Genresult DACOM_API CDirectX9::SelectVB(void* handle)
         cache.VertexBuffer = nullptr;
         cache.IndexBuffer = nullptr;
         cache.BaseVertex = NO_BASE_VERTEX;
-        cache.Flags.Dirty = 0;
+        cache.Dirty = 0;
         return (Genresult)E_FAIL;
     }
 
@@ -551,7 +545,7 @@ Genresult DACOM_API CDirectX9::SelectVB(void* handle)
     const unsigned long overrideFvf = cache.Fvf;
     if (wrapper != current || overrideFvf != 0)
     {
-        cache.Flags.Dirty = (unsigned char)(cache.Flags.Dirty | STREAM_DIRTY_VERTEX_SOURCE);
+        cache.Dirty |= STREAM_DIRTY_VERTEX_SOURCE;
         cache.VertexBuffer = wrapper;
         cache.Fvf = 0;
     }
