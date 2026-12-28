@@ -217,7 +217,7 @@ namespace AlchemyImpl
             friend class CFXAnimatedSingle;
 
         private:
-            unsigned long m_LoopType;
+            unsigned long m_LoopType = 0;
             std::vector<Key> m_Keys;
 
         public:

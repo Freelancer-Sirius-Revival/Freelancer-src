@@ -184,7 +184,6 @@ namespace
     DWORD s_IMEID[2] = {};
     HKL s_IMEIDLayout = NULL;
     DWORD GetIMEID(unsigned index);
-    int ParseUnsigned(const char* text);
     void SetupReadingApi();
     DWORD AllocateCandidates(HIMC context, DWORD index, CANDIDATELIST** output);
     void FormatCandidate(wchar_t* destination, int number, const wchar_t* source);
@@ -570,7 +569,7 @@ void IMEUI_CheckLanguage()
         s_LanguageSymbol = LANGUAGE_SYMBOL_LATIN;
     char codePage[8];
     GetLocaleInfoA(LOWORD(g_Language), LOCALE_IDEFAULTANSICODEPAGE, codePage, sizeof(codePage));
-    s_CodePage = ParseUnsigned(codePage);
+    s_CodePage = strtoul(codePage, nullptr, 10);
     for (int index = 0; index < 256; ++index)
         s_LeadBytes[index] = (BYTE)IsDBCSLeadByteEx(s_CodePage, (BYTE)index);
 }
@@ -1299,33 +1298,6 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
 // Helpers local to this file.
 namespace
 {
-    // Tests uppercase X twice, so only 0X introduces hexadecimal.
-    int ParseUnsigned(const char* text)
-    {
-        if (!text) return 0;
-        unsigned result = 0;
-        if (text[0] == '0' && (text[1] == 'X' || text[1] == 'X'))
-        {
-            text += 2;
-            while (*text)
-            {
-                unsigned digit;
-                if (*text >= '0' && *text <= '9') digit = *text - '0';
-                else if (*text >= 'A' && *text <= 'F') digit = *text - 'A' + 10;
-                else if (*text >= 'a' && *text <= 'f') digit = *text - 'a' + 10;
-                else break;
-                result = result * 16 + digit;
-                ++text;
-            }
-        }
-        else
-        {
-            while (*text >= '0' && *text <= '9')
-                result = result * 10 + *text++ - '0';
-        }
-        return (int)result;
-    }
-
     bool IsKnownIMEFile(const char* fileName)
     {
         if (s_GetReadingString) return true;

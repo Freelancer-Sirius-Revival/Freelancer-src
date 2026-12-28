@@ -831,7 +831,7 @@ namespace
     {
     public:
         // Retail: 0x065b5a30
-        CRegExp() : m_CaptureBuffer(nullptr), m_Program(nullptr), m_Subject(nullptr) {}
+        CRegExp() = default;
 
         // Retail: 0x065b5a50
         ~CRegExp()
@@ -937,10 +937,10 @@ namespace
             m_CaptureBuffer = nullptr;
         }
 
-        char* m_CaptureBuffer;
-        RegexpProgram* m_Program;
-        int m_MatchResult;         // set by Search
-        const char* m_Subject;
+        char* m_CaptureBuffer = nullptr;
+        RegexpProgram* m_Program = nullptr;
+        int m_MatchResult = 0;     // set by Search
+        const char* m_Subject = nullptr;
     };
 } // namespace
 

@@ -336,7 +336,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CAlchemy::CreateNamedNode(const char* name, void* /*unused*/)
     {
         // Of no use for the caller: the node is not handed out and is never freed.
-        CFXNode* const node = new (std::nothrow) CFXNode();
+        CFXNode* const node = new CFXNode();
         node->InitializeFromDescriptor(nullptr);
         node->SetInstanceName(name);
         return GR_OK;

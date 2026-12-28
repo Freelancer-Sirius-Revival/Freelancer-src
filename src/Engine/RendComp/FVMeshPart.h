@@ -19,7 +19,7 @@ public:
     void SetOwner(CFVMeshPart* value) { m_Owner = value; }
 
 private:
-    CFVMeshPart* m_Owner;
+    CFVMeshPart* m_Owner = nullptr;
 
 public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -45,7 +45,7 @@ public:
     void SetOwner(CFVMeshPart* value) { m_Owner = value; }
 
 private:
-    CFVMeshPart* m_Owner;
+    CFVMeshPart* m_Owner = nullptr;
 
 public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -60,7 +60,7 @@ public:
     void SetOwner(CFVMeshPart* value) { m_Owner = value; }
 
 private:
-    CFVMeshPart* m_Owner;
+    CFVMeshPart* m_Owner = nullptr;
 
 public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -100,7 +100,7 @@ private:
     VmeshData* m_Data;
     VmeshDataID m_DataID;
     std::unique_ptr<VmeshRef> m_Ref;
-    RpVertexSrcDesc m_VertexDesc;
+    RpVertexSrcDesc m_VertexDesc = {};
 
 public:
     CFVMeshPart();

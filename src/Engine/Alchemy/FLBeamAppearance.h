@@ -35,7 +35,7 @@ namespace AlchemyImpl
         {
             unsigned short Idx[RING_CORNER_COUNT] = {};
             long Counter = 0;
-            Matrix Axes;
+            Matrix Axes = {};
             Vector PrevPos = {};
         };
 

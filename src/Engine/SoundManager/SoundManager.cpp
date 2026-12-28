@@ -305,17 +305,15 @@ namespace
     class CArchetypeWavSink final : public CWavSink
     {
     public:
-        void Init(CSoundArchetype* archetype, IDirectSound* directSound, unsigned long flags)
+        CArchetypeWavSink(CSoundArchetype* archetype, IDirectSound* directSound, unsigned long flags)
+            : m_Archetype(archetype), m_DirectSound(directSound), m_Flags(flags)
         {
-            m_Archetype = archetype;
-            m_DirectSound = directSound;
-            m_Flags = flags;
         }
 
     private:
-        CSoundArchetype* m_Archetype;
-        IDirectSound* m_DirectSound;
-        unsigned long m_Flags;
+        CSoundArchetype* const m_Archetype;
+        IDirectSound* const m_DirectSound;
+        const unsigned long m_Flags;
 
     public:
         // No zero test on the block size; loop end is the frame count.
@@ -824,8 +822,7 @@ Genresult CSoundArchetype::FillFromWav(IDAComponent* fileSystem, IDirectSound* d
 {
     // The failure message takes the name from the file system's path. Nothing else reads the
     // file.
-    CArchetypeWavSink sink;
-    sink.Init(this, directSound, flags);
+    CArchetypeWavSink sink(this, directSound, flags);
     IFileSystem* fs = static_cast<IFileSystem*>(fileSystem);
     if (WavLibLoad(fs, &sink) != 0)
         return GR_OK;

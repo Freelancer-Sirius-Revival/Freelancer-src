@@ -143,7 +143,7 @@ struct MaterialMapRule
 
 struct MaterialGroup
 {
-    unsigned long ID;
+    unsigned long ID = 0;
     std::string Name;
     bool Named = false;
     std::vector<unsigned long> Members;

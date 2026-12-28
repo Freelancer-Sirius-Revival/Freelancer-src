@@ -216,11 +216,9 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
             m_Skeleton = nullptr;
         }
         m_Skeleton = skel;
-        if (skel != nullptr)
-            skel->AddRef();
+        skel->AddRef();
     }
 
-    skel = m_Skeleton;
     // Drawing and the release of the part need a root bone.
     if (skel->BoneCount == 0)
         return false;

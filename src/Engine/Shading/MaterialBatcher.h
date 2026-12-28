@@ -37,7 +37,7 @@ struct BatchRecord
 // The draws of one material, in the order of their Submit calls.
 struct BatchGroup
 {
-    IMaterial* Material;  // borrowed
+    IMaterial* Material = nullptr;  // borrowed
     std::list<BatchRecord> Records;
 };
 

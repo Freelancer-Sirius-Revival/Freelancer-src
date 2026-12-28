@@ -183,15 +183,11 @@ Genresult CUTFFileSystem::OpenArchiveFromDesc(FileSystemDesc const* desc, const 
             result = GR_GENERIC;
         else
         {
-            if (map.File != nullptr)
+            map.Mapping = CreateFileMappingA(map.File, nullptr, PAGE_READONLY, 0, 0, nullptr);
+            if (map.Mapping != nullptr)
             {
-                map.Mapping =
-                    CreateFileMappingA(map.File, nullptr, PAGE_READONLY, 0, 0, nullptr);
-                if (map.Mapping != nullptr)
-                {
-                    map.Size = GetFileSize(map.File, nullptr);
-                    map.View = MapViewOfFile(map.Mapping, FILE_MAP_READ, 0, 0, map.Size);
-                }
+                map.Size = GetFileSize(map.File, nullptr);
+                map.View = MapViewOfFile(map.Mapping, FILE_MAP_READ, 0, 0, map.Size);
             }
             result = OpenArchive(desc, &map, created);
         }

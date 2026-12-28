@@ -64,7 +64,7 @@ namespace
     struct HardpointConnectContext
     {
         std::map<unsigned long, HardpointInstancePair> Pairs;
-        IHardpoint* Hardpoint;
+        IHardpoint* Hardpoint = nullptr;
     };
 
     // Retail: 0x065f3540
