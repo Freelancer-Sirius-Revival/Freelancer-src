@@ -13,9 +13,9 @@ class CDelayBehavior : public CBehavior  // retail: DelayBehavior
 public:
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
-    int OnEvaluateReadiness(float) override { return BEHAVIOR_READINESS_WEIGHTED; }
+    BehaviorReadiness OnEvaluateReadiness() override { return BEHAVIOR_READINESS_WEIGHTED; }
     // Reports the end of the delay once.
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
     // directiveOp is a CDirectiveDelayOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 

@@ -28,7 +28,7 @@ void CCruiseBehavior::OnDisengage()
 }
 
 // Retail: 0x062ce3e0
-int CCruiseBehavior::OnUpdate()
+BehaviorUpdateResult CCruiseBehavior::OnUpdate()
 {
     return (m_OwnerContext != nullptr) ? BEHAVIOR_UPDATE_RUNNING : BEHAVIOR_UPDATE_ABORTED;
 }

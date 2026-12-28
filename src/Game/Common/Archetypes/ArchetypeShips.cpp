@@ -312,11 +312,7 @@ namespace Archetype
             }
             else if (reader.IsValue("fuse"))
             {
-                GroupFuse fuse;
-                fuse.Fuse.ID = CreateID(reader.GetValueString(0));
-                fuse.StartOffset = reader.GetValueFloat(1);
-                fuse.HitPointThreshold = reader.GetValueFloat(2);
-                group->Fuses.push_back(fuse);
+                group->Fuses.push_back(ReadGroupFuse(reader));
             }
             else if (reader.IsValue("linked_equip"))
             {
@@ -436,11 +432,7 @@ namespace Archetype
 
         if (reader.IsValue("fuse"))
         {
-            GroupFuse fuse;
-            fuse.Fuse.ID = CreateID(reader.GetValueString(0));
-            fuse.StartOffset = reader.GetValueFloat(1);
-            fuse.HitPointThreshold = reader.GetValueFloat(2);
-            Fuses.push_back(fuse);
+            Fuses.push_back(ReadGroupFuse(reader));
             return true;
         }
 

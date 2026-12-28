@@ -12,8 +12,8 @@ class CIdleBehavior : public CBehavior  // retail: IdleBehavior
 {
 public:
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
-    int OnEvaluateReadiness(float) override { return BEHAVIOR_READINESS_WEIGHTED; }
-    int OnUpdate() override;
+    BehaviorReadiness OnEvaluateReadiness() override { return BEHAVIOR_READINESS_WEIGHTED; }
+    BehaviorUpdateResult OnUpdate() override;
 
 private:
     CIdleIdea m_Idle;

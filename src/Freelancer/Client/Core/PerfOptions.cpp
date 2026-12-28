@@ -220,7 +220,7 @@ namespace
     }
 
     // Chooses the detail level of every loaded model again.
-    struct CFLevelOfDetailEnumerator : Archetype::CArchEnumeratorArchetype
+    struct CFLevelOfDetailEnumerator : Archetype::CArchEnumerator
     {
         // Retail: 0x005b4540
         bool Enumerate(Archetype::CRootArchetype* record) override

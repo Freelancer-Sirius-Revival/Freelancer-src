@@ -3,6 +3,7 @@
 // Retail: Common.dll, class pub::AI::BaseOp and its subclasses.
 
 #include "Common/DirectiveOps.h"
+#include "Math/VectorX87.h"
 #include "Common/IObjInspectImpl.h"
 #include <windows.h>
 #include <cstdio>
@@ -390,8 +391,7 @@ bool CSetZoneBehaviorParams::Validate()
         return false;
     if (TargetID == NO_OBJECT_ID)
     {
-        return ((double)TargetPoint.x * TargetPoint.x + (double)TargetPoint.y * TargetPoint.y) +
-               (double)TargetPoint.z * TargetPoint.z > 0.0;
+        return LengthSquaredX87(TargetPoint) > 0.0;
     }
     return true;
 }

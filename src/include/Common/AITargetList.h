@@ -29,8 +29,8 @@ struct AITarget
 
     unsigned CachedFlags = 0;
 
-    unsigned char AttitudeValid = 0;
-    unsigned char FlagsValid = 0;
+    bool AttitudeValid = false;
+    bool FlagsValid = false;
 
     // AttitudeRefIface is the ship whose attitude counts, Iface this object.
     IObjInspect* AttitudeRefIface = nullptr;

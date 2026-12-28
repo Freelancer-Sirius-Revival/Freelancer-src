@@ -79,7 +79,7 @@ struct CharacterBehaviorDescription
     GameClientID Filter;
 
     // Adds a script unless text is null or empty. The caller adds at most BEHAVIOR_SCRIPT_SLOTS.
-    void AppendText(char const* text, unsigned int value);
+    void AddScript(char const* text, unsigned int value);
 };
 
 // One behavior, sent from the server to the client with Marshal and Unmarshal.

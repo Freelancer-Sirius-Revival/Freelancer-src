@@ -66,23 +66,13 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
             continue;
         char const* const setpointName = m_SetpointNames[index].c_str();
 
-        // The last setpoint with the name wins.
-        SetpointInfo const* found = nullptr;
-        for (SetpointInfo const* setpoint : room->Setpoints)
-        {
-            if (CallDacomStricmp(setpointName, setpoint->Name.c_str()) == 0)
-                found = setpoint;
-        }
-
+        SetpointInfo const* const found = room->FindSetpoint(setpointName, "");
         if (found != nullptr)
         {
             m_LightFrames[index] = found->Frame;
         }
         else
         {
-            g_Fdump(FDUMP_ERROR,
-                  "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room .ini = %s\n",
-                  __FILE__, __LINE__, "", setpointName, room->FilePath.c_str());
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot find setpoint %s\n",
                   __FILE__, __LINE__, setpointName);
         }

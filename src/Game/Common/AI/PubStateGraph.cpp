@@ -10,15 +10,11 @@
 #include "Common/CmnMisc.h"
 #include "DACOM/CallDacomStricmp.h"
 #include "Decomp/TextBuffer.h"
+#include "DACOM/DACOM.h"
 
 #include <cstdio>
 #include <cstring>
 #include <vector>
-
-extern "C"
-{
-    __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
-}
 
 // Types and helpers local to this file.
 namespace
@@ -92,6 +88,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     fclose(file);
 }
 
+// Frees the graphs that ships already use. They need a new SetStateGraph afterwards.
 // Retail: 0x062df580
 void __cdecl pub::StateGraph::RefreshStateGraph()
 {

@@ -19,8 +19,6 @@
 #include <cmath>
 #include <cstring>
 
-using namespace CmnAiSteer;
-
 // Constants local to this file.
 namespace
 {
@@ -29,6 +27,17 @@ namespace
 
     // In radians.
     constexpr float LEAD_REFERENCE_ANGLE = 0.35f;
+} // namespace
+
+// Helpers local to this file.
+namespace
+{
+    // An NPC always banks in a turn, a player only with a level camera.
+    bool BanksInTurns(SystemManager* sys, IBehaviorManager const* manager)
+    {
+        return !sys->SelfTarget.Iface->IsPlayer() ||
+               (manager->GetCameraLevelStatus() && sys->Thrust.CheckSteeringGate());
+    }
 } // namespace
 
 // Retail: 0x062d6750
@@ -44,8 +53,8 @@ CFaceIdea::CFaceIdea()
     , m_AngularDistanceTravelled(0.61f)
     , m_TargetKind(FACE_TARGET_NONE)
     , m_RemainingAngle(PI_FLOAT)
-    , m_UpValid(0)
-    , m_UpVector{}
+    , m_HasExtraTurn(false)
+    , m_ExtraTurn{}
 {
 }
 
@@ -61,7 +70,7 @@ bool CFaceIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager*
 
     m_AngularDistanceTravelled = Behavior_GetAngularDistanceTravelled(obj, 0.0f, 0.0f, rate, COAST_TIME);
 
-    m_UpValid = 0;
+    m_HasExtraTurn = false;
     return true;
 }
 
@@ -115,22 +124,22 @@ void CFaceIdea::SetAxis(Vector const& axis)
 }
 
 // Retail: 0x062d7610
-void CFaceIdea::SetThrottleScale(float value)
+void CFaceIdea::SetTurnThrottleForSpeed(float angularSpeed)
 {
-    m_TurnThrottle = Behavior_GetProjectedAxisThrottleXY(m_Object, value);
+    m_TurnThrottle = Behavior_GetProjectedAxisThrottleXY(m_Object, angularSpeed);
 }
 
 // Retail: 0x062d7640
-void CFaceIdea::SetUpVector(Vector const& up)
+void CFaceIdea::AddTurnInput(Vector const& turn)
 {
-    if (up.x == 0.0f && up.y == 0.0f && up.z == 0.0f)
+    if (turn.x == 0.0f && turn.y == 0.0f && turn.z == 0.0f)
     {
-        m_UpValid = 0;
+        m_HasExtraTurn = false;
         return;
     }
 
-    m_UpValid = 1;
-    m_UpVector = up;
+    m_HasExtraTurn = true;
+    m_ExtraTurn = turn;
 }
 
 // Retail: 0x062d93c0
@@ -172,7 +181,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
         // The angle between the target now and in one second.
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, leadTarget);
-        Vector const directDelta = Sub(targetPos, CachedIfacePosition(sys));
+        Vector const directDelta = targetPos - CachedIfacePosition(sys);
 
         Vector updatedPos{};
         GetIfacePositionOrZero(&updatedPos, leadTarget);
@@ -203,9 +212,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
     steerVector = limitedSteer;
 
     // The rounding of y and z before the last product reaches the physics.
-    double const steerSq = ((double)steerVector.z * steerVector.z +
-                            (double)steerVector.y * steerVector.y) +
-                           (double)steerVector.x * steerVector.x;
+    double const steerSq = LengthSquaredZyx(steerVector);
     double const magnitudeCap = m_TurnThrottle;
     if (steerSq > magnitudeCap * magnitudeCap)
     {
@@ -220,7 +227,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
 
 // A point from the PathfindManager comes before the target, but not for FACE_TARGET_AXIS.
 // Retail: 0x062d68b0
-int CFaceIdea::Update(float /*deltaTime*/)
+IdeaResult CFaceIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
@@ -246,7 +253,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, WatchedObject(m_Watcher));
-        Vector const relDir = Sub(targetPos, CachedIfacePosition(sys));
+        Vector const relDir = targetPos - CachedIfacePosition(sys);
         BuildAimFrame(workingFrame, relDir, gate);
         break;
     }
@@ -254,7 +261,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     case FACE_TARGET_POINT:
     {
         bool const gate = sys->Thrust.CheckSteeringGate();
-        Vector const relDir = Sub(m_Position, CachedIfacePosition(sys));
+        Vector const relDir = m_Position - CachedIfacePosition(sys);
         BuildAimFrame(workingFrame, relDir, gate);
         break;
     }
@@ -278,10 +285,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
         // Turns by m_Axis alone, without a target.
         workingFrame = *IfaceOrientation(sys);
 
-        bool banked = !sys->SelfTarget.Iface->IsPlayer();
-        if (!banked)
-            banked = manager->GetCameraLevelStatus() && sys->Thrust.CheckSteeringGate();
-        if (banked)
+        if (BanksInTurns(sys, manager))
         {
             steerVector = m_Axis;
             Vector const up = manager->GetShipUpDirection();
@@ -302,7 +306,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     if ((pathfind->GetAvoid().Kind & AVOID_RECORD_POINT) != 0)
     {
         bool const gate = sys->Thrust.CheckSteeringGate();
-        Vector const recomputeDir = Sub(pathfind->GetAvoid().TargetPoint, CachedIfacePosition(sys));
+        Vector const recomputeDir = pathfind->GetAvoid().TargetPoint - CachedIfacePosition(sys);
         BuildAimFrame(throttleFrame, recomputeDir, gate);
     }
 
@@ -311,12 +315,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
     steerVector = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), throttleFrame, &m_RemainingAngle);
 
-    // An NPC always banks in a turn, a player only with a level camera.
-    bool refreshBankedFrame = sys->SelfTarget.Iface->IsPlayer() && manager->GetCameraLevelStatus() &&
-                               sys->Thrust.CheckSteeringGate();
-    if (!refreshBankedFrame)
-        refreshBankedFrame = !sys->SelfTarget.Iface->IsPlayer();
-    if (refreshBankedFrame)
+    if (BanksInTurns(sys, manager))
     {
         Vector const up = manager->GetShipUpDirection();
         ComputeBankedSteeringFrame(&sys->SelfTarget, up, throttleFrame,
@@ -325,10 +324,10 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
     ApplyTurnThrottleLimit(steerVector, throttleFrame);
 
-    if (m_UpValid != 0)
-        steerVector = Add(steerVector, RotateVector(*IfaceOrientation(sys), m_UpVector));
+    if (m_HasExtraTurn)
+        steerVector = steerVector + RotateVector(*IfaceOrientation(sys), m_ExtraTurn);
 
-    m_UpValid = 0;
+    m_HasExtraTurn = false;
     sys->Thrust.SetAxisThrottle(steerVector);
 
     return (m_RemainingAngle < m_FacingTolerance) ? IDEA_RESULT_DONE : IDEA_RESULT_RUNNING;

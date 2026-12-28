@@ -35,8 +35,7 @@ public:
     // False if object or sys is null.
     virtual bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager);
 
-    // An IdeaResult.
-    virtual int Update(float deltaTime) = 0;
+    virtual IdeaResult Update(float deltaTime) = 0;
 
     // Follows the cruise engine of the watched ship.
     virtual void SyncCruise(float deltaTime) { (void)deltaTime; }
@@ -63,7 +62,7 @@ class CAfterburnerIdea : public CBaseIdea  // retail: AfterburnerIdea
 public:
     CAfterburnerIdea();
 
-    int Update(float deltaTime) override;
+    IdeaResult Update(float deltaTime) override;
 
     void Commit() override;
 };
@@ -74,14 +73,14 @@ class CIdleIdea : public CBaseIdea  // retail: IdleIdea
 public:
     CIdleIdea();
 
-    int Update(float deltaTime) override;
+    IdeaResult Update(float deltaTime) override;
 
     void Commit() override {}
 };
 
-// 0 before the first choice.
 enum DodgeDirection
 {
+    DODGE_DIR_NONE = 0,   // before the first choice
     DODGE_DIR_LEFT = 1,
     DODGE_DIR_RIGHT = 2,
     DODGE_DIR_UP = 3,
@@ -98,8 +97,10 @@ struct DirectionPicker
 
     void SetWeights(float left, float right, float up, float down);
 
-    // A DodgeDirection.
-    int LastDirection;
+    // Another direction than the last one, by the weights.
+    DodgeDirection Pick();
+
+    DodgeDirection LastDirection;
     float WeightLeft;
     float WeightRight;
     float WeightUp;

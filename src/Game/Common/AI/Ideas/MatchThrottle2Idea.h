@@ -16,7 +16,7 @@ public:
 
     bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager) override;
 
-    int Update(float deltaTime) override;
+    IdeaResult Update(float deltaTime) override;
 
     // Switches the cruise engine on with the other ship.
     void SyncCruise(float deltaTime) override;
@@ -30,10 +30,10 @@ public:
     // Keeps distance metres away from object. object must not be null.
     void SetWatchAndDistance(IObjRW const* object, float distance);
 
-    void SetMatchCruise(unsigned char value) { m_MatchCruise = value; }
-    void SetKeepThrottleOnCommit(unsigned char value) { m_KeepThrottleOnCommit = value; }
-    void SetMatchNudge(unsigned char value) { m_MatchNudge = value; }
-    void SetAllowAfterburner(unsigned char value) { m_AllowAfterburner = value; }
+    void SetMatchCruise(bool value) { m_MatchCruise = value; }
+    void SetKeepThrottleOnCommit(bool value) { m_KeepThrottleOnCommit = value; }
+    void SetMatchNudge(bool value) { m_MatchNudge = value; }
+    void SetAllowAfterburner(bool value) { m_AllowAfterburner = value; }
 
     void SetCatchUpRange(float range) { m_CatchUpRange = range; }
 
@@ -50,7 +50,6 @@ private:
     Vector m_Position;
     // In metres. 0 uses m_Position.
     float m_Distance;
-    float m_ReferenceSpeed;
     float m_ThrottleBias;           // added to the throttle that has the speed of the other ship
     // In radians. A ship that looks further away from the point does not catch up.
     float m_MaxBearing;
@@ -63,11 +62,11 @@ private:
     bool m_CatchingUp;
     float m_ClosingFloor;           // in metres, below 0. For a point further behind the ship
     float m_ClosingBias;
-    // The time to reach the full cruise speed in seconds, plus 300. The distance to the point is
-    // divided by it.
-    float m_CruiseSpeed;
+    // The distance to the point in metres, divided by this, is added to the throttle. The time to
+    // reach the full cruise speed in seconds, plus 300.
+    float m_CruiseClosingDivisor;
     // The same for the engine, plus 50.
-    float m_EngineSpeed;
+    float m_EngineClosingDivisor;
     float m_ClosingWindow;          // in metres, closer to the point the throttle is not changed
     float m_CatchUpRange;           // in metres
 };

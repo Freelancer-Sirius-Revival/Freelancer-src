@@ -14,7 +14,7 @@ class PathfindManager;
 enum MoveMode
 {
     MOVE_MODE_ENGINE = 0,
-    MOVE_MODE_TRADELANE = 1,
+    MOVE_MODE_NUDGE = 1,
     MOVE_MODE_CRUISE = 2,
 };
 
@@ -41,9 +41,9 @@ public:
     bool SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager* manager) override;
 
     // IDEA_RESULT_DONE on arrival, IDEA_RESULT_FAILED when the throttle did not change.
-    int Update(float deltaTime) override;
+    IdeaResult Update(float deltaTime) override;
 
-    // The throttle stays as it is in trade lane mode and with MOVE_STOP_FLY_THROUGH.
+    // The throttle stays as it is in nudge mode and with MOVE_STOP_FLY_THROUGH.
     void Commit() override;
 
     void SetPosition(Vector const& pos);
@@ -59,7 +59,7 @@ public:
 
     // Clears the throttle or nudge of the old mode, but not the engine throttle on the change to
     // cruise.
-    void SetMode(int newMode);
+    void SetMode(MoveMode newMode);
 
     void SetMaxThrustBearing(float value);
 
@@ -67,13 +67,12 @@ public:
 
     void SetThrottle(float value);
 
-    // value is a speed in m/s for the current mode.
-    void SetThrottleScale(float value);
+    // Sets the throttle that gives this speed in the current mode. In m/s.
+    void SetThrottleForSpeed(float speed);
 
-    // A MoveStopStyle.
-    void SetStopStyle(int value);
+    void SetStopStyle(MoveStopStyle value);
 
-    void SetKillEngineOffBearing(unsigned char value);
+    void SetKillEngineOffBearing(bool value);
 
     void SetOffset(Vector const& value) { m_Offset = value; }
 
@@ -82,21 +81,20 @@ public:
     void ClearWatcher() { m_Watcher.Set(nullptr); }
 
 private:
-    int UpdateCruiseMode(Vector const& goal, bool withinBrakingRange);
-    int UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool withinBrakingRange);
-    int UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange);
+    IdeaResult UpdateCruiseMode(Vector const& goal, bool withinBrakingRange);
+    IdeaResult UpdateNudgeMode(Vector const& goal, Vector const& lead, bool withinBrakingRange);
+    IdeaResult UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange);
 
     BaseWatcher m_Watcher;          // for MOVE_TARGET_OBJECT
     Vector m_Position;              // for MOVE_TARGET_POINT
     Vector m_Direction;             // for MOVE_TARGET_DIRECTION, length 1
-    int m_Mode;                     // a MoveMode
+    MoveMode m_Mode;
     // In radians. The ship only accelerates when the goal is within this angle.
     float m_MaxThrustBearing;
     // In metres.
     float m_ArrivalRange;
     float m_Throttle;
-    // A MoveStopStyle.
-    int m_StopStyle;
+    MoveStopStyle m_StopStyle;
     MoveTargetKind m_TargetKind;
     // In the space of the ship, from its centre. This point flies to the target.
     Vector m_Offset;

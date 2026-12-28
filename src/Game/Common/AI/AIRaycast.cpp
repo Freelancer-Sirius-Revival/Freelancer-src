@@ -16,8 +16,6 @@
 #include <cmath>
 #include <cstring>
 
-using namespace CmnAiSteer;
-
 // Constants local to this file.
 namespace
 {
@@ -131,7 +129,7 @@ namespace
         box.halfExtent.y = (float)(std::fabs((double)aabbMinMax[AABB_MAX_Y] - aabbMinMax[AABB_MIN_Y]) * 0.5);
         box.halfExtent.z = (float)(std::fabs((double)aabbMinMax[AABB_MAX_Z] - aabbMinMax[AABB_MIN_Z]) * 0.5);
         Vector const localMin{ aabbMinMax[AABB_MIN_X], aabbMinMax[AABB_MIN_Y], aabbMinMax[AABB_MIN_Z] };
-        Vector const localCenter = Add(localMin, box.halfExtent);
+        Vector const localCenter = localMin + box.halfExtent;
         box.center = TransformPoint(xform, localCenter);
         return box;
     }
@@ -237,12 +235,12 @@ bool RayAABBIntersect(Vector const& localOrigin, Vector const& localDir, Vector 
 // Retail: 0x062dfd80
 bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, OrientedBox const& box, int* outHitType, Vector* outPoints)
 {
-    Vector const o = Sub(rayOrigin, box.center);
+    Vector const o = rayOrigin - box.center;
 
     Vector const localOrigin{
-        (float)(((double)o.z * box.axisX.z + (double)o.y * box.axisX.y) + (double)o.x * box.axisX.x),
-        (float)(((double)o.z * box.axisY.z + (double)o.y * box.axisY.y) + (double)o.x * box.axisY.x),
-        (float)(((double)o.z * box.axisZ.z + (double)o.y * box.axisZ.y) + (double)o.x * box.axisZ.x),
+        (float)DotZyx(o, box.axisX),
+        (float)DotZyx(o, box.axisY),
+        (float)DotZyx(o, box.axisZ),
     };
     Vector const localDir{
         (float)(((double)box.axisX.y * rayDir.y + (double)box.axisX.z * rayDir.z) + (double)box.axisX.x * rayDir.x),
@@ -267,8 +265,8 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
     if (tMin > 0.0f)
     {
         *outHitType = RAY_BOX_ENTER;
-        Vector const scaled{ tMin * rayDir.x, tMin * rayDir.y, tMin * rayDir.z };
-        outPoints[0] = Vector{ scaled.x + rayOrigin.x, scaled.y + rayOrigin.y, scaled.z + rayOrigin.z };
+        Vector const scaled = rayDir * tMin;
+        outPoints[0] = scaled + rayOrigin;
         outPoints[1] = exit;
         return true;
     }
@@ -289,27 +287,25 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
     if (outStartsInside != nullptr)
         *outStartsInside = false;
 
-    Vector const diff{ rayOrigin.x - box.center.x,
-                       rayOrigin.y - box.center.y,
-                       rayOrigin.z - box.center.z };
+    Vector const diff = rayOrigin - box.center;
 
     // Six separating axes: the three of the box, then their cross products with the ray.
 
-    double const wdU0 = ((double)box.axisX.z * rayDir.z + (double)box.axisX.y * rayDir.y) + (double)box.axisX.x * rayDir.x;
+    double const wdU0 = DotZyx(box.axisX, rayDir);
     float const aWdU0 = (float)std::fabs(wdU0);
-    double const ddU0 = ((double)diff.z * box.axisX.z + (double)diff.y * box.axisX.y) + (double)diff.x * box.axisX.x;
+    double const ddU0 = DotZyx(diff, box.axisX);
     if (std::fabs(ddU0) > box.halfExtent.x && ddU0 * wdU0 >= 0.0)
         return false;
 
     double const wdU1 = ((double)box.axisY.x * rayDir.x + (double)box.axisY.y * rayDir.y) + (double)box.axisY.z * rayDir.z;
     float const aWdU1 = (float)std::fabs(wdU1);
-    double const ddU1 = ((double)box.axisY.z * diff.z + (double)box.axisY.y * diff.y) + (double)box.axisY.x * diff.x;
+    double const ddU1 = DotZyx(box.axisY, diff);
     if (std::fabs(ddU1) > box.halfExtent.y && ddU1 * wdU1 >= 0.0)
         return false;
 
     double const wdU2 = ((double)box.axisZ.x * rayDir.x + (double)box.axisZ.y * rayDir.y) + (double)box.axisZ.z * rayDir.z;
     float const aWdU2 = (float)std::fabs(wdU2);
-    double const ddU2 = ((double)box.axisZ.z * diff.z + (double)box.axisZ.y * diff.y) + (double)box.axisZ.x * diff.x;
+    double const ddU2 = DotZyx(box.axisZ, diff);
     if (std::fabs(ddU2) > box.halfExtent.z && ddU2 * wdU2 >= 0.0)
         return false;
 
@@ -411,11 +407,7 @@ void BuildPerpendicularBasis(Vector* outTangent, Vector* outBitangent, Vector* d
 {
     if (!alreadyNormalized)
     {
-        double const invLen = 1.0 / std::sqrt(((double)dir->x * dir->x + (double)dir->y * dir->y) +
-                                              (double)dir->z * dir->z);
-        dir->x = (float)(invLen * dir->x);
-        dir->y = (float)(invLen * dir->y);
-        dir->z = (float)(invLen * dir->z);
+        NormalizeX87(*dir);
     }
 
     if (std::fabs(dir->y) > std::fabs(dir->x))
@@ -446,9 +438,8 @@ void BuildPerpendicularBasis(Vector* outTangent, Vector* outBitangent, Vector* d
 int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, float* outT)
 {
-    double const axisLenSqExact = ((double)segDir.x * segDir.x + (double)segDir.y * segDir.y) +
-                                  (double)segDir.z * segDir.z;
-    float const height = (float)InlineFastLength(axisLenSqExact);
+    double const axisLenSqExact = LengthSquaredX87(segDir);
+    float const height = (float)FastLength(axisLenSqExact);
     double const invAxisLen = 1.0 / std::sqrt(axisLenSqExact);
     Vector unitAxis{ (float)(segDir.x * invAxisLen), (float)(segDir.y * invAxisLen), (float)(segDir.z * invAxisLen) };
 
@@ -462,7 +453,7 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     float const dirBitangentSq = dirBitangent * dirBitangent;
     float const dirTangentSq = dirTangent * dirTangent;
     double const dirLenSqExact = ((double)dirAxis * dirAxis + dirBitangentSq) + dirTangentSq;
-    float const invDirLen = (float)(1.0 / InlineFastLength(dirLenSqExact));
+    float const invDirLen = (float)(1.0 / FastLength(dirLenSqExact));
 
     double const rx = (double)rayOrigin.x - segStart.x;
     double const ry = (double)rayOrigin.y - segStart.y;
@@ -578,8 +569,7 @@ bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, V
     float const dot = (float)dotExact;
     if (dotExact > 0.0)
     {
-        float const segLenSq = (float)(((double)segDir.x * segDir.x + (double)segDir.y * segDir.y) +
-                                       (double)segDir.z * segDir.z);
+        float const segLenSq = (float)LengthSquaredX87(segDir);
         if (dot < segLenSq)
         {
             double const t = (double)dot / segLenSq;
@@ -597,17 +587,6 @@ bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, V
 
     double const distSq = (oz * oz + ox * ox) + oy * oy;
     return (double)radius * radius >= distSq;
-}
-
-// Retail: 0x062e1630
-double ClampedDot3(Vector const& a, Vector const& b)
-{
-    double const dot = ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
-    if (dot > 1.0)
-        return 1.0;
-    if (dot < -1.0)
-        return -1.0;
-    return dot;
 }
 
 // Spheres move from a0 to a1 and from b0 to b1. outT is the part of the way until they touch, and

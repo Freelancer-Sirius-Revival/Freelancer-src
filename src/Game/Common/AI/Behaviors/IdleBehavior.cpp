@@ -16,7 +16,7 @@ bool CIdleBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 }
 
 // Retail: 0x062cd600
-int CIdleBehavior::OnUpdate()
+BehaviorUpdateResult CIdleBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
         return BEHAVIOR_UPDATE_ABORTED;

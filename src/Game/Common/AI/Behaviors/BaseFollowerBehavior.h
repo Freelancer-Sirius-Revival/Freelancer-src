@@ -24,12 +24,9 @@ public:
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
     void OnDisengage() override;
-    int OnEvaluateReadiness(float elapsedTime) override = 0;
-    EvaluateResult Evaluate(unsigned int context) override = 0;
     // No derived class overrides it.
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
     void PostUpdate() override;
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override = 0;
     void SetAfterburner(bool on) override { (void)on; }
     void SlideStrafeBurst(StrafeDir dir) override;
     bool AllowHeadTracking() override { return false; }
@@ -50,8 +47,8 @@ protected:
 
 private:
     // True if the update ends with outResult.
-    bool UpdatePlayerCatchUp(IObjRW const* watched, int& outResult);
-    bool UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult);
+    bool UpdatePlayerCatchUp(IObjRW const* watched, BehaviorUpdateResult& outResult);
+    bool UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, BehaviorUpdateResult& outResult);
 
 protected:
     // The ship to follow.

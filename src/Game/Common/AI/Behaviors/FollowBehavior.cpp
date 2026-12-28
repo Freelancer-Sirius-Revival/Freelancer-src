@@ -22,6 +22,12 @@ namespace
 
     // In m/s. A slower leader has stopped.
     constexpr double LEADER_STOPPED_SPEED = 1.0;
+
+    // In seconds of the speed of the leader.
+    constexpr double LEAD_LOOK_AHEAD_TIME = 2.0;
+
+    // In metres, added to m_FollowDistance.
+    constexpr float FOLLOW_RANGE_MARGIN = 100.0f;
 } // namespace
 
 // Retail: 0x062ccaf0
@@ -30,9 +36,7 @@ CFollowBehavior::CFollowBehavior()
     , m_FollowDistance(150.0f)
     , m_LeaderInRange(true)
     , m_OffsetDistance(0.0f)
-    , m_LeadClearanceScale(2.0f)
     , m_EngageRange(400.0f)
-    , m_FollowRangeBias(100.0f)
 {
     m_InTradeLane = false;
     m_LeftTradeLane = false;
@@ -65,9 +69,8 @@ void CFollowBehavior::OnDisengage()
 
 // Far away from the leader no other behavior can take over.
 // Retail: 0x062ccb70
-int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CFollowBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     IObjRW const* const lead = WatchedObject(m_LeadWatcher);
     if (!m_DirectiveAccepted || lead == nullptr)
     {
@@ -79,9 +82,8 @@ int CFollowBehavior::OnEvaluateReadiness(float elapsedTime)
 }
 
 // Retail: 0x062ccc10
-EvaluateResult CFollowBehavior::Evaluate(unsigned int context)
+EvaluateResult CFollowBehavior::Evaluate()
 {
-    (void)context;
     IObjRW* target = nullptr;
     (void)m_OwnerContext->GetTarget(target);
     if (target == nullptr)
@@ -110,10 +112,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
             m_FollowOffset.x = op->FollowOffsetX;
             m_FollowOffset.y = op->FollowOffsetY;
             m_FollowOffset.z = op->FollowOffsetZ;
-            m_OffsetDistance = (float)std::sqrt(
-                ((double)m_FollowOffset.x * m_FollowOffset.x
-                 + (double)m_FollowOffset.y * m_FollowOffset.y)
-                + (double)m_FollowOffset.z * m_FollowOffset.z);
+            m_OffsetDistance = (float)std::sqrt(LengthSquaredX87(m_FollowOffset));
             m_FollowDistance = op->FollowDistance;
             // A client gets 0 from the server.
             if (op->EngageRange > 0.0f)
@@ -141,7 +140,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
 {
     bool const inRange = IsWithinInterceptRangeOfIface(
         &m_SysMgr->SelfTarget, WatchedObject(m_LeadWatcher),
-        m_FollowRangeBias + m_FollowDistance);
+        FOLLOW_RANGE_MARGIN + m_FollowDistance);
 
     if (inRange)
     {
@@ -150,7 +149,7 @@ void CFollowBehavior::UpdateInterceptEngageState()
         m_LeaderInRange = true;
         IObjRW const* const leader = WatchedObject(m_LeadWatcher);
         WorldObjectID const ownID = m_SysMgr->SelfTarget.Iface->GetID();
-        float const range = m_FollowRangeBias + m_FollowDistance;
+        float const range = FOLLOW_RANGE_MARGIN + m_FollowDistance;
         WorldObjectID const leaderID = leader->GetID();
         (void)m_BehaviorMgr->NotifyFollowEvent(ownID, leaderID,
                                                 pub::AI::CContentCallback::FOLLOW_ENTER_RANGE, range);
@@ -178,7 +177,7 @@ bool CFollowBehavior::FaceAlongLeader(Matrix const& leaderBasis, Vector const& t
     if (leaderStopped)
     {
         weight = 1.0f;
-        m_MatchThrottle.SetKeepThrottleOnCommit(0);
+        m_MatchThrottle.SetKeepThrottleOnCommit(false);
         m_MatchThrottle.Commit();
         m_MatchThrottle.SetKeepThrottleOnCommit(m_KeepThrottleOnCommit);
     }
@@ -186,22 +185,18 @@ bool CFollowBehavior::FaceAlongLeader(Matrix const& leaderBasis, Vector const& t
     Vector const forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
 
     Vector const& ownPos = m_SysMgr->SelfTarget.Position();
-    Vector const delta{ ownPos.x - targetPoint.x,
-                        ownPos.y - targetPoint.y,
-                        ownPos.z - targetPoint.z };
+    Vector const delta = ownPos - targetPoint;
     Vector projected;
     Vector const* const projectedOut = VecCosineProject3(&projected, &delta, &forward);
 
     double const PX = projectedOut->x;
     double const PY = projectedOut->y;
     double const PZ = projectedOut->z;
-    float projectedDistance = (float)std::sqrt((PX * PX + PY * PY) + PZ * PZ);
-    if (projectedDistance < 0.0f)
-        projectedDistance = 0.0f;
+    float const projectedDistance = (float)std::sqrt((PX * PX + PY * PY) + PZ * PZ);
 
     // The rounding of x and y before the sum reaches the physics.
     double const lookAhead =
-        ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.Radius()) + projectedDistance;
+        ((double)weight * LEAD_LOOK_AHEAD_TIME + m_SysMgr->SelfTarget.Radius()) + projectedDistance;
     float const productX = (float)(-(double)forward.x * lookAhead);
     float const productY = (float)(-(double)forward.y * lookAhead);
     double const productZ = -(double)forward.z * lookAhead;

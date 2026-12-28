@@ -227,7 +227,7 @@ char const* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture postu
 }
 
 // Retail: 0x06f01ab0
-void CharacterBehaviorDescription::AppendText(char const* text, unsigned int value)
+void CharacterBehaviorDescription::AddScript(char const* text, unsigned int value)
 {
     if (text != nullptr && text[0] != '\0')
     {
@@ -286,7 +286,7 @@ namespace
         // Retail: 0x06f00b10
         void Add(GenericScriptSegmentType segment, ScriptEntryKind kind = SCRIPT_ENTRY_PLAIN)
         {
-            Behavior->AppendText(
+            Behavior->AddScript(
                 PickGenericScript(segment, Character->Gender, Posture, Character->Voice), kind);
         }
     };

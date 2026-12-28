@@ -38,6 +38,8 @@ This guide documents how the AI chooses the flight behaviour of an NPC ship and 
 
 The behaviour code is in `Common.dll`; the order, formation, pilot and attitude code is in `Content.dll`.
 
+Each behaviour is a class in `src/Game/Common/AI/Behaviors`; the [behaviour tree](#/tree/behaviors) lists them. A behaviour holds ideas (`src/Game/Common/AI/Ideas`), small steering parts such as [[CMoveIdea]] and [[CFaceIdea]], gives them a goal and calls their `Update` each tick. The ideas write throttle and turn input to the ship's [[SystemManager]]. Flee, Guide and the follower behaviours pass the work to another behaviour (Goto, Dock or Formation).
+
 Differences from the original:
 
 - `[Fixes] npc_loot_preference` (default `true`): NPCs collect the loot that the game data names. In the original they leave all loot of the stock game ([GA-245](../retail_bugs_fixed.md#ga-245)).
@@ -60,7 +62,7 @@ Differences from the original:
 
 ### Scoring and the weighted draw
 
-**Readiness** is the value that the `OnEvaluateReadiness` of a behaviour returns for the current situation: `SELECT`, `WEIGHTED`, or one of `NOT_READY`, `DISABLED` and `DONE`.
+**Readiness** is the value that the `OnEvaluateReadiness` of a behaviour returns for the current situation: `SELECT`, `WEIGHTED`, `NOT_READY` or `DONE`.
 
 [[IBehaviorManager::ReevaluateBehavior]] calls [[IBehaviorManager::ScoreCandidateBehaviors]], which tests the 21 columns of the current behaviour's row in the ship's state graph table in order:
 
@@ -78,7 +80,7 @@ flowchart TD
   Order["Active order replaces its column weight with 0.001"] --> Loop
   Loop -->|Zero weight| Next["Skip column"]
   Loop -->|Nonzero weight| Ready["Poll OnEvaluateReadiness"]
-  Ready -->|NOT_READY, DISABLED, DONE| Next
+  Ready -->|NOT_READY, DONE| Next
   Ready -->|WEIGHTED| Keep["Score = weight"]
   Ready -->|SELECT| Force["Score = 1.0"]
   Loop -. after all 21 columns .-> Pick["ReevaluateBehavior chooses winner"]

@@ -64,7 +64,7 @@ Read by `LoadEvadeDodgeBlock`.
 | `evade_dodge_corkscrew_roll_throttle` | float | 1.0 | `CORKSCREW`: roll throttle (axis throttle about the ship's z axis). |
 | `evade_dodge_corkscrew_roll_flip_direction` | trueFalse | false | `CORKSCREW`: when true, every dodge interval reverses the roll direction. |
 | `evade_dodge_corkscrew_turn_throttle` | float | 0.15 | `CORKSCREW`: axis throttle about the ship's x axis, applied together with the roll throttle. |
-| `evade_dodge_direction_weight` | weight key | all 0 | `WAGGLE`: relative weights of the names `RIGHT`, `LEFT`, `UP`, `DOWN`. Each draw excludes the previous direction. With no weight left the draw gives `DOWN` (`GenericWeightedPick`). |
+| `evade_dodge_direction_weight` | weight key | all 0 | `WAGGLE`: relative weights of the names `RIGHT`, `LEFT`, `UP`, `DOWN`. Each draw excludes the previous direction. With no weight left the draw gives `DOWN` (`DirectionPicker::Pick`). |
 | `evade_dodge_style_weight` | weight key | all 0 | Relative weights of the names `WAGGLE`, `WAGGLE_RANDOM`, `SLIDE`, `CORKSCREW`, drawn once when the evade starts (`CEvadeBehavior::PickDodgeStyle`). All 0 gives `CORKSCREW`. |
 
 ### 1.2 `[EvadeBreakBlock]`
@@ -123,7 +123,7 @@ Read by `LoadBuzzPassByBlock`.
 | `buzz_break_direction_cone_angle` | float | 0 | Not used. |
 | `buzz_break_turn_throttle` | float | 1.0 | `BREAK_AWAY`: scale 0..1 of the turn command towards the break heading. |
 | `buzz_pass_by_roll_throttle` | float | 0 | `STRAIGHT_BY`: roll throttle (axis throttle about the ship's z axis). |
-| `buzz_drop_bomb_on_pass_by` | trueFalse | false | When true, every mine dropper of the ship drops one mine when the pass-by starts (`SystemManagerGunGroupManager::DropAllMines`). |
+| `buzz_drop_bomb_on_pass_by` | trueFalse | false | When true, every mine dropper of the ship drops one mine when the pass-by starts (`GunGroupManager::DropAllMines`). |
 
 ### 1.5 `[TrailBlock]`, `[StrafeBlock]`, `[EngineKillBlock]`, `[RepairBlock]`
 

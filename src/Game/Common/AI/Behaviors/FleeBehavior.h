@@ -22,20 +22,21 @@ public:
 
     // Flees when hull and shield are low, the hostile ships are too strong, no weapon is left, or
     // the leader flees. The personality has the limits.
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
 
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
 
     void OnEvent(BehaviorManagerEvent const* event) override;
 
 private:
     void RefreshDelegates();
+    // The behavior that flies the ship. Null without a destination.
+    CBehavior* ActiveDelegate() const;
 
     bool m_FleeActive;
-    // A FleeReason.
-    int m_FleeReason;
-    // A FleeDestinationType. For FLEE_DEST_DOCK the Dock behavior flies, else the Goto behavior.
-    int m_FleeDestType;
+    pub::AI::CContentCallback::FleeReason m_FleeReason;
+    // For FLEE_DEST_DOCK the Dock behavior flies, else the Goto behavior.
+    pub::AI::CContentCallback::FleeDestinationType m_FleeDestType;
     // The leader flees, and the Formation behavior flies.
     bool m_FollowFleeingTarget;
     CBehavior* m_GotoDelegate;

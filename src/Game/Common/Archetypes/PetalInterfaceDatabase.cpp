@@ -8,18 +8,13 @@
 #include "Common/CmnMisc.h"
 #include "DALib/DALib.h"
 #include "DACOM/CallDacomStricmp.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cstdlib>
-#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <utility>
-
-extern "C"
-{
-    __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
-}
 
 // Helpers local to this file.
 namespace

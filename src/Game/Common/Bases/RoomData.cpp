@@ -3,7 +3,6 @@
 // Retail: Common.dll, Common\RoomData.cpp.
 
 #include "Common/RoomData.h"
-#include "Archetypes/GoodsInternal.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Decomp/TextBuffer.h"
 #include "Decomp/TextOrEmpty.h"
@@ -24,16 +23,130 @@
 
 #include <cmath>
 #include <cstring>
+#include <iterator>
 #include <string>
 #include <vector>
-
-using CmnGoods::PATH_CHARS;
 
 // Constants local to this file.
 namespace
 {
     // "all", the kind, the script and the priority.
     constexpr int SCENE_VALUE_SLOTS = 4;
+
+    // A name that older room files have. It is not read.
+    struct ObsoleteName
+    {
+        char const* Name;
+        char const* Hint;
+        int Severity = FDUMP_WARNING;
+    };
+
+    ObsoleteName const OBSOLETE_HEADERS[] = {
+        {"Cloud", ""},
+        {"Fog", ", fog settings should be in scripts"},
+        {"GoodsCartPlacement", ""},
+        {"RepairRobotPlacement", ""},
+        {"GoodsPilePlacement", ""},
+        {"ShipPlacement", ""},
+        {"MonitorPlacement", ""},
+        {"Effect", ""},
+        {"AvailableShip", ""},
+        {"Billboard", ""},
+        {"Light", ""},
+        {"Lighting", ""},
+    };
+
+    // Of [Room] and [Room_Info].
+    ObsoleteName const OBSOLETE_ROOM_KEYS[] = {
+        {"mesh", ", use the setscript to specify the room mesh"},
+        {"background_script", ", use scene"},
+        {"background_script_oneshot", ", use scene"},
+        {"mission_vendor_type", ""},
+        {"goodscart_script_fighter", ", use goodscart_script"},
+        {"goodscart_script_elite", ", use goodscart_script"},
+        {"goodscart_script_freighter", ", use goodscart_script"},
+        {"news_material", "", FDUMP_ERROR},
+        {"is_outside", ""},
+    };
+
+    ObsoleteName const OBSOLETE_CAMERA_KEYS[] = {
+        {"index", ", use a camera name"},
+        {"near_plane", ", use a camera name"},
+        {"far_plane", ", use a camera name"},
+    };
+
+    // Of [CharacterPlacement] and [Hotspot].
+    ObsoleteName const OBSOLETE_ZOOM_KEYS[] = {
+        {"zoom_in", "", FDUMP_ERROR},
+        {"zoom_out", "", FDUMP_ERROR},
+    };
+} // namespace
+
+// Helpers local to this file.
+namespace
+{
+    void WarnObsolete(ObsoleteName const& obsolete, char const* format, char const* fileName)
+    {
+        char name[0x40];
+        FormatToBuffer(name, format, obsolete.Name);
+        g_Fdump(obsolete.Severity, "%s(%d) : *** %s: %s is obsolete in %s%s\n", __FILE__, __LINE__,
+              obsolete.Severity == FDUMP_ERROR ? "ERROR" : "WARNING", name, fileName, obsolete.Hint);
+    }
+
+    // For a header that is not read. An unknown one gives no warning here.
+    void WarnObsoleteHeader(INIReader& reader)
+    {
+        for (ObsoleteName const& obsolete : OBSOLETE_HEADERS)
+        {
+            if (reader.IsHeader(obsolete.Name))
+                WarnObsolete(obsolete, "[%s]", reader.GetFileName());
+        }
+    }
+
+    // For a key that is not read. An unknown one gives no warning here.
+    template <size_t COUNT>
+    void WarnObsoleteKey(INIReader& reader, ObsoleteName const (&obsoleteKeys)[COUNT])
+    {
+        for (ObsoleteName const& obsolete : obsoleteKeys)
+        {
+            if (reader.IsValue(obsolete.Name))
+                WarnObsolete(obsolete, "%s", reader.GetFileName());
+        }
+    }
+
+    // "id [, oneshot]"
+    void ReadSoundLine(INIReader& reader, IDString& sound, bool& loop)
+    {
+        sound.ID = CreateID(reader.GetValueString(0));
+        loop = reader.IsValueEmpty(1) || CallDacomStricmp(reader.GetValueString(1), "oneshot") != 0;
+    }
+
+    // Case does not matter.
+    template <typename Record>
+    Record* FindLastNamed(std::vector<Record*> const& records, char const* name)
+    {
+        Record* found = nullptr;
+        for (Record* record : records)
+        {
+            if (CallDacomStricmp(name, record->Name.c_str()) == 0)
+                found = record;
+        }
+        return found;
+    }
+
+    // Compares the generic parts of the names.
+    template <typename Record>
+    Record* FindLastGeneric(std::vector<Record*> const& records, std::string const& generic)
+    {
+        Record* found = nullptr;
+        for (Record* record : records)
+        {
+            std::string const candidate = RoomData::MakeSetpointNameGeneric(record->Name.c_str());
+            if (CallDacomStricmp(generic.c_str(), candidate.c_str()) == 0)
+                found = record;
+        }
+        return found;
+    }
 } // namespace
 
 void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLights)
@@ -181,7 +294,7 @@ void RoomData::ReadSetScript(char const* relPath)
     int const entityCount = (int)engine->GetEntityCount();
     for (int index = 0; index < entityCount; ++index)
     {
-        ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+        ThornEntitySnap const* const entity = engine->GetEntityDesc(index);
         Csys frame;
         CsysFromPosOrient(frame, entity->Pos, entity->Orient);
         char const* const name = entity->Name;
@@ -194,8 +307,7 @@ void RoomData::ReadSetScript(char const* relPath)
         else if (type == THORN_ENTITY_CAMERA)
         {
             // A camera is a setpoint as well.
-            AddSetScriptCamera(frame, name,
-                               static_cast<ThornCameraProperties const*>(&entity->Camera));
+            AddSetScriptCamera(frame, name, entity->Camera);
             AddSetScriptSetpoint(frame, name);
         }
         else if (type == THORN_ENTITY_LIGHT)
@@ -230,7 +342,7 @@ void RoomData::ReadSetScript(char const* relPath)
 }
 
 // Two lights have a name with a meaning. The others become lights of the room.
-void RoomData::ReadSetScriptLight(Csys const& frame, ThornEntity const* entity)
+void RoomData::ReadSetScriptLight(Csys const& frame, ThornEntitySnap const* entity)
 {
     ThornLightProps const& blob = entity->Light;
     Vector blobDirection = blob.Direction;
@@ -260,7 +372,7 @@ void RoomData::ReadSetScriptLight(Csys const& frame, ThornEntity const* entity)
     }
     else if (blob.On != 0)
     {
-        AddSetScriptLight(frame, static_cast<ThornLightProperties const*>(&blob), entity->LtGrp);
+        AddSetScriptLight(frame, blob, entity->LtGrp);
     }
 }
 
@@ -281,19 +393,9 @@ void RoomData::ReadFromINI(char const* relPath)
         {
             ReadRoomInfoBlock(&reader);
         }
-        else if (reader.IsHeader("Cloud"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [Cloud] is obsolete in %s", __FILE__, __LINE__, fullPath);
-        }
         else if (reader.IsHeader("Room_Sound") || reader.IsHeader("Sound"))
         {
             ReadSoundBlock(&reader);
-        }
-        else if (reader.IsHeader("Fog"))
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: [Fog] is obsolete in %s, fog settings should be in scripts",
-                  __FILE__, __LINE__, fullPath);
         }
         else if (reader.IsHeader("Camera"))
         {
@@ -303,26 +405,6 @@ void RoomData::ReadFromINI(char const* relPath)
         {
             ReadCharacterPlacementBlock(&reader);
         }
-        else if (reader.IsHeader("GoodsCartPlacement"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodsCartPlacement] is obsolete in %s",
-                  __FILE__, __LINE__, fullPath);
-        }
-        else if (reader.IsHeader("RepairRobotPlacement"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [RepairRobotPlacement] is obsolete in %s",
-                  __FILE__, __LINE__, fullPath);
-        }
-        else if (reader.IsHeader("GoodsPilePlacement"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [GoodsPilePlacement] is obsolete in %s",
-                  __FILE__, __LINE__, fullPath);
-        }
-        else if (reader.IsHeader("ShipPlacement"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                  "[ShipPlacement] is obsolete");
-        }
         else if (reader.IsHeader("PlayerShipPlacement"))
         {
             ReadPlayerShipPlacementBlock(&reader);
@@ -330,21 +412,6 @@ void RoomData::ReadFromINI(char const* relPath)
         else if (reader.IsHeader("ForSaleShipPlacement"))
         {
             ReadForSaleShipPlacementBlock(&reader);
-        }
-        else if (reader.IsHeader("MonitorPlacement"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                  "[MonitorPlacement] is obsolete");
-        }
-        else if (reader.IsHeader("Effect"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                  "[Effect] is obsolete");
-        }
-        else if (reader.IsHeader("AvailableShip"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                  "[AvailableShip] is obsolete");
         }
         else if (reader.IsHeader("Hotspot"))
         {
@@ -358,20 +425,9 @@ void RoomData::ReadFromINI(char const* relPath)
         {
             ReadFlashLightLineBlock(&reader);
         }
-        else if (reader.IsHeader("Billboard"))
+        else
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                  "[Billboard] is obsolete");
-        }
-        else if (reader.IsHeader("Light"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                  "[Light] is obsolete");
-        }
-        else if (reader.IsHeader("Lighting"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                  "[Lighting] is obsolete");
+            WarnObsoleteHeader(reader);
         }
     }
     reader.Close();
@@ -532,13 +588,6 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         {
             ReadSetScript(reader->GetValueString());
         }
-        else if (reader->IsValue("mesh"))
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: mesh is obsolete in %s, use the setscript to specify the "
-                  "room mesh\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
         else if ((reader->IsValue("animation") || reader->IsValue("animation_oneshot")) &&
                  Animations.size() >= ANIMATION_SLOTS)
         {
@@ -556,22 +605,6 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
         {
             Animations.push_back({reader->GetValueString(), false});
         }
-        else if (reader->IsValue("background_script"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: background_script is obsolete in %s, use scene\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
-        else if (reader->IsValue("background_script_oneshot"))
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: background_script_oneshot is obsolete in %s, use scene\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
-        else if (reader->IsValue("mission_vendor_type"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: mission_vendor_type is obsolete in %s\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
         else if (reader->IsValue("goodscart_script"))
         {
             GoodscartScript = reader->GetValueString();
@@ -579,40 +612,13 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
             if (!reader->IsValueEmpty(1))
                 GoodscartPriorityID = CreateID(reader->GetValueString(1));
         }
-        else if (reader->IsValue("goodscart_script_fighter"))
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: goodscart_script_fighter is obsolete in %s, use "
-                  "goodscart_script\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
-        else if (reader->IsValue("goodscart_script_elite"))
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: goodscart_script_elite is obsolete in %s, use "
-                  "goodscart_script\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
-        else if (reader->IsValue("goodscart_script_freighter"))
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: goodscart_script_freighter is obsolete in %s, use "
-                  "goodscart_script\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
-        else if (reader->IsValue("news_material"))
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: news_material is obsolete in %s\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
-        else if (reader->IsValue("is_outside"))
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: is_outside is obsolete in %s\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        }
         else if (reader->IsValue("scene"))
         {
             ReadAmbientScript(reader);
+        }
+        else
+        {
+            WarnObsoleteKey(*reader, OBSOLETE_ROOM_KEYS);
         }
     }
 }
@@ -697,17 +703,8 @@ void RoomData::ReadCameraBlock(INIReader* reader)
     {
         if (reader->IsValue("name"))
             CameraName = reader->GetValueString();
-        else if (reader->IsValue("index"))
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: index is obsolete in %s, use a camera name\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        else if (reader->IsValue("near_plane"))
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: near_plane is obsolete in %s, use a camera name\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        else if (reader->IsValue("far_plane"))
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: far_plane is obsolete in %s, use a camera name\n",
-                  __FILE__, __LINE__, reader->GetFileName());
+        else
+            WarnObsoleteKey(*reader, OBSOLETE_CAMERA_KEYS);
     }
 }
 
@@ -718,21 +715,9 @@ void RoomData::ReadSoundBlock(INIReader* reader)
     while (reader->ReadValue())
     {
         if (reader->IsValue("music"))
-        {
-            Music.ID = CreateID(reader->GetValueString(0));
-            MusicLoop = true;
-            if (!reader->IsValueEmpty(1) &&
-                CallDacomStricmp(reader->GetValueString(1), "oneshot") == 0)
-                MusicLoop = false;
-        }
+            ReadSoundLine(*reader, Music, MusicLoop);
         else if (reader->IsValue("ambient"))
-        {
-            Ambient.ID = CreateID(reader->GetValueString(0));
-            AmbientLoop = true;
-            if (!reader->IsValueEmpty(1) &&
-                CallDacomStricmp(reader->GetValueString(1), "oneshot") == 0)
-                AmbientLoop = false;
-        }
+            ReadSoundLine(*reader, Ambient, AmbientLoop);
     }
 }
 
@@ -748,12 +733,8 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
             name = reader->GetValueString();
         else if (reader->IsValue("start_script"))
             startScript = reader->GetValueString();
-        else if (reader->IsValue("zoom_in"))
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in in file %s is obsolete\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        else if (reader->IsValue("zoom_out"))
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out in file %s is obsolete\n",
-                  __FILE__, __LINE__, reader->GetFileName());
+        else
+            WarnObsoleteKey(*reader, OBSOLETE_ZOOM_KEYS);
     }
 
     if (name.empty())
@@ -810,7 +791,7 @@ void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
 // Retail: 0x062769d0
 void RoomData::ReadHotspotBlock(INIReader* reader)
 {
-    static const OptionSpec EXIT_DOOR_BEHAVIORS[] = {
+    static const OptionSpec HOTSPOT_BEHAVIORS[] = {
         {"ExitDoor", HOTSPOT_EXIT_DOOR},                 {"NewsVendor", HOTSPOT_NEWS_VENDOR},
         {"MissionVendor", HOTSPOT_MISSION_VENDOR},       {"Launch", HOTSPOT_LAUNCH},
         {"StartDealer", HOTSPOT_START_DEALER},           {"StartShipDealer", HOTSPOT_START_SHIP_DEALER},
@@ -829,15 +810,8 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
         {
             std::string text = reader->GetValueString();
             button.Behavior = (int)SelectOptionFromString(
-                text.data(), EXIT_DOOR_BEHAVIORS,
-                (int)(sizeof(EXIT_DOOR_BEHAVIORS) / sizeof(EXIT_DOOR_BEHAVIORS[0])));
+                text.data(), HOTSPOT_BEHAVIORS, (int)std::size(HOTSPOT_BEHAVIORS));
         }
-        else if (reader->IsValue("zoom_in"))
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_in is obsolete in ini file %s\n",
-                  __FILE__, __LINE__, reader->GetFileName());
-        else if (reader->IsValue("zoom_out"))
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: zoom_out is obsolete in ini file %s\n",
-                  __FILE__, __LINE__, reader->GetFileName());
         else if (reader->IsValue("room_switch"))
             button.RoomSwitch = reader->GetValueString();
         else if (reader->IsValue("virtual_room"))
@@ -857,6 +831,10 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
                     break;
                 }
             }
+        }
+        else
+        {
+            WarnObsoleteKey(*reader, OBSOLETE_ZOOM_KEYS);
         }
     }
 }
@@ -878,20 +856,19 @@ void RoomData::ReadFlashLightLineBlock(INIReader* reader)
 }
 
 // Retail: 0x06275960
-void RoomData::AddSetScriptLight(Csys const& frame, ThornLightProperties const* props,
-                                 unsigned char type)
+void RoomData::AddSetScriptLight(Csys const& frame, ThornLightProps const& props, unsigned char type)
 {
     RoomLightInfo* const light = AppendRoomRecord(Lights);
     light->Frame = frame;
-    light->Direction = props->Direction;
-    light->D3d = props->D3d;
+    light->Direction = props.Direction;
+    light->D3d = props.D3d;
     light->Type = type;
 }
 
 // Retail: 0x062759b0
 void RoomData::AddSetScriptProp(IScriptEngine* engine, int index, Csys const& frame, char const* relPath)
 {
-    ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+    ThornEntitySnap const* const entity = engine->GetEntityDesc(index);
     unsigned const flags = (unsigned)entity->Flags;
 
     char const* const categoryName = ThornGetUserString(engine, index, "category");
@@ -926,15 +903,14 @@ void RoomData::AddSetScriptProp(IScriptEngine* engine, int index, Csys const& fr
 }
 
 // Retail: 0x06275a50
-void RoomData::AddSetScriptCamera(Csys const& frame, char const* name,
-                                  ThornCameraProperties const* camProps)
+void RoomData::AddSetScriptCamera(Csys const& frame, char const* name, ThornCameraProps const& props)
 {
     RoomCameraInfo* const info = AppendRoomRecord(Cameras);
     info->Name = name;
     info->Frame = frame;
-    info->Fov = camProps->Fovh;
-    info->NearPlane = camProps->NearPlane;
-    info->FarPlane = camProps->FarPlane;
+    info->Fov = props.Fovh;
+    info->NearPlane = props.NearPlane;
+    info->FarPlane = props.FarPlane;
 }
 
 // Retail: 0x06276180
@@ -955,12 +931,7 @@ void RoomData::UnsetupCamera()
 // Retail: 0x06275fa0
 RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptName) const
 {
-    RoomCameraInfo const* found = nullptr;
-    for (RoomCameraInfo const* camera : Cameras)
-    {
-        if (CallDacomStricmp(name, camera->Name.c_str()) == 0)
-            found = camera;
-    }
+    RoomCameraInfo const* const found = FindLastNamed(Cameras, name);
     if (found == nullptr)
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: script %s calls for camera %s which does not exist in room "
@@ -974,13 +945,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
 {
     std::string const generic = MakeSetpointNameGeneric(pattern);
 
-    RoomCameraInfo const* found = nullptr;
-    for (RoomCameraInfo const* camera : Cameras)
-    {
-        std::string const candidate = MakeSetpointNameGeneric(camera->Name.c_str());
-        if (CallDacomStricmp(generic.c_str(), candidate.c_str()) == 0)
-            found = camera;
-    }
+    RoomCameraInfo const* const found = FindLastGeneric(Cameras, generic);
     if (found == nullptr)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for a camera name matching */%s/*, but none "
@@ -992,12 +957,7 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
 // Retail: 0x062761c0
 SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptName) const
 {
-    SetpointInfo const* found = nullptr;
-    for (SetpointInfo const* setpoint : Setpoints)
-    {
-        if (CallDacomStricmp(name, setpoint->Name.c_str()) == 0)
-            found = setpoint;
-    }
+    SetpointInfo const* const found = FindLastNamed(Setpoints, name);
     if (found == nullptr)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
@@ -1011,13 +971,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
 {
     std::string const generic = MakeSetpointNameGeneric(pattern);
 
-    SetpointInfo const* found = nullptr;
-    for (SetpointInfo const* setpoint : Setpoints)
-    {
-        std::string const candidate = MakeSetpointNameGeneric(setpoint->Name.c_str());
-        if (CallDacomStricmp(generic.c_str(), candidate.c_str()) == 0)
-            found = setpoint;
-    }
+    SetpointInfo const* const found = FindLastGeneric(Setpoints, generic);
     if (found == nullptr)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for setpoint %s which does not exist in room "
@@ -1030,13 +984,7 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
 // Retail: 0x062763b0
 CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
 {
-    CharPlaceInfo* found = nullptr;
-    for (CharPlaceInfo* placement : CharacterPlacements)
-    {
-        if (CallDacomStricmp(name, placement->Name.c_str()) == 0)
-            found = placement;
-    }
-    return found;
+    return FindLastNamed(CharacterPlacements, name);
 }
 
 // Retail: 0x06276420

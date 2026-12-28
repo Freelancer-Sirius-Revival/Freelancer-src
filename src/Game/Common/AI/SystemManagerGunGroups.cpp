@@ -26,7 +26,6 @@ namespace
     // Torpedoes and mines follow after 0.8 to 1.2 times MissileLaunchIntervalTime.
     constexpr float LAUNCH_INTERVAL_MIN_SCALE = 0.8f;
     constexpr float LAUNCH_INTERVAL_SCALE_SPREAD = 1.2f - 0.8f;
-    constexpr int NO_SLOT_KIND = -1;
     // Turrets look for targets a little beyond the range of the guns.
     constexpr double AUTO_TURRET_RANGE_SCALE = 1.2;
     // In radians. A target can be this far outside of the limits of a joint.
@@ -39,32 +38,25 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    double RandUnit()
-    {
-        return (double)rand() * (double)RAND_UNIT_SCALE;
-    }
-
     // A random value from scale * (1 - half) to scale * (1 + half).
     float JitterAround(float half, float scale)
     {
         float const neg = -half;
-        double const unit = RandUnit();
+        double const unit = RandomUnit();
         return (float)((((double)half - neg) * unit + neg) * scale + scale);
     }
 } // namespace
 
 // The first shot comes at a random time within the interval.
 // Retail: 0x062e9500
-void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
+void GunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
 {
-    int const munitionKind = slot->MunitionKind;
-
     bool applyJitter = true;
     float fireInterval = 0.0f;
-    switch (munitionKind)
+    switch (slot->MunitionKind)
     {
     case GunGroupSlot::KIND_PLAIN:
-        if (slot->AutoTurret == 0)
+        if (!slot->AutoTurret)
         {
             slot->BurstTime = JitterAround(m_GunFireBurstIntervalVariance, m_GunFireBurstIntervalTime);
             slot->NoBurstTime = JitterAround(m_GunFireBurstIntervalVariance, m_GunFireNoBurstIntervalTime);
@@ -74,7 +66,7 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
         {
             slot->BurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretBurstIntervalTime);
             slot->NoBurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretNoBurstIntervalTime);
-            fireInterval = (float)((RandUnit() * AUTO_TURRET_INTERVAL_SCALE_SPREAD + AUTO_TURRET_INTERVAL_MIN_SCALE) *
+            fireInterval = (float)((RandomUnit() * AUTO_TURRET_INTERVAL_SCALE_SPREAD + AUTO_TURRET_INTERVAL_MIN_SCALE) *
                                    m_AutoTurretIntervalTime);
         }
         break;
@@ -85,7 +77,7 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
     case GunGroupSlot::KIND_MINE_DROPPER:
         slot->BurstTime = 0.0f;
         slot->NoBurstTime = 0.0f;
-        fireInterval = (float)((RandUnit() * (double)LAUNCH_INTERVAL_SCALE_SPREAD + (double)LAUNCH_INTERVAL_MIN_SCALE) *
+        fireInterval = (float)((RandomUnit() * (double)LAUNCH_INTERVAL_SCALE_SPREAD + (double)LAUNCH_INTERVAL_MIN_SCALE) *
                                m_MissileLaunchIntervalTime);
         break;
     case GunGroupSlot::KIND_CRUISE_DISRUPTOR:
@@ -101,44 +93,31 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
         slot->FireInterval = fireInterval;
 
     float const neg = -slot->FireInterval;
-    double const unit = RandUnit();
+    double const unit = RandomUnit();
     slot->Phase = (float)(-(double)neg * unit + neg);
 }
 
 // Also switches the weapons of an NPC on.
 // Retail: 0x062e9770
-int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs, int maxCount,
-                                                GunGroupSlot* slots, bool mineDroppers)
+int GunGroupManager::PopulateSlots(unsigned short const* sourceIDs, int maxCount,
+                                   GunGroupSlot* slots, bool mineDroppers)
 {
     if (sourceIDs == nullptr || slots == nullptr)
         return 0;
 
     int count = 0;
-    if (maxCount > 0)
+    for (; count < maxCount && sourceIDs[count] != SUBOBJ_ID_NONE; ++count)
     {
-        GunGroupSlot* slot = slots;
-        do
-        {
-            unsigned short const id = sourceIDs[count];
-            if (id == SUBOBJ_ID_NONE)
-                break;
-            slot->HardpointID = id;
-            slot->AutoTurret = 0;
-            slot->MunitionKind = GunGroupSlot::KIND_UNCLASSIFIED;
-            ++count;
-            ++slot;
-        } while (count < maxCount);
+        slots[count].HardpointID = sourceIDs[count];
+        slots[count].AutoTurret = false;
+        slots[count].MunitionKind = GunGroupSlot::KIND_UNCLASSIFIED;
     }
-
-    if (count == 0)
-        return 0;
 
     EquipStatus status{};
 
-    unsigned short const* sourceCursor = sourceIDs;
-    GunGroupSlot* slot = slots;
-    for (int remaining = count; remaining != 0; --remaining)
+    for (int index = 0; index < count; ++index)
     {
+        GunGroupSlot* const slot = &slots[index];
         if (mineDroppers)
         {
             slot->MunitionKind = GunGroupSlot::KIND_MINE_DROPPER;
@@ -149,17 +128,14 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
             int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_MUNITION_KIND, 0.0f);
             if (result == 0)
             {
-                int newKind = NO_SLOT_KIND;
                 switch (val.IntValue)
                 {
-                case MUNITION_KIND_PLAIN: newKind = GunGroupSlot::KIND_PLAIN; break;
-                case MUNITION_KIND_SEEKER: newKind = GunGroupSlot::KIND_SEEKER; break;
-                case MUNITION_KIND_TORPEDO: newKind = GunGroupSlot::KIND_TORPEDO; break;
-                case MUNITION_KIND_CRUISE_DISRUPTOR: newKind = GunGroupSlot::KIND_CRUISE_DISRUPTOR; break;
+                case MUNITION_KIND_PLAIN: slot->MunitionKind = GunGroupSlot::KIND_PLAIN; break;
+                case MUNITION_KIND_SEEKER: slot->MunitionKind = GunGroupSlot::KIND_SEEKER; break;
+                case MUNITION_KIND_TORPEDO: slot->MunitionKind = GunGroupSlot::KIND_TORPEDO; break;
+                case MUNITION_KIND_CRUISE_DISRUPTOR: slot->MunitionKind = GunGroupSlot::KIND_CRUISE_DISRUPTOR; break;
                 default: break;
                 }
-                if (newKind != NO_SLOT_KIND)
-                    slot->MunitionKind = newKind;
             }
         }
 
@@ -167,25 +143,22 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
             EquipmentVal val{};
             int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_AUTO_TURRET, 0.0f);
             if (result == 0 && val.Flag != 0)
-                slot->AutoTurret = 1;
+                slot->AutoTurret = true;
         }
 
         {
             EquipmentVal val{};
             int const result = m_Owner->OwnerObject()->GetEquipmentVal(val, slot->HardpointID, EQUIP_VAL_SEEKER, 0.0f);
             if (result == 0)
-                slot->SeekerMunition = val.Flag;
+                slot->SeekerMunition = val.Flag != 0;
         }
 
         if (m_Owner->OwnerObject()->GetEquipmentStatus(status, slot->HardpointID) == 0 &&
             !m_Owner->OwnerObject()->IsPlayer() &&
             (status.Flags & EQUIP_STATUS_FLAG_ACTIVE) == 0)
         {
-            m_Owner->OwnerObject()->ToggleItem(sourceCursor, true, NO_SOURCE_CLIENT);
+            m_Owner->OwnerObject()->ToggleItem(&sourceIDs[index], true, NO_SOURCE_CLIENT);
         }
-
-        ++sourceCursor;
-        ++slot;
     }
 
     return count;
@@ -193,7 +166,7 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
 
 // False without a ship.
 // Retail: 0x062e9990
-bool SystemManagerGunGroupManager::ResolveHardpoints()
+bool GunGroupManager::ResolveHardpoints()
 {
     if (m_Owner->OwnerObject() == nullptr)
         return false;
@@ -219,7 +192,7 @@ bool SystemManagerGunGroupManager::ResolveHardpoints()
 
 // True even without a shield.
 // Retail: 0x062e9a60
-bool SystemManagerGunGroupManager::SetShieldActive(int mode)
+bool GunGroupManager::SetShieldActive(bool active)
 {
     if (m_Owner->OwnerObject() == nullptr)
         return false;
@@ -228,14 +201,14 @@ bool SystemManagerGunGroupManager::SetShieldActive(int mode)
     int const result = m_Owner->OwnerObject()->FindEquipment(&hardpointID, 1, EQUIP_TYPE_SHIELD);
     if (result == 0)
     {
-        m_Owner->OwnerObject()->ToggleItem(&hardpointID, mode != 0, NO_SOURCE_CLIENT);
+        m_Owner->OwnerObject()->ToggleItem(&hardpointID, active, NO_SOURCE_CLIENT);
     }
 
     return true;
 }
 
 // Retail: 0x062e9ae0
-bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
+bool GunGroupManager::Retarget(IObjRW* newTarget)
 {
     if (newTarget == nullptr)
         return false;
@@ -256,7 +229,7 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 }
 
 // Retail: 0x062e9c00
-void SystemManagerGunGroupManager::ClearGunTargets()
+void GunGroupManager::ClearGunTargets()
 {
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
         m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
@@ -264,8 +237,8 @@ void SystemManagerGunGroupManager::ClearGunTargets()
 
 // The nearest hostile object that the turret can point at, or null. Sets outAnyHostile also for a
 // hostile object out of range.
-IObjInspect* SystemManagerGunGroupManager::FindAutoTurretTarget(unsigned short hardpointID, float rangeSq,
-                                                                bool& outAnyHostile)
+IObjInspect* GunGroupManager::FindAutoTurretTarget(unsigned short hardpointID, float rangeSq,
+                                                   bool& outAnyHostile)
 {
     bool const selfMayEngage =
         (m_Owner->SelfTarget.GetFlags() & (OBJ_DOCKING_RING | OBJ_TRADELANE_RING)) == 0;
@@ -286,10 +259,7 @@ IObjInspect* SystemManagerGunGroupManager::FindAutoTurretTarget(unsigned short h
 
         Vector const barrelPos = launcher->GetBarrelPosWS(0);
         Vector const& elemPos = target.Iface->GetPosition();
-        double const dx = (double)elemPos.x - (double)barrelPos.x;
-        double const dy = (double)elemPos.y - (double)barrelPos.y;
-        double const dz = (double)elemPos.z - (double)barrelPos.z;
-        float const distSq = (float)((dz * dz + dy * dy) + dx * dx);
+        float const distSq = (float)DistanceSquaredZyx(elemPos, barrelPos);
 
         // Docking rings and trade lane rings do not fire at ships of missions.
         CObject const* const elemCObj = target.Iface->Cobject();
@@ -327,15 +297,10 @@ IObjInspect* SystemManagerGunGroupManager::FindAutoTurretTarget(unsigned short h
 // Each turret gets the nearest hostile object that it can point at. If the owner is a solar, a
 // hostile object out of range also counts as combat.
 // Retail: 0x062e9c50
-void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
+void GunGroupManager::ScanAutoTurretTargets(float dt)
 {
-    double const sumD = (double)dt + (double)m_ScanTimer;
-    float const newTimer = (float)sumD;
-    m_ScanTimer = newTimer;
-    if (sumD <= (double)m_ScanPeriod)
+    if (!AdvancePeriodicTimer(m_ScanTimer, dt, AUTO_TURRET_SCAN_PERIOD))
         return;
-
-    m_ScanTimer = (float)std::fmod((double)newTimer, (double)m_ScanPeriod);
 
     double const range = (double)m_GunRange * AUTO_TURRET_RANGE_SCALE;
     float const rangeSq = (float)(range * range);
@@ -352,9 +317,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
         playerTarget = queried;
         if (queried != nullptr)
         {
-            unsigned short queriedSub = (unsigned short)(std::uintptr_t)queried;
-            ownIface->GetSubtarget(queriedSub);
-            playerSubTarget = queriedSub;
+            ownIface->GetSubtarget(playerSubTarget);
         }
     }
 
@@ -365,7 +328,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
     {
         GunGroupSlot const& slot = m_Guns[slotIndex];
 
-        if (slot.AutoTurret == 0)
+        if (!slot.AutoTurret)
             continue;
 
         IObjInspect* const bestIface = FindAutoTurretTarget(slot.HardpointID, rangeSq, anyHostile);
@@ -391,7 +354,7 @@ namespace
 
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN)
         {
-            slot.FireTick = 1;
+            slot.FireTick = true;
             slot.Phase = dt + phase;
             return;
         }
@@ -399,14 +362,14 @@ namespace
         float const period = slot.FireInterval;
         if (period <= 0.0f)
         {
-            slot.FireTick = 1;
+            slot.FireTick = true;
         }
         else
         {
             // A shot is due when phase enters a new period.
             double const a = std::fmod((double)dt + (double)phase, (double)period);
             double const b = std::fmod((double)phase, (double)period);
-            slot.FireTick = (b > a) ? 1 : 0;
+            slot.FireTick = b > a;
         }
 
         double const newPhase = (double)dt + (double)phase;
@@ -417,27 +380,27 @@ namespace
 } // namespace
 
 // Retail: 0x062ea220
-void SystemManagerGunGroupManager::UpdateTimers(float dt)
+void GunGroupManager::UpdateTimers(float dt)
 {
     m_AimRefreshTimer = m_AimRefreshTimer - dt;
 
     for (int slotIndex = 0; slotIndex < LINE_OF_FIRE_CACHE_CAPACITY; ++slotIndex)
     {
         LauncherFireCacheSlot& slot = m_LineOfFireCache[slotIndex];
-        if (slot.InUse == 0)
+        if (!slot.InUse)
             continue;
 
         float const age = dt + slot.Age;
         slot.Age = age;
 
-        if (slot.NeedsRefresh == 0)
+        if (!slot.NeedsRefresh)
         {
             double const refreshAge = (double)dt + (double)slot.RefreshTimer;
             slot.RefreshTimer = (float)refreshAge;
             if (refreshAge >= LINE_OF_FIRE_REFRESH_AGE)
             {
                 slot.RefreshTimer = 0.0f;
-                slot.NeedsRefresh = 1;
+                slot.NeedsRefresh = true;
             }
         }
 

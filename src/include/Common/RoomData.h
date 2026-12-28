@@ -46,7 +46,7 @@ enum SetpointPosture : int
 struct COMMON_API SetpointProperties
 {
     // Sets NameBuffer, in upper case. It does not set Segment.
-    void SetSegment(char const* segment);  // retail: set_segment
+    void SetName(char const* name);  // retail: set_segment
     void ExtractFromName(char const* name);  // retail: extract_from_name
     char const* CombineToName() const;  // retail: combine_to_name
 
@@ -283,6 +283,9 @@ public:
 
     RoomCameraInfo const* GetCameraInfo() const;  // retail: get_camera_info
 
+    // retail: make_setpoint_name_generic
+    static std::string __cdecl MakeSetpointNameGeneric(char const* name);
+
 private:
     void ReadFromINI(char const* relPath);  // retail: read_from_ini
     void ReadSetScript(char const* relPath);  // retail: read_set_script
@@ -298,13 +301,13 @@ private:
     void ReadFlashLightSetBlock(INIReader* reader);  // retail: read_FlashLightSet_block
     void ReadFlashLightLineBlock(INIReader* reader);  // retail: read_FlashLightLine_block
 
-    void ReadSetScriptLight(Csys const& frame, ThornEntity const* entity);
+    void ReadSetScriptLight(Csys const& frame, ThornEntitySnap const* entity);
     // retail: add_set_script_light
-    void AddSetScriptLight(Csys const& frame, ThornLightProperties const* props, unsigned char type);
+    void AddSetScriptLight(Csys const& frame, ThornLightProps const& props, unsigned char type);
     // retail: add_set_script_Prop
     void AddSetScriptProp(IScriptEngine* engine, int index, Csys const& frame, char const* relPath);
     // retail: add_set_script_Camera
-    void AddSetScriptCamera(Csys const& frame, char const* name, ThornCameraProperties const* props);
+    void AddSetScriptCamera(Csys const& frame, char const* name, ThornCameraProps const& props);
     // retail: add_set_script_Setpoint
     void AddSetScriptSetpoint(Csys const& frame, char const* name);
 
@@ -315,9 +318,6 @@ private:
     // retail: apply_setpoint
     SetpointInfo const* ApplySetpoint(char const* name, std::string* outName, Csys* outFrame,
                                        char const* scriptName);
-    // retail: make_setpoint_name_generic
-    static std::string __cdecl MakeSetpointNameGeneric(char const* name);
-
     // retail: fixup_FlashLight_list
     void FixupFlashLightList(CHardpointSummary const* hpSum);
     void UnfixupFlashLightList();  // retail: unfixup_FlashLight_list

@@ -14,9 +14,9 @@ public:
 
     void OnEngage() override;
     void OnDisengage() override;
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
     // Whether the target of the ship can be its leader.
-    EvaluateResult Evaluate(unsigned int context) override;
+    EvaluateResult Evaluate() override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void SetDirection(Vector const& dir) override;
 

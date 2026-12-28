@@ -2,8 +2,10 @@
 
 #pragma once
 
+#include "Common/AISteer.h"
 #include "Common/INIReader.h"
 #include "Common/Csys.h"
+#include "Common/VectorOps.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/SystemManager.h"
 #include "Decomp/BitCast.h"
@@ -12,47 +14,108 @@
 #include <cmath>
 #include <cstring>
 
-namespace CmnAiSteer
+// An estimate of the square root of lenSq. The rounding reaches the movement of the ships.
+inline double FastLength(double lenSq)
 {
-    // Approximates the square root of lenSq. The rounding reaches the movement of the ships.
-    inline double InlineFastLength(double lenSq)
-    {
-        float const lenSqImage = (float)lenSq;
-        int bits = BitCast<int>(lenSqImage);
-        bits = FAST_INV_SQRT_SEED - (bits >> 1);
-        float const guess = BitCast<float>(bits);
-        double const refined = (1.5f - (double)guess * guess * lenSq * 0.5f) * guess;
-        return refined * lenSq;
-    }
-
-    inline Vector Sub(Vector const& a, Vector const& b) { return Vector{ a.x - b.x, a.y - b.y, a.z - b.z }; }
-    inline Vector Add(Vector const& a, Vector const& b) { return Vector{ a.x + b.x, a.y + b.y, a.z + b.z }; }
-    inline Vector Scale(Vector const& a, float s) { return Vector{ a.x * s, a.y * s, a.z * s }; }
-
-    inline double DotZyx(Vector const& a, Vector const& b)
-    {
-        return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
-    }
-
-    inline double ClampCos11(double v)
-    {
-        if (v > 1.0f)
-            return 1.0f;
-        if (v < -1.0f)
-            return -1.0f;
-        return v;
-    }
-
-    Vector CachedIfacePosition(SystemManager* sys);
-    Matrix const* IfaceOrientation(SystemManager const* sys);
-
-    void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint);
+    float const lenSqImage = (float)lenSq;
+    int bits = BitCast<int>(lenSqImage);
+    bits = FAST_INV_SQRT_SEED - (bits >> 1);
+    float const guess = BitCast<float>(bits);
+    double const refined = (1.5f - (double)guess * guess * lenSq * 0.5f) * guess;
+    return refined * lenSq;
 }
 
-#include "Common/AISteer.h"
+// The names give the order of the additions. It decides the last bit, which reaches the movement
+// of the ships.
+inline double DotZyx(Vector const& a, Vector const& b)
+{
+    return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
+}
 
-// Turns rand() into a value from 0 to below 1.
-constexpr float RAND_UNIT_SCALE = 1.0f / 32768.0f;
+inline double LengthSquaredZyx(Vector const& v)
+{
+    return DotZyx(v, v);
+}
+
+inline double DistanceSquaredZyx(Vector const& a, Vector const& b)
+{
+    double const dx = (double)a.x - b.x;
+    double const dy = (double)a.y - b.y;
+    double const dz = (double)a.z - b.z;
+    return (dz * dz + dy * dy) + dx * dx;
+}
+
+inline double DistanceSquaredXzy(Vector const& a, Vector const& b)
+{
+    double const dx = (double)a.x - b.x;
+    double const dy = (double)a.y - b.y;
+    double const dz = (double)a.z - b.z;
+    return (dx * dx + dz * dz) + dy * dy;
+}
+
+// An estimate, up to 0.2% too low.
+inline double FastDistance(Vector const& a, Vector const& b)
+{
+    return FastLength(DistanceSquaredZyx(a, b));
+}
+
+// Advances timer by dt. True once per period, in seconds. The rest of the time stays in timer.
+inline bool AdvancePeriodicTimer(float& timer, float dt, float period)
+{
+    double const sum = (double)dt + (double)timer;
+    timer = (float)sum;
+    if (sum > (double)period)
+    {
+        timer = (float)std::fmod((double)timer, (double)period);
+        return true;
+    }
+    return false;
+}
+
+// v must not be the zero vector.
+inline void NormalizeZyx(Vector& v)
+{
+    double const inv = 1.0 / std::sqrt(LengthSquaredZyx(v));
+    v.x = (float)(v.x * inv);
+    v.y = (float)(v.y * inv);
+    v.z = (float)(v.z * inv);
+}
+
+// length is the length of v. A vector of 0.01 or shorter becomes zero.
+inline void DivideByLengthOrZero(Vector& v, double length)
+{
+    if (length > VECTOR_NORMALIZE_MIN_LENGTH)
+        v /= (float)length;
+    else
+        v = Vector{ 0.0f, 0.0f, 0.0f };
+}
+
+inline double ClampCos11(double v)
+{
+    if (v > 1.0f)
+        return 1.0f;
+    if (v < -1.0f)
+        return -1.0f;
+    return v;
+}
+
+// Retail: 0x062e1630
+inline double ClampedDot3(Vector const& a, Vector const& b)
+{
+    return ClampCos11(DotZyx(a, b));
+}
+
+inline Matrix MatrixFromColumns(Vector const& x, Vector const& y, Vector const& z)
+{
+    return Matrix(x.x, y.x, z.x,
+                  x.y, y.y, z.y,
+                  x.z, y.z, z.z);
+}
+
+Vector CachedIfacePosition(SystemManager* sys);
+Matrix const* IfaceOrientation(SystemManager const* sys);
+
+void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint);
 
 // An attitude up to this is hostile.
 constexpr float HOSTILE_ATTITUDE = -0.6f;
@@ -106,8 +169,6 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
 // The capsule goes from segStart to segStart + segDir.
 bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir);
 
-double ClampedDot3(Vector const& a, Vector const& b);
-
 bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
                                           float radiusB, Vector const& b0, Vector const& b1, float* outT);
 
@@ -150,7 +211,7 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
 float GetAITargetEffectiveRadius(AITarget* target);
 
 // Zero for null.
-void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
+Vector ForwardDirectionOrZero(IObjInspect const* iface);
 
 // 0 for null.
 double GetIfaceSpeed(IObjInspect const* iface);
@@ -161,7 +222,6 @@ double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& po
                                       float angularSpeed, float linearSpeed);
 
 // 0 for null or after an error.
-
 unsigned GetObjectTypeOrZero(IObjInspect const* iface);
 
 // outFrame has the columns right, up and -direction. It stays as it is if the result is false.
@@ -185,7 +245,3 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 
 // The centre of the physical sphere. The origin for null or after an error.
 void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface);
-
-// Chooses a direction from 1 to 4 that differs from the last one, with the weights of picker.
-struct DirectionPicker;
-int GenericWeightedPick(DirectionPicker& picker);

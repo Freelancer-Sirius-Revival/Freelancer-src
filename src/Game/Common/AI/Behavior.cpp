@@ -15,6 +15,7 @@
 #include "Common/PathfindManager.h"
 #include "AISteerInternal.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -121,12 +122,10 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
 }
 
 // Retail: 0x062e59b0
-float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType)
+float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, ThrustEquipType type)
 {
     if (obj == nullptr)
         return 0.0f;
-
-    ThrustEquipType const type = (ThrustEquipType)thrustType;
 
     double targetSpeedExact = (double)obj->GetSpeed(1.0f, type) - ACCELERATION_SPEED_MARGIN;
     if (targetSpeedExact < 0.0)
@@ -253,7 +252,7 @@ bool CBehavior::BindContext(IObjRW* owner, IBehaviorManager* manager, SystemMana
 }
 
 // Retail: 0x06263a70
-int CBehavior::GetStatus() const
+BehaviorUpdateResult CBehavior::GetStatus() const
 {
     return m_UpdateResult;
 }
@@ -262,6 +261,28 @@ int CBehavior::GetStatus() const
 void CBehavior::SetAvoidanceAllowed(bool allowed)
 {
     m_BehaviorMgr->GetPathfind()->SetAvoidanceAllowed(allowed);
+}
+
+Vector CBehavior::SteeringInputToAxes(Vector const& input) const
+{
+    Vector axes{ -input.y, -input.x, input.z };
+    double const sensitivity = m_BehaviorMgr->GetTurnSensitivityFactor();
+    if (sensitivity > 0.0)
+    {
+        double const inverse = 1.0 / sensitivity;
+        axes.x = (float)(inverse * axes.x);
+        axes.y = (float)(inverse * axes.y);
+    }
+    axes.x = std::clamp(axes.x, -1.0f, 1.0f);
+    axes.y = std::clamp(axes.y, -1.0f, 1.0f);
+    return axes;
+}
+
+void CBehavior::LeaveTradeLane()
+{
+    CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(m_OwnerContext->Cobject()), CObject::CLASS_SHIP);
+    if (ship != nullptr)
+        ship->RequestExitTradelane();
 }
 
 // Does nothing in cruise, except in a trade lane.

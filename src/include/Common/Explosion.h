@@ -17,7 +17,7 @@ namespace Archetype
         bool Read(INIReader& reader);
         void Redefine(MotorData const& other);
 
-            IDString Nickname;
+        IDString Nickname;
         float Delay;              // seconds
         float Accel;
         float Lifetime;           // seconds
@@ -27,7 +27,7 @@ namespace Archetype
     struct ExplosionEffect
     {
         IDString FX;
-        float Delay; // seconds; -1 without a second value
+        float Delay; // seconds; -1 for the end of the explosion
     };
 
     // A "debris_type" line.

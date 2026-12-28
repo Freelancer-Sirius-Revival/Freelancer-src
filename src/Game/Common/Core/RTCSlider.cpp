@@ -9,14 +9,9 @@
 
 #include "Common/INIReader.h"
 #include "Common/DecompExtended.h"
-#include "DACOM/FdumpSeverity.h"
+#include "DACOM/DACOM.h"
 
 #include <map>
-
-extern "C"
-{
-    __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
-}
 
 // Helpers local to this file.
 namespace

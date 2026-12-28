@@ -18,8 +18,6 @@
 #include <map>
 #include <string>
 
-using CmnGoods::PATH_CHARS;
-
 // Constants local to this file.
 namespace
 {

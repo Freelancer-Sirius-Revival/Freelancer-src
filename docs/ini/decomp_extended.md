@@ -228,26 +228,26 @@ Declared in [Transport.cpp](../../src/Network/RemoteClient/Transport.cpp).
 
 ## `[ContactList]`
 
-Declared in [HUD_ContactList.cpp](../../src/Freelancer/Client/Space/HUD/HUD_ContactList.cpp), [ClientObjDB.cpp](../../src/Freelancer/Client/Space/Objects/ClientObjDB.cpp).
+Declared in [HUD_ContactList.cpp](../../src/Freelancer/Client/Space/HUD/HUD_ContactList.cpp), [HUD_ContactListContents.cpp](../../src/Freelancer/Client/Space/HUD/HUD_ContactListContents.cpp), [ClientObjDB.cpp](../../src/Freelancer/Client/Space/Objects/ClientObjDB.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
 | `rebuild_interval` | float | 1.5 | s | at least 0 | client | Time between two rebuilds of the contact list (which objects it lists, their order and range); 0 rebuilds every frame. Original: 3. |
-| `solar_range` | float | 14000 | m | at least 0 | client | Range of stations, planets, jump gates and other solars that are not large. Lane rings, platforms, depots and nomads keep 14000 m. Multiplayer advantage: solars listed at a longer range. |
 | `range_metres_limit` | int | 2000 | m | at least 0 | client | Distances below this limit are shown in metres, from the limit on in kilometres. |
 | `range_decimal_limit` | int | 10000 | m | at least 0 | client | Round kilometre readings to whole kilometres (12K) at this distance. Shorter readings use one decimal place (5.2K). |
 | `range_far_limit` | int | 999999 | m | at least 0 | client | Distance from which the contact list shows 'Far' instead of the number. Original: 99999. |
+| `all_players_show_faction` | bool | false | - | true, false | client | Prefix every player's name with their faction abbreviation. Otherwise only players on the watch list get the prefix. |
+| `initial_filter` | enum | important | - | one of important, ships, solars, loot, all | client | Default filter when the contact list opens. |
+| `solar_range` | float | 14000 | m | at least 0 | client | Range of stations, planets, jump gates and other solars that are not large. Lane rings, platforms, depots and nomads keep 14000 m. Multiplayer advantage: solars listed at a longer range. |
 | `important_shows_ships` | bool | true | - | true, false | client | The Important filter lists hostile ships and other players. |
 | `important_shows_solars` | bool | true | - | true, false | client | The Important filter lists near hostile solars and nomads. |
 | `important_shows_hostile_freighters` | bool | true | - | true, false | client | The Important filter lists hostile freighters and miners. |
 | `important_shows_hostile_fighters` | bool | true | - | true, false | client | The Important filter lists hostile fighters (ships that are not freighters, miners, transports, capital ships or nomads). |
-| `all_players_show_faction` | bool | false | - | true, false | client | Prefix every player's name with their faction abbreviation. Otherwise only players on the watch list get the prefix. |
-| `initial_filter` | enum | important | - | one of important, ships, solars, loot, all | client | Default filter when the contact list opens. |
 | `large_solar_radius` | float | 200 | m | any | client | Solars with a larger radius, except lane rings, are listed at any range and updated every frame wherever the camera is. Multiplayer advantage: more solars listed at any range. |
 
 ## `[ContactMarkers]`
 
-Declared in [HUDTargetableObjects.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjects.cpp).
+Declared in [HUDTargetableObjects.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjects.cpp), [HUDTargetableObjectsReticle.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjectsReticle.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
@@ -613,21 +613,21 @@ Declared in [LaunchBehavior.cpp](../../src/Game/Common/AI/Behaviors/LaunchBehavi
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `exit_bay_throttle_scale` | float | 15 | factor | at least 0.01 | client and server | Throttle scale of a ship flying out of a bay on a launch path that is not straight. |
+| `exit_bay_throttle_scale` | float | 15 | m/s | at least 0.01 | client and server | Speed of a ship flying out of a bay on a launch path that is not straight. |
 | `berth_exit_throttle` | float | 0.5 | fraction of full throttle | 0 to 1 | client and server | Engine throttle a ship launched from a station berth sets as it leaves the fly-out point. |
 | `manual_launch` | bool | false | - | true, false | client and server | The pilot controls the ship inside the bay at once; no launch autopilot. The launch counts as complete at that moment, so missions go on and the bay is free. Multiplayer advantage: control of the ship inside the bay. |
 | `ring_exit_throttle` | float | 1 | fraction of full throttle | 0 to 1 | client and server | Throttle a ship has when its launch from a docking ring ends. |
 
 ## `[LeadMarks]`
 
-Declared in [HUDTargetableObjects.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjects.cpp), [HUDTargetableObjectsAlerts.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjectsAlerts.cpp).
+Declared in [HUDTargetableObjects.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjects.cpp), [HUDTargetableObjectsAlerts.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjectsAlerts.cpp), [HUDTargetableObjectsReticle.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjectsReticle.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
-| `selected_target` | enum | not_solars | - | one of always, not_solars, never | client | Lead mark of the selected target: always (solars too), not_solars (ships, loot, missiles, mines and other objects that are no solar), never. |
 | `other_contacts` | enum | hostile | - | one of all, hostile, missiles_only | client | Contacts on screen with a lead mark. hostile: hostile ships and mines. all: every ship and object except missiles. Missiles that home in on the player always have one. Multiplayer advantage (all): marks on every ship. |
 | `line_width` | float | 2 | pixels | 0 to 100 | client | Width of the horizontal and the vertical line of a lead-fire mark's cross. |
 | `colour` | colour | 191, 29, 29, 255 | - | r, g, b, a or r, g, b, each 0 to 255 | client | Colour of the lead-fire marks' crosses; their edges take the same colour at alpha 0. |
+| `selected_target` | enum | not_solars | - | one of always, not_solars, never | client | Lead mark of the selected target: always (solars too), not_solars (ships, loot, missiles, mines and other objects that are no solar), never. |
 
 ## `[Lighting]`
 
@@ -1174,7 +1174,7 @@ Declared in [StarSphere.cpp](../../src/Freelancer/Client/Space/Environment/StarS
 
 ## `[TargetBracket]`
 
-Declared in [HUDTargetableObjects.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjects.cpp).
+Declared in [HUDTargetableObjectsReticle.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjectsReticle.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|

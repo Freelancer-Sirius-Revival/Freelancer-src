@@ -248,7 +248,7 @@ namespace Archetype
     };
 
     // The callback of the Enum functions. Return true to continue.
-    struct CArchEnumeratorArchetype  // retail: ArchEnumerator
+    struct CArchEnumerator  // retail: ArchEnumerator
     {
         virtual bool Enumerate(CRootArchetype* record) = 0;
     };
@@ -543,7 +543,7 @@ namespace Archetype
         }
 
         // In the order of the ids, until Enumerate returns false.
-        void Enumerate(CArchEnumeratorArchetype* enumerator) const
+        void Enumerate(CArchEnumerator* enumerator) const
         {
             for (auto const& [id, record] : m_Records)
             {
@@ -585,12 +585,12 @@ namespace Archetype
     COMMON_API MotorData const* __cdecl GetMotor(GameArchetypeID nicknameID);
     COMMON_API Explosion* __cdecl GetExplosion(IDString const& name);
 
-    COMMON_API void __cdecl EnumShips(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumSolars(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumEquipment(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumSimples(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumAsteroids(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumDynamicAsteroids(CArchEnumeratorArchetype* enumerator);
+    COMMON_API void __cdecl EnumShips(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumSolars(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumEquipment(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumSimples(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumAsteroids(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumDynamicAsteroids(CArchEnumerator* enumerator);
 
     // The id at index of the archetypes of one class, in the order of the ids, and their number.
     COMMON_API GameArchetypeID __cdecl GetID(AClassType classType, unsigned index);  // retail: GetId

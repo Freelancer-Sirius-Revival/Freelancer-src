@@ -561,7 +561,7 @@ namespace
     }
 
     // Archetypes that both systems use stay loaded.
-    struct CKeepLoadedRoots : Archetype::CArchEnumeratorArchetype
+    struct CKeepLoadedRoots : Archetype::CArchEnumerator
     {
         // Retail: 0x00554e20
         bool Enumerate(Archetype::CRootArchetype* record) override

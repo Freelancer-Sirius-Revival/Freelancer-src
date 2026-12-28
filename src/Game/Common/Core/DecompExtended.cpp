@@ -33,7 +33,6 @@ namespace DecompExtended
     // Types and helpers local to this file.
     namespace
     {
-        const unsigned long PATH_CHARS = MAX_PATH;
         const int COLOUR_MAX = 0xff;
         const size_t COLOUR_COMPONENTS = 3;
         const size_t COLOUR_COMPONENTS_WITH_ALPHA = 4;
@@ -151,6 +150,13 @@ namespace DecompExtended
             unsigned int m_Saved = 0;
         };
 
+        // Case does not matter.
+        bool SameKeyName(char const* leftSection, char const* leftName,
+                         char const* rightSection, char const* rightName)
+        {
+            return _stricmp(leftSection, rightSection) == 0 && _stricmp(leftName, rightName) == 0;
+        }
+
         bool IsKnownSection(char const* section)
         {
             for (KeyName const& known : KEY_NAMES)
@@ -165,7 +171,7 @@ namespace DecompExtended
         {
             for (KeyName const& known : KEY_NAMES)
             {
-                if (_stricmp(known.Section, section) == 0 && _stricmp(known.Name, name) == 0)
+                if (SameKeyName(known.Section, known.Name, section, name))
                     return true;
             }
             return false;
@@ -712,8 +718,7 @@ namespace DecompExtended
                 std::vector<Entry*> lastOfFile;
                 for (Entry& entry : entries)
                 {
-                    if (_stricmp(entry.Section.c_str(), key.Section) != 0 ||
-                        _stricmp(entry.Name.c_str(), key.Name) != 0)
+                    if (!SameKeyName(entry.Section.c_str(), entry.Name.c_str(), key.Section, key.Name))
                     {
                         continue;
                     }
@@ -854,12 +859,6 @@ namespace DecompExtended
             }
         }
 
-        bool SameKeyName(Key const& left, Key const& right)
-        {
-            return _stricmp(left.Section, right.Section) == 0 &&
-                   _stricmp(left.Name, right.Name) == 0;
-        }
-
         bool SameDeclaration(Key const& left, Key const& right)
         {
             if (left.Type != right.Type || left.Default != right.Default)
@@ -876,7 +875,7 @@ namespace DecompExtended
             Key const& key = keys[index];
             for (unsigned int other = 0; other < index; ++other)
             {
-                if (!SameKeyName(key, keys[other]))
+                if (!SameKeyName(key.Section, key.Name, keys[other].Section, keys[other].Name))
                     continue;
                 ReportDeclaration(key, "declared twice in one table");
                 return;
@@ -886,7 +885,8 @@ namespace DecompExtended
                 for (unsigned int other = 0; other < table.Count; ++other)
                 {
                     Key const& declared = table.Keys[other];
-                    if (!SameKeyName(key, declared) || SameDeclaration(key, declared))
+                    if (!SameKeyName(key.Section, key.Name, declared.Section, declared.Name) ||
+                        SameDeclaration(key, declared))
                         continue;
                     ReportDeclaration(key, "another table declares it with another type or "
                                            "default");
@@ -898,18 +898,6 @@ namespace DecompExtended
         const char DEFAULT_FILE_NAME[] = "decomp_extended.ini";
         // An empty value does the same.
         const char OFF_VALUE[] = "none";
-
-        std::string TrimBlanks(char const* text)
-        {
-            if (text == nullptr)
-                return std::string();
-            std::string trimmed(text);
-            std::string::size_type const first = trimmed.find_first_not_of(" \t");
-            if (first == std::string::npos)
-                return std::string();
-            std::string::size_type const last = trimmed.find_last_not_of(" \t");
-            return trimmed.substr(first, last - first + 1);
-        }
 
         bool IsAbsolutePath(char const* path)
         {
@@ -1005,7 +993,7 @@ namespace DecompExtended
                 for (unsigned int index = 0; index < table.Count; ++index)
                 {
                     Key const& key = table.Keys[index];
-                    if (_stricmp(key.Section, section) == 0 && _stricmp(key.Name, name) == 0)
+                    if (SameKeyName(key.Section, key.Name, section, name))
                         return &key;
                 }
             }
@@ -1133,7 +1121,7 @@ namespace DecompExtended
             for (unsigned int index = 0; index < table.Count; ++index)
             {
                 Key const& key = table.Keys[index];
-                if (_stricmp(key.Section, section) != 0 || _stricmp(key.Name, name) != 0)
+                if (!SameKeyName(key.Section, key.Name, section, name))
                     continue;
                 if (&key == first || ApplyEntry(key, entry, nullptr))
                     written = true;
@@ -1146,8 +1134,8 @@ namespace DecompExtended
         std::vector<Entry>& entries = registry.Entries;
         for (std::vector<Entry>::iterator it = entries.begin(); it != entries.end();)
         {
-            bool const same = it->File == entry.File && _stricmp(it->Section.c_str(), section) == 0 &&
-                              _stricmp(it->Name.c_str(), name) == 0;
+            bool const same = it->File == entry.File &&
+                              SameKeyName(it->Section.c_str(), it->Name.c_str(), section, name);
             it = same ? entries.erase(it) : it + 1;
         }
         entries.push_back(entry);
@@ -1244,7 +1232,7 @@ namespace DecompExtended
                     if (!reader.IsValue("decomp_extended"))
                         continue;
                     named = true;
-                    name = TrimBlanks(reader.GetValueString());
+                    name = Trim(reader.GetValueString());
                 }
             }
             reader.Close();

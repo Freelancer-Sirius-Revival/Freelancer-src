@@ -272,7 +272,7 @@ The stock `DATA\INTERFACE\keymap.ini` binds horizontal strafing to `A`, `D` and 
 |---|---|
 | `USER_MANEUVER_SLIDE_EVADE_UP`, `USER_MANEUVER_SLIDE_EVADE_DOWN` | Vertical strafing |
 | `USER_MANEUVER_TRAIL_CLOSER`, `USER_MANEUVER_TRAIL_FARTHER` | While the ship follows a target: follow distance in 20 m steps between 20 m and 2,000 m |
-| `USER_MANEUVER_CORKSCREW_EVADE` | Evasion maneuver |
+| `USER_MANEUVER_CORKSCREW_EVADE` | Nothing: the client starts no evade manoeuvre |
 
 To bind a command, add a `[KeyCmd]` and a line in the `IDR_SPACE` key map. Example for upward strafing:
 

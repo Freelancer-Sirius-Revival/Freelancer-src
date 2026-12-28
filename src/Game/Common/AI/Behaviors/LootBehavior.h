@@ -23,8 +23,8 @@ public:
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnDisengage() override;
-    int OnEvaluateReadiness(float elapsedTime) override;
-    int OnUpdate() override;
+    BehaviorReadiness OnEvaluateReadiness() override;
+    BehaviorUpdateResult OnUpdate() override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // False if another NPC already flies to this loot.

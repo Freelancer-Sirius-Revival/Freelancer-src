@@ -37,6 +37,9 @@ namespace
     // Not known yet.
     constexpr float NO_DOCK_POINT_RADIUS = -1.0f;
 
+    // The part of the radius of the dock point within which the ship has arrived.
+    constexpr double DOCK_POINT_RADIUS_SCALE = 0.6;
+
     // High enough to be no limit.
     constexpr float UNCAPPED_APPROACH_SPEED = 1000.0f;
     constexpr float UNCAPPED_TURN_SPEED = 1000.0f;
@@ -166,7 +169,7 @@ IObjRW* CDockBehavior::GetWatchedTarget() const
 
 // Waits while the target moves.
 // Retail: 0x062c3b70
-int CDockBehavior::OnUpdate()
+BehaviorUpdateResult CDockBehavior::OnUpdate()
 {
     if (m_DisengageRequested)
         return BEHAVIOR_UPDATE_FINISHED;
@@ -196,9 +199,7 @@ int CDockBehavior::OnUpdate()
     {
         IObjRW const* const target = WatchedObject(m_TargetWatcher);
         Vector const velocity = target->GetVelocity();
-        double const speedSq = ((double)velocity.x * velocity.x +
-                                (double)velocity.y * velocity.y) +
-                               (double)velocity.z * velocity.z;
+        double const speedSq = LengthSquaredX87(velocity);
         if (speedSq > (double)DOCK_TARGET_SPEED_SQ_LIMIT)
         {
             m_Face.Commit();
@@ -416,10 +417,7 @@ void CDockBehavior::OnDisengage()
 
         if (m_InTradeLane && !m_TradeLaneExited)
         {
-            CObject const* const obj = m_OwnerContext->Cobject();
-            CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
-            if (ship != nullptr)
-                ship->RequestExitTradelane();
+            LeaveTradeLane();
         }
 
         if (m_RequestActive)
@@ -428,7 +426,7 @@ void CDockBehavior::OnDisengage()
     else
     {
         SystemManager const* const sys = m_SysMgr;
-        int const stopStyle = (sys->SelfTarget.Iface->IsPlayer() && m_DockState == DOCK_STATE_GOTO)
+        MoveStopStyle const stopStyle = (sys->SelfTarget.Iface->IsPlayer() && m_DockState == DOCK_STATE_GOTO)
             ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT;
         m_Move.SetStopStyle(stopStyle);
 
@@ -446,7 +444,7 @@ void CDockBehavior::OnDisengage()
     m_Face.Commit();
     m_Move.Commit();
     SetAvoidanceAllowed(true);
-    m_SysMgr->GunGroups.SetShieldActive(1);
+    m_SysMgr->GunGroups.SetShieldActive(true);
     CBehavior::OnDisengage();
     m_DockState = DOCK_STATE_IDLE;
 }
@@ -466,9 +464,8 @@ void CDockBehavior::CancelOwnerRequest(RequestEventType requestType)
 
 // The HUD asks this before the player docks.
 // Retail: 0x062c35f0
-EvaluateResult CDockBehavior::Evaluate(unsigned int context)
+EvaluateResult CDockBehavior::Evaluate()
 {
-    (void)context;
     if (m_InTradeLane)
         return EVAL_AVAILABLE;
 
@@ -521,9 +518,7 @@ EvaluateResult CDockBehavior::Evaluate(unsigned int context)
         return EVAL_UNAVAILABLE;
 
     Vector const velocity = candidate->GetVelocity();
-    double const speedSq = (double)velocity.x * velocity.x +
-                           (double)velocity.y * velocity.y +
-                           (double)velocity.z * velocity.z;
+    double const speedSq = LengthSquaredX87(velocity);
     return (speedSq < DOCK_TARGET_SPEED_SQ_LIMIT) ? EVAL_AVAILABLE : EVAL_UNAVAILABLE;
 }
 
@@ -535,9 +530,7 @@ void CDockBehavior::SetDirection(Vector const& direction)
     if (pilot == nullptr)
         return;
 
-    double const magSq = (double)direction.x * direction.x +
-                         (double)direction.y * direction.y +
-                         (double)direction.z * direction.z;
+    double const magSq = LengthSquaredX87(direction);
     if (magSq != 0.0)
     {
         pilot->SetDirection(direction);
@@ -558,7 +551,7 @@ pub::AI::CDirectiveGotoOp CDockBehavior::MakeGotoOp() const
     op.TetherNearRange = m_ProxWatcher.NearDistance;
     op.TetherFarRange = m_ProxWatcher.FarDistance;
 
-    if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
+    if (IsGateOrRing())
     {
         op.GotoKind = GOTO_KIND_POINT;
         op.Destination = m_MiddlePoint.translation;
@@ -644,9 +637,8 @@ void CDockBehavior::ComputeDirectionalIntercept()
     // Spreads the ships along the y axis of the ring.
     float const spreadHalf = DOCK_INTERCEPT_SPREAD;
     float const spreadLow = -spreadHalf;
-    double const randUnit = (double)rand() / (RAND_MAX + 1.0);
     float const spread = (float)(
-        ((double)spreadHalf - spreadLow) * randUnit + spreadLow);
+        ((double)spreadHalf - spreadLow) * RandomUnit() + spreadLow);
 
     Matrix const& rot1 = watched->GetTransform().rotation;
     float const col1X = rot1.e[0][1];
@@ -700,7 +692,7 @@ void CDockBehavior::EnterState(DockState newState)
     {
         SetAvoidanceAllowed(true);
 
-        if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
+        if (IsGateOrRing())
             ComputeDirectionalIntercept();
 
         m_Move.SetMode(MOVE_MODE_ENGINE);
@@ -751,7 +743,7 @@ void CDockBehavior::EnterState(DockState newState)
 
 void CDockBehavior::EnterOuterPoint()
 {
-    if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
+    if (IsGateOrRing())
     {
         m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
         m_Face.SetPosition(m_MiddlePoint.translation);
@@ -767,7 +759,7 @@ void CDockBehavior::EnterOuterPoint()
     m_Face.SetBasis(m_OuterPoint.rotation);
     m_Move.SetPosition(m_OuterPoint.translation);
     m_Move.SetArrivalRange(OUTER_POINT_ARRIVAL_RANGE);
-    m_Move.SetMode(MOVE_MODE_TRADELANE);
+    m_Move.SetMode(MOVE_MODE_NUDGE);
     m_MaxApproachSpeed = s_DockBayApproachSpeed;
     m_Move.SetOffset(m_HPMountOffset);
 }
@@ -788,7 +780,7 @@ void CDockBehavior::EnterMiddlePoint()
     m_Face.SetBasis(m_MiddlePoint.rotation);
     m_Move.SetPosition(m_MiddlePoint.translation);
     m_Move.SetArrivalRange(MIDDLE_POINT_ARRIVAL_RANGE);
-    m_Move.SetMode(MOVE_MODE_TRADELANE);
+    m_Move.SetMode(MOVE_MODE_NUDGE);
     m_MaxApproachSpeed = s_DockBayApproachSpeed;
 }
 
@@ -800,7 +792,7 @@ void CDockBehavior::EnterDockPoint()
     m_Move.SetArrivalRange((float)(
         (double)m_DockPointRadius * DOCK_POINT_RADIUS_SCALE));
 
-    if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
+    if (IsGateOrRing())
     {
         m_Face.SetDirection(m_ApproachDirection);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
@@ -809,7 +801,7 @@ void CDockBehavior::EnterDockPoint()
     if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
     {
         m_Move.SetMode(MOVE_MODE_ENGINE);
-        m_Move.SetKillEngineOffBearing(0);
+        m_Move.SetKillEngineOffBearing(false);
         m_Move.SetMaxThrustBearing(JUMP_HOLE_MAX_THRUST_BEARING);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         m_Face.SetPosition(m_DockPoint.translation);
@@ -824,11 +816,11 @@ void CDockBehavior::EnterDockPoint()
         return;
     }
     m_Face.SetBasis(m_DockPoint.rotation);
-    m_Move.SetMode(MOVE_MODE_TRADELANE);
+    m_Move.SetMode(MOVE_MODE_NUDGE);
     m_MaxApproachSpeed = s_DockBayApproachSpeed;
     if ((m_TargetType & OBJ_DOCKING_RING) != 0)
         return;
-    m_SysMgr->GunGroups.SetShieldActive(0);
+    m_SysMgr->GunGroups.SetShieldActive(false);
 }
 
 // Also tests whether the middle point can be left out.
@@ -874,7 +866,7 @@ void CDockBehavior::RefreshApproachState()
 
 // A base assigns a port first. At a gate or ring the ship must first be on the entry side.
 // Retail: 0x062c4900
-int CDockBehavior::UpdateState()
+BehaviorUpdateResult CDockBehavior::UpdateState()
 {
     UpdateApproachSpeedLimits();
 
@@ -885,7 +877,7 @@ int CDockBehavior::UpdateState()
         if (pilot->Run() != BEHAVIOR_UPDATE_FINISHED)
             return BEHAVIOR_UPDATE_RUNNING;
 
-        bool const directional = (m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0;
+        bool const directional = IsGateOrRing();
         EnterState(directional ? DOCK_STATE_APPROACH : DOCK_STATE_REQUEST);
         return BEHAVIOR_UPDATE_RUNNING;
     }
@@ -986,7 +978,7 @@ void CDockBehavior::UpdateApproachState()
         return;
     }
 
-    bool const directional = (m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0;
+    bool const directional = IsGateOrRing();
     if (!directional || !IsOnEntrySide())
     {
         (void)m_Face.Update(m_DeltaTime);
@@ -1031,9 +1023,9 @@ void CDockBehavior::UpdateOuterPointState()
         return;
     }
 
-    int const moveResult = m_Move.Update(m_DeltaTime);
-    int const faceResult = m_Face.Update(m_DeltaTime);
-    if (((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0) && (faceResult == IDEA_RESULT_DONE))
+    IdeaResult const moveResult = m_Move.Update(m_DeltaTime);
+    IdeaResult const faceResult = m_Face.Update(m_DeltaTime);
+    if (IsGateOrRing() && faceResult == IDEA_RESULT_DONE)
     {
         EnterState(DOCK_STATE_SPLINE);
         return;
@@ -1045,7 +1037,7 @@ void CDockBehavior::UpdateOuterPointState()
 void CDockBehavior::UpdateDockPointState()
 {
     (void)m_Face.Update(m_DeltaTime);
-    int const moveResult = m_Move.Update(m_DeltaTime);
+    IdeaResult const moveResult = m_Move.Update(m_DeltaTime);
 
     if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
     {
@@ -1070,7 +1062,7 @@ void CDockBehavior::UpdateDockPointState()
             EnterState(DOCK_STATE_FAILED);
             return;
         }
-        m_BehaviorMgr->QueueNotification(
+        m_BehaviorMgr->NotifyFollowers(
             m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         EnterState(DOCK_STATE_IN_TRADELANE);
@@ -1097,9 +1089,7 @@ bool CDockBehavior::IsOnEntrySide()
 {
     SystemManager* const sys = m_SysMgr;
     Vector const delta = sys->SelfTarget.Position() - m_MiddlePoint.translation;
-    double const along = (double)delta.z * m_ApproachDirection.z
-                       + (double)delta.y * m_ApproachDirection.y
-                       + (double)delta.x * m_ApproachDirection.x;
+    double const along = DotZyx(delta, m_ApproachDirection);
     return along < 0.0;
 }
 
@@ -1112,7 +1102,7 @@ bool CDockBehavior::CheckCanProceed()
     {
     case DOCK_STATE_REQUEST:
     case DOCK_STATE_OUTER_POINT:
-        if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0 && !IsOnEntrySide())
+        if (IsGateOrRing() && !IsOnEntrySide())
             return false;
         break;
     case DOCK_STATE_SPLINE:
@@ -1155,9 +1145,9 @@ void CDockBehavior::UpdateApproachSpeedLimits()
         }
     }
 
-    m_Move.SetThrottleScale(linearCap);
-    m_Face.SetThrottleScale(angularCap);
-    m_SplineMove.SetThrottleScale(linearCap);
+    m_Move.SetThrottleForSpeed(linearCap);
+    m_Face.SetTurnThrottleForSpeed(angularCap);
+    m_SplineMove.SetMaxSpeed(linearCap);
 }
 
 // Retail: 0x062c56d0
@@ -1180,9 +1170,7 @@ void CDockBehavior::BuildFinalApproachSpline()
     m_Spline.P2 = m_MiddlePoint.translation + m_MiddlePointOffset + formationOffset;
 
     Vector span = m_Spline.P2 - m_Spline.P1;
-    double const spanLength = std::sqrt((double)span.z * span.z
-                                        + (double)span.y * span.y
-                                        + (double)span.x * span.x);
+    double const spanLength = std::sqrt(LengthSquaredZyx(span));
     float const leadIn = (float)(spanLength * SPLINE_LEAD_IN_SCALE);
     float const leadOut = (float)(spanLength * SPLINE_LEAD_OUT_SCALE);
 
@@ -1200,11 +1188,8 @@ void CDockBehavior::BuildFinalApproachSpline()
     Vector end = behind + m_Spline.P2;
     m_Spline.P3 = end + formationOffset;
 
-    m_Spline.CalculateArclength();
     m_SplineMove.SetSpline(&m_Spline);
 }
-
-double const CDockBehavior::DOCK_POINT_RADIUS_SCALE = 0.6;
 
 // Retail: 0x062c3370
 bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)

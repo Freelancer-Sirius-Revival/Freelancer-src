@@ -6,12 +6,7 @@
 #include "Common/FLIDMaker.h"
 
 #include "Common/INIReader.h"
-#include "DACOM/FdumpSeverity.h"
-
-extern "C"
-{
-    __declspec(dllimport) extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
-}
+#include "DACOM/DACOM.h"
 
 // Helpers local to this file.
 namespace

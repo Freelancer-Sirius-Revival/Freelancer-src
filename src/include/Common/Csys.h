@@ -55,6 +55,7 @@ COMMON_API Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector cons
 
 // The raw columns. The forward direction of an object is the negative of column 2.
 Vector __cdecl MatrixColumn2(Matrix const& m);
+inline Vector ForwardDirection(Matrix const& orientation) { return -MatrixColumn2(orientation); }
 Vector __cdecl MatrixColumn0(Matrix const& m);
 Vector __cdecl MatrixColumn1(Matrix const& m);
 void __cdecl MatrixSetColumn2(Matrix& m, Vector const& src);
