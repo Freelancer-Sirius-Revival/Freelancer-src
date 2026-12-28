@@ -829,7 +829,7 @@ namespace
     bool AddFriendlyShips(RmOfferQuery const* query, CRmShipComponent* ships,
                           Vector const& position, float share, int delay)
     {
-        RmShipBlock block = {};
+        RmShipBlock block;
         block.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
         block.SpawnTriggerParam = delay;
         PickRmShipFormationSize(&block.Size, share, query->OfferGroup);
@@ -868,11 +868,9 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
 
     if (m_HostileShipsAtInstallation)
     {
-        RmShipBlock block = {};
+        RmShipBlock block;
         block.Required = m_PkHostileShips;
         block.KillAllShips = m_PkHostileShips;
-        block.Size.Difficulty = 0.0f;
-        block.SpawnTriggerParam = -1;
         PickRmShipFormationSize(&block.Size, hostileShare, query->EnemyGroup);
         bool const built =
             BuildRmShipGroup(query, &offer->Ships, &block, position, false, nullptr);
@@ -888,10 +886,9 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
 
     if (m_HostileShipsAfter30S)
     {
-        RmShipBlock block = {};
+        RmShipBlock block;
         block.Required = m_PkHostileShips;
         block.KillAllShips = m_PkHostileShips;
-        block.Size.Difficulty = 0.0f;
         if (m_HostileShipsAtInstallation)
         {
             block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
@@ -917,9 +914,8 @@ bool CRmDestroySolarsFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CR
 
     if (m_HostileWaves)
     {
-        RmShipBlock block = {};
+        RmShipBlock block;
         block.KillAllShips = m_PkHostileShips;
-        block.Size.Difficulty = 0.0f;
         if ((m_HostileShipsAtInstallation || m_HostileShipsAfter30S) && (rand() % 2) != 0)
         {
             block.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
@@ -1165,23 +1161,6 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmO
 // Helpers local to this file.
 namespace
 {
-    void ResetRmShipBlock(RmShipBlock* block, bool required, bool hasTargetShip,
-                          bool killAllShips, bool clearPriorTargets, bool dropsCriticalLoot,
-                          RmSpawnTriggerMode spawnTriggerMode, int spawnTriggerParam)
-    {
-        block->Required = required;
-        block->FirstShipIsTarget = hasTargetShip;
-        block->KillAllShips = killAllShips;
-        block->ClearPriorTargets = clearPriorTargets;
-        block->DropsCriticalLoot = dropsCriticalLoot;
-        block->Size.Difficulty = 0.0f;
-        block->Size.Level = 0;
-        block->Size.Count = 0;
-        block->CriticalLootMode = RM_CRITICAL_LOOT_NONE;
-        block->SpawnTriggerMode = spawnTriggerMode;
-        block->SpawnTriggerParam = spawnTriggerParam;
-    }
-
     RmCriticalLootMode GetRmCriticalLootKind(bool const* flags)
     {
         if (flags[RM_ASN_BRING_BACK_LOOT])
@@ -1218,7 +1197,6 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
     Vector position = query->ObjectivePos + offset;
     targetShips->Position = position;
 
-    RmShipBlock block;
     if (m_Flags[RM_ASN_PK_ALL_SHIPS])
     {
         if (m_Flags[RM_ASN_PRE_BATTLE_WAVE_RUNS])
@@ -1226,7 +1204,9 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
             endTriggerMode = RM_END_SHIP_COUNT;
             endTriggerParam = WAVE_RUN_SHIPS_LEFT;
         }
-        ResetRmShipBlock(&block, true, false, true, false, false, RM_SPAWN_DEFAULT, -1);
+        RmShipBlock block;
+        block.Required = true;
+        block.KillAllShips = true;
         PickRmShipFormationSize(&block.Size, share, query->EnemyGroup);
         success = BuildRmShipGroup(query, targetShips, &block, position, false, nullptr);
         if (m_Flags[RM_ASN_PRE_BATTLE_WAVE2])
@@ -1243,7 +1223,9 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
     {
         if (m_Flags[RM_ASN_PRE_BATTLE_NON_TARGET_WAVE])
         {
-            ResetRmShipBlock(&block, true, false, true, false, false, RM_SPAWN_DEFAULT, -1);
+            RmShipBlock block;
+            block.Required = true;
+            block.KillAllShips = true;
             if (!m_Flags[RM_ASN_TARGET_SPAWNS_AT_PRE_BATTLE])
             {
                 if (m_Flags[RM_ASN_PRE_BATTLE_WAVE_RUNS])
@@ -1261,8 +1243,11 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
         }
         if (m_Flags[RM_ASN_TARGET_SPAWNS_AT_PRE_BATTLE])
         {
-            ResetRmShipBlock(&block, true, true, false, true, m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT],
-                             RM_SPAWN_DEFAULT, -1);
+            RmShipBlock block;
+            block.Required = true;
+            block.FirstShipIsTarget = true;
+            block.ClearPriorTargets = true;
+            block.DropsCriticalLoot = m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT];
             if (m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT])
                 block.CriticalLootMode = GetRmCriticalLootKind(m_Flags);
             if (m_Flags[RM_ASN_PRE_BATTLE_NON_TARGET_WAVE])
@@ -1278,10 +1263,6 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
                     block.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
                     block.SpawnTriggerParam = TARGET_AFTER_WAVE_DELAY;
                 }
-            }
-            else
-            {
-                block.SpawnTriggerMode = RM_SPAWN_DEFAULT;
             }
             endTriggerMode = RM_END_SHIP_HEALTH;
             endTriggerParam = TARGET_RUN_HEALTH_PERCENT;
@@ -1316,10 +1297,11 @@ bool CRmAssassinateFilter::FillKillAllShipGroups(RmOfferQuery const* query,
     bool success = true;
 
     RmShipBlock hostile;
+    hostile.Required = true;
+    hostile.KillAllShips = true;
     RmShipBlock friendly;
-    ResetRmShipBlock(&hostile, true, false, true, false, false, RM_SPAWN_DEFAULT, -1);
-    ResetRmShipBlock(&friendly, false, false, false, false, false, RM_SPAWN_WAVE_DELAY,
-                     FRIENDLY_AT_MAIN_BATTLE_DELAY);
+    friendly.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
+    friendly.SpawnTriggerParam = FRIENDLY_AT_MAIN_BATTLE_DELAY;
     if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
     {
         PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
@@ -1405,26 +1387,26 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     if (m_Flags[RM_ASN_PK_ALL_SHIPS])
         return FillKillAllShipGroups(query, ships, share) && success;
 
-    RmShipBlock hostile;
     if (m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
     {
         bool const target = m_Flags[RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE];
-        ResetRmShipBlock(&hostile, target, false, target, false, false, RM_SPAWN_DEFAULT, -1);
+        RmShipBlock hostile;
+        hostile.Required = target;
+        hostile.KillAllShips = target;
         PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
         bool const built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
         success = success && built;
     }
     if (m_Flags[RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE])
     {
-        ResetRmShipBlock(&hostile, true, true, false, true, false, RM_SPAWN_DEFAULT, -1);
+        RmShipBlock hostile;
+        hostile.Required = true;
+        hostile.FirstShipIsTarget = true;
+        hostile.ClearPriorTargets = true;
         if (m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
         {
             hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
             hostile.SpawnTriggerParam = TARGET_AFTER_NON_TARGET_WAVE_DELAY;
-        }
-        else
-        {
-            hostile.SpawnTriggerMode = RM_SPAWN_DEFAULT;
         }
         hostile.DropsCriticalLoot = m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT];
         if (m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT])
@@ -1439,8 +1421,9 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     }
     if (m_Flags[RM_ASN_WAVE_JUST_AFTER_MAIN_BATTLE_STARTS])
     {
-        ResetRmShipBlock(&hostile, false, false, false, false, false, RM_SPAWN_WAVE_DELAY,
-                         HOSTILE_WAVE_DELAY);
+        RmShipBlock hostile;
+        hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
+        hostile.SpawnTriggerParam = HOSTILE_WAVE_DELAY;
         PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
         bool const built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
         success = success && built;
@@ -1448,8 +1431,9 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     if (!m_Flags[RM_ASN_CONTINUOUS_REENFORCEMENTS])
         return success;
 
-    ResetRmShipBlock(&hostile, false, false, false, false, false, RM_SPAWN_WAVE_DELAY,
-                     REINFORCEMENT_DELAY);
+    RmShipBlock hostile;
+    hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
+    hostile.SpawnTriggerParam = REINFORCEMENT_DELAY;
     PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
     bool const built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
     success = success && built;

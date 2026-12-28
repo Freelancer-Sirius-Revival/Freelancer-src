@@ -6,6 +6,7 @@
 #pragma once
 
 #include "RandomMissionDB.h"
+#include "RandomMissionOffer.h"
 #include "RandomMissionRuntime.h"
 #include "Common/FLIDMaker.h"
 #include "Server/Pub.h"
@@ -15,9 +16,6 @@
 #include <map>
 #include <memory>
 #include <vector>
-
-enum RmShipKind : int;
-enum RmSpawnTriggerMode : int;
 
 class INIReader;
 struct FmtStr;
@@ -225,26 +223,26 @@ struct RmSolarSpawn;
 
 struct RmShipSize
 {
-    float Difficulty;                           // of the whole formation
-    int Level;                                  // NPC level
-    int Count;                                  // 0 when nothing fits
+    float Difficulty = 0.0f;                    // of the whole formation
+    int Level = 0;                              // NPC level
+    int Count = 0;                              // 0 when nothing fits
 };
 
 // What BuildRmShipGroup builds a group from.
 struct RmShipBlock
 {
-    bool Required;                             // must spawn before the mission can succeed
+    bool Required = false;                     // must spawn before the mission can succeed
     // The first ship is the target and gets the target's name.
-    bool FirstShipIsTarget;
+    bool FirstShipIsTarget = false;
     // Every ship is a target.
-    bool KillAllShips;
-    bool ClearPriorTargets;                    // the targets before it need not be killed any more
+    bool KillAllShips = false;
+    bool ClearPriorTargets = false;            // the targets before it need not be killed any more
     // The first ship carries critical loot. Without it the group can have bonus loot.
-    bool DropsCriticalLoot;
+    bool DropsCriticalLoot = false;
     RmShipSize Size;
-    RmCriticalLootMode CriticalLootMode;
-    RmSpawnTriggerMode SpawnTriggerMode;
-    int SpawnTriggerParam;                      // seconds or number of ships
+    RmCriticalLootMode CriticalLootMode = RM_CRITICAL_LOOT_NONE;
+    RmSpawnTriggerMode SpawnTriggerMode = RM_SPAWN_DEFAULT;
+    int SpawnTriggerParam = -1;                 // seconds or number of ships
 };
 
 // A weighted pick from the formation sizes that come closest to the difficulty. Sets out->Count
