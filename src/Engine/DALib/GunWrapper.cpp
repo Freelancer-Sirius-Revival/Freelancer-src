@@ -50,9 +50,10 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID const& guid, const char* serv
     IClassFactory* factory = nullptr;
     if (getClassObject(CLSID_GUN_CONNECTION, IID_CLASS_FACTORY, (void**)(&factory)) != S_OK)
         return;
-    if (factory->CreateInstance(nullptr, IID_GUN_CONNECTION, (void**)(&m_Connection)) != S_OK)
-        return;
+    const HRESULT created = factory->CreateInstance(nullptr, IID_GUN_CONNECTION, (void**)(&m_Connection));
     factory->Release();
+    if (created != S_OK)
+        return;
 
     if (m_Connection->Initialize(&guid, cdKey != nullptr ? cdKey : (wchar_t*)DEFAULT_CD_KEY, 0,
                                CD_KEY_NAME) != 0)

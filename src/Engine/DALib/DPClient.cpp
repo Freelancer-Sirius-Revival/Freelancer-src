@@ -271,10 +271,10 @@ bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, un
     if (hostAddr == nullptr || deviceAddr == nullptr)
         return false;
 
-    wchar_t url[0x400];
-    _swprintf(url, L"x-directplay:/hostname=%s", hostAddress);
+    std::wstring url = L"x-directplay:/hostname=";
+    url += hostAddress;
     bool started = false;
-    if (hostAddr->BuildFromURLW(url) == S_OK && hostAddr->SetSP(&CLSID_DP8SP_TCPIP) == S_OK &&
+    if (hostAddr->BuildFromURLW(&url[0]) == S_OK && hostAddr->SetSP(&CLSID_DP8SP_TCPIP) == S_OK &&
         deviceAddr->SetSP(&CLSID_DP8SP_TCPIP) == S_OK &&
         (port == 0 || hostAddr->AddComponent(L"port", &port, sizeof(port), DPNA_DATATYPE_DWORD) == S_OK))
     {
