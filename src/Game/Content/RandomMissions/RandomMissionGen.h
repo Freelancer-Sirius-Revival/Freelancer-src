@@ -114,7 +114,7 @@ public:
     // Appends every entry whose form fits. The flags say whether the names of the two factions
     // are singular ([FactionProps]).
     virtual void Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
-                       IRmTextParamSource* source);
+                       IRmTextParamSource* source) const;
 
     bool IsAppend() const { return m_Append; }
 };
@@ -172,6 +172,8 @@ struct CRmVignetteParams
 
 // FirstChildChance of a node whose children are equally likely.
 constexpr float UNIFORM_CHILD_CHANCE = -1.0f;
+
+unsigned int const NO_NODE_ID = 0xffffffff;
 
 // One [DecisionNode], [DocumentationNode] or [DataNode].
 struct CRmVignetteNode
@@ -435,6 +437,8 @@ public:
                         ReputationGroupID offerGroup);
     void CollectTreePaths(std::vector<CRmTreePath>* outPaths, unsigned int nodeID,
                           CRmDifficultyWindow window, ReputationGroupID offerGroup);
+    // From the root to the last node of the path.
+    std::vector<CRmVignetteNode const*> NodesOnPath(CRmTreePath const& path) const;
     CRmTreePath* PickTreePath(std::vector<CRmTreePath>* paths);
     bool BuildOfferFromPath(CRmTreePath const* path, RmOfferQuery const* query,
                             RefHandle<CRmOffer>* outOffer);

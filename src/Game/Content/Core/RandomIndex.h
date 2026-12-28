@@ -13,6 +13,12 @@ inline int RandomIndex(int count)
     return (rand() * count) / 32768;
 }
 
+// The same, but a single value is taken without a call of rand.
+inline int PickIndex(int count)
+{
+    return count == 1 ? 0 : RandomIndex(count);
+}
+
 // low .. high, with one call of rand.
 inline int RandomBetween(int low, int high)
 {

@@ -168,7 +168,7 @@ unsigned int __cdecl RoundRmMoney(unsigned int amount)
 CRandomMissionGenerator::CRandomMissionGenerator()
     : m_Loaded(false)
     , m_Linked(false)
-    , m_RootNodeID(0xffffffff)
+    , m_RootNodeID(NO_NODE_ID)
 {
     INIReader reader;
     if (OpenContentDataINI("RandomMissions\\NpcRankToDiff.ini", &reader))
@@ -238,7 +238,7 @@ CRandomMissionGenerator::~CRandomMissionGenerator()
 
     m_Loaded = false;
     m_Linked = false;
-    m_RootNodeID = 0xffffffff;
+    m_RootNodeID = NO_NODE_ID;
     m_LeafNodeIDs.clear();
     m_Nodes.clear();
 }
@@ -249,7 +249,7 @@ void CRandomMissionGenerator::Unload()
 {
     m_Loaded = false;
     m_Linked = false;
-    m_RootNodeID = 0xffffffff;
+    m_RootNodeID = NO_NODE_ID;
     m_LeafNodeIDs.clear();
     m_Nodes.clear();
 }
@@ -473,12 +473,12 @@ unsigned int CRandomMissionGenerator::PickOfferNode(RmOfferQuery const* query)
     }
 
     if (candidates.Items.empty())
-        return 0xffffffff;
+        return NO_NODE_ID;
 
     std::pair<unsigned int, float> const* picked = candidates.Pick();
     if (picked != candidates.Items.data() + candidates.Items.size())
         return picked->first;
-    return 0xffffffff;
+    return NO_NODE_ID;
 }
 
 // Walks from the leaf to the root and puts each decision in front, so the path reads from the
@@ -526,6 +526,18 @@ void CRandomMissionGenerator::CollectTreePaths(std::vector<CRmTreePath>* outPath
     }
 }
 
+std::vector<CRmVignetteNode const*> CRandomMissionGenerator::NodesOnPath(CRmTreePath const& path) const
+{
+    std::vector<CRmVignetteNode const*> nodes;
+    nodes.push_back(&m_Nodes.find(m_RootNodeID)->second);
+    for (bool bit : path.Bits)
+    {
+        std::vector<unsigned int> const& children = nodes.back()->Children;
+        nodes.push_back(&m_Nodes.find(bit ? children[0] : children[1])->second);
+    }
+    return nodes;
+}
+
 // Null when every path has the weight 0.
 // Retail: 0x06f9d070
 CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* paths)
@@ -539,43 +551,20 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
         weighted.push_back(entry);
         float& weight = weighted.back().Weight;
 
-        unsigned int currentID = m_RootNodeID;
-        for (bool bit : path.Bits)
+        std::vector<CRmVignetteNode const*> const nodes = NodesOnPath(path);
+        for (size_t index = 0; index + 1 < nodes.size(); ++index)
         {
-            CRmVignetteNode const& node = m_Nodes.find(currentID)->second;
+            CRmVignetteNode const& node = *nodes[index];
             bool const uniform = (node.FirstChildChance == UNIFORM_CHILD_CHANCE);
             double const chance =
                 uniform ? 1.0 / (double)node.Children.size()
                          : (double)node.FirstChildChance;
-            if (bit)
-            {
-                weight = (float)(chance * weight);
-                currentID = node.Children[0];
-            }
-            else
-            {
-                weight = (float)((1.0 - chance) * weight);
-                currentID = node.Children[1];
-            }
+            weight = (float)((path.Bits[index] ? chance : 1.0 - chance) * weight);
         }
     }
 
-    double sum = 0.0;
-    for (RmWeightedPath const& weightedPath : weighted)
-        sum += weightedPath.Weight;
-    float const total = (float)sum;
-    if (sum == 0.0)
-        return nullptr;
-
-    float const target = (float)((double)RandomUnit() * total);
-    double accum = 0.0;
-    for (RmWeightedPath const& weightedPath : weighted)
-    {
-        accum += weightedPath.Weight;
-        if ((double)target <= accum)
-            return weightedPath.Path;
-    }
-    return nullptr;
+    std::vector<RmWeightedPath>::iterator const picked = PickByWeight(weighted, &RmWeightedPath::Weight);
+    return picked != weighted.end() ? picked->Path : nullptr;
 }
 
 // Retail: 0x06f9d2b0
@@ -687,7 +676,7 @@ bool CRandomMissionGenerator::BuildOffer(RmOfferQuery const* query, RefHandle<CR
         return false;
 
     unsigned int const offerNodeID = PickOfferNode(query);
-    if (offerNodeID == 0xffffffff)
+    if (offerNodeID == NO_NODE_ID)
         return false;
     if (!ChooseTreePath(outPath, offerNodeID, query->Difficulty, query->OfferGroup))
         return false;
@@ -704,22 +693,18 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
     CSystemInfo* system = FindSystemInfo(query->DestSys);
     VignetteZoneType const zoneType = system->FindZone(query->ObjectiveZone)->VignetteType;
 
-    bool builtFlag = false;
-    CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;
-    std::vector<bool>::const_iterator bitIt = path->Bits.begin();
-    for (; bitIt != path->Bits.end(); ++bitIt)
+    std::vector<CRmVignetteNode const*> const nodes = NodesOnPath(*path);
+    // The zone type of the last node is not tested.
+    for (size_t index = 0; index + 1 < nodes.size(); ++index)
     {
+        CRmVignetteNode const* const node = nodes[index];
         if ((node->Params.AllowableZoneTypes & zoneType) == 0)
-            break;
-        bool const bit = *bitIt;
-        if (filter->ApplyNode(node, bit) && filter->HasMissionType())
+            return false;
+        if (filter->ApplyNode(node, path->Bits[index]) && filter->HasMissionType())
             filter = filter->Specialize();
-        unsigned int const nextID = bit ? node->Children[0] : node->Children[1];
-        node = &m_Nodes.find(nextID)->second;
     }
 
-    if (bitIt == path->Bits.end() && filter->CreateOffer(query, outOffer) &&
-        *outOffer != nullptr)
+    if (filter->CreateOffer(query, outOffer) && *outOffer != nullptr)
     {
         CRmOffer* const offer = *outOffer;
         offer->MissionSystem = FindSystemInfo(query->DestSys);
@@ -739,10 +724,9 @@ bool CRandomMissionGenerator::BuildOfferFromPath(CRmTreePath const* path,
             RefHandle<CRmOffer> holder(built);
             BuildCommSequences(path, holder);
         }
-        builtFlag = true;
+        return true;
     }
-
-    return builtFlag;
+    return false;
 }
 
 // For each objective the text of the last node counts. A "replace" offer text drops the texts
@@ -757,47 +741,30 @@ void CRandomMissionGenerator::BuildOfferTexts(RmOfferQuery const* query,
     bool const offerGroupSingular = GetFactionProps(query->OfferGroup)->SingularNickname;
     bool const hostileGroupSingular = GetFactionProps(query->EnemyGroup)->SingularNickname;
 
-    CRmVignetteNode* node = &m_Nodes.find(m_RootNodeID)->second;
     CRmObjectiveText objectives;
     text->BeginMadLib(0x50001);
 
-    std::vector<bool>::const_iterator bitIt = path->Bits.begin();
-    for (;;)
+    for (CRmVignetteNode const* node : NodesOnPath(*path))
     {
-        std::map<int, CRmParamText> const& nodeTexts = node->Params.ObjectiveText.Texts;
-        for (auto const& [key, nodeText] : nodeTexts)
-        {
-            std::pair<std::map<int, CRmParamText>::iterator, bool> inserted =
-                objectives.Texts.insert(std::make_pair(key, CRmParamText()));
-            inserted.first->second = nodeText;
-        }
+        for (auto const& [key, nodeText] : node->Params.ObjectiveText.Texts)
+            objectives.Texts[key] = nodeText;
 
-        std::vector<CRmOfferText>& offerTexts = node->Params.OfferTexts;
+        std::vector<CRmOfferText> const& offerTexts = node->Params.OfferTexts;
         if (!offerTexts.empty())
         {
-            int const count = (int)offerTexts.size();
-            int index = 0;
-            if (count - 1 != 0)
-                index = RandomIndex(count);
-            CRmOfferText* const chosen = &offerTexts[0] + (unsigned int)index;
-            if (!chosen->IsAppend())
+            CRmOfferText const& chosen = offerTexts[PickIndex((int)offerTexts.size())];
+            if (!chosen.IsAppend())
             {
                 text->Reset();
                 text->BeginMadLib(0x50001);
             }
-            chosen->Build(offerGroupSingular, hostileGroupSingular, text, source);
+            chosen.Build(offerGroupSingular, hostileGroupSingular, text, source);
         }
 
         if (!node->Params.RewardText.IsEmpty())
             offer->RewardText = node->Params.RewardText;
         if (!node->Params.FailureText.IsEmpty())
             offer->FailureText = node->Params.FailureText;
-
-        if (node->Children.empty())
-            break;
-        unsigned int const nextID = *bitIt ? node->Children[0] : node->Children[1];
-        node = &m_Nodes.find(nextID)->second;
-        ++bitIt;
     }
 
     BuildObjectives(query, outOffer, &objectives, filter);
@@ -890,9 +857,7 @@ void CRandomMissionGenerator::BuildObjectives(RmOfferQuery const* query, RefHand
 void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RefHandle<CRmOffer> offer)
 {
     CRmVignetteOffer* const vignette = static_cast<CRmVignetteOffer*>(offer.Get());
-    CRmVignetteNode const* node = &m_Nodes.find(m_RootNodeID)->second;
-    std::vector<bool>::const_iterator bitIt = path->Bits.begin();
-    for (;;)
+    for (CRmVignetteNode const* node : NodesOnPath(*path))
     {
         std::vector<RmCommSequence> const& sequences = node->Params.CommSequences;
         for (RmCommSequence const& sequence : sequences)
@@ -912,10 +877,5 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RefHan
                 conversation.AppendLine(line);
             }
         }
-        if (node->Children.empty())
-            break;
-        unsigned int const nextID = *bitIt ? node->Children[0] : node->Children[1];
-        node = &m_Nodes.find(nextID)->second;
-        ++bitIt;
     }
 }

@@ -195,7 +195,7 @@ bool CRmOfferText::IsEmpty() const
 // form; an entry without one always.
 // Retail: 0x06f993c0
 void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
-                         IRmTextParamSource* source)
+                         IRmTextParamSource* source) const
 {
     for (RmOfferTextEntry const& entry : m_Entries)
     {
@@ -422,7 +422,7 @@ bool CRmVignetteParams::ParseKey(INIReader* reader)
 }
 
 CRmVignetteNode::CRmVignetteNode()
-    : NodeID(0xffffffff)
+    : NodeID(NO_NODE_ID)
     , Implemented(true)
     , FirstChildChance(UNIFORM_CHILD_CHANCE)
 {
