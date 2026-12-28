@@ -709,7 +709,7 @@ namespace
             CEffectBase* const effect = node->Owner;
             node = next;
 
-            if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
+            if (effect->Ended)
             {
                 effect->UnlinkFromTypeListAndRelease();
                 continue;
@@ -726,7 +726,7 @@ namespace
             {
                 effect->LinkToTypeList();
                 effect->FreezeToWorld();
-                effect->EffectFlags |= (unsigned)EFFECT_FLAG_DEACTIVATED;
+                effect->Ended = true;
             }
             else
             {
@@ -738,7 +738,7 @@ namespace
                 }
             }
 
-            if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+            if (!effect->Ended)
             {
                 if (effect->IsAlive())
                     continue;

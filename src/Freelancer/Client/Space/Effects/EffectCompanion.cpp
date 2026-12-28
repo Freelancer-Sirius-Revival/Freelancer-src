@@ -56,7 +56,7 @@ void GameobjEffectList::Sweep()
 
         if (it->Companion.Effect != nullptr)
         {
-            it->Companion.Effect->EffectFlags |= EFFECT_FLAG_LIVE;
+            it->Companion.Effect->KeepAlive = true;
             it->Companion.Effect->LinkToTypeList();
         }
         ++it;
@@ -144,7 +144,7 @@ void EffectCompanion::Init(CEffectBase* particle, ISoundSource* newSound, CGameL
 // Retail: 0x00503330
 bool EffectCompanion::IsAlive() const
 {
-    if (Effect != nullptr && (Effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+    if (Effect != nullptr && !Effect->Ended)
         return true;
     if (Sound != nullptr && Sound->IsActive())
         return true;

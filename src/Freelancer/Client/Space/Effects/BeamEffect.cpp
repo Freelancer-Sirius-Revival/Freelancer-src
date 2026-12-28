@@ -152,7 +152,7 @@ bool CBeamEffect::Start(EffectArch const* effectArch)
     EffectTypeID = BEAM_EFFECT_TYPE_ID;
     Priority = EffectTypeInfoByIndex((int)BEAM_EFFECT_TYPE_ID)->Priority;
 
-    EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
+    Ended = false;
     LinkToTypeList();
 
     if (s_BeamEffectTexture != nullptr)
@@ -170,7 +170,7 @@ bool CBeamEffect::Start(EffectArch const* effectArch)
 
     // Without the texture nothing is drawn.
     FreezeToWorld();
-    EffectFlags |= EFFECT_FLAG_DEACTIVATED;
+    Ended = true;
     return false;
 }
 
@@ -192,7 +192,7 @@ void CBeamEffect::Kill()
     {
         LinkToTypeList();
         FreezeToWorld();
-        EffectFlags |= EFFECT_FLAG_DEACTIVATED;
+        Ended = true;
         return;
     }
 

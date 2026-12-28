@@ -57,8 +57,8 @@ namespace
 // Retail: 0x005033e0
 bool CJumpParticleEffect::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
 {
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_VISIBLE);
-    return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = true;
+    return true;
 }
 
 // Retail: 0x005134c0
@@ -66,11 +66,8 @@ bool CParticleTunnel::UpdateVisibility(float /*Dt*/, CSpaceCamera* cam)
 {
     bool const cockpitView = cam == GetFirstPersonSpaceCamera() || cam == GetThirdPersonSpaceCamera() ||
                              cam == GetTurretSpaceCamera();
-    if (cockpitView)
-        m_ParticleFlags |= PARTICLE_FLAG_VISIBLE;
-    else
-        m_ParticleFlags &= ~PARTICLE_FLAG_VISIBLE;
-    return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = cockpitView;
+    return m_Visible;
 }
 
 // Retail: 0x00513510
@@ -126,9 +123,9 @@ void CParticleEffect::CleanupAlchemy()
 // Retail: 0x004f8360
 bool CParticleEffect::CreateAlchemyNodes()
 {
-    if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
+    if (m_FXCreated)
         return true;
-    if ((m_ParticleFlags & PARTICLE_FLAG_STARTED) == 0)
+    if (!m_Started)
         return false;
 
     ComponentDesc desc = {sizeof(ComponentDesc), "FxNode"};
@@ -140,12 +137,12 @@ bool CParticleEffect::CreateAlchemyNodes()
               "%s(%d) : *** WARNING: ParticleEffect::start_effect: couldnt create ale.tree "
               "for %s",
               __FILE__, __LINE__, Vis->Nickname);
-        m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
+        m_Started = false;
         return false;
     }
 
     Vis->AddRef();
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_ARCH_REF);
+    m_HoldsArchetype = true;
 
     unsigned long const key = Vis->EffectCRC;
     Genresult const hr = DALib::g_FxEffectLibrary->CreateEffect(
@@ -165,7 +162,7 @@ bool CParticleEffect::CreateAlchemyNodes()
               "(%s) in file (%s) ... Effect is most likely corrupted",
               __FILE__, __LINE__,
               Vis->Nickname, Vis->AlchemyPath);
-        m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
+        m_Started = false;
         return false;
     }
 
@@ -174,7 +171,7 @@ bool CParticleEffect::CreateAlchemyNodes()
     DALib::g_Alchemy->AttachNode(rootRaw, m_FXNode);
     rootRaw->Release();
 
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_FX_CREATED);
+    m_FXCreated = true;
     return true;
 }
 
@@ -183,8 +180,8 @@ bool CParticleEffect::CreateAlchemyNodes()
 bool CParticleEffect::Start(EffectArch const* effectArch)
 {
     // A failed Start ends the effect.
-    EffectFlags |= EFFECT_FLAG_DEACTIVATED;
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
+    Ended = true;
+    m_Started = false;
 
     if (effectArch == nullptr)
     {
@@ -234,8 +231,8 @@ bool CParticleEffect::Start(EffectArch const* effectArch)
         return false;
     }
 
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_STARTED);
-    EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
+    m_Started = true;
+    Ended = false;
     m_RunTime = typeInfo->RunTime;
     m_Radius = typeInfo->Radius;
 
@@ -243,7 +240,7 @@ bool CParticleEffect::Start(EffectArch const* effectArch)
     if (IsAlive())
         LinkToTypeList();
 
-    return (m_ParticleFlags & PARTICLE_FLAG_STARTED) != 0;
+    return true;
 }
 
 // The particles that exist fade out.
@@ -329,7 +326,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     // Left out by the effects option.
     if (Priority < GetPerfGenericEffectPerf())
-        return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+        return m_Visible;
 
     Vector worldPos;
     float const radius = GetWorldPos(&worldPos);
@@ -340,7 +337,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     if (IsBehindCamera(camIface, viewPos, radius) ||
         IsTooFar(viewPos, radius, GetPerfGenericEffectPerf()))
-        return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+        return m_Visible;
 
     // Too small on the screen.
     if (GetGameOption(GAME_OPT_ALCHEMY_LOD) != 0)
@@ -349,15 +346,12 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
                                 &m_LOD))
         {
             m_LOD = 0.0f;
-            return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+            return m_Visible;
         }
     }
 
-    if (!IsBesideView(cam, viewPos, radius))
-        m_ParticleFlags |= PARTICLE_FLAG_VISIBLE;
-    else
-        m_ParticleFlags &= ~PARTICLE_FLAG_VISIBLE;
-    return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = !IsBesideView(cam, viewPos, radius);
+    return m_Visible;
 }
 
 // An effect that is not visible can expire too.
@@ -370,9 +364,8 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     if (ShouldSkipLocalServerTick())
         return true;
 
-    unsigned char const flags = m_ParticleFlags;
     bool finished = true;
-    if ((flags & PARTICLE_FLAG_STARTED) != 0)
+    if (m_Started)
     {
         finished = false;
         if (m_RunTime > 0.0f)
@@ -382,7 +375,7 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
                 finished = true;
         }
         // An effect ends when its particles are gone, although its emitters may still exist.
-        if (!finished && (flags & PARTICLE_FLAG_FX_CREATED) != 0 &&
+        if (!finished && m_FXCreated &&
             (unsigned char)m_FXEffect->IsFinished(FX_NODE_CLASS_APPEARANCE) != 0)
             finished = true;
     }
@@ -395,7 +388,7 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
 
-    if (!typeInfo->UpdateOffscreen && (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0)
+    if (!typeInfo->UpdateOffscreen && !m_Visible)
         return false;
 
     if (!CreateAlchemyNodes())
@@ -420,8 +413,8 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
 // Retail: 0x004f8be0
 bool CParticleEffect::BuildGeometry(CSpaceCamera* cam)
 {
-    // UpdateVisibility must set the bit again for the next frame.
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_VISIBLE);
+    // UpdateVisibility must set it again for the next frame.
+    m_Visible = false;
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return false;
     if (m_FXEffect != nullptr)
@@ -464,24 +457,20 @@ void CParticleEffectCruise::SetIntensity(float scale)
 bool CParticleEffectCruise::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     float const savedLOD = m_LOD;
-    bool const visible = CParticleEffect::UpdateVisibility(dt, cam);
-    if (visible)
-        m_ParticleFlags |= PARTICLE_FLAG_VISIBLE;
-    else
-        m_ParticleFlags &= ~PARTICLE_FLAG_VISIBLE;
-    if (!((m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0 && savedLOD > 0.0f))
-        return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = CParticleEffect::UpdateVisibility(dt, cam);
+    if (m_Visible || savedLOD <= 0.0f)
+        return m_Visible;
 
     m_LOD = std::max<float>(savedLOD - dt * CRUISE_LOD_FADE_RATE, 0.0f);
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_VISIBLE);
-    return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = true;
+    return true;
 }
 
 CParticleEffect::~CParticleEffect()
 {
-    if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
+    if (m_FXCreated)
         CleanupAlchemy();
-    if ((m_ParticleFlags & PARTICLE_FLAG_ARCH_REF) != 0 && Vis != nullptr)
+    if (m_HoldsArchetype && Vis != nullptr)
         Vis->Release();
 }
 

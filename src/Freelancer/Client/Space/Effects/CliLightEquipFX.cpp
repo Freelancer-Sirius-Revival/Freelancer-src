@@ -203,16 +203,14 @@ float CCliEquipLight::GetWorldPos(Vector* out)
 // Retail: 0x004fd990
 bool CCliEquipLight::IsAlive() const
 {
-    return (EffectFlags & EFFECT_FLAG_LIVE) != 0;
+    return KeepAlive;
 }
 
-// The owner must set EFFECT_FLAG_LIVE again before the next frame.
+// The owner must set KeepAlive again before the next frame.
 // Retail: 0x004fdcf0
 bool CCliEquipLight::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
 {
-    unsigned char const flags = EffectFlags;
-    EffectFlags = (unsigned char)(flags & ~EFFECT_FLAG_LIVE);
-    return (flags & EFFECT_FLAG_LIVE) != 0;
+    return std::exchange(KeepAlive, false);
 }
 
 // Retail: 0x004fdd00

@@ -101,7 +101,7 @@ namespace
     {
         effect->LocalXform = dustXform;
         effect->SetIntensity(intensity);
-        effect->EffectFlags |= EFFECT_FLAG_LIVE;
+        effect->KeepAlive = true;
         effect->LinkToTypeList();
     }
 

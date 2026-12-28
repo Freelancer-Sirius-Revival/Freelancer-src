@@ -606,7 +606,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(WorldObjectID sourceID, EffectArch co
             for (int index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
             {
                 CParticleEffect const* const slot = m_HitEffects[index];
-                if (slot == nullptr || (slot->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
+                if (slot == nullptr || slot->Ended)
                 {
                     chosen = index;
                     break;

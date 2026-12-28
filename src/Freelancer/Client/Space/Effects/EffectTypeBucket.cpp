@@ -34,7 +34,7 @@ void CEffectBase::LinkToTypeList()
 {
     if (TypeLink.Owner != nullptr)
         return;
-    if ((EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
+    if (Ended)
         return;
 
     unsigned const typeID = EffectTypeID;

@@ -17,16 +17,6 @@
 struct CGameLight;
 class CClientGameobj;
 
-// CParticleEffect::m_ParticleFlags.
-enum ParticleEffectFlag
-{
-    PARTICLE_FLAG_VISIBLE = 0x1,   // in this frame
-    // CreateAlchemyNodes has worked.
-    PARTICLE_FLAG_FX_CREATED = 0x4,
-    PARTICLE_FLAG_ARCH_REF = 0x8,   // holds a reference to Vis
-    PARTICLE_FLAG_STARTED = 0x10   // Start has worked
-};
-
 // A particle effect of Alchemy. It ends after the run time of its effect type.
 struct CParticleEffect : CEffectBase
 {
@@ -61,7 +51,10 @@ private:
     float m_RunTime;               // seconds that are left; negative: until Kill
 
 protected:
-    unsigned char m_ParticleFlags = 0; // ParticleEffectFlag
+    bool m_Visible = false;        // in this frame
+    bool m_FXCreated = false;      // CreateAlchemyNodes has worked
+    bool m_HoldsArchetype = false; // holds a reference to Vis
+    bool m_Started = false;        // Start has worked
     // The level of detail, 0 to 1.
     float m_LOD = 1.0f;
 
