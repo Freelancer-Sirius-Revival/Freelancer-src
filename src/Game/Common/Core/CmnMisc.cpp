@@ -252,17 +252,16 @@ void __cdecl HexToWide(char const* src, wchar_t* dst)
         return;
     }
 
-    char const* cursor = src;
+    // Four digits per character; the last group can be shorter.
+    int const DIGITS_PER_CHAR = 4;
+    int const digitCount = (int)strlen(src);
     wchar_t* out = dst;
-    unsigned int value = 0;
-    int read = sscanf(cursor, "%04x", &value);
-    while (read != 0 && read != -1)
+    for (int offset = 0; offset < digitCount; offset += DIGITS_PER_CHAR)
     {
+        unsigned int value = 0;
+        sscanf(src + offset, "%04x", &value);
         *out = (wchar_t)value;
-        cursor += 4;
-        out += 1;
-        value = 0;
-        read = sscanf(cursor, "%04x", &value);
+        ++out;
     }
     *out = 0;
 }
