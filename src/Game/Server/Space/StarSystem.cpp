@@ -559,8 +559,8 @@ unsigned int CStarSystem::ScanObjects(WorldObjectID* outIDs, unsigned int maxCou
     return count;
 }
 
-// The map belongs to all systems: the first system in a frame empties it, so only its players
-// hear of the changes.
+// The map belongs to all systems: the first system in a frame sends the changes of all and empties
+// it. A player also hears of the own change on the way to another system.
 void CStarSystem::SendChangedAffiliations()
 {
     std::map<GameClientID, ReputationGroupID>* const changed =
@@ -577,19 +577,16 @@ void CStarSystem::SendChangedAffiliations()
         int const vibe = slot.RepVibe;
         ReputationGroupID affiliation = NO_AFFILIATION;
         ::Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
+        g_ClientInterface->SendServerMiscObjUpdateAffiliation(client, ship, affiliation);
 
-        if (ship != NO_OBJECT_ID)
+        CSrvGameObject* obj = nullptr;
+        CStarSystem* system = nullptr;
+        if (ship == NO_OBJECT_ID || !Server_FindObject(ship, obj, system) || system == nullptr)
+            continue;
+        for (CObserver& view : system->m_Players)
         {
-            CSrvGameObject const* const obj = Server_LookupGameObject(ship);
-            for (CObserver& view : m_Players)
-            {
-                if (view.IsObjectVisible(obj))
-                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(view.GetPlayerID(), ship, affiliation);
-            }
-        }
-        else
-        {
-            g_ClientInterface->SendServerMiscObjUpdateAffiliation(client, NO_OBJECT_ID, affiliation);
+            if (view.GetPlayerID() != client && view.IsObjectVisible(obj))
+                g_ClientInterface->SendServerMiscObjUpdateAffiliation(view.GetPlayerID(), ship, affiliation);
         }
     }
 

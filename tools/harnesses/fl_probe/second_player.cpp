@@ -39,6 +39,7 @@
 //                  tells about the ship of another player; the number of launchers that fire, the
 //                  target, or 1 (on) and 0 (off)
 //   money          amount
+//   affiliation    kind = own | other, player (of another ship), value: the id of the new faction
 //   popup          buttons
 //   trade          kind = requested | started | ended | accepted | not_accepted | money | item |
 //                  item_back | request_stopped, player, value (money, the count of an item or the
@@ -513,6 +514,13 @@ public:
 
     void SendServerPlayerListClear(GameClientID) override {
         g_Session.players.clear();
+    }
+
+    void SendServerMiscObjUpdateAffiliation(GameClientID, WorldObjectID objectID, ReputationGroupID affiliation) override {
+        const GameClientID owner = OwnerOfShip(objectID);
+        const bool other = owner != NO_CLIENT_ID && owner != g_Session.clientID;
+        Log("affiliation", other ? "other" : "own", other ? PlayerName(owner) : "", "",
+            Format(",\"value\":%u", (unsigned)affiliation));
     }
 
     void SendServerSetAddItem(GameClientID, int, const EquipDesc& item) override {
