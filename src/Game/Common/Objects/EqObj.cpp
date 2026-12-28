@@ -397,8 +397,8 @@ void CEqObj::InitDockingPoints(UniverseBaseID baseID)
         if (sphere.AnimName.c_str()[0] != '\0')
         {
             animChannel = DALib::g_Anim->CreatePlayback(AsOpaqueDword(arch->GetScriptIndex()),
-                                                 this->m_EngineInstanceID,
-                                                 sphere.AnimName.c_str(), nullptr, nullptr);
+                                                        this->m_EngineInstanceID,
+                                                        sphere.AnimName.c_str(), nullptr, nullptr);
             if (animChannel == NO_ANIM_SCRIPT)
             {
                 g_Fdump(FDUMP_ERROR,

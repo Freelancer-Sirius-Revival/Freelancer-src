@@ -163,8 +163,7 @@ bool DACOM_API CAnimationObject::IsPlaybackFinished(unsigned long playbackID)
 // needs a sink.
 // Retail: 0x06614920
 unsigned long DACOM_API CAnimationObject::CreatePlayback(void* scriptHandle, InstanceIndex rootIndex,
-                                                         const char* name,
-                                                      void* sink, void* sinkContext)
+                                                         const char* name, void* sink, void* sinkContext)
 {
     CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     // BindTracks tests for INVALID_INSTANCE.
@@ -230,9 +229,9 @@ bool DACOM_API CAnimationObject::ApplyPose(unsigned long playbackID, Vector* out
 // Rebinds the channels and gives each one to its mixer with the blend duration.
 // Retail: 0x06614bb0
 unsigned long DACOM_API CAnimationObject::StartPlayback(unsigned long playbackID, unsigned long flags,
-                                                     float time, float speed, float blendDuration,
-                                                     float scale, float translationScale,
-                                                     const Transform* xform)
+                                                        float time, float speed, float blendDuration,
+                                                        float scale, float translationScale,
+                                                        const Transform* xform)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
@@ -292,8 +291,7 @@ Genresult DACOM_API CAnimationObject::EnumScriptNames(AnimNameProc callback, voi
 
 // The callback receives each channel of the animation with a new reference.
 Genresult DACOM_API CAnimationObject::EnumChannels(AnimChannelProc callback, void* scriptHandle,
-                                                   const char* name,
-                                                   void* context)
+                                                   const char* name, void* context)
 {
     CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     const Genresult miss = GR_INVALID_PARMS;

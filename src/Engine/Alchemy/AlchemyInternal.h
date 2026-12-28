@@ -251,7 +251,6 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API ComposeNodeTransform(float dt, const Transform* parent) = 0;
         virtual Genresult DACOM_API UpdateNode(float dt) = 0;
         virtual Genresult DACOM_API DrawOrEnqueue() = 0;
-        // Only the low byte of the result counts.
         virtual bool DACOM_API IsNodeDead() const = 0;
         virtual Genresult DACOM_API GetNodeFlags(unsigned long* out) = 0;
         // An emitter that dies also releases its hold on its appearance (ReleaseEmitterRef).

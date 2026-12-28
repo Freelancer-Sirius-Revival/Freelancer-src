@@ -957,16 +957,12 @@ int CShip::Update(float dt, unsigned flags)
 
     if (m_BayState == BAY_OPENING)
     {
-        float const scriptDuration =
-            DALib::g_Anim->GetPlaybackDuration(m_BayAnim.Index);
-        float const storedDuration = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
-        if (storedDuration >= scriptDuration)
+        if (DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index) >= DALib::g_Anim->GetPlaybackDuration(m_BayAnim.Index))
             m_BayState = BAY_OPEN;
     }
     else if (m_BayState == BAY_CLOSING)
     {
-        float const storedDuration = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
-        if (storedDuration <= 0.0f)
+        if (DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index) <= 0.0f)
             m_BayState = BAY_CLOSED;
     }
 

@@ -318,9 +318,9 @@ public:
     float DACOM_API GetNamedDuration(void* script, const char* name) override;
     Genresult DACOM_API EnumScriptNames(AnimNameProc callback, void* script, void* context) override;
     Genresult DACOM_API EnumChannels(AnimChannelProc callback, void* script, const char* name,
-                                        void* context) override;
+                                     void* context) override;
     unsigned long DACOM_API CreatePlayback(void* script, InstanceIndex root, const char* name, void* sink,
-                                         void* sinkContext) override;
+                                           void* sinkContext) override;
     Genresult DACOM_API DestroyPlayback(unsigned long playbackID) override;
     unsigned long DACOM_API StartPlayback(unsigned long playbackID, unsigned long flags, float time,
                                           float speed, float blendDuration, float scale,

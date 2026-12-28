@@ -253,11 +253,11 @@ struct IAnimation2 : IDAComponent
                                                 void* context) = 0;
     // -2 when there is no animation with this name. The callback releases each channel.
     virtual Genresult DACOM_API EnumChannels(AnimChannelProc callback, void* script,
-                                              const char* name, void* context) = 0;
+                                             const char* name, void* context) = 0;
     // Binds the channels; StartPlayback starts them. 0xffffffff for an unknown name. sink is an
     // IChannelSink. An animation with an event channel on the root needs one.
     virtual unsigned long DACOM_API CreatePlayback(void* script, InstanceIndex root, const char* name,
-                                               void* sink, void* sinkContext) = 0;
+                                                   void* sink, void* sinkContext) = 0;
     virtual Genresult DACOM_API DestroyPlayback(unsigned long playbackID) = 0;
     // flags: PLAY_FLAG_*. xform is the reference frame of a pose.
     virtual unsigned long DACOM_API StartPlayback(unsigned long playbackID, unsigned long flags,

@@ -127,7 +127,8 @@ void CEngineObject::AggregateEngineSection(ICOManager* dacom, IProfileParser* pa
     }
 }
 
-// Releases a component that fails and goes on without it.
+// Releases a component that fails and starts again without it, because a component that is
+// initialized already can point to it.
 void CEngineObject::InitializeAggregates()
 {
     std::list<EngineComponentEntry>::iterator node = m_Components.begin();
@@ -152,7 +153,8 @@ void CEngineObject::InitializeAggregates()
                        node->Name.c_str());
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, warning);
         node->Object->Release();
-        node = m_Components.erase(node);
+        m_Components.erase(node);
+        node = m_Components.begin();
     }
 }
 

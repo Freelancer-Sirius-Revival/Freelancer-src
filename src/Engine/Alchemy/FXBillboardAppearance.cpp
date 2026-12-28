@@ -258,7 +258,6 @@ namespace AlchemyImpl
     } // namespace
 
     // ---- The property values of new nodes ----
-    // Retail: 0x062323a0
     static void BuildCommonRamps(CAppearanceRampDescriptor& descriptor)
     {
         const float grey[3] = {DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY};

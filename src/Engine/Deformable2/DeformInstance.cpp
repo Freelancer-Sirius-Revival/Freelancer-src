@@ -494,7 +494,7 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     if (sinkContext == nullptr)
         sinkContext = m_DefaultSinkContext;
     const int handle = (int)(g_Services.Animation->CreatePlayback(animScript, boneHandle, animName, this,
-                                                                sinkContext));
+                                                                  sinkContext));
     if (handle == -1)
         return -1;
 

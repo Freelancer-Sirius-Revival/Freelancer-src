@@ -133,7 +133,7 @@ int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
     if (it == s_Playbacks.end())
     {
         unsigned long const id = DALib::g_Anim->CreatePlayback(AsOpaqueDword(ship->GetArchetype()->GetScriptIndex()),
-                                                         ship->GetIndex(), script, nullptr, nullptr);
+                                                               ship->GetIndex(), script, nullptr, nullptr);
         if (id == PLAYBACK_FAILED)
             return SHIP_ANIMATION_NOT_PLAYED;
         ScriptPlayback const playback = {id, false, false, 0.0f};

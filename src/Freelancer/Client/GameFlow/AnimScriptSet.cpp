@@ -64,7 +64,7 @@ int AnimScriptSet::Load(unsigned long newScript)
 unsigned long AnimScriptSet::Play(InstanceIndex root, int index)
 {
     return DALib::g_Anim->CreatePlayback(reinterpret_cast<void*>(Script), root, Scripts[index].Name.c_str(), nullptr,
-                                   nullptr);
+                                         nullptr);
 }
 
 // Retail: 0x00555ca0

@@ -118,9 +118,9 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
         return GR_OK;
 
     DALib::g_Anim->StartPlayback(playbackID, (unsigned long)desc->EventFlags,
-                              desc->StartTime, desc->TimeScale,
-                              desc->TransTime, desc->Weight,
-                              desc->TransScale, nullptr);
+                                 desc->StartTime, desc->TimeScale,
+                                 desc->TransTime, desc->Weight,
+                                 desc->TransScale, nullptr);
     return GR_OK;
 }
 
