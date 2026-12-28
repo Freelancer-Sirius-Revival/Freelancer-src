@@ -1,5 +1,5 @@
 // The core DACOM definitions: Genresult and the result codes, IDAComponent, the creation
-// descriptors, the component manager (ICOManager), IComponentFactory, IRegExp and the exports of
+// descriptors, the component manager (ICOManager), IComponentFactory and the exports of
 // dacom.dll. Interface ids are strings such as "1.11_ICOManager"; they are collected in IIDs.h.
 //
 // Retail: dacom.dll.
@@ -107,22 +107,6 @@ struct ICOManager : IDAComponent
 struct IComponentFactory : IDAComponent
 {
     virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0;
-};
-
-// The "RegExp" component. The pattern and the subject belong to the caller and must stay valid.
-struct IRegExp : IDAComponent
-{
-    // True when the pattern compiled.
-    virtual bool DACOM_API CompilePattern(const char* pattern) = 0;
-    // 0 without a match.
-    virtual int DACOM_API Search(const char* subject) = 0;
-    // Copies a capture into buffer, or into a buffer of the object when it is null. At most size
-    // characters are copied, and a terminator after them.
-    virtual char* DACOM_API CopyCapture(int index, char* buffer, int size, int skip, int nullOnFail) = 0;
-    // The start of a capture in characters from the start of the match; -1 without one.
-    virtual int DACOM_API GetCaptureOffsetFromMatch(int index) const = 0;
-    // The same from the start of the subject.
-    virtual int DACOM_API GetCaptureOffsetFromSubject(int index) const = 0;
 };
 
 namespace DACOM_CRC

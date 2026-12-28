@@ -42,7 +42,3 @@ All modules report errors through the function pointer `g_Fdump`, with a level, 
 | Other | Debug output |
 
 `Common.dll` and the server replace the handler with their log. Always call through `g_Fdump`, because the pointer changes during startup.
-
-## RegExp
-
-The component `RegExp` is the regular expression library of Henry Spencer, with `\<`, `\>`, `\d`, `\s`, `\n`, `\r` and `\t`. It uses static data, so only one thread can use it at a time. The strings of the caller must stay valid while the object uses them.

@@ -37,5 +37,3 @@ namespace
 // A new factory of the built-in profile parser (INIParser.cpp), or null when memory is exhausted. The component
 // manager registers one as "ProfileParser" and one as "ProfileParser2"; both create the same component.
 IComponentFactory* CreateProfileParserFactory(const char* name);
-
-void RegisterRegExpComponent();

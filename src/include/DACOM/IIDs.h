@@ -75,7 +75,6 @@ static const char IID_IRenderComponent[] = "1.11_IRenderComponent";
 static const char IID_IRenderer[] = "1.11_IRenderer";
 static const char IID_IRenderer2[] = "1.11_IRenderer2";
 static const char IID_IRenderPipeline8B[] = "1.11_IRenderPipeline8B";
-static const char IID_IRegExp[] = "1.11_IRegExp";
 static const char IID_IReverbControl[] = "1.11_IReverbControl";
 static const char IID_IRootData[] = "1.11_IRootData";
 static const char IID_IRPDraw[] = "1.11_IRPDraw";
