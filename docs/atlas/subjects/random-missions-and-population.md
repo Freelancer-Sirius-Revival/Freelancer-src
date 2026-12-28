@@ -11,13 +11,11 @@ Content.dll tracks zones, paths, lanes and objects in a [[CSystemInfo]] for each
 - [[CSystemInfo]]: tracks zones, patrol paths, lanes, solars, players and objects in one system.
 - [[CSpacePop]]: fills the zones around each player with NPC ships.
 - [[EncounterParameters::Spawn]]: spawns one encounter's formation in a zone, in space or out of a dock.
-- [[PlaceSpawnFormation]]: finds the place where a formation appears.
 - [[CSystemInfo::CreateNpcShip]]: creates the ship that fills a formation slot.
 - [[CContentNpcShip]]: tracks an NPC ship's pilot, cargo, reputation and spawn type.
 - [[ZonePopulation::ParseValue]]: reads the encounter keys of a zone.
 - [[CRandomMissionLoader::CreateMission]]: creates a random mission for an offer, starting with its zone and enemy.
 - [[CRandomMissionGenerator]]: selects a mission vignette, difficulty and reward.
-- [[CRmVignetteNode]]: one node of the vignette tree in `vignetteparams.ini`.
 - [[CDestroyMission]]: starts the mission state machines for the accepted offer.
 - [[CRmVignetteMachine]]: runs one part of the mission, with its ships, objectives and conversations.
 

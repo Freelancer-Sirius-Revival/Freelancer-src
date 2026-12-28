@@ -26,6 +26,9 @@ INI_VALUE_RE = re.compile(r'(?:->|\.)\s*IsValue\s*\(\s*"([^"]+)"\s*\)')
 DACOM_SECTION_RE = re.compile(r'(?:->|\.)\s*(?:OpenSection|CreateSection)\s*\(\s*"([^"]+)"')
 DACOM_KEY_RE = re.compile(r'(?:->|\.)\s*(?:GetString|ReadKeyValue)\s*\([^,]+,\s*"([^"]+)"')
 
+# char const* const section = condition ? "A" : "B";
+SECTION_NAME_RE = re.compile(r'\bchar\s+const\s*\*\s*const\s+([A-Za-z_]\w*)\s*=\s*([^;]*"[^;]*);')
+
 TABLE_HEADER_RE = re.compile(r'(?:->|\.)\s*(?:IsHeader|FindHeader)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\[')
 # for (Row const& row : TABLE) or for (auto const& [key, ...] : TABLE), with IsHeader(row.Field) or IsValue(row.Field) in the body
 TABLE_LOOP_RE = re.compile(
@@ -78,6 +81,25 @@ SETTER_CALL_RE = re.compile(r"(?:->|\.)\s*(Set[A-Z][A-Za-z0-9_]*|Add[A-Z][A-Za-z
 def _strip_comments(line: str) -> str:
     idx = line.find("//")
     return line[:idx] if idx >= 0 else line
+
+
+def _inline_section_names(text: str) -> str:
+    """Put the strings of a local constant into the calls that test a section with it.
+
+    IsHeader(section) becomes IsHeader("A") || IsHeader("B"). The line numbers stay.
+    """
+    names = list(SECTION_NAME_RE.finditer(text))
+    for i, m in reversed(list(enumerate(names))):
+        literals = re.findall(r'"([^"]+)"', m.group(2))
+        end = names[i + 1].start() if i + 1 < len(names) else len(text)
+        call = re.compile(
+            rf"((?:[A-Za-z_]\w*\s*(?:->|\.)\s*)(?:IsHeader|FindHeader|OpenSection)\s*\(\s*){re.escape(m.group(1))}\s*\)"
+        )
+        scope = call.sub(
+            lambda c: " || ".join(f'{c.group(1)}"{literal}")' for literal in literals), text[m.end() : end]
+        )
+        text = text[: m.end()] + scope + text[end:]
+    return text
 
 
 def _detect_target_member(lines: list[str], line_idx: int) -> str | None:
@@ -858,6 +880,7 @@ def build_ini_index(
             text = abs_p.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
+        text = _inline_section_names(text)
         file_texts[rel_p] = text
         if not any(tok in text for tok in ("IsHeader", "IsValue", "FindHeader", "OpenSection", "GetString", "ReadKeyValue")):
             continue
