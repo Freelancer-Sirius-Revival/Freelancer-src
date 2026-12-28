@@ -53,11 +53,9 @@
 
 #include <algorithm>
 #include <math.h>
-#include <cstdio>
-#include <cstring>
 #include <stdlib.h>
+#include <string>
 #include <string.h>
-#include <wchar.h>
 #include "HUD_Status.h"
 
 
@@ -457,7 +455,6 @@ void CHUD_Core::Draw()
     DrawBars(HULL_GAUGE_DESIGN_Y, s_HullBarColour, hull);
 
     int const speed = DisplayedSpeed(ship);
-    char text[32];
     if (m_LastVelocity != speed)
     {
         m_LastVelocity = speed;
@@ -467,9 +464,7 @@ void CHUD_Core::Draw()
         }
         else
         {
-            sprintf(text, "%d", speed);
-            // The control uses this text as a printf format.
-            m_VelocityText->SetNumberText(text);
+            m_VelocityText->SetNumberText(std::to_string(speed).c_str());
         }
     }
 
@@ -490,9 +485,8 @@ void CHUD_Core::Draw()
         {
             m_ThrustText->SetColourOverride(g_NNPaletteCyan, true);
         }
-        sprintf(text, "%d%%%%", thrust);
         // The control uses this text as a printf format, so "%%" becomes "%".
-        m_ThrustText->SetNumberText(text);
+        m_ThrustText->SetNumberText((std::to_string(thrust) + "%%").c_str());
     }
 
     m_VelocityText->Draw();

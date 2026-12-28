@@ -36,6 +36,7 @@
 #include "Common/DecompExtended.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -50,7 +51,7 @@
 #include <set>
 #include <stdlib.h>
 #include <string.h>
-#include <wchar.h>
+#include <utility>
 
 // Types and helpers local to this file.
 namespace
@@ -130,8 +131,6 @@ namespace
     constexpr double PICK_MIN_COSINE = 0.5;
 
     constexpr int NAV_MAP_SECTOR_COUNT = 8;
-
-    constexpr int TRADELANE_ARROW_LENGTH = 2;
 
     constexpr int VIEW_WIREFRAME_LOD = 3;
 
@@ -580,103 +579,56 @@ namespace
     UniverseBaseID s_CaptionOwnerBaseID = NO_BASE_ID;
     unsigned s_CaptionOwnerIDsName = 0;
 
-    void HUDWideTextAssign(HUDWideText* out, wchar_t const* source, size_t length)
+    bool HasNameLine(HUDCaptionMode mode)
     {
-        out->Reserve((unsigned)(length + 1));
-        wcsncpy(out->Text, source, length);
-        out->Text[length] = 0;
+        return mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION;
     }
 
-    bool HUDCaptionFinish(HUDWideText* out, std::wstring const& line)
+    bool HasLocationLine(HUDCaptionMode mode)
     {
-        HUDWideTextAssign(out, line.c_str(), line.size());
-        return true;
+        return mode == CAPTION_LOCATION || mode == CAPTION_NAME_AND_LOCATION;
     }
 
     // "System, sector".
-    void HUDCaptionAppendLocation(std::wstring& line, CSimple const* object)
+    std::wstring LocationText(CSimple const* object)
     {
-        Universe::ISystem const* const system =
-            Universe::GetSystem(GetPlayerStarSystemID());
-        if (system != nullptr)
-        {
-            line += GetIDsText((unsigned)system->GetStridName()) + GetIDsText(IDS_SYSTEM_COMMA);
-        }
-        wchar_t sector[0x100];
-        NavMapSectorName(&object->GetPosition(), sector);
-        line += sector;
+        std::wstring const sector = NavMapSectorName(&object->GetPosition());
+        Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+        if (system == nullptr)
+            return sector;
+        return GetIDsText((unsigned)system->GetStridName()) + GetIDsText(IDS_SYSTEM_COMMA) + sector;
     }
 
-    // " (n)" for a stack of loot.
-    void HUDCaptionAppendLootCount(std::wstring& line, CSimple const* object)
+    // " (n)" for a stack of loot, otherwise empty.
+    std::wstring LootCountText(CSimple const* object)
     {
-        if (!IsObjectClass(object, CObject::CLASS_LOOT))
-        {
-            return;
-        }
-        unsigned const units = static_cast<CLoot const*>(object)->GetUnits();
-        if (units <= 1)
-        {
-            return;
-        }
-        wchar_t count[0x80];
-        swprintf(count, _countof(count), L" (%d)", (int)units);
-        line += count;
+        CLoot const* const loot = ObjectCast<CLoot>(object, CObject::CLASS_LOOT);
+        if (loot == nullptr || loot->GetUnits() <= 1)
+            return std::wstring();
+        return L" (" + std::to_wstring((int)loot->GetUnits()) + L")";
     }
 
-    bool HUDCaptionLocationTail(std::wstring& line, CSimple const* object, HUDWideText* out,
-                                HUDCaptionMode mode)
+    // Loot has a count and no place.
+    bool CaptionNameAndPlace(std::wstring& outCaption, CSimple const* object, unsigned name,
+                             HUDCaptionMode mode)
     {
-        if (mode == CAPTION_NAME_AND_LOCATION)
-        {
-            line += L'\n';
-            HUDCaptionAppendLocation(line, object);
-        }
-        else if (mode == CAPTION_LOCATION)
-        {
-            HUDCaptionAppendLocation(line, object);
-        }
-        return HUDCaptionFinish(out, line);
-    }
-
-    // For an object without a faction. Loot has a count and no place.
-    bool HUDCaptionPlain(CSimple const* object, unsigned name, unsigned typeBits,
-                         HUDWideText* out, HUDCaptionMode mode)
-    {
-        std::wstring line;
-        if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
-        {
-            line = GetIDsText(name);
-        }
-        if (typeBits != OBJ_LOOT)
-        {
-            return HUDCaptionLocationTail(line, object, out, mode);
-        }
-        if (mode != CAPTION_NAME && mode != CAPTION_NAME_AND_LOCATION)
-        {
+        bool const loot = object->GetType() == OBJ_LOOT;
+        if (loot && !HasNameLine(mode))
             return false;
-        }
-        HUDCaptionAppendLootCount(line, object);
-        return HUDCaptionFinish(out, line);
-    }
 
-    // "Faction - ".
-    void HUDCaptionAppendFaction(std::wstring& line, unsigned shortName)
-    {
-        if (shortName == 0 || shortName == 0xffffffff)
+        outCaption.clear();
+        if (HasNameLine(mode))
+            outCaption = GetIDsText(name);
+        if (loot)
         {
-            return;
+            outCaption += LootCountText(object);
+            return true;
         }
-        wchar_t text[0x80];
-        if (GetIDsStringWWithRawFallback(shortName, text, _countof(text)) == 0)
-        {
-            text[0] = 0;
-        }
-        if (wcslen(text) > 1 || text[0] != L' ')
-        {
-            line += text;
-            line += L" - ";
-        }
+        if (mode == CAPTION_NAME_AND_LOCATION)
+            outCaption += L'\n';
+        if (HasLocationLine(mode))
+            outCaption += LocationText(object);
+        return true;
     }
 
     // The name of the base behind a docking ring. The last one is cached. fallbackIDs without a
@@ -728,94 +680,65 @@ unsigned GetObjectIDsName(CObject const* object)
     return static_cast<CSimple const*>(object)->GetName();
 }
 
-// Retail: 0x005472d0
-unsigned GetShipPilotName(CObject const* object, HUDWideText* out)
+std::wstring HUDFactionPrefix(CEqObj const* object)
 {
-    wchar_t const* const empty = L"";
-    HUDWideTextAssign(out, empty, wcslen(empty));
-    if (object != nullptr && IsObjectClass(object, CObject::CLASS_SHIP))
-    {
-        wchar_t const* const pilot = static_cast<CShip const*>(object)->GetPilotName();
-        if (pilot != nullptr)
-        {
-            HUDWideTextAssign(out, pilot, wcslen(pilot));
-        }
-        else
-        {
-            if (out->Text == nullptr)
-            {
-                return 0;
-            }
-            out->Text[0] = 0;
-        }
-    }
-    if (out->Text == nullptr)
-    {
-        return 0;
-    }
-    return (unsigned)wcslen(out->Text);
+    ReputationGroupID affiliation = NO_AFFILIATION;
+    if (Reputation::Vibe::GetAffiliation((int)object->GetVibe(), affiliation, false) != VIBE_RESULT_OK)
+        return std::wstring();
+    unsigned const shortName = Reputation::GetShortName(affiliation);
+    if (shortName == 0 || shortName == 0xffffffff)
+        return std::wstring();
+    std::wstring const faction = GetIDsText(shortName);
+    return faction != L" " ? faction + L" - " : std::wstring();
+}
+
+// Retail: 0x005472d0
+std::wstring GetShipPilotName(CObject const* object)
+{
+    CShip const* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
+    return ship != nullptr ? TextOrEmpty(ship->GetPilotName()) : L"";
 }
 
 // The field for the name of the pilot is short. The caption has the whole name.
-unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out)
+std::wstring GetShipPilotNameWhole(CObject const* object)
 {
-    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
-        return GetShipPilotName(object, out);
-    wchar_t const* const shortName = static_cast<CShip const*>(object)->GetPilotName();
-    if (shortName == nullptr || shortName[0] == 0)
-        return GetShipPilotName(object, out);
+    std::wstring const shortName = GetShipPilotName(object);
+    if (shortName.empty())
+        return shortName;
 
-    bool const built = HUDBuildObjectCaption(static_cast<CSimple const*>(object), out,
-                                             CAPTION_LOCATION, false);
-    if (!built || out->Text == nullptr || out->Text[0] == 0)
-        return GetShipPilotName(object, out);
-    return (unsigned)wcslen(out->Text);
+    std::wstring wholeName;
+    HUDBuildObjectCaption(static_cast<CSimple const*>(object), wholeName, CAPTION_LOCATION, false);
+    return wholeName.empty() ? shortName : wholeName;
 }
+
+namespace
+{
+    // The row or column of the nav map: 0 for a position before the map, NAV_MAP_SECTOR_COUNT for
+    // one behind it.
+    int NavMapSectorIndex(float coord)
+    {
+        float bound = s_SectorStart;
+        for (int index = 0; index < NAV_MAP_SECTOR_COUNT; ++index)
+        {
+            if (coord < bound)
+                return index;
+            bound += s_SectorSize;
+        }
+        return NAV_MAP_SECTOR_COUNT;
+    }
+} // namespace
 
 // Z gives the row and X the column.
 // Retail: 0x0048dc10
-void NavMapSectorName(Vector const* pos, wchar_t* out)
+std::wstring NavMapSectorName(Vector const* pos)
 {
-    float scale = 1.0f;
-    Universe::ISystem const* const system =
-        Universe::GetSystem(GetPlayerStarSystemID());
-    if (system != nullptr)
-    {
-        scale = system->GetNavMapScale();
-    }
-    float const rowCoord = scale * pos->z + s_SectorRowOffset;
-    float const columnCoord = scale * pos->x;
-    wchar_t format[0x40];
-    GetIDsStringWWithRawFallback(IDS_SECTOR_FORMAT, format, _countof(format));
-
-    // A position outside of the map belongs to the first or last sector.
-    int row = 0;
-    float bound = s_SectorStart;
-    for (row = 0; row < NAV_MAP_SECTOR_COUNT; ++row)
-    {
-        if (rowCoord < bound)
-        {
-            break;
-        }
-        bound += s_SectorSize;
-    }
-    int column = 0;
-    bound = s_SectorStart;
-    for (column = 0; column < NAV_MAP_SECTOR_COUNT; ++column)
-    {
-        if (columnCoord < bound)
-        {
-            break;
-        }
-        bound += s_SectorSize;
-    }
-
-    // Without a limit for out.
-    wchar_t rowText[0x10];
-    wchar_t columnText[0x10];
-    GetIDsStringWWithRawFallback(IDS_SECTOR_ROW_1 + row, rowText, _countof(rowText));
-    GetIDsStringWWithRawFallback(IDS_SECTOR_COLUMN_A + column, columnText, _countof(columnText));
-    _swprintf(out, format, rowText, columnText);
+    Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+    float const scale = system != nullptr ? system->GetNavMapScale() : 1.0f;
+    int const row = NavMapSectorIndex(scale * pos->z + s_SectorRowOffset);
+    int const column = NavMapSectorIndex(scale * pos->x);
+    return FormatText(GetIDsText(IDS_SECTOR_FORMAT).c_str(),
+                      GetIDsText(IDS_SECTOR_ROW_1 + row).c_str(),
+                      GetIDsText(IDS_SECTOR_COLUMN_A + column).c_str());
 }
 
 // Retail: 0x004e8060
@@ -874,222 +797,170 @@ namespace
 
 // "A->B" in the direction in which the player looks at the ring.
 // Retail: 0x004e8d30
-bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
+bool HUDTradelaneCaption(std::wstring& outCaption, CSimple const* object)
 {
     CSolar const* const ring = ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
     IObjRW const* const player = GetPlayerObjRW();
     if (player == nullptr || ring == nullptr)
-    {
         return false;
-    }
+
+    CSolar const* first = LastTradeRing(ring, false);
+    CSolar const* second = LastTradeRing(ring, true);
+    if (first == nullptr || second == nullptr)
+        return false;
+    if (first->GetTradelaneSpaceName() == 0 || second->GetTradelaneSpaceName() == 0)
+        return false;
 
     // The player is in front of the ring.
     Vector const forward = -GetMatrixColumn(object->GetOrientation(), 2);
-    bool const swapFlag = Dot(player->GetPosition() - object->GetPosition(), forward) > 0.0f;
+    if (Dot(player->GetPosition() - object->GetPosition(), forward) > 0.0f)
+        std::swap(first, second);
 
-    CSolar const* const head = LastTradeRing(ring, false);
-    CSolar const* const tail = LastTradeRing(ring, true);
-    if (head == nullptr || tail == nullptr)
-    {
-        return false;
-    }
-    unsigned first = head->GetTradelaneSpaceName();
-    unsigned second = tail->GetTradelaneSpaceName();
-    if (first == 0 || second == 0)
-    {
-        return false;
-    }
-    if (swapFlag)
-    {
-        unsigned const swap = first;
-        first = second;
-        second = swap;
-    }
-
-    // False when the text does not fit.
-    wchar_t text[0x100];
-    GetIDsStringWWithRawFallback(first, text, _countof(text) - 1);
-    int const firstLength = (int)wcslen(text) + TRADELANE_ARROW_LENGTH;
-    if (firstLength >= capacity)
-    {
-        return false;
-    }
-    wcscpy(out, text);
-    wcscat(out, L"->");
-    GetIDsStringWWithRawFallback(second, text, _countof(text) - 1);
-    if ((int)wcslen(text) + firstLength >= capacity)
-    {
-        return false;
-    }
-    wcscat(out, text);
+    outCaption = GetIDsText(first->GetTradelaneSpaceName()) + L"->" +
+        GetIDsText(second->GetTradelaneSpaceName());
     return true;
 }
 
-// The second line of a ship can be the name of its pilot.
-// Retail: 0x004e8100
-bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMode mode,
-                           bool factionShortName)
+// The captions of objects that belong to a faction.
+namespace
 {
-    std::wstring line;
-    unsigned const typeBits = object->GetType();
-    unsigned const name = HUDWaypointNameIDs(object, GetObjectIDsName(object));
-    bool watched = false;
-    CClientGameobj const* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
-    if (gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
+    // The name of a player is the whole caption.
+    bool CaptionPlayerName(std::wstring& outCaption, CEqObj const* ship)
     {
-        watched = gameobj->GetWatchListed();
+        FmtStr name1;
+        FmtStr name2;
+        wchar_t const* displayName = nullptr;
+        if (Reputation::Vibe::GetName((int)ship->GetVibe(), name1, name2, displayName) != VIBE_RESULT_OK)
+            return false;
+        if (ship->GetOwnerPlayer() == NO_CLIENT_ID || displayName == nullptr)
+            return false;
+        outCaption = displayName;
+        return true;
     }
 
-    if (((typeBits & OBJ_MISSION_SATELLITE) != 0 || watched) && name != 0)
+    // The second line is the name of the pilot. False for a ship without a name.
+    bool CaptionShip(std::wstring& outCaption, CEqObj const* ship, HUDCaptionMode mode,
+                     bool factionShortName)
     {
-        if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
-        {
-            line = GetIDsText(name);
-        }
-        return HUDCaptionLocationTail(line, object, out, mode);
-    }
-
-    if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-    {
-        if (name == 0)
+        FmtStr shipName;
+        FmtStr pilotName;
+        wchar_t const* playerName = nullptr;
+        if (Reputation::Vibe::GetName((int)ship->GetVibe(), shipName, pilotName, playerName) !=
+            VIBE_RESULT_OK)
         {
             return false;
         }
-        return HUDCaptionPlain(object, name, typeBits, out, mode);
+
+        outCaption.clear();
+        bool const hasShipName = shipName.GetMadLibID() != 0;
+        if (hasShipName && HasNameLine(mode))
+        {
+            outCaption = FmtStrText(shipName);
+            if (mode == CAPTION_NAME_AND_LOCATION)
+                outCaption += L'\n';
+        }
+        if (!HasLocationLine(mode))
+            return true;
+
+        if (ship->GetOwnerPlayer() != NO_CLIENT_ID && playerName != nullptr)
+        {
+            outCaption += playerName;
+            return true;
+        }
+        if (!hasShipName && factionShortName)
+            outCaption += HUDFactionPrefix(ship);
+        outCaption += FmtStrText(pilotName);
+        return true;
     }
 
-    CEqObj const* const eqObj = static_cast<CEqObj const*>(object);
-    int const vibeID = (int)eqObj->GetVibe();
+    // "Faction base", then the name of the object.
+    void CaptionBasePart(std::wstring& outCaption, unsigned faction, unsigned name, HUDCaptionMode mode)
+    {
+        outCaption.clear();
+        if (HasNameLine(mode))
+            outCaption = GetIDsText(faction) + GetIDsText(IDS_BASE_SUFFIX);
+        if (mode == CAPTION_NAME_AND_LOCATION)
+            outCaption += L'\n';
+        if (HasLocationLine(mode))
+            outCaption += GetIDsText(name);
+    }
+
+    // "Faction kind", then the ends of a trade lane, the name of a gate or the place. For a docking
+    // ring the owner instead of the faction.
+    bool CaptionKind(std::wstring& outCaption, CEqObj const* object, unsigned faction, unsigned name,
+                     HUDCaptionMode mode)
+    {
+        unsigned const typeBits = object->GetType();
+        bool const loot = typeBits == OBJ_LOOT;
+        if (loot && !HasNameLine(mode))
+            return false;
+
+        outCaption.clear();
+        if (HasNameLine(mode))
+        {
+            unsigned const kind = HUDObjectKindIDs(typeBits);
+            unsigned const owner =
+                (typeBits & OBJ_DOCKING_RING) != 0 ? HUDDockOwnerName(object, faction) : faction;
+            outCaption = GetIDsText(owner) + L" " + GetIDsText(kind != 0 ? kind : name);
+        }
+        if (loot)
+        {
+            outCaption += LootCountText(object);
+            return true;
+        }
+        if (mode == CAPTION_NAME_AND_LOCATION)
+            outCaption += L'\n';
+        if (!HasLocationLine(mode))
+            return true;
+
+        std::wstring lane;
+        if ((typeBits & OBJ_TRADELANE_RING) != 0 && HUDTradelaneCaption(lane, object))
+            outCaption += lane;
+        else if ((typeBits & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_JUMP_HOLE)) != 0)
+            outCaption += GetIDsText(name);
+        else
+            outCaption += LocationText(object);
+        return true;
+    }
+} // namespace
+
+// Retail: 0x004e8100
+bool HUDBuildObjectCaption(CSimple const* object, std::wstring& outCaption, HUDCaptionMode mode,
+                           bool factionShortName)
+{
+    unsigned const typeBits = object->GetType();
+    unsigned const name = HUDWaypointNameIDs(object, GetObjectIDsName(object));
+    CClientGameobj const* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
+    bool const watched = gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0 &&
+        gameobj->GetWatchListed();
+    if (((typeBits & OBJ_MISSION_SATELLITE) != 0 || watched) && name != 0)
+        return CaptionNameAndPlace(outCaption, object, name, mode);
+
+    CEqObj const* const eqObj = ObjectCast<CEqObj>(object, CObject::CLASS_EQ_OBJ);
+    if (eqObj == nullptr)
+        return name != 0 && CaptionNameAndPlace(outCaption, object, name, mode);
+
+    bool const isShip = (typeBits & OBJ_SHIP_MASK) != 0;
     ReputationGroupID affiliation = NO_AFFILIATION;
-    if (Reputation::Vibe::GetAffiliation(vibeID, affiliation, false) != VIBE_RESULT_OK ||
+    if (Reputation::Vibe::GetAffiliation((int)eqObj->GetVibe(), affiliation, false) != VIBE_RESULT_OK ||
         affiliation == NO_AFFILIATION)
     {
         if (name == 0)
-        {
             return false;
-        }
-        if ((typeBits & OBJ_SHIP_MASK) == 0)
-        {
-            return HUDCaptionPlain(object, name, typeBits, out, mode);
-        }
-        if (mode != CAPTION_LOCATION && mode != CAPTION_NAME_AND_LOCATION)
-        {
-            return false;
-        }
-        // The name of a player is the whole caption.
-        FmtStr name1;
-        FmtStr name2;
-        wchar_t const* displayName = nullptr;
-        if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == VIBE_RESULT_OK &&
-            eqObj->GetOwnerPlayer() != NO_CLIENT_ID && displayName != nullptr)
-        {
-            HUDWideTextAssign(out, displayName, wcslen(displayName));
-            return true;
-        }
-        return false;
+        if (!isShip)
+            return CaptionNameAndPlace(outCaption, object, name, mode);
+        return HasLocationLine(mode) && CaptionPlayerName(outCaption, eqObj);
     }
 
-    unsigned const shortName = Reputation::GetShortName(affiliation);
-    if ((typeBits & OBJ_SHIP_MASK) != 0)
+    unsigned const faction = Reputation::GetShortName(affiliation);
+    if (isShip && CaptionShip(outCaption, eqObj, mode, factionShortName))
+        return true;
+    if (eqObj->GetBase() != NO_BASE_ID && faction != 0)
     {
-        FmtStr name1;
-        FmtStr name2;
-        wchar_t const* displayName = nullptr;
-        if (Reputation::Vibe::GetName(vibeID, name1, name2, displayName) == VIBE_RESULT_OK)
-        {
-            bool const noName1 = name1.GetMadLibID() == 0;
-            if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
-            {
-                if (!noName1)
-                {
-                    line = FmtStrText(name1);
-                }
-                if (mode == CAPTION_NAME_AND_LOCATION && !noName1)
-                {
-                    line += L'\n';
-                }
-            }
-            if (mode == CAPTION_LOCATION || mode == CAPTION_NAME_AND_LOCATION)
-            {
-                if (eqObj->GetOwnerPlayer() != NO_CLIENT_ID && displayName != nullptr)
-                {
-                    line += displayName;
-                }
-                else
-                {
-                    if (noName1 && factionShortName)
-                    {
-                        HUDCaptionAppendFaction(line, shortName);
-                    }
-                    line += FmtStrText(name2);
-                }
-            }
-            return HUDCaptionFinish(out, line);
-        }
+        CaptionBasePart(outCaption, faction, name, mode);
+        return true;
     }
-
-    // An object that belongs to a base: "Faction base", then its name.
-    if (eqObj->GetBase() != NO_BASE_ID && shortName != 0)
-    {
-        if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
-        {
-            line = GetIDsText(shortName) + GetIDsText(IDS_BASE_SUFFIX);
-            if (mode == CAPTION_NAME_AND_LOCATION)
-            {
-                line += L'\n';
-            }
-        }
-        if (mode == CAPTION_LOCATION || mode == CAPTION_NAME_AND_LOCATION)
-        {
-            line += GetIDsText(name);
-        }
-        return HUDCaptionFinish(out, line);
-    }
-
-    // The kind of the object, or its name.
-    unsigned const kindIDs = HUDObjectKindIDs(typeBits);
-    unsigned const secondIDs = kindIDs != 0 ? kindIDs : name;
-    if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
-    {
-        // For a docking ring the owner instead of the faction.
-        unsigned const firstIDs =
-            (typeBits & OBJ_DOCKING_RING) != 0 ? HUDDockOwnerName(eqObj, shortName) : shortName;
-        line = GetIDsText(firstIDs) + L" " + GetIDsText(secondIDs);
-    }
-
-    if (typeBits == OBJ_LOOT)
-    {
-        if (mode != CAPTION_NAME && mode != CAPTION_NAME_AND_LOCATION)
-        {
-            return false;
-        }
-        HUDCaptionAppendLootCount(line, object);
-        return HUDCaptionFinish(out, line);
-    }
-
-    if (mode == CAPTION_NAME_AND_LOCATION)
-    {
-        line += L'\n';
-    }
-    else if (mode != CAPTION_LOCATION)
-    {
-        return HUDCaptionFinish(out, line);
-    }
-
-    wchar_t lane[0x200];
-    if ((typeBits & OBJ_TRADELANE_RING) != 0 &&
-        HUDTradelaneCaption(object, lane, (int)_countof(lane)))
-    {
-        line += lane;
-        return HUDCaptionFinish(out, line);
-    }
-    if ((typeBits & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_JUMP_HOLE)) != 0)
-    {
-        line += GetIDsText(name);
-        return HUDCaptionFinish(out, line);
-    }
-    HUDCaptionAppendLocation(line, object);
-    return HUDCaptionFinish(out, line);
+    return CaptionKind(outCaption, eqObj, faction, name, mode);
 }
 
 // Helpers local to this file.
@@ -1526,18 +1397,10 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
 
     if (pickedCount > 1)
     {
-        wchar_t name[0x40];
-        if (GetIDsStringWWithRawFallback(ids, name, _countof(name)) == 0)
-        {
-            name[0] = 0;
-        }
-        wchar_t text[0x80];
-        swprintf(text, _countof(text), L"(%d) %s", pickedCount, name);
-
+        std::wstring const text = L"(" + std::to_wstring(pickedCount) + L") " + GetIDsText(ids);
         ToolTipHoverInfo info;
         info.IDs = (int)m_SubTargetID;
-
-        info.Caption.Assign(text, WIDE_LENGTH_TO_NUL);
+        info.Caption.Assign(text.c_str(), WIDE_LENGTH_TO_NUL);
         NNToolTipFeedHover(&info);
         return;
     }

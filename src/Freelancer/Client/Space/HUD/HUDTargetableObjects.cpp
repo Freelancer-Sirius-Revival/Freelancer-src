@@ -10,6 +10,7 @@
 #include "Common/Loot.h"
 #include "Common/Solar.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 
 #include "NeuroNet/Missions/BestPath.h"
 #include "Interface/Controls/CargoBarControl.h"
@@ -70,7 +71,6 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
@@ -82,7 +82,6 @@
 // Constants local to this file.
 namespace
 {
-    constexpr int LABEL_CAPACITY = 0x80;
 
     // Meters for a waypoint without an object, and pixels.
     constexpr float WAYPOINT_RADIUS = 40.0f;
@@ -303,12 +302,6 @@ namespace
             MouseUseTargetCursorVariant(TARGET_CURSOR_GROUP_MEMBER, NN_PALETTE_PINK);
     }
 
-    void LoadLabelIDs(unsigned ids, wchar_t* buffer)
-    {
-        if (GetIDsStringWWithRawFallback(ids, buffer, LABEL_CAPACITY) == 0)
-            buffer[0] = L'\0';
-    }
-
     // Without an id the icon has no tool tip.
     CWinControl* CreateAlert(CWinControl* parent, char const* name, char const* meshPath,
                             Vector const* position, unsigned ids)
@@ -496,15 +489,12 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_SmallFont = FindMenuFontImp("HudSmall");
     m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
-    wchar_t caption[LABEL_CAPACITY];
-    LoadLabelIDs(IDS_WAYPOINT, caption);
     m_WaypointLabel.SetFont(m_SmallFont);
     m_WaypointLabel.SetScale(m_WaypointReticleWidth + m_WaypointReticleWidth, HUD_PLANE_DEPTH);
-    m_WaypointLabel.SetText(caption);
-    LoadLabelIDs(IDS_MISSION_WAYPOINT, caption);
+    m_WaypointLabel.SetText(GetIDsText(IDS_WAYPOINT).c_str());
     m_BestPathLabel.SetFont(m_SmallFont);
     m_BestPathLabel.SetScale(m_WaypointReticleWidth + m_WaypointReticleWidth, HUD_PLANE_DEPTH);
-    m_BestPathLabel.SetText(caption);
+    m_BestPathLabel.SetText(GetIDsText(IDS_MISSION_WAYPOINT).c_str());
 
     m_NameCacheSimpleID = NO_OBJECT_ID;
     m_NameCacheLootUnits = NAME_CACHE_NONE;
@@ -981,10 +971,10 @@ namespace
             return;
         }
         HUDCaptionMode const mode = (object->GetOwnerPlayer() == NO_CLIENT_ID) ? CAPTION_NAME_AND_LOCATION : CAPTION_LOCATION;
-        if (!HUDBuildObjectCaption(object, &info->Caption, mode, true))
-        {
+        std::wstring caption;
+        if (!HUDBuildObjectCaption(object, caption, mode, true))
             return;
-        }
+        info->Caption.Assign(caption.c_str(), WIDE_LENGTH_TO_NUL);
         info->IDs = (int)object->GetID();
         info->IDsAlt = (int)GetObjectIDsName(object);
         NNToolTipFeedHover(info);
@@ -1466,29 +1456,6 @@ namespace
     {
         return a.x == b.x && a.y == b.y && a.z == b.z;
     }
-
-    // "Faction - ". Nothing for a ship without a faction or with an empty short name.
-    void AppendFactionPrefix(CShip const* ship, wchar_t* text, size_t capacity)
-    {
-        int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
-        ReputationGroupID affiliation = NO_AFFILIATION;
-        if (Reputation::Vibe::GetAffiliation(vibe, affiliation, false) != VIBE_RESULT_OK)
-            return;
-        unsigned const shortNameIDs = Reputation::GetShortName(affiliation);
-        if (shortNameIDs == 0 || shortNameIDs == 0xffffffff || shortNameIDs == IDS_SHORT_NAME_BLANK ||
-            shortNameIDs == IDS_SHORT_NAME_BLANK_2)
-        {
-            return;
-        }
-        wchar_t faction[0x80];
-        if (GetIDsStringWWithRawFallback(shortNameIDs, faction, _countof(faction)) == 0)
-            faction[0] = 0;
-        if (wcslen(faction) > 1 || faction[0] != L' ')
-        {
-            wcsncat_s(text, capacity, faction, _TRUNCATE);
-            wcsncat_s(text, capacity, L" - ", _TRUNCATE);
-        }
-    }
 } // namespace
 
 // Retail: 0x004ebde0
@@ -1523,15 +1490,9 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
         it = m_NameLabels.emplace(std::piecewise_construct, std::forward_as_tuple(key),
                                   std::forward_as_tuple()).first;
         FontString* const label = &it->second.Text;
-
-        wchar_t text[0x100];
-        text[0] = 0;
-        AppendFactionPrefix(ship, text, _countof(text));
-        wcsncat_s(text, ship->GetPilotName(), _TRUNCATE);
-
         label->SetFont(m_PlayerNameFont);
         label->SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
-        label->SetText(text);
+        label->SetText((HUDFactionPrefix(ship) + GetShipPilotName(ship)).c_str());
     }
 
     DrawReticleLabel(m_ReticleRangeText, &it->second.Text, point);
@@ -1769,12 +1730,12 @@ void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector co
             range = 0;
     }
 
-    char text[0x100];
+    char text[0x20];
     if (range <= s_RangeMetresLimit)
-        sprintf(text, "%d M", range);
+        FormatToBuffer(text, "%d M", range);
     else
-        sprintf(text, "%d.%d K", range / METRES_PER_KILOMETRE,
-                (range % METRES_PER_KILOMETRE) / METRES_PER_TENTH_KILOMETRE);
+        FormatToBuffer(text, "%d.%d K", range / METRES_PER_KILOMETRE,
+                       (range % METRES_PER_KILOMETRE) / METRES_PER_TENTH_KILOMETRE);
 
     m_ReticleRangeText->SetNumberText(text);
 
@@ -1934,15 +1895,12 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW const* object, HUDContactR
 
     CObject const* const shipObject = object->Cobject();
     CShip const* const ship = ObjectCast<CShip>(shipObject, CObject::CLASS_SHIP);
-    HUDWideText caption;
-    caption.Text = nullptr;
-    caption.Capacity = 0;
     bool const playerOwned =
         ship != nullptr && static_cast<CSimple const*>(ship)->GetOwnerPlayer() != NO_CLIENT_ID;
 
     if (simple != nullptr)
     {
-        DrawTargetCaption(record, simple, ship, playerOwned, caption, p, scale, reticleHeight, waypointObject);
+        DrawTargetCaption(record, simple, ship, playerOwned, p, scale, reticleHeight, waypointObject);
     }
 
     if (ship != nullptr)
@@ -1958,9 +1916,6 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW const* object, HUDContactR
     {
         AddLeadMarker(object, player);
     }
-
-    if (caption.Text != nullptr)
-        free(caption.Text);
 }
 
 // One tile, mirrored for each corner.
@@ -2039,8 +1994,8 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
 // The label is kept while the object, the amount of loot and the visit state are the same. The
 // name of a trade lane can change its direction, so it is made again after some time.
 void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, CShip const* ship,
-                                              bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
-                                              float reticleHeight, bool waypointObject)
+                                              bool playerOwned, Vector const& p, float scale, float reticleHeight,
+                                              bool waypointObject)
 {
     FontString* const captionText = playerOwned ? &m_TargetInfoText : &m_TargetNameText;
 
@@ -2062,31 +2017,14 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
                              static_cast<CEqObj const*>(simple)->GetBase() != NO_BASE_ID;
         HUDCaptionMode const mode =
             (ship != nullptr || docked || tradeLaneRing || jumpGate) ? CAPTION_LOCATION : CAPTION_NAME;
-        if (HUDBuildObjectCaption(simple, &caption, mode, false))
+        std::wstring caption;
+        if (HUDBuildObjectCaption(simple, caption, mode, false))
         {
-            // An unvisited object shows its type, a ship its faction first. A longer text is cut.
-            wchar_t text[0xf8];
-            text[0] = 0;
-            if (ship == nullptr)
-            {
-                if (visited == 0)
-                {
-                    wchar_t typeText[0x80];
-                    if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), typeText,
-                                                     _countof(typeText)) == 0)
-                        typeText[0] = 0;
-                    wcscpy(text, typeText);
-                }
-                else
-                {
-                    wcsncat_s(text, caption.Text, _TRUNCATE);
-                }
-            }
-            else
-            {
-                AppendFactionPrefix(ship, text, _countof(text));
-                wcsncat_s(text, caption.Text, _TRUNCATE);
-            }
+            // An unvisited object shows its type, a ship its faction first.
+            if (ship != nullptr)
+                caption = HUDFactionPrefix(ship) + caption;
+            else if (visited == 0)
+                caption = GetIDsText(HUDObjectTypeIDs(simple));
 
             m_NameCacheVisited = visited;
             m_NameCacheSimpleID = simple->GetID();
@@ -2094,7 +2032,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
             m_NameCacheTimer = 0.0f;
             captionText->SetFont(playerOwned ? m_PlayerNameFont : m_SmallFont);
             captionText->SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
-            captionText->SetText(text);
+            captionText->SetText(caption.c_str());
         }
         else
         {
@@ -2134,16 +2072,15 @@ void CHUDTargetableObjects::DrawShipToughness(IObjRW const* object, Vector const
     int const toughness = object->GetToughness();
     if (toughness != m_CachedToughness)
     {
-        wchar_t toughnessText[0x80];
-        toughnessText[0] = 0;
+        std::wstring toughnessText;
         if (toughness >= 0 && toughness < TOUGHNESS_DISPLAY_LIMIT)
         {
-            swprintf(toughnessText, _countof(toughnessText), L"%d", toughness);
+            toughnessText = std::to_wstring(toughness);
             m_CachedToughness = toughness;
         }
         m_ToughnessText.SetFont(m_SmallFont);
         m_ToughnessText.SetScale(LABEL_WIDTH, HUD_PLANE_DEPTH);
-        m_ToughnessText.SetText(toughnessText);
+        m_ToughnessText.SetText(toughnessText.c_str());
     }
     Vector const offset = {reticleWidth * (0.5f - 0.13f) * scale,
                            reticleHeight * (0.5f - 0.16f) * scale, 0.0f};

@@ -53,15 +53,14 @@
 #include "Common/DecompExtended.h"
 
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <string>
-#include <wchar.h>
 
 float g_DefaultRadarRange = 2500.0f;
 
@@ -75,8 +74,8 @@ namespace
     // No list mode, and no layout yet.
     int const NO_PANEL_MODE = -1;
     int const NOT_LAID_OUT = -1;
-    int const ROW_NAME_CHARS = 0x100;
     int const METRES_PER_KILOMETRE = 1000;
+    wchar_t const* const UNKNOWN_NAME = L"???";
 
     // Names of players are drawn this much lower than other names.
     double s_PlayerNameDrop = 0.004;
@@ -237,21 +236,6 @@ namespace
         return CONTACT_OTHER_PLAYER;
     }
 
-    bool IsShortNameShown(unsigned shortName)
-    {
-        return shortName != 0 && shortName != 0xffffffff && shortName != IDS_SHORT_NAME_BLANK &&
-               shortName != IDS_SHORT_NAME_BLANK_2;
-    }
-
-    // An empty string when the text is missing.
-    void IDsInto(unsigned ids, wchar_t* buf, int chars)
-    {
-        if (GetIDsStringWWithRawFallback(ids, buf, chars) == 0)
-        {
-            buf[0] = 0;
-        }
-    }
-
     // The row shows the target. A waypoint row also counts when CHUD_Waypoint lies at its
     // position, and with byObject when its object is the target.
     // Retail: 0x004d4120
@@ -295,9 +279,8 @@ namespace
         return byObject && object != nullptr && object->GetID() == targetID;
     }
 
-    // Makes the label of the object. A name that is too wide loses characters at the end, in name
-    // too.
-    FontString* ApplyRowLabel(CClientGameobj* gameobj, IFont* font, wchar_t* name)
+    // Makes the label of the object. A name that is too wide loses characters at the end.
+    FontString* ApplyRowLabel(CClientGameobj* gameobj, IFont* font, std::wstring name)
     {
         gameobj->SetHUDLabelValid(true);
         FontString* const label = gameobj->GetHUDLabel();
@@ -305,22 +288,17 @@ namespace
         label->SetScale(LABEL_SCALE, -1.0f);
         IFont* const measure = label->FontIface;
         int size[2] = {0, 0};
-        measure->MeasureString(size, name, -1);
+        measure->MeasureString(size, name.c_str(), -1);
         // Decomp-only: the limit follows the height on a wide screen, as the rest of the
         // interface. Freelancer 1.1 uses the width.
         float const limit = (float)(
             WidescreenEquivalentSurfaceWidth() * LABEL_WIDTH_SCALE * LABEL_WIDTH_FACTOR);
-        while ((float)(unsigned)size[0] > limit)
+        while ((float)(unsigned)size[0] > limit && name.size() > 1)
         {
-            int const last = (int)wcslen(name) - 1;
-            if (last <= 0)
-            {
-                break;
-            }
-            name[last] = 0;
-            measure->MeasureString(size, name, last);
+            name.pop_back();
+            measure->MeasureString(size, name.c_str(), (int)name.size());
         }
-        label->SetText(name);
+        label->SetText(name.c_str());
         return label;
     }
 
@@ -446,149 +424,74 @@ namespace
         return next >= count ? 0 : next;
     }
 
-    // False when there is nothing to show; a name of one space is then emptied.
-    bool AppendFactionName(unsigned shortName, wchar_t* name)
-    {
-        if (!IsShortNameShown(shortName))
-        {
-            return false;
-        }
-        wchar_t faction[0x80];
-        IDsInto(shortName, faction, _countof(faction));
-        wcscat(name, faction);
-        if (wcslen(name) == 1 && name[0] == L' ')
-        {
-            name[0] = 0;
-            return false;
-        }
-        return true;
-    }
-
     // "Waypoint N" for a waypoint of the player, "mission waypoint" for a point of the route.
-    void AppendWaypointName(HUDContactEntry const& entry, wchar_t* name)
+    std::wstring WaypointName(HUDContactEntry const& entry)
     {
         if (entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
-        {
-            GetIDsStringWWithRawFallback(IDS_MISSION_WAYPOINT, name, ROW_NAME_CHARS - 1);
-            return;
-        }
+            return GetIDsText(IDS_MISSION_WAYPOINT);
         if (entry.Kind != CONTACT_PLAYER_WAYPOINT)
-        {
-            wcscat(name, L"???");
-            return;
-        }
+            return UNKNOWN_NAME;
         if (entry.Index >= GetPlayerWaypointCount())
-        {
-            GetIDsStringWWithRawFallback(IDS_WAYPOINT, name, ROW_NAME_CHARS - 1);
-            return;
-        }
-        PlayerWaypointRecord const* const record = GetPlayerWaypoint(entry.Index);
-        wchar_t format[0x40];
-        GetIDsStringWWithRawFallback(IDS_CONTACT_PLAYER_WAYPOINT_N, format, _countof(format));
-        swprintf(name, ROW_NAME_CHARS, format, record->AutoID);
+            return GetIDsText(IDS_WAYPOINT);
+        return FormatText(GetIDsText(IDS_CONTACT_PLAYER_WAYPOINT_N).c_str(),
+                          GetPlayerWaypoint(entry.Index)->AutoID);
     }
 
     // The faction, then the name of the pilot or else the type of the ship. False without a
     // faction and a pilot.
-    bool AppendNPCShipName(CShip const* ship, wchar_t* name)
+    bool GetNPCShipName(CShip const* ship, std::wstring& outName)
     {
-        int const vibe = (int)ship->GetVibe();
-        unsigned shortName = 0;
-        ReputationGroupID group = NO_AFFILIATION;
-        if (Reputation::Vibe::GetAffiliation(vibe, group, false) == VIBE_RESULT_OK)
-        {
-            shortName = Reputation::GetShortName(group);
-        }
-        FmtStr nameA;
-        FmtStr nameB;
+        std::wstring const faction = HUDFactionPrefix(ship);
+        FmtStr shipName;
+        FmtStr pilotName;
         wchar_t const* display = nullptr;
-        if (Reputation::Vibe::GetName(vibe, nameA, nameB, display) == VIBE_RESULT_OK &&
-            nameA.GetMadLibID() == 0 && nameB.GetMadLibID() != 0)
+        if (Reputation::Vibe::GetName((int)ship->GetVibe(), shipName, pilotName, display) == VIBE_RESULT_OK &&
+            shipName.GetMadLibID() == 0 && pilotName.GetMadLibID() != 0)
         {
-            if (IsShortNameShown(shortName))
-            {
-                wchar_t faction[0x80];
-                IDsInto(shortName, faction, _countof(faction));
-                wcscat(name, faction);
-                wcscat(name, L" - ");
-            }
-            wchar_t pilot[0xff];
-            nameB.Sprintf(pilot, _countof(pilot));
-            wcscat(name, pilot);
+            outName = faction + FmtStrText(pilotName);
             return true;
         }
-
-        bool const named = AppendFactionName(shortName, name);
-        if (named)
-        {
-            wcscat(name, L" - ");
-        }
-        wchar_t typeName[0x80];
-        IDsInto(GetObjectIDsName(ship), typeName, _countof(typeName));
-        wcscat(name, typeName);
-        return named;
+        if (faction.empty())
+            return false;
+        outName = faction + GetIDsText(GetObjectIDsName(ship));
+        return true;
     }
 
     // A player, or an NPC on the watch list. The faction is added on the watch list, or for all
     // players with s_AllPlayersShowFaction. False when no name was found.
-    bool AppendPlayerShipName(CShip const* ship, HUDContactEntry const& entry, IObjRW const* player, wchar_t* name)
+    bool GetPlayerShipName(CShip const* ship, HUDContactEntry const& entry, IObjRW const* player,
+                           std::wstring& outName)
     {
-        int const vibe = (int)ship->GetVibe();
-        bool named = false;
+        std::wstring faction;
         if (entry.WatchListed || s_AllPlayersShowFaction)
-        {
-            ReputationGroupID group = NO_AFFILIATION;
-            if (Reputation::Vibe::GetAffiliation(vibe, group, false) == VIBE_RESULT_OK &&
-                AppendFactionName(Reputation::GetShortName(group), name))
-            {
-                wcscat(name, L" - ");
-                named = true;
-            }
-        }
+            faction = HUDFactionPrefix(ship);
         if (player != nullptr && entry.ID == player->GetID())
         {
-            wcscat(name, GetPlayerCharacterName());
+            outName = faction + GetPlayerCharacterName();
             return true;
         }
-        FmtStr nameA;
-        FmtStr nameB;
+        FmtStr shipName;
+        FmtStr pilotName;
         wchar_t const* display = nullptr;
-        if (Reputation::Vibe::GetName(vibe, nameA, nameB, display) == VIBE_RESULT_OK)
+        if (Reputation::Vibe::GetName((int)ship->GetVibe(), shipName, pilotName, display) == VIBE_RESULT_OK)
         {
-            wcscat(name, display);
-            named = true;
+            outName = faction + display;
+            return true;
         }
-        return named;
+        outName = faction;
+        return !faction.empty();
     }
 
     // The caption of the lane for a trade lane ring, otherwise the name of the object.
-    void AppendObjectName(CSimple const* simple, wchar_t* name)
+    std::wstring ObjectName(CSimple const* simple)
     {
-        if ((simple->GetType() & OBJ_TRADELANE_RING) == 0)
+        std::wstring name;
+        if ((simple->GetType() & OBJ_TRADELANE_RING) != 0 &&
+            HUDBuildObjectCaption(simple, name, CAPTION_LOCATION, false))
         {
-            wchar_t idsName[0x80];
-            IDsInto(GetObjectIDsName(simple), idsName, _countof(idsName));
-            wcscat(name, idsName);
-            return;
+            return name;
         }
-
-        HUDWideText caption;
-        caption.Text = nullptr;
-        caption.Capacity = 0;
-        if (HUDBuildObjectCaption(simple, &caption, CAPTION_LOCATION, false))
-        {
-            wcscpy(name, caption.Text);
-        }
-        else
-        {
-            wchar_t idsName[0x80];
-            IDsInto(GetObjectIDsName(simple), idsName, _countof(idsName));
-            wcscat(name, idsName);
-        }
-        if (caption.Text != nullptr)
-        {
-            free(caption.Text);
-        }
+        return GetIDsText(GetObjectIDsName(simple));
     }
 } // namespace
 
@@ -739,7 +642,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < CONTACT_LIST_ROWS; ++index)
     {
         char controlName[0x100];
-        _snprintf(controlName, sizeof(controlName), "ContactListRangeText%d", index);
+        FormatToBuffer(controlName, "ContactListRangeText%d", index);
         float const rowTop = ROW_TOP - index * ROW_STEP;
         Vector const rangePos = {-0.126f, rowTop + RANGE_ROW_OFFSET, 0.0f};
         m_RangeTexts[index] = CreateTextControl(controlName, "HudSmall", &rangePos, nullptr, 0.043f,
@@ -747,7 +650,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                                 TEXT_ANCHOR_CENTER);
         m_RangeTexts[index]->SetClickable(true);
 
-        _snprintf(controlName, sizeof(controlName), "ContactListNameText%d", index);
+        FormatToBuffer(controlName, "ContactListNameText%d", index);
         Vector const namePos = {-0.107f, rowTop + NAME_ROW_OFFSET, 0.0f};
         m_NameTexts[index] = CreateTextControl(controlName, "HudSmall", &namePos, nullptr,
                                                LABEL_SCALE, ROW_STEP, NO_TEXT, FONT_ALIGN_START,
@@ -761,7 +664,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < CONTACT_LIST_ROWS; ++index)
     {
         char controlName[0x100];
-        _snprintf(controlName, sizeof(controlName), "ContactListIcon%d", index);
+        FormatToBuffer(controlName, "ContactListIcon%d", index);
         Vector const iconPos = {-0.17f, ICON_ROW_TOP - index * ROW_STEP, 0.0f};
         m_Icons[index] = CreateButtonControl(BUTTON_FLAG_ACTION, controlName,
                                              "Interface\\hud\\HUD_contactwaypoint.3db", nullptr,
@@ -1909,8 +1812,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry const& entry, IObjRW c
 
     SetRowRange(row, entry);
 
-    wchar_t name[ROW_NAME_CHARS];
-    name[0] = 0;
+    std::wstring name;
     if (!SetRowName(row, entry, obj, player, refreshNames, name))
     {
         return false;
@@ -1938,7 +1840,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry const& entry, IObjRW c
     nameText->SetOwnOffset(nameText->Offset);
     if (m_RowLabels[row] == nullptr)
     {
-        m_NameTexts[row]->SetText(name);
+        m_NameTexts[row]->SetText(name.c_str());
     }
 
     bool const target = IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL);
@@ -2009,22 +1911,22 @@ void CHUD_ContactList::SetRowColour(int row, ColorRGBA8 const& colour)
 void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 {
     int const metres = (int)entry.Distance;
-    char rangeText[0x2000];
+    char rangeText[0x20];
     CNNTextControl* const rangeControl = m_RangeTexts[row];
     if (metres < s_RangeMetresLimit)
     {
-        _snprintf(rangeText, sizeof(rangeText), "%d", metres);
+        FormatToBuffer(rangeText, "%d", metres);
         rangeControl->SetNumberText(rangeText);
     }
     else if (metres < s_RangeDecimalLimit)
     {
-        _snprintf(rangeText, sizeof(rangeText), "%d.%dK", metres / METRES_PER_KILOMETRE,
-                  (metres % METRES_PER_KILOMETRE) / (METRES_PER_KILOMETRE / 10));
+        FormatToBuffer(rangeText, "%d.%dK", metres / METRES_PER_KILOMETRE,
+                       (metres % METRES_PER_KILOMETRE) / (METRES_PER_KILOMETRE / 10));
         rangeControl->SetNumberText(rangeText);
     }
     else if (metres < s_RangeFarLimit)
     {
-        _snprintf(rangeText, sizeof(rangeText), "%dK", metres / METRES_PER_KILOMETRE);
+        FormatToBuffer(rangeText, "%dK", metres / METRES_PER_KILOMETRE);
         rangeControl->SetNumberText(rangeText);
     }
     else
@@ -2036,12 +1938,11 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 // Uses the label of the object or makes a new one. refreshNames renews the names of trade lane
 // rings, which can change direction. False for a ship without a name.
 bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW const* player,
-                                  bool refreshNames,
-                                  wchar_t* name)
+                                  bool refreshNames, std::wstring& outName)
 {
     if (obj == nullptr)
     {
-        AppendWaypointName(entry, name);
+        outName = WaypointName(entry);
         return true;
     }
 
@@ -2050,7 +1951,6 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
         !(refreshNames && entry.Kind == CONTACT_TRADE_LANE))
     {
         m_RowLabels[row] = gameobj->GetHUDLabel();
-        wcscat(name, L"???");
         return true;
     }
 
@@ -2059,12 +1959,12 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     if (ship != nullptr)
     {
         bool const named = (!ship->IsPlayer() && !entry.WatchListed)
-                               ? AppendNPCShipName(ship, name)
-                               : AppendPlayerShipName(ship, entry, player, name);
+                               ? GetNPCShipName(ship, outName)
+                               : GetPlayerShipName(ship, entry, player, outName);
         if (named)
         {
             m_RowLabels[row] = ApplyRowLabel(gameobj, ship->IsPlayer() ? m_PlayerNameFont : m_HUDSmallFont,
-                                             name);
+                                             outName);
             return true;
         }
     }
@@ -2076,7 +1976,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     CSimple const* const simple = ObjectCast<CSimple>(object, CObject::CLASS_SIMPLE);
     if (simple == nullptr)
     {
-        wcscat(name, L"???");
+        outName = UNKNOWN_NAME;
         return true;
     }
     if (entry.Kind == CONTACT_NOMAD && (simple->GetType() & OBJ_SHIP_MASK) != 0)
@@ -2085,13 +1985,11 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     }
     if (HUDIsUnvisitedSolar(simple))
     {
-        wchar_t typeName[0x80];
-        IDsInto(HUDObjectTypeIDs(simple), typeName, _countof(typeName));
-        wcscat(name, typeName);
+        outName = GetIDsText(HUDObjectTypeIDs(simple));
         return true;
     }
-    AppendObjectName(simple, name);
-    m_RowLabels[row] = ApplyRowLabel(gameobj, m_HUDSmallFont, name);
+    outName = ObjectName(simple);
+    m_RowLabels[row] = ApplyRowLabel(gameobj, m_HUDSmallFont, outName);
     return true;
 }
 

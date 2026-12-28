@@ -59,7 +59,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <wchar.h>
 
 // Helpers local to this file.
 namespace
@@ -821,20 +820,10 @@ void CHUDTarget::UpdateLabels()
     bool const show =
         m_Expanded && !CButtonMover::IsActive() && !CButtonScaler::IsActive();
 
-    wchar_t idsText[0x80];
-    wchar_t subName[0x100];
-
     if (HUDIsUnknownTarget(simple))
     {
-        subName[0] = 0;
-        if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, _countof(idsText)) == 0)
-        {
-            idsText[0] = 0;
-        }
-        wcscpy(subName, idsText);
-        m_ShipName->SetText(subName);
+        m_ShipName->SetText(GetIDsText(HUDObjectTypeIDs(simple)).c_str());
         m_ShipName->SetVisible(show);
-        m_SubtargetName->Hide();
         return;
     }
 
@@ -856,108 +845,39 @@ void CHUDTarget::UpdateLabels()
         label->SetOwnOffset(label->Offset);
     }
 
-    HUDWideText caption = {nullptr, 0};
-    if (HUDBuildObjectCaption(simple, &caption, CAPTION_NAME, true))
-    {
-        m_ShipName->SetText(caption.Text);
-        m_ShipName->SetVisible(show);
-        bool subDone = false;
-        if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
-        {
-            GetSubTargetName(subName);
-            if (subName[0] != 0)
-            {
-                m_SubtargetName->SetText(subName);
-                m_SubtargetName->SetVisible(show);
-                subDone = true;
-            }
-        }
-        if (!subDone)
-        {
-            // Without a place the label keeps its old text.
-            if (HUDBuildObjectCaption(simple, &caption, CAPTION_LOCATION, true))
-            {
-                m_SubtargetName->SetText(caption.Text);
-            }
-            m_SubtargetName->SetVisible(show);
-        }
-    }
-    else
+    std::wstring caption;
+    if (!HUDBuildObjectCaption(simple, caption, CAPTION_NAME, true))
     {
         ShowFallbackLabels(simple, ship, show);
+        return;
     }
+    m_ShipName->SetText(caption.c_str());
+    m_ShipName->SetVisible(show);
 
-    if (caption.Text != nullptr)
-    {
-        free(caption.Text);
-    }
+    // Without a place the label stays blank.
+    std::wstring const subTargetName = GetSubTargetName();
+    if (!subTargetName.empty())
+        m_SubtargetName->SetText(subTargetName.c_str());
+    else if (HUDBuildObjectCaption(simple, caption, CAPTION_LOCATION, true))
+        m_SubtargetName->SetText(caption.c_str());
+    m_SubtargetName->SetVisible(show);
 }
 
 // For a target without a caption: name of the pilot or of the object, then the subtarget or the
 // group.
 void CHUDTarget::ShowFallbackLabels(CSimple const* simple, CShip const* ship, bool show)
 {
-    wchar_t nameText[0x100];
-    wchar_t subText[0x100];
-    wchar_t idsText[0x80];
-    wchar_t subName[0x100];
-    nameText[0] = 0;
-    subText[0] = 0;
-    if (HUDIsUnknownTarget(simple))
-    {
-        if (GetIDsStringWWithRawFallback(HUDObjectTypeIDs(simple), idsText, _countof(idsText)) == 0)
-        {
-            idsText[0] = 0;
-        }
-        wcscpy(nameText, idsText);
-    }
-    else
-    {
-        bool havePilot = false;
-        HUDWideText pilot = {nullptr, 0};
-        GetShipPilotName(simple, &pilot);
-        if (pilot.Text != nullptr && pilot.Text[0] != 0)
-        {
-            wcscpy(nameText, pilot.Text);
-            havePilot = true;
-        }
-        if (m_SubTargetFlash.SubID != SUBOBJ_ID_NONE)
-        {
-            GetSubTargetName(subName);
-            if (subName[0] != 0)
-            {
-                wcscpy(subText, subName);
-            }
-        }
-        else if (ship != nullptr)
-        {
-            unsigned const group = ship->GetGroupName();
-            if (group != 0)
-            {
-                if (GetIDsStringWWithRawFallback(group, idsText, _countof(idsText)) == 0)
-                {
-                    idsText[0] = 0;
-                }
-                wcscpy(subText, idsText);
-            }
-        }
-        if (!havePilot)
-        {
-            wchar_t archName[0x80];
-            if (GetIDsStringWWithRawFallback(GetObjectIDsName(simple), archName, _countof(archName)) == 0)
-            {
-                archName[0] = 0;
-            }
-            wcscpy(nameText, archName);
-        }
-        if (pilot.Text != nullptr)
-        {
-            free(pilot.Text);
-        }
-    }
-    m_ShipName->SetText(nameText);
+    std::wstring name = GetShipPilotName(simple);
+    if (name.empty())
+        name = GetIDsText(GetObjectIDsName(simple));
+
+    std::wstring subText = GetSubTargetName();
+    if (m_SubTargetFlash.SubID == SUBOBJ_ID_NONE && ship != nullptr && ship->GetGroupName() != 0)
+        subText = GetIDsText(ship->GetGroupName());
+
+    m_ShipName->SetText(name.c_str());
     m_ShipName->SetVisible(show);
-    m_SubtargetName->SetText(subText);
+    m_SubtargetName->SetText(subText.c_str());
     m_SubtargetName->SetVisible(show);
 }
 
@@ -1988,44 +1908,26 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
     return (int)map->size();
 }
 
+// Empty without a subtarget.
 // Retail: 0x004e49c0
-void CHUDTarget::GetSubTargetName(wchar_t* out)
+std::wstring CHUDTarget::GetSubTargetName() const
 {
-    out[0] = 0;
     if (m_SubTargetFlash.SubID == SUBOBJ_ID_NONE)
-    {
-        return;
-    }
-    CObject* const object = CObjectOfObjRw(WatchedObject(m_ViewObject));
-    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-    {
-        return;
-    }
-    CEqObj const* const eqObj = static_cast<CEqObj*>(object);
-    wchar_t name[0x80];
-    unsigned length = 0;
+        return std::wstring();
+    CEqObj const* const eqObj =
+        ObjectCast<CEqObj>(CObjectOfObjRw(WatchedObject(m_ViewObject)), CObject::CLASS_EQ_OBJ);
+    if (eqObj == nullptr)
+        return std::wstring();
+
     ArchGroup const* const group = eqObj->GetArchGroups().FindByID(m_SubTargetFlash.SubID);
     if (group != nullptr)
-    {
-        length = GetIDsStringWWithRawFallback(
-            HUDCollisionGroupTypeIDs(group->GetCollisionGroupType()), name, _countof(name));
-    }
-    else
-    {
-        CAttachedEquip const* const attached =
-            CAttachedEquip::Cast(eqObj->GetEquipManager().FindByID(m_SubTargetFlash.SubID));
-        if (attached == nullptr || !attached->IsConnected())
-        {
-            return;
-        }
-        length = GetIDsStringWWithRawFallback(
-            (unsigned)attached->EquipArch()->IDsName, name, _countof(name));
-    }
-    if (length == 0)
-    {
-        name[0] = 0;
-    }
-    wcscpy(out, name);
+        return GetIDsText(HUDCollisionGroupTypeIDs(group->GetCollisionGroupType()));
+
+    CAttachedEquip const* const attached =
+        CAttachedEquip::Cast(eqObj->GetEquipManager().FindByID(m_SubTargetFlash.SubID));
+    if (attached == nullptr || !attached->IsConnected())
+        return std::wstring();
+    return GetIDsText((unsigned)attached->EquipArch()->IDsName);
 }
 
 // Returns the next hardpoint in pixels of the view, also when its position is not found.

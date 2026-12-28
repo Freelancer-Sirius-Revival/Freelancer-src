@@ -185,21 +185,9 @@ void CNNMissionMessage::ShowScannerName()
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
         return;
 
-    struct PilotName
-    {
-        HUDWideText Name;
-        ~PilotName()
-        {
-            if (Name.Text != nullptr)
-                free(Name.Text);
-        }
-    };
-    PilotName pilot = {{nullptr, 0}};
-    GetShipPilotNameWhole(object, &pilot.Name);
-    if (pilot.Name.Text != nullptr && pilot.Name.Text[0] != 0)
-    {
-        m_Title->SetText(pilot.Name.Text);
-    }
+    std::wstring const pilot = GetShipPilotNameWhole(object);
+    if (!pilot.empty())
+        m_Title->SetText(pilot.c_str());
 }
 
 // Retail: 0x0048a4c0

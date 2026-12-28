@@ -39,12 +39,12 @@
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
 
 #include <algorithm>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 // Helpers local to this file.
@@ -349,7 +349,7 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     for (int i = 0; i < MANEUVER_BUTTON_COUNT; ++i)
     {
         char buttonName[0x64];
-        sprintf(buttonName, "ManeuverButton%d", i);
+        FormatToBuffer(buttonName, "ManeuverButton%d", i);
         Vector const pos = {BUTTON_HOME_OFFSETS[i][0], BUTTON_HOME_OFFSETS[i][1],
                             BUTTON_HOME_OFFSETS[i][2]};
         HUDManeuver const& maneuver = m_Maneuvers.data()[i];

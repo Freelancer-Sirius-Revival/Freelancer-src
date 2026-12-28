@@ -8,6 +8,8 @@
 #include "HUD.h"
 #include "Interface/WinControl.h"
 
+#include <string>
+
 class INIReader;
 class CNNTextControl;
 
@@ -24,9 +26,8 @@ public:
 
 private:
     CNNTextControl* m_CruiseProgressText;
-    enum { CAPTION_CAPACITY = 48 };
-    wchar_t m_ChargingCaption[CAPTION_CAPACITY];   // with the percentage
-    wchar_t m_CountdownCaption[CAPTION_CAPACITY];  // with the seconds
+    std::wstring m_ChargingCaption;   // with the percentage
+    std::wstring m_CountdownCaption;  // with the seconds
     // The percentage was shown in the last frame.
     bool m_Charging;
 

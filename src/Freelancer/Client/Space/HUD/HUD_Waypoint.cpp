@@ -29,11 +29,11 @@
 #include "Common/Universe.h"
 
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "Math/VectorX87.h"
 #include "Space/Cameras/SpaceCamera.h"
 
 #include <math.h>
-#include <stdio.h>
 #include <string.h>
 
 // Helpers local to this file.
@@ -363,10 +363,9 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
 
     // Each object has a nickname of its own.
     char nickname[0x80];
-    int const suffix = m_SpawnCounter;
+    FormatToBuffer(nickname, "waypoint_target%d", m_SpawnCounter);
+    ++m_SpawnCounter;
     parms.ObjDB = GetClientObjDB();
-    m_SpawnCounter = suffix + 1;
-    sprintf(nickname, "waypoint_target%d", suffix);
     WorldObjectID const newObjectID = (WorldObjectID)CreateID(nickname);
     parms.NicknameSrc.ID = (unsigned)newObjectID;
     parms.ID = newObjectID;

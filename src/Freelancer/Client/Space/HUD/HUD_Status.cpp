@@ -6,6 +6,7 @@
 
 #include "HUD_Status.h"
 #include "Common/GoodList.h"
+#include "Decomp/TextBuffer.h"
 
 #include "Core/Player.h"
 #include "Space/Objects/GameObj.h"
@@ -63,7 +64,6 @@
 #include <cstring>
 #include <stdlib.h>
 #include <string.h>
-#include <wchar.h>
 
 // Constants local to this file.
 namespace
@@ -178,20 +178,20 @@ namespace
 
     // Decomp-only: the seconds until the weapon can fire again. Empty when it is ready or its delay
     // is below MIN_SHOWN_REFIRE_DELAY.
-    void FormatReloadTime(HUDStatusWeapon const& weapon, wchar_t (&out)[0x10])
+    std::wstring ReloadTimeText(HUDStatusWeapon const& weapon)
     {
-        out[0] = 0;
         CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
         if (ship == nullptr)
-            return;
+            return std::wstring();
         CELauncher const* const launcher = CELauncher::Cast(ship->GetEquipManager().FindByID(weapon.SubID));
         if (launcher == nullptr)
-            return;
+            return std::wstring();
 
         float const delay = launcher->LauncherArch()->RefireDelay;
         float const remaining = delay - launcher->GetRefireElapsed();
-        if (delay >= MIN_SHOWN_REFIRE_DELAY && remaining > 0.0f)
-            _snwprintf_s(out, _countof(out), _TRUNCATE, L"%.1f", (std::max)(remaining, MIN_SHOWN_RELOAD_TIME));
+        if (delay < MIN_SHOWN_REFIRE_DELAY || remaining <= 0.0f)
+            return std::wstring();
+        return FormatText(L"%.1f", (std::max)(remaining, MIN_SHOWN_RELOAD_TIME));
     }
 
     // The panel shows its texts.
@@ -268,22 +268,6 @@ namespace
     // Wide enough for every count.
     wchar_t const STATUS_COUNT_PLACEHOLDER[] = L"123";
 } // namespace
-
-HUDStatusCaption::HUDStatusCaption()
-{
-    Text = nullptr;
-    Capacity = 0;
-}
-
-HUDStatusCaption::~HUDStatusCaption()
-{
-    if (Text != nullptr)
-    {
-        free(Text);
-        Text = nullptr;
-        Capacity = 0;
-    }
-}
 
 // Retail: 0x004da170
 CHUD_Status::CHUD_Status(INIReader& /*reader*/)
@@ -379,7 +363,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     char controlName[64];
     for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
     {
-        sprintf(controlName, "WeaponNumberText%d", index);
+        FormatToBuffer(controlName, "WeaponNumberText%d", index);
         float const step = (float)index * 0.018f;
         Vector const numberPos = {0.27f, -0.199f - step, 0.0f};
         // These strings are the numbers from 1.
@@ -389,7 +373,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
             TEXT_ANCHOR_TOP_LEFT);
         m_WeaponNumberText[index]->SetClickable(true);
 
-        sprintf(controlName, "WeaponText%d", index);
+        FormatToBuffer(controlName, "WeaponText%d", index);
         float const rowY = -0.199f - step;
         Vector const textPos = {0.288f, rowY, 0.0f};
         m_WeaponText[index] = CreateTextControl(controlName, "HudSmall", &textPos, nullptr, 0.165f,
@@ -397,7 +381,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
                                                 NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         m_WeaponText[index]->SetClickable(true);
 
-        sprintf(controlName, "AmmoText%d", index);
+        FormatToBuffer(controlName, "AmmoText%d", index);
         Vector const ammoPos = {0.458f, rowY, 0.0f};
         m_AmmoText[index] = CreateTextControl(controlName, "HudSmall", &ammoPos, nullptr, 0.04f,
                                               0.017f, IDS_ZERO, FONT_ALIGN_START, NO_TOOL_TIP,
@@ -549,7 +533,8 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
     return bestRow;
 }
 
-// Sorted by the row of the hardpoint type, then by the name of the hardpoint.
+// Sorted by the row of the hardpoint type, then by the name of the hardpoint. A top row behind the
+// end of the new list moves back.
 // Retail: 0x004dd9e0
 void CHUD_Status::RebuildWeaponList()
 {
@@ -593,6 +578,10 @@ void CHUD_Status::RebuildWeaponList()
                          return _stricmp(left.Hardpoint.c_str(), right.Hardpoint.c_str()) < 0;
                      });
     m_Weapons.swap(found);
+
+    int const maxTop = (std::max)((int)m_Weapons.size() - HUD_WEAPON_ROWS, 0);
+    if ((unsigned)m_WeaponTopRow > (unsigned)maxTop)
+        m_WeaponTopRow = maxTop;
 }
 
 // In every frame; the texts change only at the refresh interval.
@@ -602,16 +591,6 @@ void CHUD_Status::RefreshWeaponRows()
     RebuildWeaponList();
 
     int const count = (int)m_Weapons.size();
-    int maxTop = 0;
-    if (count > HUD_WEAPON_ROWS)
-    {
-        maxTop = count - HUD_WEAPON_ROWS;
-    }
-    if ((unsigned)m_WeaponTopRow > (unsigned)maxTop)
-    {
-        m_WeaponTopRow = maxTop;
-    }
-
     Vector ray;
     Win3DCursorRay(&ray);
 
@@ -1034,9 +1013,9 @@ void CHUD_Status::UpdateDockingCaption()
         CSimple const* const simple = ObjectCast<CSimple>(shipTarget->Cobject(), CObject::CLASS_SIMPLE);
         // The second line shows the route.
         if (simple != nullptr && (simple->GetType() & OBJ_TRADELANE_RING) != 0 &&
-            HUDBuildObjectCaption(simple, &m_Caption, CAPTION_LOCATION, false))
+            HUDBuildObjectCaption(simple, m_Caption, CAPTION_LOCATION, false))
         {
-            m_SpecialModeTextCancel->SetText(m_Caption.Text);
+            m_SpecialModeTextCancel->SetText(m_Caption.c_str());
             m_SpecialModeTextCancel->ShowAndActivate();
         }
         return;
@@ -1044,7 +1023,7 @@ void CHUD_Status::UpdateDockingCaption()
 
     if (ship->IsUsingTradelane())
     {
-        m_SpecialModeTextCancel->SetText(m_Caption.Text);
+        m_SpecialModeTextCancel->SetText(m_Caption.c_str());
         m_SpecialModeTextCancel->ShowAndActivate();
         m_DockingOrTradeLaneCaption = true;
     }
@@ -1227,8 +1206,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
 // "???" when the command has no key.
 void CHUD_Status::UpdateCancelCaption()
 {
-    wchar_t keyName[0x100];
-    wcscpy(keyName, L"???");
+    wchar_t keyName[0x100] = L"???";
     unsigned command = USER_TURN_SHIP;
     if (TurretView)
     {
@@ -1250,32 +1228,13 @@ void CHUD_Status::UpdateCancelCaption()
 // Retail: 0x004de2f0
 void CHUD_Status::UpdateRepairBatteryCounts()
 {
-    wchar_t text[0x20];
     EquipDesc const* const repair = FindPlayerNonMissionEquip(NANOBOT_ARCH_ID);
-    int repairCount = 0;
-    if (repair != nullptr)
-    {
-        repairCount = repair->Count;
-        if (repairCount > s_NanobotCountMax)
-        {
-            repairCount = s_NanobotCountMax;
-        }
-    }
-    swprintf(text, _countof(text), L"%d", repairCount);
-    m_RepairCountText->SetText(text);
+    int const repairCount = repair != nullptr ? (std::min)((int)repair->Count, s_NanobotCountMax) : 0;
+    m_RepairCountText->SetText(std::to_wstring(repairCount).c_str());
 
     EquipDesc const* const battery = FindPlayerNonMissionEquip(SHIELD_BATTERY_ARCH_ID);
-    int batteryCount = 0;
-    if (battery != nullptr)
-    {
-        batteryCount = battery->Count;
-        if (batteryCount > s_BatteryCountMax)
-        {
-            batteryCount = s_BatteryCountMax;
-        }
-    }
-    swprintf(text, _countof(text), L"%d", batteryCount);
-    m_BatteryCountText->SetText(text);
+    int const batteryCount = battery != nullptr ? (std::min)((int)battery->Count, s_BatteryCountMax) : 0;
+    m_BatteryCountText->SetText(std::to_wstring(batteryCount).c_str());
 }
 
 // The player can steer, and at least one object in range fits into the hold.
@@ -1326,67 +1285,33 @@ bool CHUD_Status::IsLootInReach()
     return false;
 }
 
+// The row shows m_Weapons[index]. The numbers start at 1.
+void CHUD_Status::ShowWeaponRow(int row, int index)
+{
+    HUDStatusWeapon const& weapon = m_Weapons[index];
+    if (s_ShowWeaponGroups)
+        m_RowGroups[row] = g_WeaponGroups.GetGroupMask(weapon.Hardpoint.c_str());
+
+    m_WeaponText[row]->Show();
+    m_WeaponText[row]->SetText(GetIDsText((unsigned)weapon.IDsName).c_str());
+    m_WeaponNumberText[row]->Show();
+    m_WeaponNumberText[row]->SetNumberText(std::to_string(index + 1).c_str());
+    m_ReloadTimes[row].SetText(ReloadTimeText(weapon).c_str());
+
+    m_AmmoText[row]->SetVisible(weapon.AmmoCount >= 0);
+    if (weapon.AmmoCount >= 0)
+        m_AmmoText[row]->SetNumberText(std::to_string(weapon.AmmoCount).c_str());
+}
+
 // Retail: 0x004ddeb0
 void CHUD_Status::ShowWeaponRows()
 {
     RebuildWeaponList();
 
     int const count = (int)m_Weapons.size();
-    int maxTop = 0;
-    if (count > HUD_WEAPON_ROWS)
-    {
-        maxTop = count - HUD_WEAPON_ROWS;
-    }
-    if ((unsigned)m_WeaponTopRow > (unsigned)maxTop)
-    {
-        m_WeaponTopRow = maxTop;
-    }
-
     int row = 0;
-    int index = m_WeaponTopRow;
-    if (index < count)
-    {
-        for (;;)
-        {
-            HUDStatusWeapon const& weapon = m_Weapons[index];
-            if (s_ShowWeaponGroups)
-                m_RowGroups[row] = g_WeaponGroups.GetGroupMask(weapon.Hardpoint.c_str());
-            m_WeaponText[row]->Show();
-            m_WeaponNumberText[row]->Show();
-            m_WeaponText[row]->SetText(GetIDsText((unsigned)weapon.IDsName).c_str());
-
-            ++index;
-            char numberText[0x20];
-            sprintf(numberText, "%d", index);
-            m_WeaponNumberText[row]->SetNumberText(numberText);
-
-            wchar_t reloadTime[0x10];
-            FormatReloadTime(weapon, reloadTime);
-            m_ReloadTimes[row].SetText(reloadTime);
-
-            if (weapon.AmmoCount >= 0)
-            {
-                m_AmmoText[row]->Show();
-                char ammoCountText[0x20];
-                sprintf(ammoCountText, "%d", weapon.AmmoCount);
-                m_AmmoText[row]->SetNumberText(ammoCountText);
-            }
-            else
-            {
-                m_AmmoText[row]->Hide();
-            }
-
-            ++row;
-            if (row >= HUD_WEAPON_ROWS)
-            {
-                break;
-            }
-            if (index >= count)
-            {
-                break;
-            }
-        }
-    }
+    for (int index = m_WeaponTopRow; index < count && row < HUD_WEAPON_ROWS; ++index, ++row)
+        ShowWeaponRow(row, index);
 
     m_WeaponListScroll->SetScrollRange(0, count - 1);
 

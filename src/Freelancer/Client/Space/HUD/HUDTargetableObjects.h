@@ -169,8 +169,8 @@ private:
     void DrawReticleBars(Transform const& reticle, bool healthBar, bool shieldActive, float health,
                          float shieldFraction);
     void DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, CShip const* ship,
-                           bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
-                           float reticleHeight, bool waypointObject);
+                           bool playerOwned, Vector const& p, float scale, float reticleHeight,
+                           bool waypointObject);
     void DrawShipToughness(IObjRW const* object, Vector const& p, float scale, float reticleHeight,
                            float reticleWidth);
     void AddLeadMarker(IObjRW const* object, IObjRW* player);

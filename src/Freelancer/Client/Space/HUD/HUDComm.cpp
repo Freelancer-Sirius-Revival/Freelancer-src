@@ -930,12 +930,9 @@ bool CommChannel::BuildCaption(std::wstring& caption)
     CSimple* const watched = SimpleOfWatchable(GetSpeaker().Target());
     if (watched != nullptr)
     {
-        HUDWideText pilot = {nullptr, 0};
-        if (GetShipPilotNameWhole(ObjectOfSimple(watched), &pilot) != 0)
-        {
-            caption += pilot.Text;
+        caption = GetShipPilotNameWhole(ObjectOfSimple(watched));
+        if (!caption.empty())
             lineCount = 1;
-        }
         CSimple* const again = SimpleOfWatchable(GetSpeaker().Target());
         if (again != nullptr &&
             IsObjectClass(again, CObject::CLASS_SHIP))
@@ -954,10 +951,6 @@ bool CommChannel::BuildCaption(std::wstring& caption)
             {
                 AppendCaptionLine(caption, nameIDsOfObject, lineCount);
             }
-        }
-        if (pilot.Text != nullptr)
-        {
-            free(pilot.Text);
         }
     }
     if (m_NameIDs != 0 && lineCount < 2)

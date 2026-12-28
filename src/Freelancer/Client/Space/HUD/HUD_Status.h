@@ -31,19 +31,6 @@ bool HUDStatusIsRearView();
 // steering_keys_turn_camera).
 bool HUDStatusKeysTurnCamera();
 
-// Weapon list, nanobots and batteries, captions of the flight modes, and the commands for all of
-// them.
-
-struct HUDStatusCaption : HUDWideText
-{
-    HUDStatusCaption();
-    ~HUDStatusCaption();
-
-private:
-    HUDStatusCaption(HUDStatusCaption const&) = delete;
-    HUDStatusCaption& operator=(HUDStatusCaption const&) = delete;
-};
-
 // A row of the weapon list.
 struct HUDStatusWeapon
 {
@@ -100,6 +87,7 @@ public:
     // lane.
     bool IsLootInReach();
 
+    void ShowWeaponRow(int row, int index);
     void ShowWeaponRows();
 
     // False without a server or a ship, or while the interface has the mouse.
@@ -156,7 +144,7 @@ private:
     int m_WeaponTopRow;              // first visible row
     bool m_PendingExpandedSync;
     bool m_DockingOrTradeLaneCaption;
-    HUDStatusCaption m_Caption;
+    std::wstring m_Caption;             // route in the trade lane
     CWinControl* m_LootButton;
     // The buttons for nanobots and batteries, and their counts.
     std::vector<PanelRowControl> m_RowControls;

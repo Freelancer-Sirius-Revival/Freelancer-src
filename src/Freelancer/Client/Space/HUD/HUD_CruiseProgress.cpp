@@ -20,7 +20,6 @@
 
 #include <math.h>
 #include <stdint.h>
-#include <wchar.h>
 
 namespace
 {
@@ -41,8 +40,6 @@ CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*reader*/)
     : m_CruiseProgressText(nullptr)
     , m_Charging(false)
 {
-    m_ChargingCaption[0] = 0;
-    m_CountdownCaption[0] = 0;
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_CruiseProgress");
     Flags &= ~WIN3D_ACTIVE;
@@ -67,8 +64,8 @@ bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
 
     SetOffset(0.0f, 0.0f, -1.0f);
 
-    GetIDsStringWWithRawFallback(IDS_CRUISE_ENGINE_CHARGING_WEAPONS_OFF, m_ChargingCaption, CAPTION_CAPACITY);
-    GetIDsStringWWithRawFallback(IDS_CRUISE_DISRUPTED, m_CountdownCaption, CAPTION_CAPACITY);
+    m_ChargingCaption = GetIDsText(IDS_CRUISE_ENGINE_CHARGING_WEAPONS_OFF);
+    m_CountdownCaption = GetIDsText(IDS_CRUISE_DISRUPTED);
 
     return CWin3D::Create(newParent, data);
 }
@@ -154,7 +151,6 @@ void CHUD_CruiseProgress::Draw()
     float const ratio = elapsed / chargeTime;
 
     CNNTextControl* const text = m_CruiseProgressText;
-    wchar_t line[60];
 
     if (ratio < 0.0f)
     {
@@ -162,9 +158,7 @@ void CHUD_CruiseProgress::Draw()
         text->SetCachedDraw(false, false);
         text->SetColourOverride(NN_PALETTE_RED, true);
         int const seconds = (int)ceilf(-elapsed);
-        // No '%' at the end: the CRT rejects an incomplete conversion.
-        swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d", m_CountdownCaption, seconds);
-        text->SetText(line);
+        text->SetText((m_CountdownCaption + L" - " + std::to_wstring(seconds)).c_str());
         text->Draw();
         return;
     }
@@ -176,8 +170,7 @@ void CHUD_CruiseProgress::Draw()
     m_Charging = true;
     text->SetColourOverride(g_NNPaletteCyan, true);
     int const percent = (int)(ratio * 100.0 + 0.5);
-    swprintf(line, sizeof(line) / sizeof(line[0]), L"%s - %d%%", m_ChargingCaption, percent);
-    text->SetText(line);
+    text->SetText((m_ChargingCaption + L" - " + std::to_wstring(percent) + L"%").c_str());
     text->Draw();
 }
 

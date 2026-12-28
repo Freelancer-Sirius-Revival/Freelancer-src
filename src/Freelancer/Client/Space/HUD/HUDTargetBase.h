@@ -29,6 +29,7 @@ struct CSpaceCamera;
 struct IObjRW;
 class CNNTextControl;
 struct CObject;
+struct CEqObj;
 struct CShip;
 struct CSimple;
 
@@ -142,20 +143,23 @@ unsigned HUDObjectTypeIDs(CSimple const* object);
 // 0 without a name.
 unsigned GetObjectIDsName(CObject const* object);
 
-// At most 23 characters. Empty when object is not a ship with a pilot. Returns the length.
-unsigned GetShipPilotName(CObject const* object, HUDWideText* out);
+// "Faction - " for the start of a name. Empty without a faction, or when its name is blank.
+std::wstring HUDFactionPrefix(CEqObj const* object);
 
-// The whole name of the pilot. Uses both shared text buffers and leaves them empty.
-unsigned GetShipPilotNameWhole(CObject const* object, HUDWideText* out);
+// At most 23 characters. Empty when object is not a ship with a pilot.
+std::wstring GetShipPilotName(CObject const* object);
 
-// The sector on the nav map, for example "D-5". out needs room for 0x60 characters.
-void NavMapSectorName(Vector const* pos, wchar_t* out);
+// The whole name of the pilot.
+std::wstring GetShipPilotNameWhole(CObject const* object);
+
+// The sector on the nav map, for example "D-5".
+std::wstring NavMapSectorName(Vector const* pos);
 
 unsigned HUDObjectKindIDs(unsigned typeBits);
 
 // "A->B" with the ends of the trade lane, in the direction in which the player looks at the ring.
-// False when a ring of the lane is not in space or the text does not fit.
-bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity);
+// False when a ring of the lane is not in space.
+bool HUDTradelaneCaption(std::wstring& outCaption, CSimple const* object);
 
 enum HUDCaptionMode : int
 {
@@ -164,10 +168,9 @@ enum HUDCaptionMode : int
     CAPTION_NAME_AND_LOCATION = 2,
 };
 
-// The caption for the target panel, the contact list and the labels in space, built in the shared
-// text buffers. False when the object has no such line. factionShortName puts the faction before
-// the name of a ship.
-bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMode mode,
+// The caption for the target panel, the contact list and the labels in space. False when the object
+// has no such line. factionShortName puts the faction before the name of a pilot.
+bool HUDBuildObjectCaption(CSimple const* object, std::wstring& outCaption, HUDCaptionMode mode,
                            bool factionShortName);
 
 class CHUDTargetBase : public CHUDItem, public CWinControl, public CButtonMover, public CEventHandler

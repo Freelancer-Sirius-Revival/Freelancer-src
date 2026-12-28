@@ -398,9 +398,8 @@ namespace
         if (player == nullptr)
             return;
 
-        wchar_t sector[0x100];
-        NavMapSectorName(&player->GetPosition(), sector);
-        AppendText(card, GetIDsText((unsigned)systemName) + GetIDsText(IDS_SYSTEM_COMMA) + sector);
+        AppendText(card, GetIDsText((unsigned)systemName) + GetIDsText(IDS_SYSTEM_COMMA) +
+                             NavMapSectorName(&player->GetPosition()));
 
         Universe::IZone const* const zone = NavMapZoneAt(
             system, &player->GetPosition(), true, false, false);
@@ -706,12 +705,9 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
 
         std::wstring text;
         IObjRW const* const player = GetPlayerObjRW();
-        HUDWideText pilot = {nullptr, 0};
-        GetShipPilotNameWhole(target, &pilot);
-        if (pilot.Text != nullptr && pilot.Text[0] != L'\0')
-        {
-            text += GetIDsText(IDS_PILOT) + pilot.Text + LINE_BREAK;
-        }
+        std::wstring const pilot = GetShipPilotNameWhole(target);
+        if (!pilot.empty())
+            text += GetIDsText(IDS_PILOT) + pilot + LINE_BREAK;
 
         if (player != nullptr && (typeBits & (OBJ_SHIP_MASK | OBJ_STATION)) != 0)
             text += AttitudeLine(player, object);
@@ -755,8 +751,6 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
         if (owner != nullptr && IsObjectClass(owner, CObject::CLASS_EQ_OBJ))
             AppendObjectInfocard(card, static_cast<CEqObj const*>(owner), visit);
 
-        if (pilot.Text != nullptr)
-            free(pilot.Text);
     }
 
     m_Text->ClearContent();

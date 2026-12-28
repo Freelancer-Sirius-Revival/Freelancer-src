@@ -11,6 +11,7 @@
 
 #include <list>
 #include <stdint.h>
+#include <string>
 
 class CEquip;
 struct CShip;
@@ -162,8 +163,9 @@ private:
     void PulseRowUnderCursor(int row, Vector const& ray, ColorRGBA8& colour);
     void SetRowColour(int row, ColorRGBA8 const& colour);
     void SetRowRange(int row, HUDContactEntry const& entry);
+    // outName stays empty when an object keeps its label.
     bool SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW const* player, bool refreshNames,
-                    wchar_t* name);
+                    std::wstring& outName);
 
     // Exchanges the labels of the rows with the strings of the name texts. A second call puts
     // them back.
