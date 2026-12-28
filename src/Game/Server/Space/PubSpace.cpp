@@ -39,6 +39,7 @@
 #include <vector>
 #include <cstdlib>
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 
 namespace GlobalReputation = ::Reputation;
 
@@ -230,7 +231,7 @@ SERVER_API int __cdecl CreateLoot(WorldObjectID& outID, const SpaceObj::LootInfo
         return -1;
     }
 
-    FLootRecord record;
+    LootRecord record;
 
     WorldObjectID const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
     outID = lootID;
@@ -442,14 +443,9 @@ SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, Game
     if (!solar) return PUB_RESULT_NOT_FOUND;
     const char* nick = solar->Nickname.GetString();
     if (!nick) return PUB_RESULT_NOT_FOUND;
-    int len = 0;
-    while (nick[len] != '\0') len++;
-    if (len < maxLen)
-    {
-        for (int i = 0; i <= len; i++) outName[i] = nick[i];
-        return 0;
-    }
-    return -1;
+    if ((int)strlen(nick) >= maxLen) return -1;
+    CopyToBuffer(outName, (size_t)maxLen, nick);
+    return 0;
 }
 
 // -1 for an object that is no solar.

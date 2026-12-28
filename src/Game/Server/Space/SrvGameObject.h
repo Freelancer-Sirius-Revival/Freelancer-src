@@ -345,7 +345,7 @@ public:
                        bool withChildren);
     // fate decides whether the equipment becomes loot.
     void DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
-    void DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
+    void DestroyCargoPod(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
     void DamageLinkedEquipment(ArchGroup const* group, DamageList& out);
     // Destroys the equipment and the child groups on the group.
     void DestroyGroupContents(ArchGroup const* group, DamageList& out);
@@ -355,8 +355,8 @@ public:
     // Clears the fate when a burning death fuse keeps the group attached.
     void ApplyGroupEntry(DamageList const& damage, DamageEntry& entry);
     // Returns the number of records added.
-    int BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out);
-    bool BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out);
+    int BuildLoot(EquipDesc const& desc, std::vector<LootRecord>& out);
+    bool BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out);
     // elapsed is in seconds.
     void DecayCargo(float elapsed);
 

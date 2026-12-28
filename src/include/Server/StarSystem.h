@@ -46,7 +46,7 @@ namespace Controller
 struct TradelaneMessage;
 }
 }
-struct FLootRecord;
+struct LootRecord;
 struct ServerLaunchRecord;
 struct ServerBulletRecord;
 
@@ -450,7 +450,7 @@ public:
     void MunitionCollision(SPMunitionCollisionInfo const& info);
 
     // One object for each record.
-    void CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, FLootRecord const* records, int count);
+    void CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, LootRecord const* records, int count);
 
     // Tells every ship and solar that an object has left.
     void NotifyObjectLeft(WorldObjectID objID);
@@ -582,7 +582,7 @@ public:
     void SendChangedAffiliations();
 
     // Updates the objects near players and the solars with ships in their dock queue.
-    void UpdateNearShips(float step);
+    void UpdateNearSolars(float step);
 };
 
 // The systems of the server by id.

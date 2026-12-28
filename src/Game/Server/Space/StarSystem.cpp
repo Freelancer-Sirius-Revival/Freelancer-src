@@ -160,7 +160,7 @@ void CStarSystem::Load()
     if (SinglePlayer())
     {
         LoadSolars();
-        SrvAsteroid::SrvAsteroid_MapSystem(systemID);
+        SrvAsteroid::MapSystem(systemID);
     }
     else
     {
@@ -598,7 +598,7 @@ void CStarSystem::SendChangedAffiliations()
 }
 
 // Updates the solars near a player, and each only once (GA-071).
-void CStarSystem::UpdateNearShips(float step)
+void CStarSystem::UpdateNearSolars(float step)
 {
     ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     if (bucket == nullptr)
@@ -644,14 +644,14 @@ void CStarSystem::UpdateObjects(float step)
 {
     m_Ships.Tick(step, &m_Deferred);
     m_GuidedMunitions.Tick(step, &m_Deferred);
-    UpdateNearShips(step);
+    UpdateNearSolars(step);
     m_Loot.Tick(step, &m_Deferred);
     m_Beams.Tick(step, &m_Deferred);
     m_Mines.Tick(step, &m_Deferred);
     m_CounterMeasures.Tick(step, &m_Deferred);
 
     CmnAsteroid::Update(this, step);
-    SrvAsteroid::SrvAsteroid_UpdateSystem(this);
+    SrvAsteroid::UpdateSystem(this);
     m_MedAsteroids.Tick(step, &m_Deferred);
 }
 

@@ -459,8 +459,8 @@ namespace SrvAsteroid
 
         friend void SrvAsteroid_LoadSystem(StarSystemID systemID, const char* path);
         friend void SrvAsteroid_UnloadSystem(StarSystemID systemID);
-        friend void SrvAsteroid_UpdateSystem(IObjDB const* db);
-        friend void SrvAsteroid_MapSystem(StarSystemID systemID);
+        friend void UpdateSystem(IObjDB const* db);
+        friend void MapSystem(StarSystemID systemID);
     };
 
     // The asteroid systems by system id; not exported.
@@ -471,10 +471,10 @@ namespace SrvAsteroid
     // Releases a reference; the last one removes the system.
     void SrvAsteroid_UnloadSystem(StarSystemID systemID);
 
-    void SrvAsteroid_UpdateSystem(IObjDB const* db);
+    void UpdateSystem(IObjDB const* db);
 
     // Single player: uses the fields that the client has loaded.
-    void SrvAsteroid_MapSystem(StarSystemID systemID);
+    void MapSystem(StarSystemID systemID);
 }
 
 // Sends a group message to every active player.

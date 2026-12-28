@@ -311,7 +311,7 @@ void CSrvShip::TickJettison(float dt)
 
     EquipDesc const& desc = m_Jettison.Front();
 
-    FLootRecord record;
+    LootRecord record;
     record.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
     Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(desc.ArchID);

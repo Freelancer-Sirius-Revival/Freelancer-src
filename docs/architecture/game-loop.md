@@ -21,7 +21,7 @@ symbols:
   - Server_ExpireTimers
   - CStarSystem::Update
   - CStarSystem::UpdateObjects
-  - CStarSystem::UpdateNearShips
+  - CStarSystem::UpdateNearSolars
   - CSpaceApp::Update
   - CSpaceApp::UpdateSpaceSimulation
   - CSpaceApp::DrawSpaceFrame
@@ -205,7 +205,7 @@ caption: The server updates space, sends changed base records, dispatches contro
 
 [[Server_StepSystems]] calls [[CStarSystem::Update]] once per system, also when several players are in it. In multiplayer, `CStarSystem::Update` splits `dt` into steps of at most 200 ms; in single player it runs one step of `dt`. Each step runs:
 
-1. [[CStarSystem::UpdateObjects]] ticks the object lists. [[CObjectList::Tick]] moves an object whose `Update` returns false to the deferred list. [[CStarSystem::UpdateNearShips]] updates the solars within `[Server] object_update_radius` (default 10,000 m) of a player ship and the solars with a queued dock request, each once per step ([GA-071](../retail_bugs_fixed.md#ga-071)).
+1. [[CStarSystem::UpdateObjects]] ticks the object lists. [[CObjectList::Tick]] moves an object whose `Update` returns false to the deferred list. [[CStarSystem::UpdateNearSolars]] updates the solars within `[Server] object_update_radius` (default 10,000 m) of a player ship and the solars with a queued dock request, each once per step ([GA-071](../retail_bugs_fixed.md#ga-071)).
 2. [[CStarSystem::DeleteDeferredObjects]] deletes the deferred objects.
 3. [[CStarSystem::ProcessDockQueue]], when a dock request is waiting. It drops an entry whose ship has been deleted and removes landed players from the system.
 4. In multiplayer, while the system has players, [[CStarSystem::StepPhysics]] moves beams, steps physics and processes collisions. When the last player lands in step 3, the system skips physics for that step. Single player runs physics on the client.

@@ -264,7 +264,7 @@ void CSrvLoot::SplitStack()
     if (perContainer >= remaining)
         return;
 
-    std::vector<FLootRecord> records;
+    std::vector<LootRecord> records;
     FLIDMaker* const maker = FLIDMaker::GetInstance();
 
     int index = 0;
@@ -272,7 +272,7 @@ void CSrvLoot::SplitStack()
     {
         ++index;
 
-        FLootRecord& record = records.emplace_back();
+        LootRecord& record = records.emplace_back();
 
         record.ID = maker->AllocateObjectID();
         record.ContentsArch = Cloot()->ContentsArch();

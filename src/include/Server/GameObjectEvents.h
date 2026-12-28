@@ -69,7 +69,7 @@ struct CollisionEvent
 };
 
 // One loot object to create, for CStarSystem::CreateLoot.
-struct FLootRecord
+struct LootRecord
 {
     WorldObjectID ID = NO_OBJECT_ID;                           // without the flag bits
     Archetype::CEquipmentArchetype const* Arch = nullptr;      // of the loot object

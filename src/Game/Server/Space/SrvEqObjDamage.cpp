@@ -225,7 +225,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
         if (hardpoint != nullptr)
             desc.SetHardpoint(ToCacheString(hardpoint));
 
-        std::vector<FLootRecord> loot;
+        std::vector<LootRecord> loot;
         if (BuildLoot(desc, loot) != 0)
             GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, loot.data(), (int)loot.size());
 
@@ -537,7 +537,7 @@ bool CSrvEqObj::DropCargoPod(CEquip const* pod, CECargo const* cargo, DamageEntr
     if (!GetDroppedDesc(cargo, fate, damage, desc))
         return false;
 
-    FLootRecord record;
+    LootRecord record;
     if (BuildEquipLoot(static_cast<CAttachedEquip const*>(pod), record))
     {
         record.ContentsHitPts = desc.Health * record.ContentsArch->HitPts;
@@ -560,7 +560,7 @@ bool CSrvEqObj::DropEquip(CEquip const* equip, DamageEntry::SubObjFate fate, Dam
     CAttachedEquip const* const attached = CAttachedEquip::Cast(equip);
     if (attached != nullptr && attached->IsConnected())
     {
-        FLootRecord record;
+        LootRecord record;
         if (BuildEquipLoot(attached, record))
         {
             float const hitPts = desc.Health * record.ContentsArch->HitPts;
@@ -571,7 +571,7 @@ bool CSrvEqObj::DropEquip(CEquip const* equip, DamageEntry::SubObjFate fate, Dam
     }
     else
     {
-        std::vector<FLootRecord> loot;
+        std::vector<LootRecord> loot;
         if (BuildLoot(desc, loot) != 0)
             GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_DROPPED, loot.data(), (int)loot.size());
     }
@@ -582,7 +582,7 @@ bool CSrvEqObj::DropEquip(CEquip const* equip, DamageEntry::SubObjFate fate, Dam
 }
 
 // Retail: 0x06ce9c50
-void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out)
+void CSrvEqObj::DestroyCargoPod(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out)
 {
     CECargo* const cargo = static_cast<CECargoPod*>(equip)->GetCargo();
     if (cargo != nullptr)
@@ -612,7 +612,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
 
     if (equip->GetType() == EQUIP_TYPE_CARGO_POD)
     {
-        DestroyCargo(equip, fate, out);
+        DestroyCargoPod(equip, fate, out);
         return;
     }
 

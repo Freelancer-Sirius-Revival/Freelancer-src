@@ -19,6 +19,7 @@
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
 #include "../ServerPluginEvents.h"
+#include "Decomp/TextBuffer.h"
 
 // Retail: 0x06cee360
 CSrvGameObject::CSrvGameObject()
@@ -124,15 +125,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
         outParms->EnableCollisions = PhySys::GetCollisionState(raw) ? 1 : 0;
         PhySys::GetDamping(raw, outParms->LinearDamping,
                            outParms->AngularDamping);
-        // Copied without a limit: the name is an object id in radix 24 and fits.
-        char const* src = PhySys::GetCollisionGroup(raw);
-        char* dst = outParms->Name;
-        char ch;
-        do
-        {
-            ch = *src++;
-            *dst++ = ch;
-        } while (ch != 0);
+        CopyToBuffer(outParms->Name, PhySys::GetCollisionGroup(raw));
     }
 
     raw->UnmakePhysical();

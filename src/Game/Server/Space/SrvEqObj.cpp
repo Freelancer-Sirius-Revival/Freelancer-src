@@ -918,7 +918,7 @@ void CSrvEqObj::CollectDroppableEquip(std::vector<EquipDesc>& out)
 // Retail: 0x06ce8760
 void CSrvEqObj::DropLoot(std::vector<EquipDesc> const& descs)
 {
-    std::vector<FLootRecord> loot;
+    std::vector<LootRecord> loot;
     if (!descs.empty())
         loot.reserve(descs.size());
 
@@ -986,7 +986,7 @@ void CSrvEqObj::CreateServerEquip(unsigned short equipID)
 
 // Returns the number of loot objects.
 // Retail: 0x06cebe80
-int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
+int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<LootRecord>& out)
 {
     int built = 0;
 
@@ -994,7 +994,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
     if (arch == nullptr)
         return 0;
 
-    FLootRecord record;
+    LootRecord record;
     record.ContentsArch = arch;
     record.ContentsHitPts = desc.Health * arch->HitPts;
     Archetype::CEquipmentArchetype const* const appearance = arch->GetLootAppearance();
@@ -1059,7 +1059,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
 
 // For a cargo pod the contents are its cargo.
 // Retail: 0x06cec260
-bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
+bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out)
 {
     out.ID = FLIDMaker::GetInstance()->AllocateObjectID();
     out.Arch = equip->EquipArch();

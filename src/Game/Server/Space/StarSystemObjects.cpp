@@ -82,7 +82,7 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
 }
 
 // Retail: 0x06d08a40
-void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, FLootRecord const* records, int count)
+void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, LootRecord const* records, int count)
 {
     std::vector<ServerLootDesc> items((size_t)count);
     for (ServerLootDesc& item : items)
@@ -100,7 +100,7 @@ void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, FLo
     {
         spawned.reserve((size_t)(count >= 0 ? count : 0));
 
-        FLootRecord const* record = records;
+        LootRecord const* record = records;
         ServerLootDesc* item = items.data();
         for (unsigned int left = (unsigned int)count; left != 0; --left)
         {
@@ -1015,7 +1015,7 @@ void CStarSystem::ProcessCollisions()
 void CStarSystem::SpawnMinedLoot(Vector const& pos, GameArchetypeID containerArchID,
                                   GameArchetypeID contentsArchID, int count)
 {
-    FLootRecord rec;
+    LootRecord rec;
     rec.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
     Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(contentsArchID);
