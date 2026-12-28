@@ -36,12 +36,7 @@ Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void const* /*context*/, float 
     Genresult result = m_Pipeline->VerifyState();
     if (result < 0 || !m_SecondaryTextureEnabled)
     {
-        TexBlock& secondary = m_TexBlocks[1];
-        if (secondary.PlaybackID != NO_PLAYBACK)
-        {
-            m_TexLib->ReleasePlayback(secondary.PlaybackID);
-            secondary.PlaybackID = NO_PLAYBACK;
-        }
+        m_TexBlocks[1].Release(m_TexLib);
         if (m_SecondaryTextureEnabled)
         {
             Bind(nullptr);
@@ -70,7 +65,6 @@ Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext const* context)
     unsigned long disabledStage = 1;
     if (m_SecondaryTextureEnabled && m_TexBlocks[1].PlaybackID != NO_PLAYBACK)
     {
-        m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
         BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);
         PipelineApplyTssTable(m_Pipeline, 1, TSS_TEXTURE_PLUS_CURRENT);
         disabledStage = 2;
@@ -82,7 +76,7 @@ Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext const* context)
 // Retail: 0x06eb6150
 Genresult DACOM_API CDcDtEtMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x48 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
+    *out = MATERIAL_RENDER_LISTING_REUSE | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 

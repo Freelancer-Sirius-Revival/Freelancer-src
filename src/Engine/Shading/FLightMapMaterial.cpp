@@ -33,7 +33,7 @@ Genresult DACOM_API CFLightMapMaterial::Submit(MaterialSubmitContext* context, u
 // Retail: 0x06eba700
 Genresult DACOM_API CFLightMapMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x08 | MATERIAL_RENDER_TRANSLUCENT;
+    *out = MATERIAL_RENDER_LISTING_REUSE | MATERIAL_RENDER_TRANSLUCENT;
     return GR_OK;
 }
 

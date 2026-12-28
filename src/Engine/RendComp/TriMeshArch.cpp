@@ -16,8 +16,6 @@
 namespace
 {
     // Flags of the materials: whether a group can use the shared vertices in video memory.
-    constexpr int MATERIAL_FORBIDS_LISTING_REUSE = 0x1;
-    constexpr int MATERIAL_ALLOWS_LISTING_REUSE = 0x8;
     constexpr float NO_BOUNDING_SPHERE = -1.0f;
 } // namespace
 
@@ -221,9 +219,9 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
             unsigned long renderFlags = 0;
             group->Material->GetRenderFlags(&renderFlags);
             const unsigned char low = (unsigned char)renderFlags;
-            if ((low & MATERIAL_FORBIDS_LISTING_REUSE) != 0)
+            if ((low & MATERIAL_RENDER_NO_LISTING_REUSE) != 0)
                 group->Bucket = TRI_BUCKET_NO_REUSE;
-            else if ((low & MATERIAL_ALLOWS_LISTING_REUSE) == 0)
+            else if ((low & MATERIAL_RENDER_LISTING_REUSE) == 0)
                 group->Bucket = TRI_BUCKET_OTHER;
             else if ((low & (MATERIAL_RENDER_TRANSLUCENT | MATERIAL_RENDER_BATCHED)) != 0)
                 group->Bucket = TRI_BUCKET_TRANSLUCENT_OR_BATCHED;

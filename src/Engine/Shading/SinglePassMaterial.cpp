@@ -174,7 +174,7 @@ Genresult DACOM_API CSinglePassTwoMaterial::Submit(MaterialSubmitContext* contex
 // Retail: 0x06ebdfa0
 Genresult DACOM_API CSinglePassTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x01 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
+    *out = MATERIAL_RENDER_NO_LISTING_REUSE | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 

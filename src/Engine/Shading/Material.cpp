@@ -4,6 +4,7 @@
 // Retail: Shading.dll, Src\Shading\Materials.
 
 #include "Material.h"
+#include "MaterialLibrary.h"
 #include "ReadFile/UtfNode.h"
 #include "Render/FvfSize.h"
 #include "Render/RenderPipeline.h"
@@ -18,7 +19,6 @@ namespace
 {
     // TexBlock::Flags: this wrap mode uses the first set of texture coordinates, the next one the
     // second set. Smaller values also use the first set.
-    constexpr unsigned long WRAP_MODE_COORD_SET_0 = 4;
     // The value "Dt_flags" of a material file has three fields.
     constexpr unsigned long DT_FLAGS_ADDRESS_U_SHIFT = 0;
     constexpr unsigned long DT_FLAGS_ADDRESS_V_SHIFT = 2;
@@ -70,13 +70,56 @@ CMaterial::CMaterial()
 {
 }
 
+bool TexBlock::Resolve(ITextureLibrary2* library)
+{
+    // The old playback goes last, so that the library keeps a texture that is found again.
+    const int previousID = PlaybackID;
+    Frame.Handle = nullptr;
+    PlaybackID = NO_PLAYBACK;
+    SkipResolve = true;
+    bool found = true;
+    if (Name != nullptr)
+    {
+        NameKey const query = MakeNameKey(Name);
+        void* record;
+        found = library->FindTextureByCRC(&query, &record) >= 0;
+        if (found)
+        {
+            int frameCount;
+            library->GetFrameCount(record, &frameCount);
+            SkipResolve = frameCount == 1;
+            if (library->CreatePlayback(record, &PlaybackID) >= 0 && SkipResolve)
+                library->GetFrame(PlaybackID, 0, &Frame);
+            library->ReleaseTextureRecord(record);
+        }
+    }
+    if (previousID != NO_PLAYBACK)
+        library->ReleasePlayback(previousID);
+    return found;
+}
+
+void TexBlock::Update(ITextureLibrary2* library)
+{
+    if (PlaybackID == NO_PLAYBACK)
+        Frame.Handle = nullptr;
+    else if (!SkipResolve)
+        library->GetFrame(PlaybackID, TEXTURE_FRAME_CURRENT, &Frame);
+}
+
+void TexBlock::Release(ITextureLibrary2* library)
+{
+    if (PlaybackID == NO_PLAYBACK)
+        return;
+    library->ReleasePlayback(PlaybackID);
+    PlaybackID = NO_PLAYBACK;
+}
+
 // Retail: 0x06ebc150
 CMaterial::~CMaterial() noexcept(false)
 {
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
-        if (m_TexBlocks[index].PlaybackID != NO_PLAYBACK)
-            m_TexLib->ReleasePlayback(m_TexBlocks[index].PlaybackID);
+        m_TexBlocks[index].Release(m_TexLib);
     }
     delete[] m_TexBlocks;
     delete[] m_InstanceName;
@@ -123,19 +166,6 @@ Genresult CMaterial::InitializeOwnedSchema()
     if (m_TexCount != 0)
     {
         m_TexBlocks = new (std::nothrow) TexBlock[m_TexCount];
-        if (m_TexBlocks != nullptr)
-        {
-            for (unsigned long index = 0; index < m_TexCount; ++index)
-            {
-                m_TexBlocks[index].Name = nullptr;
-                m_TexBlocks[index].PlaybackID = NO_PLAYBACK;
-                m_TexBlocks[index].Frame.Handle = nullptr;
-                m_TexBlocks[index].Flags = WRAP_MODE_COORD_SET_0;
-                m_TexBlocks[index].AddressU = 0;
-                m_TexBlocks[index].AddressV = 0;
-                m_TexBlocks[index].SkipResolve = false;
-            }
-        }
     }
     for (unsigned long index = 0; index < count; ++index)
         StoreParameterValue(index, &records[index], &records[index].Current);
@@ -158,41 +188,12 @@ Genresult __thiscall CMaterial::ApplyInitialRenderStates(void* /*unused*/)
 // Retail: 0x06eb2090
 Genresult __thiscall CMaterial::Setup()
 {
-    void* record;
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
-        TexBlock* block = &m_TexBlocks[index];
-        ITextureLibrary2* library = m_TexLib;
-        const int previousID = block->PlaybackID;
-        block->Frame.Handle = nullptr;
-        block->PlaybackID = NO_PLAYBACK;
-        block->SkipResolve = true;
-        bool suppressNotice = true;
-        if (block->Name != nullptr)
-        {
-            NameKey const query = MakeNameKey(block->Name);
-            if (library->FindTextureByCRC(&query, &record) >= 0)
-            {
-                int frameCount;
-                library->GetFrameCount(record, &frameCount);
-                block->SkipResolve = frameCount == 1;
-                if (library->CreatePlayback(record, &block->PlaybackID) >= 0 &&
-                    block->SkipResolve)
-                {
-                    library->GetFrame(block->PlaybackID, 0, &block->Frame);
-                }
-                library->ReleaseTextureRecord(record);
-            }
-            else
-            {
-                suppressNotice = std::strncmp(block->Name, NO_TEXTURE_NAME, sizeof(NO_TEXTURE_NAME)) == 0;
-            }
-        }
-        if (previousID != NO_PLAYBACK)
-            library->ReleasePlayback(previousID);
-        if (!suppressNotice)
+        TexBlock& block = m_TexBlocks[index];
+        if (!block.Resolve(m_TexLib) && std::strcmp(block.Name, NO_TEXTURE_NAME) != 0)
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:texture verify failed: %s: %s",
-                  __FILE__, __LINE__, m_InstanceName, m_TexBlocks[index].Name);
+                  __FILE__, __LINE__, m_InstanceName, block.Name);
     }
     ApplyOcFlag();
     return GR_OK;
@@ -229,20 +230,31 @@ Genresult DACOM_API CMaterial::ApplyVerify(void const* /*context*/, float /*extr
     return result;
 }
 
+// Setup and the check of a material whose second stage is a detail texture. outVerified tells whether
+// Bind can use the detail texture; without it the texture is released.
+Genresult CMaterial::VerifyWithDetailTexture(bool& outVerified)
+{
+    Setup();
+    outVerified = true;
+    Bind(nullptr);
+    Genresult result = m_Pipeline->VerifyState();
+    if (result < 0 || GetMaterialGlobalRecordValue(MATERIAL_RECORD_DETAIL_TEXTURES) < 1)
+    {
+        m_TexBlocks[1].Release(m_TexLib);
+        Bind(nullptr);
+        outVerified = false;
+        result = m_Pipeline->VerifyState();
+    }
+    Teardown(nullptr);
+    return result;
+}
+
 // Retail: 0x06eb3ae0
 Genresult DACOM_API CMaterial::ResolveTextures(float /*delta*/)
 {
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
-        TexBlock* entry = &m_TexBlocks[index];
-        if (entry->PlaybackID == NO_PLAYBACK)
-        {
-            entry->Frame.Handle = nullptr;
-            continue;
-        }
-        if (entry->SkipResolve)
-            continue;
-        m_TexLib->GetFrame(entry->PlaybackID, TEXTURE_FRAME_CURRENT, &entry->Frame);
+        m_TexBlocks[index].Update(m_TexLib);
     }
     return GR_OK;
 }
@@ -409,7 +421,7 @@ Genresult DACOM_API CMaterial::GetPassCount(int* out)
 // Retail: 0x06eb80b0
 Genresult DACOM_API CMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x08 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
+    *out = MATERIAL_RENDER_LISTING_REUSE | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
@@ -758,8 +770,9 @@ Genresult DACOM_API CMaterial::SaveProperties(IFileSystem* fileSystem)
                                 (record.Flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0;
                 if (!v)
                     packed = (packed & ~DT_FLAGS_ADDRESS_U_MASK) | (value.Integer & DT_FLAGS_ADDRESS_U_MASK);
-                packed = (packed & ~DT_FLAGS_ADDRESS_V_MASK) |
-                         ((value.Integer << DT_FLAGS_ADDRESS_V_SHIFT) & DT_FLAGS_ADDRESS_V_MASK);
+                else
+                    packed = (packed & ~DT_FLAGS_ADDRESS_V_MASK) |
+                             ((value.Integer << DT_FLAGS_ADDRESS_V_SHIFT) & DT_FLAGS_ADDRESS_V_MASK);
             }
             written = WriteUtfNode(files, record.Name, &packed, sizeof(packed));
             break;

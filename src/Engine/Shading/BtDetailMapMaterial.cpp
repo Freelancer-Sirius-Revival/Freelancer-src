@@ -32,34 +32,14 @@ namespace
 } // namespace
 
 CBtDetailMapMaterial::CBtDetailMapMaterial()
-    : m_SecondaryTextureEnabled(true), m_SecondaryTextureVerified(true)
+    : m_SecondaryTextureVerified(true)
 {
 }
 
 // Retail: 0x06eb52b0
 Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
-    m_SecondaryTextureEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_DETAIL_TEXTURES) >= 1;
-    Setup();
-    m_SecondaryTextureVerified = true;
-    Bind(nullptr);
-    Genresult result = m_Pipeline->VerifyState();
-    m_SecondaryTextureVerified = result >= 0;
-    if (!m_SecondaryTextureVerified || !m_SecondaryTextureEnabled)
-    {
-        TexBlock& secondary = m_TexBlocks[1];
-        if (secondary.PlaybackID != NO_PLAYBACK)
-        {
-            m_TexLib->ReleasePlayback(secondary.PlaybackID);
-            secondary.PlaybackID = NO_PLAYBACK;
-        }
-        Bind(nullptr);
-        m_SecondaryTextureVerified = false;
-        m_SecondaryTextureEnabled = false;
-        result = m_Pipeline->VerifyState();
-    }
-    Teardown(nullptr);
-    return result;
+    return VerifyWithDetailTexture(m_SecondaryTextureVerified);
 }
 
 // Retail: 0x06eb5100
@@ -90,7 +70,7 @@ Genresult DACOM_API CBtDetailMapMaterial::Teardown(MaterialSubmitContext const* 
 // Retail: 0x06eb6150
 Genresult DACOM_API CBtDetailMapMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x48 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
+    *out = MATERIAL_RENDER_LISTING_REUSE | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 
@@ -137,7 +117,7 @@ Genresult DACOM_API CBtDetailMapTwoMaterial::Submit(MaterialSubmitContext* conte
 // Retail: 0x06eb5590
 Genresult DACOM_API CBtDetailMapTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x41 | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
+    *out = MATERIAL_RENDER_NO_LISTING_REUSE | (m_AlphaBlend ? MATERIAL_RENDER_TRANSLUCENT : 0);
     return GR_OK;
 }
 

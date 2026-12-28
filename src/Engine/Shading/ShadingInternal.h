@@ -68,20 +68,35 @@ inline bool PixelFormatHasAlpha(int formatIndex)
     return PixelFormatGetDesc(formatIndex)->AlphaPresent != 0;
 }
 
+// Values of TexBlock::Flags from this on select a coordinate set.
+constexpr unsigned long WRAP_MODE_COORD_SET_0 = 4;
+
+// One texture of a material: the name from the material file and its playback in the texture library.
 struct TexBlock
 {
-    char* Name;
-    int PlaybackID;
-    TextureFrame Frame;
-    unsigned long Flags;
-    unsigned long AddressU;
-    unsigned long AddressV;
-    bool SkipResolve;
+    char* Name = nullptr;
+    int PlaybackID = NO_PLAYBACK;
+    TextureFrame Frame = {};
+    unsigned long Flags = WRAP_MODE_COORD_SET_0;
+    unsigned long AddressU = 0;
+    unsigned long AddressV = 0;
+    bool SkipResolve = false; // the texture has only one frame
+
+    TexBlock() = default;
+    TexBlock(const TexBlock&) = delete;
+    TexBlock& operator=(const TexBlock&) = delete;
 
     ~TexBlock()
     {
         delete[] Name;
     }
+
+    // Looks the name up again. False when the library has no such texture.
+    bool Resolve(ITextureLibrary2* library);
+    // Takes over the current frame of an animated texture.
+    void Update(ITextureLibrary2* library);
+    // Gives the playback back. The frame stays until the next Update.
+    void Release(ITextureLibrary2* library);
 };
 
 // A frame as it is stored in the file "Frame rects".

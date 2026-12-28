@@ -198,7 +198,11 @@ enum MaterialParamFlag
 // The known bits of IMaterial::GetRenderFlags.
 enum MaterialRenderFlag
 {
+    // A TriMesh copies the vertices for each draw.
+    MATERIAL_RENDER_NO_LISTING_REUSE = 0x1,
     MATERIAL_RENDER_TRANSLUCENT = 0x2, // drawn in bin 1 of the batcher
+    // A TriMesh can use the vertices in the buffer again for the next draw.
+    MATERIAL_RENDER_LISTING_REUSE = 0x8,
     MATERIAL_RENDER_BATCHED = 0x10,
     MATERIAL_RENDER_REBIND = 0x20,     // bind for each draw, also when the material is the same
 };
