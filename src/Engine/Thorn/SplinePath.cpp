@@ -4,7 +4,6 @@
 //
 // One class, CSplinePath, serves both component names; m_Orientation selects the variant.
 // The arithmetic is in ThornMath.h, the quaternion and look-at helpers in SplineQuaternion.cpp.
-// The comment below describes the evaluators.
 //
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp, CV_CRSplinePath and CV_CROrientationSplinePath.
 

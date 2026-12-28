@@ -12,7 +12,7 @@ constexpr unsigned long TEXCOORD_SIZE_BITS = 2;
 constexpr unsigned long TEXCOORD_SIZE_MASK = 0x3;
 constexpr int FVF_SHIFT_COUNT_MASK = 0x1F;
 
-// D3DFVF_XYZB1 to XYZB3 count as XYZ, XYZB5 as XYZB4.
+// XYZB5 counts as XYZB4. The sizes for XYZB1 to XYZB3 are wrong; the game has no such formats.
 inline unsigned long FvfPositionSize(unsigned long fvf)
 {
     if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
