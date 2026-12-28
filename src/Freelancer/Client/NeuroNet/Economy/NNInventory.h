@@ -302,7 +302,6 @@ private:
     void OpenTradeRoutes();
     void HandleRowClick(CWinControl const* control);
     void HandleToolClick(CWinControl const* control);
-    void MarkSelectionOnDealerShip();
 
     struct ItemListState;
     bool KeepSelectionForResync();

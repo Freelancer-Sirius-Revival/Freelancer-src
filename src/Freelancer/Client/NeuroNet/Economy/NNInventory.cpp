@@ -832,8 +832,6 @@ intptr_t CNNInventory::OnControlNotify(WinControlNotify event, CWinControl* send
     default:
         break;
     }
-
-    MarkSelectionOnDealerShip();
     return 0;
 }
 
@@ -859,8 +857,6 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
     default:
         break;
     }
-
-    MarkSelectionOnDealerShip();
     return 0;
 }
 
@@ -996,19 +992,6 @@ void CNNInventory::HandleToolClick(CWinControl const* control)
         SelectRow(NO_ROW);
         m_ShowShipInfoCard = true;
     }
-}
-
-// A ship dealer marks the selected item on its own ship too.
-void CNNInventory::MarkSelectionOnDealerShip()
-{
-    if (Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_SHIP || Dealer->m_Ship.ShipView == nullptr ||
-        GetSelectedItem() == nullptr)
-        return;
-
-    EquipDesc const* const item = GetSelectedItem();
-    Dealer->ClearSelection();
-    Dealer->m_Ship.ShipView->SelectEquipDesc(item, true);
-    Dealer->m_Ship.ShipView->SelectInstance(m_Ship.ShipView->GetSelInstance(), false);
 }
 
 // The quantity starts with the whole stack.

@@ -10,6 +10,7 @@
 #include "Common/Archetype.h"
 
 #include <list>
+#include <string>
 
 class CUIScroll;
 class CWireButtonControl;
@@ -36,7 +37,8 @@ enum BuyLimitReason
 // [Dealer] rank_requirement_in_multiplayer: the rank requirement applies in multiplayer too.
 extern bool g_DealerRankRequirementInMultiplayer;
 
-bool DealerRankRequirementApplies();
+// True when the dealers refuse something that needs the rank rankRequired.
+bool IsPlayerRankTooLow(float rankRequired);
 
 // The classes in the class lists of [Dealer] and [ShipDealer], one bit each.
 enum DealerClassBit : unsigned int
@@ -81,6 +83,11 @@ bool DealerClassStaysOnOldShip(int classType);
 // The message for a reputation that is too low. With [Dealer] show_reputation_requirement it names
 // the required reputation; feelingRequired from -1 to 1 is shown as -100 to 100.
 void SetReputationTooLowText(CWinControl* text, float feelingRequired);
+
+// The greeting of the base for the visitor of a dealer, in capitals. Empty without a base.
+std::wstring DealerWelcomeTitle(wchar_t const* dealerName);
+
+void EnableMultiLineText(CWinControl* textControl);
 
 class CNNDealer : public CNNInventory
 {
@@ -197,7 +204,10 @@ private:
                              BuyLimitReason* outReason);
     int CapToPartnerShip(int maxCount, BuyLimitReason* outReason);
     void ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float feelingRequired);
+    int ShipPriceWithEquipment() const;
     void UpdateShipDealerPrice();
+    // The goods that the base sells, in the order of the list.
+    std::list<ClientMarketGood const*> SortedMarketGoods();
     void ShowQuantityText();
     void ShowSelectionControls(bool ownSelection, bool partnerSelection, bool anySelection);
     BuyLimitReason FindMarketRefusal(TradeGoodID goodID, int maxCount, float* outRankRequired,
