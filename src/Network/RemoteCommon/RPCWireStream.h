@@ -304,6 +304,12 @@ class CFieldPacket : public CDAPacket
 {
 public:
     CFieldPacket() : CDAPacket(id) {}
+    // One value per field, in the order of the packet.
+    template<typename... ValueTypes>
+    void Set(const ValueTypes&... values)
+    {
+        static_cast<PacketType*>(this)->Fields() = std::tie(values...);
+    }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
@@ -328,57 +334,7 @@ class CScalarPacket : public CFieldPacket<CScalarPacket<id, T>, id>
 {
 public:
     auto Fields() { return std::tie(Value); }
-    void Set(T value) { Value = value; }
     T Value{};
-};
-
-// Packets of two, three or four dwords. The meaning of each one depends on the packet id.
-template<unsigned int id>
-class CDwordPairPacket : public CFieldPacket<CDwordPairPacket<id>, id>
-{
-public:
-    auto Fields() { return std::tie(First, Second); }
-    void Set(unsigned int first, unsigned int second)
-    {
-        First = first;
-        Second = second;
-    }
-    unsigned int First = 0;
-    unsigned int Second = 0;
-};
-
-template<unsigned int id>
-class CDwordTriplePacket : public CFieldPacket<CDwordTriplePacket<id>, id>
-{
-public:
-    auto Fields() { return std::tie(First, Second, Third); }
-    void Set(unsigned int first, unsigned int second, unsigned int third)
-    {
-        First = first;
-        Second = second;
-        Third = third;
-    }
-    unsigned int First = 0;
-    unsigned int Second = 0;
-    unsigned int Third = 0;
-};
-
-template<unsigned int id>
-class CDwordQuadPacket : public CFieldPacket<CDwordQuadPacket<id>, id>
-{
-public:
-    auto Fields() { return std::tie(First, Second, Third, Fourth); }
-    void Set(unsigned int first, unsigned int second, unsigned int third, unsigned int fourth)
-    {
-        First = first;
-        Second = second;
-        Third = third;
-        Fourth = fourth;
-    }
-    unsigned int First = 0;
-    unsigned int Second = 0;
-    unsigned int Third = 0;
-    unsigned int Fourth = 0;
 };
 
 template<unsigned int id>

@@ -163,19 +163,19 @@ namespace
     void HandleGFGoodSell(const CGFGoodSellPacket& packet, IServer* server, GameClientID clientID)
     {
         GFGoodSellInfo info;
-        info.BaseID = (UniverseBaseID)packet.First;
-        info.GoodID = (TradeGoodID)packet.Second;
-        info.Count = packet.Third;
+        info.BaseID = packet.BaseID;
+        info.GoodID = packet.GoodID;
+        info.Count = packet.Count;
         server->GFGoodSell(info, clientID);
     }
 
     void HandleGFGoodBuy(const CGFGoodBuyPacket& packet, IServer* server, GameClientID clientID)
     {
         GFGoodBuyInfo info;
-        info.BaseID = (UniverseBaseID)packet.First;
-        info.UnusedZero = packet.Second;
-        info.GoodID = (TradeGoodID)packet.Third;
-        info.Count = packet.Fourth;
+        info.BaseID = packet.BaseID;
+        info.UnusedZero = packet.UnusedZero;
+        info.GoodID = packet.GoodID;
+        info.Count = packet.Count;
         server->GFGoodBuy(info, clientID);
     }
 
@@ -236,7 +236,7 @@ namespace
 
     void HandleSPScanCargo(const CCargoScanPacket& packet, IServer* server, GameClientID clientID)
     {
-        server->SPScanCargo((WorldObjectID)packet.First, (WorldObjectID)packet.Second, clientID);
+        server->SPScanCargo(packet.ScannerID, packet.TargetID, clientID);
     }
 
     void HandleSetManeuver(const CSetManeuverPacket& packet, IServer* server, GameClientID clientID)
@@ -268,8 +268,7 @@ namespace
 
     void HandleCommComplete(const CCommCompletePacket& packet, IServer* server, GameClientID)
     {
-        server->CommComplete((WorldObjectID)packet.First, (WorldObjectID)packet.Second,
-                             (VoiceLineID)packet.Third, (CommResult)packet.Fourth);
+        server->CommComplete(packet.SpeakerID, packet.ListenerID, packet.LastTextID, packet.Result);
     }
 
     void HandleCreateNewCharacter(const CCreateNewCharacterPacket& packet,
@@ -292,9 +291,9 @@ namespace
     void HandleGFGoodVaporized(const CGFGoodVaporizedPacket& packet, IServer* server, GameClientID clientID)
     {
         GFGoodVaporizedInfo info;
-        info.UnusedValue1 = packet.First;
-        info.UnusedValue2 = packet.Second;
-        info.UnusedValue3 = packet.Third;
+        info.UnusedValue1 = packet.UnusedValue1;
+        info.UnusedValue2 = packet.UnusedValue2;
+        info.UnusedValue3 = packet.UnusedValue3;
         server->GFGoodVaporized(info, clientID);
     }
 
@@ -310,12 +309,12 @@ namespace
 
     void HandleLaunchComplete(const CLaunchCompletePacket& packet, IServer* server, GameClientID)
     {
-        server->LaunchComplete((WorldObjectID)packet.First, (WorldObjectID)packet.Second);
+        server->LaunchComplete(packet.BaseObjID, packet.ShipID);
     }
 
     void HandleHail(const CHailPacket& packet, IServer* server, GameClientID)
     {
-        server->Hail((WorldObjectID)packet.First, (WorldObjectID)packet.Second, (StarSystemID)packet.Third);
+        server->Hail(packet.ShipID, packet.TargetID, packet.SystemID);
     }
 
     void HandleSPRequestUseItem(const CRequestUseItemPacket& packet, IServer* server, GameClientID clientID)
@@ -329,7 +328,7 @@ namespace
 
     void HandleJumpInComplete(const CJumpInCompletePacket& packet, IServer* server, GameClientID)
     {
-        server->JumpInComplete((StarSystemID)packet.First, (WorldObjectID)packet.Second);
+        server->JumpInComplete(packet.SystemID, packet.ShipID);
     }
 
     void HandleSPRequestInvincibility(const CRequestInvincibilityPacket& packet,

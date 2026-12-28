@@ -94,7 +94,7 @@ void CClientImpl::SendServerCharSelectVerified(GameClientID clientID, const Serv
 // Retail: 0x06b34120
 void CClientImpl::SendServerSetStartRoom(GameClientID clientID, UniverseBaseID baseID, BaseRoomID roomID)
 {
-    SendPacket<CServerSetStartRoomPacket>(clientID, (unsigned int)baseID, (unsigned int)roomID);
+    SendPacket<CServerSetStartRoomPacket>(clientID, baseID, roomID);
 }
 
 // Retail: 0x06b34c00
@@ -119,7 +119,7 @@ void CClientImpl::SendServerActivateObject(GameClientID clientID, const PayloadS
 // Retail: 0x06b36450
 void CClientImpl::SendServerLand(GameClientID clientID, const ServerLandInfo& info)
 {
-    SendPacket<CServerLandPacket>(clientID, (unsigned int)info.ShipID, (unsigned int)info.DockID, (unsigned int)info.BaseID);
+    SendPacket<CServerLandPacket>(clientID, info.ShipID, info.DockID, info.BaseID);
 }
 
 // Retail: 0x06b35b40
@@ -137,7 +137,7 @@ void CClientImpl::SendServerLaunch(GameClientID clientID, const ServerLaunchInfo
 // Retail: 0x06b34170
 void CClientImpl::SendServerGFDestroyCharacter(GameClientID clientID, BaseRoomID roomID, unsigned int key)
 {
-    SendPacket<CServerGFDestroyCharacterPacket>(clientID, (unsigned int)roomID, key);
+    SendPacket<CServerGFDestroyCharacterPacket>(clientID, roomID, key);
 }
 
 // Retail: 0x06b34210
@@ -155,7 +155,7 @@ void CClientImpl::SendServerGFScriptBehavior(GameClientID clientID, const unsign
 // Retail: 0x06b342a0
 void CClientImpl::SendServerGFDestroyScriptBehavior(GameClientID clientID, BaseRoomID roomID, unsigned int behaviorID)
 {
-    SendPacket<CServerGFDestroyScriptBehaviorPacket>(clientID, (unsigned int)roomID, behaviorID);
+    SendPacket<CServerGFDestroyScriptBehaviorPacket>(clientID, roomID, behaviorID);
 }
 
 // Retail: 0x06b342f0
@@ -173,7 +173,7 @@ void CClientImpl::SendServerGFUpdateAmbientScript(GameClientID clientID, const u
 // Retail: 0x06b34380
 void CClientImpl::SendServerGFDestroyAmbientScript(GameClientID clientID, BaseRoomID roomID, unsigned int key)
 {
-    SendPacket<CServerGFDestroyAmbientScriptPacket>(clientID, (unsigned int)roomID, key);
+    SendPacket<CServerGFDestroyAmbientScriptPacket>(clientID, roomID, key);
 }
 
 // Retail: 0x06b343d0
@@ -185,7 +185,7 @@ void CClientImpl::SendServerGFCompleteAmbientScriptList(GameClientID clientID, B
 // Retail: 0x06b34410
 void CClientImpl::SendServerGFDestroyMissionComputer(GameClientID clientID, UniverseBaseID baseID, unsigned int key)
 {
-    SendPacket<CServerGFDestroyMissionComputerPacket>(clientID, (unsigned int)baseID, key);
+    SendPacket<CServerGFDestroyMissionComputerPacket>(clientID, baseID, key);
 }
 
 // Retail: 0x06b34460
@@ -203,7 +203,7 @@ void CClientImpl::SendServerGFCompleteMissionComputerList(GameClientID clientID,
 // Retail: 0x06b34580
 void CClientImpl::SendServerGFDestroyNewsBroadcast(GameClientID clientID, UniverseBaseID baseID, unsigned int key)
 {
-    SendPacket<CServerGFDestroyNewsBroadcastPacket>(clientID, (unsigned int)baseID, key);
+    SendPacket<CServerGFDestroyNewsBroadcastPacket>(clientID, baseID, key);
 }
 
 // Retail: 0x06b345d0
@@ -435,7 +435,7 @@ void CClientImpl::SendServerRepairObject(GameClientID clientID, const ServerRepa
 // Retail: 0x06b36320
 void CClientImpl::SendServerSystemSwitchOut(GameClientID clientID, const ServerSystemSwitchOutInfo& info)
 {
-    SendPacket<CServerSystemSwitchOutPacket>(clientID, (unsigned int)info.ShipID, (unsigned int)info.GateID);
+    SendPacket<CServerSystemSwitchOutPacket>(clientID, info.ShipID, info.GateID);
 }
 
 // Retail: 0x06b35bf0
@@ -509,7 +509,7 @@ void CClientImpl::SendServerSetMissionSuccesses(GameClientID clientID, int numSu
 // Retail: 0x06b35ef0
 void CClientImpl::SendServerScanNotify(GameClientID clientID, WorldObjectID scannerID, TradeGoodID goodID)
 {
-    SendPacket<CServerScanNotifyPacket>(clientID, (unsigned int)scannerID, (unsigned int)goodID);
+    SendPacket<CServerScanNotifyPacket>(clientID, scannerID, goodID);
 }
 
 // X and Y of the orientation are exchanged in the packet.

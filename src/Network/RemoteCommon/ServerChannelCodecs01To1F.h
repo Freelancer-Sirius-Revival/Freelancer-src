@@ -77,10 +77,24 @@ public:
     unsigned int ActivateParam = 0; // index of the activate state (IClientArgs.h)
 };
 
-// 0x0b: the ship, dock and base ids in that order.
-using CServerLandPacket = CDwordTriplePacket<FLPACKET_SERVER_LAND>;
-// 0x0d: the base id, then the room id.
-using CServerSetStartRoomPacket = CDwordPairPacket<FLPACKET_SERVER_SETSTARTROOM>;
+// 0x0b.
+class CServerLandPacket : public CFieldPacket<CServerLandPacket, FLPACKET_SERVER_LAND>
+{
+public:
+    auto Fields() { return std::tie(ShipID, DockID, BaseID); }
+    WorldObjectID ShipID = NO_OBJECT_ID;
+    WorldObjectID DockID = NO_OBJECT_ID; // the object docked with
+    UniverseBaseID BaseID = NO_BASE_ID;
+};
+
+// 0x0d.
+class CServerSetStartRoomPacket : public CFieldPacket<CServerSetStartRoomPacket, FLPACKET_SERVER_SETSTARTROOM>
+{
+public:
+    auto Fields() { return std::tie(BaseID, RoomID); }
+    UniverseBaseID BaseID = NO_BASE_ID;
+    BaseRoomID RoomID = NO_ROOM_ID;
+};
 
 // One dword each.
 using CServerGFCompleteNewsBroadcastListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, UniverseBaseID>;
@@ -89,12 +103,21 @@ using CServerGFCompleteMissionComputerListPacket = CScalarPacket<FLPACKET_SERVER
 using CServerGFCompleteScriptBehaviorListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, BaseRoomID>;
 using CServerGFCompleteAmbientScriptListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, BaseRoomID>;
 
-// The base or room id, then the key of the entry to remove.
-using CServerGFDestroyNewsBroadcastPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYNEWSBROADCAST>;
-using CServerGFDestroyCharacterPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYCHARACTER>;
-using CServerGFDestroyMissionComputerPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER>;
-using CServerGFDestroyScriptBehaviorPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR>;
-using CServerGFDestroyAmbientScriptPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT>;
+// The base or room, then the key of the entry to remove.
+template<unsigned int id, typename PlaceType>
+class CServerGFDestroyPacket : public CFieldPacket<CServerGFDestroyPacket<id, PlaceType>, id>
+{
+public:
+    auto Fields() { return std::tie(PlaceID, Key); }
+    PlaceType PlaceID{};
+    unsigned int Key = 0;
+};
+
+using CServerGFDestroyNewsBroadcastPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYNEWSBROADCAST, UniverseBaseID>;
+using CServerGFDestroyCharacterPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYCHARACTER, BaseRoomID>;
+using CServerGFDestroyMissionComputerPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER, UniverseBaseID>;
+using CServerGFDestroyScriptBehaviorPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR, BaseRoomID>;
+using CServerGFDestroyAmbientScriptPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT, BaseRoomID>;
 
 using CServerGFScriptBehaviorPacket = CServerBlobPacket<FLPACKET_SERVER_GFSCRIPTBEHAVIOR>;
 using CServerGFUpdateMissionComputerPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER>;

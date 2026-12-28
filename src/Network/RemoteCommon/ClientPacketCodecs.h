@@ -60,16 +60,79 @@ using CAbortMissionPacket = CScalarPacket<FLPACKET_CLIENT_ABORT_MISSION, unsigne
 using CRTCDonePacket = CScalarPacket<FLPACKET_CLIENT_RTCDONE, unsigned int>;
 using CMissionSaveBPacket = CScalarPacket<FLPACKET_CLIENT_MISSIONSAVEB, unsigned int>;
 
-using CLaunchCompletePacket = CDwordPairPacket<FLPACKET_CLIENT_LAUNCHCOMPLETE>;
-using CJumpInCompletePacket = CDwordPairPacket<FLPACKET_CLIENT_JUMPINCOMPLETE>;
-using CGFGoodSellPacket = CDwordTriplePacket<FLPACKET_CLIENT_GFGOODSELL>;
-using CHailPacket = CDwordTriplePacket<FLPACKET_CLIENT_HAIL>;
-using CGFGoodBuyPacket = CDwordQuadPacket<FLPACKET_CLIENT_GFGOODBUY>;
-using CCommCompletePacket = CDwordQuadPacket<FLPACKET_CLIENT_COMMCOMPLETE>;
+class CLaunchCompletePacket : public CFieldPacket<CLaunchCompletePacket, FLPACKET_CLIENT_LAUNCHCOMPLETE>
+{
+public:
+    auto Fields() { return std::tie(BaseObjID, ShipID); }
+    WorldObjectID BaseObjID = NO_OBJECT_ID;
+    WorldObjectID ShipID = NO_OBJECT_ID;
+};
+
+class CJumpInCompletePacket : public CFieldPacket<CJumpInCompletePacket, FLPACKET_CLIENT_JUMPINCOMPLETE>
+{
+public:
+    auto Fields() { return std::tie(SystemID, ShipID); }
+    StarSystemID SystemID = NO_SYSTEM_ID;
+    WorldObjectID ShipID = NO_OBJECT_ID;
+};
+
+class CGFGoodSellPacket : public CFieldPacket<CGFGoodSellPacket, FLPACKET_CLIENT_GFGOODSELL>
+{
+public:
+    auto Fields() { return std::tie(BaseID, GoodID, Count); }
+    UniverseBaseID BaseID = NO_BASE_ID;
+    TradeGoodID GoodID = NO_GOOD_ID;
+    unsigned int Count = 0;
+};
+
+class CHailPacket : public CFieldPacket<CHailPacket, FLPACKET_CLIENT_HAIL>
+{
+public:
+    auto Fields() { return std::tie(ShipID, TargetID, SystemID); }
+    WorldObjectID ShipID = NO_OBJECT_ID;
+    WorldObjectID TargetID = NO_OBJECT_ID;
+    StarSystemID SystemID = NO_SYSTEM_ID;
+};
+
+class CGFGoodBuyPacket : public CFieldPacket<CGFGoodBuyPacket, FLPACKET_CLIENT_GFGOODBUY>
+{
+public:
+    auto Fields() { return std::tie(BaseID, UnusedZero, GoodID, Count); }
+    UniverseBaseID BaseID = NO_BASE_ID;
+    unsigned int UnusedZero = 0;
+    TradeGoodID GoodID = NO_GOOD_ID;
+    unsigned int Count = 0;
+};
+
+class CCommCompletePacket : public CFieldPacket<CCommCompletePacket, FLPACKET_CLIENT_COMMCOMPLETE>
+{
+public:
+    auto Fields() { return std::tie(SpeakerID, ListenerID, LastTextID, Result); }
+    WorldObjectID SpeakerID = NO_OBJECT_ID;
+    WorldObjectID ListenerID = NO_OBJECT_ID;
+    VoiceLineID LastTextID{};
+    CommResult Result{};
+};
 
 using CDockPacket = CScalarPacket<FLPACKET_CLIENT_DOCK, UniverseBaseID>;
-using CCargoScanPacket = CDwordPairPacket<FLPACKET_CLIENT_CARGOSCAN>;
-using CGFGoodVaporizedPacket = CDwordTriplePacket<FLPACKET_CLIENT_GFGOODVAPORIZED>;
+
+class CCargoScanPacket : public CFieldPacket<CCargoScanPacket, FLPACKET_CLIENT_CARGOSCAN>
+{
+public:
+    auto Fields() { return std::tie(ScannerID, TargetID); }
+    WorldObjectID ScannerID = NO_OBJECT_ID;
+    WorldObjectID TargetID = NO_OBJECT_ID;
+};
+
+// Nothing is known about the three values.
+class CGFGoodVaporizedPacket : public CFieldPacket<CGFGoodVaporizedPacket, FLPACKET_CLIENT_GFGOODVAPORIZED>
+{
+public:
+    auto Fields() { return std::tie(UnusedValue1, UnusedValue2, UnusedValue3); }
+    unsigned int UnusedValue1 = 0;
+    unsigned int UnusedValue2 = 0;
+    unsigned int UnusedValue3 = 0;
+};
 
 class CMunitionCollisionPacket : public CFieldPacket<CMunitionCollisionPacket, FLPACKET_CLIENT_MUNCOLLISION>
 {

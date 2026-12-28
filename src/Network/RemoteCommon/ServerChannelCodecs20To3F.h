@@ -18,8 +18,14 @@ public:
 using CServerSetEquipmentPacket = CServerEquipListPacket<FLPACKET_SERVER_SETEQUIPMENT>;
 using CServerSetCargoPacket = CServerEquipListPacket<FLPACKET_SERVER_SETCARGO>;
 
-// 0x21: the ship and the jump object.
-using CServerSystemSwitchOutPacket = CDwordPairPacket<FLPACKET_SERVER_SYSTEM_SWITCH_OUT>;
+// 0x21.
+class CServerSystemSwitchOutPacket : public CFieldPacket<CServerSystemSwitchOutPacket, FLPACKET_SERVER_SYSTEM_SWITCH_OUT>
+{
+public:
+    auto Fields() { return std::tie(ShipID, GateID); }
+    WorldObjectID ShipID = NO_OBJECT_ID;
+    WorldObjectID GateID = NO_OBJECT_ID; // the jump object the ship leaves through
+};
 
 // 0x27.
 class CServerRequestCreateShipRespPacket : public CFieldPacket<CServerRequestCreateShipRespPacket, FLPACKET_SERVER_REQUESTCREATESHIPRESP>
@@ -40,16 +46,14 @@ public:
     float Attitude = 0.0f;       // the change, for Reputation::Vibe::AdjustAttitude
 };
 
-// 0x2f: the item id, the count and the result of the removal.
-class CServerSetRemoveItemPacket : public CDwordTriplePacket<FLPACKET_SERVER_SETREMOVEITEM>
+// 0x2f.
+class CServerSetRemoveItemPacket : public CFieldPacket<CServerSetRemoveItemPacket, FLPACKET_SERVER_SETREMOVEITEM>
 {
 public:
-    CServerSetRemoveItemPacket()
-    {
-        First = 0;
-        Second = 0xffffffff;
-        Third = 0xffffffff;
-    }
+    auto Fields() { return std::tie(ItemID, Count, RemoveResult); }
+    unsigned int ItemID = 0;
+    unsigned int Count = 0xffffffff;
+    unsigned int RemoveResult = 0xffffffff;
 };
 
 // 0x30, 0x3e and 0x3f.
@@ -60,8 +64,14 @@ using CServerSetMissionSuccessesPacket = CScalarPacket<FLPACKET_SERVER_SETMISSIO
 // 0x23.
 using CSetShipArchPacket = CScalarPacket<FLPACKET_SERVER_SETSHIPARCH, GameArchetypeID>;
 
-// 0x39: the ship that scans and the id of the good.
-using CServerScanNotifyPacket = CDwordPairPacket<FLPACKET_SERVER_SCANNOTIFY>;
+// 0x39.
+class CServerScanNotifyPacket : public CFieldPacket<CServerScanNotifyPacket, FLPACKET_SERVER_SCANNOTIFY>
+{
+public:
+    auto Fields() { return std::tie(ScannerID, GoodID); }
+    WorldObjectID ScannerID = NO_OBJECT_ID;
+    TradeGoodID GoodID = NO_GOOD_ID;
+};
 
 // 0x20 and 0x26.
 using CServerGFMissionVendorAcceptancePacket = CServerBlobPacket<FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE>;
