@@ -1,4 +1,4 @@
-Freelancer Decomp 1.2.1
+Freelancer Decomp 1.3
 
 Freelancer Decomp is the client, dedicated server and engine of Freelancer, rebuilt in C++.
 You need an installed copy of Freelancer for the game data and original text resources.
@@ -17,7 +17,7 @@ Installation
    matching files and keep the other files in place. If a mod has changed EXE\freelancer.ini,
    for example with DLL lines under [Resources], add its lines to the new file.
 3. Start EXE\freelancer.exe to play or EXE\FLServer.exe to host a dedicated server.
-   The game shows DECOMP 1.2.1 in the main menu.
+   The game shows DECOMP 1.3 in the main menu.
 
 To switch back, start the original installation or restore your EXE.original backup.
 

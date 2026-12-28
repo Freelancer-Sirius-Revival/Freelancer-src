@@ -114,6 +114,15 @@ namespace
     constexpr unsigned MULTIPLAYER_BUTTON = 2;
 
     CTypeSelect s_TypeSelect;
+
+    // "1.3", with the third number only when it is not 0.
+    std::wstring DecompVersionText()
+    {
+        std::wstring text = std::to_wstring(DecompVersion::MAJOR) + L"." + std::to_wstring(DecompVersion::MINOR);
+        if (DecompVersion::PATCH != 0)
+            text += L"." + std::to_wstring(DecompVersion::PATCH);
+        return text;
+    }
 } // namespace
 
 // Each button arrives 0.1 later than the one above it.
@@ -263,8 +272,7 @@ void CTypeSelect::BuildVersion()
 
     wchar_t decompVersion[0x100];
     swprintf(decompVersion, _countof(decompVersion),
-             DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersion::MAJOR,
-             DecompVersion::MINOR, DecompVersion::PATCH);
+             DecompStrings::Get(DecompStrings::MENU_VERSION_SUFFIX), DecompVersionText().c_str());
     versionText->SetText((GameVersionText() + decompVersion).c_str());
 }
 

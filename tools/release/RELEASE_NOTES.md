@@ -1,4 +1,4 @@
-# Freelancer Decomp 1.2.1
+# Freelancer Decomp 1.3
 
 Changes since 1.2
 

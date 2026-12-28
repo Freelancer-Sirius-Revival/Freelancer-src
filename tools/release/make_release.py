@@ -1,6 +1,6 @@
 r"""Builds the release archive of the decomp from the manifest in this folder.
 
-    python -I tools/release/make_release.py --version 1.2.1 --out <folder> [--dry-run]
+    python -I tools/release/make_release.py --version 1.3 --out <folder> [--dry-run]
 
 The manifest (tools/release/manifest.txt) names every file of the archive: one line per file, the
 source path relative to the repository root and the path in the archive. A file that is not in
@@ -348,7 +348,7 @@ def build_zip(files, documents, stamp, comment):
 
 def main():
     ap = argparse.ArgumentParser(description="Build the release archive from tools/release/manifest.txt.")
-    ap.add_argument("--version", required=True, help="the version, as in DecompVersion.h (e.g. 1.2.1, or 1.3 for 1.3.0)")
+    ap.add_argument("--version", required=True, help="the version, as in DecompVersion.h (e.g. 1.3 for 1.3.0, or 1.3.1)")
     ap.add_argument("--out", required=True, help="the folder the archive is written to")
     ap.add_argument("--dry-run", action="store_true", help="check and list, write nothing")
     args = ap.parse_args()
