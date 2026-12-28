@@ -234,7 +234,7 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
 
     SetpointProperties props;
     props.ExtractFromName(m_Name.c_str());
-    props.SetSegment(segment);
+    props.SetName(segment);
     char const* const mapped = props.CombineToName();
     // Null if the name of the script is no setpoint name.
     SetpointInfo const* const info =
@@ -317,7 +317,7 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
 
     SetpointProperties props;
     props.ExtractFromName(m_Name.c_str());
-    props.SetSegment(segment);
+    props.SetName(segment);
     char const* const mapped = props.CombineToName();
     // Null if the name of the script is no setpoint name.
     RoomCameraInfo const* const info =
@@ -413,8 +413,7 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
 
     object->LightGroup = snap->LtGrp;
     object->Layer = snap->SrtGrp;
-    object->RenderMode = (RoomRenderMode)ThornGetRenderType(
-        static_cast<ThornEntity const*>(snap));
+    object->RenderMode = (RoomRenderMode)ThornGetRenderType(snap);
     return compound;
 }
 

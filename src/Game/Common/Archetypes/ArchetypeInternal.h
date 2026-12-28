@@ -43,6 +43,10 @@ namespace Archetype
 
         // False for an unknown name, which leaves outValue as it is.
         bool TryLookupHPType(char const* name, unsigned* outValue);
+        // Adds the hardpoint types of the line to out. Unknown names are left out.
+        void ReadHPTypes(INIReader& reader, std::vector<unsigned>& out);
+        // "fuse, start offset, hit point threshold"
+        GroupFuse ReadGroupFuse(INIReader& reader);
 
         // Reads the "loot_appearance" key. False for any other key.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);

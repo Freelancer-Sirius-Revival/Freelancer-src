@@ -645,14 +645,7 @@ namespace Archetype
         if (!reader.IsValue("hp_shield_type"))
             return false;
 
-        unsigned index = 0;
-        while (!reader.IsValueEmpty(index))
-        {
-            unsigned value = 0;
-            if (TryLookupHPType(reader.GetValueString(index), &value))
-                HPShieldTypes.push_back(value);
-            index += 1;
-        }
+        ReadHPTypes(reader, HPShieldTypes);
         return true;
     }
 

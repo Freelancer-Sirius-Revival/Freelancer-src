@@ -56,19 +56,23 @@ namespace
         }
         else if (reader.IsValue("equipment"))
         {
-            WarnWithoutRecords(Archetype::LoadEquipment(GetDataPath(reader).c_str(), false, factory), "EQUIPMENT", reader);
+            WarnWithoutRecords(Archetype::LoadEquipment(GetDataPath(reader).c_str(), false, factory),
+                               "EQUIPMENT", reader);
         }
         else if (reader.IsValue("solar"))
         {
-            WarnWithoutRecords(Archetype::LoadSolar(GetDataPath(reader).c_str(), false, factory), "SOLAR", reader);
+            WarnWithoutRecords(Archetype::LoadSolar(GetDataPath(reader).c_str(), false, factory),
+                               "SOLAR", reader);
         }
         else if (reader.IsValue("ships"))
         {
-            WarnWithoutRecords(Archetype::LoadShips(GetDataPath(reader).c_str(), false, factory), "SHIPS", reader);
+            WarnWithoutRecords(Archetype::LoadShips(GetDataPath(reader).c_str(), false, factory),
+                               "SHIPS", reader);
         }
         else if (reader.IsValue("asteroids"))
         {
-            WarnWithoutRecords(Archetype::LoadAsteroids(GetDataPath(reader).c_str(), factory), "ASTEROIDS", reader);
+            WarnWithoutRecords(Archetype::LoadAsteroids(GetDataPath(reader).c_str(), factory),
+                               "ASTEROIDS", reader);
         }
         else if (reader.IsValue("loadouts"))
         {
@@ -104,7 +108,8 @@ namespace
         }
         else if (reader.IsValue("explosions"))
         {
-            WarnWithoutRecords(Archetype::LoadSimples(GetDataPath(reader).c_str(), false, factory), "Explosion", reader);
+            WarnWithoutRecords(Archetype::LoadSimples(GetDataPath(reader).c_str(), false, factory),
+                               "Explosion", reader);
         }
         else if (reader.IsValue("fuses"))
         {

@@ -48,7 +48,7 @@ public:
 
     // The first two of outLevels are from 0 to 3, the third is 1 in a nebula. Returns 0 in a zone
     // with damage, else 1.
-    int QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels);
+    bool QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels);
 
     // Chooses by the attack preferences, null if none fits. outWeaponFlags gets the weapons for it.
     AITarget* SelectAttackCandidate(AITarget** candidates, int candidateCount,

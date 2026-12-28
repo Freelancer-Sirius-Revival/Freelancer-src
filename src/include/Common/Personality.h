@@ -292,8 +292,7 @@ public:
         uint8_t  BreakApartFormationOnEvadeBreak;
         float    BreakFormationOnEvadeBreakTime;
         uint8_t  RegroupFormationOnEvadeBreak;
-        // 0 BREAK_AWAY_FROM_CENTER, 1 BREAK_AWAY_FROM_CENTER_AFTERBURNER, 2 BRAKE_REVERSE, 3
-        // OUTRUN, 5 NOTHING.
+        // A FORMATION_EXIT_ value.
         int32_t  FormationExitMode;
         float    FormationExitTopTurnBreakAwayThrottle;
         float    FormationExitRollOutrunThrottle;

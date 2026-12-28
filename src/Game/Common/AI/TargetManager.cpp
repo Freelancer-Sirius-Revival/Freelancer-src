@@ -61,9 +61,9 @@ namespace
 } // namespace
 
 // The zones within ZONE_PROBE_RADIUS. outLevels gets two levels from 0 to 3, and 1 for a nebula.
-// Returns 0 in a zone with damage.
+// False in a zone with damage. outLevels then stays as it is.
 // Retail: 0x062ed670
-int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels)
+bool TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels)
 {
     Vector const& pos = probeSrc->GetPosition();
 
@@ -77,7 +77,7 @@ int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out
 
     if ((mask & Universe::ZONE_PROP_DAMAGE) != 0)
     {
-        return 0;
+        return false;
     }
 
     outLevels[0] = 0;
@@ -90,7 +90,7 @@ int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out
     if (mask & 0x10) outLevels[1] = 2;
     if (mask & 0x20) outLevels[1] = 3;
     if (mask & Universe::ZONE_PROP_NEBULA) outLevels[2] = 1;
-    return 1;
+    return true;
 }
 
 // Tells the content about the change. m_AnchorPosition is where the fight began.
@@ -652,7 +652,7 @@ bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
 bool TargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 {
     int ambientFlags[3] = { 0, 0, 0 };
-    if (QueryZonePropertyLevels(object, ambientFlags) == 0)
+    if (!QueryZonePropertyLevels(object, ambientFlags))
         return false;
     return ClassifyZoneLevelTier(ambientFlags) <= m_Owner->PersonalityData.JobParams.FieldTargetingMode;
 }

@@ -128,6 +128,25 @@ namespace Archetype
             return true;
         }
 
+        void ReadHPTypes(INIReader& reader, std::vector<unsigned>& out)
+        {
+            for (unsigned index = 0; !reader.IsValueEmpty(index); ++index)
+            {
+                unsigned value = 0;
+                if (TryLookupHPType(reader.GetValueString(index), &value))
+                    out.push_back(value);
+            }
+        }
+
+        GroupFuse ReadGroupFuse(INIReader& reader)
+        {
+            GroupFuse fuse;
+            fuse.Fuse.ID = CreateID(reader.GetValueString(0));
+            fuse.StartOffset = reader.GetValueFloat(1);
+            fuse.HitPointThreshold = reader.GetValueFloat(2);
+            return fuse;
+        }
+
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out)
         {
             if (!reader.IsValue("loot_appearance"))
@@ -763,37 +782,37 @@ namespace Archetype
     }
 
     // Retail: 0x062f3310
-    void __cdecl EnumShips(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumShips(CArchEnumerator* enumerator)
     {
         g_ShipDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062f3dc0
-    void __cdecl EnumSolars(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumSolars(CArchEnumerator* enumerator)
     {
         g_SolarDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062f9690
-    void __cdecl EnumEquipment(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumEquipment(CArchEnumerator* enumerator)
     {
         g_EquipmentDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062f12e0
-    void __cdecl EnumSimples(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumSimples(CArchEnumerator* enumerator)
     {
         g_SimpleDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062fa8a0
-    void __cdecl EnumAsteroids(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumAsteroids(CArchEnumerator* enumerator)
     {
         g_AsteroidDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062fa910
-    void __cdecl EnumDynamicAsteroids(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumDynamicAsteroids(CArchEnumerator* enumerator)
     {
         g_DynamicAsteroidDB.Enumerate(enumerator);
     }

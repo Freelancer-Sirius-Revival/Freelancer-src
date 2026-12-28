@@ -29,6 +29,17 @@ namespace
     constexpr float LEAD_REFERENCE_ANGLE = 0.35f;
 } // namespace
 
+// Helpers local to this file.
+namespace
+{
+    // An NPC always banks in a turn, a player only with a level camera.
+    bool BanksInTurns(SystemManager* sys, IBehaviorManager const* manager)
+    {
+        return !sys->SelfTarget.Iface->IsPlayer() ||
+               (manager->GetCameraLevelStatus() && sys->Thrust.CheckSteeringGate());
+    }
+} // namespace
+
 // Retail: 0x062d6750
 CFaceIdea::CFaceIdea()
     : CBaseIdea()
@@ -274,10 +285,7 @@ IdeaResult CFaceIdea::Update(float /*deltaTime*/)
         // Turns by m_Axis alone, without a target.
         workingFrame = *IfaceOrientation(sys);
 
-        bool banked = !sys->SelfTarget.Iface->IsPlayer();
-        if (!banked)
-            banked = manager->GetCameraLevelStatus() && sys->Thrust.CheckSteeringGate();
-        if (banked)
+        if (BanksInTurns(sys, manager))
         {
             steerVector = m_Axis;
             Vector const up = manager->GetShipUpDirection();
@@ -307,12 +315,7 @@ IdeaResult CFaceIdea::Update(float /*deltaTime*/)
 
     steerVector = TurnHelper::GetAngularThrottle(*IfaceOrientation(sys), throttleFrame, &m_RemainingAngle);
 
-    // An NPC always banks in a turn, a player only with a level camera.
-    bool refreshBankedFrame = sys->SelfTarget.Iface->IsPlayer() && manager->GetCameraLevelStatus() &&
-                               sys->Thrust.CheckSteeringGate();
-    if (!refreshBankedFrame)
-        refreshBankedFrame = !sys->SelfTarget.Iface->IsPlayer();
-    if (refreshBankedFrame)
+    if (BanksInTurns(sys, manager))
     {
         Vector const up = manager->GetShipUpDirection();
         ComputeBankedSteeringFrame(&sys->SelfTarget, up, throttleFrame,

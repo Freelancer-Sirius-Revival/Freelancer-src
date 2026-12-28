@@ -88,6 +88,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     fclose(file);
 }
 
+// Frees the graphs that ships already use. They need a new SetStateGraph afterwards.
 // Retail: 0x062df580
 void __cdecl pub::StateGraph::RefreshStateGraph()
 {

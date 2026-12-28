@@ -9,20 +9,6 @@
 #include "Csys.h"
 #include "Thorn/Thorn.h"
 
-// Common's names for the entity record of thorn.dll and its property tails.
-struct ThornEntity : ThornEntitySnap
-{
-};
-
-struct ThornLightProperties : ThornLightProps
-{
-};
-
-// fovh, near, far, aspect.
-struct ThornCameraProperties : ThornCameraProps
-{
-};
-
 // The user property key of the entity at index. Null or false without one.
 COMMON_API char const* __cdecl ThornGetUserString(IScriptEngine* engine, int index, char const* key);
 COMMON_API bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char const* key,
@@ -30,7 +16,7 @@ COMMON_API bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char c
 COMMON_API bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key,
                                           float* out);
 // 0 for a mesh, 1 for a star sphere, 2 for a backdrop.
-COMMON_API unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity);
+COMMON_API unsigned long __cdecl ThornGetRenderType(ThornEntitySnap const* entity);
 // Null without a path or a file. ThornScriptDestroy releases the engine.
 COMMON_API IScriptEngine* __cdecl ThornScriptLoad(char const* path);
 // Also sets the pointer to null.

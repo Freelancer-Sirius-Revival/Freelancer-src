@@ -76,6 +76,26 @@ namespace
     constexpr double BLEND_PARALLEL_COSINE = 0.999;
 } // namespace
 
+// Helpers local to this file.
+namespace
+{
+    // The square of the distance in metres to the surface of the box, negative inside.
+    double SignedDistanceSqToBox(ZoneFrame const& box, Vector const& point)
+    {
+        Vector const delta = point - box.xform.translation;
+        Vector const local = InverseRotateVector(box.xform.rotation, delta);
+
+        Vector clamped;
+        bool const isOutside = box.ClampPointToBoxSurface(&local, &clamped);
+
+        float const dx = local.x - clamped.x;
+        float const dy = local.y - clamped.y;
+        float const dz = local.z - clamped.z;
+        double const distanceSq = ((double)dy * dy + (double)dz * dz) + (double)dx * dx;
+        return isOutside ? distanceSq : -distanceSq;
+    }
+} // namespace
+
 // Retail: 0x062db7a0
 void PathfindManager::ObstacleReaction::ResetState()
 {
@@ -451,24 +471,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
     }
     else if (m_Zone.Mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
     {
-        ZoneFrame const* const box = &m_Zone.Box;
-        Vector const* const boxCenter = &m_Zone.Box.xform.translation;
-
-        Vector delta = *probePoint - *boxCenter;
-
-        Vector local = InverseRotateVector(m_Zone.Box.xform.rotation, delta);
-
-        Vector clamped;
-        bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
-
-        float const dx = local.x - clamped.x;
-        float const dy = local.y - clamped.y;
-        float const dz = local.z - clamped.z;
-        double signedSq = ((double)dy * dy + (double)dz * dz) + (double)dx * dx;
-        if (!wasOutside)
-            signedSq = -signedSq;
-
-        inside = (signedSq < 0.0f);
+        inside = SignedDistanceSqToBox(m_Zone.Box, *probePoint) < 0.0f;
     }
     else if (m_Zone.Mode == pub::AI::CSetZoneBehaviorParams::ZONE_OBJECT)
     {
@@ -542,26 +545,10 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     }
     else if (mode == pub::AI::CSetZoneBehaviorParams::ZONE_BOX)
     {
-        ZoneFrame const* const box = &m_Zone.Box;
-        Vector const* const boxCenter = &m_Zone.Box.xform.translation;
-
-        Vector delta = ownerPos - *boxCenter;
-
-        Vector local = InverseRotateVector(m_Zone.Box.xform.rotation, delta);
-
-        Vector clamped;
-        bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
-
-        float const dx = local.x - clamped.x;
-        float const dy = local.y - clamped.y;
-        float const dz = local.z - clamped.z;
-        double signedSq = ((double)dy * dy + (double)dz * dz) + (double)dx * dx;
-        if (!wasOutside)
-            signedSq = -signedSq;
-
+        double const signedSq = SignedDistanceSqToBox(m_Zone.Box, ownerPos);
         boundaryDistance = (signedSq > 0.0f) ? (float)std::sqrt(signedSq) : 0.0f;
 
-        dir = *boxCenter - ownerPos;
+        dir = m_Zone.Box.xform.translation - ownerPos;
         NormalizeX87(dir);
     }
 

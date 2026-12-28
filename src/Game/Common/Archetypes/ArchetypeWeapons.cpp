@@ -35,9 +35,8 @@ namespace Archetype
         unsigned LookupHPType(char const* name)
         {
             unsigned value = HP_TYPE_GUN;
-            if (TryLookupHPType(name, &value))
-                return value;
-            return HP_TYPE_GUN;
+            TryLookupHPType(name, &value);
+            return value;
         }
 
         // The guns whose missing projectile has been logged.
@@ -198,14 +197,7 @@ namespace Archetype
         if (!reader.IsValue("hp_gun_type"))
             return false;
 
-        unsigned index = 0;
-        while (!reader.IsValueEmpty(index))
-        {
-            unsigned hpType = 0;
-            if (TryLookupHPType(reader.GetValueString(index), &hpType))
-                HPGunTypes.push_back(hpType);
-            index += 1;
-        }
+        ReadHPTypes(reader, HPGunTypes);
         return true;
     }
 

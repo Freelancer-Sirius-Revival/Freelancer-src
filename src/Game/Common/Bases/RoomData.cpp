@@ -294,7 +294,7 @@ void RoomData::ReadSetScript(char const* relPath)
     int const entityCount = (int)engine->GetEntityCount();
     for (int index = 0; index < entityCount; ++index)
     {
-        ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+        ThornEntitySnap const* const entity = engine->GetEntityDesc(index);
         Csys frame;
         CsysFromPosOrient(frame, entity->Pos, entity->Orient);
         char const* const name = entity->Name;
@@ -307,8 +307,7 @@ void RoomData::ReadSetScript(char const* relPath)
         else if (type == THORN_ENTITY_CAMERA)
         {
             // A camera is a setpoint as well.
-            AddSetScriptCamera(frame, name,
-                               static_cast<ThornCameraProperties const*>(&entity->Camera));
+            AddSetScriptCamera(frame, name, entity->Camera);
             AddSetScriptSetpoint(frame, name);
         }
         else if (type == THORN_ENTITY_LIGHT)
@@ -343,7 +342,7 @@ void RoomData::ReadSetScript(char const* relPath)
 }
 
 // Two lights have a name with a meaning. The others become lights of the room.
-void RoomData::ReadSetScriptLight(Csys const& frame, ThornEntity const* entity)
+void RoomData::ReadSetScriptLight(Csys const& frame, ThornEntitySnap const* entity)
 {
     ThornLightProps const& blob = entity->Light;
     Vector blobDirection = blob.Direction;
@@ -373,7 +372,7 @@ void RoomData::ReadSetScriptLight(Csys const& frame, ThornEntity const* entity)
     }
     else if (blob.On != 0)
     {
-        AddSetScriptLight(frame, static_cast<ThornLightProperties const*>(&blob), entity->LtGrp);
+        AddSetScriptLight(frame, blob, entity->LtGrp);
     }
 }
 
@@ -857,20 +856,19 @@ void RoomData::ReadFlashLightLineBlock(INIReader* reader)
 }
 
 // Retail: 0x06275960
-void RoomData::AddSetScriptLight(Csys const& frame, ThornLightProperties const* props,
-                                 unsigned char type)
+void RoomData::AddSetScriptLight(Csys const& frame, ThornLightProps const& props, unsigned char type)
 {
     RoomLightInfo* const light = AppendRoomRecord(Lights);
     light->Frame = frame;
-    light->Direction = props->Direction;
-    light->D3d = props->D3d;
+    light->Direction = props.Direction;
+    light->D3d = props.D3d;
     light->Type = type;
 }
 
 // Retail: 0x062759b0
 void RoomData::AddSetScriptProp(IScriptEngine* engine, int index, Csys const& frame, char const* relPath)
 {
-    ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+    ThornEntitySnap const* const entity = engine->GetEntityDesc(index);
     unsigned const flags = (unsigned)entity->Flags;
 
     char const* const categoryName = ThornGetUserString(engine, index, "category");
@@ -905,15 +903,14 @@ void RoomData::AddSetScriptProp(IScriptEngine* engine, int index, Csys const& fr
 }
 
 // Retail: 0x06275a50
-void RoomData::AddSetScriptCamera(Csys const& frame, char const* name,
-                                  ThornCameraProperties const* camProps)
+void RoomData::AddSetScriptCamera(Csys const& frame, char const* name, ThornCameraProps const& props)
 {
     RoomCameraInfo* const info = AppendRoomRecord(Cameras);
     info->Name = name;
     info->Frame = frame;
-    info->Fov = camProps->Fovh;
-    info->NearPlane = camProps->NearPlane;
-    info->FarPlane = camProps->FarPlane;
+    info->Fov = props.Fovh;
+    info->NearPlane = props.NearPlane;
+    info->FarPlane = props.FarPlane;
 }
 
 // Retail: 0x06276180

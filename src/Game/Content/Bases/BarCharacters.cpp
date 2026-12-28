@@ -398,13 +398,13 @@ namespace
         behavior->BindSingleCharacter = 0;
         behavior->ApplySpatial = 1;
 
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_WALKUP), SCRIPT_ENTRY_PLAIN);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_GREET), SCRIPT_ENTRY_PLAIN);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_ACTION), SCRIPT_ENTRY_PLAIN);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_OFFER), SCRIPT_ENTRY_PLAIN);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_DECISION), SCRIPT_ENTRY_OFFER);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_ACCEPT), SCRIPT_ENTRY_ACCEPT);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_DECLINE), SCRIPT_ENTRY_DECLINE);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_WALKUP), SCRIPT_ENTRY_PLAIN);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_GREET), SCRIPT_ENTRY_PLAIN);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_ACTION), SCRIPT_ENTRY_PLAIN);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_OFFER), SCRIPT_ENTRY_PLAIN);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_DECISION), SCRIPT_ENTRY_OFFER);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_ACCEPT), SCRIPT_ENTRY_ACCEPT);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_DECLINE), SCRIPT_ENTRY_DECLINE);
 
         bool const hasOffer = script.FindActionText(ENCOUNTER_ACTION_OFFER) != nullptr;
         behavior->StartRoomLocationID = script.StartRoomLocationID;
