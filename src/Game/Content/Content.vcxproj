@@ -182,8 +182,12 @@
     <ClCompile Include="Encounters\RandomEncounters.cpp" />
     <ClCompile Include="RandomMissions\RandomMissionRuntime.cpp" />
     <ClCompile Include="RandomMissions\RandomMissionTriggers.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionObjectives.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionSpawnMachines.cpp" />
     <ClCompile Include="RandomMissions\RandomMissionMachine.cpp" />
     <ClCompile Include="RandomMissions\RandomMissionVignette.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionVignetteParams.cpp" />
+    <ClCompile Include="RandomMissions\RandomMissionFilters.cpp" />
     <ClCompile Include="RandomMissions\RandomMissionGen.cpp" />
     <ClCompile Include="Encounters\Formations.cpp" />
     <ClCompile Include="Encounters\ZonePopulation.cpp" />

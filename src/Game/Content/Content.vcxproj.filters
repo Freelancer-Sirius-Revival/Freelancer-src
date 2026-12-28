@@ -159,10 +159,22 @@
     <ClCompile Include="RandomMissions\RandomMissionTriggers.cpp">
       <Filter>RandomMissions</Filter>
     </ClCompile>
+    <ClCompile Include="RandomMissions\RandomMissionObjectives.cpp">
+      <Filter>RandomMissions</Filter>
+    </ClCompile>
+    <ClCompile Include="RandomMissions\RandomMissionSpawnMachines.cpp">
+      <Filter>RandomMissions</Filter>
+    </ClCompile>
     <ClCompile Include="RandomMissions\RandomMissionMachine.cpp">
       <Filter>RandomMissions</Filter>
     </ClCompile>
     <ClCompile Include="RandomMissions\RandomMissionVignette.cpp">
+      <Filter>RandomMissions</Filter>
+    </ClCompile>
+    <ClCompile Include="RandomMissions\RandomMissionVignetteParams.cpp">
+      <Filter>RandomMissions</Filter>
+    </ClCompile>
+    <ClCompile Include="RandomMissions\RandomMissionFilters.cpp">
       <Filter>RandomMissions</Filter>
     </ClCompile>
     <ClCompile Include="RandomMissions\RandomMissionGen.cpp">

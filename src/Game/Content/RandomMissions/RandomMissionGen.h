@@ -172,6 +172,9 @@ struct CRmVignetteParams
 
 };
 
+// FirstChildChance of a node whose children are equally likely.
+constexpr float UNIFORM_CHILD_CHANCE = -1.0f;
+
 // One [DecisionNode], [DocumentationNode] or [DataNode].
 struct CRmVignetteNode
 {
