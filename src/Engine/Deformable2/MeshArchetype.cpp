@@ -670,7 +670,7 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
     Vector rootPos = InverseRotateVector(root->rotation, root->translation);
     Transform inverseRoot;
     NegateVec3(&rootPos, &inverseRoot.translation);
-    Transpose3X3(&root->rotation, &inverseRoot.rotation);
+    inverseRoot.rotation = Transpose(root->rotation);
 
     m_SkinnedVertexCount = 0;
     m_SkinnedBoneCount = 0;
