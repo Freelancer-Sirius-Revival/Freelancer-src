@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <vector>
+
 class INIReader;
 
 namespace Archetype
@@ -18,22 +20,22 @@ namespace Archetype
     static float const NO_LOD_PICK = -1.0f;
 
     // The ranges of one part of a model. ObjCRC is the CRC of the part's name, 0 for all parts.
-    struct LODNode
+    struct LODRangeSet
     {
-        float Ranges[MAX_LOD_RANGES + 1];  // ends with LOD_RANGES_END
-        unsigned ObjCRC;
-        int MinSpecLOD;
-        LODNode* Next;
+        float Ranges[MAX_LOD_RANGES + 1] = {LOD_RANGES_END};  // ends with LOD_RANGES_END
+        unsigned ObjCRC = 0;
+        int MinSpecLOD = 1;
     };
 
-    void FreeLODList(LODNode* head);
+    // The ranges of a model. The first set that fits a part counts.
+    using LODRangeList = std::vector<LODRangeSet>;
 
-    // Reads LODranges and MinSpecLOD; false for another key. LODranges creates the node. MinSpecLOD
-    // before it is ignored.
-    bool ReadLODValue(INIReader* reader, LODNode** nodeSlot);
+    // Reads LODranges and MinSpecLOD into the first set; false for another key. LODranges creates
+    // the set. MinSpecLOD before it is ignored.
+    bool ReadLODValue(INIReader* reader, LODRangeList& list);
 
-    // Read one [LOD] section into the list.
-    void ApplyLODSection(LODNode** head, INIReader* reader);
+    // Puts the set of one [LOD] section at the front of the list.
+    void ApplyLODSection(LODRangeList& list, INIReader* reader);
 
     // The level_of_detail option: with mute, the first levels (MinSpecLOD) are not used; scale
     // multiplies the ranges.
@@ -41,11 +43,9 @@ namespace Archetype
     // Returns mute. outScale can be null.
     bool GetArchLODGlobals(float* outScale);
 
-    // Give the ranges to the renderer. blendSource replaces the ranges of every node when it is not
+    // Give the ranges to the renderer. The list has at least one set. blendSource replaces the
+    // ranges of every set when it is not
     // null. Returns the farthest range, or NO_LOD_PICK without a model.
-    float ComputeLODPick(long engineIndex, LODNode* lodHead, float const* blendSource, bool solarOrShip);
-
-    // Empties the list of a copy. The copy does not get the ranges of source. A list that is also
-    // the one of source is not freed.
-    void ResetLODChain(LODNode** slot, LODNode const* source);
+    float ComputeLODPick(long engineIndex, LODRangeList& list, float const* blendSource,
+                         bool solarOrShip);
 }

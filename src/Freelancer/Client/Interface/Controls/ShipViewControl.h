@@ -17,6 +17,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -150,7 +151,7 @@ private:
     float m_FovY;
     long m_Instance;                             // -1 = none
     EquipDescList m_Equipment;
-    EquipVisualSet* m_Visuals;
+    std::unique_ptr<EquipVisualSet> m_Visuals;
     Vector m_RotAccum;
     Vector m_RotSpeed;
     long m_SelInstance;

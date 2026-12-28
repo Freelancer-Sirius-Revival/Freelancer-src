@@ -19,17 +19,9 @@ namespace Archetype
 {
     namespace
     {
-        LODNode* MakeLODNode()
-        {
-            LODNode* node = new LODNode();
-            node->Ranges[0] = LOD_RANGES_END;
-            node->MinSpecLOD = 1;
-            return node;
-        }
-
         struct ArchLODContext
         {
-            LODNode* Head;
+            LODRangeList const* List;
             float MaxDistance;    // the result
             int SolarOrShip;
             int MinSpecCap;       // the number of levels that are not used
@@ -63,13 +55,15 @@ namespace Archetype
         // Models with fewer ranges use all levels.
         const unsigned MIN_RANGES_FOR_MIN_SPEC_LOD = 3;
 
-        // Null when no node is for this part.
-        LODNode const* FindLODNode(LODNode const* head, unsigned long partCRC)
+        // Null when no set is for this part.
+        LODRangeSet const* FindRangeSet(LODRangeList const& list, unsigned long partCRC)
         {
-            LODNode const* node = head;
-            while (node != nullptr && node->ObjCRC != 0 && node->ObjCRC != partCRC)
-                node = node->Next;
-            return node;
+            for (LODRangeSet const& set : list)
+            {
+                if (set.ObjCRC == 0 || set.ObjCRC == partCRC)
+                    return &set;
+            }
+            return nullptr;
         }
 
         // Turn off the first levels, but not more than there are ranges. Returns how many.
@@ -114,7 +108,7 @@ namespace Archetype
             }
 
             unsigned long const partCRC = DACOM_CRC::GetCRC32(partName);
-            LODNode const* const match = FindLODNode(ctx->Head, partCRC);
+            LODRangeSet const* const match = FindRangeSet(*ctx->List, partCRC);
             if (match == nullptr)
                 return 1;
             float const* const raw = match->Ranges;
@@ -160,42 +154,31 @@ namespace Archetype
         }
     } // namespace
 
-    void FreeLODList(LODNode* head)
-    {
-        LODNode* node = head;
-        while (node != nullptr)
-        {
-            LODNode* next = node->Next;
-            delete node;
-            node = next;
-        }
-    }
-
     // Retail: 0x00402310
-    bool ReadLODValue(INIReader* reader, LODNode** nodeSlot)
+    bool ReadLODValue(INIReader* reader, LODRangeList& list)
     {
         if (reader->IsValue("LODranges"))
         {
-            if (*nodeSlot == nullptr)
-                *nodeSlot = MakeLODNode();
+            if (list.empty())
+                list.emplace_back();
 
-            LODNode* node = *nodeSlot;
+            LODRangeSet& set = list.front();
             unsigned index = 0;
             while (!reader->IsValueEmpty(index) && index < MAX_LOD_RANGES)
             {
-                node->Ranges[index] = reader->GetValueFloat(index) * s_LODRangeScale;
+                set.Ranges[index] = reader->GetValueFloat(index) * s_LODRangeScale;
                 index += 1;
             }
-            node->Ranges[index] = LOD_RANGES_END;
+            set.Ranges[index] = LOD_RANGES_END;
             if (index < MIN_RANGES_FOR_MIN_SPEC_LOD)
-                node->MinSpecLOD = 0;
+                set.MinSpecLOD = 0;
             return true;
         }
 
         if (reader->IsValue("MinSpecLOD"))
         {
-            if (*nodeSlot != nullptr)
-                (*nodeSlot)->MinSpecLOD = reader->GetValueInt(0);
+            if (!list.empty())
+                list.front().MinSpecLOD = reader->GetValueInt(0);
             return true;
         }
 
@@ -203,37 +186,26 @@ namespace Archetype
     }
 
     // Retail: 0x004023f0
-    void ApplyLODSection(LODNode** head, INIReader* reader)
+    void ApplyLODSection(LODRangeList& list, INIReader* reader)
     {
-        LODNode* node = nullptr;
-        if (!reader->ReadValue())
-            return;
-
-        do
+        LODRangeList section; // at most one set
+        while (reader->ReadValue())
         {
             if (reader->IsValue("obj"))
             {
                 // The last obj of a section counts.
-                delete node;
-                node = MakeLODNode();
-                char const* name = reader->GetValueString();
-                node->ObjCRC = DACOM_CRC::GetCRC32(name);
+                section.assign(1, LODRangeSet());
+                section.front().ObjCRC = DACOM_CRC::GetCRC32(reader->GetValueString());
             }
             else
-                ReadLODValue(reader, &node);
-        } while (reader->ReadValue());
-
-        if (node == nullptr)
-            return;
-
-        if (node->Ranges[0] < 0.0f)
-        {
-            delete node;
-            return;
+            {
+                ReadLODValue(reader, section);
+            }
         }
 
-        node->Next = *head;
-        *head = node;
+        if (section.empty() || section.front().Ranges[0] < 0.0f)
+            return;
+        list.insert(list.begin(), section.front());
     }
 
     // Retail: 0x004022b0
@@ -252,17 +224,17 @@ namespace Archetype
     }
 
     // Retail: 0x004021b0
-    float ComputeLODPick(long engineIndex, LODNode* lodHead, float const* blendSource,
+    float ComputeLODPick(long engineIndex, LODRangeList& list, float const* blendSource,
                          bool solarOrShip)
     {
-        if (blendSource != nullptr && lodHead != nullptr && blendSource != lodHead->Ranges)
+        if (blendSource != nullptr && blendSource != list.front().Ranges)
         {
-            for (LODNode* node = lodHead; node != nullptr; node = node->Next)
+            for (LODRangeSet& set : list)
             {
                 int i = 0;
                 for (; i < MAX_LOD_RANGES && blendSource[i] >= 0.0f; ++i)
-                    node->Ranges[i] = blendSource[i];
-                node->Ranges[i] = LOD_RANGES_END;
+                    set.Ranges[i] = blendSource[i];
+                set.Ranges[i] = LOD_RANGES_END;
             }
         }
 
@@ -270,13 +242,13 @@ namespace Archetype
             return NO_LOD_PICK;
 
         ArchLODContext ctx;
-        ctx.Head = lodHead;
+        ctx.List = &list;
         ctx.MaxDistance = NO_LOD_PICK;
         ctx.SolarOrShip = solarOrShip ? 1 : 0;
         ctx.MinSpecCap = 0;
         ctx.DistanceScale = s_ArchLODScale;
         if (s_ArchLODMute)
-            ctx.MinSpecCap = lodHead->MinSpecLOD;
+            ctx.MinSpecCap = list.front().MinSpecLOD;
 
         if (DALib::g_Engine->IsCompoundArchetype(engineIndex))
         {
@@ -285,15 +257,5 @@ namespace Archetype
         }
         ApplyArchLODRanges(INVALID_ARCHETYPE_INDEX, engineIndex, 0, &ctx);
         return ctx.MaxDistance;
-    }
-
-    // Free the list and leave the slot empty. A list that is also the source is kept, because it
-    // belongs to the source.
-    // Retail: 0x00402500
-    void ResetLODChain(LODNode** slot, LODNode const* source)
-    {
-        if (*slot != source)
-            FreeLODList(*slot);
-        *slot = nullptr;
     }
 }

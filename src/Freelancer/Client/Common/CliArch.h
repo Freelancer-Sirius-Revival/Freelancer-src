@@ -86,7 +86,7 @@ namespace Archetype
         std::vector<CliMaterialPathPair> const& GetMaterialPaths() const { return m_MaterialPaths; }
 
     protected:
-        LODNode* m_LODHead;
+        LODRangeList m_LODRanges;
         float m_DistanceRender;           // -1 without a key
 
     private:

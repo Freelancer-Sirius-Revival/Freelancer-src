@@ -161,8 +161,7 @@ namespace Archetype
 
     // Retail: 0x004068d0
     CCliObjArchetype::CCliObjArchetype()
-        : m_LODHead(nullptr)
-        , m_DistanceRender(NO_LOD_DISTANCE)
+        : m_DistanceRender(NO_LOD_DISTANCE)
         , m_LODPick(NO_LOD_DISTANCE)
         , m_BoundRoot(nullptr)
         , m_RefCount(0)
@@ -175,29 +174,8 @@ namespace Archetype
         m_EnvmapMaterial.Clear();
     }
 
-    // Helpers local to this file.
-    namespace
-    {
-        LODNode* CloneLODList(LODNode const* head)
-        {
-            LODNode* first = nullptr;
-            LODNode** tail = &first;
-            for (LODNode const* node = head; node != nullptr; node = node->Next)
-            {
-                LODNode* copy = new LODNode(*node);
-                copy->Next = nullptr;
-                *tail = copy;
-                tail = &copy->Next;
-            }
-            return first;
-        }
-    } // namespace
-
     // Retail: 0x00406b80
-    CCliObjArchetype::~CCliObjArchetype()
-    {
-        FreeLODList(m_LODHead);
-    }
+    CCliObjArchetype::~CCliObjArchetype() = default;
 
     void CCliObjArchetype::AddRef()
     {
@@ -229,7 +207,7 @@ namespace Archetype
             return true;
         }
 
-        if (ReadLODValue(reader, &m_LODHead))
+        if (ReadLODValue(reader, m_LODRanges))
             return true;
 
         if (reader->IsValue("distance_render"))
@@ -254,7 +232,7 @@ namespace Archetype
     // Retail: 0x00407030
     void CCliObjArchetype::ReadLODSection(INIReader* reader)
     {
-        ApplyLODSection(&m_LODHead, reader);
+        ApplyLODSection(m_LODRanges, reader);
     }
 
     // Retail: 0x00407050
@@ -262,10 +240,10 @@ namespace Archetype
     {
         CCliObjArchetype const* src = static_cast<CCliObjArchetype*>(donor);
 
-        ResetLODChain(&m_LODHead, src->m_LODHead);
+        m_LODRanges.clear();
         m_DistanceRender = src->m_DistanceRender;
 
-        if (m_LODHead == nullptr)
+        if (m_LODRanges.empty())
         {
             m_LODPick = NO_LOD_DISTANCE;
             return;
@@ -277,7 +255,7 @@ namespace Archetype
 
         AClassType classType = m_BoundRoot->GetClassType();
         bool solarOrShip = (classType == A_CLASS_SHIP || classType == A_CLASS_SOLAR);
-        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, nullptr, solarOrShip);
+        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODRanges, nullptr, solarOrShip);
     }
 
     void CCliObjArchetype::Bind(CRootArchetype* record)
@@ -297,9 +275,7 @@ namespace Archetype
         if (this == &other)
             return *this;
 
-        // Each companion frees its own LOD list.
-        FreeLODList(m_LODHead);
-        m_LODHead = CloneLODList(other.m_LODHead);
+        m_LODRanges = other.m_LODRanges;
         m_DistanceRender = other.m_DistanceRender;
         m_LODPick = other.m_LODPick;
         m_EnvmapMaterial = other.m_EnvmapMaterial;
@@ -322,14 +298,14 @@ namespace Archetype
     {
         CCliObjArchetype const* src = static_cast<CCliObjArchetype*>(donor);
         *this = *src;
-        // Leaves the list empty.
-        ResetLODChain(&m_LODHead, src->m_LODHead);
+        // The ranges of a model belong to its own archetype.
+        m_LODRanges.clear();
     }
 
     // Retail: 0x00406c50
     void CCliObjArchetype::RecomputeLODPick(float const* blendSource)
     {
-        if (m_LODHead == nullptr)
+        if (m_LODRanges.empty())
         {
             m_LODPick = NO_LOD_DISTANCE;
             return;
@@ -340,20 +316,20 @@ namespace Archetype
 
         AClassType classType = m_BoundRoot->GetClassType();
         bool solarOrShip = (classType == A_CLASS_SHIP || classType == A_CLASS_SOLAR);
-        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, blendSource, solarOrShip);
+        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODRanges, blendSource, solarOrShip);
     }
 
     // Retail: 0x00406cd0
     void CCliObjArchetype::RecomputeLODPickExplicit(long engineIndex, float const* blendSource,
                                            bool solarOrShip)
     {
-        if (m_LODHead == nullptr)
+        if (m_LODRanges.empty())
         {
             m_LODPick = NO_LOD_DISTANCE;
             return;
         }
 
-        m_LODPick = ComputeLODPick(engineIndex, m_LODHead, blendSource, solarOrShip);
+        m_LODPick = ComputeLODPick(engineIndex, m_LODRanges, blendSource, solarOrShip);
     }
 
     // In the order of the ini file, then the archetype's own mesh. A second call does nothing.
@@ -493,7 +469,7 @@ namespace Archetype
             return 1;
         }
 
-        if (m_LODHead == nullptr)
+        if (m_LODRanges.empty())
         {
             m_LODPick = NO_LOD_DISTANCE;
             m_LODPickDone = true;
@@ -505,7 +481,7 @@ namespace Archetype
         if (classType == A_CLASS_SHIP || classType == A_CLASS_SOLAR)
             solarOrShip = true;
 
-        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, nullptr, solarOrShip);
+        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODRanges, nullptr, solarOrShip);
         m_LODPickDone = true;
         return 1;
     }
@@ -1189,7 +1165,7 @@ namespace Archetype
     {
         CCliMunitionArchetype const* src = static_cast<CCliMunitionArchetype*>(donor);
 
-        ResetLODChain(&m_LODHead, src->m_LODHead);
+        m_LODRanges.clear();
         m_DistanceRender = src->m_DistanceRender;
         RecomputeLODPick(nullptr);
 
