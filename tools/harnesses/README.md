@@ -772,6 +772,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
+| `hud_damage_arrows.ini` | A hit from the right and 30 degrees above lights the damage arrow on the right (CB-348). |
 | `ui_waypoint_reached.ini` | A reached waypoint is removed with those before it (CB-347). |
 | `options_timing.ini` | Time to open the Options screen and change its page. |
 | `options_alt_enter.ini` | The open Options screen shows the resolution after Alt+Enter. |

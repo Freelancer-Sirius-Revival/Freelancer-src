@@ -108,6 +108,12 @@ The whole frame is in the [draw order guide](#/guide/frame-draw-order).
 
 The panels, gauges and markers read the objects of the client themselves. Events are passed to two elements: a hit to [[CHUD_DamageIndicator]] and a radio message to [[CHUD_Receiver]].
 
+A hit lights the arrow that is nearest to its source, seen along the nose of the ship. A shot or an explosion from behind also lights all four arrows, and one from the front lights none.
+
+> **Original bug, fixed in the decomp:** [CB-348](../retail_bugs_fixed.md#cb-348)
+>
+> The areas of the four arrows are turned by 22.5 degrees. A hit from the right and 30 degrees above lights the arrow at the top.
+
 | Shown | Source | Refresh |
 |---|---|---|
 | Power, shield, hull, speed, thruster | The [[CShip]] of the player, in [[CHUD_Core::Draw]] | Every frame. The text of a number is built only when the number changes. |
