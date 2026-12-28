@@ -10,6 +10,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Decomp/MsvcrtCompat.h" // atoi must wrap on overflow
+#include "Decomp/TextBuffer.h"
 #include "DACOM/CallDacomStricmp.h"
 
 #include <ctype.h>
@@ -136,17 +137,6 @@ namespace
         if (value >= 'A' && value <= 'Z')
             return value + ('a' - 'A');
         return value;
-    }
-
-    // Cuts src at the end of the buffer.
-    void AppendBounded(char* dest, unsigned int destChars, char const* src)
-    {
-        size_t const used = strlen(dest);
-        size_t add = strlen(src);
-        if (used + add >= destChars)
-            add = destChars - 1 - used;
-        memcpy(dest + used, src, add);
-        dest[used + add] = '\0';
     }
 } // namespace
 
@@ -367,9 +357,8 @@ BiniParam const* INIReader::BiniFile::ParamAt(unsigned int index) const
 void INIReader::BiniFile::ReportMissingParam(unsigned int index) const
 {
     char buffer[0x100];
-    _snprintf(buffer, sizeof(buffer), "header [%s] value %s missing parameter %u",
-              String(m_Block->NameOffset), String(m_Value->NameOffset), index);
-    buffer[sizeof(buffer) - 1] = '\0';
+    FormatToBuffer(buffer, "header [%s] value %s missing parameter %u",
+                   String(m_Block->NameOffset), String(m_Value->NameOffset), index);
     MessageBoxA(nullptr, buffer, "ERROR", MB_OK);
 }
 
@@ -389,13 +378,13 @@ char const* INIReader::BiniFile::FormatParam(unsigned int index)
     switch (param->Type)
     {
     case BINI_PARAM_BYTE:
-        sprintf(s_BiniNumScratch, "%d", param->Byte);
+        FormatToBuffer(s_BiniNumScratch, "%d", param->Byte);
         return s_BiniNumScratch;
     case BINI_PARAM_INT:
-        sprintf(s_BiniNumScratch, "%d", param->IntValue);
+        FormatToBuffer(s_BiniNumScratch, "%d", param->IntValue);
         return s_BiniNumScratch;
     case BINI_PARAM_FLOAT:
-        sprintf(s_BiniNumScratch, "%g", (double)param->FloatValue);
+        FormatToBuffer(s_BiniNumScratch, "%g", (double)param->FloatValue);
         return s_BiniNumScratch;
     case BINI_PARAM_STRING:
         return String(param->StringOffset);
@@ -413,8 +402,8 @@ char const* INIReader::BiniFile::JoinParams()
     {
         char const* const piece = FormatParam(index);
         if (index > 0)
-            AppendBounded(m_Joined, JOIN_CHARS, ", ");
-        AppendBounded(m_Joined, JOIN_CHARS, piece);
+            AppendToBuffer(m_Joined, ", ");
+        AppendToBuffer(m_Joined, piece);
     }
     return m_Joined;
 }
@@ -805,15 +794,12 @@ char const* INIReader::GetLinePtr()
     {
         if (m_Bini.m_Value == nullptr)
             return EMPTY_C;
-        _snprintf(s_BiniLineScratch, sizeof(s_BiniLineScratch), "%s = ",
-                  m_Bini.String(m_Bini.m_Value->NameOffset));
-        s_BiniLineScratch[sizeof(s_BiniLineScratch) - 1] = '\0';
-        AppendBounded(s_BiniLineScratch, sizeof(s_BiniLineScratch), m_Bini.JoinParams());
+        FormatToBuffer(s_BiniLineScratch, "%s = %s", m_Bini.String(m_Bini.m_Value->NameOffset),
+                       m_Bini.JoinParams());
         return s_BiniLineScratch;
     }
 
-    _snprintf(s_TextLineScratch, sizeof(s_TextLineScratch), "%s = %s", m_ValueName, m_ValueParams);
-    s_TextLineScratch[sizeof(s_TextLineScratch) - 1] = '\0';
+    FormatToBuffer(s_TextLineScratch, "%s = %s", m_ValueName, m_ValueParams);
     return s_TextLineScratch;
 }
 
@@ -1183,12 +1169,11 @@ void INIReader::WarnUnknownName(char const* key)
     char place[0x100];
     char const* const nickname = m_BiniFlag ? m_Bini.SectionNickname() : EMPTY_C;
     if (nickname[0] != '\0')
-        _snprintf(place, sizeof(place), "[%s] %s", GetHeaderPtr(), nickname);
+        FormatToBuffer(place, "[%s] %s", GetHeaderPtr(), nickname);
     else if (m_BiniFlag)
-        _snprintf(place, sizeof(place), "[%s]", GetHeaderPtr());
+        FormatToBuffer(place, "[%s]", GetHeaderPtr());
     else
-        _snprintf(place, sizeof(place), "line %u: [%s]", m_Text.LineNum, GetHeaderPtr());
-    place[sizeof(place) - 1] = '\0';
+        FormatToBuffer(place, "line %u: [%s]", m_Text.LineNum, GetHeaderPtr());
 
     std::string const name = std::string(GetFileName()) + ": " + place + ": " +
                              (key != nullptr ? key : EMPTY_C);

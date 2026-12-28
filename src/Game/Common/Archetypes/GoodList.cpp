@@ -16,6 +16,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -36,12 +37,6 @@ namespace
     // other two high.
     constexpr float LOW_PRICE_FACTOR = 0.95f;
     constexpr float HIGH_PRICE_FACTOR = 1.05f;
-
-    void CopyNickname(char* dest, char const* source)
-    {
-        strncpy(dest, source, NICKNAME_CHARS - 1);
-        dest[NICKNAME_CHARS - 1] = '\0';
-    }
 
     // An addon that is no equipment is left out.
     void ReadAddonLine(INIReader* reader, CGoodInfo* info, char const* goodNickname)
@@ -422,13 +417,13 @@ bool GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             if (found != m_ByID.end() && found->second != nullptr)
                 return false;
             info->ID = nicknameID;
-            CopyNickname(nickname, name);
+            CopyToBuffer(nickname, name);
         }
         else if (reader->IsValue("equipment"))
         {
             char const* const name = reader->GetValueString();
             equipmentArch = (GameArchetypeID)CreateID(name);
-            CopyNickname(equipmentName, name);
+            CopyToBuffer(equipmentName, name);
         }
         else if (reader->IsValue("free_ammo"))
         {

@@ -20,6 +20,7 @@
 #include "Common/PathfindManager.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "Common/FLIDMaker.h"
 
 #include <cmath>
@@ -1110,13 +1111,13 @@ int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform*
     char const suffix = mountName[std::strlen(mountName) - 1];
     char pointName[0x40];
     int result = 0;
-    std::sprintf(pointName, "%s%c01", "hpdockpoint", suffix);
+    FormatToBuffer(pointName, "hpdockpoint%c01", suffix);
     if (GetHardpoint(pointName, &xformB->translation, &xformB->rotation) != 0)
     {
         *xformB = *xformA;
         result = OBJ_RESULT_NOT_FOUND;
     }
-    std::sprintf(pointName, "%s%c02", "hpdockpoint", suffix);
+    FormatToBuffer(pointName, "hpdockpoint%c02", suffix);
     if (GetHardpoint(pointName, &xformC->translation, &xformC->rotation) != 0)
     {
         result = OBJ_RESULT_NOT_FOUND;

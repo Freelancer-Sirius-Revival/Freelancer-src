@@ -13,6 +13,7 @@
 #include "DACOM/DACOM.h"
 #include "Math/X87Trig.h"
 #include "DACOM/CallDacomStricmp.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -206,10 +207,7 @@ namespace
 wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
 {
     if (time.dwHighDateTime == 0 && time.dwLowDateTime == 0)
-    {
-        wcscpy(s_FileTimeText, L"");
-        return s_FileTimeText;
-    }
+        return L"";
 
     SYSTEMTIME local;
     FileTimeToSystemTime(&time, &local);
@@ -226,9 +224,7 @@ wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
     wchar_t wideDate[0x40];
     mbstowcs(wideDate, dateText, _countof(wideDate));
 
-    wcscpy(s_FileTimeText, wideDate);
-    wcscat(s_FileTimeText, L" ");
-    wcscat(s_FileTimeText, wideTime);
+    FormatToBuffer(s_FileTimeText, L"%ls %ls", wideDate, wideTime);
     return s_FileTimeText;
 }
 
@@ -270,13 +266,14 @@ void __cdecl HexToWide(char const* src, wchar_t* dst)
 // Retail: 0x06303260
 void __cdecl WideToHex(wchar_t const* src, char* dst)
 {
+    constexpr size_t HEX_DIGITS = 4;
     wchar_t const* cursor = src;
     char* out = dst;
     while (*cursor != 0)
     {
-        sprintf(out, "%04x", (unsigned int)*cursor);
+        _snprintf_s(out, HEX_DIGITS + 1, _TRUNCATE, "%04x", (unsigned int)*cursor);
         cursor += 1;
-        out += 4;
+        out += HEX_DIGITS;
     }
     *out = '\0';
 }
@@ -636,8 +633,7 @@ bool __cdecl Strequal(char const* a, char const* b)
 void __cdecl BuildDirectory(char const* path)
 {
     char buffer[MAX_PATH];
-    strncpy(buffer, path, MAX_PATH);
-    buffer[MAX_PATH - 1] = '\0';
+    CopyToBuffer(buffer, path);
 
     char* slash = strchr(buffer, '/');
     while (slash != nullptr)
@@ -749,8 +745,7 @@ namespace
     bool AppendAndEnsureDir(char* dest, char const* subdir)
     {
         char folder[PATH_CHARS];
-        strncpy(folder, dest, PATH_CHARS);
-        folder[PATH_CHARS - 1] = '\0';
+        CopyToBuffer(folder, dest);
         _makepath(dest, nullptr, folder, subdir, nullptr);
         if (_access(dest, ACCESS_EXISTS) == 0)
             return true;

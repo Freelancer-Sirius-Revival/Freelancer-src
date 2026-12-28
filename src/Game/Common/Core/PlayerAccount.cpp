@@ -8,6 +8,7 @@
 #include "Common/PlayerAccount.h"
 #include "DALib/MD5Hash.h"
 #include "DACOM/FdumpSeverity.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 #include <lmcons.h>
@@ -27,7 +28,8 @@ namespace
     // A text key is an MD5 as text, a '-' and the last four characters of the MD5 of that text.
     const int MD5_TEXT_LENGTH = 0x23;
     const int TEXT_KEY_CHECK_OFFSET = MD5_TEXT_LENGTH + 1;
-    const DWORD TEXT_KEY_READ_BYTES = TEXT_KEY_CHECK_OFFSET + 4 + 1;
+    // With the terminator.
+    const DWORD TEXT_KEY_BYTES = TEXT_KEY_CHECK_OFFSET + 4 + 1;
     const int MD5_DIGEST_BYTES = 0x10;
 
     const char* LastFourChars(const char* str)
@@ -89,7 +91,7 @@ namespace
         char userName[0x104];
         DWORD userNameSize = UNLEN + 1;
         if (!GetUserNameA(userName, &userNameSize))
-            sprintf(userName, "%u", timeGetTime());
+            FormatToBuffer(userName, "%u", timeGetTime());
         hash.AddData(userName, (unsigned long)strlen(userName));
     }
 
@@ -199,7 +201,7 @@ bool CPlayerAccount::VerifyAccount()
     return m_HashVerify->Compare(tempHash);
 }
 
-// outKey needs room for 41 characters.
+// outKey needs room for TEXT_KEY_BYTES (41) characters.
 // Retail: 0x06306df0
 bool CPlayerAccount::GenerateTextKey(char* outKey)
 {
@@ -216,12 +218,12 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
     verifyHash.AddData((void*)rawKey, (unsigned long)strlen(rawKey));
     verifyHash.CalcValue();
 
-    strcpy(outKey, rawKey);
-    strcat(outKey, "-");
+    CopyToBuffer(outKey, TEXT_KEY_BYTES, rawKey);
+    AppendToBuffer(outKey, TEXT_KEY_BYTES, "-");
 
     const char* verifyStr = verifyHash.AsString();
     OutputDebugStringA(FormatFdumpText(debugLine, "Verify hash: %s\n", verifyStr));
-    strcat(outKey, LastFourChars(verifyStr));
+    AppendToBuffer(outKey, TEXT_KEY_BYTES, LastFourChars(verifyStr));
     return true;
 }
 
@@ -265,7 +267,8 @@ bool CPlayerAccount::SetTextKey(char* key)
     return true;
 }
 
-// False when there is no key or its last four characters are wrong.
+// False when there is no key or its last four characters are wrong. outKey needs room for
+// TEXT_KEY_BYTES characters.
 // Retail: 0x06307310
 bool CPlayerAccount::GetTextKey(char* outKey)
 {
@@ -275,7 +278,7 @@ bool CPlayerAccount::GetTextKey(char* outKey)
     if (RegOpenKeyExA(HKEY_CURRENT_USER, ACCOUNT_KEY_PATH, 0, KEY_QUERY_VALUE, &key) ==
         ERROR_SUCCESS)
     {
-        DWORD bufSize = TEXT_KEY_READ_BYTES;
+        DWORD bufSize = TEXT_KEY_BYTES;
         if (RegQueryValueExA(key, "InstallKey", nullptr, nullptr, (LPBYTE)buffer, &bufSize) ==
             ERROR_SUCCESS)
         {
@@ -284,7 +287,7 @@ bool CPlayerAccount::GetTextKey(char* outKey)
             keyHash.CalcValue();
             if (strcmp(LastFourChars(keyHash.AsString()), buffer + TEXT_KEY_CHECK_OFFSET) == 0)
             {
-                strcpy(outKey, buffer);
+                CopyToBuffer(outKey, TEXT_KEY_BYTES, buffer);
                 result = true;
             }
         }

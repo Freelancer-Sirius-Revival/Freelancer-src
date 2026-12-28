@@ -9,6 +9,7 @@
 
 #include "Common/CmnMisc.h"
 #include "DACOM/CallDacomStricmp.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdio>
 #include <cstring>
@@ -106,8 +107,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
         typeBuf[0] = '\0';
         fscanf(file, "%255s", nameBuf);
         fscanf(file, "%255s", typeBuf);
-        strncpy(graph.Name, nameBuf, STATE_GRAPH_NAME_CHARS - 1);
-        graph.Name[STATE_GRAPH_NAME_CHARS - 1] = '\0';
+        CopyToBuffer(graph.Name, nameBuf);
 
         graph.Type = (strstr(typeBuf, "ESCORT") != nullptr) ? ESCORT : LEADER;
 

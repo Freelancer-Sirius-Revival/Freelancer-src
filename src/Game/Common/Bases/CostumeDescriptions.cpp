@@ -9,6 +9,7 @@
 #include "Common/CmnMisc.h"
 #include "DACOM/CallDacomStricmp.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -499,7 +500,7 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             {
                 char const* value = reader.GetValueString();
                 // Only the text is cut. The id is from the whole nickname.
-                strncpy_s(nicknameText, sizeof(nicknameText), value, _TRUNCATE);
+                CopyToBuffer(nicknameText, value);
                 scratch.ID = NicknameToCreateID(value);
             }
             else if (reader.IsValue("accessory"))

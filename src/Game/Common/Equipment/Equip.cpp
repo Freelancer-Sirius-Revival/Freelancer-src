@@ -20,6 +20,7 @@
 #include "Common/Universe.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"
 
@@ -418,9 +419,8 @@ CEqObj* CEquip::GetOwner() const
 // Retail: 0x0629b040
 char const* CEquip::IdentifyEquipment() const
 {
-    _snprintf(s_IdentifyEquipmentBuf, sizeof(s_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
-              (unsigned int)m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetLogString());
-    s_IdentifyEquipmentBuf[sizeof(s_IdentifyEquipmentBuf) - 1] = '\0';
+    FormatToBuffer(s_IdentifyEquipmentBuf, "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
+                   (unsigned int)m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetLogString());
     return s_IdentifyEquipmentBuf;
 }
 

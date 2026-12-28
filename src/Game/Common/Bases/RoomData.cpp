@@ -5,6 +5,7 @@
 #include "Common/RoomData.h"
 #include "Archetypes/GoodsInternal.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 #include "Decomp/TextOrEmpty.h"
 #include "Core/MsvcrtAtof.h"
 #include "Thorn/Thorn.h"
@@ -663,7 +664,7 @@ void RoomData::ReadAmbientScript(INIReader* reader)
                   __FILE__, __LINE__, reader->GetFileName(), (int)sizeof(values[0]) - 1);
             return;
         }
-        strcpy(values[valueCount], reader->GetValueString(valueCount));
+        CopyToBuffer(values[valueCount], reader->GetValueString(valueCount));
         ++valueCount;
     }
 
@@ -989,22 +990,20 @@ RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptN
 // Retail: 0x06276030
 RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char const* scriptName) const
 {
-    char generic[0x400];
-    MakeSetpointNameGeneric(pattern, generic);
+    std::string const generic = MakeSetpointNameGeneric(pattern);
 
     RoomCameraInfo const* found = nullptr;
     for (RoomCameraInfo const* camera : Cameras)
     {
-        char candidate[0x400];
-        MakeSetpointNameGeneric(camera->Name.c_str(), candidate);
-        if (CallDacomStricmp(generic, candidate) == 0)
+        std::string const candidate = MakeSetpointNameGeneric(camera->Name.c_str());
+        if (CallDacomStricmp(generic.c_str(), candidate.c_str()) == 0)
             found = camera;
     }
     if (found == nullptr)
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: script %s calls for a camera name matching */%s/*, but none "
               "exist in room .ini = %s\n",
-              __FILE__, __LINE__, scriptName, generic, FilePath.c_str());
+              __FILE__, __LINE__, scriptName, generic.c_str(), FilePath.c_str());
     return found;
 }
 
@@ -1028,15 +1027,13 @@ SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptN
 // Retail: 0x06276250
 SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char const* scriptName) const
 {
-    char generic[0x400];
-    MakeSetpointNameGeneric(pattern, generic);
+    std::string const generic = MakeSetpointNameGeneric(pattern);
 
     SetpointInfo const* found = nullptr;
     for (SetpointInfo const* setpoint : Setpoints)
     {
-        char candidate[0x400];
-        MakeSetpointNameGeneric(setpoint->Name.c_str(), candidate);
-        if (CallDacomStricmp(generic, candidate) == 0)
+        std::string const candidate = MakeSetpointNameGeneric(setpoint->Name.c_str());
+        if (CallDacomStricmp(generic.c_str(), candidate.c_str()) == 0)
             found = setpoint;
     }
     if (found == nullptr)
@@ -1075,18 +1072,11 @@ SetpointInfo const* RoomData::ApplySetpoint(char const* name, std::string* outNa
 
 // The part between the first and the last "/", or "" with fewer than two.
 // Retail: 0x062764e0
-void __cdecl RoomData::MakeSetpointNameGeneric(char const* name, char* outGeneric)
+std::string __cdecl RoomData::MakeSetpointNameGeneric(char const* name)
 {
     char const* const firstSlash = strchr(name, '/');
-    if (firstSlash != nullptr)
-    {
-        strcpy(outGeneric, firstSlash + 1);
-        char* const lastSlash = strrchr(outGeneric, '/');
-        if (lastSlash != nullptr)
-        {
-            *lastSlash = '\0';
-            return;
-        }
-    }
-    strcpy(outGeneric, "");
+    char const* const lastSlash = strrchr(name, '/');
+    if (firstSlash == lastSlash)
+        return std::string();
+    return std::string(firstSlash + 1, lastSlash);
 }

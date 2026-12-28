@@ -320,7 +320,7 @@ private:
     SetpointInfo const* ApplySetpoint(char const* name, std::string* outName, Csys* outFrame,
                                        char const* scriptName);
     // retail: make_setpoint_name_generic
-    static void __cdecl MakeSetpointNameGeneric(char const* name, char* outGeneric);
+    static std::string __cdecl MakeSetpointNameGeneric(char const* name);
 
     // retail: fixup_FlashLight_list
     void FixupFlashLightList(CHardpointSummary const* hpSum);

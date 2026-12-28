@@ -15,6 +15,7 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <list>
@@ -126,7 +127,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
             PhySys::CreateParms phy;
             phy.Mass = simple->Mass;
             phy.SystemID = m_Owner->PhysicsSystemID;
-            strcpy(phy.Name, PhySys::GetCollisionGroup(target));
+            CopyToBuffer(phy.Name, PhySys::GetCollisionGroup(target));
             PhySys::BuildIVPReal(obj, phy);
             PhySys::Attach(target, obj);
         }

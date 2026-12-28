@@ -8,6 +8,7 @@
 
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
+#include "Decomp/TextBuffer.h"
 
 #include <map>
 #include <mutex>
@@ -345,7 +346,7 @@ void CharacterID::Invalidate()
 // Retail: 0x0632e720
 CharacterID const& CharacterID::operator=(CharacterID const& other)
 {
-    strcpy(Buffer, other.Buffer);
+    CopyToBuffer(Buffer, other.Buffer);
     return *this;
 }
 
@@ -372,8 +373,7 @@ bool operator!=(CharacterID const& lhs, CharacterID const& rhs)
 BaseRoomID __cdecl MakeLocationID(UniverseBaseID baseID, char const* name)
 {
     char local[0x100];
-    _snprintf(local, sizeof(local), "%X_%s", (unsigned int)baseID, name);
-    local[sizeof(local) - 1] = '\0';
+    FormatToBuffer(local, "%X_%s", (unsigned int)baseID, name);
     return (BaseRoomID)CreateID(local);
 }
 

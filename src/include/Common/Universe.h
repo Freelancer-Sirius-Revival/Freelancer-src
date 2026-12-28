@@ -353,7 +353,7 @@ namespace Universe
     COMMON_API unsigned __cdecl NumSystems();  // retail: num_systems
     COMMON_API StarSystemID __cdecl GetSystemID(char const* nickname);  // retail: get_system_id
     COMMON_API ISystem const* __cdecl GetSystem(StarSystemID systemID);  // retail: get_system
-    // Appends relPath to the folder of universe.ini.
+    // Appends relPath to the folder of universe.ini. dest needs room for MAX_PATH characters.
     COMMON_API void __cdecl GetFilename(char* dest, char const* relPath);  // retail: get_filename
     COMMON_API ISystem* __cdecl GetFirstSystem();
     COMMON_API ISystem* __cdecl GetNextSystem();
