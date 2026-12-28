@@ -391,10 +391,9 @@ SERVER_API int __cdecl EnumerateObjects(const StarSystemID& systemID, CSysObjEnu
     int const count = sys->GetObjectCount();
     for (int index = 0; index < count; ++index)
     {
-        Universe::SystemObject record;
-        record.Nickname.Clear();
-        record.Reputation.Clear();
-        sys->GetSystemObject((unsigned int)index, &record);
+        Universe::SystemObject record = {};
+        if (!sys->GetSystemObject((unsigned int)index, &record))
+            continue;
 
         SysObj object;
         CopyToBuffer(object.Nickname, record.Nickname.Data);

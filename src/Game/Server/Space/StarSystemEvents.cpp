@@ -273,20 +273,17 @@ void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vecto
 {
     parms->SystemID = m_SystemInfo->NicknameID;
 
-    CObject* const raw =
-        (obj != nullptr && obj->GetCObject() != nullptr && IsObjectClass(obj->GetCObject(), CObject::CLASS_OBJECT))
-            ? obj->GetCObject() : nullptr;
-    raw->SetPosition(pos);
-    raw->SetOrientation(orient);
+    CObject* const object = obj->GetCObject();
+    object->SetPosition(pos);
+    object->SetOrientation(orient);
 
-    DALib::g_Engine->UpdateInstance(raw->GetIndex(), 0, 0.0f);
+    DALib::g_Engine->UpdateInstance(object->GetIndex(), 0, 0.0f);
 
     obj->EnterSystem(this, parms);
 
     m_Ships.Append(obj);
 
-    CObject* const shipRaw = obj->GetCObject();
-    CShip* const cs = ObjectCast<CShip>(shipRaw, CObject::CLASS_SHIP);
+    CShip* const cs = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
 
     CShipCreateInfo info;
     if (cs != nullptr)
@@ -773,7 +770,7 @@ void CStarSystem::RemoveCargo(CSrvGameObject const* obj, unsigned short equipID,
 // Retail: 0x06d0ed40
 void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int space, unsigned short tractorID)
 {
-    CLoot* const cl = (lootObj != nullptr) ? lootObj->Cloot() : nullptr;
+    CLoot* const cl = lootObj->Cloot();
 
     Archetype::CEquipmentArchetype const* const contents = cl->ContentsArch();
     unsigned int const units = cl->GetUnits();

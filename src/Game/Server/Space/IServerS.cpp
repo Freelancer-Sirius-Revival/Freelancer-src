@@ -320,8 +320,6 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     SendToAll<Message::PLAYER_LAUNCH>(playerLaunch);
 
     CShipCreateRequest req;
-    req.EquipStateData = nullptr;
-
     req.ArchetypeNickname = player->GetShipArchetype();
     req.GroupID = g_Players.GetGroupID(sessionID);
 
@@ -388,7 +386,6 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
 
     ::Reputation::Vibe::GetRank(req.VibeHandle, req.ReputationRank);
     req.Throttle = PLAYER_LAUNCH_THROTTLE;
-    req.MarkPlayerID = NO_CLIENT_ID;
 
     ::CSrvShip* const newShip = sys->CreateShip(req);
     shipArch->Release();
@@ -399,14 +396,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     if (SinglePlayer())
     {
         launchOrient = QuaternionToMatrix(req.Orientation);
-        CObject* raw = nullptr;
-        if (newShip != nullptr)
-        {
-            CObject* const obj = newShip->GetCObject();
-            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_OBJECT))
-                raw = obj;
-        }
-        raw->BeamObject(req.Position, launchOrient, false);
+        newShip->GetCObject()->BeamObject(req.Position, launchOrient, false);
     }
 
     player->ShipObjectID = req.ObjID;

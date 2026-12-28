@@ -36,13 +36,7 @@ namespace
 bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_LOOT);
-
-    CObject* narrowed = m_Object;
-    if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_LOOT))
-    {
-        narrowed = nullptr;
-    }
-    narrowed->Open(arch);
+    m_Object->Open(arch);
 
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 

@@ -166,7 +166,7 @@ namespace
 
     void DestroyPendingControllers()
     {
-        for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
+        for (std::list<LoadedController>::iterator const& controller : s_DestroyPending)
         {
             DestroyControllerInstance(controller->ModuleHandle, controller->InterfacePtr);
             char moduleName[MAX_PATH];
@@ -347,7 +347,7 @@ int Server_ControllerDispatch(ContentControllerID controllerID, Message msgID, c
 // Retail: 0x06d43f70
 void Server_ControllerDestroy(ContentControllerID controllerID)
 {
-    for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
+    for (std::list<LoadedController>::iterator const& controller : s_DestroyPending)
     {
         if (controller->ID == controllerID) return;
     }
