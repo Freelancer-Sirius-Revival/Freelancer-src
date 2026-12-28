@@ -264,6 +264,30 @@ void CliAsteroid::TintBand(AsteroidBand& band)
     band.SetAmbientIncrease(increase * (1.0f / 255.0f));
 }
 
+namespace
+{
+    // Reads the section to its end. The last "zone" of an existing zone counts; null without one.
+    // owner: for the message.
+    Universe::IZone* ReadZoneKey(INIReader& reader, char const* owner)
+    {
+        Universe::IZone* zone = nullptr;
+        while (reader.ReadValue())
+        {
+            reader.AcceptName();
+            if (!reader.IsValue("zone"))
+                continue;
+            char const* const nickname = reader.GetValueString();
+            Universe::IZone const* const found = Universe::GetZone(nickname);
+            if (found == nullptr)
+                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s linked to missing Zone (%s)",
+                        __FILE__, __LINE__, owner, nickname);
+            else
+                zone = const_cast<Universe::IZone*>(found);
+        }
+        return zone;
+    }
+} // namespace
+
 // [ExclusionBand]
 void CliAsteroid::LoadExclusionBandSection(INIReader& reader)
 {
@@ -276,26 +300,9 @@ void CliAsteroid::LoadExclusionBandSection(INIReader& reader)
 
     // The section is read a second time for the zone.
     reader.SetState(exState);
-    while (reader.ReadValue())
-    {
-        reader.AcceptName();
-        if (!reader.IsValue("zone"))
-            continue;
-        char const* nick = reader.GetValueString();
-        Universe::IZone const* z = Universe::GetZone(nick);
-        if (z == nullptr)
-        {
-            g_Fdump(FDUMP_ERROR,
-                  "%s(%d) : *** ERROR: Exband (exclusion zone band) linked to "
-                  "missing Zone (%s)",
-                  __FILE__, __LINE__,
-                  nick);
-        }
-        else
-        {
-            band.SetZone(const_cast<Universe::IZone*>(z));
-        }
-    }
+    Universe::IZone* const zone = ReadZoneKey(reader, "Exband (exclusion zone band)");
+    if (zone != nullptr)
+        band.SetZone(zone);
 }
 
 // [DynamicAsteroids]
@@ -314,31 +321,9 @@ void CliAsteroid::LoadDynamicAsteroidsSection(INIReader& reader)
     // The section is read a second time for the zone. Without one the rocks belong to the zone of
     // the field.
     reader.SetState(savedDyn);
-    bool zoneSet = false;
-    while (reader.ReadValue())
-    {
-        reader.AcceptName();
-        if (!reader.IsValue("zone"))
-            continue;
-
-        char const* nick = reader.GetValueString();
-        Universe::IZone* z = const_cast<Universe::IZone*>(
-            Universe::GetZone(nick));
-        if (z == nullptr)
-        {
-            g_Fdump(FDUMP_ERROR,
-                  "%s(%d) : *** ERROR: DynamicAsteroids, linked to missing "
-                  "Zone (%s)",
-                  __FILE__, __LINE__, nick);
-        }
-        else
-        {
-            dyn->SetZone(z);
-            zoneSet = true;
-        }
-    }
-    if (!zoneSet && Zone != nullptr)
-        dyn->SetZone(Zone);
+    Universe::IZone* const zone = ReadZoneKey(reader, "DynamicAsteroids,");
+    if (zone != nullptr || Zone != nullptr)
+        dyn->SetZone(zone != nullptr ? zone : Zone);
 
     dyn->ApplyParentTints(this);
 }
@@ -449,14 +434,14 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     if (m_HasBand)
     {
         this->m_Band.SetZone(Zone);
-        this->m_Band.BuildExclusionRings();
+        this->m_Band.BuildRing();
         pieceCursor = this->m_Band.GetRenderParts();
     }
     m_ExclusionPieceCount = 0;
     for (AsteroidBand& band : m_ExclusionBands)
     {
         TintBand(band);
-        band.BuildExclusionRings();
+        band.BuildRing();
         band.FirstPiece = pieceCursor;
         int const pieceCount = band.GetRenderParts();
         pieceCursor += pieceCount;
