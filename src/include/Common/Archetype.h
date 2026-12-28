@@ -660,6 +660,8 @@ enum ObjectType : unsigned int
     OBJ_DEBRIS = 0x80000000,            // debris in the client
     // OBJ_FIGHTER to OBJ_MINING.
     OBJ_SHIP_MASK = 0x7f0000,
+    // The objects that lead to another system.
+    OBJ_JUMP_MASK = OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE,
     // OBJ_MOON to OBJ_MISSION_SATELLITE without OBJ_WAYPOINT.
     OBJ_SOLAR_NO_WAYPOINT_MASK = 0xfdff,
 };
