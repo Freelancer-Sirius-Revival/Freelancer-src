@@ -598,10 +598,6 @@ namespace
         *outSubObjID = shield->GetID();
     }
 
-    void const* SubObjArg(unsigned short subObjID)
-    {
-        return reinterpret_cast<void const*>((uintptr_t)subObjID);
-    }
 } // namespace
 
 // Both objects of a collision hear of it.
@@ -647,11 +643,11 @@ void ClientObjDB_ProcessCollisions()
         rec.Point = event->Point;
         rec.SurfaceNormal = -event->SurfaceNormal;
         rec.RelativeVelocity = -event->RelativeVelocity;
-        goA->OnCollision(&rec, SubObjArg(subA), goB, SubObjArg(subB));
+        goA->OnCollision(&rec, subA, goB, subB);
 
         rec.SurfaceNormal = event->SurfaceNormal;
         rec.RelativeVelocity = event->RelativeVelocity;
-        goB->OnCollision(&rec, SubObjArg(subB), goA, SubObjArg(subA));
+        goB->OnCollision(&rec, subB, goA, subA);
     }
 }
 

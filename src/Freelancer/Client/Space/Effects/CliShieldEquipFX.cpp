@@ -193,7 +193,7 @@ void CCliShieldEquipFX::Notify(Event code, void* param)
 // The effect depends on the closing speed and the mass of the other object.
 // Retail: 0x0052e760
 void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj const* other,
-                                       void const* /*otherSubObjID*/)
+                                       unsigned short /*otherSubObjID*/)
 {
     Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
     if (comp == nullptr)

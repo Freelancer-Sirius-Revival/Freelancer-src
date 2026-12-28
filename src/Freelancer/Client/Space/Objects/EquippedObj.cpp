@@ -578,13 +578,12 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
 // A hit on a shield is handled by the effect of the shield.
 // Retail: 0x005340b0
 void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                               void const* subObjID, CClientGameobj const* other,
-                                               void const* otherSubObjID)
+                                               unsigned short subObjID, CClientGameobj const* other,
+                                               unsigned short otherSubObjID)
 {
-    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
-    if (SubObjectID::IsShieldEquipID(subObj))
+    if (SubObjectID::IsShieldEquipID(subObjID))
     {
-        CClientEquip* const wrapper = FindEquipFX(subObj);
+        CClientEquip* const wrapper = FindEquipFX(subObjID);
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
             static_cast<CCliShieldEquipFX*>(wrapper)->OnCollisionHit(contact, other, otherSubObjID);
@@ -596,13 +595,12 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
 
 // A hit on a shield is handled by the effect of the shield.
 // Retail: 0x00534190
-void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                                        CClientGameobj const* munition)
 {
-    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
-    if (SubObjectID::IsShieldEquipID(subObj))
+    if (SubObjectID::IsShieldEquipID(subObjID))
     {
-        CClientEquip* const wrapper = FindEquipFX(subObj);
+        CClientEquip* const wrapper = FindEquipFX(subObjID);
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
             static_cast<CCliShieldEquipFX*>(wrapper)->OnMunitionHit(contact, munition);
@@ -748,28 +746,6 @@ int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) co
         GetLocalServerInterface()->SPScanCargo(selfID, scannedID, GetPlayerConnectionID());
     }
     return result;
-}
-
-WorldObjectID CClientEquippedObj::HostObjectID(CClientEquippedObj const* host)
-{
-    IObjInspect const* inspect = host;
-    return inspect->GetID();
-}
-
-WorldObjectID CClientEquippedObj::TargetObjectID(IObjRW const* target)
-{
-    if (target == nullptr)
-        return NO_OBJECT_ID;
-    return target->GetID();
-}
-
-void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
-{
-    // Null after the connection has ended.
-    IServer* const server = GetLocalServerInterface();
-    if (server == nullptr)
-        return;
-    server->SetTarget(GetPlayerConnectionID(), info);
 }
 
 // True only for USER_USE_ITEM.
@@ -1057,12 +1033,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
     if (!changed || !local)
         return 0;
 
-    SetTargetInfo info{};
-    info.ObjectID = HostObjectID(this);
-    info.SubObjID = *equipID;
-    info.TargetObjectID = TargetObjectID(target);
-    info.TargetSubObjID = subTarget;
-    InvokeServerSetTarget(info);
+    SendTargetToServer(*equipID, target, subTarget);
     return 0;
 }
 

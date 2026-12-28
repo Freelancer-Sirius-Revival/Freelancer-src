@@ -174,21 +174,21 @@ public:
     // The next update looks the nebula up again.
     virtual void ResetNebula();
     // subObjID is the part of this object, otherSubObjID the part of other.
-    virtual void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
-                             CClientGameobj* other, void const* otherSubObjID);
+    virtual void OnCollision(ClientCollisionRecord const* contact, unsigned short subObjID,
+                             CClientGameobj* other, unsigned short otherSubObjID);
     virtual void ApplyDamageList(DamageList const& damage);
     // DESTROY_VANISH removes the object, DESTROY_FUSE lets it explode.
     virtual void Destroy(DestroyType destroyType);
     // Plays the effect and the sound of a collision.
-    virtual void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                       CClientGameobj const* other, void const* otherSubObjID);
+    virtual void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                       CClientGameobj const* other, unsigned short otherSubObjID);
     // Plays the effects of a shot that hits this object.
-    virtual void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+    virtual void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                                CClientGameobj const* munition);
     virtual void SetSubTarget(unsigned short subObj, WorldObjectID targetID, unsigned short targetSubObj);
     // In multiplayer only the client that owns other reports the collision.
-    virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                         CClientGameobj const* other, void const* otherSubObjID);
+    virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                         CClientGameobj const* other, unsigned short otherSubObjID);
     // Null for the position of the object. Without an explosion the object is removed at once.
     virtual void Explode(Vector const* pos);
     // pos is in world space. One source and sound share a voice.
@@ -233,6 +233,14 @@ public:
     void SweepEffects() { m_EffectList.Sweep(); }
 
     void SetOwnerPlayer(GameClientID playerID);
+    // NO_CLIENT_ID for an object of the server. An object that is no CSimple belongs to the
+    // player of this client.
+    GameClientID GetOwnerPlayer() const;
+    bool BelongsToThisClient() const;
+    // Whether the player of this client flies this ship.
+    bool IsPlayerShip() const;
+    // Tells the server the target of this object, or of its gun subObjID.
+    void SendTargetToServer(unsigned short subObjID, IObjRW const* target, unsigned short targetSubObjID) const;
 
     int SetThrottle(float throttle) override;
     int SetAxisThrottle(Vector const& axisThrottle) override;

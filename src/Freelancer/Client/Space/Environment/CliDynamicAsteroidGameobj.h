@@ -23,8 +23,8 @@ public:
     // Always false: the rocks exist only on the client.
     bool Find(WorldObjectID const& id) override;
     // The rock explodes. A shot of the player can release loot in a lootable zone.
-    void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
-                     CClientGameobj* other, void const* otherSubObjID) override;
+    void OnCollision(ClientCollisionRecord const* contact, unsigned short subObjID,
+                     CClientGameobj* other, unsigned short otherSubObjID) override;
     // Without a position at the place of the rock. The process of the explosion archetype must be
     // PROCESS_NONE.
     void Explode(Vector const* pos) override;

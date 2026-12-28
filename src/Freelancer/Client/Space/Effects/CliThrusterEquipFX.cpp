@@ -65,13 +65,7 @@ void CCliThrusterEquipFX::Notify(Event code, void* param)
     }
     case NOT_ENOUGH_POWER:
     {
-        // An object that is not a CSimple counts as the player's.
-        CObject const* const obj = m_Host->GetObject();
-        GameClientID const owner =
-            (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-                ? static_cast<CSimple const*>(obj)->GetOwnerPlayer()
-                : GetPlayerConnectionID();
-        if (owner == GetPlayerConnectionID())
+        if (m_Host->BelongsToThisClient())
             static_cast<IObjAffect*>(m_Host)->ToggleThrusters(
                 false, GetPlayerConnectionID());
         break;

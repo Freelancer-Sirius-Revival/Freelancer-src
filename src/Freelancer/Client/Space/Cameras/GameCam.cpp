@@ -409,14 +409,11 @@ bool CHUDCamera::OnEvent(unsigned msgID)
 
     // Null before the camera is attached to the player's ship and after that ship is removed; the
     // command is then not sent.
-    CClientGameobj* ship = nullptr;
     CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(m_Watched));
-    if (object != nullptr && object->GetManagerKind() == ClientGameobjKind::SHIP)
-        ship = object;
-    if (ship == nullptr)
+    if (object == nullptr || object->GetManagerKind() != ClientGameobjKind::SHIP)
         return false;
 
-    static_cast<CClientEquippedObj*>(ship)->ShipHandleEquipUpdate(&record);
+    static_cast<CClientShipGameobj*>(object)->HandleEquipMsg(&record);
     return true;
 }
 

@@ -20,12 +20,12 @@ public:
     // False when the asteroid does not exist.
     bool Find(WorldObjectID const& id) override;
     // An asteroid that explodes on contact does so when a ship touches it.
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj const* other, void const* otherSubObjID) override;
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
+                               CClientGameobj const* other, unsigned short otherSubObjID) override;
     // An asteroid that explodes on contact is reported with SPBadLandsObjCollision, in multiplayer
     // only for objects of the local player.
-    void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                 CClientGameobj const* other, void const* otherSubObjID) override;
+    void ReportCollisionToServer(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                 CClientGameobj const* other, unsigned short otherSubObjID) override;
     // Once. The process of the explosion archetype must be PROCESS_NONE.
     void Explode(Vector const* pos) override;
 

@@ -196,14 +196,8 @@ void CCliGunFX::FireDirect(Vector const* target)
     CCliLauncherFX::FireDirect(target);
 
     // Only for a ship that belongs to a player.
-    GameClientID owner = NO_CLIENT_ID;
-    CObject* const object = m_Host->GetObject();
-    if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
-        owner = static_cast<CSimple*>(object)->GetOwnerPlayer();
-    else
-        owner = GetPlayerConnectionID();
     CEGun* const gun = static_cast<CEGun*>(m_Equip);
-    if (owner != NO_CLIENT_ID)
+    if (m_Host->GetOwnerPlayer() != NO_CLIENT_ID)
         gun->SetTargetPoint(*target);
     if (gun->MunitionArch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
         FireProjectiles(target);
@@ -526,14 +520,7 @@ void CCliCmDropperFX::Notify(Event code, void* param)
     }
     else if (code == INCOMING_MISSILE_DETECTED)
     {
-        // Only for a ship of this client.
-        GameClientID owner = NO_CLIENT_ID;
-        CObject* const object = m_Host->GetObject();
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
-            owner = static_cast<CSimple*>(object)->GetOwnerPlayer();
-        else
-            owner = GetPlayerConnectionID();
-        if (owner == GetPlayerConnectionID())
+        if (m_Host->BelongsToThisClient())
         {
             unsigned short const equipID = m_Equip->GetID();
             static_cast<IObjAffect*>(m_Host)->FireWeapons(&equipID, 1, nullptr,

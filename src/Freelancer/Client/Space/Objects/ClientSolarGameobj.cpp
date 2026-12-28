@@ -225,8 +225,8 @@ LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached
 
 // Retail: 0x00548520
 void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                                void const* subObjID, CClientGameobj const* other,
-                                                void const* otherSubObjID)
+                                                unsigned short subObjID, CClientGameobj const* other,
+                                                unsigned short otherSubObjID)
 {
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
@@ -235,7 +235,7 @@ void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* con
 
 // Moons, planets, suns and black holes ignore hits.
 // Retail: 0x00548570
-void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                                         CClientGameobj const* munition)
 {
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)

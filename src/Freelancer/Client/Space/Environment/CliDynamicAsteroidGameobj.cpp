@@ -80,11 +80,10 @@ bool CCliDynamicAsteroidGameobj::Find(WorldObjectID const&)
 // Only a shot of the player can release loot.
 // Retail: 0x00525480
 void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contact,
-                                             void const*, CClientGameobj* other,
-                                             void const* otherSubObjID)
+                                             unsigned short, CClientGameobj* other,
+                                             unsigned short otherSubObjID)
 {
-    other->OnSurfaceCollisionHit(contact, otherSubObjID, this,
-                   reinterpret_cast<void const*>((uintptr_t)SUBOBJ_ID_NONE));
+    other->OnSurfaceCollisionHit(contact, otherSubObjID, this, SUBOBJ_ID_NONE);
 
     if (!m_Active)
         return;
