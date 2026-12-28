@@ -33,7 +33,6 @@ namespace
 } // namespace
 
 CNNExit::CNNExit()
-    : m_Immediate(false)
 {
 }
 

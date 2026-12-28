@@ -70,25 +70,25 @@ public:
     void LoadAutosave();
 
 private:
-    CWinControl* m_CloseButton;
-    CRichTextWin* m_HistoryText;
-    int m_HistoryShownCount;          // the size of the history when the text was built
-    CWinControl* m_LoadAutosaveButton;
-    CWinControl* m_LoadSavegameButton;
-    CWinControl* m_MainMenuButton;
-    CWinControl* m_RespawnButton;
-    CWinControl* m_NewPlayerButton;
-    CWinControl* m_NewServerButton;
-    CWinControl* m_MissionButton;
-    CWinControl* m_MissionText;
-    CWinControl* m_LogButton;
-    CWinControl* m_LogText;
-    bool m_MissionMode;
-    bool m_SavedCursorDrawFlag;
-    int m_MissionScrollY;
-    int m_LogScrollY;
-    int m_PendingScrollY;             // set by the next Draw, -1 for none
-    bool m_PausedGame;
+    CWinControl* m_CloseButton = nullptr;
+    CRichTextWin* m_HistoryText = nullptr;
+    int m_HistoryShownCount = 0;      // the size of the history when the text was built
+    CWinControl* m_LoadAutosaveButton = nullptr;
+    CWinControl* m_LoadSavegameButton = nullptr;
+    CWinControl* m_MainMenuButton = nullptr;
+    CWinControl* m_RespawnButton = nullptr;
+    CWinControl* m_NewPlayerButton = nullptr;
+    CWinControl* m_NewServerButton = nullptr;
+    CWinControl* m_MissionButton = nullptr;
+    CWinControl* m_MissionText = nullptr;
+    CWinControl* m_LogButton = nullptr;
+    CWinControl* m_LogText = nullptr;
+    bool m_MissionMode = true;
+    bool m_SavedCursorDrawFlag = false;
+    int m_MissionScrollY = 0;
+    int m_LogScrollY = 0;
+    int m_PendingScrollY = -1;        // set by the next Draw, -1 for none
+    bool m_PausedGame = false;
 
 private:
     CNNStoryStar(CNNStoryStar const&) = delete;

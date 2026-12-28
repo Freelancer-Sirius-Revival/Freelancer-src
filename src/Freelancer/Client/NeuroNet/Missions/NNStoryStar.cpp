@@ -709,25 +709,6 @@ void CMissionObjectiveWindow::ShowFrontObjective()
 }
 
 CNNStoryStar::CNNStoryStar()
-    : m_CloseButton(nullptr)
-    , m_HistoryText(nullptr)
-    , m_HistoryShownCount(0)
-    , m_LoadAutosaveButton(nullptr)
-    , m_LoadSavegameButton(nullptr)
-    , m_MainMenuButton(nullptr)
-    , m_RespawnButton(nullptr)
-    , m_NewPlayerButton(nullptr)
-    , m_NewServerButton(nullptr)
-    , m_MissionButton(nullptr)
-    , m_MissionText(nullptr)
-    , m_LogButton(nullptr)
-    , m_LogText(nullptr)
-    , m_MissionMode(true)
-    , m_SavedCursorDrawFlag(false)
-    , m_MissionScrollY(0)
-    , m_LogScrollY(0)
-    , m_PendingScrollY(-1)
-    , m_PausedGame(false)
 {
     s_StoryStarWindow = this;
 }

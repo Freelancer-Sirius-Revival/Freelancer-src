@@ -146,19 +146,6 @@ void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned but
 }
 
 CNNMissionMessage::CNNMissionMessage()
-    : m_SavedCursorDrawFlag(false)
-    , m_CloseButton(nullptr)
-    , m_Title(nullptr)
-    , m_Text(nullptr)
-    , m_DropCargoButton(nullptr)
-    , m_CancelButton(nullptr)
-    , m_YesButton(nullptr)
-    , m_NoButton(nullptr)
-    , m_LaterButton(nullptr)
-    , m_OkButton(nullptr)
-    , m_Kind(MISSION_MESSAGE_NONE)
-    , m_Elapsed(0.0f)
-    , m_PausedGame(false)
 {
     s_NNMissionMessage = this;
 }

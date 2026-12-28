@@ -25,14 +25,14 @@ enum RepairItemKind
 
 struct RepairItem
 {
-    RepairItemKind Kind;
-    unsigned short ID;          // of the collision group or the equipment, 0 for the hull
-    int NameIDs;
-    int Cost;                   // in credits
-    int HealthPercent;
-    char const* IconMesh;       // equipment only
-    char const* IconMaterial;   // equipment only
-    bool Selected;
+    RepairItemKind Kind = REPAIR_ITEM_HULL;
+    unsigned short ID = 0;              // of the collision group or the equipment, 0 for the hull
+    int NameIDs = 0;
+    int Cost = 0;                       // in credits
+    int HealthPercent = 0;
+    char const* IconMesh = nullptr;     // equipment only
+    char const* IconMaterial = nullptr; // equipment only
+    bool Selected = false;
 };
 
 int const REPAIR_ROWS = 9;
@@ -78,20 +78,21 @@ public:
 
 private:
     std::vector<RepairItem> m_Items;
-    int m_ScrollOffset;                    // the entry in row 0
-    CWinControl* m_OkButton;
-    CWinControl* m_CancelButton;
+    int m_ScrollOffset = 0;                // the entry in row 0
+    CWinControl* m_OkButton = nullptr;
+    CWinControl* m_CancelButton = nullptr;
     RepairRow m_Rows[REPAIR_ROWS];
-    CUIScroll* m_Scroll;
-    CWinControl* m_ToggleChecks;
-    CWinControl* m_TotalCost;
-    CWinControl* m_RepairText;
-    CWinControl* m_PlayerCash;
-    CWinControl* m_NotEnoughCash;
-    int m_HoveredRow;
-    unsigned m_EquipRevision;              // of the list that is shown
-    unsigned m_CollisionRevision;          // of the list that is shown
-    float m_HealthScale;                   // of the list that is shown
+    CUIScroll* m_Scroll = nullptr;
+    CWinControl* m_ToggleChecks = nullptr;
+    CWinControl* m_TotalCost = nullptr;
+    CWinControl* m_RepairText = nullptr;
+    CWinControl* m_PlayerCash = nullptr;
+    CWinControl* m_NotEnoughCash = nullptr;
+    int m_HoveredRow = NO_ROW;
+    // The state of the ship for which the list was filled. The first Update always fills it.
+    unsigned m_EquipRevision = 0xffffffff;
+    unsigned m_CollisionRevision = 0xffffffff;
+    float m_HealthScale = -1.0f;
 
 private:
     void PopulateList();

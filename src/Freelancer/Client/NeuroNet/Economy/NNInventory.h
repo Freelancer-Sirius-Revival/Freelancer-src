@@ -7,6 +7,7 @@
 
 #include "Interface/WinControl.h"
 #include "InventoryShipModel.h"
+#include "Common/CmnMisc.h"
 #include "NeuroNet/ListRow.h"
 
 #include <stddef.h>
@@ -105,7 +106,6 @@ public:
     virtual bool IsScanner() const;
     virtual bool IsShipDealer() const { return false; }
 
-    void ResetFields();
     // Shows the player's loadout on the ship again, calls the result callback and deletes this
     // object.
     void Close();
@@ -153,17 +153,17 @@ public:
     void UpdateRowVisibility(int count);
     struct ItemRow
     {
-        GameArchetypeID ArchID = NO_ARCHETYPE_ID; // 0 for an empty hardpoint
+        GameArchetypeID ArchID = NO_ARCHETYPE_ID;   // 0 for an empty hardpoint
         NNItemFilter Filter = NN_FILTER_NONE;
         int Count = 0;
         int Price = 0;
-        int Health = 0;                 // in percent
+        int Health = 0;                             // in percent
         bool ShowToggle = false;
         bool Equipped = false;
         bool Mission = false;
-        bool Usable = true;             // else the row is grey
-        int EmptyIDs = 0;               // the text of an empty hardpoint
-        bool AlwaysShowCount = false;   // also a count of 0
+        bool Usable = true;                         // else the row is grey
+        int EmptyIDs = 0;                           // the text of an empty hardpoint
+        bool AlwaysShowCount = false;               // also a count of 0
     };
     // Counts an entry of the list and fills its row when the page shows it. Returns whether it is
     // selected.
@@ -190,75 +190,75 @@ public:
     void ClearSelectedItem() { m_SelectedItem = nullptr; }
 
 protected:
-    NNItemFilter m_Mode;
+    NNItemFilter m_Mode = NN_FILTER_WEAPONS;
     InventoryShipModel m_Ship;
-    bool m_DealerMode;                 // true for CNNDealer
+    bool m_DealerMode = false;         // true for CNNDealer
 
 public:
-    CNNDealer* Dealer;                 // null when there is no dealer next to this window
+    CNNDealer* Dealer = nullptr;       // null when there is no dealer next to this window
 
 protected:
     // The panel of the item that is traded. It belongs to the dealer; the inventory gets the same
     // pointers.
-    CWinControl* m_TransferItemButton;
-    CWinControl* m_TransferItemView;
-    CWinControl* m_TransferItemMesh;
-    CWinControl* m_TransferItemName;
-    CWinControl* m_TransferItemDamage;
-    CWinControl* m_TransferItemPrice;
-    CWinControl* m_TransferItemGoodDeal;
-    CWinControl* m_TransferPriceText;
-    CWinControl* m_PlayerTitle;
-    int m_TransferItemUnitPrice;
-    int m_TransferItemMaxCount;
-    GameArchetypeID m_TransferItemArchID;
+    CWinControl* m_TransferItemButton = nullptr;
+    CWinControl* m_TransferItemView = nullptr;
+    CWinControl* m_TransferItemMesh = nullptr;
+    CWinControl* m_TransferItemName = nullptr;
+    CWinControl* m_TransferItemDamage = nullptr;
+    CWinControl* m_TransferItemPrice = nullptr;
+    CWinControl* m_TransferItemGoodDeal = nullptr;
+    CWinControl* m_TransferPriceText = nullptr;
+    CWinControl* m_PlayerTitle = nullptr;
+    int m_TransferItemUnitPrice = 0;
+    int m_TransferItemMaxCount = 0;
+    GameArchetypeID m_TransferItemArchID = NO_ARCHETYPE_ID;
     CacheString m_PendingMountHardpoint;
 
     // The three panes of the dealer's info card. The inventory gets the same pointers.
-    CRichTextWin* m_InfoCardFacts;
-    CRichTextWin* m_InfoCardStats;
-    CRichTextWin* m_InfoCardValues;
-    int m_SelectedIndex;
+    CRichTextWin* m_InfoCardFacts = nullptr;
+    CRichTextWin* m_InfoCardStats = nullptr;
+    CRichTextWin* m_InfoCardValues = nullptr;
+    int m_SelectedIndex = NO_ROW;
     EquipDescList m_SavedLoadout;       // the player's loadout when the window opened
-    CWinControl* m_PlayerCash;
-    bool m_TradePending;
-    bool m_CheckHardpointAfterBuy;
+    CWinControl* m_PlayerCash = nullptr;
+    bool m_TradePending = false;
+    bool m_CheckHardpointAfterBuy = false;
     // The good that was bought last.
-    TradeGoodID m_PendingBuyGoodID;
-    bool m_CheckStockAfterBuy;
-    bool m_DeselectBoughtGoodIfEmpty;
-    int m_FirstRow;                     // the entry in row 0
-    int m_LastRowCount;
-    int m_HoverIndex;
-    CWinControl* m_InventoryScroll;
-    CWinControl* m_FilterWeapons;
-    CWinControl* m_FilterCargoBay;
-    CWinControl* m_FilterEquipment;
-    CWinControl* m_FilterCommodity;
-    CWinControl* m_FilterAmmo;
+    TradeGoodID m_PendingBuyGoodID = NO_GOOD_ID;
+    bool m_CheckStockAfterBuy = false;
+    bool m_DeselectBoughtGoodIfEmpty = false;
+    int m_FirstRow = 0;                 // the entry in row 0
+    int m_LastRowCount = -1;            // -1 before the first list
+    int m_HoverIndex = NO_ROW;
+    CWinControl* m_InventoryScroll = nullptr;
+    CWinControl* m_FilterWeapons = nullptr;
+    CWinControl* m_FilterCargoBay = nullptr;
+    CWinControl* m_FilterEquipment = nullptr;
+    CWinControl* m_FilterCommodity = nullptr;
+    CWinControl* m_FilterAmmo = nullptr;
     ItemRowControls m_Rows[NN_INVENTORY_ROWS];
-    CWinControl* m_JettisonButton;
-    CRichTextWin* m_InfoCardInfo;
-    CWinControl* m_EmptyCargoBar;
-    CWinControl* m_FullCargoBar;
-    CWinControl* m_SelectedCargoBar;
-    CWinControl* m_CloseButton;
-    CWinControl* m_CargoLabel;
-    bool m_ShowShipInfoCard;
+    CWinControl* m_JettisonButton = nullptr;
+    CRichTextWin* m_InfoCardInfo = nullptr;
+    CWinControl* m_EmptyCargoBar = nullptr;
+    CWinControl* m_FullCargoBar = nullptr;
+    CWinControl* m_SelectedCargoBar = nullptr;
+    CWinControl* m_CloseButton = nullptr;
+    CWinControl* m_CargoLabel = nullptr;
+    bool m_ShowShipInfoCard = false;
     // The result for the callback: false after a purchase or a sale.
-    bool m_NoTransaction;
-    bool m_NeedBind;                   // the controls are created in the first Update
-    GameArchetypeID m_ShownInfoArchID;
-    unsigned m_ShownInfoIDs;
-    EquipDesc* m_SelectedItem;          // cache of GetSelectedItem, can be null
-    NNInventoryResultFn m_ResultFn;
-    void* m_ResultArg;
-    wchar_t m_TextScratch[0xff];
-    wchar_t m_ToolTipFormat[0xff];
-    int m_LastEquipRevision;
-    int m_LastCollisionRevision;
-    int m_HoveredCargoVolume;
-    float m_JettisonCooldown;           // in seconds
+    bool m_NoTransaction = false;
+    bool m_NeedBind = false;                // the controls are created in the first Update
+    GameArchetypeID m_ShownInfoArchID = NO_ARCHETYPE_ID;
+    unsigned m_ShownInfoIDs = 0;
+    EquipDesc* m_SelectedItem = nullptr;    // cache of GetSelectedItem, can be null
+    NNInventoryResultFn m_ResultFn = nullptr;
+    void* m_ResultArg = nullptr;
+    wchar_t m_TextScratch[0xff] = {};
+    wchar_t m_ToolTipFormat[0xff] = {};
+    int m_LastEquipRevision = -1;           // -1 before the first list
+    int m_LastCollisionRevision = -1;       // -1 before the first list
+    int m_HoveredCargoVolume = 0;
+    float m_JettisonCooldown = 0.0f;        // in seconds
     enum JettisonControl : int
     {
         JETTISON_TITLE,
@@ -271,14 +271,14 @@ protected:
         JETTISON_ACCEPT_TEXT,
         JETTISON_CONTROL_COUNT,
     };
-    CWinControl* m_QuantityControl[JETTISON_CONTROL_COUNT];
-    int m_JettisonQuantity;
-    int m_JettisonMaxQuantity;
-    CWinControl* m_InfoCardTitle;
-    unsigned short m_FocusEquipID;      // selected again when the list changes
+    CWinControl* m_QuantityControl[JETTISON_CONTROL_COUNT] = {};
+    int m_JettisonQuantity = 1;
+    int m_JettisonMaxQuantity = 1;
+    CWinControl* m_InfoCardTitle = nullptr;
+    unsigned short m_FocusEquipID = SUBOBJ_ID_NONE; // selected again when the list changes
     EquipDesc m_EmptyAmmoStandIn;
-    CWinControl* m_TradeRouteText;
-    CWinControl* m_TradeRouteButton;
+    CWinControl* m_TradeRouteText = nullptr;
+    CWinControl* m_TradeRouteButton = nullptr;
 
     bool HardpointTakesItem(EquipDesc const& item, char const* hardpoint);
     void CloseScrollGap(int rowCount);

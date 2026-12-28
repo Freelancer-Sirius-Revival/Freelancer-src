@@ -25,9 +25,9 @@ class CUIScroll;
 // One row of the list.
 struct NNLoadSaveEntry
 {
-    CharacterSet::CharacterInfo* Info; // the g_LoginMgr record
-    std::wstring Time;                  // the timestamp of the record
-    std::wstring Name;                  // NNLoadSaveEntryText(Info)
+    CharacterSet::CharacterInfo* Info = nullptr;    // the g_LoginMgr record
+    std::wstring Time;                              // the timestamp of the record
+    std::wstring Name;                              // NNLoadSaveEntryText(Info)
 };
 
 // The data of Create points at the mode. NN_LOAD_SAVE_MODE_STORY_STAR has no way back: Delete,
@@ -96,40 +96,40 @@ private:
     };
 
     // The cursor flag before the window opened.
-    bool m_CursorDrawFlag;
-    NNLoadSaveMode m_Mode;
-    LoadSaveConfirm m_ConfirmMode;
+    bool m_CursorDrawFlag = false;
+    NNLoadSaveMode m_Mode = NN_LOAD_SAVE_MODE_NONE;
+    LoadSaveConfirm m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
     // Update posts USER_EXIT_GAME and closes the window.
-    bool m_ExitToMainMenu;
+    bool m_ExitToMainMenu = false;
     // USER_ENTER saves only when set. Draw sets it once m_ListRefreshed is set.
-    bool m_SaveAllowed;
+    bool m_SaveAllowed = true;
     // The list has been filled since the last save.
-    bool m_ListRefreshed;
+    bool m_ListRefreshed = true;
     std::vector<NNLoadSaveEntry> m_Entries;
     // IDS_SAVE_LOWERCASE, the start of the generated names.
     std::wstring m_SaveNamePrefix;
-    int m_SaveNamePrefixLength;
-    int m_NextSaveNumber;
+    int m_SaveNamePrefixLength = 0;
+    int m_NextSaveNumber = 0;
     // The save to overwrite; a first byte of 0 makes a new save.
     CharacterID m_OverwriteID;
-    wchar_t m_SaveName[0x20];
-    CWinControl* m_Title;
-    CNNButtonControl* m_Buttons[BUTTON_COUNT];
-    CNNTextControl* m_ButtonTexts[BUTTON_COUNT];
-    bool m_ButtonEnabled[BUTTON_COUNT];
+    wchar_t m_SaveName[0x20] = {};
+    CWinControl* m_Title = nullptr;
+    CNNButtonControl* m_Buttons[BUTTON_COUNT] = {};
+    CNNTextControl* m_ButtonTexts[BUTTON_COUNT] = {};
+    bool m_ButtonEnabled[BUTTON_COUNT] = {};
     CUIListBoxBase m_NameList;
-    float m_NameListOffset[3];
+    float m_NameListOffset[3] = {};
     CUIListBoxBase m_TimeList;
-    float m_TimeListOffset[3];
-    int m_VisibleRows;
-    CUIScroll* m_Scroll;
+    float m_TimeListOffset[3] = {};
+    int m_VisibleRows = 0;
+    CUIScroll* m_Scroll = nullptr;
     // These three exist only in save mode.
-    CWinControl* m_DescripText;
-    CNNButtonControl* m_DescripButton;
-    CRichTextEditWin* m_DescripEdit;
-    CWinControl* m_InfoTitles[INFO_COUNT];
-    CWinControl* m_InfoValues[INFO_COUNT];
-    CNNButtonControl* m_CloseButton;
+    CWinControl* m_DescripText = nullptr;
+    CNNButtonControl* m_DescripButton = nullptr;
+    CRichTextEditWin* m_DescripEdit = nullptr;
+    CWinControl* m_InfoTitles[INFO_COUNT] = {};
+    CWinControl* m_InfoValues[INFO_COUNT] = {};
+    CNNButtonControl* m_CloseButton = nullptr;
 
 private:
     // The parts of Create.

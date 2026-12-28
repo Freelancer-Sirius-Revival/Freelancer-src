@@ -44,10 +44,10 @@ public:
 private:
     Win3DModalScope m_ModalScope;
     // Whether the cursor was drawn before the box opened.
-    bool m_CursorDrawFlag;
-    CNNTextControl* m_Text;
-    CWinControl* m_OkayButton;
-    CNNTextControl* m_Title;
+    bool m_CursorDrawFlag = false;
+    CNNTextControl* m_Text = nullptr;
+    CWinControl* m_OkayButton = nullptr;
+    CNNTextControl* m_Title = nullptr;
 
 private:
     // Tells the parent, resumes the game and deletes the box.

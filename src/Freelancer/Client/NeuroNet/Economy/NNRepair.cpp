@@ -45,9 +45,6 @@ namespace
 {
     CWinfactory<CNNRepair> s_NNRepairFactory("NN_Repair");
 
-    // Differ from every revision and health, so that the first Update builds the list.
-    constexpr unsigned UNKNOWN_REVISION = 0xffffffff;
-    constexpr float UNKNOWN_HEALTH_SCALE = -1.0f;
     constexpr uint32_t FULL_HEALTH_BITS = 0x3f800000;
 } // namespace
 
@@ -126,13 +123,6 @@ void RepairRow::HighlightOthers(CWinControl const* underMouse, bool on)
 }
 
 CNNRepair::CNNRepair()
-    : m_ScrollOffset(0)
-    , m_OkButton(nullptr)
-    , m_CancelButton(nullptr)
-    , m_HoveredRow(NO_ROW)
-    , m_EquipRevision(UNKNOWN_REVISION)
-    , m_CollisionRevision(UNKNOWN_REVISION)
-    , m_HealthScale(UNKNOWN_HEALTH_SCALE)
 {
 }
 

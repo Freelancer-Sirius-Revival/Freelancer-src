@@ -117,16 +117,9 @@ namespace
 
 // Retail: 0x0048b2e0
 CNNMissionVendor::CNNMissionVendor()
-    : m_CloseRequested(false)
-    , m_ScrollOffset(0)
-    , m_Selected(0)
 {
     m_StatusText.Reset();
-    m_VideoTexture.clear();
     m_VideoMaterial.Reset();
-    m_Clicked = 0;
-    m_NoMissions = false;
-    m_HoveredRow = -1;
 }
 
 // Retail: 0x0048b510

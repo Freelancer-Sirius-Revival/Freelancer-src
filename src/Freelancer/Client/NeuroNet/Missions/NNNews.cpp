@@ -102,13 +102,6 @@ namespace
 
 // Retail: 0x004a3ff0
 CNNNews::CNNNews()
-    : m_TickerScroll(0.0f)
-    , m_TickerIndex(0)
-    , m_ScrollOffset(0)
-    , m_Selected(0)
-    , m_HoveredRow(-1)
-    , m_Clicked(0)
-    , m_OpenSoundPlaying(false)
 {
     m_OpenSound.Clear();
     m_VideoMaterial.Reset();

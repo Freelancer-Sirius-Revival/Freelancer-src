@@ -142,7 +142,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
         case L'M':
             if (!includeMission)
                 break;
-            // fall through
+            [[fallthrough]];
         case L'B':
         case L'G':
         case L'R':

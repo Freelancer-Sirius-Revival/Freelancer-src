@@ -74,10 +74,6 @@ namespace
 {
     CWinfactory<CNNInventory> s_NNInventoryFactory("NN_Inventory");
 
-    // Differs from every count.
-    constexpr int UNKNOWN_ROW_COUNT = -1;
-    // Differs from every revision.
-    constexpr int UNKNOWN_REVISION = -1;
     // Items without a price move to the new ship first.
     constexpr float UNPRICED_TRANSFER_PRICE = 100000000.0f;
     constexpr float JETTISON_COOLDOWN_SECONDS = 1.0f;
@@ -255,72 +251,8 @@ bool NNListHasLauncherFor(EquipDescList const* list, GameArchetypeID ammoArchID)
 
 // Retail: 0x00477cf0
 CNNInventory::CNNInventory()
-    : m_Mode(NN_FILTER_WEAPONS)
 {
     m_PendingMountHardpoint.Clear();
-    ResetFields();
-}
-
-// Retail: 0x00477ee0
-void CNNInventory::ResetFields()
-{
-    m_FirstRow = 0;
-    m_LastRowCount = UNKNOWN_ROW_COUNT;
-    m_SelectedIndex = NO_ROW;
-    m_HoverIndex = NO_ROW;
-    m_SelectedItem = nullptr;
-    m_InventoryScroll = nullptr;
-    m_PlayerCash = nullptr;
-    m_FilterWeapons = nullptr;
-    m_FilterCargoBay = nullptr;
-    m_FilterEquipment = nullptr;
-    m_FilterCommodity = nullptr;
-    m_FilterAmmo = nullptr;
-    m_JettisonButton = nullptr;
-    m_InfoCardInfo = nullptr;
-    m_EmptyCargoBar = nullptr;
-    m_SelectedCargoBar = nullptr;
-    m_FullCargoBar = nullptr;
-    m_CloseButton = nullptr;
-
-    m_LastEquipRevision = UNKNOWN_REVISION;
-    m_LastCollisionRevision = UNKNOWN_REVISION;
-    m_NoTransaction = false;
-    m_ShowShipInfoCard = false;
-    m_NeedBind = false;
-    m_DealerMode = false;
-    Dealer = nullptr;
-    m_ResultFn = nullptr;
-    m_TransferItemButton = nullptr;
-    m_TransferItemView = nullptr;
-    m_TransferItemMesh = nullptr;
-    m_TransferItemName = nullptr;
-    m_TransferItemDamage = nullptr;
-    m_TransferItemPrice = nullptr;
-    m_TransferItemGoodDeal = nullptr;
-    m_TransferItemUnitPrice = 0;
-    m_TransferItemMaxCount = 0;
-    m_HoveredCargoVolume = 0;
-    m_TransferItemArchID = NO_ARCHETYPE_ID;
-    m_CargoLabel = nullptr;
-    m_JettisonCooldown = 0.0f;
-    m_InfoCardFacts = nullptr;
-    m_InfoCardStats = nullptr;
-    m_InfoCardValues = nullptr;
-    for (int index = 0; index < JETTISON_CONTROL_COUNT; ++index)
-        m_QuantityControl[index] = nullptr;
-    m_JettisonQuantity = 1;
-    m_JettisonMaxQuantity = 1;
-    m_InfoCardTitle = nullptr;
-    m_FocusEquipID = SUBOBJ_ID_NONE;
-    m_CheckHardpointAfterBuy = false;
-    m_TradePending = false;
-    m_CheckStockAfterBuy = false;
-    m_DeselectBoughtGoodIfEmpty = false;
-    m_ShownInfoArchID = NO_ARCHETYPE_ID;
-    m_ShownInfoIDs = 0;
-    m_TradeRouteButton = nullptr;
-    m_TradeRouteText = nullptr;
 }
 
 // Retail: 0x00477da0

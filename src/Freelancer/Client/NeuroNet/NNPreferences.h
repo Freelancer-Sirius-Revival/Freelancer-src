@@ -42,16 +42,18 @@ constexpr int PREF_OPTION_ROWS = 14;
 // A line of optlist.ini. A number that is not given is -1.
 struct PrefOption
 {
+    static constexpr int UNSET = -1;
+
     // String id of the caption, also the key of the option. The options for the display mode have
     // ids of their own (NNPreferences.cpp).
-    int ID;
-    int InfoIDs;            // string id of the tooltip
-    int DefaultValue;
-    int Minimum;
-    int Maximum;
-    bool Slider;           // else a toggle
-    bool DisabledInGame;
-    bool Header;           // caption only
+    int ID = UNSET;
+    int InfoIDs = UNSET;    // string id of the tooltip
+    int DefaultValue = UNSET;
+    int Minimum = UNSET;
+    int Maximum = UNSET;
+    bool Slider = false;    // else a toggle
+    bool DisabledInGame = false;
+    bool Header = false;    // caption only
 
     // seed also sets the value of the option.
     void ParseLine(INIReader const& reader, bool seed);

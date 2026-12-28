@@ -145,42 +145,42 @@ public:
     bool IsPreviewingShip() const { return m_PreviewingShip; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }
 
-    CNNInventory* Inventory;         // the inventory this dealer sits next to
-    NNTradeMode TradeMode;
+    CNNInventory* Inventory = nullptr;  // the inventory this dealer sits next to
+    NNTradeMode TradeMode = TRADE_MODE_COMMODITY;
 private:
-    TradeGoodID m_ShipPackageGoodID;
+    TradeGoodID m_ShipPackageGoodID = NO_GOOD_ID;
 public:
-    int Quantity;
+    int Quantity = 1;
 private:
-    bool m_PreviewingShip;
-    float m_BaseFeeling;
+    bool m_PreviewingShip = false;
+    float m_BaseFeeling = 0.0f;
     // Each control has the name of its member without "m_".
-    CWinControl* m_WelcomeText;
-    CWinControl* m_WelcomeLine;
-    CWinControl* m_WelcomeHelp;
-    CWinControl* m_BuyText;
-    CWinControl* m_BuyArrow;
-    CWinControl* m_SellText;
-    CWinControl* m_SellArrow;
-    CWireButtonControl* m_BuySellTradeButton;
-    CWinControl* m_QuantityPrompt;
-    CUIScroll* m_QuantitySlider;
-    CWinControl* m_QuantityText;
-    CWinControl* m_QuantityPrice;
-    CWinControl* m_QuantityTotal;
-    CWinControl* m_QuantityTotalText;
-    CWinControl* m_QuantityEdit;
-    CWinControl* m_TransferItemQuantity;
-    CWinControl* m_ErrorHelp;
-    CWinControl* m_PlusMinus;
-    CWinControl* m_ContinueButton;      // ship dealer only
-    CWinControl* m_ContinueText;        // ship dealer only
-    CWinControl* m_ShipBuyProblem;      // ship dealer only, with a ship
-    CWinControl* m_BackToShipDealer;    // ship dealer only, with a ship
-    CWinControl* m_ShipDealerShipPrice; // ship dealer only, with a ship
-    bool m_TransferPanelHidden;
-    int m_ShipHullPrice;
-    int m_PlayerShipTradeInValue;
+    CWinControl* m_WelcomeText = nullptr;
+    CWinControl* m_WelcomeLine = nullptr;
+    CWinControl* m_WelcomeHelp = nullptr;
+    CWinControl* m_BuyText = nullptr;
+    CWinControl* m_BuyArrow = nullptr;
+    CWinControl* m_SellText = nullptr;
+    CWinControl* m_SellArrow = nullptr;
+    CWireButtonControl* m_BuySellTradeButton = nullptr;
+    CWinControl* m_QuantityPrompt = nullptr;
+    CUIScroll* m_QuantitySlider = nullptr;
+    CWinControl* m_QuantityText = nullptr;
+    CWinControl* m_QuantityPrice = nullptr;
+    CWinControl* m_QuantityTotal = nullptr;
+    CWinControl* m_QuantityTotalText = nullptr;
+    CWinControl* m_QuantityEdit = nullptr;
+    CWinControl* m_TransferItemQuantity = nullptr;
+    CWinControl* m_ErrorHelp = nullptr;
+    CWinControl* m_PlusMinus = nullptr;
+    CWinControl* m_ContinueButton = nullptr;        // ship dealer only
+    CWinControl* m_ContinueText = nullptr;          // ship dealer only
+    CWinControl* m_ShipBuyProblem = nullptr;        // ship dealer only, with a ship
+    CWinControl* m_BackToShipDealer = nullptr;      // ship dealer only, with a ship
+    CWinControl* m_ShipDealerShipPrice = nullptr;   // ship dealer only, with a ship
+    bool m_TransferPanelHidden = true;
+    int m_ShipHullPrice = 0;
+    int m_PlayerShipTradeInValue = 0;
     int m_SoldOutCardRefreshes = 0;
     int m_MarketRefreshDepth = 0;
 

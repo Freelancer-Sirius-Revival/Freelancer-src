@@ -147,7 +147,7 @@ namespace
     struct TerritoryCaption
     {
         std::wstring Format;
-        unsigned HouseIDs;    // 0 for a [Systems] caption
+        unsigned HouseIDs = 0; // 0 for a [Systems] caption
     };
 
     bool s_TerritoryLoaded = false;
@@ -256,7 +256,7 @@ namespace
             if (!settings && !systems && !houses)
                 continue;
 
-            TerritoryCaption current = {std::wstring(), 0};
+            TerritoryCaption current;
             // The format of a house can follow its systems.
             std::map<std::string, unsigned> houseSystems;
             while (reader.ReadValue())
@@ -352,7 +352,6 @@ std::wstring FormatTwoNames(unsigned formatIDs, unsigned firstIDs, unsigned seco
 CNNArrivalText::CNNArrivalText()
 {
     s_NNArrivalText = this;
-    m_WaitForLetterbox = false;
 }
 
 // Retail: 0x0045abb0

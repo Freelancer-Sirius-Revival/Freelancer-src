@@ -409,97 +409,21 @@ namespace
     }
 } // namespace
 
-NavMapItem::NavMapItem()
-    : System(nullptr)
-    , Label(nullptr)
-    , LabelStarred(false)
-    , LabelCrowded(false)
-{
-}
-
 // Retail: 0x0048dd40
 NavMapItem::~NavMapItem()
 {
-    if (Label != nullptr)
-    {
-        delete Label;
-    }
+    delete Label;
 }
 
 // Retail: 0x0048de20
 CNNNavMap::CNNNavMap()
 {
-    m_ShipMarkerSize = 5000.0f;
-    m_WaypointMarkerSize = 4500.0f;
-
-    m_MapLabelOrigin = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_MapRotation);
 
-    m_CachedBaseID = NO_CACHED_BASE;
-    m_HoveredObjective = NO_HOVERED_OBJECTIVE;
-
-    m_ZoomScale = 1.0f;
-    m_InitialShowDone = false;
-    m_PlayerItem = nullptr;
-    m_ViewMode = NAV_MAP_VIEW_SYSTEM;
-    m_MouseDown = false;
-    m_Dragging = false;
-    m_TeleportArmed = false;
-    m_Transition = false;
-    m_PendingSystem = nullptr;
-    m_SystemViewPending = false;
-    m_ZoomOnRequestedPos = false;
-    m_RequestedPos = {0.0f, 0.0f, 0.0f};
-    m_DrawnOnce = false;
-    m_CurrentSystem = nullptr;
-    m_ObjectToolsShown = false;
-    m_ObjectiveFirstRow = 0;
-    for (int row = 0; row < OBJECTIVE_ROWS; ++row)
-        m_ObjectiveWaypoints[row] = 0;
-
-    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
-    {
-        m_WaypointItems[index] = nullptr;
-        m_BestPathItems[index] = nullptr;
-    }
-
-    m_MeshPosition = {0.0f, 0.0f, -0.71f};
-    m_ZoomedMeshPosition = {0.0f, 0.0f, -0.55f};
-    m_CachedWaypointHash = 0;
-
-    m_ScreenRectSize = {1.0f, 1.0f, 0.0f};
-    m_ScreenRectMin = {0.0f, 0.0f, 0.0f};
-    m_MapOrigin = {-0.234f, -0.234f, 0.0f};
-    m_MapSize = {0.468f, 0.468f, 0.0f};
-
-    m_MapExtentX = 112000.0f;
-    m_MapExtentZ = 112000.0f;
-    m_BlinkTimer = 0.0f;
-    m_Blink = false;
     m_SolarTypeMask = NAV_MAP_SOLAR_TYPES;
-    m_ResourcesLoaded = false;
-    m_DebugShowAll = false;
     m_DrawZoneOutlines = g_DevNavMapZoneOutlines;
-    m_ViewSwitch = false;
-    m_SidePanelsOpen = false;
-    m_PulseTimer = 0;
-    m_PulseIndex = -1;
-    m_ZoomDistance = 1.0f;
-    m_BestPathObjectives = true;
-    m_ItemClamped = false;
 
     g_NavMapEvents = NavMapEvents();
-
-    m_NoBestPathTimer = 0.0f;
-    m_GroupPollTimer = 0.0f;
-    m_TradeLaneFrame = 0;
-    m_TradeLaneFrameTimer = 0.0f;
-    m_LastWaypointCount = -1;
-    m_TradeLaneSegmentCount = 0;
-    m_ShadeCacheZoneFilter = -1;
-    m_ShadeCacheFilterMode = -1;
-    m_ShadeCacheReputation = 0;
-    m_Briefing = false;
 
     if (!SinglePlayer())
     {
@@ -508,16 +432,6 @@ CNNNavMap::CNNNavMap()
                                         reinterpret_cast<unsigned char*>(&zero), sizeof(zero));
     }
 
-    m_TerrainZoneCount = 0;
-    m_ShadeZoneCount = 0;
-    m_TerrainRecheckTimer = ZONE_RECHECK_SECONDS;
-    m_ShadeRecheckTimer = ZONE_RECHECK_SECONDS;
-
-    m_VertexBuffer = nullptr;
-    m_IndexBuffer = nullptr;
-    m_Draw = nullptr;
-    for (void*& handle : m_BufferHandles)
-        handle = nullptr;
     DALib::g_Pipeline->QueryInterface(IID_IRPVertexBuffer,
                                       reinterpret_cast<void**>(&m_VertexBuffer));
     DALib::g_Pipeline->QueryInterface(IID_IRPIndexBuffer,
@@ -528,12 +442,6 @@ CNNNavMap::CNNNavMap()
     m_SkipSystemIDs[1] = Universe::GetSystemID("St03");
     m_SkipSystemIDs[2] = Universe::GetSystemID("St03b");
     m_SkipSystemIDs[3] = Universe::GetSystemID("St02c");
-
-    m_FilterModeBeforeInfoCard = NAV_MAP_FILTER_PHYSICAL;
-    m_SystemScale = 1.0f;
-    m_BaseListBuilt = false;
-    m_BaseListFirstRow = 0;
-    m_BaseListByBase = true;
 }
 
 // Retail: 0x0048e650

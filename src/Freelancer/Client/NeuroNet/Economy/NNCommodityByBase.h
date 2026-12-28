@@ -17,9 +17,9 @@ class CUIScroll;
 
 struct CommodityByBaseRow
 {
-    WorldObjectID SpaceObjectID;
-    int Price;              // in credits
-    bool BaseSells;
+    WorldObjectID SpaceObjectID = NO_OBJECT_ID;
+    int Price = 0;          // in credits
+    bool BaseSells = false;
     std::wstring BaseName;
     std::wstring SystemName;
 };
@@ -48,10 +48,10 @@ void AppendCommodityTradeReport(RenderDisplayList* card, GameArchetypeID archID)
 
 struct CommodityByBaseRowControls
 {
-    CWinControl* Price;
-    CWinControl* BuySell;
-    CWinControl* Base;
-    CWinControl* System;
+    CWinControl* Price = nullptr;
+    CWinControl* BuySell = nullptr;
+    CWinControl* Base = nullptr;
+    CWinControl* System = nullptr;
 };
 
 class CNNCommodityByBase : public CWinControl, public CEventHandler
@@ -71,16 +71,16 @@ public:
     void RefreshRows();
 
 private:
-    GameArchetypeID m_ArchID;
+    GameArchetypeID m_ArchID = NO_ARCHETYPE_ID;
     std::vector<CommodityByBaseRow> m_Bases;
-    CWinControl* m_CloseButton;
-    CWinControl* m_PriceTitle;
-    CWinControl* m_BaseTitle;
-    CWinControl* m_SystemTitle;
-    CWinControl* m_BuySellTitle;
-    CUIScroll* m_Scroll;
-    CommodityByBaseColumn m_SortColumn;
-    int m_FirstRow;
+    CWinControl* m_CloseButton = nullptr;
+    CWinControl* m_PriceTitle = nullptr;
+    CWinControl* m_BaseTitle = nullptr;
+    CWinControl* m_SystemTitle = nullptr;
+    CWinControl* m_BuySellTitle = nullptr;
+    CUIScroll* m_Scroll = nullptr;
+    CommodityByBaseColumn m_SortColumn = COMMODITY_COLUMN_NONE;
+    int m_FirstRow = 0;
     static int const VISIBLE_ROWS = 13;
     CommodityByBaseRowControls m_Rows[VISIBLE_ROWS];
 

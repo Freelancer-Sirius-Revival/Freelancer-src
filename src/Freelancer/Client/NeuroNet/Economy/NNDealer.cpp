@@ -224,45 +224,8 @@ void SetReputationTooLowText(CWinControl* text, float feelingRequired)
 
 // Retail: 0x0047fbe0
 CNNDealer::CNNDealer()
-    : CNNInventory()
 {
-    ResetFields();
-
-    m_ShipPackageGoodID = NO_GOOD_ID;
-    m_WelcomeText = nullptr;
-    m_WelcomeLine = nullptr;
-    m_WelcomeHelp = nullptr;
-    m_BuyText = nullptr;
-    m_BuyArrow = nullptr;
-    m_SellText = nullptr;
-    m_SellArrow = nullptr;
-    m_BuySellTradeButton = nullptr;
-    m_QuantityPrompt = nullptr;
-    m_QuantitySlider = nullptr;
-    m_QuantityText = nullptr;
-    m_QuantityPrice = nullptr;
-    m_QuantityTotal = nullptr;
-    m_QuantityTotalText = nullptr;
-    m_QuantityEdit = nullptr;
-    m_TransferItemQuantity = nullptr;
-    m_ErrorHelp = nullptr;
-    m_PlusMinus = nullptr;
-    m_ContinueButton = nullptr;
-    m_ContinueText = nullptr;
-    m_ShipBuyProblem = nullptr;
-    m_BackToShipDealer = nullptr;
-    m_ShipDealerShipPrice = nullptr;
-    m_PlayerShipTradeInValue = 0;
-
-    TradeMode = TRADE_MODE_COMMODITY;
     m_DealerMode = true;
-    Inventory = nullptr;
-    Quantity = 1;
-    m_TransferPanelHidden = true;
-    m_PreviewingShip = false;
-    m_ShipHullPrice = 0;
-    m_ShownInfoArchID = NO_ARCHETYPE_ID;
-
     m_BaseFeeling = GetBaseFactionFeeling();
 
     // Asks for the rank of the player.

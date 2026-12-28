@@ -60,34 +60,34 @@ enum NavMapLinkKind : int
 // system view. Owned by CNNNavMap::m_Items.
 struct NavMapItem
 {
-    NavMapItem();
+    NavMapItem() = default;
     ~NavMapItem();
 
-    NavMapItemKind Kind;
-    int Type;                   // the object type (OBJ_*); OBJ_SUN for a system
+    NavMapItemKind Kind = NAV_MAP_ITEM_SOLAR;
+    int Type = 0;               // the object type (OBJ_*); OBJ_SUN for a system
     CClientMeshHolder Mesh;
-    Vector Position;
-    float Size;                 // in map units; also the radius in which the cursor picks the
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    float Size = 0.0f;          // in map units; also the radius in which the cursor picks the
                                 // marker
-    float RestSize;             // the size around which a star pulses
-    float Heading;              // in degrees
-    bool Shown;
-    int StridName;
-    int IDsInfo;
-    int Variant;                // a star: NavMapStarTint; a waypoint or best-path marker: the
+    float RestSize = 0.0f;      // the size around which a star pulses
+    float Heading = 0.0f;       // in degrees
+    bool Shown = true;
+    int StridName = 0;
+    int IDsInfo = 0;
+    int Variant = 0;            // a star: NavMapStarTint; a waypoint or best-path marker: the
                                 // number it shows, 0 for none
     // Variant of a best-path marker that is not drawn.
     static constexpr int UNLISTED_STOP = -1;
-    int Ordinal;                // the slot + 1, then the auto id of the waypoint
-    Universe::ISystem const* System; // only in the universe view
-    float PulseRate;            // pulses per second
-    float PulsePhase;           // 0..1
-    unsigned ID;
-    unsigned char Visit;
-    FontString* Label;          // owned
-    float LabelWidth;           // in pixels; set with the label
-    bool LabelStarred;          // the label text has the "*" prefix
-    bool LabelCrowded;          // another label did not fit beside this one
+    int Ordinal = 0;                            // the slot + 1, then the auto id of the waypoint
+    Universe::ISystem const* System = nullptr;  // only in the universe view
+    float PulseRate = 0.0f;                     // pulses per second
+    float PulsePhase = 0.0f;                    // 0..1
+    unsigned ID = 0;
+    unsigned char Visit = 0;
+    FontString* Label = nullptr;                // owned
+    float LabelWidth = 0.0f;                    // in pixels; set with the label
+    bool LabelStarred = false;                  // the label text has the "*" prefix
+    bool LabelCrowded = false;                  // another label did not fit beside this one
 
 private:
     NavMapItem(NavMapItem const&) = delete;
@@ -124,8 +124,8 @@ struct NavMapLabelRect
 // A row of the list of known bases.
 struct NavMapBaseEntry
 {
-    StarSystemID SystemID;
-    Vector Pos;        // not scaled
+    StarSystemID SystemID = NO_SYSTEM_ID;
+    Vector Pos = {0.0f, 0.0f, 0.0f};    // not scaled
     std::wstring BaseName;
     std::wstring SystemName;
 };
@@ -371,163 +371,163 @@ private:
     CClientMeshHolder m_ZoomedMapMesh;      // background of the system view and the info card
     CClientMeshHolder m_ZoomedViewMapMesh;  // background of the zoomed view
     CClientMeshHolder m_PrettyMapMesh;      // background of the universe view
-    Vector m_MapLabelOrigin;                // z is the depth of the labels
+    Vector m_MapLabelOrigin = {0.0f, 0.0f, 0.0f}; // z is the depth of the labels
     Matrix m_MapRotation;
-    float m_ZoomScale;                      // 1 in the universe and system view
+    float m_ZoomScale = 1.0f;               // 1 in the universe and system view
     std::list<NavMapItem*> m_Items;
-    bool m_InitialShowDone;
-    Vector m_MapOrigin;                     // lower left corner of the map in the window
-    Vector m_MapSize;
-    Vector m_ScreenRectMin;                 // in pixels
-    Vector m_ScreenRectSize;                // in pixels
-    Vector m_PanOffset;                     // x and y in units of m_MapSize; z moves the
+    bool m_InitialShowDone = false;
+    Vector m_MapOrigin = {-0.234f, -0.234f, 0.0f}; // lower left corner of the map in the window
+    Vector m_MapSize = {0.468f, 0.468f, 0.0f};
+    Vector m_ScreenRectMin = {0.0f, 0.0f, 0.0f}; // in pixels
+    Vector m_ScreenRectSize = {1.0f, 1.0f, 0.0f}; // in pixels
+    Vector m_PanOffset = {0.0f, 0.0f, 0.0f}; // x and y in units of m_MapSize; z moves the
                                             // camera distance during a zoom
-    bool m_Transition;
-    float m_TransitionEase;                 // 0..1, smooth at both ends
-    float m_TransitionTime;                 // in seconds
-    float m_TransitionDuration;             // in seconds
-    Vector m_TransitionDelta;               // pan and distance added by a zoom
-    Vector m_TransitionStart;               // m_PanOffset at the start of a zoom
-    float m_ZoomDistance;                   // m_MapExtentX / m_ZoomScale at the start of a zoom
-    NavMapView m_TransitionView;            // the view at the end of the transition
-    float m_MapExtentX;                     // half the width of the map in map units
-    float m_MapExtentZ;                     // half the height
-    unsigned m_SolarTypeMask;               // the object types that the system view shows
-    NavMapItem* m_PlayerItem;
+    bool m_Transition = false;
+    float m_TransitionEase = 0.0f;          // 0..1, smooth at both ends
+    float m_TransitionTime = 0.0f;          // in seconds
+    float m_TransitionDuration = 0.0f;      // in seconds
+    Vector m_TransitionDelta = {0.0f, 0.0f, 0.0f}; // pan and distance added by a zoom
+    Vector m_TransitionStart = {0.0f, 0.0f, 0.0f}; // m_PanOffset at the start of a zoom
+    float m_ZoomDistance = 1.0f;            // m_MapExtentX / m_ZoomScale at the start of a zoom
+    NavMapView m_TransitionView = NAV_MAP_VIEW_UNIVERSE; // the view at the end of the transition
+    float m_MapExtentX = 112000.0f;         // half the width of the map in map units
+    float m_MapExtentZ = 112000.0f;         // half the height
+    unsigned m_SolarTypeMask = 0;           // the object types that the system view shows
+    NavMapItem* m_PlayerItem = nullptr;
     // The markers of the waypoints and of the best path, one slot per waypoint. m_Items owns them.
     static constexpr int WAYPOINT_SLOTS = 99;
-    NavMapItem* m_WaypointItems[WAYPOINT_SLOTS];
-    NavMapItem* m_BestPathItems[WAYPOINT_SLOTS];
-    NavMapView m_ViewMode;
-    bool m_MouseDown;                       // a drag can start
-    bool m_Dragging;                        // the cursor has moved more than 4 pixels since then
-    int m_DragMouseX;                       // where the cursor was when the drag last moved the map
-    int m_DragMouseY;
-    Universe::ISystem const* m_CurrentSystem;
-    float m_ShipMarkerSize;                 // also the pick radius of a group member
-    float m_WaypointMarkerSize;             // the markers use twice this
-    CWinControl* m_UniverseButton;
-    CWinControl* m_LabelButton;
-    CWinControl* m_SetWaypointButton;
-    CWinControl* m_BestPathButton;
-    CWinControl* m_JumpGateButton;
-    CWinControl* m_SelectObjectButton;
-    CWinControl* m_ShipButton;
-    CWinControl* m_CloseButton;
+    NavMapItem* m_WaypointItems[WAYPOINT_SLOTS] = {};
+    NavMapItem* m_BestPathItems[WAYPOINT_SLOTS] = {};
+    NavMapView m_ViewMode = NAV_MAP_VIEW_SYSTEM;
+    bool m_MouseDown = false;               // a drag can start
+    bool m_Dragging = false;                // the cursor has moved more than 4 pixels since then
+    int m_DragMouseX = 0;                   // where the cursor was when the drag last moved the map
+    int m_DragMouseY = 0;
+    Universe::ISystem const* m_CurrentSystem = nullptr;
+    float m_ShipMarkerSize = 5000.0f;       // also the pick radius of a group member
+    float m_WaypointMarkerSize = 4500.0f;   // the markers use twice this
+    CWinControl* m_UniverseButton = nullptr;
+    CWinControl* m_LabelButton = nullptr;
+    CWinControl* m_SetWaypointButton = nullptr;
+    CWinControl* m_BestPathButton = nullptr;
+    CWinControl* m_JumpGateButton = nullptr;
+    CWinControl* m_SelectObjectButton = nullptr;
+    CWinControl* m_ShipButton = nullptr;
+    CWinControl* m_CloseButton = nullptr;
     std::vector<NavMapJumpLink> m_JumpLinks;
     // While set, the next left click on the map of a system teleports the player to the cursor.
-    bool m_TeleportArmed;
-    Vector m_MeshPosition;                  // of the three map meshes
-    Vector m_ZoomedMeshPosition;            // of the background mesh in the zoomed view
-    bool m_ResourcesLoaded;
+    bool m_TeleportArmed = false;
+    Vector m_MeshPosition = {0.0f, 0.0f, -0.71f};       // of the three map meshes
+    Vector m_ZoomedMeshPosition = {0.0f, 0.0f, -0.55f}; // of the background mesh in the zoomed view
+    bool m_ResourcesLoaded = false;
     static constexpr UniverseBaseID NO_CACHED_BASE = (UniverseBaseID)0xffffffff;
-    UniverseBaseID m_CachedBaseID;
-    Vector m_CachedBasePosition;
+    UniverseBaseID m_CachedBaseID = NO_CACHED_BASE;
+    Vector m_CachedBasePosition = {0.0f, 0.0f, 0.0f};
     std::vector<NavMapSegment> m_LaneSegments;
     // Filled by BuildSystemItems, emptied by BuildLaneSegments.
     std::vector<NavMapRing> m_LaneRings;
     // The labels placed in this frame.
     std::vector<NavMapLabelRect> m_LabelRects;
     // The system to which Update switches, null for none.
-    Universe::ISystem const* m_PendingSystem;
-    bool m_SystemViewPending;               // the system view is built after the first Draw
-    bool m_ZoomOnRequestedPos;              // NavMapRequestFocus has found a position
-    Vector m_RequestedPos;                  // not scaled
-    bool m_DrawnOnce;
-    bool m_DebugShowAll;                    // ignore the visit flags of stars, objects and zones
+    Universe::ISystem const* m_PendingSystem = nullptr;
+    bool m_SystemViewPending = false;       // the system view is built after the first Draw
+    bool m_ZoomOnRequestedPos = false;      // NavMapRequestFocus has found a position
+    Vector m_RequestedPos = {0.0f, 0.0f, 0.0f}; // not scaled
+    bool m_DrawnOnce = false;
+    bool m_DebugShowAll = false;            // ignore the visit flags of stars, objects and zones
     ShapeDB m_Shapes;
     // From [Developer] nav_map_zone_outlines; always off in Freelancer 1.1.
-    bool m_DrawZoneOutlines;
+    bool m_DrawZoneOutlines = false;
     CClientMeshHolder m_GroupMarkerMesh;
-    CWinControl* m_SystemNameText;
-    CWinControl* m_DebugText;
-    CWinControl* m_TeleportButton;
-    CWinControl* m_TeleportText;
-    CWinControl* m_NoBestPathText;
-    bool m_ViewSwitch;                      // a switch between universe and system runs
-    CWinControl* m_PhysicalFilter;
-    CWinControl* m_PoliticalFilter;
-    CWinControl* m_InZoomButton;
-    CWinControl* m_OutZoomButton;
-    CWinControl* m_InfoButton;
-    CWinControl* m_ClearWaypointButton;
-    CWinControl* m_InfoTitle;
-    CRichTextWin* m_InfoText;
-    CWinControl* m_ClearAllWaypointsButton;
-    CWinControl* m_ClearAllWaypointsText;
-    CWinControl* m_AbortMissionButton;
-    CWinControl* m_AbortMissionText;
+    CWinControl* m_SystemNameText = nullptr;
+    CWinControl* m_DebugText = nullptr;
+    CWinControl* m_TeleportButton = nullptr;
+    CWinControl* m_TeleportText = nullptr;
+    CWinControl* m_NoBestPathText = nullptr;
+    bool m_ViewSwitch = false;              // a switch between universe and system runs
+    CWinControl* m_PhysicalFilter = nullptr;
+    CWinControl* m_PoliticalFilter = nullptr;
+    CWinControl* m_InZoomButton = nullptr;
+    CWinControl* m_OutZoomButton = nullptr;
+    CWinControl* m_InfoButton = nullptr;
+    CWinControl* m_ClearWaypointButton = nullptr;
+    CWinControl* m_InfoTitle = nullptr;
+    CRichTextWin* m_InfoText = nullptr;
+    CWinControl* m_ClearAllWaypointsButton = nullptr;
+    CWinControl* m_ClearAllWaypointsText = nullptr;
+    CWinControl* m_AbortMissionButton = nullptr;
+    CWinControl* m_AbortMissionText = nullptr;
     // The place of the click for which the object tools are open: in map units, as a ray point and
     // in fractions of the map.
-    Vector m_ClickMapPos;
-    Vector m_ClickRayPos;
-    float m_ClickU;
-    float m_ClickV;
-    bool m_ObjectToolsShown;
+    Vector m_ClickMapPos = {0.0f, 0.0f, 0.0f};
+    Vector m_ClickRayPos = {0.0f, 0.0f, 0.0f};
+    float m_ClickU = 0.0f;
+    float m_ClickV = 0.0f;
+    bool m_ObjectToolsShown = false;
     // The digits 0..9 on the waypoint markers.
     static constexpr int DIGIT_MESHES = 10;
     CClientMeshHolder m_DigitMeshes[DIGIT_MESHES];
-    CWinControl* m_AbortYesButton;
-    CWinControl* m_AbortYesText;
-    CWinControl* m_AbortNoButton;
-    CWinControl* m_AbortNoText;
-    CWinControl* m_OptionBridge;
+    CWinControl* m_AbortYesButton = nullptr;
+    CWinControl* m_AbortYesText = nullptr;
+    CWinControl* m_AbortNoButton = nullptr;
+    CWinControl* m_AbortNoText = nullptr;
+    CWinControl* m_OptionBridge = nullptr;
     static constexpr int OBJECTIVE_ROWS = 3;
-    CWinControl* m_MissionObjective[OBJECTIVE_ROWS];
-    CUIScroll* m_ObjectiveScroll;
-    CWinControl* m_ObjectiveText[OBJECTIVE_ROWS];
+    CWinControl* m_MissionObjective[OBJECTIVE_ROWS] = {};
+    CUIScroll* m_ObjectiveScroll = nullptr;
+    CWinControl* m_ObjectiveText[OBJECTIVE_ROWS] = {};
     static constexpr int NO_HOVERED_OBJECTIVE = -1;
-    int m_HoveredObjective;                 // the row under the cursor, drawn last
-    int m_ObjectiveFirstRow;                // counts the listed objectives
-    int m_ObjectiveWaypoints[OBJECTIVE_ROWS]; // the waypoint index of each shown row
+    int m_HoveredObjective = NO_HOVERED_OBJECTIVE;  // the row under the cursor, drawn last
+    int m_ObjectiveFirstRow = 0;                    // counts the listed objectives
+    int m_ObjectiveWaypoints[OBJECTIVE_ROWS] = {};  // the waypoint index of each shown row
     static constexpr int FACTION_LABELS = 4;
-    CWinControl* m_FactionLabels[FACTION_LABELS];
+    CWinControl* m_FactionLabels[FACTION_LABELS] = {};
     // The letters A..H below the map and the numbers 1..8 on its left side.
     static constexpr int GRID_LABELS = 8;
-    CWinControl* m_GridLetters[GRID_LABELS];
-    CWinControl* m_GridNumbers[GRID_LABELS];
-    CWinControl* m_PatrolFilter;
-    CWinControl* m_MissionFilter;
-    CWinControl* m_FilterTitle;
+    CWinControl* m_GridLetters[GRID_LABELS] = {};
+    CWinControl* m_GridNumbers[GRID_LABELS] = {};
+    CWinControl* m_PatrolFilter = nullptr;
+    CWinControl* m_MissionFilter = nullptr;
+    CWinControl* m_FilterTitle = nullptr;
     // The zones of the best path.
     std::vector<SpaceZoneID> m_MissionZoneIDs;
-    TexShape* m_TerrainShapes[TERRAIN_SHAPES];
+    TexShape* m_TerrainShapes[TERRAIN_SHAPES] = {};
     // The zones of the current system that the map shows.
     std::vector<Universe::IZone const*> m_MapZones;
     // The last result of ResolveBestPathWaypoint and the hash of its waypoint.
-    unsigned m_CachedWaypointHash;
-    Vector m_CachedWaypointPos;
-    StarSystemID m_CachedWaypointSystem;
-    float m_BlinkTimer;                     // in seconds
-    bool m_Blink;
-    CWinControl* m_RightWindow;
-    CWinControl* m_LeftWindow;
-    bool m_SidePanelsOpen;
-    float m_PulseTimer;                     // seconds until the pulse moves to another star
-    int m_PulseIndex;                       // the star that pulses, as an index into m_Items
-    bool m_BestPathObjectives;              // the objectives come from the best path
-    TexShape* m_WaypathShape;
+    unsigned m_CachedWaypointHash = 0;
+    Vector m_CachedWaypointPos = {0.0f, 0.0f, 0.0f};
+    StarSystemID m_CachedWaypointSystem = NO_SYSTEM_ID;
+    float m_BlinkTimer = 0.0f;              // in seconds
+    bool m_Blink = false;
+    CWinControl* m_RightWindow = nullptr;
+    CWinControl* m_LeftWindow = nullptr;
+    bool m_SidePanelsOpen = false;
+    float m_PulseTimer = 0.0f;              // seconds until the pulse moves to another star
+    int m_PulseIndex = -1;                  // the star that pulses, as an index into m_Items
+    bool m_BestPathObjectives = true;       // the objectives come from the best path
+    TexShape* m_WaypathShape = nullptr;
     static constexpr int TRADE_LANE_FRAMES = 16;
-    TexShape* m_TradeLaneShapes[TRADE_LANE_FRAMES];
-    CWinControl* m_LegendFilter;
-    CWinControl* m_BaseListFilter;
+    TexShape* m_TradeLaneShapes[TRADE_LANE_FRAMES] = {};
+    CWinControl* m_LegendFilter = nullptr;
+    CWinControl* m_BaseListFilter = nullptr;
     CClientMeshHolder m_LegendMesh;
     static constexpr int LEGEND_LABELS = 5;
-    CWinControl* m_LegendLabels[LEGEND_LABELS];
-    CWinControl* m_MineableFilter;
-    CWinControl* m_NeutralFilter;
-    CWinControl* m_HostileFilter;
-    CWinControl* m_FriendlyFilter;
-    bool m_ItemClamped;                     // the player marker is held at the edge of the map
-    float m_NoBestPathTimer;                // seconds for which m_NoBestPathText stays
-    float m_GroupPollTimer;                 // seconds since the last request of the group positions
-    int m_TradeLaneFrame;
-    float m_TradeLaneFrameTimer;            // in seconds
-    int m_LastWaypointCount;                // -1 before the first update
+    CWinControl* m_LegendLabels[LEGEND_LABELS] = {};
+    CWinControl* m_MineableFilter = nullptr;
+    CWinControl* m_NeutralFilter = nullptr;
+    CWinControl* m_HostileFilter = nullptr;
+    CWinControl* m_FriendlyFilter = nullptr;
+    bool m_ItemClamped = false;             // the player marker is held at the edge of the map
+    float m_NoBestPathTimer = 0.0f;         // seconds for which m_NoBestPathText stays
+    float m_GroupPollTimer = 0.0f;          // seconds since the last request of the group positions
+    int m_TradeLaneFrame = 0;
+    float m_TradeLaneFrameTimer = 0.0f;     // in seconds
+    int m_LastWaypointCount = -1;           // -1 before the first update
     CSpaceCamera m_Camera;
-    IRPVertexBuffer* m_VertexBuffer;
-    IRPIndexBuffer* m_IndexBuffer;
-    IRPDraw* m_Draw;
+    IRPVertexBuffer* m_VertexBuffer = nullptr;
+    IRPIndexBuffer* m_IndexBuffer = nullptr;
+    IRPDraw* m_Draw = nullptr;
     enum MapBuffer : int
     {
         MAP_BUFFER_TERRAIN = 0,
@@ -535,13 +535,13 @@ private:
         MAP_BUFFER_TRADE_LANE = 2,
         MAP_BUFFERS = 3
     };
-    void* m_BufferHandles[MAP_BUFFERS];
+    void* m_BufferHandles[MAP_BUFFERS] = {};
     // The triangles of the trade lanes and the view for which they were built.
     std::vector<NavMapTexVertex> m_TradeLaneVertices;
     std::vector<unsigned short> m_TradeLaneIndices;
-    unsigned m_TradeLaneVBOffset;
+    unsigned m_TradeLaneVBOffset = 0;
     NavMapBuiltView m_TradeLaneView;
-    int m_TradeLaneSegmentCount;
+    int m_TradeLaneSegmentCount = 0;
     // The triangles of the terrain, grouped into patches of one texture, and the view for which
     // they were built.
     static constexpr int TERRAIN_VERTEX_CAPACITY = 0x600;
@@ -561,9 +561,9 @@ private:
     // While the view stays the same, the zones are counted again after this time, because a visit
     // can add one.
     static constexpr float ZONE_RECHECK_SECONDS = 1.0f;
-    float m_TerrainRecheckTimer;
-    int m_TerrainZoneCount;                 // visited zones at the last count
-    unsigned m_TerrainVBOffset;
+    float m_TerrainRecheckTimer = ZONE_RECHECK_SECONDS;
+    int m_TerrainZoneCount = 0;             // visited zones at the last count
+    unsigned m_TerrainVBOffset = 0;
     NavMapBuiltView m_TerrainView;
     // The triangles of the zone shading and the view, filter and reputation for which they were
     // built.
@@ -571,33 +571,35 @@ private:
     std::vector<NavMapColorVertex> m_ShadeVertices;
     std::vector<unsigned short> m_ShadeIndices;
     NavMapBuiltView m_ShadeView;
-    int m_ShadeCacheZoneFilter;
-    int m_ShadeCacheFilterMode;
-    unsigned m_ShadeCacheReputation;        // GetPlayerReputationRevision
-    float m_ShadeRecheckTimer;
-    int m_ShadeZoneCount;                   // zones that pass the filter, at the last count
-    unsigned m_ShadeVBOffset;
-    CWinControl* m_MissionBriefingText;     // only in a briefing
-    CWinControl* m_ContinueButton;          // only in a briefing
-    CWinControl* m_ContinueText;            // only in a briefing
-    bool m_Briefing;                        // the map belongs to a mission briefing
+    int m_ShadeCacheZoneFilter = -1;
+    int m_ShadeCacheFilterMode = -1;
+    unsigned m_ShadeCacheReputation = 0;            // GetPlayerReputationRevision
+    float m_ShadeRecheckTimer = ZONE_RECHECK_SECONDS;
+    int m_ShadeZoneCount = 0;                       // zones that pass the filter, at the last count
+    unsigned m_ShadeVBOffset = 0;
+    CWinControl* m_MissionBriefingText = nullptr;   // only in a briefing
+    CWinControl* m_ContinueButton = nullptr;        // only in a briefing
+    CWinControl* m_ContinueText = nullptr;          // only in a briefing
+    bool m_Briefing = false;                        // the map belongs to a mission briefing
     static constexpr int SKIPPED_SYSTEMS = 4;
-    StarSystemID m_SkipSystemIDs[SKIPPED_SYSTEMS]; // systems of the story whose map stays empty
-    CRichTextWin* m_InfoCard;
-    CWinControl* m_CloseInfocardButton;
-    CWinControl* m_CloseInfocardText;
-    NavMapFilterMode m_FilterModeBeforeInfoCard; // restored when the info card closes
-    float m_SystemScale;                    // navMapScale of the system; 1 in the universe view
+    // Systems of the story whose map stays empty.
+    StarSystemID m_SkipSystemIDs[SKIPPED_SYSTEMS] = {};
+    CRichTextWin* m_InfoCard = nullptr;
+    CWinControl* m_CloseInfocardButton = nullptr;
+    CWinControl* m_CloseInfocardText = nullptr;
+    // Restored when the info card closes.
+    NavMapFilterMode m_FilterModeBeforeInfoCard = NAV_MAP_FILTER_PHYSICAL;
+    float m_SystemScale = 1.0f;             // navMapScale of the system; 1 in the universe view
     static constexpr int BASE_LIST_ROWS = 15;
-    CWinControl* m_BaseTexts[BASE_LIST_ROWS];
-    CWinControl* m_BaseSystemTexts[BASE_LIST_ROWS];
-    CUIScroll* m_BaseListScroll;
-    CWinControl* m_BaseTitleText;
-    CWinControl* m_SystemTitleText;
-    bool m_BaseListByBase;                  // sorted by base, not by system
+    CWinControl* m_BaseTexts[BASE_LIST_ROWS] = {};
+    CWinControl* m_BaseSystemTexts[BASE_LIST_ROWS] = {};
+    CUIScroll* m_BaseListScroll = nullptr;
+    CWinControl* m_BaseTitleText = nullptr;
+    CWinControl* m_SystemTitleText = nullptr;
+    bool m_BaseListByBase = true;           // sorted by base, not by system
     std::vector<NavMapBaseEntry> m_BaseEntries;
-    bool m_BaseListBuilt;
-    int m_BaseListFirstRow;
+    bool m_BaseListBuilt = false;
+    int m_BaseListFirstRow = 0;
 
 private:
     // The parts of Create.

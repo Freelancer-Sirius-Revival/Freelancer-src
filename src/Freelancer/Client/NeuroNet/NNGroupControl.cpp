@@ -155,16 +155,6 @@ void NNGroupSendWireMessage(unsigned opcode, ChatID player)
 
 // Retail: 0x0045fd70
 CNNGroupControl::CNNGroupControl()
-    : m_ChannelTable(nullptr)
-    , m_ChannelTableGeneration(0)
-    , m_ShownFrom(CHAT_ID_NONE)
-    , m_ShownShipID(NO_OBJECT_ID)
-    , m_BtnClose(nullptr)
-    , m_BtnLeave(nullptr)
-    , m_BtnAccept(nullptr)
-    , m_BtnDecline(nullptr)
-    , m_RequestDisplay(nullptr)
-    , m_AttentionTitle(nullptr)
 {
 }
 
@@ -386,8 +376,7 @@ void CNNGroupControl::AcceptShownRequest()
         CClientGameobj* const trader = ClientObjDB_FindObject(m_ShownShipID, ClientGameobjKind::SHIP);
         if (self != nullptr && trader != nullptr)
         {
-            CClientGameobj const* const shipGo = (self->GetManagerKind() == ClientGameobjKind::SHIP) ? self : nullptr;
-            CObject* const obj = const_cast<CObject*>(shipGo->Cobject());
+            CObject* const obj = const_cast<CObject*>(self->Cobject());
             CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
             ship->SetTarget(static_cast<IObjRW*>(trader));
             g_Server->RequestTrade(GetPlayerConnectionID(), m_ShownFrom.GetPlayerID());

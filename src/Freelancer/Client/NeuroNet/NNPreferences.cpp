@@ -94,8 +94,6 @@ namespace
     // UpdateDirty without a changed option.
     constexpr int NO_CHANGED_OPTION = -1;
     constexpr float NO_CHANGED_VALUE = -1.0f;
-    // A field that the line in optlist.ini does not give.
-    constexpr int OPTION_FIELD_UNSET = -1;
     constexpr float SNAPSHOT_HEADER_ROW = -1.0f;
     // The sliders show percent, the options hold the fraction.
     constexpr int SLIDER_PERCENT_MAX = 100;
@@ -1697,27 +1695,13 @@ void PrefOption::ParseLine(INIReader const& reader, bool seed)
 
 namespace
 {
-    PrefOption BlankOption()
-    {
-        PrefOption option;
-        option.ID = OPTION_FIELD_UNSET;
-        option.InfoIDs = OPTION_FIELD_UNSET;
-        option.DefaultValue = OPTION_FIELD_UNSET;
-        option.Minimum = OPTION_FIELD_UNSET;
-        option.Maximum = OPTION_FIELD_UNSET;
-        option.Slider = false;
-        option.DisabledInGame = false;
-        option.Header = false;
-        return option;
-    }
-
     void ReadOptSection(INIReader& reader, std::vector<PrefOption>& options, bool seed)
     {
         while (reader.ReadValue())
         {
             if (!reader.IsValue("option"))
                 continue;
-            PrefOption option = BlankOption();
+            PrefOption option;
             option.ParseLine(reader, seed);
             options.push_back(option);
         }
@@ -1725,7 +1709,7 @@ namespace
 
     PrefOption ModeOption(int id, bool on)
     {
-        PrefOption option = BlankOption();
+        PrefOption option;
         option.ID = id;
         option.InfoIDs = id;
         option.DefaultValue = on ? 1 : 0;
@@ -1750,7 +1734,7 @@ namespace
         {
             rows.erase(std::remove_if(rows.begin(), rows.end(),
                                       [](PrefOption const& row)
-                                      { return row.ID == OPTION_FIELD_UNSET; }),
+                                      { return row.ID == PrefOption::UNSET; }),
                        rows.end());
         }
         if (rows.size() <= (size_t)PREF_OPTION_ROWS)
@@ -1789,7 +1773,7 @@ bool CNNPreferences::LoadOptList(char const* path)
          {&m_InterfaceOptions, &m_AudioOptions, &m_VideoOptions})
     {
         while (options->size() < (size_t)PREF_OPTION_ROWS)
-            options->push_back(BlankOption());
+            options->push_back(PrefOption());
     }
     return opened;
 }
@@ -1905,9 +1889,9 @@ namespace
 // skipHeaders is set by the Defaults button.
 void CNNPreferences::ApplyDefaults(std::vector<PrefOption> const& options, bool skipHeaders)
 {
-    for (PrefOption const entry : options)
+    for (PrefOption const& entry : options)
     {
-        if ((skipHeaders && entry.Header) || entry.DefaultValue == OPTION_FIELD_UNSET)
+        if ((skipHeaders && entry.Header) || entry.DefaultValue == PrefOption::UNSET)
             continue;
         if (entry.Slider)
             SetSliderOption(entry.ID, entry.DefaultValue, NO_ROW);
@@ -1958,9 +1942,9 @@ bool CNNPreferences::SeedGraphicsDefaults()
 
 void CNNPreferences::ApplyDetailPreset(int value)
 {
-    for (PrefOption const entry : m_VideoOptions)
+    for (PrefOption const& entry : m_VideoOptions)
     {
-        if (entry.Minimum == OPTION_FIELD_UNSET || entry.ID == IDS_DETAIL)
+        if (entry.Minimum == PrefOption::UNSET || entry.ID == IDS_DETAIL)
             continue;
         if (!entry.Slider)
         {
@@ -2517,14 +2501,14 @@ void CNNPreferences::RefreshRows(int id)
         OptionRowControls& controls = m_OptionRows[index];
         if (!m_SeedMode)
             controls.Toggle->Clickable = true;
-        PrefOption const row = options != nullptr ? (*options)[index] : BlankOption();
+        PrefOption const row = options != nullptr ? (*options)[index] : PrefOption();
         int const rowID = row.ID;
         if (id != REFRESH_ALL_ROWS && id != rowID)
             continue;
 
         controls.Slider->SetScrollRange(0, SLIDER_PERCENT_MAX);
         controls.HideAllButCaption();
-        if (rowID == OPTION_FIELD_UNSET)
+        if (rowID == PrefOption::UNSET)
         {
             controls.Caption->HideAndDeactivate();
             continue;
