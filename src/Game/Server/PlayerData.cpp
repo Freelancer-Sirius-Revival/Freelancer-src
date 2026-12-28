@@ -1046,8 +1046,8 @@ bool PlayerData::CheckForCheats()
 void PlayerData::SetShipArch(GameArchetypeID shipArch)
 {
     Archetype::CShipArchetype const* const arch =
-        IsSetID(shipArch) ? Archetype::GetShip(shipArch) : nullptr;
-    if (IsSetID(shipArch) && arch == nullptr)
+        shipArch != NO_ARCHETYPE_ID ? Archetype::GetShip(shipArch) : nullptr;
+    if (shipArch != NO_ARCHETYPE_ID && arch == nullptr)
         return;
 
     if (ShipArchetype != shipArch)
@@ -1248,12 +1248,16 @@ void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
     }
 }
 
-static int LimitCash(int cash)
+// Helpers local to this file.
+namespace
 {
-    if (cash < 0)
-        return 0;
-    return cash < s_MaxCash ? cash : s_MaxCash;
-}
+    int LimitCash(int cash)
+    {
+        if (cash < 0)
+            return 0;
+        return cash < s_MaxCash ? cash : s_MaxCash;
+    }
+} // namespace
 
 // Between 0 and s_MaxCash.
 // Retail: 0x06d4f460

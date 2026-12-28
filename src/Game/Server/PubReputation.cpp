@@ -179,7 +179,7 @@ SERVER_API int __cdecl GetAttitude(const int& vibeA, const int& vibeB, float& ou
     return -3;
 }
 
-// -3 when one of the vibes is unknown. In multiplayer the player of vibe2 is told.
+// -3 when one of the vibes is unknown. In multiplayer the player of vibeB is told.
 // Retail: 0x06d5f520
 SERVER_API int __cdecl SetAttitude(const int& vibeA, const int& vibeB, float attitude)
 {

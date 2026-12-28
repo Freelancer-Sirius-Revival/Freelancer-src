@@ -193,7 +193,7 @@ bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* r
         }
 
         out->Second.BeginMadLib(request->FormationSize == 1 ? NPC_NAME_LONE_LARGE_SHIP : NPC_NAME_LARGE_SHIP);
-        unsigned int shipName;
+        unsigned int shipName = 0;
         pub::GetShipArchSTRID(request->ShipArchID, shipName);
         out->Second.AppendString(shipName);
         out->Second.AppendString((unsigned int)names->GetLargeShipDesig());

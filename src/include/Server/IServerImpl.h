@@ -45,7 +45,8 @@ public:
     void StopTradelane(GameClientID sessionID, WorldObjectID shipID, WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2) override;
     void JettisonCargo(GameClientID playerID, const JettisonCargoInfo& info) override;
     // not called by clients
-    bool Startup(const StartupInfo& info) override;    void Shutdown() override;
+    bool Startup(const StartupInfo& info) override;
+    void Shutdown() override;
     void Update() override;
     void ElapseTime(float dt) override;
     void Connect(const char* serverName, const wchar_t* password) override;
@@ -126,10 +127,12 @@ public:
     void StopTradeRequest(GameClientID sessionID) override;
     void ReqDifficultyScale(float scale, GameClientID sessionID) override;
     // not called by clients
-    unsigned int GetServerID() const override;    const char* GetServerSig() const override;
+    unsigned int GetServerID() const override;
+    const char* GetServerSig() const override;
     void DumpPacketStats(const char* name) override;
     // called by clients
     void Dock(const UniverseBaseID& baseID, const GameClientID& sessionID) override;
+
     // Does nothing.
     virtual void PushToServer(CDAPacket* packet);
 

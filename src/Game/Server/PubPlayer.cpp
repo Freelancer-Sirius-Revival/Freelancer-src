@@ -195,20 +195,24 @@ SERVER_API int __cdecl GetRemainingHoldSize(const GameClientID& playerID, float&
     return 0;
 }
 
-// The ship of a player in space and its system. false for a ship in a jump, which is in no system;
-// functionName is for the line in the log.
-static bool FindCargoShip(GameClientID playerID, char const* functionName, CSrvGameObject*& outShip,
-                          CStarSystem*& outSystem)
+// Helpers local to this file.
+namespace
 {
-    if (!Server_FindObject(g_Players[playerID].ShipObjectID, outShip, outSystem))
+    // The ship of a player in space and its system. false for a ship in a jump, which is in no system;
+    // functionName is for the line in the log.
+    bool FindCargoShip(GameClientID playerID, char const* functionName, CSrvGameObject*& outShip,
+                       CStarSystem*& outSystem)
+    {
+        if (!Server_FindObject(g_Players[playerID].ShipObjectID, outShip, outSystem))
+            return false;
+        if (outSystem != nullptr)
+            return true;
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: %s for player %u during a jump; the cargo is not changed\n",
+              __FILE__, __LINE__, functionName, (unsigned int)playerID);
         return false;
-    if (outSystem != nullptr)
-        return true;
-    g_Fdump(FDUMP_WARNING,
-          "%s(%d) : *** WARNING: %s for player %u during a jump; the cargo is not changed\n",
-          __FILE__, __LINE__, functionName, (unsigned int)playerID);
-    return false;
-}
+    }
+} // namespace
 
 // Puts the cargo into the ship in space or into the hold of a docked player. Mission cargo does
 // not join other stacks.
@@ -602,7 +606,7 @@ SERVER_API int __cdecl RewardGroup(GameClientID playerID, int amount)
     return 0;
 }
 
-// Always returns 0. flag also makes the client save the game for the mission.
+// Always returns 0. notify also makes the client save the game for the mission.
 // Retail: 0x06d56460
 SERVER_API int __cdecl SetMsnID(GameClientID playerID, ContentControllerID missionID, GameClientID subID,
                                   bool notify, unsigned int notifyArg)

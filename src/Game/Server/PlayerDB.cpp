@@ -503,8 +503,9 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
     InitServerAccount(m_ServerAccount, m_ServerID);
     if (IsMPServer())
     {
+        std::string const accountsRoot = Server_GetAccountsRoot();
         char searchPath[MAX_PATH];
-        _makepath_s(searchPath, sizeof(searchPath), nullptr, Server_GetAccountsRoot(), "*", nullptr);
+        _makepath_s(searchPath, sizeof(searchPath), nullptr, accountsRoot.c_str(), "*", nullptr);
 
         std::list<std::string> accountDirs;
         struct _finddata_t dirFind;
@@ -523,13 +524,13 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
         unsigned int const startTime = timeGetTime();
         std::unique_ptr<CharacterNameIndex> names;
         if (s_UseCharacterNameIndex)
-            names = std::make_unique<CharacterNameIndex>(Server_GetAccountsRoot());
+            names = std::make_unique<CharacterNameIndex>(accountsRoot.c_str());
 
         std::list<CAccount*> replacedAccounts;
         for (std::string const& directory : accountDirs)
         {
             char accountDir[MAX_PATH];
-            _makepath_s(accountDir, sizeof(accountDir), nullptr, Server_GetAccountsRoot(),
+            _makepath_s(accountDir, sizeof(accountDir), nullptr, accountsRoot.c_str(),
                         directory.c_str(), nullptr);
 
             CAccount* replaced = RegisterAccountFolder(accountDir, names.get());

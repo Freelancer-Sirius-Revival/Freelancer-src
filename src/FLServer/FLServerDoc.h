@@ -35,8 +35,6 @@ public:
     virtual BOOL SaveModified();
     virtual COleClientItem* GetPrimarySelectedItem(CView* view);
 
-    virtual ~CFLServerDoc();
-
 protected:
     DECLARE_MESSAGE_MAP()
 

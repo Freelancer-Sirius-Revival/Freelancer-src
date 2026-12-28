@@ -999,18 +999,22 @@ void CFLServerApp::OnEditAccounts()
     accountsDlg.DoModal();
 }
 
-// Opens the modeless dialog, or brings it to the front.
-static void ShowModelessDialog(CDialog& dialog, UINT templateID)
+// Helpers local to this file.
+namespace
 {
-    if (dialog.m_hWnd != nullptr)
+    // Opens the modeless dialog, or brings it to the front.
+    void ShowModelessDialog(CDialog& dialog, UINT templateID)
     {
+        if (dialog.m_hWnd != nullptr)
+        {
+            dialog.ShowWindow(SW_SHOW);
+            BringWindowToTop(dialog.m_hWnd);
+            return;
+        }
+        dialog.Create(templateID, nullptr);
         dialog.ShowWindow(SW_SHOW);
-        BringWindowToTop(dialog.m_hWnd);
-        return;
     }
-    dialog.Create(templateID, nullptr);
-    dialog.ShowWindow(SW_SHOW);
-}
+} // namespace
 
 // Retail: 0x0040d1f0
 void CFLServerApp::OnChatPlayer()
@@ -1043,12 +1047,16 @@ void CFLServerApp::OnDebugCrashMe()
     *(volatile char*)0 = 0;
 }
 
-// The menu item of the view that is shown is checked and cannot be chosen.
-static void UpdateViewItem(CCmdUI* cmdUI, bool shown)
+// Helpers local to this file.
+namespace
 {
-    cmdUI->Enable(!shown);
-    cmdUI->SetCheck(shown);
-}
+    // The menu item of the view that is shown is checked and cannot be chosen.
+    void UpdateViewItem(CCmdUI* cmdUI, bool shown)
+    {
+        cmdUI->Enable(!shown);
+        cmdUI->SetCheck(shown);
+    }
+} // namespace
 
 // Retail: 0x0040d580
 void CFLServerApp::OnUpdateViewConsole(CCmdUI* cmdUI)

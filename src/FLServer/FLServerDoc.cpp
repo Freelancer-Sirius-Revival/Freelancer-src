@@ -39,11 +39,6 @@ CFLServerDoc::CFLServerDoc()
     m_Stats = {};
 }
 
-// Retail: 0x0040d990
-CFLServerDoc::~CFLServerDoc()
-{
-}
-
 // Retail: 0x0040d9d0
 CRichEditCntrItem* CFLServerDoc::CreateClientItem(REOBJECT* richEditObject) const
 {
