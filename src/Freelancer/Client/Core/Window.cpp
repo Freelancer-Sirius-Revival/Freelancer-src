@@ -176,13 +176,15 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         // Keeps Alt from opening the window menu.
         return 0;
     case WM_SYSCOMMAND:
-        if (wparam == SC_CLOSE)
+        // Windows uses the low four bits itself. They are set for a double click on the icon.
+        switch (wparam & 0xfff0)
         {
+        case SC_CLOSE:
             OnSysCommandClose();
             return 0;
-        }
-        if (wparam == SC_SCREENSAVE)
+        case SC_SCREENSAVE:
             return 0;
+        }
         break;
     case WM_MOUSEWHEEL:
         // With [Mouse] touchpad_scrolling.
