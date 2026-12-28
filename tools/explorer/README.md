@@ -15,8 +15,11 @@ Double-click `tools/explorer/open.bat`. On first launch the script indexes the s
 starts a local HTTP server on `127.0.0.1` and opens your browser.
 
 The repository includes the compiled interface in `tools/explorer/ui/`. The generator needs
-Python and `libclang.dll`, which the Visual Studio component *C++ Clang Compiler for Windows* and LLVM
-install. `LIBCLANG_PATH` can name another copy.
+Python, the headers of Visual Studio (with MFC) and the Windows SDK, and `libclang.dll`, which the
+Visual Studio component *C++ Clang Compiler for Windows* and LLVM install. `LIBCLANG_PATH` can name
+another copy. The first extraction parses more than 800 source files, which takes several minutes, and
+writes about 500 MB below `tools/explorer/`. Later runs parse only files that have changed or include
+a changed header.
 
 Open **Docs** to search by title or path, follow section links or jump to a source line.
 **Guides** contains the architecture articles. **Systems** groups the code by feature.
