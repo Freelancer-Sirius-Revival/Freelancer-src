@@ -81,13 +81,13 @@ bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
     return true;
 }
 
-// LogOpen is true even when the file could not be opened.
+// false when the file cannot be opened.
 // Retail: 0x00401a90
 bool ServerControl::OpenLog(const char* fileName)
 {
     CloseLog();
     LogFile.open(fileName, std::ios::out);
-    LogOpen = true;
+    LogOpen = LogFile.is_open();
     return LogOpen;
 }
 
