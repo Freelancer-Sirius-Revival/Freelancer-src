@@ -126,7 +126,7 @@ void CMissionObject::HandleMessage(pub::Controller::Message messageID, void cons
 
 // Retail: 0x06ea1450
 StarSystemID CMissionObject::GetTargetSystemID() { return NO_SYSTEM_ID; }
-int CMissionObject::GetJumpPreference() const { return 0; }
+ConnectionType CMissionObject::GetJumpPreference() const { return CONN_TYPE_ALL; }
 
 // Helpers local to this file.
 namespace

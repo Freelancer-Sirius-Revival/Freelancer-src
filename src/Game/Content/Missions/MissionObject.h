@@ -314,7 +314,7 @@ public:
     virtual CMissionPlayer* GetFirstPlayer() const;
 
     virtual StarSystemID GetTargetSystemID();
-    virtual int GetJumpPreference() const;
+    virtual ConnectionType GetJumpPreference() const;
     // Replaces the path objectives of list by those of legs, inserted before *where, or at the
     // start of the list when where is null. False when the path starts within 1.0 of the old
     // one, which leaves the list as it is.

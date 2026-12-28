@@ -98,7 +98,7 @@ StarSystemID CDestroyMission::GetTargetSystemID()
 }
 
 // Retail: 0x06eef730
-int CDestroyMission::GetJumpPreference() const
+ConnectionType CDestroyMission::GetJumpPreference() const
 {
     return m_Data->JumpPref;
 }

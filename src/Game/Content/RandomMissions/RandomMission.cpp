@@ -752,7 +752,7 @@ void CRmMissionDataBase::LoadValue(INIReader* reader)
         return;
     }
     if (reader->IsValue("jump_pref"))
-        JumpPref = reader->GetValueInt(0);
+        JumpPref = (ConnectionType)reader->GetValueInt(0);
 }
 
 // Always true; *outLoader is null when there is no memory.

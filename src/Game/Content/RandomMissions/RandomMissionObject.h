@@ -106,7 +106,7 @@ public:
 
     // The system of the first running machine, else the destination system.
     StarSystemID GetTargetSystemID() override;
-    int GetJumpPreference() const override;
+    ConnectionType GetJumpPreference() const override;
     // A mission goes on when a player dies.
     bool FailOnPlayerDeath() override;
     void EndMission() override;

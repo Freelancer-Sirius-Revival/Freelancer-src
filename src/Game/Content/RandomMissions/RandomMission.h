@@ -9,6 +9,7 @@
 #include "Server/Controller.h"
 #include "Common/FmtStr.h"
 #include "Common/Reputation.h"
+#include "Server/Pub.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdio>
@@ -71,7 +72,7 @@ public:
     // Seconds during which the players' system flags are kept up to date; not saved.
     float FlagTime = 360.0f;
     float Difficulty = 0.0f;
-    int JumpPref = 0;
+    ConnectionType JumpPref = CONN_TYPE_ALL;
 
     CRmMissionDataBase() = default;
     ~CRmMissionDataBase() override;
