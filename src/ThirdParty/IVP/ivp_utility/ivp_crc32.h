@@ -1,5 +1,5 @@
-// Declaration of the CRC-32 table shared by the IVP hash containers (IVP_VHash_Store, IVP_Hash,
-// the active-value hash and the object volume tree keys).
+// Declaration of the CRC-32 table shared by the IVP hash containers (IVP_VHash_Store, the
+// active-value hash and the object volume tree keys).
 //
 // Retail: Common.dll (Ipion physics), the IVP CRC-32 table.
 
@@ -11,8 +11,8 @@
 // is filled at load time from a dynamic initializer in ivp_vhash.cpp (g_IVP_Crc32TableInit). Nothing reads it during
 // static initialisation, so the order does not matter.
 //
-// Users: IVP_VHash_Store and IVP_VHash_HashPointer (ivp_vhash.cpp), IVP_Hash
-// (ivp_hash.cpp), IVP_U_Active_Value_Hash::GetHashIndex (ivp_active_value.cpp),
+// Users: IVP_VHash_Store and IVP_VHash_HashPointer (ivp_vhash.cpp),
+// IVP_U_Active_Value_Hash::GetHashIndex (ivp_active_value.cpp),
 // IVP_OV_HashNodeKey (ivp_ov_element.cpp).
 // ============================================================================
 

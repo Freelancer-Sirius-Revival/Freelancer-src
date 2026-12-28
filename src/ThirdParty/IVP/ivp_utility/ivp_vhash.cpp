@@ -1,5 +1,5 @@
 // Implementation of IVP_VHash and IVP_VHash_Store (ivp_vhash.h) and the CRC-32 table they share
-// with IVP_Hash and the active-value hash.
+// with the active-value hash.
 //
 // Retail: Common.dll (Ipion physics), IVP_VHash, IVP_VHash_Store.
 

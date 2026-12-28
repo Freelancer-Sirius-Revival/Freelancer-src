@@ -2,8 +2,7 @@
 // tree, in the Ipion layout.
 //
 // The field offsets are those read by IVP_SurfaceManager_Polygon, the ray solver and the radius
-// query; the ledge-soup compiler (IVP_SurfaceBuilder_Ledge_Soup::CompileNode) writes the same
-// node layout.
+// query. The surfaces come from .sur files, two from Game/Common/Physics/HullSurfaces.cpp.
 //
 // Retail: Common.dll (Ipion physics), IVP_Compact_Surface and IVP_Compact_Ledgetree_Node.
 
@@ -52,8 +51,7 @@ public:
     float    upper_limit_radius;      // +0x18
     uint32_t max_deviation_and_size;  // +0x1c: low byte = max_factor_surface_deviation
     int32_t  offset_ledgetree_root;   // +0x20: self-relative
-    // +0x24..+0x2f: zeroed by the ledge-soup compiler; the
-    // ledges follow the header at +0x30.
+    // +0x24..+0x2f: not read; the ledges follow the header at +0x30.
     int32_t  dummy[3];
 
     const IVP_Compact_Ledgetree_Node* get_compact_ledge_tree_root() const

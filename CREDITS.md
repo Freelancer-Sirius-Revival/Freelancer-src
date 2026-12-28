@@ -128,9 +128,7 @@ Xerx, Zephyer.
 
 [docs/third_party.md](docs/third_party.md) describes each of them, with its licence notice.
 
-- zlib 1.3.1, by Jean-loup Gailly and Mark Adler, with MiniZip by Gilles Vollant, Even Rouault and
-  Mathias Svensson: the network compression of `DALib.dll`.
-- Qhull, by The Geometry Center of the University of Minnesota: convex hulls for collision detection.
+- zlib 1.3.1, by Jean-loup Gailly and Mark Adler: the network compression of `DALib.dll`.
 - Lua 3.2.2, by TeCGraf, PUC-Rio: the scene scripts of Thorn.
 - Ipion Virtual Physics: the physics engine, rebuilt from the original's code.
 - FLHook: {fmt} by Victor Zverovich, spdlog by Gabi Melman, JSON for Modern C++ by Niels Lohmann,

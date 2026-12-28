@@ -1,9 +1,9 @@
-; Exports of zlib.dll: the names and ordinals of the retail export table.
+; Exports of zlib.dll with the ordinals of the retail export table. The retail functions for gz files,
+; ZIP archives and single buffers (compress, uncompress) are left out: the game does not use them.
 
 LIBRARY zlib
 EXPORTS
     adler32                       @1
-    compress                      @2
     crc32                         @3
     deflate                       @4
     deflateCopy                   @5
@@ -13,13 +13,6 @@ EXPORTS
     deflateParams                 @9
     deflateReset                  @10
     deflateSetDictionary          @11
-    gzclose                       @12
-    gzdopen                       @13
-    gzerror                       @14
-    gzflush                       @15
-    gzopen                        @16
-    gzread                        @17
-    gzwrite                       @18
     inflate                       @19
     inflateEnd                    @20
     inflateInit2_                 @21
@@ -27,43 +20,7 @@ EXPORTS
     inflateReset                  @23
     inflateSetDictionary          @24
     inflateSync                   @25
-    uncompress                    @26
     zlibVersion = FreelancerZlibVersion @27
-    gzprintf                      @28
-    gzputc                        @29
-    gzgetc                        @30
-    gzseek                        @31
-    gzrewind                      @32
-    gztell                        @33
-    gzeof                         @34
-    gzsetparams                   @35
     zError                        @36
     inflateSyncPoint              @37
     get_crc_table                 @38
-    compress2                     @39
-    gzputs                        @40
-    gzgets                        @41
-    unzOpen                       @61
-    unzClose                      @62
-    unzGetGlobalInfo              @63
-    unzGetCurrentFileInfo         @64
-    unzGoToFirstFile              @65
-    unzGoToNextFile               @66
-    unzOpenCurrentFile            @67
-    unzReadCurrentFile            @68
-    unztell                       @70
-    unzeof                        @71
-    unzCloseCurrentFile           @72
-    unzGetGlobalComment           @73
-    unzStringFileNameCompare      @74
-    unzLocateFile                 @75
-    unzGetLocalExtrafield         @76
-    unzOpen2                      @77
-    unzOpenCurrentFile2           @78
-    zipOpen                       @80
-    zipOpenNewFileInZip           @81
-    zipWriteInFileInZip           @82
-    zipCloseFileInZip             @83
-    zipClose                      @84
-    zipOpenNewFileInZip2          @86
-    zipCloseFileInZipRaw          @87

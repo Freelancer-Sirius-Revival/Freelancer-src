@@ -34,9 +34,6 @@
     <Filter Include="IVP\ivp_collision">
       <UniqueIdentifier>{22B80349-1749-56E2-BC72-55F79B2926BD}</UniqueIdentifier>
     </Filter>
-    <Filter Include="IVP\ivp_compact_builder">
-      <UniqueIdentifier>{335747B6-4EBA-5136-8DFF-9215D7A2E0C6}</UniqueIdentifier>
-    </Filter>
     <Filter Include="IVP\ivp_physics">
       <UniqueIdentifier>{C792E7A1-62BE-599D-92DC-035A108B8578}</UniqueIdentifier>
     </Filter>
@@ -108,9 +105,6 @@
     <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_vhash.cpp">
       <Filter>IVP\ivp_utility</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_hash.cpp">
-      <Filter>IVP\ivp_utility</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_malloc.cpp">
       <Filter>IVP\ivp_utility</Filter>
     </ClCompile>
@@ -145,6 +139,9 @@
       <Filter>Physics</Filter>
     </ClCompile>
     <ClCompile Include="Physics\Phantom.cpp">
+      <Filter>Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\HullSurfaces.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
     <ClCompile Include="Physics\RemotePhysics.cpp">
@@ -255,7 +252,7 @@
     <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_min_hash.cpp">
       <Filter>IVP\ivp_utility</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_message_router.cpp">
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_utility\ivp_message.cpp">
       <Filter>IVP\ivp_utility</Filter>
     </ClCompile>
     <ClCompile Include="Objects\Object.cpp">
@@ -687,26 +684,8 @@
     <ClCompile Include="Objects\AnimDB.cpp">
       <Filter>Objects</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_pointsoup.cpp">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_ledge_soup.cpp">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_compact_ledge.cpp">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_template_polygon.cpp">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_object_polygon_tetra.cpp">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_compact_ledge_gen.cpp">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_polygon_convex.cpp">
-      <Filter>IVP\ivp_compact_builder</Filter>
+    <ClCompile Include="..\..\ThirdParty\IVP\ivp_collision\ivp_compact_ledge.cpp">
+      <Filter>IVP\ivp_collision</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -759,6 +738,9 @@
       <Filter>Universe</Filter>
     </ClInclude>
     <ClInclude Include="Physics\PhySysInternal.h">
+      <Filter>Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\HullSurfaces.h">
       <Filter>Physics</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Common\FLIDMaker.h">
@@ -1154,33 +1136,6 @@
     <ClInclude Include="AI\Behaviors\LargeShipBehavior.h">
       <Filter>AI\Behaviors</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_pointsoup.h">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_ledge_soup.h">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_point_hash.h">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_builder_math.h">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_template_polygon.h">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_object_polygon_tetra.h">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_compact_ledge_gen.h">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_compact_builder\ivp_surface_builder_polygon_convex.h">
-      <Filter>IVP\ivp_compact_builder</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_hash.h">
-      <Filter>IVP\ivp_utility</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_vhash.h">
       <Filter>IVP\ivp_utility</Filter>
     </ClInclude>
@@ -1205,7 +1160,7 @@
     <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_min_hash.h">
       <Filter>IVP\ivp_utility</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_message_router.h">
+    <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_message.h">
       <Filter>IVP\ivp_utility</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ThirdParty\IVP\ivp_physics\ivp_great_matrix.h">
@@ -1263,7 +1218,7 @@
       <Filter>IVP\ivp_collision</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ThirdParty\IVP\ivp_collision\ivp_compact_ledge.h">
-      <Filter>IVP\ivp_compact_builder</Filter>
+      <Filter>IVP\ivp_collision</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ThirdParty\IVP\ivp_utility\ivp_active_value.h">
       <Filter>IVP\ivp_physics</Filter>

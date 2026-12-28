@@ -21,7 +21,7 @@
 #include "../ivp_utility/ivp_math.h"
 #include "../ivp_utility/ivp_u_memory.h"
 #include "../ivp_utility/ivp_u_vector.h"
-#include "../ivp_utility/ivp_message_router.h"
+#include "../ivp_utility/ivp_message.h"
 #include <cmath>
 #include <cstdlib>
 #include <cstring>

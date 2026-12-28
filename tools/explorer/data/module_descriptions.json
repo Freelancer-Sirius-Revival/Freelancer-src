@@ -155,11 +155,6 @@
       "isThirdParty": true,
       "summary": "Third-party zlib 1.3.1 compression library built with retail's ordinal exports, used by DALib to compress and decompress DirectPlay network blocks."
     },
-    "qhull": {
-      "group": "third_party",
-      "isThirdParty": true,
-      "summary": "Third-party qhull convex-hull static library linked into Common.dll for generating built-in IVP physics collision shapes."
-    },
     "DecompResources": {
       "group": "resources",
       "isResource": true,

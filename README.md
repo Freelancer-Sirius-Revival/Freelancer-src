@@ -140,8 +140,7 @@ document or guide section.
 
 The source code of Freelancer Decomp is released into the public domain under
 [The Unlicense](LICENSE). This does not cover third-party code and files in the repository: the
-libraries under `src\ThirdParty\zlib\vendor` and `src\ThirdParty\qhull\vendor` keep their own
-licenses, [FLHook](plugins/flhook/README.md) in `plugins\flhook` is under the GNU GPL version 3, and the files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game
+library under `src\ThirdParty\zlib\vendor` keeps its own license, [FLHook](plugins/flhook/README.md) in `plugins\flhook` is under the GNU GPL version 3, and the files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game
 data remain the property of their owners.
 
 ## Credits

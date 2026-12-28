@@ -12,7 +12,6 @@
 #include "../ivp_physics/ivp_core.h"
 #include "../ivp_physics/ivp_environment.h"
 #include "ivp_crc32.h"
-#include "ivp_hash.h"  // IVP_CompareStringsNullsLast, the three-way name compare
 
 // Helpers local to this file.
 namespace
@@ -28,6 +27,24 @@ namespace
             return 0;
         }
         return (int)strlen(String);
+    }
+
+    // 0 when equal, -1 / 1 at the first differing byte (unsigned).
+    // A null first string returns 1 against a non-null second (0 when both are
+    // null); a non-null first against a null second returns -1.
+    // Retail: 0x063569e0
+    int IVP_CompareStringsNullsLast(const char* First, const char* Second)
+    {
+        if (First == nullptr)
+        {
+            return Second != nullptr ? 1 : 0;
+        }
+        if (Second == nullptr)
+        {
+            return -1;
+        }
+        const int Result = strcmp(First, Second);
+        return (Result > 0) - (Result < 0);
     }
 } // namespace
 

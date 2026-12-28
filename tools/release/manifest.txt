@@ -22,8 +22,8 @@ bin/RendComp.dll            EXE/RendComp.dll            # project RendComp
 bin/alchemy.dll             EXE/alchemy.dll             # project alchemy
 bin/ximage.dll              EXE/ximage.dll              # project ximage
 bin/flmaterials.dll         EXE/flmaterials.dll         # project flmaterials
-bin/zlib.dll                EXE/zlib.dll                # project zlib (zlib 1.3.1 with MiniZip)
-bin/Common.dll              EXE/Common.dll              # project Common (contains Qhull and IVP)
+bin/zlib.dll                EXE/zlib.dll                # project zlib (zlib 1.3.1)
+bin/Common.dll              EXE/Common.dll              # project Common (contains IVP)
 bin/luaprofile.dll          EXE/luaprofile.dll          # project luaprofile (contains Lua 3.2.2)
 bin/movie.dll               EXE/movie.dll               # project movie
 bin/imeui.dll               EXE/imeui.dll               # project imeui
@@ -110,8 +110,6 @@ docs/media/retail_bugs_fixed/ga073_platform_turrets_pair.png  docs/media/retail_
 
 # Licences of the third-party code in the programs and of the plugins whose functions they contain.
 src/ThirdParty/zlib/vendor/LICENSE                    LICENSES/zlib.txt
-src/ThirdParty/qhull/vendor/COPYING.txt               LICENSES/qhull-COPYING.txt
-tools/release/licenses/qhull-NOTICE.txt               LICENSES/qhull-NOTICE.txt
 src/Engine/Thorn/lua32/COPYRIGHT                      LICENSES/lua-COPYRIGHT.txt
 tools/release/licenses/FLSharp-LICENSE.txt            LICENSES/FLSharp-LICENSE.txt
 tools/release/licenses/flplusplus-LICENSE.txt         LICENSES/flplusplus-LICENSE.txt

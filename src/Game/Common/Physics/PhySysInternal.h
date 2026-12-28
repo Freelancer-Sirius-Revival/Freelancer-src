@@ -30,8 +30,6 @@
 #include "ivp_physics/ivp_mindist_settings.h"
 #include "ivp_collision/ivp_mindist.h"
 #include "ivp_collision/ivp_compact_ledge.h"
-#include "ivp_compact_builder/ivp_surface_builder_pointsoup.h"
-#include "ivp_compact_builder/ivp_surface_builder_ledge_soup.h"
 #include "ivp_physics/ivp_surman_polygon.h"
 #include "ivp_collision/ivp_ray_solver.h"
 #include "ivp_collision/ivp_sphere_query.h"
