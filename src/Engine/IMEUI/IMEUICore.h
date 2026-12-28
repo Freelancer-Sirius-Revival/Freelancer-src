@@ -48,7 +48,7 @@ void IMEUI_SetCaretPosition(int x, int y);
 void IMEUI_SetFontAppearance(CImeUiFont_Base* font, unsigned color, const RECT* rect);
 bool IMEUI_IsCompositionEmpty();
 void IMEUI_SetMessageWindow(HWND window);
-void IMEUI_SetActive(bool inactive);
+void IMEUI_OnActivate(bool active);
 void IMEUI_SetScreenSize(int width, int height);
 void IMEUI_FinalizeString(bool sendMsg);
 void IMEUI_Render(bool drawComposition, bool showToolbar);
