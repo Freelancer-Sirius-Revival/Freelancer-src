@@ -114,19 +114,12 @@ namespace
                 return GR_GENERIC;
             fileSystem->AddRef();
             const ScopedComponent<IFileSystem> reference(fileSystem);
-            const bool defaultParser = m_SaveParser == nullptr;
-            if (defaultParser)
-                m_SaveParser = new(std::nothrow) CThornDefaultSaveParser(m_Scene);
-            m_SaveParser->SetEntityCount((unsigned int)m_Scene.LiveEntityCount());
-            m_SaveParser->SetEventCount((unsigned int)m_Scene.EventCount());
-            m_SaveParser->SetDuration((unsigned int)m_Scene.DurationMs());
-            const Genresult hr = m_SaveParser->Save(fileSystem, static_cast<IScriptEngine*>(this), m_ComContext.Object);
-            if (defaultParser)
-            {
-                ::operator delete(m_SaveParser);
-                m_SaveParser = nullptr;
-            }
-            return hr;
+            CThornDefaultSaveParser defaultParser(m_Scene);
+            IThornSaveParser* const parser = m_SaveParser != nullptr ? m_SaveParser : &defaultParser;
+            parser->SetEntityCount((unsigned int)m_Scene.LiveEntityCount());
+            parser->SetEventCount((unsigned int)m_Scene.EventCount());
+            parser->SetDuration((unsigned int)m_Scene.DurationMs());
+            return parser->Save(fileSystem, static_cast<IScriptEngine*>(this), m_ComContext.Object);
         }
 
         unsigned long DACOM_API GetEntityCount() const override { return m_Scene.LiveEntityCount(); }
