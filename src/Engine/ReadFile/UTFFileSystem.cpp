@@ -3,6 +3,7 @@
 // Retail: ReadFile.dll, Src\DOSFile\ReadFile\BaseUTF.cpp (the UTF file system).
 
 #include "ReadFileInternal.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstddef>
 #include <cstring>
@@ -104,10 +105,12 @@ Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** i
         if (buildPath)
         {
             char dirPath[MAX_PATH] = {};
-            char madePath[MAX_PATH] = {};
             parentFs->GetFileSysPath(dirPath, MAX_PATH);
-            _makepath(madePath, nullptr, dirPath, fsDesc->Path, nullptr);
-            _fullpath(fullPath, madePath, MAX_PATH);
+            std::string joinedPath = dirPath;
+            if (!joinedPath.empty() && joinedPath.back() != '\\' && joinedPath.back() != '/')
+                joinedPath += '\\';
+            joinedPath += fsDesc->Path;
+            _fullpath(fullPath, joinedPath.c_str(), MAX_PATH);
             if (_access(fullPath, ACCESS_EXISTS) == -1)
                 result = GR_GENERIC;
             else
@@ -467,7 +470,7 @@ int DACOM_API CUTFFileSystem::CloseFile(unsigned long handle)
     {
         char message[0x2000];
         const char* path = m_ArchiveOwner != nullptr ? m_ArchiveOwner->m_OwnPath : m_OwnPath;
-        _snprintf(message, sizeof(message), "attempting to close invalid handle (%s)", path);
+        FormatToBuffer(message, "attempting to close invalid handle (%s)", path);
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;

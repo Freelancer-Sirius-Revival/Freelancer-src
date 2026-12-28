@@ -8,6 +8,7 @@
 #include "Decomp/BitCast.h"
 #include "ReadFile/UtfNode.h"
 #include "Decomp/TextOrEmpty.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -309,8 +310,8 @@ namespace
                 if (parentPart == nullptr || childPart == nullptr)
                 {
                     char message[0x2000];
-                    _snprintf(message, sizeof(message), "Joint %s<->%s not found!", parentName,
-                              childName);
+                    FormatToBuffer(message, "Joint %s<->%s not found!", parentName,
+                                   childName);
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
                 else
@@ -528,7 +529,7 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex archetypeInd
     if (m_Archetypes.erase(handle->CRC) == 0)
     {
         char message[0x2000];
-        std::sprintf(message, "Failed to find %s in archetype name map\n", handle->Name.c_str());
+        FormatToBuffer(message, "Failed to find %s in archetype name map\n", handle->Name.c_str());
         FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message);
     }
 

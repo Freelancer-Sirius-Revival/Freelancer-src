@@ -11,6 +11,7 @@
 #include "Render/StateTables.h"
 #include "Shading/ParameterRows.h"
 #include "X86Math/X86Math.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <cstdio>
@@ -53,7 +54,7 @@ Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void const* /*context*/, fl
     if (result != GR_OK)
     {
         char message[0x2000];
-        std::sprintf(message, "failed to verify %s", m_InstanceName);
+        FormatToBuffer(message, "failed to verify %s", m_InstanceName);
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
             __FILE__, __LINE__, message);
     }

@@ -6,6 +6,7 @@
 
 #include "RendCompInternal.h"
 #include "LuaProfile/LuaProfile.h"
+#include "Decomp/TextBuffer.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
 #include "ReadFile/UtfNode.h"
@@ -257,9 +258,8 @@ CRenderManager::~CRenderManager()
     for (ArchetypeMap::const_iterator it = m_Archetypes.begin(); it != m_Archetypes.end(); ++it)
     {
         char line[256];
-        _snprintf(line, sizeof(line), "RenderMgr: dtor: Archetype %d has dangling render data\n",
-                  it->first);
-        line[sizeof(line) - 1] = '\0';
+        FormatToBuffer(line, "RenderMgr: dtor: Archetype %d has dangling render data\n",
+                       it->first);
         FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, line);
     }
     ReleaseIf(m_Parent);

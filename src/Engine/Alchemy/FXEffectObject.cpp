@@ -4,6 +4,7 @@
 #include "FXEffectLibrary.h"
 
 #include "Shared.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <cstdint>
@@ -31,7 +32,7 @@ namespace AlchemyImpl
     {
         static std::set<std::string> s_Reported;
         char key[ALE_NAME_MAX + 24];
-        std::snprintf(key, sizeof(key), "%s/%08lx/%08lx", archetype->GetName(), firstID, secondID);
+        FormatToBuffer(key, "%s/%08lx/%08lx", archetype->GetName(), firstID, secondID);
         return s_Reported.insert(key).second;
     }
 

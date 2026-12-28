@@ -2,6 +2,7 @@
 // converts pixel formats, creates textures and names HRESULT codes. It replaces D3DX.
 
 #include "Image.h"
+#include "Decomp/TextBuffer.h"
 
 #include <wincodec.h>
 #include <objbase.h>
@@ -1113,8 +1114,7 @@ const char* Rp9HrToString(HRESULT hr)
     default:
     {
         static char s_UnknownBuffer[32];
-        _snprintf(s_UnknownBuffer, sizeof(s_UnknownBuffer), "HRESULT(0x%08lX)", (unsigned long)hr);
-        s_UnknownBuffer[sizeof(s_UnknownBuffer) - 1] = '\0';
+        FormatToBuffer(s_UnknownBuffer, "HRESULT(0x%08lX)", (unsigned long)hr);
         return s_UnknownBuffer;
     }
     }

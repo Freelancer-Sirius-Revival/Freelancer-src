@@ -10,6 +10,7 @@
 #include "ThornSceneInternal.h"
 #include "Decomp/TextOrEmpty.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -221,11 +222,11 @@ namespace
                 return;
             }
 
-            std::sprintf(message, "THORN: Unable to query IParamCurve interface for %s.\n",
-                         lua_getstring(clsidObj));
+            FormatToBuffer(message, "THORN: Unable to query IParamCurve interface for %s.\n",
+                           lua_getstring(clsidObj));
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
         }
-        std::sprintf(message, "THORN: Unable to create param curve %s.\n", lua_getstring(clsidObj));
+        FormatToBuffer(message, "THORN: Unable to create param curve %s.\n", lua_getstring(clsidObj));
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
     }
 
@@ -307,7 +308,7 @@ namespace
         if (lua_isstring(param) == 0)
             return;
         char line[8192];
-        _snprintf(line, sizeof(line), "THORN: LUA error <%s>.\n", lua_getstring(param));
+        FormatToBuffer(line, "THORN: LUA error <%s>.\n", lua_getstring(param));
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
               __FILE__, __LINE__, line);
     }
@@ -1200,11 +1201,9 @@ namespace
     {
         const char* const name = lua_isnil(primaryName) == 0 ? lua_getstring(primaryName) : "";
         char message[0x200];
-        _snprintf(message, sizeof(message),
-                  "THORN: Event of type %d(%s) names primary entity \"%s\", which the scene does "
-                  "not have; the event is left out.\n",
-                  type, ThornEventTypeDebugName((unsigned int)type), TextOrEmpty(name));
-        message[sizeof(message) - 1] = '\0';
+        FormatToBuffer(message, "THORN: Event of type %d(%s) names primary entity \"%s\", which the scene does "
+                       "not have; the event is left out.\n",
+                       type, ThornEventTypeDebugName((unsigned int)type), TextOrEmpty(name));
         FdumpLuaError(__LINE__, message);
     }
 
@@ -1256,9 +1255,8 @@ namespace
             else
             {
                 char message[8192];
-                std::sprintf(message,
-                             "THORN: Failed to create event of type %d(%s).  Secondary entity not found.\n",
-                             type, ThornEventTypeDebugName((unsigned int)type));
+                FormatToBuffer(message, "THORN: Failed to create event of type %d(%s).  Secondary entity not found.\n",
+                               type, ThornEventTypeDebugName((unsigned int)type));
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
             }
         }

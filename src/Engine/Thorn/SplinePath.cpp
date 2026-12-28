@@ -457,7 +457,7 @@ namespace
 
             const bool closedToken = m_Closed;
             const int used =
-                sprintf(buffer, PERSIST_FLAG_FMT, closedToken ? PERSIST_CLOSED : PERSIST_OPEN);
+                std::snprintf(buffer, size, PERSIST_FLAG_FMT, closedToken ? PERSIST_CLOSED : PERSIST_OPEN);
 
             unsigned long offset = (unsigned long)used;
 

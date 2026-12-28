@@ -4,6 +4,7 @@
 
 #include "RendCompInternal.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 #include "RenderPlugin.h"
 #include "TriMeshArch.h"
 #include "DACOM/ProfileValue.h"
@@ -469,7 +470,7 @@ public:
     {
         ForEachInstance([](InstanceIndex instID, CTriMeshAnim* /*Anim*/) {
             char line[0x2000];
-            _snprintf(line, sizeof(line), "TriMesh: dtor: instance %d dangling\n", (int)instID);
+            FormatToBuffer(line, "TriMesh: dtor: instance %d dangling\n", (int)instID);
             FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, line);
         });
     }

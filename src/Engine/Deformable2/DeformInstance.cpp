@@ -7,6 +7,7 @@
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 #include "Math/X87Trig.h"
 #include "X86Math/X86Math.h"
 
@@ -317,7 +318,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
     char baseName[MAX_PATH + 1] = {};
     std::memcpy(baseName, fileName, stemLength);
     char skelName[MAX_PATH + sizeof("skel_") - 1];
-    _snprintf(skelName, sizeof(skelName), "skel_%s", baseName);
+    FormatToBuffer(skelName, "skel_%s", baseName);
 
     IFileSystem* rootFs = OpenPartFile(factory, path);
     if (rootFs == nullptr)

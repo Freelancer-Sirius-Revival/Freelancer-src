@@ -8,6 +8,7 @@
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
 #include "X86Math/X86Math.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -279,7 +280,7 @@ int CFVMeshPart::HookUp()
         else
         {
             char message[0x2000];
-            std::sprintf(message, " VMESH: couldnt find material %u", facegroup->MaterialCRC);
+            FormatToBuffer(message, " VMESH: couldnt find material %u", facegroup->MaterialCRC);
             FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
             *slot = previous;
             failed = true;

@@ -5,6 +5,7 @@
 
 #include "RendCompInternal.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
 #include "RenderPlugin.h"
@@ -128,7 +129,7 @@ public:
             for (unsigned long index = 0; index < sides; ++index)
             {
                 char nodeName[0x80];
-                std::sprintf(nodeName, "M%d", (int)index);
+                FormatToBuffer(nodeName, "M%d", (int)index);
                 if (!SphereReadName(file, nodeName, &m_MaterialNames[index]))
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                             "SphereMeshArchetype: load: material name not found! invalid sphere file?");

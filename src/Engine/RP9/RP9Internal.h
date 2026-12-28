@@ -21,13 +21,13 @@
 #include <stddef.h>
 
 #include <map>
+#include <string>
 #include <vector>
 
 static const unsigned int RP9_ABILITY_COUNT = 20;
 // The slot BROKEN_MULTITEXTURE holds the usable number of texture stages.
 static const unsigned int RP9_PIPELINE_STATE_COUNT = 14;
 static const char* const RP9_DEFAULT_SECTION = RP8_DEFAULT_SECTION;
-static const unsigned int RP9_PROFILE_TEXT_SIZE = 0x80;
 
 struct Rp9Property
 {
@@ -464,9 +464,8 @@ public:
     void LoadFormatClasses();
 
 private:
-    // The section name of the AggregatedComponentDesc (or "RenderPipeline") is strcpy'd here;
-    // Startup(nullptr) reads this.
-    char m_SectionName[RP9_PROFILE_TEXT_SIZE] = {};
+    // The INI section of Startup(nullptr).
+    std::string m_SectionName;
     unsigned long m_CreateFlags;
     unsigned long m_SwapFlags;
     IDirect3D9* m_D3D;
@@ -486,7 +485,7 @@ private:
     std::vector<Rp9Adapter> m_Adapters;
     unsigned long m_AdapterIndex;
     unsigned long m_DeviceType;
-    char m_MgsdbPath[RP9_PROFILE_TEXT_SIZE] = {};
+    std::string m_MgsdbPath;
     unsigned long m_DisplayPfIndex; // display pfenum, the adapter format of format checks
     unsigned long m_BbPfIndex;
     // Saved for recovery. ColorBpp reflects the selected format and SwapFlip keeps the request.

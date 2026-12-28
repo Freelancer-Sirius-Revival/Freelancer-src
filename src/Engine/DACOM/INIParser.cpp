@@ -401,28 +401,20 @@ namespace
             m_CurrentSection->AddKey(key.c_str(), value);
         }
 
-        // False when no file name follows "@include".
+        // False when no file name follows "@include". A path without a drive or a backslash at its
+        // start is relative to the folder of the file that includes it.
         bool ParseInclude(INILexer& lexer, const char* sourceName)
         {
-            char drive[0x100];
-            char directory[0x100];
-            char fileName[0x104];
-            char extension[0x104];
-            char line[0xc04];
             if (lexer.Next() != INI_TOKEN_WORD)
                 return false;
-            _splitpath(lexer.GetText(), drive, directory, fileName, extension);
-            if (drive[0] == '\0' && directory[0] != '\\')
+            std::string path = lexer.GetText();
+            const bool hasDrive = path.size() > 1 && path[1] == ':';
+            if (!hasDrive && path[0] != '\\')
             {
-                // Relative to the file that includes it.
-                _splitpath(sourceName, drive, directory, fileName, extension);
-                sprintf(line, "%s%s%s", drive, directory, lexer.GetText());
+                const std::string source = sourceName;
+                path.insert(0, source, 0, source.find_last_of("\\/:") + 1);
             }
-            else
-            {
-                std::strcpy(line, lexer.GetText());
-            }
-            ParseFile(line); // a missing file is not an error
+            ParseFile(path.c_str()); // a missing file is not an error
             lexer.Advance();
             return true;
         }

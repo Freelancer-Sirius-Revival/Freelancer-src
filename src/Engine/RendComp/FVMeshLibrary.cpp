@@ -4,6 +4,7 @@
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMeshLibrary.cpp.
 
 #include "RendCompInternal.h"
+#include "Decomp/TextBuffer.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -229,7 +230,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* file, int lodFilter)
                 if (data == nullptr)
                 {
                     char message[0x2000];
-                    std::sprintf(message, "couldnt load %s", findData.cFileName);
+                    FormatToBuffer(message, "couldnt load %s", findData.cFileName);
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
             }

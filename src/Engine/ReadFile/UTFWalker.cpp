@@ -4,6 +4,7 @@
 // Retail: ReadFile.dll.
 
 #include "ReadFileInternal.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstring>
 #include <list>
@@ -203,8 +204,7 @@ void UTFWalker::ReportFault(const char* problem, const char* node) const
         return;
     m_FaultReported = true;
     char message[0x400];
-    _snprintf(message, sizeof(message), "UTF file '%s', node '%s': %s\n", m_ArchivePath, node, problem);
-    message[sizeof(message) - 1] = '\0';
+    FormatToBuffer(message, "UTF file '%s', node '%s': %s\n", m_ArchivePath, node, problem);
     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
 }
 

@@ -539,13 +539,11 @@ namespace
         return result;
     }
 
-    // Appends a relative path. basePath must have room for both; "." and ".." at the start are
-    // resolved.
-    void AppendRelativePath(char* basePath, const char* relative)
+    // Appends a relative path. "." and ".." at its start are resolved.
+    void AppendRelativePath(std::string& path, const char* relative)
     {
-        char* tail = basePath + std::strlen(basePath);
-        if (tail != basePath && (tail[-1] == '/' || tail[-1] == '\\'))
-            *--tail = '\0';
+        if (!path.empty() && (path.back() == '/' || path.back() == '\\'))
+            path.pop_back();
         const char* cursor = relative;
         while (*cursor == '.')
         {
@@ -556,9 +554,8 @@ namespace
             else if (cursor[1] == '.' &&
                      (cursor[2] == '\\' || cursor[2] == '/' || cursor[2] == '\0'))
             {
-                while (tail != basePath && *tail != '/' && *tail != '\\')
-                    --tail;
-                *tail = '\0';
+                const size_t separator = path.find_last_of("/\\");
+                path.erase(separator != std::string::npos ? separator : 0);
                 cursor += cursor[2] == '\0' ? 2 : 3;
             }
             else
@@ -568,8 +565,8 @@ namespace
                 break;
             }
         }
-        std::strcat(basePath, "\\");
-        std::strcat(basePath, cursor);
+        path += '\\';
+        path += cursor;
     }
 
     // Reads the DLL folder from [DACOM] or the environment variable DACOM, then loads the
@@ -582,7 +579,6 @@ namespace
 
         char drive[0x20];
         char value[0x400];
-        char basePath[MAX_PATH + 1 + sizeof(value)];
         char modulePath[MAX_PATH];
         char directory[MAX_PATH];
         char message[FDUMP_TEXT_SIZE];
@@ -597,14 +593,14 @@ namespace
                 GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
                 modulePath[MAX_PATH - 1] = '\0';
                 _splitpath(modulePath, drive, directory, nullptr, nullptr);
-                _makepath(basePath, drive, directory, nullptr, nullptr);
 
                 if (value[0] == '\\' || value[0] == '/' || (value[0] != '\0' && value[1] == ':'))
                     m_DllPath = value;
                 else
                 {
-                    AppendRelativePath(basePath, value);
-                    m_DllPath = basePath;
+                    std::string path = std::string(drive) + directory;
+                    AppendRelativePath(path, value);
+                    m_DllPath = path;
                 }
             }
 

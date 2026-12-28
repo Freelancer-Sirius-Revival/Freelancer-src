@@ -12,6 +12,7 @@
 #include "DALib/Net.h"
 #include "DACOM/DACOM.h"
 #include "ConnectionTable.h"
+#include "Decomp/TextBuffer.h"
 
 #include <algorithm>
 #include <cstdarg>
@@ -236,7 +237,7 @@ CDPServer::CDPServer()
     m_AppDesc.dwFlags = DPNSESSION_CLIENT_SERVER;
     m_AppDesc.dwMaxPlayers = 0x10;
     m_AppDesc.pwszSessionName = m_SessionName;
-    wcscpy(m_SessionName, L"DPServer Generic");
+    CopyToBuffer(m_SessionName, L"DPServer Generic");
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
 
@@ -281,11 +282,11 @@ void CDPServer::SetGUID(GUID const& guid)
     m_AppDesc.guidApplication = guid;
 }
 
-// name: at most 259 characters.
+// The name is cut after 259 characters.
 // Retail: 0x065c4e70
 void CDPServer::SetSessionName(const wchar_t* name)
 {
-    wcscpy(m_SessionName, name);
+    CopyToBuffer(m_SessionName, name);
     UpdateDescription();
 }
 
@@ -297,7 +298,7 @@ void CDPServer::SetMaxPlayers(int maxPlayers)
     UpdateDescription();
 }
 
-// newPassword: at most 259 characters; empty for none.
+// newPassword: empty for none; cut after 259 characters.
 // Retail: 0x065c4ec0
 void CDPServer::SetPassword(const wchar_t* newPassword)
 {
@@ -308,7 +309,7 @@ void CDPServer::SetPassword(const wchar_t* newPassword)
     }
     else
     {
-        wcscpy(m_Password, newPassword);
+        CopyToBuffer(m_Password, newPassword);
         m_AppDesc.pwszPassword = m_Password;
         m_AppDesc.dwFlags |= DPNSESSION_REQUIREPASSWORD;
     }

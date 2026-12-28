@@ -7,6 +7,7 @@
 #include "DACOM/ProfileValue.h"
 #include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 #include "ReadFile/UtfNode.h"
 #include "Render/Slots.h"
 
@@ -873,7 +874,7 @@ namespace
     void TextureDDSWarning(int line, const char* format, const char* name, int mip = 0)
     {
         char message[8192];
-        std::sprintf(message, format, name, mip);
+        FormatToBuffer(message, format, name, mip);
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
               __FILE__,
               line, message);
@@ -1128,7 +1129,7 @@ namespace
         char message[8192];
         va_list arguments;
         va_start(arguments, format);
-        std::vsprintf(message, format, arguments);
+        std::vsnprintf(message, sizeof(message), format, arguments);
         va_end(arguments);
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
               __FILE__,
@@ -1320,7 +1321,7 @@ Genresult CTextureLibrary::LoadTextureRecord(IFileSystem* rootFileSystem, FileSy
     if (result == GR_NOT_FOUND)
     {
         char message[8192];
-        std::sprintf(message, "load texture: file contains an old or unknown format, ignoring\n%s", childName);
+        FormatToBuffer(message, "load texture: file contains an old or unknown format, ignoring\n%s", childName);
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
               __FILE__, __LINE__, message);
     }
@@ -1389,7 +1390,7 @@ Genresult DACOM_API CTextureLibrary::LoadTextureGroup(IFileSystem* fileSystem, i
                 else if (result != GR_NOT_IMPLEMENTED)
                 {
                     char message[0x2000];
-                    _snprintf(message, sizeof(message), "failed to load '%s'", findData.cFileName);
+                    FormatToBuffer(message, "failed to load '%s'", findData.cFileName);
                     g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                           __FILE__, __LINE__, message);
                 }
@@ -2068,7 +2069,7 @@ Genresult DACOM_API CTextureLibrary::SetSubTexture(void* record, int index, RpTe
     else
     {
         char anonymousName[64];
-        std::sprintf(anonymousName, "anon%i", (int)reinterpret_cast<intptr_t>(handle));
+        FormatToBuffer(anonymousName, "anon%i", (int)reinterpret_cast<intptr_t>(handle));
         if (!CreateTextureRecord(handle, anonymousName, &child, false))
             return GR_GENERIC;
         if (child->Children.size() < requiredCount)

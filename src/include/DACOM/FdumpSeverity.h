@@ -37,13 +37,12 @@ inline const char* FdumpFormat(int severity)
 
 constexpr unsigned int FDUMP_TEXT_SIZE = 0x2000;
 
-// Formats a message for FDUMP. buffer must hold FDUMP_TEXT_SIZE bytes; a text that fills it has no
-// terminator.
+// Formats a message for FDUMP. buffer must hold FDUMP_TEXT_SIZE bytes; a longer text is cut.
 inline char* FormatFdumpText(char* buffer, const char* format, ...)
 {
     va_list args;
     va_start(args, format);
-    _vsnprintf(buffer, FDUMP_TEXT_SIZE, format, args);
+    vsnprintf(buffer, FDUMP_TEXT_SIZE, format, args);
     va_end(args);
     return buffer;
 }

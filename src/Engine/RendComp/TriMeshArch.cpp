@@ -4,6 +4,7 @@
 
 #include "TriMeshArch.h"
 #include "ReadFile/UtfNode.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <cstdio>
@@ -917,7 +918,7 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
     for (unsigned long index = 0; index < groupCount; ++index)
     {
         char groupName[0x2000];
-        _snprintf(groupName, sizeof(groupName), "Group%d", (int)index);
+        FormatToBuffer(groupName, "Group%d", (int)index);
         if (file->OpenNode(groupName) == 0)
             continue;
         TriMeshGroup* group = new TriMeshGroup;

@@ -12,6 +12,7 @@
 #include "Decomp/BitCast.h"
 #include "ReadFile/ReadFile.h"
 #include "Decomp/TextOrEmpty.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -114,9 +115,9 @@ void CEngineObject::AggregateEngineSection(ICOManager* dacom, IProfileParser* pa
             m_Components.push_back({name, componentInner});
         }
 
-        char notice[0x1FF0];
-        std::sprintf(notice, "ENGINE::load_engine_components: aggregation of '%s' [%s] returned %s\n",
-                     name, TextOrEmpty(value), status);
+        char notice[FDUMP_TEXT_SIZE];
+        FormatToBuffer(notice, "ENGINE::load_engine_components: aggregation of '%s' [%s] returned %s\n",
+                       name, TextOrEmpty(value), status);
         FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, notice);
     }
 }
@@ -142,11 +143,10 @@ void CEngineObject::InitializeAggregates()
             continue;
         }
 
-        char warning[0x1FF0];
-        std::sprintf(warning,
-                     "ENGINE::load_engine_components: initialization of '%s' failed, removing "
-                     "from aggregate\n",
-                     node->Name.c_str());
+        char warning[FDUMP_TEXT_SIZE];
+        FormatToBuffer(warning, "ENGINE::load_engine_components: initialization of '%s' failed, "
+                       "removing from aggregate\n",
+                       node->Name.c_str());
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, warning);
         m_Components.erase(node);
         node = m_Components.begin();

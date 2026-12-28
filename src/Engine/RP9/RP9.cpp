@@ -12,6 +12,7 @@
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 #include "DACOM/DacomComponentFactory.h"
 #include "DACOM/ProfileValue.h"
 #define ENGINE_SETTINGS_EXPORTS
@@ -552,17 +553,15 @@ namespace
 void FdumpHr(const char* format, HRESULT hr, int line, const char* file)
 {
     char text[0x2000];
-    _snprintf(text, sizeof(text), format, HrToText(hr));
-    text[sizeof(text) - 1] = '\0';
+    FormatToBuffer(text, format, HrToText(hr));
     Rp9Fdump(FDUMP_WARNING, line, "WARNING", text, file);
 }
 
 void FdumpIBCreate(HRESULT hr, unsigned int bytes)
 {
     char text[0x2000];
-    _snprintf(text, sizeof(text), "couldnt create ib (err:%x) %d bytes ",
-              (unsigned int)hr, (int)bytes);
-    text[sizeof(text) - 1] = '\0';
+    FormatToBuffer(text, "couldnt create ib (err:%x) %d bytes ",
+                   (unsigned int)hr, (int)bytes);
     Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
 }
 
@@ -612,15 +611,15 @@ IDAComponent* CDirectX9::FindInterface(const char* iid)
     return nullptr;
 }
 
-// A non-empty desc->Value is strcpy'd into m_SectionName (unbounded), else "RenderPipeline".
+// desc->Value names the INI section that Startup reads; the default is "RenderPipeline".
 // Retail: 0x06d01a06
 Genresult CDirectX9::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
     if (desc->Value != nullptr && desc->Value[0] != '\0')
-        strcpy(m_SectionName, desc->Value);
+        m_SectionName = desc->Value;
     else
-        strcpy(m_SectionName, RP9_DEFAULT_SECTION);
-    Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", m_SectionName, __FILE__);
+        m_SectionName = RP9_DEFAULT_SECTION;
+    Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", m_SectionName.c_str(), __FILE__);
     return GR_OK;
 }
 
@@ -940,14 +939,14 @@ void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
         stageSlot.Value = stages;
     }
 
-    if (m_MgsdbPath[0] != '\0')
+    if (!m_MgsdbPath.empty())
     {
         MgsdbDatabase* db = MgsdbDatabase::Create();
         if (db != nullptr)
         {
             Rp9Identifier8 ident;
             ReadAdapterIdentifier8(m_AdapterIndex, &ident);
-            if (db->Load(m_MgsdbPath, &ident, caps, 0, m_Ability[Render::DEVICE_ABILITY_VIDEO_MEMORY], 0))
+            if (db->Load(m_MgsdbPath.c_str(), &ident, caps, 0, m_Ability[Render::DEVICE_ABILITY_VIDEO_MEMORY], 0))
                 ApplyMgsdbFlags(db);
             db->Destroy();
         }
@@ -1483,8 +1482,7 @@ unsigned int CDirectX9::PfToD3d(unsigned int format)
         return (unsigned int)PixelFormatGetD3DFormats()[format];
     {
         char text[0x2000];
-        _snprintf(text, sizeof(text), "pf_to_d3d: unknown pfenum passed (%x)", format);
-        text[sizeof(text) - 1] = '\0';
+        FormatToBuffer(text, "pf_to_d3d: unknown pfenum passed (%x)", format);
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
     }
     return (unsigned int)PixelFormatGetD3DFormats()[0];
@@ -1517,9 +1515,9 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
         return GR_GENERIC;
     }
     if (sectionName == nullptr)
-        sectionName = m_SectionName;
+        sectionName = m_SectionName.c_str();
 
-    strncpy_s(m_MgsdbPath, ReadProfileString(sectionName, "MGSDB", "").c_str(), _TRUNCATE);
+    m_MgsdbPath = ReadProfileString(sectionName, "MGSDB", "");
 
     EnumAdapters();
 

@@ -609,7 +609,7 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index,
                 const size_t size = std::strlen(value->Text) + 1;
                 char* copy = new char[size];
                 *textTarget = copy;
-                std::strcpy(copy, value->Text);
+                std::memcpy(copy, value->Text, size);
             }
         }
         break;

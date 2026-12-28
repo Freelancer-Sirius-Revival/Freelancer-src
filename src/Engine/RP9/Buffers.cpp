@@ -4,6 +4,7 @@
 // dx8_vertex_buffer.h.
 
 #include "RP9Internal.h"
+#include "Decomp/TextBuffer.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -461,11 +462,9 @@ Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void**
     else if (wrapper->Count < count)
     {
         char text[0x2000];
-        _snprintf(text, sizeof(text),
-                  "vertex buffer %x at %d verts too small to hold requested locked verts %d",
-                  (unsigned int)((UINT_PTR)wrapper->GPU),
-                  (int)wrapper->Count, (int)count);
-        text[sizeof(text) - 1] = '\0';
+        FormatToBuffer(text, "vertex buffer %x at %d verts too small to hold requested locked verts %d",
+                       (unsigned int)((UINT_PTR)wrapper->GPU),
+                       (int)wrapper->Count, (int)count);
         Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", text, __FILE__);
         hr = E_FAIL;
     }

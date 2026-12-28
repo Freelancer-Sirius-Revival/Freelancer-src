@@ -4,6 +4,7 @@
 
 #include "Mgsdb.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 #include <winver.h>
@@ -131,7 +132,7 @@ bool MgsdbRecordSet::Find(const char* name, char* out, size_t outSize) const
     {
         if (_stricmp(Records[index].Name.c_str(), name) == 0)
         {
-            strncpy(out, Records[index].Value.c_str(), outSize);
+            CopyToBuffer(out, outSize, Records[index].Value.c_str());
             return true;
         }
     }
@@ -330,7 +331,7 @@ void MgsdbDatabase::SetError(const char* message)
     }
     *dest = '\0';
     char text[0x100];
-    _snprintf(text, sizeof(text), "%s on line %d - '%s'", message, (int)m_Line, snippet);
+    FormatToBuffer(text, "%s on line %d - '%s'", message, (int)m_Line, snippet);
     m_Error = text;
     m_ErrorFlag = true;
 }
@@ -1041,16 +1042,12 @@ bool MgsdbDatabase::ReadDetailLimit()
         return false;
     }
     char detail[0x10];
-    memset(detail, 0, sizeof(detail));
-    detail[0] = '0';
-    char maxText[0x10];
-    sprintf(maxText, "%d", (int)maximum);
     if (!m_Records->Find("OverallGraphicDetail", detail, sizeof(detail)) ||
         (unsigned long)MsvcrtAtoi(detail) <= maximum)
         return true;
 
     std::map<std::string, MgsdbRecordSet*>::iterator it =
-        m_DetailSets.find(std::string(maxText));
+        m_DetailSets.find(std::to_string((int)maximum));
     if (it == m_DetailSets.end())
     {
         SetError("Unrecognized graphic detail");

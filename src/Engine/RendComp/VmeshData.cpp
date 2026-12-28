@@ -5,6 +5,7 @@
 #include "RendCompInternal.h"
 #include "Render/IMesh.h"
 #include "Render/FvfSize.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -96,7 +97,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     if ((header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) == 0)
     {
         char message[0x2000];
-        std::sprintf(message, "mesh in old format: %s", name);
+        FormatToBuffer(message, "mesh in old format: %s", name);
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
         return nullptr;
     }
