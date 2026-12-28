@@ -76,17 +76,11 @@ namespace
     // Retail: 0x066f29b0
     void FlmPackTwoBitField(unsigned long* outWord, unsigned long value, int fieldIndex)
     {
-        if (fieldIndex == 0)
-        {
-            const unsigned long orig = *outWord;
-            *outWord = orig ^ ((orig ^ value) & ADDRESS_MODE_FIELD_MASK);
-        }
-        if (fieldIndex == 0 || fieldIndex == 1)
-        {
-            const unsigned long orig = *outWord;
-            const unsigned long shifted = value << ADDRESS_MODE_FIELD_BITS;
-            *outWord = orig ^ ((orig ^ shifted) & (ADDRESS_MODE_FIELD_MASK << ADDRESS_MODE_FIELD_BITS));
-        }
+        if (fieldIndex != 0 && fieldIndex != 1)
+            return;
+        const int shift = fieldIndex * ADDRESS_MODE_FIELD_BITS;
+        *outWord &= ~(ADDRESS_MODE_FIELD_MASK << shift);
+        *outWord |= (value & ADDRESS_MODE_FIELD_MASK) << shift;
     }
 } // namespace
 
@@ -752,12 +746,13 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index,
     return GR_OK;
 }
 
-// Tests the texture format only when the diffuse colour is opaque.
+// Tests the texture format only when the diffuse colour is opaque. A material without a texture has
+// no texture block.
 void CMaterialImpl::RecomputeOpacityFlags()
 {
     m_AlphaBlend = m_Material.Diffuse.a < (float)OPAQUE_ALPHA;
     m_OneBitAlpha = false;
-    if (m_AlphaBlend)
+    if (m_AlphaBlend || m_TextureBlock == nullptr)
         return;
     int actualFormat = PixelFormatFromD3D(D3DFMT_UNKNOWN);
     RpTextureHandle const* const handle = m_TextureBlock->Frame.Handle;
