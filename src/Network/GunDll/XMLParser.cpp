@@ -183,20 +183,20 @@ private:
     XMLToken NextToken();
 
     HRESULT Document();
-    HRESULT Element(XMLToken tokenIn);
-    HRESULT ElementHead(XMLToken tokenIn);
-    HRESULT ElementTail(XMLToken tokenIn);
-    HRESULT Content(XMLToken tokenIn);
-    HRESULT TextContent(XMLToken tokenIn);
-    HRESULT Children(XMLToken tokenIn);
-    HRESULT ChildElement(XMLToken tokenIn);
-    HRESULT AttrList(XMLToken tokenIn);
-    HRESULT AttrNext(XMLToken tokenIn);
-    HRESULT AttrName(XMLToken tokenIn);
-    HRESULT AttrEquals(XMLToken tokenIn);
-    HRESULT AttrValue(XMLToken tokenIn);
-    HRESULT EndTag(XMLToken tokenIn);
-    HRESULT EndTagClose(XMLToken tokenIn);
+    HRESULT Element();
+    HRESULT ElementHead();
+    HRESULT ElementTail();
+    HRESULT Content();
+    HRESULT TextContent();
+    HRESULT Children();
+    HRESULT ChildElement();
+    HRESULT AttrList();
+    HRESULT AttrNext();
+    HRESULT AttrName();
+    HRESULT AttrEquals();
+    HRESULT AttrValue();
+    HRESULT EndTag();
+    HRESULT EndTagClose();
 };
 
 void GunXMLInitCharClasses();
@@ -715,26 +715,22 @@ HRESULT XMLLexer::Document()
     if (m_Token == XML_TOKEN_SPACE)
         m_Token = NextToken();
     if (m_Token == XML_TOKEN_OPEN)
-        return Element(m_Token);
+        return Element();
     return Fail(GUN_E_XML_SYNTAX);
 }
 
 // Retail: 0x1002e940
-HRESULT XMLLexer::Element(XMLToken tokenIn)
+HRESULT XMLLexer::Element()
 {
-    if (tokenIn != XML_TOKEN_OPEN)
-        return Fail(GUN_E_XML_SYNTAX);
-    const HRESULT result = ElementHead(XML_TOKEN_OPEN);
+    const HRESULT result = ElementHead();
     if (result < 0)
         return result;
-    return ElementTail(m_Token);
+    return ElementTail();
 }
 
 // Retail: 0x1002e980
-HRESULT XMLLexer::ElementHead(XMLToken tokenIn)
+HRESULT XMLLexer::ElementHead()
 {
-    if (tokenIn != XML_TOKEN_OPEN)
-        return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     if (m_Token != XML_TOKEN_NAME)
         return Fail(GUN_E_XML_SYNTAX);
@@ -742,15 +738,15 @@ HRESULT XMLLexer::ElementHead(XMLToken tokenIn)
     m_Count = 0;
     m_ElementName = m_TokenStart;
     m_Token = NextToken();
-    return AttrList(m_Token);
+    return AttrList();
 }
 
 // The token behind the tag is read before the handler gets the element, because the handler
 // writes into the text.
 // Retail: 0x1002e9f0
-HRESULT XMLLexer::ElementTail(XMLToken tokenIn)
+HRESULT XMLLexer::ElementTail()
 {
-    if (tokenIn == XML_TOKEN_CLOSE)
+    if (m_Token == XML_TOKEN_CLOSE)
     {
         m_Token = NextToken();
         m_Starts[m_Count] = nullptr;
@@ -758,12 +754,12 @@ HRESULT XMLLexer::ElementTail(XMLToken tokenIn)
         m_Count = 0;
         if (result < 0)
             return result;
-        result = Content(m_Token);
+        result = Content();
         if (result < 0)
             return result;
-        return EndTag(m_Token);
+        return EndTag();
     }
-    if (tokenIn != XML_TOKEN_EMPTY_CLOSE)
+    if (m_Token != XML_TOKEN_EMPTY_CLOSE)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     m_Starts[m_Count] = nullptr;
@@ -776,19 +772,19 @@ HRESULT XMLLexer::ElementTail(XMLToken tokenIn)
 
 // Skips the space in front of a text, a child or the end tag.
 // Retail: 0x1002eae0
-HRESULT XMLLexer::Content(XMLToken tokenIn)
+HRESULT XMLLexer::Content()
 {
-    switch (tokenIn)
+    switch (m_Token)
     {
     case XML_TOKEN_SPACE:
         m_Token = NextToken();
         if (m_Token == XML_TOKEN_OPEN || m_Token == XML_TOKEN_END_OPEN || m_Token == XML_TOKEN_TEXT)
-            return TextContent(m_Token);
+            return TextContent();
         return Fail(GUN_E_XML_SYNTAX);
     case XML_TOKEN_OPEN:
     case XML_TOKEN_END_OPEN:
     case XML_TOKEN_TEXT:
-        return TextContent(tokenIn);
+        return TextContent();
     default:
         return Fail(GUN_E_XML_SYNTAX);
     }
@@ -796,18 +792,18 @@ HRESULT XMLLexer::Content(XMLToken tokenIn)
 
 // An error of the handler for a text is ignored.
 // Retail: 0x1002eb50
-HRESULT XMLLexer::TextContent(XMLToken tokenIn)
+HRESULT XMLLexer::TextContent()
 {
-    if (tokenIn == XML_TOKEN_OPEN)
+    if (m_Token == XML_TOKEN_OPEN)
     {
-        const HRESULT result = Element(XML_TOKEN_OPEN);
+        const HRESULT result = Element();
         if (result < 0)
             return result;
-        return Children(m_Token);
+        return Children();
     }
-    if (tokenIn == XML_TOKEN_END_OPEN)
+    if (m_Token == XML_TOKEN_END_OPEN)
         return S_OK;
-    if (tokenIn != XML_TOKEN_TEXT)
+    if (m_Token != XML_TOKEN_TEXT)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     m_Handler->Text(m_TokenStart, m_TokenLength);
@@ -815,77 +811,69 @@ HRESULT XMLLexer::TextContent(XMLToken tokenIn)
 }
 
 // Retail: 0x1002ebc0
-HRESULT XMLLexer::Children(XMLToken tokenIn)
+HRESULT XMLLexer::Children()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
         m_Token = NextToken();
-        return ChildElement(m_Token);
+        return ChildElement();
     }
-    if (tokenIn == XML_TOKEN_OPEN || tokenIn == XML_TOKEN_END_OPEN)
-        return ChildElement(tokenIn);
+    if (m_Token == XML_TOKEN_OPEN || m_Token == XML_TOKEN_END_OPEN)
+        return ChildElement();
     return Fail(GUN_E_XML_SYNTAX);
 }
 
 // A loop, because a server can send so many siblings that a recursion would use up the stack.
 // Retail: 0x1002ec10
-HRESULT XMLLexer::ChildElement(XMLToken tokenIn)
+HRESULT XMLLexer::ChildElement()
 {
     for (;;)
     {
-        if (tokenIn == XML_TOKEN_END_OPEN)
+        if (m_Token == XML_TOKEN_END_OPEN)
             return S_OK;
-        if (tokenIn != XML_TOKEN_OPEN)
+        if (m_Token != XML_TOKEN_OPEN)
             return Fail(GUN_E_XML_SYNTAX);
-        const HRESULT result = Element(XML_TOKEN_OPEN);
+        const HRESULT result = Element();
         if (result < 0)
             return result;
-        tokenIn = m_Token;
-        if (tokenIn == XML_TOKEN_SPACE)
-        {
+        if (m_Token == XML_TOKEN_SPACE)
             m_Token = NextToken();
-            tokenIn = m_Token;
-        }
-        else if (tokenIn != XML_TOKEN_OPEN && tokenIn != XML_TOKEN_END_OPEN)
-        {
+        else if (m_Token != XML_TOKEN_OPEN && m_Token != XML_TOKEN_END_OPEN)
             return Fail(GUN_E_XML_SYNTAX);
-        }
     }
 }
 
 // Attributes must be separated by space.
 // Retail: 0x1002ec50
-HRESULT XMLLexer::AttrList(XMLToken tokenIn)
+HRESULT XMLLexer::AttrList()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
         m_Token = NextToken();
-        return AttrNext(m_Token);
+        return AttrNext();
     }
-    if (tokenIn == XML_TOKEN_CLOSE || tokenIn == XML_TOKEN_EMPTY_CLOSE)
+    if (m_Token == XML_TOKEN_CLOSE || m_Token == XML_TOKEN_EMPTY_CLOSE)
         return S_OK;
     return Fail(GUN_E_XML_SYNTAX);
 }
 
 // Retail: 0x1002ec90
-HRESULT XMLLexer::AttrNext(XMLToken tokenIn)
+HRESULT XMLLexer::AttrNext()
 {
-    if (tokenIn == XML_TOKEN_CLOSE || tokenIn == XML_TOKEN_EMPTY_CLOSE)
+    if (m_Token == XML_TOKEN_CLOSE || m_Token == XML_TOKEN_EMPTY_CLOSE)
         return S_OK;
-    if (tokenIn != XML_TOKEN_NAME)
+    if (m_Token != XML_TOKEN_NAME)
         return Fail(GUN_E_XML_SYNTAX);
-    const HRESULT result = AttrName(XML_TOKEN_NAME);
+    const HRESULT result = AttrName();
     if (result < 0)
         return result;
-    return AttrList(m_Token);
+    return AttrList();
 }
 
 // The name and the value of an attribute take one entry each.
 // Retail: 0x1002ece0
-HRESULT XMLLexer::AttrName(XMLToken tokenIn)
+HRESULT XMLLexer::AttrName()
 {
-    if (tokenIn != XML_TOKEN_NAME)
-        return Fail(GUN_E_XML_SYNTAX);
     wchar_t* const start = m_TokenStart;
     const int nameLength = m_TokenLength;
     if (m_Count >= 2 * XML_MAX_ATTRIBUTES)
@@ -894,32 +882,30 @@ HRESULT XMLLexer::AttrName(XMLToken tokenIn)
     m_Lengths[m_Count] = nameLength;
     ++m_Count;
     m_Token = NextToken();
-    return AttrEquals(m_Token);
+    return AttrEquals();
 }
 
 // Retail: 0x1002ed60
-HRESULT XMLLexer::AttrEquals(XMLToken tokenIn)
+HRESULT XMLLexer::AttrEquals()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
-        tokenIn = NextToken();
-        m_Token = tokenIn;
+        m_Token = NextToken();
     }
-    if (tokenIn != XML_TOKEN_EQUALS)
+    if (m_Token != XML_TOKEN_EQUALS)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
-    return AttrValue(m_Token);
+    return AttrValue();
 }
 
 // Retail: 0x1002eda0
-HRESULT XMLLexer::AttrValue(XMLToken tokenIn)
+HRESULT XMLLexer::AttrValue()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
-        tokenIn = NextToken();
-        m_Token = tokenIn;
+        m_Token = NextToken();
     }
-    if (tokenIn != XML_TOKEN_QUOTE)
+    if (m_Token != XML_TOKEN_QUOTE)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     if (m_Token != XML_TOKEN_VALUE)
@@ -941,9 +927,9 @@ HRESULT XMLLexer::AttrValue(XMLToken tokenIn)
 // "</" without a name is stored as an error but returns S_OK. The element stays open, so Finish
 // fails.
 // Retail: 0x1002ee70
-HRESULT XMLLexer::EndTag(XMLToken tokenIn)
+HRESULT XMLLexer::EndTag()
 {
-    if (tokenIn != XML_TOKEN_END_OPEN)
+    if (m_Token != XML_TOKEN_END_OPEN)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     if (m_Token != XML_TOKEN_NAME)
@@ -951,8 +937,7 @@ HRESULT XMLLexer::EndTag(XMLToken tokenIn)
         Fail(GUN_E_XML_SYNTAX);
         return S_OK;
     }
-    const XMLToken after = NextToken();
-    m_Token = after;
+    m_Token = NextToken();
     // The token behind the name has been read already. When it is '"' or "/>", m_TokenStart is
     // that of the new token, and the handler would write its terminator behind the text. An end
     // tag for which this would be outside the block is refused.
@@ -961,18 +946,17 @@ HRESULT XMLLexer::EndTag(XMLToken tokenIn)
     const HRESULT result = m_Handler->EndElement(m_TokenStart, m_TokenLength);
     if (result < 0)
         return result;
-    return EndTagClose(after);
+    return EndTagClose();
 }
 
 // Retail: 0x1002eee0
-HRESULT XMLLexer::EndTagClose(XMLToken tokenIn)
+HRESULT XMLLexer::EndTagClose()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
-        tokenIn = NextToken();
-        m_Token = tokenIn;
+        m_Token = NextToken();
     }
-    if (tokenIn != XML_TOKEN_CLOSE)
+    if (m_Token != XML_TOKEN_CLOSE)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     return S_OK;
