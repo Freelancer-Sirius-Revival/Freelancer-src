@@ -128,13 +128,13 @@ public:
         float* dest = (float*)m_UVTrack.Base;
         if (uv->LookupCount == 0)
             return;
-        const double sum = (double)dt + (double)m_Clock;
-        m_Clock = (float)sum;
-        if (sum >= (double)uv->Period)
-            m_Clock = (float)(sum - (double)uv->Period);
-        const double position = (double)m_Clock * (double)uv->Fps;
+        m_Clock += dt;
+        // After a pause it can be more than one period.
+        if (m_Clock >= uv->Period && uv->Period > 0.0f)
+            m_Clock = std::fmod(m_Clock, uv->Period);
+        const float position = m_Clock * uv->Fps;
         const unsigned long frame = TriMeshFtol(position) % (uv->FrameCount - 1);
-        const float t = (float)(position - (double)((long)frame));
+        const float t = position - (float)frame;
         const unsigned long count = uv->LookupCount;
         if (uv->Interpolate != 0)
         {
@@ -145,17 +145,15 @@ public:
                 const long slot = uv->Lookup[index];
                 if (slot == UV_SKIP_VERTEX)
                     continue;
-                const float u = (float)(
-                    ((double)b[index * 2] - a[index * 2]) * t + a[index * 2]);
-                const float v = (float)(
-                    ((double)b[index * 2 + 1] - a[index * 2 + 1]) * t + a[index * 2 + 1]);
-                dest[slot * 2] = u;
-                dest[slot * 2 + 1] = v;
+                for (unsigned long axis = 0; axis < 2; ++axis)
+                {
+                    const float from = a[index * 2 + axis];
+                    dest[slot * 2 + axis] = from + (b[index * 2 + axis] - from) * t;
+                }
             }
             return;
         }
-        const unsigned long previous = TriMeshFtol(
-            ((double)m_Clock - (double)dt) * (double)uv->Fps);
+        const unsigned long previous = TriMeshFtol((m_Clock - dt) * uv->Fps);
         if (frame == previous)
             return;
         const float* a = uv->Frames.get() + count * frame * 2;
@@ -443,11 +441,11 @@ CTriMeshAnim* CTriMeshArch::CreateInstance(InstanceIndex instID)
 class CTriMeshPlugin : public CMeshPlugin<CTriMeshAnim>
 {
 private:
-    int m_Tristrips;
+    bool m_Tristrips;
 
 public:
     CTriMeshPlugin()
-        : m_Tristrips(1)
+        : m_Tristrips(true)
     {
     }
 
@@ -468,7 +466,7 @@ public:
         const Genresult result = CRenderPluginBase::InitializeFromDescriptor(desc);
         if (result != GR_OK)
             return result;
-        m_Tristrips = (int)ReadProfileUnsigned(NAME_TRI_MESH, "Tristrips", 1);
+        m_Tristrips = ReadProfileUnsigned(NAME_TRI_MESH, "Tristrips", 1) != 0;
         return GR_OK;
     }
 
@@ -539,8 +537,7 @@ public:
     void* DACOM_API Claim(IFileSystem* file) override
     {
         std::unique_ptr<CTriMeshArch> arch = std::make_unique<CTriMeshArch>();
-        if (arch->Load(file, g_Services.Pipeline, g_Services.VBManager,
-                       g_Services.MaterialLibrary, m_Tristrips) < 0)
+        if (arch->Load(file, m_Tristrips) < 0)
             return nullptr;
         return arch.release();
     }

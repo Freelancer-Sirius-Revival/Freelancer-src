@@ -163,9 +163,9 @@ namespace
         {MESH_CHANNEL_POSITION, VMESH_POSITION_MASK, sizeof(Vector)},
         {0x800, 0xC, 0x30},
         {MESH_CHANNEL_NORMAL, D3DFVF_NORMAL, sizeof(Vector)},
+        {MESH_CHANNEL_DIFFUSE, D3DFVF_DIFFUSE, sizeof(D3DCOLOR)},
         {MESH_CHANNEL_TEX0, D3DFVF_TEX1, 2 * sizeof(float)},
         {MESH_CHANNEL_TEX1, D3DFVF_TEX2, 2 * sizeof(float)},
-        {MESH_CHANNEL_DIFFUSE, D3DFVF_DIFFUSE, sizeof(D3DCOLOR)},
     };
 
     const unsigned int FVF_CHANNEL_COUNT =
