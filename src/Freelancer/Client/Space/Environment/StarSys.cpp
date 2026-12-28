@@ -385,6 +385,93 @@ namespace
         s_Nebulae.push_back(nebula);
     }
 
+    void ReadColorBytes(INIReader& reader, unsigned char (&outColor)[3])
+    {
+        outColor[0] = FloatToByte(reader.GetValueFloat(0));
+        outColor[1] = FloatToByte(reader.GetValueFloat(1));
+        outColor[2] = FloatToByte(reader.GetValueFloat(2));
+    }
+
+    // [SystemInfo]
+    void LoadSystemSection(INIReader& reader)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("space_color"))
+                ReadColorBytes(reader, s_SpaceColor);
+            else if (reader.IsValue("space_farclip"))
+                SpaceSetFarClip(reader.GetValueFloat(0));
+        }
+    }
+
+    // [Ambient]
+    void LoadAmbientSection(INIReader& reader)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("color"))
+                ReadColorBytes(reader, s_AmbientColor);
+        }
+    }
+
+    // [Background]
+    void LoadBackgroundSection(INIReader& reader)
+    {
+        CacheString& basicStars = s_StarSphereBackground.Layers[STAR_SPHERE_LAYER_BASIC_STARS].Name;
+        CacheString& complexStars = s_StarSphereBackground.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Name;
+        CacheString& nebulae = s_StarSphereBackground.Layers[STAR_SPHERE_LAYER_NEBULAE].Name;
+        basicStars.Value = StringAlloc("", false);
+        complexStars.Value = StringAlloc("", false);
+        nebulae.Value = StringAlloc("", false);
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("basic_stars"))
+                basicStars.Value = StringAlloc(reader.GetValueString(), false);
+            else if (reader.IsValue("complex_stars") || reader.IsValue("file"))
+                complexStars.Value = StringAlloc(reader.GetValueString(), false);
+            else if (reader.IsValue("nebulae"))
+                nebulae.Value = StringAlloc(reader.GetValueString(), false);
+        }
+    }
+
+    // [Dust]
+    void LoadDustSection(INIReader& reader)
+    {
+        CacheString dust;
+        dust.Clear();
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("spacedust"))
+                dust.Value = StringAlloc(reader.GetValueString(), false);
+        }
+        SpaceDustSetSystemDust(&dust);
+    }
+
+    // [TexturePanels]
+    void LoadTexturePanelsSection(INIReader& reader)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("file"))
+                s_StarSysShapeDB.Load(GetFullFilename(reader.GetValueString()), nullptr);
+        }
+    }
+
+    // [Asteroids]
+    void LoadAsteroidsSection(INIReader& reader)
+    {
+        char file[0x100] = "";
+        char zone[0x40] = "";
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("file"))
+                CopyTruncated(file, sizeof(file), reader.GetValueString());
+            else if (reader.IsValue("zone"))
+                CopyTruncated(zone, sizeof(zone), reader.GetValueString());
+        }
+        CliAsteroidCreateAndLoad(file, zone);
+    }
+
     // Retail: 0x00553740
     void StarSysLoadINI(char const* path)
     {
@@ -406,19 +493,7 @@ namespace
         {
             if (reader.IsHeader("System") || reader.IsHeader("SystemInfo"))
             {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("space_color"))
-                    {
-                        s_SpaceColor[0] = FloatToByte(reader.GetValueFloat(0));
-                        s_SpaceColor[1] = FloatToByte(reader.GetValueFloat(1));
-                        s_SpaceColor[2] = FloatToByte(reader.GetValueFloat(2));
-                    }
-                    else if (reader.IsValue("space_farclip"))
-                    {
-                        SpaceSetFarClip(reader.GetValueFloat(0));
-                    }
-                }
+                LoadSystemSection(reader);
             }
             else if (reader.IsHeader("Music"))
             {
@@ -430,44 +505,15 @@ namespace
             }
             else if (reader.IsHeader("Ambient"))
             {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("color"))
-                    {
-                        s_AmbientColor[0] = FloatToByte(reader.GetValueFloat(0));
-                        s_AmbientColor[1] = FloatToByte(reader.GetValueFloat(1));
-                        s_AmbientColor[2] = FloatToByte(reader.GetValueFloat(2));
-                    }
-                }
+                LoadAmbientSection(reader);
             }
             else if (reader.IsHeader("Background"))
             {
-                StarSphereBackground& bg = s_StarSphereBackground;
-                bg.Layers[STAR_SPHERE_LAYER_BASIC_STARS].Name.Value = StringAlloc("", false);
-                bg.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Name.Value = StringAlloc("", false);
-                bg.Layers[STAR_SPHERE_LAYER_NEBULAE].Name.Value = StringAlloc("", false);
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("basic_stars"))
-                        bg.Layers[STAR_SPHERE_LAYER_BASIC_STARS].Name.Value = StringAlloc(reader.GetValueString(), false);
-                    else if (reader.IsValue("complex_stars"))
-                        bg.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Name.Value = StringAlloc(reader.GetValueString(), false);
-                    else if (reader.IsValue("nebulae"))
-                        bg.Layers[STAR_SPHERE_LAYER_NEBULAE].Name.Value = StringAlloc(reader.GetValueString(), false);
-                    else if (reader.IsValue("file"))
-                        bg.Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Name.Value = StringAlloc(reader.GetValueString(), false);
-                }
+                LoadBackgroundSection(reader);
             }
             else if (reader.IsHeader("Dust"))
             {
-                CacheString dust;
-                dust.Clear();
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("spacedust"))
-                        dust.Value = StringAlloc(reader.GetValueString(), false);
-                }
-                SpaceDustSetSystemDust(&dust);
+                LoadDustSection(reader);
             }
             else if (reader.IsHeader("LightSource"))
             {
@@ -487,11 +533,7 @@ namespace
             }
             else if (reader.IsHeader("TexturePanels"))
             {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("file"))
-                        s_StarSysShapeDB.Load(GetFullFilename(reader.GetValueString()), nullptr);
-                }
+                LoadTexturePanelsSection(reader);
             }
             else if (reader.IsHeader("Asteroids"))
             {
@@ -500,18 +542,7 @@ namespace
                     CmnAsteroid::Load(s_System != nullptr ? s_System->GetID() : NO_SYSTEM_ID);
                     asteroidsLoaded = true;
                 }
-                char file[0x100];
-                char zone[0x40];
-                file[0] = '\0';
-                zone[0] = '\0';
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("file"))
-                        CopyTruncated(file, sizeof(file), reader.GetValueString());
-                    else if (reader.IsValue("zone"))
-                        CopyTruncated(zone, sizeof(zone), reader.GetValueString());
-                }
-                CliAsteroidCreateAndLoad(file, zone);
+                LoadAsteroidsSection(reader);
             }
             else if (reader.IsHeader("Nebula"))
             {
