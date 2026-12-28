@@ -365,6 +365,44 @@ def resolve_test_plugins(entries: list[str], force: bool = False) -> list[tuple[
     return resolved
 
 
+def build_resource_dll(script: Path) -> Path:
+    """A DLL that has only the resources of a script (.rc), with the commands of the guide
+    docs/architecture/adding-a-gun.md."""
+    out_dir = BUILD_DIR / "resource_dlls" / hashlib.sha1(str(script).lower().encode()).hexdigest()[:8]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dll_path = out_dir / f"{script.stem}.dll"
+    if dll_path.is_file() and dll_path.stat().st_mtime >= script.stat().st_mtime:
+        return dll_path
+    res_path = dll_path.with_suffix(".res")
+    lines = ["@echo off", f'call "{find_vcvars32()}" >nul || exit /b 1',
+             f'rc /nologo /fo "{res_path}" "{script}" || exit /b 1',
+             f'link /nologo /dll /noentry /machine:x86 /out:"{dll_path}" "{res_path}" || exit /b 1']
+    build_cmd = out_dir / "_build.cmd"
+    build_cmd.write_text("\r\n".join(lines) + "\r\n", encoding="ascii")
+    res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(out_dir),
+                         capture_output=True, text=True, check=False, timeout=120)
+    if res.returncode != 0 or not dll_path.is_file():
+        raise RuntimeError(f"Building {dll_path.name} failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
+    return dll_path
+
+
+def resolve_resource_dlls(scenario_path: Path, entries: list[str], repo_bin: Path) -> list[tuple[Path, Path]]:
+    """`resource_dll = <script>.rc -> <name>.dll`: builds the DLL (build_resource_dll) and returns
+    (built file, place beside the staged EXE). The game itself must not have a DLL of this name."""
+    resolved: list[tuple[Path, Path]] = []
+    for entry in entries:
+        src_raw, arrow, name = (p.strip() for p in entry.partition("->"))
+        if not arrow or not re.fullmatch(r"\w+\.dll", name, re.I) or not src_raw.lower().endswith(".rc"):
+            raise ValueError(f"resource_dll needs '<script>.rc -> <name>.dll': {entry!r}")
+        src = (scenario_path.parent / src_raw).resolve()
+        if not src.is_file():
+            raise FileNotFoundError(f"resource_dll source not found: {src}")
+        if (repo_bin / name).exists():
+            raise ValueError(f"resource_dll cannot replace a DLL of the game: {name!r}")
+        resolved.append((build_resource_dll(src), (STAGING_DIR / "bin").resolve() / name))
+    return resolved
+
+
 def build_idle_connect(force: bool = False) -> Path:
     """idle_connect.exe: DirectPlay 8 connections to the run's FLServer that never log in."""
     cpp_path = PACKAGE_DIR / "idle_connect.cpp"
@@ -601,6 +639,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     account_files: list[str] = []
     socket_lines: list[str] = []
     test_plugins: list[str] = []
+    resource_dlls: list[str] = []
     settings_lines: list[str] = []
     data_files: list[tuple[str, str]] = []
     ini_lines: list[tuple[str, str]] = []
@@ -644,6 +683,8 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 socket_lines.append(val)
             elif key_l == "test_plugin":
                 test_plugins.append(val)
+            elif key_l == "resource_dll":
+                resource_dlls.append(val)
             elif key_l == "decomp_extended":
                 settings_lines.append(val)
             elif key_l in ("data_file", "data_append", "data_prepend", "data_insert", "data_replace"):
@@ -670,6 +711,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         "account_files": account_files,
         "socket_lines": socket_lines,
         "test_plugins": test_plugins,
+        "resource_dlls": resource_dlls,
         "settings_lines": settings_lines,
         "data_files": data_files,
         "ini_lines": ini_lines,
@@ -3254,6 +3296,7 @@ def _run_scenario(
         repo_bin = REPO_ROOT / "bin"
     else:
         repo_bin = (bin_dir if bin_dir.is_absolute() else (Path.cwd() / bin_dir)).resolve()
+    stage_files += resolve_resource_dlls(scenario_path, parsed["resource_dlls"], repo_bin)
 
     if out_dir is None:
         if "out_dir" in probe_meta and probe_meta["out_dir"]:
