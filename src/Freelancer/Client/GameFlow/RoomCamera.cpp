@@ -23,9 +23,6 @@ namespace
     constexpr int VIEWPORT_TOP = 1;
     constexpr int VIEWPORT_RIGHT = 2;
     constexpr int VIEWPORT_BOTTOM = 3;
-    // The viewport without a ViewRect.
-    constexpr int DEFAULT_VIEWPORT_RIGHT = 639;
-    constexpr int DEFAULT_VIEWPORT_BOTTOM = 479;
     // Values until the owner sets its own.
     constexpr float DEFAULT_ZFAR = 100000.0f;
     constexpr float DEFAULT_ASPECT = 4.0f / 3.0f;
@@ -50,13 +47,17 @@ namespace
     }
 } // namespace
 
+// Retail: 0x005564b0
 CRoomCamera::CRoomCamera(ViewRect const& viewport)
-    : m_RefCount(1)
+    : m_ZNear(1.0f)
+    , m_ZFar(DEFAULT_ZFAR)
+    , m_RefCount(1)
 {
     TransformSetIdentity(m_WorldXform);
     TransformSetIdentity(m_View);
 
-    InitFromViewRect(&viewport.Left);
+    SetViewportEdges(viewport);
+    SetProjection(DEFAULT_HALF_FOV_X_DEG, DEFAULT_ASPECT);
 }
 
 // Retail: 0x00556bd0
@@ -64,29 +65,21 @@ CRoomCamera::~CRoomCamera()
 {
 }
 
-// Retail: 0x005564b0
-void CRoomCamera::InitFromViewRect(int const* viewRect4)
+void CRoomCamera::SetViewportEdges(ViewRect const& viewport)
 {
-    m_ZNear = 1.0f;
-    m_ZFar = DEFAULT_ZFAR;
-    if (viewRect4 != nullptr)
-    {
-        m_Viewport[VIEWPORT_LEFT] = viewRect4[VIEWPORT_LEFT];
-        m_Viewport[VIEWPORT_TOP] = viewRect4[VIEWPORT_TOP];
-        m_Viewport[VIEWPORT_RIGHT] = viewRect4[VIEWPORT_RIGHT];
-        m_Viewport[VIEWPORT_BOTTOM] = viewRect4[VIEWPORT_BOTTOM];
-    }
-    else
-    {
-        m_Viewport[VIEWPORT_LEFT] = 0;
-        m_Viewport[VIEWPORT_TOP] = 0;
-        m_Viewport[VIEWPORT_RIGHT] = DEFAULT_VIEWPORT_RIGHT;
-        m_Viewport[VIEWPORT_BOTTOM] = DEFAULT_VIEWPORT_BOTTOM;
-    }
+    m_Viewport[VIEWPORT_LEFT] = viewport.Left;
+    m_Viewport[VIEWPORT_TOP] = viewport.Top;
+    m_Viewport[VIEWPORT_RIGHT] = viewport.Right;
+    m_Viewport[VIEWPORT_BOTTOM] = viewport.Bottom;
+    m_HalfWidth = (float)(viewport.Right - viewport.Left) * 0.5f;
+    m_HalfHeight = (float)(viewport.Bottom - viewport.Top) * 0.5f;
+}
 
-    m_HalfWidth = (float)(m_Viewport[VIEWPORT_RIGHT] - m_Viewport[VIEWPORT_LEFT]) * 0.5f;
-    m_HalfHeight = (float)(m_Viewport[VIEWPORT_BOTTOM] - m_Viewport[VIEWPORT_TOP]) * 0.5f;
-    SetProjection(DEFAULT_HALF_FOV_X_DEG, DEFAULT_ASPECT);
+void CRoomCamera::SetViewport(Rect const& bounds)
+{
+    // The projection reads the width of the viewport.
+    SetViewportEdges(RectToViewRect(bounds));
+    SetProjection(m_HalfFovXDeg, (float)bounds.RectWidth / bounds.RectHeight);
 }
 
 // Decomp-only: the original does not widen the tangent.
@@ -230,7 +223,7 @@ bool DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const
 // The offset from the camera to the pixel on the near plane, in world space. The result of a mouse
 // click depends on it, so keep the order of the sums and the float values in between.
 // Retail: 0x00556950
-void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float screenY)
+void DACOM_API CRoomCamera::Unproject(Vector* outWorld, float screenX, float screenY)
 {
     float const a = (screenX - (m_Viewport[VIEWPORT_LEFT] + m_HalfWidth)) / m_XScale;
     float const b = (screenY - (m_Viewport[VIEWPORT_TOP] + m_HalfHeight)) / m_YScale;
@@ -243,7 +236,7 @@ void DACOM_API CRoomCamera::Unproject(Vector* outWorld3, float screenX, float sc
     float const y = m.e[1][0] * a + m.e[1][1] * b;
     float const z = zOfA + m.e[2][1] * b;
     Vector const offset = {x - m.e[0][2], y - m.e[1][2], z - m.e[2][2]};
-    *outWorld3 = offset * m_ZNear;
+    *outWorld = offset * m_ZNear;
 }
 
 // center is in camera space, with -z forward.
@@ -278,15 +271,7 @@ int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
 // Retail: 0x00556aa0
 const Transform* DACOM_API CRoomCamera::GetViewTransform()
 {
-    m_View.rotation.e[0][0] = m_WorldXform.rotation.e[0][0];
-    m_View.rotation.e[0][1] = m_WorldXform.rotation.e[1][0];
-    m_View.rotation.e[0][2] = m_WorldXform.rotation.e[2][0];
-    m_View.rotation.e[1][0] = m_WorldXform.rotation.e[0][1];
-    m_View.rotation.e[1][1] = m_WorldXform.rotation.e[1][1];
-    m_View.rotation.e[1][2] = m_WorldXform.rotation.e[2][1];
-    m_View.rotation.e[2][0] = m_WorldXform.rotation.e[0][2];
-    m_View.rotation.e[2][1] = m_WorldXform.rotation.e[1][2];
-    m_View.rotation.e[2][2] = m_WorldXform.rotation.e[2][2];
+    m_View.rotation = Transpose(m_WorldXform.rotation);
     m_View.translation = -InverseRotateVector(m_WorldXform.rotation, m_WorldXform.translation);
     return &m_View;
 }
@@ -309,22 +294,21 @@ bool CRoomCamera::SetProperty(char const* /*Key*/, char const* /*Value*/)
 }
 
 // Retail: 0x00556b70
-void CRoomCamera::SetPosition(Vector const* pos3)
+void CRoomCamera::SetPosition(Vector const& position)
 {
-    m_WorldXform.translation = *pos3;
+    m_WorldXform.translation = position;
 }
 
 // Retail: 0x00556b90
-void CRoomCamera::SetOrientation(Matrix const* orient9)
+void CRoomCamera::SetOrientation(Matrix const& orientation)
 {
-    m_WorldXform.rotation = *orient9;
+    m_WorldXform.rotation = orientation;
 }
 
 // Retail: 0x00556bb0
-void CRoomCamera::SetTransform(Transform const* transform)
+void CRoomCamera::SetTransform(Transform const& transform)
 {
-    m_WorldXform.rotation = transform->rotation;
-    m_WorldXform.translation = transform->translation;
+    m_WorldXform = transform;
 }
 
 // Retail: 0x00556280
@@ -339,92 +323,53 @@ CRoomCamera* CRoomCamera::Create(Vector const& position, Matrix const& orientati
     cam->m_ZNear = zNear;
     cam->m_ZFar = zFar;
 
-    cam->SetPosition(&position);
-    cam->SetOrientation(&orientation);
+    cam->SetPosition(position);
+    cam->SetOrientation(orientation);
     return cam;
 }
 
 // Retail: 0x00556be0
-CRoomCamera* RoomCameraCreate()
+CRoomCamera* CRoomCamera::CreateForSurface()
 {
     const Vector position = {0.0f, 0.0f, 0.0f};
     Matrix orientation;
     MatrixSetIdentity(orientation);
     const Rect viewport(0, 0, (int)g_RenderSurfaceWidth,
                         (int)g_RenderSurfaceHeight);
-    return CRoomCamera::Create(position, orientation, viewport, ROOM_CAMERA_HALF_FOV_X_DEG,
-                              ROOM_CAMERA_ZNEAR, ROOM_CAMERA_ZFAR);
-}
-
-// Retail: 0x00556ca0
-void RoomCameraDestroy(CRoomCamera* camera)
-{
-    delete camera;
-}
-
-// Retail: 0x00556cb0
-void RoomCameraSetPosition(CRoomCamera* camera, Vector const* pos3)
-{
-    camera->SetPosition(pos3);
-}
-
-// Retail: 0x00556cc0
-void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9)
-{
-    camera->SetOrientation(orient9);
-}
-
-// Retail: 0x00556cd0
-void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform)
-{
-    camera->SetTransform(transform);
+    return Create(position, orientation, viewport, ROOM_CAMERA_HALF_FOV_X_DEG, ROOM_CAMERA_ZNEAR,
+                  ROOM_CAMERA_ZFAR);
 }
 
 // Retail: 0x00556ce0
-void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg)
-{
-    camera->SetHalfFovXValue(&halfFovXDeg);
-}
-
-void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
+void CRoomCamera::SetHalfFovX(float halfFovXDeg)
 {
     // The edges are inclusive.
     int const width = m_Viewport[VIEWPORT_RIGHT] - m_Viewport[VIEWPORT_LEFT] + 1;
     int const height = m_Viewport[VIEWPORT_BOTTOM] - m_Viewport[VIEWPORT_TOP] + 1;
-    SetProjection(*halfFovXDeg, (float)width / height);
+    SetProjection(halfFovXDeg, (float)width / height);
 }
 
 // Retail: 0x00556e00
-void RoomCameraSetZNear(CRoomCamera* camera, float zNear)
+void CRoomCamera::SetZNear(float zNear)
 {
-    camera->SetZNearValue(&zNear);
-}
-
-void CRoomCamera::SetZNearValue(const float* zNear)
-{
-    m_ZNear = *zNear;
+    m_ZNear = zNear;
 }
 
 // Retail: 0x00556f10
-void RoomCameraSetZFar(CRoomCamera* camera, float zFar)
+void CRoomCamera::SetZFar(float zFar)
 {
-    camera->SetZFarValue(&zFar);
+    m_ZFar = zFar;
 }
 
-void CRoomCamera::SetZFarValue(const float* zFar)
+RoomCameraView CRoomCamera::GetView() const
 {
-    m_ZFar = *zFar;
+    return {m_WorldXform, m_HalfFovXDeg, m_ZNear, m_ZFar};
 }
 
-RoomCameraView RoomCameraGetView(ICamera const* camera)
+void CRoomCamera::SetView(RoomCameraView const& view)
 {
-    return {camera->GetTransform(), camera->GetHalfFovXDeg(), camera->GetZNear(), camera->GetZFar()};
-}
-
-void RoomCameraSetView(CRoomCamera* camera, RoomCameraView const& view)
-{
-    RoomCameraSetTransform(camera, &view.Pose);
-    RoomCameraSetHalfFovX(camera, view.HalfFovXDeg);
-    RoomCameraSetZNear(camera, view.ZNear);
-    RoomCameraSetZFar(camera, view.ZFar);
+    SetTransform(view.Pose);
+    SetHalfFovX(view.HalfFovXDeg);
+    SetZNear(view.ZNear);
+    SetZFar(view.ZFar);
 }

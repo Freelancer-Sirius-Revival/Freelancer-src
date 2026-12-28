@@ -38,6 +38,12 @@ struct CThornCamera : CThornComponent
     InstanceIndex GetEngineInstance() const override;
 
 private:
+    // Relative to the script frame. The slot has the pose in world space.
+    void StorePosition(Vector const& position);
+    void StoreOrientation(Matrix const& orientation);
+    Vector LoadPosition() const;
+    Matrix LoadOrientation() const;
+
     int m_PoolSlot; // -1 until Register, and when the pool was full
 };
 

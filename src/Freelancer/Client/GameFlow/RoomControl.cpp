@@ -329,7 +329,7 @@ CRoomRuntime::~CRoomRuntime()
     for (int characterSlot = 0; characterSlot < CHARACTER_SLOTS; ++characterSlot)
         DeleteCharacter(characterSlot);
 
-    RoomCameraDestroy(m_Camera);
+    delete m_Camera;
     m_Camera = nullptr;
     for (GFLightWrapper*& light : m_RoomLights)
         GFLightWrapperDestroy(&light);
@@ -467,7 +467,7 @@ bool CRoomRuntime::IsCameraAt(char const* cameraName) const
     RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
-    return IsSameCameraView(ViewOfRoomDataCamera(*info), RoomCameraGetView(m_Camera));
+    return IsSameCameraView(ViewOfRoomDataCamera(*info), m_Camera->GetView());
 }
 
 // Retail: 0x0044c290
@@ -479,7 +479,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
     if (info == nullptr)
         return false;
 
-    RoomCameraSetView(m_Camera, ViewOfRoomDataCamera(*info));
+    m_Camera->SetView(ViewOfRoomDataCamera(*info));
     return true;
 }
 
@@ -496,7 +496,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
 
     m_CameraMoveElapsed = 0.0f;
     m_CameraMoveDuration = CAMERA_MOVE_SECONDS;
-    m_CameraFrom = RoomCameraGetView(m_Camera);
+    m_CameraFrom = m_Camera->GetView();
     m_CameraTo = ViewOfRoomDataCamera(*info);
     m_CameraDone = done;
     m_CameraDoneContext = doneContext;
@@ -510,7 +510,7 @@ void CRoomRuntime::FinishCameraMove()
 {
     m_CameraMoving = false;
     g_NNKeepPanelOpen = false;
-    RoomCameraSetView(m_Camera, m_CameraTo);
+    m_Camera->SetView(m_CameraTo);
     if (m_CameraDone != nullptr)
         m_CameraDone(m_CameraDoneContext, false);
 }
@@ -545,7 +545,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     view.HalfFovXDeg = from.HalfFovXDeg + (to.HalfFovXDeg - from.HalfFovXDeg) * t;
     view.ZNear = from.ZNear + (to.ZNear - from.ZNear) * t;
     view.ZFar = from.ZFar + (to.ZFar - from.ZFar) * t;
-    RoomCameraSetView(m_Camera, view);
+    m_Camera->SetView(view);
 }
 
 // Retail: 0x0044ad80
@@ -1201,9 +1201,9 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
             GFLightWrapperCreate(&light->Frame, &light->D3d, &light->Direction, light->Type));
     }
 
-    CRoomCamera* cam = RoomCameraCreate();
+    CRoomCamera* cam = CRoomCamera::CreateForSurface();
     runtime->m_Camera = cam;
-    RoomCameraSetView(cam, ViewOfRoomDataCamera(room->Camera));
+    cam->SetView(ViewOfRoomDataCamera(room->Camera));
 
     BuildCharacterPlacements(runtime->m_Placements, room->CharacterPlacements);
 

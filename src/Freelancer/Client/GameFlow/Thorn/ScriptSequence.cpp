@@ -277,7 +277,7 @@ void GFScriptSequence::StartEntry(int index)
 void GFScriptSequence::Setup()
 {
     RefreshLoadingProgress();
-    m_RoomView = RoomCameraGetView(GetRoomRuntimeCamera(m_Room));
+    m_RoomView = GetRoomRuntimeRoomCamera(m_Room)->GetView();
 
     m_HasAmbient = false;
     m_HasMusic = false;
@@ -374,7 +374,7 @@ void GFScriptSequence::StopPlayback(bool aborted)
         FadeClientBackgroundMusic(0.0f, USE_DUCKING_CONFIG);
 
     if (m_Settings.RestoreCamera && !moved)
-        RoomCameraSetView(GetRoomRuntimeRoomCamera(m_Room), m_RoomView);
+        GetRoomRuntimeRoomCamera(m_Room)->SetView(m_RoomView);
 
     for (GFScriptEntry const& entry : m_Entries)
         GFScriptCharacterAnimations(entry.Engine, false);
