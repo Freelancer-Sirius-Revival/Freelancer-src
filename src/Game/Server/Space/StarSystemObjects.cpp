@@ -924,6 +924,24 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     target->ApplyDamageList(damage);
 }
 
+// null for an object that is no simple object of the system.
+CSrvGameObject* CStarSystem::FindCollisionObject(CObject const* part)
+{
+    CObject* const root = GetRoot(part);
+    if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
+        return nullptr;
+    if (!IsObjectClass(root, CObject::CLASS_BEAM))
+        return FindObject(static_cast<CSimple*>(root)->GetID());
+
+    // A beam is found by its CObject, not by an id.
+    for (CSrvGameObject* const beam : m_Beams)
+    {
+        if (beam->Cobject() == part)
+            return beam;
+    }
+    return nullptr;
+}
+
 // Finds the object and the part that was hit. A working shield takes the hit for the other parts.
 // Retail: 0x06ce3360
 void CStarSystem::ResolveCollisionSide(CObject const* part, unsigned int partID, CSrvGameObject** outObj,
@@ -931,32 +949,7 @@ void CStarSystem::ResolveCollisionSide(CObject const* part, unsigned int partID,
 {
     *outSubObjID = SUBOBJ_ID_NONE;
 
-    CSrvGameObject* found = nullptr;
-    CObject* const root = GetRoot(part);
-    if (root != nullptr)
-    {
-        unsigned int const classValue = (unsigned int)root->ObjectClass;
-        if ((classValue & CObject::CLASS_SIMPLE) == CObject::CLASS_SIMPLE)
-        {
-            if ((classValue & CObject::CLASS_BEAM) != CObject::CLASS_BEAM)
-            {
-                found = FindObject(static_cast<CSimple*>(root)->GetID());
-            }
-            else
-            {
-                // found by its CObject, not by an id
-                for (CSrvGameObject* const data : m_Beams)
-                {
-                    if (data->Cobject() == part)
-                    {
-                        found = data;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
+    CSrvGameObject* const found = FindCollisionObject(part);
     *outObj = found;
     if (found == nullptr)
         return;

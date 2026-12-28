@@ -249,13 +249,45 @@ void Server_LookupCacheForget(WorldObjectID const& objID)
     s_LookupCacheSystem = nullptr;
 }
 
+// Helpers local to this file.
+namespace
+{
+    CSrvGameObject* FindInTransitObject(WorldObjectID id)
+    {
+        for (InTransitObject const& transit : s_InTransitObjects)
+        {
+            if (transit.Obj->GetID() == id)
+                return transit.Obj;
+        }
+        return nullptr;
+    }
+
+    // Every system but the one of the last search. outSys is null when none has the object.
+    CSrvGameObject* FindObjectInOtherSystems(WorldObjectID const& id, CStarSystem*& outSys)
+    {
+        for (auto& [systemID, system] : SysDB::g_SysMap)
+        {
+            if (&system == s_LookupCacheSystem)
+                continue;
+            CSrvGameObject* const obj = system.FindObject(id);
+            if (obj != nullptr)
+            {
+                outSys = &system;
+                return obj;
+            }
+        }
+        outSys = nullptr;
+        return nullptr;
+    }
+} // namespace
+
 // Also finds destroyed objects that still exist, and objects between two systems; for those
 // outSys is null.
 // Retail: 0x06d006c0
 bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
     outObj = nullptr;
-    outSys = nullptr;
+    outSys = s_LookupCacheSystem;
 
     CWatchable const* const watched = s_LookupCacheObject.Target();
     if (watched != nullptr)
@@ -265,43 +297,21 @@ bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSy
         if (cached->Csimple()->GetID() == id)
         {
             outObj = cached;
-            outSys = s_LookupCacheSystem;
             return true;
         }
     }
 
     if (s_LookupCacheSystem != nullptr)
-    {
         outObj = s_LookupCacheSystem->FindObject(id);
-        outSys = s_LookupCacheSystem;
-    }
     if (outObj == nullptr)
     {
-        for (InTransitObject const& transit : s_InTransitObjects)
-        {
-            if (transit.Obj->GetID() == id)
-            {
-                outObj = transit.Obj;
-                outSys = nullptr;
-            }
-        }
-        if (outObj == nullptr)
-        {
-            for (auto& [systemID, system] : SysDB::g_SysMap)
-            {
-                if (&system == s_LookupCacheSystem)
-                    continue;
-                outObj = system.FindObject(id);
-                if (outObj != nullptr)
-                {
-                    outSys = &system;
-                    break;
-                }
-            }
-            if (outObj == nullptr)
-                return false;
-        }
+        outObj = FindInTransitObject(id);
+        outSys = nullptr;
     }
+    if (outObj == nullptr)
+        outObj = FindObjectInOtherSystems(id, outSys);
+    if (outObj == nullptr)
+        return false;
 
     s_LookupCacheObject.Set(static_cast<CWatchable const*>(outObj));
     s_LookupCacheSystem = outSys;
@@ -338,144 +348,151 @@ CSrvGameObject* Server_LookupLiveObject(WorldObjectID flid)
     return obj;
 }
 
-// After a base: a docking ring or a free terminal of it, or else a point outside of the object with
-// this `base` (GA-251). A base without an object in the system gives the origin.
-//
-// Otherwise: the starting ring, or else the initial position of the player.
-//
-// The system of the player must exist.
-// Retail: 0x06d00830
-void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, int* outKind,
-                              Vector* outPos, Quaternion* outOrient)
+// Helpers local to this file.
+namespace
 {
-    *outObjID = NO_OBJECT_ID;
-    *outKind = pub::AI::NO_DOCK_PORT;
-
-    if (IsSetID(g_Players[playerID].ExitedBaseID))
+    // The point is 2.2 radii from the object, toward the origin of the system, and faces the origin.
+    LaunchPoint LaunchBesideObject(CSimple const& object)
     {
-        std::list<CSrvGameObject*> rings;
-        CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].SystemID);
-        system->CollectDockableSolars(rings, g_Players[playerID].ExitedBaseID);
+        Vector const& objectPos = object.GetPosition();
 
-        if (rings.size() == 0)
+        Vector dir = -objectPos;
+        double const len = std::sqrt((double)dir.x * dir.x +
+                                     (double)dir.y * dir.y +
+                                     (double)dir.z * dir.z);
+        if (len > 0.0)
         {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: No docking rings for base %X",
-                  __FILE__, __LINE__,
-                  (unsigned int)g_Players[playerID].ExitedBaseID);
-
-            CSrvGameObject const* const base = system->FindBaseSolar(g_Players[playerID].ExitedBaseID);
-            CObject const* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
-            CSimple const* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
-
-            if (baseSimple == nullptr)
-            {
-                UniverseBaseID const baseID = g_Players[playerID].ExitedBaseID;
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: Base %s has no object in its system to launch from; "
-                      "the ship launches at the system's origin\n",
-                      __FILE__, __LINE__, FormatLogID((unsigned int)baseID, true));
-                *outPos = {0.0f, 0.0f, 0.0f};
-                Matrix const identity(1.0f, 0.0f, 0.0f,
-                                      0.0f, 1.0f, 0.0f,
-                                      0.0f, 0.0f, 1.0f);
-                *outOrient = MatrixToQuaternion(identity);
-                g_Players[playerID].ExitedBaseID = NO_BASE_ID;
-                return;
-            }
-            Vector const& basePos = baseSimple->GetPosition();
-
-            Vector dir = -basePos;
-            double const len = std::sqrt((double)dir.x * dir.x +
-                                         (double)dir.y * dir.y +
-                                         (double)dir.z * dir.z);
-            if (len > 0.0)
-            {
-                double const inv = 1.0 / len;
-                dir.x = (float)(dir.x * inv);
-                dir.y = (float)(dir.y * inv);
-                dir.z = (float)(dir.z * inv);
-            }
-            else
-            {
-                // The base is at the origin.
-                dir = {0.0f, 0.0f, 1.0f};
-            }
-
-            Vector center;
-            float const radius = baseSimple->GetPhysicalRadiusR(center);
-
-            // The point is 2.2 radii from the base, toward the origin of the system.
-            Vector scaled;
-            scaled.x = (float)((double)radius * dir.x);
-            scaled.y = (float)((double)radius * dir.y);
-            scaled.z = (float)((double)radius * dir.z);
-            Vector off;
-            off.x = (float)((double)LAUNCH_OFFSET_RADII * scaled.x);
-            off.y = (float)((double)LAUNCH_OFFSET_RADII * scaled.y);
-            off.z = (float)((double)LAUNCH_OFFSET_RADII * scaled.z);
-
-            outPos->x = (float)((double)basePos.x + off.x);
-            outPos->y = (float)((double)basePos.y + off.y);
-            outPos->z = (float)((double)basePos.z + off.z);
-
-            Matrix const look = LookMatrix(dir);
-            *outOrient = MatrixToQuaternion(look);
+            double const inv = 1.0 / len;
+            dir.x = (float)(dir.x * inv);
+            dir.y = (float)(dir.y * inv);
+            dir.z = (float)(dir.z * inv);
         }
         else
         {
-            CSrvGameObject const* const ring = rings.front();
-            *outObjID = ring->GetID();
-            if ((ring->GetTypeBits() & OBJ_DOCKING_RING) != 0)
-            {
-                *outKind = Archetype::DOCKING_RING_LAUNCH_PORT;
-            }
-            else
-            {
-                int const reported = Server_RequestFreeTerminal(*outObjID, playerID);
-                *outKind = (reported == pub::AI::NO_DOCK_PORT) ? FIRST_LAUNCH_PORT : reported;
-            }
-
-            CObject const* const ringRaw = ring->GetCObject();
-            CEqObj const* const ringEq = ObjectCast<CEqObj>(ringRaw, CObject::CLASS_EQ_OBJ);
-            Matrix launchOrient;
-            ringEq->LaunchPos(*outPos, launchOrient, *outKind);
-
-            *outOrient = MatrixToQuaternion(launchOrient);
+            // The object is at the origin.
+            dir = {0.0f, 0.0f, 1.0f};
         }
 
-        g_Players[playerID].ExitedBaseID = NO_BASE_ID;
-        return;
+        Vector center;
+        float const radius = object.GetPhysicalRadiusR(center);
+
+        Vector scaled;
+        scaled.x = (float)((double)radius * dir.x);
+        scaled.y = (float)((double)radius * dir.y);
+        scaled.z = (float)((double)radius * dir.z);
+        Vector off;
+        off.x = (float)((double)LAUNCH_OFFSET_RADII * scaled.x);
+        off.y = (float)((double)LAUNCH_OFFSET_RADII * scaled.y);
+        off.z = (float)((double)LAUNCH_OFFSET_RADII * scaled.z);
+
+        LaunchPoint point;
+        point.Position.x = (float)((double)objectPos.x + off.x);
+        point.Position.y = (float)((double)objectPos.y + off.y);
+        point.Position.z = (float)((double)objectPos.z + off.z);
+        point.Orientation = MatrixToQuaternion(LookMatrix(dir));
+        return point;
     }
 
-    IDString const& startingRing = g_Players[playerID].StartingRing;
-    if (!startingRing.IsEmpty())
+    // From a base without a dock: a point outside of the object with this `base` (GA-251), or the
+    // origin of the system when there is none.
+    LaunchPoint LaunchWithoutDock(CStarSystem* system, UniverseBaseID baseID)
     {
-        CStarSystem* const system = SysDB_LookupSystem(g_Players[playerID].SystemID);
-        WorldObjectID const startingRingID = (WorldObjectID)startingRing.ID;
-        CSrvGameObject const* const found = system->FindSolar(&startingRingID);
-        CObject const* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
-        CSolar const* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
-        // The initial position is used.
-        if (solar != nullptr)
-        {
-            *outObjID = solar->GetID();
-            int const kind = (solar->GetType() & OBJ_DOCKING_RING) != 0
-                ? Archetype::DOCKING_RING_LAUNCH_PORT : FIRST_LAUNCH_PORT;
-            *outKind = kind;
-            Matrix launchOrient;
-            solar->LaunchPos(*outPos, launchOrient, kind);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: No docking rings for base %X",
+              __FILE__, __LINE__, (unsigned int)baseID);
 
-            *outOrient = MatrixToQuaternion(launchOrient);
-            return;
+        CSrvGameObject const* const base = system->FindBaseSolar(baseID);
+        CObject const* const baseObject = (base != nullptr) ? base->GetCObject() : nullptr;
+        CSimple const* const baseSimple = ObjectCast<CSimple>(baseObject, CObject::CLASS_SIMPLE);
+        if (baseSimple != nullptr)
+            return LaunchBesideObject(*baseSimple);
+
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Base %s has no object in its system to launch from; "
+              "the ship launches at the system's origin\n",
+              __FILE__, __LINE__, FormatLogID((unsigned int)baseID, true));
+        Matrix const identity(1.0f, 0.0f, 0.0f,
+                              0.0f, 1.0f, 0.0f,
+                              0.0f, 0.0f, 1.0f);
+        LaunchPoint point;
+        point.Orientation = MatrixToQuaternion(identity);
+        return point;
+    }
+
+    LaunchPoint LaunchFromPort(CEqObj const& object, int port)
+    {
+        LaunchPoint point;
+        point.ObjectID = object.GetID();
+        point.Port = port;
+        Matrix orientation;
+        object.LaunchPos(point.Position, orientation, port);
+        point.Orientation = MatrixToQuaternion(orientation);
+        return point;
+    }
+
+    // From a docking ring or a free terminal of the base.
+    LaunchPoint LaunchFromBase(GameClientID playerID)
+    {
+        PlayerData const& player = g_Players[playerID];
+        CStarSystem* const system = SysDB_LookupSystem(player.SystemID);
+        std::list<CSrvGameObject*> docks;
+        system->CollectDockableSolars(docks, player.ExitedBaseID);
+        if (docks.empty())
+            return LaunchWithoutDock(system, player.ExitedBaseID);
+
+        CSrvGameObject const* const dock = docks.front();
+        int port = Archetype::DOCKING_RING_LAUNCH_PORT;
+        if ((dock->GetTypeBits() & OBJ_DOCKING_RING) == 0)
+        {
+            int const freeTerminal = Server_RequestFreeTerminal(dock->GetID(), playerID);
+            port = (freeTerminal == pub::AI::NO_DOCK_PORT) ? FIRST_LAUNCH_PORT : freeTerminal;
+        }
+        return LaunchFromPort(*static_cast<CEqObj const*>(dock->GetCObject()), port);
+    }
+
+    // The solar that `starting_ring` names, or null.
+    CSolar const* FindStartingRing(PlayerData const& player)
+    {
+        CStarSystem* const system = SysDB_LookupSystem(player.SystemID);
+        WorldObjectID const ringID = (WorldObjectID)player.StartingRing.ID;
+        CSrvGameObject const* const found = system->FindSolar(&ringID);
+        CObject const* const object = (found != nullptr) ? found->GetCObject() : nullptr;
+        return ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
+    }
+} // namespace
+
+// After a base: a dock of the base, or a point beside its object. Otherwise the starting ring, or
+// else the initial position of the player.
+//
+// The system of the player must exist.
+// Retail: 0x06d00830
+LaunchPoint Server_GetLaunchPosition(GameClientID playerID)
+{
+    PlayerData& player = g_Players[playerID];
+
+    if (IsSetID(player.ExitedBaseID))
+    {
+        LaunchPoint const point = LaunchFromBase(playerID);
+        player.ExitedBaseID = NO_BASE_ID;
+        return point;
+    }
+
+    if (!player.StartingRing.IsEmpty())
+    {
+        CSolar const* const ring = FindStartingRing(player);
+        if (ring != nullptr)
+        {
+            bool const isDockingRing = (ring->GetType() & OBJ_DOCKING_RING) != 0;
+            return LaunchFromPort(*ring, isDockingRing ? Archetype::DOCKING_RING_LAUNCH_PORT : FIRST_LAUNCH_PORT);
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: The starting_ring %s of player %u is no solar in system "
               "%s; the ship launches at the saved position\n",
-              __FILE__, __LINE__, startingRing.GetLogString(), (unsigned int)playerID,
-              FormatLogID((unsigned int)g_Players[playerID].SystemID, true));
+              __FILE__, __LINE__, player.StartingRing.GetLogString(), (unsigned int)playerID,
+              FormatLogID((unsigned int)player.SystemID, true));
     }
 
-    PlayerData& slot = g_Players[playerID];
-    *outPos = slot.GetInitialPos();
-    *outOrient = MatrixToQuaternion(slot.GetInitialOrnt());
+    LaunchPoint point;
+    point.Position = player.GetInitialPos();
+    point.Orientation = MatrixToQuaternion(player.GetInitialOrnt());
+    return point;
 }

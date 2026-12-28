@@ -269,54 +269,68 @@ ContentControllerID Server_ControllerCreate(const char* dllPath, const char* ins
     return NO_CONTROLLER_ID;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // unknownValue for an unknown name.
+    pub::Controller::Priority FindControllerPriority(char const* name, pub::Controller::Priority unknownValue)
+    {
+        struct PriorityName
+        {
+            char const* Name;
+            pub::Controller::Priority Value;
+        };
+        static PriorityName const PRIORITY_NAMES[] = {
+            { "HIGHEST", pub::Controller::HIGHEST },
+            { "ABOVE_NORMAL", pub::Controller::ABOVE_NORMAL },
+            { "NORMAL", pub::Controller::NORMAL },
+            { "BELOW_NORMAL", pub::Controller::BELOW_NORMAL },
+            { "LOWEST", pub::Controller::LOWEST },
+        };
+        for (PriorityName const& row : PRIORITY_NAMES)
+        {
+            if (_stricmp(row.Name, name) == 0)
+                return row.Value;
+        }
+        return unknownValue;
+    }
+
+    // One section. An unknown priority takes the value of priority, which a known one changes.
+    void LoadInitialDllSection(INIReader& reader, pub::Controller::Priority& priority)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("path"))
+            {
+                CopyToBuffer(s_ControllerDllPath, TextOrEmpty(reader.GetValueString()));
+            }
+            else if (reader.IsValue("DLL"))
+            {
+                std::string const dllName = TextOrEmpty(reader.GetValueString(0));
+                std::string const interfaceName = TextOrEmpty(reader.GetValueString(1));
+                priority = FindControllerPriority(TextOrEmpty(reader.GetValueString(2)), priority);
+                Server_ControllerCreate(dllName.c_str(), interfaceName.c_str(), nullptr, priority);
+            }
+        }
+    }
+} // namespace
+
 // Reads [Initial SP DLLs] or [Initial MP DLLs]. An unknown priority takes that of the row before,
 // or HIGHEST in the first row.
 // Retail: 0x06d43840
 void Server_LoadInitialDlls(const char* iniPath)
 {
-    struct PriorityRow { const char* Name; pub::Controller::Priority Value; };
-    static const PriorityRow priorityTable[] = {
-        { "HIGHEST", pub::Controller::HIGHEST }, { "ABOVE_NORMAL", pub::Controller::ABOVE_NORMAL },
-        { "NORMAL", pub::Controller::NORMAL }, { "BELOW_NORMAL", pub::Controller::BELOW_NORMAL },
-        { "LOWEST", pub::Controller::LOWEST },
-    };
-
     INIReader reader;
-    pub::Controller::Priority priority = pub::Controller::HIGHEST;
     if (!reader.Open(iniPath, false) || !reader.ReadHeader())
         return;
+
+    char const* const section = SinglePlayer() ? "Initial SP DLLs" : "Initial MP DLLs";
+    pub::Controller::Priority priority = pub::Controller::HIGHEST;
     do
     {
         RefreshLoadingProgress();
-        if ((reader.IsHeader("Initial SP DLLs") && SinglePlayer()) ||
-            (reader.IsHeader("Initial MP DLLs") && !SinglePlayer()))
-        {
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("path"))
-                {
-                    CopyToBuffer(s_ControllerDllPath, TextOrEmpty(reader.GetValueString()));
-                }
-                else if (reader.IsValue("DLL"))
-                {
-                    char dllName[MAX_PATH];
-                    char interfaceName[MAX_PATH];
-                    char priorityName[0x20];
-                    CopyToBuffer(dllName, TextOrEmpty(reader.GetValueString(0)));
-                    CopyToBuffer(interfaceName, TextOrEmpty(reader.GetValueString(1)));
-                    CopyToBuffer(priorityName, TextOrEmpty(reader.GetValueString(2)));
-                    for (unsigned int row = 0; row < sizeof(priorityTable) / sizeof(priorityTable[0]); ++row)
-                    {
-                        if (_stricmp(priorityTable[row].Name, priorityName) == 0)
-                        {
-                            priority = priorityTable[row].Value;
-                            break;
-                        }
-                    }
-                    Server_ControllerCreate(dllName, interfaceName, nullptr, priority);
-                }
-            }
-        }
+        if (reader.IsHeader(section))
+            LoadInitialDllSection(reader, priority);
     } while (reader.ReadHeader());
 }
 

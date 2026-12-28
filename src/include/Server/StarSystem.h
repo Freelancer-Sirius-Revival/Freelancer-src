@@ -566,6 +566,8 @@ public:
 
     void ProcessCollisions();
 
+    // The server object of a colliding CObject or of one of its parts.
+    CSrvGameObject* FindCollisionObject(CObject const* part);
     // The object and part of one side of a collision.
     void ResolveCollisionSide(CObject const* part, unsigned int partID, CSrvGameObject** outObj,
                                 unsigned short* outSubObjID);

@@ -15,6 +15,7 @@
 #include "Common/Object.h"
 #include "Common/Archetype.h"
 #include "Common/DamageList.h"
+#include "Common/DirectiveOps.h"
 #include "Server/Exports.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
@@ -902,11 +903,17 @@ CSrvGameObject* Server_LookupGameObject(WorldObjectID objID);
 // null for a destroyed object, too.
 CSrvGameObject* Server_LookupLiveObject(WorldObjectID flid);
 
-// Where a player who leaves a base appears. outObjID is 0 and outKind (the index in LaunchPos) is
-// -1 when it is not at an object. Clears the ExitedBaseID of the player.
-class Quaternion;
-void Server_GetLaunchPosition(GameClientID playerID, WorldObjectID* outObjID, int* outKind,
-                              Vector* outPos, Quaternion* outOrient);
+// Where a player who leaves a base appears.
+struct LaunchPoint
+{
+    WorldObjectID ObjectID = NO_OBJECT_ID;  // NO_OBJECT_ID when the point is not at an object
+    int Port = pub::AI::NO_DOCK_PORT;       // the index in LaunchPos
+    Vector Position = {};
+    Quaternion Orientation = {};
+};
+
+// Clears the ExitedBaseID of the player.
+LaunchPoint Server_GetLaunchPosition(GameClientID playerID);
 
 // Asks the controllers for a free terminal of the object. pub::AI::NO_DOCK_PORT when none of them
 // calls pub::ReportFreeTerminal.

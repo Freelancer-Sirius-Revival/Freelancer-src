@@ -329,21 +329,19 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     Vector hpPos = {0.0f, 0.0f, 0.0f};
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
-    WorldObjectID launchObjID;
-    int launchKind;
-    Server_GetLaunchPosition(sessionID, &launchObjID, &launchKind, &req.Position,
-                             &req.Orientation);
+    LaunchPoint const launchPoint = Server_GetLaunchPosition(sessionID);
+    req.Orientation = launchPoint.Orientation;
 
     Matrix launchOrient = QuaternionToMatrix(req.Orientation);
     Vector const hpOffset = RotateVector(launchOrient, hpPos);
 
     // The hardpoint HpMount is at the launch point.
-    req.Position = req.Position - hpOffset;
+    req.Position = launchPoint.Position - hpOffset;
 
     ServerLaunchInfo launch;
     launch.ShipID = shipID;
-    launch.LaunchObjID = launchObjID;
-    launch.LaunchPosIndex = (unsigned int)launchKind;
+    launch.LaunchObjID = launchPoint.ObjectID;
+    launch.LaunchPosIndex = (unsigned int)launchPoint.Port;
     launch.Orientation = req.Orientation;
     launch.Position = req.Position;
     g_ClientInterface->SendServerLaunch(sessionID, launch);
@@ -360,7 +358,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     // In multiplayer the ship on the server starts where the client starts its own, so that the
     // first position from the client continues from there (GA-211).
     if (!SinglePlayer())
-        req.Position = ClientLaunchStart(sys, launchObjID, req.Position, launchOrient);
+        req.Position = ClientLaunchStart(sys, launchPoint.ObjectID, req.Position, launchOrient);
 
     req.ObjID = shipID;
     req.OwnerPlayer = sessionID;
@@ -390,7 +388,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     ::CSrvShip* const newShip = sys->CreateShip(req);
     shipArch->Release();
 
-    if (launchObjID != NO_OBJECT_ID)
+    if (launchPoint.ObjectID != NO_OBJECT_ID)
         newShip->ApplyLaunchInvincibility();
 
     if (SinglePlayer())
@@ -405,8 +403,8 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     pub::Controller::SpaceEnterMessage spaceEnter;
     spaceEnter.SystemID = sys->GetSystemInfo()->NicknameID;
     spaceEnter.PlayerID = sessionID;
-    spaceEnter.LaunchObjID = launchObjID;
-    spaceEnter.LaunchIndex = launchKind;
+    spaceEnter.LaunchObjID = launchPoint.ObjectID;
+    spaceEnter.LaunchIndex = launchPoint.Port;
     SendToAll<Message::SPACE_ENTER>(spaceEnter);
 }
 
