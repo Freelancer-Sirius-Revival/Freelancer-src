@@ -44,14 +44,14 @@ namespace
     const DecompExtended::Key FORMATION_LEADER_KEYS[] = {
         DecompExtended::Bool("Formation", "leader_waits_for_escorts", &s_LeaderWaitsForEscorts,
                            true, DecompExtended::SIDE_BOTH,
-                           "Slow down when escorts fall behind and wait "
-                           "for them before engaging cruise. Disable "
-                           "to let the leader cruise at any time and "
-                           "fly at the slowest escort's full speed."),
+                           "Leader slows down if escorts fall behind, and waits for them before "
+                           "it starts cruise. false: it can start cruise at any time and flies "
+                           "at the full speed of the slowest escort."),
         DecompExtended::Double("Formation", "leader_min_speed_fraction", &s_LeaderMinSpeedFraction,
                              DEFAULT_LEADER_MIN_SPEED_FRACTION, DecompExtended::SIDE_BOTH, "fraction",
-                             "Minimum speed and turn rate while waiting for escorts, as "
-                             "a fraction of the slowest escort's speed and turn rate.")
+                             "Minimum speed of a leader that waits for escorts, as a fraction of "
+                             "the speed of the slowest escort. Turn rate has the same minimum "
+                             "while all escorts point within about 11 degrees of its direction.")
             .Range(0.0, 1.0),
     };
 

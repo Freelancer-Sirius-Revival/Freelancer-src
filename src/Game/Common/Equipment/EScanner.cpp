@@ -22,9 +22,9 @@ namespace
 
     const DecompExtended::Key SCANNER_KEYS[] = {
         DecompExtended::Bool("Scanner", "always_scan", &s_AlwaysScan, false, DecompExtended::SIDE_BOTH,
-                           "Every ship's scanner updates its contacts each tick, also on NPC "
-                           "ships and ships updated in reduced form, so NPC countermeasure "
-                           "droppers see missiles. Costs one range query per ship and tick."),
+                           "true: scanners of all ships look for contacts all the time, also "
+                           "those of NPCs. NPCs then notice missiles and use countermeasures. "
+                           "This costs processing time for each ship."),
     };
 
     DecompExtended::Registration s_ScannerKeysRegistration(SCANNER_KEYS);

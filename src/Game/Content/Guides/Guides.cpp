@@ -39,14 +39,14 @@ namespace
     const DecompExtended::Key WANDER_KEYS[] = {
         DecompExtended::Float("Wander", "min_waypoint_distance", &s_WanderMinRange, 1500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Minimum distance to the next waypoint for a wandering "
-                            "NPC. If no point is free and the minimum exceeds 100 "
-                            "m, the guide halves both distance limits and retries.")
+                            "Smallest distance to the next point that a wandering NPC flies to. "
+                            "If no point is free, this distance and max_waypoint_distance are "
+                            "halved and the search is repeated.")
             .AtLeast(0.0),
         DecompExtended::Float("Wander", "max_waypoint_distance", &s_WanderMaxRange, 3000.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Maximum distance to the next waypoint for a wandering "
-                            "NPC. Keep this above min_waypoint_distance.")
+                            "Largest distance to the next point that a wandering NPC flies to. "
+                            "Keep it above min_waypoint_distance.")
             .AtLeast(0.0),
     };
 

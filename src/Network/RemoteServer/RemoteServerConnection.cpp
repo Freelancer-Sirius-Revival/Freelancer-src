@@ -46,7 +46,8 @@ namespace
     const DecompExtended::Key PACKET_KEYS[] = {
         DecompExtended::Int("Network", "max_client_packet_size", &s_MaxClientPacketSize, 10240,
                           DecompExtended::SIDE_CLIENT, "bytes",
-                          "Maximum size of a packet sent by the client. The client skips larger packets.")
+                          "Maximum size of a packet that the client sends. Larger packets are not "
+                          "sent.")
             .Range(10240.0, 16777216.0),
     };
 

@@ -23,8 +23,8 @@ namespace
     const DecompExtended::Key GOTO_KEYS[] = {
         DecompExtended::Float("Goto", "cruise_min_distance", &s_GotoCruiseMinClearance, 1750.0f,
                             DecompExtended::SIDE_BOTH, "m",
-                            "Clearance to the destination above which a goto, a dock approach "
-                            "or the player's autopilot engages cruise.")
+                            "Ships on their way to a destination (Go To, docking, autopilot) use "
+                            "cruise only if the destination is farther away than this.")
             .AtLeast(0.0),
     };
 

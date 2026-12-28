@@ -801,14 +801,13 @@ namespace
         DecompExtended::Colour("Lighting", "ambient_tint", &s_AmbientTint,
                              DecompExtended::Rgb(255, 255, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Tint of the ambient light the game sets for cutscenes, the ship "
-                             "views of the dealers, the jump tunnel, asteroid fields and the "
-                             "comm window: each channel is scaled by the tint's value / 255."),
+                             "Tint of the ambient light in cutscenes, ship views of dealers, the "
+                             "jump tunnel, asteroid fields and the comm window. 255, 255, 255: "
+                             "unchanged. Lower values make the red, green or blue part darker."),
         DecompExtended::Double("Lighting", "room_ambient_scale", &s_RoomAmbientScale, 1.0,
                              DecompExtended::SIDE_CLIENT, "factor",
-                             "Brightness factor of the ambient light of lit objects in base "
-                             "rooms: the room's ambient plus the ambient parts of the nearest "
-                             "lights; each colour channel stays at most 255.")
+                             "Brightness of the ambient light on objects in the rooms of a base. "
+                             "1: unchanged.")
             .Range(0.0, 100.0),
     };
 

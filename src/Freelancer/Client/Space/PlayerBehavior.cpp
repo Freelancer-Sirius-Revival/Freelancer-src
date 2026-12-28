@@ -121,18 +121,16 @@ namespace
     const DecompExtended::Key PLAYER_BEHAVIOR_KEYS[] = {
         DecompExtended::Bool("TurretView", "mouse_flies_ship", &s_TurretViewMouseFliesShip, false,
                            DecompExtended::SIDE_CLIENT,
-                           "In the turret view mouse flight steers the ship and the mouse no "
-                           "longer turns the turret camera; otherwise the mouse turns the "
-                           "camera."),
+                           "true: mouse flight steers the ship in turret view, and the mouse "
+                           "does not turn the camera. false: mouse turns the camera."),
         DecompExtended::Bool("Cruise", "zero_throttle_on_exit", &s_ZeroThrottleOnCruiseExit, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Leaving cruise sets the player's throttle to 0, so the ship slows "
-                           "down (by drag) instead of flying on at full throttle."),
+                           "true: throttle is 0 after leaving cruise, so the ship slows down. "
+                           "false: ship flies on at full throttle."),
         DecompExtended::Bool("Controls", "roll_in_mouse_flight", &s_RollInMouseFlight, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The roll keys also work in mouse flight. Off, as in the original, "
-                           "they have no effect there. Multiplayer advantage: rolling in mouse "
-                           "flight."),
+                           "Roll keys also work in mouse flight. false: they do not, as in the "
+                           "original. Multiplayer advantage: rolling in mouse flight."),
     };
 
     DecompExtended::Registration s_PlayerBehaviorKeysRegistration(PLAYER_BEHAVIOR_KEYS);

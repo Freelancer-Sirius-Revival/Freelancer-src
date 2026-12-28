@@ -123,61 +123,60 @@ namespace
     const DecompExtended::Key DEALER_KEYS[] = {
         DecompExtended::Bool("Dealer", "rank_requirement", &s_DealerRankRequirement, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Equipment and ships whose market entry requires a higher rank than "
-                           "the player's cannot be bought (single player; multiplayer with "
-                           "rank_requirement_in_multiplayer). The server does not check rank."),
+                           "Equipment and ships that need a higher rank than the player has "
+                           "cannot be bought. This applies to single player. For multiplayer see "
+                           "rank_requirement_in_multiplayer. Server does not check the rank."),
         DecompExtended::Bool("Dealer", "rank_requirement_in_multiplayer",
                            &g_DealerRankRequirementInMultiplayer, false,
                            DecompExtended::SIDE_CLIENT,
-                           "rank_requirement applies in multiplayer too; the client keeps the "
-                           "rank the server reports for the player."),
+                           "true: rank_requirement also applies in multiplayer, with the rank "
+                           "that the server reports."),
         DecompExtended::Flags("Dealer", "unsellable_classes", &s_UnsellableClasses,
                             DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
-                            "Equipment classes the commodity and equipment dealers do not buy. "
-                            "The message is the engine message for every class. Without engine "
-                            "in the list a player can sell the ship's engine; the server does "
-                            "not check this."),
+                            "Equipment classes that commodity and equipment dealers do not buy. "
+                            "For all of them the dealer shows the text about engines. Without "
+                            "engine in the list, players can sell the engine of their ship. "
+                            "Server does not check this."),
         DecompExtended::Flags("Dealer", "untransferable_classes", &s_UntransferableClasses,
                             DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
-                            "Equipment classes the ship dealer does not move between the old "
-                            "and the new ship. The message is the engine message for every "
-                            "class."),
+                            "Equipment classes that the ship dealer does not move between the "
+                            "old and the new ship. For all of them the dealer shows the text "
+                            "about engines."),
         DecompExtended::Flags("ShipDealer", "classes_left_on_old_ship", &s_ClassesLeftOnOldShip,
                             DEALER_CLASS_ENGINE | DEALER_CLASS_SCANNER | DEALER_CLASS_TRACTOR |
                                 DEALER_CLASS_POWER,
                             DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
-                            "Equipment classes of the old ship that do not move over to a new "
-                            "ship the player buys; the rest moves to a free hardpoint of the new "
-                            "ship, else into its hold."),
+                            "Equipment classes that stay on the old ship when the player buys a "
+                            "new one. All other equipment moves to a free hardpoint of the new "
+                            "ship, or into its hold if there is none."),
         DecompExtended::Int("Dealer", "reputation_too_low_ids", &s_ReputationTooLowIDs,
                             IDS_ERR_REPUTATION_TOO_LOW_TO_BUY,
                           DecompExtended::SIDE_CLIENT, "string id",
-                          "Message the equipment and ship dealers show when the player's "
-                          "reputation with the base's faction is below the one a good or ship "
-                          "requires.")
+                          "Text of equipment and ship dealers when the reputation of the player "
+                          "is too low for a good or a ship. Used only with "
+                          "show_reputation_requirement = false.")
             .Range(0.0, 1048575.0),
         DecompExtended::Bool("Dealer", "show_reputation_requirement",
                            &s_ShowReputationRequirement, true,
                            DecompExtended::SIDE_CLIENT,
-                           "When the player's reputation is too low for a good or ship, the "
-                           "dealers show the reputation it requires (-100 to 100). Off, as in the "
-                           "original, they show the message reputation_too_low_ids. The text is "
-                           "English in every language version."),
+                           "If the reputation of the player is too low for a good or a ship, "
+                           "dealers show the required value (-100 to 100). This text is English "
+                           "in every language version. false: they show the text "
+                           "reputation_too_low_ids, as in the original."),
         DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
                            &s_RequireCapableHardpoint, true, DecompExtended::SIDE_CLIENT,
-                           "Grey out and reject items without a compatible "
-                           "hardpoint in the weapons and equipment tabs. If "
-                           "disabled, require_free_hardpoint still applies. "
-                           "Disable both to allow purchases into the cargo hold."),
+                           "Items without a compatible hardpoint are greyed out and cannot be "
+                           "bought in the weapons and equipment tabs. false: only "
+                           "require_free_hardpoint applies. With both false, items can be bought "
+                           "into the cargo hold."),
         DecompExtended::Bool("EquipmentDealer", "require_free_hardpoint", &s_RequireFreeHardpoint,
                            true, DecompExtended::SIDE_CLIENT,
-                           "Under the weapons and equipment filters a good whose hardpoints are "
-                           "all taken (or that none takes) is refused; false sells it into the "
-                           "cargo hold."),
+                           "Items cannot be bought in the weapons and equipment tabs if no "
+                           "compatible hardpoint is free. false: they go into the cargo hold."),
         DecompExtended::Bool("EquipmentDealer", "mount_ignores_hold_space",
                            &s_MountIgnoresHoldSpace, true, DecompExtended::SIDE_CLIENT,
-                           "A good bought onto a free hardpoint needs no room in the cargo "
-                           "hold; false applies the hold-space limit to it too."),
+                           "Items bought onto a free hardpoint need no cargo space. false: they "
+                           "need free cargo space like any other good."),
     };
 
     DecompExtended::Registration s_DealerKeysRegistration(DEALER_KEYS);

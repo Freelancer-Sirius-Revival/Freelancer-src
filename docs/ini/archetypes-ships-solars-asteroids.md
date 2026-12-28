@@ -20,11 +20,11 @@ Applied after the `Root` keys ([ArchetypeShips.cpp](../../src/Game/Common/Archet
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `docking_camera` | bool | true | When false, a landing at this object ends without the docking-camera run of `CAction_Land`, `CClientSolarGameobj::Notify` plays no door sound when the dock animation starts, and a launch from a docking ring places the ship at the end of the launch path at once. |
-| `docking_sphere` | `[0]` type name, `[1]` hardpoint, `[2]` float radius, optional `[3]` animation | none | One docking sphere per line; repeated keys **append**. `[0]`: `berth` (1), `moor_small` (3), `moor_medium` (4), `moor_large` (5), `ring` (6), `pad` (6), `jump` (7), `airlock` (8), case-insensitive; any other name gives type 0 (no message). `[1]` is lower-cased on read. `[3]` is the dock animation script name (stored only if present). |
-| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([SrvEqObj.cpp](../../src/Game/Server/Space/SrvEqObj.cpp)); so `[2]` is the hit-point threshold and `[1]` the start time. The client lights the fuse on the same threshold ([EquippedObj.cpp](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp)). See [fuses](client-world-fx-effects.md#5-fuses-data-fuses). A line with an unknown fuse has no effect; the log has an error line when the server starts, also in single player. |
-| `shield_link` | `[0]` shield archetype (id), `[1]` shield hardpoint, `[2..n]` generator hardpoints | none | Links a shield to the hardpoints of its generators; repeated keys **append**. Parameters from `[2]` on are collected until the first empty one. |
-| `nomad` | bool | false | When true, the HUD contact list shows the object as a Nomad contact, and the client draws it in the pass for Nomad objects. |
+| `docking_camera` | bool | true | `false`: docking camera is not used for a landing here, and the dock animation has no door sound. Ship that launches from a docking ring appears at once at the end of the launch path. |
+| `docking_sphere` | `[0]` type name, `[1]` hardpoint, `[2]` float radius, optional `[3]` animation | none | Point where ships dock. `[0]`: kind of dock, `berth` (1), `moor_small` (3), `moor_medium` (4), `moor_large` (5), `ring` (6), `pad` (6), `jump` (7) or `airlock` (8), case-insensitive. Any other name gives kind 0 without a message. `[1]`: hardpoint. `[2]`: radius. `[3]`: optional script of the dock animation. Repeated keys **add** docking points. |
+| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Fuse that is lit when the object is damaged. `[0]`: fuse. `[1]`: its start time. `[2]`: fuse is lit when the hit points of the object fall to this value or below. Repeated keys **add** fuses. Server and client light the fuse at the same value ([SrvEqObj.cpp](../../src/Game/Server/Space/SrvEqObj.cpp), [EquippedObj.cpp](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp)). See [fuses](client-world-fx-effects.md#5-fuses-data-fuses). Unknown fuse has no effect and is logged when the server starts, also in single player. |
+| `shield_link` | `[0]` shield archetype (id), `[1]` shield hardpoint, `[2..n]` generator hardpoints | none | Links a shield to the hardpoints of its generators. `[0]`: shield archetype. `[1]`: shield hardpoint. `[2]` and later: generator hardpoints, up to the first empty value. Repeated keys **add** links. |
+| `nomad` | bool | false | `true`: contact list shows this object as a Nomad contact, and the client draws it together with other Nomad objects. |
 
 Example (synthetic):
 
@@ -51,26 +51,26 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `inherit` | nickname | - | Read by the loader before `Read()`; copies the parent ship, see below. |
-| `bay_door_anim` | cstr (whole value) | empty | Animation script of the bay door, played when cargo is jettisoned. |
-| `HP_bay_surface` | cstr (whole value) | empty | Hardpoint at which jettisoned cargo appears. Without this hardpoint or `HP_bay_external` on the model, the cargo appears at the centre of the ship. |
-| `HP_bay_external` | cstr (whole value) | empty | Hardpoint towards which jettisoned cargo leaves the ship, starting from `HP_bay_surface`. |
-| `HP_tractor_source` | cstr (whole value) | `HpHeadlight` | Tractor beam origin hardpoint. |
-| `num_exhaust_nozzles` | int | 9 | Highest number of the hardpoints `HpEngine01`, `HpEngine02`, ... that the engine uses as nozzles. |
-| `hold_size` | float | 0.0 | Cargo capacity, in the units of the equipment key `volume`. |
-| `linear_drag` | float | 100.0 | Linear drag. |
-| `angular_drag` | float x3 (`[0]`,`[1]`,`[2]`) | 0.75, 0.75, 0.75 | Angular drag X, Y, Z. |
-| `steering_torque` | float x3 | 2000, 2000, 2000 | Steering torque X, Y, Z. |
-| `nudge_force` | float | 0.0 | Force with which the AI pushes the ship in any direction, for example to dodge. |
-| `strafe_force` | float | 0.0 | Strafe force. |
-| `strafe_power_usage` | float | 0.0 | Thruster energy per second that strafing uses. The ship stops strafing when its thruster energy is too low. |
-| `ids_info1`, `ids_info2`, `ids_info3` | int | 0 | Infocard texts of the ship dealer: description, names of the values and values. The game does not calculate the values. The guide [Adding a ship](../architecture/adding-a-ship.md#step-5-the-texts) has an example. |
-| `ship_class` | int | 0 | Ship class number; not validated. |
+| `inherit` | nickname | - | Copies the values of an earlier ship, see below. Write own values after this key, because it overwrites values before it. |
+| `bay_door_anim` | cstr (whole value) | empty | Animation script of the bay door. It is played when cargo is jettisoned. |
+| `HP_bay_surface` | cstr (whole value) | empty | Hardpoint at which jettisoned cargo appears. If the model does not have this hardpoint or `HP_bay_external`, cargo appears at the centre of the ship. |
+| `HP_bay_external` | cstr (whole value) | empty | Hardpoint towards which jettisoned cargo leaves the ship. Cargo starts at `HP_bay_surface`. |
+| `HP_tractor_source` | cstr (whole value) | `HpHeadlight` | Hardpoint at which the tractor beam starts. |
+| `num_exhaust_nozzles` | int | 9 | Maximum number of hardpoints `HpEngine01`, `HpEngine02`, ... that the engine uses as nozzles. |
+| `hold_size` | float | 0.0 | Cargo capacity, in units of the equipment key `volume`. |
+| `linear_drag` | float | 100.0 | Linear drag of the ship. A higher value lowers top speed. `linear_drag` of the engine is added. |
+| `angular_drag` | float x3 (`[0]`,`[1]`,`[2]`) | 0.75, 0.75, 0.75 | Angular drag of the ship about X, Y and Z. A higher value lowers turn rate. |
+| `steering_torque` | float x3 | 2000, 2000, 2000 | Torque with which the ship turns about X, Y and Z. A higher value gives a higher turn rate. |
+| `nudge_force` | float | 0.0 | Force with which AI pushes the ship in any direction, for example to dodge. |
+| `strafe_force` | float | 0.0 | Force with which the ship strafes. |
+| `strafe_power_usage` | float | 0.0 | Thruster energy per second that strafing uses. Ship stops strafing if it has too little. |
+| `ids_info1`, `ids_info2`, `ids_info3` | int | 0 | Infocard texts at the ship dealer: description, names of the values and values. Game does not calculate these values. Guide [Adding a ship](../architecture/adding-a-ship.md#step-5-the-texts) has an example. |
+| `ship_class` | int | 0 | Ship class number. Value is not checked. |
 | `nanobot_limit` | int | -1 | Maximum number of nanobots; -1 = not set. |
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. |
-| `max_bank_angle` | float, degrees | 0.0 | Values above 180 are clamped to 180, then converted to radians. Negative values are not clamped. |
-| `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Name of the ship type's voice line (stock `gcs_refer_shiparch_Liblf`). NPC and station messages that name the player's ship type play it. Read by `CCommReferrable::ReadCommINIData` ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
-| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Declares which hardpoints of the model accept equipment of that type (the "legal hardpoints"). One entry per line; repeated keys append new entries. `[0]` must be in the hardpoint-type table; an unknown name skips the line with an error line. Names from `[1]` on are read until the first empty parameter. |
+| `max_bank_angle` | float, degrees | 0.0 | Maximum angle to which the ship banks in a turn. Values above 180 count as 180. |
+| `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Voice line with the name of the ship type (stock example `gcs_refer_shiparch_Liblf`). NPCs and stations play it when a message names the type of the player's ship ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
+| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Hardpoints on which equipment of one type can be mounted. `[0]`: hardpoint type from the hardpoint-type table. `[1]` and later: hardpoints of the model, up to the first empty value. Repeated keys add hardpoints. A line with an unknown type is ignored and logged. |
 
 ### Ship `inherit`
 
@@ -88,13 +88,13 @@ Solar objects such as stations and jump gates accept `Root` and `EqObj` keys in 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `inherit` | nickname | - | Loader-level, as for ships but among the solars; a missing parent logs the same messages. Copies `Root` fields, docking spheres, collision groups, `destructible`, `solar_radius`, `toughness`, `open_anim`, `jump_out_hp`, `loadout`. |
-| `toughness` | int | 0 | Toughness rank (also used as the reputation rank of solar objects). |
-| `destructible` | bool | false | Solar can be destroyed. |
-| `open_anim` | cstr (whole value) | empty | Animation script that opens the solar. |
-| `loadout` | id (whole value) | 0 | Default `[Loadout]` nickname for instances of this solar (see [goods-loadouts-constants.md](goods-loadouts-constants.md)). |
-| `jump_out_hp` | cstr (whole value) | empty | Hardpoint ships jump out of. |
-| `solar_radius` | float | 500.0 | Radius of the physics sphere when the model is a `.sph` file (no physics body when not positive), minimum `atmosphere_range` of an instance, and the nav-map radius. |
+| `inherit` | nickname | - | Copies the values of an earlier solar: keys shared by all archetypes, docking spheres, collision groups, `destructible`, `solar_radius`, `toughness`, `open_anim`, `jump_out_hp` and `loadout`. Missing parent is logged. |
+| `toughness` | int | 0 | Toughness rank of the solar. It is also its rank for reputation. |
+| `destructible` | bool | false | `true`: solar can be destroyed. |
+| `open_anim` | cstr (whole value) | empty | Animation script that opens this solar. |
+| `loadout` | id (whole value) | 0 | Default `[Loadout]` of this solar (see [goods-loadouts-constants.md](goods-loadouts-constants.md)). |
+| `jump_out_hp` | cstr (whole value) | empty | Hardpoint at which ships leave a jump. |
+| `solar_radius` | float | 500.0 | Radius of the solar on nav map. It is also the minimum of `atmosphere_range`. For a `.sph` model it is the radius of the physics body. `0` or less: a `.sph` model has no physics body. |
 
 ## `[Asteroid]`, `[AsteroidMine]`, `[DynamicAsteroid]`
 
@@ -104,9 +104,9 @@ Source: [ArchetypeMisc.cpp](../../src/Game/Common/Archetypes/ArchetypeMisc.cpp).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `inherit` | nickname | - | Loader-level; copies `Root` fields plus `detect_radius`, `explosion_offset`, `recharge_time`; a missing parent logs the 'inherit' warning. Not available in `[DynamicAsteroid]`. |
+| `inherit` | nickname | - | Copies the values of an earlier record: keys shared by all archetypes (except nickname and model), `detect_radius`, `explosion_offset` and `recharge_time`. Missing parent is logged. Not available in `[DynamicAsteroid]`. |
 | `detect_radius` | float | 25.0 | Radius in metres within which a mine detects ships. |
-| `explosion_offset` | float | 0.0 | Distance in metres of the explosion effect from the centre of the mine. |
+| `explosion_offset` | float | 0.0 | Distance in metres between the explosion effect and the centre of the mine. |
 | `recharge_time` | float | 1000.0 | Seconds until a mine can explode again. |
 
 ## `[CollisionGroup]` (after `[Ship]` or `[Solar]`)
@@ -115,25 +115,25 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `obj` | cstr (whole value) | empty | Name of the model part (CMP object name). For a ship a name that the model does not have gives an error line when the ship appears. |
-| `type` | group-type name (whole value) | 1 | Case-insensitive; names and values: `Fin` 0x2, `Top_Fin` 0x4, `Port_Fin` 0x8, `Starboard_Fin` 0x10, `Port_Wing` 0x20, `Starboard_Wing` 0x40, `Middle_Wing` 0x80, `Engine` 0x100, `Port_Engine` 0x200, `Middle_Engine` 0x400, `Starboard_Engine` 0x800, `Top_Engine` 0x1000, `Bottom_Engine` 0x2000, `Spoiler` 0x4000, `Tail` 0x8000, `Port_Side_Panel` 0x10000, `Starboard_Side_Panel` 0x20000, `Port_Arm` 0x40000, `Starboard_Arm` 0x80000. Any other value gives 1 without a message. |
+| `obj` | cstr (whole value) | empty | Name of the part in the model (CMP object name). If the model of a ship does not have this name, an error is logged when the ship appears. |
+| `type` | group-type name (whole value) | 1 | Kind of ship part (case-insensitive). Names and values: `Fin` 0x2, `Top_Fin` 0x4, `Port_Fin` 0x8, `Starboard_Fin` 0x10, `Port_Wing` 0x20, `Starboard_Wing` 0x40, `Middle_Wing` 0x80, `Engine` 0x100, `Port_Engine` 0x200, `Middle_Engine` 0x400, `Starboard_Engine` 0x800, `Top_Engine` 0x1000, `Bottom_Engine` 0x2000, `Spoiler` 0x4000, `Tail` 0x8000, `Port_Side_Panel` 0x10000, `Starboard_Side_Panel` 0x20000, `Port_Arm` 0x40000, `Starboard_Arm` 0x80000. Any other name gives 1 without a message. |
 | `hit_pts` | int | 0 | Hit points of the part. |
-| `separable` | none | false | Presence alone makes the part separable; any value is ignored. |
-| `destroy_parent` | bool, optional | false | `destroy_parent` with no value means true; with a value it is parsed as a bool. |
-| `root_health_proxy` | bool | false | Damage to the part is also applied to the hull. |
-| `parent_impulse` | float | 0.0 | Impulse on the ship or solar when the part breaks off. |
-| `child_impulse` | float | 0.0 | Impulse on the detached part. |
+| `separable` | none | false | Part can break off. Value is ignored: `separable = false` also makes the part separable. |
+| `destroy_parent` | bool, optional | false | `true`: ship or solar is destroyed when this part is destroyed. `destroy_parent` without a value also means `true`. |
+| `root_health_proxy` | bool | false | `true`: damage to this part also damages the hull. |
+| `parent_impulse` | float | 0.0 | Impulse on the ship or solar when this part breaks off. |
+| `child_impulse` | float | 0.0 | Impulse on this part when it breaks off. |
 | `mass` | float | 1.0 | Mass of the part. |
-| `rotation_inertia` | float x3 | none | Inertia X, Y, Z. |
-| `separation_explosion` | id (whole value) | 0 | Explosion when the part separates. An unknown name gives an error line at the start. |
-| `debris_type` | id (whole value) | 0 | Debris archetype of the part. |
-| `dmg_hp` | cstr (whole value) | - | Hardpoint of the ship or solar at which the model of `dmg_obj` is attached when the part breaks off. **Pairs with `dmg_obj`** (see below). Only for a `separable` part. |
-| `dmg_obj` | id (whole value) | - | Nickname of a `[Simple]` record, the cap that covers the break on the ship or solar. |
-| `group_dmg_hp` | cstr (whole value) | - | As `dmg_hp`, a hardpoint of the part that breaks off. |
-| `group_dmg_obj` | id (whole value) | - | As `dmg_obj`, the cap on the part that breaks off. |
-| `explosion_resistance` | float | 1.0 | Scale of explosion damage. |
-| `fuse` | `[0]` fuse id, `[1]` float, `[2]` float | none | Group damage fuse, repeated keys append; same parameter semantics as the object-level `fuse` above. |
-| `linked_equip` | `[0]` equipment-kind name, `[1]` float | none | When the part is destroyed, all mounted equipment of the kind `[0]` takes damage of `[1]` × its maximum hit points. `shield` only logs an error. `[0]` (case-insensitive): `scanner` 0x80000, `engine` 0x20000, `weapon` 0x80, `shield` 0x100, `thruster` 0x400, `power` 0x40000, `light` 0x1, `tractor` 0x100000, `attached_fx` 0x2, `internal_fx` 0x400000, `tradelane` 0x800000, `repairdroid` 0x200000, `cloaking_device` 0x1000, `armor` 0x1000000; any other value has no effect. |
+| `rotation_inertia` | float x3 | none | Moment of inertia of the part about X, Y and Z. |
+| `separation_explosion` | id (whole value) | 0 | Explosion when this part breaks off. An unknown name logs an error at start. |
+| `debris_type` | id (whole value) | 0 | Debris archetype of this part. |
+| `dmg_hp` | cstr (whole value) | - | Hardpoint of the ship or solar where the model of `dmg_obj` appears when this part breaks off. **Belongs together with `dmg_obj`** (see below). It works only for a `separable` part. |
+| `dmg_obj` | id (whole value) | - | Nickname of the `[Simple]` record that covers the break on the ship or solar. |
+| `group_dmg_hp` | cstr (whole value) | - | Hardpoint of the broken-off part where the model of `group_dmg_obj` appears. |
+| `group_dmg_obj` | id (whole value) | - | Nickname of the `[Simple]` record that covers the break on the broken-off part. |
+| `explosion_resistance` | float | 1.0 | Factor for explosion damage that this part takes. `0.5` halves the damage. |
+| `fuse` | `[0]` fuse id, `[1]` float, `[2]` float | none | Fuse that is lit when this part is damaged. Its values are those of `fuse` for the whole object. Repeated keys add fuses. |
+| `linked_equip` | `[0]` equipment-kind name, `[1]` float | none | Equipment that is damaged when this part is destroyed. `[0]`: kind of equipment. `[1]`: damage as a share of its maximum hit points. All mounted equipment of this kind is damaged. Kinds (case-insensitive): `scanner` 0x80000, `engine` 0x20000, `weapon` 0x80, `shield` 0x100, `thruster` 0x400, `power` 0x40000, `light` 0x1, `tractor` 0x100000, `attached_fx` 0x2, `internal_fx` 0x400000, `tradelane` 0x800000, `repairdroid` 0x200000, `cloaking_device` 0x1000, `armor` 0x1000000. `shield` only logs an error. Any other name has no effect. |
 
 **Pairing damage entries.** Either key fills its slot in the last pair if available, or starts a new pair. If a pair is incomplete at the end of the section, the loader **discards the entire list** and logs "Unmatched dmg_obj or dmg_hp values for Group[%s]. No damage objects will be attached." It checks the `group_dmg_*` list separately using the corresponding warning.
 
@@ -149,8 +149,8 @@ Read by `LoadCubeSection`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `xaxis_rotation`, `yaxis_rotation`, `zaxis_rotation` | four floats, degrees (`[0]..[3]`) | 0, 90, 180, 270 | The four rotation angles a cube may be snapped to about that axis. All four are read (missing ones read as 0). |
-| `asteroid` | `[0]` asteroid nickname, `[1]` x, `[2]` y, `[3]` z, `[4]` angle X, `[5]` angle Y, `[6]` angle Z, optional `[7]` flag | none | One rock placed in every cube; repeated keys add rocks. `[0]` must be a loaded `[Asteroid]` archetype; a line naming no archetype logs "[Cube] asteroid <name> names no asteroid archetype; the line is ignored" and is left out (the original faults). `[1]`-`[3]` are fractions of half the cube size and are clamped to [-1, 1]. `[4]`-`[6]` are rotation angles in degrees; if any of the three is missing the error "invalid rotation specified for an asteroid" is logged and all three are 0. `[7]` is compared exactly (case-sensitive): `mine` makes the rock a mine, `instant_kill` makes it kill on contact; any other text means neither. |
+| `xaxis_rotation`, `yaxis_rotation`, `zaxis_rotation` | four floats, degrees (`[0]..[3]`) | 0, 90, 180, 270 | Four rotation angles about that axis that a cube can have. Missing values count as 0. |
+| `asteroid` | `[0]` asteroid nickname, `[1]` x, `[2]` y, `[3]` z, `[4]` angle X, `[5]` angle Y, `[6]` angle Z, optional `[7]` flag | none | Rock placed in every cube. Repeated keys add rocks. `[0]`: loaded `[Asteroid]` archetype. A line with an unknown archetype is ignored and logged (the original crashes). `[1]` to `[3]`: position as fractions of half the cube size, limited to the range from -1 to 1. `[4]` to `[6]`: rotation in degrees. If one of these three is missing, all three are 0 and an error is logged. `[7]`: `mine` makes the rock a mine, `instant_kill` makes it kill on contact. This word is case-sensitive, and any other text has no effect. |
 
 ### `[Exclusion Zones]`
 
@@ -160,11 +160,11 @@ Read by `LoadExclusionZonesSection`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `exclusion` | zone nickname (`str[0]`) | none | A zone of the same system excluded from the field. A missing zone logs "AsteroidField linked to missing Exclusion Zone (%s)". |
-| `exclude_billboards` | int (truncated float) | not set | A value greater than 0 excludes billboards in the zone. |
-| `billboard_count` | int (truncated float) | not set | If greater than 0, billboard count inside the zone. |
-| `exclude_dynamic_asteroids` | int (truncated float) | not set | If greater than 0 **and** the zone is a sphere or ellipsoid, dynamic asteroids are excluded in the zone. |
-| `empty_cube_frequency` | float | not set | Share of empty cubes inside the zone; negative values are ignored. |
+| `exclusion` | zone nickname (`str[0]`) | none | Zone of the same system that is excluded from the field. Missing zone logs "AsteroidField linked to missing Exclusion Zone (%s)". |
+| `exclude_billboards` | int (truncated float) | not set | Greater than 0: no billboards in this zone. |
+| `billboard_count` | int (truncated float) | not set | Number of billboards inside this zone, if greater than 0. |
+| `exclude_dynamic_asteroids` | int (truncated float) | not set | Greater than 0: no dynamic asteroids in this zone. It works only if the zone is a sphere or an ellipsoid. |
+| `empty_cube_frequency` | float | not set | Share of empty cubes inside this zone. Negative values are ignored. |
 
 ### `[LootableZone]`
 
@@ -176,8 +176,8 @@ Read by `LoadLootableZoneSection`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `dynamic_loot_container` | id (`str[0]`) | 0 | Loot crate archetype. |
-| `dynamic_loot_commodity` | id (`str[0]`) | 0 | Commodity archetype. |
-| `zone` | zone nickname (`str[0]`) | field's own zone | Zone the entry belongs to; a later `zone` line replaces an earlier one (an unknown name gives none). |
-| `dynamic_loot_count` | int `[0]` min, int `[1]` max | 1, 1 | Both raised to at least 1; if max < min then min is set to max. |
-| `dynamic_loot_difficulty` | int | 1 | Clamped to 1..100. |
+| `dynamic_loot_container` | id (`str[0]`) | 0 | Loot crate archetype that destroyed dynamic asteroids drop. |
+| `dynamic_loot_commodity` | id (`str[0]`) | 0 | Commodity inside the crate that destroyed dynamic asteroids drop. |
+| `zone` | zone nickname (`str[0]`) | field's own zone | Zone this entry belongs to. Later `zone` line replaces an earlier one. With an unknown name the field's own zone is used. |
+| `dynamic_loot_count` | int `[0]` min, int `[1]` max | 1, 1 | Units of the commodity in one crate: minimum and maximum. Values below 1 count as 1. A minimum above the maximum counts as the maximum. |
+| `dynamic_loot_difficulty` | int | 1 | Rarity of dynamic asteroid loot: on average, one of this many asteroids shot by the player drops a crate. Values are limited to the range from 1 to 100. |

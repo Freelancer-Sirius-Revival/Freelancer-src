@@ -48,6 +48,7 @@ Changes since 1.2
   - The last 12 commands of the key map in Options could not be reached (1.2).
 - **Reference on the website.** A new section lists all 3,826 types of the source code, and the sections and keys of 83 data files with type, default and effect. Both have a search.
   Five guides show a first mod step by step: a gun, a ship, NPC patrols, a system and a base.
+- **Clearer explanations.** The texts of all settings in `decomp_extended.ini` and of the keys in the INI reference are easier to read, and wrong ones are corrected.
 
 ## Multiplayer
 

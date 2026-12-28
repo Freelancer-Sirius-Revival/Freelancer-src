@@ -19,9 +19,9 @@ namespace
     const DecompExtended::Key SHIP_MOTION_KEYS[] = {
         DecompExtended::Bool("Cruise", "compensates_zone_drag", &s_CruiseCompensatesZoneDrag, true,
                            DecompExtended::SIDE_MUST_MATCH,
-                           "On: the cruise force grows with a zone's drag_modifier, so cruise "
-                           "speed is the same in every zone. Off: cruise is slower in zones of "
-                           "higher drag."),
+                           "Cruise speed is the same in every zone, because the cruise force "
+                           "grows with drag_modifier of the zone. false: cruise is slower in "
+                           "zones with more drag."),
     };
 
     DecompExtended::Registration s_ShipMotionKeysRegistration(SHIP_MOTION_KEYS);

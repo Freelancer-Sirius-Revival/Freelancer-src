@@ -37,14 +37,12 @@ namespace
         DecompExtended::Colour("Interface", "menu_button_text_colour",
                              &s_TextMsgButtonIdleAttrs.Packed, DecompExtended::Rgb(135, 195, 224),
                              DecompExtended::COLOUR_XRGB, DecompExtended::SIDE_CLIENT,
-                             "Start menu button text colour "
-                             "when the pointer is elsewhere."),
+                             "Text colour of main menu buttons while the mouse is not over them."),
         DecompExtended::Colour("Interface", "menu_button_disabled_text_colour",
                              &s_TextMsgButtonInactiveAttrs.Packed,
                              DecompExtended::Rgb(128, 128, 128), DecompExtended::COLOUR_XRGB,
                              DecompExtended::SIDE_CLIENT,
-                             "Text colour for disabled "
-                             "start menu buttons."),
+                             "Text colour of disabled main menu buttons."),
     };
 
     DecompExtended::Registration s_TextMsgButtonKeysRegistration(TEXT_MSG_BUTTON_KEYS);

@@ -22,12 +22,11 @@ namespace
     const DecompExtended::Key PILOT_KEYS[] = {
         DecompExtended::Bool("Fixes", "npc_loot_preference",
                              &g_FixNpcLootPreference, true, DecompExtended::SIDE_SERVER,
-                             "NPCs collect the loot that loot_preference of their pilot names, of the "
-                             "commodities only the scan_for_cargo goods of their faction if it has "
-                             "any. Off, as in the original, only words in upper case count, every "
-                             "pilot that wants any loot also takes equipment, and the goods of the "
-                             "faction do not count. The stock files name loot in lower case, so NPCs "
-                             "then collect nothing."),
+                             "NPCs collect only kinds of loot that loot_preference of their "
+                             "pilot allows. Commodities are limited to scan_for_cargo goods of "
+                             "their faction, if it has any. false: NPCs collect nothing, as in "
+                             "the original, because the original files write loot_preference in "
+                             "lower case and only upper case is recognised."),
     };
 
     DecompExtended::Registration s_PilotKeysRegistration(PILOT_KEYS);

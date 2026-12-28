@@ -21,9 +21,9 @@ namespace
     const DecompExtended::Key SHIP_TARGET_KEYS[] = {
         DecompExtended::Float("Targeting", "hostile_attitude", &s_HostileAttitude, -0.6f,
                             DecompExtended::SIDE_CLIENT, "attitude (-1 to 1)",
-                            "Highest attitude towards the player that the closest, next and "
-                            "previous enemy target keys count as an enemy. Multiplayer "
-                            "advantage: the keys also pick less hostile objects.")
+                            "Ships whose attitude towards the player is this value or lower count "
+                            "as enemies for the keys closest, next and previous enemy. "
+                            "Multiplayer advantage: these keys also select less hostile ships.")
             .Range(-1.0, 1.0),
     };
 

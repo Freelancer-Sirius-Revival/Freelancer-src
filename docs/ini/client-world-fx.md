@@ -25,8 +25,8 @@ Both header spellings run the same code.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `space_color` | byte x3 (`float[0..2]`) | `0, 0, 64` | RGB clear colour of space. |
-| `space_farclip` | float | 41000 (`[Space] default_draw_range` + 1000) | Far clip distance. Values below 1000 are raised to 1000; the draw range becomes the value minus 1000. |
+| `space_color` | byte x3 (`float[0..2]`) | `0, 0, 64` | Background colour of space: red, green, blue, 0 to 255. |
+| `space_farclip` | float | 41000 (`[Space] default_draw_range` + 1000) | Draw distance in space, in metres: objects are drawn up to 1,000 m less than this value. Minimum 1,000. |
 
 The same section is also parsed by Common and Content (see [world-data.md](world-data.md)).
 
@@ -35,9 +35,9 @@ The same section is also parsed by Common and Content (see [world-data.md](world
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `space` | id (`str`) | 0 | Nickname of the music track for ordinary flight. |
-| `danger` | id (`str`) | 0 (silence) | Track played while the player ship's scanner lists an object hostile to the player and no battle music runs. The scanner is checked every 2 seconds. |
+| `danger` | id (`str`) | 0 (silence) | Music while a hostile object is on the scanner of the player's ship and no battle music plays. The scanner is checked every 2 seconds. |
 | `battle` | id (`str`) | 0 (silence) | Track played when the player damages a hostile object, a hostile object damages the player, or the player targets a hostile object. It plays for at least [`MUSIC_CROSS_FADE_DELAY`](goods-loadouts-constants.md#constants) seconds (default 30) after the last such event. |
-| `explore` | (value unused) | - | Obsolete. Logs the warning "explore music is obsolete in system file %s, valid types are space, danger and battle". |
+| `explore` | (value unused) | - | No effect. Use `space`, `danger` or `battle`. It logs the warning "explore music is obsolete in system file %s, valid types are space, danger and battle". |
 
 The three ids are zeroed each time a system is entered and are given to the music state machine; a scripted override takes precedence, and a zone with a `music` key (zone property mask 0x400000) at the player's position replaces the `space` track. The nicknames are sound-archetype nicknames (see [client-audio-misc.md](client-audio-misc.md)); their existence is not checked at load time.
 
@@ -47,13 +47,13 @@ Pins archetypes and sounds so they are resident before the player arrives. The s
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `snd` | id (`str`) | - | Sound nickname to preload (client sound archetype). |
-| `voice` | id (`str[0]`), id (`str[1]`) | - | `voice = <voice nickname>, <message nickname>`. A voice that does not exist logs "Voice %s is invalid"; a message that does not exist in that voice logs "Voice message %s is invalid for voice %s". |
-| `ship` | id (`str`) | - | Ship archetype nickname. |
-| `equipment` | id (`str`) | - | Equipment archetype nickname. |
-| `simple` | id (`str`) | - | Simple (explosion/debris) archetype nickname. |
-| `solar` | id (`str`) | - | Solar archetype nickname. |
-| `asteroid` | id (`str`) | - | Asteroid archetype nickname. |
+| `snd` | id (`str`) | - | Sound to preload: its nickname. |
+| `voice` | id (`str[0]`), id (`str[1]`) | - | Voice line to preload: `voice = <voice nickname>, <message nickname>`. An unknown voice logs "Voice %s is invalid". An unknown message logs "Voice message %s is invalid for voice %s". |
+| `ship` | id (`str`) | - | Ship archetype to preload: its nickname. |
+| `equipment` | id (`str`) | - | Equipment archetype to preload: its nickname. |
+| `simple` | id (`str`) | - | Simple archetype (explosion or debris) to preload: its nickname. |
+| `solar` | id (`str`) | - | Solar archetype to preload: its nickname. |
+| `asteroid` | id (`str`) | - | Asteroid archetype to preload: its nickname. |
 
 Any other key logs the warning "unknown (or old-style) preload archetype (<line>)". A name that is not a known archetype of that kind logs "Failed to preload archetype". Names are looked up in what the archetype files have already loaded ([archetypes-and-equipment.md](archetypes-and-equipment.md)).
 
@@ -61,7 +61,7 @@ Any other key logs the warning "unknown (or old-style) preload archetype (<line>
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `color` | byte x3 (`float[0..2]`) | `0, 0, 0` | System ambient light RGB. The renderer adds the user's ambient game option (clamped at 255). |
+| `color` | byte x3 (`float[0..2]`) | `0, 0, 0` | Ambient light of the system: red, green, blue, 0 to 255. The player's ambient setting is added, up to 255. |
 
 ### 1.5 `[Background]` (star sphere meshes)
 
@@ -69,10 +69,10 @@ At the start of each `[Background]` section all three layer names are reset to t
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nebulae` | str (whole value) | empty | Nebula layer (layer 0). |
-| `basic_stars` | str (whole value) | empty | Basic star layer (layer 1). |
-| `complex_stars` | str (whole value) | empty | Complex star layer (layer 2). |
-| `file` | str (whole value) | empty | Alias: writes layer 2, exactly like `complex_stars`; the last of the two keys in the file wins. |
+| `nebulae` | str (whole value) | empty | Model of the nebulae in the background of the system. |
+| `basic_stars` | str (whole value) | empty | Model with the basic stars in the background of the system. |
+| `complex_stars` | str (whole value) | empty | Model with the complex stars in the background of the system. |
+| `file` | str (whole value) | empty | Another name of `complex_stars`. If both are set, the later key counts. |
 
 The [star sphere detail setting](../../src/Freelancer/Client/Space/Environment/StarSys.cpp) selects the visible layers.
 
@@ -89,7 +89,7 @@ The renderer draws basic stars first, then complex stars, then nebulae. When the
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `spacedust` | str (whole value) | empty | Name of the system-wide space dust effect, passed to `SpaceDustSetSystemDust`. (The zone-level `spacedust` key is read by Common, see [world-data.md](world-data.md).) |
+| `spacedust` | str (whole value) | empty | Space dust effect of the whole system. `spacedust` of a zone sets it for that zone ([world-data.md](world-data.md)). |
 
 ### 1.7 `[LightSource]`
 
@@ -97,15 +97,15 @@ Each `[LightSource]` section creates one game light, reads its keys with `CEngin
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `type` | enum, one word | none (-1) | `AMBIENT`, `POINT`, `CONE` or `DIRECTIONAL` (case-insensitive). No key sets the angle of a `CONE` light, which stays 0, so use `POINT` or `DIRECTIONAL`. Anything else logs the error "invalid [LightSource] type = '%s'" and sets type -1. Set it before `pos`/`direction`: those keys behave differently per type. |
-| `pos` | number x3 | `0, 0, 0` | Light position. The Z axis is negated for the Direct3D copy; for `DIRECTIONAL` lights only the stored position changes. |
-| `range` | number | 0 | `Range` in metres of the Direct3D light: a point or cone light does not light vertices farther away than this. |
-| `color` | number x3 | `1, 1, 1` | RGB in 0..255; clamped to 0..255 per channel and stored in whole 1/255 steps. |
-| `attenuation` | number x3 | `0, 1, 0` | The Direct3D `Attenuation0`, `Attenuation1` and `Attenuation2` of the light: at distance d the light is scaled by 1 / (a0 + a1*d + a2*d^2). |
-| `direction` | number x3 | none | Direction vector, normalised on read. `0, 0, 0` is left out with an error line. Ignored for the Direct3D copy of `POINT` lights. |
-| `ambient_curve` | str (whole value) | none | Name of a graph (from `igraph.ini`, `[Data] igraph`) stored as the light's ambient curve. An unknown name shows a message box "Error: unknown graph name". |
-| `atten_curve` | graph name (`str[0]`), optional type (`str[1]`) | none | `atten_curve = <graph>[, <type>]`. The optional second parameter is a light type (same words as `type`) applied first. The graph becomes the distance falloff curve (evaluated over `0..range`); on an `AMBIENT` light it is stored as the ambient curve instead. Unknown graph: message box. |
-| `color_curve` | graph name (`str[0]`), number (`[1]`) | none | `color_curve = <graph>, <period seconds>`: the graph's colour multiplies the light colour over time; the time wraps at the period. Unknown graph: message box. |
+| `type` | enum, one word | none (-1) | Type of light: `AMBIENT`, `POINT`, `CONE` or `DIRECTIONAL`. Upper and lower case do not matter. Do not use `CONE`, because no key sets its angle, which stays 0. Any other word logs "invalid [LightSource] type = '%s'". Write `type` before `pos` and `direction`, because they work differently for each type. |
+| `pos` | number x3 | `0, 0, 0` | Position of the light. For a `DIRECTIONAL` light it matters only with a curve. |
+| `range` | number | 0 | Range of the light in metres. A point or cone light does not light anything farther away. |
+| `color` | number x3 | `1, 1, 1` | Colour of the light: red, green, blue. Clamped to `0..255`. |
+| `attenuation` | number x3 | `0, 1, 0` | How the light gets weaker with distance: values a0, a1, a2. At distance d, the brightness is divided by a0 + a1*d + a2*d^2. |
+| `direction` | number x3 | none | Direction in which the light shines. The length does not matter, but `0, 0, 0` is ignored and logged. A `POINT` light does not use it. |
+| `ambient_curve` | str (whole value) | none | Brightness of an `AMBIENT` light over distance: name of a graph from `igraph.ini` (`[Data] igraph`). An unknown name shows a message box "Error: unknown graph name". |
+| `atten_curve` | graph name (`str[0]`), optional type (`str[1]`) | none | Brightness of the light over distance, from 0 to `range`: `atten_curve = <graph>[, <type>]`. `<type>` is optional and sets `type` too. For an `AMBIENT` light this is the same as `ambient_curve`. An unknown graph shows a message box. |
+| `color_curve` | graph name (`str[0]`), number (`[1]`) | none | Colour of the light over time: `color_curve = <graph>, <period seconds>`. The colour of the graph is multiplied by the colour of the light and starts again after each period. An unknown graph shows a message box. |
 
 Graph names are defined by `[IGraph]` sections of `igraph.ini` (see [client-audio-misc.md](client-audio-misc.md#8-graph-library-igraph)).
 
@@ -123,8 +123,8 @@ The client reads the visual keys `ring`, `burn_color`, `dock_script`, `jump_effe
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `file` | str (whole value), max 255 chars | empty | Asteroid field INI (section 3), data-path relative. |
-| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone of this system that the field fills. The last `file` and the last `zone` of the section are used, so one section creates exactly one field. |
+| `file` | str (whole value), max 255 chars | empty | INI file of the asteroid field. The path is relative to the Data directory. |
+| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone in this system that the field fills. Write one `[Asteroids]` section per field, because only the last `file` and `zone` of a section count. |
 
 A zone that does not exist logs the error "AsteroidField (%s) linked to missing Zone (%s)" and the field is not loaded. The server and Common read the same section ([server.md](server.md), [world-data.md](world-data.md)).
 
@@ -132,8 +132,8 @@ A zone that does not exist logs the error "AsteroidField (%s) linked to missing 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `file` | str (whole value), max 255 chars | - | Nebula INI (section 4), data-path relative. The last `file` of the section counts. A section without `file` has no effect. |
-| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone that bounds the nebula (last occurrence wins). If the system has no such zone, the nebula is left out with an error line. |
+| `file` | str (whole value), max 255 chars | - | INI file of the nebula. The path is relative to the Data directory. If the key is repeated, the last one counts. A section without `file` has no effect. |
+| `zone` | str (whole value), max 63 chars | empty | Nickname of the zone that the nebula fills. If the key is repeated, the last one counts. If the system has no such zone, the nebula is left out and an error is logged. |
 
 Example (synthetic):
 
@@ -159,17 +159,17 @@ Selected by the `star =` nickname of the object.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. |
+| `nickname` | str (whole value) | - | Nickname of the star. `star` of an `[Object]` names it. |
 | `radius` | float | 1000 | Radius of the star in metres. |
-| `star_glow` | str (whole value) | built-in glow | Nickname of a `[star_glow]` block (outer glow billboard). Applied once: after one succeeds, later `star_glow` keys are ignored; a failed lookup can be retried by a later key. |
-| `star_center` | str (whole value) | none | Nickname of a `[star_glow]` block used as the bright centre. Every occurrence replaces the previous one; a failed lookup leaves no centre. |
-| `lens_glow` | str (whole value) | built-in body | Nickname of a `[lens_glow]` block (corona/body). Applied once, as for `star_glow`. |
-| `lens_flare` | str (whole value) | empty flare | Nickname of a `[lens_flare]` block. Applied once. |
-| `spines` | str (whole value) | empty | Nickname of a `[spines]` block. Applied once. |
-| `intensity_fade_in` | float | 1.0 | Seconds for the star to fade in; exactly 0 is replaced by 1e-7. |
-| `intensity_fade_out` | float | 1.0 | Seconds to fade out; exactly 0 becomes 1e-7. |
-| `zone_occlusion_fade_in` | float | 2.0 | Fade-in time in seconds of the sun's zone occlusion. The original stores it in the intensity fade-in field, so its zone occlusion stays at 2.0 (CB-025 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). Exactly 0 is replaced by 1e-7. |
-| `zone_occlusion_fade_out` | float | 2.0 | The same for the fade-out field. |
+| `star_glow` | str (whole value) | built-in glow | Outer glow of the star: nickname of a `[star_glow]` block. If the key is repeated, the first one with a known nickname counts. |
+| `star_center` | str (whole value) | none | Bright centre of the star: nickname of a `[star_glow]` block. If the key is repeated, the last one counts. If its nickname is unknown, the star has no centre. |
+| `lens_glow` | str (whole value) | built-in body | Corona of the star: nickname of a `[lens_glow]` block. If the key is repeated, the first one with a known nickname counts. |
+| `lens_flare` | str (whole value) | empty flare | Lens flare of the star: nickname of a `[lens_flare]` block. If the key is repeated, the first one with a known nickname counts. |
+| `spines` | str (whole value) | empty | Spines (rays) of the star: nickname of a `[spines]` block. If the key is repeated, the first one with a known nickname counts. |
+| `intensity_fade_in` | float | 1.0 | Seconds in which the lens flare and the spines come back when nothing covers the star any more. `0`: at once. |
+| `intensity_fade_out` | float | 1.0 | Seconds in which the lens flare and the spines fade when an object covers the star. `0`: at once. |
+| `zone_occlusion_fade_in` | float | 2.0 | Seconds in which the glare of the star comes back after a nebula, an asteroid field or a trade lane has hidden it. `0`: at once. Original: always 2 seconds, because it stores this value as `intensity_fade_in` (CB-025 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). |
+| `zone_occlusion_fade_out` | float | 2.0 | Seconds in which the glare of the star fades when a nebula, an asteroid field or a trade lane hides it. `0`: at once. Original: always 2 seconds. |
 
 ### 2.2 `[star_glow]`
 
@@ -177,12 +177,12 @@ Used for both `star_glow` and `star_center`. Colours are plain floats (0..1), no
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | str (whole value) | - | Record key (see lookup rule). |
-| `shape` | str (whole value), max 31 chars | empty | Shape name in the StarArch shape library. |
+| `nickname` | str (whole value) | - | Nickname of this block. `star_glow` and `star_center` of a `[star]` name it. |
+| `shape` | str (whole value), max 31 chars | empty | Texture of the glow: name of a shape in `solar\StarArch.ini`. |
 | `scale` | float | 1.0 | Size multiplier (times the star radius). |
 | `inner_color` | float x3 | `1, 1, 1` | Colour at the centre of the billboard. |
 | `outer_color` | float x3 | `1, 1, 1` | Colour at the rim. |
-| `alpha` | float | 1.0 | Not used. The billboard alpha is 1 in the normal draw and `[NebulaLight] sun_burnthrough_intensity` * inside fade through a nebula (`StarGlowDesc::DrawBillboard`). |
+| `alpha` | float | 1.0 | No effect. Alpha is 1. Inside a nebula, `[NebulaLight] sun_burnthrough_intensity` sets it. |
 
 ### 2.3 `[lens_glow]`
 
@@ -190,15 +190,15 @@ Used for both `star_glow` and `star_center`. Colours are plain floats (0..1), no
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. |
-| `shape` | str (whole value), max 31 chars | empty | Shape name in the StarArch shape library, the texture of the corona drawn around the star on screen. It is blended additively. When the name is not found, a warning is logged and no corona is drawn. |
-| `radius_scale` | float | 2.0 | Corona size relative to the star's on-screen size (multiplies the star's pixel scale). |
-| `inner_color` | float x3 | `1, 1, 1` | Red, green, blue (0..1) of the corona's centre vertex. The interior ring takes a mix of this and `outer_color` (`interior_tween`). |
-| `outer_color` | float x3 | `1, 1, 1` | Red, green, blue (0..1) of the corona's outer ring vertices. The colour is blended towards `inner_color` across the corona. |
-| `glow_fade_in_seconds` | float | 0.25 | Seconds a corona sample takes to rise from 0 to full alpha when the occlusion in front of it clears (`SunEffectBody::UpdateOcclusion`, step `dt / glow_fade_in_seconds`). |
-| `glow_fade_out_seconds` | float | 0.25 | Seconds a corona sample takes to fall from full alpha to 0 when it becomes occluded. |
-| `interior_tween` | float | 0.5 | Blend factor between the inner and outer colour for the interior slots; also the inner/outer radius fraction of the interior ring. Not validated. |
-| `interior_ray_tween` | float | 1.0 | Scale applied to the on-screen offsets of the outer corona points (used from detail level 3). Not validated. |
+| `nickname` | str (whole value) | - | Nickname of this block. `lens_glow` of a `[star]` names it. |
+| `shape` | str (whole value), max 31 chars | empty | Texture of the corona around the star: name of a shape in `solar\StarArch.ini`. It brightens what is behind it. An unknown name logs a warning, and no corona is drawn. |
+| `radius_scale` | float | 2.0 | Size of the corona relative to the star on the screen. |
+| `inner_color` | float x3 | `1, 1, 1` | Colour of the corona at its centre: red, green, blue, 0 to 1. `interior_tween` sets how it changes to `outer_color`. |
+| `outer_color` | float x3 | `1, 1, 1` | Colour of the corona at its rim: red, green, blue, 0 to 1. |
+| `glow_fade_in_seconds` | float | 0.25 | Seconds in which a part of the corona comes back when nothing covers it any more. |
+| `glow_fade_out_seconds` | float | 0.25 | Seconds in which a part of the corona fades out when an object covers it. |
+| `interior_tween` | float | 0.5 | Position and colour of a ring between the centre and the rim of the corona. `0.5`: ring lies halfway and has an even mix of `inner_color` and `outer_color`. Higher values move it, and its colour, towards the rim. The value is not checked. |
+| `interior_ray_tween` | float | 1.0 | Factor for the distance from the centre at which the game tests if the inner ring of the corona is covered. `1.0`: at the ring itself. Used from detail level 3. The value is not checked. |
 | `max_LOD` | float, converted to unsigned | 5 | Highest corona detail level; the active level is also lowered by the `SunEffect` performance setting. A negative value counts as 0. |
 
 ### 2.4 `[lens_flare]`
@@ -207,11 +207,11 @@ Used for both `star_glow` and `star_center`. Colours are plain floats (0..1), no
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. |
-| `bead` | float x6 | - | One flare bead per key (repeatable). Value 0: position on the line from the star (0) through the screen centre. Value 1: half the size of the bead as a factor of the star's on-screen radius. Values 2–4: red, green, blue (0..1). Value 5: alpha (0..1). |
-| `min_radius` | float | 5.0 | Lower limit in pixels of the star's on-screen radius from which the bead sizes are computed. A distant star keeps flare beads of at least this base size. |
-| `max_radius` | float | 800 | Upper limit in pixels of the same radius, so the beads stop growing as the star comes closer. Not validated (a value below `min_radius` makes `max_radius` win). |
-| `shape` | str (whole value), max 31 chars | empty | Shape name of the bead texture. |
+| `nickname` | str (whole value) | - | Nickname of this block. `lens_flare` of a `[star]` names it. |
+| `bead` | float x6 | - | One bead of the flare. Repeatable. Value 0: position on the line from the star (0) through the screen centre. Value 1: half the size of the bead, relative to the star's radius on the screen. Values 2 to 4: red, green, blue, 0 to 1. Value 5: alpha, 0 to 1. |
+| `min_radius` | float | 5.0 | Smallest star radius on the screen, in pixels, for the size of the beads. Beads of a distant star do not get smaller than this radius gives. |
+| `max_radius` | float | 800 | Largest star radius on the screen, in pixels, for the size of the beads. The beads stop growing when the star comes closer. If `max_radius` is below `min_radius`, only `max_radius` counts. |
+| `shape` | str (whole value), max 31 chars | empty | Texture of the beads: name of a shape in `solar\StarArch.ini`. |
 
 ### 2.5 `[spines]`
 
@@ -219,12 +219,12 @@ Used for both `star_glow` and `star_center`. Colours are plain floats (0..1), no
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | str (whole value) | - | Record key. |
-| `radius_scale` | float | 1.0 | Multiplier applied to the first two numbers of every spine after the block is read. |
-| `shape` | str (whole value), max 31 chars | empty | Shape name. |
-| `min_radius` | float | 1.0 | Lower limit in pixels of the star's on-screen radius from which the spine lengths and widths are computed. |
-| `max_radius` | float | 1000 | Upper limit in pixels of the same radius, so the spines stop growing as the star comes closer. Not validated (a value below `min_radius` makes `max_radius` win). |
-| `spine` | float x9 | - | One spine per key (repeatable). Values 0 and 1: length and width as factors of the star's on-screen radius. Values 2–4: red, green, blue (0..1) at the star. Values 5–7: the same at the tip. Value 8: alpha (0..1). The spines are spread evenly around a circle in file order (angle `2*pi*index/count`). |
+| `nickname` | str (whole value) | - | Nickname of this block. `spines` of a `[star]` names it. |
+| `radius_scale` | float | 1.0 | Factor for the length and width of every `spine`. |
+| `shape` | str (whole value), max 31 chars | empty | Texture of the spines: name of a shape in `solar\StarArch.ini`. |
+| `min_radius` | float | 1.0 | Smallest star radius on the screen, in pixels, for the length and width of the spines. |
+| `max_radius` | float | 1000 | Largest star radius on the screen, in pixels, for the length and width of the spines. The spines stop growing when the star comes closer. If `max_radius` is below `min_radius`, only `max_radius` counts. |
+| `spine` | float x9 | - | One spine. Repeatable; spines are spread evenly in a circle, in file order. Values 0 and 1: length and width, relative to the star's radius on the screen. Values 2 to 4: red, green, blue at the star, 0 to 1. Values 5 to 7: the same at the tip. Value 8: alpha, 0 to 1. |
 
 Example (synthetic):
 
@@ -260,7 +260,7 @@ The [client](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp) read
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `file` | str (whole value) | - | Shape-library INI for this field (`GetFullFilename`). Repeatable. |
+| `file` | str (whole value) | - | Shape library whose shapes this field can use: path of an INI file, relative to the Data directory. Repeatable. |
 
 ### 3.2 `[Field]`
 
@@ -268,17 +268,17 @@ The [client](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp) read
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `cube_size` | float, truncated to int | 250 | Edge length of one cube of the field; also passed to Common's field loader. |
-| `fill_dist` | float, truncated to int | 1200 | Distance around the camera in which cubes are populated; multiplied by the detail-slider scale before it is given to the common field. |
-| `LOD` | float, truncated to int | 0 | Level of detail forced on the asteroid meshes; clamped to `0..(lod count - 1)` of each mesh when applied. |
-| `tint_field` | float x3 (0..255) | `1, 1, 1` (after /255) | Sets **both** diffuse and ambient tint (each /255). |
-| `diffuse_color` | float x3 (0..255) | `1, 1, 1` | Diffuse tint only; later of `tint_field`/`diffuse_color` wins. |
-| `ambient_color` | float x3 (0..255) | `1, 1, 1` | Ambient tint only. |
-| `ambient_increase` | float x3, truncated to bytes | `0, 0, 0` | Extra ambient added to bands (each /255 when applied). |
-| `empty_cube_frequency` | float | 0 | Fraction of cubes left empty. The [server](server.md#asteroid-fields-on-the-server) uses the same fraction in multiplayer. |
-| `max_alpha` | float | 1.0 | Maximum alpha of the field's asteroids (the "full" alpha before fading). Not validated. |
-| `test_asteroid_placement` | presence only | off | The value is ignored. When present, the near-asteroid draw pass returns at once: the cube asteroids are not drawn (a placement-debug switch). |
-| `contains_fog_zone` | presence only | off | The value is ignored. When present and the camera is inside a nebula, the field's ambient pass takes its fog factor from that nebula. |
+| `cube_size` | float, truncated to int | 250 | Edge length in metres of the cubes that make up the field. |
+| `fill_dist` | float, truncated to int | 1200 | Distance in metres around the camera in which static asteroids are drawn. Asteroid detail option scales it. |
+| `LOD` | float, truncated to int | 0 | Fixed level of detail of asteroid models. `0`: most detailed. A value above the last level of a model selects its last level. |
+| `tint_field` | float x3 (0..255) | `1, 1, 1` (after /255) | Sets both `diffuse_color` and `ambient_color`, 0 to 255 per channel. If one of these keys follows later, it replaces its part. |
+| `diffuse_color` | float x3 (0..255) | `1, 1, 1` | Diffuse tint of asteroids. If `tint_field` is also set, the later key counts. |
+| `ambient_color` | float x3 (0..255) | `1, 1, 1` | Ambient tint of asteroids. If `tint_field` is also set, the later key counts. |
+| `ambient_increase` | float x3, truncated to bytes | `0, 0, 0` | Extra ambient light on asteroids and bands, 0 to 255 per channel. |
+| `empty_cube_frequency` | float | 0 | Fraction of cubes left empty. [Server](server.md#asteroid-fields-on-the-server) uses the same fraction in multiplayer. |
+| `max_alpha` | float | 1.0 | Largest alpha of asteroids, 0 to 1. Fading with distance lowers it. The value is not checked. |
+| `test_asteroid_placement` | presence only | off | For tests: with this key, static asteroids of the field are not drawn. Its value is ignored. |
+| `contains_fog_zone` | presence only | off | For a field inside a nebula: while the camera is in the nebula, its ambient light also applies to the asteroids. The value of this key is ignored. |
 
 ### 3.3 `[Band]` and `[ExclusionBand]`
 
@@ -286,18 +286,18 @@ A band is a ring of "spoke" meshes around the zone. `[Band]` (at most one is mea
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `shape` | str (whole value) | none | Shape name in the field's shape library. A name that is not found logs the shape-library warning and leaves no shape. |
-| `texture_aspect` | float | 1.0 (the stored value is the key times 1.15) | Aspect ratio of one spoke; the ring circumference is divided by `aspect * height` to get the number of ring points. |
-| `height` | float | 1000 | Height of a spoke. The four `fade` distances are multiplied by it when the band is built, and it is then halved for use. |
-| `offset_dist` | float | 0 | Distance mode: the ring radius is the zone size (per axis, X and Z) **minus** this value. Clears the percent mode. |
-| `offset_percent` | float | - | Percent mode: the ring radius is the zone size **times** this value (1.0 = the zone edge). The last of `offset_dist`/`offset_percent` in the section selects the mode. |
-| `color_shift` | float x3 | `1, 1, 1` | Red, green, blue multipliers of the `[Field]` `diffuse_color` and `ambient_color` for this band. Each product is capped at 1. The band's vertex colours are computed from the results when the band is lit. |
-| `fade` | float x4 | `1500, 2500, 100000, 130000` | Four distances a, b, c, d, **in units of the band `height`** (they are multiplied by it). A spoke is invisible nearer than `a`, fades in between `a` and `b`, is fully visible from `b` to `c`, fades out between `c` and `d` and is invisible beyond `d`. Not validated (ascending order is assumed). |
-| `vert_increase` | float, truncated to int | 1 | Multiplier of the number of ring points; values below 1 are raised to 1. |
-| `render_parts` | float, truncated to int | 1 | Number of parts the ring is split into for drawing; values below 1 are raised to 1 and the value is limited to half the number of ring points. |
+| `shape` | str (whole value) | none | Texture of the band: name of a shape in the shape library of the field. An unknown name logs a warning, and the band has no texture of its own. |
+| `texture_aspect` | float | 1.0 (the stored value is the key times 1.15) | Width of one repeat of the texture along the ring, relative to `height`. Larger values stretch the texture and give the ring fewer points. The game multiplies the value by 1.15. |
+| `height` | float | 1000 | Height of the band in metres. The `fade` distances are multiples of it. |
+| `offset_dist` | float | 0 | Ring radius as a distance: the ring lies this many metres inside the edge of the zone. If `offset_percent` is also set, the later key counts. |
+| `offset_percent` | float | - | Ring radius as a factor of the zone size. `1.0`: edge of the zone. If `offset_dist` is also set, the later key counts. |
+| `color_shift` | float x3 | `1, 1, 1` | Red, green and blue factors that the band applies to `diffuse_color` and `ambient_color` of `[Field]`. Products are capped at 1. |
+| `fade` | float x4 | `1500, 2500, 100000, 130000` | Four distances a, b, c, d from the camera, as multiples of `height`. The band fades in between a and b and fades out between c and d. It is invisible nearer than a and beyond d. Write the values in ascending order; they are not checked. |
+| `vert_increase` | float, truncated to int | 1 | Number of ring points per repeat of the texture. Higher values make the ring rounder. Minimum 1. |
+| `render_parts` | float, truncated to int | 1 | Number of parts into which the ring is split for drawing. Minimum 1, maximum half the number of ring points. |
 | `cull_mode` | float, truncated to int | 0 | Sides of the band mesh that are not drawn: 0 none, 1 the back, 2 the front. |
-| `ambient_intensity` | float | 1.0 | Multiplier of the ambient part of the band's lighting: the system ambient colour plus `ambient_increase`, times the tinted `ambient_color`, plus the ambient of nearby directional lights. Light from the directional lights is not scaled. The lit colour is capped at 1 per channel. Not validated. |
-| `zone` (`[ExclusionBand]` only) | str (whole value) | field zone | Zone nickname of the exclusion zone this band surrounds; repeatable, the last valid one wins. An unknown zone logs "Exband (exclusion zone band) linked to missing Zone (%s)". |
+| `ambient_intensity` | float | 1.0 | Brightness factor for ambient light on the band. Directional lights are not affected. The resulting colour is capped at 1 per channel. The value is not checked. |
+| `zone` (`[ExclusionBand]` only) | str (whole value) | field zone | `[ExclusionBand]`: nickname of the exclusion zone that the band surrounds. If the key is repeated, the last valid zone counts. An unknown zone logs "Exband (exclusion zone band) linked to missing Zone (%s)". |
 
 ### 3.4 `[AsteroidBillboards]`
 
@@ -305,13 +305,13 @@ Distant billboard rocks (`AsteroidBillboardBlock::ParseINI`). Read once; a later
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `shape` | str (whole value) | none | Shape name in the field's shape library. |
-| `count` | float, truncated to int | 100 | Number of billboard rocks. The field may raise it to the exclusion manager's maximum. |
-| `size` | float x2 | 500 / 100 | Minimum and maximum rock size. The two parameters are swapped when the second is smaller, so order does not matter. |
-| `start_dist` | float | 1500 | Nearest depth in metres of the billboard sphere ahead of the camera, times `0.75 + 0.25 * detail^2`. With that depth a, the sphere has radius r = a*tan 35 degrees / (1 - tan 35 degrees) and spans the depths a to a + 2r (`EnsureRocks`). The sphere is computed only for values above 0. |
-| `fade_dist_percent` | float | 0.3 | Width of the fade band inside the sphere surface as a fraction of the sphere radius: a billboard in the band fades out towards the surface. Beyond the sphere centre the band widens with depth to `(1 + fade_dist_percent) / 2` of the radius at the far edge (`FadeRock`). Clamped to `0..1`. |
-| `ambient_intensity` | float | 1.0 | Multiplier of the ambient part of the billboard lighting: the current scene ambient colour times the `[Field]` `ambient_color` (capped at 1) and `color_shift`. Light from nearby directional lights is not scaled. Not validated. |
-| `color_shift` | float x3 | `1, 1, 1` | Red, green, blue multipliers of the `[Field]` `diffuse_color` for the billboards (product capped at 1) and of their ambient light (not capped). |
+| `shape` | str (whole value) | none | Texture of the billboards: name of a shape in the shape library of the field. |
+| `count` | float, truncated to int | 100 | Number of billboard rocks. An exclusion zone with a larger `billboard_count` gets more rocks inside; the rest of the field does not change. |
+| `size` | float x2 | 500 / 100 | Minimum and maximum rock size. The order of the two values does not matter. |
+| `start_dist` | float | 1500 | Distance in metres from the camera to the nearest billboards. They fill a sphere ahead of the camera, which grows with this value: `1500` gives a sphere from 1,500 m to about 8,500 m. Lowest asteroid detail reduces the distance to 75%. The value must be above 0. |
+| `fade_dist_percent` | float | 0.3 | Width of the soft edge of the billboard sphere, as a fraction of its radius. Billboards in this edge fade out towards the surface. The edge gets wider in the far half of the sphere. Clamped to `0..1`. |
+| `ambient_intensity` | float | 1.0 | Brightness factor for ambient light on the billboards. Directional lights are not affected. The value is not checked. |
+| `color_shift` | float x3 | `1, 1, 1` | Red, green and blue factors that the billboards apply to `diffuse_color` of `[Field]`. They also change the ambient light on the billboards. |
 
 ### 3.5 `[DynamicAsteroids]`
 
@@ -319,14 +319,14 @@ Moving asteroids that are spawned around the camera (`CliDynamicAsteroid::ParseI
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `asteroid` | str[0] | none | Nickname of a `[DynamicAsteroid]` archetype ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md)). A miss logs the warning "dynamic asteroid archetype (%s) not found" and nothing is spawned. |
-| `count` | float, truncated to int | 10 | Number of simultaneously live asteroids; scaled by the asteroid detail setting (`count * scale + 0.5`, scale between 0.5 and 1) before use. |
-| `placement_radius` | float | 150 | Radius around the camera in which asteroids are placed; an inner radius of 70% of it is derived. |
-| `max_velocity` | float | 50 | Largest velocity per world axis in m/s that an asteroid gets each time it is placed. Each axis takes `u × abs(u) × max_velocity` with `u` uniform in -1..1, so low speeds are more frequent and the speed can reach about 1.73 × `max_velocity`. |
-| `max_angular_velocity` | float | 5 | Largest spin per axis of the asteroid's own frame in radians per second. Each axis takes a uniform value in `-max_angular_velocity..max_angular_velocity` each time the asteroid is placed. |
-| `color_shift` | float x3 | `1, 1, 1` | Per-channel multiplier of the field's `diffuse_color` and `ambient_color` for these asteroids, each product capped at 1 (`ApplyParentTints`). |
-| `zone` | str (whole value) | field zone | The field loader reads the spawn zone in a second pass. The last valid zone wins. Unknown names log "DynamicAsteroids, linked to missing Zone (%s)". Without a valid name, asteroids spawn in the field's own zone. |
-| `placement_offset` | float | - | Set in the original's files, not read. |
+| `asteroid` | str[0] | none | Nickname of a `[DynamicAsteroid]` archetype ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md)). An unknown nickname logs the warning "dynamic asteroid archetype (%s) not found", and no asteroids appear. |
+| `count` | float, truncated to int | 10 | Number of asteroids that exist at the same time. Asteroid detail option scales it by 0.5 to 1. |
+| `placement_radius` | float | 150 | Radius in metres of the area in which asteroids appear. Its centre is 0.7 times this distance ahead of the camera. |
+| `max_velocity` | float | 50 | Largest speed in m/s along each world axis. Each asteroid gets a random speed when it is placed; low speeds are more frequent. Total speed can reach about 1.73 times this value. |
+| `max_angular_velocity` | float | 5 | Largest spin about each axis of the asteroid, in radians per second. Each asteroid gets a random spin when it is placed. |
+| `color_shift` | float x3 | `1, 1, 1` | Red, green and blue factors that these asteroids apply to `diffuse_color` and `ambient_color` of the field. Products are capped at 1. |
+| `zone` | str (whole value) | field zone | Nickname of the zone in which asteroids appear. If the key is repeated, the last valid zone counts. An unknown zone logs "DynamicAsteroids, linked to missing Zone (%s)". Without a valid zone, asteroids appear in the zone of the field. |
+| `placement_offset` | float | - | No effect. The original's files contain this key, but the game does not read it. |
 
 Example (synthetic):
 
@@ -375,18 +375,18 @@ size = 300, 800
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `bit_radius` | float | 0 (no bits are drawn) | Half-width in metres of an exterior bit, a quad facing the camera. Each bit gets 1 ± `bit_radius_random_variation` times it, scaled down to 0.707 at Nebula detail 0 (`Rebuild`). A bit nearer to the camera than its half-width fades out (`DrawExteriorBits`). The key also sets the inward shift of `move_bit_percent`. |
-| `color` | float x3 (/255) | 255, 255, 255 | Colour that multiplies the texture of every exterior bit (`DrawExteriorBits`). The fill sheets use `[Fog] color` instead. |
-| `shape` | str (whole value) | - | Adds one shape (shape-library name). At most eight are kept, further `shape` keys are ignored. All bits use the texture of the first shape, each with the texture rectangle of its own shape (`DrawExteriorBits`). A shape that is not found logs an error, and the nebula then has no exterior bits, as it has without any `shape` key (`Rebuild`). |
-| `shape_weights` | float, one parameter per shape read so far | all 1.0 | Relative selection weight of each shape, normalised to sum 1 (`Rebuild`). Must come after the `shape` keys. |
-| `fill_shape` | str (whole value) | none | Texture of two fill sheets through the zone centre, coloured with `[Fog] color`. One sheet spans 1.15 times the longer horizontal zone extent, the other 1.15 times the vertical extent, and each turns about its axis to face the camera and fades out when viewed along that axis (`DrawFillSheets`). The sheets are drawn while the camera's inside fade is below 1. Without the key, or with a name that is not found, no sheets are drawn. |
-| `plane_slices` | float, truncated to int | 1 | Number of latitude rings of exterior bits (`Rebuild`). Two more bits are at the poles. 0 or less creates no bits. |
-| `min_bits` | float, truncated to int | 4 | Number of bits in the first and last ring. The rings in between step linearly to `max_bits`. Both counts are scaled by the Nebula detail option (0.35 at detail 0). |
+| `bit_radius` | float | 0 (no bits are drawn) | Size of the cloud pictures around the nebula ("exterior bits"): half their width in metres. Without this key none are drawn. Lowest Nebula detail makes them about 30% smaller. A picture fades out when the camera is nearer than its half-width. `move_bit_percent` is a multiple of this value. |
+| `color` | float x3 (/255) | 255, 255, 255 | Colour that multiplies the texture of the exterior bits. `fill_shape` uses `[Fog] color` instead. |
+| `shape` | str (whole value) | - | Shape for the exterior bits. Repeatable, at most eight; further keys are ignored. All shapes must be in the same texture as the first one, because only that texture is used. If a shape does not exist, or without this key, the nebula has no exterior bits. |
+| `shape_weights` | float, one parameter per shape read so far | all 1.0 | How often each shape is used, relative to the others. One value per `shape` key, in the same order. Write it after the `shape` keys. |
+| `fill_shape` | str (whole value) | none | Texture that fills the nebula when seen from outside, coloured with `[Fog] color`. It is drawn on two crossed sheets through the zone centre, slightly larger than the zone. Each sheet turns to the camera and fades out when seen along its axis. Fully inside the nebula they are not drawn. Without this key, or with an unknown name, there are no sheets. |
+| `plane_slices` | float, truncated to int | 1 | Number of rings of exterior bits between the two poles of the zone. One more bit is at each pole. `0` or less: no bits. |
+| `min_bits` | float, truncated to int | 4 | Number of bits in the first and last ring. Towards the middle ring the number rises evenly to `max_bits`. Lowest Nebula detail reduces both numbers to 35%. |
 | `max_bits` | float, truncated to int | 8 | Number of bits in the middle ring, and in the only ring when `plane_slices` is 1. |
-| `bit_radius_random_variation` | float | 0 | Relative random size variation v: each bit's half-width is a uniform 1 - v to 1 + v times `bit_radius` (`Rebuild`). Clamped to `0..0.9999`. |
-| `equator_bias` | float | stored 0 (equivalent to `equator_bias = 1`) | Pulls the rings towards the equator: ring i points along a direction with height `(2(i+1)/(plane_slices+1) - 1) × (1 - equator_bias)`, so 0 spreads the rings from pole to pole and 1 puts all of them on the equator (`Rebuild`). Not validated. |
-| `move_bit_percent` | float | 0.75 | Every bit is moved `move_bit_percent × bit_radius` metres from the zone surface towards the zone centre. Not validated. |
-| `opacity` | float | 0.75 | Alpha 0..1 of the exterior bits, lowered by the Nebula detail option (to half at detail 0). The bits fade out while the camera's inside fade rises from 0.5 to 1 (`DrawExteriorBits`). |
+| `bit_radius_random_variation` | float | 0 | Random size variation of the exterior bits. `0.2`: half-width is 80% to 120% of `bit_radius`. Clamped to `0..0.9999`. |
+| `equator_bias` | float | stored 0 (equivalent to `equator_bias = 1`) | Moves the rings of exterior bits towards the equator of the zone. `0`: rings are spread from pole to pole. `1`: all rings lie on the equator, as without this key. The value is not checked. |
+| `move_bit_percent` | float | 0.75 | Moves the exterior bits from the zone surface towards the zone centre, as a multiple of `bit_radius`. The value is not checked. |
+| `opacity` | float | 0.75 | Alpha of the exterior bits, 0 to 1. Lowest Nebula detail halves it. The bits fade out while the camera goes from 50% to 100% of the depth `near + distance` of `[Fog]`. |
 
 ### 4.3 `[Clouds]`
 
@@ -394,29 +394,29 @@ size = 300, 800
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `puff_count` | float, truncated to int | 0 | Number of puffs in the layer, times `0.5 + 0.5 ×` the Nebula detail option and rounded (`RebuildBits`). While the camera's inside fade f is below 0.3, at most f / 0.3 of them are shown (`NebulaClouds::Update`). |
-| `puff_radius` | float | 50 | Half-width in metres of a puff quad. Each puff gets 0.8 to 1.2 times it, scaled down to 0.707 at Nebula detail 0 (`NebulaCloudPuff::Fill`). It also widens the layer's sphere to `max_distance/2 + puff_radius`. |
-| `puff_colora`, `puff_colorb` | float x3 (/255) | `1, 1, 1` | The two colours puffs are blended between: each puff takes a random colour between them, which multiplies the texture (`NebulaCloudPuff::Fill`). **Both spellings fill the next free slot in file order**: the first key read becomes colour 1 (and also seeds colour 2), the second becomes colour 2, further ones are ignored. |
-| `puff_shape` | str (whole value) | - | Adds one puff shape, at most eight. Later keys are ignored. All puffs use the texture of the first shape, each with the texture rectangle of its own shape (`DrawClouds`). A shape that is not found logs "Texture Shape (%s) not found for [Clouds] in file (%s)": a missing first shape (or no `puff_shape` key) hides the layer, a missing later shape hides the puffs that pick it. |
-| `puff_weights` | float, one parameter per shape read so far | all 1.0 | Selection weights, normalised to sum 1 after the section. Must come after the `puff_shape` keys. |
-| `puff_opacity` | - | - | Not used. |
-| `puff_max_alpha` | float | 0.75 | Alpha 0..1 of a puff once the camera's inside fade reaches 0.1. Below that it scales linearly. `near_fade_distance` and a fade towards the far edge of the layer sphere (from 0.7 of its radius) reduce it further, and a puff below alpha 0.02 is not drawn (`DrawClouds`). |
-| `puff_drift` | float | 0 | Maximum puff speed in m/s: each puff moves with a random velocity inside a sphere of this radius, drawn again when the puff respawns (`NebulaClouds::Update`). |
+| `puff_count` | float, truncated to int | 0 | Number of cloud puffs in this layer. Lowest Nebula detail halves it. Near the surface of the nebula fewer puffs are visible: all of them appear from 30% of the depth `near + distance` of `[Fog]`. |
+| `puff_radius` | float | 50 | Half the width of a puff in metres. Each puff has 0.8 to 1.2 times this size. Lowest Nebula detail makes puffs about 30% smaller. The value also enlarges the area with puffs (see `max_distance`). |
+| `puff_colora`, `puff_colorb` | float x3 (/255) | `1, 1, 1` | Two colours of the puffs: each puff has a random colour between them. **Only the order in the file counts**, not the letter: the first key gives colour 1, the second gives colour 2, further ones are ignored. With one key, all puffs have this colour. |
+| `puff_shape` | str (whole value) | - | Shape for puffs. Repeatable, at most eight; further keys are ignored. All shapes must be in the same texture as the first one, because only that texture is used. An unknown shape logs "Texture Shape (%s) not found for [Clouds] in file (%s)". If it is the first, or without this key, the layer is not visible. Otherwise only its puffs are missing. |
+| `puff_weights` | float, one parameter per shape read so far | all 1.0 | How often each shape is used, relative to the others. One value per `puff_shape` key, in the same order. Write it after the `puff_shape` keys. |
+| `puff_opacity` | - | - | No effect. Use `puff_max_alpha`. |
+| `puff_max_alpha` | float | 0.75 | Largest alpha of a puff, 0 to 1. It applies from one tenth of the depth `near + distance` of `[Fog]`; nearer to the surface of the nebula the puffs are more transparent. They also fade out near the camera (`near_fade_distance`) and at the far edge of the cloud area. A puff below alpha 0.02 is not drawn. |
+| `puff_drift` | float | 0 | Largest speed of a puff in m/s. Each puff gets a random speed and direction, and new ones when it reappears. |
 | `lightning_shape` | str[0..3] | - | Not used. |
-| `lightning_color` | float x3 (/255) | `1, 1, 1` | Colour added to a puff while it flashes, times a random flicker 0..1 and `lightning_intensity`, clamped at 1 per channel (`PuffDiffuse`). |
-| `lightning_gap` | float | 0 | Pause before a puff's first flash and between its flashes: a random 0.8 to 1.5 times `lightning_gap` seconds, drawn for each puff (`NebulaClouds::Update`). |
-| `lightning_duration` | float | 0 | Seconds a puff flashes. 0 or less turns the cloud lightning off. |
+| `lightning_color` | float x3 (/255) | `1, 1, 1` | Colour added to a puff while it flashes. A random flicker and `lightning_intensity` scale it. The result is capped at 1 per channel. |
+| `lightning_gap` | float | 0 | Pause in seconds between flashes of a puff. Each pause is a random 0.8 to 1.5 times this value. The first flash also comes after such a pause. |
+| `lightning_duration` | float | 0 | Seconds that a puff flashes. `0` or less: no lightning in the clouds. |
 | `lightning_size` | float | 1.0 | Not used. |
 | `llight_range` | float | 0 | Not used. |
 | `llight_color` | float x3 (/255) | unset | Not used. |
-| `lightning_intensity` | float | 1.0 | Multiplier of `lightning_color` in a flash. 0 or less turns the flash colour off (`PuffDiffuse`). |
-| `max_distance` | float | 1500 | Size in metres of the layer sphere, which has the radius R = `max_distance/2 + puff_radius` and a centre at least R ahead of the camera (`NebulaClouds::Update`). Puffs that leave the sphere are hidden and respawn on its surface. Puffs on the far side fade out between 0.7 R and R from the centre (`DrawClouds`). |
-| `near_fade_distance` | float x2 | `50, 100` | Two depths in metres along the view direction: a puff nearer than the first is hidden, between the two it fades in (`DrawClouds`). If the second is smaller they are swapped and the warning "near_fade_distances are flipped" is logged. A first value above 0 also moves the centre of the layer sphere further ahead of the camera (`NebulaClouds::ParseINI`). |
+| `lightning_intensity` | float | 1.0 | Brightness factor for `lightning_color`. `0` or less: puffs do not change colour in a flash. |
+| `max_distance` | float | 1500 | Size in metres of the area with cloud puffs, a sphere ahead of the camera with radius `max_distance/2 + puff_radius`. Puffs that leave it disappear and reappear at its surface. Far puffs fade out in the outer 30% of the radius. |
+| `near_fade_distance` | float x2 | `50, 100` | Two distances in metres ahead of the camera. Puffs nearer than the first are hidden; between the two they fade in. If the second is smaller, the values are swapped and "near_fade_distances are flipped" is logged. A first value above 0 can also move the cloud area farther ahead. |
 | `no_cloud_blend` | switch | off | Not used. |
 | `zwrite_clouds` | switch | off | Not used. |
 | `disable_clouds` | switch | off | Not used. |
 | `disable_wisps` | switch | off | Not used. |
-| `disable_lightning_flash` | switch | off | Non-zero stops puffs from taking `lightning_color` while they flash (`PuffDiffuse`). |
+| `disable_lightning_flash` | switch | off | Any value except `0`: puffs do not change colour in a flash. |
 | `disable_lightning_bolts` | switch | off | Not used. |
 | `disable_batcher` | switch | off | Not used. |
 
@@ -426,9 +426,9 @@ size = 300, 800
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `distance` | float | 10000 | Length in metres of the fog range: inside the zone the fog ends `near + distance` from the camera, and the camera's inside fade (its depth below the zone surface divided by `near + distance`) reaches 1 at that depth (`CNebulaEffect::Update`). An object less deep than `distance` gets a longer fog end, divided by the square of its depth / `distance` (`GetFogEndAt`), and its ambient reaches `[NebulaLight] ambient` at that depth. With the camera deeper than `distance`, the far clip becomes the fog end + 500 m, at least 5,000 m and at most the normal far clip with `[Space] clamp_field_far_plane` of [decomp_extended.ini](decomp_extended.md#space) (`GetFogDrawDistance`). |
-| `near` | float | 0 | Distance in metres from the camera to the fog start inside the zone. Outside, the fog starts at the camera's distance from the zone surface plus `near`. |
-| `color` | float x3 (/255) | 0, 0, 0 | Fog colour of objects, each channel capped at 1.0 (effects fade to black instead). Also the colour of the fill sheets, of the screen overlay whose alpha is the inside fade (`DrawFogOverlay`) and of the clear colour while the camera is fully inside (with `[BackgroundLightning]` added). |
+| `distance` | float | 10000 | Fog range in metres: inside the nebula, the fog is complete at `near + distance` from the camera. At the same depth below the zone surface, the camera counts as fully inside. Objects less deep than `distance` have thinner fog, and at that depth they get the full ambient light of `[NebulaLight]`. With the camera deeper than `distance`, nothing is drawn beyond the end of the fog + 500 m, but at least 5,000 m are visible. `[Space] clamp_field_far_plane` of [decomp_extended.ini](decomp_extended.md#space) limits this to the normal draw distance. |
+| `near` | float | 0 | Distance in metres from the camera at which the fog starts. Seen from outside, it starts this far behind the zone surface. |
+| `color` | float x3 (/255) | 0, 0, 0 | Colour of the fog, capped at 1.0 per channel. Effects fade to black instead. The fill sheets, the overlay on the screen and the background inside the nebula have the same colour (`[BackgroundLightning]` is added to the background). |
 
 ### 4.5 `[Lightning]`
 
@@ -436,8 +436,8 @@ The section has no effect ([dormant features](../architecture/dormant-features.m
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `gap`, `size`, `duration` | float | - | No effect. |
-| `color` | float x3 (/255) | - | No effect. |
+| `gap`, `size`, `duration` | float | - | No effect. Lightning is set in `[BackgroundLightning]`, `[DynamicLightning]` and `lightning_*` of `[Clouds]`. |
+| `color` | float x3 (/255) | - | No effect. Lightning colour is set in `[BackgroundLightning]`, `[DynamicLightning]` and `[Clouds]`. |
 
 ### 4.6 `[BackgroundLightning]`
 
@@ -445,9 +445,9 @@ The flashing of the sky colour while the camera is fully inside the nebula. The 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `gap` | float | 10 | The countdown to the first flash is `gap` seconds (1 second without the key). Each later pause between flashes is a random 0.8 to 1.5 times `gap` seconds. The countdown runs only while the camera is fully inside the nebula (`UpdateFogColor`). |
-| `duration` | float | 0.5 | Seconds a flash lasts. 0 or less turns the background lightning off. |
-| `color` | float x3 (/255) | `0.25, 0.25, 0.25` | Colour added to the fog colour during a flash, times a random flicker from 0 to `intensity` each frame and clamped at 1 per channel. The result is the clear colour while the camera is fully inside the nebula (`UpdateFogColor`). |
+| `gap` | float | 10 | Pause in seconds between flashes: a random 0.8 to 1.5 times this value. The first flash comes after exactly `gap` seconds (1 second without this key). Time counts only while the camera is fully inside the nebula. |
+| `duration` | float | 0.5 | Seconds that a flash lasts. `0` or less: no background lightning. |
+| `color` | float x3 (/255) | `0.25, 0.25, 0.25` | Colour of a flash, added to the fog colour of the background. It flickers at random between 0 and `intensity`. It is visible only while the camera is fully inside the nebula. The result is capped at 1 per channel. |
 | `intensity` | float | 1.0 | Upper bound of the random flicker factor that multiplies `color`. |
 
 ### 4.7 `[DynamicLightning]`
@@ -456,19 +456,19 @@ A positive `duration` creates a [directional light](../../src/Freelancer/Client/
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `gap` | float | 3.0 | Pause between flashes: a random 0.8 to 1.5 times `gap` seconds. The first flash comes after 1 second. At each pause the light takes a new random direction (`UpdateDynamicLightning`). |
-| `duration` | float | 0.5 | Seconds the light is on per flash. 0 or less creates no light. |
-| `color` | float x3 (/255) | `1, 1, 1` | Colour of the directional light, times a random flicker from 0 to `ambient_intensity` each frame and clamped at 1 per channel (`UpdateDynamicLightning`). |
-| `ambient_intensity` | float | 0.25 | Upper bound of the flicker factor that multiplies `color`. It scales the directional light, not the ambient light. |
+| `gap` | float | 3.0 | Pause in seconds between flashes: a random 0.8 to 1.5 times this value. The first flash comes after 1 second. Each flash has a new random direction. |
+| `duration` | float | 0.5 | Seconds that a flash lasts. `0` or less: no flashes. |
+| `color` | float x3 (/255) | `1, 1, 1` | Colour of the flash on objects, a directional light. It flickers at random between 0 and `ambient_intensity`. The result is capped at 1 per channel. |
+| `ambient_intensity` | float | 0.25 | Largest random brightness factor for `color` in a flash. In spite of its name it does not change ambient light. |
 | `intensity_increase` | float | 0.75 | Added to `ambient_intensity` while a `[BackgroundLightning]` flash is on. |
 
 ### 4.8 `[NebulaLight]`
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `ambient` | byte x3 | not set (flag off) | Ambient colour inside the nebula (0..255 each, kept as bytes). Giving the key also turns the override on. An object's ambient light blends from the system ambient to this colour by its depth in the zone divided by `[Fog] distance`, reaching it at that depth (`StarSysApplyObjectLighting`). |
-| `sun_burnthrough_intensity` | float | 0.5 | Alpha of each star's glow billboard, drawn over the fog while the camera is in or partly in the nebula, multiplied by the camera's inside fade. The star centre billboard uses the square of that alpha (`CStarSphere::DrawBillboard`). |
-| `sun_burnthrough_scaler` | float | 1.75 | Half-width of those billboards as a multiple of the star radius, further times the `scale` of `star_glow` or `star_center`. |
+| `ambient` | byte x3 | not set (flag off) | Ambient colour inside the nebula, 0 to 255 per channel. Without this key, the ambient light of the system applies. The ambient light on an object changes gradually and has this colour from the depth `[Fog] distance`. |
+| `sun_burnthrough_intensity` | float | 0.5 | How strongly stars shine through the nebula: alpha of their glow when the camera is fully inside. Nearer to the zone surface it is lower. For `star_center` the alpha is squared, so it is fainter. |
+| `sun_burnthrough_scaler` | float | 1.75 | Size of the star glow that shines through the nebula, as a multiple of the star radius. `scale` of `star_glow` or `star_center` multiplies it. |
 
 ### 4.9 `[Exclusion Zones]`
 
@@ -476,13 +476,13 @@ A positive `duration` creates a [directional light](../../src/Freelancer/Client/
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `exclusion` | str (whole value) | - | Zone nickname of this system. Cloud puffs deeper in the zone than immersion 0.9 (by the zone's `edge_fraction`) are hidden, and while the camera is in the zone its `fog_far` and shell apply and the far clip is at least the zone diameter + 500 m (`GetFogDrawDistance`). An unknown zone logs "Nebula linked to missing Exclusion Zone (%s)" and is skipped. A zone without a positive `edge_fraction` or not inside the nebula logs an error and is still used. |
-| `fog_far` | float | -1 (no change) | Fog end in metres inside this exclusion zone: while the camera is in the zone, the fog end blends from `near + distance` towards `fog_far` by the camera's immersion 0..1, if `fog_far` is beyond the fog start (`CNebulaEffect::Update`). An object's fog end blends between `near + distance` and that value by the object's immersion (`GetFogEndAt`). |
+| `exclusion` | str (whole value) | - | Nickname of a zone in this system in which the nebula is clearer. Cloud puffs are hidden deeper in the zone than 90% of its edge (`edge_fraction`). While the camera is in the zone, `fog_far` and `zone_shell` below apply, and the draw distance is at least the zone diameter + 500 m. An unknown zone logs "Nebula linked to missing Exclusion Zone (%s)" and is skipped. A zone without a positive `edge_fraction`, or outside the nebula, logs an error but still works. |
+| `fog_far` | float | -1 (no change) | End of the fog in metres while the camera is in this exclusion zone. In the edge of the zone the value changes gradually from `near + distance` of `[Fog]`. It works only if it is larger than `[Fog] near`. `-1`: fog does not change. |
 | `zone_shell` | str (whole value) | none | Model file of the shell drawn around the zone while the camera is in it, path relative to the Data directory (stock `solar\nebula\generic_exclusion.3db`). A model already loaded for this nebula is reused. A model that cannot be loaded leaves no shell. |
-| `shell_scalar` | float | 1.0 | The shell mesh is scaled by zone radius × `shell_scalar` / 1000, so a mesh of radius 1000 matches the zone at 1.0 (`DrawExclusionShell`). Values below 1.0 are raised to 1.0. |
-| `max_alpha` | float | 1.0 | Shell alpha at full fade-in: the alpha is `max_alpha × clamp((immersion - 0.2) × 1.25, 0, 1)`, so the shell appears at immersion 0.2 and reaches `max_alpha` at 1 (`DrawExclusionShell`). Values above 1.0 are lowered to 1.0. |
-| `exclusion_tint` | float x3 (/255) | `1, 1, 1` | Tint of the shell, each channel capped at 1.0. Without this key the shell has the colours of its texture. In the original it is black then and does not show ([CB-177](../retail_bugs_fixed.md#cb-177)). |
-| `color` | float x3 | - | Set in one of the original's files (`ku04_hiyo_cloud.ini`), not read. |
+| `shell_scalar` | float | 1.0 | Size of the shell relative to the zone, for a model with a radius of 1,000. `1.0`: shell matches the zone. Values below 1.0 count as 1.0. |
+| `max_alpha` | float | 1.0 | Largest alpha of the shell, at most 1.0. The shell appears gradually as the camera moves through the edge of the zone, from 20% of the edge (`edge_fraction`). It has full alpha at the inner end. |
+| `exclusion_tint` | float x3 (/255) | `1, 1, 1` | Tint of the shell, capped at 1.0 per channel. Without this key the shell has the colours of its texture. Original: without this key the shell is invisible, because it is black ([CB-177](../retail_bugs_fixed.md#cb-177)). |
+| `color` | float x3 | - | No effect. A file of the original (`ku04_hiyo_cloud.ini`) contains this key, but the game does not read it. |
 
 Example (synthetic):
 

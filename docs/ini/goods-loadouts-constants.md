@@ -28,21 +28,21 @@ Source: [Constants.cpp](../../src/Game/Common/Core/Constants.cpp).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `TestValue` | float | - | Accepted and ignored. |
-| `TestString` | str | - | Accepted and ignored. |
-| `COLLISION_DAMAGE_FACTOR` | float | 0.25 | Collision damage per m/s of relative speed: the server deals this value × speed to the struck object, times the striker's mass / the struck object's mass when the struck object is heavier (`Collision::CalcCollisionDamage`). |
-| `LOOT_OWNER_SAFE_TIME` | float | 1.0 | Seconds a dropped loot object stays in its dropper's collision group, so it does not collide with the dropper. Then `CLoot::Update` moves it into its own group. |
-| `LOOT_UNSEEN_LIFE_TIME` | float | 60.0 | Countdown in seconds. A player within `LOOT_UNSEEN_RADIUS` resets it when the server checks nearby ships. When it runs out, the server removes the loot. |
-| `LOOT_UNSEEN_RADIUS` | float | 2500.0 | Distance in metres: every 3 seconds the server resets the `LOOT_UNSEEN_LIFE_TIME` countdown of a loot object that has a player ship closer than this (`CSrvLoot::Update`). |
-| `MUSIC_CROSS_FADE_DELAY` | float | 30.0 | Seconds the client keeps the battle music after the last damage between the player and a hostile object. Each such hit restarts the time, and the system music changes no track while it runs. |
-| `JETTISONED_CARGO_VELOCITY` | float | 10.0 | Speed in m/s, randomised between 0.75 and 1.25 times this value, at which jettisoned cargo leaves the ship, added to the ship's velocity (`CSrvShip::ComputeJettisonLaunch`). |
-| `MUZZLE_CONE_ANGLE` | float | 90.0 | Angle in degrees: `CEGun::CanFire` returns `FIRE_MUZZLE_CONE` and the gun does not fire when the aim point is more than this angle off the first barrel's direction. |
-| `FIRE_FAILED_DELAY` | float | 1.0 | Seconds between "fire failed" sounds. |
-| `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` | float | 1.0 | Divisor of the damage the server applies to collision groups of player-owned objects, so 2.0 halves it. |
-| `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` | float | 1.0 | Divisor of the damage the server applies to mounted equipment of player-owned objects. |
-| `SND_CARGO_JETTISONED` | id | `cargo_jettison` | Sound the client plays at the ship's bay hardpoint when jettisoned cargo appears. Empty plays none (`CClientShipGameobj::PlayCargoJettisonSound`). |
-| `FIRE_FAILED_SOUND` | id | `fire_dry` | Sound the client plays when the player's launcher does not fire because of cruise, a trade lane or an active cloak, at most once per `FIRE_FAILED_DELAY`. |
-| `MAX_PLAYER_AMMO` | int | 50 | Most units of one munition, mine or countermeasure a ship carries: `CShip::GetAmmoCapacityRemaining` returns this value less the carried count, and the dealer limits purchases and free ammunition to it. |
+| `TestValue` | float | - | No effect. |
+| `TestString` | str | - | No effect. |
+| `COLLISION_DAMAGE_FACTOR` | float | 0.25 | Collision damage per m/s of relative speed. A struck object that is heavier than the other one gets less damage: damage × mass of the other object / its own mass. |
+| `LOOT_OWNER_SAFE_TIME` | float | 1.0 | Seconds in which dropped loot does not collide with the ship that dropped it. |
+| `LOOT_UNSEEN_LIFE_TIME` | float | 60.0 | Seconds until loot disappears when no player is near. A player ship within `LOOT_UNSEEN_RADIUS` starts the time again. |
+| `LOOT_UNSEEN_RADIUS` | float | 2500.0 | Distance in metres within which a player ship stops loot from disappearing (`LOOT_UNSEEN_LIFE_TIME`). Server checks this every 3 seconds. |
+| `MUSIC_CROSS_FADE_DELAY` | float | 30.0 | Seconds for which battle music continues after the last damage between the player and a hostile object. Each new hit starts the time again. Music does not change during this time. |
+| `JETTISONED_CARGO_VELOCITY` | float | 10.0 | Speed in m/s at which jettisoned cargo leaves the ship, in addition to the ship's own speed. Each piece gets a random factor from 0.75 to 1.25. |
+| `MUZZLE_CONE_ANGLE` | float | 90.0 | Largest angle in degrees between the barrel and the aim point at which a gun fires. At a larger angle the gun does not fire. For a gun with several barrels the first one counts. |
+| `FIRE_FAILED_DELAY` | float | 1.0 | Shortest time in seconds between two `FIRE_FAILED_SOUND` sounds. |
+| `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` | float | 1.0 | Resistance of ship parts of players (collision groups): damage is divided by this value. `2.0`: half the damage. |
+| `PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE` | float | 1.0 | Resistance of mounted equipment of players: damage is divided by this value. `2.0`: half the damage. |
+| `SND_CARGO_JETTISONED` | id | `cargo_jettison` | Sound of jettisoned cargo when it leaves a ship. Empty: no sound. |
+| `FIRE_FAILED_SOUND` | id | `fire_dry` | Sound when the player fires but the weapon does not, because of cruise, a trade lane or an active cloak. It plays at most once per `FIRE_FAILED_DELAY` seconds. |
+| `MAX_PLAYER_AMMO` | int | 50 | Largest number of units that a ship carries of one kind of ammunition, mine or countermeasure. It also limits purchases and free ammunition at the dealer. |
 
 ### `[EngineEquipConsts]`
 
@@ -50,33 +50,33 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 
 | Key | Default | Meaning |
 |---|---|---|
-| `CRUISING_SPEED` | 300 | Cruise speed in m/s: the cruise thrust is the ship's total linear drag × this value × throttle (`CEEngine::GetCruiseThrust`), so the ship settles at this speed. The server's speed check also uses it as a bound. |
-| `CRUISE_ACCEL_TIME` | 5 | Seconds the cruise thrust takes to ramp to full once cruise is charged. The ramp starts at the share of cruise thrust that the engine's `max_force` already gives. |
-| `CRUISE_DRAG` | 3 | Linear drag added to the engine's `linear_drag` while cruise is engaged (`CEEngine::GetCruiseDrag`). |
-| `CRUISE_DISRUPT_TIME` | 0 | Seconds a disrupted engine needs before cruise can charge again: an instant disengage (cruise disruptor) sets the charge timer to minus this value, and `CEEngine::Update` counts it back to 0. |
-| `MAX_DELTA_FX_THROTTLE` | 0.1 | Largest change per second of the effect throttle, the value that the client uses for engine effects and engine sound. |
-| `MAX_ENGINE_FX_THROTTLE` | 0.9 | Exhaust effect intensity at full throttle outside cruise (intensity = effect throttle × this value). While cruise charges, the intensity rises from there to 1. |
-| `THROTTLE_STEADY_TIME`, `THROTTLE_ATTEN_MOD_RANGE` | 0 | Engine sound attenuation: once the effect throttle has stayed unchanged for `THROTTLE_STEADY_TIME` seconds, the attenuation of the engine sound loop moves by `DELTA_THROTTLE_ATTEN_MOD_STEADY` dB per second, floored at -`THROTTLE_ATTEN_MOD_RANGE` dB. |
-| `DELTA_THROTTLE_ATTEN_MOD_CHANGING`, `DELTA_THROTTLE_ATTEN_MOD_STEADY` | 0 | dB per second added to the engine sound attenuation while the effect throttle changes (capped at 0 dB) and once it is steady (floored at -`THROTTLE_ATTEN_MOD_RANGE`). |
-| `CRUISE_STEADY_TIME`, `DELTA_CRUISE_ATTEN_MOD_STEADY`, `CRUISE_ATTEN_MOD_RANGE` | 0 | Cruise sound attenuation: after `CRUISE_STEADY_TIME` seconds in cruise the cruise sound loop is attenuated by (time - `CRUISE_STEADY_TIME`) * `DELTA_CRUISE_ATTEN_MOD_STEADY` dB, floored at -`CRUISE_ATTEN_MOD_RANGE` dB. |
+| `CRUISING_SPEED` | 300 | Cruise speed in m/s. Speed check of the server also uses it. |
+| `CRUISE_ACCEL_TIME` | 5 | Seconds in which a ship accelerates to full cruise thrust after cruise is charged. An engine with a high `max_force` starts closer to full thrust. |
+| `CRUISE_DRAG` | 3 | Additional linear drag of the engine during cruise. It is added to `linear_drag` of the engine. |
+| `CRUISE_DISRUPT_TIME` | 0 | Seconds before a ship can charge cruise again after a cruise disruptor hit. |
+| `MAX_DELTA_FX_THROTTLE` | 0.1 | Largest change of engine effects and engine sound per second when the throttle changes. Throttle goes from 0 to 1, so `0.1` means 10 seconds from idle to full. |
+| `MAX_ENGINE_FX_THROTTLE` | 0.9 | Strength of the engine exhaust effect at full throttle without cruise. While cruise charges, it rises from this value to 1. |
+| `THROTTLE_STEADY_TIME`, `THROTTLE_ATTEN_MOD_RANGE` | 0 | Engine sound gets quieter at steady throttle. After `THROTTLE_STEADY_TIME` seconds without a change its volume changes by `DELTA_THROTTLE_ATTEN_MOD_STEADY` dB per second (negative: quieter), until it is `THROTTLE_ATTEN_MOD_RANGE` dB quieter. |
+| `DELTA_THROTTLE_ATTEN_MOD_CHANGING`, `DELTA_THROTTLE_ATTEN_MOD_STEADY` | 0 | Change of engine sound volume in dB per second. `DELTA_THROTTLE_ATTEN_MOD_CHANGING`: while the throttle changes (positive: louder), up to normal volume. `DELTA_THROTTLE_ATTEN_MOD_STEADY`: at steady throttle (negative: quieter), down to `THROTTLE_ATTEN_MOD_RANGE` dB below normal volume. |
+| `CRUISE_STEADY_TIME`, `DELTA_CRUISE_ATTEN_MOD_STEADY`, `CRUISE_ATTEN_MOD_RANGE` | 0 | Cruise sound gets quieter during a long cruise. After `CRUISE_STEADY_TIME` seconds its volume changes by `DELTA_CRUISE_ATTEN_MOD_STEADY` dB per second (negative: quieter), until it is `CRUISE_ATTEN_MOD_RANGE` dB quieter. |
 
 ### `[ShieldEquipConsts]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `HULL_DAMAGE_FACTOR` | float | 1.0 | Factor on the `hull_damage` of a munition or explosion that hits a shield: the shield takes `hull_damage` * this value + `energy_damage` (`CSrvEqObj::MunitionHitShield`, `ExplosionHitShield`). |
+| `HULL_DAMAGE_FACTOR` | float | 1.0 | Factor for hull damage of a weapon that hits a shield. Shield loses `hull_damage` × this value + `energy_damage`. |
 
 ### `[ThrusterEquipConsts]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `INTERIOR_SOUND_NAME` | id | `interior_thruster_sound` | Sound the client plays for the firing thrusters of the player's own ship in the first-person camera (`CThrusterSoundSource`). |
-| `EXTERIOR_SOUND_NAME` | id | `exterior_thruster_sound` | 3D sound the client plays for the firing thrusters of any ship, at their average position. |
-| `MAX_VOLUME_FORCE` | float | 20000 | Thrust at which the sound is loudest. |
-| `MIN_VOLUME_FORCE` | float | 5000 | Summed `max_force` of the firing thrusters at or below which the thruster sound plays at its lowest level (-7 dB). From here to `MAX_VOLUME_FORCE` the level rises linearly to 0 dB. |
-| `INSIDE_CONE_ANGLE` | float | 60 | Inner angle in whole degrees of the exterior thruster sound cone, which points out of the ship's rear (+Z). Inside it the sound plays unattenuated. |
-| `OUTSIDE_CONE_ANGLE` | float | 220 | Outer angle in whole degrees of that cone. Outside it the sound plays at `OUTSIDE_CONE_ATTENUATION`. |
-| `OUTSIDE_CONE_ATTENUATION` | float | -10 | Attenuation in dB of the exterior thruster sound outside the outer cone. |
+| `INTERIOR_SOUND_NAME` | id | `interior_thruster_sound` | Thruster sound of the player's own ship in first-person view. |
+| `EXTERIOR_SOUND_NAME` | id | `exterior_thruster_sound` | Thruster sound of ships in all other cases. It is a 3D sound at the average position of the firing thrusters. |
+| `MAX_VOLUME_FORCE` | float | 20000 | Thrust at which the thruster sound is loudest. |
+| `MIN_VOLUME_FORCE` | float | 5000 | Thrust up to which the thruster sound is quietest (-7 dB): sum of `max_force` of the firing thrusters. From here to `MAX_VOLUME_FORCE` it gets louder evenly, up to 0 dB. |
+| `INSIDE_CONE_ANGLE` | float | 60 | Exterior thruster sound has full volume within this angle behind the ship. Angle of the inner sound cone in whole degrees. |
+| `OUTSIDE_CONE_ANGLE` | float | 220 | Outside this angle behind the ship the exterior thruster sound is quieter by `OUTSIDE_CONE_ATTENUATION`. Angle of the outer sound cone in whole degrees. |
+| `OUTSIDE_CONE_ATTENUATION` | float | -10 | Change of volume in dB of the exterior thruster sound outside `OUTSIDE_CONE_ANGLE`. Negative: quieter. |
 
 ### `[PhySysConsts]`
 
@@ -84,29 +84,29 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `PHYSICAL_SIM_RATE` | float | 16 | Physics steps per second: each system's IVP environment advances in steps of 1 / value seconds (`CPhysicalSystem`, `set_delta_PSI_time`). |
-| `MAX_SPAWNED_MINDIST_COUNT` | int | 100 | Most child distance trackers (mindists) IVP spawns for one pair of non-convex bodies. Above it `IVP_Complex_Mindist` examines no further sub-hulls. |
-| `ANOM_LIMITS_MAX_VELOCITY` | float | 1000 | Speed limit in m/s of any physics body: IVP scales a faster body's velocity down to 0.99 × this value (`IVP_Anomaly_Manager::MaxVelocityExceeded`). |
-| `ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI` | float | 0.94247788 | Rotation limit in radians per physics step: IVP scales the rotation of a body turning faster than this value * `PHYSICAL_SIM_RATE` rad/s down to 0.9 of that rate. |
-| `MATERIAL_FRICTION` | double | 0.1 | Friction coefficient of the one IVP material all bodies share (`PhySys::Startup`). |
-| `MATERIAL_ELASTICITY` | double | 0.9 | Elasticity of that shared material (`PhySys::Startup`). |
-| `MIN_TIME_BETWEEN_COLLISIONS` | double | 0.5 | Seconds: `CPhysicalSystem::event_pre_collision` records a contact as a game collision, and disables a projectile in it, only when the two bodies' previous collision is longer ago than this. |
-| `RMGR_LOOK_AHEAD_TIME_WORLD` / `RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD` / `RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD` / `RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD` | float | 1.0 / 5.0 / 100 / 1000 | Collision look-ahead distance of a body against the world (`IVP_Range_Manager::get_coll_range_in_world`): the smaller of speed * `TIME` and radius * `MAX_RADIUS`, clamped to `MIN_DISTANCE`..`MAX_DISTANCE` metres, less the distance covered in one step. Speed includes the fastest surface rotation. |
-| `RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD` | float | 2.1 / 16 (computed once at startup, not again if `PHYSICAL_SIM_RATE` is overridden) | Lower bound of the world look-ahead: speed × this value + the body's radius. |
-| `RMGR_LOOK_AHEAD_TIME_INTRA` / `RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA` / `RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA` / `RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA` | float | 0.5 / 0.9 / 5 / 50 | The same look-ahead for a pair of bodies, with their summed speed and the smaller radius. The result is split between the two bodies by speed. |
-| `RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA` | float | 2.1 / 16 (as above) | Lower bound of the pair look-ahead: summed speed × this value. |
-| `DEFAULT_LINEAR_DAMPING` | float | 1.0 | Linear damping of the child part bodies (mass 1) of a multi-part object other than a solar. These parts are welded into the root body (`PhySys::BuildIVPReal`). |
-| `DEFAULT_ANGULAR_DAMPING` | float x3 (`[0]`,`[1]`,`[2]`) | 2, 2, 2 | Angular damping per axis of those welded child part bodies. |
-| `GOLEM_CHILD_MASS` | float | 100000 | Mass of the child part bodies of a multi-part solar. Each part follows its animation under a golem controller (`PhySys::AttachGolemController`). |
-| `GOLEM_CHILD_LINEAR_DAMP` | float | 1.0 | Linear damping of those golem child part bodies. |
-| `GOLEM_CHILD_ANGULAR_DAMP` | float x3 | 1, 1, 1 | Angular damping per axis of those golem child part bodies. |
-| `GOLEM_MAX_DELTA_POSITION` | float | 10 | Distance in metres between a golem part and its animated position above which the golem controller teleports the part to it instead of pushing it (`beam_to_target`). |
-| `GOLEM_DELTA_ORIENTATION` | float | 1.5707964 | Rotation error above which the golem controller teleports the part to its animated orientation. |
-| `GOLEM_MAX_TRANSLATION_FORCE` | float x3 | 1e12, 1e12, 1e12 | Largest force per axis the golem controller applies to move a part towards its animated position. |
-| `GOLEM_MAX_TORQUE` | float | 1e12 | Largest torque per axis the golem controller applies to turn a part towards its animated orientation. |
-| `GOLEM_FORCE_FACTOR` / `GOLEM_TORQUE_FACTOR` | float | 0.8 / 0.8 | Share of the position / rotation error the golem controller corrects per step. |
-| `GOLEM_DAMP_FACTOR` / `GOLEM_ANGULAR_DAMP_FACTOR` | float | 1.0 / 1.0 | `GOLEM_DAMP_FACTOR`: share of the difference between the part's velocity and its animated velocity, and of its rotation speed, that the golem controller removes per step. `GOLEM_ANGULAR_DAMP_FACTOR` is read, but the golem controller does not use it. |
-| `RC_MAX_DELTA_POSITION` / `RC_MAX_DELTA_ORIENTATION` | float | 50 / 5 | Position error in metres / rotation error above which remote correction teleports an object to the pose last received over the network instead of steering it there (`PhySys::RCBegin`, `RCSet`). The server corrects player-owned objects in multiplayer this way, the client the ships, mines and countermeasures the server creates for it. |
+| `PHYSICAL_SIM_RATE` | float | 16 | Physics steps per second. |
+| `MAX_SPAWNED_MINDIST_COUNT` | int | 100 | Limit for the collision check of two bodies with complex shape: largest number of part pairs that physics tracks for them. Further parts of the shapes are not checked. |
+| `ANOM_LIMITS_MAX_VELOCITY` | float | 1000 | Largest speed of any object in m/s. A faster object is slowed down to 0.99 × this value. |
+| `ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI` | float | 0.94247788 | Largest rotation of any object per physics step in radians. A body that turns faster is slowed down to 0.9 × this limit. |
+| `MATERIAL_FRICTION` | double | 0.1 | Friction of all objects in collisions. |
+| `MATERIAL_ELASTICITY` | double | 0.9 | Elasticity of all objects in collisions: how strongly they bounce off. |
+| `MIN_TIME_BETWEEN_COLLISIONS` | double | 0.5 | Seconds after a collision in which a new contact of the same two objects does not count. Such a contact causes no damage and does not stop a projectile. |
+| `RMGR_LOOK_AHEAD_TIME_WORLD` / `RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD` / `RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD` / `RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD` | float | 1.0 / 5.0 / 100 / 1000 | How far ahead physics looks for collisions of an object with its surroundings. Distance is the smaller of speed × `TIME` and radius × `MAX_RADIUS`, but at least `MIN_DISTANCE` and at most `MAX_DISTANCE` metres. Distance covered in one step is subtracted. Speed includes rotation. |
+| `RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD` | float | 2.1 / 16 (computed once at startup, not again if `PHYSICAL_SIM_RATE` is overridden) | Lower limit of the distance above (`..._WORLD`): speed × this value + radius of the object. |
+| `RMGR_LOOK_AHEAD_TIME_INTRA` / `RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA` / `RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA` / `RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA` | float | 0.5 / 0.9 / 5 / 50 | Same as the `..._WORLD` keys, for two objects that approach each other. Their speeds are added and the smaller radius counts. Faster object gets the larger part of the distance. |
+| `RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA` | float | 2.1 / 16 (as above) | Lower limit of the distance for two objects (`..._INTRA`): sum of their speeds × this value. |
+| `DEFAULT_LINEAR_DAMPING` | float | 1.0 | Linear damping of the parts of a ship or other object with several parts. Does not apply to solars. |
+| `DEFAULT_ANGULAR_DAMPING` | float x3 (`[0]`,`[1]`,`[2]`) | 2, 2, 2 | Rotation damping per axis of the same parts as in `DEFAULT_LINEAR_DAMPING`. |
+| `GOLEM_CHILD_MASS` | float | 100000 | Mass of each moving part of a solar with several parts. Such a part follows its animation: physics pushes it towards the animated position. Other `GOLEM_*` keys control this. |
+| `GOLEM_CHILD_LINEAR_DAMP` | float | 1.0 | Linear damping of the moving parts of a solar. |
+| `GOLEM_CHILD_ANGULAR_DAMP` | float x3 | 1, 1, 1 | Rotation damping per axis of the moving parts of a solar. |
+| `GOLEM_MAX_DELTA_POSITION` | float | 10 | Largest distance in metres between a moving part of a solar and its animated position. If it is farther away, it is set to this position at once instead of being pushed. |
+| `GOLEM_DELTA_ORIENTATION` | float | 1.5707964 | Largest rotation error of a moving part of a solar. If it is larger, the part is set to its animated orientation at once. Value is half the angle in radians, so the default means 180 degrees. |
+| `GOLEM_MAX_TRANSLATION_FORCE` | float x3 | 1e12, 1e12, 1e12 | Largest force per axis that pushes a moving part of a solar towards its animated position. |
+| `GOLEM_MAX_TORQUE` | float | 1e12 | Largest torque per axis that turns a moving part of a solar towards its animated orientation. |
+| `GOLEM_FORCE_FACTOR` / `GOLEM_TORQUE_FACTOR` | float | 0.8 / 0.8 | Share of the position error and of the rotation error of a moving solar part that is corrected per physics step. |
+| `GOLEM_DAMP_FACTOR` / `GOLEM_ANGULAR_DAMP_FACTOR` | float | 1.0 / 1.0 | `GOLEM_DAMP_FACTOR`: share of the speed error of a moving solar part that is removed per physics step, also for its rotation. `GOLEM_ANGULAR_DAMP_FACTOR`: no effect. |
+| `RC_MAX_DELTA_POSITION` / `RC_MAX_DELTA_ORIENTATION` | float | 50 / 5 | Largest error between the shown and the received position of an object. If the error is larger, the object jumps to the received position. A smaller error is corrected by steering. Position is in metres, rotation is half the angle in radians. Server uses this in multiplayer for objects of players, the client for ships, mines and countermeasures of the server. |
 
 ("Golem" is the physics controller of a rigid body; "RMGR" the range manager (`IVP_Range_Manager`); "RC" the remote-controlled-body correction.)
 
@@ -116,16 +116,16 @@ These [floating-point settings](../../src/Game/Common/Core/Constants.cpp) set cr
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `COMM_PLAYER_FAR_DIST` | float | 2000 | Distance in metres (centre distance less the sender's radius) from which a message addressed to the player is played at `COMM_PLAYER_FAR_DIST_ATTEN`. Closer, it plays unattenuated. |
-| `COMM_PLAYER_FAR_DIST_ATTEN` | float | -15 | Attenuation in dB of a message to the player sent from `COMM_PLAYER_FAR_DIST` or farther. |
-| `CHATTER_MAX_DIST` | float | 2000 | For messages between other ships with priority above `WALLA_PRIORITY_CUTOFF`: distance in metres beyond which the client drops the message. Up to it the attenuation falls linearly from `CHATTER_START_ATTEN` to `CHATTER_MAX_DIST_ATTEN`. |
-| `CHATTER_MAX_DIST_ATTEN` | float | -20 | Attenuation in dB of such a message at `CHATTER_MAX_DIST`. |
-| `CHATTER_START_ATTEN` | float | -5 | Attenuation in dB of such a message at distance 0. |
-| `COMM_CONFLICT_PRIORITY_CUTOFF` | int | -2 | A message that arrives while another one plays waits for the channel when its priority is above this value. Otherwise the client drops it. |
-| `WALLA_MAX_DIST` | float | 2500 | Same as `CHATTER_MAX_DIST` for messages between other ships with priority at or below `WALLA_PRIORITY_CUTOFF` (background chatter). |
-| `WALLA_MAX_DIST_ATTEN` | float | -26 | Attenuation in dB of such a message at `WALLA_MAX_DIST`. |
-| `WALLA_START_ATTEN` | float | -8 | Attenuation in dB of such a message at distance 0. |
-| `WALLA_PRIORITY_CUTOFF` | int | -4 | Priority at or below which a message between other ships uses the `WALLA_*` values instead of the `CHATTER_*` values. |
+| `COMM_PLAYER_FAR_DIST` | float | 2000 | Distance in metres from which a message to the player is quieter (`COMM_PLAYER_FAR_DIST_ATTEN`). Closer, it has full volume. Distance is measured from the hull of the sender. |
+| `COMM_PLAYER_FAR_DIST_ATTEN` | float | -15 | Change of volume in dB of a message to the player from `COMM_PLAYER_FAR_DIST` or farther. Negative: quieter. |
+| `CHATTER_MAX_DIST` | float | 2000 | Distance in metres up to which the player hears messages between other ships. Volume falls evenly from `CHATTER_START_ATTEN` to `CHATTER_MAX_DIST_ATTEN`. Applies to messages with priority above `WALLA_PRIORITY_CUTOFF`. |
+| `CHATTER_MAX_DIST_ATTEN` | float | -20 | Volume in dB of a message between other ships at `CHATTER_MAX_DIST`. Negative: quieter. |
+| `CHATTER_START_ATTEN` | float | -5 | Volume in dB of a message between other ships at distance 0. Negative: quieter. |
+| `COMM_CONFLICT_PRIORITY_CUTOFF` | int | -2 | Priority up to which a new message is dropped if another message is playing. A message with a higher priority waits. |
+| `WALLA_MAX_DIST` | float | 2500 | Distance in metres up to which the player hears background chatter: messages between other ships with a priority of `WALLA_PRIORITY_CUTOFF` or lower. |
+| `WALLA_MAX_DIST_ATTEN` | float | -26 | Volume in dB of background chatter at `WALLA_MAX_DIST`. Negative: quieter. |
+| `WALLA_START_ATTEN` | float | -8 | Volume in dB of background chatter at distance 0. Negative: quieter. |
+| `WALLA_PRIORITY_CUTOFF` | int | -4 | Priority up to which a message between other ships counts as background chatter. It then uses the `WALLA_*` keys, otherwise the `CHATTER_*` keys. |
 
 ### `[CollisionConsts]`
 
@@ -135,8 +135,8 @@ Read by `Collision::Load` (called from `ReadConstants` for this header).
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `damage` | `[0]` object-type name, `[1]` float | none | Read and stored per object type, without effect: only the `Collision::CalcCollisionDamage` overload by type and `GetImpactDamageFromType` use it, and nothing calls them. Collision damage uses `[Constants] COLLISION_DAMAGE_FACTOR`. `[0]` is one of the object-type names of [archetypes-and-equipment.md](archetypes-and-equipment.md#object-type-names-type-). An unknown name logs a warning and, like `NONE`, is skipped. Repeated keys for one type: the **first** wins. |
-| `max_impact_speed` | float | 250.0 | Read and stored, without effect: only the uncalled `Collision::CalcCollisionDamage` overload by type divides by it. |
+| `damage` | `[0]` object-type name, `[1]` float | none | No effect: use `[Constants] COLLISION_DAMAGE_FACTOR` for collision damage. Value 0 is an [object type](archetypes-and-equipment.md#object-type-names-type-), value 1 a damage value. An unknown type logs a warning and is ignored. Of two lines for one type the first one counts. |
+| `max_impact_speed` | float | 250.0 | No effect. |
 
 Example (synthetic):
 
@@ -162,25 +162,25 @@ If `nickname` already exists in the global list, the loader skips the section an
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | id (whole value) | 0 | Good key. |
-| `equipment` | id (whole value) | 0 | Nickname of the `Commodity` / equipment archetype the good stands for. Required for categories `Commodity` and `Equipment`: a good of these categories with no `equipment` line or an unknown archetype logs an error and is left out. After the section the good's `ids_name` / `ids_info` default to the archetype's, and for attached equipment `attachment_archetype` and `HP_child` default to the archetype's. |
-| `category` | `Commodity` \| `Equipment` \| `ShipHull` \| `Ship` | unknown | Case-insensitive. Any other value logs "unknown value: category = %s" and leaves the category unknown. Only `Commodity` and `Equipment` take their archetype id from `equipment`; the other categories get archetype id 0. |
-| `ship` | id (whole value) | 0 | For a `ShipHull` good: the ship archetype the hull stands for. The ship dealer and the base's ship pad show this ship for a `Ship` good through its `hull`, and `FindByShipArch` maps a ship archetype back to this good, whose `price` sets the ship's resale value. |
-| `hull` | nickname of another good | 0 | For a `Ship` good: its `ShipHull` good, which must come earlier in the goods files; a ship good whose hull good is not loaded yet is left out with an error in the log. |
-| `price` | int | 0 | Base price in credits. A base market sells the good at this price times the market's price multiplier (`BaseData` market entries). Goods a market does not list use this price. See the order note above. |
-| `good_buy_price`, `bad_buy_price`, `good_sell_price`, `bad_sell_price` | float multiplier | derived from `price` | Multiplier of `price`. `CNNInventory::SetDealIcon` compares the base's market price with the products to show the good, average or bad deal icon. |
-| `jump_dist` | int | 50 | Returned by `pub::Market::GetGoodJumpDist`. No code in `src/` calls that function. |
-| `ids_name` or `name` | int | archetype's (0 if none) | Display-name string id; both spellings are accepted. |
-| `ids_info` or `info_desc` | int | archetype's | Infocard string id; both spellings are accepted. |
-| `shop_archetype` | cstr | empty (falls back to `attachment_archetype`) | Model the dealer shows on the item's infocard (`GetTradeItemVisuals`), and in the repair list when `item_icon` is empty. |
-| `material_library` | cstr | empty | Material library for the `shop_archetype` model on the infocard. Empty uses the archetype's first material library. |
-| `item_icon` | cstr | empty | Model shown as the item's icon in the dealer, inventory and repair lists. For a `ShipHull` good, the ship model in the ship dealer's rows. |
-| `HP_child` | cstr | empty | Hardpoint of the `attachment_archetype` model that the client connects to the ship's hardpoint when it shows the item on a ship in a base room or ship view (`EquipVisualSet`). |
-| `attachment_archetype` | cstr | empty | Model the client shows mounted on a ship in a base room or ship view (`EquipVisualSet`). Empty shows nothing. |
-| `addon` | `[0]` equipment nickname, `[1]` hardpoint or `internal`, `[2]` int count, optional `[3]` slot | none | An extra item that is added to a bought ship. Repeated keys append. An `[0]` that names no equipment logs an error and the line is left out. `[1]` `internal` (case-insensitive) mounts in the cargo bay, any other text is a hardpoint name. `[2]` of 0 or less (or missing) becomes 1. `[3]`: `mid` or `high` (case-insensitive) selects the mid/high add-on list. Any other value or none selects the default list. |
-| `combinable` | bool | false | Several units may be merged into one cargo stack. |
-| `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition sold together with the item: the dealer adds up to `[1]` units of munition `[0]` to the purchase and charges their market price, limited by the market's stock, free hold space and `MAX_PLAYER_AMMO` (`CNNInventory`). |
-| `msg_id_prefix` | str | empty | Name of the commodity's voice line, played when an NPC states the cargo it carries or wants. The key is tried for every key the section does not handle itself. Read by `CCommReferrable::ReadCommINIData` ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
+| `nickname` | id (whole value) | 0 | Name of the good. Markets, ships and other goods refer to it. |
+| `equipment` | id (whole value) | 0 | Nickname of the equipment or commodity that is sold as this good. Required for the categories `Commodity` and `Equipment`. Without it, or with an unknown name, the good is left out and an error is logged. Without lines of their own, `ids_name`, `ids_info` and, for attached equipment, `attachment_archetype` and `HP_child` come from the equipment. |
+| `category` | `Commodity` \| `Equipment` \| `ShipHull` \| `Ship` | unknown | Kind of good, in any letter case. An unknown word logs an error and the good has no kind. Only `Commodity` and `Equipment` use the key `equipment`. |
+| `ship` | id (whole value) | 0 | Ship that a `ShipHull` good stands for. Ship dealer and ship pad of the base show it for a `Ship` good that names this hull. `price` of the hull sets the resale value of the ship. |
+| `hull` | nickname of another good | 0 | Hull of a `Ship` good: nickname of its `ShipHull` good. Hull must come earlier in the goods files. Otherwise the ship is left out and an error is logged. |
+| `price` | int | 0 | Base price in credits. A market multiplies it by its own price factor. Goods that a market does not list cost exactly this price. Put this line before `good_buy_price` and the other three price keys, because they multiply it. |
+| `good_buy_price`, `bad_buy_price`, `good_sell_price`, `bad_sell_price` | float multiplier | derived from `price` | Limits for the deal icon at the dealer, as factors of `price`. Dealer compares its price with them and shows a good, average or bad deal. Put these keys after `price`. |
+| `jump_dist` | int | 50 | No effect. |
+| `ids_name` or `name` | int | archetype's (0 if none) | String ID of the name. Both spellings are accepted. |
+| `ids_info` or `info_desc` | int | archetype's | String ID of the infocard. Both spellings are accepted. |
+| `shop_archetype` | cstr | empty (falls back to `attachment_archetype`) | Model on the infocard of the item. Repair list also shows it if `item_icon` is empty. |
+| `material_library` | cstr | empty | Material library for the model of `shop_archetype`. Empty: first material library of the archetype. |
+| `item_icon` | cstr | empty | Model that is the icon of the item in dealer, inventory and repair lists. For a `ShipHull` good: ship model in the list of the ship dealer. |
+| `HP_child` | cstr | empty | Hardpoint on the model of `attachment_archetype` that is joined to the hardpoint of the ship. Used where a base shows the ship with its equipment. |
+| `attachment_archetype` | cstr | empty | Model of the item on a ship in a base room or in ship view. Empty: item is not visible there. |
+| `addon` | `[0]` equipment nickname, `[1]` hardpoint or `internal`, `[2]` int count, optional `[3]` slot | none | Extra item that comes with a bought ship: `addon = equipment, hardpoint, count, list`. Repeatable. `internal` as hardpoint puts it into the cargo hold. A count of 0 or less, or no count, means 1. Optional last value `mid` or `high` selects the mid or high list, anything else the default list. A line with unknown equipment is left out and an error is logged. |
+| `combinable` | bool | false | `true`: several units form one cargo stack. |
+| `free_ammo` | `[0]` munition nickname (id), `[1]` int | 0, 0 | Ammunition that the dealer adds to a purchase of this item. Player pays its market price. Value 0: ammunition. Value 1: largest number of units. Stock of the market, free hold space and `MAX_PLAYER_AMMO` can reduce the number. |
+| `msg_id_prefix` | str | empty | Voice line with the name of the commodity. It plays when an NPC names cargo that it carries or demands. |
 
 If a good's `nickname` differs from its `equipment` (both non-zero) the warning "Good (%s) nickname different from equipment" is logged.
 
@@ -210,10 +210,10 @@ Rules ([Loadout.cpp](../../src/Game/Common/Archetypes/Loadout.cpp)):
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | id (whole value) | none | Loadout key. |
-| `equip` | `[0]` equipment, optional `[1]` hardpoint, optional `[2]` float health | - | Mounted item. `[0]` is the archetype nickname (hashed) **or** a decimal id: a value that parses as a non-zero integer is used as the id (`atoi` accepts a leading number, so a nickname such as `2fast` would be read as 2), else it is hashed. Without `[1]` the item is stored in the cargo bay (`BAY`, "internal"). With `[1]` it is mounted on that hardpoint. `[2]` is the health (default 1.0). Marked as equipped. |
-| `cargo` | `[0]` item, optional `[1]` int count, optional `[2]` hardpoint, optional `[3]` float health, optional `[4]` bool mission | count 1, health 1.0, mission false | Unmounted cargo. `[0]` as for `equip`. `[2]` empty means the cargo bay. **If `[2]` parses as a non-zero number, the rest of the line (hardpoint, health, mission) is ignored.** If the item's good is `combinable` and the entry is in the cargo bay, `EquipDesc::AddToStack` merges it into an earlier entry with the same archetype, mission flag and hardpoint (counts added). Without such an entry it is appended. The original loops forever when the first earlier entry of the archetype differs in mission flag or hardpoint. |
-| `archetype` | id (whole value) | 0 | Ship archetype for which the loadout is made. Only the server console plugin uses it. |
+| `nickname` | id (whole value) | none | Name of the loadout. Ships, solars and missions refer to it. |
+| `equip` | `[0]` equipment, optional `[1]` hardpoint, optional `[2]` float health | - | Mounted item: `equip = equipment, hardpoint, health`. Without a hardpoint the item lies in the cargo hold. Health is 1.0 if it is missing. Equipment is a nickname or a number. A nickname that starts with a digit is read as a number, because `2fast` counts as 2. Do not use such nicknames. |
+| `cargo` | `[0]` item, optional `[1]` int count, optional `[2]` hardpoint, optional `[3]` float health, optional `[4]` bool mission | count 1, health 1.0, mission false | Item in the cargo hold: `cargo = item, count, hardpoint, health, mission`. Only the item is required, written as in `equip`. Leave the hardpoint empty for the cargo hold. **A number as hardpoint makes the game ignore the rest of the line.** `true` as last value marks a mission item. Units of a `combinable` good form one stack if their mission flags and hardpoints are the same. Original: the game hangs if the first earlier entry of the item differs in one of them. |
+| `archetype` | id (whole value) | 0 | Ship archetype that this loadout is for. Only the server console plugin uses it. |
 
 Example (synthetic):
 

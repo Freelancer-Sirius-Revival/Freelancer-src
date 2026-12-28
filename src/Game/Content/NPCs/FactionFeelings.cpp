@@ -17,15 +17,17 @@ namespace
     const DecompExtended::Key FEELING_KEYS[] = {
         DecompExtended::Float("Reputation", "friendly_threshold", &s_FriendlyFeeling, 0.2f,
                             DecompExtended::SIDE_SERVER, "reputation",
-                            "Reputation at or above which one faction counts as friendly to "
-                            "another: job board offers, encounter factions, random encounter "
-                            "and trade lane attack hostility.")
+                            "From this reputation upwards a faction counts as friendly to another "
+                            "faction or to a player. Used for job offers, for the choice of "
+                            "factions in encounters, and for attacks in random encounters and on "
+                            "trade lanes.")
             .Range(-1.0, 1.0),
         DecompExtended::Float("Reputation", "hostile_threshold", &s_NeutralFeelingFloor, -0.2f,
                             DecompExtended::SIDE_SERVER, "reputation",
-                            "Reputation at or below which one faction counts as hostile to "
-                            "another for the same choices (between it and friendly_threshold: "
-                            "neutral); keep it below friendly_threshold.")
+                            "From this reputation downwards a faction counts as hostile to "
+                            "another faction or to a player. Used in the same places as "
+                            "friendly_threshold. Between the two values it is neutral. Keep it "
+                            "below friendly_threshold.")
             .Range(-1.0, 1.0),
     };
 

@@ -36,8 +36,8 @@ namespace
                            "fc_ln_grp,fc_kn_grp,fc_rn_grp,fc_n_grp,fc_or_grp,fc_f_grp,fc_q_grp,"
                            "fc_ouk_grp,fc_uk_grp",
                            DecompExtended::SIDE_BOTH,
-                           "Faction nicknames hidden on the reputation "
-                           "screen and excluded from player affiliations.")
+                           "Factions that the reputation screen does not show and that cannot "
+                           "become the affiliation of a player (nicknames separated by commas).")
             .List(),
     };
 

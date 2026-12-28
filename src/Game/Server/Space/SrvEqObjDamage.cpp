@@ -43,19 +43,21 @@ namespace
         DecompExtended::Float("Damage", "player_equipment_fixed_damage",
                             &s_PlayerEquipmentFixedDamage, 0.0f, DecompExtended::SIDE_SERVER,
                             "hit points",
-                            "Above 0, every hit on mounted equipment of a player's ship deals "
-                            "this damage divided by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE and "
-                            "scaled by the difficulty. 0: the damage of the hit.")
+                            "Above 0: every hit on mounted equipment of a player ship deals this "
+                            "damage, no matter how strong the shot is. It is still divided by "
+                            "PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE and scaled by difficulty. 0: "
+                            "damage of the shot counts.")
             .AtLeast(0.0),
         DecompExtended::Bool("Damage", "explosion_hull_falloff", &s_ExplosionHullFalloff, false,
                            DecompExtended::SIDE_SERVER,
-                           "Explosion damage to the hull falls off with distance in three steps, "
-                           "as in the original. Off: every object the blast reaches takes the "
-                           "full hull damage; shields, equipment and power keep the falloff."),
+                           "true: hull damage of an explosion drops with distance in three "
+                           "steps, as in the original. false: every object in range takes full "
+                           "hull damage. Damage to shields, equipment and power drops with "
+                           "distance in both cases."),
         DecompExtended::Bool("Damage", "energy_damage_drains_power", &s_EnergyDamageDrainsPower,
                            true, DecompExtended::SIDE_SERVER,
-                           "Energy damage of munitions and explosions drains the target's "
-                           "power. Off: power takes no damage."),
+                           "Energy damage of shots and explosions reduces the power of the "
+                           "target. false: it does not."),
     };
 
     DecompExtended::Registration s_EqObjDamageKeysRegistration(EQ_OBJ_DAMAGE_KEYS);

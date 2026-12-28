@@ -56,16 +56,16 @@ namespace
     const DecompExtended::Key RANDOM_MISSION_DB_KEYS[] = {
         DecompExtended::Bool("RandomMission", "mp_even_difficulty", &s_MpEvenDifficulty, false,
                            DecompExtended::SIDE_SERVER,
-                           "In multiplayer a job's difficulty is drawn evenly between the "
-                           "base's minimum and maximum difficulty (mbases.ini). Off: two jobs in "
-                           "three get a raised maximum, and the draw leans towards the "
-                           "minimum."),
+                           "true: in multiplayer every difficulty between the minimum and the "
+                           "maximum of the base (mbases.ini) is equally likely. false: easy "
+                           "missions are more likely, but two of three missions can be harder "
+                           "than the maximum."),
         DecompExtended::Float("RandomMission", "max_difficulty", &s_RmMaxDifficulty, 100.0f,
                             DecompExtended::SIDE_SERVER, "difficulty",
-                            "Highest random mission difficulty. rank_diff lines, mbases.ini misn "
-                            "lines and picked jobs are clamped to it; offers and bonus loot "
-                            "above it are dropped, as are offers above the last Diff2Money.ini "
-                            "line.")
+                            "Highest difficulty of random missions. Higher values in rank_diff, "
+                            "in misn lines of mbases.ini and in chosen missions are lowered to "
+                            "it. Offers and extra loot above it are left out, and so are offers "
+                            "above the last line of Diff2Money.ini.")
             .AtLeast(0.0),
     };
 

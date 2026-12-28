@@ -78,30 +78,28 @@ namespace
     const DecompExtended::Key DOCK_KEYS[] = {
         DecompExtended::Float("Docking", "max_request_distance", &s_DockRequestRangeSq, 0.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Distance to the dock object beyond which a player's dock request "
-                            "fails at once with the 'dock too far' voice. 0 sets no limit. The "
-                            "original's limit is 10000.")
+                            "Dock request of a player from farther away fails at once with the "
+                            "voice message that the dock is too far. 0: no limit. Original: 10000.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Float("Docking", "approach_range", &s_DockApproachRange, 1000.0f,
                             DecompExtended::SIDE_BOTH, "m",
-                            "Distance from the docking target where the "
-                            "final approach starts. The ship stays on "
-                            "approach while within 1.05 times this distance.")
+                            "Final approach starts at this distance from the docking target. It "
+                            "continues while the ship is within 1.05 times this distance.")
             .AtLeast(1.0),
         DecompExtended::Float("Docking", "bay_approach_speed", &s_DockBayApproachSpeed, 18.0f,
                             DecompExtended::SIDE_BOTH, "m/s",
-                            "Speed limit of a docking ship on the last legs into the bay of a "
-                            "station, base or ship.")
+                            "Speed limit of a docking ship on the last part of the way into the "
+                            "bay of a station, base or ship.")
             .AtLeast(1.0),
         DecompExtended::Bool("Docking", "ignore_freighters", &s_DockIgnoresFreighters, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The Dock manoeuvre is not offered with a freighter targeted; false "
-                           "offers it for a freighter that has dock hardpoints."),
+                           "Docking is not offered if a freighter is targeted. false: it is "
+                           "offered for a freighter with dock hardpoints."),
         DecompExtended::Bool("Docking", "ignore_capital_ships", &s_DockIgnoresCapitalShips, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The Dock manoeuvre is not offered with a capital ship targeted; false "
-                           "offers it for a capital ship that has dock hardpoints."),
+                           "Docking is not offered if a capital ship is targeted. false: it is "
+                           "offered for a capital ship with dock hardpoints."),
     };
 
     DecompExtended::Registration s_DockKeysRegistration(DOCK_KEYS);

@@ -21,9 +21,8 @@ namespace
     const DecompExtended::Key NPC_NAME_KEYS[] = {
         DecompExtended::Bool("NpcNames", "freighters_named_like_fighters",
                            &s_FreightersNamedLikeFighters, true, DecompExtended::SIDE_SERVER,
-                           "NPC freighters get pilot names like fighters; false gives them the "
-                           "ship name, large ship designation and large ship name of capital "
-                           "ships (only in factions with large_ship_names)."),
+                           "NPC freighters have names of pilots, like fighters. false: they have "
+                           "ship names like capital ships, if their faction has large_ship_names."),
     };
 
     DecompExtended::Registration s_NpcNameKeysRegistration(NPC_NAME_KEYS);

@@ -43,11 +43,11 @@ Read by `ParseKeyCmdSection`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | string | none | Command name, one of the 204 names in the [nickname table](#13-nickname-table) (case-insensitive, first match wins). A name that is not in the table resolves to `USER_NONE` and the **whole section is dropped**. A section without `nickname` is dropped as well. |
-| `ids_name` | number -> int | `0` | String-resource id of the command's label on the Key page. `0` = no label (the row then shows an empty caption). Not validated. |
-| `ids_info` | number -> int | `0` | String-resource id of the help text. Not validated. |
-| `state` | comma list of words | `keydown` | Which key events trigger the command. Words (case-insensitive): `keydown`, `keyup`, `repeat`, `shift_ignore`. They are OR-ed together; unknown words add nothing; an empty value or a result of zero means `keydown`. `repeat` is required for auto-repeat key-downs to fire; `shift_ignore` makes the command match whatever modifier keys are held. |
-| `key` | **repeated**; see key syntax below | none | Adds one binding to the command, in file order. Bindings that fail to parse are skipped without a message. A command can hold any number of bindings from a file; the in-game Key page shows the first two (primary and alternate) and does not add a third. |
+| `nickname` | string | none | Name of the command, one of 204 names in the [nickname table](#13-nickname-table) (case-insensitive). If the name is missing or unknown, the **whole section is ignored**. |
+| `ids_name` | number -> int | `0` | String-resource id of the label on the Key page. `0`: row has an empty caption. Value is not checked. |
+| `ids_info` | number -> int | `0` | String-resource id of the help text. Value is not checked. |
+| `state` | comma list of words | `keydown` | Key events that trigger the command: `keydown`, `keyup`, `repeat` and `shift_ignore` in any combination (case-insensitive). `repeat`: command repeats while the key is held down. `shift_ignore`: command works with any modifier keys. Unknown words are ignored. Without a valid word `keydown` counts. |
+| `key` | **repeated**; see key syntax below | none | Adds one key to the command. A key that cannot be read is skipped without a message. Command can have any number of keys in a file. Key page shows only the first two (primary and alternate) and cannot add a third. |
 
 Commands with the same nickname may appear several times; lookups by nickname use the **first** one.
 
@@ -119,8 +119,8 @@ Defines an *accelerator group*: a named set of commands that is switched on and 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | string (whole value) | empty | Group name, looked up case-insensitively by the code. The first group with a matching name is used. |
-| `key` | **repeated**, string | none | **A `[KeyCmd]` nickname, not a key code.** Adds that command (the first `[KeyCmd]` with this nickname) to the group; unknown names are ignored. A group registered later is consulted before older ones. |
+| `nickname` | string (whole value) | empty | Name of the key group (case-insensitive). Client uses `IDR_ALWAYS_PRESENT`, `IDR_COCKPIT` and `IDR_SPACE`. If a name occurs twice, the first group counts. |
+| `key` | **repeated**, string | none | **A `[KeyCmd]` nickname, not a key code.** Adds this command to the group. If a nickname occurs twice, its first `[KeyCmd]` counts. Unknown names are ignored. If several active groups have the same key, the group activated last has priority. |
 
 ### 1.5 `UserKeyMap.ini` (user directory)
 
@@ -144,8 +144,8 @@ Only commands with at least one binding are written, and `key` is always written
 
 | Key | Type | Meaning |
 |---|---|---|
-| `[KeyCmd]` / `nickname` | string | Selects the existing command with this nickname (first match). If the name is unknown, no command is selected and the `key` lines of that section are ignored. A later `nickname` in the same section re-selects. |
-| `[KeyCmd]` / `key` (repeated) | see key syntax | Appended to the selected command. `ids_name`, `ids_info` and `state` are **not read** from the user map. |
+| `[KeyCmd]` / `nickname` | string | Command that the following `key` lines change. If the nickname occurs twice in the key map, the first command counts. After an unknown name the `key` lines of this section are ignored. A second `nickname` in the same section selects another command. |
+| `[KeyCmd]` / `key` (repeated) | see key syntax | Key that is added to the selected command. `ids_name`, `ids_info` and `state` are **not read** from this file. |
 
 When the first header of `UserKeyMap.ini` is `[KeyMap=1.1]`, the loader clears all base-map bindings before reading the commands, so every command the file omits is unbound (a file with only the header clears every binding). A missing file or a different first header leaves the base map unchanged.
 
@@ -171,8 +171,8 @@ Read by `CNNPreferences::LoadKeyList`: the three row lists are cleared, then the
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `[Group]` | `group_num` | int | `-1` | Group of the following rows, `0 ... 2`. Rows of any other group are left out. Rows before the first `[Group]` belong to group `0`. Group `1` starts with a fixed row for the left mouse button. |
-| `[Group]` | `name` | int | none | Not used. The captions of the groups are fixed. |
-| `[Key]` (repeated, one row each) | `id` | string | `-1` | A `[KeyCmd]` nickname from the key map, or the text `-1` for an empty spacer row. A name not found in the key map leaves the row empty. The row is added to the group set by the most recent `[Group]`. |
+| `[Group]` | `name` | int | none | Not used, because the captions of the groups are fixed. |
+| `[Key]` (repeated, one row each) | `id` | string | `-1` | `[KeyCmd]` nickname of this row, or `-1` for an empty row between others. With an unknown name the row stays empty. Row belongs to the group of the last `[Group]` before it. |
 | `[Key]` | `name` | int | none | Not used. The label is the `ids_name` of the key map. |
 
 The row of `USER_PAUSE` cannot be edited.
@@ -195,7 +195,7 @@ Every section has this key:
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `option` | int, int, int, bool, bool, int, int (repeated) | none | One row of the page. The parameters are positional: |
+| `option` | int, int, int, bool, bool, int, int (repeated) | none | One row of the page: `[0]` string id of the caption, `[1]` string id of the help text, `[2]` default value, `[3]` `1` = slider or `0` = on/off, `[4]` `1` = cannot be changed in flight, `[5]` and `[6]` range in which the graphics preset sets the row. Line with one value is a heading. |
 
 | Param | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -249,15 +249,15 @@ Read by `LoadPerfOptions` in [PerfOptions.cpp](../../src/Freelancer/Client/Core/
 
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `[PerfVersion]` | `version` | number | unset (= rejected) | File format version; accepted when `>= 5`. The game writes `5`. |
-| `[PerfVersion]` | `SkipMachineWarnings` | bool | `false` | `true`/`1`/`false`/`0`. `true` suppresses the low-machine-specification warning dialog at startup. The game writes `TRUE`/`FALSE`. |
-| `[PerfCount]` | `count` | number -> int | `0` | Must equal the number of recognised option keys in `[PerfOptions]` (the game writes 36). |
-| `[PerfOptions]` | one key per option (below) | number | `0` until applied | One floating-point value per option, normally `0.0 ... 1.0`. **Option names are matched case-sensitively** and exactly. Unknown names are ignored and not counted. A negative value rejects the file. Repeated keys: each recognised occurrence counts towards `count`; the last value wins. Upper bounds are not validated. |
-| `[Display]` | `size` | int, int | `0, 0` (auto) | Window client area or fullscreen width and height in pixels, two comma-separated parameters. Used at startup as written, whether or not the Options screen lists it. Missing or `0, 0`: a fullscreen start uses the desktop resolution when the desktop is at least 800×600 and at least as wide as 4:3 and the device has more than 16 MB of video memory, otherwise 1024×768 or 800×600. |
-| `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16`/`32`); `-1` = automatic. Not validated. |
-| `[Display]` | `depth_bpp` | int | `-1` | Depth-buffer bits; `-1` = automatic. Not validated. |
-| `[Display]` | `windowed` | bool | from `[Display] mode` | Decomp only. The option WINDOWED: `TRUE` = framed window. Written after the player has changed the display mode. |
-| `[Display]` | `borderless` | bool | from `[Display] mode` | Decomp only. The option BORDERLESS FULL SCREEN: `TRUE` = borderless window, `FALSE` = exclusive full screen. Written together with `windowed`. |
+| `[PerfVersion]` | `version` | number | unset (= rejected) | Version of the file format. `5` or higher is accepted. Game writes `5`. |
+| `[PerfVersion]` | `SkipMachineWarnings` | bool | `false` | `true`: no warning at start that the computer is too slow. `1` and `0` work too. Game writes `TRUE` or `FALSE`. |
+| `[PerfCount]` | `count` | number -> int | `0` | Number of known option keys in `[PerfOptions]`. With any other number the file is rejected. Game writes 36. |
+| `[PerfOptions]` | one key per option (below) | number | `0` until applied | Value of one option, normally `0.0 ... 1.0`. **Option names are case-sensitive.** Unknown names are ignored and not counted. A negative value rejects the file. There is no upper limit. If a key occurs twice, the last value counts, but `count` must include both lines. |
+| `[Display]` | `size` | int, int | `0, 0` (auto) | Width and height of the picture in pixels (window or full screen), separated by a comma. Game uses them at start even if the Options screen does not list this size. Missing or `0, 0`: full screen starts in desktop resolution if the desktop has at least 800×600, is at least as wide as 4:3 and the device has more than 16 MB of video memory. Otherwise it starts in 1024×768 or 800×600. |
+| `[Display]` | `color_bpp` | int | `-1` | Colour depth in bits (the game writes `16` or `32`). `-1` = automatic. Value is not checked. |
+| `[Display]` | `depth_bpp` | int | `-1` | Bits of the depth buffer. `-1` = automatic. Value is not checked. |
+| `[Display]` | `windowed` | bool | from `[Display] mode` | Decomp only. Option WINDOWED: `TRUE` = framed window. Game writes this key after the player has changed the display mode. |
+| `[Display]` | `borderless` | bool | from `[Display] mode` | Decomp only. Option BORDERLESS FULL SCREEN: `TRUE` = borderless window, `FALSE` = exclusive full screen. Game writes it together with `windowed`. |
 
 The defaults of `[Display]` are the values `InitializeEngine` sets before loading. Command-line display switches are applied after the file ([Config.cpp](../../src/Freelancer/Client/Core/Config.cpp)).
 
@@ -267,42 +267,42 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 
 | Key | IDS | Applied by / meaning |
 |---|---|---|
-| `mouse_speed` | 0x5dd | Clamped to `0 ... 1`, mouse speed factor `v * 1.75 + 0.25` ([Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp)) |
-| `gamma_ramp` | 0x534 | Values `>= 0`: render gamma = `v + 1.0`; negative values do nothing ([RenderMgr.cpp](../../src/Freelancer/Client/Core/RenderMgr.cpp)) |
-| `DitherControl` | 0x67f | Dithering on when `v >= 0.3` |
-| `MipFilterControlCallback` | - | The original client forces point filtering. The decomp ignores this option and uses `[Graphics] texture_mip_filter` |
-| `TurnSensitivity` | 0x614 | Passed to the player ship's behaviour manager (`set_turn_sensitivity`), which clamps it to `0 ... 0.9`. The face, goto and formation behaviours divide their steering input by `1 - v` before clamping it to `+/-1`, so a higher value turns at full rate for smaller heading errors (`FaceBehavior`) |
-| `generic_effect_perf` | 0x5cb | Stored as `1.0 - v`; effect types whose `priority` is `>=` this level are drawn (see `[EffectType]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod)) |
-| `Nebula` | 0x57d | Nebula detail `0 ... 1` (`NebulaApplyGlobalDetail`, [NebulaEffect.cpp](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp)): forces a camera cut and rebuilds every nebula's exterior bits and cloud puffs and the planetary ring clouds. Lower values make fewer, smaller and fainter bits (0.35 times the count at 0) and halve the puff count at 0 |
-| `SunEffect` | 0x5ca | `min(1, v * 1.33333)` scales the detail of every star's sun body |
-| `Asteroids` | 0x57c | Asteroid-field detail `0 ... 1` (`CliAsteroidApplyGlobalDetail`, [CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp)): each field's rock fill distance is multiplied by `0.65 + 0.35 * v` (times `distance_scale`), the billboard count by `0.25 + 0.75 * v`, and the dynamic asteroid count by `0.5 + 0.5 * v` (`CliAsteroid::ApplyDetail`) |
-| `space_dust_detail` | 0x57a | Space-dust detail (default `1.0`): zone dust is drawn when `v > 0.75`, and the system dust intensity is interpolated between its zero-detail and full-detail values by `v` ([SpaceDust.cpp](../../src/Freelancer/Client/Space/Environment/SpaceDust.cpp)) |
-| `star_sphere` | 0x57b | Background layers drawn (`StarSphereApplyDetail`, [StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp)): `v > 0.75` the nebulae and complex-stars layers, `> 0.5` the nebulae and basic-stars layers, `> 0.001` the nebulae layer only, otherwise none |
-| `AtmosphereMaterialConfig` | 0x5c9 | The atmosphere of planets is drawn when `v > 0.999` |
-| `HUDAnimConfig` | 0x65e | The materials of the HUD are animated when `v > 0.999` |
-| `level_of_detail` | 0x5d5 | Factor on the [`LODranges`](client-world-fx-archetypes.md#1-lod-section) of models: `v * 2/3 + 0.5` below `0.75`, otherwise `(v - 0.75) * 4 + 1`. Below `0.75` the most detailed levels given by `MinSpecLOD` are not drawn |
-| `use_environment_maps` | 0x657 | Kept only when `v > 0` **and** the video device reports environment-map ability. Otherwise forced to `0`. While the kept value is above 0, space objects whose archetype names an environment map and room meshes with `EnvMap` are drawn with it ([GameObj.cpp](../../src/Freelancer/Client/Space/Objects/GameObj.cpp), [RoomControl.cpp](../../src/Freelancer/Client/GameFlow/RoomControl.cpp)) |
-| `high_detail_textures` | 0x658 | Thresholds on `v`: `> 0.6` (and enough video memory) full-size textures, `> 0.5` 32-bit textures, `> 0.4` detail textures, `> 0.3` emissive textures |
-| `sound_max_dist_scale` | 0x77a | Multiplies the maximum distance of every sound source (`range` max of its archetype) ([ClientSoundSource.cpp](../../src/Freelancer/Client/Common/Audio/ClientSoundSource.cpp)) |
-| `sound_level_of_detail` | 0x77b | Sound LOD level `floor(2 * (1 - v))`. At level 0 every sound archetype plays itself. At level 1 or 2 it plays its first or second LOD link instead, and a link of `NONE` silences it (`CClientSoundArch::ResolveLOD`) |
-| `USE_3D_SOUNDS` | 0x77e | Values below `1.0` create sound archetypes as panned 2D sounds instead of 3D sounds. Read when a sound archetype is loaded |
-| `audio_music` | 0x539 | Music volume (`SetClientAudioMusicVolume`): the `0 ... 1` value becomes `10 * log2(v)` dB (0.5 gives -10 dB), floored at -96 dB, and is added to every music source |
-| `audio_ambient` | 0x584 | Ambient volume. The same conversion, added to every ambient source |
-| `audio_sfx` | 0x538 | Effects volume. The same conversion, added to every sound-effect source |
-| `audio_interface` | 0x583 | Interface-sound volume. The same conversion, added to every interface source outside space (interface sources are muted in space) |
-| `audio_voice` | 0x581 | Voice volume. The same conversion, added to every voice source |
-| `rtc_performance` | 0x656 | Passed to `RtcSlider::SetSlider` (real-time-cutscene performance). The value is compared with the thresholds of the `[RtcSlider]` file: a `set` entry is on when the value is at least its threshold, a `set_less` entry when it is below. The `fps_20_cap` and `fps_30_cap` entries have no effect: [`[Graphics] max_fps`](decomp_extended.md#graphics) limits the frame rate ([RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp)) |
-| `general_graphics` | - | Follows the graphics preset slider. The Options screen shows the preset slider at `v * 100` ([NNPreferencesOptions.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferencesOptions.cpp)) |
-| `advanced_graphics` | - | Flag: `v != 0`. Only written (as 0). No code reads it |
-| `default_graphics` | - | Machine-probe result (see below). *Defaults* on the Options screen sets the preset slider to `v * 100` |
-| `skip_transition_scripts` | 0x5d7 | `1.0` enables TRANSITION SCRIPTS in Options. Values below `0.5` skip eligible transition scripts and room camera movements by jumping to the final frame. |
-| `enable_tooltips` | 0x578 | Tooltips are shown when `v >= 0.999` (default on) ([NNToolTipControl.cpp](../../src/Freelancer/Client/Interface/Controls/NNToolTipControl.cpp)) |
-| `enable_rollover` | 0x579 | Rollover help is shown when `v >= 0.999` (default on) ([NNRolloverControl.cpp](../../src/Freelancer/Client/Interface/Controls/NNRolloverControl.cpp)) |
-| `cockpit` | 0x5da | `v > 0.999` draws the cockpit mesh in the first-person view and adds head lag and roll ([FirstPersonCamera.cpp](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp)) |
-| `USE_DYNAMIC_COMM_HEAD` | 0x631 | `v > 0` shows the animated speaker head in the comm window ([HUDComm.cpp](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp)) |
-| `DIFFICULTY_SCALE` | 0x57f | The Options row is a four-step selector, `step * 0.5`: 0 "God Mode" (0.0), 1 "Easy" (0.5), 2 "Average" (1.0), 3 "Hard" (1.5). The stock screen never shows the row: a page shows rows 0..13 of its section and this row is index 18 of `[Video]`. In single player the value is sent to the server after login (`ReqDifficultyScale`), which clamps it to `0 ... 2` and multiplies by it the damage the player's own ship takes (hull, equipment, shield, collision groups, energy drain); damage dealt by the player, NPC behaviour, loot and rewards are not affected. Multiplayer sends nothing |
-| `autohide_maneuver_bar` | 0x613 | `v > 0.999` draws the maneuver bar only while the mouse is over its frame or tab ([HUD_Maneuvers.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp)) |
-| `max_submitted_sounds` | 0x687 | Voice budget `int(v * 100 + 0.5)`. The `optlist.ini` default (32) has no effect on a first run: the row has the preset range `0,100`, so the graphics preset sets the option to the probe level (100 voices at level 1.0). The mixer clamps the budget to `8 ... 0x80` |
+| `mouse_speed` | 0x5dd | Mouse speed from `0` to `1`. Speed factor is 0.25 at `0` and 2 at `1` ([Mouse.cpp](../../src/Freelancer/Client/Common/Mouse.cpp)). |
+| `gamma_ramp` | 0x534 | Brightness of the picture: gamma is this value + 1.0. A negative value does nothing ([RenderMgr.cpp](../../src/Freelancer/Client/Core/RenderMgr.cpp)). |
+| `DitherControl` | 0x67f | Dithering is on from `0.3`. |
+| `MipFilterControlCallback` | - | No effect in the decomp, which uses `[Graphics] texture_mip_filter` instead. Original always uses point filtering. |
+| `TurnSensitivity` | 0x614 | Turn sensitivity of the player's ship. With a higher value the ship turns at full rate even if it is already close to its target direction. Values above `0.9` count as `0.9`. It applies to turning towards a direction, Goto and Formation. |
+| `generic_effect_perf` | 0x5cb | Detail of effects. A higher value shows more effects. Effect types whose `priority` is at least `1.0 - v` are drawn (see `[EffectType]` in [client-audio-misc.md](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod)). |
+| `Nebula` | 0x57d | Detail of nebulae, `0 ... 1`. A lower value gives fewer, smaller and fainter exterior clouds and fewer cloud puffs. At `0` there are 0.35 times as many exterior clouds and half as many puffs. It also changes the clouds of planetary rings. All of them are rebuilt after a change ([NebulaEffect.cpp](../../src/Freelancer/Client/Space/Environment/NebulaEffect.cpp)). |
+| `SunEffect` | 0x5ca | Detail of suns. It is at its maximum from `0.75` on. |
+| `Asteroids` | 0x57c | Detail of asteroid fields, `0 ... 1`. At `0`, rocks are drawn up to 65% of the full distance, with 25% of the billboards and 50% of the dynamic asteroids. These shares rise evenly to 100% at `1`. `distance_scale` also changes the distance ([CliAsteroid.cpp](../../src/Freelancer/Client/Space/Environment/CliAsteroid.cpp)). |
+| `space_dust_detail` | 0x57a | Detail of space dust (default `1.0`). It sets the intensity of system dust between its values for zero and full detail. Zone dust is drawn only above `0.75` ([SpaceDust.cpp](../../src/Freelancer/Client/Space/Environment/SpaceDust.cpp)). |
+| `star_sphere` | 0x57b | Number of background layers. Above `0.75`: nebulae and complex stars. Above `0.5`: nebulae and basic stars. Above `0.001`: only nebulae. Otherwise none ([StarSys.cpp](../../src/Freelancer/Client/Space/Environment/StarSys.cpp)). |
+| `AtmosphereMaterialConfig` | 0x5c9 | Planets have an atmosphere if this value is above `0.999`. |
+| `HUDAnimConfig` | 0x65e | HUD materials are animated if this value is above `0.999`. |
+| `level_of_detail` | 0x5d5 | Detail of models at a distance, as a factor for their [`LODranges`](client-world-fx-archetypes.md#1-lod-section): 0.5 at `0`, 1 at `0.75` and 2 at `1`. Below `0.75` the most detailed levels given by `MinSpecLOD` are not drawn. |
+| `use_environment_maps` | 0x657 | Above `0`: space objects whose archetype names an environment map and room meshes with `EnvMap` are drawn with it. If the video device cannot draw environment maps, the game sets this value to `0` ([GameObj.cpp](../../src/Freelancer/Client/Space/Objects/GameObj.cpp), [RoomControl.cpp](../../src/Freelancer/Client/GameFlow/RoomControl.cpp)). |
+| `high_detail_textures` | 0x658 | Detail of textures. Above `0.3`: emissive textures. Above `0.4`: also detail textures. Above `0.5`: also 32-bit textures. Above `0.6`: also full-size textures, if there is enough video memory. |
+| `sound_max_dist_scale` | 0x77a | Factor for the maximum distance of every sound (`range` max of its archetype) ([ClientSoundSource.cpp](../../src/Freelancer/Client/Common/Audio/ClientSoundSource.cpp)). |
+| `sound_level_of_detail` | 0x77b | Detail of sounds. Above `0.5`: every sound is played as it is. Above `0` and up to `0.5`: `lod1` of the sound is played instead. `0`: `lod2` is played instead. If this link is `NONE`, the sound is silent. |
+| `USE_3D_SOUNDS` | 0x77e | Below `1.0`: sounds are panned 2D sounds instead of 3D sounds. Value is read when a sound is loaded. |
+| `audio_music` | 0x539 | Music volume, `0 ... 1`. `0.5` gives -10 dB, `0.25` gives -20 dB. The lowest level is -96 dB. |
+| `audio_ambient` | 0x584 | Volume of ambient sounds, `0 ... 1`. It works like `audio_music`. |
+| `audio_sfx` | 0x538 | Volume of sound effects, `0 ... 1`. It works like `audio_music`. |
+| `audio_interface` | 0x583 | Volume of interface sounds, `0 ... 1`. It works like `audio_music`. Interface sounds are always silent in space. |
+| `audio_voice` | 0x581 | Volume of voices, `0 ... 1`. It works like `audio_music`. |
+| `rtc_performance` | 0x656 | Detail of real-time cutscenes. It switches entries of the `[RtcSlider]` file: a `set` entry is on if this value is at least its threshold, a `set_less` entry if it is below. `fps_20_cap` and `fps_30_cap` have no effect, because [`[Graphics] max_fps`](decomp_extended.md#graphics) limits the frame rate ([RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp)). |
+| `general_graphics` | - | Position of the graphics preset slider on the Options screen: slider shows this value × 100 ([NNPreferencesOptions.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferencesOptions.cpp)). |
+| `advanced_graphics` | - | No effect. Game only writes it, always as 0. |
+| `default_graphics` | - | Graphics preset that the game has calculated for this computer (see below). *Defaults* on the Options screen sets the preset slider to this value × 100. |
+| `skip_transition_scripts` | 0x5d7 | Below `0.5`: transition scripts and room camera movements that can be skipped go straight to their last frame. `1.0`: option TRANSITION SCRIPTS is on. |
+| `enable_tooltips` | 0x578 | Tooltips are shown from `0.999` on (default on) ([NNToolTipControl.cpp](../../src/Freelancer/Client/Interface/Controls/NNToolTipControl.cpp)). |
+| `enable_rollover` | 0x579 | Rollover help is shown from `0.999` on (default on) ([NNRolloverControl.cpp](../../src/Freelancer/Client/Interface/Controls/NNRolloverControl.cpp)). |
+| `cockpit` | 0x5da | Above `0.999`: first-person view shows the cockpit mesh, with head lag and roll ([FirstPersonCamera.cpp](../../src/Freelancer/Client/Space/Cameras/FirstPersonCamera.cpp)). |
+| `USE_DYNAMIC_COMM_HEAD` | 0x631 | Above `0`: comm window shows an animated head of the speaker ([HUDComm.cpp](../../src/Freelancer/Client/Space/HUD/HUDComm.cpp)). |
+| `DIFFICULTY_SCALE` | 0x57f | Factor for damage that the player's own ship takes in single player (hull, equipment, shield, collision groups, energy drain). Damage dealt by the player, NPC behaviour, loot and rewards do not change. Values are limited to `0 ... 2`. The option has four steps: "God Mode" (0.0), "Easy" (0.5), "Average" (1.0) and "Hard" (1.5). Stock Options screen never shows it, because a page shows only rows 0 to 13 and this is row 18 of `[Video]`. It has no effect in multiplayer. |
+| `autohide_maneuver_bar` | 0x613 | Above `0.999`: maneuver bar is shown only while the mouse is over its frame or tab ([HUD_Maneuvers.cpp](../../src/Freelancer/Client/Space/HUD/HUD_Maneuvers.cpp)). |
+| `max_submitted_sounds` | 0x687 | Maximum number of sounds at the same time: this value × 100, limited to `8 ... 128`. `optlist.ini` has the default 32, but it has no effect on a first run, because the graphics preset sets this option too (100 sounds at preset 1.0). |
 
 ### 3.3 First-run seeding
 
@@ -332,9 +332,9 @@ Later runs load these saved values directly. *Defaults* restores cockpit and tra
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | string (<=127 chars) | empty | Name that UI definitions use in their `font = ...` keys; looked up case-insensitively, **first** font with the name wins. |
-| `font` | string (<=127 chars) | empty | GDI face name. |
-| `fixed_height` | number | `0.0` | Font height as a fraction of the screen height ([FontImp.h](../../src/Freelancer/Client/Common/Fonts/FontImp.h)). The font is created non-bold, non-italic, non-underlined. Not validated. |
+| `nickname` | string (<=127 chars) | empty | Name that `font = ...` keys of UI definitions use (case-insensitive). If a name occurs twice, the **first** font counts. |
+| `font` | string (<=127 chars) | empty | Name of the Windows font. |
+| `fixed_height` | number | `0.0` | Font height as a fraction of the screen height ([FontImp.h](../../src/Freelancer/Client/Common/Fonts/FontImp.h)). This font is never bold, italic or underlined. Value is not checked. |
 
 A font that cannot be created logs `failed to create FONT font <nickname>` and is not counted; loading continues.
 
@@ -342,7 +342,7 @@ A font that cannot be created logs `failed to create FONT font <nickname>` and i
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| any name | path (repeated) | none | Decomp only. Font file, relative to the data folder. Only this process can use it. A file that cannot be loaded logs a warning. |
+| any name | path (repeated) | none | Decomp only. Font file, relative to the data folder. Font is available only to the game. A file that cannot be loaded logs a warning. |
 
 ### 5.2 Rich fonts file
 
@@ -352,19 +352,19 @@ A font that cannot be created logs `failed to create FONT font <nickname>` and i
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `font` (repeated) | int, string, int | none | `font = <index>, <face name>, <size>`. Index `0 ... 31` is accepted; larger indices are ignored without a message. Size is an integer. Always non-bold, non-italic, non-underlined. |
+| `font` (repeated) | int, string, int | none | `font = <index>, <face name>, <size>`. Index is `0 ... 31`. Larger index is ignored without a message. Size is an integer. Font is never bold, italic or underlined. |
 
 `[Style]` (repeated; one text style per section; the style is registered at the end of the section):
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `name` | string | previous section's id, or `0` for the first | Style name; its **16-bit hash** is the style id (the name itself is not kept). A `[Style]` without `name` is registered under the id of the previous style (or `0`), replacing it. |
+| `name` | string | previous section's id, or `0` for the first | Name of the style. Only its **16-bit hash** is stored as style id. A `[Style]` without `name` replaces the previous style, or style `0` if it is the first. |
 | `font` | int | not set | Font index (into the `[TrueType]` table, `0 ... 31`; stored in 5 bits, not validated). |
 | `bold` | bool | not set | `true`/`1`/`false`/`0`. |
-| `italic` | bool | not set | as above. |
-| `underline` | bool | not set | as above. |
-| `color` | int, int, int | not set | Red, green, blue, each truncated to a byte (`0 ... 255`). Alpha is not part of the style. |
-| `justify` | string | not set | `left`, `center` or `right` (case-insensitive); any other word is ignored. May appear more than once; each valid occurrence adds a justification setting. |
+| `italic` | bool | not set | `true`/`1`/`false`/`0`. |
+| `underline` | bool | not set | `true`/`1`/`false`/`0`. |
+| `color` | int, int, int | not set | Red, green and blue, each `0 ... 255`. Style has no alpha. |
+| `justify` | string | not set | `left`, `center` or `right` (case-insensitive). Any other word is ignored. Each valid line adds a setting. |
 
 "Not set" means the attribute is not overridden by the style, so the text keeps whatever the surrounding style specifies.
 
@@ -379,14 +379,14 @@ Fixed name `mouse.ini`, relative to Data. The same file is loaded twice: as a sh
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | string | none | Cursor name. |
-| `shape` | string (<=23 chars) | empty | Name of a shape from the `[Shape]` entries of the same file. |
-| `hotspot` | number, number | `0, 0` | Offset of the click point in pixels. |
-| `blend` | number -> int | `1` | How the image is blended with the screen (source factor / destination factor): `0` = no blending, `1` = one / one, `2` = one / inverse source colour, `3` = source alpha / one, `4` = source alpha / inverse source alpha (normal transparency), `5` = source alpha / inverse source colour. |
-| `color` | number ×4 | `255,255,255,255` | R, G, B, A, each clamped to `0 ... 255`; an alpha of `0` is replaced by `255`. |
-| `anim` | string, number, number | none | `anim = <format>, <frames>, <fps>`: animated cursor. The format is a `printf`-style shape-name template taking the frame number; the shape is replaced each frame. The frame index is `int(time * fps) % frames`; an `fps` of `0` freezes it on frame 0. A frame count below 1 logs an error and counts as 1. |
-| `angle` | number | `0` | Rotation of the cursor image about the hotspot, in radians. A non-zero `spin` replaces it every frame. |
-| `spin` | number | `0` | Rotation speed in radians per second; when non-zero the angle becomes `time * spin`. |
-| `scale` | number | `1.0` | Size multiplier of the cursor image and of the `hotspot` offset. The drawn size in pixels is the shape size × `scale` × screen width / 800. On a screen wider than 4:3 the decomp uses the width of a 4:3 screen of the same height. Not validated. |
+| `shape` | string (<=23 chars) | empty | Name of a shape from `[Shape]` sections of this file. |
+| `hotspot` | number, number | `0, 0` | Click point of the cursor, in pixels from its corner. |
+| `blend` | number -> int | `1` | How the cursor image is blended with the screen (source factor / destination factor): `0` = no blending, `1` = one / one, `2` = one / inverse source colour, `3` = source alpha / one, `4` = source alpha / inverse source alpha (normal transparency), `5` = source alpha / inverse source colour. |
+| `color` | number ×4 | `255,255,255,255` | Colour of the cursor: R, G, B, A, each limited to `0 ... 255`. Alpha of `0` counts as `255`. |
+| `anim` | string, number, number | none | Animated cursor: `anim = <format>, <frames>, <fps>`. Each frame is a shape of its own. `<format>` is the shape name with a placeholder for the frame number, for example `%d`, which starts at 0. `<frames>`: number of frames. A value below 1 logs an error and counts as 1. `<fps>`: frames per second. `0`: only frame 0 is shown. |
+| `angle` | number | `0` | Rotation of the cursor image about its hotspot, in radians. A `spin` other than 0 replaces it. |
+| `spin` | number | `0` | Cursor image rotates at this speed, in radians per second. `0`: it has the fixed `angle`. |
+| `scale` | number | `1.0` | Size factor for the cursor image and its `hotspot`. At `1`, one pixel of the shape is one pixel on a screen that is 800 pixels wide, and it grows with the screen width. On a screen wider than 4:3 the decomp uses the width of a 4:3 screen of the same height. Value is not checked. |
 
 ---
 
@@ -409,10 +409,10 @@ No program reads the section `[ChaseCamera]` of the original's file. Every key g
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `fovx` | number | `70` (game cameras), `54.432` (`[WinCamera]`) | **Full** horizontal field of view in degrees on a 4:3 screen. A wider screen shows more at the sides. |
-| `fovy` | number | from `fovx` | **Full** vertical field of view in degrees. It replaces `fovx`; the last of the two keys counts. |
-| `znear` | number | `3` (game cameras), `0.1` (`[WinCamera]`) | Distance in metres from the camera to the near clipping plane. Geometry closer than this is not drawn. The cockpit mesh is drawn with its own near plane of `0.05` m. |
-| `zfar` | number | `250000` (game cameras), `1000` (`[WinCamera]`) | Distance in metres from the camera to the far clipping plane. In the game cameras the space scene draw replaces it every frame with the draw range + 1,000 m, so the value has no visible effect there. |
+| `fovx` | number | `70` (game cameras), `54.432` (`[WinCamera]`) | **Full** horizontal field of view in degrees on a 4:3 screen. Wider screens show more at the sides. |
+| `fovy` | number | from `fovx` | **Full** vertical field of view in degrees. It replaces `fovx`. If both keys are present, the last one counts. |
+| `znear` | number | `3` (game cameras), `0.1` (`[WinCamera]`) | Near clipping distance in metres. Geometry closer to the camera is not drawn. Cockpit mesh has its own near plane of `0.05` m. |
+| `zfar` | number | `250000` (game cameras), `1000` (`[WinCamera]`) | Far clipping distance in metres. Geometry farther from the camera is not drawn. In game cameras this value has no visible effect, because the game replaces it in every frame with the draw range + 1,000 m. |
 
 Not validated. The game cameras (`CockpitCamera`, `ThirdPersonCamera`, `TurretCamera`, `RearViewCamera`, `DeathCamera`) also store the field of view set by `fovx`/`fovy` as their resting angle ([GameCam.cpp](../../src/Freelancer/Client/Space/Cameras/GameCam.cpp)).
 
@@ -424,11 +424,11 @@ The client-side ship archetype key `cockpit = <path>` ([CliArch.cpp](../../src/F
 
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `[Cockpit]` | `mesh` | string | empty | Cockpit model. An empty value loads no mesh. If the model contains a part whose name contains `cam`, that part supplies the head position and orientation. |
-| `[Cockpit]` | `material_library` | string | empty | Material library for the cockpit mesh. |
+| `[Cockpit]` | `mesh` | string | empty | Cockpit model. With an empty value no mesh is loaded. If the model has a part whose name contains `cam`, that part sets the position and orientation of the head. |
+| `[Cockpit]` | `material_library` | string | empty | Material library of the cockpit mesh. |
 | `[Cockpit]` | `head_turn` | number, number | - | Set in the original's files, not read. |
 | `[Cockpit]` | `int_brightness` | number | - | Set in the original's files, not read. |
-| `[CockpitCamera]` | `znear` | number | - | Set in two of the original's files, not read. The key counts in `cameras.ini`. |
+| `[CockpitCamera]` | `znear` | number | - | Not read here, although two of the original's files set it. Key works in `cameras.ini`. |
 
 After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fovx) / tan(half fovy)` within 0.05 of 1.333) or `cockpit aspect ... is not PC-compatible?` is logged (warning only).
 
@@ -439,15 +439,15 @@ After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fo
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `[TurretCamera]` | `tether` | number ×3 | `0, 5, 25` | Camera offset from the turret mount (x, y, z). |
-| `[TurretCamera]` | `yaw_rotate_speed` | number | `2.0` | Yaw speed of the turret view's target in radians per second, multiplied by the key rate, or, when the mouse steers (left button held or mouse flight locked, after 0.25 s), by the cursor's offset from the screen centre (1 at the left or right edge). The camera then eases towards the target at `accel_speed`. |
-| `[TurretCamera]` | `pitch_rotate_speed` | number | `1.5` | Pitch speed of the target in radians per second, scaled the same way (cursor offset 1 at the top or bottom edge). |
-| `[TurretCamera]` | `accel_speed` | number | `5.0` | Easing rate: each frame the camera yaw and pitch move the fraction `dt * accel_speed` of the way to their targets, and reach them when that fraction exceeds 1. |
+| `[TurretCamera]` | `yaw_rotate_speed` | number | `2.0` | Turret view turns left and right at this speed, in radians per second. With the mouse it turns at full speed when the cursor is at the left or right edge of the screen, and slower towards the centre. Mouse steers while its left button is held or mouse flight is locked, after 0.25 s. Camera follows this movement smoothly (`accel_speed`). |
+| `[TurretCamera]` | `pitch_rotate_speed` | number | `1.5` | Turret view turns up and down at this speed, in radians per second. It works like `yaw_rotate_speed`: with the mouse, full speed is at the top or bottom edge of the screen. |
+| `[TurretCamera]` | `accel_speed` | number | `5.0` | How quickly the turret camera follows steering. A higher value follows faster. In each frame the camera turns by the fraction `frame time * accel_speed` of the remaining angle. From 1 on it follows at once. |
 
 **Rear view**: `CRearViewCamera::Load` ([RearViewCamera.cpp](../../src/Freelancer/Client/Space/Cameras/RearViewCamera.cpp)). `[RearView]` logs `obsolete`.
 
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `[RearViewCamera]` | `view_position` | number ×3 | `0, 5, 20` | Camera position behind the ship (x, y, z). A missing component reads as `0`. |
+| `[RearViewCamera]` | `view_position` | number ×3 | `0, 5, 20` | Camera position behind the ship (x, y, z). Missing components count as `0`. |
 
 ### 7.3 Ship archetype camera keys
 
@@ -461,6 +461,6 @@ After loading, the field of view of the cockpit camera must be 4:3 (`tan(half fo
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `TgaPath` | string (<=63 chars) | empty | Directory/prefix of the intro images. |
+| `TgaPath` | string (<=63 chars) | empty | Folder or prefix of the intro images. |
 | `ScreenType`, `ScreenExit`, `ScreenReset`, `Screen1` ... `Screen4` | - | - | Not used. |
-| `bDrawScripts` | bool | `true` | `true`/`1`/`false`/`0`. `true` loads an intro base (`Intro<n>_Base`, picked at random after loading) behind the main menu and runs its scripts; `false` shows the main menu without it. |
+| `bDrawScripts` | bool | `true` | `true`: intro base (`Intro<n>_Base`, picked at random after loading) is shown behind the main menu, and its scripts run. `false`: main menu is shown without it. `1` and `0` work too. |

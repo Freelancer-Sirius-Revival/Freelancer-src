@@ -25,22 +25,25 @@ namespace
         DecompExtended::Colour("Interface", "hud_colour", &g_HUDChromeColorRGBA,
                              DecompExtended::Rgba(135, 195, 224, 192), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Colour of the HUD frames, the steering arrows, the target view "
-                             "tint and the tooltip and rollover borders."),
+                             "Colour of HUD frames, of steering arrows and of borders around "
+                             "tooltips and rollover texts. It also tints the target view."),
         DecompExtended::Colour("Interface", "main_colour", &g_NNPaletteCyan,
                              DecompExtended::Rgba(135, 195, 224, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Main colour of the NeuroNet interface: idle buttons and texts, and "
-                             "one end of the hover pulse."),
+                             "Main colour of the interface: idle buttons and texts. Buttons "
+                             "under the mouse change between this colour and highlight_colour."),
         DecompExtended::Colour("Interface", "highlight_colour", &g_NNPaletteAmber,
                              DecompExtended::Rgba(245, 234, 82, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Highlight colour of the NeuroNet interface: selected entries, "
-                             "highlighted texts and the other end of the hover pulse."),
+                             "Highlight colour of the interface: selected entries and "
+                             "highlighted texts. Buttons under the mouse change between "
+                             "main_colour and this colour."),
         DecompExtended::Colour("Interface", "disabled_colour", &g_NNPaletteGrey,
                              DecompExtended::Rgba(128, 128, 128, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Colour of inactive buttons and texts of the NeuroNet interface."),
+                             "Colour of inactive parts of the interface, such as frames, locked "
+                             "options and manoeuvre buttons. Other inactive 3D buttons and some "
+                             "texts are always grey."),
     };
 
     DecompExtended::Registration s_PaletteKeysRegistration(PALETTE_KEYS);

@@ -67,8 +67,8 @@ namespace
     const DecompExtended::Key MISSION_SCRIPT_KEYS[] = {
         DecompExtended::Bool("Missions", "fail_on_friendly_fire", &s_FailOnFriendlyFire, true,
                            DecompExtended::SIDE_SERVER,
-                           "A story mission fails when the player attacks a friendly or neutral "
-                           "object the mission does not exempt."),
+                           "Story missions fail when the player attacks a friendly or neutral "
+                           "object, except objects that a mission allows."),
     };
 
     DecompExtended::Registration s_MissionScriptKeysRegistration(MISSION_SCRIPT_KEYS);

@@ -75,10 +75,11 @@ namespace
     const DecompExtended::Key WIN3D_KEYS[] = {
         DecompExtended::Bool("Hud", "other_buttons_through_windows", &s_OtherButtonsThroughWindows,
                            false, DecompExtended::SIDE_CLIENT,
-                           "Mouse buttons other than the left one pass through HUD and menu "
-                           "windows to their key bindings, unless a window holds the mouse (a "
-                           "dragged slider, an open list). Multiplayer advantage: firing over a "
-                           "HUD window."),
+                           "true: only the left mouse button acts on HUD and menu windows. Other "
+                           "buttons act on the space view behind them, except while a window "
+                           "uses the mouse (a dragged slider, an open list). false: all buttons "
+                           "act on the windows. Multiplayer advantage (true): firing over a HUD "
+                           "window."),
     };
 
     DecompExtended::Registration s_Win3DKeysRegistration(WIN3D_KEYS);

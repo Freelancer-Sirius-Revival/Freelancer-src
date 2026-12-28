@@ -69,8 +69,8 @@ namespace
     const DecompExtended::Key SPACE_SUPPORT_KEYS[] = {
         DecompExtended::Bool("Loot", "phantom_loot_excludes_nomads", &s_PhantomLootExcludesNomads,
                            true, DecompExtended::SIDE_SERVER,
-                           "NPC ships of the Nomads (fc_n_grp) drop no phantom loot; false gives "
-                           "them phantom loot like every other NPC ship."),
+                           "NPC ships of the Nomads (fc_n_grp) drop no phantom loot. false: they "
+                           "drop it like other NPC ships."),
     };
 
     DecompExtended::Registration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);

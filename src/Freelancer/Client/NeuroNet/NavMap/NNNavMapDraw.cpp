@@ -86,13 +86,12 @@ namespace
         DecompExtended::Colour("NavMap", "jump_link_colour", &s_JumpLinkColour,
                              DecompExtended::Rgba(0, 64, 128, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Colour of a jump connection on the universe map along its centre "
-                             "line; the band fades to jump_link_edge_colour at its sides."),
+                             "Colour of a jump connection on the universe map along its middle. "
+                             "Towards its sides it changes to jump_link_edge_colour."),
         DecompExtended::Colour("NavMap", "jump_link_edge_colour", &s_JumpLinkEdgeColour,
                              DecompExtended::Rgba(0, 16, 32, 0), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Colour of a jump connection on the universe map at the sides of "
-                             "its band."),
+                             "Colour of a jump connection on the universe map at its sides."),
     };
 
     DecompExtended::Registration s_NavMapDrawKeysRegistration(NAV_MAP_DRAW_KEYS);

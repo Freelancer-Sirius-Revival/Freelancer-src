@@ -95,28 +95,27 @@ namespace
     const DecompExtended::Key SUN_KEYS[] = {
         DecompExtended::Double("Sun", "flare_scale", &s_FlareScale, 1.0,
                              DecompExtended::SIDE_CLIENT, "factor",
-                             "Size factor of a sun's lens flare while nothing hides the sun; "
-                             "a nebula, an asteroid field or a trade lane that hides it takes "
-                             "up to 1 off it, so above 1 part of the flare stays.")
+                             "Size of the lens flare of a sun. Nebulae, asteroid fields and trade "
+                             "lanes that hide the sun lower it by up to 1. With values above 1 a "
+                             "part of the flare therefore stays visible.")
             .AtLeast(0.0),
         DecompExtended::Float("Sun", "flare_alpha", &s_FlareAlpha, 1.0f,
                             DecompExtended::SIDE_CLIENT, "factor",
-                            "Alpha factor of the lens flare's beads while the sun is away from "
-                            "the screen centre; near the centre they fade out.")
+                            "Opacity of the spots of a lens flare while the sun is away from the "
+                            "centre of the screen. Near the centre they fade out.")
             .AtLeast(0.0),
         DecompExtended::Bool("Sun", "hidden_in_tradelane", &s_SunHiddenInTradeLane, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A sun's glow, spines and lens flare fade out while the player "
-                           "travels in a trade lane."),
+                           "Sun fades out (glow, rays and lens flare) while the player is in a "
+                           "trade lane."),
         DecompExtended::Bool("Sun", "hidden_by_nebula", &s_SunHiddenByNebula, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A sun's glow, spines and lens flare fade out while a nebula lies "
-                           "between the camera and the sun, and go out while the camera is "
-                           "deep inside a nebula."),
+                           "Sun fades out (glow, rays and lens flare) when a nebula is in front "
+                           "of it, and is not visible from deep inside a nebula."),
         DecompExtended::Bool("Sun", "hidden_by_asteroid_field", &s_SunHiddenByAsteroidField,
                            true, DecompExtended::SIDE_CLIENT,
-                           "A sun's glow, spines and lens flare fade out while an asteroid "
-                           "field lies between the camera and the sun."),
+                           "Sun fades out (glow, rays and lens flare) when an asteroid field is "
+                           "in front of it."),
     };
 
     DecompExtended::Registration s_SunKeysRegistration(SUN_KEYS);

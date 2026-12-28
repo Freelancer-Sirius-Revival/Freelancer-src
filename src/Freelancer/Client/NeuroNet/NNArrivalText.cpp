@@ -109,27 +109,27 @@ namespace
     const DecompExtended::Key ARRIVAL_TEXT_KEYS[] = {
         DecompExtended::Bool("ArrivalText", "typewriter", &s_ArrivalTypewriter, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Display the arrival caption one letter at a time. "
-                           "Disable to show the full caption immediately."),
+                           "Arrival caption appears letter by letter. false: it appears at once."),
         DecompExtended::Bool("ArrivalText", "show_system_arrival", &s_ShowSystemArrival, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Show the system name on entering space. Does not affect base "
-                           "arrival captions."),
+                           "System name is shown on entering space. Arrival captions of bases do "
+                           "not change."),
         DecompExtended::Bool("ArrivalText", "show_region", &s_ArrivalShowsRegion, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The system arrival caption of the original systems names the region "
-                           "('<system> System, <region> Space'); off, it names the system "
-                           "alone."),
+                           "System arrival caption also names the region: '<system> System, "
+                           "<region> Space'. Systems without a region show only their name (see "
+                           "region_source). false: caption names only the system."),
         DecompExtended::Enum("ArrivalText", "region_source", &s_ArrivalRegionSource,
                            REGION_SOURCE_TABLE, REGION_SOURCE_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Region name in the system arrival caption. table: one of four "
-                           "strings, chosen by strid_name; only the original systems have one. "
-                           "system_name_plus_one: the string after strid_name; every system "
-                           "needs one."),
+                           "Source of the region name in the system arrival caption. table: "
+                           "built-in names Liberty, Bretonia, Rheinland and Kusari, chosen by "
+                           "strid_name. Only original systems of these four houses have one. "
+                           "system_name_plus_one: string after strid_name. Every system then "
+                           "needs such a string."),
         DecompExtended::Int("ArrivalText", "system_name_ids_offset", &s_ArrivalSystemNameOffset, 0,
                           DecompExtended::SIDE_CLIENT, "string ids",
-                          "Added to a system's strid_name for the name its arrival caption "
-                          "shows; 1 shows the string after it.")
+                          "System name in the arrival caption is the string with id strid_name "
+                          "plus this value. 1: string after the system name.")
             .Range(-1048575.0, 1048575.0),
     };
 

@@ -81,14 +81,12 @@ namespace
     const DecompExtended::Key LEAD_MARK_KEYS[] = {
         DecompExtended::Float("LeadMarks", "line_width", &s_LeadMarkLineWidth, 2.0f,
                             DecompExtended::SIDE_CLIENT, "pixels",
-                            "Width of the horizontal and the vertical line of a lead-fire mark's "
-                            "cross.")
+                            "Width of the two lines of a lead mark's cross.")
             .Range(0.0, 100.0),
         DecompExtended::Colour("LeadMarks", "colour", &s_LeadMarkColour,
                              DecompExtended::Rgba(191, 29, 29, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Colour of the lead-fire marks' crosses; their edges take the "
-                             "same colour at alpha 0."),
+                             "Colour of lead marks. Their edges fade to transparent."),
     };
 
     DecompExtended::Registration s_LeadMarkKeysRegistration(LEAD_MARK_KEYS);

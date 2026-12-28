@@ -76,28 +76,28 @@ namespace
     const DecompExtended::Key SHIP_DEALER_KEYS[] = {
         DecompExtended::Float("ShipDealer", "preview_spin_yaw", &s_PreviewSpinYaw, 0.0f,
                             DecompExtended::SIDE_CLIENT, "degrees per second",
-                            "Turn rate of the ship in the ship dealer's view about its vertical "
-                            "axis."),
+                            "Speed at which the ship in the view of the ship dealer turns about "
+                            "its vertical axis. 0: it does not turn."),
         DecompExtended::Float("ShipDealer", "preview_spin_pitch", &s_PreviewSpinPitch, 0.0f,
                             DecompExtended::SIDE_CLIENT, "degrees per second",
-                            "Turn rate of the ship in the ship dealer's view about its side "
-                            "axis."),
+                            "Speed at which the ship in the view of the ship dealer turns about "
+                            "its side axis. 0: it does not turn."),
         DecompExtended::Float("ShipDealer", "preview_spin_roll", &s_PreviewSpinRoll, 0.0f,
                             DecompExtended::SIDE_CLIENT, "degrees per second",
-                            "Turn rate of the ship in the ship dealer's view about its long "
-                            "axis."),
+                            "Speed at which the ship in the view of the ship dealer turns about "
+                            "its long axis. 0: it does not turn."),
         DecompExtended::Float("ShipDealer", "preview_yaw", &s_PreviewYaw, 162.581f,
                             DecompExtended::SIDE_CLIENT, "degrees",
-                            "Turn about the vertical axis of a ship selected in the ship "
-                            "dealer's view."),
+                            "Angle by which a selected ship in the view of the ship dealer is "
+                            "turned about its vertical axis."),
         DecompExtended::Float("ShipDealer", "preview_pitch", &s_PreviewPitch, -71.6442f,
                             DecompExtended::SIDE_CLIENT, "degrees",
-                            "Turn about the side axis of a ship selected in the ship dealer's "
-                            "view."),
+                            "Angle by which a selected ship in the view of the ship dealer is "
+                            "turned about its side axis."),
         DecompExtended::Float("ShipDealer", "preview_roll", &s_PreviewRoll, 0.0f,
                             DecompExtended::SIDE_CLIENT, "degrees",
-                            "Turn about the long axis of a ship selected in the ship dealer's "
-                            "view."),
+                            "Angle by which a selected ship in the view of the ship dealer is "
+                            "turned about its long axis."),
     };
 
     DecompExtended::Registration s_ShipDealerKeysRegistration(SHIP_DEALER_KEYS);

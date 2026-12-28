@@ -576,15 +576,16 @@ namespace
         DecompExtended::Float("AI", "max_circumvent_radius", &s_MaxCircumventRadius,
                             DEFAULT_MAX_CIRCUMVENT_RADIUS,
                             DecompExtended::SIDE_BOTH, "m",
-                            "Largest radius (physical radius or atmosphere range) of an object "
-                            "that NPCs and the player's autopilot fly around; larger planets "
-                            "and suns are not avoided. Objects below 100 m are never avoided.")
+                            "NPCs and the player's autopilot fly around objects up to this radius "
+                            "(physical radius or atmosphere range). They do not avoid larger "
+                            "planets and suns, and never objects below 100 m.")
             .AtLeast(100.0),
         DecompExtended::Float("AI", "circumvent_margin_scale", &s_CircumventMarginScale,
                             DEFAULT_CIRCUMVENT_MARGIN_SCALE,
                             DecompExtended::SIDE_BOTH, "factor of the obstacle radius",
-                            "Clearance around obstacles as a fraction of their radius. The "
-                            "minimum is 750 m for planets and suns and 250 m for other objects.")
+                            "Clearance that NPCs and the player's autopilot leave around an "
+                            "obstacle, as a fraction of its radius. Minimum: 750 m for planets "
+                            "and suns, 250 m for other objects.")
             .AtLeast(0.0),
     };
 

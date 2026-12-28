@@ -127,31 +127,31 @@ namespace
     const DecompExtended::Key SCENE_DRAW_KEYS[] = {
         DecompExtended::Float("Space", "default_draw_range", &s_DefaultDrawRange,
                             DEFAULT_DRAW_RANGE, DecompExtended::SIDE_CLIENT, "m",
-                            "Draw distance of ships and small solars in systems without "
-                            "space_farclip; the far plane of the camera is 1000 m behind it. "
-                            "Original: 20000. Multiplayer advantage: ships drawn farther away.")
+                            "Distance up to which ships and small solars are drawn in systems "
+                            "without space_farclip. Original: 20000. Multiplayer advantage: ships "
+                            "drawn farther away.")
             .AtLeast(0.0),
         DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange,
                             DEFAULT_OBJECT_QUERY_RANGE,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Search radius around the camera for small solars to draw each frame. "
-                            "Ships, projectiles, loot and debris are not limited by it. Original: "
+                            "Small solars are drawn only within this distance of the camera. "
+                            "Ships, projectiles, loot and debris do not depend on it. Original: "
                             "10000.")
             .AtLeast(0.0),
         DecompExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane,
                             DEFAULT_DISTANT_FAR_PLANE,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Far plane for distant solars, the star sphere, asteroid bands and "
-                            "the outside of nebulae, also used to pick the detail level of "
-                            "distant solars. The far clip still limits other objects. "
-                            "Multiplayer advantage: these are drawn farther away.")
+                            "Distance up to which distant solars, the star sphere, asteroid bands "
+                            "and nebulae from outside are drawn. Detail level of distant solars "
+                            "also depends on it. Other objects depend on the far clip of the "
+                            "system. Multiplayer advantage: these are drawn farther away.")
             .AtLeast(1000.0),
         DecompExtended::Bool("Space", "clamp_field_far_plane", &s_ClampFieldFarPlane, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Inside a nebula, objects are drawn at most as far as elsewhere in the "
-                           "system. Off, the end of the nebula's fog sets the distance, which can "
-                           "be farther. Multiplayer advantage when off: a farther view inside "
-                           "nebulae."),
+                           "Inside a nebula, objects are drawn at most as far as elsewhere in "
+                           "the system. false: they are drawn up to the end of the fog, which "
+                           "can be farther. Multiplayer advantage with false: farther view "
+                           "inside nebulae."),
     };
 
     DecompExtended::Registration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);

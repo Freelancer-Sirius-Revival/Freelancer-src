@@ -19,8 +19,8 @@ namespace
     const DecompExtended::Key CLOAK_KEYS[] = {
         DecompExtended::Bool("Cloak", "starts_active", &s_CloakStartsActive, true,
                            DecompExtended::SIDE_MUST_MATCH,
-                           "On: a cloaking device starts switched on, its ship fully cloaked, "
-                           "when the ship is built. Off: it starts switched off."),
+                           "Cloaking device is switched on when its ship appears, so the ship is "
+                           "fully cloaked. false: it is switched off."),
     };
 
     DecompExtended::Registration s_CloakKeysRegistration(CLOAK_KEYS);

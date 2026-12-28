@@ -62,8 +62,8 @@ namespace
     const DecompExtended::Key INACTIVE_VOLUME_KEYS[] = {
         DecompExtended::Float("Sound", "inactive_volume", &s_InactiveVolume, 0.0f,
                               DecompExtended::SIDE_CLIENT, "",
-                              "Volume while another window has focus. 0 mutes the game, 0.5 halves "
-                              "the signal level and 1 keeps the normal volume. Overrides mute_when_inactive.")
+                              "Volume while another window has focus. 0: no sound. 0.5: half the "
+                              "signal level. 1: normal volume. mute_when_inactive is then ignored.")
             .Range(0.0, 1.0),
     };
 
@@ -105,61 +105,63 @@ namespace
     const DecompExtended::Key ENGINE_KEYS[] = {
         DecompExtended::Bool("Sound", "mute_when_inactive", &s_MuteWhenInactive, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Legacy setting used only when inactive_volume is absent. "
-                           "True mutes background audio and false keeps full volume."),
+                           "Only used if inactive_volume is missing. true: no sound while "
+                           "another window has focus. false: normal volume."),
         DecompExtended::Bool("Sound", "load_sound_effects", &s_LoadSoundEffects, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Sound effects, voices and interface sounds load; false loads none "
-                           "of them (streamed music stays)."),
+                           "Sound effects, voices and interface sounds are loaded. false: none "
+                           "of them, only music plays."),
         DecompExtended::Float("Graphics", "single_lod_draw_distance", &s_SingleLodDrawDistance,
                             1000000.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Draw distance of objects with a single level of detail (sphere "
-                            "planets, suns). Multiplayer advantage: planets and suns drawn "
+                            "Draw distance of objects that have only one model (planets drawn as "
+                            "spheres, suns). Multiplayer advantage: planets and suns drawn "
                             "farther away.")
             .AtLeast(0.0),
         DecompExtended::Enum("Graphics", "texture_mag_filter", &s_TextureMagFilter,
                            TEXTURE_FILTER_ANISOTROPIC, TEXTURE_FILTER_NAMES,
                            DecompExtended::SIDE_CLIENT,
-                           "Default filter for magnified textures; materials that set their own "
-                           "keep it. A card without anisotropic filtering uses linear. Original: "
-                           "linear."),
+                           "Filter for textures seen from close up, unless a material sets its "
+                           "own. Graphics cards without anisotropic filtering use linear. "
+                           "Original: linear."),
         DecompExtended::Enum("Graphics", "texture_min_filter", &s_TextureMinFilter,
                            TEXTURE_FILTER_ANISOTROPIC, TEXTURE_FILTER_NAMES,
                            DecompExtended::SIDE_CLIENT,
-                           "Default filter for minified textures; materials that set their own "
-                           "keep it. A card without anisotropic filtering uses linear. Original: "
-                           "linear."),
+                           "Filter for textures seen from far away, unless a material sets its "
+                           "own. Graphics cards without anisotropic filtering use linear. "
+                           "Original: linear."),
         DecompExtended::Enum("Graphics", "texture_mip_filter", &g_RenderMipFilter,
                            TEXTURE_FILTER_LINEAR, MIP_FILTER_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Filter between mipmap levels (linear: trilinear filtering; point: the "
-                           "nearest level). Original: point."),
+                           "Transition between the sizes of a texture (mipmaps) with growing "
+                           "distance. linear: smooth (trilinear filtering). point: visible "
+                           "steps. none: only the full size is used. Original: point."),
         DecompExtended::Int("Graphics", "max_anisotropy", &s_MaxAnisotropy, DEFAULT_MAX_ANISOTROPY,
                           DecompExtended::SIDE_CLIENT, "",
-                          "Default degree of anisotropic filtering; takes effect with an "
-                          "anisotropic filter. A value above the card's maximum uses that "
-                          "maximum. Original: 1.")
+                          "Degree of anisotropic filtering, at most what the graphics card "
+                          "supports. It only has an effect if texture_mag_filter or "
+                          "texture_min_filter is anisotropic. Original: 1.")
             .Range(1.0, 16.0),
         DecompExtended::Bool("Log", "stream_source_errors", &s_LogStreamSourceErrors, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A failed vertex stream bind in the renderer is written to "
+                           "Errors of the renderer when it sets a vertex buffer are written to "
                            "FLSpew.txt."),
         DecompExtended::Int("Graphics", "adapter", &s_AdapterIndex, 0, DecompExtended::SIDE_CLIENT,
                           "adapter number",
-                          "Monitor of the fullscreen and borderless modes; 0 is the primary "
-                          "display, also used for an invalid index. Windows places framed "
-                          "windows. The memory test at start always checks the primary adapter.")
+                          "Number of the monitor for full screen and borderless mode. 0: primary "
+                          "monitor, also used for an invalid number. In window mode Windows "
+                          "chooses the monitor.")
             .AtLeast(0.0),
         DecompExtended::Int("Graphics", "multisample_count", &s_MultiSampleCount, 4,
                           DecompExtended::SIDE_CLIENT, "samples per pixel",
-                          "Anti-aliasing samples per pixel (2, 4, 8 or 16 on most cards); 0 (the "
-                          "original) or 1 for none. If the card does not offer the count, the "
-                          "game logs it and uses the next lower one it offers. Applied when the "
-                          "display mode is set.")
+                          "Anti-aliasing samples per pixel (2, 4, 8 or 16 on most graphics "
+                          "cards). 0 or 1: no anti-aliasing. Original: 0. If the graphics card "
+                          "does not offer the number, the game uses the next lower one and logs "
+                          "this. Takes effect when the display mode is set.")
             .Range(0.0, 16.0),
         DecompExtended::Bool("Graphics", "vsync", &s_VSync, true, DecompExtended::SIDE_CLIENT,
-                           "Frames are shown on the monitor's vertical blank. false shows each "
-                           "frame at once, which allows tearing and a frame rate above the "
-                           "monitor's refresh rate. Takes effect when the display mode is set."),
+                           "Frames are shown in step with the refresh of the monitor. false: "
+                           "each frame is shown at once, which can cause tearing and allows more "
+                           "frames per second than the refresh rate. Takes effect when the "
+                           "display mode is set."),
     };
 
     DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);

@@ -20,14 +20,14 @@ All keys except `option` are bools (`true`, `false`, `1` or `0`) with the defaul
 
 | Key | Read by | Effect |
 |---|---|---|
-| `allow_multiple_instances` | Client | Several clients can run on one machine. They share the user folder, so also saves and settings. Without the key a second client ends at once |
-| `nav_map_teleport` | Client | [Button on the nav map](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport) that moves the ship to the selected place |
-| `nav_map_zone_outlines` | Client | [Outlines of all zones](architecture/dormant-features.md#zone-outlines-on-the-system-map-nav_map_zone_outlines) on the system map |
-| `run_when_inactive` | Client | [The game continues](architecture/dormant-features.md#background-execution-run_when_inactive) while its window is inactive |
-| `menu_layout_frames` | Client | [Frames around the controls](architecture/dormant-features.md#menu-layout-frames-menu_layout_frames) of menu pages |
-| `missions_cannot_fail` | Program that runs the missions | [Story missions do not fail](architecture/dormant-features.md#mission-failure-prevention-missions_cannot_fail). Read when the first mission is created |
-| `server_traffic_panes` | FLServer | [Traffic in the status bar](architecture/dormant-features.md#traffic-panes-in-the-server-window-server_traffic_panes) of the server window |
-| `option` | Client | `<name>, <value>`, once per option, see the [table](#developer-option-table) |
+| `allow_multiple_instances` | Client | `true`: several clients can run on one machine. They use the same user folder, so they share saves and settings. `false`: second client ends at once |
+| `nav_map_teleport` | Client | `true`: [button on nav map](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport) moves the ship to the selected place |
+| `nav_map_zone_outlines` | Client | `true`: system map shows [outlines of all zones](architecture/dormant-features.md#zone-outlines-on-the-system-map-nav_map_zone_outlines) |
+| `run_when_inactive` | Client | `true`: [game continues](architecture/dormant-features.md#background-execution-run_when_inactive) while its window is inactive |
+| `menu_layout_frames` | Client | `true`: menu pages show [frames around their controls](architecture/dormant-features.md#menu-layout-frames-menu_layout_frames) |
+| `missions_cannot_fail` | Program that runs the missions | `true`: [story missions do not fail](architecture/dormant-features.md#mission-failure-prevention-missions_cannot_fail). It is read when the first mission is created |
+| `server_traffic_panes` | FLServer | `true`: status bar of the server window shows [traffic](architecture/dormant-features.md#traffic-panes-in-the-server-window-server_traffic_panes) |
+| `option` | Client | Sets one developer option: `<name>, <value>`. Write one line per option. The [table](#developer-option-table) lists the names |
 
 FLServer does not read this section from `SrvLocal-freelancer.ini`.
 

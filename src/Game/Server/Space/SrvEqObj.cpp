@@ -103,15 +103,16 @@ namespace
     const DecompExtended::Key DAMAGE_KEYS[] = {
         DecompExtended::Double("Damage", "weapons_offline_recovery_time",
                              &s_WeaponsOfflineRecoveryTime, 60.0, DecompExtended::SIDE_SERVER, "s",
-                             "Time after its last damage that a hull at zero health or a disabled "
-                             "launcher of an object with its weapons offline is repaired to full.")
+                             "On an object whose weapons are offline, a hull at zero health and "
+                             "disabled launchers are repaired to full this long after their last "
+                             "damage.")
             .AtLeast(0.0),
         DecompExtended::Float("Equipment", "heal_item_round_up_fraction",
                             &s_HealItemRoundUpFraction, 0.05f, DecompExtended::SIDE_SERVER,
                             "fraction of one item",
-                            "After applying whole nanobots or shield batteries, use "
-                            "one more if the remaining damage exceeds this fraction of "
-                            "one item's capacity. Set to 0 to repair any remainder.")
+                            "Nanobots and shield batteries are used as whole items. If the damage "
+                            "left over is larger than this fraction of one item, one more is "
+                            "used. 0: any damage left over uses one more.")
             .Range(0.0, 1.0),
     };
 

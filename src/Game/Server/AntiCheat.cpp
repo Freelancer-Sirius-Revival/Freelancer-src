@@ -66,50 +66,52 @@ namespace
     const DecompExtended::Key ANTI_CHEAT_KEYS[] = {
         DecompExtended::Bool("AntiCheat", "log_measured", &s_LogMeasured, true,
                            DecompExtended::SIDE_SERVER,
-                           "Log reports that exceed the server's tolerance for hit "
-                           "rate, hit range, mining rate, speed, position changes or "
-                           "trade distance. The server still accepts these reports."),
+                           "Server logs reports that exceed its tolerance for hit rate, hit "
+                           "range, mining rate, speed, position changes or trade distance. It "
+                           "still accepts these reports."),
         DecompExtended::Double("AntiCheat", "hit_rate_margin", &s_HitRateMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Percentage by which reported hits may exceed the number of shots the "
-                             "ship can fire in ten seconds before the server logs the discrepancy.")
+                             "How far reported hits may exceed the shots that the ship can fire "
+                             "in ten seconds. 100: twice as many. Server logs more hits than that.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "hit_range_margin", &s_HitRangeMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Tolerance of two checks of a reported hit: the distance from the "
-                             "shooting ship to the hit object against the range of the gun, and "
-                             "the distance from the impact point to the hit object against its "
-                             "radius. The server allows another 100 m for lag before it logs the "
-                             "hit.")
+                             "Tolerance for two distances in a reported hit: from the shooting "
+                             "ship to the hit object (compared with the gun range), and from the "
+                             "impact point to the hit object (compared with its radius). 100: "
+                             "twice as far. Another 100 m are added for lag. Server logs hits "
+                             "above this.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "mining_rate_margin", &s_MiningRateMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Percentage by which mining reports may exceed the number of shots the "
-                             "ship can fire in ten seconds before the server logs the discrepancy.")
+                             "How far mining reports may exceed the shots that the ship can fire "
+                             "in ten seconds. 100: twice as many. Server logs more reports than "
+                             "that.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "speed_margin", &s_SpeedMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Tolerance above cruise speed for the average speed of a ship over "
-                             "two seconds. The server skips trade lanes and the first few seconds "
-                             "after a launch, jump or lane exit.")
+                             "How far the average speed of a ship over two seconds may exceed "
+                             "cruise speed. 100: twice cruise speed. Server logs higher speeds. "
+                             "It does not check in trade lanes and in the first seconds after a "
+                             "launch, jump or lane exit.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "teleport_margin", &s_TeleportMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Tolerance for movement between position reports. The "
-                             "server compares the distance with cruise speed times "
-                             "elapsed time and allows an extra 50 m before logging.")
+                             "How far a ship may move between two position reports, compared with "
+                             "cruise speed times elapsed time. 100: twice as far. Another 50 m "
+                             "are added. Server logs longer distances.")
             .AtLeast(0.0),
         DecompExtended::Double("AntiCheat", "trade_distance_margin", &s_TradeDistanceMargin, DEFAULT_MARGIN_PERCENT,
                              DecompExtended::SIDE_SERVER, "percent",
-                             "Tolerance above 1500 m when a trade "
-                             "completes. The server logs larger "
-                             "distances and assumes the client uses "
-                             "the default [Trade] max_distance.")
+                             "How far the distance between two trading ships may exceed 1,500 m "
+                             "when their trade completes. 100: 3,000 m. Server logs longer "
+                             "distances. It assumes that clients use the default [Trade] "
+                             "max_distance.")
             .AtLeast(0.0),
         DecompExtended::Float("AntiCheat", "mining_report_distance", &s_MiningReportDistance,
                             DEFAULT_MINING_REPORT_DISTANCE, DecompExtended::SIDE_SERVER, "m",
-                            "Maximum distance from the reported asteroid to the ship and from the "
-                            "asteroid to its loot zone. The server ignores reports beyond this limit.")
+                            "Maximum distance from a reported asteroid to the ship and to its "
+                            "loot zone. Server ignores mining reports beyond it.")
             .AtLeast(0.0),
     };
 

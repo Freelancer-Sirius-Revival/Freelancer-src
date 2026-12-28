@@ -24,8 +24,8 @@ namespace FontQuality
     inline const DecompExtended::Key KEYS[] = {
         DecompExtended::Enum("Fonts", "quality", &g_Quality, QUALITY_ANTIALIASED, QUALITY_NAMES,
                            DecompExtended::SIDE_CLIENT,
-                           "Smoothing of the interface and text fonts: antialiased, cleartype, "
-                           "or system (the font smoothing Windows is set to)."),
+                           "Smoothing of interface and text fonts. antialiased or cleartype: "
+                           "always this kind. system: font smoothing that is set in Windows."),
     };
 
     inline DecompExtended::Registration s_KeysRegistration(KEYS);

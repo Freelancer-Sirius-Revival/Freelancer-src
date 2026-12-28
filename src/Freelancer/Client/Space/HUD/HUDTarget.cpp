@@ -95,49 +95,50 @@ namespace
     const DecompExtended::Key TARGET_PANEL_KEYS[] = {
         DecompExtended::Float("Trade", "max_distance", &s_TradeRange, 1500.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Distance to another player's ship within which the trade button "
-                            "works; beyond it a request or open trade ends. Use the default in "
-                            "multiplayer: the server logs trades by it ([AntiCheat] "
+                            "Largest distance at which players can trade. Farther away a request "
+                            "or an open trade ends. Keep the default in multiplayer, because the "
+                            "server logs trades from farther away ([AntiCheat] "
                             "trade_distance_margin).")
             .AtLeast(0.0),
         DecompExtended::Bool("TargetPanel", "name_typewriter", &s_NameTypewriter, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Target and sub-target names appear one character every 20 ms, as in "
-                           "the original. Off, the full name appears at once."),
+                           "true: names of targets and sub-targets appear letter by letter (20 "
+                           "ms each), as in the original. false: they appear at once."),
         DecompExtended::Float("TargetPanel", "animation_time", &s_PanelAnimationSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Length of the target panel's minimise and maximise animation.")
+                            "Duration of the opening and closing animation of the target panel.")
             .Range(0.01, 10.0),
         DecompExtended::Float("TargetPanel", "subtarget_flash_duration", &s_SubTargetFlashSeconds,
                             0.6f, DecompExtended::SIDE_CLIENT, "s",
-                            "Time the red bracket takes to shrink "
-                            "around a newly selected sub-target.")
+                            "Time in which the red bracket shrinks around a newly selected "
+                            "sub-target.")
             .Range(0.01, 10.0),
         DecompExtended::Float("Targeting", "max_target_distance", &s_MaxTargetDistanceSquared,
                             10000.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Distance from the player's ship beyond which the target is "
-                            "deselected, unless it is on the watch list. Multiplayer advantage: "
-                            "targets held at a longer range.")
+                            "Targets farther away than this are deselected, unless they are on "
+                            "the watch list. Multiplayer advantage: targets stay selected at a "
+                            "longer range.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Bool("TargetPanel", "always_show_wireframe", &s_AlwaysShowWireframe,
                            false, DecompExtended::SIDE_CLIENT,
-                           "The expanded target panel draws the target's wireframe behind the "
-                           "contact list and formation list too; the target view button is "
-                           "hidden and a double click on a contact no longer switches to it."),
+                           "true: expanded target panel also shows the wireframe of the target "
+                           "behind the contact list and the formation list. Button for the "
+                           "target view is then hidden, and a double click on a contact does not "
+                           "open this view."),
         DecompExtended::Bool("Controls", "radio_key_hails", &s_RadioKeyHails, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The USER_RADIO key of keymap.ini (P in the stock file) hails the "
-                           "target ship like the comm button of the target panel. Off, as in the "
-                           "original, the key has no effect. To list the key in the controls "
+                           "USER_RADIO key of keymap.ini (P in the original file) hails the "
+                           "target ship, like the comm button of the target panel. false: key "
+                           "has no effect, as in the original. To show the key in the controls "
                            "options, add USER_RADIO to keylist.ini."),
         DecompExtended::Bool("TargetPanel", "switch_to_target_toggles_top_down",
                            &s_SwitchToTargetTogglesTopDown, true, DecompExtended::SIDE_CLIENT,
-                           "The switch-to-target key and button switch between the rear and "
-                           "top-down view while the expanded panel shows the target (always with "
-                           "always_show_wireframe). Off, as in the original, they only bring the "
-                           "target into the expanded panel. [Developer] TARGET WINDOW LOCK in "
-                           "freelancer.ini sets the first view."),
+                           "Key and button for the target view switch between the rear view and "
+                           "the top view while the expanded panel shows the target (always with "
+                           "always_show_wireframe). false: they only show the target in the "
+                           "expanded panel, as in the original. [Developer] TARGET WINDOW LOCK "
+                           "in freelancer.ini sets the first view."),
     };
 
     DecompExtended::Registration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);

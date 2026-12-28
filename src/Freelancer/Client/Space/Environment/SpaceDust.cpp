@@ -55,14 +55,13 @@ namespace
     const DecompExtended::Key SPACE_DUST_KEYS[] = {
         DecompExtended::Int("SpaceDust", "system_dust", &s_SystemDustFullDetail, 80,
                           DecompExtended::SIDE_CLIENT, "amount",
-                          "Amount of a system's space dust at full dust detail; the dust "
-                          "effect's intensity is the amount times 0.002 (500 is full "
-                          "intensity), blended with system_dust_low_detail by the dust "
-                          "detail.")
+                          "Amount of space dust in a system at the highest dust detail. 500 is "
+                          "the full strength of the effect. At lower detail the amount moves "
+                          "towards system_dust_low_detail.")
             .Range(0.0, 500.0),
         DecompExtended::Int("SpaceDust", "system_dust_low_detail", &s_SystemDustZeroDetail, 30,
                           DecompExtended::SIDE_CLIENT, "amount",
-                          "Amount of a system's space dust at the lowest dust detail.")
+                          "Amount of space dust in a system at the lowest dust detail.")
             .Range(0.0, 500.0),
     };
 

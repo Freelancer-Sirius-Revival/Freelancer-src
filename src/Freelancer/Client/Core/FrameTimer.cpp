@@ -35,9 +35,9 @@ namespace
     const DecompExtended::Key FRAME_TIMER_KEYS[] = {
         DecompExtended::Bool("Graphics", "frame_cap_sleep", &s_FrameCapSleep, false,
                            DecompExtended::SIDE_CLIENT,
-                           "While the frame-rate cap holds the next frame back, the game sleeps 1 "
-                           "ms between its checks of the time; the original sleeps too. false "
-                           "checks without sleeping, which keeps one processor core fully busy."),
+                           "true: game sleeps while it waits for the next frame of the "
+                           "frame-rate limit (max_fps), as in the original. false: it waits "
+                           "without sleeping, which keeps one processor core fully busy."),
     };
 
     DecompExtended::Registration s_FrameTimerKeysRegistration(FRAME_TIMER_KEYS);

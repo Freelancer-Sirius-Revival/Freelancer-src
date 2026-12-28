@@ -972,15 +972,13 @@ namespace
     const DecompExtended::Key FUZZY_LINE_KEYS[] = {
         DecompExtended::Float("Tractor", "beam_quad_scale", &s_FuzzyLineQuadScale, 1.25f,
                             DecompExtended::SIDE_CLIENT, "factor",
-                            "Length and width of each quad of the straight tractor beam, as a "
-                            "multiple of half its segment (the width also times the beam's "
-                            "width); above 1 the quads overlap.")
+                            "Size of the pieces that the straight tractor beam consists of. Above "
+                            "1 they overlap.")
             .AtLeast(0.0),
         DecompExtended::Float("Tractor", "spark_quad_scale", &s_FuzzyArcQuadScale, 1.2f,
                             DecompExtended::SIDE_CLIENT, "factor",
-                            "Length and width of each quad of the curved spark arcs the tractor "
-                            "beam draws round the loot it pulls, as a multiple of half its "
-                            "segment.")
+                            "Size of the pieces that the sparks around pulled loot consist of. "
+                            "Above 1 they overlap.")
             .AtLeast(0.0),
     };
 

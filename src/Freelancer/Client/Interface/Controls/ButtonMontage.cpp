@@ -49,9 +49,8 @@ namespace
     const DecompExtended::Key MONTAGE_KEYS[] = {
         DecompExtended::Float("Interface", "icon_texture_inset", &s_IconTextureInset,
                             0.00390625f, DecompExtended::SIDE_CLIENT, "texture coordinates",
-                            "Amount cut from each side of a button icon's texture tile before "
-                            "it is drawn; at half the tile's size or more the icon turns "
-                            "mirrored.")
+                            "Width of the edge that is cut off each side of a button icon. If it "
+                            "is half the size of the icon or more, the icon is mirrored.")
             .AtLeast(0.0),
     };
 

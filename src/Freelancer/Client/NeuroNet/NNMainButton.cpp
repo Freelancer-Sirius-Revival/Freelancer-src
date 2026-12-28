@@ -54,8 +54,8 @@ namespace
     const DecompExtended::Key MAIN_BUTTON_KEYS[] = {
         DecompExtended::Float("Interface", "neuronet_bar_animation_time", &s_BarAnimationSeconds,
                             0.3f, DecompExtended::SIDE_CLIENT, "s",
-                            "Time the NeuroNet button bar in space takes to slide and scale its "
-                            "buttons in and out.")
+                            "Duration of the animation in which buttons and windows of the button "
+                            "bar in space open and close.")
             .Range(0.001, 60.0),
     };
 

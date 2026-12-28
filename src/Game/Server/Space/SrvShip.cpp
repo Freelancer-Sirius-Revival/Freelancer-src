@@ -40,9 +40,8 @@ namespace
     const DecompExtended::Key SHIP_KEYS[] = {
         DecompExtended::Bool("Damage", "armor_reduces_zone_damage", &s_ArmorReducesZoneDamage,
                            true, DecompExtended::SIDE_SERVER,
-                           "Armour upgrades reduce the hull damage of damaging zones (radiation, "
-                           "nebula clouds) as they reduce every other hull damage. Off: zone "
-                           "damage ignores armour."),
+                           "Armour upgrades also reduce hull damage of zones (radiation, nebula "
+                           "clouds). false: they reduce only other hull damage."),
     };
 
     DecompExtended::Registration s_ShipKeysRegistration(SHIP_KEYS);

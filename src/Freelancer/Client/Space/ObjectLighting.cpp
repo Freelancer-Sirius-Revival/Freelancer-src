@@ -41,10 +41,9 @@ namespace
     const DecompExtended::Key LIGHTING_KEYS[] = {
         DecompExtended::Int("Lighting", "object_light_count", &s_ObjectLightCount,
                           MAX_OBJECT_LIGHTS, DecompExtended::SIDE_CLIENT, "lights",
-                          "Maximum lights per object, at most what the graphics device supports "
-                          "(8 on most). The client takes nearby system and effect lights by "
-                          "range, longest first, so the light of shots and explosions is dropped "
-                          "first. Original: 4.")
+                          "Maximum number of lights on one object, at most what the graphics card "
+                          "supports (often 8). Lights with the longest range are used first, so "
+                          "the light of shots and explosions is dropped first. Original: 4.")
             .Range(1.0, MAX_OBJECT_LIGHTS),
     };
 

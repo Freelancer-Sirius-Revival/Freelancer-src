@@ -62,12 +62,12 @@ namespace
     const DecompExtended::Key ITEM_LIST_KEYS[] = {
         DecompExtended::Bool("Inventory", "class_in_item_name", &s_ClassInItemName, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Weapon and equipment rows of the inventory and dealer lists add "
-                           "\" (Class n)\" to the item's name, n from its hardpoint type."),
+                           "Weapons and equipment in the inventory and at dealers show their "
+                           "class after the name, such as \"(Class 4)\"."),
         DecompExtended::Bool("Inventory", "mount_toggle", &s_MountToggle, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Rows of the inventory list have a toggle that mounts or unmounts the "
-                           "item; false hides it."),
+                           "Items in the inventory have a button that mounts or unmounts them. "
+                           "false: no button."),
     };
 
     DecompExtended::Registration s_ItemListKeysRegistration(ITEM_LIST_KEYS);

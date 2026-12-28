@@ -75,31 +75,33 @@ namespace
     const DecompExtended::Key PLAYER_DATA_KEYS[] = {
         DecompExtended::Double("Server", "max_distance_from_origin", &s_MaxDistanceFromOriginSq,
                              DEFAULT_MAX_DISTANCE_FROM_ORIGIN, DecompExtended::SIDE_SERVER, "m",
-                             "Distance from the system origin beyond which the server destroys a "
-                             "player ship in multiplayer.")
+                             "Multiplayer: server destroys a player ship farther than this from "
+                             "the centre of the system.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Int("Economy", "max_cash", &s_MaxCash, DEFAULT_MAX_CASH,
                           DecompExtended::SIDE_SERVER, "credits",
-                          "Maximum player balance. The upper limit of 1073741823 keeps the "
-                          "sum of two capped amounts within a signed 32-bit integer.")
+                          "Maximum credits of a player. Higher values than 1073741823 are not "
+                          "possible, because the sum of two such amounts must fit into a 32-bit "
+                          "number.")
             .Range(0.0, (double)(INT_MAX / 2)),
         DecompExtended::Bool("Saves", "reuse_restart_file", &s_ReuseRestartFile, false,
                            DecompExtended::SIDE_SERVER,
-                           "Single player loads the existing Restart.fl at login, as in the "
-                           "original. Off: the old Restart.fl is skipped and written anew from "
-                           "the new-game template at every login."),
+                           "true: single player loads an existing Restart.fl at login, as in the "
+                           "original. false: Restart.fl is created anew from the new-game "
+                           "template at every login."),
         DecompExtended::Text("Saves", "restart_file_name", s_RestartFileName, "Restart",
                            DecompExtended::SIDE_SERVER,
-                           "Name, without .fl, of the save in each account folder that a new "
-                           "single player game starts from; it is never offered for deletion. "
-                           "A save of the old name counts as an ordinary save.")
+                           "Name (without .fl) of the save that a new single player game starts "
+                           "from. There is one in each account folder. Game does not offer it for "
+                           "deletion. After a change of the name, the old file counts as an "
+                           "ordinary save.")
             .FileName(),
         DecompExtended::Bool("Loot", "wreck_loot_once", &s_WreckLootOnce, true,
                            DecompExtended::SIDE_SERVER,
-                           "A wreck a player has already looted drops no cargo for that player "
-                           "again. Off: only the wreck's own visit value decides, so story "
-                           "wrecks can be looted again in later sessions."),
+                           "Wrecks drop their cargo only once for each player. false: only the "
+                           "visit value of a wreck in the system file decides, so story wrecks "
+                           "can be looted again in later sessions."),
     };
 
     DecompExtended::Registration s_PlayerDataKeysRegistration(PLAYER_DATA_KEYS);

@@ -58,19 +58,20 @@ namespace
     const DecompExtended::Key UNIVERSE_KEYS[] = {
         DecompExtended::Bool("NavMap", "tradelane_rings_visited", &s_TradeLaneRingsVisited, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Every trade lane ring that names a next ring starts as visited on "
-                           "the nav map; a later visit line of the object overrides it. "
-                           "Multiplayer advantage: the lane network is on the map before the "
-                           "player flies it."),
+                           "true: trade lanes are on the nav map from the start. If the section "
+                           "of a ring has a visit line after next_ring, that line overrides "
+                           "this. Multiplayer advantage (true): trade lanes are on the map "
+                           "before the player has used them."),
         DecompExtended::Bool("NavMap", "star_forces_visit", &s_StarForcesVisit, true,
                            DecompExtended::SIDE_CLIENT,
-                           "On: an object with a star line is visited on the nav map whatever "
-                           "its visit line says. Off: a visit line after the star line wins."),
+                           "Objects with a star line (suns) are on the nav map from the start, "
+                           "whatever their visit line says. false: visit line overrides this if "
+                           "it follows the star line."),
         DecompExtended::Bool("Zones", "allow_drag_modifier_below_one", &s_AllowDragModifierBelowOne,
                            false, DecompExtended::SIDE_MUST_MATCH,
-                           "On: a zone's drag_modifier may lie between 0 and 1 (less drag than "
-                           "open space) and any value other than 1 marks the zone as a drag "
-                           "zone. Values of 0 or less are still logged and taken as 1."),
+                           "true: drag_modifier of a zone can be between 0 and 1, so ships have "
+                           "less drag there than in open space. Values of 0 or less are logged "
+                           "and count as 1. false: all values below 1 are logged and count as 1."),
     };
 
     DecompExtended::Registration s_UniverseKeysRegistration(UNIVERSE_KEYS);

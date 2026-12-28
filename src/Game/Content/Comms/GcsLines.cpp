@@ -63,41 +63,43 @@ namespace
     const DecompExtended::Key GCS_LINE_KEYS[] = {
         DecompExtended::Text("Comm", "base_name_separator", s_BaseNameSeparator, "-",
                            DecompExtended::SIDE_SERVER,
-                           "Appended to a base's msg_id_prefix where NPC voice lines name the "
-                           "base as a place; the voice lines have to exist under the new names."),
+                           "Text added to msg_id_prefix of a base in NPC voice lines that name "
+                           "the base as a place. Voice lines must exist under the resulting "
+                           "names."),
         DecompExtended::Text("Comm", "jump_target_separator", s_JumpTargetSeparator, "-",
                            DecompExtended::SIDE_SERVER,
-                           "Appended to a jump gate's or jump hole's target system msg_id_prefix "
-                           "where NPC voice lines name it as a place."),
+                           "Text added to msg_id_prefix of the target system in NPC voice lines "
+                           "that name a jump gate or jump hole as a place. Voice lines must "
+                           "exist under the resulting names."),
         DecompExtended::Text("Comm", "short_faction_suffix", s_ShortFactionSuffix, "_short",
                            DecompExtended::SIDE_SERVER,
-                           "Appended to a faction's msg_id_prefix (faction_prop.ini), or to "
-                           "short_faction_fallback, for the short faction name in NPC voice "
-                           "lines."),
+                           "Text added for the short faction name in NPC voice lines. It follows "
+                           "msg_id_prefix of the faction (faction_prop.ini) or "
+                           "short_faction_fallback."),
         DecompExtended::Text("Comm", "short_faction_fallback", s_ShortFactionFallback,
                            "gcs_refer_faction_player", DecompExtended::SIDE_SERVER,
-                           "Voice line name for a faction without a msg_id_prefix, before "
-                           "short_faction_suffix."),
+                           "Name of the voice line for a faction without msg_id_prefix. "
+                           "short_faction_suffix is added to it."),
         DecompExtended::Text("Comm", "player_faction", s_PlayerFaction, "player",
                            DecompExtended::SIDE_SERVER,
-                           "Faction in the call sign NPCs use for every player: a nickname of "
-                           "faction_prop.ini such as li_n_grp, player for the "
-                           "short_faction_fallback line (Freelancer), or empty, as in the "
-                           "original, for the player's affiliation."),
+                           "Faction in the call sign that NPCs use for every player. player: "
+                           "voice line of short_faction_fallback (Freelancer). Nickname from "
+                           "faction_prop.ini, such as li_n_grp: that faction. Empty: affiliation "
+                           "of the player, as in the original."),
         DecompExtended::Int("Comm", "player_formation", &s_PlayerFormation, 1,
                           DecompExtended::SIDE_SERVER, "formation designation",
-                          "Formation designation in the player's call sign: the number NN of "
-                          "the gcs_refer_formationdesig_NN voice lines (1 Alpha, 2 Beta, ... 13 "
-                          "Omega, 14 Red to 21 Yellow, 22 Matsu to 29 Yanagi).")
+                          "Formation name in the call sign of a player: number NN of the voice "
+                          "lines gcs_refer_formationdesig_NN (1 Alpha, 2 Beta, ... 13 Omega, 14 "
+                          "Red to 21 Yellow, 22 Matsu to 29 Yanagi).")
             .Range(1.0, 99.0),
         DecompExtended::Int("Comm", "player_number", &s_PlayerNumber, 1,
                           DecompExtended::SIDE_SERVER, "number",
-                          "First number of the player's call sign (Alpha 1-1); -1, as in the "
-                          "original, takes it from the player's ID (1 to 20).")
+                          "First number in the call sign of a player (Alpha 1-1). -1: taken from "
+                          "the player ID (1 to 20), as in the original.")
             .Range(-1.0, 20.0),
         DecompExtended::Int("Comm", "player_second_number", &s_PlayerSecondNumber, 1,
                           DecompExtended::SIDE_SERVER, "number",
-                          "Number after the dash in the player's call sign (Alpha 1-1).")
+                          "Second number in the call sign of a player (Alpha 1-1).")
             .Range(0.0, 20.0),
     };
 

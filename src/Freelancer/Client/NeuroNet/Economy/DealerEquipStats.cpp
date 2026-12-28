@@ -35,15 +35,14 @@ namespace
     const DecompExtended::Key EQUIPMENT_STAT_KEYS[] = {
         DecompExtended::Bool("Inventory", "equipment_stats", &s_EquipmentStats, true,
                            DecompExtended::SIDE_CLIENT,
-                           "An item's infocard in the inventory and dealer windows lists the "
-                           "values of its archetype (damage, range, capacity, ...); false leaves "
-                           "them out."),
+                           "Infocard of an item in the inventory and at dealers shows its values "
+                           "(damage, range, capacity and so on). false: no values."),
         DecompExtended::Bool("Inventory", "extra_equipment_stats", &s_ExtraEquipmentStats, true,
                            DecompExtended::SIDE_CLIENT,
-                           "With equipment_stats on, the infocards also list values of power "
-                           "plants, engines, scanners, tractor beams and armour; the original "
-                           "does not. Items with a non-breaking space in the name show n/a. The "
-                           "text is English in every language version."),
+                           "Infocards also show values of power plants, engines, scanners, "
+                           "tractor beams and armour. In the original they do not. This setting "
+                           "needs equipment_stats. Items with a non-breaking space in their name "
+                           "show n/a. Text is English in every language version."),
     };
 
     DecompExtended::Registration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);

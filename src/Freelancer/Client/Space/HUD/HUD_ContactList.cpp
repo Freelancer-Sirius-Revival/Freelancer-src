@@ -92,43 +92,42 @@ namespace
     const DecompExtended::Key CONTACT_LIST_KEYS[] = {
         DecompExtended::Float("Hud", "default_radar_range", &g_DefaultRadarRange, 2500.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Radar range of a ship without a scanner. A scanner whose range is "
-                            "below it limits the contact list, the cursor and the pick to its "
-                            "range; a scanner at or above it does not.")
+                            "Up to this distance a ship without a scanner has NPC ships in its "
+                            "contact list. With a scanner, the range of the scanner counts "
+                            "instead. If it is shorter than this value, it also limits other "
+                            "contacts and selection with the mouse.")
             .AtLeast(0.0),
         DecompExtended::Double("Hud", "player_name_drop", &s_PlayerNameDrop, 0.004,
                              DecompExtended::SIDE_CLIENT, "interface units",
-                             "Vertical offset below other names for player "
-                             "names in the contact list and target panel."),
+                             "How far lower player names are drawn than other names in the "
+                             "contact list and target panel."),
         DecompExtended::Float("ContactList", "rebuild_interval", &s_RebuildSeconds, 1.5f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Time between two rebuilds of the contact list (which objects it "
-                            "lists, their order and range); 0 rebuilds every frame. Original: 3.")
+                            "Time between two updates of the contact list: which objects it "
+                            "shows, their order and distance. 0: every frame. Original: 3.")
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_metres_limit", &s_RangeMetresLimit, 2000,
                           DecompExtended::SIDE_CLIENT, "m",
-                          "Distances below this limit are shown in metres, from the limit on in "
-                          "kilometres.")
+                          "Distances below this value are shown in metres, others in kilometres.")
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_decimal_limit", &s_RangeDecimalLimit, 10000,
                           DecompExtended::SIDE_CLIENT, "m",
-                          "Round kilometre readings to whole kilometres (12K) at this "
-                          "distance. Shorter readings use one decimal place (5.2K).")
+                          "From this distance on, kilometres are shown without decimals (12K). "
+                          "Below it they have one decimal (5.2K).")
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_far_limit", &s_RangeFarLimit, 999999,
                           DecompExtended::SIDE_CLIENT, "m",
-                          "Distance from which the contact list shows 'Far' instead of the "
+                          "From this distance on, the contact list shows 'Far' instead of a "
                           "number. Original: 99999.")
             .AtLeast(0.0),
         DecompExtended::Bool("ContactList", "all_players_show_faction", &s_AllPlayersShowFaction,
                            false, DecompExtended::SIDE_CLIENT,
-                           "Prefix every player's name with their faction abbreviation. "
-                           "Otherwise only players on the watch list get the prefix."),
+                           "true: name of every player starts with the short name of their "
+                           "faction. false: only names of players on the watch list do."),
         DecompExtended::Enum("ContactList", "initial_filter", &s_InitialFilter,
                            CONTACT_FILTER_IMPORTANT, CONTACT_FILTER_NAMES,
                            DecompExtended::SIDE_CLIENT,
-                           "Default filter when the "
-                           "contact list opens."),
+                           "Filter that is selected when the contact list opens."),
     };
 
     DecompExtended::Registration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);

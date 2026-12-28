@@ -20,9 +20,10 @@ namespace
     const DecompExtended::Key UNKNOWN_NAME_KEYS[] = {
         DecompExtended::Bool("Log", "warn_unknown_ini_names", &s_WarnUnknownNames, true,
                            DecompExtended::SIDE_BOTH,
-                           "Warn when a game data file has a section or key that the game does not "
-                           "know, usually a typing error of a mod. The message names the file and "
-                           "the line. The original skips such lines without a message."),
+                           "Warning is logged when a game data file has a section or key that "
+                           "the game does not know, usually a typing error in a mod. It names "
+                           "the file and the line. false: such lines are skipped without a "
+                           "message, as in the original."),
     };
 
     DecompExtended::Registration s_UnknownNameKeysRegistration(UNKNOWN_NAME_KEYS);

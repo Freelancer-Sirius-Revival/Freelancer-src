@@ -30,9 +30,9 @@ namespace
     const DecompExtended::Key AMMO_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "ammo_per_barrel", &s_FixAmmoPerBarrel, true,
                              DecompExtended::SIDE_SERVER,
-                             "A shot uses one round of ammunition per projectile, so launchers "
-                             "with several barrels empty faster. Off, as in the original, it "
-                             "uses one round for any number of barrels."),
+                             "Launchers with several barrels use one round per barrel, so they "
+                             "run empty faster. false: they use one round per shot, as in the "
+                             "original."),
     };
 
     DecompExtended::Registration s_AmmoFixKeysRegistration(AMMO_FIX_KEYS);

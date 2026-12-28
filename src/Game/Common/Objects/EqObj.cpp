@@ -39,13 +39,13 @@ namespace
     const DecompExtended::Key EQOBJ_KEYS[] = {
         DecompExtended::Bool("Damage", "cloak_counts_in_total_hit_points",
                            &s_CloakCountsInTotalHitPoints, true, DecompExtended::SIDE_SERVER,
-                           "On: a cloaking device's hit points count in a ship's total hit "
-                           "points, against which the server scales the damage of hazard "
-                           "zones."),
+                           "Hit points of a cloaking device count towards the total hit points "
+                           "of its ship. Damage of hazard zones depends on that total."),
         DecompExtended::Bool("Log", "warn_internal_on_hardpoint", &s_WarnInternalOnHardpoint, false,
                            DecompExtended::SIDE_BOTH,
-                           "Warn, as the original does, when the game ignores a hardpoint on "
-                           "internal equipment."),
+                           "true: warning is logged when internal equipment is given a "
+                           "hardpoint, as in the original. In both cases the game ignores this "
+                           "hardpoint."),
     };
 
     DecompExtended::Registration s_EqObjKeysRegistration(EQOBJ_KEYS);

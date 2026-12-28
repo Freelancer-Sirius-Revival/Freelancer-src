@@ -672,20 +672,21 @@ namespace
         DecompExtended::Float("Visibility", "npc_view_distance", &s_ViewRadiusSqUnowned,
                             DEFAULT_NPC_VIEW_DISTANCE,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance within which a multiplayer client sees an object no player "
-                            "owns (NPC ships, solars, loot). Original: 2500.")
+                            "Multiplayer: distance up to which a client sees objects that belong "
+                            "to no player (NPC ships, solars, loot). Original: 2500.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Float("Visibility", "player_view_distance", &s_ViewRadiusSqStranger,
                             DEFAULT_PLAYER_VIEW_DISTANCE, DecompExtended::SIDE_SERVER, "m",
-                            "Distance within which a multiplayer client sees the objects of "
-                            "another player.")
+                            "Multiplayer: distance up to which a client sees objects of other "
+                            "players.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Float("Visibility", "group_view_distance", &s_ViewRadiusSqGroupMate,
                             DEFAULT_GROUP_VIEW_DISTANCE, DecompExtended::SIDE_SERVER, "m",
-                            "Distance within which a multiplayer client sees the objects of a "
-                            "group mate; beyond it player_view_distance applies.")
+                            "Multiplayer: distance up to which a client sees objects of group "
+                            "members. If it is smaller than player_view_distance, that value "
+                            "applies.")
             .AtLeast(0.0)
             .Squared(),
     };

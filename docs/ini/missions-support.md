@@ -23,13 +23,13 @@ A real-time cutscene (RTC) script sets a bar character's position, Thorn scripts
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `Location` | 0: base nickname<br>1: room name | str (31)<br>str (63) | unset | Base and room the script belongs to (`pub::GetBaseID`, `pub::GF::FindLocation`). Later `relocate_player`/`start_room` default their base to this one. The script is only started if this base is the player's current base. |
-| `greet`, `walkup`, `action`, `offer`, `decision`, `accept`, `decline`, `reject` | 0: Thorn script name | str (63) | none | Script played at that stage of the encounter. `decline` and `reject` are the same stage. The first entry of a stage is used. |
+| `Location` | 0: base nickname<br>1: room name | str (31)<br>str (63) | unset | Base and room of the script. It starts only while the player is on this base. `relocate_player` and `start_room` below use this base if they name none. |
+| `greet`, `walkup`, `action`, `offer`, `decision`, `accept`, `decline`, `reject` | 0: Thorn script name | str (63) | none | Script played at this stage of the encounter. `decline` and `reject` are the same stage. If a stage has several lines, the first one counts. |
 | `autoplay` | none | - | false | If the key is present (with any value), the scene starts when the player enters the room. Without it, the player has to click the character. |
 | `mission_text_id` | 0: string id | int | 0 | Text of the mission the character offers. |
 | `nooffer_text_id` | 0: string id | int | - | Has no effect. |
-| `relocate_player` | 0: room name or `Spaceflight`<br>1: base nickname (optional) | str (63)<br>str | 0 | Where the player is moved when the script runs; `Spaceflight` (case-insensitive) = launch to space. |
-| `start_room` | 0: room name<br>1: base nickname (optional) | str (63)<br>str | 0 | Room the script starts in. |
+| `relocate_player` | 0: room name or `Spaceflight`<br>1: base nickname (optional) | str (63)<br>str | 0 | Room to which the player is moved when the script runs, and optionally its base. `Spaceflight`: the player is launched into space. |
+| `start_room` | 0: room name<br>1: base nickname (optional) | str (63)<br>str | 0 | Room in which the script starts, and optionally its base. |
 
 The loader ignores other keys.
 
@@ -37,7 +37,7 @@ The loader ignores other keys.
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `spot` | 0: placement name | str | none | A character placement ("spot") in the script's room that is reserved for the scene (`pub::GF::GetCharacterPlacementByName`); names that do not resolve are dropped. Repeatable. |
+| `spot` | 0: placement name | str | none | Place in the room that is reserved for the scene: name of a character placement. Repeatable. Unknown names are ignored. |
 
 ### `[Char]`
 
@@ -45,7 +45,7 @@ One section per character role, up to 32 in a file. Further sections are left ou
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `actor` | 0: role name | str (31) | empty | Role name. Unless an `npc` was already given, a specific NPC (from `specific_npc.ini`) with the same nickname becomes the character. |
+| `actor` | 0: role name | str (31) | empty | Name of the role. If no `npc` line comes first, the character with this nickname in `specific_npc.ini` plays it. |
 | `spot` | 0: placement name | str | -1 | Placement the role stands at. An unknown name is not reported. |
 | `npc` | 0: specific NPC nickname | id | none | Selects the character from `specific_npc.ini`; replaces any earlier one. An unknown nickname is ignored. |
 | `fidget` | 0: fidget script name | str | empty | Idle animation script. |
@@ -56,15 +56,15 @@ One section per character role, up to 32 in a file. Further sections are left ou
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `nickname` | 0 | id | empty | Key of the record. |
-| `base_appr` | 0: costume nickname | str | none | Costume (`pub::GetCostumeID`); if the name resolves, the whole appearance is copied from it and replaces parts given before. Later `head`, `body` and other part keys replace single parts. |
-| `head` | 0: body-part nickname | str | 0 | Head part (`pub::GF::GetBodyPart`, type 1). |
-| `body` | 0 | str | 0 | Body part (type 0). |
-| `lefthand`, `righthand` | 0 | str | 0 | Hand parts (types 2 and 3). |
-| `accessory` | 0: accessory nickname | str | none | Appends an accessory (repeatable, capped at 8 via `COSTUME_ACCESSORY_CAPACITY`). |
-| `voice` | 0: voice nickname | str | 0 | `pub::GetVoiceID`. |
-| `individual_name` | 0: string id | int | 0 | Display name. |
-| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | Reputation group. |
+| `nickname` | 0 | id | empty | Nickname of the character. `actor` and `npc` of a `[Char]` section name it. |
+| `base_appr` | 0: costume nickname | str | none | Costume of the character: sets its whole appearance and replaces parts given before. Later keys such as `head` and `body` replace single parts. An unknown name has no effect. |
+| `head` | 0: body-part nickname | str | 0 | Head of the character. |
+| `body` | 0 | str | 0 | Body of the character. |
+| `lefthand`, `righthand` | 0 | str | 0 | Hands of the character. |
+| `accessory` | 0: accessory nickname | str | none | Accessory of the character. Repeatable, at most 8. |
+| `voice` | 0: voice nickname | str | 0 | Voice of the character. |
+| `individual_name` | 0: string id | int | 0 | Id of the text with the character's name. |
+| `affiliation` | 0: faction nickname | str | `0xFFFFFFFF` | Faction of the character. |
 
 ## Generic bar scripts (`genericScripts.ini`)
 
@@ -72,10 +72,10 @@ One section per character role, up to 32 in a file. Further sections are left ou
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `set_gender` | 0 | str | unset | `male` (case-insensitive); any other word means female. |
-| `set_posture` | 0 | str | unset | `stand` (case-insensitive); any other word means sitting. |
-| `set_segment` | 0: segment name | str | unset | Must be one of the 66 names below (case-insensitive); an unknown name leaves the segment unset. |
-| `script` | 0: Thorn script file name | str | none | Adds the script to the list of (posture, gender, segment) set by the preceding `set_*` lines. Repeatable. **All three `set_*` keys must come first**: with an unset or unknown value the line is left out with an error line ([crash offset 63a98](../crash_offsets.md)). Names are not checked for existence. |
+| `set_gender` | 0 | str | unset | Gender of the characters that use the `script` lines below. `male`: male. Any other word: female. |
+| `set_posture` | 0 | str | unset | Posture of the characters that use the `script` lines below. `stand`: standing. Any other word: sitting. |
+| `set_segment` | 0: segment name | str | unset | Part of a bar conversation in which the `script` lines below are used: one of 66 names ([list](missions-support.md#generic-bar-scripts-genericscriptsini)). Upper and lower case do not matter. After an unknown name, `script` lines are ignored. |
+| `script` | 0: Thorn script file name | str | none | Script for the posture, gender and segment set above it. Repeatable. **All three `set_*` keys must come first**, because without them the line is ignored and logged ([crash offset 63a98](../crash_offsets.md)). The game does not check if the script exists. |
 
 Valid `set_segment` names: `FIDGET`, `A01aG`, `A02aG`, `A02cG`, `A02dG`, `A02eB`, `A03aG`, `A04aG`, `C01aR`, `D01aN`, `D01bG`, `D01cG`, `D01dG`, `D01fG`, `D01fGm`, `D01hG`, `D01kG`, `D01kGm`, `D02aP`, `D02aPm`, `D02bP`, `D02dP`, `D02eP`, `D03aN`, `D04aG`, `D04bB`, `D05aP`, `D05bP`, `D06aG`, `D07aG`, `D07bG`, `F01aB`, `F01bB`, `F01dG`, `F01eG`, `F01fG`, `F01jG`, `F02aP`, `F03aR`, `F03bR`, `F03cR`, `F03dR`, `F04aG`, `F04dG`, `F04fG`, `F04gP`, `F05aG`, `F05bG`, `F05cG`, `F06aP`, `F07aP`, `F07bP`, `F07cP`, `F08dR`, `F08bR`, `F08cR`, `F09bP`, `F10aR`, `F10bR`, `F10bRm`, `W01cG`, `W01bB`, `W02aF`, `W03bB`, `W04bP`, `W04cP`. `FIDGET` is the pool used for idle fidgets.
 
@@ -85,8 +85,8 @@ Valid `set_segment` names: `FIDGET`, `A01aG`, `A02aG`, `A02cG`, `A02dG`, `A02eB`
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `voice` | 0: voice nickname | str | - | Starts (or continues) the exclusion list of this voice (`pub::GetVoiceID`). An empty name leaves the previous voice's id in use. |
-| `script` | 0: script name | str | - | Script excluded for the current voice (repeatable). Comparison against `genericScripts.ini` names is case-insensitive and whole-name. A `script` line before any `voice` line is left out with an error line ([crash offset 63a98](../crash_offsets.md)). The stock file starts with `voice`. |
+| `voice` | 0: voice nickname | str | - | Voice that does not use the `script` lines below. A voice can appear several times. With an empty name, the lines below still belong to the previous voice. |
+| `script` | 0: script name | str | - | Script that the current voice never uses. Repeatable. Write the whole name as in `genericScripts.ini`; upper and lower case do not matter. A `script` line before any `voice` line is ignored and logged ([crash offset 63a98](../crash_offsets.md)). |
 
 ## Voices: `audio\voices_*.ini`, `missions\voice_properties.ini`
 
@@ -96,9 +96,9 @@ Read by `LoadVoiceLines` ([Voices.cpp](../../src/Game/Content/Comms/Voices.cpp))
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `[Voice]` `nickname` | 0: voice nickname | str | previous voice (0 at file start) | Selects the voice to which the following `[Sound]` sections belong (`pub::GetVoiceID`). |
-| `[Sound]` `msg` | 0: message nickname | nick | 0 | Voice message id (`pub::GetNicknameID`). |
-| `[Sound]` `duration` | 0: seconds | float | -1.0 | Length of the line. A `[Sound]` section whose duration stayed exactly -1.0 is dropped. |
+| `[Voice]` `nickname` | 0: voice nickname | str | previous voice (0 at file start) | Voice to which the `[Sound]` sections below belong. |
+| `[Sound]` `msg` | 0: message nickname | nick | 0 | Nickname of the voice message. |
+| `[Sound]` `duration` | 0: seconds | float | -1.0 | Length of the voice line in seconds. A `[Sound]` section without this key is ignored. |
 
 ### Voice properties (`[mVoiceProp]`)
 
@@ -106,10 +106,10 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `voice` | 0: voice nickname | str | none | **Put `voice` first.** Later keys need the record it selects. Keys before `voice` are left out with an error line. |
-| `gender` | 0 | str | no flag | `male` (case-insensitive) sets flag 0x1; `female` (**case-sensitive**) sets 0x2; other words do nothing. |
-| `supports_roles` | 0...: role words | str | none | Case-sensitive words, each ORs flags: `combat_lev_1` 0x4000, `combat_lev_2` 0x4, `combat_lev_3` 0xc004 (includes levels 1 and 2), `scan` 0x8, `hail_hailee` 0x10, `hail_dock` 0x20, `dockrequest_dock` 0x40, `dockrequest_docker` 0x80, `behavior` 0x100, `misc_chatter` 0x200, `fidget` 0x400, `combat_dock` 0x800, `random_mission_ship` 0x1000, `mission_commission` 0x2000. Other words are ignored. |
-| `permutation_count` | 0: message nickname<br>1: count | nick<br>int | none | How many variants (permutations) of that message exist for the voice; a repeated nickname keeps the first count. |
+| `voice` | 0: voice nickname | str | none | Voice that the keys below describe. **Put `voice` first**, because keys before it are ignored and logged. |
+| `gender` | 0 | str | no flag | Gender of the voice: `male` or `female`. NPC pilots get a voice of their own gender. Write `female` in lower case, because other spellings are not recognised. Other words have no effect. |
+| `supports_roles` | 0...: role words | str | none | Kinds of radio lines that this voice has: `combat_lev_1`, `combat_lev_2`, `combat_lev_3` (includes levels 1 and 2), `scan`, `hail_hailee`, `hail_dock`, `dockrequest_dock`, `dockrequest_docker`, `behavior`, `misc_chatter`, `fidget`, `combat_dock`, `random_mission_ship`, `mission_commission`. Several words are separated by commas. Write them in lower case, because other words are ignored. |
+| `permutation_count` | 0: message nickname<br>1: count | nick<br>int | none | Number of variants of a message that this voice has: `<message>, <number>`. The game picks one at random. If a message is repeated, the first number counts. |
 
 ## `PTough.ini`
 
@@ -117,7 +117,7 @@ Read from the same three voice files **and** from `missions\voice_properties.ini
 
 | Key / entry | Values (positional) | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
-| `ptough_graph_pt` | 0: net worth (cash and value of all assets)<br>1: toughness (rank) | int, int | none | One graph point. Repeatable. A net worth below that of the previous point is replaced by the previous one; toughness is clamped to `1..[Rank] max_level` (default 40 in [decomp_extended.md](decomp_extended.md#rank)). In multiplayer the game adds points after the last one, each with a net worth one eighth higher and a rank equal to its position in the table (counted from 0), up to 999,999,999. Without the file they start at a net worth of 1. |
+| `ptough_graph_pt` | 0: net worth (cash and value of all assets)<br>1: toughness (rank) | int, int | none | Rank of a player by net worth: `<net worth>, <rank>`. Repeatable, with rising net worth. Rank is limited to `1..[Rank] max_level` (default 40, [decomp_extended.md](decomp_extended.md#rank)). A net worth below the previous one is raised to it. Multiplayer: further ranks are added after the last line, each with a net worth one eighth higher, up to 999,999,999. Without the file they start at a net worth of 1. |
 
 ## Base NPC records (`bribe`, `know`, `rumor`)
 

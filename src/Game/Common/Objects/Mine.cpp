@@ -23,8 +23,8 @@ namespace
     const DecompExtended::Key MINE_KEYS[] = {
         DecompExtended::Bool("Mine", "inherit_angular_velocity", &s_MineInheritsAngularVelocity,
                            true, DecompExtended::SIDE_MUST_MATCH,
-                           "On: a dropped mine spins with the angular velocity of the ship that "
-                           "dropped it. Off: it leaves without spin."),
+                           "Dropped mines rotate like the ship that dropped them. false: they do "
+                           "not rotate."),
     };
 
     DecompExtended::Registration s_MineKeysRegistration(MINE_KEYS);

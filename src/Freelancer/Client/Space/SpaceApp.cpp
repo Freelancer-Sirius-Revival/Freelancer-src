@@ -86,9 +86,9 @@ namespace
     const DecompExtended::Key SPACE_APP_KEYS[] = {
         DecompExtended::Bool("TurretView", "suspend_auto_level", &s_TurretViewSuspendsAutoLevel,
                            false, DecompExtended::SIDE_CLIENT,
-                           "Auto level is off while the turret view is up, so the ship does not "
-                           "roll back level under the turning camera; leaving the view restores "
-                           "the player's auto level setting."),
+                           "true: auto-level is off in turret view, so the ship does not roll "
+                           "while the camera turns. After the view it has its previous state "
+                           "again."),
     };
 
     DecompExtended::Registration s_SpaceAppKeysRegistration(SPACE_APP_KEYS);

@@ -78,24 +78,23 @@ namespace
     const DecompExtended::Key SPACE_POP_KEYS[] = {
         DecompExtended::Float("SpacePop", "heartbeat_interval", &s_SpacePopHeartbeatInterval, 3.0f,
                             DecompExtended::SIDE_SERVER, "s",
-                            "Interval of the ambient population pass; the spawn chance per pass "
-                            "stays the same, so a shorter interval spawns more often.")
+                            "Time between two checks for new NPCs. Shorter times create more of "
+                            "them, because the chance for each check stays the same.")
             .AtLeast(0.1),
         DecompExtended::Float("SpacePop", "near_zone_distance", &s_NearZoneDistance, 2000.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance from a player (or from the point past a lane end) within "
-                            "which population_additive zones spawn their encounters; at most 20 "
-                            "such zones count.")
+                            "Zones with population_additive create their encounters within this "
+                            "distance of a player or of the point behind the end of a trade lane. "
+                            "At most 20 such zones count.")
             .AtLeast(0.0),
         DecompExtended::Float("SpacePop", "lane_end_populate_distance", &s_LaneEndPopulateDistance,
                             1200.0f, DecompExtended::SIDE_SERVER, "m",
-                            "When the player enters a trade lane, the server "
-                            "populates an area this far beyond the exit ring."),
+                            "When a player enters a trade lane, NPCs are created around a point "
+                            "this far behind the last ring of the lane."),
         DecompExtended::Bool("NpcSpawn", "exclusion_spheres", &s_ExclusionSpheresActive, true,
                             DecompExtended::SIDE_SERVER,
-                            "NPC spawns keep out of the exclusion spheres around players, "
-                            "spawn points, missions and random-mission vignettes; false lets "
-                            "them appear inside every such sphere."),
+                            "NPCs do not appear close to players, missions and random missions "
+                            "(exclusion spheres). false: they can appear there too."),
     };
 
     DecompExtended::Registration s_SpacePopKeysRegistration(SPACE_POP_KEYS);

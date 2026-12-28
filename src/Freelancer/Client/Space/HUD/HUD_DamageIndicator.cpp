@@ -40,8 +40,8 @@ namespace
     const DecompExtended::Key DAMAGE_INDICATOR_KEYS[] = {
         DecompExtended::Float("DamageIndicator", "fade_time", &s_FlashSeconds, 0.7f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Time a hit arrow takes to fade out. A hit adds this much flash, up "
-                            "to 1 s in all.")
+                            "Time until a hit arrow has faded out. Each further hit adds the same "
+                            "time, up to 1 s in total.")
             .Range(0.01, 1000.0),
         DecompExtended::Float("DamageIndicator", "max_alpha", &s_MaxAlpha, 0.8f,
                             DecompExtended::SIDE_CLIENT, "fraction",

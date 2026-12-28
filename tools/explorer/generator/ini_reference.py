@@ -31,12 +31,12 @@ DEFAULT_COLUMNS = {"default"}
 MEANING_COLUMNS = {"meaning", "meaning / allowed values", "description", "applied by / meaning", "contents", "effect"}
 # Tables of keys that the original's files set and no reader takes: "Section | Key | Example".
 NOT_READ_COLUMNS = {"example", "value in the original's files"}
-NOT_READ_MEANING = "Set in the original's files, not read."
+NOT_READ_MEANING = "No effect: original files set this key, but the game does not read it."
 LEFT_OUT_COLUMNS = {"documented in", "count in `bin\\freelancer.ini`"}
 
 # A key that has no effect: the reference says so at the start of the text or in a sentence of its own.
 NO_EFFECT_RE = re.compile(
-    r"^(?:\*\*)?(?:Not used\b|No effect(?:[.,]| in `\[)|Has no effect\.|Not read\b"
+    r"^(?:\*\*)?(?:Not used\b|No effect(?:[.,:]| in `\[| here\b)|Has no effect\.|Not read\b"
     r"|Accepted and ignored|Recognised and ignored|Ignored \(|Obsolete\b|Parsed but never"
     r"|Always written as 0 and not read|Commented out\b"
     r"|Set (?:here )?in (?:the|one of the|two of the) original's files?(?: \([^)]*\))?, not read)"

@@ -95,28 +95,27 @@ namespace
     const DecompExtended::Key MAIN_MENU_KEYS[] = {
         DecompExtended::Bool("MainMenu", "show_single_player_buttons",
                            &s_ShowSinglePlayerButtons, true, DecompExtended::SIDE_CLIENT,
-                           "The main menu shows NEW GAME and LOAD GAME; false leaves their "
-                           "places in the column empty."),
+                           "Main menu shows NEW GAME and LOAD GAME. false: their places stay "
+                           "empty."),
         DecompExtended::Bool("MainMenu", "show_multiplayer_button", &s_ShowMultiplayerButton,
                            true, DecompExtended::SIDE_CLIENT,
-                           "The main menu shows MULTIPLAYER; false leaves its place in the "
-                           "column empty."),
+                           "Main menu shows MULTIPLAYER. false: its place stays empty."),
         DecompExtended::Int("MainMenu", "version_format_ids", &s_VersionFormatIDs, IDS_VERSION_FORMAT,
                           DecompExtended::SIDE_CLIENT, "string id",
-                          "Format string for the main menu and server list version. "
-                          "Include two %d placeholders for the major and minor numbers.")
+                          "String ID of the version text in the main menu and server list. Text "
+                          "needs two %d, for the major and the minor version number.")
             .Range(0.0, 1048575.0),
         DecompExtended::Int("MainMenu", "intro_bases", &s_IntroBaseCount, DEFAULT_INTRO_BASE_COUNT,
                           DecompExtended::SIDE_CLIENT, "bases",
-                          "Number of intro bases the main menu picks its scene from at random: "
-                          "Intro1_Base up to IntroN_Base of universe.ini. 0 counts them from "
-                          "Intro1_Base on up to the first that is missing.")
+                          "Number of scenes from which the main menu chooses one at random: "
+                          "Intro1_Base, Intro2_Base and so on in universe.ini. 0: all of them, up "
+                          "to the first missing number.")
             .Range(0.0, 99.0),
         DecompExtended::Bool("MainMenu", "new_intro_each_visit", &s_NewIntroEachVisit, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Each return to the main menu picks a new intro scene at random; "
-                           "false, as in the original, keeps the one picked at startup for the "
-                           "whole session."),
+                           "Main menu shows a new random scene each time the player returns to "
+                           "it. false: always the scene from the start of the game, as in the "
+                           "original."),
     };
 
     DecompExtended::Registration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);

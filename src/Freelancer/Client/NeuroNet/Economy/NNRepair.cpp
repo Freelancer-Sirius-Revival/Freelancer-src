@@ -68,19 +68,20 @@ namespace
     const DecompExtended::Key REPAIR_KEYS[] = {
         DecompExtended::Bool("Repair", "hull_cost_from_ship_price", &s_HullCostFromShipPrice, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Hull repair costs damage times ship_repair_cost times the price of "
-                           "the first good for the ship (normally its hull). Off, or without "
-                           "such a good, the hull hit points replace the price. Multiplayer "
-                           "advantage: another repair price, which only the client computes."),
+                           "true: price of a hull repair depends on the price of the ship: "
+                           "damage times ship_repair_cost times the price of the first good for "
+                           "the ship (normally its hull). false, or without such a good: hit "
+                           "points of the hull replace the price. Multiplayer advantage: "
+                           "different repair price, because only the client calculates it."),
         DecompExtended::Float("Repair", "equipment_cost_fraction", &s_EquipmentRepairFraction, 0.3f,
                             DecompExtended::SIDE_CLIENT, "fraction of the price",
-                            "Repair cost equals market price times this fraction, "
-                            "the damage fraction (1 - health) and the item count.")
+                            "Repair price of equipment: market price times this value times the "
+                            "damaged part (0 to 1) times the number of items.")
             .AtLeast(0.0),
         DecompExtended::Bool("Repair", "list_unnamed_equipment", &s_ListUnnamedEquipment, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The repair list also shows damaged equipment whose archetype has no "
-                           "ids_name, with an empty name."),
+                           "true: repair list also shows damaged equipment without ids_name, "
+                           "with an empty name."),
     };
 
     DecompExtended::Registration s_RepairKeysRegistration(REPAIR_KEYS);

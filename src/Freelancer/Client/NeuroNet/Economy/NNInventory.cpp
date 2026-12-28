@@ -110,14 +110,13 @@ namespace
     const DecompExtended::Key INVENTORY_KEYS[] = {
         DecompExtended::Bool("Inventory", "cargo_space_decimals", &s_CargoSpaceDecimals, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The cargo bar's tooltip shows free and total cargo space with "
-                           "decimals (as 12.5) instead of cut to whole units; the text of "
-                           "string 1179 stays, its %d are shown as decimals."),
+                           "true: tooltip of the cargo bar shows free and total cargo space with "
+                           "decimals (12.5). false: whole units."),
         DecompExtended::Bool("WeaponGroups", "ammo_guns_join_on_mount", &s_AmmoGunsJoinOnMount,
                            false, DecompExtended::SIDE_CLIENT,
-                           "A gun mounted at a dealer or from the cargo hold joins the first "
-                           "weapon group also when its munition needs ammo (missile and torpedo "
-                           "launchers); guns whose munition needs none always join."),
+                           "true: guns that need ammunition (missile and torpedo launchers) also "
+                           "join the first weapon group when they are mounted at a dealer or "
+                           "from the cargo hold. false: only guns without ammunition do."),
     };
 
     DecompExtended::Registration s_InventoryKeysRegistration(INVENTORY_KEYS);

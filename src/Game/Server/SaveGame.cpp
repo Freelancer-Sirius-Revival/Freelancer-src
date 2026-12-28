@@ -24,9 +24,9 @@ namespace
     const DecompExtended::Key SAVE_GAME_KEYS[] = {
         DecompExtended::Bool("Saves", "encrypt_saves", &s_EncryptSaves, false,
                            DecompExtended::SIDE_SERVER,
-                           "Character files (saves, Restart.fl, multiplayer characters) are "
-                           "written in the FLS1 cipher, as in the original. Off: they stay plain "
-                           "text; both forms load."),
+                           "true: character files (saves, Restart.fl, multiplayer characters) "
+                           "are encrypted (FLS1), as in the original. false: they are plain "
+                           "text. Both kinds can be loaded."),
     };
 
     DecompExtended::Registration s_SaveGameKeysRegistration(SAVE_GAME_KEYS);

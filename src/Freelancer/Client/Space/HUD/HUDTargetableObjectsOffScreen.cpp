@@ -63,8 +63,9 @@ namespace
     const DecompExtended::Key OFFSCREEN_KEYS[] = {
         DecompExtended::Float("Hud", "offscreen_arrow_fade_distance", &s_OffScreenFadeStart, 1500.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Distance beyond which the off-screen arrow of a contact that is "
-                            "neither the target nor loot fades out, by 0.001 per metre.")
+                            "Beyond this distance the arrow of a contact outside the screen fades "
+                            "out; 1,000 m farther away it is gone. Arrow of the target does not "
+                            "fade. Loot has its own fixed distance.")
             .AtLeast(0.0),
     };
 

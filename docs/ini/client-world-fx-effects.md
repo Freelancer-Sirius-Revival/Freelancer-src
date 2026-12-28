@@ -33,17 +33,17 @@ The loaders log nothing for a file they cannot open. See [notation](client-world
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | id (`str`) | 0 | Registry key. |
-| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | One of the built-in type names in the table below, compared with a **case-sensitive** `strcmp`. A line with an unknown name is left out with an error line. If the type's `run_time` is negative, the effect runs until it is stopped. |
-| `vis_effect` | str (whole value) | none | Nickname of an already loaded `[VisEffect]`. A miss logs "[Effect] %s couldn't find [VisEffect] %s." |
-| `vis_generic` | str (whole value) | none | Second `[VisEffect]`, the "generic" variant: it replaces `vis_effect` when the generic-effects performance level is above the type's `priority` but not above its `generic_priority` ([ParticleEffect.cpp](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp)). Same lookup and message as `vis_effect`. |
-| `vis_beam` | str (whole value) | none | Nickname of an already loaded `[BeamSpear]`/`[BeamBolt]`. A miss logs "[Effect] %s couldn't find [VisBeam] %s." |
-| `snd_effect` | id (`str`) | none | Sound archetype nickname. A miss logs "[Effect] %s couldn't find [Sound] %s." |
-| `lgt_effect` | str (whole value), max 31 chars | empty | Name of a light animation (`[LightAnim]` `name`, section 2) played with the effect. The name is looked up when the effect runs, not at load time. |
+| `nickname` | id (`str`) | 0 | Nickname of the effect. Other files name the effect by it. |
+| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | Type of the effect: one of the built-in names ([list](client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod)), with matching upper and lower case. A line with an unknown name is ignored and logged. If `run_time` of the type is negative, the effect runs until it is stopped. |
+| `vis_effect` | str (whole value) | none | Nickname of a `[VisEffect]` that is defined before this section. An unknown nickname logs "[Effect] %s couldn't find [VisEffect] %s." |
+| `vis_generic` | str (whole value) | none | Nickname of a second `[VisEffect]` for lower effect detail. It replaces `vis_effect` when the `priority` of the effect type is too low for the current detail and its `generic_priority` is not ([ParticleEffect.cpp](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp)). An unknown nickname logs the same message as for `vis_effect`. |
+| `vis_beam` | str (whole value) | none | Nickname of a `[BeamSpear]` or `[BeamBolt]` that is defined before this section. An unknown nickname logs "[Effect] %s couldn't find [VisBeam] %s." |
+| `snd_effect` | id (`str`) | none | Nickname of a sound. An unknown nickname logs "[Effect] %s couldn't find [Sound] %s." |
+| `lgt_effect` | str (whole value), max 31 chars | empty | Light animation played with the effect: `name` of a `[LightAnim]`. An unknown name is noticed only when the effect runs, not at load time. |
 | `lgt_range_scale` | float | 1.0 | Multiplier of the `intensity` of each `lgt_effect` frame. While the animation runs, the light range in metres is `intensity * lgt_range_scale * lgt_radius` ([GameLight.cpp](../../src/Freelancer/Client/Common/Graphics/GameLight.cpp)). |
 | `lgt_time_scale` | float | 1.0 | Multiplier of the `time` of each `lgt_effect` frame, so values above 1 play the animation slower. |
-| `lgt_radius` | float | 0 | Range in metres of the point light that the effect creates. The client creates the light only when the value is above 0, so `lgt_effect` and `lgt_color` need it. |
-| `lgt_color` | byte x3 (`float[0..2]`) | `255, 255, 255` | Colour of the point light, 0..255 (low 8 bits of the truncated value). The frames of `lgt_effect` replace it while the animation runs. |
+| `lgt_radius` | float | 0 | Range in metres of the point light that the effect creates. `0` or less: no light, so `lgt_effect` and `lgt_color` have no effect. |
+| `lgt_color` | byte x3 (`float[0..2]`) | `255, 255, 255` | Colour of the point light, 0 to 255 per channel. While the animation runs, the frames of `lgt_effect` replace it. |
 
 The [built-in effect types](client-audio-misc.md#43-built-in-effect-types) appear in [index order](../../src/Freelancer/Client/Space/Effects/EffectTypes.cpp), starting with `EFT_NONE` at index 0.
 
@@ -66,11 +66,11 @@ lgt_radius = 12
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | str (whole value) | - | Entry key (case-insensitive). |
-| `effect_crc` | int (`atoi`) | 0 | Case-sensitive Alchemy hash of the effect name inside the ALE. [CreateAlchemyNodes](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp) uses the 32-bit pattern, including for negative INI values. |
+| `nickname` | str (whole value) | - | Nickname of this entry. Upper and lower case do not matter. |
+| `effect_crc` | int (`atoi`) | 0 | Selects the effect inside the `.ale` file: hash (CRC) of its name, which is case-sensitive. Negative values are valid ([CreateAlchemyNodes](../../src/Freelancer/Client/Space/Effects/ParticleEffect.cpp)). |
 | `has_alpha` | bool | false | Not used. |
 | `alchemy` | str (whole value), max 259 chars | empty | Path of the alchemy effect library (`.ale`) that contains the effect. |
-| `textures` | str (whole value) | - | One texture-library name per key; repeatable, the names are kept in order. Each is resolved when the effect is first loaded; one that cannot be loaded logs "[VisEffect] ...: Failed to load texture library: %s. Removing from txm list." and is dropped. |
+| `textures` | str (whole value) | - | Texture library that the effect needs, one name per key. Repeatable. A library that cannot be loaded logs "[VisEffect] ...: Failed to load texture library: %s. Removing from txm list." and is skipped. |
 
 ### 1.3 `[BeamSpear]` and `[BeamBolt]`
 
@@ -78,24 +78,24 @@ Both headers use `BeamEffectLoadSection` ([VisEffectArch.cpp](../../src/Freelanc
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | str (whole value) | - | Entry key; referenced by `vis_beam` of `[Effect]`. |
+| `nickname` | str (whole value) | - | Nickname of this entry. `vis_beam` of `[Effect]` names it. |
 | `tip_color` | float x3 (0..255, /255) | `1, 1, 1` | Colour of the front point of the trail, `tip_length` ahead of the projectile, scaled by `trail_brightness` ([BeamEffect.cpp](../../src/Freelancer/Client/Space/Effects/BeamEffect.cpp)). |
 | `tail_color` | float x3 (/255) | `1, 1, 1` | Colour of the rear point of the trail, at the end of `tail_length`, scaled by `trail_brightness`. |
-| `core_color` | float x3 (/255) | `1, 1, 1` | Colour at the projectile position, the centre of the head and of the trail. The head scales it by `head_brightness`, the trail by `trail_brightness`. |
-| `sec_core_color` | float x3 (/255) | `1, 1, 1` | Bolt only: colour of the trail axis at the rear end of the core section, `core_length` behind the projectile, scaled by `trail_brightness`. |
-| `outter_color` | float x3 (/255) | `1, 1, 1` | Colour of the outer edges at the projectile position: the four corners of the head (scaled by `head_brightness`) and the sides of the trail (scaled by `trail_brightness`). The key is spelled with two `t`. |
+| `core_color` | float x3 (/255) | `1, 1, 1` | Colour at the projectile position, the centre of the head and of the trail. `head_brightness` scales it for the head, `trail_brightness` for the trail. |
+| `sec_core_color` | float x3 (/255) | `1, 1, 1` | Bolt only: colour of the trail axis at the rear end of the core section, `core_length` behind the projectile. `trail_brightness` scales it. |
+| `outter_color` | float x3 (/255) | `1, 1, 1` | Colour of the outer edges at the projectile position: corners of the head and sides of the trail. `head_brightness` scales it for the head, `trail_brightness` for the trail. The key is spelled with two `t`. |
 | `sec_outter_color` | float x3 (/255) | `1, 1, 1` | Bolt only: colour of the trail sides at the rear end of the core section, scaled by `trail_brightness` (two `t`). |
-| `tip_length` | float | 1.0 | Distance in metres from the projectile position to the front point of the trail, along the flight direction. While the beam extends after the shot, the distance grows from `core_width` to this value. Corrected as above. |
-| `tail_length` | float | 1.0 | Distance in metres to the rear point of the trail, measured from the projectile position for a spear and from the rear end of the core section for a bolt. It grows from `core_width` during the extension like `tip_length`. Corrected as above. |
-| `core_length` | float | 1.0 | Bolt: length in metres of the trail section of constant width `core_width` behind the projectile. Both kinds: the beam reaches full length `(core_length + tail_length + 7.5) / speed` seconds after the shot, with the munition speed in m/s (`CBeamEffect::SetProgressFromSpeed`). |
-| `core_width` | float | 1.0 | Radius in metres of the trail at the projectile position: the two crossed trail planes reach this far from the axis on each side. Lower bound for `tip_length`, `tail_length` (spear) and `head_width`. |
-| `sec_core_width` | float | 1.0 | Only the end-of-section correction reads it: it raises `tail_length` of a bolt to at least this value. The draw code does not read it. |
+| `tip_length` | float | 1.0 | Length in metres of the front part of the trail, ahead of the projectile. After a shot it grows from `core_width` to this value. The minimum is `core_width`. |
+| `tail_length` | float | 1.0 | Length in metres of the rear part of the trail. For a spear it starts at the projectile, for a bolt at the rear end of the core section. After a shot it grows from `core_width` to this value. The minimum is `core_width` for a spear and `sec_core_width` for a bolt. |
+| `core_length` | float | 1.0 | Bolt: length in metres of the middle trail section behind the projectile, with the constant width `core_width`. For both kinds, the beam has its full length `(core_length + tail_length + 7.5) / speed` seconds after a shot, with the munition speed in m/s. |
+| `core_width` | float | 1.0 | Half the width of the trail in metres at the projectile position. It is also the minimum of `tip_length`, `head_width` and, for a spear, `tail_length`. |
+| `sec_core_width` | float | 1.0 | Bolt: minimum of `tail_length`. It does not change the drawn width. |
 | `head_brightness` | float | 1.0 | Multiplier of the head colours (`core_color` at the centre, `outter_color` at the corners), clamped to `0.01..1.0`. |
 | `trail_brightness` | float | 1.0 | Multiplier of all trail colours, clamped to `0.01..1.0`. |
-| `flash_size` | float | 1.0 | Trail radius in metres that replaces `core_width` while the beam is drawn at extension 0 (its first frame, or after a hit). It applies to the player's own shots when the first-person camera is not active. |
-| `head_width` | float | 1.0 | Radius in metres of the head, a cross perpendicular to the flight direction at the projectile position, raised to at least the trail radius when drawn. Corrected as above. |
-| `head_texture` | enum | mode 0 | Exactly `ball` selects mode 1; `star` or any other text selects mode 0 (case-sensitive). Mode 1 draws the head from the region U 0.5..1, V 0..0.5 of the `code_beam` texture, mode 0 from U 0.5..1, V 0.5..1. |
-| `trail_texture` | enum | mode 0 | Exactly `thin` selects mode 1; `wide` or any other text selects mode 0 (case-sensitive). Mode 1 draws the trail from the region U 0..0.25, V 0..0.45 of `code_beam`, mode 0 from U 0..0.25, V 0.55..1. |
+| `flash_size` | float | 1.0 | Radius in metres of the flash in the first frame of a shot and at a hit, where it replaces `core_width`. It applies to the player's own shots outside the first-person camera. |
+| `head_width` | float | 1.0 | Radius in metres of the head, a cross at the projectile position at right angles to the flight direction. The minimum is `core_width`. |
+| `head_texture` | enum | mode 0 | Shape of the head: `ball` or `star`. Any text other than lower case `ball` gives `star`. `ball` uses region U 0.5..1, V 0..0.5 of texture `code_beam`, `star` uses U 0.5..1, V 0.5..1. |
+| `trail_texture` | enum | mode 0 | Shape of the trail: `thin` or `wide`. Any text other than lower case `thin` gives `wide`. `thin` uses region U 0..0.25, V 0..0.45 of texture `code_beam`, `wide` uses U 0..0.25, V 0.55..1. |
 
 ### 1.4 `[EffectType]` and `[EffectLOD]`
 
@@ -107,8 +107,8 @@ Both headers use `BeamEffectLoadSection` ([VisEffectArch.cpp](../../src/Freelanc
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `name` | str (whole value), max 31 chars | empty | Animation name. |
-| `frame` | float, byte x3, float | - | `frame = <time>, <r>, <g>, <b>, <intensity>`. Repeatable; frames are kept in file order and the loader does not sort or check the times. `r`, `g`, `b` are 0..255 (low 8 bits of the truncated value). An `intensity` of 0 or less is replaced by 0.01. The last frame of the section is marked as the end. |
+| `name` | str (whole value), max 31 chars | empty | Name of the animation. `light_anim` of a launcher and `lgt_effect` of an `[Effect]` use it. |
+| `frame` | float, byte x3, float | - | One step of the animation: `frame = <time>, <r>, <g>, <b>, <intensity>`. Repeatable. Write the frames in order of time, because the game does not sort them. `r`, `g`, `b` are 0 to 255. An `intensity` of 0 or less counts as 0.01. |
 
 Example (synthetic):
 
@@ -132,26 +132,26 @@ Read by `CGateTunnel::ReadTunnelSection`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | id (`str`) | id of `default` | Tunnel key. |
-| `write_depth_buffer` | float, tested for 0 | on | Exactly 0 turns depth writing off; anything else keeps it on. |
+| `nickname` | id (`str`) | id of `default` | Nickname of the tunnel. `jump_tunnel` of a `[JumpGateEffect]` names it. |
+| `write_depth_buffer` | float, tested for 0 | on | Tunnel writes to the depth buffer. `0`: it does not. |
 | `num_spline_control_points` | float, truncated to int | 11 | Number of random control points of the tunnel path. At least 9; a lower value counts as 9, with a warning in the log. |
-| `x_range` | float | 0 | Control points are drawn from `-x_range/2 .. +x_range/2` sideways. |
-| `y_range` | float | 0 | The same vertically. |
-| `z_range` | float | 0 | Length: control point `i` lies at `-(i * z_range / count) - 5` along the axis. |
-| `min_radius` | float | 50 | Lower bound of the random ring radius per control point. |
-| `max_radius` | float | 50 | Upper bound. |
-| `far_radius_factor` | float | 1.0 | The radius is blended towards `radius * factor` with distance. |
-| `min_speed` | float | 3e-5 | Travel speed at time 0, as the share of the tunnel length per second. |
-| `max_speed` | float | 0.06 | Speed reached after `time_to_max_speed`, in the same unit. |
+| `x_range` | float | 0 | Sideways range of the random control points: each lies at most half this value to the left or right. |
+| `y_range` | float | 0 | Vertical range of the random control points: each lies at most half this value up or down. |
+| `z_range` | float | 0 | Length of the tunnel. Control points are spread evenly along it. |
+| `min_radius` | float | 50 | Smallest random radius of the tunnel at a control point. |
+| `max_radius` | float | 50 | Largest random radius of the tunnel at a control point. |
+| `far_radius_factor` | float | 1.0 | Factor for the tunnel radius at the far end. Above 1 the tunnel gets wider with distance, below 1 narrower. |
+| `min_speed` | float | 3e-5 | Travel speed at the start, as a share of the tunnel length per second. |
+| `max_speed` | float | 0.06 | Travel speed after `time_to_max_speed`, in the same unit as `min_speed`. |
 | `time_to_max_speed` | float | 8 | Seconds to accelerate from `min_speed` to `max_speed`. |
-| `num_t_steps` | float | 200 | Subdivisions along the tunnel length. |
-| `num_s_steps` | float | 12 | Segments around the circumference. |
-| `min_rotation` | float | -pi | Lower bound of the random twist per control point (radians). |
-| `max_rotation` | float | +pi | Upper bound. |
-| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower bound of the random colour offset. Read with `GetValueInt`. The original samples the blue offset from the red curve (CB-016 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). |
-| `max_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Upper bound. |
-| `fade_distance` | float | - | Set in the original's file, not read. |
-| `near_alpha`, `far_alpha` | float | - | Set here in the original's file, not read. The keys count in `[layer]`. |
+| `num_t_steps` | float | 200 | Number of steps along the tunnel. Higher values make it smoother. |
+| `num_s_steps` | float | 12 | Number of segments around the tunnel. Higher values make it rounder. |
+| `min_rotation` | float | -pi | Smallest random twist at a control point, in radians. |
+| `max_rotation` | float | +pi | Largest random twist at a control point, in radians. |
+| `min_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Lower limit of the random colour offset, 0 to 255 per channel. The original uses the red offset for blue too (CB-016 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). |
+| `max_rgb` | int x3 (0..255, /255) | `0, 0, 0` | Upper limit of the random colour offset, 0 to 255 per channel. |
+| `fade_distance` | float | - | No effect. The original's file contains this key, but the game does not read it. |
+| `near_alpha`, `far_alpha` | float | - | No effect here. The original's file contains these keys in this section, but the game reads them only in `[layer]`. |
 
 ### 3.2 `[layer]`
 
@@ -161,8 +161,8 @@ Read by `CGateTunnel::ReadLayerSection`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `color` | int x3 (0..255, /255) | half brightness (0.5 after /255) | Base colour of the layer. `CGateTunnel` adds the tunnel's random `min_rgb`..`max_rgb` offset and multiplies the sum by a random brightness of 0.5..1 per control point. |
-| `near_alpha` | float | 1.0 | Alpha at the near end of the drawn tunnel. The alpha is interpolated to `far_alpha` along the tunnel and then cubed. |
+| `color` | int x3 (0..255, /255) | half brightness (0.5 after /255) | Base colour of the layer, 0 to 255 per channel. At each control point a random offset from `min_rgb` to `max_rgb` is added. The sum is multiplied by a random brightness of 0.5 to 1. |
+| `near_alpha` | float | 1.0 | Alpha at the near end of the visible tunnel. It changes evenly to `far_alpha`. The result is cubed, so 0.5 looks like 0.125. |
 | `far_alpha` | float | 0 | Alpha at the far end of the drawn tunnel, cubed like `near_alpha`. |
 | `radius_factor` | float | 1.0 | Multiplier of the tunnel radius for this layer. |
 | `u_offset` | float | 0 | Initial texture U offset. |
@@ -170,8 +170,8 @@ Read by `CGateTunnel::ReadLayerSection`.
 | `du` | float | 0.09 | Texture scroll per second in U. |
 | `dv` | float | 0.07 | Texture scroll per second in V. |
 | `v_scale` | float | 10 | Texture repeats along the tunnel length. |
-| `texture` | str (whole value) | none | Shape name in the effect shape library (`[Data] effect_shapes`). A miss logs the library's warning and "Couldn't find Effect shape %s for the Gate Tunnel"; the layer then has no texture. |
-| `near_alpha_factor`, `far_alpha_factor` | float | - | Set in the original's file, not read. |
+| `texture` | str (whole value) | none | Texture of the layer: name of a shape in the effect shape library (`[Data] effect_shapes`). An unknown name logs "Couldn't find Effect shape %s for the Gate Tunnel", and the layer has no texture. |
+| `near_alpha_factor`, `far_alpha_factor` | float | - | No effect. The original's file contains these keys, but the game does not read them. Use `near_alpha` and `far_alpha`. |
 
 Example (synthetic):
 
@@ -200,19 +200,19 @@ A descriptor has up to five glow rings, each created at its own time. `JumpEffec
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | id (`str`) | empty | Descriptor key. |
-| `glow_ring_effect` | up to five ids (`str[0..4]`) | empty | `[Effect]` nicknames of the rings. Every non-empty parameter `i` raises the effect count to `i + 1`. |
+| `nickname` | id (`str`) | empty | Nickname of the jump effect. `jump_effect` of a jump gate names it. |
+| `glow_ring_effect` | up to five ids (`str[0..4]`) | empty | `[Effect]` nicknames of the glow rings, up to five. A ring appears only if it also has a hardpoint in `glow_ring_hp` and a time in `glow_create_time`. |
 | `glow_ring_hp` | up to five names (`str[0..4]`) | empty | Hardpoint of the gate that each ring is attached to. |
 | `glow_create_time` | up to five floats | 0 | Seconds after the start at which each ring is created. |
-| `jump_out_time` | float | 0 | Duration (seconds) of the jump-out phase. |
-| `jump_out_tunnel_time` | float | 0 | Duration (seconds) of the jump-out tunnel phase (the screen fades during the remaining time). |
-| `jump_in_tunnel_time` | float | 0 | Duration (seconds) of the jump-in tunnel phase. |
-| `jump_in_time` | float | 0 | Duration (seconds) of the arrival phase. |
-| `kill_time_before_done` | float | 0 | Seconds before the end of the arrival phase (`jump_in_time`) at which the arrival effects are stopped. |
-| `jump_tunnel_effect` | id (`str`) | empty | `[Effect]` nickname of the tunnel particle effect. |
-| `jump_tunnel` | id (`str`) | empty | Nickname of a `[gate_tunnel]` (section 3) shown to the player during the jump. A miss logs "gate tunnel '%s' not found." |
-| `jump_ambient` | byte x3 | `0, 0, 0` | Ambient RGB during the jump (low 8 bits of the truncated value). |
-| `jump_background_color` | byte x3 | `0, 0, 0` | Background RGB during the jump. |
+| `jump_out_time` | float | 0 | Seconds from the start of the jump until the ship enters the tunnel. A jump hole always uses 0. |
+| `jump_out_tunnel_time` | float | 0 | Seconds that the ship spends in the first part of the tunnel. In the last 1.5 seconds the screen fades to white. |
+| `jump_in_tunnel_time` | float | 0 | Shortest time in seconds that the ship spends in the second part of the tunnel. This part lasts at least until the server has reported the arrival. |
+| `jump_in_time` | float | 0 | Seconds from the end of the tunnel to the end of the jump. |
+| `kill_time_before_done` | float | 0 | Seconds before the end of the arrival (`jump_in_time`) at which `jump_tunnel_effect` stops. |
+| `jump_tunnel_effect` | id (`str`) | empty | `[Effect]` nickname of the particle effect that starts at the gate and then moves with the player's ship. It needs a valid `jump_tunnel`. |
+| `jump_tunnel` | id (`str`) | empty | Tunnel that the player sees during a jump: nickname of a `[gate_tunnel]`. An unknown nickname logs "gate tunnel '%s' not found." |
+| `jump_ambient` | byte x3 | `0, 0, 0` | Ambient light during a jump: red, green, blue, 0 to 255. |
+| `jump_background_color` | byte x3 | `0, 0, 0` | Background colour during a jump: red, green, blue, 0 to 255. |
 
 The ring count of a descriptor is the smallest of the three counters (effects, hardpoints, create times).
 
@@ -258,9 +258,9 @@ Read by `CFuse::ReadFuseValues` and `CFuseAction::ReadFuseActionValue` in [Fuse.
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `name` (`[fuse]`) | id | 0 | Nickname of the fuse. |
-| `lifetime` (`[fuse]`) | float | -1 | Duration in seconds. The burn position moves from 0 to 1 in this time. A missing lifetime or a value of 0 or less logs an error, and the fuse burns at once. |
-| `death_fuse` (`[fuse]`) | bool | false | While the fuse burns, hits from the world (collision, gun, missile, mine, explosion, zone damage) destroy neither the object nor its collision groups. Damage of fuses still does. |
-| `at_t` (every action) | float, optional second float | -1 | Burn position, 0 to 1, at which the action triggers. With a second value the position is random between the two, drawn when the fuse is lit. An action without `at_t` does not trigger. |
+| `lifetime` (`[fuse]`) | float | -1 | Duration in seconds. In this time the burn position moves from 0 to 1. Without `lifetime`, or with 0 or less, an error is logged and the fuse burns at once. |
+| `death_fuse` (`[fuse]`) | bool | false | `true`: while this fuse burns, hits do not destroy the object or its collision groups. This includes collisions, guns, missiles, mines, explosions and zone damage. Damage from fuses can still destroy them. |
+| `at_t` (every action) | float, optional second float | -1 | Burn position from 0 to 1 at which this action starts. With a second value, a random position between the two is chosen when the fuse is lit. Without `at_t` the action never starts. |
 
 ### 5.2 `[start_explosion]`
 
@@ -268,7 +268,7 @@ Read by `CFuse::ReadFuseValues` and `CFuseAction::ReadFuseActionValue` in [Fuse.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `explosion` | id (`str`) | empty | Nickname of an `[Explosion]` archetype ([archetypes-and-equipment.md](archetypes-and-equipment.md)); looked up when the fuse is loaded and again when it triggers. |
+| `explosion` | id (`str`) | empty | Nickname of an `[Explosion]` archetype ([archetypes-and-equipment.md](archetypes-and-equipment.md)). |
 | `hardpoint` | cstr | empty | Hardpoint of the host where the explosion is placed. If it is not found nothing starts. |
 | `pos_offset` | float x3 | `0, 0, 0` | Offset, rotated by the hardpoint orientation. |
 
@@ -278,7 +278,7 @@ Starts a particle effect fixed to the camera.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `effect` | id (`str`) | empty | `[Effect]` nickname (section 1.1). An empty value starts nothing. |
+| `effect` | id (`str`) | empty | `[Effect]` nickname. An empty value starts nothing. |
 
 ### 5.4 `[start_effect]`
 
@@ -286,11 +286,11 @@ Place `pos_offset` and `ori_offset` after the `hardpoint` they modify. Offsets b
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `effect` | id (`str`) | empty | `[Effect]` nickname. `particles` is the same key. The original ignores it, although a fuse of its `fuse.ini` has it ([CB-294](../retail_bugs_fixed.md#cb-294)). |
-| `attached` | bool | false | `true`: the effect follows the host; `false`: it is placed in the world once and moves with the host's velocity. |
-| `hardpoint` | cstr | - | Adds a hardpoint candidate (repeatable). |
-| `pos_offset` | float x3 | `0, 0, 0` | Offset of the last hardpoint, rotated by the hardpoint orientation. |
-| `ori_offset` | float x3 (degrees) | identity | Orientation of the last hardpoint entry: the angles about the X, Z and Y axis, in this order. The rotation about Y is applied first, then X, then Z. |
+| `effect` | id (`str`) | empty | `[Effect]` nickname. `particles` is the same key. The original ignores `particles`, although a fuse in its `fuse.ini` uses it ([CB-294](../retail_bugs_fixed.md#cb-294)). |
+| `attached` | bool | false | `true`: effect moves with the host. `false`: it starts at the position of the host and flies on with the velocity that the host had. |
+| `hardpoint` | cstr | - | Hardpoint at which the effect starts. Repeatable: one that exists on the host is picked at random. `ROOT`, or no `hardpoint`: origin of the host. |
+| `pos_offset` | float x3 | `0, 0, 0` | Offset from the `hardpoint` of the line above, rotated by its orientation. |
+| `ori_offset` | float x3 (degrees) | identity | Rotation of the effect at the `hardpoint` of the line above. The values are angles about the X, Z and Y axes, in this order. The rotation about Y is applied first, then X, then Z. |
 
 ### 5.5 `[impulse]`
 
@@ -298,11 +298,11 @@ Read by client and server. The server pushes and damages nearby objects, the cli
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `hardpoint` | cstr | empty | Hardpoint of the host that is the centre. If it is not found nothing happens. |
-| `force` | float | 0 | Strength. The client multiplies it by [`fuse_impulse_scale`](decomp_extended.md#effects) (0.1), and it falls off linearly to 0 at `radius`. |
-| `radius` | float | 0 | Distance in metres from the centre within which objects are reached. |
+| `hardpoint` | cstr | empty | Hardpoint of the host from which objects are pushed away. If it does not exist, nothing happens. |
+| `force` | float | 0 | Strength of the push at the centre. It falls evenly to 0 at `radius`. The client multiplies it by [`fuse_impulse_scale`](decomp_extended.md#effects) (0.1). |
+| `radius` | float | 0 | Objects within this distance of the centre, in metres, are pushed. |
 | `damage` | float | 0 | Server only: hull damage. |
-| `pos_offset` | float x3 | `0, 0, 0` | Offset from the hardpoint, turned by the transposed orientation of the hardpoint. |
+| `pos_offset` | float x3 | `0, 0, 0` | Offset from the `hardpoint`. It is rotated the opposite way to `pos_offset` of the other actions, because the inverse orientation of the hardpoint is used. |
 
 ### 5.6 `[ignite_fuse]`
 
@@ -318,23 +318,23 @@ The server lights the named fuse. The client loads it together with this one and
 | Section | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|---|
 | `[destroy_root]` | - | - | - | Destroys the object. |
-| `[damage_root]` | `damage_type` | `absolute` or other | other | With `absolute` (case-insensitive) the action does nothing if the damage would destroy the object. |
-| | `hitpoints` | int | 0 | Damage to the hull. |
-| `[destroy_group]` | `group_name` | cstr | empty | Collision group to destroy (`obj` of a `[CollisionGroup]`); `random` (case-insensitive) picks an intact one. |
-| | `fate` | `debris` \| `disappear` | none | What happens to the part. Case-sensitive; other words have no effect. |
+| `[damage_root]` | `damage_type` | `absolute` or other | other | `absolute` in `[damage_root]`: damage that would destroy the object is not applied. `absolute` in `[damage_group]` and `[damage_hp_attachment]`: the part loses all hit points above `hitpoints`; write it in lower case there. Any other value: damage can destroy the object or part. |
+| | `hitpoints` | int | 0 | Damage in hit points: to the hull in `[damage_root]`, to the part in `[damage_group]` and `[damage_hp_attachment]`. With `damage_type = absolute`, the last two use it as the hit points that remain. |
+| `[destroy_group]` | `group_name` | cstr | empty | Collision group that is destroyed or damaged: `obj` of a `[CollisionGroup]`. `random`: an intact group is picked at random. Not in `[damage_group]`. |
+| | `fate` | `debris` \| `disappear` | none | What happens to the destroyed part. `debris`: it breaks off. `disappear`: it vanishes. `loot`: equipment becomes loot, only in `[destroy_hp_attachment]`. Write lower case, because other spellings have no effect. |
 | `[damage_group]` | `group_name` | cstr | empty | Collision group to damage. `random` is not supported. |
 | | `damage_type` | `absolute` or other | other | See the note below. Case-sensitive. |
 | | `hitpoints` | int | 0 | Damage. |
-| `[destroy_hp_attachment]` | `hardpoint` | cstr | empty | Hardpoint whose equipment is destroyed; `random` (case-insensitive) picks intact equipment. |
+| `[destroy_hp_attachment]` | `hardpoint` | cstr | empty | Hardpoint whose equipment is destroyed or damaged. `random`: intact equipment is picked at random. Not in `[damage_hp_attachment]`. |
 | | `fate` | `debris` \| `disappear` \| `loot` | none | What happens to the equipment. Case-sensitive; other words have no effect. |
 | `[damage_hp_attachment]` | `hardpoint` | cstr | empty | Hardpoint whose equipment is damaged. `random` is not supported. |
 | | `damage_type` | `absolute` or other | other | See the note below. Case-sensitive. |
 | | `hitpoints` | int | 0 | Damage. |
 | `[tumble]` | `ang_drag_scale` | float | 1.0 | Factor on the angular drag. |
-| | `turn_throttle_x`, `turn_throttle_y`, `turn_throttle_z` | float, float | 0, 1 | Range from which the turn input on the axis is drawn. In the original it is always 0 to 1 ([GA-225](../retail_bugs_fixed.md#ga-225)). |
-| | `throttle` | float, float | 0, 0 | Range from which the throttle is drawn. |
-| | `engine_kill` | bool | false | Switches the engine off. |
-| `[make_invincible]` | `turn_on` | bool | true | Switches invincibility on or off. |
+| | `turn_throttle_x`, `turn_throttle_y`, `turn_throttle_z` | float, float | 0, 1 | Turn input on this axis: a random value between the two numbers. Original: always 0 to 1 ([GA-225](../retail_bugs_fixed.md#ga-225)). |
+| | `throttle` | float, float | 0, 0 | Throttle: a random value between the two numbers. |
+| | `engine_kill` | bool | false | `true`: engine is switched off. |
+| `[make_invincible]` | `turn_on` | bool | true | `true`: object becomes invincible. `false`: it can be damaged again. |
 | `[dump_cargo]` | `origin_hardpoint` | cstr | empty | Hardpoint at which the cargo is ejected. |
 
 **`damage_type = absolute` of `[damage_group]` and `[damage_hp_attachment]`.** The damage is the current hit points of the part minus `hitpoints`, so a part without armour and without a player keeps `hitpoints`. If the part has no more than `hitpoints` left, nothing happens. Without `absolute` the damage is `hitpoints` and can destroy the part.

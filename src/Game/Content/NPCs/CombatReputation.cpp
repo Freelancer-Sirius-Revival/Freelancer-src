@@ -72,30 +72,33 @@ namespace
     const DecompExtended::Key COMBAT_REPUTATION_KEYS[] = {
         DecompExtended::Float("NpcReputation", "ally_hostility_range", &s_AllyHostilityRange,
                             5000.0f, DecompExtended::SIDE_SERVER, "m",
-                            "Reach of the scan that turns NPCs hostile to whoever is hostile to "
-                            "their friends: objects within this of a player ship (at most 32), "
-                            "and friends and foes within this of each other.")
+                            "NPCs become hostile to ships that are hostile to their friends. This "
+                            "setting is the maximum distance between player and NPC, between NPC "
+                            "and friend, and between friend and enemy. At most 32 objects around "
+                            "a player are checked.")
             .AtLeast(0.0),
         DecompExtended::Float("NpcReputation", "ally_attitude", &s_AllyAttitude, 0.6f,
                             DecompExtended::SIDE_SERVER, "attitude",
-                            "Attitude at or above which that scan counts an NPC as the friend "
-                            "of another.")
+                            "NPCs count a ship as their friend for ally_hostility_range if their "
+                            "attitude towards this ship is at least this value.")
             .Range(-1.0, 1.0),
         DecompExtended::Float("NpcReputation", "ally_hostility_immune_attitude",
                             &s_AllyHostilityImmuneAttitude, 1.0f, DecompExtended::SIDE_SERVER,
                             "attitude",
-                            "Attitude at or above which that scan never turns an NPC hostile "
-                            "to a party; above 1 no attitude protects.")
+                            "NPCs do not become hostile to a ship through ally_hostility_range if "
+                            "their attitude towards this ship is at least this value. Above 1: no "
+                            "exception.")
             .Range(-1.0, 2.0),
         DecompExtended::Float("NpcReputation", "friendly_fire_attitude", &s_FriendlyFireAttitude,
                             1.0f, DecompExtended::SIDE_SERVER, "attitude",
-                            "Attitude of a damaged ship or base towards the attacker at or above "
-                            "which the damage does not provoke it; above 1 every hit provokes.")
+                            "Damaged ships and bases do not become hostile to an attacker if "
+                            "their attitude towards the attacker is at least this value. Above 1: "
+                            "no exception.")
             .Range(-1.0, 2.0),
         DecompExtended::Float("Reputation", "depot_destroyed_change", &s_DepotDestroyedChange,
                             -0.1f, DecompExtended::SIDE_SERVER, "reputation",
-                            "Reputation change with the owner (and its friends) when a player "
-                            "destroys a cargo pod of a destroyable depot.")
+                            "Change of the reputation with the owner of a depot and its friends "
+                            "when a player destroys one of its cargo pods.")
             .Range(-2.0, 2.0),
     };
 

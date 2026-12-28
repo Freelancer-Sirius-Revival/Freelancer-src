@@ -48,14 +48,14 @@ namespace
     const DecompExtended::Key RANK_KEYS[] = {
         DecompExtended::Int("Rank", "max_level", &s_RankMaxLevel, 40, DecompExtended::SIDE_SERVER,
                           "level",
-                          "Cap ranks from [PlayerToughnessScale] "
-                          "ptough_graph_pt entries at this level.")
+                          "Highest rank of a player. Higher ranks in ptough_graph_pt lines "
+                          "([PlayerToughnessScale]) count as this one.")
             .AtLeast(1.0),
         DecompExtended::Bool("Rank", "from_worth", &s_RankFromWorth, true,
                            DecompExtended::SIDE_SERVER,
-                           "The player's rank and the money needed for the next rank follow the "
-                           "player's worth; false leaves both as they are once the worth reaches "
-                           "the first ptough_graph_pt point."),
+                           "Rank and money for the next rank follow the worth of the player. "
+                           "false: both stay as they are once the worth reaches the first "
+                           "ptough_graph_pt line."),
     };
 
     DecompExtended::Registration s_RankKeysRegistration(RANK_KEYS);

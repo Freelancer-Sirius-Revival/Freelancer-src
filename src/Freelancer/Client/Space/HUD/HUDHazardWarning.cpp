@@ -41,8 +41,8 @@ namespace
     const DecompExtended::Key HAZARD_WARNING_KEYS[] = {
         DecompExtended::Bool("Hud", "jump_hole_voice", &s_JumpHoleVoice, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The ship's computer says \"Anomaly detected\" when the player discovers "
-                           "a jump hole; false is silent, as in the original."),
+                           "Ship's computer says \"Anomaly detected\" when the player discovers "
+                           "a jump hole. false: no voice, as in the original."),
     };
 
     DecompExtended::Registration s_HazardWarningKeysRegistration(HAZARD_WARNING_KEYS);

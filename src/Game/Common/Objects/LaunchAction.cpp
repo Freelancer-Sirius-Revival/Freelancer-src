@@ -63,18 +63,19 @@ namespace
     const DecompExtended::Key LAUNCH_KEYS[] = {
         DecompExtended::Bool("Launch", "manual_launch", &s_ManualLaunch, false,
                            DecompExtended::SIDE_BOTH,
-                           "The pilot controls the ship inside the bay at once; no launch "
-                           "autopilot. The launch counts as complete at that moment, so missions "
-                           "go on and the bay is free. Multiplayer advantage: control of the "
-                           "ship inside the bay."),
+                           "true: pilot controls the ship from the start, already inside the "
+                           "bay. false: autopilot flies it out. With true the launch counts as "
+                           "complete at once, so missions go on and the bay is free. Multiplayer "
+                           "advantage (true): control of the ship inside the bay."),
         DecompExtended::Float("Launch", "ring_exit_throttle", &s_RingExitThrottle, 1.0f,
                             DecompExtended::SIDE_BOTH, "fraction of full throttle",
-                            "Throttle a ship has when its launch from a docking ring ends.")
+                            "Throttle of a ship at the end of its launch from a docking ring.")
             .Range(0.0, 1.0),
         DecompExtended::Float("JumpGate", "arrival_glide_per_second", &s_ArrivalGlidePerSecond,
                             2000.0f, DecompExtended::SIDE_BOTH, "m per s of jump-in time",
-                            "Distance behind the arrival point, per second of the jump-in, from "
-                            "which an arriving ship glides in, slowing to rest at the point.")
+                            "How far behind the arrival point an arriving ship starts, for each "
+                            "second of the jump-in. It slows down on the way and stops at the "
+                            "arrival point.")
             .AtLeast(0.0),
     };
 

@@ -66,13 +66,13 @@ namespace
     const DecompExtended::Key GROUP_KEYS[] = {
         DecompExtended::Int("Group", "max_members", &s_MaxGroupMembers, DEFAULT_GROUP_MEMBERS,
                           DecompExtended::SIDE_SERVER, "players",
-                          "Most players in one multiplayer group.")
+                          "Maximum number of players in a group.")
             .AtLeast(1.0),
         DecompExtended::Bool("Group", "block_invites_on_mission", &s_BlockInvitesOnMission,
                            true, DecompExtended::SIDE_SERVER,
-                           "A player on a group mission can neither be invited into a group "
-                           "nor accept an invitation. Off: both are allowed, and one group "
-                           "can hold members of different missions."),
+                           "Players on a group mission cannot be invited to a group or accept an "
+                           "invitation. false: both are possible, so a group can have members on "
+                           "different missions."),
     };
 
     DecompExtended::Registration s_GroupKeysRegistration(GROUP_KEYS);

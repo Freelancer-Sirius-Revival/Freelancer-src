@@ -39,12 +39,12 @@ namespace
     const DecompExtended::Key GUN_KEYS[] = {
         DecompExtended::Bool("NPC", "fire_only_when_aimed", &s_NpcFireOnlyWhenAimed, true,
                            DecompExtended::SIDE_SERVER,
-                           "On: an NPC fires a gun or launches a missile only while the weapon "
-                           "has a lock target inside its fire cone (a turret: inside its joint "
-                           "limits). Off: every weapon counts as aimed at the NPC's target."),
+                           "NPCs fire a weapon only if the target is inside its fire cone "
+                           "(turrets: inside their turning range). false: they also fire weapons "
+                           "that do not point at the target."),
         DecompExtended::Bool("Weapons", "guns_fire_in_cruise", &s_GunsFireInCruise, false,
                            DecompExtended::SIDE_MUST_MATCH,
-                           "On: guns fire while the ship cruises."),
+                           "true: guns can fire in cruise."),
     };
 
     DecompExtended::Registration s_GunKeysRegistration(GUN_KEYS);

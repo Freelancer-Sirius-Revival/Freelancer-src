@@ -137,42 +137,44 @@ namespace
         DecompExtended::Enum("LeadMarks", "other_contacts", &s_ContactLeadMarks,
                            CONTACT_LEAD_MARKS_HOSTILE, CONTACT_LEAD_MARK_NAMES,
                            DecompExtended::SIDE_CLIENT,
-                           "Contacts on screen with a lead mark. hostile: hostile ships and "
-                           "mines. all: every ship and object except missiles. Missiles that "
-                           "home in on the player always have one. Multiplayer advantage (all): "
-                           "marks on every ship."),
+                           "Contacts on screen that get a lead mark. hostile: hostile ships and "
+                           "all mines. all: every ship and object except missiles. "
+                           "missiles_only: no others. Missiles that follow the player always get "
+                           "one. Multiplayer advantage (all): marks on every ship."),
         DecompExtended::Float("ContactMarkers", "far_size_factor", &s_ProjectNumerFar, 3000.0f,
                             DecompExtended::SIDE_CLIENT, "pixels x 100",
-                            "Bracket size of a contact farther than ten of its own radii: the "
-                            "screen radius is this x radius / (10 x distance), clamped to "
-                            "[min_screen_radius, 100]; 3000 joins the near formula without a step.")
+                            "Size of brackets of distant contacts. Larger values give larger "
+                            "brackets. With 3000, the size does not jump when a contact comes "
+                            "closer than ten times its own radius. Brackets always stay between "
+                            "min_screen_radius and 100 pixels.")
             .AtLeast(0.0),
         DecompExtended::Float("ContactMarkers", "min_screen_radius", &s_BracketRadiusMin, 10.0f,
                             DecompExtended::SIDE_CLIENT, "pixels",
-                            "Smallest screen radius of a contact bracket; from this radius up to "
-                            "100 the bracket's corner arms shorten.")
+                            "Smallest radius of a contact bracket. In larger brackets, up to 100 "
+                            "pixels, the corner lines cover a smaller part of the sides.")
             .Range(0.0, 99.0),
         DecompExtended::Float("ContactMarkers", "alpha_at_zero_distance", &s_MarkerFadeIntercept,
                             1.25f, DecompExtended::SIDE_CLIENT, "alpha",
-                            "Alpha of an idle contact's bracket at distance 0 before the clamp to "
-                            "1 (halved for loot); at the defaults the bracket is opaque up to "
-                            "625 m and gone at 3125 m."),
+                            "Opacity of a contact bracket at distance 0. Above 1, brackets stay "
+                            "fully opaque at short distance: with the defaults up to 625 m. They "
+                            "are gone at 3,125 m. Loot uses half the value. Brackets under the "
+                            "mouse do not fade."),
         DecompExtended::Float("ContactMarkers", "alpha_loss_per_metre", &s_MarkerFadeSlope,
                             0.0004f, DecompExtended::SIDE_CLIENT, "alpha per m",
-                            "Alpha an idle contact's bracket loses per metre of distance; 0 keeps "
-                            "it from fading."),
+                            "Opacity that a contact bracket loses per metre of distance. 0: "
+                            "brackets do not fade."),
         DecompExtended::Bool("ContactMarkers", "show_unhovered", &s_ShowUnhoveredMarkers, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Contacts other than the target and the one under the mouse show "
-                           "their bracket; false draws it fully transparent."),
+                           "Brackets of all contacts are visible. false: only those of the "
+                           "target and of the contact under the mouse."),
         DecompExtended::Bool("ContactMarkers", "draw_markers", &s_DrawContactMarkers, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Contacts other than the target get brackets and lead marks; false "
-                           "draws none."),
+                           "Contacts other than the target get brackets and lead marks. false: "
+                           "they get none."),
         DecompExtended::Bool("ContactMarkers", "mark_objects", &s_MarkObjects, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Create contact records for objects in space. Disabling "
-                           "this removes brackets, lead marks and name labels."),
+                           "Objects in space get brackets, lead marks and names. false: they get "
+                           "none of these."),
     };
 
     DecompExtended::Registration s_TargetableObjectsKeysRegistration(TARGETABLE_OBJECTS_KEYS);

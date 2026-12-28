@@ -33,16 +33,16 @@ namespace
     const DecompExtended::Key SOLAR_KEYS[] = {
         DecompExtended::Float("JumpGate", "arrival_distance_behind", &s_ArrivalDistanceBehind,
                             350.0f, DecompExtended::SIDE_SERVER, "m",
-                            "Distance from a jump gate or jump hole at which a ship arriving "
-                            "through it appears, on the side that the gate faces (in stock "
-                            "systems towards the centre of the system). Too small a value places "
-                            "ships inside the gate's hull.")
+                            "Distance from a jump gate or jump hole at which arriving ships "
+                            "appear, on the side that the gate faces. In the original systems "
+                            "this is towards the centre of the system. Too small a value puts "
+                            "ships inside the gate.")
             .AtLeast(0.0),
         DecompExtended::Double("JumpGate", "arrival_ring_radius", &s_ArrivalRingRadius, 500.0,
                              DecompExtended::SIDE_SERVER, "m",
-                             "Radius of the ring round a jump gate's or jump hole's axis on "
-                             "which an arriving ship appears at a random point. 0 puts every "
-                             "arrival on the same point.")
+                             "Arriving ships appear at a random point of a ring around the axis "
+                             "of the jump gate or jump hole. This is the radius of the ring. 0: "
+                             "always the same point.")
             .AtLeast(0.0),
     };
 

@@ -49,11 +49,11 @@ namespace
         DecompExtended::Colour("Tooltip", "background_colour", &s_TooltipBackgroundColour,
                              DecompExtended::Rgba(67, 97, 112, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Background colour for menu and HUD tooltips."),
+                             "Background colour of tooltips in menus and HUD."),
         DecompExtended::Colour("Tooltip", "text_colour", &s_TooltipTextColour,
                              DecompExtended::Rgb(185, 247, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Text colour for menu and HUD tooltips."),
+                             "Text colour of tooltips in menus and HUD."),
     };
 
     DecompExtended::Registration s_TooltipKeysRegistration(TOOLTIP_KEYS);

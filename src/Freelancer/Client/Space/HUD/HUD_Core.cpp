@@ -124,7 +124,8 @@ namespace
     const DecompExtended::Key GAUGE_KEYS[] = {
         DecompExtended::Colour("Gauges", "power_colour", &s_PowerBarColour,
                              DecompExtended::Rgba(167, 161, 94, 255), DecompExtended::COLOUR_BGRA,
-                             DecompExtended::SIDE_CLIENT, "Colour of the power (energy) gauge."),
+                             DecompExtended::SIDE_CLIENT,
+                            "Colour of the power gauge (energy)."),
         DecompExtended::Colour("Gauges", "shield_colour", &s_ShieldBarColour,
                              DecompExtended::Rgba(62, 61, 181, 255), DecompExtended::COLOUR_BGRA,
                              DecompExtended::SIDE_CLIENT, "Colour of the shield gauge."),
@@ -134,23 +135,25 @@ namespace
         DecompExtended::Double("Gauges", "chip_half_height", &s_ChipHalfHeight,
                              0.005208333333333333, DecompExtended::SIDE_CLIENT,
                              "screen heights",
-                             "Half the height of the power, shield and hull gauge chips.")
+                             "Half the height of one segment of the power, shield and hull gauges.")
             .Range(0.0, 1.0),
         DecompExtended::Double("Gauges", "chip_step", &s_ChipStep, 0.01068115234375,
                              DecompExtended::SIDE_CLIENT, "4:3 screen widths",
-                             "Distance from one gauge chip to the next; a gauge is 16 steps "
-                             "long.")
+                             "Distance from one gauge segment to the next. Each gauge has 16 "
+                             "segments.")
             .Range(0.0, 1.0),
         DecompExtended::Double("Gauges", "chip_fill", &s_ChipFill, 0.8, DecompExtended::SIDE_CLIENT,
                              "steps",
-                             "Width of a gauge chip as a fraction of the step; 1 leaves no gap.")
+                             "Width of a gauge segment as a part of chip_step. 1: no gap between "
+                             "segments.")
             .AtLeast(0.0),
         DecompExtended::Int("Gauges", "speed_text_max", &s_SpeedTextMax, 99999,
                           DecompExtended::SIDE_CLIENT, "m/s",
-                          "Display dashes above this speed. Original: 999."),
+                          "Highest speed that is shown as a number. Above it the display shows "
+                          "dashes. Original: 999."),
         DecompExtended::Float("Gauges", "cruise_speed_text_cap", &s_CruiseSpeedTextCap, 99999.0f,
                             DecompExtended::SIDE_CLIENT, "m/s",
-                            "Highest speed shown during cruise; a faster ship shows this value. "
+                            "Highest speed shown in cruise. Faster ships also show this value. "
                             "Original: 300.")
             .AtLeast(0.0),
     };

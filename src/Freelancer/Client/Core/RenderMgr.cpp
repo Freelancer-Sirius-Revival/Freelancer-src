@@ -86,15 +86,16 @@ namespace
     const DecompExtended::Key RENDER_MGR_KEYS[] = {
         DecompExtended::Double("Graphics", "gamma_min", &s_GammaMin, 0.75, DecompExtended::SIDE_CLIENT,
                              "gamma",
-                             "Display gamma with the gamma slider of the options at its lowest "
-                             "setting; the slider adds 0 to 1. Takes effect in full screen and in "
-                             "a window. Original: 1.")
+                             "Brightness (gamma) at the lowest position of the gamma slider in "
+                             "Options. This slider adds 0 to 1. Works in full screen and in a "
+                             "window. Original: 1.")
             .AtLeast(0.1),
         DecompExtended::Enum("Display", "window_frame", &s_FramedWindowStyle,
                            WINDOW_FRAME_TITLE_BAR, WINDOW_FRAME_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Frame of the framed window ([Display] mode = window, -w). title_bar: "
-                           "title bar with window menu and minimise button. none: no frame. "
-                           "none_with_menu: no frame, but window menu and minimising still work."),
+                           "Frame of the game window in window mode ([Display] mode = window, or "
+                           "-w). title_bar: title bar with window menu and minimise button. "
+                           "none: no frame. none_with_menu: no frame, but the window menu and "
+                           "minimising still work."),
     };
 
     DecompExtended::Registration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);
@@ -114,12 +115,13 @@ namespace
     const DecompExtended::Key DISPLAY_MODE_KEYS[] = {
         DecompExtended::Enum("Display", "mode", &s_DisplayMode, DISPLAY_MODE_BORDERLESS,
                            DISPLAY_MODE_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Display mode at start, until the player changes WINDOWED or BORDERLESS "
-                           "FULL SCREEN in Options or presses Alt+Enter; PerfOptions.ini keeps "
-                           "that choice. borderless: whole monitor at the desktop's "
-                           "resolution, no mode switch. window: framed, at the resolution of the "
-                           "options. fullscreen: exclusive, at the resolution of the options, as "
-                           "in the original. Command line: -w or +f window, -f full screen."),
+                           "Display mode until the player chooses another one in Options "
+                           "(WINDOWED, BORDERLESS FULL SCREEN) or with Alt+Enter. "
+                           "PerfOptions.ini stores that choice. borderless: whole monitor at "
+                           "desktop resolution, no mode switch. window: window at the resolution "
+                           "of the options. fullscreen: exclusive full screen at the resolution "
+                           "of the options, as in the original. Command line: -w or +f window, "
+                           "-f full screen."),
     };
 
     DecompExtended::Registration s_DisplayModeKeysRegistration(DISPLAY_MODE_KEYS);

@@ -27,8 +27,8 @@ namespace
     const DecompExtended::Key SERVER_CONFIG_KEYS[] = {
         DecompExtended::Int("FLServer", "legal_notice_ids", &s_LegalNoticeIds, IDS_LEGAL_NOTICE,
                           DecompExtended::SIDE_SERVER, "string id",
-                          "Text of ServerResources.dll shown as the legal notice in FLServer's "
-                          "configuration dialog.")
+                          "Text of ServerResources.dll that FLServer shows as the legal notice in "
+                          "its configuration dialog.")
             .Range(0.0, 65535.0),
     };
 

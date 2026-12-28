@@ -101,23 +101,25 @@ namespace
         DecompExtended::IntList("Story", "next_mission_worth", s_NextMissionWorth, nullptr,
                               "3500, 5200, 7000, 10000, 16000, 0, 36000, 30000, 0, 0, 0, 0, 0",
                               DecompExtended::SIDE_SERVER, "credits",
-                              "Net worth to gain after each of the 13 missions. Only missions "
-                              "1 to 5, 7 and 8 use these values. Set a gain to 0 to skip the "
-                              "wait on completion or when loading a save between missions.")
+                              "Net worth that the player must gain after each of the 13 missions "
+                              "before the story continues. Only the values for missions 1 to 5, 7 "
+                              "and 8 are used. 0: story continues at once, also when a save "
+                              "between two missions is loaded.")
             .Range(0.0, 100000000.0),
         DecompExtended::Bool("Story", "ship_purchase_sets_reputation",
                            &s_ShipPurchaseSetsReputation, true, DecompExtended::SIDE_SERVER,
-                           "Buying a ship in story chapters 15 to 22 sets the player's "
-                           "reputation with ship_purchase_reputation_group to "
-                           "ship_purchase_reputation (once); joining chapter 23 sets it "
-                           "regardless."),
+                           "First ship purchase between mission 4 and mission 7 (story chapters "
+                           "15 to 22) sets the reputation with ship_purchase_reputation_group to "
+                           "ship_purchase_reputation. false: purchases do not change it. Start "
+                           "of mission 7 (chapter 23) always sets it."),
         DecompExtended::Text("Story", "ship_purchase_reputation_group",
                            s_ShipPurchaseReputationGroup, "gd_bh_grp", DecompExtended::SIDE_SERVER,
-                           "Faction affected by ship_purchase_sets_reputation and the "
-                           "chapter 23 reputation change. Unknown nicknames have no effect."),
+                           "Faction for ship_purchase_sets_reputation and for the change at the "
+                           "start of mission 7. Unknown nicknames have no effect."),
         DecompExtended::Float("Story", "ship_purchase_reputation", &s_ShipPurchaseReputation,
                             -0.2f, DecompExtended::SIDE_SERVER, "feeling",
-                            "Reputation the player gets with ship_purchase_reputation_group.")
+                            "Reputation that the player then has with "
+                            "ship_purchase_reputation_group.")
             .Range(-1.0, 1.0),
     };
 

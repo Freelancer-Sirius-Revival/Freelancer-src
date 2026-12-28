@@ -51,9 +51,9 @@ namespace
     const DecompExtended::Key TRADE_KEYS[] = {
         DecompExtended::Bool("EquipmentDealer", "mount_internal_on_buy", &s_MountInternalOnBuy,
                            true, DecompExtended::SIDE_CLIENT,
-                           "A single bought internal item (cargo-bay equipment other than "
-                           "nanobots and shield batteries) is mounted when nothing of its class "
-                           "is; false puts it into the cargo hold."),
+                           "Single internal item is mounted when bought if no item of its class "
+                           "is mounted. Nanobots and shield batteries are excluded. false: it "
+                           "goes into the cargo hold."),
     };
 
     DecompExtended::Registration s_TradeKeysRegistration(TRADE_KEYS);

@@ -413,26 +413,29 @@ namespace
                               s_RmFormationSizeWeightsSp, &s_RmFormationSizeWeightCountSp,
                               "0, 0, 3, 9, 6, 2, 1, 1, 1", DecompExtended::SIDE_SERVER,
                               "weight per ship count",
-                              "Relative weights for single-player formation sizes, starting "
-                              "at zero ships. Larger sizes than the list covers are excluded. "
-                              "npcranktodiff.ini limits the available sizes by rank.")
+                              "Weights of formation sizes in single player: 0, 1, 2 and more "
+                              "ships in this order. Higher weights make a size more frequent. "
+                              "Larger formations than the list covers are not used. "
+                              "npcranktodiff.ini also limits sizes by rank.")
             .Range(0.0, 1000000.0),
         DecompExtended::IntList("RandomMission", "formation_size_weights_mp",
                               s_RmFormationSizeWeightsMp, &s_RmFormationSizeWeightCountMp,
                               "0, 0, 2, 3, 9, 6, 4, 2, 1", DecompExtended::SIDE_SERVER,
                               "weight per ship count",
-                              "Relative weights for multiplayer formation sizes, starting "
-                              "at zero ships. The server excludes sizes beyond the list.")
+                              "Weights of formation sizes in multiplayer: 0, 1, 2 and more ships "
+                              "in this order. Higher weights make a size more frequent. Larger "
+                              "formations than the list covers are not used. npcranktodiff.ini "
+                              "also limits sizes by rank.")
             .Range(0.0, 1000000.0),
         DecompExtended::Float("RandomMission", "assassinate_target_distance",
                             &s_RmAssassinateTargetDistance, 6000.0f, DecompExtended::SIDE_SERVER,
                             "m",
-                            "Greatest distance from the objective at which an assassination "
-                            "mission's target ships are placed; the least is 500 m less.")
+                            "Largest distance from the objective at which target ships of an "
+                            "assassination mission appear. Smallest distance is 500 m less.")
             .AtLeast(500.0),
         DecompExtended::Text("RandomMission", "npc_ship_class", s_RmNpcShipClass, "class_fighter",
                            DecompExtended::SIDE_SERVER,
-                           "NPC ship class (npcships.ini) of the ships random missions spawn; its "
+                           "NPC ship class (npcships.ini) for ships of random missions. These "
                            "ships need levels in npcranktodiff.ini."),
     };
 

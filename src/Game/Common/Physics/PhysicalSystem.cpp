@@ -65,14 +65,14 @@ namespace
     const DecompExtended::Key PHYSICS_KEYS[] = {
         DecompExtended::Float("Physics", "collision_tolerance", &s_CollisionTolerance, 0.01f,
                             DecompExtended::SIDE_MUST_MATCH, "m",
-                            "Base distance used to calculate contact, friction and "
-                            "impact thresholds throughout the physics simulation.")
+                            "Base distance for collisions in the physics simulation. Thresholds "
+                            "for contact, friction and impact are calculated from it.")
             .Range(0.0001, 1.0),
         DecompExtended::Bool("Physics", "slow_motion_extra_damping", &g_IvpSlowMotionExtraDamping,
                            true, DecompExtended::SIDE_MUST_MATCH,
-                           "Slow objects (ships, loot, planets) get 0.1 extra linear and angular "
-                           "damping, so they come to rest. Off, planets keep turning, as in "
-                           "Freelancer: HD Edition. Original clients and servers have it on."),
+                           "Slow objects (ships, loot, planets) are slowed down additionally, so "
+                           "they come to rest. false: planets keep turning, as in Freelancer: HD "
+                           "Edition. Original clients and servers always slow them down."),
     };
 
     DecompExtended::Registration s_PhysicsKeysRegistration(PHYSICS_KEYS, ApplyCollisionTolerance);

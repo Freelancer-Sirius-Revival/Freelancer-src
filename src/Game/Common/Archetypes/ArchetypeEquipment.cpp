@@ -97,26 +97,26 @@ namespace Archetype
         const DecompExtended::Key EQUIPMENT_ARCHETYPE_KEYS[] = {
             DecompExtended::Bool("Equipment", "armor_is_attached", &s_ArmorIsAttached, false,
                                DecompExtended::SIDE_CLIENT,
-                               "On: armour counts as attached equipment, so a good of armour "
-                               "takes its equipment's DA_archetype as its model in the "
-                               "dealers."),
+                               "true: dealers show armour with the model of its equipment "
+                               "(DA_archetype), unless the good has its own."),
             DecompExtended::Enum("Equipment", "armor_hp_type", &s_ArmorHPType, HP_TYPE_INTERNAL,
                                HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
-                               "Hardpoint type of armour in the dealer, inventory, repair and "
-                               "ship view screens. It sets the list tab, the class shown with "
-                               "the name and the hardpoints marked in the ship view."),
+                               "Hardpoint type of armour in dealer, inventory, repair and ship "
+                               "view screens. It decides in which tab armour is listed, which "
+                               "class is shown with its name and which hardpoints the ship view "
+                               "marks."),
             DecompExtended::Enum("Equipment", "cloaking_device_hp_type", &s_CloakingDeviceHPType,
                                HP_TYPE_NONE, HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
-                               "Hardpoint type a cloaking device reports to the dealers and the "
-                               "inventory, as armor_hp_type."),
+                               "Hardpoint type of cloaking devices in dealer, inventory, repair "
+                               "and ship view screens. It has the same effect as armor_hp_type."),
             DecompExtended::Enum("Equipment", "light_hp_type", &s_LightHPType, HP_TYPE_NONE,
                                HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
-                               "Hardpoint type a light reports to the dealers and the "
-                               "inventory, as armor_hp_type."),
+                               "Hardpoint type of lights in dealer, inventory, repair and ship "
+                               "view screens. It has the same effect as armor_hp_type."),
             DecompExtended::Enum("Equipment", "attached_fx_hp_type", &s_AttachedFXHPType,
                                HP_TYPE_NONE, HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
-                               "Hardpoint type attached effect equipment reports to the dealers "
-                               "and the inventory, as armor_hp_type."),
+                               "Hardpoint type of attached effects in dealer, inventory, repair "
+                               "and ship view screens. It has the same effect as armor_hp_type."),
         };
 
         DecompExtended::Registration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);

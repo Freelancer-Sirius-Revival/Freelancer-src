@@ -29,8 +29,8 @@ namespace
     const DecompExtended::Key CRUISE_PROGRESS_KEYS[] = {
         DecompExtended::Bool("CruiseProgress", "show_charge_text", &s_ShowChargeText, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Shows the cruise engine's countdown and charge percentage under the "
-                           "crosshair."),
+                           "Countdown and charge percentage of the cruise engine are shown under "
+                           "the crosshair."),
     };
 
     DecompExtended::Registration s_CruiseProgressKeysRegistration(CRUISE_PROGRESS_KEYS);

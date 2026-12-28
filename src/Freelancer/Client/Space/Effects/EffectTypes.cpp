@@ -41,7 +41,7 @@ namespace
         DecompExtended::Float("Effects", "distance_scale", &s_EffectDistanceScale, 15.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on both pbubble distances of every effect type "
-                              "(effects.ini). Above 1 shots, engine trails, explosions and other "
+                              "(effects.ini). Above 1, shots, engine trails, explosions and other "
                               "effects are drawn from farther away. Original: 1. Multiplayer "
                               "advantage: effects seen from farther away.")
             .AtLeast(0.0),

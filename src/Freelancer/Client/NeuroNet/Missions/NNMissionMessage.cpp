@@ -67,16 +67,16 @@ namespace
     const DecompExtended::Key MISSION_MESSAGE_KEYS[] = {
         DecompExtended::Float("CargoScan", "drop_cargo_notice_time", &s_ScanNoticeSeconds, 20.0f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Time the notice of a cargo scan (drop the cargo) stays on screen; "
-                            "it closes at once when the scanner is gone or hostile.")
+                            "Time the notice of a cargo scan (drop the cargo) stays on screen. It "
+                            "closes earlier if the scanning ship is gone or hostile.")
             .AtLeast(0.0),
         DecompExtended::Bool("PopUpDialog", "pause_in_space", &s_PopUpPausesInSpace, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A mission pop-up dialog in space pauses the game until it closes."),
+                           "Mission pop-up dialog in space pauses the game until it closes."),
         DecompExtended::Bool("PopUpDialog", "lock_controls", &s_PopUpLocksControls, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A mission pop-up dialog blocks the flight controls until a button "
-                           "closes it."),
+                           "Mission pop-up dialog blocks flight controls until a button closes "
+                           "it."),
     };
 
     DecompExtended::Registration s_MissionMessageKeysRegistration(MISSION_MESSAGE_KEYS);

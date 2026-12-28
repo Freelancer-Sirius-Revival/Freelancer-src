@@ -44,8 +44,7 @@ namespace
         DecompExtended::Float("AI", "max_cruise_throttle", &s_MaxCruiseThrottle,
                             DEFAULT_MAX_CRUISE_THROTTLE,
                             DecompExtended::SIDE_BOTH, "fraction of cruise speed",
-                            "Caps the cruise throttle requested "
-                            "by NPCs and the player's autopilot.")
+                            "Highest cruise throttle that NPCs and the player's autopilot use.")
             .AtLeast(0.0),
     };
 

@@ -51,18 +51,18 @@ Every section of the archetype files except `[Motor]`, `[Explosion]`, `[Collisio
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `nickname` | id (`str[0]`) | none (record rejected) | Record key. |
-| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model file (the stock files name `.3db` and `.cmp` files); resolved by the engine, not validated by the loader. When the model is used and the file cannot be loaded, the object has no model, and the log has one error line with its section. Both spellings set the same field. If empty on a Munition the shared `BEAM_ARCH` is used. |
-| `type` | object-type name (`str[0]`) | 0 | One of the object-type names in the table below (case-insensitive). An unknown name logs "unknown OBJECT_TYPE" and gives 0. Constructors preset the type for some classes (see below). |
+| `nickname` | id (`str[0]`) | none (record rejected) | Unique name of the record. Other files refer to the record by this name. |
+| `DA_archetype` / `attachment_archetype` | cstr | empty | Path of the visual model, a `.3db` or `.cmp` file. Both spellings set the same value. If the file cannot be loaded, the object has no model and one error line with its section is logged. Munition without this key uses the shared model `BEAM_ARCH`. |
+| `type` | object-type name (`str[0]`) | 0 | Object type: one of the names in the table below (case-insensitive). An unknown name logs "unknown OBJECT_TYPE" and gives 0. Some classes have their own default (see below). |
 | `ids_name` | int | 0 | String-resource id of the display name. |
 | `ids_info` | int | 0 | String-resource id of the infocard. |
-| `explosion_arch` | id | 0 | `[Explosion]` nickname played on destruction. For an unknown name there is no explosion, and the log has an error line at the start. |
-| `explosion_resistance` | float | 1.0 | Scale of explosion damage taken. |
-| `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Maximum hit points: `CSimple::Init` starts the object at this value, and a mounted item gets its loadout health fraction times this value (`CEqObj` equipment setup). An object or an unmounted item with 0 counts as undamaged. |
-| `mass` | float | 1.0 | Mass of the physics body built for the object (ship, solar, loot, projectile) or for a part that breaks off. Thrust, drag and impulses act against it. |
-| `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none | Moment of inertia about X, Y and Z. All three values must be above 0, otherwise the line is ignored with an error. Without the key the physics computes it from the collision model. |
-| `phantom_physics` | bool | false | When true, `CPhyCollisionStateManager` keeps the body a phantom while collision is enabled, so it registers overlaps but has no physical contact. |
-| `mission_property` | none | - | Recognised and ignored. |
+| `explosion_arch` | id | 0 | `[Explosion]` that is played when the object is destroyed. With an unknown name there is no explosion, and an error is logged at start. |
+| `explosion_resistance` | float | 1.0 | Factor for explosion damage the object takes. `0.5` halves the damage, `2.0` doubles it. |
+| `hit_pts` | float | 100.0 (Equipment: 1.0, Shield: 0.0) | Maximum hit points. Object starts with this value. Mounted items start with this value times the health in their loadout. Objects and unmounted items with 0 count as undamaged. |
+| `mass` | float | 1.0 | Mass of the object (ship, solar, loot, projectile) or of a part that breaks off. Heavier objects change their speed less under thrust, drag and impulses. |
+| `rotation_inertia` | float x3 (`[0]`,`[1]`,`[2]`) | none | Moment of inertia about X, Y and Z. All three values must be above 0, otherwise the line is ignored with an error. Without this key the game calculates it from the collision model. |
+| `phantom_physics` | bool | false | `true`: other objects pass through this object. Game still detects that they overlap. |
+| `mission_property` | none | - | Ignored in this pass. Random missions read this key from `ships\shiparch.ini`, see [random-missions.md](random-missions.md). |
 
 Constructor-preset object types (a later `type` key overrides them; for a `Munition` a later `seeker` key resets the type again): `LootCrate`, `Commodity` = `LOOT`; `Munition` = `BULLET` (becomes `GUIDED` as soon as `seeker` is `dumb` or `lock`, back to `BULLET` for any other `seeker` value); `Mine` = `MINE`; `Asteroid` = `ASTEROID`; `DynamicAsteroid` = internal value `0x40000000` (no name in the table).
 
@@ -91,12 +91,12 @@ Added by the base class of all 25 equipment kinds ([ArchetypeEquipment.cpp](../.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `inherit` | nickname (`str`) | - | See "inherit" above. |
-| `use_count` | bool | true | Read and stored; no code uses it. |
-| `units_per_container` | int | 1 | Most units in one loot crate: `CSrvEqObj::BuildLoot` splits a dropped stack into crates of at most this many units, and `CSrvLoot::SplitStack` splits the stack of a destroyed cargo pod the same way. A value below 1 is left out with an error line. |
-| `volume` | float | 0.0 | Hold space one unit occupies: `EquipDesc::GetCargoSpaceOccupied` returns count times `volume` for items in the cargo bay, and the server compares the sum with the ship's `hold_size`. |
-| `tractored_explosion` | id | 0 | `[Explosion]` the client plays at a loot crate of this archetype when a tractor beam pulls it in. Empty removes the crate without an explosion (`CClientLootGameobj::Destroy`). |
-| `lootable` | bool | true | When false, `CEquip::IsLootable` returns false, so the server drops no loot for the item when its ship is destroyed or the part is shot off (the part separates instead), and the client disables the jettison button for it. |
+| `inherit` | nickname (`str`) | - | Copies the values of an earlier record of the same class. Write it before keys that replace copied values. Section "inherit" describes the details. |
+| `use_count` | bool | true | No effect. |
+| `units_per_container` | int | 1 | Maximum number of units in one loot crate. Larger stack, also of a destroyed cargo pod, is split into several crates. A value below 1 is ignored and logged. |
+| `volume` | float | 0.0 | Cargo space of one unit. Volume of all items in the cargo hold must fit into `hold_size` of the ship. |
+| `tractored_explosion` | id | 0 | `[Explosion]` that is played when a tractor beam pulls in a loot crate of this archetype. Without it the crate disappears without an explosion. |
+| `lootable` | bool | true | `false`: item leaves no loot when its ship is destroyed or it is shot off, and the player cannot jettison it. Part that is shot off then floats away as debris. |
 
 ## Attached equipment keys (`CAttachedEquipmentArchetype::Read`)
 
@@ -104,12 +104,12 @@ Shared by `Shield`, `ShieldGenerator`, `Thruster`, `CargoPod`, `CloakingDevice` 
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `separation_explosion` | id (`str[0]`) | 0 | `[Explosion]` the client plays on the debris when the part is shot off as debris, except while the whole ship explodes (`CClientEquippedObj::SpawnPartDebris`). |
-| `debris_type` | id (`str[0]`) | 0 | Client `[Debris]` record of the object the separated part becomes. An unknown name logs a warning and uses the default debris record. |
-| `child_impulse` | float | 0.0 | Impulse `CAttachedEquip::Disconnect` applies to the part at its joint when it separates as debris. The server also adds `child_impulse / mass` (+/-25%) along the joint to the velocity of the loot crate a shot-off part becomes (`CSrvEqObj::BuildEquipLoot`). |
-| `parent_impulse` | float | 0.0 | Impulse `CAttachedEquip::Disconnect` applies to the ship at the joint when the part separates as debris. |
-| `HP_child` | cstr (`str[0]`) | empty | Hardpoint of the item's own model that `CNonPhysAttachment::Connect` joins to the mounting hardpoint. A failed connection logs an error. |
-| `toughness` | int | 0 | When a shield has several generators, `CEShield::AddGen` selects the one with the highest `toughness`, and the client shield effects use that generator's client keys. No other code reads the equipment value. |
+| `separation_explosion` | id (`str[0]`) | 0 | `[Explosion]` that is played on the debris when this part is shot off. It is not played while the whole ship explodes. |
+| `debris_type` | id (`str[0]`) | 0 | Client `[Debris]` record of the separated part. An unknown name logs a warning, and the default debris record is used. |
+| `child_impulse` | float | 0.0 | Impulse on this part when it breaks off as debris. If the part becomes a loot crate, the crate gets the additional speed `child_impulse / mass` (+/-25%) along its joint. |
+| `parent_impulse` | float | 0.0 | Impulse on the ship when this part breaks off as debris. It acts at the joint of the part. |
+| `HP_child` | cstr (`str[0]`) | empty | Hardpoint of the item's own model that is joined to the mounting hardpoint. Failed connection logs an error. |
+| `toughness` | int | 0 | If a shield has several generators, shield effects of the client come from the generator with the highest `toughness`. It has no other effect. |
 
 ## Equipment sections
 
@@ -157,107 +157,107 @@ linear_drag = 0.4
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `decay_per_second` | float | 0.0 | Hit points lost per second in space; the runtime value is capped at 25% of `hit_pts`. |
-| `loot_appearance` | equipment nickname | none (the commodity itself) | Equipment whose model is shown as loot. Resolved at read time (see cross-record references). |
-| `pod_appearance` | `CargoPod` nickname | none | Cargo pod record. Stored only if the found record is a `CargoPod`; any other class is ignored without a message. |
+| `decay_per_second` | float | 0.0 | Hit points lost per second in space. More than 25% of `hit_pts` per second is not possible. |
+| `loot_appearance` | equipment nickname | none (the commodity itself) | Equipment whose model is shown when this commodity floats in space as loot. |
+| `pod_appearance` | `CargoPod` nickname | none | `CargoPod` record that is used for this commodity. Any other class is ignored without a message. |
 
 ### `[Power]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `capacity` | float | 0.0 | Energy the power plant stores: the capacities of all undestroyed power plants add up to the ship's maximum power, and the ship starts full. |
-| `charge_rate` | float | 0.0 | Energy per second `CEPower::Update` adds to the ship's power, up to the maximum. |
-| `thrust_capacity` | float | 0.0 | Thruster energy the power plant stores: the values of all undestroyed power plants add up to the ship's maximum thruster energy, which thrusters draw from. |
-| `thrust_charge_rate` | float | 0.0 | Energy per second `CEPower::Update` adds to a ship's thruster energy, up to its maximum. |
+| `capacity` | float | 0.0 | Energy that this power plant stores. Capacities of all undestroyed power plants add up to the maximum power of the ship. Ship starts with full power. |
+| `charge_rate` | float | 0.0 | Energy per second that the power plant adds to the power of the ship, up to its maximum. |
+| `thrust_capacity` | float | 0.0 | Thruster energy that this power plant stores. Values of all undestroyed power plants add up to the maximum thruster energy of the ship. |
+| `thrust_charge_rate` | float | 0.0 | Energy per second that the power plant adds to the thruster energy of the ship, up to its maximum. |
 
 ### `[Engine]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `power_usage` | float | 0.0 | Energy per second the engine draws at full throttle outside cruise. The draw is `abs(throttle)` times this value (`CEEngine::GetPowerDraw`). When the ship's power cannot cover a physics step, the engine applies no thrust in that step. |
-| `cruise_power_usage` | float | 0.0 | Energy per second the engine draws while cruise is engaged, also during the charge (`CEEngine::do_simulation_controller`). |
-| `cruise_charge_time` | float | 0.0 | Seconds from engaging cruise until the cruise thrust applies. Until then the engine gives normal throttle thrust. |
-| `max_force` | float | 0.0 | Engine force at full throttle: `CEEngine::GetThrust` returns throttle times this value. The ship's top speed is this force divided by the summed `linear_drag` of ship and engine. |
-| `linear_drag` | float | 0.0 | Linear drag `CShip::GetLinearDrag` adds to the ship's own `linear_drag` while the engine is active. In cruise `[EngineEquipConsts] CRUISE_DRAG` is added too. |
-| `indestructible` | bool | false | When true, the engine keeps working after the ship has lost all its `HpEngine0N` nozzle hardpoints (or has none), and the client keeps its engine sound (`CEEngine::IsFunctioning`). It does not protect the engine from damage. |
-| `reverse_fraction` | float | 0.0 | Multiplier `CEEngine::GetThrust` applies to the thrust at negative throttle. |
+| `power_usage` | float | 0.0 | Energy per second that the engine uses at full throttle outside cruise. At lower throttle it uses proportionally less. If the ship has too little power, the engine gives no thrust. |
+| `cruise_power_usage` | float | 0.0 | Energy per second that the engine uses in cruise, also while it charges. |
+| `cruise_charge_time` | float | 0.0 | Seconds from engaging cruise until cruise thrust starts. Until then the engine gives normal thrust. |
+| `max_force` | float | 0.0 | Engine force at full throttle. At lower throttle it is proportionally lower. Top speed of the ship is this force divided by `linear_drag` of ship and engine together. |
+| `linear_drag` | float | 0.0 | Linear drag that is added to `linear_drag` of the ship while the engine is active. Cruise adds `[EngineEquipConsts] CRUISE_DRAG` too. |
+| `indestructible` | bool | false | `true`: engine works, and its sound plays, even if the ship has lost all its `HpEngine0N` hardpoints or has none. Engine can still be damaged. |
+| `reverse_fraction` | float | 0.0 | Factor for engine thrust in reverse. `0`: no reverse thrust. |
 
 ### `[Armor]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `hit_pts_scale` | float | 1.0 | Divisor of the damage the server applies to the hull and to collision groups while the armour is mounted, so 2.0 halves that damage. The hit points themselves are unchanged. |
+| `hit_pts_scale` | float | 1.0 | Hull and collision groups of the ship take damage divided by this value. `2.0` halves the damage. Hit points do not change. |
 
 ### `[ShieldGenerator]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `hp_type` | hardpoint-type name (`str[0]`) | `hp_shield_generator` (5) | One entry of the hardpoint-type table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). **An unknown name sets the value 7 (`hp_elite_shield_generator`), not the default,** with an error line. |
-| `shield_type` | id | 0 | Shield type matched against the `shield_mod` entries of a munition's `weapon_type` in `WeaponModDB.ini`: `CEShield::GetWeaponModifier` multiplies munition damage to the shield by the average of these modifiers over the shield's generators (1.0 for no entry). |
-| `regeneration_rate` | float | 0.0 | Shield hit points per second `CEShieldGenerator::Update` restores while the shield is below full and the ship's power covers the draw. |
-| `max_capacity` | float | 0.0 | Shield hit points the generator adds to its shield's maximum. The values of all generators on one shield add up (`CEShield::AddGen`). |
-| `constant_power_draw` | float | 0.0 | Energy per second the working generator draws from the ship's power. When the ship has less than a step's draw, the generator draws nothing and the shield does not regenerate in that step. |
-| `rebuild_power_draw` | float | 0.0 | Energy per second drawn in addition to `constant_power_draw` while the shield is below full. |
-| `offline_rebuild_time` | float | 0.0 | Seconds that the shield stays offline after it went down. A shield battery ends this time. The shield then returns when its capacity is above `offline_threshold` and the hull is not at 0. With several generators the longest time counts. |
-| `offline_threshold` | float | 0.0 | Share of the maximum capacity (0..1) at or below which the shield goes offline. With several generators their average counts. |
-| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types the generator can be mounted on, one per parameter until the first empty one. A name that is not in the hardpoint-type table is skipped with an error line. Repeated keys **append**. An empty list means "the built-in 34-entry list" (all `hp_*shield*` types). |
+| `hp_type` | hardpoint-type name (`str[0]`) | `hp_shield_generator` (5) | Hardpoint type of the generator, one name of the table in [archetypes-weapons.md](archetypes-weapons.md#hardpoint-type-names). **Unknown name gives value 7 (`hp_elite_shield_generator`), not the default,** and logs an error. |
+| `shield_type` | id | 0 | Shield type. It decides how much damage each weapon type does to the shield, according to its `shield_mod` entries in `WeaponModDB.ini`. Without an entry the factor is 1.0. If a shield has several generators, the average of their factors counts. |
+| `regeneration_rate` | float | 0.0 | Hit points per second that the shield regains while it is not full and the ship has enough power. |
+| `max_capacity` | float | 0.0 | Hit points that this generator adds to the maximum of its shield. Values of all generators of one shield add up. |
+| `constant_power_draw` | float | 0.0 | Energy per second that the working generator uses from the power of the ship. While the ship has too little power, the generator uses none and the shield does not regenerate. |
+| `rebuild_power_draw` | float | 0.0 | Additional energy per second while the shield is below full. It is added to `constant_power_draw`. |
+| `offline_rebuild_time` | float | 0.0 | Shield stays offline for this many seconds after it went down. Shield battery ends this time. Then the shield returns when its capacity is above `offline_threshold` and the hull is not at 0. With several generators the longest time counts. |
+| `offline_threshold` | float | 0.0 | Shield goes offline when its capacity falls to this share (0 to 1) of its maximum. With several generators their average counts. |
+| `hp_shield_type` | list of hardpoint-type names (`str[0..n]`) | empty list | Hardpoint types on which the generator can be mounted, one per parameter. List ends at the first empty parameter. An unknown name is skipped and logged. Repeated keys **add** types. Without this key all 34 `hp_*shield*` types are allowed. |
 
 ### `[Thruster]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `power_usage` | float | 0.0 | Thruster energy per second the thruster draws while it fires (`CEThruster::do_simulation_controller`). When the ship's thruster energy (from `[Power] thrust_capacity`) cannot cover a step, the thruster does not push in that step and reports "not enough power". |
-| `max_force` | float | 0.0 | Force with which the firing thruster pushes the ship along its nose in each physics step that its energy cost is covered (`CEThruster::do_simulation_controller`). |
+| `power_usage` | float | 0.0 | Thruster energy per second that the thruster uses while it fires. If the ship has too little (see `[Power] thrust_capacity`), the thruster does not push and reports "not enough power". |
+| `max_force` | float | 0.0 | Force with which the thruster pushes the ship along its nose while it fires and has enough energy. |
 
 ### `[Scanner]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `power_usage` | float | 0.0 | Energy each cargo scan takes from the ship's power. With less power `CEScanner::ScanCargo` fails with "not enough power". |
-| `range` | float | 1000.0 | Radar range in metres, multiplied by (1 - scanner interference at the owner). The scanner lists objects within it and the HUD contact list and target selection use it (`CEScanner::GetRadarRange`). |
-| `cargo_scan_range` | float | 0.0 | Distance in metres up to which `CEScanner::ScanCargo` reads a target's cargo, multiplied by (1 - the stronger scanner interference of owner and target). |
+| `power_usage` | float | 0.0 | Energy that each cargo scan uses from the power of the ship. With less power the scan fails with "not enough power". |
+| `range` | float | 1000.0 | Radar range in metres. Contact list and target selection use only objects within this range. Scanner interference at the ship reduces it. |
+| `cargo_scan_range` | float | 0.0 | Cargo of a target can be scanned up to this distance in metres. Scanner interference reduces it. The stronger interference at the ship or the target counts. |
 
 ### `[Light]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `always_on` | bool | true | When true, the `CELightEquip` constructor switches the light on. Base-room ship props and equipment preview sets show only lights with `always_on = true`. |
-| `docking_light` | bool | false | When true, the server switches the light with docking: `pub::SpaceObj::Dock` turns all docking lights on when the dock host answers proceed or busy and off otherwise (`EQINFO_TYPE_DOCKING_LIGHTS`). |
+| `always_on` | bool | true | `true`: light is on from the start. `false`: it is off, and base-room ship props and equipment preview do not show it. |
+| `docking_light` | bool | false | `true`: light shows that its ship is docking. Server switches it on when a dock accepts the request of the ship or lets it wait, and off after any other answer. |
 
 ### `[Tractor]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `max_length` | float | 0.0 | Tractor range in metres from the beam source. Loot farther away is out of range. 0 (the default) means unlimited range (`CETractor::VerifyTarget`). |
+| `max_length` | float | 0.0 | Tractor range in metres from the beam source. Loot farther away is out of range. `0` means unlimited range. |
 | `reach_speed` | float | 100.0 | Speed in m/s at which the beam extends. |
 
 ### `[InternalFX]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `use_animation` | cstr (whole value) | empty | Animation script of the owner's model that the `CEInternalFX` constructor starts when the equipment is created. |
+| `use_animation` | cstr (whole value) | empty | Animation script of the owner's model that starts when this equipment is created. |
 
 ### `[RepairDroid]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `repair_rate` | float | 0.0 | Hit points per second the server's repair droid restores on its damaged target, applied every 2 seconds. The droid loses the same amount from its own hit points. |
+| `repair_rate` | float | 0.0 | Hit points per second that the repair droid restores on its damaged ship, applied every 2 seconds. Droid loses the same number of its own hit points. |
 
 ### `[RepairKit]` and `[ShieldBattery]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `loot_appearance` | equipment nickname | none (the item itself) | Equipment whose model is shown as loot (resolved at read time). |
+| `loot_appearance` | equipment nickname | none (the item itself) | Equipment whose model is shown when this item floats in space as loot. |
 
 ### `[CloakingDevice]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `power_usage` | float | 0.0 | Read and stored; no code uses it. |
-| `cloakin_time` | float | 0.0 | Seconds the ship takes to become visible again after the device is switched off (`CECloakingDevice::CloakPercent`). |
-| `cloakout_time` | float | 0.0 | Seconds the ship takes to become fully cloaked after the device is switched on. |
-| `cloakin_fx` | id | 0 | Effect the client plays in world space at the ship when the device is switched off (decloaking). |
-| `cloakout_fx` | id | 0 | Effect the client plays on the device's root part when the device is switched on (cloaking) (`CCliCloakEquipFX::Notify`). |
+| `power_usage` | float | 0.0 | No effect. |
+| `cloakin_time` | float | 0.0 | Ship becomes visible in this many seconds after the device is switched off. |
+| `cloakout_time` | float | 0.0 | Ship becomes fully cloaked in this many seconds after the device is switched on. |
+| `cloakin_fx` | id | 0 | Effect at the position of the ship when the device is switched off (decloaking). It does not move with the ship. |
+| `cloakout_fx` | id | 0 | Effect on the device when it is switched on (cloaking). |
 
 ## `[Motor]` (in equipment files)
 
@@ -265,10 +265,10 @@ Defines a missile/torpedo motor referenced by `motor =` of a `Munition`. Parsed 
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | id (whole value) | none | Motor key. |
-| `accel` | float | 15.0 | Acceleration in m/s^2 along the munition's nose while the motor burns: the server pushes the munition with mass * `accel` (`CSrvGuided`). |
-| `lifetime` | float | 1.5 | Burn time in seconds: the motor burns from `delay` to `delay + lifetime` seconds after launch (`CGuided::MotorOn`). |
-| `delay` | float | 0.0 | Seconds after launch before the motor starts to burn. |
+| `nickname` | id (whole value) | none | Name of the motor. Munitions refer to it by this name. |
+| `accel` | float | 15.0 | Acceleration in m/s^2 along the munition's nose while the motor burns. |
+| `lifetime` | float | 1.5 | Burn time of the motor in seconds. It starts after `delay`. |
+| `delay` | float | 0.0 | Motor starts to burn this many seconds after launch. |
 
 ## `[Explosion]` (equipment, solar, ship and explosion files)
 
@@ -276,21 +276,21 @@ Read by `Archetype::LoadExplosion` in [ArchetypeLoader.cpp](../../src/Game/Commo
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `nickname` | id (whole value) | none | Explosion key. |
-| `radius` | float | 0.0 | Reach in metres. The server deals full damage to a target with d^2 - r^2 below `radius`^2/9, two thirds below 4*`radius`^2/9 and one third below `radius`^2 (d centre distance, r the target's radius). The client `impulse` reaches objects whose centre is inside `radius`. |
-| `impulse` | float | 0.0 | Impulse the client applies, directed away from the blast, to the player's ship (unless it is the exploding object), debris and dynamic asteroids inside `radius` (`CAction_Explode::ApplyImpulse`). When the server runs the blast, it also applies `impulse` to every object in range that no player owns, once per part in range (`CStarSystem::Explode`). |
-| `hull_damage` | float | 0.0 | Hit points dealt to the hull, mounted equipment and collision groups in reach, scaled by the distance band of `radius` and by the target's `explosion_resistance`. When the target has a working shield, only the shield takes damage (`hull_damage` * `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` + `energy_damage`, scaled the same way) and hull, equipment and power take none (`CSrvEqObj::ExplosionHit`). |
-| `energy_damage` | float | 0.0 | Energy drained from the power of an unshielded target in reach, scaled like `hull_damage`. It adds to the damage a shield takes. |
-| `lifetime` | float `[0]`, optional float `[1]` | 0.0 / 10000.0 | `[0]` = minimum life; `[1]` = maximum life, defaults to `[0]` when given as `lifetime = x` (empty second parameter). The client draws the explosion's duration in seconds uniformly between the two (`CAction_Explode`). When it ends, `process` applies and effects and innards debris with a negative time start. |
-| `effect` | id `[0]`, optional float `[1]` | - / -1.0 | `[0]` effect nickname; `[1]` start time in seconds after the explosion begins, where a negative value (-1 when omitted) starts the effect when the explosion's `lifetime` ends. The client plays each effect once at the blast point. Repeated keys append. |
-| `process` | `none` \| `shatter` \| `disappear` | `disappear` | What the client does with the exploding object when the explosion's `lifetime` ends: `none` keeps it, `disappear` removes it, `shatter` removes it and turns its model parts into debris (see `num_child_pieces`). Case-insensitive. Any other value leaves the previous setting. |
-| `debris_type` | id `[0]`, optional float `[1]` | - / count 0 | `[0]` client `[Debris]` record, `[1]` its selection weight. For each shatter piece and innards debris object, `PickExplosionDebrisArch` draws a number in [0, 1) and takes the first entry whose running weight sum exceeds it, else the default debris record. The original reads `[1]` as an int, so weights such as the stock `0.33` count as 0 there ([CO-075](../retail_bugs_fixed.md#co-075)). Repeated keys append. |
-| `num_child_pieces` | int (truncated float) | 0 | With `process = shatter`: the most model parts `CAction_Explode::Shatter` turns into debris. Parts beyond it are discarded. |
-| `debris_impulse` | float | 5.0 | Impulse each shatter piece gets away from the object's centre, plus a random part up to a quarter of it. Innards debris get a random speed up to twice this value along their spawn offset. |
-| `innards_debris_object` | id (whole value) | - | `[Simple]` nickname of an interior debris object; `CAction_Explode::SpawnInnardsDebris` picks one of the listed objects at random for each piece. Repeated keys append. |
-| `innards_debris_radius` | float | 0.0 | Radius in metres of the sphere around the blast point in which interior debris spawns; 0 or less uses the object's physical radius. |
-| `innards_debris_start_time` | float | -1.0 | Seconds after the explosion begins at which interior debris spawns. A negative value spawns it when the explosion's `lifetime` ends. |
-| `innards_debris_num` | float | 0.0 | Number of interior debris pieces spawned. Above 0 without any `innards_debris_object` logs an error and spawns none. |
+| `nickname` | id (whole value) | none | Name of the explosion. Other files refer to it by this name. |
+| `radius` | float | 0.0 | Reach in metres. Damage falls in steps: full damage in the inner third of the radius, two thirds of it up to two thirds of the radius, one third up to the full radius. Larger targets are hit from farther away, because their own radius counts too. `impulse` pushes objects whose centre is inside `radius`. |
+| `impulse` | float | 0.0 | Push away from the explosion for objects inside `radius`. Client pushes the player's ship (unless it is the exploding object), debris and dynamic asteroids. Server pushes every object that no player owns, once for each part in range. |
+| `hull_damage` | float | 0.0 | Damage in hit points to the hull, mounted equipment and collision groups in reach. It is scaled by distance (see `radius`) and by `explosion_resistance` of the target. If the target has a working shield, only the shield takes damage: `hull_damage` * `[ShieldEquipConsts] HULL_DAMAGE_FACTOR` + `energy_damage`, scaled in the same way. |
+| `energy_damage` | float | 0.0 | Energy that a target without a working shield loses from its power, scaled like `hull_damage`. Working shield takes it as additional damage. |
+| `lifetime` | float `[0]`, optional float `[1]` | 0.0 / 10000.0 | Duration of the explosion in seconds: `[0]` minimum, `[1]` maximum. Client picks a random value between them. With one value the duration is fixed. At the end `process` happens, and effects and interior debris with a negative start time appear. |
+| `effect` | id `[0]`, optional float `[1]` | - / -1.0 | `[0]`: effect nickname. `[1]`: start time in seconds after the explosion begins. A negative value (-1 if omitted) starts the effect when `lifetime` of the explosion ends. Each effect is played once at the centre of the explosion. Repeated keys add effects. |
+| `process` | `none` \| `shatter` \| `disappear` | `disappear` | What happens to the exploding object when `lifetime` of the explosion ends. `none`: it stays. `disappear`: it is removed. `shatter`: it is removed and its model parts become debris (see `num_child_pieces`). Case-insensitive. Any other value changes nothing. |
+| `debris_type` | id `[0]`, optional float `[1]` | - / count 0 | `[0]`: client `[Debris]` record for shattered pieces and interior debris. `[1]`: probability from 0 to 1 that a piece uses this record. Repeated keys add records. If all values add up to less than 1, the default debris record is used for the rest. In the original, a value such as the stock `0.33` counts as 0, because it is read as an int ([CO-075](../retail_bugs_fixed.md#co-075)). |
+| `num_child_pieces` | int (truncated float) | 0 | With `process = shatter`: maximum number of model parts that become debris. Further parts disappear. |
+| `debris_impulse` | float | 5.0 | Impulse that pushes each piece of a shattered object away from the centre of the object. Up to a quarter of it is added at random. Interior debris gets a random speed of up to twice this value away from the centre. |
+| `innards_debris_object` | id (whole value) | - | `[Simple]` record of an interior debris object. Repeated keys add objects. Each piece is one of them, chosen at random. |
+| `innards_debris_radius` | float | 0.0 | Interior debris appears inside a sphere of this radius in metres around the centre of the explosion. `0` or less: physical radius of the object is used. |
+| `innards_debris_start_time` | float | -1.0 | Interior debris appears this many seconds after the explosion begins. Negative value: it appears when `lifetime` of the explosion ends. |
+| `innards_debris_num` | float | 0.0 | Number of interior debris pieces. Without `innards_debris_object` there are none, and a value above 0 logs an error. |
 
 ## `[Simple]` records
 

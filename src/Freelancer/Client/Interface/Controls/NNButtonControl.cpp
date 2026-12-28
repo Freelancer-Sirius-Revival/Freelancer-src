@@ -51,14 +51,14 @@ namespace
         DecompExtended::Colour("Interface", "button_selected_colour", &s_ButtonSelectedColour,
                              DecompExtended::Rgba(255, 255, 0, 255), DecompExtended::COLOUR_RGBA,
                              DecompExtended::SIDE_CLIENT,
-                             "Colour of a selected 3D button (or one lit while pressed); its "
-                             "glow stays yellow."),
+                             "Colour of a selected 3D button, and of a button that lights up "
+                             "while it is pressed. Glow stays yellow."),
         DecompExtended::Colour("Interface", "action_button_selected_colour",
                              &s_ActionButtonSelectedColour, DecompExtended::Rgba(255, 255, 0, 255),
                              DecompExtended::COLOUR_RGBA, DecompExtended::SIDE_CLIENT,
-                             "Colour of a selected 3D button marked action_button (in its "
-                             "control's ini or by the code that creates it); its glow stays "
-                             "yellow."),
+                             "Like button_selected_colour, but for 3D buttons that are marked "
+                             "with action_button (in the INI file of the button or in the source "
+                             "code). Glow stays yellow."),
     };
 
     DecompExtended::Registration s_ButtonKeysRegistration(BUTTON_KEYS);

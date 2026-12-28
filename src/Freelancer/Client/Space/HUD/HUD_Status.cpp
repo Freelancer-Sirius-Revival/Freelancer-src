@@ -111,66 +111,73 @@ namespace
     const DecompExtended::Key STATUS_KEYS[] = {
         DecompExtended::Float("StatusPanel", "refresh_interval", &s_RefreshSeconds, 0.1f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Time between two refreshes of the weapon list and the panel's "
-                            "states; 0 refreshes every frame. Original: 1.")
+                            "Time between two updates of the weapon list and the states in the "
+                            "panel. 0: every frame. Original: 1.")
             .AtLeast(0.0),
         DecompExtended::Float("StatusPanel", "animation_time", &s_AnimationSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Duration of each stage of the panel's open and close animations.")
+                            "Duration of each step of the opening and closing animation of the "
+                            "panel.")
             .AtLeast(0.0),
         DecompExtended::Int("StatusPanel", "nanobot_count_max", &s_NanobotCountMax, 999,
                           DecompExtended::SIDE_CLIENT, "count",
-                          "Nanobot counts above this value are shown as this value.")
+                          "Highest number of nanobots shown. Larger numbers are shown as this one.")
             .AtLeast(0.0),
         DecompExtended::Int("StatusPanel", "battery_count_max", &s_BatteryCountMax, 999,
                           DecompExtended::SIDE_CLIENT, "count",
-                          "Shield battery counts above this value are shown as this value.")
+                          "Highest number of shield batteries shown. Larger numbers are shown as "
+                          "this one.")
             .AtLeast(0.0),
         DecompExtended::Bool("StatusPanel", "nanobot_button_clickable", &s_NanobotButtonClickable,
                            true, DecompExtended::SIDE_CLIENT,
-                           "A click on the nanobot icon uses nanobots (the key always does)."),
+                           "Clicking the nanobot icon uses nanobots. false: only the key does."),
         DecompExtended::Bool("StatusPanel", "battery_button_clickable", &s_BatteryButtonClickable,
                            true, DecompExtended::SIDE_CLIENT,
-                           "A click on the shield battery icon uses a battery (the key always "
-                           "does)."),
+                           "Clicking the shield battery icon uses shield batteries. false: only "
+                           "the key does."),
         DecompExtended::Bool("StatusPanel", "show_nanobot_count", &s_ShowNanobotCount, true,
-                           DecompExtended::SIDE_CLIENT, "Shows the nanobot count."),
+                           DecompExtended::SIDE_CLIENT,
+                            "Panel shows the number of nanobots."),
         DecompExtended::Bool("StatusPanel", "show_battery_count", &s_ShowBatteryCount, true,
-                           DecompExtended::SIDE_CLIENT, "Shows the shield battery count."),
+                           DecompExtended::SIDE_CLIENT,
+                            "Panel shows the number of shield batteries."),
         DecompExtended::Bool("StatusPanel", "show_nanobot_icon", &s_ShowNanobotIcon, true,
-                           DecompExtended::SIDE_CLIENT, "Shows the nanobot icon."),
+                           DecompExtended::SIDE_CLIENT,
+                            "Panel shows the nanobot icon."),
         DecompExtended::Bool("StatusPanel", "show_battery_icon", &s_ShowBatteryIcon, true,
-                           DecompExtended::SIDE_CLIENT, "Shows the shield battery icon."),
+                           DecompExtended::SIDE_CLIENT,
+                            "Panel shows the shield battery icon."),
         DecompExtended::Bool("StatusPanel", "special_mode_captions", &s_SpecialModeCaptions, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Shows the mouse flight, turret view and rear view captions and the "
-                           "key hint under them (the docking and trade lane captions stay)."),
+                           "Panel shows a text in mouse flight, turret view and rear view, with "
+                           "a key hint below it. false: no such text. Texts for docking and "
+                           "trade lanes are always shown."),
         DecompExtended::Float("Tractor", "collect_all_range", &s_TractorAllRangeSquared, 1000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Loot within this distance makes the tractor-all button available "
-                            "and is pulled in by it; each item still needs to be within the "
-                            "tractor's own reach.")
+                            "Button for collecting all loot is available and works for loot "
+                            "within this distance. Each item must also be in range of the tractor "
+                            "beam.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Bool("Controls", "auto_level_toggle", &s_AutoLevelToggle, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The auto-level key switches auto-level on and off; otherwise it "
-                           "keeps the current state."),
+                           "Auto-level key switches auto-level on and off. false: key does not "
+                           "change it."),
         DecompExtended::Bool("TurretView", "steering_keys_turn_camera", &s_TurretViewKeysTurnCamera,
                            true, DecompExtended::SIDE_CLIENT,
-                           "In the turret view the steering keys turn the camera; otherwise "
-                           "they steer the ship."),
+                           "Steering keys turn the camera in turret view. false: they steer the "
+                           "ship."),
         DecompExtended::Bool("WeaponGroups", "explicit_assignment", &s_ExplicitGroupAssignment, true,
                            DecompExtended::SIDE_CLIENT,
-                           "In flight, only Assign Weapon Group saves a selection; toggling a "
-                           "weapon clears the yellow group indicator and Activate Weapon Group "
-                           "restores the saved selection. Off, as in the original, toggling edits "
-                           "the selected group."),
+                           "Weapon groups change only with Assign Weapon Group. Switching a "
+                           "weapon on or off does not change its group, and Activate Weapon "
+                           "Group restores the saved group. false: switching a weapon changes "
+                           "the selected group, as in the original."),
         DecompExtended::Bool("StatusPanel", "show_weapon_groups", &s_ShowWeaponGroups, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Show a group number to the left of each weapon: yellow if the weapon "
-                           "is in the active group, otherwise grey with the most recently used "
-                           "group that contains it. The original shows none."),
+                           "Panel shows the number of its weapon group to the left of each "
+                           "weapon. Yellow: weapon is in the active group. Grey: last used group "
+                           "that contains the weapon. Original: no number."),
     };
 
     DecompExtended::Registration s_StatusKeysRegistration(STATUS_KEYS);

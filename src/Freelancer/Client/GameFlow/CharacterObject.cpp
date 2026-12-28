@@ -105,8 +105,8 @@ namespace
         DecompExtended::Float("Graphics", "character_detail_scale", &s_CharacterDetailScale, 15.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
                               "Factor on the distances at which characters in bases and cutscenes "
-                              "switch to simpler models or disappear. Higher values preserve "
-                              "detail farther away. Original: 1.")
+                              "change to simpler models or disappear. Above 1, detailed "
+                              "characters stay visible farther away. Original: 1.")
             .AtLeast(0.01),
     };
 

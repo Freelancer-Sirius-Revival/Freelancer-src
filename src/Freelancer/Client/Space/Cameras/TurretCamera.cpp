@@ -57,11 +57,12 @@ namespace
     const DecompExtended::Key TURRET_CAMERA_KEYS[] = {
         DecompExtended::Float("TurretView", "camera_pitch_max", &s_PitchMaxDegrees, 60.0f,
                             DecompExtended::SIDE_CLIENT, "degrees",
-                            "Maximum upward angle of the turret camera.")
+                            "Largest angle by which the turret camera can turn up.")
             .Range(0.0, 90.0),
         DecompExtended::Float("TurretView", "camera_pitch_min", &s_PitchMinDegrees, -60.0f,
                             DecompExtended::SIDE_CLIENT, "degrees",
-                            "Lower pitch limit of the turret camera.")
+                            "Largest angle by which the turret camera can turn down, as a "
+                            "negative value.")
             .Range(-90.0, 0.0),
     };
 
@@ -79,20 +80,21 @@ namespace
     const DecompExtended::Key TURRET_ZOOM_KEYS[] = {
         DecompExtended::Bool("TurretView", "wheel_zoom", &s_WheelZoom, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The mouse wheel moves the turret camera nearer or farther "
-                           "(wheel_zoom_inverse sets the direction); closing the view resets it. "
-                           "Off, as in the original, the wheel sets the throttle. Step: factor "
-                           "1.5 up to 5000 m, 1.1 beyond; Shift 10000 m, Ctrl 1000 m, Alt 100 m, "
-                           "Shift+Ctrl 10 m, Ctrl+Alt 1 m. Multiplayer advantage: a view from far "
-                           "away."),
+                           "Mouse wheel moves the turret camera closer or farther (direction: "
+                           "wheel_zoom_inverse). Leaving the view resets it. false: mouse wheel "
+                           "changes the throttle, as in the original. One step multiplies or "
+                           "divides the distance by 1.5, beyond 5,000 m by 1.1. With keys a step "
+                           "is fixed: Shift 10,000 m, Ctrl 1,000 m, Alt 100 m, Shift+Ctrl 10 m, "
+                           "Ctrl+Alt 1 m. Multiplayer advantage: view from far away."),
         DecompExtended::Float("TurretView", "wheel_zoom_max_distance", &s_WheelZoomMaxDistance,
                             1000.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Maximum distance behind the ship when wheel_zoom is enabled.")
+                            "Largest distance of the turret camera behind the ship with "
+                            "wheel_zoom.")
             .AtLeast(0.0),
         DecompExtended::Bool("TurretView", "wheel_zoom_inverse", &s_WheelZoomInverse, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Direction of wheel_zoom. true: wheel up moves the camera nearer. "
-                           "false: wheel up moves it farther."),
+                           "Direction of wheel_zoom. true: wheel up moves the camera closer. "
+                           "false: wheel up moves it farther away."),
     };
 
     DecompExtended::Registration s_TurretZoomKeysRegistration(TURRET_ZOOM_KEYS);
