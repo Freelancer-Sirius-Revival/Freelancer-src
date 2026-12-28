@@ -202,7 +202,8 @@ struct PlayerData
     // Reads a character file. true when it has a [Player] section.
     bool LoadSaveRecord(char const* path, SavedCharacter& record);
 
-    // Reads dir\fileName into SavedCharacters. An entry that cannot be read is removed.
+    // Reads dir\fileName into SavedCharacters and replaces the entry of an earlier reading. An entry
+    // that cannot be read is removed.
     bool LoadSavedCharacter(char const* dir, char const* fileName);
 
     // Reads a file again that has just been written.

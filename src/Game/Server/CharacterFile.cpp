@@ -665,14 +665,16 @@ bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName)
 {
     CharacterID key;
     SafeStrcpy(key.Buffer, sizeof(key.Buffer), fileName);
-    PlayerData::SavedCharacter& record = SavedCharacters[key];
 
     char path[MAX_PATH];
     _makepath(path, nullptr, dir, fileName, nullptr);
 
+    // Reading adds to the lists of the record, so a character that is read again gets a new one.
+    PlayerData::SavedCharacter record;
     if (LoadSaveRecord(path, record))
     {
         SafeStrcpy(record.FileName, sizeof(record.FileName), fileName);
+        SavedCharacters[key] = std::move(record);
         return true;
     }
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load saved game %s",
