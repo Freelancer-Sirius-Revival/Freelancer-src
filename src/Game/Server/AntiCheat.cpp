@@ -1017,7 +1017,10 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
         }
     }
 
-    if (state->InLane || now < state->MotionQuietUntil || !settled)
+    // The client moves the ship through the tunnel of a jump gate or hole at more than 1,400 m/s.
+    bool const leaving = static_cast<CSrvShip const*>(obj)->DockedObjID != NO_OBJECT_ID;
+
+    if (state->InLane || leaving || now < state->MotionQuietUntil || !settled)
     {
         state->Motion.clear();
         return true;
