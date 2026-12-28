@@ -90,6 +90,15 @@
     <ClCompile Include="Client\NeuroNet\NNPreferences.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNPreferencesKeyMap.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNPreferencesOptions.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\NNPreferencesVideoMode.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Interface\WinControl.cpp">
       <Filter>Interface</Filter>
     </ClCompile>
@@ -732,6 +741,18 @@
     <ClCompile Include="Client\NeuroNet\Economy\NNInventory.cpp">
       <Filter>NeuroNet\Economy</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNInventoryControls.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNInventoryItemList.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNInventoryInfoCard.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Economy\NNInventoryTrade.cpp">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClCompile>
     <ClCompile Include="Client\NeuroNet\Economy\InventoryShipModel.cpp">
       <Filter>NeuroNet\Economy</Filter>
     </ClCompile>
@@ -933,6 +954,9 @@
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\NNPreferences.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\NNPreferencesInternal.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\WinControl.h">
@@ -1284,6 +1308,9 @@
       <Filter>Interface\Controls</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Economy\NNInventory.h">
+      <Filter>NeuroNet\Economy</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Economy\NNInventoryInternal.h">
       <Filter>NeuroNet\Economy</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Economy\InventoryShipModel.h">

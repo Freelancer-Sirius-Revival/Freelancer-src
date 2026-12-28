@@ -149,7 +149,7 @@ Only commands with at least one binding are written, and `key` is always written
 
 When the first header of `UserKeyMap.ini` is `[KeyMap=1.1]`, the loader clears all base-map bindings before reading the commands, so every command the file omits is unbound (a file with only the header clears every binding). A missing file or a different first header leaves the base map unchanged.
 
-On the Key page, *Defaults* reads the base file as a user map. *Cancel* reloads the user file, falling back to the base map if the file has no `[KeyCmd]` sections ([NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp)).
+On the Key page, *Defaults* reads the base file as a user map. *Cancel* reloads the user file, falling back to the base map if the file has no `[KeyCmd]` sections ([NNPreferencesKeyMap.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferencesKeyMap.cpp)).
 
 The Key page does not bind virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` Alt, `0x1B` Esc, `0x70` F1, `0x5B`/`0x5C` Windows keys and `-1` (mouse button index 0). The loader does not check these codes, so a hand-edited file can bind them.
 
@@ -161,7 +161,7 @@ The Key page does not bind virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` A
 
 ## 2. Options screen definition: `keylist.ini` and `optlist.ini`
 
-Both files describe the rows of the in-game Options screen (class `CNNPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory**, and do not follow `data path` ([NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp)). A file that cannot be opened logs `Could not open` and leaves the page empty.
+Both files describe the rows of the in-game Options screen (class `CNNPreferences`). Both paths are hard-coded as `../Data/interface/keylist.ini` and `../Data/interface/optlist.ini`, relative to the **current directory**, and do not follow `data path` ([NNPreferencesKeyMap.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferencesKeyMap.cpp), [NNPreferencesOptions.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferencesOptions.cpp)). A file that cannot be opened logs `Could not open` and leaves the page empty.
 
 ### 2.1 `keylist.ini`
 
@@ -287,7 +287,7 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 | `audio_interface` | 0x583 | Interface-sound volume. The same conversion, added to every interface source outside space (interface sources are muted in space) |
 | `audio_voice` | 0x581 | Voice volume. The same conversion, added to every voice source |
 | `rtc_performance` | 0x656 | Passed to `RtcSlider::SetSlider` (real-time-cutscene performance). The value is compared with the thresholds of the `[RtcSlider]` file: a `set` entry is on when the value is at least its threshold, a `set_less` entry when it is below. The `fps_20_cap` and `fps_30_cap` entries have no effect: [`[Graphics] max_fps`](decomp_extended.md#graphics) limits the frame rate ([RTCSlider.cpp](../../src/Game/Common/Core/RTCSlider.cpp)) |
-| `general_graphics` | - | Follows the graphics preset slider. The Options screen shows the preset slider at `v * 100` ([NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp)) |
+| `general_graphics` | - | Follows the graphics preset slider. The Options screen shows the preset slider at `v * 100` ([NNPreferencesOptions.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferencesOptions.cpp)) |
 | `advanced_graphics` | - | Flag: `v != 0`. Only written (as 0). No code reads it |
 | `default_graphics` | - | Machine-probe result (see below). *Defaults* on the Options screen sets the preset slider to `v * 100` |
 | `skip_transition_scripts` | 0x5d7 | `1.0` enables TRANSITION SCRIPTS in Options. Values below `0.5` skip eligible transition scripts and room camera movements by jumping to the final frame. |
@@ -301,11 +301,11 @@ The `IDS` column is the string-resource id that `optlist.ini` rows use to refer 
 
 ### 3.3 First-run seeding
 
-When `PerfOptions.ini` is missing or invalid, [`SeedGraphicsDefaults`](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp) calculates new settings.
+When `PerfOptions.ini` is missing or invalid, [`SeedGraphicsDefaults`](../../src/Freelancer/Client/NeuroNet/NNPreferencesOptions.cpp) calculates new settings.
 
-1. [`PrefOption::ParseLine`](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp) initially treats every default in `optlist.ini` as a percentage. That gives sliders their final scale, but a toggle with a default of `1` temporarily gets `0.01`.
+1. [`PrefOption::ParseLine`](../../src/Freelancer/Client/NeuroNet/NNPreferencesOptions.cpp) initially treats every default in `optlist.ini` as a percentage. That gives sliders their final scale, but a toggle with a default of `1` temporarily gets `0.01`.
 2. `ProbeMachineGraphicsLevel` scores hardware transform and lighting support and video memory (`0.5`, `0.75` or `1.0`). The original CPU speed test could lower this to `0.25` or `0.6`. The decomp skips that test. The client sets `default_graphics` and `general_graphics` to the score and `advanced_graphics` to 0.
-3. [`ApplyPercent`](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp) applies the defaults from `[Interface]`, `[Audio]` and `[Video]` in file order. Sliders use `Default * 0.01`, toggles turn on if `Default > 0.999` and difficulty uses `Default * 0.5`. The graphics preset (`0x767`) then applies the hardware score to each video option with a preset range.
+3. [`ApplyPercent`](../../src/Freelancer/Client/NeuroNet/NNPreferencesOptions.cpp) applies the defaults from `[Interface]`, `[Audio]` and `[Video]` in file order. Sliders use `Default * 0.01`, toggles turn on if `Default > 0.999` and difficulty uses `Default * 0.5`. The graphics preset (`0x767`) then applies the hardware score to each video option with a preset range.
 
 The client completes these steps before rendering a frame or saving `PerfOptions.ini`. The stock defaults enable the cockpit and transition scripts (`1.00`) and select Average difficulty (`DIFFICULTY_SCALE = 1.00`). Unsupported gamma (`0x534`) and environment map (`0x657`) settings keep their initial values of `0.30` and `1.00`.
 

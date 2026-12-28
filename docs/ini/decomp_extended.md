@@ -405,7 +405,7 @@ Declared in [ArchetypeEquipment.cpp](../../src/Game/Common/Archetypes/ArchetypeE
 
 ## `[EquipmentDealer]`
 
-Declared in [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer.cpp), [NNInventory.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp).
+Declared in [NNDealer.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNDealer.cpp), [NNInventoryTrade.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInventoryTrade.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
@@ -587,7 +587,7 @@ Declared in [MiscUtil.cpp](../../src/Freelancer/Client/Common/MiscUtil.cpp), [Na
 
 ## `[Inventory]`
 
-Declared in [DealerEquipStats.cpp](../../src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp), [NNInventory.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp).
+Declared in [DealerEquipStats.cpp](../../src/Freelancer/Client/NeuroNet/Economy/DealerEquipStats.cpp), [NNInventory.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInventory.cpp), [NNInventoryItemList.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNInventoryItemList.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
@@ -1058,7 +1058,7 @@ Declared in [ShipViewControl.cpp](../../src/Freelancer/Client/Interface/Controls
 
 ## `[Sound]`
 
-Declared in [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp), [NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferences.cpp).
+Declared in [EngineSettings.cpp](../../src/Freelancer/Client/Core/EngineSettings.cpp), [NNPreferencesOptions.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferencesOptions.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
