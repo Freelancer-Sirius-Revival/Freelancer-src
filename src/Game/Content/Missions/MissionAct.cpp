@@ -67,7 +67,7 @@ float ParseRepValue(INIReader& reader, unsigned int index)
     if (IsNumberText(reader.GetValueString(index)))
         return reader.GetValueFloat(index);
     FixedString<0x40> name;
-    name = reader.GetIndexedValue(index);
+    name = reader.GetValueString(index);
     return GetRepValueFromName(name);
 }
 
@@ -2449,7 +2449,7 @@ void CActSetRep::Parse(INIReader& reader)
         return;
     }
     FixedString<0x40> name;
-    name = reader.GetIndexedValue(2);
+    name = reader.GetValueString(2);
     m_Value = GetRepValueFromName(name);
 }
 
