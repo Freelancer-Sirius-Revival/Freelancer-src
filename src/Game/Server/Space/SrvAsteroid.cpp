@@ -17,9 +17,9 @@
 #include "DALib/DALib.h"
 #include "RPC/IClient.h"
 #include "../ServerInternal.h"
+#include "Decomp/TextBuffer.h"
 #include <windows.h>
 #include <cstring>
-#include "Decomp/TextBuffer.h"
 #include <cmath>
 #include <list>
 #include <map>
@@ -42,7 +42,7 @@ constexpr int DEFAULT_CUBE_SIZE = 250;
 
 // Counts the references to the system.
 // Retail: 0x06d032b0
-void SrvAsteroid_LoadSystem(StarSystemID systemID, const char* path)
+void LoadSystem(StarSystemID systemID, const char* path)
 {
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it != s_SrvAsteroidSystems.end())
@@ -58,7 +58,7 @@ void SrvAsteroid_LoadSystem(StarSystemID systemID, const char* path)
 
 // The last call frees the system.
 // Retail: 0x06d03410
-void SrvAsteroid_UnloadSystem(StarSystemID systemID)
+void UnloadSystem(StarSystemID systemID)
 {
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it == s_SrvAsteroidSystems.end())

@@ -76,7 +76,7 @@ namespace
         out.PartIDs[COSTUME_LEFT_HAND] = info.CostumeLeftHand;
         out.PartIDs[COSTUME_RIGHT_HAND] = info.CostumeRightHand;
         out.AccessoryCount = 0;
-        for (int index = 0; index < info.CostumeAccessoryCount; ++index)
+        for (int index = 0; index < info.CostumeAccessoryCount && index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
             out.AddAccessory(info.CostumeAccessory[index]);
     }
 } // namespace

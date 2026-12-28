@@ -588,25 +588,28 @@ namespace
 // Retail: 0x06ce7930
 void CSrvEqObj::ProcessDockQueue()
 {
-    CEqObj const* const ce = Ceqobj();
-
+    // A receiver of the messages below can empty the queue, so the arrived ships leave it first.
+    std::list<DockRequest> arrived;
     std::list<DockRequest>::iterator it = m_DockQueue.begin();
     while (it != m_DockQueue.end())
     {
-        CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(it->ShipID, OBJ_SHIP_MASK);
-        if (shipObj == nullptr)
-        {
-            it = m_DockQueue.erase(it);
-            GetOwnerSystem()->RemoveDockingSolar(this);
+        std::list<DockRequest>::iterator const request = it++;
+        CSrvGameObject const* const shipObj = GetOwnerSystem()->FindObject(request->ShipID, OBJ_SHIP_MASK);
+        if (shipObj != nullptr && !InDockingSphere(shipObj, request->Port))
             continue;
-        }
+        arrived.splice(arrived.end(), m_DockQueue, request);
+        GetOwnerSystem()->RemoveDockingSolar(this);
+    }
 
-        int const port = it->Port;
-        if (!InDockingSphere(shipObj, port))
-        {
-            ++it;
+    CEqObj const* const ce = Ceqobj();
+    for (DockRequest const& request : arrived)
+    {
+        // The receivers can also destroy this object or the next ship.
+        if (!CanAct())
+            return;
+        CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(request.ShipID, OBJ_SHIP_MASK);
+        if (shipObj == nullptr)
             continue;
-        }
 
         unsigned int const bits = GetTypeBits();
         if (bits == (bits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE)) || (bits & OBJ_JUMP_HOLE) != 0)
@@ -615,12 +618,9 @@ void CSrvEqObj::ProcessDockQueue()
         }
         else
         {
-            bool const land = !IsMooring(ce->Eqobjarch()->DockingSpheres[port].Type);
+            bool const land = !IsMooring(ce->Eqobjarch()->DockingSpheres[request.Port].Type);
             GetOwnerSystem()->QueueDock(shipObj, this, ce->GetDockTarget(), land);
         }
-
-        it = m_DockQueue.erase(it);
-        GetOwnerSystem()->RemoveDockingSolar(this);
     }
 }
 

@@ -93,7 +93,7 @@ bool CSrvLoot::Update(float dt)
 
     // The client of a player moves his loot.
     unsigned int const mode = (OwnerPlayer() != NO_CLIENT_ID) ? CObject::UPDATE_DUMB
-                                                            : CObject::UPDATE_DEFAULT;
+                                                             : CObject::UPDATE_DEFAULT;
     m_Object->Update(dt, mode);
 
     UpdateDecay(dt);

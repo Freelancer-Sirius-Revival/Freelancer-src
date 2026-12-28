@@ -168,7 +168,7 @@ void CStarSystem::Load()
         Universe::GetFilename(systemINIPath, m_SystemInfo->File.Value);
 
         CmnAsteroid::Load(systemID);
-        SrvAsteroid::SrvAsteroid_LoadSystem(systemID, systemINIPath);
+        SrvAsteroid::LoadSystem(systemID, systemINIPath);
 
         INIReader reader;
         if (reader.Open(systemINIPath, false))
@@ -853,6 +853,7 @@ void CStarSystem::Unload()
 {
     m_Players.clear();
 
+    m_DockingSolars.Free();
     m_Ships.DeleteAll();
     m_Loot.DeleteAll();
     m_GuidedMunitions.DeleteAll();
@@ -870,7 +871,7 @@ void CStarSystem::Unload()
     }
 
     StarSystemID const systemID = m_SystemInfo->NicknameID;
-    SrvAsteroid::SrvAsteroid_UnloadSystem(systemID);
+    SrvAsteroid::UnloadSystem(systemID);
     CmnAsteroid::Unload(systemID);
     m_MedAsteroids.DeleteAll();
 

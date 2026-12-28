@@ -873,7 +873,7 @@ const unsigned int LOG_NODE_TEXT = 2 + 10 + 2 + 5 + 2 + 3;
 // deeper than depth, a nav marker in multiplayer (the save would store its address), or a text
 // that does not fit into a line of the save. text counts the length of that text.
 unsigned int FlatLogEntrySize(const unsigned char* data, unsigned int size,
-                                        unsigned int& text, unsigned int depth)
+                              unsigned int& text, unsigned int depth)
 {
     if (size < sizeof(FmtStrFlat))
         return 0;

@@ -539,8 +539,7 @@ public:
                              float health, bool mission);
     void RemoveCargo(CSrvGameObject const* obj, unsigned short equipID, int count);
 
-    // Deletes all objects and observers and the physics of the system. Loaded stays set and
-    // m_DockingSolars keeps its nodes.
+    // Deletes all objects and observers and the physics of the system. Loaded stays set.
     void Unload();
 
     // target can be null.
@@ -583,7 +582,7 @@ public:
     // Must run after the update of the observers.
     void SendChangedAffiliations();
 
-    // Updates the objects near players and the solars with ships in their dock queue.
+    // Updates the solars near players and those with ships in their dock queue.
     void UpdateNearSolars(float step);
 };
 

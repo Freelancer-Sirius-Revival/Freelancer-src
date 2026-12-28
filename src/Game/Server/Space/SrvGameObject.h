@@ -144,7 +144,7 @@ public:
 
     // Replaces the command of the same type.
     void SetInvincible(Invincibility const& cmd);
-    // Against all damage until EndProtection with the same reason.
+    // Until EndProtection with the same reason. Causes from DAMAGE_CAUSE_WORLD_END up still work.
     void ProtectFully(InvincibilityReason reason);
     void EndProtection(InvincibilityReason reason);
 
@@ -377,6 +377,7 @@ public:
     // armorReduces: the armour of the ship counts.
     bool DamageHullScaled(float amount, bool armorReduces, DamageList& damage);
 
+protected:
     // false for a destroyed object and outside of a system.
     bool CanAct() const;
 
