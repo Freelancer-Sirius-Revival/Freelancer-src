@@ -21,6 +21,7 @@ from tools.explorer.generator.model_builder import (
     extract_file_header_doc,
     extract_symbol_doc_comment,
     symbol_bucket,
+    type_note,
     write_model_shards,
 )
 from tools.explorer.generator.projects import FileRecord, ModuleSpec, TranslationUnitSpec
@@ -1258,6 +1259,14 @@ class TestShardFormats(unittest.TestCase):
         self.assertEqual(symbol_bucket("rpclocal::IServerImpl::FireWeapon"), 179)
         self.assertTrue(all(0 <= symbol_bucket(f"S{i}") < 512 for i in range(200)))
 
+    def test_type_note_is_the_first_sentence(self):
+        self.assertEqual(type_note("A ring.\nIt has two sides."), "A ring.")
+        self.assertEqual(type_note("Read from GoodList.h, e.g. by the\nserver"), "Read from GoodList.h, e.g. by the server")
+        self.assertEqual(type_note("The [Ship] section. [Good] is separate."), "The [Ship] section.")
+        self.assertEqual(type_note("A ship. retail: Ship"), "A ship.")
+        self.assertEqual(type_note("Retail: alchemy.dll, class FxRampColor."), "")
+        self.assertEqual(len(type_note("word " * 100)), 200)
+
     def test_compact_search_items(self):
         items = [
             {"id": "mod:Common", "kind": "module", "name": "Common", "module": "Common", "sub": "Shared runtime", "target": "Common"},
@@ -1786,7 +1795,7 @@ public:
             out_dir = root / "out"
             hdr = "src/include/Common/EngineEquip.h"
             hdr_src = """#pragma once
-
+// An engine of a ship. It has an exhaust.
 class CEEngine
 {
 public:
@@ -1886,6 +1895,9 @@ symbols: [CEEngine]
                 sym_shard["CEEngine"]["guides"],
                 [{"slug": "engine-guide", "title": "Engine Guide"}],
             )
+
+            type_notes = json.loads((out_dir / "type_notes.json").read_text(encoding="utf-8"))
+            self.assertEqual(type_notes, {"CEEngine": "An engine of a ship."})
 
             copied_media = out_dir / "guides/media/test.png"
             self.assertTrue(copied_media.is_file())

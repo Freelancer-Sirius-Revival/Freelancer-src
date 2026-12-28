@@ -194,6 +194,11 @@ export function loadSearchMembers(): Promise<SearchItem[]> {
   return fetchJson<SearchShard>('search_members.json').then(expandSearchItems);
 }
 
+/** The first sentence of the comment of each commented type; empty for data of an older generator. */
+export function loadTypeNotes(): Promise<Record<string, string>> {
+  return fetchJson<Record<string, string>>('type_notes.json').catch(() => ({}));
+}
+
 export function loadRetailIndex(): Promise<RetailIndex> {
   return fetchJson<RetailIndex>('retail_index.json');
 }

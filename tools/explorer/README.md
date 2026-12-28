@@ -23,6 +23,7 @@ a changed header.
 
 Open **Docs** to search by title or path, follow section links or jump to a source line.
 **Guides** contains the architecture articles. **Systems** groups the code by feature.
+**Reference** lists all types, INI files, settings and addresses of the original.
 Edit the original Markdown under `docs/`. The launcher refreshes the local copy in
 `data/documents/`, including linked project files and images.
 
@@ -61,6 +62,7 @@ the reason from `KNOWN_PARSE_ERRORS` or marks it `NEW` and prints the first diag
 - **Diagrams and class hierarchies** zoom around the pointer with the mouse wheel. Drag with the middle mouse button to pan. **Fit** shows the whole diagram and **Actual size** returns to 100%. Once the diagram fits, scrolling down resumes page scrolling.
 - **Pictures** open enlarged. Press `Z` for actual size, drag to pan, use the arrow keys to browse and press `Esc` to close.
 - **Search** opens with `/`. It searches code, INI keys, original addresses and the text of docs and guides. Every word must match. Text in quotes, such as `"IClient::Login"`, finds only names, paths and documentation with exactly this text. Select a documentation match to jump to its section. Choose **Show all results** and then **Docs and guides** to see every matching section.
+- **Types** under **Reference** lists every class, struct and enum from A to Z. It can be filtered by name or description, kind and module; the description is the first sentence of the comment in the source.
 - **Referencing files** on a symbol page can be filtered by path or module. **Preview** shows the source around each reference.
 - **Source files** accept a line number or range such as `40-55` in the sticky header. You can also click a line number and Shift-click another. The URL includes the selection and preserves the link back to the guide or trail.
 - **Definition previews** open when you hover over or focus a linked symbol. Press `F2` to scroll inside a preview and `Esc` to dismiss it. Jump to the declaration, definition, type or a referencing file. Clicking the original link still opens its symbol page.
@@ -100,7 +102,7 @@ python -m tools.explorer.generator validate-atlas --write    # check and rewrite
 
 ## INI browser
 
-The page **INI files** (`#/ini`) shows the sections and keys of every data file. Its texts come from the key tables in `docs/ini/` and `docs/developer_switches.md`, its source lines from the INI index of the code. Two files in `tools/explorer/data/` belong to it:
+The page **INI files** (`#/ini`) under **Reference** shows the sections and keys of every data file. Its texts come from the key tables in `docs/ini/` and `docs/developer_switches.md`, its source lines from the INI index of the code. Two files in `tools/explorer/data/` belong to it:
 
 - `ini_files.json`: the data files with their topic, and the headings of the reference whose tables describe them. Every key table of the reference must belong to a file. `links` names the section of another file that a value refers to.
 - `ini_differences.json`: keys that only the code or only the reference has, each with a reason.

@@ -21,6 +21,8 @@ export type Route =
   | { view: 'guides'; tag?: string; query?: string }
   | { view: 'doc'; slug: string; section?: string }
   | { view: 'guide'; slug: string; section?: string }
+  | { view: 'reference' }
+  | { view: 'types'; query?: string; kind?: string; module?: string }
   | { view: 'ini'; file?: string; section?: string; key?: string; query?: string }
   | { view: 'atlas' }
   | { view: 'subject'; slug: string }
@@ -107,6 +109,17 @@ export function parseHash(hash: string): Route {
       view: 'doc',
       slug: path === 'docs' ? DOCS_INDEX : decodeURIComponent(path.slice(4)),
       section: params.get('section') || undefined,
+    };
+  }
+  if (path === 'reference') {
+    return { view: 'reference' };
+  }
+  if (path === 'types') {
+    return {
+      view: 'types',
+      query: params.get('q') || undefined,
+      kind: params.get('kind') || undefined,
+      module: params.get('module') || undefined,
     };
   }
   if (path === 'ini' || path.startsWith('ini/')) {
@@ -200,6 +213,15 @@ export function routeToHash(route: Route): string {
       return route.section
         ? `#/guide/${encodeURIComponent(route.slug)}?section=${encodeURIComponent(route.section)}`
         : `#/guide/${encodeURIComponent(route.slug)}`;
+    case 'reference':
+      return '#/reference';
+    case 'types': {
+      const sp = new URLSearchParams();
+      if (route.query) sp.set('q', route.query);
+      if (route.kind) sp.set('kind', route.kind);
+      if (route.module) sp.set('module', route.module);
+      return sp.size ? `#/types?${sp}` : '#/types';
+    }
     case 'ini': {
       const sp = new URLSearchParams();
       if (route.section) sp.set('section', route.section);

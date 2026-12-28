@@ -46,7 +46,7 @@ Changes since 1.2
   - `exclusion_spheres = false` had no effect on arrivals and launches (1.1, 1.2).
   - No traffic came out of a trade lane beside the player (1.2).
   - The last 12 commands of the key map in Options could not be reached (1.2).
-- **INI files on the website.** A new page lists the sections and keys of 83 data files with type, default and effect, and has a search.
+- **Reference on the website.** A new section lists all 3,826 types of the source code, and the sections and keys of 83 data files with type, default and effect. Both have a search.
   Five guides show a first mod step by step: a gun, a ship, NPC patrols, a system and a base.
 
 ## Multiplayer
