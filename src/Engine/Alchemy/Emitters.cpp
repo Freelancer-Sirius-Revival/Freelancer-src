@@ -144,7 +144,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXEmitterPropertySet::GetPropInt(unsigned long hash, unsigned long* out)
     {
         if (hash != EMITTER_INITIAL_PARTICLES_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         *out = InitialParticles;
         return GR_OK;
     }
@@ -153,7 +153,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXEmitterPropertySet::SetPropInt(unsigned long hash, unsigned long value)
     {
         if (hash != EMITTER_INITIAL_PARTICLES_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         InitialParticles = value;
         return GR_OK;
     }
@@ -163,7 +163,7 @@ namespace AlchemyImpl
                                                                      INestedSingleRamp** out) const
     {
         if (hash != EMITTER_LOD_CURVE_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         return HandOut(LODCurveRamp, out);
     }
 
@@ -183,7 +183,7 @@ namespace AlchemyImpl
             return HandOut(InitLifeSpanRamp, out);
         if (hash == EMITTER_VELOCITY_APPROACH_HASH)
             return HandOut(VelocityApproachRamp, out);
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x062458f0

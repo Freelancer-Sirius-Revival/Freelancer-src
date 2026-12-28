@@ -175,7 +175,7 @@ namespace AlchemyImpl
         unsigned long hash, INestedSingleRamp** out) const
     {
         if (hash != GRAVITY_FIELD_GRAVITY_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         return HandOut(m_GravityRamp, out);
     }
 
@@ -245,7 +245,7 @@ namespace AlchemyImpl
             return HandOut(m_ApproachRamp, out);
         if (hash == AIR_FIELD_MAGNITUDE_HASH)
             return HandOut(m_MagnitudeRamp, out);
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x06214750
@@ -312,7 +312,7 @@ namespace AlchemyImpl
                                                                          INestedSingleRamp** out) const
     {
         if (hash != RADIAL_FIELD_ATTENUATION_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         return HandOut(FalloffRamp, out);
     }
 
@@ -326,7 +326,7 @@ namespace AlchemyImpl
             return HandOut(MagnitudeRamp, out);
         if (hash == RADIAL_FIELD_APPROACH_HASH)
             return HandOut(ApproachRamp, out);
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x062369d0
@@ -401,7 +401,7 @@ namespace AlchemyImpl
             return HandOut(m_ApproachRamp, out);
         if (hash == TURBULENCE_FIELD_MAGNITUDE_HASH)
             return HandOut(m_MagnitudeRamp, out);
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x0623df40
@@ -484,7 +484,7 @@ namespace AlchemyImpl
             return HandOut(m_WidthRamp, out);
         if (hash == COLLIDE_FIELD_HEIGHT_HASH || hash == COLLIDE_FIELD_HEIGHT_ALIAS_HASH)
             return HandOut(m_HeightRamp, out);
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x0621a720
@@ -579,7 +579,7 @@ namespace AlchemyImpl
                                                                            INestedSingleRamp** out) const
     {
         if (hash != SPHERE_EMITTER_MAX_RADIUS_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         return HandOut(m_RadiusRamp, out);
     }
 

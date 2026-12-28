@@ -16,7 +16,7 @@ namespace AlchemyImpl
     // The properties of a node are in an object of their own, the property set. A node and all its
     // clones share one set. The .ale reader writes the properties, and the nodes read them every
     // frame. A property is found by the hash of its name. A getter or setter of the wrong kind
-    // returns GR_ALE_CREATE_FAIL.
+    // returns GR_NOT_FOUND.
 
     // The kind of a property. Files store these numbers. In .ale version 1.0, FX_PROP_SINGLE_RAMP,
     // FX_PROP_COLOR_RAMP and FX_PROP_ANIMATED_SINGLE stand for the ramps of these

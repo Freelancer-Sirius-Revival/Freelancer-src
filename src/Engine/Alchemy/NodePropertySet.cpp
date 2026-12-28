@@ -147,29 +147,29 @@ namespace AlchemyImpl
 
     Genresult DACOM_API CFXNodePropertySet::GetPropBool(unsigned long /*Hash*/, unsigned char* /*Out*/)
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::SetPropBool(unsigned long /*Hash*/, unsigned char /*Value*/)
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropInt(unsigned long /*Hash*/, unsigned long* /*Out*/)
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::SetPropInt(unsigned long /*Hash*/, unsigned long /*Value*/)
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x0623faf0
     Genresult DACOM_API CFXNodePropertySet::GetPropFloat(unsigned long hash, float* out)
     {
         if (hash != NODE_LIFE_SPAN_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         *out = m_LifeSpan;
         return GR_OK;
     }
@@ -178,37 +178,37 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXNodePropertySet::SetPropFloat(unsigned long hash, float value)
     {
         if (hash != NODE_LIFE_SPAN_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         m_LifeSpan = value;
         return GR_OK;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropPair(unsigned long /*Hash*/, unsigned long* /*Out2*/)
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::SetPropPair(unsigned long /*Hash*/,
                                                 const unsigned long* /*In2*/)
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropColorRamp(unsigned long /*Hash*/, IRampColor** /*Out*/) const
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropSingleRamp(unsigned long /*Hash*/,
                                                       IRampSingle** /*Out*/) const
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropAnimatedSingle(unsigned long /*Hash*/,
                                                           IFxAnimatedSingle** /*Out*/) const
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x0623f9a0
@@ -224,7 +224,7 @@ namespace AlchemyImpl
             *out = m_ClassName.Buffer;
             return GR_OK;
         }
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // The class name is read-only.
@@ -241,32 +241,32 @@ namespace AlchemyImpl
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "You can't set class name!!\n");
             return GR_GENERIC;
         }
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropColorRampRamp(unsigned long /*Hash*/,
                                                          IRampColorRamp** /*Out*/) const
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropSingleRampRamp(unsigned long /*Hash*/,
                                                           INestedSingleRamp** /*Out*/) const
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     Genresult DACOM_API CFXNodePropertySet::GetPropAnimatedSingleRamp(unsigned long /*Hash*/,
                                                               INestedSingleRamp** /*Out*/) const
     {
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x0623fb50
     Genresult DACOM_API CFXNodePropertySet::GetPropTransform(unsigned long hash, IAnimatedTransform** out) const
     {
         if (hash != NODE_TRANSFORM_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         return HandOut(m_Transform, out);
     }
 
@@ -315,7 +315,7 @@ namespace AlchemyImpl
                                                                         INestedSingleRamp** out) const
     {
         if (hash != APPEARANCE_LOD_CURVE_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         return HandOut(EffectScaleRamp, out);
     }
 } // namespace AlchemyImpl

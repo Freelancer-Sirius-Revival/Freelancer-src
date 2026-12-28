@@ -363,7 +363,7 @@ namespace AlchemyImpl
             *out = (Flags & row.Mask) != 0 ? 1 : 0;
             return GR_OK;
         }
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x06215a00
@@ -380,14 +380,14 @@ namespace AlchemyImpl
                 Flags &= ~row.Mask;
             return GR_OK;
         }
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x06218b60
     Genresult DACOM_API CFXBillboardPropertySet::GetPropPair(unsigned long hash, unsigned long* out2)
     {
         if (hash != BILLBOARD_BLEND_INFO_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         out2[0] = BlendInfo[0];
         out2[1] = BlendInfo[1];
         return GR_OK;
@@ -398,7 +398,7 @@ namespace AlchemyImpl
                                                              const unsigned long* in2)
     {
         if (hash != BILLBOARD_BLEND_INFO_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         BlendInfo[0] = in2[0];
         BlendInfo[1] = in2[1];
         return GR_OK;
@@ -431,7 +431,7 @@ namespace AlchemyImpl
                                                                       IRampColorRamp** out) const
     {
         if (hash != BILLBOARD_COLOR_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         *out = ColorRamp;
         (*out)->AddRef();
         return GR_OK;
@@ -458,7 +458,7 @@ namespace AlchemyImpl
                                                                            INestedSingleRamp** out) const
     {
         if (hash != BASIC_COMMON_TEX_FRAME_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         *out = CommonTexFrameRamp;
         (*out)->AddRef();
         return GR_OK;

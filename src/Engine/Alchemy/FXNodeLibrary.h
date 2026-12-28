@@ -34,7 +34,7 @@ namespace AlchemyImpl
         // The first of name and name with "#N" before its extension that no prototype has. *out
         // points to a static buffer.
         Genresult MakeUniqueName(const char* name, const char** out);
-        // Makes a clone of the prototype. Without one, GR_ALE_CREATE_FAIL, and *out stays as it is.
+        // Makes a clone of the prototype. Without one, GR_NOT_FOUND, and *out stays as it is.
         Genresult CreateByHash(unsigned long hash, IDAComponent** out);
         void Clear();
 

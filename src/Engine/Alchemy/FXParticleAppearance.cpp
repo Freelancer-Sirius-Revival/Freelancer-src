@@ -95,7 +95,7 @@ namespace AlchemyImpl
             *out = (unsigned char)((m_Flags & PARTICLE_FLAG_SMOOTH_ROTATION) != 0);
             return GR_OK;
         }
-        return GR_ALE_CREATE_FAIL;
+        return GR_NOT_FOUND;
     }
 
     // Retail: 0x06231980
@@ -108,7 +108,7 @@ namespace AlchemyImpl
         else if (hash == PARTICLE_SMOOTH_ROTATION_HASH)
             mask = PARTICLE_FLAG_SMOOTH_ROTATION;
         else
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         if (value != 0)
             m_Flags |= mask;
         else

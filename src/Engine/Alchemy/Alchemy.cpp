@@ -452,7 +452,7 @@ namespace AlchemyImpl
         if (start == nullptr)
             start = s_RootNode;
         if (start == nullptr)
-            return GR_NODE_NOT_FOUND;
+            return GR_NOT_FOUND;
 
         bool found = false;
         WalkNodePreOrder(start, [&](IDAComponent* node) {
@@ -467,7 +467,7 @@ namespace AlchemyImpl
             }
             return true;
         });
-        return found ? GR_OK : GR_NODE_NOT_FOUND;
+        return found ? GR_OK : GR_NOT_FOUND;
     }
 
     // Retail: 0x062024c0

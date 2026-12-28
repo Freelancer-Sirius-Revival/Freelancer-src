@@ -67,7 +67,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // GR_ALE_CREATE_FAIL when no archetype has the hash key. Otherwise *out receives the effect
+    // GR_NOT_FOUND when no archetype has the hash key. Otherwise *out receives the effect
     // even when its initialization fails.
     // Retail: 0x06220020
     Genresult DACOM_API CFXEffectLibrary::CreateEffect(IDAComponent* rootParent, void const* key, IFxEffect** out)
@@ -78,7 +78,7 @@ namespace AlchemyImpl
         if (FindByHash(hash, &archetype) != GR_OK)
         {
             effect->Release();
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         }
 
         FXEffectCreateDesc desc;

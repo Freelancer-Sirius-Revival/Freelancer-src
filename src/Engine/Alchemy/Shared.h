@@ -14,10 +14,6 @@ namespace AlchemyImpl
 {
     // ---- Constants ----------------------------------------------------
     constexpr Genresult GR_ALE_LOAD_FAIL = (Genresult)0xFFFFFFFA;
-    constexpr Genresult GR_ALE_CREATE_FAIL = (Genresult)0xFFFFFFF8;
-    constexpr Genresult GR_NODE_NOT_FOUND = (Genresult)0xFFFFFFF8;
-    // The object has no such function.
-    constexpr Genresult GR_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
 
     extern const char FX_NODE_FACTORY[];
     extern const char ALE_LEAVE_NODE[];

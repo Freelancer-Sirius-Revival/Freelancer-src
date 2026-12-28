@@ -53,14 +53,14 @@ namespace AlchemyImpl
     Genresult NodePrototypeRegistry::CreateByHash(unsigned long hash, IDAComponent** out)
     {
         IGenericFx* const prototype = Find(hash);
-        return prototype == nullptr ? GR_ALE_CREATE_FAIL : prototype->CloneNode(out);
+        return prototype == nullptr ? GR_NOT_FOUND : prototype->CloneNode(out);
     }
 
     Genresult NodePrototypeRegistry::FindWithRef(unsigned long hash, IDAComponent** out)
     {
         IGenericFx* const prototype = Find(hash);
         if (prototype == nullptr)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         prototype->AddRef();
         *out = prototype;
         return GR_OK;
