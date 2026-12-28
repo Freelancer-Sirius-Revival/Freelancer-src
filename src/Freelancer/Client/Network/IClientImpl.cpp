@@ -379,9 +379,7 @@ void IClientImpl::SendServerSetReputation(GameClientID /*clientID*/, const Serve
         info.NameB.Sprintf(printed, _countof(printed));
         displayName = printed;
     }
-    // The rank starts as the bits of the info pointer, and that value stays when GetRank leaves
-    // the rank alone.
-    unsigned rank = (unsigned)reinterpret_cast<uintptr_t>(&info);
+    unsigned rank = 0;
     Reputation::Vibe::GetRank(info.VibeHandle, rank);
     Reputation::Vibe::Set(info.VibeHandle, info.Affiliation, rank, info.RelationCount,
                           info.Relations, info.NameA, info.NameB, displayName);
@@ -443,14 +441,11 @@ void IClientImpl::SendServerMarkObj(GameClientID /*clientID*/, WorldObjectID obj
         GetPlayerConnectionID(), markType == MARK_OBJ_MARK);
 }
 
-// FLPACKET_SERVER_CFGINTERFACENOTIFICATION. The client ignores the notification values.
-// MakeID initializes its lookup table on first use.
+// FLPACKET_SERVER_CFGINTERFACENOTIFICATION. The client ignores it.
 // Retail: 0x005a5f20
 void IClientImpl::SendServerCfgInterfaceNotification(GameClientID /*clientID*/,
                                                      const PayloadServerCfgInterfaceNotification& /*info*/)
 {
-    (void)MakeID("target_window");
-    (void)MakeID("status_window");
 }
 
 // FLPACKET_SERVER_SETCASH.

@@ -43,7 +43,7 @@ ClientState ComputeInitialEnvironment()
     if (!autoLogin)
         return result;
 
-    if (SinglePlayer() || MenuMPSessionIsReady(&g_LoginMgr.GetCurrentServerRef()))
+    if (SinglePlayer() || MenuMPSessionIsReady(&g_LoginMgr.GetCurrentServer()))
     {
         result = CLIENT_STATE_QUIT;
         if (ConnectAndLogin(g_Display.INIPath.Text) &&

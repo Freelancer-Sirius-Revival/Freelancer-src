@@ -136,9 +136,6 @@ public:
     // After a multiplayer login: writes the login name and the time into the record of the current
     // server and saves the history. Returns Save's result (Login ignores it).
     bool SaveLogin();
-    std::wstring GetLoginName() const;              // A copy of m_LoginName
-    std::wstring GetLoginPassword() const;          // A copy of m_LoginPassword
-    ServerInfo GetCurrentServer() const;           // A copy of m_CurrentServer
     void OnLoginResponse(GameClientID clientID, unsigned char const* status);
     ServerWaitResult RequestCharacterInfo();
     // RequestCharacterInfo's shape around IServer::DestroyCharacter: no server ->
@@ -225,7 +222,7 @@ public:
     void LoadConfig(char const* iniPath);
 
     // m_CurrentServer itself (GetCurrentServer hands out a copy).
-    ServerInfo const& GetCurrentServerRef() const { return m_CurrentServer; }
+    ServerInfo const& GetCurrentServer() const { return m_CurrentServer; }
     void SetServerPassword(std::wstring const& value) { m_ServerPassword = value; }
     void SetServerPassword(wchar_t const* value) { m_ServerPassword = value; }
     // m_LoginName itself (GetLoginName hands out a copy).

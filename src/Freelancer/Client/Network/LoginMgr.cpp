@@ -53,13 +53,6 @@ namespace
     // The list server's view of Freelancer servers, asked for page by page.
     constexpr unsigned long SERVER_LIST_VIEW_ID = 0x65;
 
-    // The fields of a list-server type code 0xSDKK (Protocol.h): D says request, response or
-    // event, S the service. The service test also covers the byte above S.
-    constexpr unsigned long GUN_TYPE_DIRECTION_MASK = 0xf00;
-    constexpr unsigned long GUN_TYPE_DIRECTION_RESPONSE = 0x200;
-    constexpr unsigned long GUN_TYPE_SERVICE_MASK = 0xff000;
-    constexpr unsigned long GUN_TYPE_SERVICE_HOST_BROWSE = 0x7000;
-
     // A list-server row with fewer columns is skipped.
     constexpr unsigned long MIN_SERVER_ROW_COLUMNS = 6;
 
@@ -488,24 +481,6 @@ bool CLoginMgr::SaveLogin()
     return m_Logins.Save();
 }
 
-// Retail: 0x005a96b0
-std::wstring CLoginMgr::GetLoginName() const
-{
-    return m_LoginName;
-}
-
-// Retail: 0x005a9800
-std::wstring CLoginMgr::GetLoginPassword() const
-{
-    return m_LoginPassword;
-}
-
-// Retail: 0x005684a0
-ServerInfo CLoginMgr::GetCurrentServer() const
-{
-    return m_CurrentServer;
-}
-
 // Member destructors and ~CDPClient follow implicitly.
 // Retail: 0x005a9040
 CLoginMgr::~CLoginMgr()
@@ -522,11 +497,8 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage const* message)
 {
     Gun2::GUNPageRes const* body = static_cast<Gun2::GUNPageRes*>(message->Body);
     unsigned long const type = body->Type;
-    if ((type & GUN_TYPE_DIRECTION_MASK) != GUN_TYPE_DIRECTION_RESPONSE ||
-        (type & GUN_TYPE_SERVICE_MASK) != GUN_TYPE_SERVICE_HOST_BROWSE || type != GUN_TYPE_PAGE_RES)
-    {
+    if (type != GUN_TYPE_PAGE_RES)
         return 0;
-    }
 
     Gun2::GUNServerRow** entries = nullptr;
     unsigned long entryCount = 0;
