@@ -37,13 +37,6 @@ namespace UIPage
         // Null when there is none.
         CWin3D* FindWidget(char const* name) const;
 
-        // The page file must give the widget the class T.
-        template <class T>
-        T* FindWidgetAs(char const* name) const
-        {
-            return static_cast<T*>(FindWidget(name));
-        }
-
         // Creates the widgets and places them with mat. False for an unknown widget type; the
         // widgets before it stay.
         bool Instantiate(UIPageData& data, CWin3D* parent, Transform const& mat);
@@ -71,6 +64,13 @@ namespace UIPage
 
         // Null without a created page. A missing widget is logged.
         CWin3D* FindWidget(char const* name) const;
+
+        // The page file must give the widget the class T.
+        template <class T>
+        T* FindWidgetAs(char const* name) const
+        {
+            return static_cast<T*>(FindWidget(name));
+        }
 
         bool OnEvent(unsigned msgID) override;
 
