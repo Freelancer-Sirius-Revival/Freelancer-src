@@ -109,4 +109,8 @@ public:
     void ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient);
     // 0 to 1.
     void SetAmbientIncrease(ColorRGB const& increase);
+
+private:
+    void DrawQuad(AsteroidBandParticle const& from, AsteroidBandParticle const& to, float u0,
+                  float u1) const;
 };
