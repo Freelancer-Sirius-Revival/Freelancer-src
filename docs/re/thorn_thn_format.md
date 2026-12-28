@@ -184,6 +184,7 @@ For MOTION_PATH an explicitly given `path_type` selects the factory; `path_data`
 - Loading reads `cameraprops` for CAMERA and MONITOR, saving writes them only for CAMERA. The spatial block of MONITOR and HARDPOINT is skipped on save.
 - `compoundprops` is read for COMPOUND and DEFORMABLE, but saved only for DEFORMABLE.
 - An entity camera uses `hvaspect`/`nearplane`/`farplane`; a camera event uses `aspect`/`near`/`far`.
+- In a camera event, `aspect` sets the near plane, `near` the far plane and `far` the aspect ratio, which the game ignores. The scripts of the stock game are written for this, so the decomp keeps it.
 - `percent1`/`percent2` are aliases on load; saving writes `start_percent`/`stop_percent`.
 - `ik_id` is read when loading IK but is not written to the scene text.
 
