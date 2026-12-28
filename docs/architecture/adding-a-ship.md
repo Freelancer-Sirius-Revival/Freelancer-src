@@ -167,7 +167,7 @@ The dealer sells a package: the hull and the equipment that the ship has when th
 - The ship can launch only with an engine, a power plant and a scanner.
 - Without `ge_s_tractor_01` it cannot collect loot.
 
-A `[Loadout]` section is not necessary, because loadouts are for NPC ships ([loadout files](../ini/goods-loadouts-constants.md#loadout-files-loadout)). The [engine guide](#/guide/engine-and-light-upgrades?section=ship-goods-and-the-starting-loadout) documents packages.
+A `[Loadout]` section is not necessary, because loadouts are for NPC ships ([Adding NPC patrols](#/guide/adding-npc-patrols?section=step-1-the-loadout)). The [engine guide](#/guide/engine-and-light-upgrades?section=ship-goods-and-the-starting-loadout) documents packages.
 
 ## Step 4: The offer
 
