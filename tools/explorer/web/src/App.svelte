@@ -15,6 +15,7 @@
     guides: () => import('./views/GuidesIndexView.svelte'),
     guide: () => import('./views/GuideView.svelte'),
     doc: () => import('./views/GuideView.svelte'),
+    ini: () => import('./views/IniView.svelte'),
     atlas: () => import('./views/AtlasView.svelte'),
     subject: () => import('./views/SubjectView.svelte'),
     trail: () => import('./views/TrailView.svelte'),
@@ -58,15 +59,16 @@
       stopRestore();
       const next = parseHash(window.location.hash);
       // Back and Forward return to the saved place of the entry. A new page starts at the top;
-      // moving within one file, guide or trail keeps the position and the view scrolls itself.
+      // moving within one file, guide, trail or INI file keeps the position and the view scrolls itself.
       const saved = savedScroll();
       const sameFile = route.view === 'file' && next.view === 'file' && route.path === next.path;
       const sameGuide = (route.view === 'guide' || route.view === 'doc') && route.view === next.view && route.slug === next.slug;
       const sameTrail = route.view === 'trail' && next.view === 'trail' && route.slug === next.slug;
+      const sameIniFile = route.view === 'ini' && next.view === 'ini' && !!next.file && route.file === next.file;
       route = next;
       if (saved !== null) {
         restoreScroll(saved);
-      } else if (!sameFile && !sameGuide && !sameTrail) {
+      } else if (!sameFile && !sameGuide && !sameTrail && !sameIniFile) {
         window.scrollTo({ top: 0 });
       }
     };
@@ -127,6 +129,8 @@
     {#await views.guides() then { default: GuidesIndexView }}<GuidesIndexView {route} />{/await}
   {:else if route.view === 'guide' || route.view === 'doc'}
     {#await views.guide() then { default: GuideView }}<GuideView isDoc={route.view === 'doc'} slug={route.slug} section={route.section} {theme} />{/await}
+  {:else if route.view === 'ini'}
+    {#await views.ini() then { default: IniView }}<IniView {route} />{/await}
   {:else if route.view === 'atlas'}
     {#await views.atlas() then { default: AtlasView }}<AtlasView />{/await}
   {:else if route.view === 'subject'}

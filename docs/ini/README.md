@@ -2,6 +2,8 @@
 
 These pages document the INI files that the client, the server and the engine read: for each file and section, every key with its type, default and effect, and the function that reads it. They are for modders who edit the data and contributors who change a reader.
 
+The Code Explorer shows the same keys by [file and section, with a search over all of them](https://chaosgrid.github.io/Freelancer-Decomp/#/ini).
+
 To change a game setting, start with [decomp_extended.ini](decomp_extended.md).
 To find the files a mod loads, check the [data directory and file lists in freelancer.ini](freelancer-ini.md)
 and [references between files](data-driven-files.md).

@@ -2,9 +2,10 @@
   import PageHeader from '../components/PageHeader.svelte';
   import Icon from '../components/Icon.svelte';
   import { atlasInline, atlasMarkdown, refHref, refIcon } from '../lib/atlas';
-  import { loadAtlasSubject } from '../lib/data';
-  import { guideHref, moduleHref, routeToHash, trailHref, treeHref } from '../lib/router';
-  import type { AtlasSubject } from '../lib/types';
+  import { loadAtlasSubject, loadIniBrowserIndex } from '../lib/data';
+  import { hasSection, iniFileFor } from '../lib/ini';
+  import { guideHref, iniHref, iniSearchHref, moduleHref, routeToHash, trailHref, treeHref } from '../lib/router';
+  import type { AtlasSubject, IniBrowserIndex } from '../lib/types';
 
   let { slug }: { slug: string } = $props();
 
@@ -22,7 +23,21 @@
     return () => { cancelled = true; };
   });
 
-  function iniHref(name: string, id: string): string {
+  let iniIndex = $state.raw<IniBrowserIndex>();
+  // The data of a release without the INI browser has no such index.
+  loadIniBrowserIndex().then((d) => { iniIndex = d; }).catch(() => {});
+
+  type DataFile = AtlasSubject['dataFiles'][number];
+
+  function iniFile(df: DataFile) {
+    return iniIndex && iniFileFor(iniIndex, df.path, df.sections.map((s) => s.name));
+  }
+
+  /** The section in the INI browser, or the list of its readers when the browser does not have it. */
+  function sectionHref(df: DataFile, { name, id }: DataFile['sections'][number]): string {
+    const file = iniFile(df);
+    if (file && hasSection(file, name)) return iniHref(file.id, name);
+    if (iniIndex?.topics.some((t) => t.files.some((f) => hasSection(f, name)))) return iniSearchHref(`[${name}]`);
     return routeToHash({ view: 'search', query: `[${name}]`, tab: 'ini', ini: id });
   }
 
@@ -91,15 +106,23 @@
 
       {#if subject.dataFiles.length > 0}
         <section class="card">
-          <div class="card-header"><h2>Data files</h2></div>
+          <div class="card-header">
+            <h2>Data files</h2>
+            {#if iniIndex}<a href="#/ini">All INI files</a>{/if}
+          </div>
           <ul class="data-list">
             {#each subject.dataFiles as df}
+              {@const file = iniFile(df)}
               <li>
                 <div class="data-head">
                   <Icon name="data" size={16} />
-                  <span class="mono data-path">{df.path}</span>
+                  {#if file}
+                    <a class="mono data-path" href={iniHref(file.id)}>{df.path}</a>
+                  {:else}
+                    <span class="mono data-path">{df.path}</span>
+                  {/if}
                   {#each df.sections as sec}
-                    <a class="badge badge-exe mono" href={iniHref(sec.name, sec.id)} title="Where the code reads [{sec.name}]">[{sec.name}]</a>
+                    <a class="badge badge-exe mono" href={sectionHref(df, sec)} title="Keys of [{sec.name}]">[{sec.name}]</a>
                   {/each}
                 </div>
                 <div class="prose data-text">{@html atlasInline(df.text)}</div>
@@ -272,8 +295,10 @@
     gap: 0.4rem;
     color: var(--accent);
   }
-  .data-path {
+  span.data-path {
     color: var(--text-heading);
+  }
+  .data-path {
     font-size: var(--fs-sm);
     font-weight: 600;
   }

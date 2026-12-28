@@ -1,7 +1,7 @@
 import MiniSearch from 'minisearch';
 import { loadRetailIndex, loadSearchCore, loadSearchMembers } from './data';
 import { loadSections, searchDocuments, type Sections } from './document-search';
-import { docHref, fileHref, guideHref, moduleHref, routeToHash, symbolHref } from './router';
+import { docHref, fileHref, guideHref, iniHref, iniSearchHref, moduleHref, routeToHash, symbolHref } from './router';
 import type { RetailFunctionEntry, RetailIndex, RetailMatchResult, SearchItem } from './types';
 
 const MODULE_OFFSET_RE = /^\s*([A-Za-z0-9_.-]+)\s*\+\s*(?:0x)?([0-9a-fA-F]+)\s*$/;
@@ -120,7 +120,7 @@ class ExplorerSearchEngine {
   constructor() {
     this.ms = new MiniSearch<SearchItem>({
       fields: ['name', 'shortName', 'sub', 'module', 'retail'],
-      storeFields: ['id', 'kind', 'name', 'shortName', 'module', 'sub', 'target', 'retail'],
+      storeFields: ['id', 'kind', 'name', 'shortName', 'module', 'sub', 'target', 'retail', 'iniPage'],
       searchOptions: {
         boost: { shortName: 3, name: 2.5, retail: 4, module: 0.8 },
         prefix: true,
@@ -264,6 +264,12 @@ export function searchItemHref(item: SearchItem): string {
   if (item.kind === 'module') return moduleHref(item.target);
   if (item.kind === 'file') return fileHref(item.target);
   if (item.kind === 'ini_key' || item.kind === 'ini_section') {
+    const isKey = item.kind === 'ini_key';
+    if (typeof item.iniPage === 'string') {
+      const slash = item.iniPage.indexOf('/');
+      return iniHref(item.iniPage.slice(0, slash), item.iniPage.slice(slash + 1), isKey ? item.name : undefined);
+    }
+    if (item.iniPage) return iniSearchHref(isKey ? item.name : `[${item.name}]`);
     return routeToHash({ view: 'search', query: item.name, tab: 'ini', ini: item.target });
   }
   return symbolHref(item.target);
