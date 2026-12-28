@@ -11,9 +11,6 @@ obj/
 *.aps
 ipch/
 
-# DirectX 8.1 SDK (download it yourself, see README.md)
-dx8/
-
 # Build outputs (rebuilt from src/), and the original's resource DLLs the set-up copies into bin/
 bin/*.exe
 bin/*.dll
@@ -30,8 +27,7 @@ binasan/
 # Retail game data (supplied by the user, not versioned).
 DATA/
 
-# Retail binaries and the Ghidra listings (local reverse-engineering reference, not published).
-# The Release build copies the rebuilt gundll.dll into EXE\, the folder ..\exe\gundll.dll names.
+# Retail binaries (local reverse-engineering reference, not published).
 EXE/
 DLLS/
 

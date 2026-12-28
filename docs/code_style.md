@@ -3,6 +3,23 @@
 These rules apply to every change in `src/`. Readable code comes first, as long as the game
 behaves the same.
 
+## Steps of a change
+
+1. Find the code. The [DLL inventory](dll_inventory.md) gives the source folder of each module, and the
+   lists of [fixed](retail_bugs_fixed.md) and [kept](retail_bugs_kept.md) bugs name the function. The
+   [Code Explorer](../tools/explorer/README.md) finds symbols, INI keys and original
+   addresses.
+2. Build Release. After a change to a header in `src/include`, also build
+   [FLHook](../plugins/flhook/README.md#building).
+3. Run the [test tier](../tools/harnesses/README.md#test-tiers-pass) of the area. The
+   [scenario groups](../tools/harnesses/README.md#scenario-groups) name the scenario of a bug by the ID
+   of the bug, for example `npc_loot_transport.ini` for CO-076.
+4. Update the documentation: a [change in behaviour](#fixes), a [settings key](#settings-keys), and the
+   guides that describe the code. `python -m tools.explorer.generator extract` checks the references of
+   the guides and Systems pages to the code.
+
+The decomp adds only [features that existed for Freelancer before it](MISSION.md#features-beyond-the-original).
+
 ## What must not change
 
 A cleanup keeps these as in the original:

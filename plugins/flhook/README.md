@@ -153,7 +153,8 @@ Build the decomp first (Release, `src/Freelancer.sln`): FLHook links against its
 in `bin/` and compiles against its headers. The server refuses an FLHook built
 against other headers, so rebuild FLHook after a change to a header under `src/include`.
 
-Then open `plugins/flhook/FLHook.sln` and build Release|x86, or:
+Then open `plugins/flhook/FLHook.sln` and build Release|x86, or in a Developer Command Prompt from the
+repository root:
 
 ```
 MSBuild plugins/flhook/FLHook.sln -p:Configuration=Release -p:Platform=x86
@@ -164,8 +165,8 @@ Output: `bin/flhook_server.dll` and the plugins in `bin/plugins/`.
 The libraries (nlohmann-json, refl-cpp, magic-enum, spdlog with fmt, SQLiteCpp with SQLite) come from vcpkg in manifest
 mode (`vcpkg.json`). The first build runs `vcpkg_install.cmd`, which uses the vcpkg that Visual
 Studio installs (or the one the environment variable `VCPKG_EXE` names) and needs network access
-once. Everything vcpkg writes stays in this folder: the packages in `vcpkg_installed/`, its
-downloads, build trees and binary cache in `.vcpkg/` (both git-ignored). The triplet
+once, also for CMake and other build tools. Everything vcpkg writes stays in this folder: the packages in `vcpkg_installed/`, its
+downloads, build trees and binary cache in `.vcpkg/`, about 1 GB (both git-ignored). The triplet
 `triplets/x86-windows-decomp.cmake` builds the libraries with the decomp's Release setting `_ITERATOR_DEBUG_LEVEL=1`; FLHook shares `std` containers with the decomp's DLLs,
 so every part must use the same layout.
 
