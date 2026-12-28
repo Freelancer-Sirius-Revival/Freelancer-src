@@ -32,7 +32,7 @@ bool RPCFlatText::Set(const FmtStr& text)
 
 bool RPCFlatText::Fits() const
 {
-    return Data == nullptr || FmtStrFlatSize(Data.get(), Size) != 0;
+    return Size == 0 || Data == nullptr || FmtStrFlatSize(Data.get(), Size) != 0;
 }
 
 void RPCFlatText::Get(FmtStr& outText) const

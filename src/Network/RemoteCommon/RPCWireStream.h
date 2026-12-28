@@ -276,7 +276,7 @@ struct RPCFlatText
     // False without memory; the packet must then not be sent.
     bool Set(const FmtStr& text);
     // False when Data is too short for its content. FmtStr::Unflatten does not test the size, so a
-    // receiver drops a packet whose text does not fit. True without Data.
+    // receiver drops a packet whose text does not fit. True for an empty text.
     bool Fits() const;
     // An empty text without Data or with a Size of 0.
     void Get(FmtStr& outText) const;
