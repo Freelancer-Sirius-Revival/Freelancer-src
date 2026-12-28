@@ -16,6 +16,8 @@ Changes since 1.2
 - **Cutscenes on wide screens** show the same part of the scene as on 4:3, as large as possible. In 1.0 to 1.2 people waited or appeared
   at the sides, and the news overlay of the first scene ended before the edges. Screens wider than 1.85:1 get bars at the left and right.
   `[Cinematics] original_picture = false` shows more at both sides again, `letterbox_aspect = 1.333` the whole 4:3 picture.
+- **Rooms on wide screens.** In 24 room views the walls, the ground or the sky ended inside the picture, for example with a black corner
+  on the deck of six Bretonia bases. In 15 bars a wall at the left edge was cut open. Both were in 1.0 to 1.2.
 - **About 115 more bugs of the original fixed.** The most noticeable ones:
   - A radio message in combat ended a less important one and was then dropped itself.
   - The game played at most 24 sounds at the same time, whatever Options said. The limit is now 128.
