@@ -605,8 +605,15 @@ public:
 
     void SetEquipState(EquipState const& state);
 
-    // Protects the ship until LaunchComplete.
-    void ApplyLaunchInvincibility();
+    // Protects the ship until LaunchComplete. launchObjID is the object it leaves.
+    void ApplyLaunchInvincibility(WorldObjectID launchObjID);
+    bool IsLaunching() const { return m_LaunchInvincible; }
+    WorldObjectID GetLaunchObjectID() const { return m_LaunchObjID; }
+
+    // Decomp-only: the ship of a multiplayer client has come out of a jump gate or hole. The
+    // protection of the jump lasts until JumpInComplete.
+    void BeginJumpIn();
+    bool IsJumpingIn() const { return m_JumpingIn; }
 
     void TickZoneDamage(float dt);
 
@@ -634,8 +641,15 @@ private:
     int m_PendingBayCloses;
     // for GetData, not owned
     void const* m_EquipStateData;
+    // Decomp-only: ends a launch or an arrival that the client has not reported in time.
+    void TickReportTimeout(float dt);
+
     // The protection of ApplyLaunchInvincibility is active.
     bool m_LaunchInvincible;
+    WorldObjectID m_LaunchObjID;
+    bool m_JumpingIn;
+    // Seconds that the client has left to report the end of the launch or of the arrival.
+    float m_ReportTimeout;
     float m_AccumulatedDamage;
     float m_AccumulatedDamageTime;
 

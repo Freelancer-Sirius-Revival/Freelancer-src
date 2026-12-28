@@ -614,6 +614,28 @@ namespace
             return NO_CLIENT_ID;
         return sender;
     }
+
+    // The ship of the sender when objectID is that ship, otherwise null. The client also reports
+    // the launches and jumps of the other ships in its system. For the ships of NPCs the server
+    // runs them itself, and another player reports his own.
+    CSrvShip const* FindReportedShip(char const* check, GameClientID sender, WorldObjectID objectID)
+    {
+        CSrvGameObject* obj = nullptr;
+        CStarSystem* system = nullptr;
+        if (!Server_FindObject(objectID, obj, system) || system == nullptr)
+            return nullptr;
+        PlayerData const& player = g_Players[sender];
+        if (objectID == player.ShipObjectID)
+            return static_cast<CSrvShip const*>(obj);
+        StarSystemID const systemID = system->GetSystemInfo()->NicknameID;
+        if (LocationSettled(s_Sessions[sender], player) && systemID != player.SystemID)
+        {
+            ReportImpossible(sender, check, "object %s in system %s, the sender is in system %s",
+                             FormatLogID((unsigned int)objectID), FormatLogID((unsigned int)systemID),
+                             FormatLogID((unsigned int)player.SystemID));
+        }
+        return nullptr;
+    }
 } // namespace
 
 namespace AntiCheat
@@ -1029,28 +1051,28 @@ bool AcceptHail(WorldObjectID shipID)
     return false;
 }
 
-bool AcceptCompletion(char const* check, WorldObjectID objectID)
+bool AcceptLaunchComplete(WorldObjectID& baseObjID, WorldObjectID objectID)
 {
     GameClientID const sender = Sender();
     if (sender == NO_CLIENT_ID)
         return true;
-    PlayerData const& player = g_Players[sender];
-    if (objectID == player.ShipObjectID)
+    CSrvShip const* const ship = FindReportedShip("launch_complete", sender, objectID);
+    if (ship == nullptr || !ship->IsLaunching())
+        return false;
+    baseObjID = ship->GetLaunchObjectID();
+    return true;
+}
+
+bool AcceptJumpInComplete(StarSystemID& systemID, WorldObjectID objectID)
+{
+    GameClientID const sender = Sender();
+    if (sender == NO_CLIENT_ID)
         return true;
-    // The client reports the launches and jumps of all ships in its system.
-    if (!LocationSettled(s_Sessions[sender], player))
-        return true;
-    CSrvGameObject* obj = nullptr;
-    CStarSystem* system = nullptr;
-    if (!Server_FindObject(objectID, obj, system) || system == nullptr)
-        return true;
-    StarSystemID const systemID = system->GetSystemInfo()->NicknameID;
-    if (systemID == player.SystemID)
-        return true;
-    ReportImpossible(sender, check, "object %s in system %s, the sender is in system %s",
-                     FormatLogID((unsigned int)objectID), FormatLogID((unsigned int)systemID),
-                     FormatLogID((unsigned int)player.SystemID));
-    return false;
+    CSrvShip const* const ship = FindReportedShip("jump_in_complete", sender, objectID);
+    if (ship == nullptr || !ship->IsJumpingIn())
+        return false;
+    systemID = g_Players[sender].SystemID;
+    return true;
 }
 
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID)

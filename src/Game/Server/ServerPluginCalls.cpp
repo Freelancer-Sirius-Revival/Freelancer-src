@@ -112,15 +112,19 @@ namespace
 
         void LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID) override
         {
+            if (!AntiCheat::AcceptLaunchComplete(baseObjID, objectID))
+                return;
             CClientCall const call(DECOMP_SERVER_LAUNCH_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)baseObjID, 0, nullptr);
-            if (!call.IsRefused() && AntiCheat::AcceptCompletion("launch_complete", objectID))
+            if (!call.IsRefused())
                 IServerImpl::LaunchComplete(baseObjID, objectID);
         }
 
         void JumpInComplete(StarSystemID systemID, WorldObjectID objectID) override
         {
+            if (!AntiCheat::AcceptJumpInComplete(systemID, objectID))
+                return;
             CClientCall const call(DECOMP_SERVER_JUMP_IN_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)systemID, 0, nullptr);
-            if (!call.IsRefused() && AntiCheat::AcceptCompletion("jump_in_complete", objectID))
+            if (!call.IsRefused())
                 IServerImpl::JumpInComplete(systemID, objectID);
         }
 

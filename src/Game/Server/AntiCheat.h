@@ -71,8 +71,11 @@ void ObserveTradeHealth(GameClientID sessionID, EquipDesc const& item, float kno
 
 // Only for the ship of the sender.
 bool AcceptHail(WorldObjectID shipID);
-// LaunchComplete and JumpInComplete: only for an object in the system of the sender.
-bool AcceptCompletion(char const* check, WorldObjectID objectID);
+// The end of a launch or of an arrival after a jump: only for the ship of the sender, and only
+// once. baseObjID and systemID become the values of the server. A client also reports the other
+// ships of its system; these reports are ignored, and only one about another system is logged.
+bool AcceptLaunchComplete(WorldObjectID& baseObjID, WorldObjectID objectID);
+bool AcceptJumpInComplete(StarSystemID& systemID, WorldObjectID objectID);
 // Logged when neither ship is that of the sender.
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID);
 // Logged when the hull is repaired without a cash request.

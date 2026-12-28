@@ -162,6 +162,10 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject const* jumpObj,
             cs->AirlockIn(pos, orient);
         }
     }
+    else if (!SinglePlayer() && (bits & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
+    {
+        static_cast< ::CSrvShip*>(obj)->BeginJumpIn();
+    }
 
     PayloadServerSystemSwitchIn record;
     record.ShipID = obj->GetID();
@@ -234,7 +238,7 @@ void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject const* dock, in
     CShip* const cs = ObjectCast<CShip>(shipRaw, CObject::CLASS_SHIP);
 
     cs->Launch(static_cast<IObjRW*>(shipObj), dockEq, dockPortIndex);
-    static_cast< ::CSrvShip*>(shipObj)->ApplyLaunchInvincibility();
+    static_cast< ::CSrvShip*>(shipObj)->ApplyLaunchInvincibility(dock != nullptr ? dock->GetID() : NO_OBJECT_ID);
 }
 
 // Retail: 0x06d0cfa0

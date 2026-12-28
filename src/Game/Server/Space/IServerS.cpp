@@ -277,7 +277,7 @@ void IServerImpl::RequestCreateShip(GameClientID sessionID)
     g_ClientInterface->SendServerRequestCreateShipResp(sessionID, created, flid);
 }
 
-// The sender is tested before (AntiCheat::AcceptCompletion).
+// The sender is tested before (AntiCheat::AcceptLaunchComplete).
 // Retail: 0x06cefaa0
 void IServerImpl::LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID)
 {
@@ -288,7 +288,7 @@ void IServerImpl::LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID
     static_cast<IObjAffect*>(obj)->LaunchComplete(baseObjID);
 }
 
-// The sender is tested before (AntiCheat::AcceptCompletion).
+// The sender is tested before (AntiCheat::AcceptJumpInComplete).
 // Retail: 0x06cefae0
 void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID objectID)
 {
@@ -389,7 +389,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     shipArch->Release();
 
     if (launchPoint.ObjectID != NO_OBJECT_ID)
-        newShip->ApplyLaunchInvincibility();
+        newShip->ApplyLaunchInvincibility(launchPoint.ObjectID);
 
     if (SinglePlayer())
     {
