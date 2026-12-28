@@ -88,6 +88,9 @@ private:
     void OnClick(CWinControl const* sender);
     void ShowFallbackLabels(CSimple const* simple, CShip const* ship, bool show);
     void DropInvalidTarget();
+    void FollowPlayerTarget();
+    void ShowListModeControls();
+    void ShowTargetModeControls();
     void ToggleScanner();
     void OpenPanel(TargetPanelMode mode);
     void SwitchToTarget();
@@ -104,6 +107,7 @@ private:
     void SelectSubTarget(bool next);
     void SelectNextSubTarget();
     void SelectPreviousSubTarget();
+    void StepSubTarget(int step);
     // Returns the number of entries.
     int RebuildSubTargets(std::map<unsigned short, long>* map);
     // out has room for 0x80 characters.

@@ -34,18 +34,18 @@ bool HUDStatusKeysTurnCamera();
 // A row of the weapon list.
 struct HUDStatusWeapon
 {
-    unsigned short SubID;
-    int AmmoCount;
-    int IDsName;
-    bool Active;
+    unsigned short SubID = SUBOBJ_ID_NONE;
+    int AmmoCount = 0;
+    int IDsName = 0;
+    bool Active = false;
     std::string Hardpoint;  // name of the hardpoint
-    int SortKey;            // from FindHardpointRow
+    int SortKey = 0;        // from FindHardpointRow
 };
 
 struct HUDStatusHPRow
 {
     std::string Hardpoint;
-    int Row;
+    int Row = 0;
 };
 
 int const HUD_WEAPON_ROWS = 10;
@@ -113,7 +113,6 @@ public:
     // Row of the table of hardpoint types, 0 when nothing fits.
     int FindHardpointRow(char const* hardpoint);
 
-
 private:
     bool m_PendingWeaponGroupInit;
     // 0 to 5, or -1 when the active weapons are no stored group.
@@ -156,6 +155,10 @@ private:
     int m_GroupOrder[WEAPON_GROUP_COUNT] = {0, 1, 2, 3, 4, 5};
     FontString m_ReloadTimes[HUD_WEAPON_ROWS];  // empty while the weapon can fire
 
+    void CreateWeaponRows();
+    void CreateRepairControls();
+    void SetRowVisible(int row, bool visible);
+    void SetWeaponListVisible(bool visible);
     void OnClick(CWinControl const* sender);
     void UpdateDockingCaption();
     void UpdateWeaponListVisibility();

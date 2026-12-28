@@ -58,12 +58,10 @@ struct HUDInstanceBounds
 // Finds the part that lies closest to a ray.
 struct HUDSpherePick
 {
-    Vector Origin;
-    Vector Dir;                // unit length
-    int HitCount;
-    float BestKey;              // -cosine of the best hit
-
-    HUDSpherePick();
+    Vector Origin{};
+    Vector Dir{};               // unit length
+    int HitCount = 0;
+    float BestKey = 0.0f;       // -cosine of the best hit
 
     // Starts a new search.
     void Setup(Vector const* from, Vector const* to);
@@ -233,20 +231,20 @@ protected:
         EQUIP_TYPE_CLOAK;
     static constexpr int ATTACHED_EQUIP_MASK = ATTACHED_NO_SHIELD_MASK | EQUIP_TYPE_SHIELD;
 
-    float m_ViewRadius;
-    Vector m_ViewCenter;
+    float m_ViewRadius = 0.0f;
+    Vector m_ViewCenter{};
     BaseWatcher m_ViewObject;
     PartCache m_PartCache;
-    unsigned short m_SubTargetID;
+    unsigned short m_SubTargetID = SUBOBJ_ID_NONE;
     CGameCamera m_ViewCamera;
-    bool m_SubTargetPickEnabled;
-    Vector m_HitCenter;
-    float m_HitHalfWidth;
-    float m_HitHalfHeight;
-    CWinControl* m_ToggleButton;
-    CWinControl* m_ViewPanel;
-    bool m_Expanded;
-    Vector m_HomePosition;
+    bool m_SubTargetPickEnabled = false;
+    Vector m_HitCenter{};
+    float m_HitHalfWidth = 0.0f;
+    float m_HitHalfHeight = 0.0f;
+    CWinControl* m_ToggleButton = nullptr;
+    CWinControl* m_ViewPanel = nullptr;
+    bool m_Expanded = false;
+    Vector m_HomePosition{};
 
 private:
     void SetViewportToHitBox(float screenShift);

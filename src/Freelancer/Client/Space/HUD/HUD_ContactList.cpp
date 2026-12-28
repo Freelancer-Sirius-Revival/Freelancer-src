@@ -1044,10 +1044,7 @@ void CHUD_ContactList::RebuildContacts()
     {
         IObjRW const* const target = playerShip->GetTarget();
         if (target != nullptr)
-        {
-            CSimple const* const targetSimple = ObjectCast<CSimple>(target->Cobject(), CObject::CLASS_SIMPLE);
-            s_ContactTargetID = targetSimple->GetID();
-        }
+            s_ContactTargetID = target->GetID();
         excludeID = FirstBestPathObjectID();
     }
 
@@ -1319,34 +1316,16 @@ void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, flo
     for (CClientGameobj* gameobj = ClientObjDB_LargeSolarFirst(&largeIt); gameobj != nullptr;
          gameobj = ClientObjDB_LargeSolarNext(&largeIt))
     {
-        CObject const* const object = CObjectOfObjRW(gameobj);
-        CEqObj const* eqObj = nullptr;
-        CSolar const* solar = nullptr;
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-        {
-            eqObj = static_cast<CEqObj const*>(object);
-            if (eqObj->GetCloakPercentage() >= 1.0f)
-            {
-                continue;
-            }
-            if (IsObjectClass(object, CObject::CLASS_SOLAR))
-            {
-                solar = static_cast<CSolar const*>(object);
-                if (!solar->GetParentNickname().IsEmpty())
-                {
-                    continue;
-                }
-            }
-        }
+        CSolar const* const solar = ObjectCast<CSolar>(CObjectOfObjRW(gameobj), CObject::CLASS_SOLAR);
         if (solar == nullptr || solar->GetID() == excludeID)
-        {
             continue;
-        }
+        if (solar->GetCloakPercentage() >= 1.0f || !solar->GetParentNickname().IsEmpty())
+            continue;
         if (limited && IsSurfaceBeyond(gameobj, playerPos, rangeLimit))
         {
             continue;
         }
-        double const distSq = LengthSquaredX87(eqObj->GetPosition() - playerPos);
+        double const distSq = LengthSquaredX87(solar->GetPosition() - playerPos);
         AddSolarByType(solar, gameobj, distSq, m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL);
     }
 }
@@ -1624,84 +1603,36 @@ void CHUD_ContactList::Draw()
     IObjRW* const player = GetPlayerObjRW();
     WorldObjectID const playerTargetID = ShipTargetID(player);
 
-    // The first visible row.
     unsigned const count = (unsigned)m_Contacts.size();
-    unsigned maxTop = 0;
-    if (count > CONTACT_LIST_ROWS)
-    {
-        maxTop = count - CONTACT_LIST_ROWS;
-    }
-    if (m_ScrollPos > maxTop)
-    {
-        m_ScrollPos = maxTop;
-    }
-    std::list<HUDContactEntry>::iterator it = m_Contacts.begin();
-    for (unsigned step = 0; step != m_ScrollPos; ++step)
-    {
-        if (it == m_Contacts.end())
-        {
-            break;
-        }
-        ++it;
-    }
+    unsigned const maxTop = count > CONTACT_LIST_ROWS ? count - CONTACT_LIST_ROWS : 0;
+    m_ScrollPos = (std::min)(m_ScrollPos, maxTop);
 
-    if (s_ContactListLastScroll == (int)m_ScrollPos && !rebuilt)
-    {
-        int row = 0;
-        while (it != m_Contacts.end())
-        {
-            if (!RefreshRow(row, *it, player, playerTargetID))
-            {
-                ++it;
-                continue;
-            }
-            ++row;
-            if (row >= CONTACT_LIST_ROWS)
-            {
-                break;
-            }
-            ++it;
-        }
-
-        SwapRowLabels();
-        CWinControl::Draw();
-        SwapRowLabels();
-        PostDraw();
-        return;
-    }
-
-    s_ContactListLastScroll = (int)m_ScrollPos;
-    bool refreshNames = false;
-    if (m_NameRefreshTimer > NAME_REFRESH_SECONDS)
-    {
+    bool const layOut = rebuilt || s_ContactListLastScroll != (int)m_ScrollPos;
+    bool const refreshNames = layOut && m_NameRefreshTimer > NAME_REFRESH_SECONDS;
+    if (refreshNames)
         m_NameRefreshTimer = 0.0f;
-        refreshNames = true;
-    }
+    s_ContactListLastScroll = (int)m_ScrollPos;
 
     int row = 0;
-    while (it != m_Contacts.end())
+    for (std::list<HUDContactEntry>::iterator it = std::next(m_Contacts.begin(), m_ScrollPos);
+         it != m_Contacts.end() && row < CONTACT_LIST_ROWS; ++it)
     {
-        if (!LayOutRow(row, *it, player, playerTargetID, refreshNames))
-        {
-            ++it;
-            continue;
-        }
-        ++row;
-        if (row >= CONTACT_LIST_ROWS)
-        {
-            break;
-        }
-        ++it;
+        bool const shown = layOut ? LayOutRow(row, *it, player, playerTargetID, refreshNames)
+                                  : RefreshRow(row, *it, player, playerTargetID);
+        if (shown)
+            ++row;
     }
 
-    for (int hidden = row; hidden < CONTACT_LIST_ROWS; ++hidden)
+    if (layOut)
     {
-        m_RangeTexts[hidden]->HideAndDeactivate();
-        m_NameTexts[hidden]->HideAndDeactivate();
-        m_Icons[hidden]->HideAndDeactivate();
+        for (int hidden = row; hidden < CONTACT_LIST_ROWS; ++hidden)
+        {
+            m_RangeTexts[hidden]->HideAndDeactivate();
+            m_NameTexts[hidden]->HideAndDeactivate();
+            m_Icons[hidden]->HideAndDeactivate();
+        }
+        m_Scroll->SetScrollRange(0, (int)m_Contacts.size() - 1);
     }
-
-    m_Scroll->SetScrollRange(0, (int)m_Contacts.size() - 1);
 
     SwapRowLabels();
     CWinControl::Draw();
@@ -1709,6 +1640,23 @@ void CHUD_ContactList::Draw()
     PostDraw();
 }
 
+// The target is amber.
+void CHUD_ContactList::ColourRow(int row, ColorRGBA8 colour, bool target)
+{
+    if (target)
+    {
+        colour = g_NNPaletteAmber;
+    }
+    else
+    {
+        Vector ray;
+        Win3DCursorRay(&ray);
+        PulseRowUnderCursor(row, ray, colour);
+    }
+    SetRowColour(row, colour);
+}
+
+// True when the list was built again.
 // True when the list was built again.
 bool CHUD_ContactList::RebuildWhenDue()
 {
@@ -1728,6 +1676,31 @@ bool CHUD_ContactList::RebuildWhenDue()
     m_Dirty = false;
     return true;
 }
+
+// Helpers local to this file.
+namespace
+{
+    bool IsWaypointEntry(HUDContactEntry const& entry)
+    {
+        return entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT;
+    }
+
+    ColorRGBA8 EntryColour(HUDContactEntry const& entry, IObjRW const* player)
+    {
+        return IsWaypointEntry(entry) ? NN_PALETTE_VIOLET : HUDReputationColor(player, entry.Object());
+    }
+
+    // Players have no faction and do not count.
+    bool IsShipWithoutFaction(IObjRW* object)
+    {
+        CShip const* const ship = HUDShipOfObjRw(object);
+        if (ship == nullptr || ship->IsPlayer())
+            return false;
+        ReputationGroupID group = NO_AFFILIATION;
+        return Reputation::Vibe::GetAffiliation((int)ship->GetVibe(), group, false) != VIBE_RESULT_OK ||
+               group == NO_AFFILIATION;
+    }
+} // namespace
 
 // False when the object is gone or is a neutral NPC without a faction. The row then takes the
 // next contact, and the list is built again in the next frame.
@@ -1755,42 +1728,15 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry const& entry, IObjRW 
         IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL);
     SetRowIcon(row, entry.Kind, obj);
 
-    ColorRGBA8 colour;
-    if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
+    ColorRGBA8 const colour = EntryColour(entry, player);
+    bool const neutral = colour.r == NN_PALETTE_WHITE.r && colour.g == NN_PALETTE_WHITE.g &&
+                         colour.b == NN_PALETTE_WHITE.b;
+    if (neutral && !IsWaypointEntry(entry) && IsShipWithoutFaction(obj))
     {
-        colour = NN_PALETTE_VIOLET;
+        m_Dirty = true;
+        return false;
     }
-    else
-    {
-        colour = HUDReputationColor(player, obj);
-        if (colour.r == NN_PALETTE_WHITE.r && colour.g == NN_PALETTE_WHITE.g &&
-            colour.b == NN_PALETTE_WHITE.b)
-        {
-            CShip const* const ship = HUDShipOfObjRw(obj);
-            if (ship != nullptr && !ship->IsPlayer())
-            {
-                int const vibe = (int)ship->GetVibe();
-                ReputationGroupID group = NO_AFFILIATION;
-                if (Reputation::Vibe::GetAffiliation(vibe, group, false) != VIBE_RESULT_OK ||
-                    group == NO_AFFILIATION)
-                {
-                    m_Dirty = true;
-                    return false;
-                }
-            }
-        }
-    }
-    if (target)
-    {
-        colour = g_NNPaletteAmber;
-    }
-    else
-    {
-        Vector ray;
-        Win3DCursorRay(&ray);
-        PulseRowUnderCursor(row, ray, colour);
-    }
-    SetRowColour(row, colour);
+    ColourRow(row, colour, target);
     return true;
 }
 
@@ -1846,26 +1792,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry const& entry, IObjRW c
     bool const target = IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL);
     SetRowIcon(row, entry.Kind, obj);
 
-    ColorRGBA8 colour;
-    if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
-    {
-        colour = NN_PALETTE_VIOLET;
-    }
-    else
-    {
-        colour = HUDReputationColor(player, obj);
-    }
-    if (target)
-    {
-        colour = g_NNPaletteAmber;
-    }
-    else
-    {
-        Vector ray;
-        Win3DCursorRay(&ray);
-        PulseRowUnderCursor(row, ray, colour);
-    }
-    SetRowColour(row, colour);
+    ColourRow(row, EntryColour(entry, player), target);
     m_Icons[row]->SetToolTipIDs(CONTACT_TOOLTIP_IDS[entry.Kind]);
     return true;
 }

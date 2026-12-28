@@ -163,7 +163,33 @@ namespace
         }
         return (unsigned char)(fade * 255.0f);
     }
+
+    // Only hostile objects, players and mission objects have an arrow. Planets, docks and the two
+    // waypoints never have one.
+    bool HasEdgeArrow(IObjRW const* object, HUDContactRecord const* record)
+    {
+        if ((record->TypeFlags & (OBJ_PLANET | OBJ_DOCKING_RING | OBJ_JUMP_GATE)) != 0)
+            return false;
+        if (record->OnBestPath || record->AtWaypoint)
+            return false;
+        if (record->WatchListed || record->PlayerShip)
+            return true;
+        float attitude = 0.0f;
+        if (GetPlayerObjRW() != nullptr)
+            object->GetAttitudeTowards(attitude, GetPlayerObjRW());
+        return attitude <= REP_HOSTILE_THRESHOLD;
+    }
 } // namespace
+
+void DrawEdgeArrowTiles(ButtonMontageTile const* background, ButtonMontageTile const* arrow,
+                        Vector const& pos, ColorRGBA8 const& color, float size, float angle)
+{
+    if (background == nullptr || arrow == nullptr)
+        return;
+    ColorRGBA8 const backgroundColor = {0x0c, 0x3e, 0x7a, color.a};
+    NNMontageDrawTileAt(background, &pos, backgroundColor, size, MONTAGE_MIRROR_NONE, angle);
+    NNMontageDrawTileAt(arrow, &pos, color, size, MONTAGE_MIRROR_NONE, angle);
+}
 
 // Draws the arrow, and stores the object when the mouse is over it.
 // Retail: 0x004f0900
@@ -172,175 +198,42 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW const* object, HUDContac
 {
     if ((record->TypeFlags & OBJ_SHIP_MASK) != 0 && !IsShipWithAffiliation(object))
         return;
-
-    unsigned const typeFlags = record->TypeFlags;
-    bool const loot = (typeFlags & OBJ_LOOT) != 0;
-    bool const dockingRing = (typeFlags & OBJ_DOCKING_RING) != 0;
-    bool const jumpGate = (typeFlags & OBJ_JUMP_GATE) != 0;
-    bool const playerShip = record->PlayerShip;
-    bool const planet = (typeFlags & OBJ_PLANET) != 0;
-    bool const watched = HUDCommIsWatchedObjectID(object->GetID());
-    bool const hat = record->WatchListed || record->OnBestPath;
-    bool waypoint = (typeFlags & OBJ_WAYPOINT) != 0;
-
-    float attitude = 0.0f;
-    if (GetPlayerObjRW() != nullptr)
-        object->GetAttitudeTowards(attitude, GetPlayerObjRW());
-
-    if (!isTarget)
-    {
-        // Of the others only hostile ones have an arrow.
-        if (!hat && !playerShip && attitude > REP_HOSTILE_THRESHOLD)
-            return;
-        // These never have an arrow.
-        if (planet || dockingRing || jumpGate || record->OnBestPath ||
-            record->AtWaypoint)
-        {
-            return;
-        }
-    }
-    else
-    {
-        if (HUDIsWaypointObjectID(object->GetID()))
-            waypoint = true;
+    if (isTarget)
         m_SelectPulse = 0.0f;
-    }
+    else if (!HasEdgeArrow(object, record))
+        return;
 
-    unsigned char const alpha = EdgeArrowAlpha(record, isTarget);
-    ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, alpha};
+    bool const waypoint = (record->TypeFlags & OBJ_WAYPOINT) != 0 ||
+        (isTarget && HUDIsWaypointObjectID(object->GetID()));
+    ColorRGBA8 color = ContactMarkerColor(object, waypoint);
+    color.a = EdgeArrowAlpha(record, isTarget);
 
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
     CEngineLight::ClearRegisteredList();
 
-    // An object that speaks in the comm window is amber.
-    ColorRGBA8 color;
-    if (waypoint)
-    {
-        color = NN_PALETTE_VIOLET;
-    }
-    else
-    {
-        color = HUDTargetMarkerColor(object);
-    }
-    if (watched)
-        color = g_NNPaletteAmber;
-    color.a = alpha;
-
-    ICamera const* const listener = GetClientSoundListenerObject();
-    Vector const center = object->GetCenterOfMass();
-    const Transform frame = listener->GetTransform();
-    Vector const local = InverseTransformPoint(frame, center);
-
-    Vector flat;
-    flat.x = local.x;
-    flat.y = local.y;
-    flat.z = 0.0f;
-    Vector spin = {0.0f, 0.0f, 180.0f};
-    Matrix const rotation = RotateMatrix(spin);
-    Matrix const look = LookMatrix(flat);
+    Vector const local = InverseTransformPoint(GetClientSoundListenerObject()->GetTransform(),
+                                               object->GetCenterOfMass());
     Transform arrowXform;
-    arrowXform.rotation = MultiplyMatrices(look, rotation);
+    arrowXform.rotation = MultiplyMatrices(LookMatrix(Vector{local.x, local.y, 0.0f}),
+                                           RotateMatrix(Vector{0.0f, 0.0f, 180.0f}));
+    arrowXform.translation = EdgeArrowPoint(local, SIDE_EDGE_FRACTION, TOP_EDGE_FRACTION);
+    Vector const& arrowPos = arrowXform.translation;
 
-    Vector const arrowPos = EdgeArrowPoint(local, SIDE_EDGE_FRACTION, TOP_EDGE_FRACTION);
-    arrowXform.translation = arrowPos;
-
-    // Waypoints do not turn.
-    float roll = 0.0f;
-    if (!waypoint)
-        roll = HUDVectorAngle(arrowXform.rotation.e[0][2], arrowXform.rotation.e[1][2]);
-    float const angle = roll + PI_FLOAT - ARROW_TILE_ANGLE_OFFSET;
-    Vector const* const point = &arrowPos;
-
-    // Loot and players have arrows of their own.
-    if (!isTarget)
-    {
-        bool playerTiles = false;
-        if (loot)
-        {
-            if (m_LootArrowTile != nullptr && m_LootArrowBackground != nullptr)
-            {
-                NNMontageDrawTileAt(m_LootArrowBackground, point, background, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-                NNMontageDrawTileAt(m_LootArrowTile, point, color, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-            }
-            playerTiles = playerShip;
-        }
-        else if (waypoint)
-        {
-            playerTiles = playerShip;
-        }
-        else if (playerShip)
-        {
-            playerTiles = true;
-        }
-        else if (m_NSTargetArrow != nullptr && m_NSArrowBackground != nullptr)
-        {
-            NNMontageDrawTileAt(m_NSArrowBackground, point, background, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-            NNMontageDrawTileAt(m_NSTargetArrow, point, color, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-        }
-        if (playerTiles && m_PlayerArrow != nullptr && m_PlayerArrowBackground != nullptr)
-        {
-            NNMontageDrawTileAt(m_PlayerArrowBackground, point, background, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-            NNMontageDrawTileAt(m_PlayerArrow, point, color, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-        }
-    }
-
+    // Waypoints do not turn. The target at a waypoint has no other arrow.
     if (waypoint)
+        DrawOffScreenWaypoint(record, arrowPos, color, isTarget ? TARGET_ARROW_TILE_SIZE : CONTACT_ARROW_TILE_SIZE);
+    float const roll =
+        waypoint ? 0.0f : HUDVectorAngle(arrowXform.rotation.e[0][2], arrowXform.rotation.e[1][2]);
+    float const angle = roll + PI_FLOAT - ARROW_TILE_ANGLE_OFFSET;
+    if (isTarget)
     {
-        // With the mouse over the arrow a click selects the waypoint. The target has no other
-        // arrow.
-        if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
-        {
-            float const size = isTarget ? TARGET_ARROW_TILE_SIZE : CONTACT_ARROW_TILE_SIZE;
-            NNMontageDrawTileAt(m_WaypointArrowBackground, point, background, size, MONTAGE_MIRROR_NONE, 0.0f);
-            NNMontageDrawTileAt(m_WaypointArrow, point, color, size, MONTAGE_MIRROR_NONE, 0.0f);
-            if (IsCursorOverEdgeArrow(arrowPos, WAYPOINT_ARROW_PICK_SCALE))
-            {
-                m_HoveredArrow = record->AtWaypoint   ? HoveredArrow::WAYPOINT
-                                 : record->OnBestPath ? HoveredArrow::BEST_PATH
-                                                      : HoveredArrow::NONE;
-            }
-        }
-        if (isTarget)
-            return;
-    }
-    else if (isTarget)
-    {
-        // The hat marks a mission object or the waypoint of the route.
-        if (m_CurrentTargetArrow != nullptr && m_CurrentTargetArrowOutline != nullptr &&
-            m_PlayerArrow != nullptr && m_CurrentTargetArrowHat != nullptr)
-        {
-            if (hat)
-            {
-                ColorRGBA8 hatColor = color;
-                hatColor.a = (unsigned char)alpha;
-                NNMontageDrawTileAt(m_CurrentTargetArrowHat, point, hatColor, TARGET_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE,
-                                    angle);
-            }
-            ButtonMontageTile const* second;
-            if (playerShip)
-            {
-                NNMontageDrawTileAt(m_PlayerArrow, point, background, TARGET_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-                second = m_PlayerArrow;
-            }
-            else
-            {
-                NNMontageDrawTileAt(m_CurrentTargetArrow, point, background, TARGET_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-                second = m_CurrentTargetArrowOutline;
-            }
-            NNMontageDrawTileAt(second, point, color, TARGET_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-        }
-
-        DrawOffScreenTargetBars(object, arrowXform);
+        if (!waypoint)
+            DrawOffScreenTarget(object, record, arrowXform, color, angle);
         return;
     }
-    else if (hat && m_NSTargetHat != nullptr)
-    {
-        ColorRGBA8 hatColor = color;
-        hatColor.a = (unsigned char)alpha;
-        NNMontageDrawTileAt(m_NSTargetHat, point, hatColor, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
-    }
 
+    DrawContactArrow(record, arrowPos, color, angle);
     if (IsCursorOverEdgeArrow(arrowPos, CONTACT_ARROW_PICK_SCALE))
     {
         m_HoveredArrow = HoveredArrow::CONTACT;
@@ -348,78 +241,93 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW const* object, HUDContac
     }
 }
 
+// Loot and players have arrows of their own. The hat marks a mission object.
+void CHUDTargetableObjects::DrawContactArrow(HUDContactRecord const* record, Vector const& arrowPos,
+                                             ColorRGBA8 const& color, float angle)
+{
+    bool const waypoint = (record->TypeFlags & OBJ_WAYPOINT) != 0;
+    if ((record->TypeFlags & OBJ_LOOT) != 0)
+        DrawEdgeArrowTiles(m_LootArrowBackground, m_LootArrowTile, arrowPos, color, CONTACT_ARROW_TILE_SIZE, angle);
+    else if (!waypoint && !record->PlayerShip)
+        DrawEdgeArrowTiles(m_NSArrowBackground, m_NSTargetArrow, arrowPos, color, CONTACT_ARROW_TILE_SIZE, angle);
+    if (record->PlayerShip)
+        DrawEdgeArrowTiles(m_PlayerArrowBackground, m_PlayerArrow, arrowPos, color, CONTACT_ARROW_TILE_SIZE, angle);
+
+    if (record->WatchListed && !waypoint && m_NSTargetHat != nullptr)
+        NNMontageDrawTileAt(m_NSTargetHat, &arrowPos, color, CONTACT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, angle);
+}
+
+// With the mouse over the arrow a click selects the waypoint.
+void CHUDTargetableObjects::DrawOffScreenWaypoint(HUDContactRecord const* record, Vector const& arrowPos,
+                                                  ColorRGBA8 const& color, float size)
+{
+    if (m_WaypointArrow == nullptr || m_WaypointArrowBackground == nullptr)
+        return;
+    DrawEdgeArrowTiles(m_WaypointArrowBackground, m_WaypointArrow, arrowPos, color, size, 0.0f);
+    if (!IsCursorOverEdgeArrow(arrowPos, WAYPOINT_ARROW_PICK_SCALE))
+        return;
+    if (record->AtWaypoint)
+        m_HoveredArrow = HoveredArrow::WAYPOINT;
+    else
+        m_HoveredArrow = record->OnBestPath ? HoveredArrow::BEST_PATH : HoveredArrow::NONE;
+}
+
+// The hat marks a mission object or the waypoint of the route.
+void CHUDTargetableObjects::DrawOffScreenTarget(IObjRW const* object, HUDContactRecord const* record,
+                                                Transform const& arrowXform, ColorRGBA8 const& color,
+                                                float angle)
+{
+    if (m_CurrentTargetArrow != nullptr && m_CurrentTargetArrowOutline != nullptr &&
+        m_PlayerArrow != nullptr && m_CurrentTargetArrowHat != nullptr)
+    {
+        Vector const& arrowPos = arrowXform.translation;
+        if (record->WatchListed || record->OnBestPath)
+        {
+            NNMontageDrawTileAt(m_CurrentTargetArrowHat, &arrowPos, color, TARGET_ARROW_TILE_SIZE,
+                                MONTAGE_MIRROR_NONE, angle);
+        }
+        ButtonMontageTile const* const filled = record->PlayerShip ? m_PlayerArrow : m_CurrentTargetArrow;
+        ButtonMontageTile const* const outline =
+            record->PlayerShip ? m_PlayerArrow : m_CurrentTargetArrowOutline;
+        DrawEdgeArrowTiles(filled, outline, arrowPos, color, TARGET_ARROW_TILE_SIZE, angle);
+    }
+    DrawOffScreenTargetBars(object, arrowXform);
+}
+
 void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW const* object, Transform const& arrowXform)
 {
-    CObject const* const barObject = object->Cobject();
-    bool healthBar = false;
-    if (barObject != nullptr && IsObjectClass(barObject, CObject::CLASS_SIMPLE))
-    {
-        unsigned const classValue = (unsigned)barObject->ObjectClass;
-        bool indestructible = false;
-        if ((classValue & CObject::CLASS_SOLAR) == CObject::CLASS_SOLAR && barObject->GetArchetype() != nullptr &&
-            !static_cast<Archetype::CSolarArchetype const*>(barObject->GetArchetype())->Destructible)
-        {
-            indestructible = true;
-        }
-        if (!indestructible &&
-            (static_cast<CSimple const*>(barObject)->GetType() & (OBJ_MOON | OBJ_PLANET)) == 0)
-        {
-            healthBar = true;
-        }
-    }
+    HUDTargetBars const bars = GetTargetBars(object->Cobject());
 
-    // The shield counts only when it has hit points at all.
-    bool shieldActive = false;
-    CObject const* healthObject = object->Cobject();
-    if (healthObject != nullptr && !IsObjectClass(healthObject, CObject::CLASS_SIMPLE))
-        healthObject = nullptr;
-    float health = 0.0f;
-    float shieldFraction = 0.0f;
-    if (healthObject != nullptr)
-    {
-        health = (float)static_cast<CSimple const*>(healthObject)->GetRelativeHealth();
-        if (IsObjectClass(healthObject, CObject::CLASS_EQ_OBJ))
-        {
-            float shieldMax = 0.0f;
-            float shieldCur = 0.0f;
-            HUDSampleShieldHitPoints(
-                const_cast<CEqObj*>(static_cast<CEqObj const*>(healthObject)), &shieldMax,
-                &shieldCur, &shieldActive);
-            if (shieldMax > 0.0f)
-                shieldFraction = shieldCur / shieldMax;
-        }
-    }
-
-    Transform barXform = MultiplyTransforms(arrowXform, Win3DGetCamera()->WorldXform);
+    Transform const barXform = MultiplyTransforms(arrowXform, Win3DGetCamera()->WorldXform);
     Win3DBindModelview(nullptr, &barXform);
     Win3DBegin(WIN3D_QUADS);
     Win3DColor3Ub(0, 0, 0);
 
-    if (healthBar)
+    if (bars.HasHealth)
         EmitBarQuad(m_HealthBarRect, 0.0f, false);
-    if (shieldActive)
+    if (bars.HasShield)
         EmitBarQuad(m_ShieldBarRect, 0.0f, false);
 
-    if (healthBar && health > 0.0f)
+    if (bars.HasHealth && bars.Health > 0.0f)
     {
         Win3DColor3Ub(NN_PALETTE_RED.r, NN_PALETTE_RED.g, NN_PALETTE_RED.b);
-        EmitBarQuad(m_HealthBarRect, health, true);
+        EmitBarQuad(m_HealthBarRect, bars.Health, true);
     }
-    if (shieldActive && shieldFraction > 0.0f)
+    if (bars.HasShield && bars.Shield > 0.0f)
     {
         Win3DColor3Ub(NN_PALETTE_BLUE.r, NN_PALETTE_BLUE.g, NN_PALETTE_BLUE.b);
-        EmitBarQuad(m_ShieldBarRect, shieldFraction, true);
+        EmitBarQuad(m_ShieldBarRect, bars.Shield, true);
     }
     Win3DEnd();
 
-    if (healthBar)
+    if (bars.HasHealth)
     {
         Win3DBegin(WIN3D_LINE_LOOP);
         SetDimmedPaletteColor(NN_PALETTE_RED);
         EmitBarQuad(m_HealthBarRect, 0.0f, false);
         Win3DEnd();
     }
-    if (!shieldActive)
+    if (!bars.HasShield)
         return;
 
     Win3DBegin(WIN3D_LINE_LOOP);

@@ -22,6 +22,8 @@ void HUDSampleShieldHitPoints(CEqObj const* object, float* outMax, float* outCur
 // Set by the constructor of CHUDTarget. Null when there is no panel.
 extern CHUDTarget* g_HUDTargetPanel;
 
+class CShip;
+
 class CHUD_Core : public CHUDItem, public CWinControl, public CEventHandler
 {
 public:
@@ -36,6 +38,8 @@ public:
 
     // Up to 16 chips. designY is a line of a 768-line display.
     void DrawBars(float designY, unsigned long color, float ratio);
+    void UpdateSpeedText(int speed);
+    void UpdateThrustText(CShip const* ship);
 
 private:
     CWinControl* m_HealthBar;

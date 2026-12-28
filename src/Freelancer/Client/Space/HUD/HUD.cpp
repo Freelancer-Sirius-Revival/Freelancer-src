@@ -464,20 +464,14 @@ void LoadHUDElementsFromINI()
             CHUDItem* const item = CreateHUDItem(reader);
             if (item == nullptr)
                 continue;
-
-            if (item->Init())
-            {
-                AppendHUDItem(item);
-                for (unsigned index = 0; index < _countof(REQUIRED_SECTIONS); ++index)
-                {
-                    if (reader.IsHeader(REQUIRED_SECTIONS[index]))
-                        sectionFound[index] = true;
-                }
-            }
-            else
+            if (!item->Init())
             {
                 delete item;
+                continue;
             }
+            AppendHUDItem(item);
+            for (unsigned index = 0; index < _countof(REQUIRED_SECTIONS); ++index)
+                sectionFound[index] = sectionFound[index] || reader.IsHeader(REQUIRED_SECTIONS[index]);
         } while (reader.ReadHeader());
     }
 

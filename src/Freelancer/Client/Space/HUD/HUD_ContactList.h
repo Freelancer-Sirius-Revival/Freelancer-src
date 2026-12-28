@@ -156,6 +156,7 @@ private:
     void AddWatchListContacts(WorldObjectID excludeID);
     void AddUnlistedTarget(CShip const* playerShip);
     bool RebuildWhenDue();
+    void ColourRow(int row, ColorRGBA8 colour, bool target);
     bool RefreshRow(int row, HUDContactEntry const& entry, IObjRW const* player, WorldObjectID playerTargetID);
     bool LayOutRow(int row, HUDContactEntry const& entry, IObjRW const* player, WorldObjectID playerTargetID,
                    bool refreshNames);

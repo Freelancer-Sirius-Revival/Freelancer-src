@@ -384,27 +384,9 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 // Retail: 0x004d56d0
 void CHUD_Core::Draw()
 {
-    if (CSpaceApp::IsInitInProgress())
-    {
-        return;
-    }
-    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
-    {
-        return;
-    }
-    if (GetGameOption(GAME_OPT_HUD) == 0)
-    {
-        return;
-    }
-    if (!GetClientMouseCursorDrawFlag())
-    {
-        return;
-    }
-    if (GetPlayerObjRW() == nullptr)
-    {
-        return;
-    }
-    if (IsLetterboxVisible())
+    if (CSpaceApp::IsInitInProgress() || GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0 ||
+        GetGameOption(GAME_OPT_HUD) == 0 || !GetClientMouseCursorDrawFlag() ||
+        GetPlayerObjRW() == nullptr || IsLetterboxVisible())
     {
         return;
     }
@@ -413,20 +395,9 @@ void CHUD_Core::Draw()
     DrawStaticMesh();
 
     IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr)
-    {
+    CShip const* const ship = HUDShipOfObjRw(player);
+    if (ship == nullptr)
         return;
-    }
-    CObject* const object = const_cast<CObject*>(player->Cobject());
-    if (object == nullptr)
-    {
-        return;
-    }
-    if (!IsObjectClass(object, CObject::CLASS_SHIP))
-    {
-        return;
-    }
-    CShip const* const ship = static_cast<CShip*>(object);
 
     float powerRatio = 0.0f;
     if (ship->GetMaxPower() > 0.0f)
@@ -438,60 +409,38 @@ void CHUD_Core::Draw()
     CBase const* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
     DrawBars(SHIELD_GAUGE_DESIGN_Y, s_ShieldBarColour, ShieldRatio(base));
 
-    if (base == nullptr)
-    {
-        return;
-    }
-    CObject* const hullObject = base->Cobject();
-    if (hullObject == nullptr)
-    {
-        return;
-    }
-    if (!IsObjectClass(hullObject, CObject::CLASS_EQ_OBJ))
-    {
-        return;
-    }
-    float const hull = (float)static_cast<CSimple*>(hullObject)->GetRelativeHealth();
-    DrawBars(HULL_GAUGE_DESIGN_Y, s_HullBarColour, hull);
+    DrawBars(HULL_GAUGE_DESIGN_Y, s_HullBarColour, (float)ship->GetRelativeHealth());
 
-    int const speed = DisplayedSpeed(ship);
-    if (m_LastVelocity != speed)
-    {
-        m_LastVelocity = speed;
-        if (speed > s_SpeedTextMax)
-        {
-            m_VelocityText->SetTextIDs(IDS_VELOCITY_DASHES);
-        }
-        else
-        {
-            m_VelocityText->SetNumberText(std::to_string(speed).c_str());
-        }
-    }
-
-    double thrustRatio = 0.0;
-    if (ship->GetMaxThrustPower() > 0.0f)
-    {
-        thrustRatio = (double)ship->GetThrustPower() / ship->GetMaxThrustPower();
-    }
-    int const thrust = (int)(thrustRatio * 100.0);
-    if (m_LastThrust != thrust)
-    {
-        m_LastThrust = thrust;
-        if (thrust < LOW_THRUST_PERCENT)
-        {
-            m_ThrustText->SetColourOverride(NN_PALETTE_RED, true);
-        }
-        else
-        {
-            m_ThrustText->SetColourOverride(g_NNPaletteCyan, true);
-        }
-        // The control uses this text as a printf format, so "%%" becomes "%".
-        m_ThrustText->SetNumberText((std::to_string(thrust) + "%%").c_str());
-    }
-
+    UpdateSpeedText(DisplayedSpeed(ship));
+    UpdateThrustText(ship);
     m_VelocityText->Draw();
     m_ThrustText->Draw();
     PostDraw();
+}
+
+void CHUD_Core::UpdateSpeedText(int speed)
+{
+    if (m_LastVelocity == speed)
+        return;
+    m_LastVelocity = speed;
+    if (speed > s_SpeedTextMax)
+        m_VelocityText->SetTextIDs(IDS_VELOCITY_DASHES);
+    else
+        m_VelocityText->SetNumberText(std::to_string(speed).c_str());
+}
+
+void CHUD_Core::UpdateThrustText(CShip const* ship)
+{
+    double thrustRatio = 0.0;
+    if (ship->GetMaxThrustPower() > 0.0f)
+        thrustRatio = (double)ship->GetThrustPower() / ship->GetMaxThrustPower();
+    int const thrust = (int)(thrustRatio * 100.0);
+    if (m_LastThrust == thrust)
+        return;
+    m_LastThrust = thrust;
+    m_ThrustText->SetColourOverride(thrust < LOW_THRUST_PERCENT ? NN_PALETTE_RED : g_NNPaletteCyan, true);
+    // The control uses this text as a printf format, so "%%" becomes "%".
+    m_ThrustText->SetNumberText((std::to_string(thrust) + "%%").c_str());
 }
 
 // Variables local to this file.

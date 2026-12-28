@@ -285,13 +285,6 @@ bool HUDInstanceBounds::IsShieldPart(InstanceIndex instance) const
     return object->IsShieldPart(object->InstToPart(engineInst));
 }
 
-// Retail: 0x00422ba0
-HUDSpherePick::HUDSpherePick()
-    : HitCount(0)
-{
-    BestKey = 0.0f;
-}
-
 // Retail: 0x00422bc0
 void HUDSpherePick::Setup(Vector const* from, Vector const* to)
 {
@@ -1032,13 +1025,7 @@ HUDReputationBandValue HUDReputationBand(float attitude)
 
 // Retail: 0x004e6020
 CHUDTargetBase::CHUDTargetBase()
-    : m_ViewObject()
-    , m_PartCache()
-    , m_SubTargetPickEnabled(false)
-    , m_ViewPanel(nullptr)
-    , m_Expanded(false)
 {
-    m_SubTargetID = SUBOBJ_ID_NONE;
 }
 
 // Retail: 0x004da630
@@ -1304,58 +1291,44 @@ void CHUDTargetBase::ColourGroupParts()
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Turrets that fire on their own show damage like the other equipment.
+    bool IsPlayerGun(CEquip* equip)
+    {
+        CEGun const* const gun = CELauncher::Cast(equip) != nullptr ? CEGun::Cast(equip) : nullptr;
+        return gun != nullptr && gun->GunArch() != nullptr && !gun->GunArch()->AutoTurret;
+    }
+
+    ColorRGBA8 EquipPartColour(CEquip* equip)
+    {
+        // A destroyed part can have a fixed color.
+        float const damage = (float)(1.0f - equip->GetRelativeHealth());
+        bool const destroyed = damage == 1.0f;
+        if (destroyed && s_ZeroHealthPartColour == ZERO_HEALTH_PART_AMBER)
+            return g_NNPaletteAmber;
+        if (destroyed && s_ZeroHealthPartColour == ZERO_HEALTH_PART_CHROME)
+            return g_HUDChromeColorRGBA;
+
+        // Guns show whether they are active and not their damage.
+        if (IsPlayerGun(equip))
+            return equip->IsActive() ? g_NNPaletteAmber : g_HUDChromeColorRGBA;
+        return damage > 0.0f ? HUDDamageColor(damage) : NN_PALETTE_BLUE;
+    }
+} // namespace
+
 // Retail: 0x004e6ec0
 void CHUDTargetBase::ColourEquipParts()
 {
-    CObject* const object = GetViewCObject();
-    if (object == nullptr)
-    {
+    CEqObj* const eqObj = ObjectCast<CEqObj>(GetViewCObject(), CObject::CLASS_EQ_OBJ);
+    if (eqObj == nullptr)
         return;
-    }
-    if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-    {
-        return;
-    }
-    CEqObj* const eqObj = static_cast<CEqObj*>(object);
 
     EquipTraverser equipWalk(ATTACHED_EQUIP_MASK);
     while (CEquip* equip = eqObj->GetEquipManager().Traverse(equipWalk))
     {
-        ColorRGBA8 colour = NN_PALETTE_BLUE;
-        float const damage = (float)(1.0f - equip->GetRelativeHealth());
-        // A destroyed part with a fixed color.
-        bool fixedColour = false;
-        if (s_ZeroHealthPartColour != ZERO_HEALTH_PART_FLASHING && damage == 1.0f)
-        {
-            if (s_ZeroHealthPartColour == ZERO_HEALTH_PART_AMBER)
-            {
-                colour = g_NNPaletteAmber;
-                fixedColour = true;
-            }
-            else if (s_ZeroHealthPartColour == ZERO_HEALTH_PART_CHROME)
-            {
-                colour = g_HUDChromeColorRGBA;
-                fixedColour = true;
-            }
-        }
-        else if (damage > 0.0f)
-            colour = HUDDamageColor(damage);
-
-        // Guns show whether they are active and not their damage. Turrets that fire on their own
-        // show damage.
-        if (!fixedColour && CELauncher::Cast(equip) != nullptr)
-        {
-            CEGun const* const gun = CEGun::Cast(equip);
-            if (gun != nullptr)
-            {
-                Archetype::CGunArchetype const* const arch = gun->GunArch();
-                if (arch != nullptr && !arch->AutoTurret)
-                {
-                    colour = equip->IsActive() ? g_NNPaletteAmber : g_HUDChromeColorRGBA;
-                }
-            }
-        }
-
+        ColorRGBA8 colour = EquipPartColour(equip);
         if (m_SubTargetID == equip->GetID() && !HUDIsMousePickBlocked())
         {
             ColorRGBA8 pulsed = {0, 0, 0, 0};

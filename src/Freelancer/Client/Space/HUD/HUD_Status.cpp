@@ -7,6 +7,7 @@
 #include "HUD_Status.h"
 #include "Common/GoodList.h"
 #include "Decomp/TextBuffer.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include "Core/Player.h"
 #include "Space/Objects/GameObj.h"
@@ -306,21 +307,102 @@ CHUD_Status::~CHUD_Status()
     s_HUDStatus = nullptr;
 }
 
+void CHUD_Status::SetRowVisible(int row, bool visible)
+{
+    m_WeaponNumberText[row]->SetVisible(visible);
+    m_WeaponText[row]->SetVisible(visible);
+    m_AmmoText[row]->SetVisible(visible);
+}
+
+void CHUD_Status::SetWeaponListVisible(bool visible)
+{
+    for (int row = 0; row < HUD_WEAPON_ROWS; ++row)
+        SetRowVisible(row, visible);
+    m_WeaponListScroll->SetVisible(visible);
+}
+
 // Retail: 0x004db120
 void CHUD_Status::HideExpandedControls(bool hide)
 {
     if (m_ShowWeaponList)
-    {
-        for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
-        {
-            m_WeaponText[index]->SetVisible(!hide);
-            m_WeaponNumberText[index]->SetVisible(!hide);
-            m_AmmoText[index]->SetVisible(!hide);
-        }
-        m_WeaponListScroll->SetVisible(!hide);
-    }
+        SetWeaponListVisible(!hide);
     m_ViewPanel->SetVisible(!hide);
     m_CloseButton->SetVisible(!hide);
+}
+
+void CHUD_Status::CreateWeaponRows()
+{
+    char controlName[64];
+    for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
+    {
+        FormatToBuffer(controlName, "WeaponNumberText%d", index);
+        float const step = (float)index * 0.018f;
+        Vector const numberPos = {0.27f, -0.199f - step, 0.0f};
+        // These strings are the numbers from 1.
+        m_WeaponNumberText[index] = CreateTextControl(
+            controlName, "HudSmall", &numberPos, nullptr, 0.02f, 0.016999999f,
+            (unsigned)(IDS_SECTOR_ROW_1 + index), FONT_ALIGN_CENTER, NO_TOOL_TIP,
+            TEXT_ANCHOR_TOP_LEFT);
+        m_WeaponNumberText[index]->SetClickable(true);
+
+        FormatToBuffer(controlName, "WeaponText%d", index);
+        float const rowY = -0.199f - step;
+        Vector const textPos = {0.288f, rowY, 0.0f};
+        m_WeaponText[index] = CreateTextControl(controlName, "HudSmall", &textPos, nullptr, 0.165f,
+                                                0.016999999f, NO_TEXT, FONT_ALIGN_START,
+                                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        m_WeaponText[index]->SetClickable(true);
+
+        FormatToBuffer(controlName, "AmmoText%d", index);
+        Vector const ammoPos = {0.458f, rowY, 0.0f};
+        m_AmmoText[index] = CreateTextControl(controlName, "HudSmall", &ammoPos, nullptr, 0.04f,
+                                              0.017f, IDS_ZERO, FONT_ALIGN_START, NO_TOOL_TIP,
+                                              TEXT_ANCHOR_TOP_LEFT);
+        m_AmmoText[index]->SetClickable(true);
+
+        SetRowVisible(index, false);
+    }
+}
+
+// The buttons for nanobots and batteries with their counts. They have another place on the open
+// panel.
+void CHUD_Status::CreateRepairControls()
+{
+    Vector const repairHalf = {s_NanobotButtonClickable ? 0.014f : 0.0f, 0.014f, 0.0f};
+    Vector const batteryHalf = {s_BatteryButtonClickable ? 0.014f : 0.0f, 0.014f, 0.0f};
+
+    Vector const repairPos = {0.341f, -0.371f, 0.0f};
+    m_RepairButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "HudRepairButton",
+        s_ShowNanobotIcon ? "interface\\hud\\HUD_repairactivate.3db" : "", nullptr,
+        "ui_item_select", nullptr, &repairPos, nullptr, &repairHalf, IDS_TIP_START_NANOBOTS,
+        NO_TOOL_TIP, USER_REPAIR_HEALTH);
+    Vector const repairCountPos = {0.347f, -0.359f, 0.0f};
+    // Without width nothing is visible.
+    m_RepairCountText = CreateTextControl(
+        "RepairCountText", "HudSmall", &repairCountPos, nullptr, s_ShowNanobotCount ? 0.034f : 0.0f,
+        0.03f, NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
+    m_RepairCountText->SetText(STATUS_COUNT_PLACEHOLDER);
+
+    Vector const batteryPos = {0.397f, -0.371f, 0.0f};
+    m_UseBatteryButton = CreateButtonControl(
+        BUTTON_FLAG_ACTION, "UseBatteryButton",
+        s_ShowBatteryIcon ? "interface\\hud\\HUD_shieldgaugeicon.3db" : "", nullptr,
+        "ui_item_select", nullptr, &batteryPos, nullptr, &batteryHalf, IDS_TIP_USE_SHIELD_BATTERY,
+        NO_TOOL_TIP, USER_REPAIR_SHIELD);
+    Vector const batteryCountPos = {0.404f, -0.359f, 0.0f};
+    m_BatteryCountText = CreateTextControl(
+        "BatteryCountText", "HudSmall", &batteryCountPos, nullptr,
+        s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
+        IDS_TIP_SHIELD_BATTERIES_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
+    m_BatteryCountText->SetText(STATUS_COUNT_PLACEHOLDER);
+
+    m_RowControls = {
+        {m_RepairButton, repairPos, {0.3f, -0.171f, 0.0f}},
+        {m_RepairCountText, repairCountPos, {0.306f, -0.16f, 0.0f}},
+        {m_UseBatteryButton, batteryPos, {0.357f, -0.171f, 0.0f}},
+        {m_BatteryCountText, batteryCountPos, {0.365f, -0.16f, 0.0f}},
+    };
 }
 
 // Retail: 0x004da930
@@ -360,81 +442,16 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
         }
     }
 
-    char controlName[64];
-    for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
-    {
-        FormatToBuffer(controlName, "WeaponNumberText%d", index);
-        float const step = (float)index * 0.018f;
-        Vector const numberPos = {0.27f, -0.199f - step, 0.0f};
-        // These strings are the numbers from 1.
-        m_WeaponNumberText[index] = CreateTextControl(
-            controlName, "HudSmall", &numberPos, nullptr, 0.02f, 0.016999999f,
-            (unsigned)(IDS_SECTOR_ROW_1 + index), FONT_ALIGN_CENTER, NO_TOOL_TIP,
-            TEXT_ANCHOR_TOP_LEFT);
-        m_WeaponNumberText[index]->SetClickable(true);
-
-        FormatToBuffer(controlName, "WeaponText%d", index);
-        float const rowY = -0.199f - step;
-        Vector const textPos = {0.288f, rowY, 0.0f};
-        m_WeaponText[index] = CreateTextControl(controlName, "HudSmall", &textPos, nullptr, 0.165f,
-                                                0.016999999f, NO_TEXT, FONT_ALIGN_START,
-                                                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        m_WeaponText[index]->SetClickable(true);
-
-        FormatToBuffer(controlName, "AmmoText%d", index);
-        Vector const ammoPos = {0.458f, rowY, 0.0f};
-        m_AmmoText[index] = CreateTextControl(controlName, "HudSmall", &ammoPos, nullptr, 0.04f,
-                                              0.017f, IDS_ZERO, FONT_ALIGN_START, NO_TOOL_TIP,
-                                              TEXT_ANCHOR_TOP_LEFT);
-        m_AmmoText[index]->SetClickable(true);
-
-        m_WeaponNumberText[index]->Hide();
-        m_WeaponText[index]->Hide();
-        m_AmmoText[index]->Hide();
-    }
+    CreateWeaponRows();
 
     Vector const smallHalf = {0.014f, 0.014f, 0.0f};
-    Vector const repairHalf = {s_NanobotButtonClickable ? 0.014f : 0.0f, 0.014f, 0.0f};
-    Vector const batteryHalf = {s_BatteryButtonClickable ? 0.014f : 0.0f, 0.014f, 0.0f};
-
     Vector const closePos = {0.383f, -0.307f, -0.5f};
     m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "StatusCloseButton",
                                         "interface\\NeuroNet\\Inventory\\x.3db", nullptr,
                                         "ui_select_item", nullptr, &closePos, nullptr, &smallHalf,
                                         IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
 
-    Vector const repairPos = {0.341f, -0.371f, 0.0f};
-    m_RepairButton = CreateButtonControl(
-        BUTTON_FLAG_ACTION, "HudRepairButton",
-        s_ShowNanobotIcon ? "interface\\hud\\HUD_repairactivate.3db" : "", nullptr,
-        "ui_item_select", nullptr, &repairPos, nullptr, &repairHalf, IDS_TIP_START_NANOBOTS,
-        NO_TOOL_TIP, USER_REPAIR_HEALTH);
-    Vector const repairCountPos = {0.347f, -0.359f, 0.0f};
-    // Without width nothing is visible.
-    m_RepairCountText = CreateTextControl(
-        "RepairCountText", "HudSmall", &repairCountPos, nullptr, s_ShowNanobotCount ? 0.034f : 0.0f,
-        0.03f, NO_TEXT, FONT_ALIGN_CENTER, IDS_TIP_NANOBOTS_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
-    m_RepairCountText->SetText(STATUS_COUNT_PLACEHOLDER);
-
-    Vector const batteryPos = {0.397f, -0.371f, 0.0f};
-    m_UseBatteryButton = CreateButtonControl(
-        BUTTON_FLAG_ACTION, "UseBatteryButton",
-        s_ShowBatteryIcon ? "interface\\hud\\HUD_shieldgaugeicon.3db" : "", nullptr,
-        "ui_item_select", nullptr, &batteryPos, nullptr, &batteryHalf, IDS_TIP_USE_SHIELD_BATTERY,
-        NO_TOOL_TIP, USER_REPAIR_SHIELD);
-    Vector const batteryCountPos = {0.404f, -0.359f, 0.0f};
-    m_BatteryCountText = CreateTextControl(
-        "BatteryCountText", "HudSmall", &batteryCountPos, nullptr,
-        s_ShowBatteryCount ? 0.034f : 0.0f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
-        IDS_TIP_SHIELD_BATTERIES_AVAILABLE, TEXT_ANCHOR_TOP_LEFT);
-    m_BatteryCountText->SetText(STATUS_COUNT_PLACEHOLDER);
-
-    m_RowControls = {
-        {m_RepairButton, repairPos, {0.3f, -0.171f, 0.0f}},
-        {m_RepairCountText, repairCountPos, {0.306f, -0.16f, 0.0f}},
-        {m_UseBatteryButton, batteryPos, {0.357f, -0.171f, 0.0f}},
-        {m_BatteryCountText, batteryCountPos, {0.365f, -0.16f, 0.0f}},
-    };
+    CreateRepairControls();
 
     Vector const scrollPos = {0.49f, -0.234f, -1.0f};
     m_WeaponListScroll = CreateUIScroll("WeaponListScroll", &scrollPos, 0.016f, 0.118f, 0, 5, HUD_WEAPON_ROWS,
@@ -474,10 +491,8 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
     // The cache first, matched case-sensitively.
     for (HUDStatusHPRow const& cached : m_HPRowCache)
     {
-        if (cached.Hardpoint.compare(0, cached.Hardpoint.size(), hardpoint, std::strlen(hardpoint)) == 0)
-        {
+        if (cached.Hardpoint == hardpoint)
             return cached.Row;
-        }
     }
 
     GameArchetypeID const shipArchID = GetPlayerShipArchetypeID();
@@ -492,17 +507,12 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
     }
 
     std::vector<int> types;
-    int const groupCount = (int)shipArch->LegalHps.size();
-    for (int group = 0; group < groupCount; ++group)
+    for (Archetype::LegalHPTypes const& legal : shipArch->LegalHps)
     {
-        Archetype::LegalHPTypes const& legal = shipArch->LegalHps[group];
-        int const nameCount = (int)legal.Hardpoints.size();
-        for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
+        for (CacheString const& name : legal.Hardpoints)
         {
-            if (_stricmp(hardpoint, legal.Hardpoints[nameIndex].Value) == 0)
-            {
+            if (_stricmp(hardpoint, name.Value) == 0)
                 types.push_back((int)legal.Type);
-            }
         }
     }
     if (types.empty())
@@ -540,33 +550,23 @@ void CHUD_Status::RebuildWeaponList()
 {
     std::vector<HUDStatusWeapon> found;
     IObjRW const* const player = GetPlayerObjRW();
-    if (player != nullptr)
+    CEqObj const* const owner =
+        player != nullptr ? ObjectCast<CEqObj>(player->Cobject(), CObject::CLASS_EQ_OBJ) : nullptr;
+    EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
+    while (owner != nullptr)
     {
-        CObject* const object = const_cast<CObject*>(player->Cobject());
-        if (object != nullptr &&
-            IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-        {
-            CEqObj const* const owner = static_cast<CEqObj*>(object);
-            EquipTraverser walk(EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN);
-            while (CELauncher const* launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk)))
-            {
-                Archetype::CEquipmentArchetype const* const arch = launcher->GetArch();
-                EquipDesc desc;
-                char const* hardpointName = "";
-                if (launcher->GetEquipDesc(desc) && desc.Hardpoint.Value != nullptr)
-                {
-                    hardpointName = desc.Hardpoint.Value;
-                }
-                HUDStatusWeapon row;
-                row.SortKey = FindHardpointRow(hardpointName);
-                row.SubID = launcher->GetID();
-                row.Active = launcher->IsActive();
-                row.IDsName = arch->IDsName;
-                row.AmmoCount = launcher->GetAmmoCount();
-                row.Hardpoint.assign(hardpointName, std::strlen(hardpointName));
-                found.insert(found.end(), row);
-            }
-        }
+        CELauncher const* const launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk));
+        if (launcher == nullptr)
+            break;
+        EquipDesc desc;
+        bool const hasDesc = launcher->GetEquipDesc(desc);
+        HUDStatusWeapon& row = found.emplace_back();
+        row.Hardpoint = TextOrEmpty(hasDesc ? desc.Hardpoint.Value : nullptr);
+        row.SortKey = FindHardpointRow(row.Hardpoint.c_str());
+        row.SubID = launcher->GetID();
+        row.Active = launcher->IsActive();
+        row.IDsName = launcher->GetArch()->IDsName;
+        row.AmmoCount = launcher->GetAmmoCount();
     }
 
     // In the order of the hardpoint rows.
@@ -593,43 +593,20 @@ void CHUD_Status::RefreshWeaponRows()
     int const count = (int)m_Weapons.size();
     Vector ray;
     Win3DCursorRay(&ray);
-
-    int row = m_WeaponTopRow;
-    if (row >= count)
+    for (int slot = 0; slot < HUD_WEAPON_ROWS && m_WeaponTopRow + slot < count; ++slot)
     {
-        return;
-    }
-    for (int slot = 0;;)
-    {
-        ColorRGBA8 color = g_NNPaletteCyan;
-        if (m_Weapons[row].Active)
+        ColorRGBA8 color = m_Weapons[m_WeaponTopRow + slot].Active ? NN_PALETTE_GREEN : g_NNPaletteCyan;
+        bool const underCursor = m_WeaponNumberText[slot]->HitTest(&ray) ||
+            m_WeaponText[slot]->HitTest(&ray) || m_AmmoText[slot]->HitTest(&ray);
+        if (underCursor && !HUDIsMousePickBlocked())
         {
-            color = NN_PALETTE_GREEN;
-        }
-        if (m_WeaponNumberText[slot]->HitTest(&ray) || m_WeaponText[slot]->HitTest(&ray) ||
-            m_AmmoText[slot]->HitTest(&ray))
-        {
-            if (!HUDIsMousePickBlocked())
-            {
-                ColorRGBA8 pulsed = {0, 0, 0, 0};
-                NNUIPulseBlendFrom(&pulsed, color);
-                color = pulsed;
-            }
+            ColorRGBA8 pulsed = {0, 0, 0, 0};
+            NNUIPulseBlendFrom(&pulsed, color);
+            color = pulsed;
         }
         m_WeaponNumberText[slot]->SetColourOverride(color, true);
         m_WeaponText[slot]->SetColourOverride(color, true);
         m_AmmoText[slot]->SetColourOverride(color, true);
-
-        ++slot;
-        if (slot >= HUD_WEAPON_ROWS)
-        {
-            break;
-        }
-        ++row;
-        if (row >= count)
-        {
-            break;
-        }
     }
 }
 
@@ -754,13 +731,7 @@ void CHUD_Status::ToggleExpanded()
     HideExpandedControls(true);
     CButtonScaler::Start(s_AnimationSeconds);
     CButtonScaler::AddButton(m_ViewPanel, 1.0f, 0.1f);
-    for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
-    {
-        m_WeaponNumberText[index]->Hide();
-        m_WeaponText[index]->Hide();
-        m_AmmoText[index]->Hide();
-    }
-    m_WeaponListScroll->Hide();
+    SetWeaponListVisible(false);
 }
 
 // Continues the opening or ends the closing.
@@ -801,15 +772,7 @@ void CHUD_Status::OnScaleFinished()
         for (PanelRowControl const& row : m_RowControls)
             row.Control->SetOwnOffset(row.Open);
         if (m_ShowWeaponList)
-        {
-            for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
-            {
-                m_WeaponNumberText[index]->Show();
-                m_WeaponText[index]->Show();
-                m_AmmoText[index]->Show();
-            }
-            m_WeaponListScroll->Show();
-        }
+            SetWeaponListVisible(true);
         m_MinimizedFrame->Hide();
         HalfExtents = {0.131f, 0.117f, 0.0f};
         m_HitOffset = {0.376f, -0.267f, 0.0f};
@@ -1044,26 +1007,7 @@ void CHUD_Status::UpdateWeaponListVisibility()
     }
     m_LastShowWeaponList = m_ShowWeaponList;
     m_RefreshTimer = s_RefreshSeconds;
-    if (!m_ShowWeaponList)
-    {
-        for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
-        {
-            m_WeaponNumberText[index]->Hide();
-            m_WeaponText[index]->Hide();
-            m_AmmoText[index]->Hide();
-        }
-        m_WeaponListScroll->Hide();
-    }
-    else
-    {
-        for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
-        {
-            m_WeaponNumberText[index]->Show();
-            m_WeaponText[index]->Show();
-            m_AmmoText[index]->Show();
-        }
-        m_WeaponListScroll->Show();
-    }
+    SetWeaponListVisible(m_ShowWeaponList);
 }
 
 // At the start group 1 is selected. With s_ExplicitGroupAssignment a ship without group 1 keeps
@@ -1104,17 +1048,11 @@ void CHUD_Status::RefreshCountsAndRows()
     }
     UpdateRepairBatteryCounts();
     if (IsLootInReach())
-    {
         m_LootButton->ShowAndActivate();
-    }
     else
-    {
         m_LootButton->HideAndDeactivate();
-    }
     if (m_Expanded)
-    {
         ShowWeaponRows();
-    }
 }
 
 // Turret view, rear view or mouse flight, and the key that ends it.
@@ -1318,9 +1256,7 @@ void CHUD_Status::ShowWeaponRows()
     for (; row < HUD_WEAPON_ROWS; ++row)
     {
         m_RowGroups[row] = 0;
-        m_WeaponNumberText[row]->Hide();
-        m_AmmoText[row]->Hide();
-        m_WeaponText[row]->Hide();
+        SetRowVisible(row, false);
     }
 }
 

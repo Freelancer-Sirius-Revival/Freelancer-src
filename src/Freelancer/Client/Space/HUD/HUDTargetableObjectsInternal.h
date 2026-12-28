@@ -4,7 +4,10 @@
 
 #pragma once
 
+#include "Common/ColorRGBA8.h"
+
 class CClientGameobj;
+struct ButtonMontageTile;
 struct CObject;
 struct CSolar;
 struct HUDContactRecord;
@@ -38,6 +41,26 @@ CClientGameobj* ParentSolarObject(CSolar const* solar);
 
 // Only such ships are marked.
 bool IsShipWithAffiliation(IObjRW const* object);
+
+// Amber for an object that speaks in the comm window, violet for a waypoint, otherwise as
+// HUDTargetMarkerColor.
+ColorRGBA8 ContactMarkerColor(IObjRW const* object, bool waypoint);
+
+// What the bars of the target show. The fractions are 0 to 1.
+struct HUDTargetBars
+{
+    bool HasHealth = false;     // not for moons, planets and solars that cannot be destroyed
+    bool HasShield = false;     // only for a shield with hit points
+    float Health = 0.0f;
+    float Shield = 0.0f;
+};
+
+HUDTargetBars GetTargetBars(CObject const* object);
+
+// An arrow at the border of the screen on its dark background. Draws nothing when one of the tiles
+// is missing.
+void DrawEdgeArrowTiles(ButtonMontageTile const* background, ButtonMontageTile const* arrow,
+                        Vector const& pos, ColorRGBA8 const& color, float size, float angle);
 
 bool NotBelow(double value, float limit);
 
