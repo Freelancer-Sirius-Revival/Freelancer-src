@@ -171,9 +171,13 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, unsigned int gateTypeBits, Vec
     record.Position = pos;
     record.Orientation = MatrixToQuaternion(orient);
 
+    // Without a gate the other players only see that the ship is there.
+    GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
     for (CObserver& view : m_Players)
     {
-        if (!view.IsObjectVisible(obj))
+        if (gateTypeBits == 0 && view.GetPlayerID() != owner)
+            continue;
+        if (!view.ShowObject(obj))
             continue;
         g_ClientInterface->SendServerSystemSwitchIn(view.GetPlayerID(), record);
     }

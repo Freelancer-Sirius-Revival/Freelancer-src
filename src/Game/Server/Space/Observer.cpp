@@ -168,6 +168,14 @@ void CObserver::SendObjectCreation(GameClientID playerID, CSrvGameObject const* 
     }
 }
 
+// An object without a packet of its own also counts as created.
+void CObserver::CreateOnClient(SystemTrackedObject* record)
+{
+    SendObjectCreation(m_PlayerID, record->Object);
+    record->CreatedOnClient = true;
+    record->Simulation.Reset();
+}
+
 // Orders the updates by the time since the last one, the oldest first. An object out of sight is
 // removed from the client instead.
 void CObserver::QueuePositionUpdate(GameClientID playerID, SystemTrackedObject* record, TrackedList& pending)
@@ -297,11 +305,8 @@ void CObserver::Update(double dt)
         if (!HasBandwidth(playerID))
             return;
 
-        // An object without a packet of its own also counts as created.
-        SendObjectCreation(playerID, obj);
-        record->CreatedOnClient = true;
+        CreateOnClient(record);
         created.push_back(record);
-        record->Simulation.Reset();
     }
 
     for (SystemTrackedObject* record : created)
@@ -803,6 +808,20 @@ bool CObserver::IsObjectVisible(CSrvGameObject const* obj)
         return (*node)->CreatedOnClient;
 
     return ShouldBeVisible(obj);
+}
+
+bool CObserver::ShowObject(CSrvGameObject const* obj)
+{
+    if (!SinglePlayer())
+    {
+        OwnedTrackedList::iterator const node = FindByPointer(obj);
+        if (node != m_Tracked.end() && !(*node)->CreatedOnClient && ShouldBeVisible(obj) &&
+            HasBandwidth(m_PlayerID))
+        {
+            CreateOnClient(node->get());
+        }
+    }
+    return IsObjectVisible(obj);
 }
 
 // Retail: 0x06cf7440
