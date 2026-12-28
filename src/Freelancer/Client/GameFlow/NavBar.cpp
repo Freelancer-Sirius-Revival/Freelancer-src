@@ -917,7 +917,8 @@ void CNavBar::HideUnusedControls(std::list<std::string>& names)
 // Retail: 0x0043f2e0
 void CNavBar::Rebuild()
 {
-    // A window that has just closed can still have its animation. It ends without a button.
+    // The animation of a window that has just closed ends here, because its button is deleted.
+    DeleteScaledBackground();
     m_ClosingButton = nullptr;
     m_QueuedClose = nullptr;
     m_QueuedOpen = nullptr;
@@ -1632,10 +1633,12 @@ bool CNavBar::CharacterClicked(CCharacterObject* character, CharacterRole role)
     return true;
 }
 
+// Also ends the scaling of the background.
 void CNavBar::DeleteScaledBackground()
 {
     if (m_ScaledBackground == nullptr)
         return;
+    CButtonScaler::Cancel();
     CWin3D::DeleteTree(m_ScaledBackground);
     m_ScaledBackground = nullptr;
 }

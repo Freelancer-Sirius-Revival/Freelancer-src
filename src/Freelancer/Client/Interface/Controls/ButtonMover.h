@@ -70,6 +70,8 @@ public:
     void Start(float seconds);
     void Update();
     bool IsActive() const { return m_Active; }
+    // Ends the scaling without OnScaleFinished and empties the list. For a control that is deleted.
+    void Cancel();
 
 protected:
     ~CButtonScaler() {}
