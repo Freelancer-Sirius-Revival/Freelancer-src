@@ -1,0 +1,15 @@
+// ModSystemText.dll of the guide "Adding a system": names and infocards.
+
+LANGUAGE 9, 1
+
+STRINGTABLE
+BEGIN
+    1 "Halden"
+    2 "A small system between New York and Texas. It has one planet and no stations."
+    3 "Halden Jump Gate"
+    4 "New York Jump Gate"
+    5 "Planet Arlen"
+    6 "A world of deep oceans. Nobody has built a settlement there."
+    7 "Arlen Rock Field"
+    8 "Rock from the time when the planet formed. The clearing in the middle has no asteroids."
+END
