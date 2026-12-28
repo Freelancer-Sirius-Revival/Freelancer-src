@@ -1,0 +1,16 @@
+// ModBaseText.dll of the guide "Adding a base": names, infocard, rumour and news.
+
+LANGUAGE 9, 1
+
+STRINGTABLE
+BEGIN
+    1 "Merrow Station"
+    2 "A supply station on the way to Planet Manhattan. Traders fill their tanks here and buy food and water for the crew."
+    3 "Tom Hale"
+    4 "Peter Voss"
+    5 "Martin Reed"
+    6 "Clara Finch"
+    7 "The station sells more water than fuel. Most pilots who dock here are miners, and dust makes them thirsty."
+    8 "Merrow Station Open for Traders"
+    9 "Merrow Station has opened its docks. It sells water, food and equipment, and it pays well for consumer goods."
+END
