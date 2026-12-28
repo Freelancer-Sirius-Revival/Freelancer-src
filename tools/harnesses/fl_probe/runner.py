@@ -942,9 +942,9 @@ def probe_settings(multiplayer: bool) -> list[str]:
 
 def run_profile(lines: list[str], multiplayer: bool) -> dict[str, Any]:
     """Where a run's game keeps its files, from the settings lines (later lines win): `user_dir`
-    (None: the owner's documents folder, or the probe's multiplayer folders), `user_folder` and
-    `spew_file` (the log in the local application data folder), `fresh` (the runner's default
-    folder in the staging folder, emptied per run) and `isolated` (nothing shared with a run of
+    (None: the probe's multiplayer folders), `redirect` (the folder that the probe answers in place
+    of the owner's, None without a need for one), `user_folder` and `spew_file` (the log in the local
+    application data folder), `fresh` (emptied per run) and `isolated` (nothing shared with a run of
     another working copy)."""
     values: dict[tuple[str, str], str] = {}
     for spec in lines:
@@ -954,10 +954,17 @@ def run_profile(lines: list[str], multiplayer: bool) -> dict[str, Any]:
     documents = values.get(("paths", "documents_folder")) or "My Games"
     spew_file = values.get(("log", "spew_file")) or "FLSpew.txt"
     beside = values.get(("paths", "folders_beside_game"), "").lower() in ("true", "1", "yes")
-    user_dir = STAGING_DIR / documents / user_folder if beside and not multiplayer else None
-    return {"user_dir": user_dir, "user_folder": user_folder, "spew_file": spew_file,
-            "fresh": user_dir is not None and documents == "My Games" and user_folder == "Freelancer",
-            "isolated": spew_file.lower() != "flspew.txt" and (multiplayer or user_dir is not None)}
+    redirect = None if beside or multiplayer else SP_USER_DIR
+    if multiplayer:
+        user_dir = None
+    elif beside:
+        user_dir = STAGING_DIR / documents / user_folder
+    else:
+        user_dir = SP_USER_DIR / "Documents" / documents / user_folder
+    return {"user_dir": user_dir, "redirect": redirect, "user_folder": user_folder, "spew_file": spew_file,
+            "fresh": redirect is not None
+                     or (user_dir is not None and documents == "My Games" and user_folder == "Freelancer"),
+            "isolated": spew_file.lower() != "flspew.txt"}
 
 
 def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_lines: list[tuple[str, str]],
@@ -2167,6 +2174,8 @@ MP_ACCOUNT_SEED = "fl_probe_mp_account"
 # Per-user folders of the two processes; created before and removed after every run.
 MP_SERVER_USER_DIR = STAGING_DIR / "fl_probe_mp_server"
 MP_CLIENT_USER_DIR = STAGING_DIR / "fl_probe_mp_client"
+# User folders of a single-player run without [Paths] folders_beside_game.
+SP_USER_DIR = STAGING_DIR / "fl_probe_sp_user"
 # Seconds the server gets after the client's max_seconds before its own watchdog closes it.
 MP_SERVER_EXTRA_SECONDS = 120.0
 MP_SERVER_READY_TIMEOUT = 180.0
@@ -3300,7 +3309,8 @@ def _run_scenario(
     settings_dst = [(STAGING_DIR / "bin" / name).resolve() for name in settings_file_names(ini_lines)]
     # The runner's settings file isolates the run from other working copies: its own spew file
     # name and, in single player, the user folder in the staging folder (run_profile). A scenario
-    # that brings its own settings file (exe_file) gets neither and runs under the machine lock.
+    # that brings its own settings file (exe_file) gets neither: the probe redirects its user folder,
+    # and it runs under the machine lock, because its log is the FLSpew.txt of all runs.
     own_settings_file = any(dst in settings_dst for _, dst in exe_staged)
     base_lines = [] if own_settings_file else probe_settings(multiplayer)
     stage_files += resolve_settings_file(base_lines + parsed["settings_lines"], list(settings or []), ini_lines,
@@ -3499,6 +3509,8 @@ def _run_scenario(
             raise ValueError(f"[{role}_step_N] needs a multiplayer scenario (the runner's server).")
         if player_checks[role] and not parsed["player_steps"][role]:
             raise ValueError(f"`{role}.` checks need [{role}_step_N] sections")
+    if profile["redirect"] is not None:
+        env["FL_PROBE_USER_DIR"] = str(profile["redirect"])
     if multiplayer:
         account_name, account_sig = mp_account()
         env["FL_PROBE_ROLE"] = "client"

@@ -54,7 +54,7 @@ The runner lists other `freelancer.exe` and `FLServer.exe` processes (`other_gam
 Every command that builds, stages or starts the game takes a lock, so several working copies can test on one machine:
 
 - The tree lock (`tools/harnesses/.staging/.probe.lock`): one run at a time in a working copy. A pass takes it for each scenario.
-- The machine lock (`%LOCALAPPDATA%\fl_probe\machine.lock`, or the file in `FL_PROBE_MACHINE_LOCK`): one scenario at a time that starts a server or that brings its own settings file (`exe_file`), because the port and your Freelancer folders exist once.
+- The machine lock (`%LOCALAPPDATA%\fl_probe\machine.lock`, or the file in `FL_PROBE_MACHINE_LOCK`): one scenario at a time that starts a server or that brings its own settings file (`exe_file`), because the port and `%LOCALAPPDATA%\Freelancer\FLSpew.txt` exist once.
 - Other single-player runs of different working copies run at the same time. Their saves and `PerfOptions.ini` are in `.staging/My Games/Freelancer`, their log file has its own name in `%LOCALAPPDATA%\Freelancer`.
 
 A run that finds a lock taken names the holder and waits up to 30 minutes (`--lock-wait <minutes>`, `FL_PROBE_LOCK_WAIT`), then fails. A pass does not count the time (`lock_wait_s`). The system frees the lock when its process ends; the next run then ends game processes that a stopped run left.
