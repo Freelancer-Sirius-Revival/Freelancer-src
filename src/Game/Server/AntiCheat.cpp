@@ -46,6 +46,7 @@ namespace
     constexpr double NO_PAYMENT_TIME = -1.0e9;
     constexpr int REPORT_HIT_INTERVAL = 100;
     constexpr float REPAIR_HEALTH_TOLERANCE = 0.001f;
+    constexpr float REPORTED_HEALTH_TOLERANCE = 0.01f;
     constexpr int MAX_REPORTED_ITEM_CHARS = 400;
     constexpr double RATE_GRACE_SECONDS = 1.0;
 
@@ -1006,6 +1007,14 @@ bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID)
         return true;
     ReportImpossible(sessionID, "trade_item", "%d of item %s", item.Count, FormatLogID((unsigned int)item.ArchID));
     return false;
+}
+
+void ObserveTradeHealth(GameClientID sessionID, EquipDesc const& item, float knownHealth)
+{
+    if (item.Health <= knownHealth + REPORTED_HEALTH_TOLERANCE)
+        return;
+    ReportObserved(sessionID, "trade_health", "item %s with health %.3f, the server has %.3f",
+                   FormatLogID((unsigned int)item.ArchID), (double)item.Health, (double)knownHealth);
 }
 
 bool AcceptHail(WorldObjectID shipID)

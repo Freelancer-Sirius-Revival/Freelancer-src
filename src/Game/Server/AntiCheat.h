@@ -2,9 +2,10 @@
 // docs/security.md). They do nothing in single player.
 //
 // Three kinds of findings are logged: "impossible", a report that a client without changes cannot
-// send and that is ignored; "measured", a rate, distance or speed above that of the server by
-// more than a set percentage; "observed", which is only logged. The first hit of a test in a
-// session is logged and then every 100th, with a limit of lines per second.
+// send and that is ignored or gets the value of the server; "measured", a rate, distance or speed
+// above that of the server by more than a set percentage; "observed", which is only logged. The
+// first hit of a test in a session is logged and then every 100th, with a limit of lines per
+// second.
 //
 // The cash functions compute the amount of a purchase and a sale on the server, hold the payment
 // of a sale until the item is removed, and limit the cash after the purchase of a ship.
@@ -65,6 +66,8 @@ UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID);
 bool AcceptStopTradeRequest(GameClientID sessionID);
 // An item for the offer of the sender or back from it. Only for a count above 0.
 bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID);
+// Logged when an offered item is reported with more health than knownHealth, that of the server.
+void ObserveTradeHealth(GameClientID sessionID, EquipDesc const& item, float knownHealth);
 
 // Only for the ship of the sender.
 bool AcceptHail(WorldObjectID shipID);

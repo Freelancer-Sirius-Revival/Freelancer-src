@@ -1226,8 +1226,23 @@ namespace
         return offer.GetMoneyOffered() <= (unsigned long)player.GetCash();
     }
 
-    // Whether the player still has everything in the offer.
-    bool HasOfferedItems(PlayerSlot const& player, std::list<EquipDesc> const& items)
+    // The item of the list with the id and the archetype of wanted. Without one an item of the same
+    // archetype. null when the count is too small, or for mission items and mounted equipment.
+    EquipDesc const* FindTradeItem(EquipDescList const& list, EquipDesc const& wanted)
+    {
+        EquipDesc const* found = list.FindEquipmentItem(wanted.ID);
+        bool const fits = found != nullptr && found->ArchID == wanted.ArchID && !found->Mission &&
+                          (!found->Equipped || ArchIsCombinable(found->ArchID)) && found->Count >= wanted.Count;
+        if (!fits)
+            found = list.FindMatchingCargo(wanted.ArchID, wanted.Count, wanted.Health);
+        // FindMatchingCargo compares the count only for goods that can be stacked.
+        return found != nullptr && found->Count >= wanted.Count ? found : nullptr;
+    }
+
+    // Finds the items of the offer among those of the player. false when one of them is gone.
+    // outItems gets the ids and healths of the player's items and the counts of the offer.
+    bool FindOfferedItems(PlayerSlot const& player, std::list<EquipDesc> const& items,
+                          std::vector<EquipDesc>& outItems)
     {
         EquipDescList cargo(player.GetEquipment());
         for (EquipDesc const& item : items)
@@ -1235,11 +1250,15 @@ namespace
             // The sum of the offered counts can overflow.
             if (item.Count <= 0)
                 return false;
-            // FindMatchingCargo compares the count only for goods that can be stacked.
-            EquipDesc const* const hit = cargo.FindMatchingCargo(item.ArchID, item.Count, item.Health);
-            if (hit == nullptr || hit->Count < item.Count)
+            EquipDesc const* const found = FindTradeItem(cargo, item);
+            if (found == nullptr)
                 return false;
-            cargo.RemoveEquipmentItem(hit->ID, item.Count);
+            // Another gun of the same type can have another health than the partner has seen.
+            if (found->ID != item.ID && !ArchIsCombinable(item.ArchID))
+                return false;
+            outItems.push_back(*found);
+            outItems.back().Count = item.Count;
+            cargo.RemoveEquipmentItem(found->ID, item.Count);
         }
         return true;
     }
@@ -1257,11 +1276,12 @@ namespace
         return true;
     }
 
-    void MoveOfferedItems(PlayerSlot& from, PlayerSlot& to, std::list<EquipDesc> const& items)
+    // items is the result of FindOfferedItems for from.
+    void MoveOfferedItems(PlayerSlot& from, PlayerSlot& to, std::vector<EquipDesc> const& items)
     {
         for (EquipDesc const& item : items)
         {
-            from.RemoveCargo(item.ArchID, item.Count, item.Health, true);
+            from.RemoveEquipment(item.ID, item.Count, true);
             to.AddEquipment(item.ArchID, EquipDesc::CARGO_BAY_HP_NAME, item.Count, item.Health,
                             /*equipped*/false, /*bMission*/false, /*bNotify*/true);
         }
@@ -1299,9 +1319,10 @@ void IServerImpl::AcceptTrade(GameClientID sessionID, bool accepted)
     CSrvGameObject* const partnerObj = Server_LookupGameObject(partner.ShipObjectID);
     AntiCheat::MeasureTradeDistance(sessionID, ownObj, partnerObj);
 
-    std::list<EquipDesc> const& ownItems = offer->GetList().GetItems();
-    std::list<EquipDesc> const& partnerItems = partnerOffer->GetList().GetItems();
-    if (!HasOfferedItems(own, ownItems) || !HasOfferedItems(partner, partnerItems))
+    std::vector<EquipDesc> ownItems;
+    std::vector<EquipDesc> partnerItems;
+    if (!FindOfferedItems(own, offer->GetList().GetItems(), ownItems) ||
+        !FindOfferedItems(partner, partnerOffer->GetList().GetItems(), partnerItems))
     {
         TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
@@ -1375,6 +1396,25 @@ namespace
         offer->SetAccepted(false);
         return offer;
     }
+
+    // The item with the id and the health of the player's own one. Items that are in the offer
+    // already do not count. An item that the player does not have stays as it is, and the trade
+    // fails at the end.
+    EquipDesc WithKnownHealth(EquipDesc const& item, CPlayerTradeOffer& offer, GameClientID sessionID)
+    {
+        EquipDescList cargo(g_Players[sessionID].GetEquipment());
+        for (EquipDesc const& offered : offer.GetList().GetItems())
+            cargo.RemoveEquipmentItem(offered.ID, offered.Count);
+
+        EquipDesc result = item;
+        EquipDesc const* const known = FindTradeItem(cargo, item);
+        if (known == nullptr)
+            return result;
+        result.ID = known->ID;
+        result.Health = known->Health;
+        AntiCheat::ObserveTradeHealth(sessionID, item, known->Health);
+        return result;
+    }
 } // namespace
 
 // Takes back both acceptances.
@@ -1390,18 +1430,19 @@ void IServerImpl::SetTradeMoney(GameClientID sessionID, unsigned long money)
         offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, money);
 }
 
-// Takes back both acceptances.
+// Takes back both acceptances. The health in the offer is that of the player's own item.
 // Retail: 0x06cf20e0
 void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
     if (!AntiCheat::AcceptTradeItem(equip, sessionID)) return;
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
-    offer->GetList().AddEquipmentItem(equip, ArchIsCombinable(equip.ArchID));
+    EquipDesc const item = WithKnownHealth(equip, *offer, sessionID);
+    offer->GetList().AddEquipmentItem(item, ArchIsCombinable(item.ArchID));
     g_ClientInterface->SendCommonPlayerTradeAddTradeEquip(
-        sessionID, g_Players[sessionID].ShipObjectID, equip);
+        sessionID, g_Players[sessionID].ShipObjectID, item);
     g_ClientInterface->SendCommonPlayerTradeAddTradeEquip(
-        offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, equip);
+        offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, item);
 }
 
 // Takes back both acceptances, also when the item is not in the offer.
@@ -1412,7 +1453,7 @@ void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
     EquipDescList& list = offer->GetList();
-    EquipDesc const* const hit = list.FindMatchingCargo(equip.ArchID, equip.Count, equip.Health);
+    EquipDesc const* const hit = FindTradeItem(list, equip);
     if (hit != nullptr)
         list.RemoveEquipmentItem(hit->ID, equip.Count);
     g_ClientInterface->SendCommonPlayerTradeDelTradeEquip(
