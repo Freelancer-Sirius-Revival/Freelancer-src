@@ -114,6 +114,14 @@ void __cdecl ResetFormationState(CContentShipBase const* ship)
     pub::AI::UpdateFormationState(ship->SpaceObjID, leaderID, offset);
 }
 
+void LeaveFormation(CContentShipBase* ship)
+{
+    if (ship->GetFormationID() == NO_FORMATION_ID)
+        return;
+    CancelDockingBehindLeader(ship, ship->GetFormationID());
+    ship->SetFormation(NO_FORMATION_ID, 0, nullptr);
+}
+
 // When the leader leaves, the formation ends.
 // Retail: 0x06f67090
 void __cdecl RemoveFromFormation(CContentShipBase* ship)
@@ -123,16 +131,9 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
     {
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, formationID);
-        for (int index = 0; index < (int)members.size(); ++index)
+        for (CContentShipBase* member : members)
         {
-            CContentShipBase const* member = members[index];
-            WorldObjectID memberID = member->SpaceObjID;
-            CContentShipBase* live = member->GetSystem()->FindShip(memberID);
-            if (live != nullptr && live->GetFormationID() != NO_FORMATION_ID)
-            {
-                CancelDockingBehindLeader(live, live->GetFormationID());
-                live->SetFormation(NO_FORMATION_ID, 0, nullptr);
-            }
+            LeaveFormation(member);
             ResetFormationState(member);
         }
         return;
@@ -327,14 +328,7 @@ namespace
         {
             CollectFormationMembers(&joining, ship->GetFormationID());
             for (CContentShipBase* joiningShip : joining)
-            {
-                CContentShipBase* member =
-                    joiningShip->GetSystem()->FindShip(joiningShip->SpaceObjID);
-                if (member == nullptr || member->GetFormationID() == NO_FORMATION_ID)
-                    continue;
-                CancelDockingBehindLeader(member, member->GetFormationID());
-                member->SetFormation(NO_FORMATION_ID, 0, nullptr);
-            }
+                LeaveFormation(joiningShip);
             // The leader takes the first free slot.
             std::partition(joining.begin(), joining.end(),
                            [ship](CContentShipBase* joiningShip) { return joiningShip == ship; });

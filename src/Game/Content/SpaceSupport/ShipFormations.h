@@ -29,6 +29,10 @@ CContentShipBase* __cdecl FindFormationLeader(ShipFormationID formationID);
 // Tells the AI of the ship whether it leads or follows, and where.
 void __cdecl ResetFormationState(CContentShipBase const* ship);
 
+// Also cancels a docking behind the leader, but does not tell the AI of the ship. Nothing
+// happens to a ship without a formation.
+void LeaveFormation(CContentShipBase* ship);
+
 // The formation ends when its leader leaves.
 void __cdecl RemoveFromFormation(CContentShipBase* ship);
 

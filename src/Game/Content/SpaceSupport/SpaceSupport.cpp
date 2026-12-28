@@ -224,13 +224,7 @@ namespace
         if (npcWingmen.empty())
         {
             for (CContentShipBase* playerWingman : playerWingmen)
-            {
-                CContentShipBase* wingman = playerWingman->GetSystem()->FindShip(playerWingman->SpaceObjID);
-                if (wingman == nullptr || wingman->GetFormationID() == NO_FORMATION_ID)
-                    continue;
-                CancelDockingBehindLeader(wingman, wingman->GetFormationID());
-                wingman->SetFormation(NO_FORMATION_ID, 0, nullptr);
-            }
+                LeaveFormation(playerWingman);
             return false;
         }
 
@@ -620,11 +614,7 @@ namespace
         // The ship can be gone already.
         if (ship != nullptr)
         {
-            if (ship->GetFormationID() != NO_FORMATION_ID)
-            {
-                CancelDockingBehindLeader(ship, ship->GetFormationID());
-                ship->SetFormation(NO_FORMATION_ID, 0, nullptr);
-            }
+            LeaveFormation(ship);
             ResetFormationState(ship);
         }
         if (!pub::SinglePlayer())
