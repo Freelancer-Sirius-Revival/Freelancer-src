@@ -71,3 +71,8 @@ inline bool RmIsEnterEvent(CSMEventData const* event)
 {
     return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER;
 }
+
+inline bool RmIsExitEvent(CSMEventData const* event)
+{
+    return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_EXIT;
+}

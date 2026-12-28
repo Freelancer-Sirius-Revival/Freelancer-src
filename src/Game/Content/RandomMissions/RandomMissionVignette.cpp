@@ -85,28 +85,21 @@ namespace
     DecompExtended::Registration s_RandomMissionVignetteKeysRegistration(
         RANDOM_MISSION_VIGNETTE_KEYS);
 
-    // Every kind of trigger gets a cookie of its own.
-    unsigned int s_RmVignetteNextCookie = 0;
-
-    unsigned int RmNextVignetteCookie()
+    // Says which trigger has fired.
+    enum RmTriggerCookie : unsigned int
     {
-        return s_RmVignetteNextCookie++;
-    }
-
-    struct RmVignetteEntryCookies
-    {
-        unsigned int LeaveArea;
-        unsigned int ReenterArea;
-        unsigned int Countdown;
+        RM_COOKIE_LEAVE_AREA,
+        RM_COOKIE_REENTER_AREA,
+        RM_COOKIE_COUNTDOWN,
+        RM_COOKIE_TARGET_FAR,
+        RM_COOKIE_TARGET_NEAR,
+        RM_COOKIE_TARGET_NEXT_GROUP,
+        RM_COOKIE_TARGET_DONE,
+        RM_COOKIE_SOLAR_SPAWN,
+        RM_COOKIE_MAIN_FAR,
+        RM_COOKIE_SHIP_SPAWN,
+        RM_COOKIE_MAIN_NEXT_GROUP,
     };
-
-    RmVignetteEntryCookies const& GetRmVignetteEntryCookies()
-    {
-        static RmVignetteEntryCookies const cookies = {RmNextVignetteCookie(),
-                                                        RmNextVignetteCookie(),
-                                                        RmNextVignetteCookie()};
-        return cookies;
-    }
 
     using pub::Controller::Message;
 
@@ -566,49 +559,45 @@ void CRmVignetteMachine::SendDropLoot(CRmLootRecord const* record)
 // Retail: 0x06f8c460
 bool CRmVignetteMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
-    GetRmVignetteEntryCookies();
     if (state < 0)
         return HandleAnyState(event);
 
-    if (state == RM_STATE_IDLE)
+    switch (state)
     {
+    case RM_STATE_IDLE:
         OnIdle(event, state);
         return false;
-    }
-    if (state == RM_STATE_WAIT_START)
-    {
+    case RM_STATE_WAIT_START:
         OnWaitStart(event, state);
         return false;
-    }
-    if (state == RM_STATE_STARTED)
-    {
+    case RM_STATE_STARTED:
         OnStarted(event, state);
         return false;
-    }
-    if (state == RM_STATE_START)
+    case RM_STATE_START:
         return HandleStart(event);
-    if (state == RM_STATE_PRE_BATTLE)
+    case RM_STATE_PRE_BATTLE:
         return HandlePreBattle(event);
-    if (state == RM_STATE_TARGET_BATTLE)
+    case RM_STATE_TARGET_BATTLE:
         return HandleTargetBattle(event);
-    if (state == RM_STATE_APPROACH_MAIN)
+    case RM_STATE_APPROACH_MAIN:
         return HandleApproachMain(event);
-    if (state == RM_STATE_MAIN_BATTLE)
+    case RM_STATE_MAIN_BATTLE:
         return HandleMainBattle(event);
-    if (state == RM_STATE_CRITICAL_LOOT)
+    case RM_STATE_CRITICAL_LOOT:
         return HandleCriticalLoot(event);
-    if (state == RM_STATE_SUCCEEDED)
+    case RM_STATE_SUCCEEDED:
         return HandleSucceeded(event);
-    if (state == RM_STATE_FAILED)
+    case RM_STATE_FAILED:
         return HandleFailed(event);
-    if (state == RM_STATE_DONE)
+    case RM_STATE_DONE:
         return HandleDone(event);
-    return false;
+    default:
+        return false;
+    }
 }
 
 bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 {
-    RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
 
     if (IsRmControllerEvent(event, Message::HEARTBEAT))
     {
@@ -696,19 +685,19 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, cookies.LeaveArea))
+    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, RM_COOKIE_LEAVE_AREA))
     {
-        OnLeftCombatArea(fired, cookies.ReenterArea, cookies.Countdown);
+        OnLeftCombatArea(fired);
         return true;
     }
 
-    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, cookies.ReenterArea))
+    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, RM_COOKIE_REENTER_AREA))
     {
-        OnReenteredCombatArea(fired, cookies.LeaveArea);
+        OnReenteredCombatArea(fired);
         return true;
     }
 
-    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, cookies.Countdown))
+    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, RM_COOKIE_COUNTDOWN))
     {
         OnReturnCountdownOver(fired);
         return true;
@@ -792,8 +781,7 @@ void CRmVignetteMachine::OnPlayerShipDestroyed(ObjectDestroyedMessage const* des
 }
 
 // Starts the countdown and the trigger for the way back.
-void CRmVignetteMachine::OnLeftCombatArea(CRmTriggerFiredMessage const* fired,
-                                          unsigned int reenterCookie, unsigned int countdownCookie)
+void CRmVignetteMachine::OnLeftCombatArea(CRmTriggerFiredMessage const* fired)
 {
     m_LeftAreaTime = (float)GetContentGameTime();
     m_VignetteOffer->General.SendConversations(
@@ -807,23 +795,22 @@ void CRmVignetteMachine::OnLeftCombatArea(CRmTriggerFiredMessage const* fired,
     countdown->SetCountdown((int)GetRmReturnToBattleTime(), systemID, IDS_TIP_MISSION_WAYPOINT,
                             m_Position);
     InsertObjective(RM_OBJ_RETURN_TO_BATTLE, countdown, m_ActiveObjectives.begin());
-    AddMachine(new CRmProximityTrigger(reenterCookie, GetID(),
+    AddMachine(new CRmProximityTrigger(RM_COOKIE_REENTER_AREA, GetID(),
                                        m_VignetteOffer->MissionSystem->GetSystemID(), m_Position,
                                        m_AreaRadius - s_RmCombatAreaMargin, GetMissionPlayers()));
-    AddMachine(new CRmTimerTrigger(countdownCookie, GetID(), GetRmReturnToBattleTime()));
+    AddMachine(new CRmTimerTrigger(RM_COOKIE_COUNTDOWN, GetID(), GetRmReturnToBattleTime()));
     CStateMachineMessage tick(RM_MSG_COUNTDOWN_TICK);
     SendDelayedMessageToMe(&tick, s_RmReturnToBattleTick, SMMS_BROADCAST, 0);
 }
 
 // Ends the countdown and starts to watch for the next leave.
-void CRmVignetteMachine::OnReenteredCombatArea(CRmTriggerFiredMessage const* fired,
-                                               unsigned int leaveCookie)
+void CRmVignetteMachine::OnReenteredCombatArea(CRmTriggerFiredMessage const* fired)
 {
     m_VignetteOffer->General.SendConversations(
         RM_COMM_REENTERED_COMBAT_AREA, this, FindContentPlayerStateByShip((WorldObjectID)fired->Activator));
     SendPlaceholderObjectives();
     DeleteCountdown();
-    WatchLeave(leaveCookie, m_Position);
+    WatchLeave(RM_COOKIE_LEAVE_AREA, m_Position);
     m_LeftAreaTime = -1.0f;
 }
 
@@ -911,19 +898,17 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
 
 bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
 {
-    static unsigned int const cookieTargetFar = RmNextVignetteCookie();
-    static unsigned int const cookieTargetNear = RmNextVignetteCookie();
 
     if (RmIsEnterEvent(event))
     {
         m_Position = m_VignetteOffer->TargetShips.Position;
-        WatchApproach(cookieTargetNear, m_VignetteOffer->TargetShips.Position, s_RmShipSpawnRange);
-        WatchApproach(cookieTargetFar, m_VignetteOffer->TargetShips.Position, RM_AREA_RANGE);
+        WatchApproach(RM_COOKIE_TARGET_NEAR, m_VignetteOffer->TargetShips.Position, s_RmShipSpawnRange);
+        WatchApproach(RM_COOKIE_TARGET_FAR, m_VignetteOffer->TargetShips.Position, RM_AREA_RANGE);
         return true;
     }
 
     // No other ships appear around the battle from now on.
-    if (TakeFiredTrigger(event, cookieTargetFar) != nullptr)
+    if (TakeFiredTrigger(event, RM_COOKIE_TARGET_FAR) != nullptr)
     {
         Vector const& target = m_VignetteOffer->TargetShips.Position;
         SpacePopAddExclusionSphere(m_VignetteOffer->MissionSystem->GetSystemID(), target.x,
@@ -932,7 +917,7 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
         return true;
     }
 
-    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, cookieTargetNear))
+    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, RM_COOKIE_TARGET_NEAR))
     {
         m_VignetteOffer->General.SendConversations(
             RM_COMM_PRE_BATTLE_SPAWN_RANGE, this, FindContentPlayerStateByShip((WorldObjectID)fired->Activator));
@@ -945,19 +930,16 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
 
 bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
 {
-    static unsigned int const cookieNextGroup = RmNextVignetteCookie();
-    static unsigned int const cookieTargetDone = RmNextVignetteCookie();
-    RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
     CRmVignetteOffer* const vignette = m_VignetteOffer.Get();
 
     // Spawns the first group and starts the timers of the delayed ones.
     if (RmIsEnterEvent(event))
     {
-        WatchLeave(cookies.LeaveArea, vignette->TargetShips.Position);
+        WatchLeave(RM_COOKIE_LEAVE_AREA, vignette->TargetShips.Position);
         std::vector<RmShipGroup> const& groups = vignette->TargetShips.Groups;
         if (!groups.empty())
         {
-            SpawnGroupWithTriggers(groups.front().Serial, &vignette->TargetShips, cookieNextGroup);
+            SpawnGroupWithTriggers(groups.front().Serial, &vignette->TargetShips, RM_COOKIE_TARGET_NEXT_GROUP);
             for (std::vector<RmShipGroup>::iterator it = m_VignetteOffer->TargetShips.Groups.begin() + 1;
                  it != m_VignetteOffer->TargetShips.Groups.end(); ++it)
             {
@@ -972,17 +954,17 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         if (mode == RM_END_TIMER)
         {
             AddAndRecordStateMachine(new CRmTimerTrigger(
-                cookieTargetDone, GetID(),
+                RM_COOKIE_TARGET_DONE, GetID(),
                 (float)m_VignetteOffer->TargetShips.EndTriggerParam));
         }
         else if (mode == RM_END_SHIP_COUNT)
         {
-            AddAndRecordStateMachine(new CRmShipCountTrigger(cookieTargetDone, GetID(), &m_Ships->Records,
+            AddAndRecordStateMachine(new CRmShipCountTrigger(RM_COOKIE_TARGET_DONE, GetID(), &m_Ships->Records,
                                                     m_VignetteOffer->TargetShips.EndTriggerParam));
         }
         else if (mode == RM_END_SHIP_HEALTH)
         {
-            AddAndRecordStateMachine(new CRmShipHealthTrigger(cookieTargetDone, GetID(),
+            AddAndRecordStateMachine(new CRmShipHealthTrigger(RM_COOKIE_TARGET_DONE, GetID(),
                                                      &m_Ships->Records,
                                                      m_VignetteOffer->TargetShips.EndTriggerParam,
                                                      RM_SHIP_KIND_BIG));
@@ -990,24 +972,24 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         return true;
     }
 
-    if (TakeFiredTrigger(event, cookieTargetDone) != nullptr)
+    if (TakeFiredTrigger(event, RM_COOKIE_TARGET_DONE) != nullptr)
     {
         OnTargetBattleOver();
         return true;
     }
 
-    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, cookieNextGroup))
+    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, RM_COOKIE_TARGET_NEXT_GROUP))
     {
         if (!RmHasUnspawnedGroup(m_VignetteOffer->TargetShips.Groups) && !HasTargetObjectives())
             return true;
-        SpawnGroupWithTriggers(fired->Activator, &m_VignetteOffer->TargetShips, cookieNextGroup);
+        SpawnGroupWithTriggers(fired->Activator, &m_VignetteOffer->TargetShips, RM_COOKIE_TARGET_NEXT_GROUP);
         return true;
     }
 
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SPAWN_GROUP))
     {
         SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->Cookie,
-                               &m_VignetteOffer->TargetShips, cookieNextGroup);
+                               &m_VignetteOffer->TargetShips, RM_COOKIE_TARGET_NEXT_GROUP);
         return true;
     }
 
@@ -1035,7 +1017,7 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         return true;
     }
 
-    if (event->GetEventType() >= SMET_CONTROLLER || event->GetEventType() != SMET_EXIT)
+    if (!RmIsExitEvent(event))
         return false;
 
     if (m_PendingState != RM_STATE_APPROACH_MAIN)
@@ -1105,10 +1087,6 @@ void CRmVignetteMachine::SendShipsToMainBattle()
 
 bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
 {
-    static unsigned int const cookieSolarSpawn = RmNextVignetteCookie();
-    static unsigned int const cookieMainFar = RmNextVignetteCookie();
-    static unsigned int const cookieShipSpawn = RmNextVignetteCookie();
-    RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
 
     // The markers of the target battle move to the main battle.
     if (RmIsEnterEvent(event))
@@ -1134,9 +1112,9 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         }
         m_Position = center;
         if (m_VignetteOffer->TargetShips.Active)
-            WatchLeave(cookies.LeaveArea, *RmMainBattleCenter(m_VignetteOffer.Get()));
-        WatchApproach(cookieSolarSpawn, *RmMainBattleCenter(m_VignetteOffer.Get()), s_RmSolarSpawnRange);
-        WatchApproach(cookieMainFar, *RmMainBattleCenter(m_VignetteOffer.Get()), RM_AREA_RANGE);
+            WatchLeave(RM_COOKIE_LEAVE_AREA, *RmMainBattleCenter(m_VignetteOffer.Get()));
+        WatchApproach(RM_COOKIE_SOLAR_SPAWN, *RmMainBattleCenter(m_VignetteOffer.Get()), s_RmSolarSpawnRange);
+        WatchApproach(RM_COOKIE_MAIN_FAR, *RmMainBattleCenter(m_VignetteOffer.Get()), RM_AREA_RANGE);
         return true;
     }
 
@@ -1158,16 +1136,16 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         return true;
     }
 
-    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, cookieSolarSpawn))
+    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, RM_COOKIE_SOLAR_SPAWN))
     {
         m_VignetteOffer->General.SendConversations(RM_COMM_MAIN_BATTLE_SOLAR_SPAWN_RANGE, this,
                                                  FindContentPlayerStateByShip((WorldObjectID)fired->Activator));
         SpawnSolars(&m_VignetteOffer->Solars.Solars);
-        WatchApproach(cookieShipSpawn, *RmMainBattleCenter(m_VignetteOffer.Get()), s_RmShipSpawnRange);
+        WatchApproach(RM_COOKIE_SHIP_SPAWN, *RmMainBattleCenter(m_VignetteOffer.Get()), s_RmShipSpawnRange);
         return true;
     }
 
-    if (TakeFiredTrigger(event, cookieMainFar) != nullptr)
+    if (TakeFiredTrigger(event, RM_COOKIE_MAIN_FAR) != nullptr)
     {
         Vector const* center = RmMainBattleCenter(m_VignetteOffer.Get());
         SpacePopAddExclusionSphere(m_VignetteOffer->MissionSystem->GetSystemID(), center->x,
@@ -1176,7 +1154,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         return true;
     }
 
-    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, cookieShipSpawn))
+    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, RM_COOKIE_SHIP_SPAWN))
     {
         m_VignetteOffer->General.SendConversations(RM_COMM_MAIN_BATTLE_SHIP_SPAWN_RANGE, this,
                                                  FindContentPlayerStateByShip((WorldObjectID)fired->Activator));
@@ -1184,7 +1162,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         return true;
     }
 
-    if (event->IsSmEvent() && event->GetEventType() == SMET_EXIT)
+    if (RmIsExitEvent(event))
     {
         RemoveObjective(RM_OBJ_GUIDE_TO_MAIN_BATTLE);
         return true;
@@ -1243,7 +1221,7 @@ void CRmVignetteMachine::AddSolarObjective(RmSolarType type, RmObjectiveKey key)
 }
 
 // Marks the solar targets, spawns the first group and starts the timers of the delayed ones.
-void CRmVignetteMachine::StartMainBattle(unsigned int nextGroupCookie)
+void CRmVignetteMachine::StartMainBattle()
 {
     m_AreaRadius = s_RmCombatAreaRadius;
     AddSolarObjective(RM_SOLAR_DEFENSIVE, RM_OBJ_KILL_OTHER_SOLARS);
@@ -1251,7 +1229,7 @@ void CRmVignetteMachine::StartMainBattle(unsigned int nextGroupCookie)
 
     std::vector<RmShipGroup>& groups = m_VignetteOffer->Ships.Groups;
     if (!groups.empty() && groups.front().SpawnTriggerMode != RM_SPAWN_PHASE_DELAY)
-        SpawnGroupWithTriggers(groups.front().Serial, &m_VignetteOffer->Ships, nextGroupCookie);
+        SpawnGroupWithTriggers(groups.front().Serial, &m_VignetteOffer->Ships, RM_COOKIE_MAIN_NEXT_GROUP);
     for (RmShipGroup const& group : groups)
     {
         if (group.SpawnTriggerMode != RM_SPAWN_PHASE_DELAY)
@@ -1259,7 +1237,7 @@ void CRmVignetteMachine::StartMainBattle(unsigned int nextGroupCookie)
         CRmCookieMessage delayed(group.Serial);
         SendDelayedMessageToMe(&delayed, (float)group.SpawnTriggerParam, SMMS_SELF, 0);
     }
-    WatchLeave(GetRmVignetteEntryCookies().LeaveArea, *RmMainBattleCenter(m_VignetteOffer.Get()));
+    WatchLeave(RM_COOKIE_LEAVE_AREA, *RmMainBattleCenter(m_VignetteOffer.Get()));
 }
 
 // The last target solar of a type ends its objective.
@@ -1284,26 +1262,25 @@ void CRmVignetteMachine::OnMainBattleSolarDestroyed(WorldObjectID solarID)
 // Success needs every required group to have spawned.
 bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
 {
-    static unsigned int const cookieNextGroup = RmNextVignetteCookie();
 
-    if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
+    if (RmIsEnterEvent(event))
     {
-        StartMainBattle(cookieNextGroup);
+        StartMainBattle();
         return true;
     }
 
-    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, cookieNextGroup))
+    if (CRmTriggerFiredMessage const* fired = TakeFiredTrigger(event, RM_COOKIE_MAIN_NEXT_GROUP))
     {
         if (!RmHasUnspawnedGroup(m_VignetteOffer->Ships.Groups) && !HasTargetObjectives())
             return true;
-        SpawnGroupWithTriggers(fired->Activator, &m_VignetteOffer->Ships, cookieNextGroup);
+        SpawnGroupWithTriggers(fired->Activator, &m_VignetteOffer->Ships, RM_COOKIE_MAIN_NEXT_GROUP);
         return true;
     }
 
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SPAWN_GROUP))
     {
         SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->Cookie,
-                               &m_VignetteOffer->Ships, cookieNextGroup);
+                               &m_VignetteOffer->Ships, RM_COOKIE_MAIN_NEXT_GROUP);
         return true;
     }
 
@@ -1329,7 +1306,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
 // Docking does not fail the mission here: a return mission ends with it.
 bool CRmVignetteMachine::HandleCriticalLoot(CSMEventData const* event)
 {
-    if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
+    if (RmIsEnterEvent(event))
         return true;
     if (IsRmControllerEvent(event, Message::DOCK_EVENT))
         return true;
@@ -1537,8 +1514,7 @@ void CRmVignetteMachine::OnCriticalLootDropped(WorldObjectID lootID)
 
 bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
 {
-    RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
-    if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
+    if (RmIsEnterEvent(event))
     {
         m_VignetteOffer->General.SendConversations(RM_COMM_GLOBAL_SUCCESS, this, nullptr);
         CStateMachineMessage timeout(SMM_TIMEOUT);
@@ -1553,15 +1529,14 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
         SetState(RM_STATE_DONE);
         return true;
     }
-    if (TakeFiredTrigger(event, cookies.ReenterArea) != nullptr)
+    if (TakeFiredTrigger(event, RM_COOKIE_REENTER_AREA) != nullptr)
         return true;
     return false;
 }
 
 bool CRmVignetteMachine::HandleFailed(CSMEventData const* event)
 {
-    RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
-    if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
+    if (RmIsEnterEvent(event))
     {
         CStateMachineMessage timeout(SMM_TIMEOUT);
         SendDelayedMessageToMe(&timeout, END_WAIT_SECONDS, SMMS_SELF, 0);
@@ -1574,20 +1549,19 @@ bool CRmVignetteMachine::HandleFailed(CSMEventData const* event)
         SetState(RM_STATE_DONE);
         return true;
     }
-    if (TakeFiredTrigger(event, cookies.ReenterArea) != nullptr)
+    if (TakeFiredTrigger(event, RM_COOKIE_REENTER_AREA) != nullptr)
         return true;
     return false;
 }
 
 bool CRmVignetteMachine::HandleDone(CSMEventData const* event)
 {
-    RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
-    if (event->IsSmEvent() && event->GetEventType() == SMET_ENTER)
+    if (RmIsEnterEvent(event))
     {
         Shutdown();
         return true;
     }
-    if (TakeFiredTrigger(event, cookies.ReenterArea) != nullptr)
+    if (TakeFiredTrigger(event, RM_COOKIE_REENTER_AREA) != nullptr)
         return true;
     return false;
 }

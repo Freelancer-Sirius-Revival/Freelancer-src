@@ -455,9 +455,8 @@ private:
 
     void OnCriticalLootSpawned(WorldObjectID lootID);
     void OnPlayerShipDestroyed(ObjectDestroyedMessage const* destroyed);
-    void OnLeftCombatArea(CRmTriggerFiredMessage const* fired, unsigned int reenterCookie,
-                          unsigned int countdownCookie);
-    void OnReenteredCombatArea(CRmTriggerFiredMessage const* fired, unsigned int leaveCookie);
+    void OnLeftCombatArea(CRmTriggerFiredMessage const* fired);
+    void OnReenteredCombatArea(CRmTriggerFiredMessage const* fired);
     void OnReturnCountdownOver(CRmTriggerFiredMessage const* fired);
     void OnReturnCountdownTick();
     void OnTargetBattleOver();
@@ -472,7 +471,7 @@ private:
     void OnCriticalLootHolderDocked(CRmLootPlayerMessage const* docked);
     // Shows the objective when a target solar of this type is left.
     void AddSolarObjective(RmSolarType type, RmObjectiveKey key);
-    void StartMainBattle(unsigned int nextGroupCookie);
+    void StartMainBattle();
     void OnMainBattleSolarDestroyed(WorldObjectID solarID);
 
     // The area triggers use it, with a margin ([RandomMission] combat_area_margin). It is
