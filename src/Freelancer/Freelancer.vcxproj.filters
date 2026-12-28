@@ -567,6 +567,15 @@
     <ClCompile Include="Client\Common\Audio\ClientSoundArch.cpp">
       <Filter>Common\Audio</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Common\Audio\ClientSoundSource.cpp">
+      <Filter>Common\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Audio\ClientSoundMixer.cpp">
+      <Filter>Common\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\Audio\ClientThrusterSound.cpp">
+      <Filter>Common\Audio</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Common\Graphics\EngineLight.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
@@ -1404,6 +1413,9 @@
       <Filter>Space\Effects</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Audio\ClientSoundArch.h">
+      <Filter>Common\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\Audio\ClientSoundSource.h">
       <Filter>Common\Audio</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\EngineLight.h">
