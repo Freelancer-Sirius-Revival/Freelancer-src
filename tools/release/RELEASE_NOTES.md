@@ -2,69 +2,151 @@
 
 Changes since 1.2
 
-## Story missions
+## Highlights
 
-- **Lost mission offers.** When the game was closed while a story mission was offered, the story did not go on from the automatic save.
-  The offer now comes again after loading.
-- **Missions that got stuck:**
-  - Mission 3: when the pirates at the third buoy or the last enemy at the research station died at a certain moment.
-  - Mission 6: after a second false start before the race. The mission now fails, as intended. A false start shortly before the start
-    now stops the countdown.
-  - Mission 7: when the player was already near the fleet battle at the end of the conversation after the launch.
-- **Missions that failed without a mistake of the player:**
-  - Mission 2: when Ashcroft's escorts died within about 10 seconds.
-  - Mission 9: when the player met a patrol near the arch before the visit to the base of the Blood Dragons.
-  - Mission 10: when the time at a jump hole ran out during the jump.
-- **Smaller corrections:**
-  - Mission 10: an offer that was refused first leaves the bar when it is accepted.
-  - Mission 12: the message for the death of King or Juni names them. It said that the player had fled.
-  - Mission 13: King is protected at the Osiris from the start. Before, he could die there, and the mission went on without a message.
-
-## Other bugs of the original
-
-- **Radio messages in combat.** A message in combat ended a less important one and was then dropped itself. It now plays.
-- **Inventory during a fight.** Jettison and Trade Routes used another item than the selected one, or did nothing, when a part of the
-  ship was hit while the inventory was open.
-- **More sounds at the same time.** `DACOM.INI` limited the game to 24 sounds, whatever Options said. The limit is now 128.
-- The game also reads names that are misspelt in its original data. Five jump gates now have their infocard on the nav map, and eleven
-  zones have the space dust that their files name.
-- After an interrupted jump the next one fades to white again.
-
-## Bugs of 1.2
-
-- The key map in Options scrolls to the last command again.
-- Console: `system <system> <object>` places the ship at the object of the other system.
+- **Story missions.** Eleven bugs of the original are fixed. Most of them stopped a mission or let it fail without a
+  mistake of the player:
+  - When the game was closed while a story mission was offered, the story did not go on from the automatic save. The offer now comes
+    again.
+  - Missions 3, 6 and 7 could get stuck: after the fights at the third buoy and the research station, after a second false start of the
+    race, and at the fleet battle.
+  - Missions 2, 9 and 10 could fail when Ashcroft's escorts died early, when a patrol came near the arch, and when the time at a jump
+    hole ran out during the jump.
+  - Mission 13: King could die at the Osiris without a message.
+- **About 100 more bugs of the original fixed.** The most noticeable ones:
+  - A radio message in combat ended a less important one and was then dropped itself.
+  - The game played at most 24 sounds at the same time, whatever Options said. The limit is now 128.
+  - Jettison and Trade Routes used another item than the selected one when a part of the ship was hit while the inventory was open.
+  - Holes in surfaces with two sides, for example in the struts of shipyards and damaged stations, had black edges on the back.
+  - Options: Esc at the question about a new resolution kept that resolution, and no answer also undid all other changes of the page.
+    In the key map, CLEAR could move a key from one command to another.
+  - The nav map named the wrong sector for a waypoint in another system, and the map in the mission briefing ran at double speed.
+  - Dealers: a click could select another item than the one under the cursor.
+  - A double click on the icon in the title bar closed the game without a question.
+- **Bugs of 1.2 fixed:**
+  - NPCs that were neutral towards the attacker of a friend stayed out of the fight.
+  - The keys for the next and previous enemy did nothing in about half of the presses.
+  - Dealers showed a wrong speed for missiles, torpedoes and disruptors.
+  - No traffic came out of a trade lane beside the player.
+  - Docked traders and wingmen flew on without a launch.
+  - The ships that guide the player in missions 2, 6, 8 and 10 turned back to a point behind them.
+  - The leader of a group could not open the formation list in multiplayer.
+- **INI files on the website.** A new page lists the sections and keys of 83 data files with type, default and effect, and has a search.
+  Five guides show a first mod step by step: a gun, a ship, NPC patrols, a system and a base.
 
 ## Multiplayer
 
-Only the server needs these fixes.
-
-- Players who entered a system later saw hidden wrecks as whole ships, and wrecks and weapons platforms that were already destroyed.
-  Now all players see the same.
-- **Trades.** A modified client could take goods from the other player, duplicate guns and end the trade requests of others. The server
-  now refuses this. It also refuses answers to a bar offer that only another player sees, and hails in the name of other ships.
-- Pilots no longer stay silent because of a radio message at the same place in another system.
-- FLHook: the event for a destroyed base has the IDs of base and object in the right fields.
+- **Modified clients.** The server now refuses more of what a modified client can send: taking goods from the other player in a trade,
+  duplicating guns, entering a base without docking, making the ship invincible, carrying more than the hold allows, and messages that
+  crash the server or use up its memory.
+- Players who entered a system later saw destroyed wrecks and weapons platforms, and the server forgot the damage of stations that a
+  player could not see. Now all players see the same.
+- The protection after a launch or a jump lasts until the player's own client is ready.
+- During a jump, other players saw the ship at a wrong place for a moment.
+- An invitation into a group ends when the invited player leaves. The next player could join with it.
+- The server list shows the servers of the last logins first.
+- FLServer: a character that is deleted while its player is online no longer comes back. Two parts that wrote to the log at the same
+  moment could freeze the server. When FLServer cannot read a message of a player and disconnects them, the log names both.
 
 ## For mod makers
 
-- **Typing errors in INI files.** The log names every section and key that the game does not know, with file and line.
-  `[Log] warn_unknown_ini_names = false` turns this off.
-- A character on a base that no longer exists starts at its last base or at the home base of new characters. Before, it started at the
-  centre of the system, where its ship was destroyed.
-- A launch from a base without a dock crashed the game. The ship now starts beside the base.
-- Stations and goods with `hit_pts = 0` count as undamaged. Ships could not dock at such a station.
-- An unknown base in `mBases.ini` no longer takes the factions of all bases after it.
-- Dealers: goods with the price 0 no longer move the click to the wrong row, and long stats can be scrolled.
-- In multiplayer, a station with a shield keeps the shield off while its hull is at 0.
-- Goods whose nickname differs from that of their equipment: NPCs collect them, mounting them makes its sound, and FLHook no longer
-  refuses their sale.
-- Plugins: the exported variables of `constants.ini` in `Common.dll` are now fields of six structs, for example
-  `g_GameConsts.LootUnseenRadius`. A plugin that uses them has to be built again.
+- **Mistakes in mods have a line in the log,** with file, line and nickname: sections and keys that the game does not know, missing models,
+  system files and rooms, and unknown names of fuses, hardpoint types, pilots, factions, goods and rooms.
+  `[Log] warn_unknown_ini_names = false` turns off the lines for unknown sections and keys.
+- **Crashes fixed:** a missing ship model, a wrong `goto` of a jump gate, a base without a dock, an unknown `cruise_disrupt_effect`, long
+  names of factions and pilots, long tool tips and names of saves, damaged model and material files, and zeros in `AppGUID`.
+- A character on a base that no longer exists starts at its last base, not at the centre of the system.
+- Stations and goods with `hit_pts = 0` count as undamaged.
+- Goods whose nickname differs from that of their equipment work with NPCs, sounds and FLHook.
+- The material types `WireMaterial` and `ShadowMaterial`, texture animations with a negative `FPS` and wave files above 65,535 Hz work.
+- Plugins have to be built again: the variables of `constants.ini` in `Common.dll` are now fields of six structs, for example
+  `g_GameConsts.LootUnseenRadius`.
+
+`docs/retail_bugs_fixed.md` lists all fixed bugs of the original.
 
 ## For developers
 
-- IDs have their own types, for example for ships, bases, goods, factions and players. Mixing two kinds is a compile error.
-- The compiler checks the record of every mission controller message.
-- About 400 global variables are now local to a file or belong to an object. GunDll no longer uses `goto`.
-- Five new guides: economy and dealers, flight HUD, interface, saves and character files, sound and voice.
+| Source code without third-party libraries | 1.2 | 1.3 |
+|---|---|---|
+| Lines | 515,000 | 497,000 |
+| of these code, without comments and empty lines | 411,000 | 394,000 |
+| Functions with more than 100 lines | 162 | 60 |
+| Functions with five or more levels of nesting | 35 | 1 |
+| Text copies without a limit | 428 | 2 |
+| Variables shared between source files | 363 | 92 |
+| Places with `delete` | 219 | 103 |
+| Source files with more than 2,000 lines | 15 | 4 |
+
+All of the source code was read once more for this version. Three examples:
+
+IDs have their own types, for example for ships, bases, goods, factions and players. Mixing two kinds is a compile error:
+
+```cpp
+// 1.2
+virtual void ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health, bool mounted, unsigned int sessionID) = 0;
+// 1.3
+virtual void ReqAddItem(GameArchetypeID archID, const char* hardpoint, int count, float health, bool mounted, GameClientID sessionID) = 0;
+```
+
+Long functions are lists of named steps. A part of the options window, whose `Update` went from 132 lines to 36:
+
+```cpp
+// 1.2
+if (m_Anim < 1.0 && !m_InGame)
+{
+    if (!m_ClosingAnim)
+    {
+        m_Anim += dt * SLIDE_SPEED;
+        SlidePageColumn(buttons, texts, m_Anim);
+        if (m_Anim > 0.0)
+        {
+            if (m_CurPage == PREF_PAGE_KEY_MAP)
+            // ... 50 more lines
+// 1.3
+if (!m_InGame && m_ClosingAnim)
+{
+    dt = std::min<double>(dt, MAX_FLIP_STEP_SECONDS);
+    SlideClosed(dt);
+    if (m_Closed)
+        return;
+}
+else if (!m_InGame && m_Anim < 1.0)
+{
+    SlideOpen(dt);
+}
+```
+
+Functions return values and do not fill buffers of the caller. The parser for the page files of the menus:
+
+```cpp
+// 1.2
+UIWidgetEntry* UIPageDesc::ParseBoundsLine(char const* line, char const* type, char const* name)
+{
+    float left = 0.0f;
+    // ... top, right, bottom
+    int count = sscanf(line, "%s %s %f %f %f %f", type, name, &left, &top, &right, &bottom);
+    if (count != 6)
+        return nullptr;
+    UIWidgetEntry* entry = NewEntry(type, name, left, top, right, bottom);
+    UIPayloadBounds* payload = static_cast<UIPayloadBounds*>(TrackedNew(sizeof(UIPayloadBounds)));
+    entry->Payload = payload;
+    payload->Right = right;
+    payload->Bottom = bottom;
+    return entry;
+}
+// 1.3
+bool ParseBoundsLine(char const* line, UIWidgetEntry& entry)
+{
+    UIPayloadBounds payload = {};
+    int const count = sscanf(line, "%*s %*s %f %f %f %f", &entry.Left, &entry.Top,
+                             &payload.Right, &payload.Bottom);
+    entry.Payload = payload;
+    return count == 4;
+}
+```
+
+- A `std::unique_ptr` or a container deletes most objects, members have their initial value in the class, and copies of texts have a limit.
+- Code that existed several times is one function, and large source files are split by topic.
+- The test harness plays the original story missions, operates the menus and lets an original client play on the new server. It has 450
+  scenarios, 1.2 had 214. They run 76 % of the functions, which are 84 % of the code.
+- New guides: economy and dealers, flight HUD, interface, saves and character files, sound and voice.
