@@ -99,109 +99,92 @@ namespace
     constexpr float POSITIONAL_LIGHT_BASE_SCORE = 2.0f;
     constexpr float CONE_TEST_MIN_DIST_SQ = 1e-5f;
 
-    constexpr int NEAREST_LIGHT_CANDIDATES = 64;
     constexpr int MAX_APPLIED_LIGHTS = 4;
-    constexpr float NEAREST_LIGHT_RADIUS = 10000.0f;
-} // namespace
 
-// Retail: 0x005586f0
-bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
-                  float const* pos3, float /*Radius*/, float* outScore)
-{
-    if (light->Type == LIGHT_DIRECTIONAL)
+    // The score of a light at pos. Returns false for a light with range 0. A directional light scores
+    // 3, a point light 2 - distance^2 / range^2. A spot light that does not reach pos uses the cosine
+    // of the angle in place of the 2.
+    // Retail: 0x005586f0
+    bool LightScore(D3DLight8 const& light, Vector const& lightPos, Vector const& dir,
+                    Vector const& pos, float* outScore)
     {
-        *outScore = DIRECTIONAL_LIGHT_SCORE;
+        if (light.Type == LIGHT_DIRECTIONAL)
+        {
+            *outScore = DIRECTIONAL_LIGHT_SCORE;
+            return true;
+        }
+
+        float const rangeSq = light.Range * light.Range;
+        if (rangeSq == 0.0f)
+        {
+            *outScore = 0.0f;
+            return false;
+        }
+
+        Vector const toObject = pos - lightPos;
+        float const distSq = Dot(toObject, toObject);
+
+        // Outside the cone.
+        float base = POSITIONAL_LIGHT_BASE_SCORE;
+        if (light.Type != LIGHT_POINT && distSq >= CONE_TEST_MIN_DIST_SQ)
+        {
+            float const cosAngle = Dot(dir, toObject) / sqrtf(distSq);
+            if (cosAngle <= cosf(light.Phi * 0.5f))
+                base = cosAngle;
+        }
+
+        *outScore = base - distSq / rangeSq;
         return true;
     }
 
-    float const rangeSq = light->Range * light->Range;
-    if (rangeSq == 0.0f)
+    // Fills lights with the best lights of group at pos, the best first, and returns their number.
+    // A light with the same score goes before the earlier ones.
+    // Retail: 0x00557170
+    int SelectNearestLights(GFLightWrapper* const* list, int count, Vector const& pos,
+                            unsigned char group, CEngineLight* (&lights)[MAX_APPLIED_LIGHTS])
     {
-        *outScore = 0.0f;
-        return false;
-    }
-
-    Vector const toObject = {pos3[0] - lightPos3->x, pos3[1] - lightPos3->y,
-                             pos3[2] - lightPos3->z};
-    float const distSq = Dot(toObject, toObject);
-
-    // Outside the cone.
-    float base = POSITIONAL_LIGHT_BASE_SCORE;
-    if (light->Type != LIGHT_POINT && distSq >= CONE_TEST_MIN_DIST_SQ)
-    {
-        float const cosAngle = Dot(*dir3, toObject) / sqrtf(distSq);
-        if (cosAngle <= cosf(light->Phi * 0.5f))
-            base = cosAngle;
-    }
-
-    *outScore = base - distSq / rangeSq;
-    return true;
-}
-
-// A light with the same score goes before the earlier ones. outCount holds the size of the two
-// arrays at the call; when they are full, the light with the lowest score is dropped.
-// Retail: 0x00557170
-void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
-                           float radius, unsigned char group, int maxCount,
-                           CEngineLight** outLights, float* outScores, int* outCount)
-{
-    int const capacity = *outCount;
-    for (int index = 0; index < capacity; ++index)
-    {
-        outLights[index] = nullptr;
-        outScores[index] = 0.0f;
-    }
-    *outCount = 0;
-
-    for (int index = 0; index < count; ++index)
-    {
-        GFLightWrapper const* wrapper = list[index];
-        if (wrapper == nullptr)
-            continue;
-        CEngineLight* light = wrapper->Light;
-        if (light == nullptr)
-            continue;
-        if (wrapper->Group != group)
-            continue;
-
-        Vector dir;
-        Vector const* dirOut = light->ComputeDirection(&dir, nullptr, nullptr);
-        float score = 0.0f;
-        if (!GFLightScore(&light->GetD3d(), &light->GetPosition(), dirOut, pos3, radius, &score))
-            continue;
-
-        int const used = *outCount;
-        int slot = 0;
-        while (slot < used && score < outScores[slot])
-            ++slot;
-        if (slot == capacity)
-            continue;
-        for (int move = used < capacity ? used : capacity - 1; move > slot; --move)
+        float scores[MAX_APPLIED_LIGHTS];
+        int used = 0;
+        for (int index = 0; index < count; ++index)
         {
-            outLights[move] = outLights[move - 1];
-            outScores[move] = outScores[move - 1];
-        }
-        outLights[slot] = light;
-        outScores[slot] = score;
-        if (used < capacity)
-            ++*outCount;
-    }
+            GFLightWrapper const* const wrapper = list[index];
+            if (wrapper == nullptr || wrapper->Light == nullptr || wrapper->Group != group)
+                continue;
+            CEngineLight* const light = wrapper->Light;
 
-    if (*outCount > maxCount)
-        *outCount = maxCount;
-}
+            Vector dir;
+            Vector const* const dirOut = light->ComputeDirection(&dir, nullptr, nullptr);
+            float score = 0.0f;
+            if (!LightScore(light->GetD3d(), light->GetPosition(), *dirOut, pos, &score))
+                continue;
+
+            int slot = 0;
+            while (slot < used && score < scores[slot])
+                ++slot;
+            if (slot == MAX_APPLIED_LIGHTS)
+                continue;
+            // The light with the lowest score drops out when all slots are used.
+            if (used < MAX_APPLIED_LIGHTS)
+                ++used;
+            for (int move = used - 1; move > slot; --move)
+            {
+                lights[move] = lights[move - 1];
+                scores[move] = scores[move - 1];
+            }
+            lights[slot] = light;
+            scores[slot] = score;
+        }
+        return used;
+    }
+} // namespace
 
 // Retail: 0x005572b0
 void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex instance,
                           unsigned char group, ICamera* camera)
 {
-    const Vector* pos = DALib::g_Engine->GetInstancePosition(instance);
-    CEngineLight* lights[NEAREST_LIGHT_CANDIDATES];
-    float scores[NEAREST_LIGHT_CANDIDATES];
-    int selected = NEAREST_LIGHT_CANDIDATES;
-    float const posCopy[3] = {pos->x, pos->y, pos->z};
-    GFLightsSelectNearest(list, count, posCopy, NEAREST_LIGHT_RADIUS, group, MAX_APPLIED_LIGHTS,
-                          lights, scores, &selected);
+    CEngineLight* lights[MAX_APPLIED_LIGHTS];
+    int const selected = SelectNearestLights(
+        list, count, *DALib::g_Engine->GetInstancePosition(instance), group, lights);
     EngineLightApplyList(lights, (unsigned)selected, camera, nullptr);
 }
 

@@ -49,19 +49,6 @@ GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* sourc
 // Sets *field to null, which can be null already.
 void GFLightWrapperDestroy(GFLightWrapper** field);
 
-// The score of a light at pos3. Returns false for a light with range 0. A directional light scores
-// 3, a point light 2 - distance^2 / range^2. A spot light that does not reach pos3 uses the cosine
-// of the angle in place of the 2. radius is not used.
-bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
-                  float const* pos3, float radius, float* outScore);
-
-// Sorts the lights of group by score, best first. *outCount is the number of entries to clear at
-// the start and the number of lights, at most maxCount, at the end. The arrays need room for count
-// lights.
-void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
-                           float radius, unsigned char group, int maxCount,
-                           CEngineLight** outLights, float* outScores, int* outCount);
-
 // Applies the four best lights of group at the position of instance.
 struct ICamera;
 void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex instance,
