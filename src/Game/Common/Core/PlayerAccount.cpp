@@ -69,6 +69,7 @@ namespace
         }
         if (keyNT != nullptr)
         {
+            productIDSize = sizeof(productID);
             if (!gotProductID &&
                 RegQueryValueExA(keyNT, "DigitalProductId", nullptr, nullptr, productID,
                                  &productIDSize) == ERROR_SUCCESS)
