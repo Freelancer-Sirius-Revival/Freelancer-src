@@ -336,35 +336,52 @@ public:
 class CGcsCombatEvent : public CGcsEvent
 {
 public:
+    CGcsCombatEvent(GcsEventType type, CSystemInfo* system, WorldObjectID objectA,
+                    WorldObjectID objectB)
+        : ObjectA(objectA)
+        , ObjectB(objectB)
+        , Type(type)
+    {
+        System = system;
+    }
+
     GcsEventType GetType() const override;
 
-    WorldObjectID ObjectA = NO_OBJECT_ID;
-    WorldObjectID ObjectB = NO_OBJECT_ID;
-    GcsEventType Type = GCS_EVENT_NONE;
+    WorldObjectID ObjectA;
+    WorldObjectID ObjectB;
+    GcsEventType Type;
 };
 
 // Health is the relative health of ObjectB.
 class CGcsCombatDamageEvent : public CGcsCombatEvent
 {
 public:
+    using CGcsCombatEvent::CGcsCombatEvent;
+
     float Health = 0.0f;
 };
 
 class CGcsCombatOverEvent : public CGcsCombatEvent
 {
 public:
+    using CGcsCombatEvent::CGcsCombatEvent;
+
     pub::AI::CContentCallback::CSNType Reason = {};
 };
 
 class CGcsCombatNoEngageEvent : public CGcsCombatEvent
 {
 public:
+    using CGcsCombatEvent::CGcsCombatEvent;
+
     pub::AI::CContentCallback::CSNType Reason = {};
 };
 
 class CGcsCombatFleeEvent : public CGcsCombatEvent
 {
 public:
+    using CGcsCombatEvent::CGcsCombatEvent;
+
     pub::AI::CContentCallback::FleeReason Reason = {};
 };
 
