@@ -7,6 +7,8 @@ import type {
   AtlasTree,
   FileDetail,
   FrameCaptureData,
+  IniBrowserIndex,
+  IniFile,
   IniIndex,
   ModuleDetail,
   OverviewData,
@@ -161,7 +163,7 @@ const SEARCH_ID_PREFIX: Record<string, string> = { module: 'mod:', file: 'file:'
 /** Search items from the table rows written by the generator (model_builder.compact_search_items). */
 function expandSearchItems(shard: SearchShard): SearchItem[] {
   const { kinds, modules, files, rows } = shard;
-  return rows.map(([kindIdx, moduleIdx, name, target, sub, shortName, retail]) => {
+  return rows.map(([kindIdx, moduleIdx, name, target, sub, shortName, retail, iniPage]) => {
     const kind = kinds[kindIdx];
     const tgt = target === 0 ? name : target;
     const item: SearchItem = {
@@ -179,6 +181,7 @@ function expandSearchItems(shard: SearchShard): SearchItem[] {
       item.shortName = shortName;
     }
     if (retail) item.retail = retail;
+    if (iniPage) item.iniPage = iniPage;
     return item;
   });
 }
@@ -197,6 +200,15 @@ export function loadRetailIndex(): Promise<RetailIndex> {
 
 export function loadIniIndex(): Promise<IniIndex> {
   return fetchJson<IniIndex>('ini_index.json');
+}
+
+/** Rejects with HTTP 404 for data of a release without the INI browser. */
+export function loadIniBrowserIndex(): Promise<IniBrowserIndex> {
+  return fetchJson<IniBrowserIndex>('ini/index.json');
+}
+
+export function loadIniFile(id: string): Promise<IniFile> {
+  return fetchJson<IniFile>(`ini/${encodeURIComponent(id)}.json`);
 }
 
 export function loadGuidesIndex(): Promise<GuideIndex> {

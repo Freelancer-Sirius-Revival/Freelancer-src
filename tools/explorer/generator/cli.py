@@ -25,6 +25,7 @@ from .atlas import build_and_validate_atlas, icon_names, write_atlas_shards
 from .clang_extract import extract_all_tus
 from .documents import write_documents
 from .guides import build_and_validate_guides
+from .ini_browser import build_ini_browser, ini_browser_outdated, print_report, update_search, write_ini_browser
 from .model_builder import assemble_model, write_model_shards
 from .projects import parse_solution_projects
 from .versions import MASTER, write_site_versions, write_versions
@@ -117,6 +118,33 @@ def cmd_validate_atlas(args: argparse.Namespace) -> int:
     return 0
 
 
+def _check_ini(repo_root: Path, explorer_root: Path, data_dir: Path, write: bool) -> int:
+    """Joins the INI reference with the keys of an extracted model on disk."""
+    symbols = _load_existing_symbols_for_validation(data_dir)
+    ini_path = data_dir / "ini_index.json"
+    if symbols is None or not ini_path.is_file():
+        print(
+            "[ini] no extracted model found; run `python -m tools.explorer.generator extract` first.",
+            file=sys.stderr,
+        )
+        return 1
+    _, files = parse_solution_projects(repo_root, explorer_root, config="Release")
+    browser, headings = build_ini_browser(repo_root, files, symbols, json.loads(ini_path.read_text(encoding="utf-8")))
+    print_report(browser)
+    if browser.errors:
+        return 1
+    if write:
+        write_ini_browser(data_dir, browser, headings)
+        print(f"[ini] wrote {data_dir / 'ini'}")
+    return 0
+
+
+def cmd_validate_ini(args: argparse.Namespace) -> int:
+    repo_root, explorer_root = _find_roots()
+    data_dir = Path(args.data).resolve() if args.data else (explorer_root / "web" / "public" / "data")
+    return _check_ini(repo_root, explorer_root, data_dir, args.write)
+
+
 def cmd_extract(args: argparse.Namespace) -> int:
     repo_root, explorer_root = _find_roots()
     out_dir = Path(args.out).resolve() if args.out else (explorer_root / "web" / "public" / "data")
@@ -162,6 +190,12 @@ def cmd_extract(args: argparse.Namespace) -> int:
     if atlas_errors:
         return 2
 
+    ini_browser, ini_headings = build_ini_browser(repo_root, files, model["symbols"], model["iniIndex"])
+    print_report(ini_browser)
+    if ini_browser.errors:
+        return 2
+    update_search(model["searchCore"], ini_browser, files)
+
     write_stats = write_model_shards(
         repo_root=repo_root,
         out_data_dir=out_dir,
@@ -172,6 +206,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
     )
     write_stats["documentBytes"] = write_documents(repo_root, out_dir)
     write_stats["atlasBytes"] = write_atlas_shards(out_dir, atlas_bundle)
+    write_stats["iniBytes"] = write_ini_browser(out_dir, ini_browser, ini_headings)
     write_versions(out_dir)
 
     summary = {
@@ -308,6 +343,8 @@ def cmd_serve(args: argparse.Namespace) -> int:
     if args.extract_if_missing:
         # Updated reference pages do not require another C++ extraction.
         write_documents(repo_root, data_dir, only_if_changed=True)
+        if ini_browser_outdated(repo_root, data_dir):
+            _check_ini(repo_root, explorer_root, data_dir, write=True)
 
     handler = functools.partial(_ExplorerRequestHandler, ui_dir=ui_dir, data_dir=data_dir)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
@@ -372,6 +409,14 @@ def main(argv: list[str] | None = None) -> int:
     p_atl.add_argument("--atlas-dir", type=str, default=None, help="Override atlas content directory")
     p_atl.add_argument("--write", action="store_true", help="Also rewrite data/atlas/ from the content")
     p_atl.set_defaults(func=cmd_validate_atlas)
+
+    p_ini = sub.add_parser(
+        "validate-ini",
+        help="Compare the key tables of docs/ini with the keys that the extracted code reads",
+    )
+    p_ini.add_argument("--data", type=str, default=None, help="Path to existing extracted data dir")
+    p_ini.add_argument("--write", action="store_true", help="Also rewrite data/ini/, the data of the INI browser")
+    p_ini.set_defaults(func=cmd_validate_ini)
 
     p_srv = sub.add_parser("serve", help="Serve the prebuilt UI shell and extracted data locally (no Node/npm required)")
     p_srv.add_argument("--port", type=int, default=0, help="Localhost port (0 = choose a free port automatically)")

@@ -172,7 +172,7 @@
       <a href="#/guides" class:active={route.view === 'guides' || route.view === 'guide'}>
         Guides
       </a>
-      <a href="#/docs" class:active={route.view === 'doc'}>Docs</a>
+      <a href="#/docs" class:active={route.view === 'doc' || route.view === 'ini'}>Docs</a>
     </nav>
 
     <div class="right-group">

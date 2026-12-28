@@ -6,13 +6,13 @@
   import Lightbox, { type LightboxItem } from '../components/Lightbox.svelte';
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
   import MissionBranch from '../components/MissionBranch.svelte';
-  import { loadDocument, loadDocumentIndex, loadGuideDetail, loadVersions } from '../lib/data';
+  import { loadDocument, loadDocumentIndex, loadGuideDetail, loadIniBrowserIndex, loadVersions } from '../lib/data';
   import { guideHeadings, renderGuideMarkdown, sectionId, sectionOfBlock, setRepositoryRef } from '../lib/guide-headings';
   import { highlightCppLines } from '../lib/highlight';
   import { lazyClip, mediaSizeStyle } from '../lib/guide-media';
   import { isRestoring } from '../lib/scroll-memory';
-  import { DOCS_INDEX, docHref, fileHref, guideHref, symbolHref } from '../lib/router';
-  import type { GuideDetail } from '../lib/types';
+  import { DOCS_INDEX, docHref, fileHref, guideHref, iniHref, symbolHref } from '../lib/router';
+  import type { GuideDetail, IniBrowserIndex } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
   let {
@@ -62,6 +62,15 @@
     });
     return links;
   });
+  // Pages of the INI reference link to their files in the INI browser, if the data has it.
+  let iniPage = $derived(isDoc && slug.startsWith('docs/ini/'));
+  let iniIndex = $state.raw<IniBrowserIndex>();
+  $effect(() => {
+    if (iniPage) loadIniBrowserIndex().then((d) => { iniIndex = d; }).catch(() => {});
+  });
+  let iniFiles = $derived(
+    iniPage ? (iniIndex?.topics.flatMap((t) => t.files).filter((f) => f.documents.includes(slug)) ?? []) : []
+  );
   let activeHeading = $state<string | null>(null);
   let contentsOpen = $state(false);
   let windowWidth = $state(window.innerWidth);
@@ -289,6 +298,13 @@
       {#if guide.summary}<p class="guide-summary">{guide.summary}</p>{/if}
       {#if guide.tags?.length}
         <div class="guide-tags"><GuideTags tags={guide.tags} /></div>
+      {/if}
+      {#if iniPage && iniIndex}
+        <nav class="ini-files" aria-label="INI files of this page">
+          <span class="eyebrow">INI browser</span>
+          {#each iniFiles.slice(0, 12) as f}<a class="chip" href={iniHref(f.id)} title={f.title}>{f.name.split(',')[0]}</a>{/each}
+          <a class="btn" href="#/ini">All INI files</a>
+        </nav>
       {/if}
       {#if !isDoc && guide.schematic}
         <button
@@ -586,6 +602,13 @@
   }
   .visual-jump { max-width: 100%; margin-bottom: 1rem; }
   .guide-body > [id] { scroll-margin-top: var(--section-offset); }
+  .ini-files {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 1.25rem;
+  }
   .guide-title {
     overflow-wrap: anywhere;
     margin: 0 0 0.6rem;
