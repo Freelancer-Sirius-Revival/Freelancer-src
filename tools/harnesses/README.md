@@ -787,7 +787,7 @@ python -m tools.harnesses.coverage report --missing src/Game/Content
 python -m tools.harnesses.coverage report --scenarios
 ```
 
-- `run` writes the marks of a scenario to `build/hits/<scenario>/`, one file for each process and module. They stay when the process is ended by the probe. A later run of the same scenario replaces them. `report` adds up all folders that are there; delete `build/hits/` for a new measurement.
+- `run` writes the marks of a scenario to `build/hits/<scenario>/`, one file for each process and module. They stay when the process is ended by the probe. A later run of the same scenario replaces them. `report` adds up all folders that are there. `build` deletes them, because the marks belong to one build.
 - `build/coverage.json` has the result of `report`: for each function its file, line, size, modules, the programs that ran it (`freelancer.exe`, `flserver.exe`, `second_player.exe`) and the scenarios.
 - A run takes up to a quarter longer than with `bin/`.
 

@@ -72,6 +72,8 @@ def copy_other_files() -> None:
 
 
 def build(jobs: int) -> int:
+    # Marks are places in the binaries that the runs used.
+    shutil.rmtree(HITS_DIR, ignore_errors=True)
     # The second folder first: both use the same object files, and the marks belong to build/bin.
     for name, only_referenced in ((CALLED_DIR.name, True), (BIN_DIR.name, False)):
         code = msbuild_solution(name, only_referenced, jobs)

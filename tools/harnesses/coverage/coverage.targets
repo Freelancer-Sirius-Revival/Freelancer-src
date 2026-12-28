@@ -8,6 +8,10 @@
     <TargetDir>$(OutDir)</TargetDir>
     <TargetPath>$(OutDir)$(TargetName)$(TargetExt)</TargetPath>
   </PropertyGroup>
+  <PropertyGroup>
+    <!-- An incremental link puts a jump in front of every function; fl_probe looks up the functions themselves. -->
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
@@ -18,7 +22,6 @@
       <LinkTimeCodeGeneration>Default</LinkTimeCodeGeneration>
       <EnableCOMDATFolding>false</EnableCOMDATFolding>
       <OptimizeReferences>$(CoverageOnlyReferenced)</OptimizeReferences>
-      <LinkIncremental>false</LinkIncremental>
       <AdditionalLibraryDirectories>$(CoverageBuildDir)$(CoverageBinDirName);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
