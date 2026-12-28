@@ -72,26 +72,19 @@ namespace
         Vector const rotatedOffset = RotateVector(leaderRotation, formationOffset);
 
         Vector const& ownPos = sys->SelfTarget.Position();
-        Vector const desiredPos = { rotatedOffset.x + ownPos.x,
-                                    rotatedOffset.y + ownPos.y,
-                                    rotatedOffset.z + ownPos.z };
+        Vector const desiredPos = rotatedOffset + ownPos;
 
         Vector followerPos = { 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&followerPos, follower);
-        Vector const delta = { desiredPos.x - followerPos.x,
-                               desiredPos.y - followerPos.y,
-                               desiredPos.z - followerPos.z };
+        Vector const delta = desiredPos - followerPos;
 
-        Vector const ownerForward = { -leaderRotation.e[0][2], -leaderRotation.e[1][2],
-                                      -leaderRotation.e[2][2] };
+        Vector const leaderForward = ForwardDirection(leaderRotation);
 
         Vector deltaDir;
         VecNormalize3(&delta, &deltaDir);
-        double const cosine = ClampedDot3(deltaDir, ownerForward);
+        double const cosine = ClampedDot3(deltaDir, leaderForward);
 
-        double const distance = std::sqrt(((double)delta.z * delta.z +
-                                           (double)delta.y * delta.y) +
-                                          (double)delta.x * delta.x);
+        double const distance = std::sqrt(LengthSquaredZyx(delta));
         return cosine * distance;
     }
 
@@ -287,8 +280,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     if (count == 0)
         return false;
 
-    Vector ownerFacing = { 0.0f, 0.0f, 0.0f };
-    GetNegatedIfaceDirection(&ownerFacing, sys->OwnerObject());
+    Vector const ownerFacing = ForwardDirectionOrZero(sys->OwnerObject());
 
     float maxLag = MAX_LAG_START;
     float minAlignCos = 1.0f;
@@ -311,8 +303,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         if (lag > (double)maxLag)
             maxLag = (float)lag;
 
-        Vector followerFacing;
-        GetNegatedIfaceDirection(&followerFacing, follower);
+        Vector const followerFacing = ForwardDirectionOrZero(follower);
         double const alignCos = ClampedDot3(ownerFacing, followerFacing);
         if (alignCos < (double)minAlignCos)
             minAlignCos = (float)alignCos;

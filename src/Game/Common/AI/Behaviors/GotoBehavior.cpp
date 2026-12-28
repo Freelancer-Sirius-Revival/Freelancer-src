@@ -169,9 +169,7 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
         return EVAL_AVAILABLE;
 
     Vector const velocity = target->GetVelocity();
-    double const speedSq = (double)velocity.x * velocity.x
-                         + (double)velocity.y * velocity.y
-                         + (double)velocity.z * velocity.z;
+    double const speedSq = LengthSquaredX87(velocity);
     return (speedSq > MOVING_DESTINATION_SPEED * MOVING_DESTINATION_SPEED) ? EVAL_UNAVAILABLE
                                                                             : EVAL_AVAILABLE;
 }
@@ -192,15 +190,6 @@ IObjRW const* CGotoBehavior::GetTarget() const
 {
     return WatchedObject(m_DestinationWatcher);
 }
-
-// Helpers local to this file.
-namespace
-{
-    Vector NegatedColumn2(Matrix const& rotation)
-    {
-        return Vector{ -rotation.e[0][2], -rotation.e[1][2], -rotation.e[2][2] };
-    }
-} // namespace
 
 // Retail: 0x062fdb80
 int CGotoBehavior::OnUpdate()
@@ -295,7 +284,7 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
         return false;
     }
 
-    Vector const dir = NegatedColumn2(self->Iface->GetTransform().rotation);
+    Vector const dir = ForwardDirection(self->Iface->GetTransform().rotation);
 
     // The rounding of x and y before the sum reaches the physics.
     float const scaledX = dir.x * GOTO_LOOK_AHEAD_DISTANCE;
@@ -349,7 +338,7 @@ bool CGotoBehavior::SteerTowardObject(AITarget const* self, float clearance)
         return false;
     }
 
-    Vector const dir = NegatedColumn2(self->Iface->GetTransform().rotation);
+    Vector const dir = ForwardDirection(self->Iface->GetTransform().rotation);
     m_Face.SetAxis(m_SteerAxis);
     m_Move.SetDirection(dir);
     return clearance < m_ArrivalRange;
@@ -633,9 +622,7 @@ void CGotoBehavior::SetDirection(Vector const& dir)
     }
     else if (m_GotoKind == GOTO_KIND_OBJECT)
     {
-        double const lengthSq = (double)dir.x * dir.x
-                              + (double)dir.y * dir.y
-                              + (double)dir.z * dir.z;
+        double const lengthSq = LengthSquaredX87(dir);
         proceed = lengthSq > 0.0;
     }
     if (!proceed)

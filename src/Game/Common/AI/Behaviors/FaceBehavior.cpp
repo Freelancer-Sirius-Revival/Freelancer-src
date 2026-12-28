@@ -126,7 +126,7 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
         return BEHAVIOR_READINESS_NOT_READY;
 
     Vector const v = sys->SelfTarget.Iface->GetVelocity();
-    double const speedSq = ((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x;
+    double const speedSq = LengthSquaredZyx(v);
     if (speedSq <= ENGINE_KILL_MIN_SPEED * ENGINE_KILL_MIN_SPEED)
         return BEHAVIOR_READINESS_NOT_READY;
 
@@ -281,19 +281,14 @@ bool CFaceBehavior::ConfigureFaceTarget()
     {
         if (m_FaceAxisSet)
         {
-            Vector const col2 = MatrixColumn2(sys->SelfTarget.Iface->GetTransform().rotation);
-            Vector negCol2 = -col2;
-
             Vector axis;
             Vec3Assign(&axis, m_FaceAxisX, m_FaceAxisY, m_FaceAxisZ);
-            double const magnitudeSquared = ((double)axis.x * axis.x
-                                             + (double)axis.y * axis.y)
-                                          + (double)axis.z * axis.z;
+            double const magnitudeSquared = LengthSquaredX87(axis);
 
             if (magnitudeSquared > 0.0)
                 m_Face.SetAxis(axis);
             else
-                m_Face.SetDirection(negCol2);
+                m_Face.SetDirection(ForwardDirection(sys->SelfTarget.Iface->GetTransform().rotation));
         }
         else
         {
@@ -301,11 +296,7 @@ bool CFaceBehavior::ConfigureFaceTarget()
             bool frameBuilt = false;
             if (!sys->Thrust.CheckSteeringGate())
             {
-                Vector diff;
-                Vec3Assign(&diff,
-                           m_TargetPosition.x - ownPos.x,
-                           m_TargetPosition.y - ownPos.y,
-                           m_TargetPosition.z - ownPos.z);
+                Vector const diff = m_TargetPosition - ownPos;
 
                 frameBuilt = BuildPerpendicularFrame(diff, &m_Orientation,
                                                      PERPENDICULAR_FRAME_DOT_LIMIT, nullptr);
@@ -313,11 +304,7 @@ bool CFaceBehavior::ConfigureFaceTarget()
 
             if (!frameBuilt)
             {
-                Vector diff;
-                Vec3Assign(&diff,
-                           m_TargetPosition.x - ownPos.x,
-                           m_TargetPosition.y - ownPos.y,
-                           m_TargetPosition.z - ownPos.z);
+                Vector const diff = m_TargetPosition - ownPos;
 
                 Matrix frame;
                 BuildOrientationBasis(frame,
@@ -334,12 +321,8 @@ bool CFaceBehavior::ConfigureFaceTarget()
         m_Face.SetBasis(m_Orientation);
         break;
     case FACE_KIND_AHEAD:
-    {
-        Vector const col2 = MatrixColumn2(sys->SelfTarget.Iface->GetTransform().rotation);
-        Vector negCol2 = -col2;
-        m_Face.SetDirection(negCol2);
+        m_Face.SetDirection(ForwardDirection(sys->SelfTarget.Iface->GetTransform().rotation));
         break;
-    }
     default:
         break;
     }

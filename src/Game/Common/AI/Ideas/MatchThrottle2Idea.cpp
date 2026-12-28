@@ -5,7 +5,6 @@
 // Retail: Common.dll, class MatchThrottle2Idea.
 
 #include "MatchThrottle2Idea.h"
-#include "Decomp/BitCast.h"
 #include "Common/AISteer.h"
 #include "AI/Behavior.h"
 #include "Common/Equip.h"
@@ -228,8 +227,7 @@ void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW const* watched)
 
     Vector nudge{ 0.0f, 0.0f, 0.0f };
     watched->GetNudgeVec(nudge);
-    double const nudgeLenD = std::sqrt(((double)nudge.z * nudge.z + (double)nudge.y * nudge.y) +
-                                       (double)nudge.x * nudge.x);
+    double const nudgeLenD = std::sqrt(LengthSquaredZyx(nudge));
     float const nudgeLen = (float)nudgeLenD;
     if (nudgeLenD <= MIN_NUDGE_LENGTH)
     {
@@ -328,15 +326,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     Vector const& watchedPos = watched->GetPosition();
     Vector delta = sys->SelfTarget.Position() - watchedPos;
 
-    // An estimate, less than 0.2% too low.
-    double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
-                          (double)delta.z * delta.z;
-    float const distSqF = (float)distSq;
-    int const distSqBits = BitCast<int>(distSqF);
-    int const seedBits = FAST_INV_SQRT_SEED - (distSqBits >> 1);
-    float const seed = BitCast<float>(seedBits);
-    float const distance = (float)(
-        ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq);
+    float const distance = (float)FastLength(LengthSquaredX87(delta));
 
     bool watchedCruise = false;
     bool watchedLane = false;
@@ -344,26 +334,17 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         watched->IsCruiseActive(watchedCruise, watchedLane);
 
     Vector const watchedVel = watched->GetVelocity();
-    float const watchedSpeed = (float)std::sqrt(
-        ((double)watchedVel.x * watchedVel.x + (double)watchedVel.y * watchedVel.y) +
-        (double)watchedVel.z * watchedVel.z);
+    float const watchedSpeed = (float)LengthX87(watchedVel);
     Vector const ownVel = owner->GetVelocity();
-    float const ownSpeed = (float)std::sqrt(
-        ((double)ownVel.x * ownVel.x + (double)ownVel.y * ownVel.y) +
-        (double)ownVel.z * ownVel.z);
+    float const ownSpeed = (float)LengthX87(ownVel);
 
     ThrustEquipType const matchType = (watchedCruise && !watchedLane) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
     float const matchThrottle = Behavior_GetProjectedThrottle(owner, watchedSpeed, matchType);
 
     Vector const aim = ComputeAimVector(watched, distance);
 
-    Vector watchedFwd;
-    GetNegatedIfaceDirection(&watchedFwd, watched);
-    Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
-    Vector ownFwd;
-    ownFwd.x = -ownXf.rotation.e[0][2];
-    ownFwd.y = -ownXf.rotation.e[1][2];
-    ownFwd.z = -ownXf.rotation.e[2][2];
+    Vector const watchedFwd = ForwardDirectionOrZero(watched);
+    Vector const ownFwd = ForwardDirection(sys->SelfTarget.Iface->GetTransform().rotation);
 
     float throttle;
     double const facing = ((double)ownFwd.x * watchedFwd.x + (double)ownFwd.z * watchedFwd.z) +

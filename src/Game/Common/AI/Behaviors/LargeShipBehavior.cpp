@@ -145,7 +145,7 @@ void CLargeShipBehavior::ChooseAvoidanceGoal(SystemManager const* sys, std::vect
         double const distSq = ((double)delta.x * delta.x
                                + (double)delta.z * delta.z)
                             + (double)delta.y * delta.y;
-        if (CmnAiSteer::InlineFastLength(distSq) >= NEARBY_SHIP_RANGE)
+        if (FastLength(distSq) >= NEARBY_SHIP_RANGE)
             continue;
 
         ++nearbyCount;
@@ -216,21 +216,13 @@ bool CLargeShipBehavior::CheckAvoidancePath(SystemManager const* sys, std::vecto
         if ((candidate.GetFlags() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0 && candidate.GetFlags() != OBJ_CAPITAL)
             continue;
 
-        double const rayInv = 1.0 / std::sqrt(((double)rayDir.x * rayDir.x
-                                               + (double)rayDir.y * rayDir.y)
-                                              + (double)rayDir.z * rayDir.z);
-        rayDir.x = (float)(rayDir.x * rayInv);
-        rayDir.y = (float)(rayDir.y * rayInv);
-        rayDir.z = (float)(rayDir.z * rayInv);
+        NormalizeX87(rayDir);
 
         float const limit = candidate.Radius() + OBSTACLE_CLEARANCE;
         float hit = 0.0f;
 
         Vector const& candidatePos = candidate.Position();
-        double const dx = (double)selfPos.x - candidatePos.x;
-        double const dy = (double)selfPos.y - candidatePos.y;
-        double const dz = (double)selfPos.z - candidatePos.z;
-        if (CmnAiSteer::InlineFastLength((dz * dz + dy * dy) + dx * dx) < limit)
+        if (FastDistance(selfPos, candidatePos) < limit)
         {
             blocked = true;
             continue;
@@ -281,7 +273,7 @@ void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
         double const toGoalSq = ((double)toGoal.x * toGoal.x
                                  + (double)toGoal.z * toGoal.z)
                               + (double)toGoal.y * toGoal.y;
-        if (CmnAiSteer::InlineFastLength(toGoalSq) < MIN_GOAL_DISTANCE)
+        if (FastLength(toGoalSq) < MIN_GOAL_DISTANCE)
             return;
 
         if (CheckAvoidancePath(sys, list, selfPos))

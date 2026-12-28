@@ -19,8 +19,6 @@
 #include <cmath>
 #include <cstring>
 
-using namespace CmnAiSteer;
-
 // Constants local to this file.
 namespace
 {
@@ -159,15 +157,12 @@ int CSplineMoveIdea::Update(float deltaTime)
     }
     else
     {
-        Vector const column2 = MatrixColumn2(self->Iface->GetTransform().rotation);
-        travelDir = -column2;
+        travelDir = ForwardDirection(self->Iface->GetTransform().rotation);
     }
 
     // The rounding of the offset before the sum reaches the physics.
-    Vector const coastOffset{ travelDir.x * m_CoastDistance, travelDir.y * m_CoastDistance,
-                              travelDir.z * m_CoastDistance };
-    Vector const lookaheadPoint{ shipPos.x + coastOffset.x, shipPos.y + coastOffset.y,
-                                 shipPos.z + coastOffset.z };
+    Vector const coastOffset = travelDir * m_CoastDistance;
+    Vector const lookaheadPoint = shipPos + coastOffset;
     float const lookaheadT = m_Spline->GetTFromPoint(lookaheadPoint, shipT,
                                                      m_StepNumerator / m_SplineLength);
 
@@ -181,7 +176,7 @@ int CSplineMoveIdea::Update(float deltaTime)
 
     if (!wide)
     {
-        Vector const delta = Sub(farPoint, lookaheadPoint);
+        Vector const delta = farPoint - lookaheadPoint;
         double const deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
                                           (double)delta.x * delta.x);
         double coastScale = 1.0f;
@@ -222,7 +217,7 @@ int CSplineMoveIdea::Update(float deltaTime)
     // After the end the ship points from P2 to P3.
     if ((double)lookaheadT >= 1.0)
     {
-        Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
+        Vector const chord = m_Spline->P3 - m_Spline->P2;
         m_Face.SetDirection(chord);
     }
     else
@@ -235,7 +230,7 @@ int CSplineMoveIdea::Update(float deltaTime)
         return IDEA_RESULT_RUNNING;
 
     // A point just before P2. The rounding of x and y before the sum reaches the physics.
-    Vector const chord{ m_Spline->P3.x - m_Spline->P2.x, m_Spline->P3.y - m_Spline->P2.y, m_Spline->P3.z - m_Spline->P2.z };
+    Vector const chord = m_Spline->P3 - m_Spline->P2;
     Vector chordDir;
     VecNormalize3(&chord, &chordDir);
     double const extrapolateFactor = -(double)m_ExtrapolateBase - END_PROBE_MARGIN;

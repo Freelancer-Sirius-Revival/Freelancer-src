@@ -268,13 +268,7 @@ void CBuzzBehavior::UpdateDodge(int style, float interval, float intervalVarianc
 
 void CBuzzBehavior::MoveAlongHeading()
 {
-    Matrix const& basis = GetOwnerBasis(m_SysMgr);
-    Vector dir;
-    dir.x = -basis.e[0][2];
-    dir.y = -basis.e[1][2];
-    dir.z = -basis.e[2][2];
-    m_Move.SetDirection(dir);
-
+    m_Move.SetDirection(ForwardDirection(GetOwnerBasis(m_SysMgr)));
     m_Move.Update(m_DeltaTime);
 }
 
@@ -435,10 +429,7 @@ void CBuzzBehavior::TurnAwayFromTarget(AITarget* self, AITarget& target)
 
     Vector const& ownPos = self->Position();
     Vector const& targetPos = target.Position();
-    Vector const away{
-        ownPos.x - targetPos.x,
-        ownPos.y - targetPos.y,
-        ownPos.z - targetPos.z };
+    Vector const away = ownPos - targetPos;
     m_Face.SetDirection(away);
 
     m_Face.SetTurnThrottle(1.0f);

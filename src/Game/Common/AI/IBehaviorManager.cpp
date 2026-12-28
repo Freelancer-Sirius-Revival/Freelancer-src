@@ -605,8 +605,7 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
     if (clamped.y < -1.0) clamped.y = -1.0f;
     if (clamped.y > 1.0) clamped.y = 1.0f;
 
-    bool const isZero = (((double)clamped.z * clamped.z + (double)clamped.y * clamped.y) +
-                          (double)clamped.x * clamped.x) == 0.0;
+    bool const isZero = LengthSquaredZyx(clamped) == 0.0;
     m_UserTurningInputState = isZero ? 0 : 1;
 
     CBehavior* const behaviorObj = CurrentBehavior();
@@ -629,7 +628,7 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
             else
                 m_ShipUpDirection = m_CameraUp;
 
-            Vector const forward{ -shipRotation.e[0][2], -shipRotation.e[1][2], -shipRotation.e[2][2] };
+            Vector const forward = ForwardDirection(shipRotation);
             Vector const upHint = m_ShipUpDirection;
             float const frameThreshold = (float)((double)STEERING_FRAME_MARGIN + LEVEL_CAMERA_THRESHOLD);
             Matrix frame;
@@ -949,9 +948,7 @@ void IBehaviorManager::ReportTargetInSights(IObjRW const* target)
 // Repeats the last steering input of the player.
 void IBehaviorManager::ReapplyCommandedDirection()
 {
-    double const magSq = (double)m_LastCommandedDirection.x * m_LastCommandedDirection.x
-                       + (double)m_LastCommandedDirection.y * m_LastCommandedDirection.y
-                       + (double)m_LastCommandedDirection.z * m_LastCommandedDirection.z;
+    double const magSq = LengthSquaredX87(m_LastCommandedDirection);
     if (magSq != 0.0)
         UpdateCurrentBehaviorDirection(m_LastCommandedDirection);
 }
@@ -1064,10 +1061,7 @@ bool IBehaviorManager::IsWithinDockProbeRange(IObjRW const* target) const
 {
     Vector const& selfPos = OwnerObject()->GetPosition();
     Vector const& tgtPos = target->GetPosition();
-    double const dx = (double)tgtPos.x - selfPos.x;
-    double const dy = (double)tgtPos.y - selfPos.y;
-    double const dz = (double)tgtPos.z - selfPos.z;
-    return ((dz * dz + dy * dy) + dx * dx) < DOCK_PROBE_RANGE_SQUARED;
+    return DistanceSquaredZyx(tgtPos, selfPos) < DOCK_PROBE_RANGE_SQUARED;
 }
 
 // Without a possible behavior the directive fails, and the ship returns to its default behavior.

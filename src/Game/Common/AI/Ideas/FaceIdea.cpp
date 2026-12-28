@@ -19,8 +19,6 @@
 #include <cmath>
 #include <cstring>
 
-using namespace CmnAiSteer;
-
 // Constants local to this file.
 namespace
 {
@@ -172,7 +170,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
         // The angle between the target now and in one second.
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, leadTarget);
-        Vector const directDelta = Sub(targetPos, CachedIfacePosition(sys));
+        Vector const directDelta = targetPos - CachedIfacePosition(sys);
 
         Vector updatedPos{};
         GetIfacePositionOrZero(&updatedPos, leadTarget);
@@ -203,9 +201,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
     steerVector = limitedSteer;
 
     // The rounding of y and z before the last product reaches the physics.
-    double const steerSq = ((double)steerVector.z * steerVector.z +
-                            (double)steerVector.y * steerVector.y) +
-                           (double)steerVector.x * steerVector.x;
+    double const steerSq = LengthSquaredZyx(steerVector);
     double const magnitudeCap = m_TurnThrottle;
     if (steerSq > magnitudeCap * magnitudeCap)
     {
@@ -246,7 +242,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
         Vector targetPos{};
         GetIfacePositionOrZero(&targetPos, WatchedObject(m_Watcher));
-        Vector const relDir = Sub(targetPos, CachedIfacePosition(sys));
+        Vector const relDir = targetPos - CachedIfacePosition(sys);
         BuildAimFrame(workingFrame, relDir, gate);
         break;
     }
@@ -254,7 +250,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     case FACE_TARGET_POINT:
     {
         bool const gate = sys->Thrust.CheckSteeringGate();
-        Vector const relDir = Sub(m_Position, CachedIfacePosition(sys));
+        Vector const relDir = m_Position - CachedIfacePosition(sys);
         BuildAimFrame(workingFrame, relDir, gate);
         break;
     }
@@ -302,7 +298,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     if ((pathfind->GetAvoid().Kind & AVOID_RECORD_POINT) != 0)
     {
         bool const gate = sys->Thrust.CheckSteeringGate();
-        Vector const recomputeDir = Sub(pathfind->GetAvoid().TargetPoint, CachedIfacePosition(sys));
+        Vector const recomputeDir = pathfind->GetAvoid().TargetPoint - CachedIfacePosition(sys);
         BuildAimFrame(throttleFrame, recomputeDir, gate);
     }
 
@@ -326,7 +322,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     ApplyTurnThrottleLimit(steerVector, throttleFrame);
 
     if (m_UpValid != 0)
-        steerVector = Add(steerVector, RotateVector(*IfaceOrientation(sys), m_UpVector));
+        steerVector = steerVector + RotateVector(*IfaceOrientation(sys), m_UpVector);
 
     m_UpValid = 0;
     sys->Thrust.SetAxisThrottle(steerVector);

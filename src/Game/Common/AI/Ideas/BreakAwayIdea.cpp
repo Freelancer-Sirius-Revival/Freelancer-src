@@ -92,12 +92,10 @@ CBreakAwayIdea::CBreakAwayIdea()
 void CBreakAwayIdea::DrawBreakFrame()
 {
     Vector const worldUp{ 0.0f, 1.0f, 0.0f };
-    Vector backward;
-    Vector const col2 = MatrixColumn2(m_SysMgr->SelfTarget.Iface->GetTransform().rotation);
-    Vec3Assign(&backward, -col2.x, -col2.y, -col2.z);
+    Vector const forward = ForwardDirection(m_SysMgr->SelfTarget.Iface->GetTransform().rotation);
     Matrix basis;
     BuildOrientationBasis(basis, m_SysMgr->SelfTarget.Iface->GetTransform().rotation,
-                          backward, &worldUp);
+                          forward, &worldUp);
     m_BreakFrame = basis;
 
     double const BREAK_ANGLE = TWO_PI_DOUBLE / 3.0;
@@ -161,33 +159,20 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager const* manager, float d
 {
     m_SysMgr->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
-    Vector aim{ 0.0f, 0.0f, 0.0f };
-    {
-        Vector const col2 = MatrixColumn2(ObjInspectOf(m_Object)->GetTransform().rotation);
-        aim = -col2;
-    }
+    Vector aim = ForwardDirection(ObjInspectOf(m_Object)->GetTransform().rotation);
 
     IObjRW const* const watched = WatchedObject(m_Picker.Watcher);
     if (watched != nullptr)
     {
-        Vector const col2 = MatrixColumn2(ObjInspectOf(watched)->GetTransform().rotation);
-        if (m_Picker.AlongWatchedHeading)
-        {
-            aim = -col2;
-        }
-        else
-        {
-            aim = col2;
-        }
+        aim = ForwardDirection(ObjInspectOf(watched)->GetTransform().rotation);
+        if (!m_Picker.AlongWatchedHeading)
+            aim = -aim;
     }
 
-    Vector ownerBack;
-    {
-        Vector const col2 = MatrixColumn2(m_SysMgr->SelfTarget.Iface->GetTransform().rotation);
-        Vec3Assign(&ownerBack, -col2.x, -col2.y, -col2.z);
-    }
-    double const facing = ((double)ownerBack.x * aim.x + (double)ownerBack.z * aim.z)
-                          + (double)ownerBack.y * aim.y;
+    Vector const ownForward =
+        ForwardDirection(m_SysMgr->SelfTarget.Iface->GetTransform().rotation);
+    double const facing = ((double)ownForward.x * aim.x + (double)ownForward.z * aim.z)
+                          + (double)ownForward.y * aim.y;
 
     if (facing > 0.0)
     {

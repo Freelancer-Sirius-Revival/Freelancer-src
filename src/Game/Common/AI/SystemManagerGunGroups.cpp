@@ -286,10 +286,7 @@ IObjInspect* SystemManagerGunGroupManager::FindAutoTurretTarget(unsigned short h
 
         Vector const barrelPos = launcher->GetBarrelPosWS(0);
         Vector const& elemPos = target.Iface->GetPosition();
-        double const dx = (double)elemPos.x - (double)barrelPos.x;
-        double const dy = (double)elemPos.y - (double)barrelPos.y;
-        double const dz = (double)elemPos.z - (double)barrelPos.z;
-        float const distSq = (float)((dz * dz + dy * dy) + dx * dx);
+        float const distSq = (float)DistanceSquaredZyx(elemPos, barrelPos);
 
         // Docking rings and trade lane rings do not fire at ships of missions.
         CObject const* const elemCObj = target.Iface->Cobject();

@@ -24,8 +24,6 @@
 #include <cstdlib>
 #include <cstring>
 
-using namespace CmnAiSteer;
-
 typedef pub::AI::Personality::JobStruct JobStruct;
 
 // Variables local to this file.
@@ -170,10 +168,7 @@ bool SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpo
         return false;
 
     Vector const barrelPos = launcher->GetBarrelPosWS(0);
-    double const dx = (double)targetPos.x - barrelPos.x;
-    double const dy = (double)targetPos.y - barrelPos.y;
-    double const dz = (double)targetPos.z - barrelPos.z;
-    double const dist = InlineFastLength((dz * dz + dy * dy) + dx * dx);
+    double const dist = FastDistance(targetPos, barrelPos);
     return dist < (double)rangeThreshold && !IsLineOfFireBlocked(target, hardpointID);
 }
 
@@ -324,8 +319,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
     }
 
     Vector const& ownPos = sys->SelfTarget.Position();
-    Vector dirVec;
-    Vec3Assign(&dirVec, leadPos.x - ownPos.x, leadPos.y - ownPos.y, leadPos.z - ownPos.z);
+    Vector const dirVec = leadPos - ownPos;
 
     int const randBits = std::rand();
     float const randFrac = (float)((double)randBits * (double)RAND_UNIT_SCALE);
@@ -335,8 +329,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
     if (target->IsPlayer())
     {
         Vector const velocity = target->GetVelocity();
-        double const speedSq = ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +
-                               (double)velocity.z * velocity.z;
+        double const speedSq = LengthSquaredX87(velocity);
         if (speedSq < SLOW_PLAYER_TARGET_SPEED_SQUARED)
         {
             *outPos = leadPos;
@@ -369,8 +362,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
     Vector normal;
     VecNormalize3(&cross, &normal);
 
-    double const dirLength = std::sqrt(((double)dirVec.z * dirVec.z + (double)dirVec.y * dirVec.y) +
-                                       (double)dirVec.x * dirVec.x);
+    double const dirLength = std::sqrt(LengthSquaredZyx(dirVec));
     double const dist = dirLength * X87Tan((double)spread);
 
     float const offsetY = (float)((double)normal.y * dist);
@@ -518,10 +510,7 @@ void SystemManagerGunGroupManager::FireMissiles()
 
             Vector const& targetPos = CurrentTarget()->GetPosition();
             Vector const& ownPos = sys->SelfTarget.Position();
-            double const dx = (double)targetPos.x - ownPos.x;
-            double const dy = (double)targetPos.y - ownPos.y;
-            double const dz = (double)targetPos.z - ownPos.z;
-            double const dist = InlineFastLength((dz * dz + dy * dy) + dx * dx);
+            double const dist = FastDistance(targetPos, ownPos);
 
             if (dist <= sys->PersonalityData.MissileParams.AntiCruiseMissileMinDistance)
                 continue;
@@ -565,8 +554,7 @@ void SystemManagerGunGroupManager::DropMines()
 
     bool const aggressive = sys->DamageReactions.IsActive(DAMAGE_DROP_MINES);
     Vector const velocity = sys->SelfTarget.Iface->GetVelocity();
-    double const speed = std::sqrt(((double)velocity.z * velocity.z + (double)velocity.y * velocity.y) +
-                                   (double)velocity.x * velocity.x);
+    double const speed = std::sqrt(LengthSquaredZyx(velocity));
     if (speed <= MINE_DROP_MIN_SPEED)
         return;
 

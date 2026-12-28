@@ -10,13 +10,9 @@
 
 #include <cmath>
 
-using namespace CmnAiSteer;
-
 // Constants local to this file.
 namespace
 {
-    // A shorter direction becomes zero.
-    constexpr float MIN_DIRECTION_LENGTH = 0.01f;
     // At a shorter distance the direction is the x axis of the ship.
     constexpr double AVOID_MIN_LOCAL_DISTANCE = 1e-5;
     // An obstacle is flat or tall if one side is this many times longer than the other.
@@ -41,11 +37,7 @@ namespace
 
         Vector const& elemPos = elem->Position();
 
-        double const dx = (double)elemPos.x - targetPos.x;
-        double const dy = (double)elemPos.y - targetPos.y;
-        double const dz = (double)elemPos.z - targetPos.z;
-        double const distSq = (dz * dz + dy * dy) + dx * dx;
-        float const dist = (float)InlineFastLength(distSq);
+        float const dist = (float)FastDistance(elemPos, targetPos);
 
         double const clearance = dist - ((double)elem->Radius() + targetRadius);
         if (clearance < 0.0)
@@ -62,18 +54,13 @@ double EstimateLeadInterceptDistance(AITarget* self, IObjInspect const* target)
     Vector const& elemPos = self->Iface->GetTransform().translation;
     Vector const& targetPos = target->GetPosition();
 
-    Vector dir{ targetPos.x - elemPos.x, targetPos.y - elemPos.y, targetPos.z - elemPos.z };
+    Vector dir = targetPos - elemPos;
 
-    double const invLen = 1.0f / std::sqrt(((double)dir.z * dir.z +
-                                            (double)dir.y * dir.y) +
-                                           (double)dir.x * dir.x);
-    dir.x = (float)(dir.x * invLen);
-    dir.y = (float)(dir.y * invLen);
-    dir.z = (float)(dir.z * invLen);
+    NormalizeZyx(dir);
 
     float const radius = self->Radius();
-    Vector const offset{ dir.x * radius, dir.y * radius, dir.z * radius };
-    Vector const rayOrigin{ elemPos.x + offset.x, elemPos.y + offset.y, elemPos.z + offset.z };
+    Vector const offset = dir * radius;
+    Vector const rayOrigin = elemPos + offset;
 
     Vector boxMin;
     Vector boxMax;
@@ -87,19 +74,12 @@ double EstimateLeadInterceptDistance(AITarget* self, IObjInspect const* target)
         float unusedRadius;
         Vector centre;
         target->GetPhysicalRadius(unusedRadius, centre);
-        double const dx = (double)centre.x - elemPos.x;
-        double const dy = (double)centre.y - elemPos.y;
-        double const dz = (double)centre.z - elemPos.z;
-        return InlineFastLength((dz * dz + dy * dy) + dx * dx);
+        return FastDistance(centre, elemPos);
     }
 
-    double const dx = (double)hitPoint.x - rayOrigin.x;
-    double const dy = (double)hitPoint.y - rayOrigin.y;
-    double const dz = (double)hitPoint.z - rayOrigin.z;
-    double const hitDistSq = (dz * dz + dy * dy) + dx * dx;
     if (startsInside)
         return 0.0;
-    return InlineFastLength(hitDistSq);
+    return FastDistance(hitPoint, rayOrigin);
 }
 
 // Between fighters and freighters the distance of the spheres counts, otherwise the box of the
@@ -151,11 +131,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
 
     Vector const& elemPos = elem->Position();
 
-    double const dx = (double)elemPos.x - targetPos.x;
-    double const dy = (double)elemPos.y - targetPos.y;
-    double const dz = (double)elemPos.z - targetPos.z;
-    double const distSq = (dz * dz + dy * dy) + dx * dx;
-    float const dist = (float)InlineFastLength(distSq);
+    float const dist = (float)FastDistance(elemPos, targetPos);
 
     double const clearance = dist - ((double)elem->Radius() + targetRadius);
     if (clearance < 0.0)
@@ -178,29 +154,14 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
         }
     }
 
-    Vector dir{ point.x - centre.x, point.y - centre.y, point.z - centre.z };
-
-    double const length = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
-    if (length > MIN_DIRECTION_LENGTH)
-    {
-        double const inv = 1.0 / length;
-        dir.x = (float)(dir.x * inv);
-        dir.y = (float)(dir.y * inv);
-        dir.z = (float)(dir.z * inv);
-    }
-    else
-    {
-        dir = Vector{ 0.0f, 0.0f, 0.0f };
-    }
+    Vector dir = point - centre;
+    VecNormalize3(&dir, &dir);
 
     Vector heading{ 0.0f, 0.0f, 0.0f };
     if (iface != nullptr)
-    {
-        Vector const col2 = MatrixColumn2(iface->GetTransform().rotation);
-        Vec3Assign(&heading, -col2.x, -col2.y, -col2.z);
-    }
+        heading = ForwardDirection(iface->GetTransform().rotation);
 
-    double const dot = ClampCos11(DotZyx(dir, heading));
+    double const dot = ClampedDot3(dir, heading);
 
     return dot < cosThreshold;
 }
@@ -211,19 +172,8 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
 {
     IObjInspect const* const target = targetIface;
 
-    Vector targetHeading{ 0.0f, 0.0f, 0.0f };
-    if (target != nullptr)
-    {
-        Vector const col2 = MatrixColumn2(target->GetTransform().rotation);
-        targetHeading = -col2;
-    }
-
-    Vector ownerHeading{ 0.0f, 0.0f, 0.0f };
-    {
-        Vector const col2 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-        ownerHeading = -col2;
-    }
-
+    Vector const targetHeading = ForwardDirectionOrZero(target);
+    Vector const ownerHeading = ForwardDirection(elem->Iface->GetTransform().rotation);
     float const headingAlignment = (float)DotZyx(targetHeading, ownerHeading);
 
     // An unknown radius gives the origin as the centre.
@@ -240,31 +190,10 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
 
     Vector const& elemCentre = elem->Position();
 
-    Vector dir{ elemCentre.x - targetCentre.x,
-                elemCentre.y - targetCentre.y,
-                elemCentre.z - targetCentre.z };
-    double const distance = std::sqrt(((double)dir.z * dir.z + (double)dir.y * dir.y) + (double)dir.x * dir.x);
-    if (distance > MIN_DIRECTION_LENGTH)
-    {
-        dir /= (float)distance;
-    }
-    else
-    {
-        Vec3Assign(&dir, 0.0f, 0.0f, 0.0f);
-    }
+    Vector dir = elemCentre - targetCentre;
+    DivideByLengthOrZero(dir, std::sqrt(LengthSquaredZyx(dir)));
 
-    Vector heading{ 0.0f, 0.0f, 0.0f };
-    if (target != nullptr)
-    {
-        Vector const col2 = MatrixColumn2(target->GetTransform().rotation);
-        heading = -col2;
-    }
-    else
-    {
-        Vec3Assign(&heading, 0.0f, 0.0f, 0.0f);
-    }
-
-    double const dot = ClampCos11(DotZyx(dir, heading));
+    double const dot = ClampedDot3(dir, targetHeading);
 
     if (headingAlignment <= 0.0f)
     {
@@ -278,10 +207,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
 double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 {
     Vector const& elemPos = elem->Position();
-    double const dx = (double)elemPos.x - point.x;
-    double const dy = (double)elemPos.y - point.y;
-    double const dz = (double)elemPos.z - point.z;
-    float const dist = (float)std::sqrt((dx * dx + dz * dz) + dy * dy);
+    float const dist = (float)Distance3(&elemPos, &point);
 
     return (double)dist - elem->Radius();
 }
@@ -290,30 +216,13 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 // Retail: 0x062e4f60
 bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cosThreshold)
 {
-    Vector const referenceZ = MatrixColumn2(reference->Iface->GetTransform().rotation);
-    Vector const targetZ = MatrixColumn2(target->Iface->GetTransform().rotation);
-    float const headingDot = (float)DotZyx(referenceZ, targetZ);
+    Vector const referenceHeading = ForwardDirection(reference->Iface->GetTransform().rotation);
+    Vector const targetHeading = ForwardDirection(target->Iface->GetTransform().rotation);
+    float const headingDot = (float)DotZyx(referenceHeading, targetHeading);
 
     Vector direction = target->Position() - reference->Position();
-
-    double const length = std::sqrt(((double)direction.z * direction.z +
-                                     (double)direction.y * direction.y) +
-                                    (double)direction.x * direction.x);
-    if (length > MIN_DIRECTION_LENGTH)
-    {
-        double const invLength = 1.0 / length;
-        direction.x = (float)(direction.x * invLength);
-        direction.y = (float)(direction.y * invLength);
-        direction.z = (float)(direction.z * invLength);
-    }
-    else
-    {
-        direction = {0.0f, 0.0f, 0.0f};
-    }
-
-    Vector const referenceZAgain = MatrixColumn2(reference->Iface->GetTransform().rotation);
-    Vector const refHeading{ -referenceZAgain.x, -referenceZAgain.y, -referenceZAgain.z };
-    double const cosine = ClampCos11(DotZyx(direction, refHeading));
+    VecNormalize3(&direction, &direction);
+    double const cosine = ClampedDot3(direction, referenceHeading);
 
     if (headingDot <= 0.0f)
     {
@@ -322,19 +231,12 @@ bool IsTargetCoAlignedAndBehind(AITarget* target, AITarget* reference, float cos
     return cosine < cosThreshold;
 }
 
-// The forward direction.
 // Retail: 0x062e6150
-void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface)
+Vector ForwardDirectionOrZero(IObjInspect const* iface)
 {
-    if (iface != nullptr)
-    {
-        Matrix const& basis = iface->GetTransform().rotation;
-        outDir->x = -basis.e[0][2];
-        outDir->y = -basis.e[1][2];
-        outDir->z = -basis.e[2][2];
-        return;
-    }
-    *outDir = Vector{ 0.0f, 0.0f, 0.0f };
+    if (iface == nullptr)
+        return Vector{ 0.0f, 0.0f, 0.0f };
+    return ForwardDirection(iface->GetTransform().rotation);
 }
 
 // Retail: 0x062e61a0
@@ -372,10 +274,8 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget const* elem, IObj
     float const workX = localPos.x;
     float workY = localPos.y;
     float workZ = localPos.z;
-    double const localLenSq = ((double)localPos.x * localPos.x +
-                               (double)localPos.y * localPos.y) +
-                              (double)localPos.z * localPos.z;
-    if (InlineFastLength(localLenSq) < AVOID_MIN_LOCAL_DISTANCE)
+    double const localLenSq = LengthSquaredX87(localPos);
+    if (FastLength(localLenSq) < AVOID_MIN_LOCAL_DISTANCE)
     {
         out->x = 1.0f;
         out->y = 0.0f;
@@ -443,10 +343,9 @@ double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& po
     frame.translation = center;
     Vector toPoint = point - frame.translation;
 
-    double const lenSq = ((double)toPoint.z * toPoint.z + (double)toPoint.y * toPoint.y) +
-                         (double)toPoint.x * toPoint.x;
+    double const lenSq = LengthSquaredZyx(toPoint);
     float const lenSqF = (float)lenSq;
-    double const dist = InlineFastLength(lenSq);
+    double const dist = FastLength(lenSq);
 
     double maxRange = (double)radius * APPROACH_RANGE_RADII;
     if (maxRange <= APPROACH_MIN_RANGE)
@@ -481,14 +380,10 @@ double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& po
     Vector const leftCentre = TransformPoint(frame, offsetLeft);
 
     Vector toRight = point - rightCentre;
-    float const distRight = (float)InlineFastLength(
-        ((double)toRight.z * toRight.z + (double)toRight.y * toRight.y) +
-        (double)toRight.x * toRight.x);
+    float const distRight = (float)FastLength(LengthSquaredZyx(toRight));
 
     Vector toLeft = point - leftCentre;
-    double const distLeft = InlineFastLength(
-        ((double)toLeft.z * toLeft.z + (double)toLeft.y * toLeft.y) +
-        (double)toLeft.x * toLeft.x);
+    double const distLeft = FastLength(LengthSquaredZyx(toLeft));
 
     double const minCentreDist = ((double)distRight < distLeft) ? distRight : distLeft;
     // Also true for NaN, from the infinite radius of a ship that cannot turn.
@@ -497,12 +392,8 @@ double EstimateTurnCircleApproachCost(IObjInspect const* iface, Vector const& po
 
     float const scaled = (float)(minCentreDist * angularSpeed);
 
-    Vector forward;
-    forward.x = -frame.rotation.e[0][2];
-    forward.y = -frame.rotation.e[1][2];
-    forward.z = -frame.rotation.e[2][2];
-    double const facingD = ((double)toPoint.z * forward.z + (double)toPoint.y * forward.y) +
-                           (double)forward.x * toPoint.x;
+    Vector const forward = ForwardDirection(frame.rotation);
+    double const facingD = DotZyx(toPoint, forward);
     float facing = (float)facingD;
     if (facingD < 0.0)
         facing = 0.0f;

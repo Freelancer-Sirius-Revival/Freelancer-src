@@ -159,11 +159,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     SystemManager* const sys = m_SysMgr;
     Vector const& targetPos = target->GetPosition();
     Vector const& ownPos = sys->SelfTarget.Position();
-    double const dx = (double)targetPos.x - ownPos.x;
-    double const dy = (double)targetPos.y - ownPos.y;
-    double const dz = (double)targetPos.z - ownPos.z;
-    double const distSq = (dx * dx + dz * dz) + dy * dy;
-    if (distSq > s_FormationJoinRangeSq)
+    if (DistanceSquaredXzy(targetPos, ownPos) > s_FormationJoinRangeSq)
         return EVAL_UNAVAILABLE;
 
     float attitude = 0.0f;
@@ -187,8 +183,7 @@ bool CFormationBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 // Retail: 0x062cc990
 void CFormationBehavior::SetDirection(Vector const& dir)
 {
-    double const lenSq = ((double)dir.x * dir.x + (double)dir.y * dir.y)
-                         + (double)dir.z * dir.z;
+    double const lenSq = LengthSquaredX87(dir);
     if (lenSq <= 0.0)
     {
         m_DirectionSet = false;
@@ -236,18 +231,13 @@ void CFormationBehavior::UpdateFollowerSteering()
     // The place of the leader in the formation is not always its origin.
     Vector leaderOffsetWorld{ 0.0f, 0.0f, 0.0f };
     leaderOffsetWorld = RotateVector(leaderBasis, leaderFormationOffset);
-    Vector const anchor{ leaderPos.x - leaderOffsetWorld.x,
-                         leaderPos.y - leaderOffsetWorld.y,
-                         leaderPos.z - leaderOffsetWorld.z };
+    Vector const anchor = leaderPos - leaderOffsetWorld;
 
     Vector ownOffsetWorld{ 0.0f, 0.0f, 0.0f };
     ownOffsetWorld = RotateVector(leaderBasis, m_FollowOffset);
-    Vector const slotPoint{ ownOffsetWorld.x + anchor.x,
-                            ownOffsetWorld.y + anchor.y,
-                            ownOffsetWorld.z + anchor.z };
+    Vector const slotPoint = ownOffsetWorld + anchor;
 
-    Vector leaderBackward{ 0.0f, 0.0f, 0.0f };
-    GetNegatedIfaceDirection(&leaderBackward, leader);
+    Vector const leaderForward = ForwardDirectionOrZero(leader);
 
     bool cruise = false;
     bool tradeLane = false;
@@ -258,11 +248,9 @@ void CFormationBehavior::UpdateFollowerSteering()
     // Only when both ships point in about the same direction.
     double clearance = 0.0f;
     {
-        Matrix const& ownBasis = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
-        Vector const ownBackward{ -ownBasis.e[0][2], -ownBasis.e[1][2], -ownBasis.e[2][2] };
-        double const facing = (double)ownBackward.z * leaderBackward.z
-                            + (double)ownBackward.y * leaderBackward.y
-                            + (double)ownBackward.x * leaderBackward.x;
+        Vector const ownForward =
+            ForwardDirection(m_SysMgr->SelfTarget.Iface->GetTransform().rotation);
+        double const facing = DotZyx(ownForward, leaderForward);
         if (facing > 0.0)
         {
             double const reach = (double)m_SysMgr->SelfTarget.Radius() + standoff;
@@ -277,9 +265,7 @@ void CFormationBehavior::UpdateFollowerSteering()
                                  (float)((double)m_FollowOffset.z - clearance) };
     Vector adjustedWorld{ 0.0f, 0.0f, 0.0f };
     adjustedWorld = RotateVector(leaderBasis, adjustedOffset);
-    Vector const targetPoint{ adjustedWorld.x + anchor.x,
-                              adjustedWorld.y + anchor.y,
-                              adjustedWorld.z + anchor.z };
+    Vector const targetPoint = adjustedWorld + anchor;
     m_Face.SetPosition(targetPoint);
 
     if (m_SysMgr->DamageReactions.IsActive(DAMAGE_ROLL))
@@ -287,11 +273,8 @@ void CFormationBehavior::UpdateFollowerSteering()
 
     if (m_DirectionSet)
     {
-        Matrix const& ownBasis = m_SysMgr->SelfTarget.Iface->GetTransform().rotation;
         m_Face.SetAxis(m_FaceAxis);
-        m_Move.SetDirection(Vector{ -ownBasis.e[0][2],
-                                  -ownBasis.e[1][2],
-                                  -ownBasis.e[2][2] });
+        m_Move.SetDirection(ForwardDirection(m_SysMgr->SelfTarget.Iface->GetTransform().rotation));
     }
 
     (void)m_Face.Update(m_DeltaTime);

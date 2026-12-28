@@ -106,9 +106,7 @@ bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, int& outR
     if (!IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, PLAYER_CATCH_UP_MIN_DISTANCE))
     {
         Vector const vel = watched->GetVelocity();
-        double const speedSq = ((double)vel.x * vel.x
-                                + (double)vel.y * vel.y)
-                               + (double)vel.z * vel.z;
+        double const speedSq = LengthSquaredX87(vel);
         if (speedSq < PLAYER_CATCH_UP_MAX_LEADER_SPEED * PLAYER_CATCH_UP_MAX_LEADER_SPEED)
         {
             if (!m_GotoDelegateActive)
@@ -168,12 +166,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
     bool joinNow = (order.MidLane == 1);
     if (!joinNow)
     {
-        Vector const& ownPos = sys->SelfTarget.Position();
-        double const dx = (double)ownPos.x - ringCenter.x;
-        double const dy = (double)ownPos.y - ringCenter.y;
-        double const dz = (double)ownPos.z - ringCenter.z;
-        double const distance = std::sqrt((dz * dz + dx * dx) + dy * dy);
-        joinNow = (distance < ringRadius);
+        joinNow = Distance3(&sys->SelfTarget.Position(), &ringCenter) < ringRadius;
     }
 
     if (joinNow)
@@ -305,14 +298,11 @@ void CBaseFollowerBehavior::UpdateFormationExit(float delta)
         Vector leaderPos{ 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&leaderPos, leader);
         Vector const& ownPos = sys->SelfTarget.Position();
-        Vector const away{ ownPos.x - leaderPos.x,
-                           ownPos.y - leaderPos.y,
-                           ownPos.z - leaderPos.z };
+        Vector const away = ownPos - leaderPos;
         m_Face.SetDirection(away);
         m_Face.SetTurnThrottle(params.FormationExitTopTurnBreakAwayThrottle);
         (void)m_Face.Update(delta);
-        Matrix const& ownBasis = sys->SelfTarget.Iface->GetTransform().rotation;
-        m_Move.SetDirection(Vector{ -ownBasis.e[0][2], -ownBasis.e[1][2], -ownBasis.e[2][2] });
+        m_Move.SetDirection(ForwardDirection(sys->SelfTarget.Iface->GetTransform().rotation));
         (void)m_Move.Update(delta);
         return;
     }

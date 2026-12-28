@@ -110,10 +110,7 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
             m_FollowOffset.x = op->FollowOffsetX;
             m_FollowOffset.y = op->FollowOffsetY;
             m_FollowOffset.z = op->FollowOffsetZ;
-            m_OffsetDistance = (float)std::sqrt(
-                ((double)m_FollowOffset.x * m_FollowOffset.x
-                 + (double)m_FollowOffset.y * m_FollowOffset.y)
-                + (double)m_FollowOffset.z * m_FollowOffset.z);
+            m_OffsetDistance = (float)std::sqrt(LengthSquaredX87(m_FollowOffset));
             m_FollowDistance = op->FollowDistance;
             // A client gets 0 from the server.
             if (op->EngageRange > 0.0f)
@@ -186,9 +183,7 @@ bool CFollowBehavior::FaceAlongLeader(Matrix const& leaderBasis, Vector const& t
     Vector const forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
 
     Vector const& ownPos = m_SysMgr->SelfTarget.Position();
-    Vector const delta{ ownPos.x - targetPoint.x,
-                        ownPos.y - targetPoint.y,
-                        ownPos.z - targetPoint.z };
+    Vector const delta = ownPos - targetPoint;
     Vector projected;
     Vector const* const projectedOut = VecCosineProject3(&projected, &delta, &forward);
 

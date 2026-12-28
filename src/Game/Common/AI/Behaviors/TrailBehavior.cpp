@@ -249,10 +249,7 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult)
     VecNormalize3(&toLeader, &toLeaderDir);
 
     Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
-    Vector ownFwd;
-    ownFwd.x = -ownXf.rotation.e[0][2];
-    ownFwd.y = -ownXf.rotation.e[1][2];
-    ownFwd.z = -ownXf.rotation.e[2][2];
+    Vector const ownFwd = ForwardDirection(ownXf.rotation);
     float const facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
 
     // Without the target in its cone the ship rolls after m_AxisTime seconds.

@@ -203,10 +203,7 @@ void CEvadeBehavior::OnEngage()
         return;
 
     Transform const& xf = m_SysMgr->SelfTarget.Iface->GetTransform();
-    Vector forward;
-    forward.x = -xf.rotation.e[0][2];
-    forward.y = -xf.rotation.e[1][2];
-    forward.z = -xf.rotation.e[2][2];
+    Vector const forward = ForwardDirection(xf.rotation);
     m_Dodge.SetPreferredForward(forward);
 }
 

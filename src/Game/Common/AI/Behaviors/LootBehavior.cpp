@@ -7,7 +7,7 @@
 #include "LootBehavior.h"
 #include "Common/Loot.h"
 
-#include "Decomp/BitCast.h"
+#include "AI/AISteerInternal.h"
 #include "Common/AISteer.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
@@ -46,18 +46,10 @@ namespace
         return fraction > MIN_FREE_HOLD_FRACTION;
     }
 
-    // An estimate, less than 0.2% too low.
-    double FastDistance(Vector const& a, Vector const& b)
+    // Like FastDistance with another order of the additions.
+    double EstimateDistance(Vector const& a, Vector const& b)
     {
-        double const dx = (double)a.x - b.x;
-        double const dy = (double)a.y - b.y;
-        double const dz = (double)a.z - b.z;
-        double const distSq = (dz * dz + dx * dx) + dy * dy;
-        float const distSqF = (float)distSq;
-        int const bits = BitCast<int>(distSqF);
-        int const seedBits = FAST_INV_SQRT_SEED - (bits >> 1);
-        float const seed = BitCast<float>(seedBits);
-        return ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq;
+        return FastLength(DistanceSquaredXzy(a, b));
     }
 
     // Retail: 0x062ecd90
@@ -304,7 +296,7 @@ bool CLootBehavior::AcquireLootTarget()
             continue;
 
         Vector const& lootPos = candidate->GetTransform().translation;
-        double const distance = FastDistance(lootPos, ownPos);
+        double const distance = EstimateDistance(lootPos, ownPos);
         if (!fliesToLoot && distance >= m_TractorReach)
             continue;
         if (distance < bestDistance)
@@ -337,7 +329,7 @@ int CLootBehavior::OnUpdate()
     if (!FliesToLoot(sys))
     {
         IObjRW const* const ship = sys->OwnerObject();
-        double const distance = FastDistance(ship->GetPosition(), loot->GetPosition());
+        double const distance = EstimateDistance(ship->GetPosition(), loot->GetPosition());
         if (distance < m_TractorReach)
         {
             m_Move.Commit();

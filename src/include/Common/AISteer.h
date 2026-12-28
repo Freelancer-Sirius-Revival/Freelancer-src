@@ -79,7 +79,6 @@ private:
     int CastSpiralProbe(ProbeFrame const& frame, float spiralAngle, PhySys::RayHit* hits) const;
     ProbeResult ScanProbeHits(ProbeFrame const& frame, PhySys::RayHit const* hits, int hitCount,
                               unsigned ownType, Vector const& target, bool haveTarget);
-    void SteerTowardTarget(ProbeFrame const& frame, Vector const& target, bool haveTarget);
     Slot* ChooseSlot();
     void CastConeRays(ProbeFrame const& frame);
     // The mean direction away from all slots in use. False if there are none.

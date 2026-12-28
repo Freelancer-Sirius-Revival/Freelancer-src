@@ -81,13 +81,10 @@ void CGuideBehavior::OnEngage()
     m_SampleElapsed = 0.0f;
     Vector pos{ 0.0f, 0.0f, 0.0f };
     GetIfacePositionOrZero(&pos, WatchedObject(m_EscortWatcher));
-    double const dx = (double)pos.x - m_GuideDestination.x;
-    double const dy = (double)pos.y - m_GuideDestination.y;
-    double const dz = (double)pos.z - m_GuideDestination.z;
     m_EscortFollowing = m_StartFollowing;
     m_ProgressDelta = 0.0f;
     m_ApproachAngleRad = 0.0f;
-    m_LastSampleDistance = (float)std::sqrt((dx * dx + dz * dz) + dy * dy);
+    m_LastSampleDistance = (float)Distance3(&pos, &m_GuideDestination);
 }
 
 // Retail: 0x062cf4f0
@@ -231,15 +228,11 @@ bool CGuideBehavior::SampleEscortProgress(IObjRW const* escort, Vector const& es
 
     Vector delta = m_GuideDestination - escortPos;
 
-    Matrix const& rotation = escort->GetTransform().rotation;
-    Vector negForward;
-    negForward.x = -rotation.e[0][2];
-    negForward.y = -rotation.e[1][2];
-    negForward.z = -rotation.e[2][2];
+    Vector const escortForward = ForwardDirection(escort->GetTransform().rotation);
 
     Vector normDelta;
     VecNormalize3(&delta, &normDelta);
-    m_ApproachAngleRad = X87AcosF(ClampedDot3(negForward, normDelta));
+    m_ApproachAngleRad = X87AcosF(ClampedDot3(escortForward, normDelta));
 
     m_LastSampleDistance = dist;
     return true;

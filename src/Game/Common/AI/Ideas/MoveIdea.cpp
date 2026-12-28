@@ -102,10 +102,7 @@ int CMoveIdea::Update(float /*deltaTime*/)
     }
     else if (m_TargetKind == MOVE_TARGET_POINT)
     {
-        double const dx = (double)lead.x - m_Position.x;
-        double const dy = (double)lead.y - m_Position.y;
-        double const dz = (double)lead.z - m_Position.z;
-        distanceSq = (float)((dz * dz + dy * dy) + dx * dx);
+        distanceSq = (float)DistanceSquaredZyx(lead, m_Position);
     }
 
     float const range = m_ArrivalRange;
@@ -221,12 +218,10 @@ int CMoveIdea::UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool 
         }
     }
 
-    Vector const diff{ goal.x - lead.x, goal.y - lead.y, goal.z - lead.z };
+    Vector const diff = goal - lead;
     Vector dir;
     VecNormalize3(&diff, &dir);
-    Vector const scaledDir{ dir.x * m_Throttle,
-                            dir.y * m_Throttle,
-                            dir.z * m_Throttle };
+    Vector const scaledDir = dir * m_Throttle;
     m_SysMgr->Thrust.SetNudgeDirection(scaledDir);
     return IDEA_RESULT_RUNNING;
 }
@@ -311,21 +306,10 @@ void CMoveIdea::SetDirection(Vector const& dir)
     NormalizeX87(m_Direction);
 }
 
-// Forward is negative z.
 // Retail: 0x062d58f0
 void CMoveIdea::SetDirectionFrom(Matrix const* src)
 {
-
-    m_TargetKind = MOVE_TARGET_DIRECTION;
-
-    float const srcX = src->e[0][2];
-    float const srcY = src->e[1][2];
-    float const srcZ = src->e[2][2];
-    m_Direction.x = -srcX;
-    m_Direction.y = -srcY;
-    m_Direction.z = -srcZ;
-
-    NormalizeX87(m_Direction);
+    SetDirection(ForwardDirection(*src));
 }
 
 // The obstacle avoidance ignores the object. Null takes this back.

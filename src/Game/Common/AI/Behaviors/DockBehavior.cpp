@@ -196,9 +196,7 @@ int CDockBehavior::OnUpdate()
     {
         IObjRW const* const target = WatchedObject(m_TargetWatcher);
         Vector const velocity = target->GetVelocity();
-        double const speedSq = ((double)velocity.x * velocity.x +
-                                (double)velocity.y * velocity.y) +
-                               (double)velocity.z * velocity.z;
+        double const speedSq = LengthSquaredX87(velocity);
         if (speedSq > (double)DOCK_TARGET_SPEED_SQ_LIMIT)
         {
             m_Face.Commit();
@@ -521,9 +519,7 @@ EvaluateResult CDockBehavior::Evaluate(unsigned int context)
         return EVAL_UNAVAILABLE;
 
     Vector const velocity = candidate->GetVelocity();
-    double const speedSq = (double)velocity.x * velocity.x +
-                           (double)velocity.y * velocity.y +
-                           (double)velocity.z * velocity.z;
+    double const speedSq = LengthSquaredX87(velocity);
     return (speedSq < DOCK_TARGET_SPEED_SQ_LIMIT) ? EVAL_AVAILABLE : EVAL_UNAVAILABLE;
 }
 
@@ -535,9 +531,7 @@ void CDockBehavior::SetDirection(Vector const& direction)
     if (pilot == nullptr)
         return;
 
-    double const magSq = (double)direction.x * direction.x +
-                         (double)direction.y * direction.y +
-                         (double)direction.z * direction.z;
+    double const magSq = LengthSquaredX87(direction);
     if (magSq != 0.0)
     {
         pilot->SetDirection(direction);
@@ -1097,9 +1091,7 @@ bool CDockBehavior::IsOnEntrySide()
 {
     SystemManager* const sys = m_SysMgr;
     Vector const delta = sys->SelfTarget.Position() - m_MiddlePoint.translation;
-    double const along = (double)delta.z * m_ApproachDirection.z
-                       + (double)delta.y * m_ApproachDirection.y
-                       + (double)delta.x * m_ApproachDirection.x;
+    double const along = DotZyx(delta, m_ApproachDirection);
     return along < 0.0;
 }
 
@@ -1180,9 +1172,7 @@ void CDockBehavior::BuildFinalApproachSpline()
     m_Spline.P2 = m_MiddlePoint.translation + m_MiddlePointOffset + formationOffset;
 
     Vector span = m_Spline.P2 - m_Spline.P1;
-    double const spanLength = std::sqrt((double)span.z * span.z
-                                        + (double)span.y * span.y
-                                        + (double)span.x * span.x);
+    double const spanLength = std::sqrt(LengthSquaredZyx(span));
     float const leadIn = (float)(spanLength * SPLINE_LEAD_IN_SCALE);
     float const leadOut = (float)(spanLength * SPLINE_LEAD_OUT_SCALE);
 

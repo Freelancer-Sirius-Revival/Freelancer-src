@@ -488,10 +488,7 @@ AITarget* TargetManager::SelectAttackCandidate(
             Vector const ownerPos = m_Owner->OwnerObject()->GetPosition();
 
             Vector const& candidatePos = cand->Position();
-            double const dx = (double)candidatePos.x - ownerPos.x;
-            double const dy = (double)candidatePos.y - ownerPos.y;
-            double const dz = (double)candidatePos.z - ownerPos.z;
-            double const dist = CmnAiSteer::InlineFastLength((dz * dz + dy * dy) + dx * dx);
+            double const dist = FastDistance(candidatePos, ownerPos);
 
             if (dist <= (double)pref.Range)
             {
@@ -643,7 +640,7 @@ bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
     float const dx = m_AnchorPosition.x - selfPos.x;
     float const dy = m_AnchorPosition.y - selfPos.y;
     float const dz = m_AnchorPosition.z - selfPos.z;
-    double const dist = CmnAiSteer::InlineFastLength(
+    double const dist = FastLength(
         ((double)dx * dx + (double)dz * dz) + (double)dy * dy);
 
     if (dist < (double)m_Owner->PersonalityData.JobParams.CombatDriftDistance)
@@ -690,7 +687,7 @@ float TargetManager::HostileAttitudeLimit(std::vector<AITarget>& targets, Vector
         float const ndx = elemPos.x - selfPos.x;
         float const ndy = elemPos.y - selfPos.y;
         float const ndz = elemPos.z - selfPos.z;
-        double const nDist = CmnAiSteer::InlineFastLength(
+        double const nDist = FastLength(
             ((double)ndx * ndx + (double)ndz * ndz) + (double)ndy * ndy);
 
         if (nDist < proximityLimit)
@@ -778,10 +775,7 @@ bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan,
     }
 
     Vector const& candPos = cand->Iface->GetTransform().translation;
-    double const cdx = (double)candPos.x - scan.SelfPos.x;
-    double const cdy = (double)candPos.y - scan.SelfPos.y;
-    double const cdz = (double)candPos.z - scan.SelfPos.z;
-    double const candDist = CmnAiSteer::InlineFastLength((cdz * cdz + cdy * cdy) + cdx * cdx);
+    double const candDist = FastDistance(candPos, scan.SelfPos);
     if (candDist >= TargetingRangeLimit(job.RangeThreshold))
     {
         return false;
@@ -791,10 +785,7 @@ bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan,
     {
         Vector const& candPos2 = cand->Iface->GetTransform().translation;
         Vector const& leaderPosition = scan.Leader->GetPosition();
-        double const odx = (double)candPos2.x - leaderPosition.x;
-        double const ody = (double)candPos2.y - leaderPosition.y;
-        double const odz = (double)candPos2.z - leaderPosition.z;
-        double const leaderDistance = CmnAiSteer::InlineFastLength((odz * odz + ody * ody) + odx * odx);
+        double const leaderDistance = FastDistance(candPos2, leaderPosition);
         if (leaderDistance > (double)job.MaximumLeaderTargetDistance)
         {
             return false;
