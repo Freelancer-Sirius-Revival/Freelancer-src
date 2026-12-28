@@ -378,7 +378,7 @@ LodResult CClientGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Tra
                 nameCompanion = m_Object->GetArchetype()->Companion;
             char const* const envmap = Archetype::CliObjEnvmapMaterial(nameCompanion);
 
-            if (GetAppearanceOverrideMaterial(4, &extra))
+            if (GetAppearanceOverrideMaterial(OVERRIDE_ENV_MAP, &extra))
                 SetAppearanceInstanceValue((intptr_t)inst,
                                    const_cast<char*>(envmap));
         }

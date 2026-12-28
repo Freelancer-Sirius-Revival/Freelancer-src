@@ -29,6 +29,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
 #include "EngBase/EngBase.h"
+#include "Render/IFLAppearance.h"
 #include "Space/PlayerSpawn.h"
 #include "Network/ServerConnect.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -504,7 +505,7 @@ LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached,
         {
             Archetype::CEqObjArchetype const* const arch = again->Eqobjarch();
             if (arch != nullptr && !arch->Nomad)
-                GetAppearanceOverrideMaterial(3, &extra);
+                GetAppearanceOverrideMaterial(OVERRIDE_CLOAK, &extra);
         }
     }
     else if (m_CloakOverrideActive)
