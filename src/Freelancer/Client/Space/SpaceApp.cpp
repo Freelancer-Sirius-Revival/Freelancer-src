@@ -68,6 +68,7 @@
 #include "Common/INIReader.h"
 #include "Common/PlayerStartStates.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/TextBuffer.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Network/ServerConnect.h"
@@ -575,7 +576,7 @@ namespace
             Vector angularDamping = parms.AngularDamping;
             PhySys::GetDamping(object, parms.LinearDamping, angularDamping);
             parms.AngularDamping = angularDamping;
-            strcpy(parms.Name, PhySys::GetCollisionGroup(object));
+            CopyToBuffer(parms.Name, PhySys::GetCollisionGroup(object));
 
             object->UnmakePhysical();
             StarSysLeave(playerRW);
