@@ -332,6 +332,7 @@ The entries of this table can repeat and are undone after the run.
 | `data_append`, `data_prepend` | The same form: adds the source after or before the game's text. `data_prepend` is for files where the first section of a nickname counts. |
 | `data_insert = <src> -> <dst> @ [Section] key = value` | Adds the lines at the end of the first such section with this line. |
 | `data_replace` | The same form: puts the lines in place of the first such line. |
+| `data_remove = <dst>` | Leaves a file of the game out. A program that writes it again writes into the folder of the run. |
 | `freelancer_ini = [Section] key = value` | Replaces the key in the staged `freelancer.ini`. `key += value` adds a line, `-key` removes the key. |
 | `freelancer_ini_client`, `freelancer_ini_server` | The same for one process of a multiplayer run. |
 

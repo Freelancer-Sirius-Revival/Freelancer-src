@@ -24,12 +24,14 @@ from typing import Any
 try:
     from . import local_packets, mission_script, probe_lock, probe_mute, server_socket
 except ImportError:  # runner.py run as a script
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
     import local_packets
     import mission_script
     import probe_lock
     import probe_mute
     import server_socket
 
+from tools.bini_to_text import bini_to_text
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 HARNESSES_DIR = PACKAGE_DIR.parent
@@ -687,7 +689,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 resource_dlls.append(val)
             elif key_l == "decomp_extended":
                 settings_lines.append(val)
-            elif key_l in ("data_file", "data_append", "data_prepend", "data_insert", "data_replace"):
+            elif key_l in ("data_file", "data_append", "data_prepend", "data_insert", "data_replace", "data_remove"):
                 data_files.append((key_l, val))
             elif key_l in FREELANCER_INI_KEYS:
                 ini_lines.append((key_l, val))
@@ -983,45 +985,6 @@ def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_l
     return [(src, dst) for dst in targets]
 
 
-def bini_to_text(data: bytes) -> str:
-    """The text form of a data file: a binary INI file (`BINI` header) decoded, any other file
-    as it is."""
-    if data[:4] != b"BINI":
-        return data.decode("latin1")
-    strings = data[struct.unpack_from("<I", data, 8)[0]:]
-
-    def text(offset: int) -> str:
-        return strings[offset:strings.index(b"\0", offset)].decode("latin1")
-
-    def number(kind: int, raw: bytes) -> str:
-        if kind == 1:
-            return str(struct.unpack("<i", raw)[0])
-        value = struct.unpack("<f", raw)[0]
-        for digits in range(6, 10):
-            out = f"{value:.{digits}g}"
-            if struct.pack("<f", float(out)) == raw:
-                return out
-        return repr(value)
-
-    lines: list[str] = []
-    pos, end = 12, struct.unpack_from("<I", data, 8)[0]
-    while pos < end:
-        name, count = struct.unpack_from("<HH", data, pos)
-        pos += 4
-        lines.append(f"[{text(name)}]")
-        for _ in range(count):
-            key, values = struct.unpack_from("<HB", data, pos)
-            pos += 3
-            parts = []
-            for _ in range(values):
-                kind, raw = data[pos], data[pos + 1:pos + 5]
-                parts.append(text(struct.unpack("<I", raw)[0]) if kind == 3 else number(kind, raw))
-                pos += 5
-            lines.append(f"{text(key)} = {', '.join(parts)}" if parts else text(key))
-        lines.append("")
-    return "\r\n".join(lines) + "\r\n"
-
-
 DataAnchor = tuple[str, str, str]  # (section, key, value) of a data_insert or data_replace, lower case
 
 
@@ -1066,17 +1029,33 @@ def insert_into_section(base: str, added: str, anchor: DataAnchor, replace: bool
     raise ValueError(f"data_{'replace' if replace else 'insert'}: no section [{section}] with '{key} = {value}'")
 
 
+def data_destination(text: str) -> tuple[str, ...]:
+    """The parts of a path below DATA in lower case."""
+    path = Path(text.replace("\\", "/"))
+    parts = tuple(p.lower() for p in path.parts)
+    if path.is_absolute() or not parts or ".." in parts or "." in parts:
+        raise ValueError(f"data_file destination must be a plain path below DATA: {text!r}")
+    if parts[0] == "data":
+        parts = parts[1:]
+    if not parts:
+        raise ValueError(f"data_file destination names no file: {text!r}")
+    return parts
+
+
 def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]
-                       ) -> dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]:
+                       ) -> dict[tuple[str, ...], tuple[Path | None, str, DataAnchor | None]]:
     """Resolve `data_file`, `data_append`, `data_prepend = <src> -> <dst>` and
     `data_insert`, `data_replace = <src> -> <dst> @ [Section] key = value` entries: src relative
     to the scenario folder, dst a path below the game's DATA folder (case-insensitive). The staged
     copy reads src instead of the game's file (`data_file`), or the game's file in text form
     followed by src (`data_append`), after src (`data_prepend`), with src at the end of the first
     section that matches the anchor (`data_insert`) or with src in place of the anchor's line in
-    that section (`data_replace`)."""
-    resolved: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]] = {}
+    that section (`data_replace`). `data_remove = <dst>` leaves the game's file out."""
+    resolved: dict[tuple[str, ...], tuple[Path | None, str, DataAnchor | None]] = {}
     for kind, entry in entries:
+        if kind == "data_remove":
+            resolved[data_destination(entry)] = (None, kind, None)
+            continue
         if "->" not in entry:
             raise ValueError(f"{kind} needs '<src> -> <dst>': {entry!r}")
         src_raw, dst_raw = (p.strip() for p in entry.split("->", 1))
@@ -1090,14 +1069,7 @@ def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]
         src = src if src.is_absolute() else (scenario_path.parent / src).resolve()
         if not src.is_file():
             raise FileNotFoundError(f"data_file source not found: {src}")
-        dst_rel = Path(dst_raw.replace("\\", "/"))
-        parts = tuple(p.lower() for p in dst_rel.parts)
-        if dst_rel.is_absolute() or not parts or ".." in parts or "." in parts:
-            raise ValueError(f"data_file destination must be a plain path below DATA: {dst_raw!r}")
-        if parts[0] == "data":
-            parts = parts[1:]
-        if not parts:
-            raise ValueError(f"data_file destination names no file: {dst_raw!r}")
+        parts = data_destination(dst_raw)
         if kind == "data_append" and parts in resolved and resolved[parts][1] == "data_append":
             # Several data_append lines of one destination add their sources in order (any other
             # repeated destination: the last line wins).
@@ -1125,7 +1097,7 @@ def remove_data_overlay(staging_data: Path) -> None:
 
 
 def build_data_overlay(staging_data: Path, target_data: Path,
-                       overlay: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]) -> None:
+                       overlay: dict[tuple[str, ...], tuple[Path | None, str, DataAnchor | None]]) -> None:
     """Replace the staged DATA junction with a folder that reads as the game's DATA folder except
     for the overlay files: along each overlay path the folders are real, every other entry is a
     junction (folders) or a copy (files) of the game's own."""
@@ -1159,6 +1131,8 @@ def build_data_overlay(staging_data: Path, target_data: Path,
             key = prefix + (entry.name.lower(),)
             seen.add(entry.name.lower())
             dst = real / entry.name
+            if key in overlay and overlay[key][1] == "data_remove":
+                continue
             if key in overlay:
                 write_overlay(dst, entry, key)
             elif key in folders:
@@ -1170,6 +1144,8 @@ def build_data_overlay(staging_data: Path, target_data: Path,
         # Overlay files and folders that the game's DATA folder does not have.
         for key in overlay:
             if key[:-1] == prefix and key[-1] not in seen:
+                if overlay[key][1] == "data_remove":
+                    raise ValueError(f"data_remove: no file {'/'.join(key)}")
                 write_overlay(real / key[-1], None, key)
         for key in folders:
             if key[:-1] == prefix and key[-1] not in seen:
@@ -3227,7 +3203,8 @@ def _run_scenario(
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
     stage_files += resolve_test_plugins(parsed["test_plugins"], force_build)
     # --set data_files=off: the run with the game's own data (no data_file / data_append /
-    # data_prepend / data_insert / data_replace of the scenario), for a comparison with the stock data.
+    # data_prepend / data_insert / data_replace / data_remove of the scenario), for a comparison
+    # with the stock data.
     data_entries = parsed["data_files"]
     if probe_meta.get("data_files", "").strip().lower() == "off":
         data_entries = []
