@@ -204,10 +204,5 @@ void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& ou
 
 CSolar* CSrvSolar::Csolar() const
 {
-    CObject* obj = Cobj();
-    if (obj == nullptr)
-        return nullptr;
-    if (!IsObjectClass(obj, CObject::CLASS_SOLAR))
-        return nullptr;
-    return static_cast<CSolar*>(obj);
+    return ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
 }

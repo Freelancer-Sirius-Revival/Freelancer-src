@@ -33,10 +33,7 @@ unsigned int CSrvCounterMeasure::GetTypeBits() const
 
 CCounterMeasure* CSrvCounterMeasure::Ccountermeasure() const
 {
-    CObject* const obj = m_Object;
-    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_COUNTER_MEASURE))
-        return nullptr;
-    return static_cast<CCounterMeasure*>(obj);
+    return ObjectCast<CCounterMeasure>(m_Object, CObject::CLASS_COUNTER_MEASURE);
 }
 
 // Retail: 0x06ce6200

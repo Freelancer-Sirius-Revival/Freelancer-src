@@ -70,12 +70,7 @@ CSrvEqObj::~CSrvEqObj()
 // Retail: 0x06ce6870
 CEqObj* CSrvGameObject::Ceqobj() const
 {
-    CObject* obj = Cobj();
-    if (obj == nullptr)
-        return nullptr;
-    if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-        return nullptr;
-    return static_cast<CEqObj*>(obj);
+    return ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
 }
 
 // The player when this is his present ship, otherwise null.
@@ -94,12 +89,7 @@ PlayerData* CSrvEqObj::PlayerOfShip() const
 // null for an object that is no solar.
 CSolar* CSrvEqObj::AsSolar() const
 {
-    CObject* const raw = Cobj();
-    if (raw == nullptr)
-        return nullptr;
-    if (!IsObjectClass(raw, CObject::CLASS_SOLAR))
-        return nullptr;
-    return static_cast<CSolar*>(raw);
+    return ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
 }
 
 // Helpers local to this file.
@@ -239,12 +229,7 @@ namespace
     // null for an object that is no loot.
     CLoot* EqObj_LootOf(IObjRW const* obj)
     {
-        CObject const* const raw = obj->Cobject();
-        if (raw == nullptr)
-            return nullptr;
-        if (!IsObjectClass(raw, CObject::CLASS_LOOT))
-            return nullptr;
-        return const_cast<CLoot*>(static_cast<CLoot const*>(raw));
+        return const_cast<CLoot*>(ObjectCast<CLoot>(obj->Cobject(), CObject::CLASS_LOOT));
     }
 } // namespace
 

@@ -92,12 +92,7 @@ bool CSrvShip::Find(WorldObjectID const& id)
 
 CShip* CSrvShip::Cship() const
 {
-    CObject* obj = Cobj();
-    if (obj == nullptr)
-        return nullptr;
-    if (!IsObjectClass(obj, CObject::CLASS_SHIP))
-        return nullptr;
-    return static_cast<CShip*>(obj);
+    return ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
 }
 
 // Retail: 0x06d010e0

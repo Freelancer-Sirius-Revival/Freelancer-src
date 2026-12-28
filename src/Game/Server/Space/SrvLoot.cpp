@@ -305,10 +305,5 @@ unsigned int CSrvLoot::GetTypeBits() const
 
 CLoot* CSrvLoot::Cloot() const
 {
-    CObject* obj = Cobj();
-    if (obj == nullptr)
-        return nullptr;
-    if (!IsObjectClass(obj, CObject::CLASS_LOOT))
-        return nullptr;
-    return static_cast<CLoot*>(obj);
+    return ObjectCast<CLoot>(m_Object, CObject::CLASS_LOOT);
 }
