@@ -84,15 +84,15 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
         ? (double)FarDistance * cruiseScale
         : (double)FarDistance;
 
-    // In metres. Around each limit the zones of the last tick stay, so that they do not change to
-    // and fro.
+    // In metres. Around each limit its zone stays as in the last tick, so that it does not change
+    // to and fro.
     double const hysteresisBand = 50.0;
     double const clearance = interceptClearance;
 
     if (clearance <= nearLimit - hysteresisBand)
         ZoneFlags |= PROX_ZONE_NEAR;
     else if (clearance <= nearLimit + hysteresisBand)
-        ZoneFlags |= PrevZoneFlags;
+        ZoneFlags |= PrevZoneFlags & PROX_ZONE_NEAR;
 
     if (clearance <= farLimit - hysteresisBand)
     {
@@ -100,7 +100,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
         return;
     }
     if (clearance <= farLimit + hysteresisBand)
-        ZoneFlags |= PrevZoneFlags;
+        ZoneFlags |= PrevZoneFlags & PROX_ZONE_FAR;
 }
 
 // Between the two limits the speed goes down with the square of the distance that is left.
