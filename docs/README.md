@@ -98,3 +98,22 @@ connect modules, class trees and single actions to the source files.
   are written as the file needs them.
 - "For example" and "that is" in place of "e.g." and "i.e."; no contractions.
 - Headings are in sentence case.
+
+## Explanations of keys and settings
+
+The tables of the INI reference and the texts of the `decomp_extended.ini` keys in `src/` follow
+one pattern:
+
+1. The first sentence says what the key does in the game.
+2. Another value gets its own sentence: `false: ...` or `0: ...`. It is left out if it is only the
+   obvious opposite. If the default is false, the text starts with `true: ...`.
+3. The original is named one way: "as in the original" or "Original: 2500."
+4. Each sentence makes one statement, with about 25 words at most.
+5. No filler "the" at the start of a sentence or after a colon: "Server starts faster". Inside a
+   sentence the article stays where the sentence would sound broken without it.
+6. Internal detail is given only if a reader needs it to choose a value. A surprising result gets
+   a short reason: "because ...".
+
+Example, `[Accounts] character_name_index`: "Server starts faster: it stores character names in
+character_names.txt and opens only new or changed character files. false: it opens every
+character file at each start, as in the original."
