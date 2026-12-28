@@ -483,9 +483,9 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 namespace
 {
     // Pairs of a state and a value up to a state of 0.
-    unsigned long const RS_CLOUDS_DRAW[] = {D3DRS_COLORVERTEX, TRUE,
-                                           D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1, 0};
-    unsigned long const RS_CLOUDS_RESTORE[] = {D3DRS_COLORVERTEX, FALSE, 0};
+    unsigned const RS_CLOUDS_DRAW[] = {D3DRS_COLORVERTEX, TRUE,
+                                      D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1, 0};
+    unsigned const RS_CLOUDS_RESTORE[] = {D3DRS_COLORVERTEX, FALSE, 0};
     unsigned long const TSS_CLOUDS0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
                                          D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                          D3DTSS_COLORARG2, D3DTA_DIFFUSE,
@@ -499,8 +499,15 @@ namespace
                                          D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                          D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    bool LockPuffVertices(int vertTotal, VertexMemoryLock& desc, BillboardVertexCursor& posCursor,
-                          BillboardVertexCursor& diffCursor, BillboardVertexCursor& uvCursor)
+    // Where the next vertex of the puffs goes.
+    struct PuffVertexCursors
+    {
+        BillboardVertexCursor Position{(int)sizeof(Vector)};
+        BillboardVertexCursor Diffuse{(int)sizeof(unsigned)};
+        BillboardVertexCursor TexCoord{(int)(2 * sizeof(float))};
+    };
+
+    bool LockPuffVertices(int vertTotal, VertexMemoryLock& desc, PuffVertexCursors& cursors)
     {
         if (DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, (unsigned int)vertTotal,
                                                    &desc) != GR_OK)
@@ -509,13 +516,90 @@ namespace
         unsigned char* const base = static_cast<unsigned char*>(desc.Vertices);
         int const stride = (int)FvfStride(fvf);
         unsigned const colorOffset = FvfPositionSize(fvf) + FvfNormalSize(fvf);
-        posCursor.Ptr = base;
-        posCursor.Stride = stride;
-        diffCursor.Ptr = base + colorOffset;
-        diffCursor.Stride = stride;
-        uvCursor.Ptr = base + colorOffset + FvfColorSize(fvf);
-        uvCursor.Stride = stride;
+        cursors.Position.Ptr = base;
+        cursors.Position.Stride = stride;
+        cursors.Diffuse.Ptr = base + colorOffset;
+        cursors.Diffuse.Stride = stride;
+        cursors.TexCoord.Ptr = base + colorOffset + FvfColorSize(fvf);
+        cursors.TexCoord.Stride = stride;
         return true;
+    }
+
+    // Two triangles. halfRight and halfUp: from the centre to the edges.
+    void WritePuffVertices(PuffVertexCursors& cursors, Vector const& centre, Vector const& halfRight,
+                           Vector const& halfUp, TexShape const& shape, unsigned diffuse)
+    {
+        Vector const c0 = centre - halfRight - halfUp;
+        Vector const c1 = centre + halfRight - halfUp;
+        Vector const c2 = centre + halfRight + halfUp;
+        Vector const c3 = centre - halfRight + halfUp;
+
+        Vector const pos[VERTICES_PER_PUFF] = {c0, c1, c2, c2, c3, c0};
+        float const us[VERTICES_PER_PUFF] = {shape.u0, shape.u1, shape.u1, shape.u1, shape.u0, shape.u0};
+        float const vs[VERTICES_PER_PUFF] = {shape.v0, shape.v0, shape.v1, shape.v1, shape.v1, shape.v0};
+        for (int vert = 0; vert < VERTICES_PER_PUFF; ++vert)
+        {
+            *reinterpret_cast<Vector*>(cursors.Position.Ptr) = pos[vert];
+            *reinterpret_cast<unsigned*>(cursors.Diffuse.Ptr) = diffuse;
+            float* const outUV = reinterpret_cast<float*>(cursors.TexCoord.Ptr);
+            outUV[0] = us[vert];
+            outUV[1] = vs[vert];
+            cursors.Position.Advance();
+            cursors.Diffuse.Advance();
+            cursors.TexCoord.Advance();
+        }
+    }
+
+    // The render states that the clouds change and give back.
+    struct SavedCloudStates
+    {
+        int Lighting = 0;
+        int CullMode = 0;
+        int AlphaRef = 0;
+    };
+
+    // shape: the texture of all puffs.
+    SavedCloudStates SetCloudStates(IRenderPipeline* pipe, TexShape& shape)
+    {
+        SavedCloudStates saved;
+        BillboardApplyRenderStates(pipe, RS_CLOUDS_DRAW);
+        pipe->GetRenderState(D3DRS_LIGHTING, &saved.Lighting);
+        pipe->SetRenderState(D3DRS_LIGHTING, FALSE);
+        pipe->GetRenderState(D3DRS_CULLMODE, &saved.CullMode);
+        pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+        pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+
+        // The puffs are in view space.
+        Transform ident;
+        TransformSetIdentity(ident);
+        Win3DBindModelview(nullptr, &ident);
+
+        bool const hasAlpha = ShapeHasAlpha(shape);
+        pipe->SetRenderState(D3DRS_SRCBLEND, hasAlpha ? D3DBLEND_SRCALPHA : D3DBLEND_ONE);
+        pipe->SetRenderState(D3DRS_DESTBLEND, hasAlpha ? D3DBLEND_INVSRCALPHA : D3DBLEND_INVSRCCOLOR);
+
+        pipe->SetTextureStageTexture(0, shape.GetGPUHandle(0));
+        for (unsigned long const* pair = TSS_CLOUDS0; pair[0] != 0; pair += 2)
+            pipe->SetTextureStageState(0, (int)pair[0], (int)pair[1]);
+        for (unsigned long const* pair = TSS_CLOUDS1; pair[0] != 0; pair += 2)
+            pipe->SetTextureStageState(1, (int)pair[0], (int)pair[1]);
+
+        pipe->GetRenderState(D3DRS_ALPHAREF, &saved.AlphaRef);
+        pipe->SetRenderState(D3DRS_ALPHAREF, CLOUDS_ALPHA_REF);
+        return saved;
+    }
+
+    void RestoreCloudStates(IRenderPipeline* pipe, SavedCloudStates const& saved)
+    {
+        pipe->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+        pipe->SetRenderState(D3DRS_ALPHAREF, saved.AlphaRef);
+        pipe->SetRenderState(D3DRS_LIGHTING, saved.Lighting);
+        pipe->SetRenderState(D3DRS_CULLMODE, saved.CullMode);
+        BillboardApplyRenderStates(pipe, RS_CLOUDS_RESTORE);
+        pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+        pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
     }
 } // namespace
 
@@ -532,110 +616,41 @@ void NebulaClouds::DrawClouds(CSpaceCamera const* camera, Exclusion::CNebulaExcl
         return;
     if (m_ActiveCount == 0)
         return;
-    if (m_PuffShapes.GetShape(0) == nullptr)
+    TexShape* const shape0 = m_PuffShapes.GetShape(0);
+    if (shape0 == nullptr)
         return;
 
     Transform const camXform = camera->GetTransform();
     UpdateBillboardAxes(m_Up, camXform.rotation);
 
-    int const vertTotal = (int)m_Puffs.size() * VERTICES_PER_PUFF;
-    int vertCount = 0;
-
-    BillboardVertexCursor posCursor((int)sizeof(Vector));
-    BillboardVertexCursor diffCursor((int)sizeof(unsigned));
-    BillboardVertexCursor uvCursor((int)(2 * sizeof(float)));
-    bool locked = false;
-
-    TexShape* const shape0 = m_PuffShapes.GetShape(0);
-    bool const alphaFlag = ShapeHasAlpha(*shape0);
-
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-
-    for (unsigned long const* pair = RS_CLOUDS_DRAW; pair[0] != 0; pair += 2)
-        pipe->SetRenderState((D3DRENDERSTATETYPE)pair[0], (int)pair[1]);
-
-    int savedLighting = 0;
-    pipe->GetRenderState(D3DRS_LIGHTING, &savedLighting);
-    pipe->SetRenderState(D3DRS_LIGHTING, FALSE);
-    int savedCullMode = 0;
-    pipe->GetRenderState(D3DRS_CULLMODE, &savedCullMode);
-    pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-    pipe->SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
-    pipe->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-    pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-
-    {
-        Transform ident;
-        TransformSetIdentity(ident);
-        Win3DBindModelview(nullptr, &ident);
-    }
-
-    if (alphaFlag)
-    {
-        pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-        pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    }
-    else
-    {
-        pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
-        pipe->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCCOLOR);
-    }
-
-    pipe->SetTextureStageTexture(0, shape0->GetGPUHandle(0));
-
-    for (unsigned long const* pair = TSS_CLOUDS0; pair[0] != 0; pair += 2)
-        pipe->SetTextureStageState(0, (int)pair[0], (int)pair[1]);
-    for (unsigned long const* pair = TSS_CLOUDS1; pair[0] != 0; pair += 2)
-        pipe->SetTextureStageState(1, (int)pair[0], (int)pair[1]);
-
-    int savedAlphaRef = 0;
-    pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
-    pipe->SetRenderState(D3DRS_ALPHAREF, CLOUDS_ALPHA_REF);
+    SavedCloudStates const saved = SetCloudStates(pipe, *shape0);
+    bool const hasAlpha = ShapeHasAlpha(*shape0);
 
     // The puffs turn with the camera around the view axis.
     Vector const viewUp = InverseRotateVector(camXform.rotation, m_Up);
     Vector const up = Normalize({viewUp.x, viewUp.y, 0.0f});
     Vector const right = {up.y, -up.x, 0.0f};
 
-    float const farFadeDepth = m_CentreAhead * CLOUDS_FAR_FADE_DEPTH_SHARE;
-    float const edgeRadius = m_CloudRadius * CLOUDS_EDGE_FADE_RADIUS_SHARE;
-    float const radiusSq = m_CloudRadius * m_CloudRadius;
-    float const edgeRadiusSq = edgeRadius * edgeRadius;
-    Vector const viewCentre = {0.0f, 0.0f, -m_CentreAhead};
-
+    int vertCount = 0;
+    bool locked = false;
     VertexMemoryLock desc = {};
+    PuffVertexCursors cursors;
     for (NebulaCloudPuff& puff : m_Puffs)
     {
-        float alpha = m_PuffMaxAlpha * m_Fade;
         if (!puff.Active || puff.Hidden)
             continue;
 
         Vector const centre = InverseTransformPoint(camXform, puff.Position);
-        float const depth = -centre.z;
-        puff.ViewDepth = depth;
-
-        if (depth <= m_NearFadeStart)
-            continue;
-        if (depth > farFadeDepth)
-        {
-            Vector const fromCentre = centre - viewCentre;
-            float const distSq = Dot(fromCentre, fromCentre);
-            if (distSq > radiusSq)
-                continue;
-            if (distSq > edgeRadiusSq)
-                alpha *= (radiusSq - distSq) / (radiusSq - edgeRadiusSq);
-        }
-        if (depth < m_NearFadeEnd)
-            alpha *= (depth - m_NearFadeStart) / (m_NearFadeEnd - m_NearFadeStart);
+        puff.ViewDepth = -centre.z;
+        float const alpha = PuffAlpha(centre);
         if (alpha < CLOUDS_MIN_ALPHA)
             continue;
-
-        unsigned const diffuse = PuffDiffuse(puff, alpha, alphaFlag);
 
         // One lock for all puffs.
         if (!locked)
         {
-            locked = LockPuffVertices(vertTotal, desc, posCursor, diffCursor, uvCursor);
+            locked = LockPuffVertices((int)m_Puffs.size() * VERTICES_PER_PUFF, desc, cursors);
             if (!locked)
                 break;
         }
@@ -643,29 +658,8 @@ void NebulaClouds::DrawClouds(CSpaceCamera const* camera, Exclusion::CNebulaExcl
         TexShape const* const shape = m_PuffShapes.GetShape(puff.ShapeIndex);
         if (shape == nullptr)
             continue;
-
-        Vector const halfUp = up * puff.Size;
-        Vector const halfRight = right * puff.Size;
-        Vector const c0 = centre - halfRight - halfUp;
-        Vector const c1 = centre + halfRight - halfUp;
-        Vector const c2 = centre + halfRight + halfUp;
-        Vector const c3 = centre - halfRight + halfUp;
-
-        Vector const pos[VERTICES_PER_PUFF] = {c0, c1, c2, c2, c3, c0};
-        float const us[VERTICES_PER_PUFF] = {shape->u0, shape->u1, shape->u1, shape->u1, shape->u0, shape->u0};
-        float const vs[VERTICES_PER_PUFF] = {shape->v0, shape->v0, shape->v1, shape->v1, shape->v1, shape->v0};
-        for (int vert = 0; vert < VERTICES_PER_PUFF; ++vert)
-        {
-            *reinterpret_cast<Vector*>(posCursor.Ptr) = pos[vert];
-            *reinterpret_cast<unsigned*>(diffCursor.Ptr) = diffuse;
-            float* const outUV = reinterpret_cast<float*>(uvCursor.Ptr);
-            outUV[0] = us[vert];
-            outUV[1] = vs[vert];
-            posCursor.Ptr += posCursor.Stride;
-            diffCursor.Ptr += diffCursor.Stride;
-            uvCursor.Ptr += uvCursor.Stride;
-        }
-
+        WritePuffVertices(cursors, centre, right * puff.Size, up * puff.Size, *shape,
+                          PuffDiffuse(puff, alpha, hasAlpha));
         vertCount += VERTICES_PER_PUFF;
     }
 
@@ -676,14 +670,32 @@ void NebulaClouds::DrawClouds(CSpaceCamera const* camera, Exclusion::CNebulaExcl
                               (unsigned int)vertCount, nullptr);
     }
 
-    pipe->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-    pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
-    pipe->SetRenderState(D3DRS_LIGHTING, savedLighting);
-    pipe->SetRenderState(D3DRS_CULLMODE, savedCullMode);
-    for (unsigned long const* pair = RS_CLOUDS_RESTORE; pair[0] != 0; pair += 2)
-        pipe->SetRenderState((D3DRENDERSTATETYPE)pair[0], (int)pair[1]);
-    pipe->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
-    pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    RestoreCloudStates(pipe, saved);
+}
+
+// 0 for a puff that is too close or outside the sphere of the clouds. centre: in view space.
+float NebulaClouds::PuffAlpha(Vector const& centre) const
+{
+    float const depth = -centre.z;
+    if (depth <= m_NearFadeStart)
+        return 0.0f;
+
+    float alpha = m_PuffMaxAlpha * m_Fade;
+    if (depth > m_CentreAhead * CLOUDS_FAR_FADE_DEPTH_SHARE)
+    {
+        float const edgeRadius = m_CloudRadius * CLOUDS_EDGE_FADE_RADIUS_SHARE;
+        float const radiusSq = m_CloudRadius * m_CloudRadius;
+        float const edgeRadiusSq = edgeRadius * edgeRadius;
+        Vector const fromCentre = centre - Vector{0.0f, 0.0f, -m_CentreAhead};
+        float const distSq = Dot(fromCentre, fromCentre);
+        if (distSq > radiusSq)
+            return 0.0f;
+        if (distSq > edgeRadiusSq)
+            alpha *= (radiusSq - distSq) / (radiusSq - edgeRadiusSq);
+    }
+    if (depth < m_NearFadeEnd)
+        alpha *= (depth - m_NearFadeStart) / (m_NearFadeEnd - m_NearFadeStart);
+    return alpha;
 }
 
 // Without an alpha channel the colour fades.

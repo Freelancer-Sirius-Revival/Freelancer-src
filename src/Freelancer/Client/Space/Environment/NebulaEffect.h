@@ -144,6 +144,7 @@ private:
     bool RespawnPuff(NebulaCloudPuff* puff, float visibility,
                      Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
     void UpdatePuffLightning(NebulaCloudPuff* puff, ICamera const* camera, float dt);
+    float PuffAlpha(Vector const& centre) const;
     // The colour of the vertices of a puff.
     unsigned PuffDiffuse(NebulaCloudPuff const& puff, float alpha, bool hasAlpha) const;
     // New puffs, once the section is read.
