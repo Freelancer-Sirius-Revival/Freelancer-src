@@ -75,15 +75,6 @@ IDLL* CreateDestroyMission(char const* name, ContentControllerID controllerID, v
 IDLL* CreateGenericMission(char const* name, ContentControllerID controllerID, void const* parms);
 IDLL* CreateMission01a(char const* name, ContentControllerID controllerID, void const* parms);
 IDLL* CreateMission01b(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission02(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission03(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission04(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission05(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission06(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission07(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission08(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission09(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission10(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission11(char const* name, ContentControllerID controllerID, void const* parms);
-IDLL* CreateMission12(char const* name, ContentControllerID controllerID, void const* parms);
+// Missions 02 to 12, by the name of the controller.
+IDLL* CreateChapterMission(char const* name, ContentControllerID controllerID, void const* parms);
 IDLL* CreateMission13(char const* name, ContentControllerID controllerID, void const* parms);
