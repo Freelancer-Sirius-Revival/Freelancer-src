@@ -50,9 +50,6 @@ namespace
     RTCScriptRole ReadRole(INIReader& reader, BaseRoomID locationID)
     {
         RTCScriptRole role;
-        role.Role.Clear();
-        role.Character = nullptr;
-        role.Spot = -1;
         while (reader.ReadValue())
         {
             if (reader.IsValue("actor"))
@@ -82,17 +79,6 @@ namespace
         return role;
     }
 } // namespace
-
-// Retail: 0x06ed4420
-CharacterEncounter::CharacterEncounter()
-    : Autoplay(false)
-    , MissionTextID(0)
-    , LoadedMissionTextID(0)
-    , RelocateLocationID(NO_ROOM_ID)
-    , StartRoomLocationID(NO_ROOM_ID)
-    , SequenceID(0)
-{
-}
 
 // Retail: 0x06ed4470
 char const* CharacterEncounter::FindActionText(CharacterEncounterActionType type) const

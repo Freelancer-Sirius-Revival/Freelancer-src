@@ -125,7 +125,6 @@ namespace
 // Retail: 0x06efb550
 CRandEncParams::CRandEncParams()
 {
-    PilotID.Clear();
 }
 
 // Retail: 0x06efb710

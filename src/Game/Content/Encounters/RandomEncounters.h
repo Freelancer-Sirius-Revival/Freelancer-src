@@ -39,14 +39,14 @@ struct RandEncPosition
 struct RandEncShipChoice
 {
     std::vector<unsigned int> ShipClasses;
-    float Weight;
+    float Weight = 0.0f;
 };
 
 // A formation line.
 struct RandEncFormation
 {
     Formation* FormationArch = nullptr;
-    IDString Nickname;
+    IDString Nickname{};
     // The weight as it is in the file, for Dump.
     float ParsedWeight = 0.0f;
     int MinCount = 0;                       // number of ships
@@ -91,7 +91,7 @@ public:
     ContentControllerID ControllerID = NO_CONTROLLER_ID;
     CContentPlayerState* Player = nullptr;
     ReputationGroupID AttackerRep = NO_AFFILIATION;
-    IDString PilotID;
+    IDString PilotID{};
     std::list<unsigned int> Labels;
     std::list<RandEncPosition> Positions;
     int ShipsSpawned = 0;                   // also counts ships that could not be created
@@ -99,7 +99,7 @@ public:
     int NumFormsMin = 0;                    // 0 without num_forms
     int NumFormsMax = 0;                    // 0 without num_forms
     std::list<RandEncFormation> Formations;
-    FixedString<0x30> TargetShipName;
+    FixedString<0x30> TargetShipName{};
     // The object that the formations fly to.
     WorldObjectID GotoTargetID = NO_OBJECT_ID;
     WorldObjectID TargetObjectID = NO_OBJECT_ID;

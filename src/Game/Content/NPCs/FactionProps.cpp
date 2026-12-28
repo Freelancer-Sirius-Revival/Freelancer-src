@@ -336,20 +336,6 @@ bool FactionNameList::IsEmpty() const
     return Count == 0;
 }
 
-// Retail: 0x06f50ff0
-FactionNames::FactionNames()
-    : m_LargeShipDesig(0)
-    , m_ShortGroupName(0)
-{
-    m_RankDesig[0] = 0;
-    m_RankDesig[1] = 0;
-    m_RankDesig[2] = 0;
-    for (int index = 0; index < 8; ++index)
-        m_NameIDs[index] = 0;
-    m_RankThreshold[0] = 0;
-    m_RankThreshold[1] = 0;
-}
-
 // Retail: 0x06f52230
 bool FactionNames::ReadINIValue(INIReader* reader)
 {
@@ -880,10 +866,6 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
             continue;
 
         FactionEmpathy empathy;
-        empathy.EventRates[FACTION_EVENT_OBJECT_DESTRUCTION] = 0.0f;
-        empathy.EventRates[FACTION_EVENT_RANDOM_MISSION_SUCCESS] = 0.0f;
-        empathy.EventRates[FACTION_EVENT_RANDOM_MISSION_FAILURE] = 0.0f;
-        empathy.EventRates[FACTION_EVENT_RANDOM_MISSION_ABORTION] = 0.0f;
         empathy.EmpathyRates.reserve((unsigned int)counter.GetCount());
         ReputationGroupID group = NO_AFFILIATION;
 

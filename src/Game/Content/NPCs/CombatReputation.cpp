@@ -45,29 +45,16 @@ namespace
     // Attitudes[i] is how this object sees object i.
     struct NpcReputationScanEntry
     {
-        bool Valid;
-        WorldObjectID SpaceObjID;
-        Vector Position;
-        unsigned int Type;
-        ReputationGroupID Affiliation;
-        int Reputation;
-        bool Player;
-        float Attitudes[REPUTATION_SCAN_LIMIT];
+        bool Valid = true;
+        WorldObjectID SpaceObjID = NO_OBJECT_ID;
+        Vector Position = {0.0f, 0.0f, 0.0f};
+        unsigned int Type = 0;
+        ReputationGroupID Affiliation = NO_AFFILIATION;
+        int Reputation = -1;
+        bool Player = false;
+        float Attitudes[REPUTATION_SCAN_LIMIT] = {};
 
         bool CanParticipate() const { return Valid && SpaceObjID != NO_OBJECT_ID; }
-
-        // Retail: 0x06f70530
-        NpcReputationScanEntry()
-            : Valid(true)
-            , SpaceObjID(NO_OBJECT_ID)
-            , Type(0)
-            , Affiliation(NO_AFFILIATION)
-            , Reputation(-1)
-            , Player(false)
-        {
-            for (int index = 0; index < REPUTATION_SCAN_LIMIT; ++index)
-                Attitudes[index] = 0.0f;
-        }
     };
 
     NpcReputationScanEntry s_NpcReputationScan[REPUTATION_SCAN_LIMIT];

@@ -93,17 +93,17 @@ struct IStoryMissionEvents
 // story's callback, both read by the mission constructor.
 struct CStoryMissionCreateParms final : pub::Controller::CCreateParms
 {
-    GameClientID PlayerID;
-    IStoryMissionEvents* StoryEvents;
+    GameClientID PlayerID = NO_CLIENT_ID;
+    IStoryMissionEvents* StoryEvents = nullptr;
 };
 
 // The parms CStory::OnLoad hands to a GenericMission controller: the same two fields, then
 // GenericMission's second token, which the GenericMission constructor reads.
 struct CStoryOnLoadCreateParms final : pub::Controller::CCreateParms
 {
-    GameClientID PlayerID;
-    IStoryMissionEvents* StoryEvents;
-    char GenericMissionPath[0x3c];
+    GameClientID PlayerID = NO_CLIENT_ID;
+    IStoryMissionEvents* StoryEvents = nullptr;
+    char GenericMissionPath[0x3c] = "";
 };
 
 // Look up the controller name without regard to case. Release the result with DestroyInstance.

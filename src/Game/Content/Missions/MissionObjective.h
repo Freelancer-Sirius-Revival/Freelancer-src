@@ -85,7 +85,7 @@ public:
     CMissionObjective* Clone() override;
 
 private:
-    UniverseBaseID m_BaseID;
+    UniverseBaseID m_BaseID = NO_BASE_ID;
 };
 
 // Type 2: "navmarker, <system>, <ids>, <int>, x, y, z".
@@ -107,7 +107,7 @@ public:
     }
 
 private:
-    FmtStr::NavMarker m_Marker;
+    FmtStr::NavMarker m_Marker{};
 };
 
 // Type 3: "ids, <ids>".
@@ -136,8 +136,8 @@ public:
     FixedString<0x30> const& GetLabel() const { return m_Label; }
 
 private:
-    FixedString<0x30> m_Label;
-    FmtStr::NavMarker m_Marker;
+    FixedString<0x30> m_Label{};
+    FmtStr::NavMarker m_Marker{};
 };
 
 // Types 5 and 6, created by code. Both have the same fields.
@@ -157,9 +157,9 @@ public:
     FmtStr::NavMarker const& GetMarker() const { return m_Marker; }
 
 private:
-    int m_RepInstance;                                      // -1 for none
-    StarSystemID m_SystemID;
-    FmtStr::NavMarker m_Marker;
+    int m_RepInstance = -1;                                 // -1 for none
+    StarSystemID m_SystemID = NO_SYSTEM_ID;
+    FmtStr::NavMarker m_Marker{};
 };
 
 class CNNObjectiveType6 : public CMissionObjective
@@ -173,9 +173,9 @@ public:
     CMissionObjective* Clone() override;
 
 private:
-    int m_RepInstance;                                      // -1 for none
-    StarSystemID m_SystemID;
-    FmtStr::NavMarker m_Marker;
+    int m_RepInstance = -1;                                 // -1 for none
+    StarSystemID m_SystemID = NO_SYSTEM_ID;
+    FmtStr::NavMarker m_Marker{};
 };
 
 // Type 7: a text set by code. It has no values in an ini or a save.
@@ -207,8 +207,7 @@ public:
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
-
-    unsigned int Count;
+    unsigned int Count = 0;
 };
 
 // True when *out is set. A type outside 1 to 8 leaves *out as it is.

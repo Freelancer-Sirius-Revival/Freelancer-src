@@ -140,8 +140,6 @@ struct FactionNamePair
 // The names a faction gives its pilots, large ships and formations.
 struct FactionNames
 {
-    FactionNames();
-
     // Returns false also for the keys affiliation, large_ship_desig and rank_desig, which it
     // reads.
     bool ReadINIValue(INIReader* reader);
@@ -181,18 +179,18 @@ private:
     // Draws from all names, used or not. key is the name of the list in [FactionProps].
     int DrawName(FactionNameList& names, char const* key);
 
-    ReputationGroupID m_Group;                       // affiliation
+    ReputationGroupID m_Group = NO_AFFILIATION;       // affiliation
     FactionNameList m_FemaleFirstNames;
     FactionNameList m_MaleFirstNames;
     FactionNameList m_LastNames;
     FactionNameList m_FormationDesigs;
     FactionNameList m_LargeShipNames;
-    int m_LargeShipDesig;
-    unsigned int m_ShortGroupName;
-    unsigned int m_RankDesig[3];
+    int m_LargeShipDesig = 0;
+    unsigned int m_ShortGroupName = 0;
+    unsigned int m_RankDesig[3] = {};
     // By GuideType: "Convoy", "Patrol" or "Raiders", 0 for none.
-    unsigned int m_NameIDs[8];
-    int m_RankThreshold[2];                           // first level of the next designation
+    unsigned int m_NameIDs[8] = {};
+    int m_RankThreshold[2] = {};                      // first level of the next designation
     std::vector<FactionNameUse> m_LargeShipNameUses;
     std::vector<FactionNamePairUse> m_PilotNameUses;
     std::vector<FactionNamePairUse> m_FormationDesigUses;
@@ -219,7 +217,7 @@ enum FactionEmpathyEvent
 struct FactionEmpathy
 {
     std::vector<FactionEmpathyRate> EmpathyRates;  // lowest rate first
-    float EventRates[4];                            // by FactionEmpathyEvent
+    float EventRates[4] = {};                       // by FactionEmpathyEvent
 };
 
 void __cdecl LoadFactionEmpathy(char const* relativePath);

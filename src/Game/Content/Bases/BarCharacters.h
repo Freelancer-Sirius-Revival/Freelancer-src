@@ -96,16 +96,16 @@ struct BarCharacterDesc
     BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID playerID, BaseRoomID roomID,
                      int placement);
 
-    GameClientID PlayerID;              // the only player who sees the character
-    ReputationGroupID Affiliation;
-    int IndividualName;
-    Costume Appearance;
-    VoiceProfileID Voice;
-    BaseRoomID RoomID;
-    int Placement;
+    GameClientID PlayerID = NO_CLIENT_ID;   // the only player who sees the character
+    ReputationGroupID Affiliation = NO_AFFILIATION;
+    int IndividualName = 0;
+    Costume Appearance{};
+    VoiceProfileID Voice = NO_VOICE_ID;
+    BaseRoomID RoomID = NO_ROOM_ID;
+    int Placement = -1;
     FixedString<32> Role;
     FixedString<64> Fidget;
-    IDString Nickname;
+    IDString Nickname{};
 };
 
 struct BarCharacter
@@ -166,20 +166,20 @@ struct BaseRoomState
 // One role of an RTC script.
 struct RTCScriptRole
 {
-    FixedString<32> Role;               // empty: never reuses a character
+    FixedString<32> Role{};             // empty: never reuses a character
     // From missions\specific_npc.ini; null for an unknown name.
-    NpcCharacterDesc const* Character;
-    int Spot;                       // placement, -1 when not given
+    NpcCharacterDesc const* Character = nullptr;
+    int Spot = -1;                  // placement, -1 when not given
     std::string Fidget;
 };
 
 // The characters an RTC script put into a room for one player and the placements it reserved.
 struct BarScene
 {
-    CContentBase* Base;
-    int SceneID;
-    GameClientID PlayerID;
-    BaseRoomID RoomID;
+    CContentBase* Base = nullptr;
+    int SceneID = 0;
+    GameClientID PlayerID = NO_CLIENT_ID;
+    BaseRoomID RoomID = NO_ROOM_ID;
     std::vector<int> Placements;
     std::vector<BarCharacterList::iterator> Characters;
 

@@ -48,10 +48,10 @@ struct MissionDialog
     // was not found. A dialog without a system does nothing.
     bool Start(GameClientID playerID);
 
-    ContentControllerID ControllerID;             // of the mission
+    ContentControllerID ControllerID = NO_CONTROLLER_ID;    // of the mission
     // Speaker name -> its lines in section order.
     std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess> Speakers;
-    CSystemInfo* System;                          // null when absent
+    CSystemInfo* System = nullptr;                // null when absent
 
 private:
     // The ship or solar of a speaker or target, null when it is not there. "Player" is the player

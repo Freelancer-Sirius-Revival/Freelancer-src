@@ -433,7 +433,6 @@ void __cdecl LoadSolarFormations(INIReader* reader)
         IDString nickname;
         nickname.Clear();
         RmSolarFormation formation;
-        formation.Nickname = 0;
         std::vector<RmSolarFormationSlot>& slots = formation.Slots;
 
         while (reader->ReadValue())

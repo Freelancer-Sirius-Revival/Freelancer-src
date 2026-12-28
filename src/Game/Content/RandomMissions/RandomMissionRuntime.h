@@ -162,7 +162,7 @@ private:
     unsigned int m_Activator = 0;     // a ship id, or the serial of a group
     bool m_OneShot;                  // fires only once
     float m_RearmDelay;               // seconds until it is armed again; 0 for at once
-    double m_LastFireTime;            // game time
+    double m_LastFireTime = 0.0;      // game time
     unsigned int m_Cookie;            // tells the owner which trigger has fired
 };
 

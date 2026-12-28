@@ -214,8 +214,8 @@ namespace
         std::list<std::list<NNPathLeg>> Routes;
         // A lane leaves the list when the best route has reached its end.
         std::list<NNPathLeg> Lanes;
-        Vector Start;
-        Vector End;
+        Vector Start = {0.0f, 0.0f, 0.0f};
+        Vector End = {0.0f, 0.0f, 0.0f};
 
         bool FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
                           Vector const& target, TradeLaneRing* out);

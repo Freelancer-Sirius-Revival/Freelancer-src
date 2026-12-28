@@ -38,9 +38,9 @@ void __cdecl LoadNewsItems(INIReader* reader);
 // A mission vendor offer of a docked player.
 struct BaseVendorOffer
 {
-    unsigned long VendorHandle;
+    unsigned long VendorHandle = NO_BASE_DB_HANDLE;
     // The id the client answers with.
-    unsigned int OfferID;
+    unsigned int OfferID = 0;
     BarMissionOfferData Data;
 };
 

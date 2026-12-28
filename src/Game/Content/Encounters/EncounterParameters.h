@@ -35,7 +35,7 @@ struct EncounterPermutationEntry
 struct EncounterPermutation
 {
     std::vector<EncounterPermutationEntry> Entries;
-    float Weight;
+    float Weight = 0.0f;
 };
 
 struct EncounterShip

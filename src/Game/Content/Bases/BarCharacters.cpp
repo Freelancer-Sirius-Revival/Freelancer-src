@@ -123,16 +123,8 @@ CBarMissionOffer::~CBarMissionOffer()
 // Retail: 0x06ea7bf0
 BarCharacterDesc::BarCharacterDesc()
 {
-    PlayerID = NO_CLIENT_ID;
-    Appearance.PartIDs[COSTUME_HEAD] = 0;
-    Appearance.PartIDs[COSTUME_BODY] = 0;
-    Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
-    Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    Appearance.AccessoryCount = 0;
-    Placement = -1;
     Role.Clear();
     Fidget.Clear();
-    Nickname.Clear();
 }
 
 BarCharacterDesc::BarCharacterDesc(NpcCharacterDesc const& npc, GameClientID playerID,

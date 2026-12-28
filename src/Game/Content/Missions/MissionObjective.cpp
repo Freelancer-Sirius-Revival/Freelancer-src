@@ -262,7 +262,6 @@ CMissionObjective* CNNObjectiveIDs::Clone() { return new CNNObjectiveIDs(*this);
 CNNObjectiveRepInst::CNNObjectiveRepInst(CMissionObject* mission)
     : CMissionObjective(mission)
 {
-    m_Label.Clear();
 }
 
 // Retail: 0x06f1ad30
@@ -308,8 +307,6 @@ CMissionObjective* CNNObjectiveRepInst::Clone() { return new CNNObjectiveRepInst
 
 CNNObjectivePath::CNNObjectivePath(CMissionObject* mission)
     : CMissionObjective(mission)
-    , m_RepInstance(-1)
-    , m_SystemID(NO_SYSTEM_ID)
 {
 }
 
@@ -326,8 +323,6 @@ CMissionObjective* CNNObjectivePath::Clone() { return new CNNObjectivePath(*this
 
 CNNObjectiveType6::CNNObjectiveType6(CMissionObject* mission)
     : CMissionObjective(mission)
-    , m_RepInstance(-1)
-    , m_SystemID(NO_SYSTEM_ID)
 {
 }
 

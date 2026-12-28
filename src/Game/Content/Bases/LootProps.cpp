@@ -40,14 +40,6 @@ void __cdecl LoadLootProps(INIReader* reader)
             continue;
 
         FLootProps record;
-        record.Nickname.Clear();
-        record.DropChance = 0.0f;
-        record.MinWorth = 0;
-        record.WorthPerUnit = 0;
-        record.BonusCount = 0;
-        record.MaxCandidates = 0;
-        record.MaxDrops = 0;
-
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
@@ -78,13 +70,6 @@ void __cdecl LoadPhantomLoot(INIReader* reader)
             continue;
 
         PhantomLoot record;
-        record.Nickname.Clear();
-        record.ToughnessMin = 0;
-        record.ToughnessMax = 0;
-        record.PercentChance = 0.0f;
-        record.NumToDropMin = 0;
-        record.NumToDropMax = 0;
-
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))

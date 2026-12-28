@@ -37,7 +37,7 @@ void MissionDialog::Load(INIReader* reader)
         }
         else if (reader->IsValue("system"))
         {
-            StarSystemID systemID;
+            StarSystemID systemID = NO_SYSTEM_ID;
             pub::GetSystemID(systemID, reader->GetValueString(0));
             System = FindSystemInfo(systemID);
         }

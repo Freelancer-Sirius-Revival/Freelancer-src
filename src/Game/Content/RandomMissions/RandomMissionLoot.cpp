@@ -83,12 +83,6 @@ float __cdecl GetRmBonusLootDropChance()
 void __cdecl LoadRmBonusLootSection(INIReader* reader)
 {
     RmBonusLootEntry record;
-    record.Archetype = NO_ARCHETYPE_ID;
-    record.NumToDropMin = 0;
-    record.NumToDropMax = 0;
-    record.DifficultyMin = 0.0f;
-    record.DifficultyMax = 0.0f;
-    record.Weight = 0.0f;
     std::vector<ReputationGroupID> factions;
 
     while (reader->ReadValue())
@@ -214,19 +208,6 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             continue;
 
         RmKillableSolar entry;
-        entry.Nickname.Clear();
-        entry.SolarType = RM_SOLAR_NONE;
-        entry.StringID = 0;
-        entry.AnyFaction = false;
-        entry.ArchetypeID = NO_ARCHETYPE_ID;
-        entry.LoadoutID = 0;
-        entry.HitpointsMin = 0.0f;
-        entry.HitpointsMax = 0.0f;
-        entry.DifficultyMin = 0.0f;
-        entry.DifficultyMax = 0.0f;
-        entry.ZoneTypeMask = 0;
-        entry.PilotChoices = 1;
-
         while (reader->ReadValue())
         {
             if (reader->IsValue("nickname"))
@@ -340,11 +321,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
 RmKillableSolar* __cdecl PickKillableSolar(ReputationGroupID faction, RmSolarType solarType,
                                             unsigned int zoneTypeMask, float difficulty)
 {
-    struct Candidate
-    {
-        RmKillableSolar* Entry;
-    };
-    std::vector<Candidate> candidates;
+    std::vector<RmKillableSolar*> candidates;
 
     for (auto& [entryID, entry] : s_RmKillableSolars)
     {
@@ -359,9 +336,7 @@ RmKillableSolar* __cdecl PickKillableSolar(ReputationGroupID faction, RmSolarTyp
             continue;
         if ((entry.ZoneTypeMask | zoneTypeMask) != zoneTypeMask)
             continue;
-        Candidate candidate;
-        candidate.Entry = &entry;
-        candidates.push_back(candidate);
+        candidates.push_back(&entry);
     }
 
     if (candidates.empty())
@@ -371,7 +346,7 @@ RmKillableSolar* __cdecl PickKillableSolar(ReputationGroupID faction, RmSolarTyp
     int index = 0;
     if (count - 1 != 0)
         index = RandomIndex(count);
-    return candidates[index].Entry;
+    return candidates[index];
 }
 
 // Retail: 0x06f95890
@@ -382,14 +357,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
         if (!reader->IsHeader("critical_loot"))
             continue;
 
-        {
-            RmCriticalLoot fresh;
-            fresh.Name = 0;
-            fresh.ArchetypeID = NO_ARCHETYPE_ID;
-            fresh.AnyFaction = false;
-            s_RmCriticalLoot.push_back(fresh);
-        }
-        RmCriticalLoot* record = &s_RmCriticalLoot.back();
+        RmCriticalLoot* const record = &s_RmCriticalLoot.emplace_back();
 
         while (reader->ReadValue())
         {
