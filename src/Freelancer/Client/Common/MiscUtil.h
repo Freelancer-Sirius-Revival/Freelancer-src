@@ -66,6 +66,12 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
                                          std::vector<Archetype::CliMaterialEntry*>* entries,
                                          long* outHandle);
 
+// The same with the model and the materials of arch. A model that cannot be loaded is logged with
+// the section that names it.
+InstanceIndex MiscUtilLoadArchetypeInstance(Archetype::CRootArchetype const& arch, AnimScriptSet* scripts,
+                                            std::vector<Archetype::CliMaterialEntry*>* entries,
+                                            long* outHandle);
+
 struct ICamera;
 
 // Also true for a sphere that is only partly in view.

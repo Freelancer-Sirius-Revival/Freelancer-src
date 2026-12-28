@@ -348,6 +348,25 @@ namespace
     }
 } // namespace
 
+char const* Archetype::CmnArchetype::SectionNameOf(AClassType classType)
+{
+    switch (classType)
+    {
+    case A_CLASS_ROOT: return "Simple";
+    case A_CLASS_SOLAR: return "Solar";
+    case A_CLASS_SHIP: return "Ship";
+    case A_CLASS_ASTEROID: return "Asteroid";
+    case A_CLASS_DYNAMIC_ASTEROID: return "DynamicAsteroid";
+    default: break;
+    }
+    for (EquipmentKind const& kind : EQUIPMENT_KINDS)
+    {
+        if (kind.FactoryTypeID == classType)
+            return kind.Name;
+    }
+    return "Equipment";
+}
+
 // Retail: 0x062f7c50
 int __cdecl Archetype::LoadEquipment(char const* path, bool reload, ICliObjFactory* factory)
 {

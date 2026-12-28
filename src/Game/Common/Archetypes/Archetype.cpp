@@ -22,6 +22,8 @@
 #include <map>
 #include <math.h>
 #include <memory>
+#include <mutex>
+#include <set>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
@@ -178,6 +180,18 @@ namespace Archetype
         // Both tables stay when the archetypes are freed.
         std::map<GameArchetypeID, unsigned short> s_LargeToSmall;
         std::vector<GameArchetypeID> s_SmallToLarge;
+
+        // The archetypes that an error line has named. The lock is there because rooms and systems
+        // are loaded by other threads, too.
+        std::mutex s_ReportLock;
+        std::set<unsigned> s_ReportedModels;
+
+        // True the first time that id is added to reported.
+        bool IsFirstReport(std::set<unsigned>& reported, unsigned id)
+        {
+            std::lock_guard<std::mutex> guard(s_ReportLock);
+            return reported.insert(id).second;
+        }
     } // namespace
 
     // Small ids start at 1.
@@ -557,6 +571,17 @@ namespace Archetype
         return true;
     }
 
+    void __cdecl ReportMissingModel(CRootArchetype const& arch)
+    {
+        char const* const path = arch.DAArchetype.Value;
+        if (path[0] == '\0' || !IsFirstReport(s_ReportedModels, arch.Nickname.ID))
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: [%s] %s names DA_archetype %s, which cannot be loaded; it has no "
+                "model\n",
+                __FILE__, __LINE__, SectionNameOf(arch.GetClassType()), arch.Nickname.GetLogString(), path);
+    }
+
     // False if the mesh was loaded before.
     bool CRootArchetype::Load()
     {
@@ -569,8 +594,7 @@ namespace Archetype
                 loaded = LoadMesh(path, &EngineIndex, &AnimIndex);
                 if (!loaded)
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing Archetype file %s\n",
-                          __FILE__, __LINE__, path);
+                    ReportMissingModel(*this);
                     LoadCount += 1;
                     return false;
                 }

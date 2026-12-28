@@ -252,9 +252,7 @@ void CObjectShip::RebuildModel()
 
     Archetype::ICliObj* const companion = m_Ship->Companion;
     long handle = -1;
-    m_Instance = MiscUtilLoadEngineInstance(m_Ship->DAArchetype.Value, nullptr,
-                                            Archetype::CliObjMaterialPaths(companion),
-                                            &MaterialEntries, &handle);
+    m_Instance = MiscUtilLoadArchetypeInstance(*m_Ship, nullptr, &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         GFShipApplyCollisionDamage(m_Instance);
@@ -652,9 +650,7 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
 
     Archetype::ICliObj* const companion = desc.Ship->Companion;
     long handle = -1;
-    m_Instance = MiscUtilLoadEngineInstance(desc.Ship->DAArchetype.Value, nullptr,
-                                            Archetype::CliObjMaterialPaths(companion),
-                                            &MaterialEntries, &handle);
+    m_Instance = MiscUtilLoadArchetypeInstance(*desc.Ship, nullptr, &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         Csys frame;
@@ -746,9 +742,9 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
                         damageObj.Arch.GetLogString());
                 continue;
             }
-            const InstanceIndex child = MiscUtilLoadEngineInstance(
-                arch->DAArchetype.Value, nullptr, Archetype::CliObjMaterialPaths(arch->Companion),
-                nullptr, nullptr);
+            const InstanceIndex child = MiscUtilLoadArchetypeInstance(*arch, nullptr, nullptr, nullptr);
+            if (child == INVALID_INSTANCE_INDEX)
+                continue;
             NameKey const childKey = MakeNameKey("DpConnect");
             NameKey const parentKey = MakeNameKey(hpName);
             long const parent = summary.FindNameInstance(hpName);

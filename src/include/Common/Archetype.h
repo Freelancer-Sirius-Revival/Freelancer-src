@@ -596,6 +596,10 @@ namespace Archetype
     COMMON_API GameArchetypeID __cdecl GetID(AClassType classType, unsigned index);  // retail: GetId
     COMMON_API unsigned __cdecl GetIDCount(AClassType classType);  // retail: GetIdCount
 
+    // An error line with the section of an archetype whose DA_archetype cannot be loaded, once for
+    // each archetype. An archetype without DA_archetype is no error.
+    COMMON_API void __cdecl ReportMissingModel(CRootArchetype const& arch);
+
     // The hit points of a ship, a solar or equipment, without the fraction. 1 for any other id.
     COMMON_API int __cdecl GetArchMaxHitPts(GameArchetypeID largeID);
 

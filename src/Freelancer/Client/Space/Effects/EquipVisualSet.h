@@ -5,11 +5,11 @@
 #include "FlashLight.h"
 #include "Common/CliArch.h"
 #include "Common/EquipmentArchetype.h"
+#include "Common/Hardpoint.h"
 
 #include <vector>
 
 class EquipDescList;
-class CHardpointSummary;
 struct ICamera;
 
 namespace Archetype
@@ -41,11 +41,12 @@ struct EquipVisualSet
     void DrawFlashLights(ICamera* camera);
     void UpdateFlashLights(float delta);
 
-    CHardpointSummary* GetSummary() const { return m_Summary; }
+    // The hardpoints of the ship. Empty before Populate and when the ship has no model.
+    CHardpointSummary const* GetSummary() const { return &m_Summary; }
     int GetCount() const { return (int)m_Instances.size(); }
 
 private:
-    CHardpointSummary* m_Summary;
+    CHardpointSummary m_Summary;
     // One for every hardpoint, INVALID_INSTANCE_INDEX when it is empty.
     std::vector<long> m_Instances;
 

@@ -943,7 +943,7 @@ char const* CShipViewControl::GetHardpointOfInstance(long itemInstance) const
         return nullptr;
     for (int index = 0; index < m_Visuals->GetCount(); ++index)
     {
-        if (m_Visuals->GetInstance(index) == itemInstance && m_Visuals->GetSummary() != nullptr)
+        if (m_Visuals->GetInstance(index) == itemInstance)
             return m_Visuals->GetSummary()->GetName(index);
     }
     return nullptr;
@@ -955,8 +955,6 @@ long CShipViewControl::GetInstanceOnHardpoint(char const* name) const
     if (m_Visuals == nullptr)
         return -1;
     CHardpointSummary const* const summary = m_Visuals->GetSummary();
-    if (summary == nullptr)
-        return -1;
     for (int index = 0; index < summary->GetCount(); ++index)
     {
         if (_stricmp(summary->GetName(index), name) == 0)
@@ -1209,9 +1207,6 @@ void CShipViewControl::BuildHardpointList()
         return;
 
     CHardpointSummary const* const summary = m_Visuals->GetSummary();
-    if (summary == nullptr)
-        return;
-
     for (int index = 0; index < summary->GetCount(); ++index)
     {
         summary->GetInfo(index);

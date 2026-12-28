@@ -41,6 +41,9 @@ namespace Archetype
 
         CEquipmentArchetype* LookupLootAppearance(char const* name);
 
+        // The name of the INI section that defines archetypes of this class.
+        char const* SectionNameOf(AClassType classType);
+
         // False for an unknown name, which leaves outValue as it is.
         bool TryLookupHPType(char const* name, unsigned* outValue);
 

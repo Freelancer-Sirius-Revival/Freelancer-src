@@ -166,9 +166,7 @@ void CObjectProp::Load(PropData const& data)
             Archetype::ICliObj* companion = arch->Companion;
             EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0';
             long handle = -1;
-            m_Instance = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, &m_Scripts,
-                                                    Archetype::CliObjMaterialPaths(companion),
-                                                    &MaterialEntries, &handle);
+            m_Instance = MiscUtilLoadArchetypeInstance(*arch, &m_Scripts, &MaterialEntries, &handle);
             Archetype::CliObjRecomputeInstanceLODPick(companion, handle);
         }
     }
@@ -299,9 +297,9 @@ void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary const
     if (arch->GetClassType() == Archetype::A_CLASS_ARMOR)
         return;
 
-    InstanceIndex child = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, nullptr,
-                                                     Archetype::CliObjMaterialPaths(companion),
-                                                     &MaterialEntries, nullptr);
+    InstanceIndex const child = MiscUtilLoadArchetypeInstance(*arch, nullptr, &MaterialEntries, nullptr);
+    if (child == INVALID_INSTANCE_INDEX)
+        return;
     m_Attached.push_back(child);
 
     ArchetypeIndex archHandle = DALib::g_Engine->GetInstanceArchetype(child);
