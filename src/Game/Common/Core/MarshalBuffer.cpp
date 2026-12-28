@@ -2,6 +2,7 @@
 //
 // Retail: Common.dll, class MarshalBuffer.
 
+#include "Common/CmnMisc.h"
 #include "Common/GoodList.h"
 #include "Common/INIReader.h"
 #include "Decomp/BitCast.h"
@@ -367,15 +368,15 @@ EquipDescList MarshalBuffer::GetEquipDescList()
 {
     EquipDescList result;
     int itemCount = GetInt();
-    for (int index = 0; index < itemCount; ++index)
+    for (int index = 0; index < itemCount && m_Remaining > 0; ++index)
     {
         EquipDesc item;
         item.ArchID = (GameArchetypeID)GetU32();
 
-        // hpText is never freed.
-        char const* hpText = GetString();
+        char* hpText = GetString();
         CacheString hpCache;
         hpCache.Value = StringAlloc(hpText, false);
+        MallocStrfree(&hpText);
         item.SetHardpoint(hpCache);
 
         item.Count = GetInt();
@@ -409,7 +410,8 @@ CGoodDescList MarshalBuffer::GetGoodDescList()
 {
     CGoodDescList result;
     int itemCount = GetInt();
-    for (int index = 0; index < itemCount; ++index)
+    // The count comes from the network.
+    for (int index = 0; index < itemCount && m_Remaining > 0; ++index)
     {
         GoodDesc* item = new GoodDesc;
         item->GoodID = (TradeGoodID)GetU32();
