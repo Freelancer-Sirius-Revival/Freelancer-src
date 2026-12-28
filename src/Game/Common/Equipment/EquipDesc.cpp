@@ -317,21 +317,13 @@ int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
         if (item.ID != id)
             continue;
 
-        if (countToRemove == REMOVE_WHOLE_STACK)
-        {
-            item.Count = 0;
-        }
-        else
-        {
-            item.Count -= countToRemove;
-            item.Health = 1.0f;
-        }
-
-        if (item.Count == 0)
+        if (countToRemove == REMOVE_WHOLE_STACK || countToRemove >= item.Count)
         {
             m_Items.erase(it);
             return 0;
         }
+        item.Count -= countToRemove;
+        item.Health = 1.0f;
         return 1;
     }
     return -1;
