@@ -581,10 +581,9 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     payload.Step = (float)(m_PixelHeight / SCROLL_STEPS_PER_PAGE);
     payload.Horizontal = false;
 
-    char name[0x2000];
-    int const serial = s_ScrollVSerial;
-    s_ScrollVSerial = serial + 1;
-    sprintf(name, "ScrollV_%d", serial);
+    char name[0x20];
+    FormatToBuffer(name, "ScrollV_%d", s_ScrollVSerial);
+    ++s_ScrollVSerial;
 
     CUIScroll* const created =
         static_cast<CUIScroll*>(WinFactoryCreate(name, "UIScroll", this, &payload));

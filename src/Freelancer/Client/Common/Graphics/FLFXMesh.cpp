@@ -15,10 +15,9 @@
 #include "Render/RenderPipeline.h"
 #include "RendComp/RendComp.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/TextBuffer.h"
 
-#include <cstdarg>
 #include <cstddef>
-#include <cstdio>
 #include <cstring>
 #include <new>
 
@@ -43,22 +42,6 @@ namespace
 
     // The longest mesh name whose path fits.
     const size_t FX_MESH_NAME_MAX = FX_MESH_PATH_SIZE - (sizeof(FX_MESH_PATH_FORMAT) - 2);
-
-    // The caller limits the length of the name.
-    // Retail: 0x004f6ac0
-    void FXMeshPathFormat(char (&out)[FX_MESH_PATH_SIZE], char const* format, ...)
-    {
-        char buffer[FX_MESH_PATH_SIZE];
-        va_list args;
-        va_start(args, format);
-        vsprintf(buffer, format, args);
-        va_end(args);
-        size_t length = strlen(buffer);
-        if (length >= sizeof(out))
-            length = sizeof(out) - 1;
-        memcpy(out, buffer, length);
-        out[length] = '\0';
-    }
 
     struct CFLFXMesh : IFxMesh, CMeshHolder
     {
@@ -235,7 +218,7 @@ namespace
         char const* name = static_cast<char const*>(meshName);
         if (name != nullptr && strlen(name) > FX_MESH_NAME_MAX)
             name = nullptr;
-        FXMeshPathFormat(path, FX_MESH_PATH_FORMAT, name);
+        FormatToBuffer(path, FX_MESH_PATH_FORMAT, name);
 
         if (!mesh->Load(path, nullptr) || !mesh->HasInstance())
         {

@@ -26,6 +26,7 @@
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
 #include "Render/RenderPipeline.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 
@@ -36,7 +37,6 @@
 #include <list>
 #include <vector>
 #include <math.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -239,11 +239,7 @@ namespace
         unsigned GetFrame() const { return m_Frame; }
         void SetFrame(unsigned frame) { m_Frame = frame; }
         // Cut to the size of the name.
-        void AppendToName(char const* suffix)
-        {
-            strncat(m_Name.Data, suffix, sizeof(m_Name.Data) - 1 - m_Name.Length);
-            m_Name.Length = (unsigned)strlen(m_Name.Data);
-        }
+        void AppendToName(char const* suffix) { m_Name.Append(suffix); }
         void SetColour(ColorRGBA8 const& colour) { m_Color = colour; }
     };
 
@@ -282,19 +278,6 @@ namespace
         if (value > COLOR_BYTE_MAX)
             return COLOR_BYTE_MAX;
         return value;
-    }
-
-    // The result is cut to the size of the name.
-    // Retail: 0x00420620
-    void FormatShapeName(FixedString<24>* out, char const* format, ...)
-    {
-        char buffer[0x18];
-        va_list args;
-        va_start(args, format);
-        _vsnprintf(buffer, sizeof(buffer), format, args);
-        va_end(args);
-        buffer[sizeof(buffer) - 1] = '\0';
-        *out = buffer;
     }
 
     void BuildButtonEvent(MouseEvent* event, unsigned buttonIndex, bool down, bool doubleFlag)
@@ -676,7 +659,9 @@ namespace
         {
             if (m_Fps != 0.0f)
                 m_Frame = (unsigned)(int)(time * m_Fps) % m_FrameCount;
-            FormatShapeName(&m_ShapeName, m_AnimName.Data, m_Frame);
+            char shapeName[0x18];
+            FormatToBuffer(shapeName, m_AnimName.Data, m_Frame);
+            m_ShapeName = shapeName;
             m_Shape = nullptr;
         }
 
@@ -913,7 +898,7 @@ namespace
         }
         else
         {
-            strcpy(fullPath, path);
+            CopyToBuffer(fullPath, path);
         }
 
         if (!reader.Open(fullPath, false) || !reader.ReadHeader())

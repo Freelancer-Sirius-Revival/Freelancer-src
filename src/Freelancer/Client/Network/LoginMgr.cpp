@@ -19,6 +19,7 @@
 #include "Space/PlayerSpawn.h"
 #include "Interface/ServerFilter.h"
 #include "Core/RegKeyStack.h"
+#include "Decomp/TextBuffer.h"
 #include "Decomp/Vc6Sort.h"
 #include "GunDll/Protocol.h"
 
@@ -365,8 +366,8 @@ bool LoginHistory::Load()
     unsigned int id = 0;
     for (int index = 1; ; ++index)
     {
-        char name[0x2000];
-        _snprintf(name, sizeof(name), "MP\\Logins\\Login%d", index);
+        char name[0x40];
+        FormatToBuffer(name, "MP\\Logins\\Login%d", index);
 
         if (keys.Open(name, KEY_READ) == nullptr)
         {
@@ -427,12 +428,12 @@ bool LoginHistory::Save()
         return true;
     }
 
-    char name[0x2000];
+    char name[0x20];
     int index = 1;
     for (std::map<unsigned int, LoginRecord>::iterator it = Records.begin(); it != Records.end();
          ++it, ++index)
     {
-        _snprintf(name, sizeof(name), "Login%d", index);
+        FormatToBuffer(name, "Login%d", index);
         // A record whose key cannot be created is skipped (its index is still used up).
         if (keys.Create(name, KEY_READ | KEY_WRITE) == nullptr)
         {
@@ -462,7 +463,7 @@ bool LoginHistory::Save()
     // Delete the stale LoginN keys past the last record until a delete fails.
     for (;; ++index)
     {
-        _snprintf(name, sizeof(name), "Login%d", index);
+        FormatToBuffer(name, "Login%d", index);
         HKEY const parent = keys.Top();
         if (parent == nullptr)
         {
@@ -681,18 +682,15 @@ ServerWaitResult CLoginMgr::Connect(bool disconnectFirst)
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
               "Starting single player game.\n");
         SetupSinglePlayer();        // its result is not read
-        sprintf(address, "%s", "localpass");
+        CopyToBuffer(address, "localpass");
     }
     else
     {
-        // A list server's name, address or port list can be longer than the buffers. The notice
-        // is cut, and there is no connect when the address does not fit.
-        char notice[0x2000];
-        _snprintf(notice, sizeof(notice) - 1, "MP Connect: Server %S, IP %S\n",
-                  m_CurrentServer.Name.c_str(), m_CurrentServer.Address.c_str());
-        notice[sizeof(notice) - 1] = '\0';
-        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__, notice);
+        g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:MP Connect: Server %S, IP %S\n",
+                __FILE__, __LINE__, m_CurrentServer.Name.c_str(), m_CurrentServer.Address.c_str());
 
+        // The address or port list of a list server can be longer than the buffer. There is no
+        // connect then.
         size_t const room = sizeof(address) - 1;
         int written = _snprintf(address, room, "tcpip, %S:", m_CurrentServer.Address.c_str());
         if (written < 0)
@@ -803,10 +801,8 @@ ServerWaitResult CLoginMgr::Login()
 
     LoginInfo info = {};
     info.CreateFlag = m_CreateAccount;
-    wcsncpy(info.AccountName, m_LoginName.c_str(), _countof(info.AccountName));
-    wcsncpy(info.Password, m_LoginPassword.c_str(), _countof(info.Password));
-    info.AccountName[_countof(info.AccountName) - 1] = L'\0';
-    info.Password[_countof(info.Password) - 1] = L'\0';
+    CopyToBuffer(info.AccountName, m_LoginName.c_str());
+    CopyToBuffer(info.Password, m_LoginPassword.c_str());
     g_Server->Login(info, GetPlayerConnectionID());
 
     ServerWaitResult const result = WaitForServerResponse(&m_LoginResponse, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
@@ -1277,8 +1273,7 @@ unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server)
 // Retail: 0x005ab3e0
 void CLoginMgr::SetSelectCharacterName(wchar_t const* name)
 {
-    wcsncpy(m_SelectCharacterName, name, _countof(m_SelectCharacterName) - 1);
-    m_SelectCharacterName[_countof(m_SelectCharacterName) - 1] = L'\0';
+    CopyToBuffer(m_SelectCharacterName, name);
 }
 
 // The end of the list (or an empty list) returns null, as in FindCharacterByID. The original

@@ -24,7 +24,7 @@ class INIReader;
 struct VisEffectArch
 {
     char const* Nickname = "";
-    char AlchemyPath[MAX_PATH];      // alchemy
+    char AlchemyPath[MAX_PATH] = {}; // alchemy
     unsigned long EffectCRC = 0;     // effect_crc
     std::vector<std::string> Textures; // textures, one per value
     bool Translucent = false;          // has_alpha

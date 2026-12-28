@@ -287,8 +287,7 @@ void CWinControl::LoadINI(char const* path)
         ini.AcceptName();
 
         char sectionName[0x100];
-        strncpy(sectionName, ini.GetHeaderPtr(), sizeof(sectionName) - 1);
-        sectionName[sizeof(sectionName) - 1] = '\0';
+        CopyToBuffer(sectionName, ini.GetHeaderPtr());
         while (ini.ReadValue())
         {
             if (ini.IsValue("class_name"))
@@ -428,7 +427,7 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
                 __FILE__, __LINE__, GetName(), (int)sizeof(m_MeshPath) - 1, path);
         return;
     }
-    strcpy(m_MeshPath, path);
+    CopyToBuffer(m_MeshPath, path);
     m_MeshHolder.ReleaseWithAnim();
     if (path[0] != '\0')
         m_MeshHolder.LoadFromPath(path, materialPath, false);

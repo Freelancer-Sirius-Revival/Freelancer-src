@@ -7,6 +7,7 @@
 
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Decomp/TextBuffer.h"
 #include "DACOM/DACOM.h"
 #include "EventHandler.h"
 #include "Common/Fonts/IDsStrings.h"
@@ -713,7 +714,7 @@ namespace
             == 0)
             GetIDsStringWWithRawFallback(fallbackIDs, prefix + len, (unsigned)(_countof(prefix) - len));
         else
-            wcscat(prefix, L" + ");
+            AppendToBuffer(prefix, L" + ");
     }
 } // namespace
 
@@ -976,8 +977,7 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
 
     if (binding->Modifiers == 0)
     {
-        wcsncpy(dest, keyName, destChars - 1);
-        dest[destChars - 1] = L'\0';
+        CopyToBuffer(dest, destChars, keyName);
         return;
     }
 
@@ -994,8 +994,8 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
     size_t const keyLen = wcslen(keyName);
     if (prefixLen + keyLen < destChars)
     {
-        wcscpy(dest, prefix);
-        wcscat(dest, keyName);
+        CopyToBuffer(dest, destChars, prefix);
+        AppendToBuffer(dest, destChars, keyName);
     }
     else
         GetIDsStringWWithRawFallback(IDS_DASHES, dest, destChars);

@@ -7,6 +7,7 @@
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/ColorRGBA8.h"
 #include "Common/Fonts/IFont.h"
+#include "Decomp/TextBuffer.h"
 #include "Win3D.h"
 
 #include <stddef.h>
@@ -452,7 +453,7 @@ public:
     Vector const& GetHitOffset() const { return m_HitOffset; }
     int GetToolTipIDs() const { return m_ToolTipIDs; }
     // Does not load the mesh.
-    void SetMeshPath(char const* path) { strcpy(m_MeshPath, path); }
+    void SetMeshPath(char const* path) { CopyToBuffer(m_MeshPath, path); }
     char const* GetMeshPath() const { return m_MeshPath; }
     bool IsCaptured() const { return m_Captured; }
     Vector const& GetHomeOffset() const { return m_HomeOffset; }

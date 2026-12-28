@@ -29,6 +29,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
 #include <windows.h>
 
 namespace
@@ -264,23 +265,20 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     m_TextScale = 0.0011f;
     m_DrawBackground = true;
 
-    wchar_t scratch[0x100];
-    wchar_t resolved[0x800];
+    std::wstring text;
     if (info->Caption.Text == nullptr)
     {
-        unsigned const n =
-            GetIDsStringWWithRawFallback((unsigned)m_Hover.IDsAlt, scratch, 0x80);
-        if (n == 0)
-            scratch[0] = L'\0';
-        wcscpy(resolved, scratch);
+        wchar_t caption[0x80];
+        if (GetIDsStringWWithRawFallback((unsigned)m_Hover.IDsAlt, caption, (int)_countof(caption)) != 0)
+            text = caption;
     }
     else
     {
-        wcscpy(resolved, info->Caption.Text);
+        text = info->Caption.Text;
     }
 
     // A text of one space stands for no tool tip.
-    if (_wcsicmp(resolved, L" ") == 0)
+    if (text == L" ")
     {
         m_SuppressSameHover = false;
         Flags &= ~WIN3D_VISIBLE;
@@ -294,14 +292,13 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
         if (KeyMapFindActiveBinding((unsigned)info->AuxField, &lookup)
             && lookup.VirtualKey != 0)
         {
-            KeyMapFormatBindingName(&lookup, scratch, _countof(scratch));
-            wcscat(resolved, L" (");
-            wcscat(resolved, scratch);
-            wcscat(resolved, L")");
+            wchar_t keyName[0x100];
+            KeyMapFormatBindingName(&lookup, keyName, _countof(keyName));
+            text = text + L" (" + keyName + L")";
         }
     }
 
-    SetText(resolved);
+    SetText(text.c_str());
     RepositionAfterCaption(info);
 }
 

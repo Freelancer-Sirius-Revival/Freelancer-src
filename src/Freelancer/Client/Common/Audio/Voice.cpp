@@ -15,6 +15,7 @@
 #include "Common/Universe.h"
 #include "ClientSoundArch.h"
 #include "GameFlow/LocationController.h"
+#include "Decomp/TextBuffer.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -102,7 +103,7 @@ char const* CVoiceProfile::GetSoundFile(VoiceLineID msgID)
         CVoiceMsg const* msg = FindMessage(msgID);
         if (msg == nullptr)
             return "";
-        sprintf(s_VoiceFileScratch, "0x%X", msg->m_ID.ID);
+        FormatToBuffer(s_VoiceFileScratch, "0x%X", msg->m_ID.ID);
         return s_VoiceFileScratch;
     }
 

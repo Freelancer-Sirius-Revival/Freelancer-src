@@ -105,18 +105,12 @@ namespace Archetype
                 partName = "Root";
 
             // Reported once.
-            if (lodCount > MAX_LOD_RANGES)
+            if (lodCount > MAX_LOD_RANGES && !s_ArchLODWarned)
             {
-                char message[0x2000];
-                _snprintf(message, sizeof(message),
-                          "number of lods(%d) in mesh exceeded max lods(%d) for %s",
-                          lodCount, MAX_LOD_RANGES, partName);
-                if (!s_ArchLODWarned)
-                {
-                    s_ArchLODWarned = true;
-                    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                          __FILE__, __LINE__, message);
-                }
+                s_ArchLODWarned = true;
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: number of lods(%d) in mesh exceeded max lods(%d) for %s",
+                        __FILE__, __LINE__, lodCount, MAX_LOD_RANGES, partName);
             }
 
             unsigned long const partCRC = DACOM_CRC::GetCRC32(partName);

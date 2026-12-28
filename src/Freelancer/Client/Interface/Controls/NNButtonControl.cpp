@@ -653,7 +653,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
 {
     if (newMeshPath != nullptr)
     {
-        strcpy(m_MeshPath, newMeshPath);
+        CopyToBuffer(m_MeshPath, newMeshPath);
         MontageTile = FindButtonMontageTile(m_MeshPath);
         // The scale of a tile is the icon's size, so no mesh is needed when it is set.
         if (MontageTile == nullptr || MontageTile->Scale == 0.0f)
@@ -683,7 +683,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
 
     if (hardpoint != nullptr)
     {
-        strcpy(m_HardpointName, hardpoint);
+        CopyToBuffer(m_HardpointName, hardpoint);
         AttachToHardpoint(hardpoint);
     }
 

@@ -6,6 +6,7 @@
 #include "MiscUtil.h"
 #include "Common/DecompExtended.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 
 #include "GameFlow/AnimScriptSet.h"
 
@@ -237,7 +238,7 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
 
     if (value == 0)
     {
-        wcscat(out, L"0");
+        AppendToBuffer(out, GROUPED_NUMBER_SIZE, L"0");
         return;
     }
 
@@ -250,9 +251,9 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
             int const group = value / divisor;
             wchar_t text[64];
             swprintf(text, _countof(text), started ? L"%03d" : L"%d", group);
-            wcscat(out, text);
+            AppendToBuffer(out, GROUPED_NUMBER_SIZE, text);
             if (divisor > 1)
-                wcscat(out, L",");
+                AppendToBuffer(out, GROUPED_NUMBER_SIZE, L",");
             value -= group * divisor;
             started = true;
         }
@@ -299,15 +300,8 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
 
     size_t const length = wcslen(displayName);
     size_t const room = (size_t)(end - *cursor);
-    if (length < room)
-    {
-        wcscpy(*cursor, displayName);
-        *cursor += length;
-        return;
-    }
-    wmemcpy(*cursor, displayName, room - 1);
-    (*cursor)[room - 1] = L'\0';
-    *cursor = end;
+    CopyToBuffer(*cursor, room, displayName);
+    *cursor = length < room ? *cursor + length : end;
 }
 
 // A placeholder whose value is missing writes nothing.
@@ -385,7 +379,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             size_t const length = wcslen(number);
             if (cursor + length < end)
             {
-                wcscat(cursor, number);
+                CopyToBuffer(cursor, (size_t)(end - cursor), number);
                 cursor += length;
             }
             break;

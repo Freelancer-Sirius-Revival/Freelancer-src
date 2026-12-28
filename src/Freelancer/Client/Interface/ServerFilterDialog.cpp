@@ -77,18 +77,18 @@ CServerFilterDialog::~CServerFilterDialog()
 // Retail: 0x00562a60
 void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const& desc)
 {
-    char name[0x2000];
+    char name[0x20];
     Vector const* const dialogOffset = &dialog->Offset;
 
     Vector const checkOffset = {desc.x, desc.y, desc.z};
     Vector const checkHalfExtents = {0.012f, 0.012f, 0.0f};
-    _snprintf(name, sizeof(name), "FilterCheck%d", s_ServerFilterRowCounter);
+    FormatToBuffer(name, "FilterCheck%d", s_ServerFilterRowCounter);
     Check = dialog->CreateToggleButtonControl(BUTTON_FLAGS_NONE, name, CHECK_MESH, CHECK_ALT_MESH,
                                               CHECK_SOUND, nullptr, &checkOffset, nullptr,
                                               &checkHalfExtents, desc.ToolTipIDs, desc.ToolTipIDs);
     Check->SetGlow(true);
 
-    _snprintf(name, sizeof(name), "FilterLabel%d", s_ServerFilterRowCounter);
+    FormatToBuffer(name, "FilterLabel%d", s_ServerFilterRowCounter);
     Label = static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", dialog, nullptr));
     {
         RenderDisplayList text;
@@ -114,7 +114,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     }
     else
     {
-        _snprintf(name, sizeof(name), "FilterData%d", s_ServerFilterRowCounter);
+        FormatToBuffer(name, "FilterData%d", s_ServerFilterRowCounter);
         Edit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
         Vector const dataOffset = *dialogOffset + Vector{desc.DataX, middleY, desc.z};

@@ -5,6 +5,7 @@
 #include "FontString.h"
 #include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtNumericFormat.h"
+#include "Decomp/TextBuffer.h"
 
 #include "FontAtlas.h"
 #include "FontImp.h"
@@ -783,7 +784,7 @@ void HUDWideText::Assign(wchar_t const* source, unsigned len)
         len = (unsigned)wcslen(source);
     }
     Reserve(len + 1);
-    wcsncpy(Text, source, len);
+    wmemcpy(Text, source, len);
     Text[len] = L'\0';
 }
 
@@ -921,7 +922,7 @@ void CNumberStringChild::SetShadow(bool value)
 void CNumberStringChild::FormatFloat(float value, int decimals, char suffix)
 {
     char format[0xc];
-    _snprintf(format, 10, "%%.%df%c", decimals, (int)suffix);
+    FormatToBuffer(format, "%%.%df%c", decimals, (int)suffix);
     Printf(format, value);
 }
 

@@ -16,6 +16,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "Decomp/BitCast.h"
 #include "GameFlow/ObjectShip.h"
 #include "FrameTimer.h"
@@ -635,17 +636,7 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
     SetPlayerLocationID(charInfo->LocationID);
 
     // A longer name is cut.
-    wchar_t const* const name = charInfo->Name.c_str();
-    size_t const nameLength = wcslen(name);
-    if (nameLength < _countof(s_PlayerCharacterName))
-    {
-        wcscpy(s_PlayerCharacterName, name);
-    }
-    else
-    {
-        wmemcpy(s_PlayerCharacterName, name, _countof(s_PlayerCharacterName) - 1);
-        s_PlayerCharacterName[_countof(s_PlayerCharacterName) - 1] = L'\0';
-    }
+    CopyToBuffer(s_PlayerCharacterName, charInfo->Name.c_str());
 
     return true;
 }

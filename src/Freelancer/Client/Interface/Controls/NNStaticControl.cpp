@@ -195,7 +195,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
                             (int)sizeof(m_HardpointName) - 1);
                     continue;
                 }
-                strcpy(m_HardpointName, ini->GetValueString());
+                CopyToBuffer(m_HardpointName, ini->GetValueString());
                 m_Attached = AttachToHardpoint(m_HardpointName);
                 continue;
             }
@@ -599,7 +599,7 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
 
     if (hardpoint != nullptr)
     {
-        strcpy(m_HardpointName, hardpoint);
+        CopyToBuffer(m_HardpointName, hardpoint);
         m_Attached = AttachToHardpoint(hardpoint);
     }
 

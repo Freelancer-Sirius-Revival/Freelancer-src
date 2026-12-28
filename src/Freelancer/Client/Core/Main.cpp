@@ -35,6 +35,7 @@
 #include "FrameTimer.h"
 #include "Common/Graphics/GraphLibrary.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "DALib/DALib.h"
 #include "DALib/Net.h"
 #include "Common/Fonts/IDsStrings.h"
@@ -177,11 +178,11 @@ namespace
         block->ExceptionAddress = info->ExceptionRecord->ExceptionAddress;
         block->OfferFlags = 1;
         block->LetRunFlags = 0x10;
-        wcscpy(block->FormalAppName, s_CrashAppName);
-        strcpy(block->RegSubPath, "Microsoft\\PCHealth\\ErrorReporting\\DW");
-        strcpy(block->PidRegKey,
-               "HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\"
-               "DigitalProductID");
+        CopyToBuffer(block->FormalAppName, s_CrashAppName);
+        CopyToBuffer(block->RegSubPath, "Microsoft\\PCHealth\\ErrorReporting\\DW");
+        CopyToBuffer(block->PidRegKey,
+                     "HKLM\\Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0\\"
+                     "DigitalProductID");
         SetCrashReportLanguage(block);
 
         block->BehaviorFlags = 0x100;
@@ -199,20 +200,19 @@ namespace
     // The reporter inherits the handle of the shared block.
     bool StartCrashReporter(HANDLE mapping)
     {
-        STARTUPINFOA startupInfo;
-        memset(&startupInfo, 0, sizeof(startupInfo));
+        STARTUPINFOA startupInfo = {};
         startupInfo.cb = sizeof(startupInfo);
-        PROCESS_INFORMATION processInfo;
-        processInfo.hProcess = nullptr;
-        processInfo.hThread = nullptr;
-        processInfo.dwProcessId = 0;
-        processInfo.dwThreadId = 0;
+        PROCESS_INFORMATION processInfo = {};
 
         char arguments[0x104];
-        wsprintfA(arguments, " -x -s %u", reinterpret_cast<UINT_PTR>(mapping));
-        return CreateProcessA("dw15.exe", arguments, nullptr, nullptr, TRUE,
-                              CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, nullptr, nullptr,
-                              &startupInfo, &processInfo) != 0;
+        FormatToBuffer(arguments, " -x -s %u", reinterpret_cast<UINT_PTR>(mapping));
+        if (!CreateProcessA("dw15.exe", arguments, nullptr, nullptr, TRUE,
+                            CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, nullptr, nullptr,
+                            &startupInfo, &processInfo))
+            return false;
+        CloseHandle(processInfo.hThread);
+        CloseHandle(processInfo.hProcess);
+        return true;
     }
 
     // Until the reporter is done or no longer answers. Returns the result of the exception filter.
@@ -325,8 +325,7 @@ namespace
     // Retail: 0x005a5910
     void InstallClientCrashFilter(const wchar_t* appName)
     {
-        wcsncpy(s_CrashAppName, appName, _countof(s_CrashAppName));
-        s_CrashAppName[_countof(s_CrashAppName) - 1] = L'\0';
+        CopyToBuffer(s_CrashAppName, appName);
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 
@@ -338,7 +337,7 @@ namespace
     void LoadMessageText(wchar_t (&outText)[CAPACITY], unsigned int id, const wchar_t* fallback)
     {
         if (GetIDsStringWWithRawFallback(id, outText, (int)CAPACITY) == 0)
-            wcscpy(outText, fallback);
+            CopyToBuffer(outText, fallback);
     }
 
     // Adds an empty line and the text; nothing for a null text.
@@ -347,9 +346,11 @@ namespace
     {
         if (text == nullptr)
             return;
-        wcscat(message, L"\n\n");
+        AppendToBuffer(message, L"\n\n");
         const size_t length = wcslen(message);
         MultiByteToWideChar(CP_ACP, 0, text, -1, message + length, (int)(CAPACITY - length));
+        // A text that is cut has no terminator.
+        message[CAPACITY - 1] = L'\0';
     }
 
     // Closes the display first, so the message is visible.
@@ -369,7 +370,7 @@ namespace
     {
         wchar_t message[0x1000];
         if (MultiByteToWideChar(CP_ACP, 0, text, -1, message, _countof(message)) == 0)
-            wcscpy(message, FATAL_ERROR_FALLBACK);
+            CopyToBuffer(message, FATAL_ERROR_FALLBACK);
         ShowFatalMessage(message, MB_ICONERROR);
     }
 
@@ -610,8 +611,7 @@ ClientCommandLine::ClientCommandLine()
 void ClientCommandLine::Parse(const char* commandLine)
 {
     Count = 0;
-    strncpy(Buffer, commandLine, sizeof(Buffer) - 1);
-    Buffer[sizeof(Buffer) - 1] = '\0';
+    CopyToBuffer(Buffer, commandLine);
 
     char* cursor = Buffer;
     for (;;)
@@ -723,8 +723,8 @@ void OpenSpewLog()
         return;
     if (strlen(path) + 1 + strlen(s_SpewFileName) >= sizeof(path))
         return;
-    strcat(path, "\\");
-    strcat(path, s_SpewFileName);
+    AppendToBuffer(path, "\\");
+    AppendToBuffer(path, s_SpewFileName);
     if (ErrorHandler::NewLog(path, ALL_LOG_IDS, SPEW_LOG_SEVERITY_LIMIT, false, false,
                              s_SpewTimestamps, s_SpewCollapseRepeats) != nullptr)
         MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, MAX_PATH);

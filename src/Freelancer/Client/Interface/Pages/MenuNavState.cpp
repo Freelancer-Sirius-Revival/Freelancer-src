@@ -140,7 +140,7 @@ namespace
             char nickname[0x20];
             for (;;)
             {
-                sprintf(nickname, "Intro%d_Base", count + 1);
+                FormatToBuffer(nickname, "Intro%d_Base", count + 1);
                 if (Universe::GetBaseID(nickname) == NO_BASE_ID)
                     break;
                 ++count;
@@ -162,7 +162,7 @@ namespace
     UniverseBaseID PickIntroBase()
     {
         char baseNickname[0x20];
-        sprintf(baseNickname, "Intro%d_Base", PickIntroBaseNumber());
+        FormatToBuffer(baseNickname, "Intro%d_Base", PickIntroBaseNumber());
         return Universe::GetBaseID(baseNickname);
     }
 
