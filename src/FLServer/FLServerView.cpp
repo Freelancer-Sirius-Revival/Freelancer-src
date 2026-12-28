@@ -67,6 +67,25 @@ namespace
     const COLORREF COLOR_TEXT = 0x00ffffff;
     const COLORREF COLOR_CONSOLE_BACKGROUND = 0x00000000;
 
+    // Holds s_LogMutex.
+    class LogLock
+    {
+    public:
+        // The owner of the mutex can be another thread that sends a message to a window of this
+        // thread, so PeekMessage handles such messages meanwhile.
+        LogLock()
+        {
+            while (MsgWaitForMultipleObjects(1, &s_LogMutex, FALSE, INFINITE, QS_SENDMESSAGE) == WAIT_OBJECT_0 + 1)
+            {
+                MSG msg;
+                PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+            }
+        }
+        ~LogLock() { ReleaseMutex(s_LogMutex); }
+        LogLock(LogLock const&) = delete;
+        LogLock& operator=(LogLock const&) = delete;
+    };
+
     void SetViewTextColor(CRichEditView* view, COLORREF color)
     {
         CHARFORMAT2 format;
@@ -93,20 +112,18 @@ END_MESSAGE_MAP()
 CFLServerView::CFLServerView()
 {
     m_LineCount = 0;
-    WaitForSingleObject(s_LogMutex, INFINITE);
+    LogLock const lock;
     s_LogView = this;
     s_PrevFdump = g_Fdump;
     g_Fdump = (void(__cdecl*)(int, const char*, ...))ServerLogf;
-    ReleaseMutex(s_LogMutex);
 }
 
 // Retail: 0x0040df40
 CFLServerView::~CFLServerView()
 {
-    WaitForSingleObject(s_LogMutex, INFINITE);
+    LogLock const lock;
     g_Fdump = s_PrevFdump;
     s_LogView = NULL;
-    ReleaseMutex(s_LogMutex);
 }
 
 // Retail: 0x0040e050
@@ -184,28 +201,22 @@ bool CFLServerView::TrimLines()
 }
 
 // Level 0 is written whatever its category. Without a console view the line goes to the debugger
-// only, not to the log file.
+// only, not to the log file. The error file gets s_LogBuffer too, so the lock is held to the end.
 // Retail: 0x0040e330
 int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 {
-    WaitForSingleObject(s_LogMutex, INFINITE);
+    LogLock const lock;
 
     ServerControl& control = g_App->GetServerControl();
     const ServerLogLevel level =
         (ServerLogLevel)(((int)(code.Value << LOG_LEVEL_SIGN_SHIFT)) >> LOG_LEVEL_SIGN_SHIFT);
     if (level > control.LogLevel)
-    {
-        ReleaseMutex(s_LogMutex);
         return 0;
-    }
     if (level != LOG_LEVEL_FATAL)
     {
         int category = (int)code.Value >> LOG_LEVEL_BITS;
         if (std::find(control.LogCategories.begin(), control.LogCategories.end(), category) == control.LogCategories.end())
-        {
-            ReleaseMutex(s_LogMutex);
             return 0;
-        }
     }
 
     va_list args;
@@ -224,10 +235,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
     OutputDebugStringA(s_LogBuffer);
 
     if (s_LogView == NULL)
-    {
-        ReleaseMutex(s_LogMutex);
         return 0;
-    }
     SetViewTextColor(s_LogView, COLOR_DEFAULT);
     if (level == LOG_LEVEL_WARNING)
     {
@@ -270,7 +278,6 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
         }
         control.WriteLog(s_LogBuffer, (int)length);
     }
-    ReleaseMutex(s_LogMutex);
 
     if (level != LOG_LEVEL_FATAL && level != LOG_LEVEL_ERROR)
         return 0;
