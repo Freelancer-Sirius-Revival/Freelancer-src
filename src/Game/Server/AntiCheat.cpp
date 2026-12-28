@@ -235,6 +235,11 @@ namespace
         double LastPaymentAt = NO_PAYMENT_TIME;
         // The ship packages bought since the landing, with their number.
         std::map<TradeGoodID, unsigned int> VisitPackages;
+
+        // The base that the player enters next, 0 for none.
+        UniverseBaseID ExpectedBaseID = NO_BASE_ID;
+        // The rooms to which script behaviors can take the player.
+        std::set<BaseRoomID> SentRooms;
     };
 
     std::map<GameClientID, SessionState> s_Sessions;
@@ -615,6 +620,18 @@ namespace
         return sender;
     }
 
+    // Whether a script behavior can take the player to a room of the base.
+    bool HasSentRoomOf(SessionState const& state, UniverseBaseID baseID)
+    {
+        for (BaseRoomID const roomID : state.SentRooms)
+        {
+            RoomEntry const* const room = GetBaseDB()->FindLocation(roomID);
+            if (room != nullptr && room->BaseID == baseID)
+                return true;
+        }
+        return false;
+    }
+
     // The ship of the sender when objectID is that ship, otherwise null. The client also reports
     // the launches and jumps of the other ships in its system. For the ships of NPCs the server
     // runs them itself, and another player reports his own.
@@ -661,8 +678,68 @@ void OnLaunch(GameClientID sessionID, CSrvGameObject const* ship)
     state->PreviousShipID = state->KnownShipID;
     state->KnownShipID = g_Players[sessionID].ShipObjectID;
     state->ShipChangedAt = Now();
+    state->ExpectedBaseID = NO_BASE_ID;
     if (ship != nullptr)
         ScanLaunchers(ship, state->Munitions);
+}
+
+void ExpectBase(GameClientID sessionID, UniverseBaseID baseID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return;
+    state->ExpectedBaseID = baseID;
+}
+
+void OnRoomSent(GameClientID sessionID, BaseRoomID roomID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr || roomID == NO_ROOM_ID || roomID == SPACEFLIGHT_LOCATION_ID)
+        return;
+    state->SentRooms.insert(roomID);
+}
+
+UniverseBaseID BaseToEnter(UniverseBaseID baseID, GameClientID sessionID)
+{
+    SessionState const* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return baseID;
+    PlayerData const& player = g_Players[sessionID];
+    if (!player.HasSelectedCharacter() || IsSetID(player.EnteredBaseID))
+        return baseID;
+
+    if (IsSetID(state->ExpectedBaseID))
+    {
+        if (baseID != state->ExpectedBaseID)
+        {
+            ReportImpossible(sessionID, "base_enter", "base %s, the player is expected at base %s",
+                             FormatLogID((unsigned int)baseID), FormatLogID((unsigned int)state->ExpectedBaseID));
+        }
+        return state->ExpectedBaseID;
+    }
+
+    // Between the base exit and the launch.
+    bool const leftBase = IsSetID(player.ExitedBaseID) && !IsSetID(player.ShipObjectID);
+    if (leftBase && (baseID == player.ExitedBaseID || HasSentRoomOf(*state, baseID)))
+        return baseID;
+
+    ReportImpossible(sessionID, "base_enter", "base %s without a landing, the last base is %s, the ship %u",
+                     FormatLogID((unsigned int)baseID), FormatLogID((unsigned int)player.LastBaseID),
+                     (unsigned int)player.ShipObjectID);
+    return NO_BASE_ID;
+}
+
+UniverseBaseID BaseToLeave(GameClientID sessionID)
+{
+    SessionState const* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return NO_BASE_ID;
+    UniverseBaseID const enteredBaseID = g_Players[sessionID].EnteredBaseID;
+    UniverseBaseID const baseID = IsSetID(enteredBaseID) ? enteredBaseID : state->ExpectedBaseID;
+    if (Universe::GetBase(baseID) == nullptr)
+        return NO_BASE_ID;
+    ReportImpossible(sessionID, "launch", "launch without leaving base %s", FormatLogID((unsigned int)baseID));
+    return baseID;
 }
 
 void OnBaseEnter(GameClientID sessionID)
@@ -671,6 +748,7 @@ void OnBaseEnter(GameClientID sessionID)
     if (state == nullptr)
         return;
     state->VisitPackages.clear();
+    state->ExpectedBaseID = NO_BASE_ID;
 }
 
 void OnBaseExit(GameClientID sessionID)

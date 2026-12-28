@@ -398,6 +398,9 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     }
 
     player->ShipObjectID = req.ObjID;
+    // A save between the base exit and the launch sets it again. Without this the ship cannot
+    // leave through a jump gate.
+    player->CurrentBase = NO_BASE_ID;
     AntiCheat::OnLaunch(sessionID, newShip);
 
     pub::Controller::SpaceEnterMessage spaceEnter;

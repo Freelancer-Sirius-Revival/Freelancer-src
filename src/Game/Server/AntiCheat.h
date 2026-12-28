@@ -14,6 +14,7 @@
 
 enum class GameArchetypeID : unsigned int;  // Common/IDTypes.h
 enum class UniverseBaseID : unsigned int;  // Common/IDTypes.h
+enum class BaseRoomID : unsigned int;  // Common/IDTypes.h
 enum class StarSystemID : unsigned int;  // Common/IDTypes.h
 enum class GameClientID : unsigned int;
 enum class WorldObjectID : unsigned int;  // Common/IDTypes.h
@@ -34,7 +35,17 @@ namespace AntiCheat
 // For a login and the selection of a character.
 void ResetSession(GameClientID sessionID);
 void OnLaunch(GameClientID sessionID, CSrvGameObject const* ship);
-// Forgets the ship packages bought on the last base.
+// The player enters baseID next: his ship has landed there, or the character was saved there.
+void ExpectBase(GameClientID sessionID, UniverseBaseID baseID);
+// A script behavior sent to the client can take the player to this room.
+void OnRoomSent(GameClientID sessionID, BaseRoomID roomID);
+// The base for a report that the player enters baseID: the one from ExpectBase, or after a base
+// exit the base left or one with a room from OnRoomSent. 0 refuses the report. baseID in single
+// player and for a report that BaseEnter ignores.
+UniverseBaseID BaseToEnter(UniverseBaseID baseID, GameClientID sessionID);
+// The base that a player who launches has not left yet, 0 for none.
+UniverseBaseID BaseToLeave(GameClientID sessionID);
+// Forgets the expected base and the ship packages bought on the last base.
 void OnBaseEnter(GameClientID sessionID);
 // A sale that is not paid yet is dropped. The ship packages stay known for the save that follows.
 void OnBaseExit(GameClientID sessionID);

@@ -12,6 +12,7 @@
 #include "Common/FLIDMaker.h"
 #include "RPC/IClient.h"
 #include "DACOM/DACOM.h"
+#include "../AntiCheat.h"
 #include "../HandlePool.h"
 #include "../ServerInternal.h"
 #include <cstring>
@@ -75,6 +76,7 @@ void CBehaviorRecord::SendUpdate(GameClientID sessionID)
     buf.UseDefault();
     Props.Marshal(&buf);
     g_ClientInterface->SendServerGFScriptBehavior(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
+    AntiCheat::OnRoomSent(sessionID, Props.RelocateLocationID);
 }
 
 // Retail: 0x06d119a0

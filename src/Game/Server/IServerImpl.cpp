@@ -223,22 +223,27 @@ void IServerImpl::ElapseTime(float dt)
 
 void IServerImpl::Connect(const char* serverName, const wchar_t* password) {}
 
+// Helpers local to this file.
+namespace
+{
+    // The player leaves the room and the base, if he is on one. The controllers then forget him.
+    void LeaveRoomAndBase(GameClientID sessionID)
+    {
+        UniverseBaseID const baseID = g_Players[sessionID].EnteredBaseID;
+        if (!IsSetID(baseID))
+            return;
+        g_Server.BaseInfoRequest(baseID, sessionID, false);
+        g_Server.BaseExit(baseID, sessionID);
+    }
+} // namespace
+
 // The player leaves the room and the base before the logout.
 // Retail: 0x06d44fd0
 void IServerImpl::DisConnect(GameClientID sessionID, FLConnection type)
 {
     (void)type;
     if (!g_Players.IsValid(sessionID)) return;
-    if (IsSetID(g_Players[sessionID].CurrentLocation))
-    {
-        g_Server.LocationInfoRequest(g_Players[sessionID].CurrentLocation, sessionID, false);
-        g_Server.LocationExit(g_Players[sessionID].CurrentLocation, sessionID);
-    }
-    if (IsSetID(g_Players[sessionID].CurrentBase))
-    {
-        g_Server.BaseInfoRequest(g_Players[sessionID].CurrentBase, sessionID, false);
-        g_Server.BaseExit(g_Players[sessionID].CurrentBase, sessionID);
-    }
+    LeaveRoomAndBase(sessionID);
     g_Players.Logout(sessionID);
 }
 
@@ -274,9 +279,12 @@ void IServerImpl::Login(const LoginInfo& info, GameClientID sessionID)
     }
 }
 
+// In multiplayer the play of the current character ends. A client that does not report the exit
+// from the base must not stay there for the controllers.
 void IServerImpl::CharacterInfoReq(GameClientID sessionID, bool sendEmpty)
 {
     if (!g_Players.IsValid(sessionID)) return;
+    if (!SinglePlayer() && !sendEmpty) LeaveRoomAndBase(sessionID);
 
     CharacterSet set;
 
@@ -292,10 +300,12 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, GameClientID sessio
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
+    if (!SinglePlayer()) LeaveRoomAndBase(sessionID);
 
     if (!slot.SelectCharacter(charID, sessionID)) return;
     // Also when the character is selected again without a login.
     AntiCheat::ResetSession(sessionID);
+    AntiCheat::ExpectBase(sessionID, slot.CurrentBase);
 
     Server_SendReputationToAll(slot.RepVibe);
 

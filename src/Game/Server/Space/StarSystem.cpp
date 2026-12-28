@@ -28,6 +28,7 @@
 #include "RPC/IClientArgs.h"
 #include "Decomp/BitCast.h"
 #include "../ServerInternal.h"
+#include "../AntiCheat.h"
 #include <windows.h>
 #include <cstdlib>
 #include <cstring>
@@ -745,9 +746,14 @@ void CStarSystem::ProcessDockQueue()
             continue;
         GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
         if (owner == NO_CLIENT_ID)
+        {
             obj->Destroy(DESTROY_VANISH, NO_OBJECT_ID);
+        }
         else
+        {
+            AntiCheat::ExpectBase(owner, entry.BaseID);
             landed.push_back(owner);
+        }
     }
 
     for (GameClientID playerID : landed)

@@ -84,6 +84,9 @@ namespace
 
         void BaseEnter(UniverseBaseID baseID, GameClientID sessionID) override
         {
+            baseID = AntiCheat::BaseToEnter(baseID, sessionID);
+            if (baseID == NO_BASE_ID)
+                return;
             CClientCall const call(DECOMP_SERVER_BASE_ENTER, sessionID, (unsigned int)baseID, 0, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::BaseEnter(baseID, sessionID);
@@ -106,8 +109,16 @@ namespace
         void PlayerLaunch(WorldObjectID shipID, GameClientID sessionID) override
         {
             CClientCall const call(DECOMP_SERVER_PLAYER_LAUNCH, sessionID, (unsigned int)shipID, 0, 0, nullptr);
-            if (!call.IsRefused())
-                IServerImpl::PlayerLaunch(shipID, sessionID);
+            if (call.IsRefused())
+                return;
+            // On a base the player could go on trading and repairing in space.
+            UniverseBaseID const baseID = AntiCheat::BaseToLeave(sessionID);
+            if (baseID != NO_BASE_ID)
+            {
+                IServerImpl::BaseEnter(baseID, sessionID);
+                IServerImpl::BaseExit(baseID, sessionID);
+            }
+            IServerImpl::PlayerLaunch(shipID, sessionID);
         }
 
         void LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID) override
