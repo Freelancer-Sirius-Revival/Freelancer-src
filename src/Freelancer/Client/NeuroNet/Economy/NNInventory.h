@@ -310,6 +310,7 @@ private:
     int ItemSalePrice(ItemListState const& rows, EquipDesc const& item, CGoodInfo const* good,
                       NNItemFilter filter);
     void AddHardpointRows(ItemListState& rows);
+    bool HasLoadoutRow(EquipDesc const& item) const;
     void AddLoadoutRows(ItemListState& rows);
     void AddMissingAmmoRows(ItemListState& rows);
     void UpdateSelectionControls(ItemListState const& rows);
