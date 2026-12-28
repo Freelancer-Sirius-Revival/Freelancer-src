@@ -37,8 +37,8 @@ struct CThornSound : CThornComponent
     // of its event.
     bool IsHoldingScript() const;
 
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
+    Genresult DACOM_API SetTransform(const Transform* transform) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform) override;
 
     Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
     Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
@@ -50,9 +50,9 @@ struct CThornSound : CThornComponent
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
     Genresult DACOM_API SetPosition(const Vector* position) override;
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     void SetSpawnTable(CThornComponent** table, int count) override;
     InstanceIndex GetEngineInstance() const override;

@@ -21,13 +21,13 @@ struct CThornPsys : CThornComponent
     // Logs an error when no [VisEffect] has the name.
     void BindVisEffect(char const* effectName);
 
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
+    Genresult DACOM_API SetTransform(const Transform* transform) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform) override;
 
     Genresult DACOM_API SetPosition(const Vector* position) override;
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     Genresult DACOM_API Start() override;
     Genresult DACOM_API StopEffect() override;

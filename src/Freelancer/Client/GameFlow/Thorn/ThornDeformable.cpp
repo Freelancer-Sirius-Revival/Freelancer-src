@@ -270,21 +270,21 @@ Genresult DACOM_API CThornDeformable::GetFloorHeight(float* outHeight)
 }
 
 // Retail: 0x00452b50
-Genresult DACOM_API CThornDeformable::SetTransform(const Transform* transform12)
+Genresult DACOM_API CThornDeformable::SetTransform(const Transform* transform)
 {
-    Vector worldPos = GetFrame().TransFromFrame(transform12->translation);
+    Vector worldPos = GetFrame().TransFromFrame(transform->translation);
     DALib::g_Deform->SetPosePos(m_Character->GetLOD().Instance, &worldPos);
-    Matrix worldOrient = GetFrame().TransFromFrame(transform12->rotation);
+    Matrix worldOrient = GetFrame().TransFromFrame(transform->rotation);
     DALib::g_Deform->SetPoseOri(m_Character->GetLOD().Instance, &worldOrient);
     return GR_OK;
 }
 
 // Retail: 0x00452c70
-Genresult DACOM_API CThornDeformable::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornDeformable::GetTransform(Transform* outTransform)
 {
     const InstanceIndex instance = m_Character->GetEngineInstance();
-    outTransform12->translation = GetFrame().TransToFrame(InstancePosition(instance));
-    outTransform12->rotation = GetFrame().TransToFrame(InstanceOrientation(instance));
+    outTransform->translation = GetFrame().TransToFrame(InstancePosition(instance));
+    outTransform->rotation = GetFrame().TransToFrame(InstanceOrientation(instance));
     return GR_OK;
 }
 
@@ -384,9 +384,9 @@ Genresult DACOM_API CThornDeformable::SetPosition(const Vector* position)
 }
 
 // Retail: 0x00452b00
-Genresult DACOM_API CThornDeformable::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornDeformable::SetOrientation(const Matrix* orient)
 {
-    Matrix worldOrient = GetFrame().TransFromFrame(*orient9);
+    Matrix worldOrient = GetFrame().TransFromFrame(*orient);
     DALib::g_Deform->SetPoseOri(m_Character->GetLOD().Instance, &worldOrient);
     return GR_OK;
 }
@@ -400,10 +400,10 @@ Genresult DACOM_API CThornDeformable::GetPosition(Vector* outPosition)
 }
 
 // Retail: 0x00452c20
-Genresult DACOM_API CThornDeformable::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornDeformable::GetOrientation(Matrix* outOrient)
 {
     const InstanceIndex instance = m_Character->GetEngineInstance();
-    *outOrient9 = GetFrame().TransToFrame(InstanceOrientation(instance));
+    *outOrient = GetFrame().TransToFrame(InstanceOrientation(instance));
     return GR_OK;
 }
 

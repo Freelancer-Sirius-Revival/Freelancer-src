@@ -53,8 +53,8 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
                                           Transform* outXform) override;
     Genresult DACOM_API GetFloorHeight(float* outHeight) override;
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
+    Genresult DACOM_API SetTransform(const Transform* transform) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform) override;
 
     // ISoundControl
     Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
@@ -75,9 +75,9 @@ struct CThornComponent : ICompoundControl,
 
     // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     // ICameraControl
     Genresult DACOM_API SetFov(const float* fov) override;
@@ -91,10 +91,10 @@ struct CThornComponent : ICompoundControl,
 
     // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;
-    Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
+    Genresult DACOM_API SetLight(D3DLight8 const* d3dLight) override;
     Genresult DACOM_API SetDirection(Vector const* dir) override;
     Genresult DACOM_API GetOn(int* outOn) override;
-    Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
+    Genresult DACOM_API GetLight(D3DLight8* outD3dLight) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
 
     // IPSysControl
@@ -107,8 +107,8 @@ struct CThornComponent : ICompoundControl,
     // IFogControl
     Genresult DACOM_API SetOn(bool on) override;
     Genresult DACOM_API GetOn(bool* outOn) override;
-    Genresult DACOM_API SetColor(int const* rgb3) override;
-    Genresult DACOM_API GetColor(int* outRGB3) override;
+    Genresult DACOM_API SetColor(int const* rgb) override;
+    Genresult DACOM_API GetColor(int* outRGB) override;
     Genresult DACOM_API SetRange(float start, float end, float density) override;
     Genresult DACOM_API GetRange(float* outStart, float* outEnd,
                                  float* outDensity) override;
@@ -173,13 +173,13 @@ struct CThornReference : CThornComponent
     // The caller or the derived constructor sets the target.
     CThornReference(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
+    Genresult DACOM_API SetTransform(const Transform* transform) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform) override;
 
     Genresult DACOM_API SetPosition(const Vector* position) override;
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     void Stop() override;
     InstanceIndex GetEngineInstance() const override;

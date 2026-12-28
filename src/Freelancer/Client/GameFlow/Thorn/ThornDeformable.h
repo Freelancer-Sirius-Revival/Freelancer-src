@@ -26,8 +26,8 @@ struct CThornDeformable : CThornComponent
     Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
                                           Transform* outXform) override;
     Genresult DACOM_API GetFloorHeight(float* outHeight) override;
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
+    Genresult DACOM_API SetTransform(const Transform* transform) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform) override;
 
     Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector const* position,
                                 Matrix const* orientation) override;
@@ -36,9 +36,9 @@ struct CThornDeformable : CThornComponent
                                  Matrix* orientation) override;
 
     Genresult DACOM_API SetPosition(const Vector* position) override;
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     void Stop() override;
     bool FindActor(char const* actorName, VoiceProfileID* outVoiceID,

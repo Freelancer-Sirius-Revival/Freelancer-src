@@ -71,11 +71,11 @@ void GFLightRegistryRemove(int index)
 }
 
 // Retail: 0x00556fd0
-GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* source,
+GFLightWrapper* GFLightWrapperCreate(Csys const* frame, D3DLight8 const* source,
                                       Vector const* direction, unsigned char group)
 {
     GFLightWrapper* wrapper = new GFLightWrapper;
-    wrapper->Light = EngineLightCreate(frame12, source, direction);
+    wrapper->Light = EngineLightCreate(frame, source, direction);
     wrapper->Group = group;
     return wrapper;
 }
@@ -229,25 +229,25 @@ CThornLight::CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
 
 // The script frame is not used for lights.
 // Retail: 0x004531e0
-Genresult DACOM_API CThornLight::SetTransform(const Transform* transform12)
+Genresult DACOM_API CThornLight::SetTransform(const Transform* transform)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
-        light->SetPosition(&transform12->translation);
-    m_Orient = transform12->rotation;
+        light->SetPosition(&transform->translation);
+    m_Orient = transform->rotation;
     PushLightOrientation();
     return GR_OK;
 }
 
 // Retail: 0x004532d0
-Genresult DACOM_API CThornLight::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornLight::GetTransform(Transform* outTransform)
 {
     CEngineLight const* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
     {
-        outTransform12->translation = light->GetPosition();
+        outTransform->translation = light->GetPosition();
     }
-    outTransform12->rotation = m_Orient;
+    outTransform->rotation = m_Orient;
     return GR_OK;
 }
 
@@ -261,9 +261,9 @@ Genresult DACOM_API CThornLight::SetPosition(const Vector* position)
 }
 
 // Retail: 0x00453150
-Genresult DACOM_API CThornLight::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornLight::SetOrientation(const Matrix* orient)
 {
-    m_Orient = *orient9;
+    m_Orient = *orient;
     PushLightOrientation();
     return GR_OK;
 }
@@ -280,9 +280,9 @@ Genresult DACOM_API CThornLight::GetPosition(Vector* outPosition)
 }
 
 // Retail: 0x004532b0
-Genresult DACOM_API CThornLight::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornLight::GetOrientation(Matrix* outOrient)
 {
-    *outOrient9 = m_Orient;
+    *outOrient = m_Orient;
     return GR_OK;
 }
 
@@ -295,11 +295,11 @@ Genresult DACOM_API CThornLight::SetOn(int on)
 }
 
 // Retail: 0x004533d0
-Genresult DACOM_API CThornLight::SetLight(D3DLight8 const* d3DLight8)
+Genresult DACOM_API CThornLight::SetLight(D3DLight8 const* d3dLight)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
-        light->SetLight(d3DLight8);
+        light->SetLight(d3dLight);
     return GR_OK;
 }
 
@@ -321,11 +321,11 @@ Genresult DACOM_API CThornLight::GetOn(int* outOn)
 }
 
 // Retail: 0x00453450
-Genresult DACOM_API CThornLight::GetLight(D3DLight8* outD3DLight8)
+Genresult DACOM_API CThornLight::GetLight(D3DLight8* outD3dLight)
 {
     CEngineLight const* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)
-        *outD3DLight8 = light->GetD3d();
+        *outD3dLight = light->GetD3d();
     return GR_OK;
 }
 
@@ -371,11 +371,11 @@ Genresult DACOM_API CThornLightReference::SetOn(int on)
 }
 
 // Retail: 0x004535e0
-Genresult DACOM_API CThornLightReference::SetLight(D3DLight8 const* d3DLight8)
+Genresult DACOM_API CThornLightReference::SetLight(D3DLight8 const* d3dLight)
 {
     if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return GetTarget()->SetLight(d3DLight8);
+    return GetTarget()->SetLight(d3dLight);
 }
 
 // Retail: 0x004535c0
@@ -395,11 +395,11 @@ Genresult DACOM_API CThornLightReference::GetOn(int* outOn)
 }
 
 // Retail: 0x00453640
-Genresult DACOM_API CThornLightReference::GetLight(D3DLight8* outD3DLight8)
+Genresult DACOM_API CThornLightReference::GetLight(D3DLight8* outD3dLight)
 {
     if (GetTarget() == nullptr)
         return THORN_REFERENCE_MISSING;
-    return GetTarget()->GetLight(outD3DLight8);
+    return GetTarget()->GetLight(outD3dLight);
 }
 
 // Retail: 0x00453620

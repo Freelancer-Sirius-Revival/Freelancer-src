@@ -206,18 +206,18 @@ Matrix CThornCamera::LoadOrientation() const
 }
 
 // Retail: 0x00450940
-Genresult DACOM_API CThornCamera::SetTransform(const Transform* transform12)
+Genresult DACOM_API CThornCamera::SetTransform(const Transform* transform)
 {
-    StorePosition(transform12->translation);
-    StoreOrientation(transform12->rotation);
+    StorePosition(transform->translation);
+    StoreOrientation(transform->rotation);
     return GR_OK;
 }
 
 // Retail: 0x00450aa0
-Genresult DACOM_API CThornCamera::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornCamera::GetTransform(Transform* outTransform)
 {
-    outTransform12->translation = LoadPosition();
-    outTransform12->rotation = LoadOrientation();
+    outTransform->translation = LoadPosition();
+    outTransform->rotation = LoadOrientation();
     return GR_OK;
 }
 
@@ -229,9 +229,9 @@ Genresult DACOM_API CThornCamera::SetPosition(const Vector* position)
 }
 
 // Retail: 0x004508e0
-Genresult DACOM_API CThornCamera::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornCamera::SetOrientation(const Matrix* orient)
 {
-    StoreOrientation(*orient9);
+    StoreOrientation(*orient);
     return GR_OK;
 }
 
@@ -243,9 +243,9 @@ Genresult DACOM_API CThornCamera::GetPosition(Vector* outPosition)
 }
 
 // Retail: 0x00450a50
-Genresult DACOM_API CThornCamera::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornCamera::GetOrientation(Matrix* outOrient)
 {
-    *outOrient9 = LoadOrientation();
+    *outOrient = LoadOrientation();
     return GR_OK;
 }
 
@@ -331,19 +331,19 @@ CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* 
 }
 
 // Retail: 0x00450dc0
-Genresult DACOM_API CThornCameraReference::SetTransform(const Transform* transform12)
+Genresult DACOM_API CThornCameraReference::SetTransform(const Transform* transform)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), __LINE__);
-    return GetTarget()->SetTransform(transform12);
+    return GetTarget()->SetTransform(transform);
 }
 
 // Retail: 0x00450ea0
-Genresult DACOM_API CThornCameraReference::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornCameraReference::GetTransform(Transform* outTransform)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), __LINE__);
-    return GetTarget()->GetTransform(outTransform12);
+    return GetTarget()->GetTransform(outTransform);
 }
 
 // Retail: 0x00450d20
@@ -355,11 +355,11 @@ Genresult DACOM_API CThornCameraReference::SetPosition(const Vector* position)
 }
 
 // Retail: 0x00450d70
-Genresult DACOM_API CThornCameraReference::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornCameraReference::SetOrientation(const Matrix* orient)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), __LINE__);
-    return GetTarget()->SetOrientation(orient9);
+    return GetTarget()->SetOrientation(orient);
 }
 
 // Retail: 0x00450e00
@@ -371,11 +371,11 @@ Genresult DACOM_API CThornCameraReference::GetPosition(Vector* outPosition)
 }
 
 // Retail: 0x00450e50
-Genresult DACOM_API CThornCameraReference::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornCameraReference::GetOrientation(Matrix* outOrient)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), __LINE__);
-    return GetTarget()->GetOrientation(outOrient9);
+    return GetTarget()->GetOrientation(outOrient);
 }
 
 // Retail: 0x00450ee0

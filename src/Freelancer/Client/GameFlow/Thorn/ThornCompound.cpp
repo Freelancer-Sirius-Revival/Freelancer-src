@@ -182,10 +182,10 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
 }
 
 // Retail: 0x00451660
-Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
+Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform)
 {
-    m_Local.Pos = transform12->translation;
-    m_Local.Orient = transform12->rotation;
+    m_Local.Pos = transform->translation;
+    m_Local.Orient = transform->rotation;
     Vector const world = InstancePosFromLocal();
     Matrix const worldOrient = InstanceOrientFromLocal();
 
@@ -199,9 +199,9 @@ Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
 }
 
 // Retail: 0x00451a00
-Genresult DACOM_API CThornCompound::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornCompound::GetTransform(Transform* outTransform)
 {
-    LocalFromInstance(outTransform12->translation, outTransform12->rotation);
+    LocalFromInstance(outTransform->translation, outTransform->rotation);
     return GR_OK;
 }
 
@@ -218,9 +218,9 @@ Genresult DACOM_API CThornCompound::SetPosition(const Vector* position)
 }
 
 // Retail: 0x004515b0
-Genresult DACOM_API CThornCompound::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornCompound::SetOrientation(const Matrix* orient)
 {
-    m_Local.Orient = *orient9;
+    m_Local.Orient = *orient;
     Matrix engineOrient = GetFrame().TransFromFrame(InstanceOrientFromLocal());
     const InstanceIndex inst = m_Instance;
     DALib::g_Engine->SetInstanceOrientation(inst, &engineOrient);
@@ -239,13 +239,13 @@ Genresult DACOM_API CThornCompound::GetPosition(Vector* outPosition)
 }
 
 // Retail: 0x00451930
-Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient)
 {
     const InstanceIndex inst = m_Instance;
     Matrix const localOrient = GetFrame().TransToFrame(
         *DALib::g_Engine->GetInstanceOrientation(inst));
     Matrix const offsetTransposed = Transpose(m_Offset.Orient);
-    *outOrient9 = MultiplyMatrices(localOrient, offsetTransposed);
+    *outOrient = MultiplyMatrices(localOrient, offsetTransposed);
     return GR_OK;
 }
 
