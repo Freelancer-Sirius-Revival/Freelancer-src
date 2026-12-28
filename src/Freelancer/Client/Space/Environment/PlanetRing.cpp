@@ -650,6 +650,7 @@ void CPlanetRing::Load(char const* iniPath,
             else if (reader.IsHeader("Clouds"))
             {
                 NebulaClouds& clouds = m_Clouds.emplace_back();
+                clouds.SetDetail(s_PlanetRingDetail);
                 clouds.ParseINI(reader, &m_Shapes);
                 clouds.SetOwner(this);
                 clouds.SetFullVisibility(0.5f);
