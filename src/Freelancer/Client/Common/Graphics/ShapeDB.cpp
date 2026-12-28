@@ -69,7 +69,7 @@ TextureRef::TextureRef(TextureRef const& other)
     Texture = nullptr;
     Texture = other.Texture;
     if (Texture != nullptr)
-        DALib::g_TextureLib->CreatePlaybackGroup(Texture, nullptr);
+        DALib::g_TextureLib->AddRefTextureRecord(Texture);
     AlphaCache = other.AlphaCache;
 }
 
@@ -125,7 +125,7 @@ void TextureRef::SetTexture(void* value)
     }
     this->Texture = value;
     if (value != nullptr)
-        DALib::g_TextureLib->CreatePlaybackGroup(value, nullptr);
+        DALib::g_TextureLib->AddRefTextureRecord(value);
 }
 
 
@@ -301,8 +301,8 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     ITextureLibrary2* const library = DALib::g_TextureLib;
 
     unsigned long savedSizeLimit = 0;
-    library->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
-    library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, 0);
+    library->GetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, &savedSizeLimit);
+    library->SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, 0);
 
     char fullPath[MAX_PATH] = "";
     if (baseDir != nullptr)
@@ -343,9 +343,9 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     }
 
     for (int const group : loadedGroups)
-        library->GarbageCollect(group);
+        library->ReleaseGroup(group);
     loadedGroups.clear();
-    library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
+    library->SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, savedSizeLimit);
     return (int)Count();
 }
 
@@ -533,7 +533,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
         {
             // Without any size value the shape is the whole texture.
             shape->Texture = state.CurrentTexture;
-            state.Library->CreatePlaybackGroup(state.CurrentTexture, nullptr);
+            state.Library->AddRefTextureRecord(state.CurrentTexture);
             shape->SetFullRect();
             shape->SetRect(x, y, w, h);
         }

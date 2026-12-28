@@ -243,7 +243,7 @@ namespace
             DALib::g_MaterialLib->ResolveTexturesGroup(ALL_MATERIAL_GROUPS, 0.0f);
         }
         if (DALib::g_TextureLib != nullptr)
-            DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT,
+            DALib::g_TextureLib->SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT,
                                                 highDetail != 0 ? NO_TEXTURE_SIZE_LIMIT
                                                                 : LOW_DETAIL_TEXTURE_SIZE_LIMIT);
         s_Slots[PERF_SLOT_HIGH_DETAIL_TEXTURES] = highDetail != 0 ? 1.f : 0.f;

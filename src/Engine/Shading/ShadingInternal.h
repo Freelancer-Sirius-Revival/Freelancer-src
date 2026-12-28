@@ -21,8 +21,6 @@
 #include <string>
 #include <vector>
 
-static const int NO_TEXTURE_PLAYBACK = -1;
-
 // The bins of the material batcher.
 static const unsigned long BATCH_BIN_OPAQUE = 0;
 static const unsigned long BATCH_BIN_TRANSLUCENT = 1;
@@ -73,7 +71,7 @@ inline bool PixelFormatHasAlpha(int formatIndex)
 struct TexBlock
 {
     char* Name;
-    int TextureID;
+    int PlaybackID;
     TextureFrame Frame;
     unsigned long Flags;
     unsigned long AddressU;
@@ -105,9 +103,9 @@ struct TextureEntry
     char Name[128]; // a cut copy of FullName
     std::vector<StoredTextureFrame> Frames;
     std::vector<TextureEntry*> Children;
-    float TileRate;
+    float FrameRate; // frames per second
 
-    TextureEntry() : RefCount(0), GPUHandle(nullptr), CRC(0), Named(false), TileRate(0.0f)
+    TextureEntry() : RefCount(0), GPUHandle(nullptr), CRC(0), Named(false), FrameRate(0.0f)
     {
         Name[0] = '\0';
     }

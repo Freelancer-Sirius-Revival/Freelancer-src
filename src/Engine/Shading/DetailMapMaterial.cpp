@@ -49,10 +49,10 @@ Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void const* /*context*/, flo
     if (!m_DetailSecondStageVerified || !m_DetailMultiPassEnabled)
     {
         TexBlock& detail = m_TexBlocks[1];
-        if (detail.TextureID != NO_TEXTURE_PLAYBACK)
+        if (detail.PlaybackID != NO_PLAYBACK)
         {
-            m_TexLib->DecRefByID(detail.TextureID);
-            detail.TextureID = NO_TEXTURE_PLAYBACK;
+            m_TexLib->ReleasePlayback(detail.PlaybackID);
+            detail.PlaybackID = NO_PLAYBACK;
         }
         Bind(nullptr);
         m_DetailSecondStageVerified = false;

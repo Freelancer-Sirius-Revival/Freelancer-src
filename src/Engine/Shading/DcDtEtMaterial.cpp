@@ -37,10 +37,10 @@ Genresult DACOM_API CDcDtEtMaterial::ApplyVerify(void const* /*context*/, float 
     if (result < 0 || !m_SecondaryTextureEnabled)
     {
         TexBlock& secondary = m_TexBlocks[1];
-        if (secondary.TextureID != NO_TEXTURE_PLAYBACK)
+        if (secondary.PlaybackID != NO_PLAYBACK)
         {
-            m_TexLib->DecRefByID(secondary.TextureID);
-            secondary.TextureID = NO_TEXTURE_PLAYBACK;
+            m_TexLib->ReleasePlayback(secondary.PlaybackID);
+            secondary.PlaybackID = NO_PLAYBACK;
         }
         if (m_SecondaryTextureEnabled)
         {
@@ -68,7 +68,7 @@ Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext const* context)
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
     unsigned long disabledStage = 1;
-    if (m_SecondaryTextureEnabled && m_TexBlocks[1].TextureID != NO_TEXTURE_PLAYBACK)
+    if (m_SecondaryTextureEnabled && m_TexBlocks[1].PlaybackID != NO_PLAYBACK)
     {
         m_Pipeline->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
         BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);

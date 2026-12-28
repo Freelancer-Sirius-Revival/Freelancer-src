@@ -68,10 +68,10 @@ Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*delta*/)
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
         TexBlock& entry = m_TexBlocks[index];
-        if (entry.TextureID == NO_TEXTURE_PLAYBACK)
+        if (entry.PlaybackID == NO_PLAYBACK)
             entry.Frame.Handle = nullptr;
         else if (!entry.SkipResolve)
-            m_TexLib->GetFrame(entry.TextureID, TEXTURE_FRAME_CURRENT, &entry.Frame);
+            m_TexLib->GetFrame(entry.PlaybackID, TEXTURE_FRAME_CURRENT, &entry.Frame);
     }
     m_AtmosphereReady = GetMaterialGlobalRecordValue(MATERIAL_RECORD_ATMOSPHERE) >= 1;
     return GR_OK;

@@ -74,10 +74,10 @@ Genresult DACOM_API CDetailPassMaterial::ApplyVerify(void const* /*context*/, fl
     m_DetailSecondStageVerified = firstVerified && secondVerified;
     if (!firstVerified || !secondVerified || !m_DetailMultiPassEnabled)
     {
-        if (m_TexBlocks[1].TextureID != NO_TEXTURE_PLAYBACK)
+        if (m_TexBlocks[1].PlaybackID != NO_PLAYBACK)
         {
-            m_TexLib->DecRefByID(m_TexBlocks[1].TextureID);
-            m_TexBlocks[1].TextureID = NO_TEXTURE_PLAYBACK;
+            m_TexLib->ReleasePlayback(m_TexBlocks[1].PlaybackID);
+            m_TexBlocks[1].PlaybackID = NO_PLAYBACK;
         }
         m_DetailSecondStageVerified = false;
         m_DetailMultiPassEnabled = false;

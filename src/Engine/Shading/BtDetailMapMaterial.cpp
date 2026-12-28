@@ -48,10 +48,10 @@ Genresult DACOM_API CBtDetailMapMaterial::ApplyVerify(void const* /*context*/, f
     if (!m_SecondaryTextureVerified || !m_SecondaryTextureEnabled)
     {
         TexBlock& secondary = m_TexBlocks[1];
-        if (secondary.TextureID != NO_TEXTURE_PLAYBACK)
+        if (secondary.PlaybackID != NO_PLAYBACK)
         {
-            m_TexLib->DecRefByID(secondary.TextureID);
-            secondary.TextureID = NO_TEXTURE_PLAYBACK;
+            m_TexLib->ReleasePlayback(secondary.PlaybackID);
+            secondary.PlaybackID = NO_PLAYBACK;
         }
         Bind(nullptr);
         m_SecondaryTextureVerified = false;

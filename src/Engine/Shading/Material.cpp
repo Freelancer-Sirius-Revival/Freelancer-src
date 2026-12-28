@@ -75,8 +75,8 @@ CMaterial::~CMaterial() noexcept(false)
 {
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
-        if (m_TexBlocks[index].TextureID != NO_TEXTURE_PLAYBACK)
-            m_TexLib->DecRefByID(m_TexBlocks[index].TextureID);
+        if (m_TexBlocks[index].PlaybackID != NO_PLAYBACK)
+            m_TexLib->ReleasePlayback(m_TexBlocks[index].PlaybackID);
     }
     delete[] m_TexBlocks;
     delete[] m_InstanceName;
@@ -128,7 +128,7 @@ Genresult CMaterial::InitializeOwnedSchema()
             for (unsigned long index = 0; index < m_TexCount; ++index)
             {
                 m_TexBlocks[index].Name = nullptr;
-                m_TexBlocks[index].TextureID = NO_TEXTURE_PLAYBACK;
+                m_TexBlocks[index].PlaybackID = NO_PLAYBACK;
                 m_TexBlocks[index].Frame.Handle = nullptr;
                 m_TexBlocks[index].Flags = WRAP_MODE_COORD_SET_0;
                 m_TexBlocks[index].AddressU = 0;
@@ -163,9 +163,9 @@ Genresult __thiscall CMaterial::Setup()
     {
         TexBlock* block = &m_TexBlocks[index];
         ITextureLibrary2* library = m_TexLib;
-        const int previousID = block->TextureID;
+        const int previousID = block->PlaybackID;
         block->Frame.Handle = nullptr;
-        block->TextureID = NO_TEXTURE_PLAYBACK;
+        block->PlaybackID = NO_PLAYBACK;
         block->SkipResolve = true;
         bool suppressNotice = true;
         if (block->Name != nullptr)
@@ -176,10 +176,10 @@ Genresult __thiscall CMaterial::Setup()
                 int frameCount;
                 library->GetFrameCount(record, &frameCount);
                 block->SkipResolve = frameCount == 1;
-                if (library->CreatePlaybackGroup(record, &block->TextureID) >= 0 &&
+                if (library->CreatePlayback(record, &block->PlaybackID) >= 0 &&
                     block->SkipResolve)
                 {
-                    library->GetFrame(block->TextureID, 0, &block->Frame);
+                    library->GetFrame(block->PlaybackID, 0, &block->Frame);
                 }
                 library->ReleaseTextureRecord(record);
             }
@@ -188,8 +188,8 @@ Genresult __thiscall CMaterial::Setup()
                 suppressNotice = std::strncmp(block->Name, NO_TEXTURE_NAME, sizeof(NO_TEXTURE_NAME)) == 0;
             }
         }
-        if (previousID != NO_TEXTURE_PLAYBACK)
-            library->DecRefByID(previousID);
+        if (previousID != NO_PLAYBACK)
+            library->ReleasePlayback(previousID);
         if (!suppressNotice)
             g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:texture verify failed: %s: %s",
                   __FILE__, __LINE__, m_InstanceName, m_TexBlocks[index].Name);
@@ -235,14 +235,14 @@ Genresult DACOM_API CMaterial::ResolveTextures(float /*delta*/)
     for (unsigned long index = 0; index < m_TexCount; ++index)
     {
         TexBlock* entry = &m_TexBlocks[index];
-        if (entry->TextureID == NO_TEXTURE_PLAYBACK)
+        if (entry->PlaybackID == NO_PLAYBACK)
         {
             entry->Frame.Handle = nullptr;
             continue;
         }
         if (entry->SkipResolve)
             continue;
-        m_TexLib->GetFrame(entry->TextureID, TEXTURE_FRAME_CURRENT, &entry->Frame);
+        m_TexLib->GetFrame(entry->PlaybackID, TEXTURE_FRAME_CURRENT, &entry->Frame);
     }
     return GR_OK;
 }

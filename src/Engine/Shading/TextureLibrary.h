@@ -29,31 +29,22 @@ struct TexturePlayback
 
     Genresult ReadFrame(unsigned int frame, TextureFrame* out);
     void Initialize(TextureEntry* source);
+    // The local rate or that of the texture, in frames per second.
+    float GetRate() const;
+    void UpdateDuration();
     Genresult SetFrame(unsigned int index);
     void SetElapsed(float seconds);
-    // milliseconds
-    void Advance(float milliseconds);
+    void Advance(float seconds);
 };
 
-// The playback ids of one file.
+// The textures of one file, a playback for each.
 struct TextureGroup
 {
-    std::unique_ptr<char[]> Name;
+    std::string Name;
     std::vector<int> Members;
-
-    void SetName(const char* source)
-    {
-        Name.reset();
-        if (source != nullptr)
-        {
-            const size_t length = std::strlen(source) + 1;
-            Name.reset(new char[length]);
-            std::memcpy(Name.get(), source, length);
-        }
-    }
 };
 
-class CTextureLibrary;
+class MappedFile;
 
 // The group of a file without textures.
 constexpr int NO_TEXTURE_GROUP = -1;
@@ -72,32 +63,32 @@ public:
 
     Genresult DACOM_API Initialize() override;
 
-    Genresult DACOM_API SetGenericSlot(int index, unsigned long value) override;
-    Genresult DACOM_API GetGenericSlot(int index, unsigned long* out) override;
+    Genresult DACOM_API SetSetting(TextureLibrarySetting setting, unsigned long value) override;
+    Genresult DACOM_API GetSetting(TextureLibrarySetting setting, unsigned long* out) override;
     Genresult DACOM_API LoadTextureGroup(IFileSystem* fileSystem, int* outGroupID) override;
-    Genresult DACOM_API LoadTextureLibrary(IFileSystem* fileSystem, const char* name) override;
-    Genresult DACOM_API GarbageCollect(int groupID) override;
+    Genresult DACOM_API LoadTexture(IFileSystem* fileSystem, const char* name) override;
+    Genresult DACOM_API ReleaseGroup(int groupID) override;
     Genresult DACOM_API TickAllPlayback(int filter, float deltaSeconds) override;
     Genresult DACOM_API SetGroupName(int id, const char* name) override;
     Genresult DACOM_API GetGroupName(int id, char* buf, unsigned long size) override;
-    Genresult DACOM_API FindOrCreateByName(const char* name, void** outTex) override;
+    Genresult DACOM_API CreateTexture(const char* name, void** outTex) override;
     Genresult DACOM_API FindTextureByCRC(const NameKey* query, void** outTex) override;
-    Genresult DACOM_API CreatePlaybackGroup(void* sourceRecord, int* outID) override;
+    Genresult DACOM_API CreatePlayback(void* sourceRecord, int* outID) override;
     Genresult DACOM_API ReleaseTextureRecord(void* record) override;
-    Genresult DACOM_API AddRefByID(int id) override;
-    Genresult DACOM_API DecRefByID(int id) override;
+    Genresult DACOM_API AddRefPlayback(int id) override;
+    Genresult DACOM_API ReleasePlayback(int id) override;
     Genresult DACOM_API CopyName(void* node, char* buf, unsigned long size) override;
     Genresult DACOM_API SetRecordName(void* record, const char* name) override;
     Genresult DACOM_API SetSubTexture(void* record, int index, RpTextureHandle* handle) override;
-    Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long childIndex) override;
+    Genresult DACOM_API SetFrameImage(void* record, int index, unsigned long image) override;
     Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
                                      float v1) override;
     Genresult DACOM_API GetTextureFrame(void* tex, int frame, TextureFrame* out) override;
-    Genresult DACOM_API GetGroupPixelFormat(void* record, void* unused, int* outFormat) override;
-    Genresult DACOM_API SetTileRate(void* record, float value) override;
-    Genresult DACOM_API GetTileRate(void* record, float* out) override;
+    Genresult DACOM_API GetTexturePixelFormat(void const* record, int* outFormat) override;
+    Genresult DACOM_API SetFrameRate(void* record, float value) override;
+    Genresult DACOM_API GetFrameRate(void* record, float* out) override;
     Genresult DACOM_API GetFrameCount(void* record, int* out) override;
-    Genresult DACOM_API ResolveTextureRecord(int id, void** out) override;
+    Genresult DACOM_API GetPlaybackTexture(int id, void** out) override;
     Genresult DACOM_API GetFrame(int id, int frame, TextureFrame* out) override;
     Genresult DACOM_API SetElapsedTime(int id, float seconds) override;
     Genresult DACOM_API GetElapsedTime(int id, float* out) override;
@@ -108,32 +99,27 @@ public:
     Genresult DACOM_API SetWrapMode(int id, int mode) override;
     Genresult DACOM_API GetWrapMode(int id, int* out) override;
     Genresult DACOM_API AdvanceTime(int id, float deltaSeconds) override;
-    Genresult DACOM_API PeekNextGroupID(unsigned long* out) override;
+    Genresult DACOM_API GetGroupCount(unsigned long* out) override;
     Genresult DACOM_API EnumGroup(int index, int* outID) override;
-    Genresult DACOM_API GetSubCount(int id, int* out) override;
-    Genresult DACOM_API EnumTexture(int id, int index, void** outRecord) override;
-    Genresult DACOM_API AddSubTexture(int groupID, void* record) override;
-    Genresult DACOM_API RemoveSubTexture(int groupID, void const* record) override;
+    Genresult DACOM_API GetGroupSize(int id, int* out) override;
+    Genresult DACOM_API GetGroupTexture(int id, int index, void** outRecord) override;
+    Genresult DACOM_API AddToGroup(int groupID, void* record) override;
+    Genresult DACOM_API RemoveFromGroup(int groupID, void const* record) override;
     Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) override;
-    Genresult DACOM_API AllocateNewTextureID(int* outID) override;
+    Genresult DACOM_API CreateGroup(int* outID) override;
+    Genresult DACOM_API AddRefTextureRecord(void* record) override;
 
 private:
     IDAComponent* m_AggregateOwner; // the descriptor's Outer, borrowed
     IRenderPipeline* m_Pipeline;
-    bool m_CapabilitiesCached;
-    unsigned long m_SquareTexturesOnly;
-    unsigned long m_MaxTextureWidth;
-    unsigned long m_MaxTextureHeight;
     std::map<int, TextureGroup> m_GroupRecords;
     std::map<unsigned long, TextureEntry*> m_CanonicalRecords; // the key is the CRC of the name
     std::map<int, TexturePlayback> m_PlaybackRecords;
     std::map<int, TexturePlayback*> m_ActivePlayback;
     int m_NextPlaybackID;
     int m_NextGroupID;
-    unsigned long m_GenericSlots[7]; // the index is a TextureLibrarySlot
+    unsigned long m_Settings[TEXTURE_SETTING_COUNT] = {}; // the index is a TextureLibrarySetting
 
-public:
-    Genresult RefreshDeviceAbilities();
     TexturePlayback* FindPlayback(int id);
     int ReleasePlaybackReference(int id);
     TextureGroup* FindGroup(int id);
@@ -144,12 +130,15 @@ public:
                                       unsigned long* outWidth, unsigned long* outHeight);
     Genresult LoadDDSTexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle);
     Genresult LoadTGATexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle);
-    void UploadTGALevel(RpTextureHandle* handle, int level, unsigned long mip, const char* name);
+    void UploadTGALevel(RpTextureHandle* handle, int level, const MappedFile& file, unsigned long mip,
+                        const char* name);
     Genresult ProbeTextureCubemap(IFileSystem* fileSystem, RpTextureHandle** outHandle);
     Genresult LoadTextureRecord(IFileSystem* rootFileSystem, FileSystemDesc* desc,
                                 TextureEntry** out, bool retain);
-    Genresult LoadLegacyTextureRecord(IFileSystem* rootFileSystem, IFileSystem* textureFileSystem,
-                                      const char* name, TextureEntry** out, bool retain);
+    bool LoadFrameImages(IFileSystem* rootFileSystem, const char* name, unsigned long count,
+                         std::vector<TextureEntry*>* outImages);
+    Genresult LoadAnimatedTexture(IFileSystem* rootFileSystem, IFileSystem* textureFileSystem,
+                                  const char* name, TextureEntry** out, bool retain);
     void DestroyEntry(TextureEntry* entry);
     void StoreByNameCRC(TextureEntry* entry);
     bool CreateTextureRecord(RpTextureHandle* gpuHandle, const char* name, TextureEntry** out, bool retain);

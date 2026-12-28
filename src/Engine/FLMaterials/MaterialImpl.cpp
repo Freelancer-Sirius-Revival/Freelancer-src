@@ -293,8 +293,8 @@ void CMaterialImpl::ReleaseMaterialResources()
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         FlmTextureRecord const* record = &m_TextureBlock[index];
-        if (record->PlaybackGroupID != NO_PLAYBACK_GROUP)
-            m_TextureLibrary->DecRefByID(record->PlaybackGroupID);
+        if (record->PlaybackGroupID != NO_PLAYBACK)
+            m_TextureLibrary->ReleasePlayback(record->PlaybackGroupID);
     }
     if (m_TextureBlock != nullptr)
     {
@@ -370,7 +370,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
         {
             FlmTextureRecord* record = &m_TextureBlock[index];
             record->Name = nullptr;
-            record->PlaybackGroupID = NO_PLAYBACK_GROUP;
+            record->PlaybackGroupID = NO_PLAYBACK;
             record->Frame.Handle = nullptr;
             record->Wrap = TEXTURE_WRAP_FIRST_COORD_SET;
             record->AddressU = 0;
@@ -460,7 +460,7 @@ Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
-        if (record->PlaybackGroupID == NO_PLAYBACK_GROUP)
+        if (record->PlaybackGroupID == NO_PLAYBACK)
             record->Frame.Handle = nullptr;
         else if (!record->SingleFrame)
             m_TextureLibrary->GetFrame(record->PlaybackGroupID, TEXTURE_FRAME_CURRENT, &record->Frame);
@@ -675,7 +675,7 @@ Genresult __thiscall CMaterialImpl::Setup()
         const int oldPlaybackGroupID = record->PlaybackGroupID;
         const char* name = record->Name;
         record->Frame.Handle = nullptr;
-        record->PlaybackGroupID = NO_PLAYBACK_GROUP;
+        record->PlaybackGroupID = NO_PLAYBACK;
         record->SingleFrame = true;
         bool verified = true;
         if (name != nullptr)
@@ -686,7 +686,7 @@ Genresult __thiscall CMaterialImpl::Setup()
                 int frameCount;
                 library->GetFrameCount(resolvedRecord, &frameCount);
                 record->SingleFrame = frameCount == 1;
-                if (library->CreatePlaybackGroup(resolvedRecord, &record->PlaybackGroupID) >= 0 &&
+                if (library->CreatePlayback(resolvedRecord, &record->PlaybackGroupID) >= 0 &&
                     record->SingleFrame)
                     library->GetFrame(record->PlaybackGroupID, 0, &record->Frame);
                 library->ReleaseTextureRecord(resolvedRecord);
@@ -694,8 +694,8 @@ Genresult __thiscall CMaterialImpl::Setup()
             else
                 verified = std::strcmp(name, "(None)") == 0;
         }
-        if (oldPlaybackGroupID != NO_PLAYBACK_GROUP)
-            library->DecRefByID(oldPlaybackGroupID);
+        if (oldPlaybackGroupID != NO_PLAYBACK)
+            library->ReleasePlayback(oldPlaybackGroupID);
         if (verified)
             continue;
 
