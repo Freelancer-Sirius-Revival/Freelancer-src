@@ -58,7 +58,6 @@
 #include <string.h>
 #include "HUD_Status.h"
 
-
 // Constants local to this file.
 namespace
 {
@@ -110,8 +109,6 @@ void HUDSampleShieldHitPoints(CEqObj const* object, float* outMax, float* outCur
         }
     }
 }
-
-CHUDTarget* g_HUDTargetPanel = nullptr;
 
 // Helpers local to this file.
 namespace

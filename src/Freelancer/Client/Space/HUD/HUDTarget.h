@@ -174,3 +174,6 @@ private:
     CHUDTarget(CHUDTarget const&) = delete;
     CHUDTarget& operator=(CHUDTarget const&) = delete;
 };
+
+// Null when there is no panel.
+extern CHUDTarget* g_HUDTargetPanel;

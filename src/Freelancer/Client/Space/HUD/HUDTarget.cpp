@@ -289,6 +289,8 @@ namespace
     }
 } // namespace
 
+CHUDTarget* g_HUDTargetPanel = nullptr;
+
 // Retail: 0x004dfbd0
 HUDSubTargetFlash::HUDSubTargetFlash()
 {
