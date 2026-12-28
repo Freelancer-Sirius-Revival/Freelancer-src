@@ -14,30 +14,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace
-{
-    // Also the answer of PlayScript when it fails.
-    unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
-
-    constexpr int NO_MOTION_EVENT = -1;
-
-    constexpr int NO_MOTION_SLOT = -1;
-
-    Matrix Transposed(Matrix const& source)
-    {
-        Matrix out;
-        int row = 0;
-        for (; row < 3; ++row)
-        {
-            int col = 0;
-            for (; col < 3; ++col)
-                out.e[row][col] = source.e[col][row];
-        }
-        return out;
-    }
-
-} // namespace
-
 void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
 {
     const InstanceIndex instance = m_Instance;
@@ -45,7 +21,7 @@ void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
         *DALib::g_Engine->GetInstancePosition(instance));
     Matrix const localOrient = GetFrame().TransToFrame(
         *DALib::g_Engine->GetInstanceOrientation(instance));
-    Matrix const offsetTransposed = Transposed(m_Offset.Orient);
+    Matrix const offsetTransposed = Transpose(m_Offset.Orient);
 
     Matrix const product = MultiplyMatrices(localOrient, offsetTransposed);
     Vector const rotated = RotateVector(product, m_Offset.Pos);
@@ -78,13 +54,33 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
 {
     m_Local.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_Local.Orient);
-    int slot = 0;
-    for (; slot < MOTION_SLOTS; ++slot)
+}
+
+CThornCompound::MotionSlot* CThornCompound::FindFreeMotion()
+{
+    for (MotionSlot& motion : m_Motions)
     {
-        m_Playback[slot] = COMPOUND_NO_PLAYBACK;
-        m_EventID[slot] = NO_MOTION_EVENT;
-        m_Playing[slot] = false;
+        if (!motion.Playing)
+            return &motion;
     }
+    return nullptr;
+}
+
+CThornCompound::MotionSlot* CThornCompound::FindMotion(int eventID)
+{
+    for (MotionSlot& motion : m_Motions)
+    {
+        if (motion.Playing && motion.EventID == eventID)
+            return &motion;
+    }
+    return nullptr;
+}
+
+void CThornCompound::StopMotionSlot(MotionSlot& motion)
+{
+    DALib::g_Anim->StopPlayback(motion.Playback);
+    DALib::g_Anim->DestroyScript(motion.Playback);
+    motion = MotionSlot();
 }
 
 // A motion that does not start keeps its slot until StopMotion.
@@ -94,26 +90,16 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
     if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
 
-    int slot = NO_MOTION_SLOT;
-    int index = 0;
-    for (; index < MOTION_SLOTS; ++index)
-    {
-        if (!m_Playing[index])
-        {
-            slot = index;
-            break;
-        }
-    }
-
     // More than 16 motions at a time are ignored. The original writes in front of the arrays.
-    if (slot == NO_MOTION_SLOT)
+    MotionSlot* const motion = FindFreeMotion();
+    if (motion == nullptr)
         return GR_OK;
 
-    m_EventID[slot] = desc->UniqueID;
-    m_Playing[slot] = true;
+    motion->EventID = desc->UniqueID;
+    motion->Playing = true;
     unsigned long const playbackID = DALib::g_Anim->PlayScript(
         m_AnimScript, m_Instance, desc->Animation, nullptr, nullptr);
-    m_Playback[slot] = playbackID;
+    motion->Playback = playbackID;
     if (playbackID == COMPOUND_NO_PLAYBACK)
         return GR_OK;
 
@@ -130,25 +116,10 @@ Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
     if (m_AnimScript == COMPOUND_NO_ANIM_SCRIPT)
         return GR_OK;
 
-    int slot = NO_MOTION_SLOT;
-    int index = 0;
-    for (; index < MOTION_SLOTS; ++index)
-    {
-        if (m_Playing[index] && m_EventID[index] == desc->UniqueID)
-        {
-            slot = index;
-            break;
-        }
-    }
     // The original stops a playback with an id that it reads in front of the arrays.
-    if (slot == NO_MOTION_SLOT)
-        return GR_OK;
-
-    DALib::g_Anim->StopPlayback(m_Playback[slot]);
-    DALib::g_Anim->DestroyScript(m_Playback[slot]);
-    m_Playback[slot] = COMPOUND_NO_PLAYBACK;
-    m_EventID[slot] = NO_MOTION_EVENT;
-    m_Playing[slot] = false;
+    MotionSlot* const motion = FindMotion(desc->UniqueID);
+    if (motion != nullptr)
+        StopMotionSlot(*motion);
     return GR_OK;
 }
 
@@ -213,9 +184,8 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
 // Retail: 0x00451660
 Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
 {
-    Transform const* in = transform12;
-    m_Local.Pos = in->translation;
-    m_Local.Orient = in->rotation;
+    m_Local.Pos = transform12->translation;
+    m_Local.Orient = transform12->rotation;
     Vector const world = InstancePosFromLocal();
     Matrix const worldOrient = InstanceOrientFromLocal();
 
@@ -231,12 +201,7 @@ Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
 // Retail: 0x00451a00
 Genresult DACOM_API CThornCompound::GetTransform(Transform* outTransform12)
 {
-    Transform* out = outTransform12;
-    Vector pos;
-    Matrix orient;
-    LocalFromInstance(pos, orient);
-    out->translation = pos;
-    out->rotation = orient;
+    LocalFromInstance(outTransform12->translation, outTransform12->rotation);
     return GR_OK;
 }
 
@@ -279,7 +244,7 @@ Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
     const InstanceIndex inst = m_Instance;
     Matrix const localOrient = GetFrame().TransToFrame(
         *DALib::g_Engine->GetInstanceOrientation(inst));
-    Matrix const offsetTransposed = Transposed(m_Offset.Orient);
+    Matrix const offsetTransposed = Transpose(m_Offset.Orient);
     *outOrient9 = MultiplyMatrices(localOrient, offsetTransposed);
     return GR_OK;
 }
@@ -288,15 +253,11 @@ Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
 void CThornCompound::Stop()
 {
     m_Hardpoints.Clear();
-    int slot = 0;
-    for (; slot < MOTION_SLOTS; ++slot)
+    for (MotionSlot& motion : m_Motions)
     {
-        if (!m_Playing[slot])
-            continue;
-        DALib::g_Anim->StopPlayback(m_Playback[slot]);
-        DALib::g_Anim->DestroyScript(m_Playback[slot]);
+        if (motion.Playing)
+            StopMotionSlot(motion);
     }
-    ResetMotionSlots();
     if (m_Object == nullptr)
         return;
 
@@ -337,16 +298,4 @@ void CThornCompound::SetInstance(long instance)
     m_Instance = instance;
     m_Hardpoints.Clear();
     m_Hardpoints.AnalyzeInstance(instance);
-}
-
-// Retail: 0x00451380
-void CThornCompound::ResetMotionSlots()
-{
-    int slot = 0;
-    for (; slot < MOTION_SLOTS; ++slot)
-    {
-        m_Playback[slot] = COMPOUND_NO_PLAYBACK;
-        m_EventID[slot] = NO_MOTION_EVENT;
-        m_Playing[slot] = false;
-    }
 }

@@ -81,6 +81,15 @@ struct CThornDeformable : CThornComponent
     void SetActorName(char const* name) { m_ActorName = TextOrEmpty(name); }
 
 private:
+    // Null when all slots are in use.
+    MotionSlot* FindFreeMotion();
+    AimSlot* FindFreeAim();
+    // Null when the event has no slot.
+    MotionSlot* FindMotion(int eventID);
+    AimSlot* FindAim(void const* key);
+    // Ends the motion and empties its slot.
+    void ReleaseMotion(MotionSlot& motion);
+
     CCharacterObject* m_Character;       // never null after the script created the object
     std::string m_ActorName;
     float m_FloorHeight;
