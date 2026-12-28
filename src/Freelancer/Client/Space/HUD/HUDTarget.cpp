@@ -228,9 +228,9 @@ namespace
                       (unsigned char)(colour[2] * factor));
     }
 
-    // True for a group of at least two ships that still exist. Without a leader the player must
-    // be its first member.
-    bool IsInLiveGroup(CShip const* ship)
+    // True for a formation, as the server has sent it, of at least two ships that still exist.
+    // Without a leader the player must be its first member.
+    bool IsInPlayerFormation(CShip const* ship)
     {
         int const members = (int)GetFormationMemberCount();
         if (WatchedObject(ship->GetFormationLeader()) == nullptr &&
@@ -256,14 +256,14 @@ namespace
         return live > 1 && foundPlayer;
     }
 
-    // The formation list is offered in a formation, with wingmen, and in a group in multiplayer.
-    // Otherwise it would be empty.
+    // The formation list is offered to a player who flies in a formation or leads one. Otherwise
+    // it would be empty.
     bool IsFormationListAvailable(CShip const* ship)
     {
         IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION)
             return true;
-        return SinglePlayer() ? !ship->GetFormationFollowerSlots().empty() : IsInLiveGroup(ship);
+        return SinglePlayer() ? !ship->GetFormationFollowerSlots().empty() : IsInPlayerFormation(ship);
     }
 
     // False without a cargo scanner.
