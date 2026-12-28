@@ -17,8 +17,6 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 
-using CmnCobject::CopyMatrix9;
-
 // Constants local to this file.
 namespace
 {
@@ -42,7 +40,7 @@ CEquipmentObj::~CEquipmentObj()
 CSimple::CSimple(Class objectClass)
     : CObject(objectClass)
 {
-    m_SimpleFlags = SIMPLE_FLAG_TARGETABLE;
+    m_Targetable = true;
     m_CurrentZone = nullptr;
     m_ZoneImmersion = 0.0f;
     m_ObjectDB = nullptr;
@@ -52,25 +50,6 @@ CSimple::CSimple(Class objectClass)
     m_CachedCenterOfMass = Vector{0.0f, 0.0f, 0.0f};
     m_CachedRadius = RADIUS_NOT_CACHED;
     m_TypeBits = 0;
-}
-
-// Retail: 0x062811b0
-CSimple::CSimple(CSimple const& other)
-    : CObject(other)
-    , CWatchable()
-    , m_SimpleFlags((unsigned char)(other.m_SimpleFlags & SIMPLE_FLAG_TARGETABLE))
-    , m_CurrentZone(other.m_CurrentZone)
-    , m_ZoneImmersion(other.m_ZoneImmersion)
-    , m_ObjectDB(other.m_ObjectDB)
-    , m_ID(other.m_ID)
-    , m_OwnerPlayer(other.m_OwnerPlayer)
-    , m_HitPts(other.m_HitPts)
-    , m_AttachedDamageObjs(other.m_AttachedDamageObjs)
-    , m_CachedCenterOfMass(other.m_CachedCenterOfMass)
-    , m_CachedRadius(other.m_CachedRadius)
-    , m_TypeBits(other.m_TypeBits)
-{
-    // The copy has no watchers.
 }
 
 // Retail: 0x062b5980
@@ -144,14 +123,6 @@ double CSimple::GetRelativeHealth() const
     return (double)m_HitPts / maxHitPts;
 }
 
-// Retail: 0x062b5f60
-void CSimple::UnmakePhysical()
-{
-    // DisableControllers must run, else the controllers are not registered for the new body and the
-    // ship cannot move after a change of system.
-    CObject::UnmakePhysical();
-}
-
 // Retail: 0x062b5e00
 float CSimple::GetScannerInterference() const
 {
@@ -206,7 +177,7 @@ unsigned CSimple::GetName() const
 // Retail: 0x06281190
 bool CSimple::IsTargetable() const
 {
-    return (m_SimpleFlags & SIMPLE_FLAG_TARGETABLE) != 0;
+    return m_Targetable;
 }
 
 // Retail: 0x062b5b60
@@ -248,7 +219,7 @@ void CSimple::Init(CreateParms const& parms)
     }
 
     m_Transform.translation = parms.Pos;
-    CopyMatrix9(m_Transform.rotation, parms.Orient);
+    m_Transform.rotation = parms.Orient;
 
     // The creator of the object has made the engine instance.
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, 0.0f);

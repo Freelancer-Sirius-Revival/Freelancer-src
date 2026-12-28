@@ -813,7 +813,7 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
                 bool const playerCanDamage = reader->GetValueBool(2);
                 float const maxHPLoss = reader->GetValueFloat(1);
                 MissionInvulnerable row;
-                row.Nickname = reader->GetIndexedValue(0);
+                row.Nickname = reader->GetValueString(0);
                 row.MaxHPLoss = maxHPLoss;
                 row.PlayerCanDamage = playerCanDamage;
                 Invulnerables.push_back(row);

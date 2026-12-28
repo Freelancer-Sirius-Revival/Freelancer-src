@@ -343,7 +343,7 @@ namespace
         parms.ArchGroupDescs = info->CollisionGroups;
 
         parms.Destructible = info->Destructible;
-        parms.Dynamic = 1;
+        parms.Dynamic = true;
         parms.NicknameSrc.ID = (unsigned)parms.ID;
 
         solar->Init(parms);

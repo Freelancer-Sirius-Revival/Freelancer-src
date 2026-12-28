@@ -168,8 +168,8 @@ CNonPhysAttachment::CNonPhysAttachment()
 {
     m_EngineInstanceID = INVALID_INSTANCE_INDEX;
     m_HPCRC = 0;
-    m_Collisions = 0;
-    m_CachedShieldFlag = 0;
+    m_Collisions = false;
+    m_CachedShieldFlag = false;
 }
 
 // Retail: 0x06292bf0
@@ -195,7 +195,7 @@ CObject* CNonPhysAttachment::GetPhysicsOwner() const
 // Retail: 0x062937e0
 void CNonPhysAttachment::EnableCollisions(bool enable)
 {
-    if ((unsigned char)enable == m_Collisions)
+    if (enable == m_Collisions)
         return;
     if (m_EngineInstanceID == INVALID_INSTANCE_INDEX)
         return;
@@ -203,15 +203,15 @@ void CNonPhysAttachment::EnableCollisions(bool enable)
     CObject* owner = GetPhysicsOwner();
     if (enable)
     {
-        AppendPartMapEntry(owner, m_HPCRC, m_EngineInstanceID, m_CachedShieldFlag != 0);
+        AppendPartMapEntry(owner, m_HPCRC, m_EngineInstanceID, m_CachedShieldFlag);
     }
     else
     {
         unsigned char removedFlag = 0;
         if (RemovePartMapEntryByInstance(owner, m_EngineInstanceID, removedFlag))
-            m_CachedShieldFlag = removedFlag;
+            m_CachedShieldFlag = removedFlag != 0;
     }
-    m_Collisions = enable ? 1 : 0;
+    m_Collisions = enable;
 }
 
 // Retail: 0x062938c0
@@ -250,7 +250,7 @@ bool CNonPhysAttachment::Connect(CAttachedEquip const* equip)
         DALib::g_Engine->SetInstanceUserData(child, parentUser);
         child = DALib::g_Engine->GetRelatedInstance(m_EngineInstanceID, RELATED_DESCENDANTS, child);
     }
-    m_Collisions = 1;
+    m_Collisions = true;
     return true;
 }
 
@@ -286,7 +286,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip const* equip, bool makeDe
         parms.LinearDamping = 0.0f;
         parms.AngularDamping = {0.0f, 0.0f, 0.0f};
         parms.SystemID = parentObj->PhysicsSystemID;
-        _itoa((int)equip->GetOwner()->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+        PhySys::SetCollisionGroupName(parms.Name, equip->GetOwner()->GetID());
         if (equip->EquipArch()->RotationInertiaSet)
         {
             parms.InertiaSet = 1;
@@ -318,7 +318,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip const* equip, bool makeDe
 
     m_EngineInstanceID = INVALID_INSTANCE_INDEX;
     m_HPCRC = 0;
-    m_Collisions = 0;
+    m_Collisions = false;
     return debris;
 }
 
@@ -388,7 +388,7 @@ bool CPhysAttachment::Connect(CAttachedEquip const* equip)
     PhySys::CreateParms parms;
     parms.SystemID = parentObj->PhysicsSystemID;
     parms.EnableCollisions = 0;
-    _itoa((int)parentObj->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+    PhySys::SetCollisionGroupName(parms.Name, parentObj->GetID());
     PhySys::BuildIVPReal(m_EquipObject, parms);
 
     if (m_EquipObject->BodyPtr != nullptr)

@@ -44,8 +44,8 @@ struct COMMON_API CEqObj : public CSimple
         // The next fields are for solars. The comments name their INI keys.
         unsigned char VisitValue = 0;                // visit
         unsigned ParentNicknameID = 0;               // parent
-        unsigned char Destructible = 0;              // destructible
-        unsigned char Dynamic = 0;
+        bool Destructible = false;                   // destructible
+        bool Dynamic = false;
         StarSystemID DestSystem = NO_SYSTEM_ID;      // goto, the system
         WorldObjectID DestGateID = NO_OBJECT_ID;     // goto, the object
         WorldObjectID PrevRing = NO_OBJECT_ID;       // prev_ring
@@ -58,8 +58,6 @@ struct COMMON_API CEqObj : public CSimple
 protected:
     explicit CEqObj(Class objectClass = CLASS_EQ_OBJ);
 
-public:
-protected:
     virtual ~CEqObj();
 
     CEqObj& operator=(CEqObj const&) = delete;
@@ -151,7 +149,7 @@ public:
     void SetControlExclusion(ControlExclusion flags);  // retail: set_control_exclusion
     bool IsControlExcluded(ControlExclusion flags) const;  // retail: is_control_excluded
     float GetCloakPercentage() const;  // retail: get_cloak_percentage
-    int IsCloaked() const;  // retail: is_cloaked
+    bool IsCloaked() const;  // retail: is_cloaked
     UniverseBaseID GetBase() const;  // retail: get_base
     bool IsBase() const;  // retail: is_base
     UniverseBaseID const& GetDockTarget() const;  // retail: get_dock_target
@@ -196,6 +194,11 @@ public:
                                    float& outRadius, Vector& outCenter) const;
 
 private:
+    // The equipment or collision group with this id, null for any other id.
+    CEquip* EquipOf(unsigned short subObjID);
+    CEquip const* EquipOf(unsigned short subObjID) const;
+    ArchGroup* GroupOf(unsigned short subObjID);
+    ArchGroup const* GroupOf(unsigned short subObjID) const;
     void UpdateDockingAnimations(float dt);  // retail: update_docking_animations
     void DestroyEquipment(DamageList const& damage, bool allowSeparation);  // retail: destroy_equipment
 
@@ -206,7 +209,7 @@ public:
     void SetCloakPercent(float value) { m_CloakPercent = value; }
     ArchGroupManager const& GetArchGroups() const { return m_ArchGroups; }
     ArchGroupManager& GetArchGroups() { return m_ArchGroups; }
-    unsigned char GetWeaponsOffline() const { return m_WeaponsOffline; }
+    bool GetWeaponsOffline() const { return m_WeaponsOffline; }
     INotify* GetNotify() const { return m_Notify; }
 
 protected:
@@ -220,7 +223,7 @@ protected:
     // 0 to 1; 1 is fully cloaked.
     float m_CloakPercent;
     ArchGroupManager m_ArchGroups;
-    unsigned char m_WeaponsOffline; // the launchers do not work
+    bool m_WeaponsOffline;          // the launchers do not work
     UniverseBaseID m_DockingBaseID;
 
 public:

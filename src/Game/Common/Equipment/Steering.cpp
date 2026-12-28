@@ -2,37 +2,15 @@
 //
 // Retail: Common.dll, Common\CStrafeEngine.cpp (class CStrafeEngine).
 
-#include "Common/Equip.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
+#include "Common/Steering.h"
 #include "Common/DecompExtended.h"
-#include "DALib/DALib.h"
+#include "Common/PhySys.h"
+#include "Common/Ship.h"
 #include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
+#include "X86Math/X86Math.h"
 #include "ivp_physics/ivp_controller.h"
 
-#include <cstdarg>
-#include <cstdint>
 #include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
 
 // Retail: 0x06286e40
 CPhysControllerEquip::CPhysControllerEquip()
@@ -186,9 +164,6 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
     Vector const torque = RotateVector(shipXform.rotation, scaled);
     Rotate(torque, eventSim->delta_time);
 }
-
-// SetNudgeVec uses s_NudgeChangeThreshold instead.
-float const CNudgeEngine::NUDGE_CHANGE_THRESHOLD = 9.9999997e-05f;
 
 // Helpers local to this file.
 namespace

@@ -1,6 +1,6 @@
 // Phantoms: invisible bodies that tell a listener which objects enter and leave them.
 //
-// Other modules have a CPhantom as a void*.
+// Other files only have pointers to a CPhantom.
 //
 // Retail: Common.dll, struct PhySys::Phantom.
 
@@ -9,6 +9,7 @@
 #include "Math/VectorX87.h"
 #include "IVP/ivp_phantom.h"
 #include "ivp_utility/ivp_core_trap.h"
+#include "ivp_utility/ivp_malloc.h"
 
 using namespace CmnPhySys;
 
@@ -21,8 +22,6 @@ namespace
     // A face with a smaller denominator is degenerate.
     constexpr float DEGENERATE_FACE_DENOM = 1e-5f;
 } // namespace
-
-#include "ivp_utility/ivp_malloc.h"
 
 namespace PhySys
 {
@@ -111,13 +110,13 @@ namespace CmnPhySys
 {
     // 1 without a phantom, else 0.
     // Retail: 0x0628b740
-    int PhySys_GetPhantomPosition(void* handle, Vector* outPosition)
+    int PhySys_GetPhantomPosition(PhySys::CPhantom* phantom, Vector* outPosition)
     {
-        if (handle == nullptr)
+        if (phantom == nullptr)
             return 1;
         IVP_U_Quat rotation;
         IVP_U_Point position;
-        static_cast<PhySys::CPhantom*>(handle)->Body->calc_at_time_AT(&rotation, &position);
+        phantom->Body->calc_at_time_AT(&rotation, &position);
         outPosition->x = position.x;
         outPosition->y = position.y;
         outPosition->z = position.z;
@@ -126,11 +125,11 @@ namespace CmnPhySys
 
     // 1 without a phantom, else 0. The orientation stays.
     // Retail: 0x0628b6e0
-    int PhySys_SetPhantomPosition(void* handle, Vector const* newPosition)
+    int PhySys_SetPhantomPosition(PhySys::CPhantom* phantom, Vector const* newPosition)
     {
-        if (handle == nullptr)
+        if (phantom == nullptr)
             return 1;
-        IVP_Real_Object* const body = static_cast<PhySys::CPhantom*>(handle)->Body;
+        IVP_Real_Object* const body = phantom->Body;
         IVP_U_Point target;
         target.set(newPosition->x, newPosition->y, newPosition->z);
         IVP_U_Quat rotation;
@@ -143,7 +142,7 @@ namespace CmnPhySys
 
 // halfExtents is half the size of the box.
 // Retail: 0x0628aac0
-int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfExtents, void*& outHandle)
+int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfExtents, CPhantom*& outPhantom)
 {
     IVP_RealObjectConstructionTemplate bodyTemplate;
     bodyTemplate.set_short_name(parms.Name);
@@ -195,12 +194,12 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
 
     newPhantom->ConvertToPhantom(parms);
 
-    outHandle = newPhantom;
+    outPhantom = newPhantom;
     return 0;
 }
 
 // Retail: 0x0628b0a0
-int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*& outHandle)
+int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, CPhantom*& outPhantom)
 {
     IVP_RealObjectConstructionTemplate bodyTemplate;
     bodyTemplate.set_short_name(parms.Name);
@@ -216,20 +215,20 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*
 
     newPhantom->ConvertToPhantom(parms);
 
-    outHandle = newPhantom;
+    outPhantom = newPhantom;
     return 0;
 }
 
 // The phantom uses the surface of the part, which must outlive it.
 // Retail: 0x0628b200
 int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const& part,
-                                   void*& outHandle)
+                                   CPhantom*& outPhantom)
 {
-    // A part without a surface gives 1 and a null handle.
+    // A part without a surface gives 1 and a null phantom.
     if (part.Surface == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__, "Failed to create Phantom surface.");
-        outHandle = nullptr;
+        outPhantom = nullptr;
         return 1;
     }
 
@@ -258,105 +257,87 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
 
     newPhantom->ConvertToPhantom(parms);
 
-    outHandle = newPhantom;
+    outPhantom = newPhantom;
     return 0;
 }
 
 // Retail: 0x0628b440
-void __cdecl PhySys::DestroyPhantom(void* handle)
+void __cdecl PhySys::DestroyPhantom(CPhantom* phantom)
 {
-    if (handle == nullptr)
+    if (phantom == nullptr)
         return;
-    CPhantom* const oldPhantom = static_cast<CPhantom*>(handle);
 
-    auto& listeners =
-        oldPhantom->Body->controller_phantom->set_of_objects->listeners;
-    if (listeners.Contains(oldPhantom))
-        listeners.RemoveElement(oldPhantom);
+    auto& listeners = phantom->Body->controller_phantom->set_of_objects->listeners;
+    if (listeners.Contains(phantom))
+        listeners.RemoveElement(phantom);
 
     // Without DetachPhantom, because the body needs no core of its own any more.
-    CObject* const owner = oldPhantom->Owner;
-    if (owner != nullptr)
-    {
-        std::list<void*>::iterator it = owner->Phantoms.begin();
-        while (it != owner->Phantoms.end() && *it != handle)
-            ++it;
-        if (it != owner->Phantoms.end())
-            owner->Phantoms.erase(it);
-    }
+    if (phantom->Owner != nullptr)
+        phantom->Owner->Phantoms.remove(phantom);
 
-    delete oldPhantom;
+    delete phantom;
 }
 
 // The phantom moves with the object from now on.
 // Retail: 0x0628b560
-int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
+int __cdecl PhySys::AttachPhantom(CObject* object, CPhantom* phantom)
 {
-    if (handle == nullptr)
+    if (phantom == nullptr)
         return 1;
-    CPhantom* const attachedPhantom = static_cast<CPhantom*>(handle);
 
     IVP_U_Quat phantomRotation;
     IVP_U_Point phantomPosition;
-    attachedPhantom->Body->calc_at_time_AT(&phantomRotation, &phantomPosition);
+    phantom->Body->calc_at_time_AT(&phantomRotation, &phantomPosition);
 
     const double dx = (double)(object->GetPosition().x) - phantomPosition.x;
     const double dy = (double)(object->GetPosition().y) - phantomPosition.y;
     const double dz = (double)(object->GetPosition().z) - phantomPosition.z;
     const float distance = (float)(sqrt((dz * dz + dy * dy) + dx * dx));
 
-    IVP_Merge_Object_Into_Core(object->BodyPtr, attachedPhantom->Body, distance);
+    IVP_Merge_Object_Into_Core(object->BodyPtr, phantom->Body, distance);
 
-    object->Phantoms.push_back(handle);
-    attachedPhantom->Owner = object;
+    object->Phantoms.push_back(phantom);
+    phantom->Owner = object;
     return 0;
 }
 
 // The phantom keeps its Owner.
 // Retail: 0x0628b610
-int __cdecl PhySys::DetachPhantom(void* handle)
+int __cdecl PhySys::DetachPhantom(CPhantom* phantom)
 {
-    if (handle == nullptr)
+    if (phantom == nullptr)
         return 1;
-    CPhantom const* const detachedPhantom = static_cast<CPhantom*>(handle);
 
     IVP_RealObjectConstructionTemplate bodyTemplate;
-    bodyTemplate.set_short_name(detachedPhantom->Owner->BodyPtr->name);
+    bodyTemplate.set_short_name(phantom->Owner->BodyPtr->name);
     bodyTemplate.FlagsHi = START_STATIC;
     bodyTemplate.Material = g_PhySysMaterial;
 
     // The phantom can be detached already.
-    CObject* const owner = detachedPhantom->Owner;
-    std::list<void*>::iterator it = owner->Phantoms.begin();
-    while (it != owner->Phantoms.end() && *it != handle)
-        ++it;
-    if (it != owner->Phantoms.end())
-        owner->Phantoms.erase(it);
+    phantom->Owner->Phantoms.remove(phantom);
 
-    IVP_Split_Object_From_Core(detachedPhantom->Body, &bodyTemplate);
+    IVP_Split_Object_From_Core(phantom->Body, &bodyTemplate);
     return 0;
 }
 
 // Retail: 0x0628b510
-bool __cdecl PhySys::GetCollisionStatePhantom(void* const handle)
+bool __cdecl PhySys::GetCollisionStatePhantom(CPhantom const* phantom)
 {
-    if (handle == nullptr)
+    if (phantom == nullptr)
         return false;
-    IVP_Real_Object const* const body = static_cast<CPhantom*>(handle)->Body;
+    IVP_Real_Object const* const body = phantom->Body;
     if (body == nullptr)
         return false;
     return (body->flags & IVP_Real_Object::COLLISION_DETECTION_MASK) != 0;
 }
 
 // Retail: 0x0628b540
-void __cdecl PhySys::SetCollisionStatePhantom(void* handle, bool enable)
+void __cdecl PhySys::SetCollisionStatePhantom(CPhantom* phantom, bool enable)
 {
-    if (handle == nullptr)
+    if (phantom == nullptr)
         return;
-    static_cast<CPhantom*>(handle)->Body->enable_collision_detection(enable);
+    phantom->Body->enable_collision_detection(enable);
 }
-
-// The point on a corner, edge, face or ball that is nearest to the query point, in world space.
 
 // Helpers local to this file.
 namespace
@@ -529,6 +510,7 @@ namespace
             IVP_CoreTrap();
     }
 
+    // The point on a corner, edge, face or ball that is nearest to the query point, in world space.
     // A degenerate face leaves out as it is.
     // Retail: 0x0628b7a0
     void PhySys_CalcClosestPointOnSynapse(Vector const& queryPos, IVP_Synapse_Real const* syn, Vector& out)
@@ -630,13 +612,13 @@ namespace
 // The point of an object in a spherical phantom that is nearest to its centre. typeMask and
 // excludedID are for the root of the object.
 // Retail: 0x0628c080
-bool __cdecl PhySys::GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, WorldObjectID excludedID,
+bool __cdecl PhySys::GetClosestPhantomIntruderPos(CPhantom const* phantom, unsigned typeMask, WorldObjectID excludedID,
                                                     CSimple*& outObject, Vector& outPos)
 {
     // Without a result outObject and outPos stay as they are.
-    if (handle == nullptr)
+    if (phantom == nullptr)
         return false;
-    IVP_Real_Object const* const body = static_cast<CPhantom*>(handle)->Body;
+    IVP_Real_Object const* const body = phantom->Body;
     if (body->object_type != IVP_BALL)
         return false;
 

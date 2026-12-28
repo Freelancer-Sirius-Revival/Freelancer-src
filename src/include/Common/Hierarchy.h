@@ -26,9 +26,9 @@ namespace Hierarchy
 }
 // In world space.
 COMMON_API bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
-// In the space of the part that carries the hardpoint.
+// The hardpoint of an engine archetype, in the space of the part that carries it.
 // retail: HardpointPositionA
-COMMON_API bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
+COMMON_API bool __cdecl HardpointPositionLocal(ArchetypeIndex archetype, char const* hpName, Vector* outPos, Matrix* outOrient);
 // The next child of instance after previous, or its first child. INVALID_INSTANCE_INDEX after the last
 // one.
 COMMON_API long __cdecl NextChildInstance(long instance, long previous = INVALID_INSTANCE_INDEX);

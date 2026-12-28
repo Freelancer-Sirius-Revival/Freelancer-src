@@ -56,7 +56,7 @@ public:
     std::list<WorldObjectID> Entered;
     std::list<WorldObjectID> Left;
     unsigned int TypeMask = 0;
-    void* PhyHandle = nullptr;
+    PhySys::CPhantom* PhyHandle = nullptr;
     StarSystemID SystemID = NO_SYSTEM_ID;
 };
 

@@ -217,7 +217,7 @@ void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::CreateParms phy;
     phy.LinearDamping = 0.0f;
     phy.AngularDamping = {0.0f, 0.0f, 0.0f};
-    _itoa((int)GetOwner(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+    PhySys::SetCollisionGroupName(phy.Name, GetOwner());
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
@@ -293,7 +293,7 @@ void CBeam::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
     (void)angularVelocity;
     SetInstanceUserData(m_EngineInstanceID, this);
-    _itoa((int)GetOwner(), m_CollisionGroup, PhySys::COLLISION_GROUP_NAME_RADIX);
+    PhySys::SetCollisionGroupName(m_CollisionGroup, GetOwner());
     this->m_Velocity = velocity;
 }
 

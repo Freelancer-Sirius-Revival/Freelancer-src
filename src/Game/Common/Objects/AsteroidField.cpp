@@ -16,10 +16,10 @@
 #include "Common/DecompExtended.h"
 #include "Math/X87Trig.h"
 
+#include <algorithm>
 #include <cmath>
-#include <cstdlib>
-#include <cstdio>
 #include <cstring>
+#include <memory>
 #include <tuple>
 #include <utility>
 
@@ -74,13 +74,17 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // No exclusion line came before the key, or its zone does not exist.
-    void LogExclusionKeyWithoutZone(INIReader const& reader)
+    // False, with an error in the log, when no exclusion line came before the key or its zone does
+    // not exist.
+    bool HasExclusionZone(INIReader const& reader, Exclusion::AsteroidExclusionZone const* zone)
     {
+        if (zone != nullptr)
+            return true;
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: %s: [Exclusion Zones] %s follows no existing exclusion zone; "
               "the line is ignored\n",
               __FILE__, __LINE__, reader.GetFileName(), reader.GetNamePtr());
+        return false;
     }
 
     void LoadCubeAsteroidEntry(INIReader& reader, int archCubeSize, std::list<AsteroidCubeArchEntry>& archList)
@@ -103,31 +107,18 @@ namespace
             Archetype::CliObjLoad(arch->Companion, 0);
 
         // The entry releases the archetype, see AsteroidSystem.h.
-        archList.push_back(AsteroidCubeArchEntry());
-        AsteroidCubeArchEntry& entry = archList.back();
+        AsteroidCubeArchEntry& entry = archList.emplace_back();
         entry.Arch = arch;
 
         // From -1 to 1, in halves of the cube. The third value is rounded after its clamp; client
         // and server need the same positions.
-        float extentX = reader.GetValueFloat(1);
-        float extentY = reader.GetValueFloat(2);
-        double extentZ = reader.ValueNum(3);
-        if (extentX < -1.0f)
-            extentX = -1.0f;
-        else if (extentX > 1.0f)
-            extentX = 1.0f;
-        if (extentY < -1.0f)
-            extentY = -1.0f;
-        else if (extentY > 1.0f)
-            extentY = 1.0f;
-        if (extentZ < -1.0)
-            extentZ = -1.0;
-        else if (extentZ > 1.0)
-            extentZ = 1.0;
+        float const extentX = std::clamp((float)reader.GetValueFloat(1), -1.0f, 1.0f);
+        float const extentY = std::clamp((float)reader.GetValueFloat(2), -1.0f, 1.0f);
+        float const extentZ = (float)std::clamp(reader.GetValueFloat(3), -1.0, 1.0);
         double const halfCube = (double)archCubeSize * 0.5;
         entry.Extent.x = (float)(halfCube * extentX);
         entry.Extent.y = (float)(halfCube * extentY);
-        entry.Extent.z = (float)(halfCube * (float)extentZ);
+        entry.Extent.z = (float)(halfCube * extentZ);
 
         Vector angles = {0.0f, 0.0f, 0.0f};
         if (reader.IsValueEmpty(4) || reader.IsValueEmpty(5) ||
@@ -142,44 +133,9 @@ namespace
             angles = reader.GetVector(4);
         }
 
-        // The cosine is rounded, the sine is not; client and server need the same orientation.
-        Matrix& entryOrient = entry.Orient;
-        {
-            double const r = (double)angles.x * DEGREES_TO_RADIANS_FLOAT;
-            double const c = X87CosF(r);
-            double const s = X87Sin(r);
-            for (int col = 0; col < 3; ++col)
-            {
-                double const a = entryOrient.e[1][col];
-                double const b = entryOrient.e[2][col];
-                entryOrient.e[1][col] = (float)(c * a - s * b);
-                entryOrient.e[2][col] = (float)(a * s + c * b);
-            }
-        }
-        {
-            double const r = (double)angles.y * DEGREES_TO_RADIANS_FLOAT;
-            double const c = X87CosF(r);
-            double const s = X87Sin(r);
-            for (int col = 0; col < 3; ++col)
-            {
-                double const a = entryOrient.e[0][col];
-                double const b = entryOrient.e[2][col];
-                entryOrient.e[0][col] = (float)(c * a + s * b);
-                entryOrient.e[2][col] = (float)(c * b - a * s);
-            }
-        }
-        {
-            double const r = (double)angles.z * DEGREES_TO_RADIANS_FLOAT;
-            double const c = X87CosF(r);
-            double const s = X87Sin(r);
-            for (int col = 0; col < 3; ++col)
-            {
-                double const a = entryOrient.e[0][col];
-                double const b = entryOrient.e[1][col];
-                entryOrient.e[0][col] = (float)(c * a - s * b);
-                entryOrient.e[1][col] = (float)(a * s + c * b);
-            }
-        }
+        TurnAboutAxes(entry.Orient, (double)angles.x * DEGREES_TO_RADIANS_FLOAT,
+                      (double)angles.y * DEGREES_TO_RADIANS_FLOAT,
+                      (double)angles.z * DEGREES_TO_RADIANS_FLOAT);
 
         if (!reader.IsValueEmpty(7))
         {
@@ -191,34 +147,26 @@ namespace
         }
     }
 
+    // The file has degrees.
+    void LoadTurns(INIReader& reader, float (&angles)[4])
+    {
+        for (unsigned index = 0; index < 4; ++index)
+            angles[index] = (float)(reader.GetValueFloat(index) * DEGREES_TO_RADIANS_FLOAT);
+    }
+
     void LoadCubeSection(INIReader& reader, int archCubeSize, AxisRotations& rotations,
                          std::list<AsteroidCubeArchEntry>& archList)
     {
         while (reader.ReadValue())
         {
-            // The file has degrees.
             if (reader.IsValue("xaxis_rotation"))
-            {
-                for (unsigned index = 0; index < 4; ++index)
-                    rotations.Angles[0][index] =
-                        (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
-            }
+                LoadTurns(reader, rotations.Angles[0]);
             else if (reader.IsValue("yaxis_rotation"))
-            {
-                for (unsigned index = 0; index < 4; ++index)
-                    rotations.Angles[1][index] =
-                        (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
-            }
+                LoadTurns(reader, rotations.Angles[1]);
             else if (reader.IsValue("zaxis_rotation"))
-            {
-                for (unsigned index = 0; index < 4; ++index)
-                    rotations.Angles[2][index] =
-                        (float)(reader.ValueNum(index) * DEGREES_TO_RADIANS_FLOAT);
-            }
+                LoadTurns(reader, rotations.Angles[2]);
             else if (reader.IsValue("asteroid"))
-            {
                 LoadCubeAsteroidEntry(reader, archCubeSize, archList);
-            }
         }
     }
 
@@ -251,36 +199,21 @@ namespace
             }
             else if (reader.IsValue("exclude_billboards"))
             {
-                if (zone == nullptr)
-                {
-                    LogExclusionKeyWithoutZone(reader);
-                    continue;
-                }
-                int const count = (int)reader.ValueNum(0);
-                if (count > 0)
+                if (HasExclusionZone(reader, zone) && (int)reader.GetValueFloat(0) > 0)
                     zone->ExcludeBillboards = 1;
             }
             else if (reader.IsValue("billboard_count"))
             {
-                if (zone == nullptr)
-                {
-                    LogExclusionKeyWithoutZone(reader);
+                if (!HasExclusionZone(reader, zone))
                     continue;
-                }
-                int const count = (int)reader.ValueNum(0);
+                int const count = (int)reader.GetValueFloat(0);
                 if (count > 0)
                     zone->BillboardCount = (float)count;
             }
             else if (reader.IsValue("exclude_dynamic_asteroids"))
             {
-                if (zone == nullptr)
-                {
-                    LogExclusionKeyWithoutZone(reader);
-                    continue;
-                }
                 // Only for spheres and ellipsoids.
-                int const count = (int)reader.ValueNum(0);
-                if (count > 0)
+                if (HasExclusionZone(reader, zone) && (int)reader.GetValueFloat(0) > 0)
                 {
                     unsigned const shape = zone->ZonePtr->GetShape();
                     if (shape == Universe::ZONE_SHAPE_SPHERE || shape == Universe::ZONE_SHAPE_ELLIPSOID)
@@ -289,12 +222,9 @@ namespace
             }
             else if (reader.IsValue("empty_cube_frequency"))
             {
-                if (zone == nullptr)
-                {
-                    LogExclusionKeyWithoutZone(reader);
+                if (!HasExclusionZone(reader, zone))
                     continue;
-                }
-                double const freq = reader.ValueNum(0);
+                double const freq = reader.GetValueFloat(0);
                 if (freq >= 0.0)
                     zone->EmptyCubeFrequency = (float)freq;
             }
@@ -304,21 +234,7 @@ namespace
     void LoadLootableZoneSection(INIReader& reader, Universe::IZone* fieldZone,
                                  std::list<Universe::IZone*>& lootZones)
     {
-        // From malloc: the zone frees it with free().
-        LootableZoneEntry* const entry = static_cast<LootableZoneEntry*>(std::malloc(sizeof(LootableZoneEntry)));
-        if (entry == nullptr)
-            return;
-        entry->AsteroidLootContainerID.ID = 0;
-        entry->DynamicLootContainerID.ID = 0;
-        entry->AsteroidLootCommodityID.ID = 0;
-        entry->DynamicLootCommodityID.ID = 0;
-        entry->AsteroidLootCountMin = 1;
-        entry->AsteroidLootCountMax = 1;
-        entry->DynamicLootCountMin = 1;
-        entry->DynamicLootCountMax = 1;
-        entry->AsteroidLootDifficulty = 100;
-        entry->DynamicLootDifficulty = 1;
-
+        auto entry = std::make_unique<LootableZoneEntry>();
         bool hasDynamicLoot = false;
         Universe::IZone* namedZone = nullptr;
 
@@ -340,44 +256,31 @@ namespace
             }
             else if (reader.IsValue("dynamic_loot_count"))
             {
-                int minimum = (int)reader.ValueNum(0);
-                int maximum = (int)reader.ValueNum(1);
-                if (minimum < 1)
-                    minimum = 1;
-                if (maximum < 1)
-                    maximum = 1;
-                if (maximum < minimum)
-                    minimum = maximum;
-                entry->DynamicLootCountMin = minimum;
+                int const minimum = std::max<int>((int)reader.GetValueFloat(0), 1);
+                int const maximum = std::max<int>((int)reader.GetValueFloat(1), 1);
+                entry->DynamicLootCountMin = std::min<int>(minimum, maximum);
                 entry->DynamicLootCountMax = maximum;
             }
             else if (reader.IsValue("dynamic_loot_difficulty"))
             {
-                int difficulty = (int)reader.ValueNum(0);
-                if (difficulty < MIN_LOOT_DIFFICULTY)
-                    difficulty = MIN_LOOT_DIFFICULTY;
-                else if (difficulty > MAX_LOOT_DIFFICULTY)
-                    difficulty = MAX_LOOT_DIFFICULTY;
-                entry->DynamicLootDifficulty = difficulty;
+                entry->DynamicLootDifficulty =
+                    std::clamp((int)reader.GetValueFloat(0), MIN_LOOT_DIFFICULTY, MAX_LOOT_DIFFICULTY);
             }
             // The asteroid_loot keys are not read (see LootableZoneEntry).
         }
 
         if (!hasDynamicLoot)
-        {
-            std::free(entry);
             return;
-        }
 
         if (namedZone != nullptr)
         {
-            namedZone->SetLootableInfo(entry);
+            namedZone->SetLootableInfo(entry.release());
             lootZones.push_back(namedZone);
         }
         else if (fieldZone != nullptr)
         {
             // The field's own zone is not in lootZones.
-            fieldZone->SetLootableInfo(entry);
+            fieldZone->SetLootableInfo(entry.release());
         }
         else
         {
@@ -385,7 +288,6 @@ namespace
                   "%s(%d) : *** ERROR: loot zone information attached to asteroid field (%s) that has no zone",
                   __FILE__, __LINE__,
                   reader.GetFileName());
-            std::free(entry);
         }
     }
 } // namespace
@@ -425,10 +327,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
     m_CubeSize = cubeSizeParm;
     ArchCubeSize = cubeSizeParm;
 
-    if (!reader.ReadHeader())
-        return;
-
-    do
+    while (reader.ReadHeader())
     {
         if (reader.IsHeader("Cube"))
             LoadCubeSection(reader, ArchCubeSize, m_Rotations, ArchList);
@@ -436,7 +335,7 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
             LoadExclusionZonesSection(reader, m_Zone, m_ExclusionMgr);
         else if (reader.IsHeader("LootableZone"))
             LoadLootableZoneSection(reader, m_Zone, m_LootZones);
-    } while (reader.ReadHeader());
+    }
 }
 
 // Helpers local to this file.

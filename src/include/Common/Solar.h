@@ -47,7 +47,6 @@ public:
     float GetAtmosphereImmersion(Vector const& pos) const;  // retail: get_atmosphere_immersion
 
     bool IsPlanetary() const;  // retail: is_planetary
-    // Also true for an object without type bits.
     bool IsSystemGate() const;  // retail: is_system_gate
     bool IsWaypoint() const;  // retail: is_waypoint
     bool IsLaneRing() const;  // retail: is_lane_ring

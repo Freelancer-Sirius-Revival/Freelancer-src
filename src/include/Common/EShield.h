@@ -24,8 +24,14 @@ public:
     void LinkShield(CEShield* shield);
     bool IsLinked() const;
     void UnLinkShield();
-    static CEShieldGenerator* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEShieldGenerator const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEShieldGenerator* Cast(CEquip* equip)
+    {
+        return EquipCast<CEShieldGenerator>(equip, EQUIP_TYPE_SHIELD_GEN);
+    }
+    static CEShieldGenerator const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CEShieldGenerator>(equip, EQUIP_TYPE_SHIELD_GEN);
+    }
     Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;
     CEShield* GetLinkedShield() const { return m_LinkedShield; }
     void SetLinkedShield(CEShield* shield) { m_LinkedShield = shield; }
@@ -45,11 +51,11 @@ public:
     virtual void Deleted(CObject* obj) override;
     void Attach(CEShield const* shield);
 
-    void* GetPhantom() const { return m_Phantom; }
-    void SetPhantom(void* value) { m_Phantom = value; }
+    PhySys::CPhantom* GetPhantom() const { return m_Phantom; }
+    void SetPhantom(PhySys::CPhantom* value) { m_Phantom = value; }
 
 private:
-    void* m_Phantom;
+    PhySys::CPhantom* m_Phantom;
 public:
     int IntruderCount;  // -1 without a phantom
 };
@@ -78,8 +84,8 @@ public:
     virtual bool IsLootable() const override;
     // Has no effect: a shield always disappears.
     virtual void SetFate(DamageEntry::SubObjFate fateValue) override;
-    static CEShield* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEShield const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEShield* Cast(CEquip* equip) { return EquipCast<CEShield>(equip, EQUIP_TYPE_SHIELD); }
+    static CEShield const* Cast(CEquip const* equip) { return EquipCast<CEShield>(equip, EQUIP_TYPE_SHIELD); }
     virtual float GetMaxHitPoints() const override;
     float GetOfflineThreshold() const;
     float GetOfflineRebuildTime() const;
@@ -94,6 +100,8 @@ protected:
 
     virtual void Disconnect() override;
     void AddGen(CEShieldGenerator* gen);
+    // Counts a generator in the dominant archetype, the rebuild time and the maximum hit points.
+    void AddGenLimits(Archetype::CShieldGeneratorArchetype* genArch);
     void RemGen(CEShieldGenerator const* gen);
     // True while the hull is at 0: a static solar in multiplayer until its repair, a ship until its
     // fuse ends.

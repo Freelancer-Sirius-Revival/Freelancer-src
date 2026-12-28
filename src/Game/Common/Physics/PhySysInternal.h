@@ -160,6 +160,6 @@ namespace CmnPhySys
     // dst = a + b * scale (Phantom.cpp).
     void PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b, float scale);
     // 1 without a phantom, else 0.
-    int PhySys_GetPhantomPosition(void* handle, Vector* outPosition);
-    int PhySys_SetPhantomPosition(void* handle, Vector const* newPosition);
+    int PhySys_GetPhantomPosition(PhySys::CPhantom* phantom, Vector* outPosition);
+    int PhySys_SetPhantomPosition(PhySys::CPhantom* phantom, Vector const* newPosition);
 }

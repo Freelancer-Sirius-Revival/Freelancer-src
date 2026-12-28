@@ -2,37 +2,11 @@
 //
 // Retail: Common.dll, class CETractor.
 
-#include "Common/Equip.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
+#include "Common/UtilityEquip.h"
+#include "Common/Hierarchy.h"
 #include "Common/Loot.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "DALib/DALib.h"
-#include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
+#include "Common/Ship.h"
+#include "X86Math/X86Math.h"
 
 // Constants local to this file.
 namespace
@@ -104,7 +78,7 @@ bool CETractor::Update(float dt, unsigned flags)
 // Retail: 0x0629e790
 float CETractor::GetRange() const
 {
-    return static_cast<Archetype::CTractorArchetype const*>(EquipArch())->MaxLength;
+    return TractorArch()->MaxLength;
 }
 
 // Retail: 0x0629e240
@@ -257,15 +231,3 @@ Archetype::CTractorArchetype const* CETractor::TractorArch() const
     return static_cast<Archetype::CTractorArchetype const*>(m_Arch);
 }
 
-// Retail: 0x0629e7e0
-CETractor* __cdecl CETractor::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_TRACTOR)
-        return nullptr;
-    return static_cast<CETractor*>(equip);
-}
-
-CETractor const* __cdecl CETractor::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
-}

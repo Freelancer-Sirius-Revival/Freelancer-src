@@ -892,7 +892,7 @@ namespace
         //   return (fabsf(Projected) * Projected < Delta.quad_length())
         //              ? Projected : sqrtf(Delta.quad_length());
         // i.e. min(Projected, |Delta|) without a branch on the sign: a negative
-        // Projected is always returned. Unordered takes the square root.
+        // Projected is always returned. NaN gives |Delta|.
         // QuadLength is rounded to float, the rest extended.
         // Retail: 0x0635d720
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override

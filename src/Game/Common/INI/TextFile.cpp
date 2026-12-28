@@ -187,19 +187,19 @@ namespace
 } // namespace
 
 // Retail: 0x0626c010
-bool FileMap::ReadPtr(BINI_Header*& out)
+bool FileMap::ReadPtr(BINI_Header const*& out)
 {
     return ReadBiniPtr(*this, out);
 }
 
 // Retail: 0x0626c060
-bool FileMap::ReadPtr(BINI_Block*& out)
+bool FileMap::ReadPtr(BINI_Block const*& out)
 {
     return ReadBiniPtr(*this, out);
 }
 
 // Retail: 0x0626c0b0
-bool FileMap::ReadPtr(BINI_Value*& out)
+bool FileMap::ReadPtr(BINI_Value const*& out)
 {
     return ReadBiniPtr(*this, out);
 }
@@ -238,8 +238,8 @@ void LineParser32::Clear()
 // Retail: 0x06262e70
 void LineParser32::Set(char const* text, unsigned int count)
 {
-    if (count > sizeof(m_Buffer) - 1)
-        count = sizeof(m_Buffer) - 1;
+    if (count > MAX_CHARS)
+        count = MAX_CHARS;
     memcpy(m_Buffer, text, count);
     m_Buffer[count] = '\0';
     m_Length = count;
@@ -255,7 +255,7 @@ bool LineParser32::Whitespace(char ch) const
 // Retail: 0x06262ed0
 void LineParser32::SkipWhite()
 {
-    while (m_Buffer[m_Position] == ' ' || m_Buffer[m_Position] == '\t')
+    while (Whitespace(m_Buffer[m_Position]))
         m_Position += 1;
 }
 
@@ -341,46 +341,23 @@ unsigned int LineParser32::FetchString(char* dest, unsigned int endPos)
 // Retail: 0x0630f1d0
 unsigned int LineParser32::ReadTerminator(char* dest, char term)
 {
-    unsigned int const remain = m_Length - m_Position;
-    unsigned int count = 0;
-    if (remain != 0)
-    {
-        do
-        {
-            if (m_Buffer[m_Position + count] == term)
-                break;
-            count += 1;
-        } while (count < remain);
-    }
-    char const* const start = m_Buffer + m_Position;
-    m_Position += count;
-    while (count != 0 && (start[count - 1] == ' ' || start[count - 1] == '\t'))
-        count -= 1;
-    memcpy(dest, start, count);
-    dest[count] = '\0';
-    return count;
+    return ReadTerminator2(dest, term, term);
 }
 
 // As ReadTerminator, for two terminators.
 // Retail: 0x0630f250
 unsigned int LineParser32::ReadTerminator2(char* dest, char termA, char termB)
 {
-    unsigned int const remain = m_Length - m_Position;
+    char const* const start = m_Buffer + m_Position;
     unsigned int count = 0;
-    if (remain != 0)
+    while (m_Position < m_Length && m_Buffer[m_Position] != termA && m_Buffer[m_Position] != termB)
     {
-        do
-        {
-            char const ch = m_Buffer[m_Position + count];
-            if (ch == termA || ch == termB)
-                break;
-            dest[count] = ch;
-            count += 1;
-        } while (count < remain);
+        m_Position += 1;
+        count += 1;
     }
-    m_Position += count;
-    while (count != 0 && (dest[count - 1] == ' ' || dest[count - 1] == '\t'))
+    while (count != 0 && Whitespace(start[count - 1]))
         count -= 1;
+    memcpy(dest, start, count);
     dest[count] = '\0';
     return count;
 }
@@ -406,49 +383,27 @@ unsigned int TextFile32::GetLineNum() const
 // Retail: 0x0630f2c0
 bool TextFile32::ReadLine(LineParser32& line)
 {
-    unsigned int const start = (m_View != nullptr) ? m_Cursor : 0;
     LineNum += 1;
+    line.Clear();
 
-    if (m_View != nullptr && m_Cursor < m_Size)
+    unsigned int const start = m_Cursor;
+    unsigned int window = LineParser32::MAX_CHARS;
+    char const* const text = static_cast<char const*>(RequestPointer(window));
+    if (text == nullptr)
+        return false;
+
+    unsigned int length = 0;
+    while (length < window && text[length] != '\r' && text[length] != '\n')
+        length += 1;
+    line.Set(text, length);
+
+    unsigned int next = length;
+    if (next < window)
     {
-        unsigned int window = sizeof(line.m_Buffer) - 1;
-        unsigned int const remain = m_Size - m_Cursor;
-        if (remain < window)
-            window = remain;
-        char const* const src = m_View + m_Cursor;
-        m_Cursor += window;
-        if (src != nullptr)
-        {
-            unsigned int textLength = window;
-            unsigned int consumed = window;
-            for (unsigned int index = 0; index < window; index += 1)
-            {
-                char const ch = src[index];
-                if (ch != '\r' && ch != '\n')
-                    continue;
-
-                textLength = index;
-                unsigned int next = index + 1;
-                if (next < window && src[next] == (char)(ch ^ LINE_END_PAIR_BITS))
-                    next += 1;
-                consumed = next;
-                break;
-            }
-
-            memcpy(line.m_Buffer, src, textLength);
-            line.m_Buffer[textLength] = '\0';
-            line.m_Length = textLength;
-            line.m_Position = 0;
-
-            unsigned int const newCursor = start + consumed;
-            if (m_View != nullptr)
-                m_Cursor = (newCursor <= m_Size) ? newCursor : m_Size;
-            return true;
-        }
+        next += 1;
+        if (next < window && text[next] == (char)(text[length] ^ LINE_END_PAIR_BITS))
+            next += 1;
     }
-
-    line.m_Buffer[0] = '\0';
-    line.m_Position = 0;
-    line.m_Length = 0;
-    return false;
+    Seek(start + next);
+    return true;
 }

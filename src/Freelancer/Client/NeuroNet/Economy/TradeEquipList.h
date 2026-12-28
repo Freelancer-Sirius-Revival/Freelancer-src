@@ -21,9 +21,9 @@ class CNNButtonControl;
 // The entry for the credits of a trade list.
 constexpr GameArchetypeID CREDITS_ARCH_ID = NO_ARCHETYPE_ID;
 
-// The selection mark of an entry is kept in EquipDesc::Cached.
-inline bool HasTradeMark(EquipDesc const* item) { return item->Cached != 0; }
-inline void SetTradeMark(EquipDesc* item, bool marked) { item->Cached = marked; }
+// The selection mark of an entry is kept in EquipDesc::Selected.
+inline bool HasTradeMark(EquipDesc const* item) { return item->Selected; }
+inline void SetTradeMark(EquipDesc* item, bool marked) { item->Selected = marked; }
 
 // base and a number that no other control of the trade window has.
 std::string UniqueTradeControlName(char const* base);

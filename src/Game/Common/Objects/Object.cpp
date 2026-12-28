@@ -106,22 +106,10 @@ namespace
 // Declared in ObjectInternal.h.
 namespace CmnCobject
 {
-
     StarSystemID GetObjectDBSystemID(IObjDB const* db)
     {
         Universe::ISystem const* const system = db->GetZoneDB();
         return system->GetID();
-    }
-
-    void CopyMatrix9(Matrix& dst, Matrix const& src)
-    {
-        unsigned row = 0;
-        for (; row < 3; ++row)
-        {
-            unsigned col = 0;
-            for (; col < 3; ++col)
-                dst.e[row][col] = src.e[row][col];
-        }
     }
 } // namespace CmnCobject
 
@@ -394,7 +382,7 @@ int CObject::Update(float dt, unsigned flags)
     {
         PhySys::CPhyCollisionStateManager* mgr = CollisionStateMgr;
         if (mgr != nullptr)
-            mgr->Update(dt);
+            mgr->Update();
     }
     return 0;
 }
@@ -512,6 +500,8 @@ void CObject::EnableControllers()
 // Retail: 0x062ad520
 void CObject::UnmakePhysical()
 {
+    // Else the controllers are not registered for the new body, and a ship cannot move after a
+    // change of system.
     DisableControllers();
     PhySys::UnMakePhysicalR(this);
 }

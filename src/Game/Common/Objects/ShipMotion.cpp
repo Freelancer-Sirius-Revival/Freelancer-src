@@ -8,6 +8,7 @@
 #include "Common/DecompExtended.h"
 #include "ObjectInternal.h"
 
+#include <algorithm>
 #include <cmath>
 
 // Settings of this file.
@@ -45,7 +46,6 @@ namespace
     constexpr float MIN_PROJECTION_DIVISOR = 0.01f;
 } // namespace
 
-// The immersion scales the drag of the zone.
 // Retail: 0x062b4540
 void CShip::CollectForceComponents(float throttleVal, ThrustEquipType thrustType,
                                      float& outThrust, float& outLinearDrag) const
@@ -181,50 +181,6 @@ float CShip::GetTimeToAccelerate(float forceOverMass, float mass, float drag,
     return (float)(-(std::log(ratio) * mass / drag));
 }
 
-// At most MAX_ESTIMATE_SECONDS.
-// Retail: 0x062b4440
-float CShip::GetDistanceTravelled(float forceOverMass, float mass, float drag,
-                                    float fromSpeed, float time) const
-{
-    if (time < 0.0f)
-        return 0.0f;
-    if (drag < MIN_ESTIMATE_DRAG)
-        return 0.0f;
-    if (fromSpeed < 0.0f)
-        fromSpeed = 0.0f;
-    if (time > MAX_ESTIMATE_SECONDS)
-        time = MAX_ESTIMATE_SECONDS;
-
-    double const terminal = (double)mass / drag * forceOverMass;
-    double const decay = std::exp(-1.0 / mass * drag * time);
-    return (float)(terminal * time + ((1.0 - decay) * ((fromSpeed - terminal) * mass)) / drag);
-}
-
-// Retail: 0x062b44f0
-float CShip::GetInitialSpeedToCoastDistance(float speed, float mass, float drag) const
-{
-    if (speed <= 0.0f)
-        return 0.0f;
-    if (drag < MIN_ESTIMATE_DRAG)
-        return 0.0f;
-    if (mass < 0.0f)
-        return 0.0f;
-    return (float)((double)speed / mass * drag);
-}
-
-// Helpers local to this file.
-namespace
-{
-    // 0 without a body.
-    Vector ShipMomentOfInertia(CShip const* ship)
-    {
-        if (ship->BodyPtr != nullptr)
-            return PhySys::GetMomentOfInertia(ship);
-        Vector zero = {0.0f, 0.0f, 0.0f};
-        return zero;
-    }
-} // namespace
-
 // Retail: 0x062b37f0
 float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
                                     ThrustEquipType thrustType) const
@@ -233,10 +189,7 @@ float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
         fromSpeed = 0.0f;
     if (toSpeed < 0.0f)
         toSpeed = 0.0f;
-    if (throttle > 1.0f)
-        throttle = 1.0f;
-    else if (throttle < -1.0f)
-        throttle = -1.0f;
+    throttle = std::clamp(throttle, -1.0f, 1.0f);
 
     if (fromSpeed == 0.0f && throttle == 0.0f)
         return 0.0f;
@@ -256,7 +209,7 @@ float CShip::GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
 float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle,
                                               float fromAngVel, float toAngVel) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
+    Vector const inertia = GetMomentOfInertia();
     Archetype::CShipArchetype const* const shipArch = Shiparch();
 
     float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle) / inertia.x;
@@ -273,7 +226,7 @@ float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle
 // Retail: 0x062b3db0
 float CShip::GetTimeToAccelerateAngularly(float throttle, float fromAngVel, float toAngVel) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
+    Vector const inertia = GetMomentOfInertia();
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const rollAccel = m_Steering.GetAxisSteeringTorque(ROLL_AXIS, throttle) / inertia.z;
     float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
@@ -289,10 +242,7 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
         return 0.0f;
     if (fromSpeed < 0.0f)
         fromSpeed = 0.0f;
-    if (throttle > 1.0f)
-        throttle = 1.0f;
-    else if (throttle < -1.0f)
-        throttle = -1.0f;
+    throttle = std::clamp(throttle, -1.0f, 1.0f);
 
     float const mass = GetMass();
     if (mass <= MIN_ESTIMATE_MASS)
@@ -302,7 +252,6 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
     float drag = 0.0f;
     CollectForceComponents(throttle, thrustType, force, drag);
 
-    // Rounds differently from the private overload.
     float const accel = force / mass;
     if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
@@ -314,10 +263,9 @@ float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
 }
 
 // Retail: 0x062b3aa0
-float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
+float CShip::GetInitialSpeedToCoastDistance(float distance, bool stop) const
 {
-    // Rounds differently from the private overload.
-    if (speed <= 0.0f)
+    if (distance <= 0.0f)
         return 0.0f;
 
     float const mass = GetMass();
@@ -330,16 +278,13 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
 
     if (drag < MIN_ESTIMATE_DRAG)
         return 0.0f;
-    return (float)((double)drag / mass * speed);
+    return (float)((double)drag / mass * distance);
 }
 
 // Retail: 0x062b3c30
 float CShip::GetSpeed(float throttleVal, ThrustEquipType thrustType) const
 {
-    if (throttleVal > 1.0f)
-        throttleVal = 1.0f;
-    else if (throttleVal < -1.0f)
-        throttleVal = -1.0f;
+    throttleVal = std::clamp(throttleVal, -1.0f, 1.0f);
 
     if (GetMass() <= MIN_ESTIMATE_MASS)
         return 0.0f;
@@ -376,7 +321,7 @@ float CShip::GetProjectedThrottle(float speed, ThrustEquipType thrustType) const
 // Retail: 0x062b40e0
 float CShip::GetProjectedAxisThrottleXY(float speed) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
+    Vector const inertia = GetMomentOfInertia();
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, 1.0f) / inertia.x;
     double const yawAccel = (double)(m_Steering.GetAxisSteeringTorque(YAW_AXIS, 1.0f)) / inertia.y;
@@ -391,7 +336,7 @@ float CShip::GetProjectedAxisThrottleXY(float speed) const
 // Retail: 0x062b41b0
 float CShip::GetProjectedAxisThrottleZ(float speed) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
+    Vector const inertia = GetMomentOfInertia();
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     double const rollAccel = (double)(m_Steering.GetAxisSteeringTorque(ROLL_AXIS, 1.0f)) / inertia.z;
     float const drag = m_AngularDragFactor * shipArch->AngularDragZ;
@@ -425,7 +370,7 @@ float CShip::GetAngularSpeedZ(float rollThrottle) const
 float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
                                             float fromAngVel, float time) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
+    Vector const inertia = GetMomentOfInertia();
     Archetype::CShipArchetype const* const shipArch = Shiparch();
 
     float const pitchAccel = m_Steering.GetAxisSteeringTorque(PITCH_AXIS, pitchThrottle) / inertia.x;
@@ -451,7 +396,7 @@ float CShip::GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
 // Retail: 0x062b3fb0
 float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float time) const
 {
-    Vector const inertia = ShipMomentOfInertia(this);
+    Vector const inertia = GetMomentOfInertia();
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const rollAccel = m_Steering.GetAxisSteeringTorque(ROLL_AXIS, throttle) / inertia.z;
     float const drag = m_AngularDragFactor * shipArch->AngularDragZ;

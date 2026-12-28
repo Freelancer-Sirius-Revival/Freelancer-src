@@ -223,7 +223,7 @@ public:
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
-    int PlayShipVoice(int notice) override;
+    int PlayShipVoice(ShipVoiceNotice notice) override;
     int LaunchComplete(WorldObjectID baseObjID) override;
     int JumpInComplete(StarSystemID systemID) override;
 
@@ -750,7 +750,7 @@ protected:
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    void* m_Phantom;
+    PhySys::CPhantom* m_Phantom;
     unsigned int m_IntruderCount;
     bool m_Seeking;                  // a target is in range
     Vector m_Target;
@@ -797,7 +797,7 @@ protected:
     void Seek(Vector const& targetPos, Vector const& targetVel);
 
 private:
-    void* m_Phantom;
+    PhySys::CPhantom* m_Phantom;
     bool m_Triggered;              // something has entered the volume
     WorldObjectID m_TriggerObjID;  // 0 for an object without an id
     unsigned int m_LastSeekStep;   // the physics step of the last Seek
@@ -877,7 +877,7 @@ public:
     void Arm(float detectRadius, StarSystemID systemID);
 
 private:
-    void* m_Phantom;
+    PhySys::CPhantom* m_Phantom;
     unsigned int m_IntruderCount;
     Vector m_Direction;                             // from the mine to the last ship that has entered
     Archetype::Explosion const* m_Explosion;

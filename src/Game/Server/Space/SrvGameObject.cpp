@@ -549,7 +549,7 @@ int CSrvGameObject::GetFormationFollowerCount() const { return 0; }
 int CSrvGameObject::ToggleThrusters(bool, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef350
-int CSrvGameObject::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::PlayShipVoice(ShipVoiceNotice) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef360
 int CSrvGameObject::RequestEvent(RequestEventType, WorldObjectID const*, WorldObjectID const*, bool, CRequestCB*)

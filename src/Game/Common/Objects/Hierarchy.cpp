@@ -41,20 +41,7 @@ int __cdecl Hierarchy::GetDepth(long parentInst, long childInst)
 // Retail: 0x0630e710
 bool __cdecl IsDescendant(long parentInst, long childInst)
 {
-    int depth = 0;
-    while (true)
-    {
-        if (childInst == INVALID_INSTANCE_INDEX)
-        {
-            depth = -1;
-            break;
-        }
-        if (childInst == parentInst)
-            break;
-        ++depth;
-        childInst = DALib::g_Engine->GetInstanceParent(childInst);
-    }
-    return depth != -1;
+    return Hierarchy::GetDepth(parentInst, childInst) != -1;
 }
 
 // In world space.
@@ -209,17 +196,10 @@ COMMON_API long __cdecl GetRoot(long inst)
 // Retail: 0x0630e660
 COMMON_API CObject* __cdecl GetRoot(CObject const* obj)
 {
-    long inst = obj->GetIndex();
+    long const inst = obj->GetIndex();
     if (inst == INVALID_INSTANCE_INDEX)
         return const_cast<CObject*>(obj);
-
-    long parentInst;
-    do
-    {
-        parentInst = inst;
-        inst = DALib::g_Engine->GetInstanceParent(parentInst);
-    } while (inst != INVALID_INSTANCE_INDEX);
-    return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(parentInst));
+    return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(GetRoot(inst)));
 }
 
 // From world space into the space of inst.
@@ -233,13 +213,9 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
     Transform const* const instXform =
         DALib::g_Engine->GetInstanceTransform(inst);
 
-    Vector const rotated = InverseRotateVector(instXform->rotation, instXform->translation);
-    Matrix const& r = instXform->rotation;
     Transform inverse;
-    inverse.rotation = Matrix(r.e[0][0], r.e[1][0], r.e[2][0],
-                              r.e[0][1], r.e[1][1], r.e[2][1],
-                              r.e[0][2], r.e[1][2], r.e[2][2]);
-    inverse.translation = -rotated;
+    inverse.rotation = Transpose(instXform->rotation);
+    inverse.translation = -InverseRotateVector(instXform->rotation, instXform->translation);
 
     Transform const local = MultiplyTransforms(inverse, world);
     info.Position = local.translation;
@@ -295,14 +271,14 @@ namespace
     }
 } // namespace
 
-// instance is an archetype index. The frame is in the space of the part that has the hardpoint.
+// The frame is in the space of the part that has the hardpoint.
 // Retail: 0x0630eda0
-bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
+bool __cdecl HardpointPositionLocal(ArchetypeIndex archetype, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
-    if (DALib::g_Engine->IsCompoundArchetype(instance))
+    if (DALib::g_Engine->IsCompoundArchetype(archetype))
     {
         std::vector<ArchetypeIndex> children;
-        DALib::g_Engine->EnumerateArchetypeChildren(instance, &AppendArchetypeChild, &children);
+        DALib::g_Engine->EnumerateArchetypeChildren(archetype, &AppendArchetypeChild, &children);
         for (ArchetypeIndex child : children)
         {
             if (HardpointPositionLocal(child, hpName, outPos, outOrient))
@@ -313,7 +289,7 @@ bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* o
 
     NameKey const key = MakeNameKey(hpName);
     HardpointInfo info;
-    if (!DALib::g_Hardpoint->GetHardpoint(instance, &key, &info))
+    if (!DALib::g_Hardpoint->GetHardpoint(archetype, &key, &info))
         return false;
     if (outPos != nullptr)
         *outPos = info.Position;
@@ -357,12 +333,6 @@ namespace
                 return true;
         }
     }
-
-    Transform const* EngineGetTransform(long handle)
-    {
-        IEngine const* const engine = DALib::g_Engine;
-        return engine->GetInstanceTransform(handle);
-    }
 } // namespace
 
 // Retail: 0x0630e940
@@ -387,41 +357,18 @@ bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
 {
     if (!FindHardpointCore(handle, name, &outHandle, &outInfo))
         return false;
-    if (outHandle == handle)
-        return true;
-
-    Transform local;
-    local.rotation = outInfo.Orient;
-    local.translation = outInfo.Position;
-
-    Transform const* const found = EngineGetTransform(outHandle);
-    Transform const world = MultiplyTransforms(*found, local);
-    outInfo.Position = world.translation;
-    outInfo.Orient = world.rotation;
-    local = world;
-
-    Transform const* const space = EngineGetTransform(handle);
-    Vector const rotated = InverseRotateVector(space->rotation, space->translation);
-    Vector negRotated;
-    Vec3Assign(&negRotated, -rotated.x, -rotated.y, -rotated.z);
-    Matrix const& r = space->rotation;
-    Matrix const transposed(r.e[0][0], r.e[1][0], r.e[2][0],
-                            r.e[0][1], r.e[1][1], r.e[2][1],
-                            r.e[0][2], r.e[1][2], r.e[2][2]);
-    Transform inverse;
-    inverse.rotation = transposed;
-    inverse.translation = negRotated;
-
-    Transform const result = MultiplyTransforms(inverse, local);
-    outInfo.Position = result.translation;
-    outInfo.Orient = result.rotation;
+    if (outHandle != handle)
+    {
+        HardpointToWorld(outHandle, outInfo);
+        HardpointToObject(handle, outInfo);
+    }
     return true;
 }
 
 // Retail: 0x0630eba0
 void __cdecl HardpointToWorld(long handle, HardpointInfo& info)
 {
-    Transform const* const parent = EngineGetTransform(handle);
+    Transform const* const parent = DALib::g_Engine->GetInstanceTransform(handle);
 
     Transform local;
     local.rotation = info.Orient;

@@ -2,36 +2,9 @@
 //
 // Retail: Common.dll, class CEThruster.
 
-#include "Common/Equip.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "DALib/DALib.h"
-#include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
+#include "Common/UtilityEquip.h"
+#include "Common/Ship.h"
 #include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
 
 // Retail: 0x0629d120
 CEThruster::CEThruster(CEqObj* ownerObj, unsigned short equipID, Archetype::CThrusterArchetype const* archObj,
@@ -124,18 +97,6 @@ bool CEThruster::EnableController()
 bool CEThruster::DisableController()
 {
     return CPhysControllerEquip::DisableController();
-}
-
-CEThruster* __cdecl CEThruster::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_THRUSTER)
-        return nullptr;
-    return static_cast<CEThruster*>(equip);
-}
-
-CEThruster const* __cdecl CEThruster::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
 }
 
 Archetype::CThrusterArchetype const* CEThruster::ThrusterArch() const

@@ -78,7 +78,7 @@ public:
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                      bool midLane, float spawnOffset) override;
     int StopTradelane() override;
-    int PlayShipVoice(int notice) override;
+    int PlayShipVoice(ShipVoiceNotice notice) override;
     int LaunchComplete(WorldObjectID baseObjID) override;
     int JumpInComplete(StarSystemID systemID) override;
 

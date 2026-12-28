@@ -337,7 +337,7 @@ std::string ChatText(const void* data, unsigned long size) {
     std::wstring text;
     for (const auto& entry : list.GetNodes()) {
         const CRDLNode& node = *entry;
-        if (const CTextNode* const textNode = node.operator const CTextNode*()) {
+        if (const CTextNode* const textNode = dynamic_cast<const CTextNode*>(&node)) {
             text += textNode->GetText();
         }
     }

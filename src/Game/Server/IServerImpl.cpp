@@ -439,11 +439,12 @@ void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int 
                                                                      /*mission*/false, /*notify*/true);
     AntiCheat::OnAddItem(archID, equipID != 0 ? count : 0, sessionID);
 }
-// The client has removed the item already, so it is not told. A sale is paid before.
+// The client has removed the item already, so it is not told. A sale is paid before. A negative count
+// other than REMOVE_WHOLE_STACK would add units.
 // Retail: 0x06d174e0
 void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID)) return;
+    if (!CanChangeShip(sessionID) || count < REMOVE_WHOLE_STACK) return;
     AntiCheat::OnRemoveItem(equipID, count, sessionID);
     g_Players[sessionID].RemoveEquipment(equipID, count, /*notify*/false);
 }

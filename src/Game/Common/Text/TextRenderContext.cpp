@@ -246,8 +246,6 @@ namespace
     const double FONT_REFERENCE_HEIGHT = 768.0;
     const double IMAGE_REFERENCE_HEIGHT = 600.0;
 
-    const DWORD NT4_MAJOR_VERSION = 4;
-
     const COLORREF DROP_SHADOW_COLOR = 0x0A0A0A;
 
     const int CLIP_RGN_NONE = 0;
@@ -339,11 +337,15 @@ double CmnText::ScaleImageLength(int length)
 namespace
 {
     bool s_RichTextInitialised = false;
-    bool s_RichTextOsAboveNt4 = false;
 } // namespace
 
 // Retail: 0x063277d0
 CDeviceTRC::WinFont::~WinFont()
+{
+    Release();
+}
+
+void CDeviceTRC::WinFont::Release()
 {
     if (FontHandle != nullptr)
     {
@@ -374,14 +376,7 @@ namespace
     void ReleaseAllRichTextFonts(CDeviceTRC::WinFont* fonts)
     {
         for (int index = 0; index < MAX_FONT_INDICES * SUB_ENTRIES_PER_FONT; ++index)
-        {
-            CDeviceTRC::WinFont& entry = fonts[index];
-            if (entry.FontHandle != nullptr)
-            {
-                DeleteObject(entry.FontHandle);
-                entry.FontHandle = nullptr;
-            }
-        }
+            fonts[index].Release();
     }
 
     void RebuildRichTextStyleFonts(CDeviceTRC::WinFont* styleFonts,
@@ -398,12 +393,7 @@ namespace
 
             CDeviceTRC::WinFont& entry = styleFonts[sub];
             entry.BuildRichTextLogFont(desc);
-
-            if (entry.FontHandle != nullptr)
-            {
-                DeleteObject(entry.FontHandle);
-                entry.FontHandle = nullptr;
-            }
+            entry.Release();
 
             entry.LogFont.lfHeight = (LONG)((double)entry.UnscaledSize * (double)scale);
 
@@ -452,22 +442,6 @@ bool __cdecl InitializeRichText(int screenHeight)
     CDeviceTRC::s_DropShadowX = (int)((double)s_RichTextFontScale + (double)s_RichTextFontScale);
     CDeviceTRC::s_DropShadowY = CDeviceTRC::s_DropShadowX;
 
-    // Windows can report a wrong version here. Only NT 4 and older are treated differently.
-    OSVERSIONINFOA version;
-    memset(&version, 0, sizeof(version));
-    version.dwOSVersionInfoSize = sizeof(version);
-#pragma warning(push)
-#pragma warning(disable : 4996)
-    if (GetVersionExA(&version) != 0)
-    {
-        s_RichTextOsAboveNt4 = version.dwMajorVersion > NT4_MAJOR_VERSION;
-    }
-    else
-    {
-        s_RichTextOsAboveNt4 = false;
-    }
-#pragma warning(pop)
-
     s_RichTextInitialised = true;
     return true;
 }
@@ -478,15 +452,6 @@ void __cdecl ReinitializeRichTextFonts()
     for (int styleIndex = 0; styleIndex < MAX_FONT_INDICES; ++styleIndex)
     {
         CDeviceTRC::WinFont* const styleFonts = &CDeviceTRC::s_Font[styleIndex * SUB_ENTRIES_PER_FONT];
-        for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; ++sub)
-        {
-            if (styleFonts[sub].FontHandle != nullptr)
-            {
-                DeleteObject(styleFonts[sub].FontHandle);
-                styleFonts[sub].FontHandle = nullptr;
-            }
-        }
-
         StandardFontStyle const& style = s_StandardFonts[styleIndex];
         CTextRenderContext::FontDesc base = {};
         base.Name = style.Name;
@@ -541,30 +506,26 @@ void __cdecl CDeviceTRC::SetDropShadowOffset(int x, int y)
 // Retail: 0x06327fd0
 void __cdecl CDeviceTRC::ReleaseFont(int index)
 {
-    for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; sub++)
-    {
-        WinFont* entry = &s_Font[index * SUB_ENTRIES_PER_FONT + sub];
-        if (entry->FontHandle != nullptr)
-        {
-            DeleteObject(entry->FontHandle);
-            entry->FontHandle = nullptr;
-        }
-    }
+    for (int sub = 0; sub < SUB_ENTRIES_PER_FONT; ++sub)
+        s_Font[index * SUB_ENTRIES_PER_FONT + sub].Release();
+}
+
+CDeviceTRC::WinFont const& CDeviceTRC::CurrentFont() const
+{
+    return s_Font[(unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE)];
 }
 
 // Retail: 0x06328010
 int CDeviceTRC::GetCellWidth() const
 {
     // The largest character, not the average one.
-    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE);
-    return s_Font[combined].Metrics.tmMaxCharWidth;
+    return CurrentFont().Metrics.tmMaxCharWidth;
 }
 
 // Retail: 0x06328020
 int CDeviceTRC::GetCellHeight() const
 {
-    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE);
-    return s_Font[combined].Metrics.tmHeight;
+    return CurrentFont().Metrics.tmHeight;
 }
 
 // Without a text the width and height stay as they are.
@@ -583,7 +544,7 @@ void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int le
     }
 
     HDC const dc = m_MHdc;
-    const WinFont& entry = s_Font[(unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE)];
+    const WinFont& entry = CurrentFont();
     HGDIOBJ const oldFont = SelectObject(dc, entry.FontHandle);
     SIZE textSize;
     if (GetTextExtentPoint32W(m_MHdc, text, len, &textSize))
@@ -604,9 +565,8 @@ void CDeviceTRC::GetTextVisualSize(const wchar_t* text, VisualSize& size, int le
 // Retail: 0x063280f0
 void CDeviceTRC::GetFontMetrics(int& ascent, int& descent) const
 {
-    unsigned char const combined = (unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE);
-    ascent = s_Font[combined].Metrics.tmAscent;
-    descent = s_Font[combined].Metrics.tmDescent;
+    ascent = CurrentFont().Metrics.tmAscent;
+    descent = CurrentFont().Metrics.tmDescent;
 }
 
 // Sets only fitCount.
@@ -621,42 +581,15 @@ void CDeviceTRC::GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
     }
 
     HDC const dc = m_MHdc;
-    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE)].FontHandle);
+    HGDIOBJ const oldFont = SelectObject(dc, CurrentFont().FontHandle);
     if (len == TEXT_TO_TERMINATOR)
     {
         len = (int)wcslen(text);
     }
 
-    if (s_RichTextOsAboveNt4)
-    {
-        SIZE extent;
-        if (GetTextExtentExPointW(m_MHdc, text, len, maxWidth, &fitCount, nullptr, &extent) == 0)
-        {
-            fitCount = 0;
-        }
-    }
-    else
-    {
-        // NT 4 and older. A character that ends exactly at maxWidth does not fit.
+    SIZE extent;
+    if (GetTextExtentExPointW(m_MHdc, text, len, maxWidth, &fitCount, nullptr, &extent) == 0)
         fitCount = 0;
-        int totalWidth = 0;
-        int remaining = len;
-        const wchar_t* cur = text;
-        while (remaining != 0)
-        {
-            int charWidth = 0;
-            GetCharWidthW(m_MHdc, *cur, *cur, &charWidth);
-            const int newTotal = totalWidth + charWidth;
-            if (newTotal >= maxWidth)
-            {
-                break;
-            }
-            ++fitCount;
-            ++cur;
-            --remaining;
-            totalWidth = newTotal;
-        }
-    }
 
     SelectObject(dc, oldFont);
 }
@@ -671,7 +604,7 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
     }
 
     HDC const dc = m_MHdc;
-    HGDIOBJ const oldFont = SelectObject(dc, s_Font[(unsigned char)(m_CurrentAttrs.Packed & TEXT_ATTR_FONT_BYTE)].FontHandle);
+    HGDIOBJ const oldFont = SelectObject(dc, CurrentFont().FontHandle);
     if (len == TEXT_TO_TERMINATOR)
     {
         len = (int)wcslen(text);

@@ -47,8 +47,6 @@ namespace
     constexpr double MIN_ACCUMULATED_STEP = 0.0051;
     // In seconds. A shorter rest is dropped.
     constexpr float MIN_REMAINDER_STEP = 1.0e-5f;
-    // In metres. The ray of a projectile is longer by this, half of it in front of the start.
-    constexpr float BULLET_LENGTH_FUDGE = 0.0f;
 } // namespace
 
 // Variables and helpers local to this file.
@@ -292,8 +290,6 @@ void CPhysicalSystem::Release()
 // Retail: 0x0628ca80
 void CPhysicalSystem::Update(float dt)
 {
-    timeGetTime();
-
     Collisions.clear();
 
     if (SinglePlayer())
@@ -340,24 +336,7 @@ void CPhysicalSystem::SimulateStep(float dt)
 // Retail: 0x0628ccf0
 void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, float length)
 {
-    Vector const& source = (beam->GetMoved() != 0) ? beam->GetStoredLastPos() : beam->GetPosition();
-    Vector start = source;
-
-    if ((double)BULLET_LENGTH_FUDGE * 0.5f < length)
-    {
-        length = (float)((double)BULLET_LENGTH_FUDGE + length);
-        Vector scaled;
-        scaled.x = (float)((double)BULLET_LENGTH_FUDGE * direction.x);
-        scaled.y = (float)((double)BULLET_LENGTH_FUDGE * direction.y);
-        scaled.z = (float)((double)BULLET_LENGTH_FUDGE * direction.z);
-        Vector half;
-        half.x = (float)(0.5 * scaled.x);
-        half.y = (float)(0.5 * scaled.y);
-        half.z = (float)(0.5 * scaled.z);
-        start.x = (float)((double)start.x - half.x);
-        start.y = (float)((double)start.y - half.y);
-        start.z = (float)((double)start.z - half.z);
-    }
+    Vector const start = beam->GetMoved() ? beam->GetStoredLastPos() : beam->GetPosition();
 
     IVP_Ray_Solver_Template rayTemplate;
     rayTemplate.ray_start_point.set(start.x, start.y, start.z);

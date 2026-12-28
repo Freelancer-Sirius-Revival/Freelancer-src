@@ -394,28 +394,7 @@ namespace
 CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 {
     CSolar::CreateParms parms;
-    parms.DockingBaseID = NO_BASE_ID;
     parms.VibeID = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
-        parms.SpaceCostume.AccessoryIDs[index] = 0;
-    parms.SpaceCostume.AccessoryCount = 0;
-    parms.VoiceID = NO_VOICE_ID;
-    parms.NicknameSrc.ID = 0;
-    parms.VisitValue = 0;
-    parms.ParentNicknameID = 0;
-    parms.Destructible = 0;
-    parms.Dynamic = 0;
-    parms.DestSystem = NO_SYSTEM_ID;
-    parms.DestGateID = NO_OBJECT_ID;
-    parms.PrevRing = NO_OBJECT_ID;
-    parms.NextRing = NO_OBJECT_ID;
-    parms.TradelaneSpaceNameID = 0;
-    parms.AtmosphereRange = 0.0f;
-    parms.DockWithBaseID = NO_BASE_ID;
 
     Archetype::CSolarArchetype* arch;
     CSolar::ReadObj(reader, arch, parms);
@@ -490,7 +469,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.ArchGroupDescs = req.CollisionGroups;
 
     parms.NicknameSrc = req.NicknameSrc;
-    parms.Destructible = 1;
+    parms.Destructible = true;
     parms.Dynamic = req.Dynamic;
     cs->Init(parms);
 

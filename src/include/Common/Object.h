@@ -143,7 +143,6 @@ struct COMMON_API CObject : public CEngineObject
 protected:
     explicit CObject(Class objectClass = CLASS_OBJECT);
 
-public:
 protected:
     // Objects are deleted by Release.
     virtual ~CObject();
@@ -243,14 +242,12 @@ public:
     // A PhySys::AnimTechnique (retail: anim_technique): how an animation moves the body.
     int PhysicsControlMode;
     // The phantoms attached to this object.
-    std::list<void*> Phantoms;
+    std::list<PhySys::CPhantom*> Phantoms;
     // Owned.
     PhySys::CPhyCollisionStateManager* CollisionStateMgr;
     Archetype::CRootArchetype* Archetype;
     std::list<CBase*> Advisors;
     unsigned RefCount;
-private:
-
 };
 
 // True if object has all bits of objectClass. It must not be null.

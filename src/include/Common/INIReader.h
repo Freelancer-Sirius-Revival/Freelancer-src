@@ -83,9 +83,9 @@ struct COMMON_API FileMap
     // Moves the read position. bytes is reduced to what is left of the file.
     void* RequestPointer(unsigned int& bytes);  // retail: request_pointer
     unsigned int Read(void* dest, unsigned int bytes);  // retail: read
-    bool ReadPtr(BINI_Header*& out);  // retail: read_ptr
-    bool ReadPtr(BINI_Block*& out);  // retail: read_ptr
-    bool ReadPtr(BINI_Value*& out);  // retail: read_ptr
+    bool ReadPtr(BINI_Header const*& out);  // retail: read_ptr
+    bool ReadPtr(BINI_Block const*& out);  // retail: read_ptr
+    bool ReadPtr(BINI_Value const*& out);  // retail: read_ptr
     // Moves the view and the handles to other, which must be closed.
     void HandoffTo(FileMap& other);  // retail: handoff_to
 
@@ -105,6 +105,8 @@ protected:
 // One line of text with a read position.
 struct COMMON_API LineParser32
 {
+    static constexpr unsigned int MAX_CHARS = 0x3ff;
+
     LineParser32();
 
     void Clear();  // retail: clear
@@ -120,15 +122,8 @@ struct COMMON_API LineParser32
     unsigned int ReadTerminator(char* dest, char term);  // retail: read_terminator
     unsigned int ReadTerminator2(char* dest, char termA, char termB);  // retail: read_terminator2
 
-    bool HasMore() const { return m_Position < m_Length; }
-    // Only valid while HasMore is true.
-    char PeekChar() const { return m_Buffer[m_Position]; }
-    void Advance() { m_Position += 1; }
-
-    friend struct TextFile32;
-
 private:
-    char m_Buffer[0x400];
+    char m_Buffer[MAX_CHARS + 1];
     unsigned int m_Length;
     unsigned int m_Position;
 };
@@ -223,7 +218,6 @@ public:
     COMMON_API char const* GetHeaderPtr() const;  // retail: get_header_ptr
     COMMON_API char const* GetNamePtr() const;  // retail: get_name_ptr
     COMMON_API char const* GetFileName() const;  // retail: get_file_name
-    COMMON_API char const* GetName() const;  // retail: get_name
     COMMON_API char const* GetLinePtr();  // retail: get_line_ptr
 
     COMMON_API unsigned int GetNumParameters() const;  // retail: get_num_parameters
@@ -235,9 +229,7 @@ public:
     // All parameters as one text, separated by ", " in a BINI file.
     COMMON_API char const* GetValueString();  // retail: get_value_string
     COMMON_API wchar_t const* GetValueWstring();  // retail: get_value_wstring
-    COMMON_API char const* GetValuePtr();  // retail: get_value_ptr
-    COMMON_API char const* GetIndexedValue(unsigned int index);  // retail: get_indexed_value
-    COMMON_API bool GetBool(unsigned int index) const;  // retail: get_bool
+    // As GetValueFloat.
     COMMON_API double ValueNum(unsigned int index);  // retail: value_num
     // Three values in a row, starting with the one at first.
     COMMON_API Vector GetVector(unsigned int first = 0);  // retail: get_vector
@@ -264,10 +256,9 @@ private:
     // A BINI file with the current section, value and parameters.
     struct BiniFile : public FileMap
     {
-        bool Init();
+        void Init(BINI_Header const& header);
         char const* FormatParam(unsigned int index);
-        void ReportMissingParam(unsigned int index) const;
-        BiniParam const* ParamAt(unsigned int index) const;
+        BiniParam const* FindParam(unsigned int index) const;
         char const* String(unsigned int offset) const;
         char const* JoinParams();                           // separated by ", "
         char const* SectionNickname() const;                // empty without one
@@ -288,7 +279,6 @@ private:
     bool ReadTextValue();
     bool ReadBiniHeader();
     bool ReadBiniValue();
-    double ValueAsNumber(unsigned int index);
     void CheckLastName();
     void WarnUnknownName(char const* key);
 

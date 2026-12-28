@@ -2,38 +2,17 @@
 //
 // Retail: Common.dll, Common\CEShield.cpp.
 
-#include "Common/Equip.h"
 #include "Common/EShield.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/WeaponModDB.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
+#include "Common/EqObj.h"
+#include "Common/PhyArch.h"
 #include "Common/PhySys.h"
-#include "Common/Spatial.h"
 #include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "DALib/DALib.h"
+#include "Common/WeaponModDB.h"
 #include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
+#include "DALib/DALib.h"
+#include "Decomp/TextBuffer.h"
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 // Constants local to this file.
 namespace
@@ -78,7 +57,7 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
     if (IsFunctioning())
     {
         bool recharging = m_LinkedShield->GetRelativeHealth() < 1.0f;
-        Archetype::CShieldGeneratorArchetype const* genArch = static_cast<Archetype::CShieldGeneratorArchetype const*>(m_Arch);
+        Archetype::CShieldGeneratorArchetype const* genArch = ShieldGenArch();
         double draw = (double)realDt * genArch->ConstantPowerDraw;
         if (recharging)
             draw += (double)realDt * genArch->RebuildPowerDraw;
@@ -129,18 +108,6 @@ void CEShieldGenerator::UnLinkShield()
         m_LinkedShield->RemGen(this);
         m_LinkedShield = nullptr;
     }
-}
-
-CEShieldGenerator* __cdecl CEShieldGenerator::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_SHIELD_GEN)
-        return nullptr;
-    return static_cast<CEShieldGenerator*>(equip);
-}
-
-CEShieldGenerator const* __cdecl CEShieldGenerator::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x0629bd70
@@ -390,11 +357,7 @@ void CEShieldIntruderChecker::Attach(CEShield const* shield)
     parms.Position = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(parms.Orientation);
     char const* group = PhySys::GetCollisionGroup(body);
-    unsigned byte = 0;
-    do
-    {
-        parms.Name[byte] = group[byte];
-    } while (group[byte++] != '\0');
+    CopyToBuffer(parms.Name, group);
     parms.SystemID = body->PhysicsSystemID;
     shield->GetConnectionPosition(&parms.Position, &parms.Orientation);
     parms.Listener = this;
@@ -425,23 +388,28 @@ void CEShield::ShieldBatteryBoost(float amount)
     }
 }
 
+void CEShield::AddGenLimits(Archetype::CShieldGeneratorArchetype* genArch)
+{
+    if (m_DominantGenArch == nullptr || m_DominantGenArch->Toughness < genArch->Toughness)
+        m_DominantGenArch = genArch;
+    if (m_OfflineRebuildTime < genArch->OfflineRebuildTime)
+        m_OfflineRebuildTime = genArch->OfflineRebuildTime;
+    m_MaxHitPoints = genArch->MaxCapacity + m_MaxHitPoints;
+}
+
 // The longest rebuild time and the average threshold count.
 // Retail: 0x0629c5e0
 void CEShield::AddGen(CEShieldGenerator* gen)
 {
     Archetype::CShieldGeneratorArchetype* genArch = static_cast<Archetype::CShieldGeneratorArchetype*>(gen->GetArch());
 
-    if (m_DominantGenArch == nullptr || m_DominantGenArch->Toughness < genArch->Toughness)
-        m_DominantGenArch = genArch;
+    AddGenLimits(genArch);
 
     // The average is rounded to float once.
     int const existingCount = (int)m_Gens.size();
     m_OfflineThreshold = (float)(((double)existingCount * (double)m_OfflineThreshold +
                                 (double)genArch->OfflineThreshold) /
                                (double)(existingCount + 1));
-    if (m_OfflineRebuildTime < genArch->OfflineRebuildTime)
-        m_OfflineRebuildTime = genArch->OfflineRebuildTime;
-    m_MaxHitPoints = genArch->MaxCapacity + m_MaxHitPoints;
 
     SetHitPoints(GetHitPoints() + genArch->MaxCapacity);
 
@@ -471,12 +439,8 @@ void CEShield::RemGen(CEShieldGenerator const* gen)
         }
 
         Archetype::CShieldGeneratorArchetype* remArch = static_cast<Archetype::CShieldGeneratorArchetype*>((*it)->GetArch());
-        if (m_DominantGenArch == nullptr || m_DominantGenArch->Toughness < remArch->Toughness)
-            m_DominantGenArch = remArch;
+        AddGenLimits(remArch);
         m_OfflineThreshold = remArch->OfflineThreshold + m_OfflineThreshold;  // a sum so far
-        if (m_OfflineRebuildTime < remArch->OfflineRebuildTime)
-            m_OfflineRebuildTime = remArch->OfflineRebuildTime;
-        m_MaxHitPoints = remArch->MaxCapacity + m_MaxHitPoints;
         ++it;
     }
 
@@ -493,18 +457,6 @@ void CEShield::RemGen(CEShieldGenerator const* gen)
         SetHitPoints(0.0f);
 
     Update(0.0f, 0);
-}
-
-CEShield* __cdecl CEShield::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_SHIELD)
-        return nullptr;
-    return static_cast<CEShield*>(equip);
-}
-
-CEShield const* __cdecl CEShield::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x0629ba20

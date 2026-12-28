@@ -27,6 +27,7 @@
 #include "Common/Equip.h"
 #include "Common/ELauncher.h"
 #include "Common/EquipmentArchetype.h"
+#include <algorithm>
 #include <climits>
 #include <cmath>
 #include <cstdarg>
@@ -556,8 +557,8 @@ namespace
 
     // What a sale pays. A stackable item gets its full price. For any other item the server does
     // not know whether the client counts it as used, so it pays the claim, up to the higher of
-    // the two prices. When the removed item does not fit the sale, or the price is unknown, it
-    // logs that and pays the claim.
+    // the two prices. It pays only for units that the player has. When the removed item does not fit
+    // the sale, or the price is unknown, it logs that and pays the claim.
     int SaleAmount(PlayerData const& player, PendingSale const& sale, unsigned short equipID, int count,
                    GameClientID sessionID)
     {
@@ -574,6 +575,7 @@ namespace
         if (!ContainedUnitPrice(player, sale.BaseID, sale.GoodID, price))
             return sale.Claim;
 
+        count = std::min<int>(count, item->Count);
         double const full = (double)(float)price * (double)count;
         double const usedUnit = (double)(float)price * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
         double const used = (double)count * usedUnit;

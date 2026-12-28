@@ -29,6 +29,8 @@ CAsteroid::~CAsteroid()
 // Retail: 0x062a28f0
 void CAsteroid::Init(CreateParms const& parms)
 {
+    // InitPhysics, which CSimple::Init calls, needs it.
+    m_SystemID = parms.SystemID;
     CSimple::Init(parms);
     m_AsteroidID = parms.AsteroidID;
     m_CubeID = parms.CubeID;
@@ -60,8 +62,7 @@ int CAsteroid::Update(float dt, unsigned flags)
 // Retail: 0x063623d0
 Vector CAsteroid::GetVelocity() const
 {
-    Vector zero = {0.0f, 0.0f, 0.0f};
-    return zero;
+    return {0.0f, 0.0f, 0.0f};
 }
 
 // Retail: 0x06262d50
@@ -92,12 +93,6 @@ bool CAsteroid::IsInstantKill() const
 CmnAsteroid::AsteroidField const* CAsteroid::GetOwnerField() const
 {
     return m_OwnerField;
-}
-
-// Retail: 0x0629d4d0
-void CAsteroid::SetSystem(StarSystemID systemID)
-{
-    m_SystemID = systemID;
 }
 
 // Retail: 0x062a29f0

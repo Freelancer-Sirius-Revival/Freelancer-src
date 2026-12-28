@@ -14,23 +14,12 @@
 #include "WeightedVector.h"
 #include "FixedString.h"
 #include "Archetype.h"
+#include "Spatial.h"
 
 #include <list>
 
 namespace Geometry { struct Sphere; struct Frustum; }
 namespace CmnAsteroid { struct LootableZoneEntry; }
-#include "Spatial.h"
-
-namespace Archetype
-{
-    struct CAsteroidArchetype;
-    struct CEquipmentArchetype;
-    struct Explosion;
-    struct MotorData;
-    struct CRootArchetype;
-    struct CShipArchetype;
-    struct CSolarArchetype;
-}
 
 // What the player knows of an object or zone. The initial value comes from the visit key, the rest
 // from what the player discovers. Some bits mean different things for a base and for a zone.
@@ -230,7 +219,6 @@ namespace Universe
         ZONE_SHAPE_MESH = 6,
     };
 
-    // A zone of a star system. The destructor is not virtual: delete it as a CZone.
     struct IZoneImmersion
     {
         // How deep a point is in the zone: 0 outside, 1 inside, and between them in the outer part
@@ -243,6 +231,7 @@ namespace Universe
     constexpr int ZONE_PHYSICAL_EFFECT_NOT_CACHED = -1;
     constexpr float ZONE_RADIUS_NOT_CACHED = -1.0f;
 
+    // A zone of a star system. The destructor is not virtual: delete it as a CZone.
     struct IZone : IZoneImmersion
     {
         virtual SpaceZoneID GetID() const = 0;
@@ -294,15 +283,6 @@ namespace Universe
         virtual void SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry) = 0;
         virtual void SetVisit(unsigned char newVisit) = 0;      // VISIT_ZONE is always set
 
-        SpaceZoneID GetNicknameID() const { return m_NicknameID; }
-        Matrix const& GetOrientationMatrix() const { return m_Transform.rotation; }
-        Vector const& GetPosition() const { return m_Transform.translation; }
-        unsigned GetShapeType() const { return m_Shape; }
-        unsigned GetPropertyFlags() const { return m_PropertyFlags; }
-        Vector const& GetDimensions() const { return m_Size; }
-        WeightedVector<ReputationGroupID> const& GetPopulationWeights() const { return m_Population; }
-        int GetIDsName() const { return m_IDsName; }
-
     protected:
         SpaceZoneID m_NicknameID = NO_ZONE_ID;
     public:
@@ -323,15 +303,13 @@ namespace Universe
         CacheString m_Spacedust{};
         int m_SpacedustMaxParticles = 0;
         Vector m_FogColor{1.0f, 1.0f, 1.0f};                         // 0 to 1 each
-        CmnAsteroid::LootableZoneEntry* m_OwnedLootEntry = nullptr;  // owned, from malloc
+        CmnAsteroid::LootableZoneEntry* m_OwnedLootEntry = nullptr;  // owned
         bool m_PathLabel = false;
         // The ids are MakeID of the faction.
         WeightedVector<ReputationGroupID> m_Population;
         unsigned char m_Visit = VISIT_ZONE;
         int m_IDsName = 0;
         int m_IDsInfo = 0;
-
-    public:
     };
 
     // The kind of the object with the goto key, from the type of its archetype.

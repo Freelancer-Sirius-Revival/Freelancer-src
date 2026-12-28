@@ -39,7 +39,6 @@ FLControllerGolemParms::FLControllerGolemParms()
 
 // The targets have time stamps. Each step moves them on to the current time and puts the result
 // into CurrentTargetPosition and CurrentTargetQuat.
-
 class CFLControllerGolem : public IVP_Controller_Golem  // retail: FLControllerGolem
 {
 public:
@@ -357,7 +356,6 @@ int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, BeamReason
 bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, IVP_Real_Object* object,
                                          IVP_U_Quat const* worldQuat, Vector const& worldPosition)
 {
-
     IVP_U_Matrix localBase;
     if (referenceBodyOrNull != nullptr)
     {

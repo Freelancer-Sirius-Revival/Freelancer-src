@@ -2,39 +2,23 @@
 //
 // Retail: Common.dll, Common\CEGun.cpp.
 
-#include "Common/Equip.h"
 #include "Common/ELauncher.h"
+#include "Common/AnimDB.h"
+#include "Common/CmnMisc.h"
 #include "Common/Constants.h"
+#include "Common/DecompExtended.h"
+#include "Common/Hierarchy.h"
+#include "Common/Ship.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "Math/X87Trig.h"
 #include "X86Math/X86Math.h"
 
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/Hierarchy.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "Common/DecompExtended.h"
-#include "DALib/DALib.h"
-#include "DACOM/DACOM.h"
-#include "Math/X87Trig.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
 #include <cfloat>
-#include <cstdarg>
-#include <cstdint>
 #include <math.h>
-#include <new>
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
+
 #include "EquipInternal.h"
 
 using namespace CmnCequip;
@@ -85,7 +69,7 @@ float const CEGun::TARGET_POINT_VALID_TIME = 2.0f;
 double CEGun::CJointChannel::AbsDelta() const
 {
     double delta = fabs((double)m_Current - m_Desired);
-    if (m_Limited != 0 || delta <= PI_FLOAT)
+    if (m_Limited || delta <= PI_FLOAT)
         return delta;
     // The short way around.
     return (double)TWO_PI_FLOAT - delta;
@@ -94,9 +78,7 @@ double CEGun::CJointChannel::AbsDelta() const
 // Retail: 0x06297560
 bool CEGun::CJointChannel::IsWithin(float threshold) const
 {
-    if (m_EngineIndex == INVALID_INSTANCE_INDEX)
-        return true;
-    return AbsDelta() < threshold;
+    return !HasJoint() || AbsDelta() < threshold;
 }
 
 // The yaw joint turns the other way round, so the yaw is negated.
@@ -116,7 +98,7 @@ Vector CEGun::GetTgtLeadDirection() const
 
 bool CEGun::CJointChannel::AimAt(float angle)
 {
-    bool const moves = m_EngineIndex != INVALID_INSTANCE_INDEX &&
+    bool const moves = HasJoint() &&
                        (double)SEE_TARGET_ANGLE * JOINT_MOVE_ANGLE_FACTOR < fabs((double)angle - m_Current);
     if (moves)
         AnimDB::Add(this);
@@ -127,10 +109,10 @@ bool CEGun::CJointChannel::AimAt(float angle)
 CEGun::CJointChannel::CJointChannel()
     : m_Owner(nullptr)
     , m_EngineIndex(INVALID_INSTANCE_INDEX)
-    , m_Limited(1)
+    , m_Limited(true)
     , m_Desired(0.0f)
     , m_Current(0.0f)
-    , m_Settled(1)
+    , m_Settled(true)
 {
 }
 
@@ -138,10 +120,10 @@ void CEGun::CJointChannel::Reset()
 {
     m_Owner = nullptr;
     m_EngineIndex = INVALID_INSTANCE_INDEX;
-    m_Limited = 1;
+    m_Limited = true;
     m_Desired = 0.0f;
     m_Current = 0.0f;
-    m_Settled = 1;
+    m_Settled = true;
 }
 
 // Retail: 0x06299080
@@ -154,7 +136,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
     if (rel != nullptr)
     {
         if (fabs((double)rel->Minimum - rel->Maximum) >= (double)TWO_PI_FLOAT)
-            m_Limited = 0;
+            m_Limited = false;
     }
     if (DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &m_Current))
         return;
@@ -169,7 +151,7 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
 void CEGun::CJointChannel::Tick(float dt)
 {
     double delta = (double)m_Desired - (double)m_Current;
-    if (m_Limited == 0)
+    if (!m_Limited)
     {
         if (delta > (double)PI_FLOAT)
             delta -= (double)TWO_PI_FLOAT;
@@ -205,7 +187,7 @@ void CEGun::CJointChannel::Tick(float dt)
     DALib::g_Engine->SetJointParams(m_EngineIndex, 0, &next);
     DALib::g_Engine->GetJointParams(m_EngineIndex, 0, &next);
 
-    m_Settled = (fabs((double)m_Current - (double)next) < JOINT_SETTLED_ANGLE) ? 1 : 0;
+    m_Settled = fabs((double)m_Current - (double)next) < JOINT_SETTLED_ANGLE;
     m_Current = next;
 }
 
@@ -233,18 +215,6 @@ CEGun::~CEGun()
 {
     // Must run while the object is still a CEGun, so that LoseJoints is called.
     CExternalEquip::Destroy();
-}
-
-CEGun* __cdecl CEGun::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_GUN)
-        return nullptr;
-    return static_cast<CEGun*>(equip);
-}
-
-CEGun const* __cdecl CEGun::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x062970e0
@@ -516,7 +486,7 @@ void CEGun::ComputeTurretFrame()
 
     // Without a yaw joint it is the y axis of the root.
     Vector localYaw;
-    if (m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX)
+    if (m_Yaw.HasJoint())
     {
         localYaw = InstanceRelative(root)->Axis;
     }
@@ -530,7 +500,7 @@ void CEGun::ComputeTurretFrame()
 
     // Without a pitch joint it is the x axis of the root.
     Vector pitchAxisWS;
-    if (m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX)
+    if (m_Pitch.HasJoint())
     {
         const InstanceIndex parent = DALib::g_Engine->GetInstanceParent((long)m_Pitch.GetEngineIndex());
         Matrix const parentOri = *DALib::g_Engine->GetInstanceOrientation(parent);
@@ -552,29 +522,21 @@ void CEGun::ComputeTurretFrame()
     crossAxisWS.z = (float)((double)yawAxisWS.y * pitchAxisWS.x -
                                        (double)pitchAxisWS.y * yawAxisWS.x);
 
-    Matrix const connOriT(connOri.e[0][0], connOri.e[1][0], connOri.e[2][0],
-                          connOri.e[0][1], connOri.e[1][1], connOri.e[2][1],
-                          connOri.e[0][2], connOri.e[1][2], connOri.e[2][2]);
     Matrix const basis(pitchAxisWS.x, yawAxisWS.x, crossAxisWS.x,
                        pitchAxisWS.y, yawAxisWS.y, crossAxisWS.y,
                        pitchAxisWS.z, yawAxisWS.z, crossAxisWS.z);
-    m_TurretFrame = MultiplyMatrices(connOriT, basis);
+    m_TurretFrame = MultiplyMatrices(Transpose(connOri), basis);
 }
 
 // CanPointAt negates the yaw before it compares it with the limits of the joint.
 // Retail: 0x06297fc0
 void CEGun::DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const
 {
-    long conn = GetParentConnector(false);
-    const Matrix* ori = DALib::g_Engine->GetInstanceOrientation(conn);
-    Matrix connOri(ori->e[0][0], ori->e[0][1], ori->e[0][2], ori->e[1][0], ori->e[1][1], ori->e[1][2], ori->e[2][0], ori->e[2][1], ori->e[2][2]);
+    long const conn = GetParentConnector(false);
+    Matrix const connOri = *DALib::g_Engine->GetInstanceOrientation(conn);
 
-    Matrix const combined = MultiplyMatrices(connOri, m_TurretFrame);
-    Matrix inv(combined.e[0][0], combined.e[1][0], combined.e[2][0],
-               combined.e[0][1], combined.e[1][1], combined.e[2][1],
-               combined.e[0][2], combined.e[1][2], combined.e[2][2]);
-
-    Vector const local = RotateVector(inv, dir);
+    Matrix const turretOri = MultiplyMatrices(connOri, m_TurretFrame);
+    Vector const local = RotateVector(Transpose(turretOri), dir);
 
     outYaw = X87Atan2F((double)local.x, -(double)local.z);
     double horiz = sqrt((double)local.z * local.z + (double)local.x * local.x);
@@ -592,7 +554,7 @@ void CEGun::LocateJoints()
 // Retail: 0x06297b20
 Vector CEGun::GetTurretOrigin() const
 {
-    if (m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX)
+    if (m_Pitch.HasJoint())
     {
         const InstanceIndex pitchInst = (long)m_Pitch.GetEngineIndex();
         Matrix const pitchOri = *DALib::g_Engine->GetInstanceOrientation(pitchInst);
@@ -602,7 +564,7 @@ Vector CEGun::GetTurretOrigin() const
         Vector origin = pitchPos - offset;
         return origin;
     }
-    if (m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX)
+    if (m_Yaw.HasJoint())
         return *DALib::g_Engine->GetInstancePosition((long)m_Yaw.GetEngineIndex());
     return *DALib::g_Engine->GetInstancePosition(GetRootIndex());
 }
@@ -616,7 +578,7 @@ bool CEGun::IsJointInMotion() const
 // Retail: 0x06297c50
 bool CEGun::IsMovable() const
 {
-    return !(m_Yaw.GetEngineIndex() == INVALID_INSTANCE_INDEX && m_Pitch.GetEngineIndex() == INVALID_INSTANCE_INDEX);
+    return m_Yaw.HasJoint() || m_Pitch.HasJoint();
 }
 
 // A missile that locks its target has the range of its seeker.
@@ -625,7 +587,7 @@ float CEGun::GetMunitionRange() const
 {
     if (IsDestroyed())
         return 0.0f;
-    Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
+    Archetype::CMunitionArchetype const* const proj = MunitionArch();
     if (proj->Seeker == Archetype::CMunitionArchetype::SEEKER_LOCK && proj->SeekerRange > 0.0f && proj->SeekerFovCos < 1.0f)
         return proj->SeekerRange;
     return GunArch()->GetMunitionRange();
@@ -634,7 +596,7 @@ float CEGun::GetMunitionRange() const
 // Retail: 0x06298ee0
 float CEGun::GetSecondsTillLock() const
 {
-    Archetype::CMunitionArchetype const* const proj = static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
+    Archetype::CMunitionArchetype const* const proj = MunitionArch();
     if (proj->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return 0.0f;
     double const remaining = (double)proj->TimeToLock - m_LockElapsed;
@@ -853,10 +815,10 @@ Archetype::CMunitionArchetype const* CEGun::MunitionArch() const
 // Retail: 0x06298170
 void CEGun::LoseJoints()
 {
-    if (m_Yaw.GetEngineIndex() != INVALID_INSTANCE_INDEX)
+    if (m_Yaw.HasJoint())
         AnimDB::Rem(&m_Yaw);
     m_Yaw.Reset();
-    if (m_Pitch.GetEngineIndex() != INVALID_INSTANCE_INDEX)
+    if (m_Pitch.HasJoint())
         AnimDB::Rem(&m_Pitch);
     m_Pitch.Reset();
 }
