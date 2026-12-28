@@ -138,12 +138,12 @@ Genresult DACOM_API CDirectX9::DrawPrimitive(unsigned long prim, unsigned int fv
     if (ready != GR_OK)
         return GR_GENERIC;
     HRESULT result = E_FAIL;
-    if ((int)count <= 0)
+    const unsigned int primCount = PrimCountFromVerts(prim, count);
+    if ((int)primCount <= 0)
         return (Genresult)result;
 
     m_StreamCache.SelectVertexStream(nullptr, fvf);
     FlushDrawState(m_Device);
-    const unsigned int primCount = PrimCountFromVerts(prim, count);
     const unsigned int stride = FvfStride(fvf);
     result = m_Device->DrawPrimitiveUP((D3DPRIMITIVETYPE)(prim), primCount, verts, stride);
     m_StreamCache.Reset();

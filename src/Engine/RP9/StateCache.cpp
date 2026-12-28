@@ -83,7 +83,8 @@ namespace
     // The order matters: the records are destroyed first, because they give their indices back to
     // the pool.
     std::vector<int> s_LightIndexPool(LIGHT_INDEX_POOL_INITIAL_SIZE, 0);
-    // s_LightIndexUsed counts the indices in use; s_LightIndexNext was never used.
+    // s_LightIndexUsed counts the indices in use; s_LightIndexNext is the next one that was never
+    // given out.
     unsigned int s_LightIndexUsed = 0;
     unsigned int s_LightIndexNext = 0;
     std::vector<Rp9LightRecord*> s_DirtyLights;
@@ -252,6 +253,8 @@ void Rp9LightManager::Reset()
          it != s_LightRecords.end(); ++it)
     {
         Rp9LightRecord* record = &it->second;
+        // The old number can be the one with which the counter starts again.
+        record->Generation = LIGHT_NEVER_QUEUED;
         if (record->Data != nullptr)
             record->DataDirty = true;
         if (record->WantEnabled)

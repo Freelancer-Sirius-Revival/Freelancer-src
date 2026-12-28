@@ -300,7 +300,7 @@ public:
                                   float atZ, float upX, float upY, float upZ) override;
     Genresult DACOM_API SetOrtho(float left, float right, float bottom, float top,
                                  float nearPlane, float farPlane) override;
-    Genresult DACOM_API SetPerspective(float fovDeg, float aspect, float nearPlane,
+    Genresult DACOM_API SetPerspective(float halfFovYDeg, float aspect, float nearPlane,
                                        float farPlane) override;
     Genresult DACOM_API SetLight(void* handle, const D3DLIGHT8* light) override;
     Genresult DACOM_API DestroyLight(void* handle) override;
@@ -420,6 +420,7 @@ public:
                               int* wantedS);
     bool CheckTextureFormat(unsigned int format, unsigned long usage, D3DRESOURCETYPE rType);
     D3DFORMAT PickBackBufferFormat(D3DFORMAT displayFormat, int bits);
+    bool StageOpsSupported(unsigned long stageCount);
     void SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS* present);
     D3DMULTISAMPLE_TYPE PickMultiSampleType(D3DFORMAT backBuffer, D3DFORMAT depth, BOOL windowed);
     HRESULT FindDisplayMode(const RenderMode& desc, D3DDISPLAYMODE* outDisplay, int* outIndex);

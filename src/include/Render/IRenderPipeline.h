@@ -77,8 +77,8 @@ struct IRenderPipeline : IDAComponent
                                           float atZ, float upX, float upY, float upZ) = 0;
     virtual Genresult DACOM_API SetOrtho(float left, float right, float bottom, float top,
                                          float nearPlane, float farPlane) = 0;
-    // fovDeg is the full vertical angle.
-    virtual Genresult DACOM_API SetPerspective(float fovDeg, float aspect, float nearPlane,
+    // halfFovYDeg is half the vertical field of view, in degrees.
+    virtual Genresult DACOM_API SetPerspective(float halfFovYDeg, float aspect, float nearPlane,
                                              float farPlane) = 0;
     virtual Genresult DACOM_API SetLight(void* handle, const D3DLIGHT8* light) = 0;
     virtual Genresult DACOM_API DestroyLight(void* handle) = 0;

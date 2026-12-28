@@ -452,8 +452,8 @@ Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, f
     return GR_OK;
 }
 
-// The full vertical angle in degrees. far can be less than near.
-Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float nearPlane,
+// The angle is half the vertical field of view, in degrees. far can be less than near.
+Genresult DACOM_API CDirectX9::SetPerspective(float halfFovYDeg, float aspect, float nearPlane,
                                               float farPlane)
 {
     const Genresult ready = NeedDeviceLifetime(
@@ -466,7 +466,7 @@ Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float 
         return GR_GENERIC;
     if (farPlane == nearPlane)
         return GR_GENERIC;
-    const float cot = (float)(1.0 / tan(DEGREES_TO_RADIANS_DOUBLE * (double)fovDeg));
+    const float cot = (float)(1.0 / tan(DEGREES_TO_RADIANS_DOUBLE * (double)halfFovYDeg));
     const float invDepth =
         (float)(1.0 / ((double)farPlane - (double)nearPlane));
     D3DMATRIX matrix = {};
