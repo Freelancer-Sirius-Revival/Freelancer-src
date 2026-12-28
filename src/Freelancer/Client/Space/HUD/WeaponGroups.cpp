@@ -226,16 +226,16 @@ void WeaponGroups::Activate(int id)
 // Retail: 0x004f5c20
 void WeaponGroups::SendToServer()
 {
-    m_Text.clear();
+    std::string text;
     for (WeaponGroup const& group : m_Groups)
     {
         for (std::string const& hardpoint : group.Hardpoints)
-            m_Text += WeaponGroupLine(group.ID, hardpoint);
+            text += WeaponGroupLine(group.ID, hardpoint);
     }
-    m_Text += '\n';
+    text += '\n';
 
-    g_Server->SetWeaponGroup(GetPlayerConnectionID(), reinterpret_cast<unsigned char*>(m_Text.data()),
-                             (int)m_Text.size());
+    g_Server->SetWeaponGroup(GetPlayerConnectionID(), reinterpret_cast<unsigned char*>(text.data()),
+                             (int)text.size());
 }
 
 // Each line has the form "wg = <id>, <hardpoint>". Stops at the first line it does not understand
