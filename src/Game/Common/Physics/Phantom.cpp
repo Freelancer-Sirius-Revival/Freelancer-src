@@ -468,6 +468,67 @@ namespace
         outWorld = {world.x, world.y, world.z};
     }
 
+    // out stays as it is for a degenerate triangle.
+    void ClosestPointOnTriangle(Vector const& queryPos, Vector const& v0, Vector const& v1,
+                                Vector const& v2, Vector& out)
+    {
+        Vector const edge0 = v1 - v0;
+        Vector const edge1 = v2 - v0;
+
+        Vector normal;
+        PhySys_Vec3CrossNormalize(normal, edge1, edge0);
+        Vector tangent;
+        PhySys_Vec3Cross(tangent, normal, edge1);
+
+        double const denom = PhySys_Vec3Dot(edge0, tangent);
+        if (denom > -DEGENERATE_FACE_DENOM && denom < DEGENERATE_FACE_DENOM)
+            return;
+
+        float const invDenom = (float)(1.0 / denom);
+
+        Vector const queryMinusV0 = queryPos - v0;
+
+        // The weights of v1 and v2.
+        float const weightV1 = (float)(PhySys_Vec3Dot(queryMinusV0, tangent) * invDenom);
+        Vector crossQE0;
+        PhySys_Vec3Cross(crossQE0, queryMinusV0, edge0);
+        float const weightV2 = (float)(PhySys_Vec3Dot(normal, crossQE0) * invDenom);
+
+        // The query point projected onto the face.
+        out = v0 * (float)((1.0 - weightV1) - weightV2);
+        PhySys_Vec3AddMul(out, out, v1, weightV1);
+        PhySys_Vec3AddMul(out, out, v2, weightV2);
+
+        bool const outside = (weightV1 < 0.0f) || (weightV1 > 1.0f) ||
+                              (weightV2 < 0.0f) || (weightV2 > 1.0f) ||
+                              (((double)weightV2 + weightV1) > 1.0f);
+        if (!outside)
+            return;
+
+        // The nearest point on the three edges, measured from the projection and not from the
+        // query point.
+        Vector candV0V1;
+        Vector candV0V2;
+        Vector candV1V2;
+        PhySys_ClosestPointOnSegment(out, v0, v1, candV0V1);
+        PhySys_ClosestPointOnSegment(out, v0, v2, candV0V2);
+        PhySys_ClosestPointOnSegment(out, v1, v2, candV1V2);
+
+        float const distV0V1Sq = (float)LengthSquaredX87(out - candV0V1);
+        float const distV0V2Sq = (float)LengthSquaredX87(out - candV0V2);
+        double const distV1V2Sq = LengthSquaredX87(out - candV1V2);
+
+        // Only NaN gets to the last branch.
+        if (distV0V1Sq <= distV0V2Sq && distV0V1Sq <= distV1V2Sq)
+            out = candV0V1;
+        else if (distV0V2Sq <= distV0V1Sq && distV0V2Sq <= distV1V2Sq)
+            out = candV0V2;
+        else if (distV1V2Sq <= distV0V1Sq)
+            out = candV1V2;
+        else
+            IVP_CoreTrap();
+    }
+
     // A degenerate face leaves out as it is.
     // Retail: 0x0628b7a0
     void PhySys_CalcClosestPointOnSynapse(Vector const& queryPos, IVP_Synapse_Real const* syn, Vector& out)
@@ -531,62 +592,7 @@ namespace
             PhySys_SlotPointToWorld(slot, ledge->GetPoint(tri->GetEdge(1)), v1);
             PhySys_SlotPointToWorld(slot, ledge->GetPoint(tri->GetEdge(2)), v2);
 
-            Vector const edge0 = v1 - v0;
-            Vector const edge1 = v2 - v0;
-
-            Vector normal;
-            PhySys_Vec3CrossNormalize(normal, edge1, edge0);
-            Vector tangent;
-            PhySys_Vec3Cross(tangent, normal, edge1);
-
-            // The face is degenerate.
-            double const denom = PhySys_Vec3Dot(edge0, tangent);
-            if (denom > -DEGENERATE_FACE_DENOM && denom < DEGENERATE_FACE_DENOM)
-                break;
-
-            float const invDenom = (float)(1.0 / denom);
-
-            Vector const queryMinusV0 = queryPos - v0;
-
-            // The weights of v1 and v2.
-            float const b1 = (float)(PhySys_Vec3Dot(queryMinusV0, tangent) * invDenom);
-            Vector crossQE0;
-            PhySys_Vec3Cross(crossQE0, queryMinusV0, edge0);
-            float const b2 = (float)(PhySys_Vec3Dot(normal, crossQE0) * invDenom);
-
-            // The query point projected onto the face.
-            out = v0 * (float)((1.0 - b1) - b2);
-            PhySys_Vec3AddMul(out, out, v1, b1);
-            PhySys_Vec3AddMul(out, out, v2, b2);
-
-            bool const outside = (b1 < 0.0f) || (b1 > 1.0f) ||
-                                  (b2 < 0.0f) || (b2 > 1.0f) ||
-                                  (((double)b2 + b1) > 1.0f);
-            if (!outside)
-                break;
-
-            // The nearest point on the three edges, measured from the projection and not from the
-            // query point.
-            Vector candV0V1;
-            Vector candV0V2;
-            Vector candV1V2;
-            PhySys_ClosestPointOnSegment(out, v0, v1, candV0V1);
-            PhySys_ClosestPointOnSegment(out, v0, v2, candV0V2);
-            PhySys_ClosestPointOnSegment(out, v1, v2, candV1V2);
-
-            float const d1 = (float)LengthSquaredX87(out - candV0V1);
-            float const d2 = (float)LengthSquaredX87(out - candV0V2);
-            double const d3 = LengthSquaredX87(out - candV1V2);
-
-            // Only NaN gets to the last branch.
-            if (d1 <= d2 && d1 <= d3)
-                out = candV0V1;
-            else if (d2 <= d1 && d2 <= d3)
-                out = candV0V2;
-            else if (d3 <= d1)
-                out = candV1V2;
-            else
-                IVP_CoreTrap();
+            ClosestPointOnTriangle(queryPos, v0, v1, v2, out);
             break;
         }
 
