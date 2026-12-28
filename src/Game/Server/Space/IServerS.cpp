@@ -312,7 +312,7 @@ bool Server_CanLaunch(WorldObjectID shipID, GameClientID sessionID)
     if (!IsSetID(player->CreatedShipID)) return false; // has not called RequestCreateShip
     if (shipID != player->CreatedShipID) return false;
     if (SysDB_LookupSystem(player->SystemID) == nullptr) return false;
-    // ReqShipArch accepts 0. Freelancer 1.1 crashes here.
+    // A mission or a plugin can have taken the ship away. Freelancer 1.1 crashes here.
     return Archetype::GetShip(player->GetShipArchetype()) != nullptr;
 }
 

@@ -396,10 +396,12 @@ namespace
     }
 } // namespace
 
+// Only for the purchase of a ship, so the id must be that of a ship. A mission can take the ship
+// away with pub::Player::SetShipAndLoadout.
 // Retail: 0x06d17300
 void IServerImpl::ReqShipArch(GameArchetypeID archID, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID)) return;
+    if (!CanChangeShip(sessionID) || Archetype::GetShip(archID) == nullptr) return;
     g_Players[sessionID].SetShipArch(archID);
 }
 // Negative values become 0.

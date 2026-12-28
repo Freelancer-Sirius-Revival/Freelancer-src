@@ -1049,8 +1049,10 @@ void PlayerData::WriteRespawnShip(FILE* out)
     fprintf(out, "last_base = %s\n", lastBase->Nickname.Value);
     fprintf(out, "\n");
     fprintf(out, "base_hull_status = %g\n", (double)baseRecord.BaseHullStatus);
-    Archetype::CShipArchetype const* baseShip = Archetype::GetShip(ShipArchetype);
-    WriteCollisionGroups(out, baseShip, baseRecord.BaseCollisionGroups, true);
+    Archetype::CShipArchetype const* const baseShip =
+        ShipArchetype != NO_ARCHETYPE_ID ? Archetype::GetShip(ShipArchetype) : nullptr;
+    if (baseShip != nullptr)
+        WriteCollisionGroups(out, baseShip, baseRecord.BaseCollisionGroups, true);
     fprintf(out, "\n");
     WriteLoadout(out, baseRecord.BaseEquipment, true);
 }

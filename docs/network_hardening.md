@@ -111,6 +111,7 @@ A refused request is ignored, unless the last column says otherwise.
 | MUNCOLLISION | The archetype is not a munition. | |
 | HAIL | The system is unknown to Content.dll. | |
 | LAUNCH | The ship archetype of the player is unknown. | |
+| REQSHIPARCH | The ID is no ship. | |
 | ENTERBASE | No character is selected (multiplayer), or the base is unknown. | |
 | ENTERLOCATION | The room is not on the player's base (multiplayer). | |
 | MISSIONRESPONSE | The player is not on a base. | |
