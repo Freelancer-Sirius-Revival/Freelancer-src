@@ -9,6 +9,7 @@
 #include "NPCs/ContentShipBase.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "DockQueues.h"
 #include "Encounters/Formations.h"
 #include "Missions/MissionObject.h"
@@ -575,8 +576,7 @@ void __cdecl PickPointsAround(Vector const& center, float minRange, float maxRan
     for (int index = 0; index < WANDER_POINT_COUNT; ++index)
     {
         float const low = minRange;
-        double const range = (double)rand() * 3.0517578125e-05 *
-                             ((double)maxRange - low) + low;
+        double const range = (double)RandomUnit() * ((double)maxRange - low) + low;
         Vector direction = s_RingDirections[index];
         if (s_WanderRandomDirections)
             direction = RandomLevelDirection();

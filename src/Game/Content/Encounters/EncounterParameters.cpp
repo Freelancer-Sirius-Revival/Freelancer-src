@@ -959,7 +959,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
         params.Longevity = (float)formation->Longevity;
         params.InitialLifeTime = (float)((double)formation->Longevity * 2.0);
 
-        int const count = RandomIndex(line->MaxCount - line->MinCount + 1) + line->MinCount;
+        int const count = RandomBetween(line->MinCount, line->MaxCount);
         for (int shipIndex = 0; shipIndex < count; ++shipIndex)
         {
             ApplyNpcShipArch(&params, arch, nullptr,

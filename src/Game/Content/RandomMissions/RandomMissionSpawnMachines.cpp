@@ -8,6 +8,7 @@
 #include "RandomMissionEvents.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "Comms/Gcs.h"
 #include "Missions/MissionObject.h"
 #include "NPCs/ContentSpaceObj.h"
@@ -360,10 +361,8 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
     info.Velocity = Vector{linear.x, linear.y + DROP_RISE_SPEED, linear.z};
     info.AngularVelocity = angular;
     info.Units = 1;
-    int const roll = std::rand();
-    float const scaled = (float)roll * 3.0517578125e-05f;
     info.HitPtsScale =
-        (float)((double)scaled * DROP_HIT_POINTS_SCALE_SPREAD + MIN_DROP_HIT_POINTS_SCALE);
+        (float)((double)RandomUnit() * DROP_HIT_POINTS_SCALE_SPREAD + MIN_DROP_HIT_POINTS_SCALE);
     info.CanAITractor = false;
     info.Mission = true;
     pub::SpaceObj::CreateLoot(record->ObjectID, info);

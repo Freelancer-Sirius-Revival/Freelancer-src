@@ -485,8 +485,7 @@ bool CCargoScanRoute::FindScanTarget()
             continue;
         if (attitude > maxAttitude)
             continue;
-        double const roll = (double)std::rand() * (1.0 / 32768.0);
-        if (roll >= m_ScanChance)
+        if (RandomUnit() >= m_ScanChance)
             continue;
 
         first->MarkScanTarget();

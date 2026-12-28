@@ -527,7 +527,7 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, Reputati
             sum += choices[index].Weight;
         if (sum != 0.0f)
         {
-            float const target = (float)rand() * (1.0f / 32768.0f) * sum;
+            float const target = RandomUnit() * sum;
             float running = 0.0f;
             for (unsigned int index = 0; index < choices.size(); ++index)
             {
@@ -741,9 +741,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
     bool lootFlag = true;
     if (!block->DropsCriticalLoot)
     {
-        float const roll = (float)((double)rand() *
-                                              (double)(1.0f / 32768.0f));
-        lootFlag = GetRmBonusLootDropChance() > roll;
+        lootFlag = GetRmBonusLootDropChance() > RandomUnit();
     }
 
     RmLootSpawn loot;
@@ -781,9 +779,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
                 loot.CriticalLoot = nullptr;
                 loot.CriticalLootMode = RM_CRITICAL_LOOT_NONE;
                 loot.Info.EquipArchID = bonus->Archetype;
-                int const minimum = bonus->NumToDropMin;
-                loot.Info.Units = (unsigned int)(
-                    RandomIndex(bonus->NumToDropMax - minimum + 1) + minimum);
+                loot.Info.Units = (unsigned int)RandomBetween(bonus->NumToDropMin, bonus->NumToDropMax);
             }
         }
     }
@@ -796,8 +792,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
         loot.Info.SystemID = query->DestSys;
         loot.RelPosOffset = {0.0f, 0.0f, 0.0f};
         loot.Info.HitPtsScale = (float)(
-            (double)rand() * (double)(1.0f / 32768.0f) *
-                (double)LOOT_HIT_POINTS_SCALE_SPREAD +
+            (double)RandomUnit() * (double)LOOT_HIT_POINTS_SCALE_SPREAD +
             (double)MIN_LOOT_HIT_POINTS_SCALE);
     }
 

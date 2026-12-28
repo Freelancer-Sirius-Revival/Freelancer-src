@@ -758,8 +758,7 @@ namespace
 
     bool IsRandBelow(float chance)
     {
-        double const roll = (double)rand() * (1.0 / 32768.0);
-        return roll < (double)chance;
+        return RandomUnit() < chance;
     }
 
     bool IsFormationInCombat(ShipFormationID formationID)
@@ -1012,8 +1011,7 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, WorldO
     std::map<GcsEventType, float>::iterator chanceIt = s_GcsCategoryChances.find(category);
     if (chanceIt != s_GcsCategoryChances.end())
         chance = chanceIt->second;
-    double const roll = (double)rand() * (double)(1.0f / 32768.0f);
-    return roll < (double)chance;
+    return RandomUnit() < chance;
 }
 
 // Without a speaker the listener's position counts.

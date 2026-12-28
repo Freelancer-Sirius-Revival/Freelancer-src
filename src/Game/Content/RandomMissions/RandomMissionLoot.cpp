@@ -180,8 +180,7 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(ReputationGroupID faction, float
     if (sum == 0.0)
         return picked;
 
-    float const target = (float)(
-        (double)std::rand() * 3.0517578125e-05 * total);
+    float const target = (float)((double)RandomUnit() * total);
     double accumulated = 0.0;
     for (RmBonusLootCandidate const& candidate : candidates)
     {

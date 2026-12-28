@@ -206,8 +206,7 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     }
 
     std::vector<BarMissionOfferData> offers;
-    int const range = base->VendorOffersMax - base->VendorOffersMin + 1;
-    int const count = RandomIndex(range) + base->VendorOffersMin;
+    int const count = RandomBetween(base->VendorOffersMin, base->VendorOffersMax);
     MVEmptyReason const reason = GenerateVendorMissions(&offers, state, base, &factions, count);
 
     pub::GF::ReportWhyMissionVendorEmpty(state->GetPlayerID(), reason);

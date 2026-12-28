@@ -567,8 +567,7 @@ CRmTreePath* CRandomMissionGenerator::PickTreePath(std::vector<CRmTreePath>* pat
     if (sum == 0.0)
         return nullptr;
 
-    float const target = (float)(
-        (double)rand() * (double)(3.0517578e-05f) * total);
+    float const target = (float)((double)RandomUnit() * total);
     double accum = 0.0;
     for (RmWeightedPath const& weightedPath : weighted)
     {
@@ -900,11 +899,8 @@ void CRandomMissionGenerator::BuildCommSequences(CRmTreePath const* path, RefHan
         {
             CRmConversation& conversation = vignette->General.Conversations.emplace_back();
             conversation.SetTrigger(sequence.Trigger);
-            double const fraction =
-                (double)std::rand() * (double)(3.0517578125e-05f);
             double const delay =
-                ((double)sequence.MaxDelay - (double)sequence.MinDelay) *
-                    fraction +
+                ((double)sequence.MaxDelay - (double)sequence.MinDelay) * RandomUnit() +
                 (double)sequence.MinDelay;
             conversation.SetDelay((float)delay);
             for (RmCommLine const& commLine : sequence.Lines)

@@ -7,6 +7,7 @@
 #include "Bases/BaseDB.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "Universe/SystemInfo.h"
 #include "MissionAct.h"
 #include "MissionScript.h"
@@ -30,9 +31,6 @@ using pub::Controller::ReadMessage;
 // Types and helpers local to this file.
 namespace
 {
-    // rand() times this is in [0, 1).
-    float const RAND_UNIT_SCALE = 1.0f / 32768.0f;
-
     // Cnd_NPCSystemEnter's wait in seconds after the player's ship arrives through a jump gate or
     // jump hole, and after the last awaited NPC ship is created.
     constexpr float NPC_SYSTEM_ENTER_JUMP_DELAY = 10.0f;
@@ -2204,8 +2202,7 @@ void CCndTimer::Parse(INIReader& reader)
     {
         float const upper = reader.GetValueFloat(1);
         float const lower = m_Duration;
-        float const randUnit = (float)rand() * RAND_UNIT_SCALE;
-        m_Duration = (upper - lower) * randUnit + lower;
+        m_Duration = (upper - lower) * RandomUnit() + lower;
     }
     if (reader.IsValueEmpty(2))
         return;

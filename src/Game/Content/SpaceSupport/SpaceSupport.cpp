@@ -9,6 +9,7 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "GateLocks.h"
 #include "Decomp/Vc6Sort.h"
 #include "DockQueues.h"
@@ -347,7 +348,7 @@ namespace
         float const expected = (float)((double)candidates * (double)props.DropChance);
         int drops = (int)floor((double)expected);
         float const fraction = (float)((double)expected - floor((double)expected));
-        if ((double)rand() * (double)(1.0f / 32768.0f) < (double)fraction)
+        if (RandomUnit() < fraction)
             ++drops;
         return (std::min)(drops, props.MaxDrops);
     }
@@ -358,12 +359,11 @@ namespace
         CollectPhantomLoot(rank, &phantoms);
         for (PhantomLoot const* loot : phantoms)
         {
-            if ((double)rand() * (double)(1.0f / 32768.0f) >= (double)loot->PercentChance)
+            if (RandomUnit() >= loot->PercentChance)
                 continue;
             EquipDesc desc;
             desc.SetArchID((GameArchetypeID)loot->Nickname.ID);
-            int const range = loot->NumToDropMax - loot->NumToDropMin + 1;
-            desc.SetCount(rand() * range / 32768 + loot->NumToDropMin);
+            desc.SetCount(RandomBetween(loot->NumToDropMin, loot->NumToDropMax));
             items->push_back(desc);
         }
     }
@@ -397,10 +397,8 @@ namespace
             int newCount = 0;
             if (props != nullptr && worthValue >= props->MinWorth)
                 newCount = DrawLootCount(*props, item.Count, worthValue);
-            float const status = (float)(
-                (double)rand() * (double)(1.0f / 32768.0f) *
-                    (double)LOOT_HEALTH_RANGE +
-                LOOT_HEALTH_MIN);
+            float const status =
+                (float)((double)RandomUnit() * (double)LOOT_HEALTH_RANGE + LOOT_HEALTH_MIN);
             item.SetStatus(status);
             item.SetCount(newCount);
         }

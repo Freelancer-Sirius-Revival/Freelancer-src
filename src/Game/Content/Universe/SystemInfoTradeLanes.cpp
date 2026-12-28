@@ -371,7 +371,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int
         return;
     lane->LastAttackTime = (float)GetContentGameTime();
 
-    if ((double)rand() * (1.0 / 32768.0) >= (double)lane->MaxWeight)
+    if (RandomUnit() >= lane->MaxWeight)
         return;
     if (HasDestroyedRing(*lane))
         return;

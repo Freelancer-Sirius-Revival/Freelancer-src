@@ -225,7 +225,7 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
     if (!HasFormationLayout(formation))
         return false;
     if (count == -1)
-        count = RandomIndex(formation.MaxCount - formation.MinCount + 1) + formation.MinCount;
+        count = RandomBetween(formation.MinCount, formation.MaxCount);
     formation.Count = count;
 
     std::list<ContentNpcShipParams> blocks;
@@ -471,9 +471,7 @@ namespace
             params->NumFormsMin = DEFAULT_FORMATIONS_MIN;
         if (params->NumFormsMax == 0)
             params->NumFormsMax = DEFAULT_FORMATIONS_MAX;
-        int const maximum = params->NumFormsMax;
-        int const minimum = params->NumFormsMin;
-        params->FormationsToSpawn = RandomIndex(maximum - minimum + 1) + minimum;
+        params->FormationsToSpawn = RandomBetween(params->NumFormsMin, params->NumFormsMax);
     }
 
     // The attacker is a faction of the zone around the ring that is hostile to the player and has
@@ -665,7 +663,7 @@ namespace
     {
         int const high = (int)space->ActivationTime[0];
         int const low = (int)space->ActivationTime[1];
-        int const picked = RandomIndex(high - low + 1) + low;
+        int const picked = RandomBetween(low, high);
         return (float)(long long)(unsigned int)picked;
     }
 
@@ -703,7 +701,7 @@ namespace
         plan->DockTarget = NO_OBJECT_ID;
         plan->Path = path;
 
-        plan->PathDirection = ((std::rand() * 2 / 32768) != 0) ? 1 : -1;
+        plan->PathDirection = (RandomIndex(2) != 0) ? 1 : -1;
         if (plan->PathDirection == 1)
             plan->PathTargetPoint = segment.SecondPoint;
         else
@@ -878,7 +876,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
         return true;
 
     if (count == -1)
-        count = RandomIndex(formation.MaxCount - formation.MinCount + 1) + formation.MinCount;
+        count = RandomBetween(formation.MinCount, formation.MaxCount);
     formation.Count = count;
 
     std::list<ContentNpcShipParams> blocks;
@@ -1118,9 +1116,7 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
             {
                 lane->NumFormsMin = reader->GetValueInt(0);
                 lane->NumFormsMax = reader->GetValueInt(1);
-                lane->FormationsToSpawn =
-                    RandomIndex(lane->NumFormsMax - lane->NumFormsMin + 1) +
-                    lane->NumFormsMin;
+                lane->FormationsToSpawn = RandomBetween(lane->NumFormsMin, lane->NumFormsMax);
             }
         }
     }
@@ -1297,9 +1293,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             {
                 space->NumFormsMin = reader->GetValueInt(0);
                 space->NumFormsMax = reader->GetValueInt(1);
-                space->FormationsToSpawn =
-                    RandomIndex(space->NumFormsMax - space->NumFormsMin + 1) +
-                    space->NumFormsMin;
+                space->FormationsToSpawn = RandomBetween(space->NumFormsMin, space->NumFormsMax);
             }
             else if (reader->IsValue("arrival_obj"))
             {

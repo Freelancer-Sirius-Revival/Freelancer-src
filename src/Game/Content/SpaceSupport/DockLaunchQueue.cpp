@@ -6,6 +6,7 @@
 
 #include "Comms/Gcs.h"
 #include "Core/ContentInternal.h"
+#include "Core/RandomIndex.h"
 #include "Missions/MissionObjList.h"
 #include "NPCs/ContentNpcShip.h"
 #include "DockQueues.h"
@@ -54,8 +55,8 @@ namespace
         {
             constexpr double RING_LAUNCH_HEIGHT_MIN = 10000.0;
             constexpr double RING_LAUNCH_HEIGHT_RANGE = 10000.0;
-            double const fraction = (double)rand() / (RAND_MAX + 1.0);
-            float const height = (float)(RING_LAUNCH_HEIGHT_MIN + fraction * RING_LAUNCH_HEIGHT_RANGE);
+            float const height =
+                (float)(RING_LAUNCH_HEIGHT_MIN + (double)RandomUnit() * RING_LAUNCH_HEIGHT_RANGE);
             params->Position = hardpointPosition;
             params->Position.y += height;
             return;

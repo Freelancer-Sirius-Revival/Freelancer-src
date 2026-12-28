@@ -144,7 +144,6 @@ namespace
     float const SEGMENT_END_TOLERANCE_SQ = 0.01f;
     // 3500 m, squared.
     float const DOCK_LAUNCH_DISTANCE_SQ = 12250000.0f;
-    float const RAND_SCALE = 1.0f / 32768.0f;
     constexpr float OBJECT_SCAN_RADIUS = 300.0f;
     // No ship or solar may be this near to a spawn point or a destination. Tested only while
     // the solar detection is on.
@@ -407,9 +406,7 @@ namespace
         while (!candidates.empty())
         {
             double const scaled = std::floor(
-                (double)rand() * RAND_SCALE *
-                    (double)(long long)(candidates.size() - 1) +
-                0.5);
+                (double)RandomUnit() * (double)(long long)(candidates.size() - 1) + 0.5);
             size_t const pick = (size_t)(int)scaled;
             *outPosition = candidates[pick];
             candidates.erase(candidates.begin() + (std::ptrdiff_t)pick);
@@ -849,7 +846,7 @@ namespace
         float minDistance;
         if (request->Arrival)
         {
-            radius = (float)((double)rand() * RAND_SCALE * s_ArrivalRadiusSpan +
+            radius = (float)((double)RandomUnit() * s_ArrivalRadiusSpan +
                              s_ArrivalRadiusMin);
             center = requestPosition;
             lookFrom = requestPosition;
@@ -857,7 +854,7 @@ namespace
         }
         else
         {
-            radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+            radius = (float)((double)RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
             center = requestPosition + request->Velocity * CRUISE_CENTER_LEAD_SECONDS;
             lookFrom = requestPosition + request->Velocity * CRUISE_LOOK_LEAD_SECONDS;
             minDistance = (float)s_SpawnRadius;
@@ -970,7 +967,7 @@ namespace
         {
             center = requestPosition;
             lookFrom = requestPosition;
-            radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+            radius = (float)((double)RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
         }
         else
         {
@@ -985,7 +982,7 @@ namespace
             {
                 // A vertical path has no right axis.
                 center = requestPosition;
-                radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+                radius = (float)((double)RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
             }
             else
             {
@@ -1161,7 +1158,7 @@ namespace
         std::vector<TradeLane*> nearbyLanes;
         system->FindTradeLanesNear(anchor, TARGET_SEARCH_RANGE, &nearbyLanes);
         bool const oneLane = nearbyLanes.size() == 1;
-        if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE || oneLane)
+        if (RandomUnit() < NEAR_TARGET_CHANCE || oneLane)
         {
             WorldObjectID const target =
                 PickLeaderDockTarget(system, leader, originID, anchor, TARGET_SEARCH_RANGE);
@@ -1259,7 +1256,7 @@ namespace
     GuideTargets PickTargetsAnywhere(CSystemInfo* system, ContentNpcShipParams const* leader)
     {
         GuideTargets targets;
-        if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE)
+        if (RandomUnit() < NEAR_TARGET_CHANCE)
             targets.Destination = PickLeaderDockTarget(system, leader, NO_OBJECT_ID,
                                                        leader->Position, TARGET_SEARCH_RANGE);
         if (targets.Destination == NO_OBJECT_ID)

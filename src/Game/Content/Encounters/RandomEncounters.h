@@ -9,6 +9,7 @@
 #include "Bases/BaseDB.h"
 #include "RandomMissions/RandomMissionLoot.h"
 #include "Core/ContentRef.h"
+#include "Core/RandomIndex.h"
 #include "Missions/ObjListDirective.h"
 #include "Common/FLIDMaker.h"
 #include "Server/Controller.h"
@@ -214,8 +215,7 @@ typename std::list<ElementType>::iterator RandEncPickWeighted(std::list<ElementT
         sum = sum + element.*weight;
     if (sum == 0.0f)
         return elements->end();
-    double const scaled = (double)std::rand() * (double)(3.0517578125e-05f);
-    float const pick = (float)((double)sum * scaled);
+    float const pick = (float)((double)sum * (double)RandomUnit());
     sum = 0.0f;
     for (typename std::list<ElementType>::iterator it = elements->begin(); it != elements->end();
          ++it)

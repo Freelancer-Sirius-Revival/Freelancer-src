@@ -10,6 +10,7 @@
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "SpaceSupport/DockQueues.h"
 #include "NPCs/FactionProps.h"
 #include "NPCs/PilotPersonalities.h"
@@ -219,9 +220,7 @@ namespace
         *empty = sum == 0.0;
         if (*empty)
             return pool->size();
-        float const roll = (float)((double)rand() *
-                                              (double)(1.0f / 32768.0f) *
-                                              (double)sumStored);
+        float const roll = (float)((double)RandomUnit() * (double)sumStored);
         double running = 0.0;
         for (EncounterPool::size_type index = 0; index < pool->size(); ++index)
         {
@@ -309,8 +308,7 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
     {
         chance = 0.0f;
     }
-    return (double)rand() * (double)(1.0f / 32768.0f) <
-           (double)chance;
+    return RandomUnit() < chance;
 }
 
 // The last formation can exceed maxCount.

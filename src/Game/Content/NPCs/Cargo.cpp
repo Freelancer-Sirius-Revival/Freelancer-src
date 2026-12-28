@@ -413,7 +413,7 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const& picks)
     if (picks.empty() || total == 0.0f)
         return &picks.back();
 
-    float const roll = (float)((double)rand() * 3.0517578125e-05f * total);
+    float const roll = (float)((double)RandomUnit() * total);
     double running = 0.0;
     for (CargoPick const& pick : picks)
     {

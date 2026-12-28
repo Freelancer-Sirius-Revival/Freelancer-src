@@ -23,6 +23,7 @@
 #include "NPCs/NpcNames.h"
 #include "NPCs/ContentNpcShip.h"
 #include "Core/ContentRef.h"
+#include "Core/RandomIndex.h"
 #include "Encounters/RandomEncounters.h"
 #include "RandomMissionObject.h"
 #include "SpaceSupport/SpacePaths.h"
@@ -639,7 +640,7 @@ int CRmRuntimeMachine::DrawPathTextID() const
     default:
         return 0;
     }
-    return ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + firstTextID;
+    return RandomIndex(PATH_TEXT_VARIANTS) + firstTextID;
 }
 
 // Helpers local to this file.

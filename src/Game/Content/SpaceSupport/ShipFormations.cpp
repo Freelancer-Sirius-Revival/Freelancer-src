@@ -6,6 +6,7 @@
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "Decomp/Vc6Sort.h"
 #include "Encounters/Formations.h"
 #include "NPCs/ContentNpcShip.h"
@@ -234,10 +235,7 @@ float __cdecl SetObjectAttitude(WorldObjectID objA, WorldObjectID objB, float lo
         return result;
     result = lo;
     if (lo != hi)
-    {
-        double const random = (double)rand() * (1.0 / 32768.0);
-        result = (float)(random * ((double)hi - lo) + lo);
-    }
+        result = (float)((double)RandomUnit() * ((double)hi - lo) + lo);
     pub::Reputation::SetAttitude(repA, repB, result);
     return result;
 }
