@@ -859,7 +859,7 @@ bool CUIFastTable::ArmColumnDrag(float x, float left, float right)
     }
 
     unsigned const count = (unsigned)m_ColEdges.size();
-    if (column < count - 2)
+    if (column < count - 1)
     {
         float const distance = right - x;
         if (distance < m_GrabDistance)
@@ -885,7 +885,7 @@ bool CUIFastTable::ArmRowDrag(float y, float top, float bottom)
     }
 
     unsigned const count = (unsigned)m_RowEdges.size();
-    if (row < count - 2)
+    if (row < count - 1)
     {
         float const distance = y - bottom;
         if (distance < m_GrabDistance)
