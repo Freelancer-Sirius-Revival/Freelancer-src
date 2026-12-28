@@ -252,7 +252,7 @@ bool CHUDTargetableObjects::PickHotContact()
     return true;
 }
 
-// A part of a station gives the id of the station and the part that was hit.
+// A part of a station counts as the station. Of any other object, also the part that was hit.
 // Retail: 0x004edeb0
 void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, WorldObjectID* outID,
                                          unsigned short* outSubObjID)
@@ -323,6 +323,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, WorldObjectID
         {
             *outID = static_cast<IObjRW*>(parent)->GetID();
             *outSubObjID = SUBOBJ_ID_NONE;
+            return;
         }
     }
 
