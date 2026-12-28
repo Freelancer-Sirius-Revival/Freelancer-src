@@ -238,6 +238,16 @@ public:
     void ShowAbortAnswers(bool show);
     // The cursor in fractions of the map (0..1); false outside of it.
     bool CursorMapFraction(float* outU, float* outV);
+    // What the object under the cursor offers.
+    struct ObjectTools
+    {
+        bool Info = false;
+        bool Jump = false;
+        bool WaypointEnd = false;    // the first or the last waypoint of the route
+        bool WaypointMarker = false;
+    };
+    ObjectTools FindObjectTools(NavMapItem const* item, Vector const& mapPos);
+    bool CanSelectObject(NavMapItem const* item, ObjectTools const& tools) const;
     void ShowObjectTools();
     // Collects the visited bases of the visited systems, once.
     void BuildBaseList();
@@ -323,6 +333,8 @@ public:
     void SlideSidePanels(bool open);
 
     void Draw() override;
+    void DrawMapView();
+    void DrawMapContent();
     void DrawJumpLinks();
     void DrawRouteLines();
     void DrawLabels();
@@ -330,6 +342,9 @@ public:
     void EnsureItemLabel(IFont* font, NavMapItem* item);
     // When the label does not fit, the labels it overlaps are marked as crowded.
     void DrawItemLabel(IFont const* font, NavMapItem* item);
+    void ZoomedLabelPosition(NavMapItem const& item, double widthExt, float* outX, float* outY) const;
+    void FlatLabelPosition(NavMapItem const& item, double widthExt, float* outX, float* outY) const;
+    void MarkCrowdedLabels(float x, float y, float width, float height);
     // Looks for a free place within 14 pixels in eight directions and records it in m_LabelRects.
     bool PlaceLabel(float* x, float* y, float w, float h, NavMapItem* item);
     // Whether the label is inside the frame and clear of the recorded ones.

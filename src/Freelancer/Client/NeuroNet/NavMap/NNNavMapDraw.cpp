@@ -46,6 +46,7 @@
 #include "RendComp/RendComp.h"
 #include "Common/DecompExtended.h"
 
+#include <initializer_list>
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
@@ -188,6 +189,15 @@ namespace
         }
         title->SetColourOverride(colour, true);
         title->Draw();
+    }
+
+    void DrawVisible(std::initializer_list<CWinControl*> controls)
+    {
+        for (CWinControl* const control : controls)
+        {
+            if (control != nullptr && control->HasFlag(WIN3D_VISIBLE))
+                control->Draw();
+        }
     }
 } // namespace
 
@@ -407,61 +417,39 @@ void CNNNavMap::DrawBaseList()
     DrawBaseListTitle(m_SystemTitleText, !m_BaseListByBase, ray);
 }
 
-// The map has its own viewport and camera. Labels and tools use those of the window.
-// Retail: 0x004926d0
-void CNNNavMap::Draw()
+// The map, its zones, lines and items.
+void CNNNavMap::DrawMapContent()
 {
-    CWinControl* const panels[14] = {m_RightWindow,
-                                    m_LeftWindow,
-                                    m_InfoTitle,
-                                    m_InfoText,
-                                    m_ClearAllWaypointsButton,
-                                    m_ClearAllWaypointsText,
-                                    m_AbortMissionButton,
-                                    m_AbortMissionText,
-                                    m_AbortYesButton,
-                                    m_AbortYesText,
-                                    m_AbortNoButton,
-                                    m_AbortNoText,
-                                    m_ObjectiveScroll,
-                                    nullptr};
-    CWinControl* const tools[36] = {m_UniverseButton,   m_LabelButton,       m_ShipButton,
-                                   m_CloseButton,      m_DebugText,         m_TeleportButton,
-                                   m_TeleportText,     m_NoBestPathText,
-                                   m_PhysicalFilter,   m_LegendFilter,      m_BaseListFilter,
-                                   m_PoliticalFilter,  m_FactionLabels[0],  m_FactionLabels[1],
-                                   m_FactionLabels[2], m_FactionLabels[3],  m_PatrolFilter,
-                                   m_MissionFilter,    m_MineableFilter,    m_FilterTitle,
-                                   m_NeutralFilter,    m_HostileFilter,     m_FriendlyFilter,
-                                   m_InZoomButton,     m_OutZoomButton,     m_InfoButton,
-                                   m_ClearWaypointButton, m_OptionBridge,   m_SetWaypointButton,
-                                   m_BestPathButton,   m_JumpGateButton,    m_SelectObjectButton,
-                                   m_InfoCard,
-                                   m_CloseInfocardButton, m_CloseInfocardText, nullptr};
+    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
+        DrawHolder(&m_PrettyMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
+    if (m_ViewMode == NAV_MAP_VIEW_SYSTEM ||
+        (m_TransitionView == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE))
+        DrawHolder(&m_ZoomedMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
+    if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED || m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED)
+        DrawHolder(&m_ZoomedViewMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
 
-    for (int index = 0; panels[index] != nullptr; ++index)
+    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
     {
-        if (panels[index]->HasFlag(WIN3D_VISIBLE))
-            panels[index]->Draw();
+        DrawJumpLinks();
     }
-
-    if (m_Briefing)
+    else
     {
-        m_MissionBriefingText->Draw();
-        m_ContinueButton->Draw();
-        m_ContinueText->Draw();
+        DrawZoneShading();
+        DrawTerrainPatches();
+        DrawTradeLanes();
+        DrawZoneOutlines();
     }
+    DrawRouteLines();
 
-    DrawObjectiveRows();
+    WorldObjectID const targetID = PlayerTargetID();
+    if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
+        DrawMapItems(targetID);
+    DrawGroupMarkers();
+}
 
-    // Lines and text are collected and drawn later. While the panels slide or are closed, those of
-    // the panels must appear under the map.
-    if (CButtonMover::IsActive() ||
-        (!m_SidePanelsOpen && m_ClearAllWaypointsButton->HasFlag(WIN3D_VISIBLE)))
-        Win3DFlushBeforeOverlayDraw();
-
-    CWinControl::DrawStaticMesh();
-
+// Draws the map in its own viewport, and then restores the viewport and the camera.
+void CNNNavMap::DrawMapView()
+{
     // The viewport covers the map and ends at the edges of the screen.
     int savedViewport[4];
     Win3DGetViewport(WIN3D_QUERY_VIEWPORT, savedViewport);
@@ -481,37 +469,10 @@ void CNNNavMap::Draw()
     Win3DSetViewportRect(left, surfaceHeight - top - height, width, height, __FILE__, __LINE__);
     Win3DApplyCamera(AsCamera(&m_Camera));
 
-    if (!IsMapCovered())
-    {
-        if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
-            DrawHolder(&m_PrettyMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
-        if (m_ViewMode == NAV_MAP_VIEW_SYSTEM || (m_TransitionView == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE))
-            DrawHolder(&m_ZoomedMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
-        if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED || m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED)
-            DrawHolder(&m_ZoomedViewMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
-
-        if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
-        {
-            DrawJumpLinks();
-        }
-        else
-        {
-            DrawZoneShading();
-            DrawTerrainPatches();
-            DrawTradeLanes();
-            DrawZoneOutlines();
-        }
-        DrawRouteLines();
-
-        WorldObjectID const targetID = PlayerTargetID();
-        if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
-            DrawMapItems(targetID);
-        DrawGroupMarkers();
-    }
-    else
-    {
+    if (IsMapCovered())
         DrawFlatMap();
-    }
+    else
+        DrawMapContent();
 
     // A switch between universe and system fades the background of the system in.
     if (m_ViewSwitch)
@@ -525,6 +486,35 @@ void CNNNavMap::Draw()
     Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3],
                          __FILE__, __LINE__);
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
+}
+
+// The map has its own viewport and camera. Labels and tools use those of the window.
+// Retail: 0x004926d0
+void CNNNavMap::Draw()
+{
+    DrawVisible({m_RightWindow, m_LeftWindow, m_InfoTitle, m_InfoText, m_ClearAllWaypointsButton,
+                 m_ClearAllWaypointsText, m_AbortMissionButton, m_AbortMissionText,
+                 m_AbortYesButton, m_AbortYesText, m_AbortNoButton, m_AbortNoText,
+                 m_ObjectiveScroll});
+
+    if (m_Briefing)
+    {
+        m_MissionBriefingText->Draw();
+        m_ContinueButton->Draw();
+        m_ContinueText->Draw();
+    }
+
+    DrawObjectiveRows();
+
+    // Lines and text are collected and drawn later. While the panels slide or are closed, those of
+    // the panels must appear under the map.
+    if (CButtonMover::IsActive() ||
+        (!m_SidePanelsOpen && m_ClearAllWaypointsButton->HasFlag(WIN3D_VISIBLE)))
+        Win3DFlushBeforeOverlayDraw();
+
+    CWinControl::DrawStaticMesh();
+
+    DrawMapView();
 
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && g_NavMapChoices.ShowLabels)
         DrawLabels();
@@ -534,35 +524,31 @@ void CNNNavMap::Draw()
     // Update can now build the system view.
     m_DrawnOnce = true;
 
-    for (int index = 0; tools[index] != nullptr; ++index)
-    {
-        if (tools[index]->HasFlag(WIN3D_VISIBLE))
-            tools[index]->Draw();
-    }
-    for (int index = 0; index < GRID_LABELS; ++index)
-    {
-        CWinControl* const letter = m_GridLetters[index];
-        if (letter != nullptr && letter->HasFlag(WIN3D_VISIBLE))
-            letter->Draw();
-    }
-    for (int index = 0; index < GRID_LABELS; ++index)
-    {
-        CWinControl* const number = m_GridNumbers[index];
-        if (number != nullptr && number->HasFlag(WIN3D_VISIBLE))
-            number->Draw();
-    }
+    DrawVisible({m_UniverseButton, m_LabelButton, m_ShipButton, m_CloseButton, m_DebugText,
+                 m_TeleportButton, m_TeleportText, m_NoBestPathText, m_PhysicalFilter,
+                 m_LegendFilter, m_BaseListFilter, m_PoliticalFilter, m_FactionLabels[0],
+                 m_FactionLabels[1], m_FactionLabels[2], m_FactionLabels[3], m_PatrolFilter,
+                 m_MissionFilter, m_MineableFilter, m_FilterTitle, m_NeutralFilter,
+                 m_HostileFilter, m_FriendlyFilter, m_InZoomButton, m_OutZoomButton, m_InfoButton,
+                 m_ClearWaypointButton, m_OptionBridge, m_SetWaypointButton, m_BestPathButton,
+                 m_JumpGateButton, m_SelectObjectButton, m_InfoCard, m_CloseInfocardButton,
+                 m_CloseInfocardText});
+    for (CWinControl* const letter : m_GridLetters)
+        DrawVisible({letter});
+    for (CWinControl* const number : m_GridNumbers)
+        DrawVisible({number});
 
     if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_BASE_LIST)
         DrawBaseList();
 
     if (g_NavMapChoices.FilterMode == NAV_MAP_FILTER_LEGEND)
     {
-        for (int index = 0; index < LEGEND_LABELS; ++index)
-            m_LegendLabels[index]->Draw();
+        for (CWinControl* const label : m_LegendLabels)
+            label->Draw();
     }
-    else if (!IsMapCovered() && m_SystemNameText != nullptr && m_SystemNameText->HasFlag(WIN3D_VISIBLE))
+    else if (!IsMapCovered())
     {
-        m_SystemNameText->Draw();
+        DrawVisible({m_SystemNameText});
     }
 }
 
@@ -733,6 +719,69 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
     item->LabelWidth = (float)(unsigned)extent[0];
 }
 
+// widthExt is the width of the label in screen units.
+void CNNNavMap::ZoomedLabelPosition(NavMapItem const& item, double widthExt, float* outX, float* outY) const
+{
+    // A label is drawn at whole pixels, so the order and the rounding of these steps decide
+    // where it appears.
+    double const zoom = m_ZoomScale;
+    float const halfX = m_MapSize.x * 0.5f;
+    float const halfY = m_MapSize.y * 0.5f;
+    double const zoomM1 = zoom - 1.0;
+    float const zoomM1F = (float)zoomM1;
+    float const growX = (float)(zoomM1 * halfX);
+    double const growY = (double)zoomM1F * halfY;
+    float const baseX = -halfX - growX;
+    float const baseY = (float)(-halfY - growY);
+    float const panX = m_PanOffset.x * m_ZoomScale;
+    float const panY = m_PanOffset.y * m_ZoomScale;
+    float const originX = panX + baseX;
+    float const originY = panY + baseY;
+
+    float const sizeX = m_MapSize.x * m_ZoomScale;
+    float const sizeY = m_MapSize.y * m_ZoomScale;
+    double const extentX = m_MapExtentX;
+    double const extentZ = m_MapExtentZ;
+    double const frameX = (item.Position.x + extentX) / (extentX + extentX) * sizeX;
+    double const frameY =
+        (1.0 - (item.Position.z + extentZ) / (extentZ + extentZ)) * sizeY;
+    float const pointX = (float)(originX + frameX);
+    double const pointY = originY + frameY;
+
+    // From the map to the part of the window that takes labels.
+    double const screenX = (double)pointX / halfX;
+    float const frameYF = (float)(-(pointY / halfY));
+    *outX = (float)(screenX * NAV_MAP_LABEL_FRAME_X - widthExt * 0.5);
+    *outY = -(frameYF * NAV_MAP_LABEL_FRAME_Y);
+}
+
+void CNNNavMap::FlatLabelPosition(NavMapItem const& item, double widthExt, float* outX, float* outY) const
+{
+    float const x0 = item.Position.x / m_MapExtentX * NAV_MAP_LABEL_FRAME_X;
+    *outX = (float)(x0 - widthExt * 0.5);
+    *outY = -(item.Position.z / m_MapExtentZ * NAV_MAP_LABEL_FRAME_Y);
+}
+
+// Marks the labels that are in the way of the rectangle.
+void CNNNavMap::MarkCrowdedLabels(float x, float y, float width, float height)
+{
+    float const rectX = (float)(x * NAV_MAP_LABEL_RECT_X);
+    float const rectW = (float)(width * NAV_MAP_LABEL_RECT_W);
+    for (NavMapLabelRect const& rect : m_LabelRects)
+    {
+        if (rect.x + rect.w < rectX)
+            continue;
+        if (rectX + rectW < rect.x)
+            continue;
+        if (rect.y + rect.h < y)
+            continue;
+        if (y + height < rect.y)
+            continue;
+        if (rect.Item != nullptr)
+            rect.Item->LabelCrowded = true;
+    }
+}
+
 // Retail: 0x00499c20
 void CNNNavMap::DrawItemLabel(IFont const* font, NavMapItem* item)
 {
@@ -748,70 +797,17 @@ void CNNNavMap::DrawItemLabel(IFont const* font, NavMapItem* item)
     float x = 0.0f;
     float y = 0.0f;
     if (zoomed)
-    {
-        // A label is drawn at whole pixels, so the order and the rounding of these steps decide
-        // where it appears.
-        double const zoom = m_ZoomScale;
-        float const halfX = m_MapSize.x * 0.5f;
-        float const halfY = m_MapSize.y * 0.5f;
-        double const zoomM1 = zoom - 1.0;
-        float const zoomM1F = (float)zoomM1;
-        float const growX = (float)(zoomM1 * halfX);
-        double const growY = (double)zoomM1F * halfY;
-        float const baseX = -halfX - growX;
-        float const baseY = (float)(-halfY - growY);
-        float const panX = m_PanOffset.x * m_ZoomScale;
-        float const panY = m_PanOffset.y * m_ZoomScale;
-        float const originX = panX + baseX;
-        float const originY = panY + baseY;
-
-        float const sizeX = m_MapSize.x * m_ZoomScale;
-        float const sizeY = m_MapSize.y * m_ZoomScale;
-        double const extentX = m_MapExtentX;
-        double const extentZ = m_MapExtentZ;
-        double const frameX = (item->Position.x + extentX) / (extentX + extentX) * sizeX;
-        double const frameY =
-            (1.0 - (item->Position.z + extentZ) / (extentZ + extentZ)) * sizeY;
-        float const pointX = (float)(originX + frameX);
-        double const pointY = originY + frameY;
-
-        // From the map to the part of the window that takes labels.
-        double const screenX = (double)pointX / halfX;
-        float const frameYF = (float)(-(pointY / halfY));
-        x = (float)(screenX * NAV_MAP_LABEL_FRAME_X - widthExt * 0.5);
-        y = -(frameYF * NAV_MAP_LABEL_FRAME_Y);
-    }
+        ZoomedLabelPosition(*item, widthExt, &x, &y);
     else
-    {
-        float const x0 = item->Position.x / m_MapExtentX * NAV_MAP_LABEL_FRAME_X;
-        x = (float)(x0 - widthExt * 0.5);
-        y = -(item->Position.z / m_MapExtentZ * NAV_MAP_LABEL_FRAME_Y);
-    }
+        FlatLabelPosition(*item, widthExt, &x, &y);
 
     if (!PlaceLabel(&x, &y, width, height, item))
     {
-        if (zoomed)
-            return;
-        // The labels in the way are marked as crowded.
-        float const rectX = (float)(x * NAV_MAP_LABEL_RECT_X);
-        float const rectW = (float)(width * NAV_MAP_LABEL_RECT_W);
-        int const count = (int)m_LabelRects.size();
-        for (int index = 0; index < count; ++index)
-        {
-            NavMapLabelRect const& rect = m_LabelRects[(size_t)index];
-            if (rect.x + rect.w < rectX)
-                continue;
-            if (rectX + rectW < rect.x)
-                continue;
-            if (rect.y + rect.h < y)
-                continue;
-            if (y + height < rect.y)
-                continue;
-            if (rect.Item != nullptr)
-                rect.Item->LabelCrowded = true;
-        }
+        if (!zoomed)
+            MarkCrowdedLabels(x, y, width, height);
         return;
     }
+
 
     // The zoomed view takes x from a point in front of the label and y from one behind it.
     FontStringDrawOrigin origin;
