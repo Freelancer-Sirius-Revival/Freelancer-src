@@ -243,22 +243,22 @@ public:
     void SendPlaceholderObjective();
 
     GameClientID GetPlayerID() const { return m_PlayerID; }
-    MissionOwnedObjectiveList const& GetObjectives() const { return m_Objectives; }
-    MissionOwnedObjectiveList& GetObjectives() { return m_Objectives; }
+    MissionObjectiveList const& GetObjectives() const { return m_Objectives; }
+    MissionObjectiveList& GetObjectives() { return m_Objectives; }
     bool IsTradelanePathChecked() const { return m_TradelanePathChecked; }
     void MarkTradelanePathChecked() { m_TradelanePathChecked = true; }
     void ClearTradelanePathChecked() { m_TradelanePathChecked = false; }
 
 private:
     GameClientID m_PlayerID;
-    MissionOwnedObjectiveList m_Objectives;
+    MissionObjectiveList m_Objectives;
     CMissionObject* m_Mission;
 public:
     CContentPlayerState* PlayerState;
 private:
     bool m_TradelanePathChecked;                           // checked once per trade lane ride
     bool m_ForceResendObjectives;                          // m_SentObjectives is not used
-    MissionOwnedObjectiveList m_SentObjectives;            // clones of what was sent
+    MissionObjectiveList m_SentObjectives;            // clones of what was sent
 };
 
 // One [Invulnerables] row. MaxHPLoss is a fraction of the hit points.

@@ -36,7 +36,6 @@ namespace
     constexpr int MISSION01B_START_STATE = 4;
 
     UniverseBaseID s_Li0101BaseID = NO_BASE_ID;
-    UniverseBaseID s_Li0102BaseID = NO_BASE_ID;
 
     // A script mission whose ini path comes from the save.
     class CGenericMission : public CMissionScript
@@ -77,7 +76,6 @@ namespace
         m_MissionState = MISSION01A_START_STATE;
         LoadMissionINI("Missions\\M01a\\m01a.ini");
         pub::GetBaseID(s_Li0101BaseID, "Li01_01_Base");
-        pub::GetBaseID(s_Li0102BaseID, "Li01_02_Base");
     }
 
     // The first entry to Li01_01_Base applies the pending state.
@@ -183,8 +181,6 @@ namespace
                 return;
             if (m_BaseEnterHandled)
                 return;
-            UniverseBaseID baseID = NO_BASE_ID;
-            pub::GetBaseID(baseID, "Li01_02_base");
             IDString vnpc;
             vnpc.Clear();
             PlayerState->JoinMissionAsGroup(ControllerID, NO_BASE_ID, &vnpc, false, 0);

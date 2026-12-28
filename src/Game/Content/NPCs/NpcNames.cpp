@@ -238,7 +238,7 @@ bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* par
 
 // Reserves the names it uses. The first string names the formation, the second the pilot or ship.
 // Retail: 0x06f319d0
-bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
+void __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader)
 {
     out->Affiliation = affiliation;
@@ -279,7 +279,7 @@ bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* r
             {
                 out->Second.AppendString(names->GetRankDesig(request->RankLevel));
                 AppendPilotName(names, out->Gender, &out->Second);
-                return true;
+                return;
             }
             out->Second.AppendString(NPC_NAME_ESCORT_WORD);
             out->Second.AppendInt((unsigned int)request->EscortNumber);
@@ -287,7 +287,7 @@ bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* r
             int pilotLast = 0;
             names->PickPilotName(nullptr, &pilotLast, out->Gender, true);
             out->Second.AppendString((unsigned int)pilotLast);
-            return true;
+            return;
         }
 
         out->Second.BeginMadLib(request->FormationSize == 1 ? NPC_NAME_LONE_LARGE_SHIP : NPC_NAME_LARGE_SHIP);
@@ -298,7 +298,7 @@ bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* r
         int largeShipName;
         names->PickLargeShipName(&largeShipName, true);
         out->Second.AppendString((unsigned int)largeShipName);
-        return true;
+        return;
     }
 
     if (namedLeader)
@@ -318,25 +318,20 @@ bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* r
         out->Second.BeginMadLib(NPC_NAME_PILOT);
     }
     AppendPilotName(names, out->Gender, &out->Second);
-    return true;
 }
 
 // Retail: 0x06f31910
-bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentReputation** out)
+void __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentReputation** out)
 {
-    CNpcNameReputation* object = new CNpcNameReputation(params);
-    *out = object;
-    return object != nullptr;
+    *out = new CNpcNameReputation(params);
 }
 
 // Retail: 0x06f31d40
-bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentReputation** out)
+void __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentReputation** out)
 {
     NpcNameParams name;
     name.Second.BeginMadLib((unsigned int)npc->IndividualName);
     name.Affiliation = npc->Affiliation;
 
-    CNpcNameReputation* object = new CNpcNameReputation(&name);
-    *out = object;
-    return object != nullptr;
+    *out = new CNpcNameReputation(&name);
 }

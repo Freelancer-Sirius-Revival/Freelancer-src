@@ -550,7 +550,7 @@ namespace
 
     void CSpaceSupport::OnObjectDamaged(ObjectDamagedMessage const& damaged)
     {
-        OnDamageReputation(&damaged);
+        HandleDamageReputation(damaged);
         CSystemInfo* system = FindSystemInfo(damaged.SystemID);
         CContentShipBase* ship = system->FindShip(damaged.ObjID);
         if (ship != nullptr)
@@ -643,7 +643,7 @@ namespace
         }
         UpdateDockQueues();
         LaunchQueuedShips();
-        OnHeartbeatReputation(s_SpaceSupportHeartbeat);
+        UpdateNpcReputations();
         std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)

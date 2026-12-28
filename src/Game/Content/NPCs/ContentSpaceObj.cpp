@@ -82,7 +82,7 @@ void CContentSpaceObj::SendPendingComm(VoiceLineID key, bool skip)
         if (skip)
             System->AddSkippedComm(SpaceObjID, pending->TargetID, pending->TextID);
         else
-            System->SendComm(SpaceObjID, pending->TargetID, pending->TextID, NO_VOICE_ID, 0, nullptr, 0.5f);
+            System->SendComm(SpaceObjID, pending->TargetID, pending->TextID, NO_VOICE_ID, 0, nullptr, COMM_DURATION);
         PendingComms.erase(pending);
     }
 
@@ -153,7 +153,7 @@ void CContentSpaceObj::GetMotion(Vector& outLinear, Vector& outAngular) const
 
 // Without a free slot the one with the oldest hit is used again.
 // Retail: 0x06eb7280
-bool CContentSpaceObj::FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttacker** out)
+SpaceObjAttacker& CContentSpaceObj::FindOrAllocAttacker(WorldObjectID victimID)
 {
     float minTime = FLT_MAX;
     int oldestIndex = -1;
@@ -162,10 +162,7 @@ bool CContentSpaceObj::FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttac
     {
         SpaceObjAttacker& slot = Attackers[index];
         if (slot.VictimID == victimID)
-        {
-            *out = &slot;
-            return true;
-        }
+            return slot;
         if (slot.VictimID == NO_OBJECT_ID)
             emptyIndex = index;
         if (minTime > slot.LastTime)
@@ -178,15 +175,8 @@ bool CContentSpaceObj::FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttac
     int chosen = emptyIndex;
     if (chosen == -1)
         chosen = oldestIndex;
-    SpaceObjAttacker* slot = &Attackers[0] + chosen;
-    *out = slot;
-    slot->VictimID = NO_OBJECT_ID;
-    slot->Hostility = 0.0f;
-    slot->LastTime = 0.0f;
-    slot->HostilityTime = 0.0f;
-    slot->Warned = false;
-    slot->Provoked = false;
-    return true;
+    Attackers[chosen] = SpaceObjAttacker();
+    return Attackers[chosen];
 }
 
 // Retail: 0x06f34670

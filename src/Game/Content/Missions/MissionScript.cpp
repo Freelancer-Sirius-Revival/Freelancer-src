@@ -621,6 +621,12 @@ CMissionScript::CMissionScript(ContentControllerID controllerID, CStoryMissionCr
     CMissionObject::GetOrCreatePlayer(PlayerID);
 }
 
+void StopAmbientScene(MissionAmbientScene const& scene)
+{
+    unsigned long handle = (unsigned long)scene.Handle;
+    pub::GF::AmbientScriptDestroy(&handle);
+}
+
 // Retail: 0x06eb7d30
 CMissionScript::~CMissionScript()
 {
@@ -632,10 +638,7 @@ CMissionScript::~CMissionScript()
     for (MissionAmbientScene const& scene : AmbientScenes)
     {
         if (scene.Handle != -1)
-        {
-            unsigned long handle = (unsigned long)scene.Handle;
-            pub::GF::AmbientScriptDestroy(&handle);
-        }
+            StopAmbientScene(scene);
     }
     AmbientScenes.clear();
 }
@@ -1216,8 +1219,7 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const& baseExit)
     {
         if (scene.Handle != -1)
         {
-            unsigned long handle = (unsigned long)scene.Handle;
-            pub::GF::AmbientScriptDestroy(&handle);
+            StopAmbientScene(scene);
             scene.Handle = -1;
         }
     }
@@ -1473,7 +1475,8 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
         SetDesiredMissionState(MISSION_STATE_FAIL, ATTACKED_NEUTRAL_STRID);
 }
 
-// Restart the first eligible bar scene. When a mission ends, force a fresh objective update.
+// Restarts the first eligible bar scene, for which the player needs a ship and a base record at
+// once. When a mission ends, a fresh objective update is forced.
 // Retail: 0x06eba8f0
 void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const& changed)
 {
@@ -1702,11 +1705,9 @@ void CMissionScript::LoadTriggerSave(INIReader* reader, bool* triggersDropped)
         // MISSION_START activates the trigger.
         unsigned int const triggerID = (unsigned int)reader->GetValueInt(0);
         m_InitiallyActive.insert(triggerID);
-        for (auto const& [id, trigger] : m_TriggerMap)
-        {
-            if (id == triggerID)
-                trigger.Condition->Load(reader);
-        }
+        TriggerMap::const_iterator const trigger = m_TriggerMap.find(triggerID);
+        if (trigger != m_TriggerMap.end())
+            trigger->second.Condition->Load(reader);
         *triggersDropped = true;
     }
 }

@@ -141,25 +141,25 @@ namespace
     }
 
     // Adds a hit. The level also grows by HOSTILITY_STEP, at most once per interval.
-    void AddHostility(SpaceObjAttacker* slot, WorldObjectID victimID, float damage, double now)
+    void AddHostility(SpaceObjAttacker& slot, WorldObjectID victimID, float damage, double now)
     {
-        double elapsed = now - slot->LastTime;
-        slot->LastTime = (float)now;
-        if (slot->VictimID != victimID)
+        double elapsed = now - slot.LastTime;
+        slot.LastTime = (float)now;
+        if (slot.VictimID != victimID)
         {
-            slot->VictimID = victimID;
-            slot->HostilityTime = (float)now;
+            slot.VictimID = victimID;
+            slot.HostilityTime = (float)now;
             elapsed = 0.0;
         }
         if (elapsed > HOSTILITY_INTERVAL_SECONDS)
-            slot->HostilityTime = (float)now;
+            slot.HostilityTime = (float)now;
 
-        if (now - slot->HostilityTime > HOSTILITY_INTERVAL_SECONDS)
+        if (now - slot.HostilityTime > HOSTILITY_INTERVAL_SECONDS)
         {
-            slot->HostilityTime = (float)now;
-            slot->Hostility += HOSTILITY_STEP;
+            slot.HostilityTime = (float)now;
+            slot.Hostility += HOSTILITY_STEP;
         }
-        slot->Hostility = (float)((double)damage * HOSTILITY_DAMAGE_FACTOR + slot->Hostility);
+        slot.Hostility = (float)((double)damage * HOSTILITY_DAMAGE_FACTOR + slot.Hostility);
     }
 
     // The ships in the formation of the victim become hostile to attackerRep.
@@ -190,9 +190,9 @@ namespace
 // Track hostility per victim on the attacking player's ship. Missiles and cruise
 // disruptors bypass the buildup and provoke the victim immediately.
 // Retail: 0x06f6ff90
-void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
+void __cdecl HandleDamageReputation(ObjectDamagedMessage const& damageMessage)
 {
-    ObjectDamagedMessage event = *damageMessage;
+    ObjectDamagedMessage event = damageMessage;
 
     DamageCause const cause = event.Cause;
     if (!IsProvokingCause(cause))
@@ -256,9 +256,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (IsInMissionFight())
         return;
 
-    SpaceObjAttacker* slot = nullptr;
-    if (!attackerShip->FindOrAllocAttacker(event.ObjID, &slot))
-        return;
+    SpaceObjAttacker& slot = attackerShip->FindOrAllocAttacker(event.ObjID);
 
     if (cause == DamageCause::MISSILE_TORPEDO || cause == DamageCause::CRUISE_DISRUPTER)
     {
@@ -268,27 +266,21 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     }
 
     AddHostility(slot, event.ObjID, event.RelativeDamage, now);
-    if (slot->Hostility >= HOSTILITY_PROVOKE_LEVEL && !slot->Provoked)
+    if (slot.Hostility >= HOSTILITY_PROVOKE_LEVEL && !slot.Provoked)
     {
-        slot->Provoked = true;
+        slot.Provoked = true;
         SendDamageReputation(true, event, system);
         pub::Reputation::SetAttitude(victimRep, attackerRep, REP_HOSTILE_MAXIMUM);
         ProvokeFormation(system, event.ObjID, attackerRep);
         return;
     }
 
-    if (slot->Hostility <= HOSTILITY_WARN_LEVEL)
+    if (slot.Hostility <= HOSTILITY_WARN_LEVEL)
         return;
-    if (slot->Warned)
+    if (slot.Warned)
         return;
-    slot->Warned = true;
+    slot.Warned = true;
     SendDamageReputation(false, event, system);
-}
-
-// Retail: 0x06f70490
-void __cdecl OnDamageReputation(ObjectDamagedMessage const* event)
-{
-    HandleDamageReputation(event);
 }
 
 // Retail: 0x06f704a0
@@ -504,7 +496,7 @@ namespace
 
 // Each player ship has its own scan, also when two players see the same objects.
 // Retail: 0x06f70580
-void __cdecl UpdateNpcReputations(float /*heartbeatPeriod*/)
+void __cdecl UpdateNpcReputations()
 {
     bool const multiplayer = !pub::SinglePlayer();
     WorldObjectID found[REPUTATION_SCAN_LIMIT];
@@ -534,10 +526,4 @@ void __cdecl UpdateNpcReputations(float /*heartbeatPeriod*/)
             CheckNearbyAllies(system, count);
         }
     }
-}
-
-// Retail: 0x06f70480
-void __cdecl OnHeartbeatReputation(float heartbeatPeriod)
-{
-    UpdateNpcReputations(heartbeatPeriod);
 }

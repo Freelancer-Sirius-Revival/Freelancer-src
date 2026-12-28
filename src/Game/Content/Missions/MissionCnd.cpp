@@ -1938,7 +1938,6 @@ bool CCndRTCDone::Matches(pub::Controller::Message /*eventID*/, void const* even
 CCndRumorHeard::CCndRumorHeard(CMissionScript* mission)
     : CCnd(mission)
     , m_LocationID(NO_ROOM_ID)
-    , m_BaseID(NO_BASE_ID)
 {
     m_Rumor.Clear();
 }
@@ -1946,7 +1945,8 @@ CCndRumorHeard::CCndRumorHeard(CMissionScript* mission)
 // Retail: 0x06ebfa20
 void CCndRumorHeard::Parse(INIReader& reader)
 {
-    ParseCharacterCondition(reader, m_Rumor, m_BaseID, m_LocationID);
+    UniverseBaseID baseID = NO_BASE_ID;
+    ParseCharacterCondition(reader, m_Rumor, baseID, m_LocationID);
 }
 
 // Retail: 0x06ec1cc0

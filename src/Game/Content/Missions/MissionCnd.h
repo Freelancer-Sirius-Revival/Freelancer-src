@@ -601,7 +601,6 @@ public:
 private:
     BaseRoomID m_LocationID;
     FixedString<0x20> m_Rumor;
-    UniverseBaseID m_BaseID;
 };
 
 // Cnd_SpaceEnter (message SPACE_ENTER) and Cnd_SpaceExit (SPACE_EXIT).

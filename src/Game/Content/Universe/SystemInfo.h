@@ -29,6 +29,9 @@ struct CContentPlayerState;
 struct ContentNpcShipParams;
 struct SpawnRequest;
 struct CSystemInfo;
+
+// The duration of an ordinary comm, for SendComm.
+constexpr float COMM_DURATION = 0.5f;
 struct SystemZone;
 struct ZonePathLabel;
 

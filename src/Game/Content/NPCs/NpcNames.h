@@ -65,11 +65,11 @@ bool __cdecl RollNpcNameValue(int* out);
 // The faction must have [FactionProps].
 bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* params);
 
-// The faction must have [FactionProps]. Always true.
-bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
+// The faction must have [FactionProps].
+void __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader);
 
-bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentReputation** out);
+void __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentReputation** out);
 
 // The name is the individual_name of the NPC.
-bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentReputation** out);
+void __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentReputation** out);

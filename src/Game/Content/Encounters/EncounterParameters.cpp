@@ -991,11 +991,9 @@ void __cdecl NameFormationBlocks(std::list<ContentNpcShipParams>* blocks,
         request.ShipArchID = block->ShipArchID;
         NpcNameParams name;
         PickNpcNameGender(formation->Faction, &name);
-        if (BuildNpcName(formation->Faction, &request, &name, true))
-        {
-            ApplyNpcShipFaction(formation->Faction, name.Gender, &*block);
-            CreateNpcNameReputation(&name, block->ReputationHandle.GetAddress());
-        }
+        BuildNpcName(formation->Faction, &request, &name, true);
+        ApplyNpcShipFaction(formation->Faction, name.Gender, &*block);
+        CreateNpcNameReputation(&name, block->ReputationHandle.GetAddress());
         if (block == blocks->begin())
         {
             ReadFormationDesig(&name.First, &request.Desig);

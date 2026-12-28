@@ -62,7 +62,7 @@ namespace
         if (PickVoiceLine(name, "-", voiceID, &line) != 0)
             return;
         system->SendComm(ship->SpaceObjID, targetID, (VoiceLineID)pub::GetNicknameID(line.Data),
-                         NO_VOICE_ID, 0, nullptr, 0.5f);
+                         NO_VOICE_ID, 0, nullptr, COMM_DURATION);
     }
 
     // False for a target in another system.

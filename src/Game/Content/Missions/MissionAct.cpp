@@ -1393,8 +1393,7 @@ void CActRemoveAmbient::Execute()
     {
         if (_stricmp(it->Path.Data, m_Path.Data) != 0)
             continue;
-        unsigned long sceneHandle = (unsigned long)it->Handle;
-        pub::GF::AmbientScriptDestroy(&sceneHandle);
+        StopAmbientScene(*it);
         m_Mission->AmbientScenes.erase(it);
         return;
     }
@@ -1944,7 +1943,7 @@ void CActSendComm::Execute()
     if (system == nullptr)
         return;
 
-    float commDuration = 0.5f;
+    float commDuration = COMM_DURATION;
     if (m_Duration != -1)
         commDuration = (float)m_Duration;
     else if (receiverID == player->GetShipID() && !IsSetID(receiverID))
@@ -1986,7 +1985,7 @@ void CActEtherComm::Parse(INIReader& reader)
 void CActEtherComm::Execute()
 {
     WorldObjectID const receiverID = m_Mission->GetLabelShipID(m_Receiver);
-    float commDuration = 0.5f;
+    float commDuration = COMM_DURATION;
     if (m_Duration != -1)
     {
         commDuration = (float)m_Duration;

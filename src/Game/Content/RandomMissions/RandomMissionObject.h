@@ -134,7 +134,7 @@ protected:
     void StartNextMachine();
 
     CSystemInfo* m_DestSystem = nullptr;
-    MissionOwnedObjectiveList m_Objectives;
+    MissionObjectiveList m_Objectives;
     std::vector<unsigned int> m_PendingMachines;          // not started yet
     std::vector<unsigned int> m_StartingMachines;         // told to start
     std::vector<unsigned int> m_RunningMachines;

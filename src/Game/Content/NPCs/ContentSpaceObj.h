@@ -85,8 +85,8 @@ public:
     void GetOrientation(Matrix* out) const;
     void GetMotion(Vector& outLinear, Vector& outAngular) const;
     void DestroySpaceObj();
-    // Finds the slot of the victim or clears one for it. Always true.
-    bool FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttacker** out);
+    // Finds the slot of the victim or clears one for it.
+    SpaceObjAttacker& FindOrAllocAttacker(WorldObjectID victimID);
 
     WorldObjectID SpaceObjID;
     RefHandle<CContentReputation> ReputationHandle;

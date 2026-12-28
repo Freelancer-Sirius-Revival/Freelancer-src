@@ -18,7 +18,6 @@ CMissionPlayer::CMissionPlayer(GameClientID playerID, CMissionObject* mission)
     , m_TradelanePathChecked(false)
     , m_ForceResendObjectives(false)
 {
-    m_Objectives.Owner = this;
 }
 
 // Retail: 0x06f1cd40
@@ -64,8 +63,8 @@ void CMissionPlayer::SendObjectives()
     {
         if (objective->Hidden)
             continue;
-        if (objective->BuildDescription())
-            ++count;
+        objective->BuildDescription();
+        ++count;
     }
 
     if (count == 0)
@@ -146,8 +145,8 @@ void CMissionPlayer::ClearObjectives()
 // Retail: 0x06f1cee0
 void CMissionPlayer::SendPlaceholderObjective()
 {
-    MissionOwnedObjectiveList backup(m_Objectives);
-    MissionOwnedObjectiveList temp;
+    MissionObjectiveList backup(m_Objectives);
+    MissionObjectiveList temp;
 
     CMissionObjective* placeholder = nullptr;
     CreateMissionObjective(NNOBJ_TEXT, m_Mission, &placeholder);

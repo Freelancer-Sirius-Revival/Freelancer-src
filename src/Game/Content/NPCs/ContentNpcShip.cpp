@@ -292,7 +292,7 @@ void CContentNpcShip::TetherObjectEvent(WorldObjectID objectID1, WorldObjectID o
     }
 
     if (IsSetID(lineID))
-        sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, 0.5f);
+        sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, COMM_DURATION);
 
     pub::Controller::TetherObjectMessage msg;
     msg.ShipID = objectID1;
@@ -363,7 +363,7 @@ void CContentNpcShip::LeadObjectEvent(WorldObjectID objectID1, WorldObjectID obj
     {
         VoiceLineID const lineID = StartLeadLine(objectID2, progress, value, position);
         if (IsSetID(lineID))
-            sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, 0.5f);
+            sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, COMM_DURATION);
     }
 
     pub::Controller::LeadObjectMessage msg;

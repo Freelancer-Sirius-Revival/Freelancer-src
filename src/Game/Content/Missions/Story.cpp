@@ -32,6 +32,9 @@ namespace
         bool WaitsForWorth;          // false starts the next mission at once
     };
 
+    // The mission of a save without a mission controller.
+    constexpr char const* NO_MISSION_NAME = "No_Mission";
+
     // Mission 01A leads to 01B without a stage between them, and nothing follows mission 13:
     // CStory::OnMissionEvent.
     CampaignStep const CAMPAIGN[] = {
@@ -176,7 +179,7 @@ namespace
 
         m_RequiredWorth = NO_WORTH_TARGET;
         m_ShipBought = false;
-        CopyToBuffer(m_MissionName, "No_Mission");
+        CopyToBuffer(m_MissionName, NO_MISSION_NAME);
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, 0);
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 5.0f);
     }
@@ -264,7 +267,7 @@ namespace
     // Retail: 0x06ea6c70
     void CStory::FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter)
     {
-        CopyToBuffer(m_MissionName, "No_Mission");
+        CopyToBuffer(m_MissionName, NO_MISSION_NAME);
         pub::Controller::Destroy(controllerToDestroy);
         SetMissionChapter(nextChapter);
 
@@ -342,7 +345,7 @@ namespace
     {
         fprintf(file, "[%s]\n", "StoryInfo");
         fprintf(file, "%s = %s\n", "ship_bought", m_ShipBought ? "true" : "false");
-        if (m_Chapter != STORY_CHAPTER_BASE_RANK || _stricmp(m_MissionName, "No_Mission") != 0)
+        if (m_Chapter != STORY_CHAPTER_BASE_RANK || _stricmp(m_MissionName, NO_MISSION_NAME) != 0)
         {
             fprintf(file, "%s = %s\n", "Mission", m_MissionName);
             fprintf(file, "%s = %d\n", "MissionNum", m_Chapter);
@@ -355,7 +358,7 @@ namespace
     void CStory::LoadMission(INIReader* reader)
     {
         CopyToBuffer(m_MissionName, reader->GetValueString(0));
-        if (_stricmp(m_MissionName, "No_Mission") == 0)
+        if (_stricmp(m_MissionName, NO_MISSION_NAME) == 0)
             return;
 
         CStoryOnLoadCreateParms createParms;
@@ -429,7 +432,7 @@ namespace
         reader->SetState(savedState);
 
         // Older saves can still hold an absolute target for a zero-gain chapter.
-        if (m_RequiredWorth != NO_WORTH_TARGET && _stricmp(m_MissionName, "No_Mission") == 0)
+        if (m_RequiredWorth != NO_WORTH_TARGET && _stricmp(m_MissionName, NO_MISSION_NAME) == 0)
             TrySkipFreeTime();
     }
 

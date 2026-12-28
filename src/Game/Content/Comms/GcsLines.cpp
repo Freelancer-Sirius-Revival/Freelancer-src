@@ -434,12 +434,12 @@ void CGcsLine::Play()
         commCostume.Clear();
         pub::GF::GetCostumeByID(CostumeID, commCostume);
         SendSpaceComm(Speaker, Listener, texts, textCount, VoiceID, CaptionIDs,
-                      &commCostume, PermutationIDs, 0.5f, true);
+                      &commCostume, PermutationIDs, COMM_DURATION, true);
     }
     else
     {
         SendSpaceComm(Speaker, Listener, texts, textCount, VoiceID, CaptionIDs,
-                      nullptr, PermutationIDs, 0.5f, true);
+                      nullptr, PermutationIDs, COMM_DURATION, true);
     }
 
     if (pub::SinglePlayer())

@@ -3,6 +3,7 @@
 // Retail: Content.dll.
 
 #include "ContentShipBase.h"
+#include "Core/IDLists.h"
 #include "SpaceSupport/DockQueues.h"
 #include "SpaceSupport/NpcShipEventList.h"
 #include "Missions/MissionObjList.h"
@@ -128,12 +129,7 @@ void CContentShipBase::GetTopDamagers(WorldObjectID* outTopPlayer, WorldObjectID
 // Retail: 0x06f575a0
 bool CContentShipBase::HasClassID(unsigned int classID) const
 {
-    for (unsigned int ownClassID : m_ClassIDs)
-    {
-        if (ownClassID == classID)
-            return true;
-    }
-    return false;
+    return Contains(m_ClassIDs, classID);
 }
 
 // Retail: 0x06f575d0
@@ -153,7 +149,7 @@ bool CContentShipBase::IsInShipClass(unsigned int shipClassID) const
 // Retail: 0x06f57640
 CContentShipBase* CContentShipBase::GetFormationLeader()
 {
-    if (m_FormationSlot == 0 || m_FormationID == NO_FORMATION_ID)
+    if (!IsFormationWingman())
         return this;
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, m_FormationID);

@@ -101,6 +101,9 @@ struct MissionAmbientScene
     UniverseBaseID BaseID;
 };
 
+// The scene must run. Its handle stays.
+void StopAmbientScene(MissionAmbientScene const& scene);
+
 struct CMissionScript : CMissionObject
 {
     CMissionScript(ContentControllerID controllerID, CStoryMissionCreateParms const* parms);

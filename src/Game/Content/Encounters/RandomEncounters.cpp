@@ -262,13 +262,10 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
             NpcNameParams name;
             PickNpcNameGender(AttackerRep, &name);
             NpcNameRequest request;
-            if (BuildNpcName(AttackerRep, &request, &name, true))
-            {
-                ApplyNpcShipFaction(AttackerRep, name.Gender,
-                                    &params);
-                ApplyNpcShipArch(&params, arch, nullptr, nullptr);
-                CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
-            }
+            BuildNpcName(AttackerRep, &request, &name, true);
+            ApplyNpcShipFaction(AttackerRep, name.Gender, &params);
+            ApplyNpcShipArch(&params, arch, nullptr, nullptr);
+            CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
             params.Level = arch->Level;
         }
 
@@ -894,13 +891,11 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
             NpcNameParams name;
             PickNpcNameGender(AttackerRep, &name);
             NpcNameRequest request;
-            if (BuildNpcName(AttackerRep, &request, &name, true))
-            {
-                ApplyNpcShipFaction(AttackerRep, name.Gender, &params);
-                ApplyNpcShipArch(&params, arch, &PilotID, nullptr);
-                params.PilotPersonality.JobParams.ScanChance = 1.0f;
-                CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
-            }
+            BuildNpcName(AttackerRep, &request, &name, true);
+            ApplyNpcShipFaction(AttackerRep, name.Gender, &params);
+            ApplyNpcShipArch(&params, arch, &PilotID, nullptr);
+            params.PilotPersonality.JobParams.ScanChance = 1.0f;
+            CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
             params.Level = arch->Level;
         }
 

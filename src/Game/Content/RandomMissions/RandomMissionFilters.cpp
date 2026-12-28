@@ -1108,8 +1108,7 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmO
             return false;
         offer->TargetName.Gender = GENDER_MALE;
         NpcNameRequest request;
-        if (!BuildNpcName(scaled.EnemyGroup, &request, &offer->TargetName, true))
-            return false;
+        BuildNpcName(scaled.EnemyGroup, &request, &offer->TargetName, true);
     }
 
     int count = 0;
