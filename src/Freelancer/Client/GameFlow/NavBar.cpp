@@ -26,7 +26,6 @@
 #include "NeuroNet/Economy/NNInventory.h"
 #include "NeuroNet/NNMessaging.h"
 #include "NeuroNet/NNModal.h"
-#include "Decomp/BitCast.h"
 #include "Decomp/TextBuffer.h"
 #include "NeuroNet/Economy/NNRepair.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -136,11 +135,40 @@ namespace
         (VoiceLineID)CreateID("must_have_mounted_power_plant_to_launch");
     VoiceLineID const NAV_BAR_VOICE_NO_SCANNER = (VoiceLineID)CreateID("must_have_mounted_scanner_to_launch");
 
-    // Where the tab of a window slides to.
-    Vector const NAV_BAR_REPAIR_TARGET = {0.0f, -0.35f, 0.0f};
-    Vector const NAV_BAR_SHIP_TARGET = {0.0f, -0.35f, 0.0f};
-    Vector const NAV_BAR_NEWS_TARGET = {0.0f, -0.4f, 0.0f};
-    Vector const NAV_BAR_MISSION_TARGET = {0.0f, -0.4f, 0.0f};
+    // A window that a tab opens. The tab slides to the middle of the screen, then a background
+    // grows there, and then the window replaces it.
+    struct ServiceWindow
+    {
+        unsigned TabType;          // RoomHotspotBehavior
+        char const* WindowName;
+        Vector TabTarget;
+        float StartScale;          // of the background
+        char const* BackgroundMesh;
+        Vector BackgroundPosition;
+    };
+
+    // NotifyServiceWindows closes them in this order.
+    ServiceWindow const SERVICE_WINDOWS[] = {
+        {HOTSPOT_REPAIR, "NN_Repair", {0.0f, -0.35f, 0.0f}, 0.08f,
+         "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp", {0.0f, 0.0f, -1.1f}},
+        {HOTSPOT_START_SHIP_DEALER, "NN_ShipTrader", {0.0f, -0.35f, 0.0f}, 0.05f,
+         "Interface\\NeuroNet\\Inventory\\INV_biginforcard_center.cmp", {0.0f, -0.086f, -1.288f}},
+        {HOTSPOT_NEWS_VENDOR, "NN_News", {0.0f, -0.4f, 0.0f}, 0.08f,
+         "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp", {0.0f, -0.1f, -1.498f}},
+        {HOTSPOT_MISSION_VENDOR, "NN_MissionVendor", {0.0f, -0.4f, 0.0f}, 0.08f,
+         "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp", {0.0f, -0.1f, -1.498f}},
+    };
+
+    // Null for a tab without such a window.
+    ServiceWindow const* FindServiceWindow(unsigned tabType)
+    {
+        for (ServiceWindow const& service : SERVICE_WINDOWS)
+        {
+            if (service.TabType == tabType)
+                return &service;
+        }
+        return nullptr;
+    }
 
     // By number of tabs.
     char const* const TAB_MESHES[SERVICE_TAB_LAYOUT_LIMIT] = {
@@ -149,15 +177,14 @@ namespace
         "Interface\\Baseside\\CITY_maneuvertab3.cmp"};
 
     // Horizontal offsets of the tabs by number of tabs.
-    float s_NavBarTabOffset1[1] = {0.0f};
+    float const TAB_OFFSET1[1] = {0.0f};
     float const TAB_OFFSET2[2] = {-0.018f, 0.018f};
     float const TAB_OFFSET3[3] = {-0.037f, 0.0f, 0.037f};
     float const* const TAB_OFFSETS[SERVICE_TAB_LAYOUT_LIMIT] = {
-        s_NavBarTabOffset1, TAB_OFFSET2, TAB_OFFSET3};
+        TAB_OFFSET1, TAB_OFFSET2, TAB_OFFSET3};
 
     // Horizontal offsets of the room buttons, one row after the other. The rows end at five
-    // buttons; the last four values are the offsets that the original uses for the sixth to the
-    // ninth button.
+    // buttons; the sixth to the ninth button of a room are in the middle.
     float const ROW_OFFSET_DATA[18] = {
         0.0325f, -0.0325f,                          // 2 buttons
         0.065f, 0.0f, -0.065f,                    // 3 buttons
@@ -165,12 +192,11 @@ namespace
         -0.0975f,                                                   // 4 buttons
         0.13f, 0.065f, 0.0f, -0.065f,
         -0.13f,                                                   // 5 buttons
-        BitCast<float>(0x00668830u), BitCast<float>(0x00610c1cu),
-        BitCast<float>(0x00610c24u), BitCast<float>(0x00610c30u)};  // buttons 6 to 9
-    float s_NavBarRowOffset1[1] = {0.0f};
+        0.0f, 0.0f, 0.0f, 0.0f};                                    // buttons 6 to 9
+    float const ROW_OFFSET1[1] = {0.0f};
     // By number of room buttons.
     float const* const ROW_OFFSETS[ROOM_BUTTON_LAYOUT_LIMIT + 1] = {
-        nullptr, s_NavBarRowOffset1, &ROW_OFFSET_DATA[0],
+        nullptr, ROW_OFFSET1, &ROW_OFFSET_DATA[0],
         &ROW_OFFSET_DATA[2], &ROW_OFFSET_DATA[5], &ROW_OFFSET_DATA[9]};
 
     // By number of room buttons.
@@ -307,23 +333,6 @@ namespace
         flags |= dealer;
         SetPlayerVisitFlags((unsigned)solar, flags, true);
     }
-
-    Vector const* ServiceTarget(unsigned type)
-    {
-        switch (type)
-        {
-        case HOTSPOT_REPAIR:
-            return &NAV_BAR_REPAIR_TARGET;
-        case HOTSPOT_START_SHIP_DEALER:
-            return &NAV_BAR_SHIP_TARGET;
-        case HOTSPOT_NEWS_VENDOR:
-            return &NAV_BAR_NEWS_TARGET;
-        case HOTSPOT_MISSION_VENDOR:
-            return &NAV_BAR_MISSION_TARGET;
-        default:
-            return nullptr;
-        }
-    }
 } // namespace
 
 // Retail: 0x0043fd00
@@ -421,6 +430,8 @@ bool CNavBar::Create(CWin3D* newParent, void* data)
 void CNavBar::OnLocationEntered()
 {
     m_ReturnToDesk = false;
+    // The characters of the previous room are deleted.
+    m_PendingCharacter = nullptr;
     if (CurrentRoomRuntime() == nullptr)
         return;
     if (GetClientCurrentLocationBaseData() == nullptr)
@@ -585,10 +596,8 @@ void CNavBar::RefreshRepairTab(bool force)
 // Retail: 0x0043e600
 void CNavBar::NotifyServiceWindows()
 {
-    NotifyServiceWindow("NN_Repair");
-    NotifyServiceWindow("NN_ShipTrader");
-    NotifyServiceWindow("NN_News");
-    NotifyServiceWindow("NN_MissionVendor");
+    for (ServiceWindow const& service : SERVICE_WINDOWS)
+        NotifyServiceWindow(service.WindowName);
 }
 
 // Retail: 0x0043e6c0
@@ -908,6 +917,10 @@ void CNavBar::HideUnusedControls(std::list<std::string>& names)
 // Retail: 0x0043f2e0
 void CNavBar::Rebuild()
 {
+    // A window that has just closed can still have its animation. It ends without a button.
+    m_ClosingButton = nullptr;
+    m_QueuedClose = nullptr;
+    m_QueuedOpen = nullptr;
     Buttons.clear();
     char controlName[0x100];
     for (int index = 1; index <= CONTROLS_PER_KIND; ++index)
@@ -1113,13 +1126,13 @@ void CNavBar::OpenService(NavBarButton* button)
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
 
     // CB-204: moving the camera to the desk here would delay the repair tab by two seconds.
-    Vector const* const target = ServiceTarget(button->Type);
-    if (target == nullptr)
+    ServiceWindow const* const service = FindServiceWindow(button->Type);
+    if (service == nullptr)
         return;
     button->Open = true;
     button->Position = button->Control->Offset;
     CButtonMover::Start(s_AnimSeconds);
-    CButtonMover::AddButton(button->Control, &button->Position, target);
+    CButtonMover::AddButton(button->Control, &button->Position, &service->TabTarget);
 }
 
 // Retail: 0x00440260
@@ -1135,60 +1148,14 @@ void CNavBar::CloseService(NavBarButton* button)
 
 void CNavBar::StartServiceClose(NavBarButton* button)
 {
+    ServiceWindow const* const service = FindServiceWindow(button->Type);
+    if (service == nullptr)
+        return;
     m_ClosingButton = button;
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
-    MakeServiceBackground(button->Type, 1.0f);
-    float const scale = ServiceScale(button->Type);
+    MakeScaledBackground(1.0f, service->BackgroundMesh, &service->BackgroundPosition);
     CButtonScaler::Start(s_AnimSeconds);
-    CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
-}
-
-// Retail: 0x00440410
-float CNavBar::ServiceScale(unsigned type)
-{
-    switch (type)
-    {
-    case HOTSPOT_NEWS_VENDOR:
-    case HOTSPOT_MISSION_VENDOR:
-    case HOTSPOT_REPAIR:
-        return 0.08f;
-    case HOTSPOT_START_SHIP_DEALER:
-        return 0.05f;
-    default:
-        return 1.0f;
-    }
-}
-
-// Retail: 0x00440460
-void CNavBar::MakeServiceBackground(unsigned type, float scale)
-{
-    switch (type)
-    {
-    case HOTSPOT_REPAIR:
-    {
-        Vector const position = {0.0f, 0.0f, -1.1f};
-        MakeScaledBackground(scale, "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp",
-                             &position);
-        return;
-    }
-    case HOTSPOT_START_SHIP_DEALER:
-    {
-        Vector const position = {0.0f, -0.086f, -1.288f};
-        MakeScaledBackground(scale, "Interface\\NeuroNet\\Inventory\\INV_biginforcard_center.cmp",
-                             &position);
-        return;
-    }
-    case HOTSPOT_NEWS_VENDOR:
-    case HOTSPOT_MISSION_VENDOR:
-    {
-        Vector const position = {0.0f, -0.1f, -1.498f};
-        MakeScaledBackground(scale, "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp",
-                             &position);
-        return;
-    }
-    default:
-        return;
-    }
+    CButtonScaler::AddButton(m_ScaledBackground, 1.0f, service->StartScale);
 }
 
 // After shrinking, the tab slides back; after growing, the window opens.
@@ -1199,8 +1166,8 @@ void CNavBar::OnScaleFinished()
     DeleteScaledBackground();
     if (closing)
     {
-        Vector const* const target = ServiceTarget(m_ClosingButton->Type);
-        if (target == nullptr)
+        ServiceWindow const* const service = FindServiceWindow(m_ClosingButton->Type);
+        if (service == nullptr)
             return;
 
         // The repair tab counts as open until it can be clicked again.
@@ -1208,7 +1175,8 @@ void CNavBar::OnScaleFinished()
         CButtonMover::Start(s_AnimSeconds);
         if (!repair)
             m_ClosingButton->Open = false;
-        CButtonMover::AddButton(m_ClosingButton->Control, target, &m_ClosingButton->Position);
+        CButtonMover::AddButton(m_ClosingButton->Control, &service->TabTarget,
+                                &m_ClosingButton->Position);
         m_ClosingButton->Disabled = false;
         m_ClosingButton->Control->Enable();
         if (repair)
@@ -1268,11 +1236,13 @@ void CNavBar::OnMoveFinished()
     NavBarButton* const button = FindOpenTab();
     if (button == nullptr)
         return;
+    ServiceWindow const* const service = FindServiceWindow(button->Type);
+    if (service == nullptr)
+        return;
 
-    float const scale = ServiceScale(button->Type);
-    MakeServiceBackground(button->Type, scale);
+    MakeScaledBackground(service->StartScale, service->BackgroundMesh, &service->BackgroundPosition);
     CButtonScaler::Start(s_AnimSeconds);
-    CButtonScaler::AddButton(m_ScaledBackground, scale, 1.0f);
+    CButtonScaler::AddButton(m_ScaledBackground, service->StartScale, 1.0f);
     button->Disabled = true;
     button->Control->Disable();
 }
@@ -1808,7 +1778,7 @@ void CNavBar::CloseBarService(bool notify)
 void CNavBar::CloseOpenService()
 {
     NavBarButton* const button = FindOpenTab();
-    if (button != nullptr && ServiceTarget(button->Type) != nullptr)
+    if (button != nullptr && FindServiceWindow(button->Type) != nullptr)
         CloseService(button);
 }
 
@@ -1817,13 +1787,12 @@ bool CNavBar::HasServiceWindow()
 {
     if (FindNavBar() == nullptr)
         return false;
-    if (Win3DFindByName("NN_Repair") != nullptr)
-        return true;
-    if (Win3DFindByName("NN_ShipTrader") != nullptr)
-        return true;
-    if (Win3DFindByName("NN_News") != nullptr)
-        return true;
-    return Win3DFindByName("NN_MissionVendor") != nullptr;
+    for (ServiceWindow const& service : SERVICE_WINDOWS)
+    {
+        if (Win3DFindByName(service.WindowName) != nullptr)
+            return true;
+    }
+    return false;
 }
 
 // Retail: 0x00442790
