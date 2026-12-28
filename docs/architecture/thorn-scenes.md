@@ -74,10 +74,8 @@ The script path is relative to `DATA`. `fp7base` is the nickname of a mission `[
 
 When the mission has a player, `Execute` also sets the mission's cutscene state: the player ship becomes invulnerable, the comms of the mission NPCs are muted, and the nag clamp and the population's GCS clamp are on. `Act_RevertCam` clears the whole state; `Act_Invulnerable`, `Act_NagClamp` and `Act_GCSClamp` change single parts of it.
 
-:::excerpt CActCallThorn::Execute
-from: pub::SpaceObj::RequestSpaceScript\(targetID
-to: SpacePopSetGcsClampEnabled\(true\);
-caption: Execute sends the request, then sets the cutscene state when the mission has a player.
+:::excerpt CMissionScript::BeginCutscene
+caption: The cutscene state that Execute sets after it has sent the request.
 :::
 
 With `[Missions] play_space_scripts = false`, [[pub::SpaceObj::RequestSpaceScript]] returns without sending the request. `Execute` ignores the result, so the cutscene state is set without a scene.

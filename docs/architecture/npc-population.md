@@ -81,7 +81,7 @@ sequenceDiagram
 
 :::excerpt ZonePopulation::RollSpawnChance
 from: unsigned int limit = maxDensity;
-to: \(double\)chance;
+to: RandomUnit\(\) < chance;
 caption: Spawn probability from unused density and zone repopulation settings
 :::
 
