@@ -62,19 +62,6 @@ struct ItemRowControls : ListRow
     CWinControl* MissionText = nullptr;  // marks mission cargo
 };
 
-// The property ids of the inventory windows.
-enum NNInventoryProperty
-{
-    INV_PROP_SHOW_SHIP_PACKAGE = 0x13,   // value is the good id of the package
-    INV_PROP_SET_TRADE_MODE = 0x47,      // value is an NNTradeMode
-    // extra is the callback, value its argument.
-    INV_PROP_OPEN = 0x48,
-    // value is the EquipDescList of the scanned ship, extra its archetype id.
-    INV_SCANNER_PROP_SET_CARGO = 0x49,
-    INV_SCANNER_PROP_SHOW = 0x4a,
-    INV_PROP_LOCATION_LEFT = 0x4b,         // the player left the location
-};
-
 class CNNInventory : public CWinControl
 {
 public:
@@ -89,18 +76,10 @@ public:
     void Update() override;
     void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
-    intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
-    void SetTradeMode(NNTradeMode mode) { SetProperty(INV_PROP_SET_TRADE_MODE, (uintptr_t)mode, 0); }
     // resultFn is called once with resultArg when the window closes.
-    void OpenWindow(void const* resultArg, NNInventoryResultFn resultFn)
-    {
-        SetProperty(INV_PROP_OPEN, reinterpret_cast<uintptr_t>(resultArg),
-                    reinterpret_cast<uintptr_t>(resultFn));
-    }
-    void OfferShipPackage(TradeGoodID goodID) { SetProperty(INV_PROP_SHOW_SHIP_PACKAGE, (uintptr_t)goodID, 0); }
-    void LocationLeft() { SetProperty(INV_PROP_LOCATION_LEFT, 0, 0); }
+    void Open(void* resultArg, NNInventoryResultFn resultFn);
 
     virtual void CreateControls();
     virtual bool IsScanner() const;
@@ -282,6 +261,8 @@ protected:
 
     bool HardpointTakesItem(EquipDesc const& item, char const* hardpoint);
     void CloseScrollGap(int rowCount);
+    // For a new number of rows. Selects the row focusIndex, or none, and keeps the last page full.
+    void AdjustItemScroll(int rowCount, int focusIndex);
 
 private:
     // The parts of CreateControls. base and filterBase move the controls into the own window.
@@ -320,11 +301,9 @@ private:
     void GreyItemRow(unsigned row, ItemRow const& item, bool selected);
     void SetDealIcon(unsigned row, CGoodInfo const& good, GameArchetypeID archID, bool transfer);
     void SetItemMesh(unsigned row, CGoodInfo const* good, bool selected, bool transfer);
-    void AdjustItemScroll(int rowCount, int focusIndex);
     void UpdateSelectionInfo(ItemListState const& rows, bool rebuilt);
     void SendLoadout();
     void DropOnHardpoint(char const* name);
-    void Open(void* resultArg, NNInventoryResultFn resultFn);
     void JettisonChosenQuantity();
     void MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype const& shipArch);
     bool AddPurchase(GameArchetypeID archID, int count);
@@ -359,9 +338,9 @@ NNItemFilter NNItemFilterMode(GameArchetypeID archID);
 bool NNListHasLauncherFor(EquipDescList const* list, GameArchetypeID ammoArchID);
 
 // Opens the inventory with a dealer next to it. Does nothing while a dealer is open.
-void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void const* resultArg,
+void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void* resultArg,
                            TradeGoodID shipPackage);
 
 // index counts the ships that the base sells; an invalid one opens the first ship. Does nothing
 // when the base sells none.
-void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void const* resultArg);
+void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* resultArg);

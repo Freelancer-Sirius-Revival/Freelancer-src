@@ -835,31 +835,6 @@ intptr_t CNNInventory::OnControlNotify(WinControlNotify event, CWinControl* send
     return 0;
 }
 
-intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
-{
-    switch (msg)
-    {
-    case INV_PROP_SHOW_SHIP_PACKAGE:
-        if (Dealer != nullptr)
-            Dealer->ShowShipPackage((TradeGoodID)value);
-        break;
-
-    case INV_PROP_SET_TRADE_MODE:
-        if (Dealer != nullptr)
-            Dealer->TradeMode = (NNTradeMode)value;
-        break;
-
-    case INV_PROP_OPEN:
-        // extra is the callback, value its argument.
-        Open(reinterpret_cast<void*>(value), reinterpret_cast<NNInventoryResultFn>(extra));
-        break;
-
-    default:
-        break;
-    }
-    return 0;
-}
-
 // The button and the view of a row are highlighted together.
 void CNNInventory::HighlightRowOf(CWinControl const* control, bool highlighted)
 {

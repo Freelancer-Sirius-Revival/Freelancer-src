@@ -439,7 +439,7 @@ void CNNDealer::CreateControls()
 
     CreateWelcomeControls();
     CreateBuySellButton();
-    // CNNInventory also gives these controls to the partner (INV_PROP_OPEN).
+    // CNNInventory also gives these controls to the partner (Open).
     CreateTransferPanel(priceColumn);
     CreateQuantityControls();
 

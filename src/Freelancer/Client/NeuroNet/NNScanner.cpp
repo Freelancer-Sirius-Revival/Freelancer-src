@@ -124,23 +124,7 @@ void CNNScanner::Update()
 
     if (rowCount != m_LastRowCount)
     {
-        m_SelectedIndex = NO_ROW;
-        if (m_InventoryScroll != nullptr)
-            m_InventoryScroll->SetScrollRange(0, rowCount - 1);
-
-        // The last page stays full.
-        if (m_FirstRow != 0
-            && (unsigned)(m_FirstRow + NN_INVENTORY_ROWS) > (unsigned)rowCount)
-        {
-            if ((unsigned)rowCount > (unsigned)NN_INVENTORY_ROWS)
-                m_FirstRow = rowCount - NN_INVENTORY_ROWS;
-            else
-                m_FirstRow = 0;
-            if (m_InventoryScroll != nullptr)
-                m_InventoryScroll->SetScrollValue(m_FirstRow * 10);
-        }
-
-        m_LastRowCount = rowCount;
+        AdjustItemScroll(rowCount, NO_ROW);
         Update();
     }
 
@@ -174,23 +158,11 @@ intptr_t CNNScanner::OnControlNotify(WinControlNotify event, CWinControl* sender
     return CNNInventory::OnControlNotify(event, sender, value);
 }
 
-intptr_t CNNScanner::SetProperty(int msg, uintptr_t value, uintptr_t extra)
+void CNNScanner::SetCargo(EquipDescList const& cargo, GameArchetypeID shipArchID)
 {
-    if (msg == INV_SCANNER_PROP_SET_CARGO)
-    {
-        m_Ship.ShipArchID = (GameArchetypeID)extra;
-        m_ScannedCargo.Clear();
-        EquipDescList const* const source = reinterpret_cast<EquipDescList const*>(value);
-        if (source != &m_ScannedCargo)
-            m_ScannedCargo = *source;
-        Update();
-    }
-    else if (msg == INV_SCANNER_PROP_SHOW)
-    {
-        ShowAndActivate();
-    }
-
-    return CNNInventory::SetProperty(msg, value, extra);
+    m_Ship.ShipArchID = shipArchID;
+    m_ScannedCargo = cargo;
+    Update();
 }
 
 // Retail: 0x004b6c50
@@ -228,8 +200,8 @@ void OpenNNScanner(EquipDescList const* cargo, GameArchetypeID shipArchID)
     Vector const position = {0.0f, 0.076f, -1.288f};
     window->SetPosition(&position);
 
-    window->SetCargo(cargo, shipArchID);
-    window->ShowScanner();
+    window->SetCargo(*cargo, shipArchID);
+    window->ShowAndActivate();
 
     PlayOrRewindUISoundSlot(UI_SOUND_BEGIN_SCAN);
 }
