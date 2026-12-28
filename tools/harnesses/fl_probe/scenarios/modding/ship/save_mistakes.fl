@@ -1,0 +1,23 @@
+[Player]
+name = fl_probe_pilot
+rank = 0
+Description = SpacePilot
+money = 2000
+voice = trent_voice
+costume = trent
+com_costume = trent
+system = Li01
+pos = 53000, 100, -6600
+rotate = 0, 143, 0
+ship_archetype = mod_ship_wrong_part
+equip = ge_gf1_engine_01
+equip = ge_fighter_power01
+house = 0.65, li_n_grp
+house = 0.65, li_p_grp
+
+[Time]
+seconds = 0
+
+[StoryInfo]
+ship_bought = false
+Mission = No_Mission

@@ -25,9 +25,11 @@
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <iterator>
+#include <set>
 
 using pub::Controller::Message;
 using pub::Controller::SendTo;
@@ -47,6 +49,19 @@ namespace
         if (PickVoiceLine(name, "", voiceID, &line) != 0)
             return NO_LINE_ID;
         return (VoiceLineID)pub::GetNicknameID(line.Data);
+    }
+
+    // Logs a ship with an unknown pilot when it is created, once for each [NPCShipArch]. The
+    // original data has three such sections, so the files are not checked when they are read.
+    void CheckPilot(NpcShipArch const& arch)
+    {
+        static std::set<unsigned int> s_Reported;
+        if (IsPilotKnown(arch.Pilot.ID) || !s_Reported.insert(arch.Nickname.ID).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: [NPCShipArch] %s names pilot %s, which does not exist; the pilot has "
+                "the default values\n",
+                __FILE__, __LINE__, arch.Nickname.GetLogString(), arch.Pilot.GetLogString());
     }
 } // namespace
 
@@ -89,6 +104,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
     if (!arch->Pilot.IsEmpty())
     {
         params->Pilot = arch->Pilot;
+        CheckPilot(*arch);
         GetPilotPersonalityWithJob(params->Pilot.ID, &jobID, &params->PilotPersonality);
     }
 

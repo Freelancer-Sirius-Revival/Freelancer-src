@@ -256,20 +256,27 @@ The lines are without the time and the source file at their start.
 | No `dock_with` | The player cannot dock. | `0xa425d206 (mod_base01) is dockable, but doesn't have a valid base or system to go to` |
 | Wrong `archetype` | No station | `Archetype "0x89d8a0c9 (largestation9)" not found while reading Solar object "0xa425d206 (mod_base01)"` |
 | Wrong `loadout` | The station has no turrets and lights. | `0xa425d206 (mod_base01): Unable to find [Loadout] 0x8bc2b40c (space_station_co_1).` |
+| Wrong `file` in `[Room]` | The room is black and has no buttons, so the player cannot leave it. | `room file Universe\Systems\Li01\Bases\Rooms\mod_base1_deck.ini cannot be opened; the room is black and has no buttons` |
 | Wrong `set_script` | The room is black. | `Cannot load script file Scripts\Bases\Li_7_bar_hardpoint_01.thn` |
 | Wrong `name` in `[PlayerShipPlacement]` | The ship stands in the wrong place. | `calls for setpoint X/Shipcentre/09 which does not exist in room .ini = Universe\Systems\Li01\Bases\Rooms\mod_base01_deck.ini` |
-| Wrong `music` | No music | `unknown Sound archetype '0x83d28d8a'` |
+| Wrong `music` | No music | `unknown Sound archetype '0x83d28d8a (music_bar_generic3)'` |
 | Wrong `name` of a `[Hotspot]` | The button is missing. | `unknown HotspotName = 'IDS_HOTSPOT_EQUIPMENTDEALER_ROM'` |
-| Wrong `behavior` | The button is missing. | `Unknown button behavior type [-1]` |
+| Wrong `behavior` | The button is missing. | `..\DATA\Universe\Systems\Li01\Bases\Rooms\mod_base01_deck.ini: [Hotspot] IDS_HOTSPOT_COMMODITYTRADER names behavior StartDealr, which does not exist; the button is missing` |
 | Wrong `room_switch` | The button has no effect. | `Room change to location 0x828f0900, which is no room of any base, is refused` |
 | Wrong `nickname` in `[MBase]` | No characters and no jobs | `..\DATA\missions\mBases.ini: line 45331: [MBase] mod_base1_base is no base of universe.ini; its sections are ignored` |
 | `[GF_NPC]` without `individual_name` or `voice`, or with a wrong `body` | The person is missing. | `mBases.ini: [mBase] mod_base01_base: [GF_NPC] 0xb3cf1b07 lacks a nickname, body, voice or individual_name; the npc is left out` |
 | Wrong `npc` in `[BaseFaction]` | The visitor is missing. | `mBases.ini: [mBase] mod_base01_base: [BaseFaction] 0x00008fb5 names npc 0xa4d0670e, which has no [GF_NPC]; the npc is left out` |
-| Wrong `faction` in `[BaseFaction]` | No jobs from this faction | `faction_prop.ini has no [FactionProps] for faction 0xffffffff; its random missions are not offered` |
+| Wrong `faction` in `[BaseFaction]` | No jobs from this faction | `..\DATA\missions\mBases.ini line 45266: [BaseFaction] names faction co_ic_gr, which does not exist; it offers no jobs` |
 | Wrong stage in `rumor` | The visitor does not tell the rumour. | `..\DATA\missions\mBases.ini line 45286: rumor names a story stage or a reputation level that does not exist; the line is left out` |
+| Wrong `room` of a visitor | The visitor is missing. | `..\DATA\missions\mBases.ini line 45310: [GF_NPC] names room Br, which the base does not have; the npc is not there` |
+| Wrong `nickname` in `[MRoom]` | The characters of the room are missing. | `..\DATA\missions\mBases.ini line 45320: [MRoom] names room Br, which the base does not have; its persons are missing` |
+| Wrong person in `fixture`, or `[GF_NPC]` below the `[MRoom]` | The person is missing. The dealer's window still opens from the navigation bar. | `..\DATA\missions\mBases.ini line 45316: [MRoom] names person mod_base01_tradr, which has no [GF_NPC] above this line; the person is missing` |
+| Wrong place in `fixture` | As for a wrong person | `..\DATA\missions\mBases.ini line 45316: [MRoom] names place Zs/NPC/Tradr/01/A/Stand, which the room does not have; the person is missing` |
 | Wrong script in `fixture` | The person is missing. | `Cannot load script file scripts\vendors\li_commtrader_fidge.thn` |
 | Wrong `base` in the market file | The dealers sell nothing. | `base name mod_base1_base is unknown in market data file ..\DATA\equipment\mod_base_market.ini` |
 | Wrong `base` in `[NewsItem]` | No news button | `get_base(mod_base1_base) failed.` |
+| Wrong stage in `rank` of `[NewsItem]` | The news item appears from the start of the story. | `..\DATA\missions\news.ini line 8530: [NewsItem] names rank base_0_rnk, which does not exist; base_0_rank counts` |
+| Wrong `logo` in `[NewsItem]` | The news item has no picture. | `texture news_manhatan is not in Interface\NeuroNet\NewsVendor\NewsVendor.txm; the picture is missing` |
 | DLL not in `EXE` | No names and texts | `Couldn't load ModBaseText.dll! Error code 126` |
 
 A number such as `0xb28a6382` is the ID that the game calculates from a nickname.
@@ -279,9 +286,6 @@ A number such as `0xb28a6382` is the ID that the game calculates from a nickname
 | Mistake | Effect |
 |---|---|
 | `ids_name` of the object is not `strid_name` of the base | The price list of the nav map does not contain the station. |
-| Wrong `file` of a `[Room]` | The room is black and has no buttons, so the player cannot leave it. |
-| Wrong person or place in `fixture` | The person is missing. The dealer's window still opens from the navigation bar. |
-| Wrong `room` of a visitor | The visitor is missing. |
 | `character_density` not higher than the number of fixtures | No visitors |
 | No `mission_type` | The job board is empty. |
 | No `markets` line in `freelancer.ini` | The dealers sell nothing. |

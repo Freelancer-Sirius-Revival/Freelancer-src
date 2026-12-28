@@ -171,6 +171,9 @@ public:
     bool Refresh(float time);
     // True when a faction is left that has ships for all ship lines.
     bool BuildFormationFactions(EncounterFormation* formation);
+    // Log the first ship that no faction of the zone has, and a class without a formation.
+    void ReportShipWithoutFaction(std::vector<unsigned int> const& npcArchs) const;
+    void ReportMissingFormationClass(EncounterFormation const& formation) const;
     // False when no faction fits.
     bool PickFaction(EncounterFormation* formation);
 

@@ -22,7 +22,7 @@ Applied after the `Root` keys ([ArchetypeShips.cpp](../../src/Game/Common/Archet
 |---|---|---|---|
 | `docking_camera` | bool | true | When false, a landing at this object ends without the docking-camera run of `CAction_Land`, `CClientSolarGameobj::Notify` plays no door sound when the dock animation starts, and a launch from a docking ring places the ship at the end of the launch path at once. |
 | `docking_sphere` | `[0]` type name, `[1]` hardpoint, `[2]` float radius, optional `[3]` animation | none | One docking sphere per line; repeated keys **append**. `[0]`: `berth` (1), `moor_small` (3), `moor_medium` (4), `moor_large` (5), `ring` (6), `pad` (6), `jump` (7), `airlock` (8), case-insensitive; any other name gives type 0 (no message). `[1]` is lower-cased on read. `[3]` is the dock animation script name (stored only if present). |
-| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([SrvEqObj.cpp](../../src/Game/Server/Space/SrvEqObj.cpp)); so `[2]` is the hit-point threshold and `[1]` the start time. The client lights the fuse on the same threshold ([EquippedObj.cpp](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp)). See [fuses](client-world-fx-effects.md#5-fuses-data-fuses). |
+| `fuse` | `[0]` fuse nickname (id), `[1]` float, `[2]` float | none | Damage fuse for the whole object; repeated keys **append**. In `Server.dll` the fuse is lit (with `[1]` as its start time argument) when the object's hit points are at or below `[2]`, and when damage makes the hit points cross `[2]` ([SrvEqObj.cpp](../../src/Game/Server/Space/SrvEqObj.cpp)); so `[2]` is the hit-point threshold and `[1]` the start time. The client lights the fuse on the same threshold ([EquippedObj.cpp](../../src/Freelancer/Client/Space/Objects/EquippedObj.cpp)). See [fuses](client-world-fx-effects.md#5-fuses-data-fuses). A line with an unknown fuse has no effect; the log has an error line when the server starts, also in single player. |
 | `shield_link` | `[0]` shield archetype (id), `[1]` shield hardpoint, `[2..n]` generator hardpoints | none | Links a shield to the hardpoints of its generators; repeated keys **append**. Parameters from `[2]` on are collected until the first empty one. |
 | `nomad` | bool | false | When true, the HUD contact list shows the object as a Nomad contact, and the client draws it in the pass for Nomad objects. |
 
@@ -70,7 +70,7 @@ Ships accept `Root` and `EqObj` keys plus the ship settings below.
 | `shield_battery_limit` | int | -1 | Maximum number of shield batteries; -1 = not set. |
 | `max_bank_angle` | float, degrees | 0.0 | Values above 180 are clamped to 180, then converted to radians. Negative values are not clamped. |
 | `msg_id_prefix` | str (whole value, stored in a 64-char string) | empty | Name of the ship type's voice line (stock `gcs_refer_shiparch_Liblf`). NPC and station messages that name the player's ship type play it. Read by `CCommReferrable::ReadCommINIData` ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
-| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Declares which hardpoints of the model accept equipment of that type (the "legal hardpoints"). One entry per line; repeated keys append new entries. `[0]` must be in the hardpoint-type table; an unknown name (or one with value 0) skips the line without a message. Names from `[1]` on are read until the first empty parameter. |
+| `hp_type` | `[0]` hardpoint-type name, `[1..n]` hardpoint names | none | Declares which hardpoints of the model accept equipment of that type (the "legal hardpoints"). One entry per line; repeated keys append new entries. `[0]` must be in the hardpoint-type table; an unknown name skips the line with an error line. Names from `[1]` on are read until the first empty parameter. |
 
 ### Ship `inherit`
 
@@ -115,7 +115,7 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `obj` | cstr (whole value) | empty | Name of the model part (CMP object name). |
+| `obj` | cstr (whole value) | empty | Name of the model part (CMP object name). For a ship a name that the model does not have gives an error line when the ship appears. |
 | `type` | group-type name (whole value) | 1 | Case-insensitive; names and values: `Fin` 0x2, `Top_Fin` 0x4, `Port_Fin` 0x8, `Starboard_Fin` 0x10, `Port_Wing` 0x20, `Starboard_Wing` 0x40, `Middle_Wing` 0x80, `Engine` 0x100, `Port_Engine` 0x200, `Middle_Engine` 0x400, `Starboard_Engine` 0x800, `Top_Engine` 0x1000, `Bottom_Engine` 0x2000, `Spoiler` 0x4000, `Tail` 0x8000, `Port_Side_Panel` 0x10000, `Starboard_Side_Panel` 0x20000, `Port_Arm` 0x40000, `Starboard_Arm` 0x80000. Any other value gives 1 without a message. |
 | `hit_pts` | int | 0 | Hit points of the part. |
 | `separable` | none | false | Presence alone makes the part separable; any value is ignored. |
@@ -125,7 +125,7 @@ Describes one destructible/detachable part of the nearest preceding record ([Arc
 | `child_impulse` | float | 0.0 | Impulse on the detached part. |
 | `mass` | float | 1.0 | Mass of the part. |
 | `rotation_inertia` | float x3 | none | Inertia X, Y, Z. |
-| `separation_explosion` | id (whole value) | 0 | Explosion when the part separates. |
+| `separation_explosion` | id (whole value) | 0 | Explosion when the part separates. An unknown name gives an error line at the start. |
 | `debris_type` | id (whole value) | 0 | Debris archetype of the part. |
 | `dmg_hp` | cstr (whole value) | - | Hardpoint of the ship or solar at which the model of `dmg_obj` is attached when the part breaks off. **Pairs with `dmg_obj`** (see below). Only for a `separable` part. |
 | `dmg_obj` | id (whole value) | - | Nickname of a `[Simple]` record, the cap that covers the break on the ship or solar. |

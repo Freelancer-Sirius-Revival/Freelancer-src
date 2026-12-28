@@ -535,7 +535,7 @@ Archetype::ISound* LookupClientSoundArch(IDString const* id)
         if (found != s_SoundArchs.end())
             return &found->second;
     }
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown Sound archetype '%s'", __FILE__, __LINE__,
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown Sound archetype '%s'\n", __FILE__, __LINE__,
           id->GetLogString());
     return nullptr;
 }

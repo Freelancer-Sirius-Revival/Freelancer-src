@@ -208,12 +208,16 @@ The lines are without the time and the source file at their start.
 | `goods` above `equipment` in `freelancer.ini`, or a wrong `equipment` in the good | Not for sale | `[Good] mod_gun01 names equipment mod_gun01, which does not exist; the good is left out` |
 | Wrong path in `freelancer.ini` | The file is missing | `Cannot open goods file ..\DATA\equipment\mod_gun_good.ini` |
 | Wrong `base` in the offer | Not for sale | `base name Li01_1_Base is unknown in market data file ..\DATA\equipment\mod_gun_market.ini` |
+| Wrong nickname in `MarketGood`, no `goods` line, or `markets` above `goods` | Not for sale | `..\DATA\equipment\mod_gun_market.ini: [BaseGood] 0xa7303e0d (Li01_01_Base) names MarketGood mod_gun1, which does not exist; the line is left out` |
+| No `ids_name` in the gun | The dealer does not list the gun | `..\DATA\equipment\mod_gun_market.ini: [BaseGood] 0xa7303e0d (Li01_01_Base) names MarketGood mod_gun01, whose equipment has no ids_name; the dealer does not list it` |
+| Wrong name in `hp_gun_type` | As without `hp_gun_type` | `..\DATA\equipment\mod_gun_equip.ini: [Gun] 0xa4506c41 (mod_gun01) names hp_gun_type hp_gun_special2, which does not exist; the name is left out` |
+| No `refire_delay` | The gun fires a shot in each frame until the energy is used up. | `..\DATA\equipment\mod_gun_equip.ini: [Gun] 0xa4506c41 (mod_gun01) has no refire_delay above 0; it fires a shot in each frame` |
 | Wrong `projectile_archetype` | The dealer does not list the gun | `[Gun] 0xa4506c41 names projectile_archetype 0x985ba544, which does not exist; the gun fits no hardpoint` |
 | `projectile_archetype` names other equipment | The dealer does not list the gun | `projectile_archetype of launcher 0xa4506c41 (mod_gun01) names 0xa4506c41 (mod_gun01), which is no projectile of this launcher; the launcher has no projectile` |
-| Misspelt key, here `refire_delay` | The key has its default. With a delay of 0 the gun fires a shot in each frame until the energy is used up. | `..\DATA\equipment\mod_gun_equip.ini: line 28: [Gun]: unknown key refire_dealy; the line is ignored` |
+| Misspelt key, here `refire_delay` | The key has its default. | `..\DATA\equipment\mod_gun_equip.ini: line 28: [Gun]: unknown key refire_dealy; the line is ignored` |
 | Wrong `const_effect`, or no `effects` line | Invisible shots | `Munition 0xadc0efc0 names const_effect 0xb1c02d41, which is in no effects file; its shots have no effect` |
 | Wrong `vis_beam`, or `[Effect]` above `[BeamBolt]` | Invisible shots | `[Effect] 0xb1c02d41 couldn't find [VisBeam] mod_gun01_beam.` |
-| Wrong model path | The gun does not fire | `Could not load file equipment\models\weapons\li_plasma_blastr.cmp` |
+| Wrong model path | The gun does not fire | `[Gun] 0xa4506c41 (mod_gun01) names DA_archetype equipment\models\weapons\li_plasma_blastr.cmp, which cannot be loaded; it has no model` |
 | DLL not in `EXE` | No name | `Couldn't load ModGunText.dll! Error code 126` |
 
 A number such as `0xa4506c41` is the ID that the game calculates from a nickname.
@@ -222,12 +226,10 @@ A number such as `0xa4506c41` is the ID that the game calculates from a nickname
 
 | Mistake | Effect |
 |---|---|
-| No `goods` line in `freelancer.ini`, or a wrong nickname in `MarketGood` | Not for sale |
-| No `markets` line, or `markets` above `goods` | Not for sale |
-| No `ids_name` in the gun | The dealer does not list the gun |
+| No `markets` line in `freelancer.ini` | Not for sale |
 | No `DLL` line, or wrong text numbers | No name and no infocard, or the texts of other items |
 | Class too high for the player's ship | The dealer does not list the gun |
-| No `hp_gun_type`, or an unknown name in it | The gun fits the hardpoints of all gun, turret and torpedo classes. The name and the infocard show no class. |
+| No `hp_gun_type` | The gun fits the hardpoints of all gun, turret and torpedo classes. The name and the infocard show no class. |
 | `power_usage` above the capacity of the power plant | The gun does not fire |
 
 The economy guide lists [more mistakes in offers](#/guide/economy-and-dealers?section=mistakes-that-remove-or-change-an-offer).

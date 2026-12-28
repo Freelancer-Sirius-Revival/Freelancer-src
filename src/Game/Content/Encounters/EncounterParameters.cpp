@@ -36,12 +36,17 @@
 #include <cstdlib>
 #include <cstring>
 #include <set>
+#include <utility>
 
 // Variables local to this file.
 namespace
 {
     // Formations that an error line has named, by id.
     std::set<unsigned int> s_ReportedFormations;
+    // A zone and a ship_by_npc_arch.
+    std::set<std::pair<SpaceZoneID, unsigned int>> s_ReportedShips;
+    // An encounter and a formation_by_class.
+    std::set<std::pair<unsigned int, unsigned int>> s_ReportedClasses;
 } // namespace
 
 // Constants local to this file.
@@ -110,7 +115,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
             EncounterShip ship;
             ship.MinCount = reader->GetValueInt(0);
             ship.MaxCount = reader->GetValueInt(1);
-            ship.NpcArch.ID = CreateID(reader->GetValueString(2));
+            ship.NpcArch.ID = CreateNicknameID(reader->GetValueString(2));
             Ships.push_back(ship);
         }
         else if (reader->IsValue("make_class"))
@@ -145,7 +150,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
         else if (reader->IsValue("formation_by_class"))
         {
             if (FormationByClass.IsEmpty() && Formation.IsEmpty())
-                FormationByClass.ID = CreateID(reader->GetValueString());
+                FormationByClass.ID = CreateNicknameID(reader->GetValueString());
         }
         else if (reader->IsValue("behavior"))
         {
@@ -551,7 +556,57 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
         if (Contains(allowed, choice.first))
             formation->Factions.Items.push_back(choice);
     }
+    if (formation->Factions.Items.empty() && !npcArchs.empty())
+        ReportShipWithoutFaction(npcArchs);
+    ReportMissingFormationClass(*formation);
     return !formation->Factions.Items.empty();
+}
+
+// Only for ship_by_npc_arch: a ship_by_class line can need several classes, and the factions
+// that fit are drawn from the zone.
+void EncounterParameters::ReportShipWithoutFaction(std::vector<unsigned int> const& npcArchs) const
+{
+    for (unsigned int const npcArch : npcArchs)
+    {
+        std::vector<ReputationGroupID> owners;
+        GetNpcArchFactions(std::vector<unsigned int>(1, npcArch), &owners);
+        bool const owned = std::any_of(Factions.Items.begin(), Factions.Items.end(),
+                                       [&owners](std::pair<ReputationGroupID, float> const& choice)
+                                       { return Contains(owners, choice.first); });
+        if (owned)
+            continue;
+        if (s_ReportedShips.insert(std::make_pair(m_ZoneID, npcArch)).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [Zone] %s: encounter %s names ship_by_npc_arch %s, but no "
+                    "faction of the zone has this npc_ship; the encounter is left out\n",
+                    __FILE__, __LINE__, FormatLogID((unsigned int)m_ZoneID, true),
+                    m_Nickname.GetLogString(), FormatLogID(npcArch, true));
+        }
+        return;
+    }
+}
+
+void EncounterParameters::ReportMissingFormationClass(EncounterFormation const& formation) const
+{
+    unsigned int const formationClass = formation.FormationByClass.ID;
+    if (formationClass == 0)
+        return;
+    for (std::pair<ReputationGroupID, float> const& choice : formation.Factions.Items)
+    {
+        unsigned int formationID;
+        if (GetFactionProps(choice.first)->GetFormation(formationClass, &formationID))
+            continue;
+        if (s_ReportedClasses.insert(std::make_pair(m_Nickname.ID, formationClass)).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [Zone] %s: encounter %s names formation_by_class %s, but a "
+                    "faction of the zone has no formation of this class; its ships have no formation\n",
+                    __FILE__, __LINE__, FormatLogID((unsigned int)m_ZoneID, true),
+                    m_Nickname.GetLogString(), FormatLogID(formationClass, true));
+        }
+        return;
+    }
 }
 
 // Helpers local to this file.

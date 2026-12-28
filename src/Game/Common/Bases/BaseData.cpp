@@ -3,6 +3,8 @@
 // Retail: Common.dll, Common\BaseData.cpp.
 
 #include "Common/BaseData.h"
+#include "Common/Archetype.h"
+#include "Common/EquipmentArchetype.h"
 #include "Common/GoodList.h"
 #include "Archetypes/GoodsInternal.h"
 #include "Common/FLIDMaker.h"
@@ -16,6 +18,7 @@
 #include <cstdio>
 #include <list>
 #include <map>
+#include <set>
 #include <string>
 
 // Constants local to this file.
@@ -327,12 +330,52 @@ void BaseDataList::Load()
 // Helpers local to this file.
 namespace
 {
+    // Logs what makes a line useless or its good invisible: an unknown good, a hull, and equipment
+    // without a name.
+    void CheckMarketGood(INIReader& reader, BaseData const& base, CGoodInfo const* good)
+    {
+        char const* const baseName = FormatLogID((unsigned int)base.GetBaseID(), true);
+        if (good == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [BaseGood] %s names MarketGood %s, which does not exist; "
+                    "the line is left out\n",
+                    __FILE__, __LINE__, reader.GetFileName(), baseName, reader.GetValueString(0));
+            return;
+        }
+        if (good->Category == GOOD_CATEGORY_SHIP_HULL)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [BaseGood] %s names MarketGood %s, which is a hull; only "
+                    "the package of a ship can be sold\n",
+                    __FILE__, __LINE__, reader.GetFileName(), baseName, reader.GetValueString(0));
+            return;
+        }
+
+        // The dealers look at the name of the equipment, not of the good.
+        Archetype::CEquipmentArchetype const* const equip =
+            good->Category == GOOD_CATEGORY_SHIP ? nullptr : Archetype::g_EquipmentDB.Find(good->ArchID);
+        static std::set<TradeGoodID> s_ReportedNameless;
+        if (equip != nullptr && equip->IDsName == 0 && s_ReportedNameless.insert(good->ID).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [BaseGood] %s names MarketGood %s, whose equipment has no "
+                    "ids_name; %s\n",
+                    __FILE__, __LINE__, reader.GetFileName(), baseName, reader.GetValueString(0),
+                    good->Category == GOOD_CATEGORY_COMMODITY ? "it is shown without a name"
+                                                              : "the dealer does not list it");
+        }
+    }
+
     // Reads one MarketGood line into the market of base. A line with an unknown good, a line before
     // the base and a line with only default values are left out.
     void ReadMarketGoodLine(INIReader& reader, BaseData* base)
     {
         TradeGoodID goodID = NO_GOOD_ID;
         CGoodInfo const* info = GoodList::FindByNickname(reader.GetValueString(0));
+        // Without a single good, LoadMarketData has logged the reason.
+        if (base != nullptr && !GoodListGet()->GetList()->empty())
+            CheckMarketGood(reader, *base, info);
         if (info != nullptr)
             goodID = info->ID;
 
@@ -379,6 +422,14 @@ void BaseDataList::LoadMarketData(char const* relPath)
         return;
     }
     reader.WarnUnknownNames();
+
+    if (GoodListGet()->GetList()->empty())
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: %s: no goods are loaded; the goods lines of freelancer.ini must "
+              "stand above the markets lines\n",
+              __FILE__, __LINE__, fullPath);
+    }
 
     while (reader.ReadHeader())
     {

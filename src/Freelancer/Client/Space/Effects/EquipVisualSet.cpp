@@ -9,7 +9,6 @@
 #include "EngBase/EngBase.h"
 #include "Common/Archetype.h"
 #include "Common/GoodList.h"
-#include "Common/Hardpoint.h"
 
 #include <set>
 #include <stdint.h>
@@ -23,7 +22,6 @@ namespace
 
 // Retail: 0x00457d60
 EquipVisualSet::EquipVisualSet()
-    : m_Summary(nullptr)
 {
 }
 
@@ -49,8 +47,7 @@ void EquipVisualSet::Clear()
 
     m_FlashLights.Clear();
 
-    delete m_Summary;
-    m_Summary = nullptr;
+    m_Summary.Clear();
 }
 
 // Retail: 0x00457f00
@@ -62,9 +59,8 @@ long EquipVisualSet::GetInstance(int index) const
 // Retail: 0x00457f10
 void EquipVisualSet::Populate(long rootInstance)
 {
-    m_Summary = new CHardpointSummary();
-    m_Summary->AnalyzeInstance(rootInstance);
-    m_Instances.assign((size_t)m_Summary->GetCount(), INVALID_INSTANCE_INDEX);
+    m_Summary.AnalyzeInstance(rootInstance);
+    m_Instances.assign((size_t)m_Summary.GetCount(), INVALID_INSTANCE_INDEX);
 }
 
 Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(GameArchetypeID archID,
@@ -110,9 +106,9 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     {
         // The hardpoint HPChild of the model is connected to the ship's hardpoint.
         NameKey const childKey = MakeNameKey(hpChild);
-        NameKey const parentKey = MakeNameKey(m_Summary->GetName(hpIndex));
+        NameKey const parentKey = MakeNameKey(m_Summary.GetName(hpIndex));
         const InstanceIndex child = m_Instances[hpIndex];
-        const InstanceIndex parent = m_Summary->GetInstance(hpIndex);
+        const InstanceIndex parent = m_Summary.GetInstance(hpIndex);
         DALib::g_Hardpoint->ConnectHardpoints(parent, &parentKey, child, &childKey);
         return true;
     }
@@ -121,11 +117,11 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     // must be set.
     EngineJointBlock joint;
     memset(&joint, 0, sizeof(joint));
-    HardpointInfo const& info = m_Summary->GetInfo(hpIndex);
+    HardpointInfo const& info = m_Summary.GetInfo(hpIndex);
     joint.ChildPos = info.Position;
     joint.Orient = info.Orient;
     const InstanceIndex child = m_Instances[hpIndex];
-    const InstanceIndex parent = m_Summary->GetInstance(hpIndex);
+    const InstanceIndex parent = m_Summary.GetInstance(hpIndex);
     DALib::g_Engine->CreateJoint(parent, child, &joint);
     return true;
 }
@@ -147,7 +143,7 @@ void EquipVisualSet::AttachAll(EquipDescList const* list)
     {
         if (desc.IsInternal())
             continue;
-        int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
+        int const hpIndex = m_Summary.FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
         Attach(hpIndex, FindEquipment(desc.ArchID, desc.Hardpoint.Value));
@@ -162,7 +158,7 @@ void EquipVisualSet::AddFlashLights(EquipDescList const* list)
         Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(desc.ArchID);
         if (desc.IsInternal())
             continue;
-        int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
+        int const hpIndex = m_Summary.FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
         // AttachAll has logged a missing archetype.
@@ -187,5 +183,5 @@ void EquipVisualSet::DrawFlashLights(ICamera* camera)
 // Retail: 0x004582c0
 void EquipVisualSet::UpdateFlashLights(float delta)
 {
-    m_FlashLights.Update(m_Summary, delta);
+    m_FlashLights.Update(&m_Summary, delta);
 }

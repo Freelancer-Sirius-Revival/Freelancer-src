@@ -424,10 +424,10 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_economy_mod.ini
 | `equipment` of the good names no section | The good is left out, and its market lines with it. | Error with both names |
 | `hull` names no good above the package | The package is left out. | Error with both names |
 | `addon` names no equipment | The ship is sold without the item. | Error |
-| `MarketGood` names no good | The line is left out. | None |
+| `MarketGood` names no good, or a hull | The good is not for sale. | Error with both names |
 | `base` names no base | The lines go to the base of the `base` line before it in the section, or are left out. | Warning |
 | Minimum or maximum stock is 0 or missing | The base does not offer the good. | None |
-| Equipment section without `ids_name` | The equipment dealer does not list the item. The commodity trader shows a row without a name. | None |
+| Equipment section without `ids_name` | The equipment dealer does not list the item. The commodity trader shows a row without a name. | Error, if a base has the good |
 | Good with `price = 0`, or a product below 1 | The dealers do not list the good. | None |
 | More than three ship packages at a base | The dealer shows three of them. The order of the lines has no effect on the choice. | None |
 | Multiplier on the line of a ship package | The price does not change. | None |

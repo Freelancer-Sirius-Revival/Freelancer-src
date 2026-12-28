@@ -106,7 +106,7 @@ void CSystemInfo::LoadEncounterParameters(INIReader* reader)
 {
     // nickname, then filename.
     reader->ReadValue();
-    unsigned int const encounterID = CreateID(reader->GetValueString());
+    unsigned int const encounterID = CreateNicknameID(reader->GetValueString());
     std::string const nickname = ReadText(reader);
     reader->ReadValue();
     std::string const fileName = ReadText(reader);

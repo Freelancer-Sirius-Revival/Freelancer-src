@@ -159,7 +159,7 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
         {
             // The label, then the indices.
             pathLabel->ZoneID = ZoneID;
-            pathLabel->Label.ID = CreateID(reader->GetValueString(0));
+            pathLabel->Label.ID = CreateNicknameID(reader->GetValueString(0));
             AppendUnique(&pathLabel->Indices, reader->GetValueInt(1));
             unsigned int index = 2;
             while (!reader->IsValueEmpty(index))
