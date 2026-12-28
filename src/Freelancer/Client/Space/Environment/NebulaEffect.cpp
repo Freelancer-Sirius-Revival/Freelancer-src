@@ -1264,7 +1264,10 @@ void CNebulaEffect::Update(CSpaceCamera const* camera, float dt)
             sort = m_ExclusionSortTimer > EXCLUSION_SORT_INTERVAL_SECONDS &&
                    m_ExteriorOrientTimer != 0.0f;
         if (sort && m_ExclusionMgr != nullptr)
+        {
             m_ExclusionMgr->Sort(&camPos);
+            m_ExclusionSortTimer = 0.0f;
+        }
     }
 
     float const depth = UpdateInsideFade(camPos);
@@ -1584,13 +1587,12 @@ void CNebulaEffect::Shutdown()
 
     m_Lightning.Disable();
 
-    // The pointer to the released light stays until Load sets it.
-    CGameLight* const ambient = m_DynamicLight;
-    if (ambient != nullptr)
+    if (m_DynamicLight != nullptr)
     {
-        if ((ambient->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-            ambient->Disable();
+        if ((m_DynamicLight->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
+            m_DynamicLight->Disable();
         m_DynamicLight->Release();
+        m_DynamicLight = nullptr;
     }
 
     m_Shapes.Clear();
