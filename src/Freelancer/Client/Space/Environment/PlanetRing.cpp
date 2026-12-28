@@ -574,6 +574,16 @@ void CPlanetRing::BuildPieces()
     }
 }
 
+// The files are relative to DATA.
+void CPlanetRing::ParseTexturePanelsSection(INIReader& reader)
+{
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("file"))
+            m_Shapes.Load(GetFullFilename(reader.GetValueString()), nullptr);
+    }
+}
+
 // Shapes that the device cannot draw.
 void CPlanetRing::DropUnsupportedShapes()
 {
@@ -631,15 +641,7 @@ void CPlanetRing::Load(char const* iniPath,
         {
             if (reader.IsHeader("TexturePanels"))
             {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("file"))
-                    {
-                        // The file name is relative to DATA.
-                        char const* full = GetFullFilename(reader.GetValueString());
-                        m_Shapes.Load(full, nullptr);
-                    }
-                }
+                ParseTexturePanelsSection(reader);
             }
             else if (reader.IsHeader("Exterior"))
             {
