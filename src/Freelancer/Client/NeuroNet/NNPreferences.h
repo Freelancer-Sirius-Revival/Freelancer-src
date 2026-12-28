@@ -202,8 +202,7 @@ private:
     KeyRow m_CaptureRow = {};
     bool m_CaptureAlt = false;
     bool m_ConflictAlt = false;
-    bool m_Conflict = false;
-    int m_ConflictRow = 0;
+    int m_ConflictRow = -1;           // -1 without a conflict
     int m_ConflictCategory = 0;
     unsigned m_ConflictCommand = 0;
     double m_FlipAngle = 0.0;

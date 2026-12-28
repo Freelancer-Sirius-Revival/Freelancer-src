@@ -734,7 +734,7 @@ bool CNNPreferences::HandleKeyConfirmation(CWin3D const* source)
     if (source == m_OverwriteButton)
     {
         KeyBindingLookup const& capKey = m_CaptureAlt ? m_CaptureRow.Alt : m_CaptureRow.Primary;
-        if (m_Conflict)
+        if (m_ConflictRow != NO_ROW)
         {
             KeyRow const& row = m_KeyGroups[m_ConflictCategory][m_ConflictRow];
             KeyBindingLookup const& rowKey = m_ConflictAlt ? row.Alt : row.Primary;
@@ -743,7 +743,6 @@ bool CNNPreferences::HandleKeyConfirmation(CWin3D const* source)
             UpdateKeyCmdBinding(m_ConflictCommand, 0, 0, rowKey.VirtualKey, rowKey.Modifiers);
             EndKeyCapture();
             MarkKeyMapDirtyAndReload();
-            m_Conflict = false;
             return true;
         }
         UpdateKeyCmdBinding(m_CaptureRow.CommandID, 0, 0, capKey.VirtualKey, capKey.Modifiers);
@@ -1048,7 +1047,6 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
                 m_ConflictCategory = category;
                 m_ConflictCommand = row.CommandID;
                 m_ConflictAlt = false;
-                m_Conflict = true;
             }
             else if (vk == row.Alt.VirtualKey && row.Alt.Modifiers == mods)
             {
@@ -1056,7 +1054,6 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
                 m_ConflictCategory = category;
                 m_ConflictCommand = row.CommandID;
                 m_ConflictAlt = true;
-                m_Conflict = true;
             }
         }
     }
@@ -1633,6 +1630,7 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
     m_KeyCapture = true;
     CWin3D::PushCapture(this);
     m_CaptureRow = entry;
+    m_ConflictRow = NO_ROW;
     m_DialogText[0]->SetTextIDs(IDS_PRESS_NEW_KEY_FOR);
     m_DialogText[1]->SetTextIDs((unsigned)entry.NameIDs);
     m_DialogButtonText[0]->SetTextIDs(IDS_CLEAR);
@@ -2976,7 +2974,6 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     m_Closed = false;
     m_ApplyingPreset = false;
     m_Dirty = false;
-    m_Conflict = false;
     m_ConfirmMode = false;
 
     BuildModeList();
