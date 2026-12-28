@@ -4,7 +4,6 @@
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
 
 #include "RP9Internal.h"
-#include "Decomp/TextBuffer.h"
 #include "Mgsdb.h"
 #include "Render/Slots.h"
 

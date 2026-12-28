@@ -117,8 +117,8 @@ namespace
             (bits == 8 || bits == 15 || bits == 16 || bits == 24 || bits == 32);
     }
 
-    // Retail: 0x06ebf2b0
     // The header must be supported. palette is written only for an image with a palette.
+    // Retail: 0x06ebf2b0
     std::unique_ptr<unsigned char[]> DecodeTGATexture(const unsigned char* blob, unsigned long* outFormat,
                                                       unsigned char* palette)
     {

@@ -162,7 +162,7 @@ Genresult DACOM_API CSystemContainer::Initialize()
     return result;
 }
 
-// Returns the result of the last component that wants to know.
+// Returns the result of the last component with an ISystemComponent, GR_OK without one.
 // Retail: 0x06f115e0
 Genresult DACOM_API CSystemContainer::Shutdown()
 {

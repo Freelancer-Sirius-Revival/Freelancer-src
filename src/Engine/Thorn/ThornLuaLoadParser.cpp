@@ -70,7 +70,9 @@ namespace
     // name is null for a Lua value that is no string.
     bool FindLuaEntityHandle(const char* name, int* outHandle)
     {
-        const std::map<std::string, int>::const_iterator found = s_LuaEntityHandles.find(TextOrEmpty(name));
+        if (name == nullptr)
+            return false;
+        const std::map<std::string, int>::const_iterator found = s_LuaEntityHandles.find(name);
         if (found == s_LuaEntityHandles.end())
             return false;
         *outHandle = found->second;

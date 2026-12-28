@@ -4,7 +4,6 @@
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp.
 
 #include "RP9Internal.h"
-#include "Decomp/TextBuffer.h"
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
 

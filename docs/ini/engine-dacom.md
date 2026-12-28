@@ -147,7 +147,7 @@ The section name is `RenderPipeline` unless `[System]` says `DirectX9 = OtherNam
 | `DeviceId` | GUID text | `{00000000-0000-0000-0000-000000000000}` | **Not read.** The original reads the key and does not use the value. |
 | `DeviceType` | string | `Hardware` | **Not read**, like `DeviceId`. |
 | `DeviceTypeFallback` | int | 0 | **Not read**, like `DeviceId`. |
-| `MGSDB` | path | empty | Hardware-quirk database (for example `FLConfigDatabase.txt`); up to 127 characters, used as written. An empty value skips the database. The file uses its own syntax, not INI. |
+| `MGSDB` | path | empty | Hardware-quirk database (for example `FLConfigDatabase.txt`), used as written. An empty value skips the database. The file uses its own syntax, not INI. |
 | `FPU_PRESERVE` | bool | 0 | Non-zero adds `D3DCREATE_FPU_PRESERVE` (0x2). |
 | `MULTITHREADED` | bool | 0 | Non-zero adds `D3DCREATE_MULTITHREADED` (0x4). |
 | `PUREDEVICE` | bool | 0 | Non-zero adds `D3DCREATE_PUREDEVICE` (0x10). |

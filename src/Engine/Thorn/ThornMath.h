@@ -281,7 +281,8 @@ namespace ThornMath
         {
             return 0.0f;
         }
-        if (t >= 1.0f)
+        // Also for NaN, which would stay in last.
+        if (!(t < 1.0f))
         {
             return 1.0f;
         }

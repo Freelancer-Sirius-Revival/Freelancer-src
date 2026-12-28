@@ -1,13 +1,12 @@
 // The render pipeline on Direct3D 9. The original used Direct3D 8, and its interface keeps the
-// Direct3D 8 numbers and records. This file has the device, the default states, the lights and gamma;
-// the display modes are in DeviceCaps.cpp. "RP9-GAP:" marks what Direct3D 9 cannot reproduce;
+// Direct3D 8 numbers and records. This file has the device, the choice of the display mode, the
+// default states, the lights and gamma. "RP9-GAP:" marks what Direct3D 9 cannot reproduce;
 // docs/architecture/d3d8-to-d3d9-pipeline-rp9.md lists it.
 //
 // Retail: rp8.dll, Src\RenderPipeline\DX8\rp_dx8.cpp, dx8_index_buffer.h, dx8_shader_inl.h and
 // Src\RenderPipeline\RPUL\Pixel.cpp.
 
 #include "RP9Internal.h"
-#include "Mgsdb.h"
 #include "Render/PixelFormat.h"
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"

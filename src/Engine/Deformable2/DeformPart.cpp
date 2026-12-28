@@ -137,14 +137,13 @@ bool DeformPart::DrawLive(ICamera* camera, void* /*renderArg*/)
     }
     const bool ibSelected =
         g_Services.IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
-                                (unsigned int)VB.Listing.BaseVertex, 0, 0) >= 0;
+                                         (unsigned int)VB.Listing.BaseVertex, 0, 0) >= 0;
     if ((this->Flags & DEFORM_PART_LOD_CHANGED) != 0 || !ibSelected)
     {
         if (!Current->FillIndexBuffer(&IB))
             return false;
         if (g_Services.IndexBuffer->SelectIB(IB.Scratch.IndexBuffer,
-                                    (unsigned int)VB.Listing.BaseVertex, 0,
-                                    0) < 0)
+                                             (unsigned int)VB.Listing.BaseVertex, 0, 0) < 0)
             return false;
     }
     Current->Draw(camera, this);

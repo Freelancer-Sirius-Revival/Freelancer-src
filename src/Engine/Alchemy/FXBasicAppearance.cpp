@@ -164,7 +164,7 @@ namespace AlchemyImpl
             {
                 const Vector& pos = corners[corner];
                 indices[corner] = s_DrawContext.SubmitVertex(pos.x, pos.y, pos.z, diffuse, u[2 - corner],
-                                                                  v[2 - corner]);
+                                                             v[2 - corner]);
             }
             s_DrawContext.SubmitTriangleIndices(indices[2], indices[1], indices[0]);
         }

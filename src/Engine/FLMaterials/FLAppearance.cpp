@@ -803,11 +803,11 @@ namespace
         return caster;
     }
 
-    // The opacity from the height above the floor as a fraction of SHADOW_FADE_RANGE. A shadow of
-    // 0 or less is not drawn.
-    double ShadowOpacity(double height, bool fadeAlpha)
+    // fade is the height above the floor as a fraction of SHADOW_FADE_RANGE. A shadow of 0 or less
+    // is not drawn.
+    double ShadowOpacity(double fade, bool fadeAlpha)
     {
-        return fadeAlpha ? std::min<double>((double)SHADOW_ALPHA_SUB - height, 1.0) : (double)SHADOW_ALPHA_CONST;
+        return fadeAlpha ? std::min<double>((double)SHADOW_ALPHA_SUB - fade, 1.0) : (double)SHADOW_ALPHA_CONST;
     }
 
     // A quad below the caster that turns with it, at the height floorHeight.
