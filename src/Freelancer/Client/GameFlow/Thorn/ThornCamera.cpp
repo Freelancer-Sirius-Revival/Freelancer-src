@@ -175,7 +175,8 @@ CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* owner,
 }
 
 // Retail: 0x00450830
-void CThornCamera::Register(CRoomCamera* camera, int priority, bool canBeActive, bool originalPicture)
+void CThornCamera::Register(CRoomCamera* camera, int priority, bool canBeActive,
+                            bool originalPicture)
 {
     m_PoolSlot = s_GFCameraPool.Allocate(priority, camera, canBeActive);
     if (m_PoolSlot < 0)

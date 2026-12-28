@@ -40,5 +40,5 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds);
 // In pixels.
 int GetLetterboxBarHeight(float amount);
 
-// How much wider the view of a camera with this viewport is than on 4:3. viewportWidth is in pixels.
+// How much wider the view of a camera is than on 4:3. viewportWidth is in pixels.
 double CameraHorPlusScale(int viewportWidth, bool originalPicture);

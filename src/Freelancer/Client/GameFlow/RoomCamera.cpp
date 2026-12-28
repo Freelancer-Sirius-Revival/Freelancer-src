@@ -40,11 +40,11 @@ namespace
 
     // Decomp-only: m_HalfFovXDeg is the angle of a 4:3 surface; the tangent that is used for
     // drawing is multiplied by this factor.
-    double HorPlusScale(CRoomCamera const* camera, bool originalPicture)
+    float HorPlusScale(CRoomCamera const* camera, bool originalPicture)
     {
-        return CameraHorPlusScale(camera->GetViewportEdge(VIEWPORT_RIGHT) -
-                                      camera->GetViewportEdge(VIEWPORT_LEFT) + 1,
-                                  originalPicture);
+        int const width =
+            camera->GetViewportEdge(VIEWPORT_RIGHT) - camera->GetViewportEdge(VIEWPORT_LEFT) + 1;
+        return (float)CameraHorPlusScale(width, originalPicture);
     }
 } // namespace
 
@@ -87,7 +87,8 @@ void CRoomCamera::SetViewport(Rect const& bounds)
 void CRoomCamera::SetProjection(float halfFovXDeg, float aspect)
 {
     m_HalfFovXDeg = halfFovXDeg;
-    m_TanHalfFovX = tanf(halfFovXDeg * DEGREES_TO_RADIANS_FLOAT) * (float)HorPlusScale(this, m_OriginalPicture);
+    m_TanHalfFovX =
+        tanf(halfFovXDeg * DEGREES_TO_RADIANS_FLOAT) * HorPlusScale(this, m_OriginalPicture);
     RebuildPlaneX();
 
     m_Aspect = aspect;

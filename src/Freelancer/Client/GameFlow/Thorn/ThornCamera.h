@@ -16,8 +16,9 @@ struct CThornCamera : CThornComponent
 {
     CThornCamera(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
-    // Takes a slot of the pool.
-    void Register(CRoomCamera* camera, int priority, bool canBeActive, bool originalPicture = false);
+    // Takes a slot of the pool. originalPicture: see CRoomCamera::SetOriginalPicture.
+    void Register(CRoomCamera* camera, int priority, bool canBeActive,
+                  bool originalPicture = false);
 
     Genresult DACOM_API SetTransform(const Transform* transform) override;
     Genresult DACOM_API GetTransform(Transform* outTransform) override;
