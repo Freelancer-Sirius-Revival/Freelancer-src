@@ -45,6 +45,9 @@
 //                  at the count_offers before
 //   mark           kind = set | cleared, player (of a ship), object: a mark on an object in space
 //   sound          sound: the id of a sound effect
+//   equipment      kind = mine | countermeasure | tractor | item, player: the ship that has launched or
+//                  used it, count (tractor: the units taken, item: the units used)
+//   loot_created   loot in space
 //   closed         kind = server | helper
 //   data_loaded    the game data have been read
 //   fatal          text: a fatal error of the game modules, which ends the program
@@ -506,6 +509,22 @@ public:
         Log("sound", "", "", "", Format(",\"sound\":%u", soundID));
     }
 
+    void SendServerCreateMine(GameClientID, const ServerCreateProjectileInfo& info) override {
+        LogEquipment("mine", info.OwnerID, 1);
+    }
+    void SendServerCreateCounter(GameClientID, const ServerCreateProjectileInfo& info) override {
+        LogEquipment("countermeasure", info.OwnerID, 1);
+    }
+    void SendServerCreateLoot(GameClientID, const ServerCreateLootRequest&) override {
+        Log("loot_created");
+    }
+    void SendServerItemTractored(GameClientID, const PayloadServerItemTractored& info) override {
+        LogEquipment("tractor", info.ShipID, info.UnitsTaken);
+    }
+    void SendServerUseItem(GameClientID, const PayloadServerUseItem& info) override {
+        LogEquipment("item", info.ObjectID, info.Count);
+    }
+
     // The trade messages name the ship of the player.
     void SendCommonPlayerTradeRequestTrade(GameClientID, WorldObjectID ship) override {
         g_Session.lastTrader = OwnerOfShip(ship);
@@ -569,6 +588,11 @@ public:
     }
 
 private:
+    static void LogEquipment(const char* kind, WorldObjectID ship, int count) {
+        const GameClientID player = OwnerOfShip(ship);
+        Log("equipment", kind, player != NO_CLIENT_ID ? PlayerName(player) : "", "", Format(",\"count\":%d", count));
+    }
+
     static void LogTrade(const char* kind, WorldObjectID ship, long value) {
         const GameClientID player = OwnerOfShip(ship);
         Log("trade", kind, player != NO_CLIENT_ID ? PlayerName(player) : "", "", Format(",\"value\":%ld", value));

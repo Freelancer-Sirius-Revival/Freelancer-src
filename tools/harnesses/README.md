@@ -633,6 +633,8 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `money` | `amount` |
 | `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
 | `sound` | `sound`: the id of a sound effect the server plays. |
+| `equipment` | `kind` `mine`, `countermeasure`, `tractor`, `item`; `player`: whose ship has launched or used it; `count`: the units taken or used |
+| `loot_created` | Loot in space. The server creates dropped cargo about a second after the request. |
 | `room_entered` | `room`: the room whose persons the server has sent after `enter_room` |
 | `offers` | From `count_offers`. `value`: the persons with an offer; `lost`: how many fewer than at the count before |
 | `trade` | `kind` `requested`, `started`, `money`, `item`, `item_back`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, the count of the item, or for `ended` the `TradeEndReason` (1: completed) |
@@ -724,7 +726,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `menu_load_game.ini` | LOAD GAME of the main menu: the page shows the selected save and loads it. |
 | `ui_*.ini` | One window or menu each, used with clicks, keys and the mouse wheel; the checks read the texts of the controls, the credits, the cargo and the stored files. Lists are scrolled to their last row. The saves are in `scenarios/ui/`. The scenarios for one player draw nothing; `--set render_device=auto` draws them and writes their pictures. |
 | `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini` | The menus of a multiplayer session, three of them with a second player. |
-| `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
+| `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade, equipment of the other ship and a duel in space. |
 | `mp_trade_request.ini` | Three players: only the two players of a trade request can end it. |
 | `mp_foreign_ids.ini` | Three players: the server refuses persons, a room and a ship that are not the sender's, and a negative count in a trade. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
