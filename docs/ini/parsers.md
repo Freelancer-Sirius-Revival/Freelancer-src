@@ -23,6 +23,19 @@ The client writes `PerfOptions.ini`, the server writes [.fl saves](saves-and-ini
 * `Reset()` rewinds the reader. `FindHeader(name)` rewinds before searching. `GetState` and `SetState` let the server scan a save for `[Time]` and then resume at its previous position.
 * Of the 1,252 INI files in the stock `DATA` folder, 1,251 are BINI. Only `InitialWorld.ini` uses text.
 
+### Turning a BINI file into text
+
+A text editor cannot open a BINI file. The script [`bini_to_text.py`](../../tools/bini_to_text.py) writes it as a text file. It needs Python 3 and no other file of the repository.
+
+```text
+python bini_to_text.py "C:\Freelancer\DATA\UNIVERSE\universe.ini" universe.ini
+python bini_to_text.py "C:\Freelancer\DATA" DATA-text
+```
+
+The second line decodes a folder with its subfolders. The script does not overwrite files: write the text to a new path, keep a copy of the game's file, then put the text file in its place under the same name. The game reads the text file as it reads the BINI file.
+
+The script writes a number with as many digits as its 32-bit value needs. Comments are not in the result, because the format does not store them.
+
 ### Iteration model
 
 This example reads the first field of each `count` line in every `[Items]` section.
