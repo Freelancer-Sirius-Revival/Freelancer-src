@@ -415,7 +415,10 @@ public:
     void AttachRandEncNpc(CContentNpcShip* npc);
     // Also applies the [Invulnerables] and [Decloaked] rows.
     void RegisterNpc(CContentNpcShip* npc);
-    // labelID.
+    // Makes the object invulnerable when an [Invulnerables] row has the nickname.
+    void ApplyInvulnerability(WorldObjectID objectID, FixedString<0x30> const& nickname);
+    // Switches the cloak off when a [Decloaked] row has the nickname.
+    void ApplyDecloak(WorldObjectID objectID, FixedString<0x30> const& nickname);
     bool HasObjectLabel(WorldObjectID objID, unsigned int labelID);
     void RemoveObjectLabels(WorldObjectID objID);
     // The objects with this label, in the order of their creation.

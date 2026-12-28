@@ -368,22 +368,8 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     for (unsigned int labelID : solar->LabelIDs)
         LabelObjects.insert(std::make_pair(labelID, solar->SpaceObjID));
 
-    for (MissionInvulnerable const& invulnerable : Invulnerables)
-    {
-        if (std::strcmp(solar->Nickname.Data, invulnerable.Nickname.Data) != 0)
-            continue;
-        pub::SpaceObj::SetInvincible(solar->SpaceObjID, true, invulnerable.PlayerCanDamage,
-                                     invulnerable.MaxHPLoss);
-    }
-
-    for (FixedString<0x30> const& decloakedName : DecloakedNames)
-    {
-        if (std::strcmp(solar->Nickname.Data, decloakedName.Data) != 0)
-            continue;
-        pub::SpaceObj::EQInfo equipInfo;
-        equipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        pub::SpaceObj::ActivateEquipment(solar->SpaceObjID, &equipInfo);
-    }
+    ApplyInvulnerability(solar->SpaceObjID, solar->Nickname);
+    ApplyDecloak(solar->SpaceObjID, solar->Nickname);
 
     if (std::find(MarkObjNames.begin(), MarkObjNames.end(), solar->Nickname.Data) != MarkObjNames.end())
         pub::Player::MarkObj(PlayerID, solar->SpaceObjID, MARK_OBJ_MARK);
@@ -429,13 +415,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     for (unsigned int labelID : loot->LabelIDs)
         LabelObjects.insert(std::make_pair(labelID, loot->SpaceObjID));
 
-    for (MissionInvulnerable const& invulnerable : Invulnerables)
-    {
-        if (std::strcmp(loot->Nickname.Data, invulnerable.Nickname.Data) != 0)
-            continue;
-        pub::SpaceObj::SetInvincible(loot->SpaceObjID, true, invulnerable.PlayerCanDamage,
-                                     invulnerable.MaxHPLoss);
-    }
+    ApplyInvulnerability(loot->SpaceObjID, loot->Nickname);
 }
 
 // Retail: 0x06f171e0
@@ -470,25 +450,34 @@ void CMissionObject::DestroyMissionObjects()
         system->DestroyMissionObjects();
 }
 
+void CMissionObject::ApplyInvulnerability(WorldObjectID objectID, FixedString<0x30> const& nickname)
+{
+    for (MissionInvulnerable const& invulnerable : Invulnerables)
+    {
+        if (std::strcmp(nickname.Data, invulnerable.Nickname.Data) != 0)
+            continue;
+        pub::SpaceObj::SetInvincible(objectID, true, invulnerable.PlayerCanDamage,
+                                     invulnerable.MaxHPLoss);
+    }
+}
+
+void CMissionObject::ApplyDecloak(WorldObjectID objectID, FixedString<0x30> const& nickname)
+{
+    for (FixedString<0x30> const& decloakedName : DecloakedNames)
+    {
+        if (std::strcmp(nickname.Data, decloakedName.Data) != 0)
+            continue;
+        pub::SpaceObj::EQInfo equipInfo;
+        equipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
+        pub::SpaceObj::ActivateEquipment(objectID, &equipInfo);
+    }
+}
+
 void CMissionObject::RegisterNpc(CContentNpcShip* npc)
 {
     WorldObjectID npcID = npc->SpaceObjID;
     NpcObjects.emplace(npcID, npc);
 
-    for (MissionInvulnerable const& invulnerable : Invulnerables)
-    {
-        if (std::strcmp(npc->Nickname.Data, invulnerable.Nickname.Data) != 0)
-            continue;
-        pub::SpaceObj::SetInvincible(npcID, true, invulnerable.PlayerCanDamage,
-                                     invulnerable.MaxHPLoss);
-    }
-
-    for (FixedString<0x30> const& decloakedName : DecloakedNames)
-    {
-        if (std::strcmp(npc->Nickname.Data, decloakedName.Data) != 0)
-            continue;
-        pub::SpaceObj::EQInfo equipInfo;
-        equipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
-        pub::SpaceObj::ActivateEquipment(npcID, &equipInfo);
-    }
+    ApplyInvulnerability(npcID, npc->Nickname);
+    ApplyDecloak(npcID, npc->Nickname);
 }
