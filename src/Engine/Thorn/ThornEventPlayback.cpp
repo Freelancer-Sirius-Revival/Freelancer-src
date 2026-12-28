@@ -333,21 +333,19 @@ void CThornCameraPropEvent::Update(int timeMs, ThornScene& scene)
 // Retail: 0x06f454f0
 float CThornPathEvent::PositionOnPath(float scale, int timeMs)
 {
-    if (scale <= 0.0f && scale >= 0.0f)
-        return 1.0f;
+    const float start = m_Desc.StartPercent;
+    IParamCurve* const curve = m_Desc.ParamCurve;
     const long long elapsed = ElapsedSince(m_Desc.StartMs, timeMs);
-    const int duration = m_Desc.DurationMs;
-    IParamCurve* curve = m_Desc.ParamCurve;
-    if (curve == nullptr)
-    {
-        return (float)(elapsed / (double)duration * scale + m_Desc.StartPercent);
-    }
     const int period = m_Desc.ParamCurvePeriod;
-    if (period > 0)
-    {
-        return curve->WrapEvaluate((int)elapsed, period) * scale + m_Desc.StartPercent;
-    }
-    return curve->Evaluate((float)(elapsed / (double)duration)) * scale + m_Desc.StartPercent;
+    if (curve != nullptr && period > 0)
+        return curve->WrapEvaluate((int)elapsed, period) * scale + start;
+    const int duration = m_Desc.DurationMs;
+    if (duration == 0)
+        return start + scale;
+    const double progress = elapsed / (double)duration;
+    if (curve != nullptr)
+        return curve->Evaluate((float)progress) * scale + start;
+    return (float)(progress * scale + start);
 }
 
 bool CThornPathEvent::Start(ThornScene& scene, int timeMs)

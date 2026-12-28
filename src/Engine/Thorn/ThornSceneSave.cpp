@@ -19,6 +19,7 @@ namespace
 {
     constexpr int NO_CURVE_KEY = -1;
     constexpr unsigned int ALL_LIGHT_PROPS = 0xffffffffu;
+    constexpr unsigned int ALL_FOG_PROPS = 0x7F; // THORN_FOG_BIT_
 } // namespace
 
 // Types and helpers local to this file.
@@ -372,7 +373,8 @@ namespace
             }
             text.Appendf("{ %.6f, %.6f, %.6f, %.6f },", time, value, tangentIn, tangentOut);
         }
-        text.Append("}}");
+        if (wroteHead)
+            text.Append("}}");
     }
 
     bool HasSpatialProps(int type)
@@ -496,6 +498,7 @@ namespace
         switch (entity.Type)
         {
         case THORN_ENTITY_CAMERA:
+        case THORN_ENTITY_MONITOR:
             text.Append(",\r\n\t\tcameraprops =\r\n\t\t{\r\n");
             text.Appendf("\t\t\tfovh = %.6f,\r\n", entity.Camera.Fovh);
             text.Appendf("\t\t\thvaspect = %.6f,\r\n", entity.Camera.Aspect);
@@ -518,7 +521,9 @@ namespace
             break;
         case THORN_ENTITY_SCENE:
         case THORN_ENTITY_SUB_SCENE:
-            text.Appendf(",\r\n\t\tup = %s", AxisName(entity.Scene.UpAxis).c_str());
+            text.Append(",\r\n\t\t");
+            SaveFogProps(text, entity.Scene.Fog, ALL_FOG_PROPS);
+            text.Appendf("\r\n\t\tup = %s", AxisName(entity.Scene.UpAxis).c_str());
             text.Appendf(",\r\n\t\tfront = %s", AxisName(entity.Scene.FrontAxis).c_str());
             text.Appendf(",\r\n\t\tambient = {%d,%d,%d}", entity.Scene.Ambient[0],
                          entity.Scene.Ambient[1], entity.Scene.Ambient[2]);
@@ -699,24 +704,24 @@ namespace
         SaveEventParamCurve(text, desc);
     }
 
-    // There is a comma only after the position; orient followed by axisrot has none.
     void SaveSpatialPropAnim(ThornSaveText& text, const ThornEventDesc& desc)
     {
         const ThornSpatialEventDesc& spatial = static_cast<const ThornSpatialEventDesc&>(desc);
         SaveTarget(text, spatial.TargetPart, spatial.TargetType);
         text.Append(", spatialprops = {");
-        const bool wrotePosition = (spatial.Mask & THORN_SPATIAL_BIT_POS) != 0;
-        if (wrotePosition)
+        bool wroteField = (spatial.Mask & THORN_SPATIAL_BIT_POS) != 0;
+        if (wroteField)
             text.AppendVector("pos = { %.6f, %.6f, %.6f }", spatial.Position);
         if ((spatial.Mask & THORN_SPATIAL_BIT_ORIENT) != 0)
         {
-            if (wrotePosition)
+            if (wroteField)
                 text.Append(", ");
+            wroteField = true;
             if ((desc.Flags & THORN_FLAG_QUAT_ORIENT) != 0)
             {
-                // The four values are the first four of the matrix, not the quaternion.
-                Matrix const orientation = QuaternionToMatrix(spatial.Rotation);
-                text.AppendMatrix("q_orient = { %.6f, %.6f, %.6f, %.6f }", orientation);
+                const Quaternion& rotation = spatial.Rotation;
+                text.Appendf("q_orient = { %.6f, %.6f, %.6f, %.6f }", rotation.w, rotation.x, rotation.y,
+                             rotation.z);
             }
             else
             {
@@ -726,7 +731,7 @@ namespace
         }
         if ((spatial.Mask & THORN_SPATIAL_BIT_AXIS_ROT) != 0)
         {
-            if (wrotePosition)
+            if (wroteField)
                 text.Append(", ");
             text.Appendf("axisrot = {%.6f, %s}", spatial.AxisRotAngle,
                          AxisName(spatial.AxisRotAxis).c_str());
@@ -757,15 +762,16 @@ namespace
         SaveEventFlags(text, desc);
     }
 
-    // The animation opens the table. Without one the fields after it have no opening brace.
     void SaveMotion(ThornSaveText& text, const ThornEventDesc& desc, const ThornEntitySnap& primary)
     {
         const ThornMotionEventDesc& motion = static_cast<const ThornMotionEventDesc&>(desc);
+        text.AppendSeconds(", {duration = %.3f", (double)desc.DurationMs);
         if (motion.Animation != nullptr)
-            text.Appendf(", {animation = \"%s\"", motion.Animation);
+            text.Appendf(", animation = \"%s\"", motion.Animation);
         if (motion.LockedBone != nullptr)
             text.Appendf(", locked_bone = \"%s\"", motion.LockedBone);
-        text.AppendSeconds(", duration = %.3f", (double)desc.DurationMs);
+        if ((desc.Flags & THORN_FLAG_MOTION_LOOP) != 0)
+            text.Append(", loop = 1");
         if (IsNonzero(motion.StartTime))
             text.Appendf(", start_time = %.3f", motion.StartTime);
         if (IsNonzero(motion.TransTime))
