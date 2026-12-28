@@ -10,18 +10,13 @@
 
 #include "X86Math/X86Math.h"
 
-#include <string.h>
-
 CUIWinObject::CUIWinObject()
     : m_Width(0.0f)
     , m_Height(0.0f)
     , m_Depth(0.0f)
+    , m_Origin{0.0f, 0.0f, 0.0f}
+    , m_Corner{0.0f, 0.0f, 0.0f}
 {
-    for (int index = 0; index < 3; ++index)
-    {
-        m_Origin[index] = 0.0f;
-        m_Corner[index] = 0.0f;
-    }
 }
 
 // Retail: 0x0059cf70
@@ -50,17 +45,9 @@ void CUIWinObject::SetTransform(Transform const* newXform)
     Vector position = center * (m_Depth / translation.z);
     position.z = m_Depth;
 
-    Vector zero = {0.0f, 0.0f, 0.0f};
-    Vector const originOut = TransformPoint(block, zero);
-    m_Origin[0] = originOut.x;
-    m_Origin[1] = originOut.y;
-    m_Origin[2] = originOut.z;
-
-    Vector cornerIn = {m_Width, -m_Height, 0.0f};
-    Vector const cornerOut = TransformPoint(block, cornerIn);
-    m_Corner[0] = cornerOut.x;
-    m_Corner[1] = cornerOut.y;
-    m_Corner[2] = cornerOut.z;
+    Vector const cornerIn = {m_Width, -m_Height, 0.0f};
+    m_Origin = translation;
+    m_Corner = TransformPoint(block, cornerIn);
 
     Matrix identity;
     MatrixSetIdentity(identity);
@@ -95,8 +82,8 @@ void CUIWinObject::Draw()
     {
         Transform model;
         MatrixSetIdentity(model.rotation);
-        model.translation = {0.0f, 0.0f, m_Origin[2]};
-        UIPageDrawLayoutFrame(&model, m_Origin[0], m_Origin[1], m_Corner[0], m_Corner[1]);
+        model.translation = {0.0f, 0.0f, m_Origin.z};
+        UIPageDrawLayoutFrame(&model, m_Origin.x, m_Origin.y, m_Corner.x, m_Corner.y);
     }
     CWinObject::Draw();
 }

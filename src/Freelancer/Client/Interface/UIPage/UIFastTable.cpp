@@ -159,14 +159,10 @@ void CUIFastTable::SetRowHighlights(bool quads)
 // Retail: 0x0058cbf0
 bool CUIFastTable::ClearCell(unsigned row, unsigned column)
 {
-    if (row >= m_RowEdges.size())
+    UIFastTableCell* cell = nullptr;
+    if (!GetCell(row, column, &cell))
         return false;
-    if (column >= m_ColEdges.size())
-        return false;
-    unsigned const index = (unsigned)m_ColEdges.size() * row + column;
-    if (index >= m_Cells.size())
-        return false;
-    m_Cells[index].Source.Clear();
+    cell->Source.Clear();
     MarkDirty(true, true);
     return true;
 }
@@ -226,14 +222,9 @@ void CUIFastTable::InvalidateCell(unsigned row, unsigned column)
 // Retail: 0x0058ce10
 void CUIFastTable::SetCellSpanToEnd(unsigned row, unsigned column, bool span)
 {
-    if (row >= m_RowEdges.size())
-        return;
-    if (column >= m_ColEdges.size())
-        return;
-    unsigned const index = (unsigned)m_ColEdges.size() * row + column;
-    if (index >= m_Cells.size())
-        return;
-    m_Cells[index].SpanToEnd = span;
+    UIFastTableCell* cell = nullptr;
+    if (GetCell(row, column, &cell))
+        cell->SpanToEnd = span;
 }
 
 // Retail: 0x0058ceb0
@@ -904,19 +895,19 @@ void CUIFastTable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
         return;
     Win3DColor4Ubv(colour);
     Win3DBegin(WIN3D_QUADS);
-    Win3DVertex3f(m_ColEdges[0], m_RowEdges[row], 0.0f);
-    Win3DVertex3f(m_Width, m_RowEdges[row], 0.0f);
-    if (row + 1 < m_RowEdges.size())
-    {
-        Win3DVertex3f(m_Width, m_RowEdges[row + 1], 0.0f);
-        Win3DVertex3f(m_ColEdges[0], m_RowEdges[row + 1], 0.0f);
-    }
-    else
-    {
-        Win3DVertex3f(m_Width, -m_Height, 0.0f);
-        Win3DVertex3f(m_ColEdges[0], -m_Height, 0.0f);
-    }
+    DrawRowCorners(row, row);
     Win3DEnd();
+}
+
+void CUIFastTable::DrawRowCorners(unsigned firstRow, unsigned lastRow) const
+{
+    float const left = m_ColEdges[0];
+    float const top = m_RowEdges[firstRow];
+    float const bottom = lastRow + 1 < m_RowEdges.size() ? m_RowEdges[lastRow + 1] : -m_Height;
+    Win3DVertex3f(left, top, 0.0f);
+    Win3DVertex3f(m_Width, top, 0.0f);
+    Win3DVertex3f(m_Width, bottom, 0.0f);
+    Win3DVertex3f(left, bottom, 0.0f);
 }
 
 // Retail: 0x0058eb30
@@ -1017,18 +1008,7 @@ void CUIFastTable::OutlineHoveredRows() const
     NNUIPulseBlendFrom(&color, g_NNPaletteAmber);
     Win3DColor4Ubv(color);
     Win3DBegin(WIN3D_LINE_LOOP);
-    Win3DVertex3f(m_ColEdges[0], m_RowEdges[first], 0.0f);
-    Win3DVertex3f(m_Width, m_RowEdges[first], 0.0f);
-    if (last + 1 < m_RowEdges.size())
-    {
-        Win3DVertex3f(m_Width, m_RowEdges[last + 1], 0.0f);
-        Win3DVertex3f(m_ColEdges[0], m_RowEdges[last + 1], 0.0f);
-    }
-    else
-    {
-        Win3DVertex3f(m_Width, -m_Height, 0.0f);
-        Win3DVertex3f(m_ColEdges[0], -m_Height, 0.0f);
-    }
+    DrawRowCorners(first, last);
     Win3DEnd();
 }
 
