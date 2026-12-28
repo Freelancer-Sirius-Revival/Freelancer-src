@@ -51,8 +51,7 @@ public:
                        CClientGameobj const* munition) override;
     void SetSubTarget(unsigned short subObj, WorldObjectID targetID, unsigned short targetSubObj) override;
 
-    // Aims the gun subObj (SUBOBJ_ID_NONE: the object itself) at the target stored in
-    // m_SubTargets.
+    // Aims the gun subObj at the target stored in m_SubTargets.
     void ApplySubTarget(unsigned short subObj);
     void Explode(Vector const* pos) override;
 
@@ -88,9 +87,6 @@ public:
     void ClearEquipFX();
 
     void CreateEquipFX(unsigned short equipID);
-
-    // Makes the effects of all equipment again and lights the fuses that the damage calls for.
-    void RebuildEquipFX();
 
 private:
     CCliLauncherFX* FindLauncherFX(unsigned short equipID);

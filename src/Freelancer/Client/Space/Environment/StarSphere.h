@@ -199,8 +199,8 @@ struct CStarSphere
     virtual void DrawSimple(CSpaceCamera* camera);
     // insideNebula: the camera is fully inside a nebula. It hides the sun with [Sun]
     // hidden_by_nebula.
-    virtual void Draw(CSpaceCamera* camera, float dt, bool insideNebula);
-    virtual void DrawFlare(CSpaceCamera* camera, float dt);
+    virtual void Draw(CSpaceCamera* camera, bool insideNebula);
+    virtual void DrawFlare(CSpaceCamera* camera);
     virtual void DrawBillboard(CSpaceCamera* camera, float alpha, float radiusScale);
 
 private:
@@ -227,7 +227,6 @@ private:
     float m_ScreenDepth = 0.0f;        // metres in front of the camera
     float m_ScreenX = 0.0f;            // pixels
     float m_ScreenY = 0.0f;            // pixels
-    float m_ScreenZFlat = 0.0f;        // always 0
     float m_PixelScale = 0.0f;         // pixels per metre at the sun
 
 public:
@@ -236,7 +235,6 @@ public:
     float GetIntensity() const { return m_Intensity; }
     float GetScreenX() const { return m_ScreenX; }
     float GetScreenY() const { return m_ScreenY; }
-    float GetScreenZFlat() const { return m_ScreenZFlat; }
     float GetPixelScale() const { return m_PixelScale; }
 
     Vector* GetOwnerPosition(Vector* out) const;

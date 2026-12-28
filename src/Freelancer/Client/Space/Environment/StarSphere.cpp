@@ -708,7 +708,7 @@ void StarLensFlare::Draw(ICamera const* cam, CStarSphere const* sphere, float in
 
     Vector const toCentre = {(float)(rect[0] + rect[2]) * 0.5f - sunX,
                              (float)(rect[1] + rect[3]) * 0.5f - sunY,
-                             -sphere->GetScreenZFlat()};
+                             0.0f};
 
     // A sun near the centre of the screen has no flare.
     float const fadeRadius = (float)(rect[2] - rect[0]) * FLARE_FADE_RADIUS_SHARE;
@@ -1079,7 +1079,7 @@ float StarSpines::GetMaxLength() const
 
 // The time of the frame comes from UpdateIntensity.
 // Retail: 0x00511ca0
-void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/, bool insideNebula)
+void CStarSphere::Draw(CSpaceCamera* cam, bool insideNebula)
 {
     if (insideNebula && s_SunHiddenByNebula)
     {
@@ -1120,7 +1120,6 @@ void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/, bool insideNebula)
         return;
     }
 
-    m_ScreenZFlat = 0.0f;
     if (m_ScreenDepth < MIN_SUN_SCREEN_DEPTH)
         m_ScreenDepth = MIN_SUN_SCREEN_DEPTH;
 
@@ -1179,11 +1178,11 @@ void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/, bool insideNebula)
 
 // Uses the place and the visibility from Draw.
 // Retail: 0x005124f0
-void CStarSphere::DrawFlare(CSpaceCamera* cam, float dt)
+void CStarSphere::DrawFlare(CSpaceCamera* cam)
 {
     if (s_SunEffectQuality <= 0.0f)
         return;
-    float const faded = (float)(s_FlareScale - m_ZoneOcclusion) * dt;
+    float const faded = (float)(s_FlareScale - m_ZoneOcclusion);
     if (faded * m_Intensity <= 0.0f)
         return;
     // Behind the camera.

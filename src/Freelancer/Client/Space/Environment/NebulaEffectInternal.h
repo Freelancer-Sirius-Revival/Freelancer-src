@@ -18,8 +18,5 @@ inline float RandomFraction()
 // rand() is below this.
 constexpr int RAND_RANGE = 32768;
 
-// Shifted left by 8 twice, it gives the alpha 0xff of an ARGB colour.
-constexpr unsigned OPAQUE_ALPHA_SEED = 0xffffff00;
-
 // The answer is stored in the shape.
 bool ShapeHasAlpha(TexShape& shape);

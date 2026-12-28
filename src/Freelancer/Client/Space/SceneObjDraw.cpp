@@ -1373,7 +1373,7 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
         return;
 
     for (CStarSphere* const star : GetStarSphereList())
-        star->Draw(this, 1.0f, s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE);
+        star->Draw(this, s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE);
 }
 
 // Draws the flares after the cockpit.
@@ -1389,7 +1389,7 @@ void CSpaceCamera::EnvFXEndCockpitPass()
 
     for (CStarSphere* const star : GetStarSphereList())
     {
-        star->DrawFlare(this, 1.0f);
+        star->DrawFlare(this);
     }
 }
 

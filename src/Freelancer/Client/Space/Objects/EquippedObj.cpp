@@ -379,8 +379,9 @@ namespace
     }
 } // namespace
 
+// Makes the effects of all equipment and lights the fuses that the damage calls for.
 // Retail: 0x00533e10
-void CClientEquippedObj::RebuildEquipFX()
+void CClientEquippedObj::PostCreateInit()
 {
     ClearEquipFX();
     CEqObj const* eq = GetEqObject();
@@ -409,12 +410,6 @@ CClientEquip* CClientEquippedObj::FindEquipFX(unsigned short equipID)
             return wrapper;
     }
     return nullptr;
-}
-
-// Retail: 0x00533e10
-void CClientEquippedObj::PostCreateInit()
-{
-    RebuildEquipFX();
 }
 
 // A fuse that burns already is lit again. Only a new copy gets random actions and overrideLifetime.
@@ -618,53 +613,30 @@ void CClientEquippedObj::SetSubTarget(unsigned short subObj, WorldObjectID targe
     entry.TargetSubObj = targetSubObj;
 }
 
-// Aims the gun, or with SUBOBJ_ID_NONE the object, at the target that the server sent last.
+// Aims the gun at the target that the server sent last.
 // Retail: 0x005357f0
 void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
 {
-    std::pair<std::map<unsigned short, EquipSubTarget>::iterator, bool> const inserted =
-        m_SubTargets.insert(std::make_pair(subObj, EquipSubTarget()));
-    EquipSubTarget const& entry = inserted.first->second;
-
-    if (entry.TargetID == NO_OBJECT_ID)
+    auto const found = m_SubTargets.find(subObj);
+    if (found == m_SubTargets.end() || found->second.TargetID == NO_OBJECT_ID)
         return;
+    EquipSubTarget const& entry = found->second;
     CClientGameobj* const target = ClientObjDB_FindObject(entry.TargetID, ANY_GAMEOBJ_KIND);
     if (target == nullptr)
         return;
 
-    if (subObj == SUBOBJ_ID_NONE)
-    {
-        IObjRW* current = nullptr;
-        unsigned short currentSub = SUBOBJ_ID_NONE;
-        GetTarget(current);
-        GetSubtarget(currentSub);
-        if (current != nullptr)
-        {
-            WorldObjectID const currentID = current->GetID();
-            WorldObjectID const targetGoID = target->GetID();
-            if (currentID == targetGoID && currentSub == entry.TargetSubObj)
-                return;
-        }
-    }
-    else
-    {
-        CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-        CEquip const* const equip = eqObj->GetEquipManager().FindByID(subObj);
-        if (equip == nullptr)
-            return;
-        CEGun const* const gun = CEGun::Cast(equip);
-        if (gun == nullptr)
-            return;
-        CSimple* gunTarget = nullptr;
-        unsigned short gunSub = SUBOBJ_ID_NONE;
-        gun->GetTarget(gunTarget, gunSub);
-        if (gunTarget != nullptr)
-        {
-            WorldObjectID const targetGoID = target->GetID();
-            if (gunTarget->GetID() == targetGoID && gunSub == entry.TargetSubObj)
-                return;
-        }
-    }
+    CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    CEquip const* const equip = eqObj->GetEquipManager().FindByID(subObj);
+    if (equip == nullptr)
+        return;
+    CEGun const* const gun = CEGun::Cast(equip);
+    if (gun == nullptr)
+        return;
+    CSimple* gunTarget = nullptr;
+    unsigned short gunSub = SUBOBJ_ID_NONE;
+    gun->GetTarget(gunTarget, gunSub);
+    if (gunTarget != nullptr && gunTarget->GetID() == entry.TargetID && gunSub == entry.TargetSubObj)
+        return;
 
     static_cast<IObjAffect*>(this)->SetGunTarget(&subObj, static_cast<IObjRW*>(target),
                                             entry.TargetSubObj, NO_CLIENT_ID);

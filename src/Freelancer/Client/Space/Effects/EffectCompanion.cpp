@@ -1,9 +1,7 @@
 // An effect with its sound and light (EffectCompanion), and the list of them that a game object
 // keeps.
 //
-// Retail: freelancer.exe, no single file (the list functions follow Effect.cpp's beam effect,
-// Init and StopAndClear lie among tradelane.cpp's functions, the list destructors and Erase
-// among Gameobj.cpp's; the file of EffectCompanion::Clear is not known).
+// Retail: freelancer.exe, no single file.
 
 #include "EffectCompanion.h"
 

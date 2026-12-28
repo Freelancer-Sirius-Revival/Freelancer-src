@@ -497,7 +497,7 @@ void CPlanetRing::Load(char const* iniPath,
     // A missing zone is reported below. Freelancer 1.1 crashes here.
     m_Zone = Universe::GetZone(nickname);
 
-    // color and detail_tile have no default.
+    // color and detail_tile keep the values of the constructor.
     m_Opacity = 1.0f;
     m_Shape = nullptr;
     m_DetailShape = nullptr;

@@ -335,7 +335,6 @@ void ExplosionArchAddRef(Archetype::Explosion const* expl);
 void ExplosionArchRelease(Archetype::Explosion const* expl);
 
 // Game objects that the HUD can show as contacts. A second add of the same object does nothing.
-// Append a watcher on obj unless one already watches it.
 void GameobjWatchListAdd(IObjRW const* obj);
 // With null the first entry goes whose object no longer exists.
 void GameobjWatchListRemove(IObjRW const* obj);

@@ -448,7 +448,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader)
             if (z == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: AsteroidField linked to missing Exclusion Zone (%s)",
+                      "%s(%d) : *** ERROR: Nebula linked to missing Exclusion Zone (%s)",
                       __FILE__, __LINE__, nick);
                 continue;
             }
