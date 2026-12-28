@@ -115,6 +115,11 @@ namespace
     // In the info card layout every icon slides to the same place.
     constexpr Vector INFO_CARD_OPEN_TARGET = {0.0f, -0.075f, -1.25f};
 
+    bool IsDealerOpen()
+    {
+        return Win3DFindByName("NN_Dealer") != nullptr;
+    }
+
     // Unknown commands use the slot of the nav map.
     NNPanelIndex NNPanelSlot(int panelID)
     {
@@ -206,6 +211,21 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+bool CNNMainButton::IsAnimating() const
+{
+    return CButtonMover::IsActive() || CButtonScaler::IsActive();
+}
+
+float CNNMainButton::GetPanelScale(int panelID) const
+{
+    return m_InfoCardLayout ? INFO_CARD_PANEL_SCALE : PANELS[NNPanelSlot(panelID)].BackgroundScale;
+}
+
+Vector CNNMainButton::GetOpenTarget(int panelID) const
+{
+    return m_InfoCardLayout ? INFO_CARD_OPEN_TARGET : PANELS[NNPanelSlot(panelID)].OpenTarget;
+}
+
 // Retail: 0x0045c8c0
 void CNNMainButton::Update()
 {
@@ -227,21 +247,17 @@ void CNNMainButton::Update()
 
     StoryStarTick();
 
-    NNVoiceTick((float)GetClientFrameTimeCapped());
+    NNVoiceTick();
 
     // The inventory opens again when the dealer window is gone.
-    if (m_InventoryAfterDealer && !HUDIsMousePickBlocked() &&
-        Win3DFindByName("NN_Dealer") == nullptr && !CButtonMover::IsActive() &&
-        !CButtonScaler::IsActive())
+    if (m_InventoryAfterDealer && !HUDIsMousePickBlocked() && !IsDealerOpen() && !IsAnimating())
     {
         m_InventoryAfterDealer = false;
         HUDPostCommand(USER_INVENTORY, false);
     }
 
     // The inventory opens beside the dealer window.
-    if (m_InventoryWithDealer && !HUDIsMousePickBlocked() &&
-        Win3DFindByName("NN_Dealer") != nullptr && !CButtonMover::IsActive() &&
-        !CButtonScaler::IsActive())
+    if (m_InventoryWithDealer && !HUDIsMousePickBlocked() && IsDealerOpen() && !IsAnimating())
     {
         m_InventoryWithDealer = false;
         HUDPostCommand(USER_INVENTORY, false);
@@ -275,14 +291,12 @@ void CNNMainButton::Draw()
     CWin3D* child = GetChildHead();
     while (child != nullptr)
     {
-        if (child == m_ClosingButton && CButtonScaler::IsActive())
-        {
-        }
-        else if (child == m_OpenButton && !CButtonMover::IsActive())
+        if (child == m_OpenButton && !CButtonMover::IsActive())
         {
             Win3DDrawChildrenOf(child);
         }
-        else if (child->HasFlag(WIN3D_VISIBLE))
+        else if (child->HasFlag(WIN3D_VISIBLE) &&
+                 !(child == m_ClosingButton && CButtonScaler::IsActive()))
         {
             child->Draw();
         }
@@ -296,7 +310,7 @@ void CNNMainButton::Draw()
 intptr_t CNNMainButton::OnControlNotify(WinControlNotify event, CWinControl* /*sender*/,
                                         uintptr_t /*value*/)
 {
-    if (event == WIN_NOTIFY_TOOL_TIP && (CButtonScaler::IsActive() || CButtonMover::IsActive()))
+    if (event == WIN_NOTIFY_TOOL_TIP && IsAnimating())
     {
         return 1;
     }
@@ -352,7 +366,7 @@ bool CNNMainButton::OnEvent(unsigned msgID)
         if (m_OpenButton == button)
         {
             // With the dealer window open, the inventory opens again after it.
-            if (Win3DFindByName("NN_Dealer") != nullptr)
+            if (IsDealerOpen())
             {
                 m_InventoryAfterDealer = true;
             }
@@ -362,8 +376,7 @@ bool CNNMainButton::OnEvent(unsigned msgID)
 
         m_InventoryAfterDealer = false;
         m_InventoryWithDealer = false;
-        if (Win3DFindByName("NN_Dealer") != nullptr &&
-            (CButtonMover::IsActive() || CButtonScaler::IsActive()))
+        if (IsDealerOpen() && IsAnimating())
         {
             m_InventoryWithDealer = true;
             return false;
@@ -395,8 +408,7 @@ void CNNMainButton::OnMoveFinished()
 
     if (m_OpenButton != nullptr)
     {
-        float const scale =
-            m_InfoCardLayout ? INFO_CARD_PANEL_SCALE : PANELS[NNPanelSlot(m_OpenPanelID)].BackgroundScale;
+        float const scale = GetPanelScale(m_OpenPanelID);
         MakeScaledBackground(scale);
         CButtonScaler::Start(s_BarAnimationSeconds);
         CButtonScaler::AddButton(m_ScaledBackground, scale, 1.0f);
@@ -496,7 +508,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     {
         return;
     }
-    if (CButtonMover::IsActive() || CButtonScaler::IsActive())
+    if (IsAnimating())
     {
         return;
     }
@@ -525,8 +537,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
     button->ShowAndActivate();
     CButtonMover::Start(s_BarAnimationSeconds);
-    Vector const target =
-        m_InfoCardLayout ? INFO_CARD_OPEN_TARGET : PANELS[NNPanelSlot(panelID)].OpenTarget;
+    Vector const target = GetOpenTarget(panelID);
     CButtonMover::AddButton(button, &button->GetHomeOffset(), &target);
     m_OpenButton = button;
     m_OpenPanelID = panelID;
@@ -550,7 +561,7 @@ void CNNMainButton::ResetPanel()
 // Retail: 0x0045cf60
 void CNNMainButton::ClosePanel()
 {
-    if (CButtonMover::IsActive() || CButtonScaler::IsActive() || m_OpenButton == nullptr)
+    if (IsAnimating() || m_OpenButton == nullptr)
     {
         return;
     }
@@ -558,10 +569,9 @@ void CNNMainButton::ClosePanel()
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
     m_ClosingButton = m_OpenButton;
     m_ClosingToolTipIDs = m_SavedToolTipIDs;
-    NNPanel const& panel = PANELS[NNPanelSlot(m_OpenPanelID)];
-    m_ClosingStart = m_InfoCardLayout ? INFO_CARD_OPEN_TARGET : panel.OpenTarget;
+    m_ClosingStart = GetOpenTarget(m_OpenPanelID);
 
-    CWin3D* const window = Win3DFindByName(panel.WindowName);
+    CWin3D* const window = Win3DFindByName(PANELS[NNPanelSlot(m_OpenPanelID)].WindowName);
     if (window != nullptr)
     {
         window->ProcessMessage(WIN_MSG_HIDE, 0, 0);
@@ -569,7 +579,7 @@ void CNNMainButton::ClosePanel()
 
     MakeScaledBackground(1.0f);
     CButtonScaler::Start(s_BarAnimationSeconds);
-    float const scale = m_InfoCardLayout ? INFO_CARD_PANEL_SCALE : panel.BackgroundScale;
+    float const scale = GetPanelScale(m_OpenPanelID);
     CButtonScaler::AddButton(m_ScaledBackground, 1.0f, scale);
 
     m_OpenButton = nullptr;

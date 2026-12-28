@@ -95,6 +95,10 @@ private:
 
 private:
     void CreatePanelButtons(NNPanelIndex slot);
+    bool IsAnimating() const;
+    // Of the background and the button of a panel in the current layout.
+    float GetPanelScale(int panelID) const;
+    Vector GetOpenTarget(int panelID) const;
     // A root is lit while its button is open or closing.
     void UpdateRootHighlights();
 

@@ -287,6 +287,14 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
         ForceMissionLogOpen();
 }
 
+// Retail: 0x00471e80
+void StoryStarPostShipLost()
+{
+    FmtStr text;
+    text.BeginMadLib(IDS_YOU_ARE_DEAD);
+    StoryStarOnMissionMessage(&text, MISSION_MSG_SHIP_LOST);
+}
+
 // Retail: 0x004b9f90
 void StoryStarPushPending(FmtStr const* text)
 {

@@ -9,8 +9,8 @@
 
 void NNVoiceInit();
 
-// Starts the next line when the current one has finished. frameTime is unused.
-void NNVoiceTick(float frameTime);
+// Starts the next line when the current one has finished.
+void NNVoiceTick();
 
 // The queue holds at most four lines. A line that is already in it is ignored. keyBit2 is bit 2 of
 // the play key's flags.

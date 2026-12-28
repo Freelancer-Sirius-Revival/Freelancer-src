@@ -1037,7 +1037,7 @@ void MouseDispatchEvents()
         if (!KeyMapRouteMouseEvent(&event.Record) && event.ButtonIndex == 0 &&
             event.Record.KeyDown)
         {
-            NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN, 0, 0);
+            NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN);
         }
     }
 }

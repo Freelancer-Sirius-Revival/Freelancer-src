@@ -33,8 +33,5 @@ private:
     void QuitGame();
 };
 
-// Tells the player as a mission message that the ship is lost.
-void NNExitPostShipLostMessage();
-
 // Does nothing when the dialog is already open. immediate quits without a question.
 void NNExitOpen(bool immediate);

@@ -15,7 +15,7 @@
 #include "NNDealer.h"
 #include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNMessaging.h"
-#include "NeuroNet/NNModal.h"              // NNMainButtonSetPanelOrigin, NNMainButtonOnModalOpen
+#include "NeuroNet/NNModal.h"              // NNMainButtonSetPanelOrigin, NNMainButtonClosePanel
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/ShipViewControl.h"
 #include "Interface/Win3D.h"

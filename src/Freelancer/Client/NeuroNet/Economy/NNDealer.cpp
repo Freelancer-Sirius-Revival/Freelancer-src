@@ -1185,19 +1185,19 @@ void CNNDealer::OnClick(CWinControl const* sender)
 {
     if (sender == m_CloseButton)
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         return;
     }
     if (sender == m_BackToShipDealer)
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         CNavBar::OpenButton(HOTSPOT_START_SHIP_DEALER);
         return;
     }
     if (sender == m_ContinueButton && Inventory != nullptr)
     {
         if (GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID)
-            NNMainButtonOnModalOpen();
+            NNMainButtonClosePanel();
         else if (!m_PreviewingShip)
             BuyShip();
         return;

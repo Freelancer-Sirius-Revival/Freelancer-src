@@ -41,7 +41,7 @@
 #include "Interface/LoadingScreen.h"
 #include "Interface/KeyMap.h"
 #include "Common/Audio/ClientSoundArch.h"
-#include "NeuroNet/Dialogs/NNExit.h"
+#include "NeuroNet/Missions/NNStoryStar.h"
 #include "NeuroNet/NNModal.h"
 #include "PlayerBehavior.h"
 #include "PlayerSpawn.h"
@@ -827,7 +827,7 @@ void CSpaceApp::HandleFinishedCamera()
     }
     else if (!m_PlayerLostHandled)
     {
-        NNExitPostShipLostMessage();
+        StoryStarPostShipLost();
         m_PlayerLostHandled = true;
     }
 }

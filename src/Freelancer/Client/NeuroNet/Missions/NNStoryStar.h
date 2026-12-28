@@ -140,6 +140,8 @@ void StoryStarForgetRespawn();
 bool StoryStarIsBannerOpen();
 // type is a MISSION_MSG_* value.
 void StoryStarOnMissionMessage(FmtStr const* text, int type);
+// Tells the player that the ship is lost.
+void StoryStarPostShipLost();
 // An objective with the same text as the last one is not added.
 void StoryStarPushPending(FmtStr const* text);
 // Keeps only the log lines and removes the pending objectives.

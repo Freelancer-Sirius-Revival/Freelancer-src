@@ -664,7 +664,7 @@ intptr_t CNNHelp::OnControlNotify(WinControlNotify event, CWinControl* sender,
                                   uintptr_t /*value*/)
 {
     if (event == WIN_NOTIFY_CLICK && sender == m_CloseButton)
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     return 0;
 }
 

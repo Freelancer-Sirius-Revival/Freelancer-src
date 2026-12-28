@@ -351,7 +351,7 @@ intptr_t CNNGroupControl::OnControlNotify(WinControlNotify event, CWinControl* s
     else if (sender == m_BtnLeave)
         NNGroupSendWireMessage(BaseGroupMessage::LEAVE, ChatIDForPlayer(GetPlayerConnectionID()));
     else if (sender == m_BtnClose)
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     return 0;
 }
 
@@ -392,7 +392,7 @@ void CNNGroupControl::RemoveShownRequest()
     m_Requests.erase(m_Requests.begin());
     RefreshRequestDisplay();
     if (m_Requests.empty())
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
 }
 
 // Shows the oldest request. While the window is hidden, the main button shows that there is one.

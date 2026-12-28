@@ -127,7 +127,7 @@ void NNVoiceInit()
 
 // A line that could not play is dropped too.
 // Retail: 0x00489e00
-void NNVoiceTick(float)
+void NNVoiceTick()
 {
     if (s_NNVoiceQueue.empty())
     {

@@ -38,6 +38,7 @@
 #include "Core/FrameTimer.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "NeuroNet/NNMessaging.h"
+#include "NeuroNet/NNArrivalText.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/EventHandler.h"
 #include "Space/HUD/HUD_DamageIndicator.h"

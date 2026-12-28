@@ -701,6 +701,6 @@ intptr_t CChatControl::OnControlNotify(WinControlNotify event, CWinControl* send
                                        uintptr_t /*value*/)
 {
     if (event == WIN_NOTIFY_CLICK && sender == m_BtnCCClose)
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     return 0;
 }

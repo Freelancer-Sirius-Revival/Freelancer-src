@@ -16,9 +16,10 @@ void NNModalResumeGame(bool cursorDrawFlag);
 // player's ship sets it too.
 extern bool g_NNScreenUp;
 
-// Null without the NeuroNet bar.
 class CNNMainButton;
 class CWinControl;
+
+// Null without the NeuroNet bar.
 extern CNNMainButton* g_NNMainButton;
 
 // Does nothing when the main button exists.
@@ -29,11 +30,8 @@ void NNSystemShutdown();
 // Null without a main button.
 CWinControl* NNMainButtonGetPanelButton(int panelID);
 
-// Calls ShowSystemArrival(false) and creates the window when needed.
-void NNArrivalTextShow();
-
 // Closes the open panel. The other NeuroNet windows call it before they build their controls.
-void NNMainButtonOnModalOpen();
+void NNMainButtonClosePanel();
 
 // Closes the open panel and the window that the bar of the base has opened.
 void NNCloseOpenPanels();
@@ -42,6 +40,6 @@ void NNMainButtonSetPanelOrigin(int panelID, Vector const* origin);
 
 bool NNMainButtonHasActivePanel();
 
-// Takes the mouse message that no control has used. In space it goes to the mouse flight; in a base
+// Takes the mouse message (WM_*) that no control has used. In space it goes to the mouse flight; in a base
 // it shows the hint to click on a character or a room.
-void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam);
+void NNMainButtonOnUnclaimedMouse(unsigned msg);

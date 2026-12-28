@@ -1109,7 +1109,7 @@ void CNavBar::OpenService(NavBarButton* button)
         m_QueuedOpen = button;
         return;
     }
-    NNMainButtonOnModalOpen();
+    NNMainButtonClosePanel();
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
 
     // CB-204: moving the camera to the desk here would delay the repair tab by two seconds.
@@ -1224,7 +1224,7 @@ void CNavBar::OnScaleFinished()
     case HOTSPOT_NEWS_VENDOR:
     case HOTSPOT_MISSION_VENDOR:
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         CRoomRuntime* const room = CurrentRoomRuntime();
         if (room != nullptr)
             room->NotifyControllers((int)button->Type);
@@ -1281,7 +1281,7 @@ void CNavBar::OnMoveFinished()
 // OnButtonClicked clears m_RepairRedirect, so it is set after the click.
 void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
 {
-    NNMainButtonOnModalOpen();
+    NNMainButtonClosePanel();
     BaseRoomID const location = MakeLocationID(CurrentBaseID(), "Equipment");
     bool const physicalRoom = m_VirtualRoom.empty() && location != NO_ROOM_ID;
     bool const inEquipment = physicalRoom ? GetClientLocationCurrentRoom() == location
@@ -1474,7 +1474,7 @@ void CNavBar::ActivateButton(NavBarButton const* from, NavBarButton* to)
     {
     case HOTSPOT_START_EQUIP_DEALER:
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         NotifyServiceWindows();
         room->SetCameraMoveSkippable(true);
         // A camera movement from an earlier click may still run; its end opens the dealer. The same
@@ -1496,7 +1496,7 @@ void CNavBar::ActivateButton(NavBarButton const* from, NavBarButton* to)
     case HOTSPOT_START_SHIP_DEALER:
     {
         if (behavior != HOTSPOT_START_SHIP_DEALER)
-            NNMainButtonOnModalOpen();
+            NNMainButtonClosePanel();
         char const* camera = "Camera_Wide";
         if (m_VirtualRoom.size() != 0 && to->Hotspot->Behavior == HOTSPOT_START_DEALER)
             camera = "Camera_Trader_Wide";

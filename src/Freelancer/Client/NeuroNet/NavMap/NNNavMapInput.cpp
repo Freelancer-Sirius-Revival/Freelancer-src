@@ -474,7 +474,7 @@ intptr_t CNNNavMap::HandleClick(CWinControl const* source)
     }
     if (source == m_CloseButton)
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         return 1;
     }
     if (source == m_ContinueButton)
@@ -937,7 +937,7 @@ void CNNNavMap::ConfirmAbortMission()
     }
     else
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     }
 }
 

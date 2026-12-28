@@ -21,7 +21,7 @@
 #include "NNDealer.h"
 #include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNMessaging.h"
-#include "NeuroNet/NNModal.h"              // NNMainButtonSetPanelOrigin, NNMainButtonOnModalOpen
+#include "NeuroNet/NNModal.h"              // NNMainButtonSetPanelOrigin, NNMainButtonClosePanel
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
@@ -895,7 +895,7 @@ void CNNInventory::SetJettisonQuantity(int quantity)
 bool CNNInventory::HandleWindowButton(CWinControl const* control)
 {
     if (control == m_CloseButton)
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     else if (control == m_TradeRouteButton)
         OpenTradeRoutes();
     else if (control == m_QuantityControl[JETTISON_CANCEL_BUTTON])
@@ -917,7 +917,7 @@ void CNNInventory::OpenTradeRoutes()
         return;
 
     GameArchetypeID const archID = item->ArchID;
-    NNMainButtonOnModalOpen();
+    NNMainButtonClosePanel();
     WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
                      reinterpret_cast<void*>((uintptr_t)archID));
 }

@@ -187,7 +187,7 @@ bool CNNScanner::OnEvent(unsigned msgID)
 // Retail: 0x004b6b60
 void OpenNNScanner(EquipDescList const* cargo, GameArchetypeID shipArchID)
 {
-    NNMainButtonOnModalOpen();
+    NNMainButtonClosePanel();
 
     if (!CanShowScanner())
         return;

@@ -11,8 +11,6 @@
 #include "NeuroNet/NNPause.h"
 #include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNModal.h"
-#include "NeuroNet/Missions/NNStoryStar.h"
-#include "Server/Pub.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/WireControls.h"
 #include "Resources/StringIDs.h"
@@ -54,7 +52,7 @@ CWinControl* CNNExit::CreateAnswerButton(int index, float x, unsigned captionIDs
 bool CNNExit::Create(CWin3D* newParent, void* data)
 {
     if (!g_NNKeepPanelOpen)
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     CNavBar::CloseBarService(true);
 
     CNNPause* const pause = static_cast<CNNPause*>(Win3DFindByName("NN_Pause"));
@@ -141,14 +139,6 @@ bool CNNExit::OnEvent(unsigned msgID)
     default:
         return false;
     }
-}
-
-// Retail: 0x00471e80
-void NNExitPostShipLostMessage()
-{
-    FmtStr text;
-    text.BeginMadLib(IDS_YOU_ARE_DEAD);
-    StoryStarOnMissionMessage(&text, MISSION_MSG_SHIP_LOST);
 }
 
 // With immediate the dialog answers Yes itself in its next Update.
