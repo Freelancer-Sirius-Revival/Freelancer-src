@@ -581,7 +581,11 @@ void IMEUI_UpdateCandidateList(HWND window)
     if (!context) return;
     CANDIDATELIST* list;
     g_ShowReading = false;
-    if (!AllocateCandidates(context, 0, &list)) return;
+    if (!AllocateCandidates(context, 0, &list))
+    {
+        ImmReleaseContext(window, context);
+        return;
+    }
     g_CandidateSelection = (int)list->dwSelection;
     g_CandidateCount = (int)list->dwCount;
     DWORD start = 0;
