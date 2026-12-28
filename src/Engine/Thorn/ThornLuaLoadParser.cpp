@@ -67,9 +67,10 @@ namespace
         LuaBlock& operator=(const LuaBlock&) = delete;
     };
 
+    // name is null for a Lua value that is no string.
     bool FindLuaEntityHandle(const char* name, int* outHandle)
     {
-        const std::map<std::string, int>::const_iterator found = s_LuaEntityHandles.find(name);
+        const std::map<std::string, int>::const_iterator found = s_LuaEntityHandles.find(TextOrEmpty(name));
         if (found == s_LuaEntityHandles.end())
             return false;
         *outHandle = found->second;
