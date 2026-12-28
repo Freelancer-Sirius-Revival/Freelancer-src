@@ -818,31 +818,50 @@ namespace
         }
     }
 
+    // Takes over the blocks that the parent has.
+    void InheritPilotBlocks(PilotRefs const& parent, PilotRefs* pilot)
+    {
+        if (!parent.EvadeDodge.IsEmpty())
+            pilot->EvadeDodge = parent.EvadeDodge;
+        if (!parent.EvadeBreak.IsEmpty())
+            pilot->EvadeBreak = parent.EvadeBreak;
+        if (!parent.BuzzHeadToward.IsEmpty())
+            pilot->BuzzHeadToward = parent.BuzzHeadToward;
+        if (!parent.BuzzPassBy.IsEmpty())
+            pilot->BuzzPassBy = parent.BuzzPassBy;
+        if (!parent.Trail.IsEmpty())
+            pilot->Trail = parent.Trail;
+        if (!parent.Strafe.IsEmpty())
+            pilot->Strafe = parent.Strafe;
+        if (!parent.EngineKill.IsEmpty())
+            pilot->EngineKill = parent.EngineKill;
+        if (!parent.Repair.IsEmpty())
+            pilot->Repair = parent.Repair;
+        if (!parent.Gun.IsEmpty())
+            pilot->Gun = parent.Gun;
+        if (!parent.Mine.IsEmpty())
+            pilot->Mine = parent.Mine;
+        if (!parent.Missile.IsEmpty())
+            pilot->Missile = parent.Missile;
+        if (!parent.DamageReaction.IsEmpty())
+            pilot->DamageReaction = parent.DamageReaction;
+        if (!parent.MissileReaction.IsEmpty())
+            pilot->MissileReaction = parent.MissileReaction;
+        if (!parent.Countermeasure.IsEmpty())
+            pilot->Countermeasure = parent.Countermeasure;
+        if (!parent.Formation.IsEmpty())
+            pilot->Formation = parent.Formation;
+        if (!parent.Job.IsEmpty())
+            pilot->Job = parent.Job;
+    }
+
     // Only pilots before this one can be inherited. Keys after inherit replace the inherited
     // blocks.
     // Retail: 0x06f3cc10
     void LoadPilot(INIReader* reader)
     {
-        PilotRefs refs;
-        IDString nickname;
-        refs.Inherit.Clear();
-        refs.EvadeDodge.Clear();
-        refs.EvadeBreak.Clear();
-        refs.BuzzHeadToward.Clear();
-        refs.BuzzPassBy.Clear();
-        refs.Trail.Clear();
-        refs.Strafe.Clear();
-        refs.EngineKill.Clear();
-        refs.Repair.Clear();
-        refs.Gun.Clear();
-        refs.Mine.Clear();
-        refs.Missile.Clear();
-        refs.DamageReaction.Clear();
-        refs.MissileReaction.Clear();
-        refs.Countermeasure.Clear();
-        refs.Formation.Clear();
-        refs.Job.Clear();
-        nickname.Clear();
+        PilotRefs refs{};
+        IDString nickname{};
 
         while (reader->ReadValue())
         {
@@ -851,46 +870,10 @@ namespace
             else if (reader->IsValue("inherit"))
             {
                 refs.Inherit.ID = CreateID(reader->GetValueString());
-                if (!refs.Inherit.IsEmpty())
-                {
-                    std::map<unsigned int, PilotRefs>::iterator parent = s_Pilots.find(refs.Inherit.ID);
-                    if (parent == s_Pilots.end())
-                        continue;
-
-                    PilotRefs from = parent->second;
-                    if (!from.EvadeDodge.IsEmpty())
-                        refs.EvadeDodge = from.EvadeDodge;
-                    if (!from.EvadeBreak.IsEmpty())
-                        refs.EvadeBreak = from.EvadeBreak;
-                    if (!from.BuzzHeadToward.IsEmpty())
-                        refs.BuzzHeadToward = from.BuzzHeadToward;
-                    if (!from.BuzzPassBy.IsEmpty())
-                        refs.BuzzPassBy = from.BuzzPassBy;
-                    if (!from.Trail.IsEmpty())
-                        refs.Trail = from.Trail;
-                    if (!from.Strafe.IsEmpty())
-                        refs.Strafe = from.Strafe;
-                    if (!from.EngineKill.IsEmpty())
-                        refs.EngineKill = from.EngineKill;
-                    if (!from.Repair.IsEmpty())
-                        refs.Repair = from.Repair;
-                    if (!from.Gun.IsEmpty())
-                        refs.Gun = from.Gun;
-                    if (!from.Mine.IsEmpty())
-                        refs.Mine = from.Mine;
-                    if (!from.Missile.IsEmpty())
-                        refs.Missile = from.Missile;
-                    if (!from.DamageReaction.IsEmpty())
-                        refs.DamageReaction = from.DamageReaction;
-                    if (!from.MissileReaction.IsEmpty())
-                        refs.MissileReaction = from.MissileReaction;
-                    if (!from.Countermeasure.IsEmpty())
-                        refs.Countermeasure = from.Countermeasure;
-                    if (!from.Formation.IsEmpty())
-                        refs.Formation = from.Formation;
-                    if (!from.Job.IsEmpty())
-                        refs.Job = from.Job;
-                }
+                std::map<unsigned int, PilotRefs>::const_iterator const parent =
+                    s_Pilots.find(refs.Inherit.ID);
+                if (!refs.Inherit.IsEmpty() && parent != s_Pilots.end())
+                    InheritPilotBlocks(parent->second, &refs);
             }
             else if (reader->IsValue("evade_dodge_id"))
                 refs.EvadeDodge.ID = CreateID(reader->GetValueString());

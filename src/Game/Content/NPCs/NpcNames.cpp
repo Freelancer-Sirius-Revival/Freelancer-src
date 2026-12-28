@@ -53,19 +53,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x06f31650
-NpcNameRequest::NpcNameRequest()
-    : NameIndex(0)
-    , Desig(0)
-    , DesigNumber(0)
-    , FormationSize(1)
-    , EscortNumber(0)
-    , RankLevel(0)
-    , ShipArchID(NO_ARCHETYPE_ID)
-{
-}
-
-// The caller must set RankLevel and ShipArchID.
 // Retail: 0x06f31670
 NpcNameRequest::NpcNameRequest(int nameIndex, int formationSize, int escortNumber,
                                  int desig, int desigNumber)

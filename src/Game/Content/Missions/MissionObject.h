@@ -166,9 +166,9 @@ struct MissionSolar
 // One formation of a [MsnRandEnc].
 struct MissionRandEncArm
 {
-    IDString Name;                       // CreateID("%s_frm%d")
-    ShipFormationID FormationRef;        // of the ships
-    unsigned int ID;                     // the same id, a label of the ships
+    IDString Name{};                     // CreateID("%s_frm%d")
+    ShipFormationID FormationRef = NO_FORMATION_ID;     // of the ships
+    unsigned int ID = 0;                 // the same id, a label of the ships
     std::list<WorldObjectID> MemberIDs;  // SpaceObj ids
 };
 
@@ -466,6 +466,8 @@ private:
     void LoadSavedWing(INIReader* reader, std::vector<CMissionShip>& pendingShips);
 
     void LoadMissionHeaderValues(INIReader* reader);
+    // Reads a [MsnRandEnc] section.
+    void LoadRandEnc(INIReader* reader);
 
     // Appends the state of the mission to the save, except while TriggerSavePending is set.
     void OnPlayerSave(pub::Controller::PlayerSaveMessage const& save);

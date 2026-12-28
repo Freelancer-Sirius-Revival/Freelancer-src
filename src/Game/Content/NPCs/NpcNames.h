@@ -12,21 +12,21 @@ struct MsnNpc;
 
 struct NpcNameRequest
 {
-    NpcNameRequest();
-    // Does not set RankLevel and ShipArchID.
+    NpcNameRequest() = default;
+    // RankLevel and ShipArchID keep their initial values.
     NpcNameRequest(int nameIndex, int formationSize, int escortNumber, int desig,
                     int desigNumber);
 
     // GuideType of the formation. 0 builds only the name of the pilot.
-    int NameIndex;
-    int Desig;                  // formation designation, 0 to draw one
-    int DesigNumber;            // number for Desig
+    int NameIndex = 0;
+    int Desig = 0;              // formation designation, 0 to draw one
+    int DesigNumber = 0;        // number for Desig
     // Number of ships, 1 without a formation.
-    int FormationSize;
+    int FormationSize = 1;
     // Place in the formation, 0 for the leader.
-    int EscortNumber;
-    int RankLevel;              // 0 for a pilot without a rank
-    GameArchetypeID ShipArchID;
+    int EscortNumber = 0;
+    int RankLevel = 0;          // 0 for a pilot without a rank
+    GameArchetypeID ShipArchID = NO_ARCHETYPE_ID;
 };
 
 struct NpcNameParams

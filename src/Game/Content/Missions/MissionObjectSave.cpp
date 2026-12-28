@@ -19,6 +19,7 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -839,7 +840,7 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
     {
         if (reader->IsValue("nickname"))
         {
-            std::strncpy(nickname, reader->GetValueString(0), sizeof(nickname) - 1);
+            CopyToBuffer(nickname, reader->GetValueString(0));
         }
         else if (reader->IsValue("enabled"))
         {

@@ -412,9 +412,6 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
 {
     npc->Voice = NO_VOICE_ID;
 
-    char voiceName[0x50];
-    voiceName[0] = '\0';
-
     while (reader->ReadValue())
     {
         if (reader->IsValue("nickname"))
@@ -439,17 +436,7 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
         }
         else if (reader->IsValue("voice"))
         {
-            char const* value = reader->GetValueString();
-            size_t length = 0;
-            if (value != nullptr)
-            {
-                length = strlen(value);
-                if (length >= sizeof(voiceName))
-                    length = sizeof(voiceName) - 1;
-                memcpy(voiceName, value, length);
-            }
-            voiceName[length] = '\0';
-            pub::GetVoiceID(npc->Voice, voiceName);
+            pub::GetVoiceID(npc->Voice, reader->GetValueString());
         }
         else if (reader->IsValue("npc_ship_arch"))
         {

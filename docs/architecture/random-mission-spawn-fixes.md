@@ -232,10 +232,10 @@ The second zone has `vignette` in its nickname and neither a `mission_type` nor 
 
 ### GA-055 fix
 
-[[SystemZone::Parse]] skips the nickname rule for an exclusion zone. `IsExclusionZone` returns true when the zone's property flags contain an exclusion bit (`property_flags` 65536 or 131072) or when its nickname contains `exclusion` in any letter case. A `mission_type` line on such a zone still sets the flags.
+[[SystemZone::SetNickname]] skips the nickname rule for an exclusion zone. `IsExclusionZone` returns true when the zone's property flags contain an exclusion bit (`property_flags` 65536 or 131072) or when its nickname contains `exclusion` in any letter case. A `mission_type` line on such a zone still sets the flags.
 
-:::excerpt SystemZone::Parse
-from: else if \(strstr\(reader->GetValueString\(\), "vignette"\) != nullptr\)
+:::excerpt SystemZone::SetNickname
+from: else if \(strstr\(nickname, "vignette"\) != nullptr\)
 to: Lawful = true;
 caption: The nickname rule sets Lawful only when IsExclusionZone returns false.
 :::

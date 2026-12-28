@@ -270,8 +270,25 @@ namespace
     std::map<GameArchetypeID, std::vector<unsigned int>> s_RmShipMissionProperties;
 } // namespace
 
-// A member can be the name of an earlier class, which gives its members. The first definition
-// of a class counts.
+// Helpers local to this file.
+namespace
+{
+    // The name of an earlier class stands for the members of that class.
+    void AddShipClassMember(unsigned int memberID, std::vector<unsigned int>* members)
+    {
+        std::map<unsigned int, std::vector<unsigned int>>::const_iterator const found =
+            s_RmShipClasses.find(memberID);
+        if (found == s_RmShipClasses.end())
+        {
+            AppendUnique(members, memberID);
+            return;
+        }
+        for (unsigned int member : found->second)
+            AppendUnique(members, member);
+    }
+} // namespace
+
+// The first definition of a class counts.
 // Retail: 0x06f58190
 void __cdecl LoadShipClasses(INIReader* reader)
 {
@@ -292,21 +309,7 @@ void __cdecl LoadShipClasses(INIReader* reader)
             }
             else if (reader->IsValue("member"))
             {
-                unsigned int memberID = CreateID(reader->GetValueString());
-                std::map<unsigned int, std::vector<unsigned int>>::iterator found =
-                    s_RmShipClasses.find(memberID);
-                if (found != s_RmShipClasses.end())
-                {
-                    std::vector<unsigned int> const& nested = found->second;
-                    for (unsigned int member : nested)
-                    {
-                        AppendUnique(&members, member);
-                    }
-                }
-                else
-                {
-                    AppendUnique(&members, CreateID(reader->GetValueString()));
-                }
+                AddShipClassMember(CreateID(reader->GetValueString()), &members);
             }
         }
 
@@ -433,7 +436,6 @@ void __cdecl LoadSolarFormations(INIReader* reader)
         IDString nickname;
         nickname.Clear();
         RmSolarFormation formation;
-        formation.Nickname = 0;
         std::vector<RmSolarFormationSlot>& slots = formation.Slots;
 
         while (reader->ReadValue())

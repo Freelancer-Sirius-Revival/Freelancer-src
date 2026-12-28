@@ -23,9 +23,11 @@ struct FormationSlot
 
 struct Formation
 {
-    IDString Nickname;
-    Vector Position;           // zero after loading
-    Matrix Orientation;        // the identity after loading
+    IDString Nickname{};
+    Vector Position = {0.0f, 0.0f, 0.0f};       // zero after loading
+    Matrix Orientation = {1.0f, 0.0f, 0.0f,     // the identity after loading
+                          0.0f, 1.0f, 0.0f,
+                          0.0f, 0.0f, 1.0f};
     std::vector<FormationSlot> Slots;
 
     int CountPlayerSlots() const;

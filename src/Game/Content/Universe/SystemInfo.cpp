@@ -123,8 +123,9 @@ void CSystemInfo::LoadEncounterParameters(INIReader* reader)
         return;
     }
     encounterReader.WarnUnknownNames();
-    (*m_EncounterParameters)[encounterID] =
-        new EncounterParameters(&encounterReader, encounterID, m_SystemID);
+    // The last of several sections with one nickname counts.
+    m_EncounterParameters.insert_or_assign(
+        encounterID, EncounterParameters(&encounterReader, encounterID, m_SystemID));
 }
 
 void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
@@ -231,9 +232,6 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
     // By nickname.
     std::map<WorldObjectID, TradeLaneRingInfo> rings;
 
-    if (loadEncounters)
-        m_EncounterParameters = new std::map<unsigned int, EncounterParameters*>();
-
     while (reader->ReadHeader())
     {
         if (reader->IsHeader("System") || reader->IsHeader("SystemInfo"))
@@ -265,10 +263,7 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
     if (loadEncounters)
     {
         // The encounters are only needed while the zones are read.
-        for (auto const& [encounterID, encounter] : *m_EncounterParameters)
-            delete encounter;
-        delete m_EncounterParameters;
-        m_EncounterParameters = nullptr;
+        m_EncounterParameters.clear();
     }
 
     m_ZoneByID.clear();
@@ -983,13 +978,11 @@ SystemZone* CSystemInfo::FindSmallestZoneAt(Vector const& position)
 // Retail: 0x06f78ef0
 bool CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* out)
 {
-    if (m_EncounterParameters == nullptr)
+    std::map<unsigned int, EncounterParameters>::const_iterator const entry =
+        m_EncounterParameters.find(id);
+    if (entry == m_EncounterParameters.end())
         return false;
-    std::map<unsigned int, EncounterParameters*>::const_iterator const entry =
-        m_EncounterParameters->find(id);
-    if (entry == m_EncounterParameters->end() || entry->second == nullptr)
-        return false;
-    *out = *entry->second;
+    *out = entry->second;
     return true;
 }
 

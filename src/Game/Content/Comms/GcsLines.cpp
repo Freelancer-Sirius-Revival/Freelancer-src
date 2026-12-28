@@ -105,14 +105,14 @@ namespace
     DecompExtended::Registration s_GcsLineKeysRegistration(GCS_LINE_KEYS);
 } // namespace
 
+// A text of more than 63 characters is cut.
 // Retail: 0x06eec2b0
 void FormatTString64(FixedString<0x40>* out, char const* format, ...)
 {
-    // The formatted text must fit into 63 characters.
     char buffer[0x40];
     va_list args;
     va_start(args, format);
-    vsprintf(buffer, format, args);
+    _vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, format, args);
     va_end(args);
     *out = buffer;
 }

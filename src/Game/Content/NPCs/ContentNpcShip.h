@@ -147,6 +147,10 @@ private:
     // line.
     VoiceLineID StartLeadLine(WorldObjectID objectID, LeadProgressType progress, float value,
                               Vector const& position);
+    // Asks the guide where to flee to. When it knows a place, the ship also gets a goto directive
+    // to it.
+    bool RequestGuideFleeDestination(FleeDestinationType& outType, Vector& outPosition,
+                                     WorldObjectID& outParam, float& outFloat);
 
     ContentGuideHandle m_Guide;
     std::list<unsigned int> m_LabelIDs;

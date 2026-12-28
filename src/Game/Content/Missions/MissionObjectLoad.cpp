@@ -499,6 +499,69 @@ MissionShipGroup::MissionShipGroup()
     Formation.ID = CreateID("transport_liberty");
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The populator reads the rest of the section into the parameters. An unknown type leaves the
+    // encounter without both.
+    void LoadEncounterType(INIReader* reader, MissionRandEnc* encounter)
+    {
+        char const* const type = reader->GetValueString(0);
+        if (_stricmp(type, "TL_Attack") == 0)
+        {
+            CreateRandEncParams("TLParams", encounter->Params.GetAddress());
+            CreateRandEncPopulator("TLPzr", encounter->Populator.GetAddress());
+        }
+        else if (_stricmp(type, "SP_Attack") == 0)
+        {
+            CreateRandEncParams("SPParams", encounter->Params.GetAddress());
+            CreateRandEncPopulator("SPPzr", encounter->Populator.GetAddress());
+        }
+        else
+        {
+            return;
+        }
+        encounter->Populator->Parse(reader, encounter->Params);
+    }
+} // namespace
+
+void CMissionObject::LoadRandEnc(INIReader* reader)
+{
+    MissionRandEnc record;
+    while (reader->ReadValue())
+    {
+        if (reader->IsValue("nickname"))
+        {
+            record.Nickname = reader->GetValueString(0);
+            record.NicknameID.ID = CreateID(reader->GetValueString(0));
+        }
+        else if (reader->IsValue("encounter_type"))
+        {
+            LoadEncounterType(reader, &record);
+            if (record.Params == nullptr)
+                continue;
+            record.Params->Labels.push_back(record.NicknameID.ID);
+            record.Params->Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
+            record.Params->ControllerID = ControllerID;
+            record.Params->Player = PlayerState;
+        }
+        else if (record.Params != nullptr)
+        {
+            // The populator has read this key.
+            reader->AcceptName();
+        }
+    }
+    if (record.Params == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [MsnRandEnc] %s has no encounter_type TL_Attack "
+                "or SP_Attack; the encounter is left out\n",
+                __FILE__, __LINE__, reader->GetFileName(), record.Nickname.Data);
+        return;
+    }
+    RandEncs.push_back(record);
+}
+
 // Read the mission definitions in file order. Formations consume earlier ship records
 // and NN objectives go to the first player.
 // Retail: 0x06f172f0
@@ -536,58 +599,7 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("MsnRandEnc"))
         {
-            MissionRandEnc record;
-            while (reader->ReadValue())
-            {
-                if (reader->IsValue("nickname"))
-                {
-                    record.Nickname = reader->GetValueString(0);
-                    record.NicknameID.ID = CreateID(reader->GetValueString(0));
-                }
-                else if (reader->IsValue("encounter_type"))
-                {
-                    // The populator reads the rest of the section into the parameters.
-                    char const* type = reader->GetValueString(0);
-                    char const* paramsName = nullptr;
-                    char const* populatorName = nullptr;
-                    if (_stricmp(type, "TL_Attack") == 0)
-                    {
-                        paramsName = "TLParams";
-                        populatorName = "TLPzr";
-                    }
-                    else if (_stricmp(type, "SP_Attack") == 0)
-                    {
-                        paramsName = "SPParams";
-                        populatorName = "SPPzr";
-                    }
-                    if (paramsName != nullptr)
-                    {
-                        CreateRandEncParams(paramsName, record.Params.GetAddress());
-                        CreateRandEncPopulator(populatorName, record.Populator.GetAddress());
-                        record.Populator->Parse(reader, record.Params);
-                    }
-                    if (record.Params == nullptr)
-                        continue;
-                    record.Params->Labels.push_back(record.NicknameID.ID);
-                    record.Params->Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
-                    record.Params->ControllerID = ControllerID;
-                    record.Params->Player = PlayerState;
-                }
-                else if (record.Params != nullptr)
-                {
-                    // The populator has read this key.
-                    reader->AcceptName();
-                }
-            }
-            if (record.Params == nullptr)
-            {
-                g_Fdump(FDUMP_ERROR,
-                        "%s(%d) : *** ERROR: %s: [MsnRandEnc] %s has no encounter_type TL_Attack "
-                        "or SP_Attack; the encounter is left out\n",
-                        __FILE__, __LINE__, reader->GetFileName(), record.Nickname.Data);
-                continue;
-            }
-            RandEncs.push_back(record);
+            LoadRandEnc(reader);
         }
         else if (reader->IsHeader("ObjList"))
         {

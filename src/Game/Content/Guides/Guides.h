@@ -75,8 +75,9 @@ struct SpawnPlan
     WorldObjectID RingID = NO_OBJECT_ID;      // SPAWN_PLAN_TRADELANE: where the ships leave the lane
     WorldObjectID NextRingID = NO_OBJECT_ID;  // SPAWN_PLAN_TRADELANE: where they were heading
     WorldObjectID DockTarget = NO_OBJECT_ID;  // SPAWN_PLAN_DOCK
-    Vector Position;                          // SPAWN_PLAN_CRUISE and SPAWN_PLAN_BUZZ: of the leader
-    Vector Destination;                       // SPAWN_PLAN_CRUISE and SPAWN_PLAN_BUZZ: its first goal
+    // SPAWN_PLAN_CRUISE and SPAWN_PLAN_BUZZ: of the leader, and its first goal.
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Vector Destination = {0.0f, 0.0f, 0.0f};
     // SPAWN_PLAN_CRUISE of a patrol: the path, the point the ships fly to first, and the
     // direction along the path (1 or -1).
     PatrolPath* Path = nullptr;

@@ -69,8 +69,9 @@ struct TradeLaneRingCandidates
 struct TradeLane
 {
     std::vector<TradeLaneRing> Rings;          // from the first to the last
-    Vector StartPosition;
-    Vector EndPosition;
+    // Of the first and the last ring; the origin when a ring names a neighbour that does not exist.
+    Vector StartPosition = {0.0f, 0.0f, 0.0f};
+    Vector EndPosition = {0.0f, 0.0f, 0.0f};
     Transform Placement;                       // of one of the rings; only the rotation is used
     // The ids of the ships that travel towards the last ring, and towards the first.
     std::vector<WorldObjectID> ForwardShips;

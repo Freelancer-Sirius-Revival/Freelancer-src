@@ -14,27 +14,27 @@ class INIReader;
 // One [mLootProps] section.
 struct FLootProps
 {
-    IDString Nickname;
-    float DropChance;                                        // 0 to 1
+    IDString Nickname{};
+    float DropChance = 0.0f;                                  // 0 to 1
     // drop_properties values 1 to 5. (worth - MinWorth) / WorthPerUnit + BonusCount items can
     // drop, at most MaxCandidates and at most the items present. Each drops with DropChance, up
     // to MaxDrops. A WorthPerUnit of 0 counts all items.
-    int MinWorth;                                             // below it nothing drops
-    int WorthPerUnit;
-    int BonusCount;
-    int MaxCandidates;
-    int MaxDrops;
+    int MinWorth = 0;                                         // below it nothing drops
+    int WorthPerUnit = 0;
+    int BonusCount = 0;
+    int MaxCandidates = 0;
+    int MaxDrops = 0;
 };
 
 // One [PhantomLoot] section.
 struct PhantomLoot
 {
-    IDString Nickname;
-    int ToughnessMin;                                        // "toughness_range"
-    int ToughnessMax;                                         // INT_MAX for -1
-    float PercentChance;                                      // 0 to 1
-    int NumToDropMin;                                         // "num_to_drop"
-    int NumToDropMax;
+    IDString Nickname{};
+    int ToughnessMin = 0;                                     // "toughness_range"
+    int ToughnessMax = 0;                                     // INT_MAX for -1
+    float PercentChance = 0.0f;                               // 0 to 1
+    int NumToDropMin = 0;                                     // "num_to_drop"
+    int NumToDropMax = 0;
 };
 
 void __cdecl LoadLootProps(INIReader* reader);

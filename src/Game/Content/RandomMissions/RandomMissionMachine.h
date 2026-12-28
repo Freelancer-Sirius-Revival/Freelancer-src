@@ -302,6 +302,11 @@ public:
     virtual void UpdatePlayerObjectives(GameClientID playerID);
     // The path to the first objective.
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
+    // The text of the path objectives, one of three per machine type. 0 for another type.
+    int DrawPathTextID() const;
+    // The two halves of ResolveLine. False when nobody fits.
+    bool ResolveSpeaker(CRmLine* line) const;
+    bool ResolveListeners(CRmLine* line, CContentPlayerState const* player);
     virtual void OnPlayerJoined(GameClientID playerID);
     virtual void SetPlayerAttitudes(CContentPlayerState const* player);
     virtual void SpawnSolars(std::list<RmSolarSpawn> const* solars);
@@ -461,6 +466,14 @@ private:
     void OnSolarDestroyedOnApproach(WorldObjectID solarID);
     void OnCriticalLootPickedUp(CRmLootMessage const* picked);
     void OnCriticalLootDropped(WorldObjectID lootID);
+    void OnCriticalLootDestroyed(CRmLootMessage const* destroyed);
+    // The loot no longer exists, although nobody destroyed it.
+    void OnCriticalLootLost(WorldObjectID lootID);
+    void OnCriticalLootHolderDocked(CRmLootPlayerMessage const* docked);
+    // Shows the objective when a target solar of this type is left.
+    void AddSolarObjective(RmSolarType type, RmObjectiveKey key);
+    void StartMainBattle(unsigned int nextGroupCookie);
+    void OnMainBattleSolarDestroyed(WorldObjectID solarID);
 
     // The area triggers use it, with a margin ([RandomMission] combat_area_margin). It is
     // larger from the end of the target battle to the main battle. HandleStart sets it.

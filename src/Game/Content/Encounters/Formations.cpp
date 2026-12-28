@@ -95,9 +95,6 @@ bool Formation::IsPlayerSlot(int index) const
 void __cdecl LoadFormation(INIReader* reader)
 {
     Formation formation;
-    formation.Nickname.Clear();
-    formation.Position = {0.0f, 0.0f, 0.0f};
-    SetMatrixIdentity(&formation.Orientation);
 
     IDString key;
     key.Clear();

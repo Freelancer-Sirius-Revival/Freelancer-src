@@ -31,24 +31,21 @@ struct CharacterEncounterAction
 // The script of one bar scene.
 struct CharacterEncounter
 {
-    // The room of "Location"; not set without that key.
-    BaseRoomID LocationID;
-    // The base of "Location"; not set without that key.
-    UniverseBaseID BaseID;
-    bool Autoplay;
+    // The room and the base of "Location".
+    BaseRoomID LocationID = NO_ROOM_ID;
+    UniverseBaseID BaseID = NO_BASE_ID;
+    bool Autoplay = false;
     std::vector<RTCScriptRole> Roles;
     std::vector<int> ReservedSpots;                 // placements from [Reserve]
     // 0 when the script offers no mission.
-    int MissionTextID;
-    int LoadedMissionTextID;                        // MissionTextID as read from the ini
+    int MissionTextID = 0;
+    int LoadedMissionTextID = 0;                    // MissionTextID as read from the ini
     // "relocate_player": where the player goes after the script; also the location of space.
-    BaseRoomID RelocateLocationID;
-    BaseRoomID StartRoomLocationID;                 // "start_room"
+    BaseRoomID RelocateLocationID = NO_ROOM_ID;
+    BaseRoomID StartRoomLocationID = NO_ROOM_ID;    // "start_room"
     // Names this run of the script in RTCDoneMessage; 0 before the start.
-    unsigned int SequenceID;
+    unsigned int SequenceID = 0;
     std::vector<CharacterEncounterAction> Actions;
-
-    CharacterEncounter();
 
     // False when the file cannot be opened.
     bool Load(char const* path);

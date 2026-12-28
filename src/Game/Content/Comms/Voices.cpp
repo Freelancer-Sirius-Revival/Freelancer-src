@@ -13,7 +13,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include <memory>
 #include <utility>
 #include <vector>
 
@@ -39,6 +38,41 @@ namespace
         if (left.VoiceID > right.VoiceID)
             return false;
         return left.MsgID < right.MsgID;
+    }
+
+    // The words of supports_roles.
+    struct VoiceRoleName
+    {
+        char const* Name;
+        unsigned int Flags;
+    };
+
+    constexpr VoiceRoleName VOICE_ROLE_NAMES[] = {
+        {"combat_lev_1", VOICE_ROLE_COMBAT_LEV_1},
+        {"combat_lev_2", VOICE_ROLE_COMBAT_LEV_2},
+        {"combat_lev_3", VOICE_ROLE_COMBAT_LEV_3},
+        {"scan", VOICE_ROLE_SCAN},
+        {"hail_hailee", VOICE_ROLE_HAIL_HAILEE},
+        {"hail_dock", VOICE_ROLE_HAIL_DOCK},
+        {"dockrequest_dock", VOICE_ROLE_DOCKREQUEST_DOCK},
+        {"dockrequest_docker", VOICE_ROLE_DOCKREQUEST_DOCKER},
+        {"behavior", VOICE_ROLE_BEHAVIOR},
+        {"misc_chatter", VOICE_ROLE_MISC_CHATTER},
+        {"fidget", VOICE_ROLE_FIDGET},
+        {"combat_dock", VOICE_ROLE_COMBAT_DOCK},
+        {"random_mission_ship", VOICE_ROLE_RANDOM_MISSION_SHIP},
+        {"mission_commission", VOICE_ROLE_MISSION_COMMISSION},
+    };
+
+    // 0 for an unknown name. Case-sensitive.
+    unsigned int GetVoiceRoleFlags(char const* name)
+    {
+        for (VoiceRoleName const& role : VOICE_ROLE_NAMES)
+        {
+            if (strcmp(role.Name, name) == 0)
+                return role.Flags;
+        }
+        return 0;
     }
 } // namespace
 
@@ -114,7 +148,7 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
         // The existing record of the voice, or a new one that is added at the end of the
         // section.
         VoiceProperties* record = nullptr;
-        std::unique_ptr<VoiceProperties> fresh;
+        VoiceProperties fresh;
         bool existing = false;
 
         while (reader->ReadValue())
@@ -122,28 +156,15 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             if (reader->IsValue("voice"))
             {
                 pub::GetVoiceID(voiceID, reader->GetValueString());
-                VoiceProperties* found = nullptr;
-                for (VoiceProperties& properties : s_VoiceProperties)
-                {
-                    if (properties.VoiceID == voiceID)
-                    {
-                        found = &properties;
-                        break;
-                    }
-                }
-                if (found != nullptr)
+                record = FindVoiceProperties(voiceID);
+                if (record != nullptr)
                 {
                     existing = true;
-                    record = found;
+                    continue;
                 }
-                else
-                {
-                    fresh.reset(new VoiceProperties());
-                    fresh->VoiceID = NO_VOICE_ID;
-                    fresh->Flags = 0;
-                    record = fresh.get();
-                }
-                record->VoiceID = voiceID;
+                fresh = VoiceProperties();
+                fresh.VoiceID = voiceID;
+                record = &fresh;
             }
             else if (record == nullptr)
             {
@@ -166,39 +187,8 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             }
             else if (reader->IsValue("supports_roles"))
             {
-                // Case-sensitive.
                 for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
-                {
-                    char const* role = reader->GetValueString(index);
-                    if (strcmp(role, "combat_lev_1") == 0)
-                        record->Flags |= VOICE_ROLE_COMBAT_LEV_1;
-                    else if (strcmp(role, "combat_lev_2") == 0)
-                        record->Flags |= VOICE_ROLE_COMBAT_LEV_2;
-                    else if (strcmp(role, "combat_lev_3") == 0)
-                        record->Flags |= VOICE_ROLE_COMBAT_LEV_3;
-                    else if (strcmp(role, "scan") == 0)
-                        record->Flags |= VOICE_ROLE_SCAN;
-                    else if (strcmp(role, "hail_hailee") == 0)
-                        record->Flags |= VOICE_ROLE_HAIL_HAILEE;
-                    else if (strcmp(role, "hail_dock") == 0)
-                        record->Flags |= VOICE_ROLE_HAIL_DOCK;
-                    else if (strcmp(role, "dockrequest_dock") == 0)
-                        record->Flags |= VOICE_ROLE_DOCKREQUEST_DOCK;
-                    else if (strcmp(role, "dockrequest_docker") == 0)
-                        record->Flags |= VOICE_ROLE_DOCKREQUEST_DOCKER;
-                    else if (strcmp(role, "behavior") == 0)
-                        record->Flags |= VOICE_ROLE_BEHAVIOR;
-                    else if (strcmp(role, "misc_chatter") == 0)
-                        record->Flags |= VOICE_ROLE_MISC_CHATTER;
-                    else if (strcmp(role, "fidget") == 0)
-                        record->Flags |= VOICE_ROLE_FIDGET;
-                    else if (strcmp(role, "combat_dock") == 0)
-                        record->Flags |= VOICE_ROLE_COMBAT_DOCK;
-                    else if (strcmp(role, "random_mission_ship") == 0)
-                        record->Flags |= VOICE_ROLE_RANDOM_MISSION_SHIP;
-                    else if (strcmp(role, "mission_commission") == 0)
-                        record->Flags |= VOICE_ROLE_MISSION_COMMISSION;
-                }
+                    record->Flags |= GetVoiceRoleFlags(reader->GetValueString(index));
             }
             else if (reader->IsValue("permutation_count"))
             {

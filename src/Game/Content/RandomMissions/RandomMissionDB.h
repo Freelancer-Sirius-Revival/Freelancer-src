@@ -83,7 +83,7 @@ struct RmSolarFormationSlot
 
 struct RmSolarFormation
 {
-    unsigned int Nickname;
+    unsigned int Nickname = 0;
     std::vector<RmSolarFormationSlot> Slots;
 
     void CollectOptionalSlotTypes(std::vector<RmSolarType>* outTypes) const;

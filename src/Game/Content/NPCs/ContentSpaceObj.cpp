@@ -29,16 +29,6 @@ CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
     , System(params->System)
     , Nickname(params->Nickname)
 {
-    for (int index = 0; index < ATTACKER_SLOTS; ++index)
-    {
-        SpaceObjAttacker& slot = Attackers[index];
-        slot.VictimID = NO_OBJECT_ID;
-        slot.Hostility = 0.0f;
-        slot.LastTime = 0.0f;
-        slot.HostilityTime = 0.0f;
-        slot.Warned = false;
-        slot.Provoked = false;
-    }
 }
 
 // Retail: 0x06eb7230

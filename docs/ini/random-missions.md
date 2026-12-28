@@ -10,7 +10,7 @@ This page documents the files `Content.dll` reads for random missions: the decis
 
 | File | Header(s) | Reader |
 |---|---|---|
-| `RandomMissions\NpcRankToDiff.ini` | `[RankAndFormationSizeToDifficulty]` | [`LoadNpcRankToDifficulty`](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp) |
+| `RandomMissions\NpcRankToDiff.ini` | `[RankAndFormationSizeToDifficulty]` | [`LoadNpcRankToDifficulty`](../../src/Game/Content/RandomMissions/RandomMissionFilters.cpp) |
 | `RandomMissions\Diff2Money.ini` | `[Diff2Money]` | [generator ctor](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp) |
 | `RandomMissions\RMLootInfo.ini` | `[Global]`, `[RMBonusLoot]` | [`LoadRmLootInfo`](../../src/Game/Content/RandomMissions/RandomMissionLoot.cpp) |
 | `RandomMissions\SolarFormations.ini` | `[SolarFormation]` | [`LoadSolarFormations`](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp) |
@@ -166,7 +166,7 @@ In `failure_text`, `reward_text` and `objective_text`, an unknown parameter repe
 
 ### `objective_text`
 
-`objective_text = <objective>, <string id>, PARAM, ...` uses a [case-insensitive objective name](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp). A line with an unknown name has no effect. If an objective repeats, the last line's string ID replaces the earlier one and its parameters are appended to the earlier parameters.
+`objective_text = <objective>, <string id>, PARAM, ...` uses a [case-insensitive objective name](../../src/Game/Content/RandomMissions/RandomMissionVignetteParams.cpp). A line with an unknown name has no effect. If an objective repeats, the last line's string ID replaces the earlier one and its parameters are appended to the earlier parameters.
 
 | ID | Objective | ID | Objective |
 |---|---|---|---|

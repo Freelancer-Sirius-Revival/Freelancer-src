@@ -35,13 +35,13 @@ struct ContentSpaceObjParams
 // How much a player has provoked an object. The slots belong to the ship of the player.
 struct SpaceObjAttacker
 {
-    WorldObjectID VictimID;    // 0 for a free slot
+    WorldObjectID VictimID = NO_OBJECT_ID;  // 0 for a free slot
     // 25 warns the player, 50 makes the victim hostile.
-    float Hostility;
-    float LastTime;            // game time of the last hit
-    float HostilityTime;       // game time of the last fixed step
-    bool Warned;
-    bool Provoked;
+    float Hostility = 0.0f;
+    float LastTime = 0.0f;                  // game time of the last hit
+    float HostilityTime = 0.0f;             // game time of the last fixed step
+    bool Warned = false;
+    bool Provoked = false;
 };
 
 // A line of a mission dialog that waits for another one to end.

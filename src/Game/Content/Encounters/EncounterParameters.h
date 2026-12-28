@@ -35,7 +35,7 @@ struct EncounterPermutationEntry
 struct EncounterPermutation
 {
     std::vector<EncounterPermutationEntry> Entries;
-    float Weight;
+    float Weight = 0.0f;
 };
 
 struct EncounterShip
@@ -159,6 +159,9 @@ public:
     // are spawned together.
     bool Load(INIReader* reader);
     void ParseCreation(INIReader* reader);
+    // Remove the names of formations that the file does not have, and report them.
+    void CheckPermutations(char const* fileName);
+    void CheckFormations(char const* fileName);
     // Only the first call has an effect. It adds the class "diff<n>" to the ship lines, where n
     // is level plus the DifficultyOffset of the line, at least 1.
     void ApplyDifficulty(int level);

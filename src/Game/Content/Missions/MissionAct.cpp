@@ -2307,7 +2307,7 @@ void CActStaticCam::Execute()
 // Types and helpers local to this file.
 namespace
 {
-    // Finds the position of the first system object with the label.
+    // Finds the position of the first system object with the label. The origin when there is none.
     struct CNNPathObjectFinder : public pub::System::CSysObjEnumerator
     {
         bool OnObject(pub::System::SysObj const* object) override
@@ -2323,11 +2323,10 @@ namespace
 
         void SetLabel(FixedString<0x30> const& value) { m_Label = value; }
         Vector const& GetPosition() const { return m_Position; }
-        bool IsFound() const { return m_Found; }
 
     private:
-        FixedString<0x30> m_Label;
-        Vector m_Position;
+        FixedString<0x30> m_Label{};
+        Vector m_Position = {0.0f, 0.0f, 0.0f};
         bool m_Found = false;
     };
 } // namespace
@@ -2366,12 +2365,7 @@ void CActNNPath::Parse(INIReader& reader)
     finder.SetLabel(m_Label);
     if (pub::System::EnumerateObjects(m_SystemID, finder) != 0)
         return;
-    if (finder.IsFound())
-    {
-        m_Position = finder.GetPosition();
-        return;
-    }
-    m_Position = {0.0f, 0.0f, 0.0f};
+    m_Position = finder.GetPosition();
 }
 
 // Retail: 0x06ecc610

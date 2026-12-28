@@ -32,6 +32,7 @@
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
 
@@ -100,8 +101,8 @@ namespace
             names->pop_front();
             return;
         }
-        char nickname[0x60];
-        std::sprintf(nickname, "rand_enc_ship_%d", *counter);
+        char nickname[0x20];
+        FormatToBuffer(nickname, "rand_enc_ship_%d", *counter);
         ++*counter;
         params->Nickname = nickname;
     }
@@ -124,7 +125,6 @@ namespace
 // Retail: 0x06efb550
 CRandEncParams::CRandEncParams()
 {
-    PilotID.Clear();
 }
 
 // Retail: 0x06efb710
@@ -568,6 +568,130 @@ namespace
         return true;
     }
 
+    // Prepares the attack on the lane that the player has entered: the ring, the spawn points,
+    // the formations and the attacker. False when there is no attack.
+    bool PrepareLaneAttack(CRandEncTLParams* lane, pub::Controller::TradelaneMessage const& entered)
+    {
+        CContentPlayerShip const* const ship = lane->Player->GetShipObject();
+        if (ship == nullptr || entered.ShipID != ship->SpaceObjID)
+            return false;
+
+        std::vector<TradeLaneRing> rings;
+        if (lane->TargetTradelane == NO_OBJECT_ID)
+        {
+            int const roll = RandomIndex(TL_ATTACK_ROLL_RANGE);
+            if (roll > lane->TlAttackChance)
+            {
+                lane->TlAttackChance += TL_ATTACK_CHANCE_STEP;
+                return false;
+            }
+            lane->EntryRing = entered.EntranceRingID;
+            lane->ExitRing = entered.ExitRingID;
+            lane->System = FindSystemInfo(entered.SystemID);
+            lane->System->GetTradeLaneRingsByRing(lane->EntryRing, &rings);
+            TrimTravelledRings(lane, &rings);
+
+            if (rings.empty())
+                return false;
+            lane->TargetTradelane = rings[RandomIndexUnlessSingle((int)rings.size())].ObjectID;
+            lane->TargetObjectID = lane->TargetTradelane;
+        }
+        else
+        {
+            // The mission names the ring, only the direction comes from the lane.
+            lane->TargetObjectID = lane->TargetTradelane;
+            lane->EntryRing = entered.EntranceRingID;
+            lane->ExitRing = entered.ExitRingID;
+            lane->System = FindSystemInfo(entered.SystemID);
+            lane->System->GetTradeLaneRingsByRing(lane->TargetTradelane, &rings);
+            TrimTravelledRings(lane, &rings);
+        }
+
+        // Spawn points ahead of the player.
+        if (lane->Positions.empty())
+        {
+            PushLaneSpawnPoint(lane, 0.0f, 3000, 80.0f);
+            PushLaneSpawnPoint(lane, 1250.0f, 4000, 2.5f);
+            PushLaneSpawnPoint(lane, -1250.0f, 4000, 2.5f);
+            PushLaneSpawnPoint(lane, 2000.0f, 5000, 5.0f);
+            PushLaneSpawnPoint(lane, -2000.0f, 5000, 5.0f);
+            PushLaneSpawnPoint(lane, 0.0f, 6750, 5.0f);
+        }
+
+        if (lane->PilotID.IsEmpty())
+            lane->PilotID.ID = CreateID("pilot_0");
+        RollFormationCount(lane);
+
+        return lane->AttackerRep != NO_AFFILIATION || PickLaneAttacker(lane);
+    }
+
+    // The target is the ship named by target_ship_name. When it is not in the player's system at the
+    // first call, the player's ship is the target.
+    void FindLaneAttackTarget(CRandEncTLParams* lane, CContentPlayerShip const* playerShip)
+    {
+        if (IsSetID(lane->GotoTargetID))
+            return;
+        CSystemInfo* const system = lane->Player->GetSystemRecord();
+        if (lane->TargetShipName.Length != 0 && system != nullptr)
+        {
+            WorldObjectID const targetID =
+                system->FindObjectIDByName(lane->TargetShipName, lane->ControllerID);
+            if (targetID != NO_OBJECT_ID)
+            {
+                lane->GotoTargetID = targetID;
+                return;
+            }
+        }
+        if (playerShip != nullptr)
+            lane->GotoTargetID = playerShip->SpaceObjID;
+    }
+
+    // The target is the ship named by target_ship_name, else the player's ship.
+    void FindSpaceAttackTarget(CRandEncSPParams* space, CContentPlayerShip const* playerShip)
+    {
+        if (IsSetID(space->GotoTargetID))
+            return;
+        WorldObjectID targetID = NO_OBJECT_ID;
+        if (space->TargetShipName.Length != 0)
+            targetID = space->System->FindObjectIDByName(space->TargetShipName, space->ControllerID);
+        if (targetID == NO_OBJECT_ID)
+            targetID = playerShip->SpaceObjID;
+        space->GotoTargetID = targetID;
+        space->TargetObjectID = targetID;
+    }
+
+    // Seconds until an attack in space.
+    float DrawActivationTime(CRandEncSPParams const* space)
+    {
+        int const high = (int)space->ActivationTime[0];
+        int const low = (int)space->ActivationTime[1];
+        int const picked = RandomIndex(high - low + 1) + low;
+        return (float)(long long)(unsigned int)picked;
+    }
+
+    // The first activation_type counts.
+    void ParseActivationType(INIReader* reader, CRandEncSPParams* space)
+    {
+        if (space->ActivationType != RAND_ENC_ACTIVATION_TIME_CUMULATIVE)
+            return;
+        char const* const type = reader->GetValueString(0);
+        if (_stricmp(type, "location") == 0)
+        {
+            space->ActivationLocation = reader->GetVector(1);
+            double const range = reader->GetValueFloat(4);
+            space->ActivationRange = (int)(reader->GetValueFloat(4) * range);
+            space->ActivationType = RAND_ENC_ACTIVATION_LOCATION;
+        }
+        else if (_stricmp(type, "time") == 0)
+        {
+            // Low, then high.
+            space->ActivationTime[1] = reader->GetValueFloat(1);
+            space->ActivationTime[0] = reader->GetValueFloat(2);
+            space->CumulativeTime = DrawActivationTime(space);
+            space->ActivationType = RAND_ENC_ACTIVATION_TIME;
+        }
+    }
+
     // Somewhere on the path, in a random direction.
     void PlanLanePatrol(std::vector<PatrolPathSegment> const& segments, PatrolPath* path,
                         SpawnPlan* plan)
@@ -876,120 +1000,35 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
                                  void const* messageParms)
 {
     CRandEncTLParams* const lane = static_cast<CRandEncTLParams*>(params);
-    bool trigger = false;
-
-    if (messageID == Message::SPACE_EXIT)
+    switch (messageID)
     {
+    case Message::SPACE_EXIT:
         Reset(params);
-        return trigger;
-    }
-
-    if (messageID == Message::TRADELANE_ENTER)
-    {
-        if (m_AttackArmed)
-            return trigger;
-        pub::Controller::TradelaneMessage const& entered =
-            ReadMessage<Message::TRADELANE_ENTER>(messageParms);
-        std::vector<TradeLaneRing> rings;
-
-        CContentPlayerShip const* const ship = lane->Player->GetShipObject();
-        if (ship == nullptr || entered.ShipID != ship->SpaceObjID)
-            return trigger;
-
-        if (lane->TargetTradelane == NO_OBJECT_ID)
-        {
-            int const roll = RandomIndex(TL_ATTACK_ROLL_RANGE);
-            if (roll > lane->TlAttackChance)
-            {
-                lane->TlAttackChance += TL_ATTACK_CHANCE_STEP;
-                return trigger;
-            }
-            lane->EntryRing = entered.EntranceRingID;
-            lane->ExitRing = entered.ExitRingID;
-            CSystemInfo* const system = FindSystemInfo(entered.SystemID);
-            lane->System = system;
-            system->GetTradeLaneRingsByRing(lane->EntryRing, &rings);
-            TrimTravelledRings(lane, &rings);
-
-            if (rings.empty())
-                return trigger;
-            int const count = (int)rings.size();
-            int const index = RandomIndexUnlessSingle(count);
-            lane->TargetTradelane = rings[index].ObjectID;
-            lane->TargetObjectID = lane->TargetTradelane;
-        }
-        else
-        {
-            // The mission names the ring, only the direction comes from the lane.
-            lane->TargetObjectID = lane->TargetTradelane;
-            lane->EntryRing = entered.EntranceRingID;
-            lane->ExitRing = entered.ExitRingID;
-            CSystemInfo* const system = FindSystemInfo(entered.SystemID);
-            lane->System = system;
-            system->GetTradeLaneRingsByRing(lane->TargetTradelane, &rings);
-            TrimTravelledRings(lane, &rings);
-        }
-
-        // Spawn points ahead of the player.
-        if (lane->Positions.size() == 0)
-        {
-            PushLaneSpawnPoint(lane, 0.0f, 3000, 80.0f);
-            PushLaneSpawnPoint(lane, 1250.0f, 4000, 2.5f);
-            PushLaneSpawnPoint(lane, -1250.0f, 4000, 2.5f);
-            PushLaneSpawnPoint(lane, 2000.0f, 5000, 5.0f);
-            PushLaneSpawnPoint(lane, -2000.0f, 5000, 5.0f);
-            PushLaneSpawnPoint(lane, 0.0f, 6750, 5.0f);
-        }
-
-        if (lane->PilotID.IsEmpty())
-            lane->PilotID.ID = CreateID("pilot_0");
-        RollFormationCount(lane);
-
-        if (lane->AttackerRep == NO_AFFILIATION && !PickLaneAttacker(lane))
-            return false;
-
-        m_AttackArmed = true;
         return false;
-    }
-
-    if (messageID == Message::HEARTBEAT)
+    case Message::TRADELANE_ENTER:
+        if (!m_AttackArmed)
+            m_AttackArmed = PrepareLaneAttack(lane, ReadMessage<Message::TRADELANE_ENTER>(messageParms));
+        return false;
+    case Message::HEARTBEAT:
     {
         // A player without a ship in space is not attacked.
         CContentPlayerShip const* const playerShip = lane->Player->GetShipObject();
-
+        bool trigger = false;
         if (m_AttackArmed && playerShip != nullptr)
         {
             double const distanceSq = GetObjectDistanceSq(lane->TargetTradelane, playerShip->SpaceObjID);
-            int const truncated = (int)(
-                (unsigned int)(long long)distanceSq);
-            if (truncated <= TL_ATTACK_TRIGGER_DISTANCE_SQUARED)
-                trigger = true;
+            trigger = (int)(unsigned int)(long long)distanceSq <= TL_ATTACK_TRIGGER_DISTANCE_SQUARED;
         }
-        // The target is the ship named by target_ship_name, else the player's ship.
-        if (IsSetID(lane->GotoTargetID))
-            return trigger;
-
-        if (lane->TargetShipName.Length != 0)
-        {
-            WorldObjectID const targetID =
-                lane->System->FindObjectIDByName(lane->TargetShipName, lane->ControllerID);
-            if (targetID != NO_OBJECT_ID)
-            {
-                lane->GotoTargetID = targetID;
-                return trigger;
-            }
-        }
-        if (playerShip != nullptr)
-            lane->GotoTargetID = playerShip->SpaceObjID;
+        FindLaneAttackTarget(lane, playerShip);
         return trigger;
     }
-
-    if (messageID == Message::SYSTEM_ENTER)
-    {
+    case Message::SYSTEM_ENTER:
         if (lane->TlAttackChance <= TL_ATTACK_CHANCE_RESET_LIMIT)
             lane->TlAttackChance = lane->TlAttackChanceReadIn;
+        return false;
+    default:
+        return false;
     }
-    return trigger;
 }
 
 // Retail: 0x06f82b90
@@ -1046,7 +1085,6 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
                 // saved_formation has ids instead of names.
                 bool const savedIDs = reader->IsValue("saved_formation");
                 RandEncFormation formation;
-                formation.Nickname.Clear();
                 if (!savedIDs)
                 {
                     formation.Nickname.ID = CreateID(reader->GetValueString(0));
@@ -1112,38 +1150,19 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     {
         if (messageID == Message::SPACE_EXIT)
             Reset(params);
-        return trigger;
+        return false;
     }
 
     CContentPlayerState const* const player = space->Player;
     if (player == nullptr)
-        return trigger;
+        return false;
     CContentPlayerShip const* const ship = player->GetShipObject();
-    CSystemInfo const* const playerSystem = player->GetSystemRecord();
-    if (player->GetShipObject() == nullptr || playerSystem == nullptr || ship == nullptr)
-        return trigger;
-    if (ship->IsInTradeLane())
-        return trigger;
-
-    // The target is the ship named by target_ship_name, else the player's ship.
     CSystemInfo* const system = player->GetSystemRecord();
+    if (ship == nullptr || system == nullptr || ship->IsInTradeLane())
+        return false;
+
     space->System = system;
-    if (!IsSetID(space->GotoTargetID))
-    {
-        WorldObjectID targetID;
-        if (space->TargetShipName.Length == 0)
-        {
-            targetID = player->GetShipObject()->SpaceObjID;
-        }
-        else
-        {
-            targetID = system->FindObjectIDByName(space->TargetShipName, space->ControllerID);
-            if (targetID == NO_OBJECT_ID)
-                targetID = player->GetShipObject()->SpaceObjID;
-        }
-        space->GotoTargetID = targetID;
-        space->TargetObjectID = targetID;
-    }
+    FindSpaceAttackTarget(space, ship);
 
     // Without an activation_type it is "time".
     if (space->ActivationType == RAND_ENC_ACTIVATION_TIME_CUMULATIVE)
@@ -1152,13 +1171,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     {
         // 0 means that no time is drawn yet.
         if (space->CumulativeTime == 0.0f)
-        {
-            int const high = (int)space->ActivationTime[0];
-            int const low = (int)space->ActivationTime[1];
-            int const picked = RandomIndex(high - low + 1) + low;
-            space->CumulativeTime = (float)(
-                (long long)(unsigned int)picked);
-        }
+            space->CumulativeTime = DrawActivationTime(space);
         if (m_ElapsedTime < space->CumulativeTime)
         {
             m_ElapsedTime = m_ElapsedTime + ReadMessage<Message::HEARTBEAT>(messageParms);
@@ -1194,7 +1207,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             return false;
     }
     if (!trigger)
-        return trigger;
+        return false;
 
     if (space->PilotID.IsEmpty())
         space->PilotID.ID = CreateID("pilot_0");
@@ -1210,7 +1223,7 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     }
 
     if (space->AttackerRep != NO_AFFILIATION)
-        return trigger;
+        return true;
     return PickSpaceAttacker(space, player, population);
 }
 
@@ -1231,31 +1244,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             }
             else if (reader->IsValue("activation_type"))
             {
-                // The first activation_type counts.
-                char const* const type = reader->GetValueString(0);
-                if (_stricmp(type, "location") == 0)
-                {
-                    if (space->ActivationType == RAND_ENC_ACTIVATION_TIME_CUMULATIVE)
-                    {
-                        space->ActivationLocation = reader->GetVector(1);
-                        double const range = reader->GetValueFloat(4);
-                        space->ActivationRange =
-                            (int)(reader->GetValueFloat(4) * range);
-                        space->ActivationType = RAND_ENC_ACTIVATION_LOCATION;
-                    }
-                }
-                else if (_stricmp(type, "time") == 0 && space->ActivationType == RAND_ENC_ACTIVATION_TIME_CUMULATIVE)
-                {
-                    // Low, then high.
-                    space->ActivationTime[1] = reader->GetValueFloat(1);
-                    space->ActivationTime[0] = reader->GetValueFloat(2);
-                    int const high = (int)space->ActivationTime[0];
-                    int const low = (int)space->ActivationTime[1];
-                    int const picked = RandomIndex(high - low + 1) + low;
-                    space->ActivationType = RAND_ENC_ACTIVATION_TIME;
-                    space->CumulativeTime = (float)(
-                        (long long)(unsigned int)picked);
-                }
+                ParseActivationType(reader, space);
             }
             else if (reader->IsValue("target_ship_name"))
             {
@@ -1264,7 +1253,6 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             else if (reader->IsValue("formation"))
             {
                 RandEncFormation formation;
-                formation.Nickname.Clear();
                 formation.Nickname.ID = CreateID(reader->GetValueString(0));
                 formation.FormationArch = FindFormation(CreateID(reader->GetValueString(0)));
                 ParseRandEncFormationValues(reader, space, &formation, false, false);

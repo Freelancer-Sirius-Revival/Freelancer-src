@@ -9,6 +9,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdio>
 #include <cstring>
@@ -93,6 +94,8 @@ namespace
         void AdvanceMission();
         void OnSave(FILE* file);
         void OnLoad(INIReader* reader);
+        void LoadMission(INIReader* reader);
+        void LoadMissionNumber(INIReader* reader);
         void StartMission(StoryChapter chapter, char const* newMissionName);
         void FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter);
         void SetMissionChapter(StoryChapter chapter);
@@ -124,7 +127,7 @@ namespace
 
         m_RequiredWorth = NO_WORTH_TARGET;
         m_ShipBought = false;
-        strncpy(m_MissionName, "No_Mission", sizeof(m_MissionName));
+        CopyToBuffer(m_MissionName, "No_Mission");
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, 0);
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 5.0f);
     }
@@ -202,7 +205,7 @@ namespace
     // Retail: 0x06ea6ba0
     void CStory::StartMission(StoryChapter chapter, char const* newMissionName)
     {
-        strncpy(m_MissionName, newMissionName, sizeof(m_MissionName));
+        CopyToBuffer(m_MissionName, newMissionName);
         m_RequiredWorth = NO_WORTH_TARGET;
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, 0);
         SetMissionChapter(chapter);
@@ -223,7 +226,7 @@ namespace
     // Retail: 0x06ea6c70
     void CStory::FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter)
     {
-        strcpy(m_MissionName, "No_Mission");
+        CopyToBuffer(m_MissionName, "No_Mission");
         pub::Controller::Destroy(controllerToDestroy);
         SetMissionChapter(nextChapter);
 
@@ -317,7 +320,7 @@ namespace
             pub::Controller::Destroy(controllerToDestroy);
             SetMissionChapter(STORY_CHAPTER_MISSION01B);
             SetMissionChapter(STORY_CHAPTER_MISSION01B_ACCEPTED);
-            strcpy(m_MissionName, "Mission_01b");
+            CopyToBuffer(m_MissionName, "Mission_01b");
             StartMissionController();
             break;
         case STORY_CHAPTER_MISSION01B_ACCEPTED:
@@ -384,8 +387,40 @@ namespace
         fprintf(file, "%s = %d\n", "debug", s_StoryDebugFlag ? 1 : 0);
     }
 
-    // A saved mission restores its triggers before MISSION_START. A free-flight
-    // save only restores the chapter and the target for the next mission.
+    // Creates the controller of the saved mission.
+    void CStory::LoadMission(INIReader* reader)
+    {
+        CopyToBuffer(m_MissionName, reader->GetValueString(0));
+        if (_stricmp(m_MissionName, "No_Mission") == 0)
+            return;
+
+        CStoryOnLoadCreateParms createParms;
+        if (_stricmp(m_MissionName, "GenericMission") == 0)
+            CopyToBuffer(createParms.GenericMissionPath, reader->GetValueString(1));
+        createParms.PlayerID = m_PlayerID;
+        createParms.StoryEvents = this;
+        s_StoryMissionController = pub::Controller::Create(
+            "Content.dll", m_MissionName, &createParms, pub::Controller::NORMAL);
+    }
+
+    // A saved mission restores its triggers before MISSION_START.
+    void CStory::LoadMissionNumber(INIReader* reader)
+    {
+        m_Chapter = reader->GetValueInt(0);
+        CContentPlayerState* const playerState = FindContentPlayerState(m_PlayerID);
+        if (playerState != nullptr)
+            playerState->SetMissionNumber((unsigned int)m_Chapter, false);
+        if (!IsSetID(s_StoryMissionController))
+            return;
+
+        pub::Controller::PlayerLoadMessage loadMessage;
+        loadMessage.PlayerID = m_PlayerID;
+        loadMessage.Reader = reader;
+        SendTo<Message::PLAYER_LOAD>(s_StoryMissionController, loadMessage);
+        pub::Controller::_SendMessage(s_StoryMissionController, Message::MISSION_START, nullptr);
+    }
+
+    // A free-flight save only restores the chapter and the target for the next mission.
     // Retail: 0x06ea6900
     void CStory::OnLoad(INIReader* reader)
     {
@@ -406,39 +441,11 @@ namespace
             {
                 if (reader->IsValue("Mission"))
                 {
-                    strncpy(m_MissionName, reader->GetValueString(0), sizeof(m_MissionName) - 1);
-                    m_MissionName[sizeof(m_MissionName) - 1] = '\0';
-                    if (_stricmp(m_MissionName, "No_Mission") != 0)
-                    {
-                        CStoryOnLoadCreateParms createParms;
-                        if (_stricmp(m_MissionName, "GenericMission") == 0)
-                        {
-                            strncpy(createParms.GenericMissionPath, reader->GetValueString(1),
-                                    sizeof(createParms.GenericMissionPath) - 1);
-                            createParms.GenericMissionPath[sizeof(createParms.GenericMissionPath) - 1] = '\0';
-                        }
-                        createParms.PlayerID = m_PlayerID;
-                        createParms.StoryEvents = this;
-                        s_StoryMissionController = pub::Controller::Create(
-                            "Content.dll", m_MissionName, &createParms, pub::Controller::NORMAL);
-                    }
+                    LoadMission(reader);
                 }
                 else if (reader->IsValue("MissionNum"))
                 {
-                    m_Chapter = reader->GetValueInt(0);
-                    CContentPlayerState* missionPlayerState = FindContentPlayerState(m_PlayerID);
-                    if (missionPlayerState != nullptr)
-                    {
-                        missionPlayerState->SetMissionNumber((unsigned int)m_Chapter, false);
-                    }
-                    if (IsSetID(s_StoryMissionController))
-                    {
-                        pub::Controller::PlayerLoadMessage loadMessage;
-                        loadMessage.PlayerID = m_PlayerID;
-                        loadMessage.Reader = reader;
-                        SendTo<Message::PLAYER_LOAD>(s_StoryMissionController, loadMessage);
-                        pub::Controller::_SendMessage(s_StoryMissionController, Message::MISSION_START, nullptr);
-                    }
+                    LoadMissionNumber(reader);
                 }
                 else if (reader->IsValue("delta_worth"))
                 {

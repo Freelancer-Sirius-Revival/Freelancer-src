@@ -115,17 +115,38 @@ void CSystemZoneEnumerator::OnZone(SpaceZoneID const* zoneID, INIReader* reader)
 {
     SystemZone zone;
     zone.ZoneID = *zoneID;
-    zone.Nickname.Clear();
     zone.System = System;
 
     ZonePathLabel pathLabel;
-    pathLabel.Label.Clear();
 
     if (zone.Parse(reader, &pathLabel, LoadEncounters))
     {
         Zones->push_back(zone);
         if (PathLabels != nullptr && pathLabel.ZoneID != NO_ZONE_ID)
             PathLabels->push_back(pathLabel);
+    }
+}
+
+void SystemZone::SetNickname(char const* nickname)
+{
+    Nickname.ID = CreateID(nickname);
+    if (strstr(nickname, "Tradelane") != nullptr)
+    {
+        ZoneShape shape;
+        pub::Zone::GetShape(ZoneID, shape);
+        if (shape != ZONE_SHAPE_BOX)
+            return;
+        Vector size;
+        pub::Zone::GetSize(ZoneID, size);
+        if ((double)size.x * TRADELANE_ZONE_LENGTH_RATIO < (double)size.z &&
+            (double)size.y * TRADELANE_ZONE_LENGTH_RATIO < (double)size.z)
+            Tradelane = true;
+    }
+    else if (strstr(nickname, "vignette") != nullptr)
+    {
+        // Not a mission zone, although its nickname contains "vignette" (GA-055).
+        if (!IsExclusionZone(ZoneID, nickname))
+            Lawful = true;
     }
 }
 
@@ -137,26 +158,7 @@ bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEnc
     {
         if (reader->IsValue("nickname"))
         {
-            Nickname.ID = CreateID(reader->GetValueString());
-            if (strstr(reader->GetValueString(), "Tradelane") != nullptr)
-            {
-                ZoneShape shape;
-                pub::Zone::GetShape(ZoneID, shape);
-                if (shape == ZONE_SHAPE_BOX)
-                {
-                    Vector size;
-                    pub::Zone::GetSize(ZoneID, size);
-                    if ((double)size.x * TRADELANE_ZONE_LENGTH_RATIO < (double)size.z &&
-                        (double)size.y * TRADELANE_ZONE_LENGTH_RATIO < (double)size.z)
-                        Tradelane = true;
-                }
-            }
-            else if (strstr(reader->GetValueString(), "vignette") != nullptr)
-            {
-                // Not a mission zone, although its nickname contains "vignette" (GA-055).
-                if (!IsExclusionZone(ZoneID, reader->GetValueString()))
-                    Lawful = true;
-            }
+            SetNickname(reader->GetValueString());
         }
         else if (reader->IsValue("path_label"))
         {

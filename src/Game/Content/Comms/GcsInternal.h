@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Gcs.h"
+#include "Guides/Guides.h"
 
 #include <vector>
 
@@ -690,6 +691,10 @@ private:
     GcsFidgetKind m_Kind;
 
 private:
+    // A trader can also talk about the good it carries.
+    void AddSmallTalk(bool trader);
+    // The members of the ship's formation, or small talk when it flies alone.
+    void AddFormationStatus(GuideType guideType);
     // The leader asks and every wingman answers. False when a line cannot play.
     bool AddStatusQuery(std::vector<CContentShipBase*> const& members);
 };

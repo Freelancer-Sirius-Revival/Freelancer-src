@@ -26,9 +26,9 @@ enum VoiceGender : unsigned int
 
 struct VoiceProperties
 {
-    VoiceProfileID VoiceID;
+    VoiceProfileID VoiceID = NO_VOICE_ID;
     // VoiceGender and VoiceRole bits.
-    unsigned int Flags;
+    unsigned int Flags = 0;
     std::map<unsigned int, int> PermutationCounts;  // name of a voice line -> number of recordings
 
     int GetPermutationCount(unsigned int nicknameID) const;

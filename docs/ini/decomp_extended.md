@@ -928,7 +928,7 @@ Declared in [NNMissionMessage.cpp](../../src/Freelancer/Client/NeuroNet/Missions
 
 ## `[RandomMission]`
 
-Declared in [RandomMission.cpp](../../src/Game/Content/RandomMissions/RandomMission.cpp), [RandomMissionDB.cpp](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp), [RandomMissionGen.cpp](../../src/Game/Content/RandomMissions/RandomMissionGen.cpp), [RandomMissionMachine.cpp](../../src/Game/Content/RandomMissions/RandomMissionMachine.cpp), [RandomMissionVignette.cpp](../../src/Game/Content/RandomMissions/RandomMissionVignette.cpp).
+Declared in [RandomMission.cpp](../../src/Game/Content/RandomMissions/RandomMission.cpp), [RandomMissionDB.cpp](../../src/Game/Content/RandomMissions/RandomMissionDB.cpp), [RandomMissionFilters.cpp](../../src/Game/Content/RandomMissions/RandomMissionFilters.cpp), [RandomMissionMachine.cpp](../../src/Game/Content/RandomMissions/RandomMissionMachine.cpp), [RandomMissionVignette.cpp](../../src/Game/Content/RandomMissions/RandomMissionVignette.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|

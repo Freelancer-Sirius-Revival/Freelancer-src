@@ -147,6 +147,68 @@ namespace
         if ((targetType & OBJ_STATION) == 0)
             pub::SpaceObj::Launch(shipID, dockTargetID, 0);
     }
+
+    // Where a ship launches from.
+    struct LaunchTerminal
+    {
+        int DockIndex = -1;
+        pub::SpaceObj::TerminalInfo Info{};
+        Vector HardpointPosition = {0.0f, 0.0f, 0.0f};
+        Matrix HardpointOrientation = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    };
+
+    enum LaunchDecision
+    {
+        LAUNCH_NOW,
+        LAUNCH_IN_NEXT_PASS,
+        LAUNCH_REFUSED,         // the ship leaves the queue
+        LAUNCH_QUEUE_CANCELLED  // all ships of the queue leave it
+    };
+
+    // Asks for a terminal and puts the ship there. At a busy terminal a ship with a negative
+    // longevity waits; any other ship cancels its queue, as does a missing terminal. Without
+    // permission the ship launches from the terminal of the ship before it, which terminal still
+    // holds.
+    LaunchDecision PrepareTerminalLaunch(ContentNpcShipParams* params, WorldObjectID dockTargetID,
+                                         unsigned int targetType, LaunchTerminal* terminal)
+    {
+        if ((targetType & OBJ_DOCKING_RING) != 0)
+            terminal->DockIndex = RING_LAUNCH_TERMINAL;
+        int const shipRep = params->ReputationHandle->GetReputation();
+        DockHostResponse const response =
+            CheckDockPermission(params->ClassIDs, shipRep, LAUNCH_NO_SHIP_ID, nullptr,
+                                dockTargetID, &terminal->DockIndex);
+        switch (response)
+        {
+        case DOCK_HOST_RESPONSE_DENIED_HOSTILE:
+        case DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL:
+            return LAUNCH_REFUSED;
+        case DOCK_HOST_RESPONSE_NO_TERMINAL:
+            return LAUNCH_QUEUE_CANCELLED;
+        case DOCK_HOST_RESPONSE_BUSY:
+            return params->Longevity >= 0.0f ? LAUNCH_QUEUE_CANCELLED : LAUNCH_IN_NEXT_PASS;
+        case DOCK_HOST_RESPONSE_PROCEED:
+            pub::SpaceObj::GetTerminalInfo(dockTargetID, terminal->DockIndex, terminal->Info);
+            pub::SpaceObj::GetHardpoint(dockTargetID, terminal->Info.Name,
+                                        &terminal->HardpointPosition,
+                                        &terminal->HardpointOrientation);
+            break;
+        default:
+            break;
+        }
+
+        TerminalType const type = terminal->Info.Type;
+        PlaceLaunchedShip(params, targetType, type, terminal->HardpointPosition,
+                          terminal->HardpointOrientation);
+        bool const padOrMooring = type == TERM_PAD || IsMooringTerminal(type);
+        if (params->Longevity != NO_LONGEVITY || !padOrMooring)
+        {
+            RefHandle<CObjListLaunch> const launch = MakeRef<CObjListLaunch>();
+            launch->SetLaunch(dockTargetID, terminal->DockIndex, type);
+            params->Directives.emplace_front(launch);
+        }
+        return LAUNCH_NOW;
+    }
 } // namespace
 
 bool HasQueuedLaunch(WorldObjectID dockTarget)
@@ -180,21 +242,13 @@ bool __cdecl QueueDockLaunch(ContentNpcShipParams const* params, WorldObjectID d
     return HasQueuedLaunch(dockTarget);
 }
 
-// Ships that arrive at a jump object need no terminal. At a busy terminal a ship with a
-// negative longevity waits for the next pass; any other ship cancels its queue, as does a
-// missing terminal.
+// Ships that arrive at a jump object need no terminal.
 // Retail: 0x06f607e0
 CContentNpcShip* __cdecl LaunchQueuedShips()
 {
     CContentNpcShip* result = nullptr;
-
     unsigned int targetType = 0;
-    int dockIndex = -1;
-    pub::SpaceObj::TerminalInfo info;
-    std::memset(&info, 0, sizeof(info));
-    Vector hardpointPosition = {0.0f, 0.0f, 0.0f};
-    Matrix hardpointOrientation;
-    std::memset(&hardpointOrientation, 0, sizeof(hardpointOrientation));
+    LaunchTerminal terminal;
 
     std::map<WorldObjectID, std::list<ContentNpcShipParams>>::iterator queueIt =
         s_DockLaunchQueues.begin();
@@ -213,70 +267,41 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             }
 
             ContentNpcShipParams& params = *it;
-            dockIndex = params.DockIndex;
+            terminal.DockIndex = params.DockIndex;
 
+            LaunchDecision decision = LAUNCH_NOW;
             bool const jumpArrival = (targetType & JUMP_TARGETS) != 0;
             if (jumpArrival)
-            {
                 DelayJumpIn(&params);
-            }
             else if ((targetType & LAUNCH_TERMINALS) != 0)
-            {
-                if ((targetType & OBJ_DOCKING_RING) != 0)
-                    dockIndex = RING_LAUNCH_TERMINAL;
-                int shipRep = params.ReputationHandle->GetReputation();
-                DockHostResponse response = CheckDockPermission(params.ClassIDs, shipRep, LAUNCH_NO_SHIP_ID,
-                                                   nullptr, dockTargetID, &dockIndex);
-                if (response == DOCK_HOST_RESPONSE_DENIED_HOSTILE || response == DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL)
-                {
-                    it = queue.erase(it);
-                    continue;
-                }
-                if (response == DOCK_HOST_RESPONSE_NO_TERMINAL)
-                {
-                    queue.clear();
-                    break;
-                }
-                if (response == DOCK_HOST_RESPONSE_BUSY)
-                {
-                    if (params.Longevity >= 0.0f)
-                    {
-                        queue.clear();
-                        break;
-                    }
-                    ++it;
-                    continue;
-                }
-                if (response == DOCK_HOST_RESPONSE_PROCEED)
-                {
-                    pub::SpaceObj::GetTerminalInfo(dockTargetID, dockIndex, info);
-                    pub::SpaceObj::GetHardpoint(dockTargetID, info.Name, &hardpointPosition,
-                                                &hardpointOrientation);
-                }
+                decision = PrepareTerminalLaunch(&params, dockTargetID, targetType, &terminal);
 
-                // Without permission the ship launches from the terminal of the ship before it.
-                PlaceLaunchedShip(&params, targetType, info.Type, hardpointPosition,
-                                  hardpointOrientation);
-                bool const padOrMooring = info.Type == TERM_PAD || IsMooringTerminal(info.Type);
-                if (params.Longevity != NO_LONGEVITY || !padOrMooring)
-                {
-                    RefHandle<CObjListLaunch> const launch = MakeRef<CObjListLaunch>();
-                    launch->SetLaunch(dockTargetID, dockIndex, info.Type);
-                    params.Directives.emplace_front(launch);
-                }
+            if (decision == LAUNCH_QUEUE_CANCELLED)
+            {
+                queue.clear();
+                break;
+            }
+            if (decision == LAUNCH_REFUSED)
+            {
+                it = queue.erase(it);
+                continue;
+            }
+            if (decision == LAUNCH_IN_NEXT_PASS)
+            {
+                ++it;
+                continue;
             }
 
-            params.DockIndex = dockIndex;
+            params.DockIndex = terminal.DockIndex;
             params.GuideTargetID = dockTargetID;
             CContentNpcShip* ship = CreateLaunchedShip(&params);
             if (params.Longevity >= 0.0f)
                 result = ship;
-            // info stays set for a later ship without permission.
-            WorldObjectID const shipID = ship->SpaceObjID;
             if (jumpArrival)
-                pub::SpaceObj::JumpIn(shipID, dockTargetID);
+                pub::SpaceObj::JumpIn(ship->SpaceObjID, dockTargetID);
             else if ((targetType & LAUNCH_TERMINALS) != 0)
-                StartLaunch(ship, params.System, dockTargetID, targetType, dockIndex, &info);
+                StartLaunch(ship, params.System, dockTargetID, targetType, terminal.DockIndex,
+                            &terminal.Info);
 
             // The ship after the launched one waits for the next pass, unless the launched one
             // was the last; then the queue starts again at the front.

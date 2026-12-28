@@ -26,6 +26,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/FixedString.h"
+#include "Decomp/TextBuffer.h"
 #include "X86Math/X86Math.h"
 #include "DACOM/DACOM.h"
 
@@ -232,7 +233,7 @@ void EncounterFormation::ParseArrival(INIReader* reader)
     unsigned int index = 0;
     if (reader->IsValueEmpty(0))
         return;
-    char name[0x34];
+    char name[50];
     do
     {
         // A leading '-' clears the flag. A name is cut to 49 characters.
@@ -244,11 +245,7 @@ void EncounterFormation::ParseArrival(INIReader* reader)
             set = false;
             ++value;
         }
-        size_t length = strlen(value);
-        if (length >= 50)
-            length = 49;
-        memcpy(name, value, length);
-        name[length] = '\0';
+        CopyToBuffer(name, value);
 
         if (_stricmp(name, "all") == 0)
         {
@@ -324,6 +321,63 @@ EncounterParameters::EncounterParameters(INIReader* reader, unsigned int id, Sta
     Load(reader);
 }
 
+// A permutation names formations by their index.
+void EncounterParameters::CheckPermutations(char const* fileName)
+{
+    int const formationCount = (int)m_Formations.size();
+    for (unsigned int line = 0; line < m_Permutations.size(); ++line)
+    {
+        std::vector<EncounterPermutationEntry>& entries = m_Permutations[line].Entries;
+        std::vector<EncounterPermutationEntry>::iterator entry = entries.begin();
+        while (entry != entries.end())
+        {
+            if (entry->FormationIndex >= 0 && entry->FormationIndex < formationCount)
+            {
+                ++entry;
+                continue;
+            }
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [Creation] permutation line %u names formation %d, but "
+                    "the file has %d [EncounterFormation] sections; the entry is left out\n",
+                    __FILE__, __LINE__, fileName, line + 1, entry->FormationIndex, formationCount);
+            entry = entries.erase(entry);
+        }
+    }
+}
+
+void EncounterParameters::CheckFormations(char const* fileName)
+{
+    // feeling_to_formation names a formation by its index. With an unknown index the line is
+    // ignored.
+    int const formationCount = (int)m_Formations.size();
+    for (unsigned int index = 0; index < m_Formations.size(); ++index)
+    {
+        EncounterFormation& formation = m_Formations[index];
+        if (!formation.FeelingToFormation)
+            continue;
+        if (formation.FeelingValue >= 0 && formation.FeelingValue < formationCount)
+            continue;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [EncounterFormation] %u names formation %d in "
+                "feeling_to_formation, but the file has %d; the line is ignored\n",
+                __FILE__, __LINE__, fileName, index, formation.FeelingValue, formationCount);
+        formation.FeelingToFormation = false;
+    }
+
+    // The first ship line gives the leader. With a minimum count below 1 a spawn can have no
+    // leader, and SpawnFormation then drops it.
+    for (unsigned int index = 0; index < m_Formations.size(); ++index)
+    {
+        std::vector<EncounterShip> const& ships = m_Formations[index].Ships;
+        if (ships.empty() || ships.front().MinCount >= 1)
+            continue;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: the first ship line of [EncounterFormation] %u has a "
+                "minimum count of %d; a spawn without a ship from it is dropped\n",
+                __FILE__, __LINE__, fileName, index, ships.front().MinCount);
+    }
+}
+
 // Returns whether the first formation has a ship line.
 // Retail: 0x06ef3ab0
 bool EncounterParameters::Load(INIReader* reader)
@@ -352,58 +406,8 @@ bool EncounterParameters::Load(INIReader* reader)
     }
     bool const hasShips = !m_Formations.empty() && !m_Formations[0].Ships.empty();
 
-    // A permutation names formations by their index. Unknown ones are left out.
-    int const formationCount = (int)m_Formations.size();
-    for (unsigned int line = 0; line < m_Permutations.size(); ++line)
-    {
-        std::vector<EncounterPermutationEntry>& entries = m_Permutations[line].Entries;
-        std::vector<EncounterPermutationEntry>::iterator entry = entries.begin();
-        while (entry != entries.end())
-        {
-            if (entry->FormationIndex >= 0 && entry->FormationIndex < formationCount)
-            {
-                ++entry;
-                continue;
-            }
-            g_Fdump(FDUMP_ERROR,
-                    "%s(%d) : *** ERROR: %s: [Creation] permutation line %u names formation %d, but "
-                    "the file has %d [EncounterFormation] sections; the entry is left out\n",
-                    __FILE__, __LINE__, reader->GetFileName(), line + 1,
-                    entry->FormationIndex, formationCount);
-            entry = entries.erase(entry);
-        }
-    }
-
-    // feeling_to_formation also names a formation by its index. With an unknown index the line is
-    // ignored.
-    for (unsigned int index = 0; index < m_Formations.size(); ++index)
-    {
-        EncounterFormation& formation = m_Formations[index];
-        if (!formation.FeelingToFormation)
-            continue;
-        if (formation.FeelingValue >= 0 && formation.FeelingValue < formationCount)
-            continue;
-        g_Fdump(FDUMP_ERROR,
-                "%s(%d) : *** ERROR: %s: [EncounterFormation] %u names formation %d in "
-                "feeling_to_formation, but the file has %d; the line is ignored\n",
-                __FILE__, __LINE__, reader->GetFileName(), index,
-                formation.FeelingValue, formationCount);
-        formation.FeelingToFormation = false;
-    }
-
-    // The first ship line gives the leader. With a minimum count below 1 a spawn can have no
-    // leader, and SpawnFormation then drops it.
-    for (unsigned int index = 0; index < m_Formations.size(); ++index)
-    {
-        std::vector<EncounterShip> const& ships = m_Formations[index].Ships;
-        if (ships.empty() || ships.front().MinCount >= 1)
-            continue;
-        g_Fdump(FDUMP_ERROR,
-                "%s(%d) : *** ERROR: %s: the first ship line of [EncounterFormation] %u has a "
-                "minimum count of %d; a spawn without a ship from it is dropped\n",
-                __FILE__, __LINE__, reader->GetFileName(), index,
-                ships.front().MinCount);
-    }
+    CheckPermutations(reader->GetFileName());
+    CheckFormations(reader->GetFileName());
 
     // Without a permutation there is one with all formations.
     if (m_Permutations.empty())
@@ -505,11 +509,9 @@ void EncounterParameters::ApplyDifficulty(int level)
             int tag = ship.DifficultyOffset + m_Difficulty;
             if (tag < 1)
                 tag = 1;
-            char buffer[0x20];
-            sprintf_s(buffer, sizeof(buffer), "diff%d", tag);
-            FixedString<0xa> name;
-            name = buffer;
-            AppendUnique(&ship.ShipClasses, CreateID(name.Data));
+            char name[10];
+            FormatToBuffer(name, "diff%d", tag);
+            AppendUnique(&ship.ShipClasses, CreateID(name));
         }
     }
 }

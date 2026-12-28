@@ -26,6 +26,7 @@
 #include <map>
 #include <memory>
 #include <new>
+#include <string>
 #include <vector>
 
 // Types and helpers local to this file.
@@ -271,17 +272,16 @@ void CContentPlayerState::LoadValue(INIReader* reader)
 // The loader reads the keys after "type".
 void CContentPlayerState::RestartRandomMission(INIReader* reader)
 {
-    char missionType[0x3c];
-    std::strncpy(missionType, reader->GetValueString(0), sizeof(missionType));
+    std::string const missionType = reader->GetValueString(0);
 
     RefHandle<CRandomMissionLoader> loader;
-    CreateRandomMissionLoader(missionType, loader.GetAddress());
+    CreateRandomMissionLoader(missionType.c_str(), loader.GetAddress());
 
     CRandomMissionData* mission = nullptr;
     if (loader->Load(reader, &mission, m_PlayerID))
     {
         ContentControllerID const controllerID = pub::Controller::Create(
-            "content.dll", missionType, mission, pub::Controller::ABOVE_NORMAL);
+            "content.dll", missionType.c_str(), mission, pub::Controller::ABOVE_NORMAL);
         JoinMission(controllerID, m_PlayerID, false, 0);
     }
 }

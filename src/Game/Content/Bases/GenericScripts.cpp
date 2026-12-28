@@ -78,6 +78,17 @@ namespace
         {GSEG_W03BB, "W03bB"}, {GSEG_W04BP, "W04bP"}, {GSEG_W04CP, "W04cP"},
     };
 
+    // GSEG_COUNT for an unknown name. Case-insensitive.
+    GenericScriptSegmentType FindScriptSegment(char const* name)
+    {
+        for (GenericScriptSegment const& segment : GENERIC_SCRIPT_SEGMENTS)
+        {
+            if (_stricmp(segment.Name, name) == 0)
+                return segment.Value;
+        }
+        return GSEG_COUNT;
+    }
+
     // Case-insensitive.
     // Retail: 0x06f02aa0
     int CompareScriptNames(std::string const& left, std::string const& right)
@@ -128,16 +139,7 @@ void __cdecl LoadGenericScripts(char const* path)
             }
             else if (reader.IsValue("set_segment"))
             {
-                char const* name = reader.GetValueString();
-                segment = GSEG_COUNT;
-                for (int index = 0; index < GSEG_COUNT; ++index)
-                {
-                    if (_stricmp(GENERIC_SCRIPT_SEGMENTS[index].Name, name) == 0)
-                    {
-                        segment = GENERIC_SCRIPT_SEGMENTS[index].Value;
-                        break;
-                    }
-                }
+                segment = FindScriptSegment(reader.GetValueString());
             }
             else if (reader.IsValue("script"))
             {
