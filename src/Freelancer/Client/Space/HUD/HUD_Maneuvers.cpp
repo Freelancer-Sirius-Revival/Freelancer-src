@@ -717,12 +717,12 @@ intptr_t CHUD_Maneuvers::OnControlNotify(WinControlNotify event, CWinControl* se
 // a click gives the warning.
 bool CHUD_Maneuvers::IsManeuverAvailable(int behaviorID, IBehaviorManager* behavior)
 {
-    if (behavior->GetCurrentBehaviorIndex() == behaviorID)
-        return true;
+    bool const active = behavior->GetCurrentBehaviorIndex() == behaviorID;
     if (behaviorID == BEHAVIOR_NONE || behaviorID == BEHAVIOR_DRASTIC_EVADE)
-        return false;
-    return behavior->ExternalPlayerEvaluate(behaviorID) != EVAL_UNAVAILABLE ||
-           (behaviorID == BEHAVIOR_DOCK && IsTargetTradeLaneDisrupted());
+        return active;
+    // Also for the active maneuver: BEHAVIOR_FACE takes over the target of the player here.
+    bool const possible = behavior->ExternalPlayerEvaluate(behaviorID) != EVAL_UNAVAILABLE;
+    return active || possible || (behaviorID == BEHAVIOR_DOCK && IsTargetTradeLaneDisrupted());
 }
 
 // The gray mesh is for the active maneuver, the one under the mouse and those not available.
