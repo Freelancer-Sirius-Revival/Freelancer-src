@@ -2,40 +2,13 @@
 //
 // Retail: Common.dll, class CEScanner.
 
-#include "Common/Equip.h"
-#include "Common/Geometry.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Solar.h"
-#include "Common/IObjDB.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
+#include "Common/UtilityEquip.h"
 #include "Common/DecompExtended.h"
-#include "DALib/DALib.h"
-#include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
+#include "Common/Geometry.h"
+#include "Common/IObjDB.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/Solar.h"
+#include "Common/Spatial.h"
 
 // Helpers local to this file.
 namespace
@@ -319,18 +292,3 @@ Archetype::CScannerArchetype const* CEScanner::ScannerArch() const
     return static_cast<Archetype::CScannerArchetype const*>(m_Arch);
 }
 
-// Retail: 0x0629fba0
-CEScanner* __cdecl CEScanner::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_SCANNER)
-        return nullptr;
-    return static_cast<CEScanner*>(equip);
-}
-
-// Retail: 0x0629fba0
-CEScanner const* __cdecl CEScanner::Cast(CEquip const* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_SCANNER)
-        return nullptr;
-    return static_cast<CEScanner const*>(equip);
-}

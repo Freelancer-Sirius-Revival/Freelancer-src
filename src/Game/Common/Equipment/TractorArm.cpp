@@ -92,7 +92,7 @@ void TractorArm::Update(float dt)
         double const dx = delta.x;
         double const dy = (double)target->GetPosition().y - candidate.y;
         double const dz = delta.z;
-        double const maxStep = (double)dt * static_cast<Archetype::CTractorArchetype const*>(Owner->EquipArch())->ReachSpeed;
+        double const maxStep = (double)dt * Owner->TractorArch()->ReachSpeed;
         double const distSq = dz * dz + dy * dy + dx * dx;
         if (distSq > maxStep * maxStep)
         {

@@ -234,18 +234,30 @@ protected:
     CEqObj* m_Owner;
     unsigned short m_ID;
     Archetype::CEquipmentArchetype* m_Arch;
-    unsigned char m_Active;
-    unsigned char m_Destroyed;
-    unsigned char m_Mission;
+    bool m_Active;
+    bool m_Destroyed;
+    bool m_Mission;
 
 private:
     unsigned m_Type;
     INotify* m_ServerNotify;
     INotify* m_ClientNotify;
-
-private:
-    CEquip();
 };
+
+// equip as a T if its type is one of typeMask, else null.
+template <class T>
+T* EquipCast(CEquip* equip, unsigned typeMask)
+{
+    if (equip == nullptr || (equip->GetType() & typeMask) == 0)
+        return nullptr;
+    return static_cast<T*>(equip);
+}
+
+template <class T>
+T const* EquipCast(CEquip const* equip, unsigned typeMask)
+{
+    return EquipCast<T>(const_cast<CEquip*>(equip), typeMask);
+}
 
 class COMMON_API CInternalEquip : public CEquip
 {
@@ -273,8 +285,8 @@ public:
     virtual bool IsDestroyed() const override;
     virtual void Destroy() override;
     virtual bool GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const override;
-    // Finds the hardpoint on the owner. False if it does not exist.
     virtual bool IsConnected() const;
+    // Finds the hardpoint on the owner. False if it does not exist.
     virtual bool Connect(char const* hpName);
     virtual CacheString GetParentHPName() const;
     virtual long GetParentConnector(bool search) const;
@@ -290,6 +302,8 @@ public:
 
 protected:
     virtual void Disconnect();
+    // Disconnects the equipment if it was on the destroyed group.
+    void DisconnectFromGroup(unsigned short groupID);
 
 public:
     int GetConnectionIndex() const { return m_ConnectionIndex; }
@@ -326,9 +340,9 @@ public:
 private:
     long m_EngineInstanceID;
     unsigned m_HPCRC;
-    unsigned char m_Collisions;
+    bool m_Collisions;
     // The ShieldPart flag of the entry in the owner's PartMap while collisions are off.
-    unsigned char m_CachedShieldFlag;
+    bool m_CachedShieldFlag;
 };
 
 class COMMON_API CPhysAttachment : public CAttachmentObj
@@ -397,7 +411,7 @@ protected:
 
 private:
     // Filled by the first GetCenterOfMass or GetRadius.
-    mutable unsigned char m_BoundsValid;
+    mutable bool m_BoundsValid;
     mutable float m_BoundRadius;
     mutable Vector m_BoundCenter;
 };
@@ -427,8 +441,8 @@ public:
     float GetDecayDamagePerSecond() const;
     unsigned GetCount() const;
     void SetCount(unsigned count);
-    static CECargo* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CECargo const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CECargo* Cast(CEquip* equip) { return EquipCast<CECargo>(equip, EQUIP_TYPE_CARGO); }
+    static CECargo const* Cast(CEquip const* equip) { return EquipCast<CECargo>(equip, EQUIP_TYPE_CARGO); }
 
     CECargoPod* GetCargoPod() const { return m_CargoPod; }
     void SetCargoPod(CECargoPod* pod) { m_CargoPod = pod; }
@@ -458,7 +472,7 @@ public:
         STATE_INTERNAL = 3,
     };
     unsigned TypeMask;
-    unsigned char IncludeDestroyed;
+    bool IncludeDestroyed;
     int State;
     CEquip* Current;                  // the last result
 };

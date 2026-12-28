@@ -22,8 +22,8 @@ public:
     float GetCapacity() const;
     float GetThrustCapacity() const;
     float GetThrustChargeRate() const;
-    static CEPower* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEPower const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEPower* Cast(CEquip* equip) { return EquipCast<CEPower>(equip, EQUIP_TYPE_POWER); }
+    static CEPower const* Cast(CEquip const* equip) { return EquipCast<CEPower>(equip, EQUIP_TYPE_POWER); }
 
 protected:
     Archetype::CPowerArchetype const* PowerArch() const;
@@ -70,8 +70,8 @@ public:
              bool missionFlag);
     virtual ~CEEngine();
 
-    static CEEngine* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEEngine const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEEngine* Cast(CEquip* equip) { return EquipCast<CEEngine>(equip, EQUIP_TYPE_ENGINE); }
+    static CEEngine const* Cast(CEquip const* equip) { return EquipCast<CEEngine>(equip, EQUIP_TYPE_ENGINE); }
     Archetype::CEngineArchetype const* EngineArch() const;
 
     // "HpEngine0" and the index. Index 10 gives "HpEngine010".

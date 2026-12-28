@@ -2,37 +2,9 @@
 //
 // Retail: Common.dll, class CECloakingDevice.
 
-#include "Common/Equip.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
+#include "Common/UtilityEquip.h"
 #include "Common/DecompExtended.h"
-#include "DALib/DALib.h"
-#include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
+#include "Common/EqObj.h"
 
 // Constants local to this file.
 namespace
@@ -60,8 +32,8 @@ namespace
 CECloakingDevice::CECloakingDevice(CEqObj* ownerObj, unsigned short equipID,
                                    Archetype::CCloakingDeviceArchetype const* archObj, bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_CLOAK, ownerObj, equipID, archObj, missionFlag)
-    , m_FadeTarget(0)
-    , m_BaselineState(0)
+    , m_Cloaking(false)
+    , m_WasCloaked(false)
 {
     // The first Update ends this fade.
     Activate(s_CloakStartsActive);
@@ -78,15 +50,15 @@ CECloakingDevice::~CECloakingDevice()
 // Retail: 0x06294660
 bool CECloakingDevice::Update(float dt, unsigned flags)
 {
-    if (!IsDestroyed() && m_FadeTarget != m_BaselineState)
+    if (!IsDestroyed() && m_Cloaking != m_WasCloaked)
     {
         Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();
-        float const total = (m_FadeTarget != 0) ? cloakingArch->CloakOutTime : cloakingArch->CloakInTime;
+        float const total = m_Cloaking ? cloakingArch->CloakOutTime : cloakingArch->CloakInTime;
         double const elapsed = (double)dt + (double)m_CloakTimer;
         m_CloakTimer = (float)elapsed;
         if (elapsed > total)
         {
-            m_BaselineState = m_FadeTarget;
+            m_WasCloaked = m_Cloaking;
             m_CloakTimer = 0.0f;
         }
         if (m_Owner != nullptr)
@@ -105,23 +77,21 @@ bool CECloakingDevice::Activate(bool active)
         return active;
 
     bool const result = CEquip::Activate(active);
-    unsigned char const newFadeTarget = this->m_Active;
-    unsigned char const oldFadeTarget = m_FadeTarget;
-    if (oldFadeTarget == newFadeTarget)
+    if (m_Cloaking == m_Active)
         return result;
-    if (oldFadeTarget == m_BaselineState)
+    if (m_Cloaking == m_WasCloaked)
     {
-        m_FadeTarget = newFadeTarget;
+        m_Cloaking = m_Active;
         m_CloakTimer = 0.0f;
         return result;
     }
     Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();
     double const frac = CloakPercent();
-    if (oldFadeTarget != 0)
+    if (m_Cloaking)
         m_CloakTimer = (float)((1.0 - frac) * (double)cloakingArch->CloakInTime);
     else
         m_CloakTimer = (float)(frac * (double)cloakingArch->CloakOutTime);
-    m_FadeTarget = newFadeTarget;
+    m_Cloaking = m_Active;
     return result;
 }
 
@@ -129,10 +99,10 @@ bool CECloakingDevice::Activate(bool active)
 // Retail: 0x062945d0
 double CECloakingDevice::CloakPercent() const
 {
-    if (m_FadeTarget == m_BaselineState)
-        return (m_BaselineState != 0) ? 1.0f : 0.0f;
+    if (m_Cloaking == m_WasCloaked)
+        return m_WasCloaked ? 1.0f : 0.0f;
     Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();
-    if (m_FadeTarget != 0)
+    if (m_Cloaking)
     {
         if (cloakingArch->CloakOutTime > INSTANT_FADE_SECONDS)
             return (double)m_CloakTimer / (double)cloakingArch->CloakOutTime;
@@ -149,14 +119,3 @@ Archetype::CCloakingDeviceArchetype const* CECloakingDevice::CloakArch() const
     return static_cast<Archetype::CCloakingDeviceArchetype const*>(m_Arch);
 }
 
-CECloakingDevice* __cdecl CECloakingDevice::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_CLOAK)
-        return nullptr;
-    return static_cast<CECloakingDevice*>(equip);
-}
-
-CECloakingDevice const* __cdecl CECloakingDevice::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
-}

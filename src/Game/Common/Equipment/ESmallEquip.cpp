@@ -2,36 +2,7 @@
 //
 // Retail: Common.dll.
 
-#include "Common/Equip.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "DALib/DALib.h"
-#include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
+#include "Common/UtilityEquip.h"
 
 CEArmor::CEArmor(CEqObj* ownerObj, unsigned short equipID, Archetype::CArmorArchetype const* archObj,
                  bool missionFlag)
@@ -90,18 +61,6 @@ bool CECargoPod::IsLootable() const
     return m_Cargo != nullptr && m_Cargo->GetCount() != 0;
 }
 
-CECargoPod* __cdecl CECargoPod::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_CARGO_POD)
-        return nullptr;
-    return static_cast<CECargoPod*>(equip);
-}
-
-CECargoPod const* __cdecl CECargoPod::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
-}
-
 // Retail: 0x0629fbc0
 CERepairDroid::CERepairDroid(CEqObj* ownerObj, unsigned short equipID,
                              Archetype::CRepairDroidArchetype const* archObj, bool missionFlag)
@@ -131,18 +90,6 @@ void CERepairDroid::SetHitPoints(float hit)
         Activate(false);
 }
 
-CERepairDroid* __cdecl CERepairDroid::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_REPAIR_DROID)
-        return nullptr;
-    return static_cast<CERepairDroid*>(equip);
-}
-
-CERepairDroid const* __cdecl CERepairDroid::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
-}
-
 CETradeLaneEquip::CETradeLaneEquip(CEqObj* ownerObj, unsigned short equipID,
                                    Archetype::CTradeLaneEquipArchetype const* archObj, bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_TRADE_LANE, ownerObj, equipID, archObj, missionFlag)
@@ -155,20 +102,6 @@ CETradeLaneEquip::~CETradeLaneEquip()
     CEquip::Destroy();
 }
 
-// Retail: 0x0629fca0
-CETradeLaneEquip* __cdecl CETradeLaneEquip::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_TRADE_LANE)
-        return nullptr;
-    return static_cast<CETradeLaneEquip*>(equip);
-}
-
-// Retail: 0x0629fca0
-CETradeLaneEquip const* __cdecl CETradeLaneEquip::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
-}
-
 Archetype::CTradeLaneEquipArchetype const* CETradeLaneEquip::TradeLaneArch() const
 {
     return static_cast<Archetype::CTradeLaneEquipArchetype const*>(m_Arch);
@@ -177,18 +110,6 @@ Archetype::CTradeLaneEquipArchetype const* CETradeLaneEquip::TradeLaneArch() con
 Archetype::CRepairDroidArchetype const* CERepairDroid::RepairDroidArch() const
 {
     return static_cast<Archetype::CRepairDroidArchetype const*>(m_Arch);
-}
-
-CEArmor* __cdecl CEArmor::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_ARMOR)
-        return nullptr;
-    return static_cast<CEArmor*>(equip);
-}
-
-CEArmor const* __cdecl CEArmor::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
 }
 
 CECargo const* CECargoPod::GetContents() const

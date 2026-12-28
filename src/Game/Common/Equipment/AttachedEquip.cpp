@@ -3,35 +3,18 @@
 // Retail: Common.dll, Common\CAttachedEquip.cpp.
 
 #include "Common/Equip.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Hierarchy.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
+#include "Common/EqObj.h"
+#include "Common/Hierarchy.h"
 #include "Common/PhyArch.h"
 #include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+
 #include "EquipInternal.h"
 
 using namespace CmnCequip;
@@ -50,7 +33,7 @@ CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
     m_Debris = nullptr;
     m_HitPts = 0.0f;
     m_Fate = FATE_STAY;
-    m_BoundsValid = 0;
+    m_BoundsValid = false;
     m_BoundRadius = 0.0f;
     m_BoundCenter = {0.0f, 0.0f, 0.0f};
     m_Arch->Load();
@@ -74,7 +57,7 @@ CAttachedEquip::~CAttachedEquip()
 // Retail: 0x06293200
 int CAttachedEquip::GetToughness() const
 {
-    return static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch)->Toughness;
+    return AttachedEquipArch()->Toughness;
 }
 
 // Retail: 0x06293210
@@ -147,8 +130,7 @@ void CAttachedEquip::Disconnect()
             Vector childPush;
             Vector point;
             ComputeExplosiveImpulses(GetRootIndex(), parentPush, childPush, point);
-            Archetype::CAttachedEquipmentArchetype const* attachedArch =
-                static_cast<Archetype::CAttachedEquipmentArchetype const*>(m_Arch);
+            Archetype::CAttachedEquipmentArchetype const* attachedArch = AttachedEquipArch();
             parentPush *= attachedArch->ParentImpulse;
             childPush *= attachedArch->ChildImpulse;
             m_Debris = m_Attachment->Disconnect(this, true);
@@ -214,7 +196,7 @@ bool CAttachedEquip::GetCenterOfMass(Vector& out) const
         return false;
     if (!m_BoundsValid)
     {
-        m_BoundsValid = 1;
+        m_BoundsValid = true;
         ComputeBoundingSphere(m_BoundRadius, m_BoundCenter);
     }
     long root = m_Attachment->GetRootIndex();
@@ -231,7 +213,7 @@ bool CAttachedEquip::GetRadius(float& outRadius) const
         return false;
     if (!m_BoundsValid)
     {
-        m_BoundsValid = 1;
+        m_BoundsValid = true;
         ComputeBoundingSphere(m_BoundRadius, m_BoundCenter);
     }
     outRadius = m_BoundRadius;
@@ -266,14 +248,12 @@ CObject* CAttachedEquip::RetrieveDebrisObject()
 
 CAttachedEquip* __cdecl CAttachedEquip::Cast(CEquip* equip)
 {
-    if (equip == nullptr || (equip->GetType() & ATTACHED_EQUIP_MASK) == 0)
-        return nullptr;
-    return static_cast<CAttachedEquip*>(equip);
+    return EquipCast<CAttachedEquip>(equip, ATTACHED_EQUIP_MASK);
 }
 
 CAttachedEquip const* __cdecl CAttachedEquip::Cast(CEquip const* equip)
 {
-    return Cast(const_cast<CEquip*>(equip));
+    return EquipCast<CAttachedEquip>(equip, ATTACHED_EQUIP_MASK);
 }
 
 // Retail: 0x0629fb90
