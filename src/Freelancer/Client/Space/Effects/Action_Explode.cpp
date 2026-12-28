@@ -108,7 +108,7 @@ void CAction_Explode::FlashDamageIndicator() const
         return;
     CHUD_DamageIndicator* const indicator = GetHUDDamageIndicator();
     if (indicator != nullptr)
-        indicator->FlashTowardsPoint(&m_Pos, m_Arch->Radius);
+        indicator->FlashTowards(&m_Pos);
 }
 
 // The effects without a delay start at once.

@@ -108,7 +108,7 @@ public:
     void Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
               WorldObjectID* outSender, WorldObjectID* outReceiver, VoiceLineID* outLastMsgID);
     // Always true. A line that does not start is replaced by a wait.
-    bool PlayLine(CommLine* line);
+    void PlayLine(CommLine* line);
     // -100 to 100 from the place of the speaker relative to the listener. Uses
     // spaceflight_dialogue_pan_factor and spaceflight_dialogue_pan_range of SoundCFG.ini.
     static float Pan(float x, float y, float z);

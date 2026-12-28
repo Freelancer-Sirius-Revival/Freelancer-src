@@ -416,12 +416,8 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     m_TrailBlinkTimer = (float)timer;
     if (timer < TRAIL_BLINK_PERIOD)
         return;
-    if (timer >= m_TrailBlinkPeriod)
-    {
-        m_TrailBlinkTimer = 0.0f;
-        m_TrailBlinkPeriod = TRAIL_BLINK_PERIOD;
-        m_TrailBlinkOn = !m_TrailBlinkOn;
-    }
+    m_TrailBlinkTimer = 0.0f;
+    m_TrailBlinkOn = !m_TrailBlinkOn;
 
     bool show = false;
     CEqObj const* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());

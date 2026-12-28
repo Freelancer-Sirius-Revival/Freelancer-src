@@ -222,7 +222,6 @@ private:
     float m_MissileBlinkPeriod;                    // Seconds.
     bool m_MissileBlinkOn = true;
     float m_TrailBlinkTimer;
-    float m_TrailBlinkPeriod;
     bool m_TrailBlinkOn = true;
     float m_RadiationBlinkTimer;
     bool m_RadiationBlinkOn = true;
@@ -306,7 +305,7 @@ Vector HUDGetAimPoint();
 void HUDTargetableObjectsHideAlertsInLetterbox();
 
 // Violet for a waypoint, white for loot, red for a missile or mine, otherwise the color of the
-// reputation. Returns outColour.
+// reputation.
 ColorRGBA8 HUDTargetMarkerColor(IObjRW const* object);
 
 // The waypoint of the player or of the route is this object or lies at its position.

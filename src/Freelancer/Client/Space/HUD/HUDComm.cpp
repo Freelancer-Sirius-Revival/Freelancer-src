@@ -589,7 +589,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
 
 // A line that does not start is replaced by a wait of LINE_RETRY_SECONDS.
 // Retail: 0x004cbfc0
-bool CommVoice::PlayLine(CommLine* line)
+void CommVoice::PlayLine(CommLine* line)
 {
     SoundPlayKey playKey = {};
     playKey.AttenuationDB = m_Attenuation + m_DuckDB;
@@ -597,10 +597,9 @@ bool CommVoice::PlayLine(CommLine* line)
     {
         SetClientSoundSourceType(line->Source, SOUND_SOURCE_VOICE);
         line->Source->SetAttenuation(m_Attenuation + m_DuckDB);
-        return true;
+        return;
     }
     m_Timer = LINE_RETRY_SECONDS;
-    return true;
 }
 
 // The position is relative to the listener. Sounds from the front and from behind have the same

@@ -106,8 +106,6 @@ namespace
         "Interface\\HUD\\HUD_maneuverbox9.cmp",
     };
 
-    char const* const TAB_MESH = "Interface\\Baseside\\CITY_maneuvertab1.cmp";
-
     WorldObjectID const FORMATION_REQUEST_SECOND_ID = NO_OBJECT_ID;
 
     void QueueManeuverVoice(VoiceLineID lineID)

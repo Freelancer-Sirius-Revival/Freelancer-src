@@ -57,7 +57,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_flight_hud.ini
 | `[DamageIndicator]` | [[CHUD_DamageIndicator]] | Arrows on the side of a hit |
 | `[CruiseProgress]` | [[CHUD_CruiseProgress]] | Charge of the cruise engine |
 
-Only `[Receiver]`, `[Maneuvers]` and `[Steer]` read keys ([hud.ini](../ini/client-ui-config-windows.md#4-hudini)). Positions, sizes and meshes of the other elements are constants in the code. A section that is removed from the file removes its element. `[Waypoint]`, `[Status]`, `[Target]` and `[Targetable_Objects]` are needed by other code, so the decomp creates them anyway and writes an error to the log.
+Only `[Receiver]`, `[Maneuvers]`, `[Steer]` and `[Button]`, which adds a button of its own, read keys ([hud.ini](../ini/client-ui-config-windows.md#4-hudini)). Positions, sizes and meshes of the other elements are constants in the code. A section that is removed from the file removes its element. `[Waypoint]`, `[Status]`, `[Target]` and `[Targetable_Objects]` are needed by other code, so the decomp creates them anyway and writes an error to the log.
 
 > **Original bug, fixed in the decomp:** [CB-023](../retail_bugs_fixed.md#cb-023)
 >
