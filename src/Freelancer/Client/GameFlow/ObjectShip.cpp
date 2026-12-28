@@ -702,7 +702,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             if (name == nullptr)
                 name = "";
             Archetype::CollisionGroup const* const group = ship->GetGroupByID(groupState.ID);
-            if (name == nullptr || group == nullptr)
+            if (group == nullptr)
                 continue;
             if (_stricmp(name, group->ObjName.Value) != 0)
                 continue;

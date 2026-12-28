@@ -62,5 +62,5 @@ private:
 
 CharacterInfoDB* GetCharacterInfoDB();
 void LoadCharacterInfo();
-// Loads the scripts of the `preload =` values for good.
+// Loads the scripts of the `preload =` values. ResetScripts unloads them.
 void PreloadCharacterScripts();

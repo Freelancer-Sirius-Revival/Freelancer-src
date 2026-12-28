@@ -813,16 +813,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
 
 void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
 {
-    CCharacterObject* character = nullptr;
-    for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
-    {
-        CCharacterObject* const candidate = m_Characters[slot].get();
-        if (candidate != nullptr && candidate->GetProps().GetKey() == (unsigned)characterKey)
-        {
-            character = candidate;
-            break;
-        }
-    }
+    CCharacterObject* const character = FindCharacterByKey((unsigned)characterKey);
     // The room can have a record of a character that was not created.
     if (character == nullptr)
         return;

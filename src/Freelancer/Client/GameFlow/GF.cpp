@@ -399,7 +399,7 @@ bool ShutdownGameflow()
 }
 
 // Retail: 0x005588a0
-bool EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIntro)
+void EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIntro)
 {
     LoadingScreenStart();
     ResetClientLocationController();
@@ -425,8 +425,8 @@ bool EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIn
     s_GameflowMissionBriefing = false;
     s_GameflowLaunchPending = false;
     RoomControlSetLandingPending(!fromIntro);
-    // The room change below keeps the music.
-    SetClientLocationKeepAudio();
+    // The first room of a visit also plays sounds that do not loop.
+    AllowClientLocationOneShotSounds();
     RefreshLoadingProgress();
 
     if (locationID == NO_ROOM_ID)
@@ -454,7 +454,6 @@ bool EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIn
     RefreshLoadingProgress();
     // Decomp-only: the frame rate in bases is limited by max_fps.
     SetClientFpsCap(RtcSlider::GetDefaultFpsCap());
-    return true;
 }
 
 // Retail: 0x00558a30

@@ -24,7 +24,6 @@ CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap
     MatrixSetIdentity(m_Local.Orient);
 }
 
-// The copy of the name is never freed.
 // Retail: 0x00453e60
 void CThornPsys::BindVisEffect(char const* effectName)
 {

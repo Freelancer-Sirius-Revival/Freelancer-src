@@ -206,11 +206,7 @@ void GFScript::ApplySnapshot(ThornEntitySnap const* snap, CThornComponent* objec
     }
     else if (type == THORN_ENTITY_CAMERA)
     {
-        float cameraProps[3];
-        cameraProps[0] = snap->Camera.Fovh;
-        cameraProps[1] = snap->Camera.NearPlane;
-        cameraProps[2] = snap->Camera.FarPlane;
-        ApplySpecialCamera(snap, object, cameraProps);
+        ApplySpecialCamera(snap, object);
     }
 }
 
@@ -306,8 +302,7 @@ CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
 // A camera "camera/<segment>" goes to a camera of the room: the one whose name has the properties
 // of the script's name, with this segment. cameraProps3 is the field of view, near and far plane.
 // Retail: 0x0044da40
-void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
-                                   float const* cameraProps3)
+void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj)
 {
     char const* const entityName = snap->Name;
     size_t const prefixLength = strlen("camera/");
@@ -333,9 +328,9 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
 
     Csys const local = m_Frame.TransToFrame(info->Frame);
     SetGeoPose(obj, &local.Pos, &local.Orient);
-    obj->SetFov(&cameraProps3[0]);
-    obj->SetNear(&cameraProps3[1]);
-    obj->SetFar(&cameraProps3[2]);
+    obj->SetFov(&snap->Camera.Fovh);
+    obj->SetNear(&snap->Camera.NearPlane);
+    obj->SetFar(&snap->Camera.FarPlane);
 }
 
 // Never becomes the active camera.

@@ -78,7 +78,7 @@ void ChangeClientLocation(BaseRoomID location);
 // Starts the music and ambience of a room.
 void ApplyClientLocationAudio(BaseRoomID locationID);
 // The next ApplyClientLocationAudio also starts sounds that do not loop.
-void SetClientLocationKeepAudio();
+void AllowClientLocationOneShotSounds();
 void LeaveClientLocationBase();
 void DrawClientLocation();
 UniverseBaseID GetClientLocationCurrentBase();

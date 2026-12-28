@@ -53,12 +53,9 @@
 
 namespace
 {
-    // Start the sounds of the next room even when they do not loop.
-    bool s_LocationKeepAudio = false;
+    // The next room also starts sounds that do not loop.
+    bool s_StartOneShotSounds = false;
 
-    // The bases with their rooms. The maps and other code keep pointers to the entries, so they are
-    // in lists. A room id is CreateID("%X_%s", BaseID, nickname).
-    //
     // What the client knows about a loaded base. Complete of each list is set when the server has
     // sent the whole list; LoadLocationBase waits for it.
     struct LocationBaseRuntime
@@ -93,6 +90,8 @@ namespace
         std::list<LocationRoomEntry> Rooms;
     };
 
+    // The bases with their rooms. The maps and other code keep pointers to the entries, so they are
+    // in lists. A room id is CreateID("%X_%s", BaseID, nickname).
     std::list<LocationBaseEntry> s_LocationBases;
     std::map<BaseRoomID, LocationRoomEntry*> s_LocationRooms;
     std::map<UniverseBaseID, LocationBaseEntry*> s_LocationBaseByID;
@@ -139,7 +138,7 @@ namespace
 
         unsigned musicID = room->Music.ID;
         unsigned ambientID = room->Ambient.ID;
-        if (!s_LocationKeepAudio)
+        if (!s_StartOneShotSounds)
         {
             if (!room->MusicLoop)
                 musicID = 0;
@@ -151,7 +150,7 @@ namespace
                                  MUSIC_FADE_DEFAULT);
         SetClientBackgroundAmbient(ambientID, room->AmbientLoop ? SOUND_KEY_LOOP : 0u,
                                    MUSIC_FADE_DEFAULT);
-        s_LocationKeepAudio = false;
+        s_StartOneShotSounds = false;
 
         // music_fade_time
         float fadeSeconds = 0.f;
@@ -171,9 +170,9 @@ void ApplyClientLocationAudio(BaseRoomID locationID)
     ApplyLocationAudio(locationID);
 }
 
-void SetClientLocationKeepAudio()
+void AllowClientLocationOneShotSounds()
 {
-    s_LocationKeepAudio = true;
+    s_StartOneShotSounds = true;
 }
 
 // Retail: 0x004393b0

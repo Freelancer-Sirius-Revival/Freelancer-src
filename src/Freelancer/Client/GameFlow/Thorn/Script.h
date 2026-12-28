@@ -160,8 +160,7 @@ struct GFScript
     void ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj);
     CThornComponent* SpawnMarker(ThornEntitySnap const* snap);
     CThornComponent* SpawnMonitor(ThornEntitySnap const* snap);
-    void ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
-                            float const* cameraProps3);
+    void ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj);
     CThornComponent* SpawnCamera(ThornEntitySnap const* snap);
     CThornComponent* SpawnCameraReference(ThornEntitySnap const* snap);
     CThornComponent* SpawnCompound(int index, ThornEntitySnap const* snap);

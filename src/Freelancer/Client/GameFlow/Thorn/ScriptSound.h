@@ -63,6 +63,8 @@ struct CThornSound : CThornComponent
     void SetUseScriptFade(bool value) { m_UseScriptFade = value; }
 
 private:
+    void StopOwnSound();
+
     std::string m_Template;          // without "VoiceProfile"
     std::string m_Speaker;           // the entity that speaks a voice line, empty for none
     bool m_Voice;

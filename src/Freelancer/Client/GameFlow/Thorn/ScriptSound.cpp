@@ -61,17 +61,17 @@ CThornSound::CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
 CThornSound::~CThornSound()
 {
     if (!m_Music && !m_Ambient)
+        StopOwnSound();
+    else if (m_Handle != nullptr)
+        m_Handle->Release();
+}
+
+void CThornSound::StopOwnSound()
+{
+    GetOwner()->RemoveSoundEvent(m_Handle);
+    if (m_Handle != nullptr)
     {
-        GetOwner()->RemoveSoundEvent(m_Handle);
-        if (m_Handle != nullptr)
-        {
-            m_Handle->Stop();
-            m_Handle->Release();
-            m_Handle = nullptr;
-        }
-    }
-    if ((m_Music || m_Ambient) && m_Handle != nullptr)
-    {
+        m_Handle->Stop();
         m_Handle->Release();
         m_Handle = nullptr;
     }
@@ -220,8 +220,7 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
         else
         {
             SoundPlayKey key = {};
-            bool const streamer = soundArch->IsStreamer();
-            key.Flags = MakeSoundKeyFlags(streamer, m_Spatial, loop);
+            key.Flags = MakeSoundKeyFlags(false, m_Spatial, loop);
             key.Offset = (unsigned)offset;
             PlayClientSoundArch(m_Arch, &key, &m_Handle, false);
         }
@@ -235,14 +234,7 @@ Genresult DACOM_API CThornSound::StopSound(ThornSoundEventDesc const*)
 {
     if (m_Music || m_Ambient)
         return GR_OK;
-
-    GetOwner()->RemoveSoundEvent(m_Handle);
-    if (m_Handle != nullptr)
-    {
-        m_Handle->Stop();
-        m_Handle->Release();
-        m_Handle = nullptr;
-    }
+    StopOwnSound();
     return GR_OK;
 }
 
