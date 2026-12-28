@@ -203,27 +203,21 @@ namespace
         writer.Line(IDS_SHIELD_DAMAGE_PER_SHOT, WholeText(energyTotal));
 
         // A guided projectile shows the range of its seeker and the speed at the end of its motor.
-        const float muzzleVelocity = gun->MuzzleVelocity;
-        const float simpleRange = mun->Lifetime * muzzleVelocity;
-
-        float firstRange = simpleRange;
-        float secondRange = muzzleVelocity;
-
+        float speed = gun->MuzzleVelocity;
+        float range = mun->Lifetime * speed;
         if (!mun->Motor.IsEmpty())
         {
-            Archetype::MotorData const* motor = Archetype::GetMotor((GameArchetypeID)mun->Motor.ID);
+            Archetype::MotorData const* const motor =
+                Archetype::GetMotor((GameArchetypeID)mun->Motor.ID);
             if (motor != nullptr && motor->Lifetime > 0.0f)
             {
-                const float guided = mun->SeekerRange
-                                     + (motor->Lifetime - motor->Delay) * motor->Accel
-                                     + muzzleVelocity;
-                firstRange = mun->SeekerRange;
-                secondRange = guided;
+                range = mun->SeekerRange;
+                speed += (motor->Lifetime - motor->Delay) * motor->Accel;
             }
         }
 
-        writer.Line(IDS_STAT_RANGE, WholeText(firstRange) + IDsText(IDS_UNIT_METERS));
-        writer.Line(IDS_PROJECTILE_SPEED, WholeText(secondRange) + IDsText(IDS_UNIT_METERS_PER_SECOND));
+        writer.Line(IDS_STAT_RANGE, WholeText(range) + IDsText(IDS_UNIT_METERS));
+        writer.Line(IDS_PROJECTILE_SPEED, WholeText(speed) + IDsText(IDS_UNIT_METERS_PER_SECOND));
 
         float refire = 0.0f;
         if (gun->RefireDelay > 0.0f)
