@@ -5,7 +5,6 @@
 #include "ReadFileInternal.h"
 
 #include <cstring>
-#include <new>
 
 // Helpers local to this file.
 namespace
@@ -32,7 +31,7 @@ CDosFileSystem::CDosFileSystem()
     m_RootPath[1] = '\0';
 }
 
-// Only the registered factory accepts a parent. An open folder resolves paths below itself.
+// An open folder resolves paths below itself.
 // Retail: 0x06b74470
 Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** instance)
 {
@@ -70,50 +69,50 @@ void CDosFileSystem::AdoptDirectoryRoot(const char* path)
     m_PathPrefix = SealDirectoryPathPrefix(m_RootPath, sizeof(m_RootPath));
 }
 
-// Opens a file or folder by path, or takes over the parent's file handle in Extra.
+// Opens a file or folder by path. A request with a parent is for a file that the UTF factory has
+// refused because it is no archive.
 Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc const* fsDesc, void** created)
 {
-    CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
-    *created = (child != nullptr) ? static_cast<IFileSystem*>(child) : nullptr;
-
     if (fsDesc->Parent != nullptr)
-    {
-        if (child == nullptr)
-            return GR_GENERIC;
-        child->AttachNestedChild(static_cast<IFileSystem*>(fsDesc->Parent));
-        child->SetFileHandle((HANDLE)(fsDesc->Extra));
-        child->SetFileInstance(1);
-        child->SetAccessFlags(fsDesc->Access);
-        child->SetRootFromPath(fsDesc->Path);
-        return GR_OK;
-    }
+        return GR_OPEN_FAILED;
 
     const DWORD attributes = GetFileAttributesA(fsDesc->Path);
-    if (attributes != INVALID_FILE_ATTRIBUTES)
+    if (attributes == INVALID_FILE_ATTRIBUTES)
     {
-        if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
-        {
-            child->SetAccessFlags(fsDesc->Access);
-            child->AdoptDirectoryRoot(fsDesc->Path);
-            return GR_OK;
-        }
-        if (child->OpenWin32File(fsDesc->Path, fsDesc))
-        {
-            child->SetRootFromPath(fsDesc->Path);
-            child->SetAccessFlags(fsDesc->Access);
-            child->SetFileInstance(1);
-            return GR_OK;
-        }
+        m_LastError = GetLastError();
+        return GR_OPEN_FAILED;
     }
 
-    delete child;
-    *created = nullptr;
-    m_LastError = GetLastError();
-    return GR_OPEN_FAILED;
+    if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+    {
+        CDosFileSystem* const child = new CDosFileSystem();
+        child->SetAccessFlags(fsDesc->Access);
+        child->AdoptDirectoryRoot(fsDesc->Path);
+        *created = static_cast<IFileSystem*>(child);
+        return GR_OK;
+    }
+    return OpenFileInstance(fsDesc->Path, fsDesc, created);
 }
 
-// Opens a folder, or a file when the descriptor asks for "DOS". Other files go back to DACOM, so
-// that the UTF factory is asked before the DOS one.
+// path is the full path of the file in fsDesc.
+Genresult CDosFileSystem::OpenFileInstance(const char* path, FileSystemDesc const* fsDesc, void** created)
+{
+    CDosFileSystem* const child = new CDosFileSystem();
+    if (!child->OpenWin32File(path, fsDesc))
+    {
+        m_LastError = GetLastError();
+        delete child;
+        return GR_OPEN_FAILED;
+    }
+    child->SetRootFromPath(fsDesc->Path);
+    child->SetAccessFlags(fsDesc->Access);
+    child->SetFileInstance(1);
+    *created = static_cast<IFileSystem*>(child);
+    return GR_OK;
+}
+
+// Opens a folder, or a file when the descriptor asks for "DOS". Other files go back to DACOM for
+// the UTF factory, with this folder as the parent.
 Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
 {
     char resolved[0x105];
@@ -126,31 +125,14 @@ Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
 
     if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
     {
-        CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
-        if (child == nullptr)
-            return GR_GENERIC;
+        CDosFileSystem* const child = new CDosFileSystem();
         child->AdoptDirectoryRoot(resolved);
         *created = static_cast<IFileSystem*>(child);
         return GR_OK;
     }
 
     if (fsDesc->Implementation != nullptr && std::strcmp(fsDesc->Implementation, "DOS") == 0)
-    {
-        CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
-        if (child == nullptr)
-            return GR_GENERIC;
-        if (!child->OpenWin32File(resolved, fsDesc))
-        {
-            delete child;
-            m_LastError = GetLastError();
-            return GR_OPEN_FAILED;
-        }
-        child->SetRootFromPath(fsDesc->Path);
-        child->SetAccessFlags(fsDesc->Access);
-        child->SetFileInstance(1);
-        *created = static_cast<IFileSystem*>(child);
-        return GR_OK;
-    }
+        return OpenFileInstance(resolved, fsDesc, created);
 
     fsDesc->Parent = static_cast<IFileSystem*>(this);
     const Genresult result = g_Dacom->CreateInstance(fsDesc, created);

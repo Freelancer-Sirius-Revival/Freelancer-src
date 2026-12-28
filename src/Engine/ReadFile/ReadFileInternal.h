@@ -436,6 +436,8 @@ private:
 
     Genresult CreateOnSingleton(FileSystemDesc const* fsDesc, void** created);
 
+    Genresult OpenFileInstance(const char* path, FileSystemDesc const* fsDesc, void** created);
+
     Genresult CreateRelative(FileSystemDesc* fsDesc, void** created);
 public:
 
