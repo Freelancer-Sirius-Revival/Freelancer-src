@@ -13,11 +13,13 @@
 #include "Render/PixelFormat.h"
 #include "Shading/Shading.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <new>
+#include <vector>
 
 // Types and helpers local to this file.
 namespace
@@ -149,8 +151,6 @@ namespace
         CBigImage()
             : m_Pipeline(nullptr)
             , m_TextureLibrary(nullptr)
-            , m_Handles(nullptr)
-            , m_Uvs(nullptr)
             , m_TileCount(0)
             , m_TilesX(0)
             , m_TilesY(0)
@@ -168,18 +168,11 @@ namespace
 
         ~CBigImage()
         {
-            if (m_Handles != nullptr)
+            for (RpTextureHandle* handle : m_Handles)
             {
-                long index = 0;
-                while (index < (long)m_TileCount)
-                {
-                    if (m_Handles[index] != nullptr)
-                        DestroyTexture(m_Pipeline, m_Handles[index]);
-                    ++index;
-                }
+                if (handle != nullptr)
+                    DestroyTexture(m_Pipeline, handle);
             }
-            delete[] m_Handles;
-            delete[] m_Uvs;
             ReleaseInterface(&m_TextureLibrary);
             ReleaseInterface(&m_Pipeline);
         }
@@ -220,23 +213,22 @@ namespace
 
             const long srcW = rect.right - rect.left;
             if (srcW == 0)
-                return 0;
+                return GR_OK;
             const long srcH = rect.bottom - rect.top;
             if (srcH == 0)
-                return 0;
+                return GR_OK;
 
             float destX = (float)dest->left;
             const float scaleX = (float)((double)(dest->right - dest->left) / (double)srcW);
             const float scaleY = (float)((double)(dest->bottom - dest->top) / (double)srcH);
 
-            long col = 0;
-            while (col < (long)m_TilesX)
+            for (unsigned long col = 0; col < m_TilesX; ++col)
             {
                 float destY = (float)dest->top;
-                const float* colUV = m_Uvs + col * UV_FLOATS_PER_TILE;
+                const float* colUV = m_Uvs.data() + col * UV_FLOATS_PER_TILE;
                 const float uSpan = colUV[2] - colUV[0];
                 unsigned long pixW = m_AbilityMaxWidth;
-                if (col == (long)m_TilesX - 1)
+                if (col == m_TilesX - 1)
                 {
                     const unsigned long rem = m_Width % m_AbilityMaxWidth;
                     if (rem != 0)
@@ -244,14 +236,13 @@ namespace
                 }
                 const float colW = (float)((double)pixW * (double)scaleX * (double)uSpan);
 
-                long row = 0;
-                while (row < (long)m_TilesY)
+                for (unsigned long row = 0; row < m_TilesY; ++row)
                 {
-                    const unsigned long index = m_TilesX * (unsigned long)row + (unsigned long)col;
-                    float* uv = m_Uvs + index * UV_FLOATS_PER_TILE;
+                    const unsigned long index = m_TilesX * row + col;
+                    float* uv = m_Uvs.data() + index * UV_FLOATS_PER_TILE;
                     const double vSpan = (double)(uv[5]) - (double)(uv[1]);
                     unsigned long pixH = m_AbilityMaxHeight;
-                    if (row == (long)m_TilesY - 1)
+                    if (row == m_TilesY - 1)
                     {
                         const unsigned long rem = m_Height % m_AbilityMaxHeight;
                         if (rem != 0)
@@ -274,12 +265,10 @@ namespace
                         }
                         destY = (float)((double)rowH + (double)destY);
                     }
-                    ++row;
                 }
                 destX = (float)((double)colW + (double)destX);
-                ++col;
             }
-            return (Genresult)(m_TilesX);
+            return GR_OK;
         }
 
         // Retail: 0x06f82650
@@ -287,15 +276,14 @@ namespace
         {
             *width = m_Width;
             *height = m_Height;
-            return (Genresult)(m_Height);
+            return GR_OK;
         }
 
         // Retail: 0x06f82670
         Genresult DACOM_API SetAlpha(float alpha) override
         {
-            const long value = FtolLow((double)alpha * 255.0);
-            m_Alpha = (unsigned char)(value & 0xFF);
-            return (Genresult)(value);
+            m_Alpha = (unsigned char)(FtolLow((double)alpha * 255.0) & 0xFF);
+            return GR_OK;
         }
 
         // Retail: 0x06f82690
@@ -310,7 +298,7 @@ namespace
             const unsigned long blue = (unsigned long)(FtolLow((double)(rgb[2]) * 255.0)) & 0xFF;
             packed = packed | blue;
             m_PackedRGB = packed;
-            return (Genresult)((intptr_t)(static_cast<IBigImage2*>(this)));
+            return GR_OK;
         }
 
         // Retail: 0x06f826f0
@@ -339,71 +327,24 @@ namespace
 
             const unsigned long tileW = m_AbilityMaxWidth;
             const unsigned long tileH = m_AbilityMaxHeight;
-            const long fullX = (long)(width / tileW);
-            const long fullY = (long)(height / tileH);
+            const unsigned long fullX = width / tileW;
+            const unsigned long fullY = height / tileH;
             const unsigned long bytesPerPixel = FormatBytes(format);
-            if (m_TileCount == 0)
-                return GR_OK;
-
             const unsigned char* base = static_cast<const unsigned char*>(pixels);
-            long index = 0;
-            long row = 0;
-            long col = 0;
-            while (row < fullY)
+            for (unsigned long row = 0; row < m_TilesY; ++row)
             {
-                col = 0;
-                while (col < fullX)
+                const unsigned long tileHeight = row < fullY ? tileH : height % tileH;
+                for (unsigned long col = 0; col < m_TilesX; ++col)
                 {
+                    const unsigned long tileWidth = col < fullX ? tileW : width % tileW;
                     const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
-                    if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, tileH, pitch, format,
-                                            tilePixels) != GR_OK)
+                    if (SetTextureLevelData(m_Pipeline, m_Handles[m_TilesX * row + col], tileWidth, tileHeight,
+                                            pitch, format, tilePixels) != GR_OK)
                     {
                         DumpSetLevelNotice(__LINE__);
                         return GR_GENERIC;
                     }
-                    ++index;
-                    ++col;
                 }
-                const unsigned long remX = width % tileW;
-                if (remX != 0)
-                {
-                    const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
-                    if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, tileH, pitch, format,
-                                            tilePixels) != GR_OK)
-                    {
-                        DumpSetLevelNotice(__LINE__);
-                        return GR_GENERIC;
-                    }
-                    ++index;
-                }
-                ++row;
-            }
-
-            const unsigned long remY = height % tileH;
-            if (remY == 0)
-                return GR_OK;
-            col = 0;
-            while (col < fullX)
-            {
-                const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
-                if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileW, remY, pitch, format,
-                                        tilePixels) != GR_OK)
-                {
-                    DumpSetLevelNotice(__LINE__);
-                    return GR_GENERIC;
-                }
-                ++index;
-                ++col;
-            }
-            const unsigned long remX = width % tileW;
-            if (remX == 0)
-                return GR_OK;
-            const unsigned char* tilePixels = base + tileW * bytesPerPixel * col + tileH * row * pitch;
-            if (SetTextureLevelData(m_Pipeline, m_Handles[index], remX, remY, pitch, format,
-                                    tilePixels) != GR_OK)
-            {
-                DumpSetLevelNotice(__LINE__);
-                return GR_GENERIC;
             }
             return GR_OK;
         }
@@ -435,9 +376,9 @@ namespace
 
             int uploaded;
             if (desc->ImageSource != nullptr)
-                uploaded = LoadFromImageSource(desc->ImageSource, desc->SrcFormat);
+                uploaded = LoadFromImageSource(desc->ImageSource, desc->TextureFormat);
             else
-                uploaded = CreateTiles(desc->SrcFormat, desc->DstFormat, desc->Pixels, desc->Width,
+                uploaded = CreateTiles(desc->TextureFormat, desc->PixelFormat, desc->Pixels, desc->Width,
                                         desc->Height, desc->Pitch);
             if (uploaded != 0)
                 result = GR_OK;
@@ -445,9 +386,9 @@ namespace
         }
 
     private:
-        // Reads the pixels in the requested format or, when the source cannot give that, in its
+        // Reads the pixels in the format of the texture or, when the source cannot give that, in its
         // own.
-        int LoadFromImageSource(IBigImageSource* imageSource, unsigned long const* srcFormat)
+        int LoadFromImageSource(IBigImageSource* imageSource, unsigned long const* textureFormat)
         {
             unsigned long sourceFormat = (unsigned long)(PixelFormatFromD3D(D3DFMT_UNKNOWN));
             if (imageSource->GetFormat(&sourceFormat) != GR_OK)
@@ -458,30 +399,18 @@ namespace
             if (imageSource->GetSize(&width, &height) != GR_OK)
                 return 0;
 
-            const unsigned long requestedBytesPerPixel = FormatBytes(srcFormat);
-            const unsigned long nativeBytesPerPixel = FormatBytes(&sourceFormat);
-
-            void* buffer = std::malloc(requestedBytesPerPixel * width * height);
-            unsigned long copiedFormat = *srcFormat;
-            int result = 0;
-            if (imageSource->CopyPixels(copiedFormat, buffer, requestedBytesPerPixel * width, 0) == GR_OK)
+            const unsigned long* pixelFormat = textureFormat;
+            unsigned long pitch = FormatBytes(pixelFormat) * width;
+            std::vector<unsigned char> buffer(pitch * height);
+            if (imageSource->CopyPixels(*pixelFormat, buffer.data(), pitch, 0) != GR_OK)
             {
-                result = CreateTiles(srcFormat, srcFormat, buffer, width, height, requestedBytesPerPixel * width);
-            }
-            else
-            {
-                std::free(buffer);
-                buffer = std::malloc(nativeBytesPerPixel * width * height);
-                copiedFormat = sourceFormat;
-                if (imageSource->CopyPixels(copiedFormat, buffer, nativeBytesPerPixel * width, 0) != GR_OK)
-                {
-                    std::free(buffer);
+                pixelFormat = &sourceFormat;
+                pitch = FormatBytes(pixelFormat) * width;
+                buffer.assign(pitch * height, 0);
+                if (imageSource->CopyPixels(*pixelFormat, buffer.data(), pitch, 0) != GR_OK)
                     return 0;
-                }
-                result = CreateTiles(srcFormat, &sourceFormat, buffer, width, height, nativeBytesPerPixel * width);
             }
-            std::free(buffer);
-            return result;
+            return CreateTiles(textureFormat, pixelFormat, buffer.data(), width, height, pitch);
         }
 
         // The texture size for a tile. A partial edge is padded to a power of two. A device that
@@ -506,13 +435,12 @@ namespace
                 outHeight = outWidth;
         }
 
-        // Creates the tiles in row order: textures in the format srcFormat, from pixels in
-        // dstFormat.
+        // Creates the tiles in row order.
         // Retail: 0x06f81180
-        int CreateTiles(unsigned long const* srcFormat, unsigned long const* dstFormat, const void* pixels,
+        int CreateTiles(unsigned long const* textureFormat, unsigned long const* pixelFormat, const void* pixels,
                         unsigned long width, unsigned long height, unsigned long pitch)
         {
-            if (m_TextureLibrary->PickGPUFormat(srcFormat, &m_FormatID) < 0)
+            if (m_TextureLibrary->PickGPUFormat(textureFormat, &m_FormatID) < 0)
                 return 0;
 
             const unsigned long tileW = m_AbilityMaxWidth;
@@ -526,12 +454,12 @@ namespace
             const unsigned long countY = fullY + ((remY != 0) ? 1u : 0u);
             m_TileCount = countY * countX;
             m_Height = height;
-            const unsigned long bytesPerPixel = FormatBytes(dstFormat);
+            const unsigned long bytesPerPixel = FormatBytes(pixelFormat);
             if (m_TileCount == 0)
                 return 1;
 
-            m_Uvs = new float[m_TileCount * UV_FLOATS_PER_TILE];
-            m_Handles = new RpTextureHandle*[m_TileCount]();
+            m_Uvs.assign(m_TileCount * UV_FLOATS_PER_TILE, 0.0f);
+            m_Handles.assign(m_TileCount, nullptr);
 
             const unsigned char* base = static_cast<const unsigned char*>(pixels);
             unsigned long index = 0;
@@ -551,7 +479,7 @@ namespace
                         DumpAllocateFail(__LINE__, width, height);
                         return 0;
                     }
-                    if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileWidth, tileHeight, pitch, dstFormat,
+                    if (SetTextureLevelData(m_Pipeline, m_Handles[index], tileWidth, tileHeight, pitch, pixelFormat,
                                             tilePixels) != GR_OK)
                     {
                         DumpSetLevelWarning(__LINE__);
@@ -572,8 +500,7 @@ namespace
         // values, since Draw takes the width of a column from its first row.
         void RebuildUV(const RECT* src)
         {
-            unsigned long col = 0;
-            while (col < m_TilesX)
+            for (unsigned long col = 0; col < m_TilesX; ++col)
             {
                 unsigned long spanW = m_AbilityMaxWidth;
                 const unsigned long leftTile = (unsigned long)src->left / spanW;
@@ -582,20 +509,11 @@ namespace
                 const unsigned long rightRem = (unsigned long)src->right % spanW;
                 if (leftTile > col || rightTile < col)
                 {
-                    unsigned long rowClear = 0;
-                    while (rowClear < m_TilesY)
+                    for (unsigned long row = 0; row < m_TilesY; ++row)
                     {
-                        int corner = 0;
-                        while (corner < UV_CORNERS_PER_TILE)
-                        {
-                            float* uv = m_Uvs + (m_TilesX * rowClear + col) * UV_FLOATS_PER_TILE + corner * 2;
-                            uv[0] = 0.0f;
-                            uv[1] = 0.0f;
-                            ++corner;
-                        }
-                        ++rowClear;
+                        float* uv = m_Uvs.data() + (m_TilesX * row + col) * UV_FLOATS_PER_TILE;
+                        std::fill_n(uv, UV_FLOATS_PER_TILE, 0.0f);
                     }
-                    ++col;
                     continue;
                 }
 
@@ -612,10 +530,9 @@ namespace
                                       ? (double)rightRem / (double)((long)spanW)
                                       : 1.0;
 
-                unsigned long row = 0;
-                while (row < m_TilesY)
+                for (unsigned long row = 0; row < m_TilesY; ++row)
                 {
-                    float* uv = m_Uvs + (m_TilesX * row + col) * UV_FLOATS_PER_TILE;
+                    float* uv = m_Uvs.data() + (m_TilesX * row + col) * UV_FLOATS_PER_TILE;
                     unsigned long spanH = m_AbilityMaxHeight;
                     const unsigned long topTile = (unsigned long)src->top / spanH;
                     const unsigned long topRem = (unsigned long)src->top % spanH;
@@ -655,16 +572,14 @@ namespace
                         uv[6] = (float)u1;
                         uv[7] = (float)v1;
                     }
-                    ++row;
                 }
-                ++col;
             }
         }
 
         IRenderPipeline* m_Pipeline;
         ITextureLibrary2* m_TextureLibrary;
-        RpTextureHandle** m_Handles;
-        float* m_Uvs;
+        std::vector<RpTextureHandle*> m_Handles;
+        std::vector<float> m_Uvs;
         unsigned long m_TileCount;
         unsigned long m_TilesX;
         unsigned long m_TilesY;
