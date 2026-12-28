@@ -95,7 +95,7 @@ For a moon, planet or sun without a star sphere, [[EnqueueObject]] subtracts the
 
 1. [[StarSphereDraw]]: the star sphere, unless the camera is fully inside a nebula. [[CFLAppearance::DrawStarsphere]] applies the camera rotation and no translation, so the star sphere stays centred on the camera. [[CBackdropMaterial::Submit]] turns depth test and depth writes off.
 2. [[DrainBucket2Special]]: bucket 2 at the distant far plane, with depth test and depth writes off for each object. Distant planets add colour and leave no depth value.
-3. [[DrainMeshAndAsteroids]]: the ordinary far plane with depth test and depth writes on. Outside a nebula it draws the fog shell of the controlling nebula, bucket 1, the nebula exterior, bucket 0, the cloud panels of planet rings, asteroid fields and bucket 3. Inside or partly inside a nebula it draws buckets 0 and 3, the fog overlay, the sun billboards, bucket 1, asteroid fields, bucket 4 and the cloud panels.
+3. [[DrainMeshAndAsteroids]]: the ordinary far plane with depth test and depth writes on. Outside a nebula it draws the fog shell of the controlling nebula, bucket 1, the nebula exterior, bucket 0, the cloud panels of planet rings, asteroid fields and bucket 3. Inside a nebula it draws buckets 0 and 3, the fog overlay, the sun billboards, bucket 1, the shell of the exclusion zone, asteroid fields, bucket 4 and the cloud panels. Partly inside, the fog shell comes before the overlay and the nebula exterior after the sun billboards.
 4. [[SpaceEffectsDrawFrame]]: particles and screen effects. Inside a nebula the fog colour is black for these draws.
 5. [[CGameCamera::ScaleEnvironmentEffects]]: sun spikes, corona and lens flare.
 

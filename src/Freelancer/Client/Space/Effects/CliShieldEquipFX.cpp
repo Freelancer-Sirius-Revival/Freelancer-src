@@ -80,10 +80,7 @@ CCliShieldEquipFX::CCliShieldEquipFX(CEquip* equip, CClientGameobj* host)
 // Retail: 0x0052e2e0
 CCliShieldEquipFX::~CCliShieldEquipFX()
 {
-    if (m_CollapseSound != nullptr)
-        m_CollapseSound->Release();
-    if (m_RebuiltSound != nullptr)
-        m_RebuiltSound->Release();
+    CCliShieldEquipFX::ReleaseSounds();
 }
 
 void CCliShieldEquipFX::LoadSounds()
@@ -119,9 +116,15 @@ void CCliShieldEquipFX::ReloadSounds()
 void CCliShieldEquipFX::ReleaseSounds()
 {
     if (m_CollapseSound != nullptr)
+    {
         m_CollapseSound->Release();
+        m_CollapseSound = nullptr;
+    }
     if (m_RebuiltSound != nullptr)
+    {
         m_RebuiltSound->Release();
+        m_RebuiltSound = nullptr;
+    }
 }
 
 // The host gets SHIELD_ONLINE_STATE_CHANGED as well.
@@ -168,10 +171,10 @@ void CCliShieldEquipFX::Notify(Event code, void* param)
         Archetype::ICliObj const* const comp = CliShieldGenCompanion(m_Equip);
         if (comp != nullptr)
         {
-            IDString const* const particle =
-                &static_cast<Archetype::CCliShieldGeneratorArchetype const*>(comp)->GetCollapseParticle();
+            IDString const& particle =
+                static_cast<Archetype::CCliShieldGeneratorArchetype const*>(comp)->GetCollapseParticle();
             Vector const velocity = m_Equip->GetOwner()->GetVelocity();
-            CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(particle, frame, &velocity, nullptr);
+            CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(particle, *frame, velocity, nullptr);
         }
         if (m_CollapseSound != nullptr)
             CliShieldPlayAt(m_CollapseSound, frame->translation);
@@ -190,7 +193,7 @@ void CCliShieldEquipFX::Notify(Event code, void* param)
 // The effect depends on the closing speed and the mass of the other object.
 // Retail: 0x0052e760
 void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj const* other,
-                                       void const* /*otherSubObjID*/)
+                                       unsigned short /*otherSubObjID*/)
 {
     Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
     if (comp == nullptr)

@@ -2,29 +2,12 @@
 
 #pragma once
 
-#include <stddef.h>
+#include "EffectVertex.h"
+
 #include <vector>
 
 struct ICamera;
 struct TexShape;
-
-// The format D3DFVF_XYZ
-// D3DFVF_DIFFUSE
-// D3DFVF_TEX1.
-struct EffectVertex
-{
-    float x;
-    float y;
-    float z;
-    unsigned char b;      // b, g, r, a: the byte order of a D3DCOLOR
-    unsigned char g;
-    unsigned char r;
-    unsigned char a;
-    float u;
-    float v;
-};
-
-static_assert(sizeof(EffectVertex) == 0x18, "Effect vertex stride 0x18");
 
 struct EffectVertexBatch
 {
@@ -35,10 +18,7 @@ private:
     bool m_CloseLoop;              // DrawPrimitive ends at the first vertex again
     bool m_StripMode;
     unsigned m_StripCounter;
-    unsigned char m_ColorR;
-    unsigned char m_ColorG;
-    unsigned char m_ColorB;
-    unsigned char m_ColorA;
+    unsigned m_Color;               // D3DCOLOR
     float m_U;
     float m_V;
 

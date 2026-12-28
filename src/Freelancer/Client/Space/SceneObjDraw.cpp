@@ -294,7 +294,7 @@ void CGameCamera::SelectFieldControllers()
             continue;
         }
 
-        const float enclose = field->ZoneExteriorFactor(camera->GetPosition());
+        const float enclose = field->GetInsideFactor(*camera->GetPosition());
 
         if (enclose >= 1.0f)
         {
@@ -540,12 +540,7 @@ void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera
             }
         }
 
-        // FogFactor returns the fog end for a position.
-        float const fogEnd = nebula->FogFactor(pos);
-        float const fogStart = nebula->GetFogStart();
-        ColorRGB fogColor;
-        float const* const fogRGB = nebula->CopyFogRGB(&fogColor.r);
-        FogApplyColorAndRange(fogRGB, fogStart, fogEnd);
+        FogApplyColorAndRange(&nebula->GetFogColor().r, nebula->GetFogStart(), nebula->GetFogEndAt(*pos));
     }
 
     EngineLightSetAmbientRGBBytes(ambient);
@@ -709,7 +704,7 @@ namespace
             CEffectBase* const effect = node->Owner;
             node = next;
 
-            if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
+            if (effect->Ended)
             {
                 effect->UnlinkFromTypeListAndRelease();
                 continue;
@@ -726,7 +721,7 @@ namespace
             {
                 effect->LinkToTypeList();
                 effect->FreezeToWorld();
-                effect->EffectFlags |= (unsigned)EFFECT_FLAG_DEACTIVATED;
+                effect->Ended = true;
             }
             else
             {
@@ -738,7 +733,7 @@ namespace
                 }
             }
 
-            if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+            if (!effect->Ended)
             {
                 if (effect->IsAlive())
                     continue;
@@ -1169,9 +1164,7 @@ namespace
     // Without celestial bodies when the option PLANETS is off.
     void EnqueueLargeSolars(CSpaceCamera* cam)
     {
-        size_t it = 0;
-        for (CClientGameobj* go = ClientObjDB_LargeSolarFirst(&it); go != nullptr;
-             go = ClientObjDB_LargeSolarNext(&it))
+        for (CClientGameobj* const go : ClientObjDB_LargeSolars())
         {
             if (GetGameOption(GAME_OPT_PLANETS) == 0)
             {
@@ -1214,7 +1207,7 @@ namespace
             if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
             {
                 ColorRGB rgb = {0.0f, 0.0f, 0.0f};
-                const float fogEnd = s_FieldController->FogFactor(AsCamera(cam)->GetPosition());
+                const float fogEnd = s_FieldController->GetFogEndAt(*AsCamera(cam)->GetPosition());
                 const float fogStart = s_FieldController->GetFogStart();
                 FogApplyColorAndRange(&rgb.r, fogStart, fogEnd);
             }
@@ -1262,8 +1255,7 @@ void CGameCamera::UpdateClearColor()
     unsigned char clearColor[3] = {spaceColor[0], spaceColor[1], spaceColor[2]};
     if (s_FieldController != nullptr && s_FieldController->GetInsideFade() >= 1.0f)
     {
-        ColorRGB fog;
-        s_FieldController->FillFogRGB(&fog);
+        ColorRGB const fog = s_FieldController->UpdateFogColor();
         clearColor[0] = (unsigned char)(long)(fog.r * 255.0f);
         clearColor[1] = (unsigned char)(long)(fog.g * 255.0f);
         clearColor[2] = (unsigned char)(long)(fog.b * 255.0f);
@@ -1313,7 +1305,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*unused*/)
     }
     else
     {
-        farValue = s_FieldController->FogFarClamp(s_SpaceDrawFar);
+        farValue = s_FieldController->GetFogDrawDistance();
         if (s_ClampFieldFarPlane && farValue > s_SpaceDrawFar)
             farValue = s_SpaceDrawFar;
     }
@@ -1381,7 +1373,7 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
         return;
 
     for (CStarSphere* const star : GetStarSphereList())
-        star->Draw(this, 1.0f, s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE);
+        star->Draw(this, s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE);
 }
 
 // Draws the flares after the cockpit.
@@ -1397,7 +1389,7 @@ void CSpaceCamera::EnvFXEndCockpitPass()
 
     for (CStarSphere* const star : GetStarSphereList())
     {
-        star->DrawFlare(this, 1.0f);
+        star->DrawFlare(this);
     }
 }
 

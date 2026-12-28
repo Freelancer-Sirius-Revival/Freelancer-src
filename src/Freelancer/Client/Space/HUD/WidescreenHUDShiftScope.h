@@ -10,8 +10,9 @@
 // To the right: CHUD_Status, the NeuroNet buttons and the "Version" text of the main menu and the
 // server list. To the left: CHUDTarget, CHUD_ContactList, CHUD_Receiver, CNNArrivalText, the
 // column of the main menu, CMsgWin except beside the trade window, and CNNRolloverControl except
-// in the menus. The captions of the flight modes, the loot button and "ScaledBackground" stay in
-// the middle. A tool tip takes the shift of its control.
+// in the menus. The icon of the mission log moves to the right on its way from the middle to its
+// button. The captions of the flight modes, the loot button and "ScaledBackground" stay in the
+// middle. A tool tip takes the shift of its control.
 //
 // Each control sets the shift for itself, so this also works for owners that draw their children
 // themselves.

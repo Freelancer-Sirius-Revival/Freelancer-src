@@ -1919,16 +1919,6 @@ namespace Archetype
         return static_cast<CCliObjArchetype*>(companion)->PreloadMaterials(!deferApply);
     }
 
-    void CliTradeLaneAddEffectRef(ICliObj* companion)
-    {
-        static_cast<CCliTradeLaneArchetype*>(companion)->AddEffectRef();
-    }
-
-    int CliTradeLaneReleaseEffectRef(ICliObj* companion)
-    {
-        return static_cast<CCliTradeLaneArchetype*>(companion)->ReleaseEffectRef();
-    }
-
     EffectArch* CliObjPickSurfaceHitEffect(ICliObj* companion, float damage)
     {
         return static_cast<CCliObjArchetype*>(companion)->PickSurfaceHitEffect(damage);

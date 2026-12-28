@@ -1,25 +1,21 @@
 // An effect with its sound and light (EffectCompanion), and the list of them that a game object
 // keeps.
 //
-// Retail: freelancer.exe, no single file (the list functions follow Effect.cpp's beam effect,
-// Init and StopAndClear lie among tradelane.cpp's functions, the list destructors and Erase
-// among Gameobj.cpp's; the file of EffectCompanion::Clear is not known).
+// Retail: freelancer.exe, no single file.
 
 #include "EffectCompanion.h"
 
 #include "EffectBase.h"
-#include "EffectTypes.h"
 #include "ParticleEffect.h"
 #include "Space/Objects/GameObj.h"
 #include "Common/Graphics/GameLight.h"
-#include "Common/Graphics/EffectArch.h"
 #include "Common/Hierarchy.h"
 #include "SoundManager/SoundManager.h"
 
 // Retail: 0x004fd480
 GameobjEffectList::Entry::Entry(EffectCompanion const& source)
 {
-    Companion.Init(source.EffectArchetype, source.Effect, source.Sound, source.Light);
+    Companion.Init(source.Effect, source.Sound, source.Light);
 }
 
 // Retail: 0x004fcea0
@@ -58,24 +54,18 @@ void GameobjEffectList::Sweep()
 
         if (it->Companion.Effect != nullptr)
         {
-            it->Companion.Effect->EffectFlags |= EFFECT_FLAG_LIVE;
+            it->Companion.Effect->KeepAlive = true;
             it->Companion.Effect->LinkToTypeList();
         }
         ++it;
     }
 }
 
-// effectType: only effects of this type end, the others are released and run on. All of them leave
-// the list.
 // Retail: 0x004fd0d0
-void GameobjEffectList::Clear(EffectType effectType)
+void GameobjEffectList::Clear()
 {
     for (Entry& entry : m_Entries)
-    {
-        EffectArch const* const arch = entry.Companion.EffectArchetype;
-        if (effectType == EFT_NONE || (arch != nullptr && arch->EffectType == effectType))
-            entry.Companion.StopAndClear();
-    }
+        entry.Companion.StopAndClear();
     m_Entries.clear();
 }
 
@@ -132,16 +122,13 @@ void EffectCompanion::Clear()
         Light->Release();
         Light = nullptr;
     }
-    EffectArchetype = nullptr;
 }
 
 // Retail: 0x005154a0
-void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound,
-                           CGameLight* newLight)
+void EffectCompanion::Init(CEffectBase* particle, ISoundSource* newSound, CGameLight* newLight)
 {
     Clear();
     Sound = newSound;
-    EffectArchetype = arch;
     Effect = particle;
     Light = newLight;
     if (particle != nullptr)
@@ -155,7 +142,7 @@ void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource
 // Retail: 0x00503330
 bool EffectCompanion::IsAlive() const
 {
-    if (Effect != nullptr && (Effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+    if (Effect != nullptr && !Effect->Ended)
         return true;
     if (Sound != nullptr && Sound->IsActive())
         return true;
@@ -168,8 +155,7 @@ void EffectCompanion::Stop()
         Effect->Kill();
     if (Sound != nullptr)
     {
-        Transform identity;
-        TransformSetIdentity(identity);
+        Transform const identity = IdentityTransform();
         Sound->SetPose(INVALID_INSTANCE_INDEX, &identity);
         Sound->Stop();
     }
@@ -190,5 +176,5 @@ void EffectCompanion::StopAndClear()
 // Retail: 0x005393e0
 GameobjEffectList::~GameobjEffectList()
 {
-    Clear(EFT_NONE);
+    Clear();
 }

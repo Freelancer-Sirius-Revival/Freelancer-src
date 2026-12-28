@@ -4,7 +4,6 @@
 // Retail: freelancer.exe, Client\space\Gamecam.cpp.
 
 #include "GameCam.h"
-#include "Decomp/BitCast.h"
 #include "Common/Geometry.h"
 
 #include "Core/Player.h"
@@ -57,11 +56,6 @@ const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;
 
 namespace
 {
-    // A change of the summed keys longer than this restarts the ramp; a sum shorter than the root
-    // of STEER_IDLE_LENGTH_SQUARED is no steering.
-    constexpr double STEER_CHANGE_RESET_LENGTH = 0.5;
-    constexpr double STEER_IDLE_LENGTH_SQUARED = 0.01;
-
     constexpr int KEY_STATE_DOWN = 0x8000;
 
     // Steering towards the target with Shift held: scale = SHIFT_STEER_GAIN * (1 - dot^exponent),
@@ -286,15 +280,11 @@ void CGameCamera::ApplyViewport(int const* viewRect4)
 // Retail: 0x0051cbb0
 void CHUDCamera::Attach(IObjRW const* object)
 {
-    BaseWatcher& watched = this->m_Watched;
-    CWatchable const* const target =
-        (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
-    if (target != watched.Target())
-        watched.Set(target);
+    m_Watched.Set(object);
 
     // The HUD shows the object only when it is a ship.
     IObjRW* hudTarget = nullptr;
-    IObjRW* const held = WatchedObject(watched);
+    IObjRW* const held = WatchedObject(m_Watched);
     if (held != nullptr && static_cast<CClientGameobj*>(held)->GetManagerKind() == ClientGameobjKind::SHIP)
         hudTarget = held;
     HUDElementListSetTarget(hudTarget);
@@ -409,14 +399,11 @@ bool CHUDCamera::OnEvent(unsigned msgID)
 
     // Null before the camera is attached to the player's ship and after that ship is removed; the
     // command is then not sent.
-    CClientGameobj* ship = nullptr;
     CClientGameobj* const object = static_cast<CClientGameobj*>(WatchedObject(m_Watched));
-    if (object != nullptr && object->GetManagerKind() == ClientGameobjKind::SHIP)
-        ship = object;
-    if (ship == nullptr)
+    if (object == nullptr || object->GetManagerKind() != ClientGameobjKind::SHIP)
         return false;
 
-    static_cast<CClientEquippedObj*>(ship)->ShipHandleEquipUpdate(&record);
+    static_cast<CClientShipGameobj*>(object)->HandleEquipMsg(&record);
     return true;
 }
 
@@ -757,7 +744,8 @@ namespace
     }
 
     // Sums the held steering keys, scales them by the ramp, or by the angle to the target with
-    // Shift held, and sends the result when it has changed. object is the ship.
+    // Shift held, and sends the result when it has changed. object is the ship, null when
+    // it is gone.
     void UpdateKeySteering(IObjRW const* object, float deltaSeconds)
     {
         static Vector s_PreviousSteer = {0.0f, 0.0f, 0.0f};
@@ -768,46 +756,18 @@ namespace
         steer.y = s_HUDKeySteerNegY + s_HUDKeySteerPosY;
         steer.z = s_HUDKeySteerNegZ + s_HUDKeySteerPosZ;
 
-        // A change of the keys restarts the ramp.
-        {
-            Vector const delta = steer - s_PreviousSteer;
-            const double lenSq = (double)delta.z * delta.z +
-                                 (double)delta.y * delta.y +
-                                 (double)delta.x * delta.x;
-            const float lenSqF = (float)lenSq;
-            int bits = BitCast<int>(lenSqF);
-            bits = FAST_INV_SQRT_SEED - (bits >> 1);
-            const float seed = BitCast<float>(bits);
-            const double length =
-                ((1.5 - (double)seed * seed * lenSq * 0.5) * seed) * lenSq;
-            if (length > STEER_CHANGE_RESET_LENGTH)
-                s_HUDSteerRamp = 0.0f;
-        }
-
+        // Each part is -1, 0 or 1. A change of the keys restarts the ramp, and without a key
+        // there is none.
+        Vector const change = steer - s_PreviousSteer;
         s_PreviousSteer = steer;
+        if (Dot(change, change) > 0.0f)
+            s_HUDSteerRamp = 0.0f;
+        if (Dot(steer, steer) > 0.0f)
+            s_HUDSteerRamp = std::min<float>(s_HUDSteerRamp + s_HUDSteerRampRate * deltaSeconds, 1.0f);
+        else
+            s_HUDSteerRamp = 0.0f;
 
-        steer.x = std::clamp(steer.x, -1.0f, 1.0f);
-        steer.y = std::clamp(steer.y, -1.0f, 1.0f);
-        steer.z = std::clamp(steer.z, -1.0f, 1.0f);
-
-        {
-            const double lenSq = (double)steer.y * steer.y +
-                                 (double)steer.x * steer.x +
-                                 (double)steer.z * steer.z;
-            if (lenSq < STEER_IDLE_LENGTH_SQUARED)
-            {
-                s_HUDSteerRamp = 0.0f;
-            }
-            else
-            {
-                const double ramp = (double)s_HUDSteerRampRate * deltaSeconds + s_HUDSteerRamp;
-                s_HUDSteerRamp = (float)ramp;
-                if (ramp > 1.0f)
-                    s_HUDSteerRamp = 1.0f;
-            }
-        }
-
-        if ((GetKeyState(VK_SHIFT) & KEY_STATE_DOWN) != 0)
+        if (object != nullptr && (GetKeyState(VK_SHIFT) & KEY_STATE_DOWN) != 0)
         {
             // Without the ramp.
             ScaleSteerTowardsTarget(object, steer);
@@ -1007,13 +967,7 @@ char const* CGameCamera::GetName() const
 // Retail: 0x0051b3c0
 void CGameCamera::Attach(IObjRW const* object)
 {
-    CWatchable const* const target =
-        (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
-
-    if (target == m_Watched.Target())
-        return;
-
-    m_Watched.Set(target);
+    m_Watched.Set(object);
 }
 
 bool CGameCamera::IsFinished() const

@@ -46,9 +46,9 @@ public:
     void UpdateDrawLighting(CSpaceCamera* camera) override;
     LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
     void ApplyDamageList(DamageList const& damage) override;
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj const* other, void const* otherSubObjID) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
+                               CClientGameobj const* other, unsigned short otherSubObjID) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                        CClientGameobj const* munition) override;
     void Explode(Vector const* pos) override;
     void UpdateNebula(float dt) override;
@@ -56,6 +56,7 @@ public:
     // and it is no longer the player's target.
     bool LightFuse(WorldObjectID sourceID, IDString const* fuseID, unsigned short subObjID, float atT,
                  float lifetime) override;
+    // Handles the equipment commands, USER_SET_TARGET and USER_FIRE_FORWARD.
     bool HandleEquipMsg(SpaceCommand const* command) override;
     // At most once per m_FireFailedCooldown.
     virtual void PlayFireFailedSound();
@@ -113,6 +114,8 @@ public:
     // False without a tractor. Only loot can be a target; without a target the tractor is
     // switched off.
     bool RequestTractor(IObjRW const* target);
+    // Fires all weapons straight ahead, as far as the lead point of the target.
+    void FireForward();
     // The answer to a request of this ship. The callback stays while its OnResult returns true.
     // An answer without a request is ignored.
     void RequestReturned(RequestEventType requestType, int response, int extra);

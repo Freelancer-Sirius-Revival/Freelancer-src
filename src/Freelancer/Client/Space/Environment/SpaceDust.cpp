@@ -101,7 +101,7 @@ namespace
     {
         effect->LocalXform = dustXform;
         effect->SetIntensity(intensity);
-        effect->EffectFlags |= EFFECT_FLAG_LIVE;
+        effect->KeepAlive = true;
         effect->LinkToTypeList();
     }
 
@@ -143,11 +143,7 @@ namespace
         if (name.Value != s_ZoneDust.Value)
         {
             s_ZoneDust.Value = name.Value;
-            if (s_FadingDustEffect != nullptr)
-            {
-                s_FadingDustEffect->Kill();
-                s_FadingDustEffect->Release();
-            }
+            ReleaseDustEffect(&s_FadingDustEffect);
             s_FadingDustEffect = s_ZoneDustEffect;
             s_FadingDustParticles = s_ZoneDustParticles;
             s_ZoneDustEffect = nullptr;
@@ -167,9 +163,7 @@ namespace
             }
             else
             {
-                s_FadingDustEffect->Kill();
-                s_FadingDustEffect->Release();
-                s_FadingDustEffect = nullptr;
+                ReleaseDustEffect(&s_FadingDustEffect);
             }
         }
 
@@ -205,12 +199,11 @@ void SpaceDustShutdown()
 // Retail: 0x0054beb0
 void SpaceDustUpdate(Universe::ISystem const* system, ICamera const* camera)
 {
-    if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) == 0 &&
-        (s_SystemDustEffect != nullptr || s_ZoneDustEffect != nullptr ||
-         s_FadingDustEffect != nullptr))
+    if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) == 0)
     {
         DropZoneDust();
         ReleaseDustEffect(&s_SystemDustEffect);
+        return;
     }
 
     Transform offset;

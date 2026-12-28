@@ -1328,6 +1328,15 @@ void SetTarget(const Step& step) {
     g_Server->SetTarget(g_Session.clientID, info);
 }
 
+// Asks for a place in formation behind the ship of a player.
+void JoinFormation(const Step& step) {
+    if (!g_Ship.active) {
+        Fail("the player is not in space");
+    }
+    const WorldObjectID leader = FindShipOf(Get(step, "player"), Timeout(step)).shipID;
+    g_Server->RequestEvent(REQUEST_EVENT_FORMATION, g_Ship.id, leader, NO_OBJECT_ID, false, g_Session.clientID);
+}
+
 // Asks the server to jettison cargo of the own ship.
 void Jettison(const Step& step) {
     if (!g_Ship.active) {
@@ -1631,6 +1640,7 @@ void RunStep(Program& program, const Step& step) {
         {"character_menu", CharacterMenu},     {"wait", Wait},
         {"jettison", Jettison},                {"trade_stop", TradeStop},       {"trade_item", TradeItem},
         {"enter_room", EnterRoom},             {"hail", Hail},                  {"launch_complete", LaunchComplete},
+        {"join_formation", JoinFormation},
         {"count_offers", CountOffers},         {"accept_foreign_offers", AcceptForeignOffers},
         {"collide", Collide},                  {"camera_scene", CameraScene},   {"add_item", AddItem},
         {"request_lists", RequestLists},

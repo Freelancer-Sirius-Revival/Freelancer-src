@@ -65,7 +65,7 @@ private:
     ColorRGB m_AmbientIncrease = {0.0f, 0.0f, 0.0f}; // ambient_increase of the field, 0 to 1
     std::vector<AsteroidBandParticle> m_Particles;
     float m_TextureAspect = 1.0f;       // texture_aspect * 1.15
-    float m_Height = 1000.0f;           // half the height once the ring is built
+    float m_Height = 1000.0f;           // metres
     int m_VertIncrease = 1;             // vert_increase, at least 1
     AsteroidBandCull m_CullMode = ASTEROID_BAND_CULL_NONE;
     float m_MaxAlpha = 1.0f;            // for an exclusion band how much of the near field is
@@ -75,13 +75,13 @@ public:
     int FirstPiece = 0;                 // the number of the first piece in the field
 private:
     std::vector<AsteroidBandPiece> m_Pieces;
-    float m_FadeDist[4] = {1500.0f, 2500.0f, 100000.0f, 130000.0f}; // fade; metres once the ring is built
+    float m_Fade[4] = {1500.0f, 2500.0f, 100000.0f, 130000.0f}; // fade, in heights
     bool m_OffsetPercent = false;       // the unit of m_Offset
     float m_Offset = 0.0f;
     bool m_Lit = false;                 // the colours of the particles are computed
     int m_UpdateCount = 0;
 
-    // The steps of BuildExclusionRings.
+    // The steps of BuildRing.
     void ComputeNormals();
     void BuildPieces();
 
@@ -97,7 +97,7 @@ public:
     AsteroidBand();
     void ParseINI(INIReader& reader, ShapeDB* shapes);
     // The particles and the pieces.
-    void BuildExclusionRings();
+    void BuildRing();
     // The colours of the particles from the lights near the zone.
     void BakeLighting();
     // The fade of the particles. The second call computes the lighting.

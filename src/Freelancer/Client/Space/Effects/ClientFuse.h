@@ -169,7 +169,6 @@ protected:
     virtual void CopyArchProperties(CClientImpulseAction const& other);
 
 private:
-    // Not copied by CopyArchProperties.
     CacheString m_Hardpoint;
     float m_Force;
     float m_Radius;          // metres

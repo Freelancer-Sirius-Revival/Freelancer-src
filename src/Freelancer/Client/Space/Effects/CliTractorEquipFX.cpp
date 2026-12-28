@@ -61,12 +61,8 @@ bool CCliTractorEquipFX::StartBeam()
     bool const ok = beam->Init(this);
     if (ok)
     {
-        EffectCompanion local = {nullptr, nullptr, beam, nullptr};
-        m_Host->InsertEffect(&local);
-
-        m_BeamCompanion.Clear();
-        m_BeamCompanion.Effect = beam;
-        beam->AddRef();
+        m_BeamCompanion.Init(beam, nullptr, nullptr);
+        m_Host->InsertEffect(&m_BeamCompanion);
     }
     beam->Release();
     return ok;
@@ -104,11 +100,8 @@ void CCliTractorEquipFX::Notify(Event code, void* param)
         StartBeam();
         if (m_OperatingEffect != nullptr)
         {
-            Transform identity;
-            TransformSetIdentity(identity);
-            long const index = m_Host->GetIndex();
-            CliCreateEffectOneShot(m_OperatingEffect, m_Host, (int)index, &identity,
-                                   &m_OperatingCompanion);
+            CLI_EFFECT_FACTORY_STANDARD.CreateEffect(m_OperatingEffect, m_Host, (int)m_Host->GetIndex(),
+                                                     IdentityTransform(), &m_OperatingCompanion);
         }
         break;
     case EQUIP_DEACTIVATING:

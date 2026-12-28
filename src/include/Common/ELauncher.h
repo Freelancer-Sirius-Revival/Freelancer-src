@@ -66,6 +66,8 @@ public:
         int EngineIndex;
         Matrix Orient;
         Vector Position;
+
+        Transform GetTransform() const { return {Orient, Position}; }
     };
 
     Barrel const* GetBarrelInfo(unsigned index) const;

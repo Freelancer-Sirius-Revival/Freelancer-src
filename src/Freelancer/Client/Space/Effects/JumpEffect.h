@@ -159,6 +159,11 @@ struct JumpShipEffect
     StarSystemID DestSystem = NO_SYSTEM_ID;    // of the player's ship
     Transform GateHardpointFrame;              // the hardpoint of the gate, in the world
     bool SkipFirstJumpInTick = false;
+
+private:
+    void AttachToShip(EffectCompanion& fx) const;
+    // Starts at the place of the ship and moves with it. False when the effect does not start.
+    bool StartAtShip(IDString const& effectID, EffectCompanion& outFX) const;
 };
 
 // The section [JumpShipEffect]. Without one: a default without effects, with a warning.

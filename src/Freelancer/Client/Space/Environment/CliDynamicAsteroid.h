@@ -45,17 +45,14 @@ private:
     ColorRGB m_TintedDiffuse = {1.0f, 1.0f, 1.0f};
     ColorRGB m_TintedAmbient = {1.0f, 1.0f, 1.0f};
     ColorRGB m_ColorShift = {1.0f, 1.0f, 1.0f};
-    float m_DetailScale = 1.0f;
-public:
-    float InvDetailScale = 1.0f;
+    float m_DetailScale = 1.0f;                   // the share of count that exists
 
-private:
     // From count and the detail.
     void AllocateSlots();
     void LoadMesh();
     // The steps of Update.
     void UpdateSpawnAllowed(Vector const& centre, Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr);
-    void PlaceInSlot(int index, Vector const& centre);
+    void PlaceInSlot(CCliDynamicAsteroidGameobj*& rock, Vector const& centre);
     void StartEffect(CCliDynamicAsteroidGameobj* go);
 
 public:
@@ -67,10 +64,11 @@ public:
     void SetZone(Universe::IZone* zone) { m_Zone = zone; }
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
     Vector const& GetCameraPos() const { return m_CameraPos; }
+    float GetDetailScale() const { return m_DetailScale; }
     void SetDetailScale(float detailScale) { m_DetailScale = detailScale; }
 
-    // The rocks must be released before (ReleaseSlots). invDetailScale enlarges the rocks.
-    void ResizeSlots(float detailScale, float invDetailScale);
+    // The rocks must be released before (ReleaseSlots).
+    void ResizeSlots(float detailScale);
 
     void ParseINI(INIReader& reader);
 

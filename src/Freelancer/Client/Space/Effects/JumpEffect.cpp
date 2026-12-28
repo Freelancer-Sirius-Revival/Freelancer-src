@@ -118,13 +118,10 @@ void JumpGateEffect::Update(float dt)
         ringFX.Created = true;
 
         // At the hardpoint of the ring.
-        Transform local;
-        MatrixSetIdentity(local.rotation);
-        local.translation = ringFX.Position;
-        int const index = (int)Solar->GetIndex();
-
         IDString const& effect = Desc->Rings[ring].Effect;
-        if (CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&effect, Solar, index, &local, &ringFX.FX))
+        if (CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effect, Solar, (int)Solar->GetIndex(),
+                                                           TranslationTransform(ringFX.Position),
+                                                           &ringFX.FX))
             continue;
 
         g_Fdump(FDUMP_WARNING,
@@ -381,8 +378,7 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj con
     if (FindHardpointPS(instance, arch->JumpOutHP.Value, hpHandle, info))
     {
         HardpointToWorld(instance, info);
-        GateHardpointFrame.rotation = info.Orient;
-        GateHardpointFrame.translation = info.Position;
+        GateHardpointFrame = info.GetTransform();
     }
     else
     {
@@ -445,29 +441,27 @@ float JumpShipEffect::ShakeAmplitude() const
     }
 }
 
-namespace
+// The effect moves with the ship from now on.
+void JumpShipEffect::AttachToShip(EffectCompanion& fx) const
 {
-    // Without a rotation.
-    Transform MakeLocalXform(float x, float y, float z)
-    {
-        Transform xform;
-        MatrixSetIdentity(xform.rotation);
-        xform.translation = {x, y, z};
-        return xform;
-    }
+    int const index = (int)Ship->GetIndex();
+    Transform const local = IdentityTransform();
+    if (fx.Effect != nullptr)
+        fx.Effect->Attach(Ship, index, &local);
+    if (fx.Sound != nullptr)
+        fx.Sound->SetPose(index, &local);
+    if (fx.Light != nullptr)
+        fx.Light->AttachLocalXform(index, &local);
+}
 
-    // The effect moves with the ship from now on.
-    void AttachCompanionToShip(OwnedEffectCompanion& fx, CClientShipGameobj const* ship, int index,
-                               Transform const& xform)
-    {
-        if (fx.Effect != nullptr)
-            fx.Effect->Attach(ship, index, &xform);
-        if (fx.Sound != nullptr)
-            fx.Sound->SetPose(index, &xform);
-        if (fx.Light != nullptr)
-            fx.Light->AttachLocalXform(index, &xform);
-    }
-} // namespace
+bool JumpShipEffect::StartAtShip(IDString const& effectID, EffectCompanion& outFX) const
+{
+    if (!CLI_EFFECT_FACTORY_JUMP.CreateWorldEffectFromID(effectID, TranslationTransform(Ship->GetPosition()),
+                                                         {0.0f, 0.0f, 0.0f}, &outFX))
+        return false;
+    AttachToShip(outFX);
+    return true;
+}
 
 // Retail: 0x00503ea0
 void JumpShipEffect::StartJumpOut()
@@ -478,14 +472,8 @@ void JumpShipEffect::StartJumpOut()
     Tunnel->SetState(GATE_TUNNEL_STATE_JUMP_OUT);
 
     // At the hardpoint of the gate.
-    Vector const velocity = {0.0f, 0.0f, 0.0f};
-    bool started = false;
-    if (!TunnelEffect.IsEmpty())
-    {
-        started = CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&TunnelEffect.ID),
-                       &GateHardpointFrame, &velocity, &TunnelFX);
-    }
-    if (!started)
+    if (!CLI_EFFECT_FACTORY_JUMP.CreateWorldEffectFromID(TunnelEffect, GateHardpointFrame,
+                                                         {0.0f, 0.0f, 0.0f}, &TunnelFX))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
               __FILE__, __LINE__, TunnelEffect.GetLogString());
@@ -501,30 +489,14 @@ void JumpShipEffect::EnterTunnel()
     if (Tunnel != nullptr)
         Tunnel->SetState(GATE_TUNNEL_STATE_IN_TUNNEL);
 
-    {
-        Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-        int const index = (int)Ship->GetIndex();
-        AttachCompanionToShip(TunnelFX, Ship, index, local);
-    }
-
-    Vector const& shipPos = Ship->GetPosition();
-    Transform const world = MakeLocalXform(shipPos.x, shipPos.y, shipPos.z);
-    Vector const velocity = {0.0f, 0.0f, 0.0f};
+    AttachToShip(TunnelFX);
 
     IDString const& jumpOutEffect = Desc->IDs[JUMP_EFFECT_OUT];
-    if (!jumpOutEffect.IsEmpty() &&
-        CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&jumpOutEffect.ID),
-                                                          &world, &velocity, &JumpOutFX))
+    if (!StartAtShip(jumpOutEffect, JumpOutFX))
     {
-        Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-        int const index = (int)Ship->GetIndex();
-        AttachCompanionToShip(JumpOutFX, Ship, index, local);
-        return;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
+              __FILE__, __LINE__, jumpOutEffect.GetLogString());
     }
-
-    // The text names the tunnel effect instead of the one that failed.
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump out effect (%s) did not create.",
-          __FILE__, __LINE__, TunnelEffect.GetLogString());
 }
 
 // Retail: 0x00504470
@@ -533,20 +505,8 @@ void JumpShipEffect::StartJumpIn()
     if (Tunnel != nullptr)
         Tunnel->SetState(GATE_TUNNEL_STATE_JUMP_IN);
 
-    Vector const& shipPos = Ship->GetPosition();
-    Transform const world = MakeLocalXform(shipPos.x, shipPos.y, shipPos.z);
-    Vector const velocity = {0.0f, 0.0f, 0.0f};
-
     IDString const& jumpInEffect = Desc->IDs[JUMP_EFFECT_IN];
-    if (!jumpInEffect.IsEmpty() &&
-        CLI_EFFECT_FACTORY_JUMP.CreateEffectWorldOneShotOn(FindEffectArch(&jumpInEffect.ID),
-                                                          &world, &velocity, &JumpInFX))
-    {
-        Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-        int const index = (int)Ship->GetIndex();
-        AttachCompanionToShip(JumpInFX, Ship, index, local);
-    }
-    else
+    if (!StartAtShip(jumpInEffect, JumpInFX))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: jump in effect (%s) did not create.",
               __FILE__, __LINE__, jumpInEffect.GetLogString());
@@ -568,21 +528,12 @@ void JumpShipEffect::FinishJump()
     if (doneEffect.IsEmpty())
         return;
 
-    Transform const local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-    int const index = (int)Ship->GetIndex();
-    if (CliCreateEffectOneShot(FindEffectArch(&doneEffect.ID), Ship, index, &local, &JumpDoneFX))
+    if (CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(doneEffect, Ship, (int)Ship->GetIndex(),
+                                                       IdentityTransform(), &JumpDoneFX))
         return;
 
-    if (player)
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: player jump done effect (%s) did not create.",
-              __FILE__, __LINE__, doneEffect.GetLogString());
-    }
-    else
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: non-player jump done effect (%s) did not create.",
-              __FILE__, __LINE__, doneEffect.GetLogString());
-    }
+    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s jump done effect (%s) did not create.",
+          __FILE__, __LINE__, player ? "player" : "non-player", doneEffect.GetLogString());
 }
 
 // Retail: 0x00503cd0

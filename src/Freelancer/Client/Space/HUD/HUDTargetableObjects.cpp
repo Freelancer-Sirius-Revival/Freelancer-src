@@ -214,18 +214,20 @@ namespace
     }
 } // namespace
 
-CClientGameobj* ParentSolarObject(CSolar const* solar)
+CClientGameobj* ParentSolarObject(CObject const* object)
 {
-    IDString const& parent = solar->GetParentNickname();
-    return parent.IsEmpty() ? nullptr : ClientObjDB_FindObject((WorldObjectID)parent.ID, ClientGameobjKind::SOLAR);
+    CSolar const* const solar = ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
+    if (solar == nullptr || solar->GetParentNickname().IsEmpty())
+        return nullptr;
+    return ClientObjDB_FindObject((WorldObjectID)solar->GetParentNickname().ID, ClientGameobjKind::SOLAR);
 }
 
 bool IsShipWithAffiliation(IObjRW const* object)
 {
-    CObject const* const shipObject = object->Cobject();
-    if (shipObject == nullptr || !IsObjectClass(shipObject, CObject::CLASS_SHIP))
+    CShip const* const ship = HUDShipOfObjRw(object);
+    if (ship == nullptr)
         return false;
-    int const vibe = (int)(static_cast<CEqObj const*>(shipObject)->GetVibe());
+    int const vibe = (int)ship->GetVibe();
     ReputationGroupID affiliation = NO_AFFILIATION;
     return Reputation::Vibe::GetAffiliation(vibe, affiliation, false) == VIBE_RESULT_OK;
 }
@@ -361,7 +363,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     : m_MissileBlinkTimer(MISSILE_BLINK_MIN_PERIOD)
     , m_MissileBlinkPeriod(MISSILE_BLINK_MIN_PERIOD)
     , m_TrailBlinkTimer(TRAIL_BLINK_PERIOD)
-    , m_TrailBlinkPeriod(TRAIL_BLINK_PERIOD)
     , m_RadiationBlinkTimer(RADIATION_BLINK_SECONDS)
     , m_LagTimer(LAG_CHECK_SECONDS)
     , m_NameCacheLootUnits(NAME_CACHE_NONE)
@@ -459,9 +460,7 @@ void CHUDTargetableObjects::SetTarget(IObjRW* target)
     if (objRW == nullptr)
         return;
 
-    CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
-    CShip const* const ship =
-        (base != nullptr) ? ObjectCast<CShip>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
+    CShip const* const ship = HUDShipOfObjRw(objRW);
     if (ship == nullptr)
         return;
     CEquip const* const equip = ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER);
@@ -763,18 +762,12 @@ void CHUDTargetableObjects::PickRayContact(IObjRW const* player)
         return;
 
     // A part of a station counts as the station.
-    if (IsObjectClass(rayTarget, CObject::CLASS_SOLAR))
+    CClientGameobj* const station = ParentSolarObject(rayTarget);
+    if (station != nullptr)
     {
-        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar*>(rayTarget));
-        if (parent != nullptr)
-        {
-            CObject* const parentObject = CObjectOfObjRW(parent);
-            if (parentObject == nullptr)
-                return;
-            if (!IsObjectClass(parentObject, CObject::CLASS_SOLAR))
-                return;
-            pick = static_cast<CSimple*>(parentObject);
-        }
+        pick = ObjectCast<CSolar>(CObjectOfObjRW(station), CObject::CLASS_SOLAR);
+        if (pick == nullptr)
+            return;
     }
 
     m_RayObject = pick;
@@ -838,11 +831,6 @@ namespace
             MouseSetCursor(friendly, false);
     }
 } // namespace
-
-bool NotBelow(double value, float limit)
-{
-    return value >= limit;
-}
 
 // Finds the contacts and draws all marks. Sets the cursor and the tool tip for the object under
 // the mouse.
@@ -914,7 +902,7 @@ void CHUDTargetableObjects::UpdateRadiationAlert()
 {
     double const radiationTimer = GetClientFrameTimeCapped() + m_RadiationBlinkTimer;
     m_RadiationBlinkTimer = (float)radiationTimer;
-    if (NotBelow(radiationTimer, RADIATION_BLINK_SECONDS))
+    if (radiationTimer >= RADIATION_BLINK_SECONDS)
     {
         m_RadiationBlinkTimer = (float)(radiationTimer - RADIATION_BLINK_SECONDS);
         m_RadiationBlinkOn = !m_RadiationBlinkOn;
@@ -965,14 +953,9 @@ IObjInspect const* CHUDTargetableObjects::FindCursorObject(IObjRW* player, Attit
     IObjRW const* contact = WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
     if (contact == nullptr)
         return nullptr;
-    CObject const* const contactObject = contact->Cobject();
-    if (contactObject != nullptr &&
-        IsObjectClass(contactObject, CObject::CLASS_SOLAR))
-    {
-        CClientGameobj const* const parent = ParentSolarObject(static_cast<CSolar const*>(contactObject));
-        if (parent != nullptr)
-            contact = parent;
-    }
+    CClientGameobj const* const station = ParentSolarObject(contact->Cobject());
+    if (station != nullptr)
+        contact = station;
     outAttitude = GetAttitudeClass(playerOrNull, contact);
     CObject const* const target = contact->Cobject();
     if (target != nullptr && IsFullyCloaked(target))
@@ -1009,24 +992,13 @@ void CHUDTargetableObjects::FeedToolTipUnderCursor(IObjRW const* player)
     // A part of a station counts as the station.
     IObjRW const* const contact =
         WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
-    CObject const* target = (contact != nullptr) ? contact->Cobject() : nullptr;
-    if (target == nullptr || !IsObjectClass(target, CObject::CLASS_SIMPLE))
-        return;
-    if (IsObjectClass(target, CObject::CLASS_SOLAR))
-    {
-        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(target));
-        if (parent != nullptr)
-        {
-            target = CObjectOfObjRW(parent);
-            if (target == nullptr || !IsObjectClass(target, CObject::CLASS_SOLAR))
-                return;
-        }
-    }
-    if (!IsFullyCloaked(target))
-    {
-        CSimple const* const simple = static_cast<CSimple const*>(target);
+    CObject const* target = CObjectOfObjRW(contact);
+    CClientGameobj const* const station = ParentSolarObject(target);
+    if (station != nullptr)
+        target = CObjectOfObjRW(station);
+    CSimple const* const simple = ObjectCast<CSimple>(target, CObject::CLASS_SIMPLE);
+    if (simple != nullptr && !IsFullyCloaked(simple))
         FeedObjectToolTip(&info, simple, (int)simple->GetID());
-    }
 }
 
 // Helpers local to this file.

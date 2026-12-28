@@ -28,6 +28,9 @@ inline constexpr unsigned long RS_UNLIT_ADD_ALPHA[] = {
 inline constexpr unsigned long RS_UNLIT_MULTIPLY[] = {
     D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
     D3DRS_SRCBLEND, D3DBLEND_DESTCOLOR, D3DRS_DESTBLEND, D3DBLEND_ZERO, 0};
+// The colour of a vertex takes the place of the diffuse colour of the material.
+inline constexpr unsigned long RS_VERTEX_COLOR[] = {
+    D3DRS_COLORVERTEX, TRUE, D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1, 0};
 inline constexpr unsigned long RS_NO_VERTEX_COLOR[] = {D3DRS_COLORVERTEX, FALSE, 0};
 
 inline constexpr unsigned long TSS_DISABLE[] = {

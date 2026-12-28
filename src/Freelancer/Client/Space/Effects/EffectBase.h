@@ -18,14 +18,6 @@ struct CGameLight;
 struct ISoundSource;
 class CClientGameobj;
 
-// CEffectBase::EffectFlags
-enum EffectFlag
-{
-    // Lights only: set by GameobjEffectList::Sweep, cleared by UpdateVisibility.
-    EFFECT_FLAG_LIVE = 0x1,
-    EFFECT_FLAG_DEACTIVATED = 0x2  // has ended
-};
-
 struct CEffectBase
 {
     explicit CEffectBase(unsigned typeID);
@@ -53,7 +45,9 @@ struct CEffectBase
 
     VisEffectArch* Vis;
 
-    unsigned char EffectFlags;     // EffectFlag
+    bool Ended = false;
+    // Lights only: set by the owner in every frame, cleared by UpdateVisibility.
+    bool KeepAlive = false;
 
     float Priority;                // effects with a low priority are hidden first
     Transform LocalXform;

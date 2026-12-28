@@ -66,6 +66,22 @@ namespace
 
     VoiceLineID const VOICE_INCREASED_DRAG = (VoiceLineID)CreateID("increased_drag_detected");
 
+    // A danger of a zone and what the computer of the ship says about it. The first one that is new
+    // is announced.
+    struct ZoneHazard
+    {
+        unsigned Property; // Universe::ZONE_PROP_
+        VoiceLineID Level;
+        VoiceLineID Description;
+    };
+    ZoneHazard const ZONE_HAZARDS[] = {
+        {Universe::ZONE_PROP_DAMAGE, VOICE_DANGER, VOICE_RADIATION_DAMAGE},
+        {Universe::ZONE_PROP_MINES, VOICE_DANGER, VOICE_MINES_DETECTED},
+        {Universe::ZONE_PROP_VOLATILE_GASES, VOICE_DANGER, VOICE_VOLATILE_GASES},
+        {Universe::ZONE_PROP_INTERFERENCE, VOICE_WARNING, VOICE_SENSOR_EFFICIENCY},
+        {Universe::ZONE_PROP_DRAG, VOICE_WARNING, VOICE_INCREASED_DRAG},
+    };
+
     HUDHazardWarning s_HUDHazardWarning = {0, HAZARD_SAMPLE_SECONDS};
 
     bool s_HUDRadiationZoneWarning = false;
@@ -128,45 +144,22 @@ void AnnounceJumpHoleDiscovery()
 void HUDHazardWarning::AnnounceZoneHazards(CShip const* ship, unsigned newFlags)
 {
     bool const outsideAtmosphere = ship->GetAtmosphereSolar() == nullptr;
-    unsigned const radiation = newFlags & Universe::ZONE_PROP_DAMAGE;
-    if (radiation != 0)
-    {
-        if (outsideAtmosphere)
-            s_HUDRadiationZoneWarning = true;
-    }
-    else
-    {
+    if ((newFlags & Universe::ZONE_PROP_DAMAGE) == 0)
         s_HUDRadiationZoneWarning = false;
-    }
+    else if (outsideAtmosphere)
+        s_HUDRadiationZoneWarning = true;
 
-    if (radiation != 0 && (ZoneFlags & Universe::ZONE_PROP_DAMAGE) == 0)
+    unsigned const added = newFlags & ~ZoneFlags;
+    for (ZoneHazard const& hazard : ZONE_HAZARDS)
     {
-        if (outsideAtmosphere)
+        if ((added & hazard.Property) == 0)
+            continue;
+        if (hazard.Property != Universe::ZONE_PROP_DAMAGE || outsideAtmosphere)
         {
-            QueueHazardVoiceLine(VOICE_DANGER);
-            QueueHazardVoiceLine(VOICE_RADIATION_DAMAGE);
+            QueueHazardVoiceLine(hazard.Level);
+            QueueHazardVoiceLine(hazard.Description);
         }
-    }
-    else if ((newFlags & Universe::ZONE_PROP_MINES) != 0 && (ZoneFlags & Universe::ZONE_PROP_MINES) == 0)
-    {
-        QueueHazardVoiceLine(VOICE_DANGER);
-        QueueHazardVoiceLine(VOICE_MINES_DETECTED);
-    }
-    else if ((newFlags & Universe::ZONE_PROP_VOLATILE_GASES) != 0 &&
-             (ZoneFlags & Universe::ZONE_PROP_VOLATILE_GASES) == 0)
-    {
-        QueueHazardVoiceLine(VOICE_DANGER);
-        QueueHazardVoiceLine(VOICE_VOLATILE_GASES);
-    }
-    else if ((newFlags & Universe::ZONE_PROP_INTERFERENCE) != 0 && (ZoneFlags & Universe::ZONE_PROP_INTERFERENCE) == 0)
-    {
-        QueueHazardVoiceLine(VOICE_WARNING);
-        QueueHazardVoiceLine(VOICE_SENSOR_EFFICIENCY);
-    }
-    else if ((newFlags & Universe::ZONE_PROP_DRAG) != 0 && (ZoneFlags & Universe::ZONE_PROP_DRAG) == 0)
-    {
-        QueueHazardVoiceLine(VOICE_WARNING);
-        QueueHazardVoiceLine(VOICE_INCREASED_DRAG);
+        return;
     }
 }
 

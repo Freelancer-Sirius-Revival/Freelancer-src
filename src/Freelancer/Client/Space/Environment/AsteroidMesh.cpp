@@ -4,19 +4,23 @@
 
 #include "AsteroidMesh.h"
 
-#include "AsteroidBillboardBatch.h"
+#include "Common/Csys.h"
 #include "DALib/DALib.h"
 #include "Render/IMaterial.h"
 #include "Render/IMesh.h"
+#include "Render/RenderPipeline.h"
 #include "Render/Slots.h"
+#include "Render/StateTables.h"
 #include "RendComp/RendComp.h"
-
-unsigned const RS_ASTEROID_OPAQUE[7] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 0, 0};
-unsigned const RS_ASTEROID_BLEND[11] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 1,
-                                       D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
 
 namespace
 {
+    // D3DRS_ALPHAREF
+    constexpr int ASTEROID_ALPHA_REF_OPAQUE = 0x7f;
+
+    // An index has 16 bits.
+    constexpr size_t MAX_MESH_VERTICES = 0xffff;
+
     // A stream of the descriptor.
     void SetVertexStream(RpVertexStream& stream, void const* first, unsigned byteSize, unsigned count)
     {
@@ -76,6 +80,14 @@ void AsteroidMesh::Append(IRenderableMesh* mesh, Matrix const& orient, Vector co
     mesh->CopyVertexData(m_Vertices.data() + firstVertex,
                          D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2, 0, vertCount);
 
+    if (m_Vertices.size() > MAX_MESH_VERTICES && firstVertex <= MAX_MESH_VERTICES)
+    {
+        g_Fdump(FDUMP_WARNING,
+                "%s(%d) : *** WARNING: the asteroids of a cube have more than %u vertices; the field is "
+                "drawn wrong",
+                __FILE__, __LINE__, (unsigned)MAX_MESH_VERTICES);
+    }
+
     size_t const firstIndex = m_Indices.size();
     int indexCount = 0;
     mesh->GetIndexCount(&indexCount);
@@ -115,14 +127,12 @@ void AsteroidMesh::Draw(VertexMemoryLock const& lock, D3DMATERIAL8 const& materi
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (material.Diffuse.a >= 1.0f)
     {
-        BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
-        pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_OPAQUE);
+        SetAsteroidBlend(false);
         blending = false;
     }
     else if (!blending)
     {
-        BillboardApplyRenderStates(pipe, RS_ASTEROID_BLEND);
-        pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
+        SetAsteroidBlend(true);
         blending = true;
     }
 
@@ -131,6 +141,13 @@ void AsteroidMesh::Draw(VertexMemoryLock const& lock, D3DMATERIAL8 const& materi
                                  (unsigned int)lock.Listing.BaseVertex,
                                  (unsigned short)m_Vertices.size(), m_Indices.data(),
                                  (unsigned int)m_Indices.size(), 0);
+}
+
+void SetAsteroidBlend(bool blending)
+{
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
+    PipelineApplyRsTable(pipe, blending ? RS_LIT_BLEND : RS_LIT_OPAQUE);
+    pipe->SetRenderState(D3DRS_ALPHAREF, blending ? ASTEROID_ALPHA_REF_BLEND : ASTEROID_ALPHA_REF_OPAQUE);
 }
 
 void SetAsteroidTransform(Transform const& world, Transform const& view)

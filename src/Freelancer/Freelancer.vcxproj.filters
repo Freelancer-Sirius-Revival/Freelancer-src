@@ -459,7 +459,7 @@
     <ClCompile Include="Client\Space\Environment\CliAsteroidMed.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\Environment\AsteroidBillboardBatch.cpp">
+    <ClCompile Include="Client\Space\Environment\BillboardBatch.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\AsteroidBillboardBlock.cpp">
@@ -1205,6 +1205,9 @@
     <ClInclude Include="Client\Space\Environment\StarSys.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Space\Effects\EffectVertex.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Space\Effects\EffectVertexBatch.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
@@ -1271,7 +1274,7 @@
     <ClInclude Include="Client\Space\Environment\CliAsteroidMed.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\Environment\AsteroidBillboardBatch.h">
+    <ClInclude Include="Client\Space\Environment\BillboardBatch.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\PartCache.h">

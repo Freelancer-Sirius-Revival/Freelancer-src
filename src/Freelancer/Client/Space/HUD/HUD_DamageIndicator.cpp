@@ -52,7 +52,7 @@ namespace
 
     DecompExtended::Registration s_DamageIndicatorKeysRegistration(DAMAGE_INDICATOR_KEYS);
 
-    float const FLASH_AHEAD = 0.35f;
+    float const FLASH_BEHIND = 0.35f;
     float const FLASH_MAX = 1.0f;
     float const QUADRANT_TURN = PI_FLOAT / 8.0f;
 
@@ -252,13 +252,7 @@ void CHUD_DamageIndicator::FlashAlongRay(Vector const* origin, Vector const* dir
     FlashTowards(&point);
 }
 
-// Retail: 0x004d6f00
-void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*radius*/)
-{
-    FlashTowards(point);
-}
-
-// A hit from the front flashes all four arrows a little and one more strongly. A hit from behind
+// A hit from behind flashes all four arrows a little and one more strongly. A hit from the front
 // flashes none.
 // Retail: 0x004d6f10
 void CHUD_DamageIndicator::FlashTowards(Vector const* point)
@@ -273,7 +267,7 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     player->GetPhysicalRadius(radius, center);
     Transform const& shipXform = player->GetTransform();
 
-    // The view point is one radius behind the center of the ship.
+    // The view point is one radius before the center of the ship, whose nose is along -z.
     Transform frame;
     frame.rotation = shipXform.rotation;
     frame.translation = center + RotateVector(shipXform.rotation, {0.0f, 0.0f, -radius});
@@ -289,10 +283,10 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
         {
             return;
         }
-        AddFlash(m_PartDeg180.Flash, FLASH_AHEAD);
-        AddFlash(m_PartDeg0.Flash, FLASH_AHEAD);
-        AddFlash(m_PartDegMinus90.Flash, FLASH_AHEAD);
-        AddFlash(m_PartDeg90.Flash, FLASH_AHEAD);
+        AddFlash(m_PartDeg180.Flash, FLASH_BEHIND);
+        AddFlash(m_PartDeg0.Flash, FLASH_BEHIND);
+        AddFlash(m_PartDegMinus90.Flash, FLASH_BEHIND);
+        AddFlash(m_PartDeg90.Flash, FLASH_BEHIND);
     }
 
     FlashQuadrant(local);

@@ -343,7 +343,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     bool toggled = false;
     double const timer = GetClientFrameTimeCapped() + m_MissileBlinkTimer;
     m_MissileBlinkTimer = (float)timer;
-    if (!NotBelow(timer, MISSILE_BLINK_MIN_PERIOD))
+    if (timer < MISSILE_BLINK_MIN_PERIOD)
         return;
     if (timer >= m_MissileBlinkPeriod)
     {
@@ -414,14 +414,10 @@ void CHUDTargetableObjects::UpdateTrailAlert()
 {
     double const timer = GetClientFrameTimeCapped() + m_TrailBlinkTimer;
     m_TrailBlinkTimer = (float)timer;
-    if (!NotBelow(timer, TRAIL_BLINK_PERIOD))
+    if (timer < TRAIL_BLINK_PERIOD)
         return;
-    if (timer >= m_TrailBlinkPeriod)
-    {
-        m_TrailBlinkTimer = 0.0f;
-        m_TrailBlinkPeriod = TRAIL_BLINK_PERIOD;
-        m_TrailBlinkOn = !m_TrailBlinkOn;
-    }
+    m_TrailBlinkTimer = 0.0f;
+    m_TrailBlinkOn = !m_TrailBlinkOn;
 
     bool show = false;
     CEqObj const* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
@@ -445,7 +441,7 @@ void CHUDTargetableObjects::UpdateLagAlert()
         return;
     double const timer = GetClientFrameTimeCapped() + m_LagTimer;
     m_LagTimer = (float)timer;
-    if (!NotBelow(timer, LAG_CHECK_SECONDS))
+    if (timer < LAG_CHECK_SECONDS)
         return;
     m_LagTimer = (float)(timer - LAG_CHECK_SECONDS);
 

@@ -12,9 +12,6 @@
 #include <string>
 #include <vector>
 
-// The copy of SetMaxCliasteroidExclusionDistance in CliAsteroid.cpp.
-struct CliAsteroidExclusionInline;
-
 namespace Exclusion
 {
 
@@ -108,10 +105,6 @@ public:
     void SetMaxDynamicasteroidExclusionDistance(float dist);
 
 private:
-    // freelancer.exe squares the distance before the rounding to float, the exported function after
-    // it. The results differ in the last bit.
-    friend struct ::CliAsteroidExclusionInline;
-
     // retail: is_cliasteroid_excluded
     bool IsCliasteroidExcluded(const Vector& pos, float* outFrequency);
     // retail: is_cmnasteroid_excluded

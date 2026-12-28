@@ -42,8 +42,9 @@ constexpr int LAUNCHER_ANIM_HANDLE_NONE = -1;
 struct LauncherAnimHandle
 {
     int Value; // from IAnimation
-    // Stops the animation. AnimDB::Rem must have run before.
-    ~LauncherAnimHandle();
+    // Ends the animation.
+    void Stop();
+    ~LauncherAnimHandle() { Stop(); }
 };
 
 struct CCliLauncherFX : CClientEquip
@@ -59,9 +60,7 @@ private:
     EffectArch* m_ConstEffectArch;              // const_effect of the projectile, holds a reference
     Archetype::Explosion* m_MunitionExplosion;   // explosion_arch of the projectile, holds a
                                                  // reference
-    CParticleEffect* m_MuzzleEffect;             // at barrel 0; null without a flash
-    // At the other barrels (CB-142); null without a flash.
-    std::vector<CParticleEffect*> m_BarrelFlashes;
+    std::vector<CParticleEffect*> m_MuzzleFlashes; // by barrel; null without a flash
     // The sparks of a disabled launcher.
     EffectArch* m_DefaultEffectArch;
     OwnedEffectCompanion m_Companion;
@@ -99,10 +98,10 @@ public:
     void PlayMuzzleFX();
 
 private:
-    // At the barrels after the first (CB-142). Replaces a flash that is still running.
-    void PlayBarrelFlashes(Archetype::CCliLauncherArchetype const* companion);
+    // At every barrel that fires (CB-142). Replaces a flash that is still running.
+    void PlayMuzzleFlashes(IDString const& flashParticle);
     // detach: the flashes leave the ship first.
-    void ReleaseBarrelFlashes(bool detach);
+    void ReleaseMuzzleFlashes(bool detach);
 };
 
 struct CCliMineDropperFX : CCliLauncherFX

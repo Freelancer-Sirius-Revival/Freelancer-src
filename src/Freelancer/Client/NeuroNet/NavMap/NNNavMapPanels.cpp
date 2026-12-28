@@ -70,7 +70,7 @@ namespace
             text += L'\n';
             text += FormatText(GetIDsText(IDS_SYSTEM_NAME_FORMAT).c_str(), systemName.c_str());
         }
-        return text + L'\n' + NavMapSectorName(&record->Pos);
+        return text + L'\n' + NavMapSectorName(system, record->Pos);
     }
 } // namespace
 

@@ -399,7 +399,7 @@ namespace
             return;
 
         AppendText(card, GetIDsText((unsigned)systemName) + GetIDsText(IDS_SYSTEM_COMMA) +
-                             NavMapSectorName(&player->GetPosition()));
+                             NavMapSectorName(system, player->GetPosition()));
 
         Universe::IZone const* const zone = NavMapZoneAt(
             system, &player->GetPosition(), true, false, false);

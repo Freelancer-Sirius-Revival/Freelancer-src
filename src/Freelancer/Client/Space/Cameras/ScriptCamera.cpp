@@ -195,10 +195,7 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW const* object, const Tr
 {
     TearDownScript();
 
-    CWatchable const* const target = object;
-
-    if (target != m_ObjectTransform.GetWatched().Target())
-        m_ObjectTransform.GetWatched().Set(target);
+    m_ObjectTransform.GetWatched().Set(object);
 
     if (scriptName == nullptr)
     {

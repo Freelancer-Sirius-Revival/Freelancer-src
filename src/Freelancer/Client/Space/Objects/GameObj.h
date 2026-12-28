@@ -27,7 +27,6 @@
 #include <vector>
 
 enum AttitudeClass : int;
-enum EffectType : int;
 struct SpaceCommand;
 struct EffectArch;
 struct CParticleEffect;
@@ -107,8 +106,8 @@ public:
     // Stops the effect and clears companion. False when it is not in the list. The empty entry
     // stays until the next Sweep.
     bool Remove(EffectCompanion* companion);
-    // Stops all effects, or only those of one type.
-    void Clear(EffectType effectType);
+    // Stops all effects.
+    void Clear();
     // For a part that comes off: its live effects move to newOwner, the others stop. With null
     // all stop.
     void DetachPart(long partIndex, CClientGameobj* newOwner);
@@ -175,21 +174,21 @@ public:
     // The next update looks the nebula up again.
     virtual void ResetNebula();
     // subObjID is the part of this object, otherSubObjID the part of other.
-    virtual void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
-                             CClientGameobj* other, void const* otherSubObjID);
+    virtual void OnCollision(ClientCollisionRecord const* contact, unsigned short subObjID,
+                             CClientGameobj* other, unsigned short otherSubObjID);
     virtual void ApplyDamageList(DamageList const& damage);
     // DESTROY_VANISH removes the object, DESTROY_FUSE lets it explode.
     virtual void Destroy(DestroyType destroyType);
     // Plays the effect and the sound of a collision.
-    virtual void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                       CClientGameobj const* other, void const* otherSubObjID);
+    virtual void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                       CClientGameobj const* other, unsigned short otherSubObjID);
     // Plays the effects of a shot that hits this object.
-    virtual void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+    virtual void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                                CClientGameobj const* munition);
     virtual void SetSubTarget(unsigned short subObj, WorldObjectID targetID, unsigned short targetSubObj);
     // In multiplayer only the client that owns other reports the collision.
-    virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                         CClientGameobj const* other, void const* otherSubObjID);
+    virtual void ReportCollisionToServer(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                         CClientGameobj const* other, unsigned short otherSubObjID);
     // Null for the position of the object. Without an explosion the object is removed at once.
     virtual void Explode(Vector const* pos);
     // pos is in world space. One source and sound share a voice.
@@ -226,16 +225,22 @@ public:
     ClientGameobjKind GetManagerKind() const { return m_ManagerKind; }
     void SetExplosionArch(Archetype::Explosion* value) { m_ExplosionArch = value; }
     unsigned char GetFlags() const { return m_Flags; }
-    bool GetWatchListed() const { return m_WatchListed != 0; }
-    void SetWatchListed(bool value) { m_WatchListed = value ? 1 : 0; }
+    bool GetWatchListed() const { return m_WatchListed; }
     void AddAction(IAction* action) { m_Actions.Add(action); }
-    // RemoveEffect leaves an empty entry until the next sweep. EFT_NONE clears all effects.
+    // RemoveEffect leaves an empty entry until the next sweep.
     void InsertEffect(EffectCompanion const* companion) { m_EffectList.Insert(*companion); }
     bool RemoveEffect(EffectCompanion* companion) { return m_EffectList.Remove(companion); }
-    void ClearEffects(EffectType effectType) { m_EffectList.Clear(effectType); }
     void SweepEffects() { m_EffectList.Sweep(); }
 
     void SetOwnerPlayer(GameClientID playerID);
+    // NO_CLIENT_ID for an object of the server. An object that is no CSimple belongs to the
+    // player of this client.
+    GameClientID GetOwnerPlayer() const;
+    bool BelongsToThisClient() const;
+    // Whether the player of this client flies this ship.
+    bool IsPlayerShip() const;
+    // Tells the server the target of this object, or of its gun subObjID.
+    void SendTargetToServer(unsigned short subObjID, IObjRW const* target, unsigned short targetSubObjID) const;
 
     int SetThrottle(float throttle) override;
     int SetAxisThrottle(Vector const& axisThrottle) override;
@@ -292,14 +297,7 @@ protected:
     AttitudeClass m_CachedAttitude;
     int m_AttitudeCountdown;             // Calls until the next refresh. Below 0 before the first one.
     bool m_FactionChecked = false;
-
-    union
-    {
-        // On the watch list of the HUD. Asteroids and debris use this byte for other values, so
-        // test the type of the object first.
-        unsigned char m_WatchListed;
-        CliDynamicAsteroid* m_DynamicAsteroidOwner = nullptr;
-    };
+    bool m_WatchListed = false;          // On the watch list of the HUD.
 
 public:
     // Makes the object and its engine instance. The caller opens the object.
@@ -337,7 +335,6 @@ void ExplosionArchAddRef(Archetype::Explosion const* expl);
 void ExplosionArchRelease(Archetype::Explosion const* expl);
 
 // Game objects that the HUD can show as contacts. A second add of the same object does nothing.
-// Append a watcher on obj unless one already watches it.
 void GameobjWatchListAdd(IObjRW const* obj);
 // With null the first entry goes whose object no longer exists.
 void GameobjWatchListRemove(IObjRW const* obj);

@@ -239,6 +239,19 @@ inline void TransformSetIdentity(Transform& out)
     out.translation.z = 0.0f;
 }
 
+inline Transform TranslationTransform(Vector const& translation)
+{
+    Transform transform;
+    MatrixSetIdentity(transform.rotation);
+    transform.translation = translation;
+    return transform;
+}
+
+inline Transform IdentityTransform()
+{
+    return TranslationTransform({0.0f, 0.0f, 0.0f});
+}
+
 class Quaternion
 {
 public:

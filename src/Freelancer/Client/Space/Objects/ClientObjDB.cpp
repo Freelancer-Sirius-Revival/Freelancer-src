@@ -64,7 +64,7 @@ namespace
         void UnlinkGameobj(CClientGameobj* go);
         CClientGameobj* AdvanceCursor(CClientGameobj** cursorInOut);
         void Update(float dt);
-        void ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag);
+        void ClearExcept(std::list<CClientGameobj*> const* keep);
         void Reap();
     };
 
@@ -175,28 +175,31 @@ namespace
     // Retail: 0x00541d60
     IObjRW* __thiscall CFIObjDB::GetNext(ObjDBCursor* iter)
     {
-        CClientGameobj* hit = nullptr;
-
-        if ((iter->Mask & OBJ_SHIP_MASK) != 0)
-            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::SHIP], iter->Mask);
-        if ((iter->Mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::SOLAR], iter->Mask);
-        if ((iter->Mask & OBJ_LOOT) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::LOOT], iter->Mask);
-        if ((iter->Mask & OBJ_ASTEROID) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::MED_ASTEROID], iter->Mask);
-        if ((iter->Mask & OBJ_DYNAMIC_ASTEROID) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::DYNAMIC_ASTEROID], iter->Mask);
-        if ((iter->Mask & OBJ_GUIDED) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::GUIDED], iter->Mask);
-        if ((iter->Mask & OBJ_MINE) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::MINE], iter->Mask);
-        if ((iter->Mask & OBJ_COUNTERMEASURE) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::COUNTER_MEASURE], iter->Mask);
-        if ((iter->Mask & OBJ_BULLET) != 0 && hit == nullptr)
-            hit = WalkListArm(iter, &Lists[(int)ClientGameobjKind::BEAM], iter->Mask);
-
-        return hit;
+        static constexpr struct
+        {
+            unsigned TypeMask;
+            ClientGameobjKind Kind;
+        } SEARCH_ORDER[] = {
+            {OBJ_SHIP_MASK, ClientGameobjKind::SHIP},
+            {OBJ_SOLAR_NO_WAYPOINT_MASK, ClientGameobjKind::SOLAR},
+            {OBJ_LOOT, ClientGameobjKind::LOOT},
+            {OBJ_ASTEROID, ClientGameobjKind::MED_ASTEROID},
+            {OBJ_DYNAMIC_ASTEROID, ClientGameobjKind::DYNAMIC_ASTEROID},
+            {OBJ_GUIDED, ClientGameobjKind::GUIDED},
+            {OBJ_MINE, ClientGameobjKind::MINE},
+            {OBJ_COUNTERMEASURE, ClientGameobjKind::COUNTER_MEASURE},
+            {OBJ_BULLET, ClientGameobjKind::BEAM},
+        };
+        // At the end of a list the search goes on in the next one.
+        for (auto const& entry : SEARCH_ORDER)
+        {
+            if ((iter->Mask & entry.TypeMask) == 0)
+                continue;
+            CClientGameobj* const hit = WalkListArm(iter, &Lists[(int)entry.Kind], iter->Mask);
+            if (hit != nullptr)
+                return hit;
+        }
+        return nullptr;
     }
 
     // Retail: 0x00542130
@@ -267,7 +270,6 @@ namespace
         ClientGameobjKind::COUNTER_MEASURE,
         ClientGameobjKind::SOLAR,
         ClientGameobjKind::DEBRIS,
-        ClientGameobjKind::NONE,
         ClientGameobjKind::LOOT,
         ClientGameobjKind::MED_ASTEROID,
         ClientGameobjKind::DYNAMIC_ASTEROID,
@@ -294,7 +296,7 @@ namespace
     // Removes the objects that are not in keep. With null all go. The caller also clears the
     // remote physics and the large solars.
     // Retail: 0x00542410
-    void GameobjList::ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag)
+    void GameobjList::ClearExcept(std::list<CClientGameobj*> const* keep)
     {
         CClientGameobj* go = m_First;
         while (go != nullptr)
@@ -304,8 +306,7 @@ namespace
             if (!kept)
             {
                 UnlinkGameobj(go);
-                if (deleteFlag)
-                    delete go;
+                delete go;
             }
             go = next;
         }
@@ -519,22 +520,9 @@ CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind kind)
     return list != nullptr ? list->GetFirst() : nullptr;
 }
 
-// Retail: 0x00540a00
-CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it)
+std::vector<CClientGameobj*> const& ClientObjDB_LargeSolars()
 {
-    *it = 0;
-    if (*it == s_LargeSolars.size())
-        return nullptr;
-    return s_LargeSolars[*it];
-}
-
-// Retail: 0x00540a20
-CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it)
-{
-    *it = *it + 1;
-    if (*it == s_LargeSolars.size())
-        return nullptr;
-    return s_LargeSolars[*it];
+    return s_LargeSolars;
 }
 
 // Retail: 0x00540a40
@@ -610,10 +598,6 @@ namespace
         *outSubObjID = shield->GetID();
     }
 
-    void const* SubObjArg(unsigned short subObjID)
-    {
-        return reinterpret_cast<void const*>((uintptr_t)subObjID);
-    }
 } // namespace
 
 // Both objects of a collision hear of it.
@@ -659,11 +643,11 @@ void ClientObjDB_ProcessCollisions()
         rec.Point = event->Point;
         rec.SurfaceNormal = -event->SurfaceNormal;
         rec.RelativeVelocity = -event->RelativeVelocity;
-        goA->OnCollision(&rec, SubObjArg(subA), goB, SubObjArg(subB));
+        goA->OnCollision(&rec, subA, goB, subB);
 
         rec.SurfaceNormal = event->SurfaceNormal;
         rec.RelativeVelocity = event->RelativeVelocity;
-        goB->OnCollision(&rec, SubObjArg(subB), goA, SubObjArg(subA));
+        goB->OnCollision(&rec, subB, goA, subA);
     }
 }
 
@@ -866,7 +850,7 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
     {
         if (kind == ClientGameobjKind::SOLAR)
             s_LargeSolars.clear();
-        s_ClientObjDB.Lists[(int)kind].ClearExcept(keep, true);
+        s_ClientObjDB.Lists[(int)kind].ClearExcept(keep);
     }
 
     ClientObjDB_FreeSpatial();

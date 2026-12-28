@@ -32,10 +32,10 @@ bool CCliMedAsteroidGameobj::Find(WorldObjectID const& id)
 
 // Retail: 0x00524f20
 void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                                   void const* subObjID, CClientGameobj const* other,
-                                                   void const* otherSubObjID)
+                                                   unsigned short subObjID, CClientGameobj const* other,
+                                                   unsigned short otherSubObjID)
 {
-    if (m_WatchListed != 0 && other != nullptr && other->GetObject() != nullptr &&
+    if (m_ExplodesOnContact && other != nullptr && other->GetObject() != nullptr &&
         IsObjectClass(other->GetObject(), CObject::CLASS_SHIP))
     {
         Explode(&contact->Point);
@@ -46,10 +46,10 @@ void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* 
 
 // Retail: 0x00524f80
 void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
-                                                     void const* subObjID, CClientGameobj const* other,
-                                                     void const* otherSubObjID)
+                                                     unsigned short subObjID, CClientGameobj const* other,
+                                                     unsigned short otherSubObjID)
 {
-    if (m_WatchListed == 0)
+    if (!m_ExplodesOnContact)
     {
         CClientGameobj::ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
         return;
@@ -58,19 +58,9 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     if (other->GetID() == NO_OBJECT_ID)
         return;
 
-    // In multiplayer only for objects of the local player. An object that is no CSimple belongs to
-    // the player.
-    if (!SinglePlayer())
-    {
-        CObject const* const otherObj = other->GetObject();
-        GameClientID owner = NO_CLIENT_ID;
-        if (otherObj != nullptr && IsObjectClass(otherObj, CObject::CLASS_SIMPLE))
-            owner = static_cast<CSimple const*>(otherObj)->GetOwnerPlayer();
-        else
-            owner = GetPlayerConnectionID();
-        if (owner != GetPlayerConnectionID())
-            return;
-    }
+    // In multiplayer only for objects of the local player.
+    if (!SinglePlayer() && !other->BelongsToThisClient())
+        return;
 
     // The connection has ended.
     IServer* const server = GetLocalServerInterface();
@@ -79,7 +69,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     SPBadLandsObjCollisionInfo info;
     info.BadLandsObjID = GetID();
     info.ObjectID = other->GetID();
-    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
+    info.SubObjID = otherSubObjID;
     server->SPBadLandsObjCollision(info, GetPlayerConnectionID());
 }
 
@@ -134,8 +124,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
             event->AsteroidID, med));
         med->Find(event->ObjID);
         med->PostCreateInit();
-        // PostCreateInit must run without the flag.
-        med->SetWatchListed(event->InstantKill);
+        med->SetExplodesOnContact(event->InstantKill);
         ClientObjDB_RegisterGameobj(med, false);
         return;
     }

@@ -156,11 +156,12 @@ void TurnAboutAxes(Matrix& orient, double angleX, double angleY, double angleZ)
     TurnRows(orient, 0, 1, X87CosF(angleZ), X87Sin(angleZ));
 }
 
-// An empty cube leaves outOrient as it is.
 // Retail: 0x062a4010
 bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisRotations const& rot,
                                     float freq)
 {
+    MatrixSetIdentity(*outOrient);
+
     unsigned randState = seed;
     unsigned warmCount = (NextLcgRaw(randState) >> 13) & 3;
     for (; warmCount != 0; --warmCount)
@@ -258,8 +259,6 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
     CubeID = cubeIDValue;
     Pos = posIn;
     StateTimer = 0.0f;
-    MatrixSetIdentity(Orient);
-
     Empty = !ComputeCubeOrientation(CubeID, &Orient, rot, freq);
     if (Empty)
         return;

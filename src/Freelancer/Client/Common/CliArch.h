@@ -479,9 +479,10 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
+        // The first reference finds the five effects.
         void AddEffectRef();
+        // The last release drops the effects. Returns the remaining count.
         int ReleaseEffectRef();
-
 
         IDString PlayerEnter;        // "tl_player_enter"
         IDString PlayerTravel;       // "tl_player_travel"
@@ -519,11 +520,6 @@ namespace Archetype
 
     // deferApply leaves the materials to RealizeMaterials.
     bool CliObjPreloadMaterials(ICliObj* companion, bool deferApply);
-
-    // For a trade lane. The first reference finds the five effects.
-    void CliTradeLaneAddEffectRef(ICliObj* companion);
-    // The last release drops the effects. Returns the remaining count.
-    int CliTradeLaneReleaseEffectRef(ICliObj* companion);
 
     // An effect of surface_hit_effects for a hit with this damage, or null.
     EffectArch* CliObjPickSurfaceHitEffect(ICliObj* companion, float damage);

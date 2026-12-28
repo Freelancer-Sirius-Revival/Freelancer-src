@@ -20,7 +20,7 @@ struct EffectAccess {
     bool resolved = false;
     bool ok = false;
     const uint8_t* buckets = nullptr;
-    long flags = -1;
+    long ended = -1;
     long typeId = -1;
 };
 
@@ -51,17 +51,17 @@ void ResolveEffectAccess() {
             sym->SizeOfStruct = sizeof(SYMBOL_INFO);
             sym->MaxNameLen = 255;
             if (SymGetTypeFromName(symHandle, base, "CEffectBase", sym)) {
-                a.flags = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"EffectFlags", 0);
+                a.ended = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Ended", 0);
                 a.typeId = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"EffectTypeID", 0);
             }
             SymUnloadModule64(symHandle, base);
         }
         SymCleanup(symHandle);
     }
-    a.ok = a.buckets != nullptr && a.flags >= 0 && a.typeId >= 0;
+    a.ok = a.buckets != nullptr && a.ended >= 0 && a.typeId >= 0;
     char msg[200];
-    std::snprintf(msg, sizeof(msg), "\"event\":\"effect_access\",\"ok\":%s,\"flags\":%ld,\"type_id\":%ld",
-                  a.ok ? "true" : "false", a.flags, a.typeId);
+    std::snprintf(msg, sizeof(msg), "\"event\":\"effect_access\",\"ok\":%s,\"ended\":%ld,\"type_id\":%ld",
+                  a.ok ? "true" : "false", a.ended, a.typeId);
     WriteLogLine(msg);
 }
 
@@ -85,7 +85,7 @@ bool ReadEffectsGuarded(RawEffect* out, int capacity, int& count) {
             while (node != nullptr && guard++ < kEffectNodeLimit && count < capacity) {
                 uint8_t* effect = *reinterpret_cast<uint8_t* const*>(node + 8);
                 node = *reinterpret_cast<const uint8_t* const*>(node + 4);
-                if (effect == nullptr || (effect[a.flags] & 2) != 0) {
+                if (effect == nullptr || effect[a.ended] != 0) {
                     continue;
                 }
                 RawEffect& e = out[count];
@@ -720,10 +720,10 @@ bool ProjectScenePoint(const double world[3], double& x, double& y, double* dept
 //
 // The client's live effects are the lists g_EffectTypeBuckets[] of freelancer.exe, one per effect
 // type (count, head, tail; each node prev, next and the effect). The address comes from
-// freelancer.pdb, the offsets of CEffectBase::EffectFlags and EffectTypeID from its type
+// freelancer.pdb, the offsets of CEffectBase::Ended and EffectTypeID from its type
 // information. An effect's position is its own GetWorldPos (vtable slot 2, thiscall, returns the
 // radius); it is in view when its centre projects onto the screen with the camera of the last
-// drawn frame. Dead effects (EffectFlags bit 1) are left out.
+// drawn frame. Dead effects (Ended) are left out.
 
 bool CollectSceneEffects(std::vector<SceneEffect>& out) {
     out.clear();

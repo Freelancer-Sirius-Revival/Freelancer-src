@@ -38,20 +38,21 @@ int CTradeLaneRingChannel::GetID() const
 // Retail: 0x00516c30
 CCliTradeLaneEquipFX::CCliTradeLaneEquipFX(CEquip* equip, CClientGameobj* host)
     : CClientEquip(equip, host)
+    , m_LaneArch(static_cast<Archetype::CCliTradeLaneArchetype*>(equip->EquipArch()->Companion))
     , m_SpinAngle(0.0f)
     // The rings start at full speed.
-    , m_SpinSpeed(ClientArch<Archetype::CCliTradeLaneArchetype>()->SpinMax)
+    , m_SpinSpeed(m_LaneArch->SpinMax)
     , m_DisruptionCount(0)
 {
     FindTlrHardpoints();
     AttachLaneEffects();
-    Archetype::CliTradeLaneAddEffectRef(equip->EquipArch()->Companion);
+    m_LaneArch->AddEffectRef();
 }
 
 // Retail: 0x00516bb0
 CCliTradeLaneEquipFX::~CCliTradeLaneEquipFX()
 {
-    Archetype::CliTradeLaneReleaseEffectRef(m_Equip->EquipArch()->Companion);
+    m_LaneArch->ReleaseEffectRef();
 }
 
 // Retail: 0x00516af0
@@ -91,62 +92,62 @@ void CCliTradeLaneEquipFX::FindTlrHardpoints()
     }
 }
 
-// The lane effect at HpRightLane and HpLeftLane, the shield effect at HpShield01.
 // Retail: 0x00516d10
 void CCliTradeLaneEquipFX::AttachLaneEffects()
 {
-    CClientGameobj* const host = m_Host;
-    long const root = host->GetIndex();
-    Archetype::CCliTradeLaneArchetype const* const comp =
-        ClientArch<Archetype::CCliTradeLaneArchetype>();
+    AttachAtHardpoint(m_LaneArch->RingTube, "HpRightLane", m_RightTube);
+    AttachAtHardpoint(m_LaneArch->RingTube, "HpLeftLane", m_LeftTube);
+    AttachAtHardpoint(m_LaneArch->RingShield, "HpShield01", m_RingShield);
+}
 
-    EffectArch* const laneFX = FindEffectArch(&comp->RingTube.ID);
-    if (laneFX != nullptr)
-    {
-        long hpHandle = 0;
-        HardpointInfo hpInfo;
-        Transform xform;
-        if (FindHardpointPS(root, "HpRightLane", hpHandle, hpInfo))
-        {
-            xform.rotation = hpInfo.Orient;
-            xform.translation = hpInfo.Position;
-            CliCreateEffectOneShot(laneFX, host, (int)root, &xform, nullptr);
-        }
-        if (FindHardpointPS(root, "HpLeftLane", hpHandle, hpInfo))
-        {
-            xform.rotation = hpInfo.Orient;
-            xform.translation = hpInfo.Position;
-            CliCreateEffectOneShot(laneFX, host, (int)root, &xform, nullptr);
-        }
-    }
-
-    EffectArch* const shieldFX = FindEffectArch(&comp->RingShield.ID);
-    if (shieldFX == nullptr)
-        return;
-
+void CCliTradeLaneEquipFX::AttachAtHardpoint(IDString const& effectID, char const* hardpoint,
+                                             EffectCompanion& outEffect)
+{
+    long const root = m_Host->GetIndex();
     long hpHandle = 0;
     HardpointInfo hpInfo;
-    if (!FindHardpointPS(root, "HpShield01", hpHandle, hpInfo))
+    if (!FindHardpointPS(root, hardpoint, hpHandle, hpInfo))
         return;
 
-    Transform xform;
-    xform.rotation = hpInfo.Orient;
-    xform.translation = hpInfo.Position;
-    CliCreateEffectOneShot(shieldFX, host, (int)root, &xform, nullptr);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effectID, m_Host, (int)root, hpInfo.GetTransform(),
+                                                   &outEffect);
+}
+
+void CCliTradeLaneEquipFX::RemoveLaneEffects()
+{
+    for (EffectCompanion* const effect : {&m_RightTube, &m_LeftTube, &m_RingShield})
+    {
+        // An effect that has ended is no longer in the list of the host.
+        if (!m_Host->RemoveEffect(effect))
+            effect->StopAndClear();
+    }
+}
+
+void CCliTradeLaneEquipFX::AddDisruption()
+{
+    ++m_DisruptionCount;
+    RemoveLaneEffects();
+}
+
+void CCliTradeLaneEquipFX::RemoveDisruption()
+{
+    --m_DisruptionCount;
+    if (m_DisruptionCount == 0)
+        AttachLaneEffects();
 }
 
 // The rings slow down while a shield is offline.
 // Retail: 0x00516ea0
 bool CCliTradeLaneEquipFX::Update(float dt)
 {
+    if (m_Equip == nullptr)
+        return false;
     if (GetGameOption(GAME_OPT_TRADE_LANES) == 0)
         return true;
 
-    Archetype::CCliTradeLaneArchetype const* const comp =
-        ClientArch<Archetype::CCliTradeLaneArchetype>();
-    float const step = comp->SpinAccel * dt;
+    float const step = m_LaneArch->SpinAccel * dt;
     if (m_DisruptionCount == 0)
-        m_SpinSpeed = std::min<float>(m_SpinSpeed + step, comp->SpinMax);
+        m_SpinSpeed = std::min<float>(m_SpinSpeed + step, m_LaneArch->SpinMax);
     else
         m_SpinSpeed = std::max<float>(m_SpinSpeed - step, 0.0f);
 
