@@ -156,7 +156,7 @@ nickname = Bar
 fixture = example_npc, placement_name, fidget_script, role
 ```
 
-* **Pass 1** (`BuildContentBases`, [BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp); `CContentBase::LoadFactions`). **Put `nickname` first in every `[MBase]`.** The loader passes the first value to `GetBaseID` regardless of the key name. It reads the rest of the section and any `[BaseFaction]` sections before the next `[MBase]`. An unknown base ends the entire scan unless another `[MBase]` follows immediately.
+* **Pass 1** (`BuildContentBases`, [BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp); `CContentBase::LoadFactions`). **Put `nickname` first in every `[MBase]`.** The loader passes the first value to `GetBaseID` regardless of the key name. It reads the rest of the section and any `[BaseFaction]` sections before the next `[MBase]`. The sections of an unknown base are ignored with a warning in the log.
 * **Pass 2** (`CContentBase::Load`). When the first player enters a base, the loader reopens the file and matches the `[MBase]` nickname without regard to case. It reads `[MVendor]`, `[GF_NPC]` and `[mRoom]` until the next `[MBase]`, skipping `[BaseFaction]`.
 
 ### 5.1 `[MBase]` (pass 1)
