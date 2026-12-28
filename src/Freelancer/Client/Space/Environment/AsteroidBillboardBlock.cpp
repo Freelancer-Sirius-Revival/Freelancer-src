@@ -281,8 +281,7 @@ void AsteroidBillboardBlock::DrawRocks(CSpaceCamera* camera, Vector const& right
             continue;
         }
 
-        // The flip comes from the first rock for all of them.
-        int const index = (int)m_Rocks[0].FlipU + (int)rock.FlipV * 2;
+        int const index = (int)rock.FlipU + (int)rock.FlipV * 2;
         EmitRock(rock, right, colors.Corner[index], colors.Center);
     }
     s_AsteroidBillboardBatch.Flush();
@@ -313,7 +312,7 @@ void AsteroidBillboardBlock::DrawBlendedRocks(Vector const& right, AsteroidBillb
                     "asteroid billboard render count mistake");
             continue;
         }
-        int const index = (int)m_Rocks[0].FlipU + (int)rock.FlipV * 2;
+        int const index = (int)rock.FlipU + (int)rock.FlipV * 2;
         EmitRock(rock, right, colors.Corner[index], colors.Center);
     }
     s_AsteroidBillboardBatch.Flush();
