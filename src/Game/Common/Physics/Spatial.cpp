@@ -388,9 +388,9 @@ namespace
     // A new node has a zero normal, so it is a leaf.
     struct SpatialNode
     {
-        SpatialPlane Plane;
+        SpatialPlane Plane{};
         std::unique_ptr<SpatialNode> Children[BSP_SIDE_COUNT];
-        SpatialEntry Slots[BSP_LEAF_CAPACITY];
+        SpatialEntry Slots[BSP_LEAF_CAPACITY] = {};
 
         bool HasFreeSlot() const { return Slots[BSP_LEAF_CAPACITY - 1].Object == nullptr; }
 

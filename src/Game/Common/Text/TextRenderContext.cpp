@@ -342,13 +342,6 @@ namespace
     bool s_RichTextOsAboveNt4 = false;
 } // namespace
 
-// Retail: 0x063277b0
-CDeviceTRC::WinFont::WinFont()
-{
-    memset(&LogFont, 0, sizeof(LogFont));
-    FontHandle = nullptr;
-}
-
 // Retail: 0x063277d0
 CDeviceTRC::WinFont::~WinFont()
 {

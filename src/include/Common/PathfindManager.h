@@ -73,20 +73,18 @@ public:
     // The zone that the ship stays in, from CSetZoneBehaviorParams.
     struct UserZone
     {
-        // Only Box has a value.
         UserZone()
         {
             MatrixSetIdentity(Box.xform.rotation);
-            Box.xform.translation = {0.0f, 0.0f, 0.0f};
         }
 
-        int Mode;                // a CSetZoneBehaviorParams::ZoneMode, no zone for other values
-        int Invert;              // not 0: the ship stays outside
-        Vector TargetPoint;      // the centre; for an object its last position
-        float Radius;
+        int Mode = 0;                          // a CSetZoneBehaviorParams::ZoneMode, no zone for other values
+        int Invert = 0;                        // not 0: the ship stays outside
+        Vector TargetPoint{0.0f, 0.0f, 0.0f};  // the centre; for an object its last position
+        float Radius = 0.0f;
         // Half of the size in dim.
-        ZoneFrame Box;
-        WorldObjectID TargetKey;  // for ZONE_OBJECT
+        ZoneFrame Box{};
+        WorldObjectID TargetKey = NO_OBJECT_ID;  // for ZONE_OBJECT
     };
 
     explicit PathfindManager(IBehaviorManager* newOwner);
@@ -158,7 +156,7 @@ private:
     float m_BlendTimer;                          // in seconds
     Vector m_BlendStart;
     bool m_BlendEnabled;
-    Vector m_TargetPosition;                     // without a value at first
+    Vector m_TargetPosition{0.0f, 0.0f, 0.0f};
     IBehaviorManager* m_Owner;
     unsigned int m_OwnerType;                    // an OBJ_ type
     // In seconds. The timers start at a random value, so that not all ships compute in the same

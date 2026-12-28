@@ -139,8 +139,7 @@ struct COMMON_API RoomLightInfo
     Csys Frame = CsysIdentity();
     // Relative to Frame.
     Vector Direction = {0.0f, 0.0f, -1.0f};
-    // Not set by the constructor.
-    D3DLight8 D3d;
+    D3DLight8 D3d{};
     // The light group of the Thorn entity.
     unsigned char Type = 0;
 };

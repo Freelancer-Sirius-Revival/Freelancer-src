@@ -109,13 +109,12 @@ private:
 class COMMON_API ArchGrpTraverser  // retail: CArchGrpTraverser
 {
 public:
-    ArchGrpTraverser();
     void Restart();
 
 private:
     friend class ArchGroupManager;
-    bool m_AtStart;
-    unsigned short m_CurrentKey;
+    bool m_AtStart = true;
+    unsigned short m_CurrentKey = 0;
 };
 
 // The groups by id. The manager owns them.

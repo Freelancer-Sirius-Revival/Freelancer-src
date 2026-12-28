@@ -39,7 +39,7 @@ namespace
 {
     struct VibeSlot
     {
-        int Key;
+        int Key = 0;
         Reputation::Vibe::VibeValue Value;
 
         // For the sort. CopyFieldsFrom adds the deltas of other to those of this slot.

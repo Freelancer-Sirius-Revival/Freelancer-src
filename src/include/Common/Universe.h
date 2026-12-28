@@ -130,14 +130,14 @@ namespace Universe
         virtual float GetNavMapScale() const = 0;
         virtual unsigned GetSpaceMusic() const = 0;          // [Music] space
 
-        StarSystemID NicknameID;
-        CacheString Nickname;
-        CacheString File;
-        int StridName;
-        int IDsInfo;
-        unsigned char Visit;
-        float NavMapScale;
-        Vector Pos;
+        StarSystemID NicknameID = NO_SYSTEM_ID;
+        CacheString Nickname{};
+        CacheString File{};
+        int StridName = 0;
+        int IDsInfo = 0;
+        unsigned char Visit = 0;
+        float NavMapScale = 1.0f;
+        Vector Pos{0.0f, 0.0f, 0.0f};
     };
 
     // A [Base] of universe.ini. The members are public because Common, Server and freelancer read
@@ -172,26 +172,26 @@ namespace Universe
         virtual void SetSpaceObjectID(WorldObjectID newSpaceObjectID) = 0;
         virtual void SetSpaceObjectVisit(unsigned char newVisit) = 0;
 
-        UniverseBaseID NicknameID;
-        CacheString Nickname;
-        int StridName;
-        CacheString File;
-        StarSystemID SystemID;
+        UniverseBaseID NicknameID = NO_BASE_ID;
+        CacheString Nickname{};
+        int StridName = 0;
+        CacheString File{};
+        StarSystemID SystemID = NO_SYSTEM_ID;
         std::string BgcsBaseRunBy;     // BGCS_base_run_by
         // The [Object] of the system file that has this base and the same ids_name as its
         // strid_name. 0 without one.
-        WorldObjectID SpaceObjectID;
-        unsigned char SpaceObjectVisit;
-        GameArchetypeID ShipSml[3];
-        GameArchetypeID ShipMdm[3];
-        GameArchetypeID ShipLrg[3];
-        GameArchetypeID TerrainTiny;
-        GameArchetypeID TerrainSml;
-        GameArchetypeID TerrainMdm;
-        GameArchetypeID TerrainLrg;
-        GameArchetypeID TerrainDyna01;
-        GameArchetypeID TerrainDyna02;
-        bool AutosaveForbidden;
+        WorldObjectID SpaceObjectID = NO_OBJECT_ID;
+        unsigned char SpaceObjectVisit = 0;
+        GameArchetypeID ShipSml[3] = {};
+        GameArchetypeID ShipMdm[3] = {};
+        GameArchetypeID ShipLrg[3] = {};
+        GameArchetypeID TerrainTiny = NO_ARCHETYPE_ID;
+        GameArchetypeID TerrainSml = NO_ARCHETYPE_ID;
+        GameArchetypeID TerrainMdm = NO_ARCHETYPE_ID;
+        GameArchetypeID TerrainLrg = NO_ARCHETYPE_ID;
+        GameArchetypeID TerrainDyna01 = NO_ARCHETYPE_ID;
+        GameArchetypeID TerrainDyna02 = NO_ARCHETYPE_ID;
+        bool AutosaveForbidden = false;
     };
 
     // The property_flags of a zone. The keys damage, drag_modifier, interference, music and
@@ -304,32 +304,32 @@ namespace Universe
         int GetIDsName() const { return m_IDsName; }
 
     protected:
-        SpaceZoneID m_NicknameID;
+        SpaceZoneID m_NicknameID = NO_ZONE_ID;
     public:
-        StarSystemID SystemID;
+        StarSystemID SystemID = NO_SYSTEM_ID;
     protected:
-        Transform m_Transform;
-        unsigned m_Shape;                    // ZoneShape
-        unsigned m_PropertyFlags;
-        Vector m_Size;
-        long m_MeshHandle = INVALID_ARCHETYPE_INDEX;  // owned
-        float m_EdgeFraction;                // 0 to 1
+        Transform m_Transform{};
+        unsigned m_Shape = ZONE_SHAPE_INVALID;                       // ZoneShape
+        unsigned m_PropertyFlags = 0;
+        Vector m_Size{0.0f, 0.0f, 0.0f};
+        long m_MeshHandle = INVALID_ARCHETYPE_INDEX;                 // owned
+        float m_EdgeFraction = 0.0f;                                 // 0 to 1
         mutable int m_PhysicalEffect = ZONE_PHYSICAL_EFFECT_NOT_CACHED;
-        float m_DragModifier;
-        float m_Damage;
-        float m_Interference;
+        float m_DragModifier = 1.0f;
+        float m_Damage = 0.0f;
+        float m_Interference = 0.0f;
         mutable float m_CachedRadius = ZONE_RADIUS_NOT_CACHED;
-        unsigned m_MusicID;
-        CacheString m_Spacedust;
-        int m_SpacedustMaxParticles;
-        Vector m_FogColor;                   // 0 to 1 each
-        CmnAsteroid::LootableZoneEntry* m_OwnedLootEntry = nullptr; // owned, from malloc
-        bool m_PathLabel;
+        unsigned m_MusicID = 0;
+        CacheString m_Spacedust{};
+        int m_SpacedustMaxParticles = 0;
+        Vector m_FogColor{1.0f, 1.0f, 1.0f};                         // 0 to 1 each
+        CmnAsteroid::LootableZoneEntry* m_OwnedLootEntry = nullptr;  // owned, from malloc
+        bool m_PathLabel = false;
         // The ids are MakeID of the faction.
         WeightedVector<ReputationGroupID> m_Population;
-        unsigned char m_Visit;
-        int m_IDsName;
-        int m_IDsInfo;
+        unsigned char m_Visit = VISIT_ZONE;
+        int m_IDsName = 0;
+        int m_IDsInfo = 0;
 
     public:
     };

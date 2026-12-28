@@ -19,7 +19,7 @@ class INIReader;
 // A [Pilot] section.
 struct NewCharPilot
 {
-    unsigned NicknameID;
+    unsigned NicknameID = 0;
     std::string Body;
     std::vector<std::string> BodyAnims; // every value of the line
     std::string Comm;
@@ -31,25 +31,25 @@ struct NewCharPilot
 // A [Package] section.
 struct NewCharPackage
 {
-    unsigned NicknameID;
-    int StridName;
-    int StridDesc;
+    unsigned NicknameID = 0;
+    int StridName = 0;
+    int StridDesc = 0;
     std::string Ship;
     std::string Loadout;
-    int Money;
+    int Money = 0;
 };
 
 // The home base from a "base" line of a [Faction].
 struct NewCharExtra
 {
-    UniverseBaseID ID; // the id of the base
-    std::string Value; // the nickname of the base
+    UniverseBaseID ID = NO_BASE_ID;  // the id of the base
+    std::string Value;               // the nickname of the base
 };
 
 // A [Faction] section. The sets have the ids of its "base", "package" and "pilot" lines.
 struct NewCharFaction
 {
-    unsigned NicknameID;
+    unsigned NicknameID = 0;
     std::string RepGroup;
     std::set<UniverseBaseID> Bases;
     std::set<unsigned> Packages;

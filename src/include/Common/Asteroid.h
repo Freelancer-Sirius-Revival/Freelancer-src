@@ -18,11 +18,11 @@ struct COMMON_API CAsteroid : public CSimple
 public:
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned long AsteroidID;
-        unsigned CubeID;
-        bool Mine;
-        bool InstantKill;
-        CmnAsteroid::AsteroidField const* OwnerField;
+        unsigned long AsteroidID = 0;
+        unsigned CubeID = 0;            // CmnAsteroid::NO_CUBE_ID
+        bool Mine = false;
+        bool InstantKill = false;
+        CmnAsteroid::AsteroidField const* OwnerField = nullptr;
     };
 
     CAsteroid();

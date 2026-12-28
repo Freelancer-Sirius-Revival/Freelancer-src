@@ -22,7 +22,7 @@ class CMetaList  // retail: MetaList
 {
 public:
     CMetaList(bool useHeap = false)
-        : m_Head(nullptr), m_Tail(nullptr), m_UseHeap(useHeap), m_FreeList(nullptr)
+        : m_UseHeap(useHeap)
     {
     }
 
@@ -230,10 +230,10 @@ protected:
         delete node;
     }
 
-    MetaNode<T>* m_Head;
-    MetaNode<T>* m_Tail;
-    bool m_UseHeap;
-    MetaNode<T>* m_FreeList;
+    MetaNode<T>* m_Head = nullptr;
+    MetaNode<T>* m_Tail = nullptr;
+    bool m_UseHeap = false;
+    MetaNode<T>* m_FreeList = nullptr;
 };
 
 // Frees one element of a COwnerList without calling its destructor. T can be incomplete here. A

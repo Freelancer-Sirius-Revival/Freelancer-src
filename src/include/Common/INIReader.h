@@ -264,8 +264,6 @@ private:
     // A BINI file with the current section, value and parameters.
     struct BiniFile : public FileMap
     {
-        BiniFile();
-
         bool Init();
         char const* FormatParam(unsigned int index);
         void ReportMissingParam(unsigned int index) const;
@@ -277,13 +275,13 @@ private:
         friend class INIReader;
 
     private:
-        BINI_Header const* m_FileHeader;
-        char const* m_StringBase;
-        BINI_Block const* m_Block;
-        short m_ValueIndex;
-        BINI_Value const* m_Value;
-        BiniParam const* m_Params;       // m_Value->ParamCount entries
-        char m_Joined[JOIN_CHARS];
+        BINI_Header const* m_FileHeader = nullptr;
+        char const* m_StringBase = nullptr;
+        BINI_Block const* m_Block = nullptr;
+        short m_ValueIndex = 0;
+        BINI_Value const* m_Value = nullptr;
+        BiniParam const* m_Params = nullptr;  // m_Value->ParamCount entries
+        char m_Joined[JOIN_CHARS] = {};
     };
 
     bool ReadTextHeader();
@@ -295,18 +293,18 @@ private:
     void WarnUnknownName(char const* key);
 
     TextFile32 m_Text;
-    char m_Header[NAME_CHARS];
-    char m_ValueName[NAME_CHARS];
-    char m_ValueParams[NAME_CHARS];
-    wchar_t m_ValueWide[NAME_CHARS];
+    char m_Header[NAME_CHARS] = {};
+    char m_ValueName[NAME_CHARS] = {};
+    char m_ValueParams[NAME_CHARS] = {};
+    wchar_t m_ValueWide[NAME_CHARS] = {};
     BiniFile m_Bini;
-    bool m_BiniFlag;
+    bool m_BiniFlag = false;
 
     // For WarnUnknownNames. m_LastName* are about the section or key that was read last.
-    bool m_WarnUnknownNames;
-    UnreadName const* m_UnreadNames;
-    unsigned int m_UnreadNameCount;
-    bool m_LastNameIsKey;
-    mutable bool m_LastNameAccepted;
-    unsigned int m_UnknownNames;
+    bool m_WarnUnknownNames = false;
+    UnreadName const* m_UnreadNames = nullptr;
+    unsigned int m_UnreadNameCount = 0;
+    bool m_LastNameIsKey = false;
+    mutable bool m_LastNameAccepted = true;
+    unsigned int m_UnknownNames = 0;
 };

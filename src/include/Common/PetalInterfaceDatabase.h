@@ -41,7 +41,7 @@ public:
     // The StringCache owns the strings of Extras.
     struct PetalRecord  // retail: petal_record
     {
-        unsigned NicknameID;
+        unsigned NicknameID = 0;
         std::string Mesh;
         std::vector<char const*> Extras;
     };

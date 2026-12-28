@@ -14,9 +14,9 @@ namespace Loadout
 {
     struct COMMON_API Map
     {
-        unsigned NicknameID;
+        unsigned NicknameID = 0;
         // The ship of the "archetype" line, 0 without one. Only the single player console uses it.
-        GameArchetypeID ShipArchetypeID;
+        GameArchetypeID ShipArchetypeID = NO_ARCHETYPE_ID;
         EquipDescVector Items;
         // Gives the items their ids.
         SubObjectID::EquipIDMaker IDMaker;

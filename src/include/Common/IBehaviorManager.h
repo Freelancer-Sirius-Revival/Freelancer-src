@@ -41,11 +41,11 @@ enum FormationNotification : unsigned
 
 struct QueuedNotification
 {
-    NotificationMode Mode;
+    NotificationMode Mode = NOTIFICATION_MODE_QUEUE;
     BaseWatcher QueueTarget;
     BaseWatcher InsertTarget;
-    FormationNotification Notification;
-    float Timer;                  // in seconds
+    FormationNotification Notification = FORMATION_NOTIFY_UPDATE_FORMATION;
+    float Timer = 0.0f;  // in seconds
 };
 
 int const BEHAVIOR_REGISTRY_SIZE = STATE_GRAPH_BEHAVIORS;

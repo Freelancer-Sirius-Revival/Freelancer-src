@@ -10,15 +10,12 @@
 // The curve goes from P1 to P2. P0 and P3 only give the direction at the ends.
 struct COMMON_API ICRSplineSegment
 {
-    Vector P0;
-    Vector P1;              // t = 0
-    Vector P2;              // t = 1
-    Vector P3;
-    float ArcLength;        // set by CalculateArclength
-    unsigned SampleCount;    // how many lines replace the curve when its length is measured
-
-    // The points have no value.
-    ICRSplineSegment() : SampleCount(20) {}
+    Vector P0{0.0f, 0.0f, 0.0f};
+    Vector P1{0.0f, 0.0f, 0.0f};  // t = 0
+    Vector P2{0.0f, 0.0f, 0.0f};  // t = 1
+    Vector P3{0.0f, 0.0f, 0.0f};
+    float ArcLength = 0.0f;       // set by CalculateArclength
+    unsigned SampleCount = 20;    // how many lines replace the curve when its length is measured
 
     Vector CalculateSplineVector(float t);  // retail: calculate_spline_vector
 

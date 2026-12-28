@@ -118,8 +118,6 @@ CDockBehavior::CDockBehavior()
     , m_Spline()
     , m_LaneDisruptedNotified(false)
 {
-    m_ProxWatcher.FarDistance = 0.0f;
-    m_ProxWatcher.NearDistance = 0.0f;
 }
 
 // Retail: 0x062c5650

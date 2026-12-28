@@ -18,7 +18,6 @@ namespace PhyArch
     // A physical part of an archetype.
     struct COMMON_API Part
     {
-        // The extents have no value.
         Part();
         // Copies the pointer Surface, so other must not have a surface.
         Part(Part const& other);
@@ -31,8 +30,9 @@ namespace PhyArch
         unsigned char NotFixed;
         // Owned. From the 'surf' chunk.
         IVP_Compact_Surface* Surface;
-        Vector ExtentsMin;
-        Vector ExtentsMax;
+        // From the 'exts' chunk, zero without one.
+        Vector ExtentsMin{0.0f, 0.0f, 0.0f};
+        Vector ExtentsMax{0.0f, 0.0f, 0.0f};
         std::vector<unsigned> HardpointIDs;
     };
 

@@ -286,10 +286,10 @@ private:
     float m_ForceAttackCycleTimer;
     // In seconds.
     float m_BreakFormationTimer;
-    SystemManager* m_Owner;
+    SystemManager* m_Owner = nullptr;
     BaseWatcher m_FormationLeaderWatcher;
     BaseWatcher m_FollowLeaderWatcher;
-    IObjRW* m_FollowerScratch[AI_FORMATION_FOLLOWER_CAPACITY];
+    IObjRW* m_FollowerScratch[AI_FORMATION_FOLLOWER_CAPACITY] = {};
     // In radians.
     float m_FormationNarrowAngle;
     float m_FormationWideAngle;

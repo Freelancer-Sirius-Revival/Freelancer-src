@@ -104,13 +104,13 @@ private:
     // Except players.
     void ShareTargetWithFollowers(IObjInspect* selectedIface);
 
-    SystemManager* m_Owner;
-    int m_AttackState;                       // an AttackState
-    float m_AggressionRatio;
-    int m_NumForcedTargets;
-    WorldObjectID m_ForcedTargets[MAX_FORCED_TARGETS];
-    Vector m_AnchorPosition;                 // where the fight has started
-    bool m_Committed;
-    float m_CommitTimer;                     // in seconds
-    int m_AttackWeaponFlags;
+    SystemManager* m_Owner = nullptr;
+    int m_AttackState = ATTACK_STATE_ENGAGED;   // an AttackState
+    float m_AggressionRatio = 0.0f;
+    int m_NumForcedTargets = 0;
+    WorldObjectID m_ForcedTargets[MAX_FORCED_TARGETS] = {};
+    Vector m_AnchorPosition{0.0f, 0.0f, 0.0f};  // where the fight has started
+    bool m_Committed = false;
+    float m_CommitTimer = 0.0f;                 // in seconds
+    int m_AttackWeaponFlags = 0;
 };

@@ -51,12 +51,12 @@ namespace PluginHost
 
         struct LoadedPlugin
         {
-            DecompHost Host;
+            DecompHost Host{};
             std::string File;
-            HMODULE Module;
-            DecompPluginInfo Info;
-            DecompPluginHost Table;
-            DecompPluginDetachFn DetachFn;
+            HMODULE Module = nullptr;
+            DecompPluginInfo Info{};
+            DecompPluginHost Table{};
+            DecompPluginDetachFn DetachFn = nullptr;
         };
 
         struct Hook

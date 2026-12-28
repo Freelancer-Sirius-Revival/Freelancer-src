@@ -92,28 +92,28 @@ private:
     DockState m_DockState;
     BaseWatcher m_TargetWatcher;  // the dock itself, even if the target is a planet
     unsigned m_TargetType;
-    bool m_HasAssignedPort;  // the port is in the directive, no request is necessary
-    float m_DockWaitSeconds;
-    bool m_StraightApproach;  // without the middle point
+    bool m_HasAssignedPort = false;  // the port is in the directive, no request is necessary
+    float m_DockWaitSeconds = 0.0f;
+    bool m_StraightApproach = false;  // without the middle point
     ICRSplineSegment m_Spline;
 
-    IObjInspect const* m_LaneNextRing;
-    Vector m_ApproachDirection;
-    bool m_InTradeLane;
-    bool m_TradeLaneExited;  // the ship has left the lane, no exit request is necessary
-    bool m_RequestActive;  // until the request is cancelled or the behavior ends
+    IObjInspect const* m_LaneNextRing = nullptr;
+    Vector m_ApproachDirection{0.0f, 0.0f, 0.0f};
+    bool m_InTradeLane = false;
+    bool m_TradeLaneExited = false;  // the ship has left the lane, no exit request is necessary
+    bool m_RequestActive = false;  // until the request is cancelled or the behavior ends
     bool m_LaneDisruptedNotified;
 
     // The ship flies to the outer, the middle and the dock point, in this order. At a gate or ring
     // the outer point can be calculated from the way of the ship.
-    Transform m_OuterPoint;
-    Transform m_MiddlePoint;
-    Transform m_DockPoint;
-    float m_DockPointRadius;
-    Vector m_HPMountOffset;  // from the centre to HpMount, in the space of the ship
-    int m_DockPortIndex;
-    TerminalType m_TerminalType;
-    Vector m_MiddlePointOffset;  // the place in the formation, for the last part of the way
+    Transform m_OuterPoint{};
+    Transform m_MiddlePoint{};
+    Transform m_DockPoint{};
+    float m_DockPointRadius = 0.0f;
+    Vector m_HPMountOffset{0.0f, 0.0f, 0.0f};  // from the centre to HpMount, in the space of the ship
+    int m_DockPortIndex = pub::AI::NO_DOCK_PORT;
+    TerminalType m_TerminalType = TERM_NONE;
+    Vector m_MiddlePointOffset{0.0f, 0.0f, 0.0f};  // the place in the formation, for the last part of the way
     ProximityWatcher m_ProxWatcher;
-    float m_MaxApproachSpeed;
+    float m_MaxApproachSpeed = 0.0f;
 };

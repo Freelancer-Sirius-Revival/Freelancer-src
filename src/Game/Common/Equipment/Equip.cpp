@@ -158,6 +158,7 @@ CEquip::CEquip()
     m_ID = SUBOBJ_ID_NONE;
     m_Arch = nullptr;
     m_Active = 0;
+    m_Destroyed = 0;
     m_Mission = 0;
     m_Type = EQUIP_TYPE_NONE;
     m_ServerNotify = nullptr;

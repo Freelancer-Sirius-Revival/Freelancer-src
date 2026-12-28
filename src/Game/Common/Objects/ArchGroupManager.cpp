@@ -650,12 +650,6 @@ ArchGroup const* ArchGroupManager::FindByName(CacheString const& name) const
     return const_cast<ArchGroupManager*>(this)->FindByName(name);
 }
 
-// Retail: 0x06280ec0
-ArchGrpTraverser::ArchGrpTraverser()
-    : m_AtStart(true)
-{
-}
-
 // Retail: 0x06280ed0
 void ArchGrpTraverser::Restart()
 {

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Common/Archetype.h"
+#include "Common/PubTypes.h"
 #include "Common/Watchable.h"
 
 namespace Archetype
@@ -48,10 +49,10 @@ namespace Archetype
         {
             // One "docking_sphere" line: type, hardpoint, radius and, optional, the dock animation.
             // Type is a TerminalType. HardpointName is in lower case.
-            float Radius;
+            float Radius = 0.0f;
             std::string HardpointName;
             std::string AnimName;
-            unsigned Type;
+            unsigned Type = TERM_NONE;
         };
         std::vector<DockingSphere> DockingSpheres;
     };

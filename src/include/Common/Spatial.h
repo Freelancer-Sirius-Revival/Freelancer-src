@@ -23,7 +23,7 @@ struct SpatialQueryResult
 
     unsigned Capacity = MAX_ITEMS;
     unsigned Count = 0;
-    void* Items[MAX_ITEMS];
+    void* Items[MAX_ITEMS];  // only the first Count have a value
 
     // Null is left out, and so is everything after Capacity.
     void Append(void* object);

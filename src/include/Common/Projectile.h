@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Common/CmnMisc.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/Explosion.h"
 #include "Common/Simple.h"
@@ -36,9 +37,9 @@ public:
     float GetLifetime() const { return m_Lifetime; }
 
 private:
-    WorldObjectID m_OwnerID;
-    float m_Lifetime;          // seconds
-    float m_OwnerSafeTime;     // seconds
+    WorldObjectID m_OwnerID = NO_OBJECT_ID;
+    float m_Lifetime = 0.0f;       // seconds
+    float m_OwnerSafeTime = 0.0f;  // seconds
 };
 
 // The base of missiles and beams.
@@ -99,9 +100,9 @@ public:
 
 private:
     BaseWatcher m_TargetWatch;
-    unsigned short m_SubTarget;
-    Archetype::MotorData const* m_MotorArch;
-    float m_SeekerElapsed;
+    unsigned short m_SubTarget = SUBOBJ_ID_NONE;
+    Archetype::MotorData const* m_MotorArch = nullptr;
+    float m_SeekerElapsed = 0.0f;
 };
 
 // A bullet. It has no physics body.
@@ -133,10 +134,10 @@ public:
     unsigned char GetMoved() const { return m_Moved; }
 
 private:
-    char m_CollisionGroup[8];  // the owner's id in base 24
-    Vector m_Velocity;
-    Vector m_LastPos;          // valid after the first Move
-    unsigned char m_Moved;
+    char m_CollisionGroup[8] = {};       // the owner's id in base 24
+    Vector m_Velocity{0.0f, 0.0f, 0.0f};
+    Vector m_LastPos{0.0f, 0.0f, 0.0f};  // valid after the first Move
+    unsigned char m_Moved = 0;
 };
 
 struct COMMON_API CMine : public CProjectile

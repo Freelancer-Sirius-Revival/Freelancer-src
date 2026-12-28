@@ -54,7 +54,6 @@ PhyArch::Part::Part()
     : NotFixed(1)
     , Surface(nullptr)
 {
-    // A part without an 'exts' chunk has no valid extents.
 }
 
 // Copies the surface.

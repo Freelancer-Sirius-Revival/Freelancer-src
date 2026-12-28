@@ -77,7 +77,11 @@ IVP_Controller_Golem::IVP_Controller_Golem(IVP_Real_Object* body,
     MaxDeltaPosition = parms.MaxDeltaPosition;
     DeltaOrientation = parms.DeltaOrientation;
 
-    // The time stamps are not set: the creator must set both targets at once.
+    // The creator must set both targets at once.
+    TargetPositionTime[0] = 0.0f;
+    TargetPositionTime[1] = 0.0f;
+    TargetQuatTime[0] = 0.0f;
+    TargetQuatTime[1] = 0.0f;
 }
 
 // Retail: 0x06343120

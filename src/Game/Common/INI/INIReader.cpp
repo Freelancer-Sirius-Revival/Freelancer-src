@@ -305,14 +305,6 @@ void __cdecl RefreshLoadingProgress()
     s_LoadingScreen->Refresh();
 }
 
-INIReader::BiniFile::BiniFile()
-    : m_FileHeader(nullptr)
-    , m_StringBase(nullptr)
-    , m_Block(nullptr)
-    , m_Value(nullptr)
-{
-}
-
 // Retail: 0x0630fbd0
 bool INIReader::BiniFile::Init()
 {
@@ -425,16 +417,8 @@ char const* INIReader::BiniFile::SectionNickname() const
 
 // Retail: 0x0630f660
 INIReader::INIReader()
-    : m_WarnUnknownNames(false)
-    , m_UnreadNames(nullptr)
-    , m_UnreadNameCount(0)
-    , m_LastNameIsKey(false)
-    , m_LastNameAccepted(true)
-    , m_UnknownNames(0)
 {
     m_Text.LineNum = 0;
-    m_Header[0] = '\0';
-    m_BiniFlag = false;
 }
 
 // Retail: 0x06263860
