@@ -65,7 +65,7 @@ namespace
         MirrorPropertyBucket<MissionVendorProperties> MissionOffers;
         MirrorPropertyBucket<NewsBroadcastProperties> News;
         ClientMarket Market;
-        BaseRoomID StartLocationID; // start room of the server, 0 = none
+        BaseRoomID StartLocationID = NO_ROOM_ID; // start room of the server, 0 = none
     };
 
     // What the server sent about a loaded room.
@@ -86,9 +86,9 @@ namespace
 
     struct LocationBaseEntry
     {
-        BaseData* Base;
-        LocationBaseRuntime* Runtime;
-        int RefCount;
+        BaseData* Base = nullptr;
+        LocationBaseRuntime* Runtime = nullptr;
+        int RefCount = 0;
         std::list<LocationRoomEntry> Rooms;
     };
 
@@ -185,8 +185,6 @@ void BuildClientLocationMaps()
         s_LocationBases.push_back(LocationBaseEntry());
         LocationBaseEntry& entry = s_LocationBases.back();
         entry.Base = base;
-        entry.Runtime = nullptr;
-        entry.RefCount = 0;
 
         for (RoomData* const room : base->Rooms)
         {

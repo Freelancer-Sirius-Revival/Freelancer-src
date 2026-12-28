@@ -89,6 +89,28 @@ ObjectShipEngineFX::~ObjectShipEngineFX()
     Particles.Destroy();
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Null for an engine without a flame effect and for other equipment.
+    EffectArch const* EngineFlameEffect(GameArchetypeID archID)
+    {
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+        if (equip == nullptr || equip->GetClassType() != Archetype::A_CLASS_ENGINE)
+            return nullptr;
+        IDString const* const flame = Archetype::CliEngineFlameEffect(equip->Companion);
+        if (flame->IsEmpty())
+            return nullptr;
+        EffectArch const* const arch = FindEffectArch(&flame->ID);
+        if (arch == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Cannot load engine flame effect ID=%u, name=%s\n",
+                    __FILE__, __LINE__, flame->ID, flame->GetLogString());
+        }
+        return arch;
+    }
+} // namespace
+
 // Retail: 0x00446ca0
 void ObjectShipEngineFX::Start(GameArchetypeID archID, float lifetime, InstanceIndex instance,
                                 Vector const& pos, Matrix const& orient)
@@ -100,31 +122,9 @@ void ObjectShipEngineFX::Start(GameArchetypeID archID, float lifetime, InstanceI
     Stopping = false;
     Lifetime = 0.0f;
 
-    Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
-    if (equip->GetClassType() == Archetype::A_CLASS_ENGINE)
-    {
-        IDString const* const flame = Archetype::CliEngineFlameEffect(equip->Companion);
-        if (!flame->IsEmpty())
-        {
-            EffectArch const* const arch = FindEffectArch(&flame->ID);
-            if (arch != nullptr)
-            {
-                if (Particles.Create(arch->VisEffect))
-                {
-                    Stopping = false;
-                    Lifetime = lifetime;
-                    Update(0.0f);
-                    return;
-                }
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: Cannot load engine flame effect ID=%u, name=%s\n",
-                      __FILE__, __LINE__, flame->ID, flame->GetLogString());
-            }
-        }
-    }
+    EffectArch const* const arch = EngineFlameEffect(archID);
+    if (arch != nullptr && Particles.Create(arch->VisEffect))
+        Lifetime = lifetime;
     Update(0.0f);
 }
 

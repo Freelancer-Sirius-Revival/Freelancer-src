@@ -57,8 +57,8 @@ struct ObjectShipEngineFX
 
     LightsCameraParticles Particles;
     InstanceIndex Instance;            // part with the hardpoint
-    Vector Pos;                        // relative to Instance
-    Matrix Orient;                     // relative to Instance
+    Vector Pos{};                      // relative to Instance
+    Matrix Orient{};                   // relative to Instance
     bool Stopping;
     float Lifetime;                    // seconds left, negative = endless
 

@@ -303,6 +303,19 @@ void GFScript::Start(IScriptEngine* engine, char const* scriptFile, char const* 
     m_Engine->TickPlayback(0);
 }
 
+// The fade ends together with the script.
+void GFScript::StartFadeAtEnd(unsigned remainingMs)
+{
+    double const seconds = remainingMs * 0.001;
+    if (seconds > GetFadeDuration())
+        return;
+    if (seconds > 0.0)
+        SetFadeTarget(FADE_LEVEL_COVERED, 1.0f / (float)seconds);
+    else
+        SetFadeImmediate(FADE_LEVEL_COVERED);
+    m_FadeStarted = true;
+}
+
 // After the end the engine gets SCRIPT_END_EXTRA_TICK_MS more.
 // Retail: 0x0044f7f0
 bool GFScript::Update(int ms)
@@ -312,44 +325,22 @@ bool GFScript::Update(int ms)
         m_Finished = true;
         return m_Finished;
     }
-    if (!m_Finished)
+    if (!m_Finished && m_SkipToEnd)
     {
-        if (!m_SkipToEnd)
-        {
-            m_Engine->TickPlayback(GetSoundTailMs() + ms);
-            int const clock = m_Engine->GetClockMs();
-            if (!m_Settings.Loop && (unsigned)clock >= (unsigned)m_Duration)
-                m_Finished = true;
-            if (m_Settings.Fade && !m_FadeStarted)
-            {
-                unsigned const remainingMs =
-                    (unsigned)m_Duration - (unsigned)clock;
-                double const secondsExact = remainingMs * 0.001;
-                float const seconds = (float)secondsExact;
-                if (secondsExact <= GetFadeDuration())
-                {
-                    if (seconds > 0.0f)
-                        SetFadeTarget(FADE_LEVEL_COVERED, 1.0f / seconds);
-                    else
-                        SetFadeImmediate(FADE_LEVEL_COVERED);
-                    m_FadeStarted = true;
-                }
-            }
-        }
-        else
-        {
-            m_Engine->TickPlayback(m_Duration - m_Engine->GetClockMs());
-            if (m_Settings.Fade)
-            {
-                SetFadeImmediate(FADE_LEVEL_COVERED);
-                m_FadeStarted = true;
-            }
-            m_Finished = true;
-            m_SkipToEnd = false;
-        }
+        m_Engine->TickPlayback(m_Duration - m_Engine->GetClockMs());
+        m_Finished = true;
+        m_SkipToEnd = false;
+    }
+    else if (!m_Finished)
+    {
+        m_Engine->TickPlayback(GetSoundTailMs() + ms);
+        unsigned const clock = (unsigned)m_Engine->GetClockMs();
+        m_Finished = !m_Settings.Loop && clock >= (unsigned)m_Duration;
+        if (m_Settings.Fade && !m_FadeStarted)
+            StartFadeAtEnd((unsigned)m_Duration - clock);
     }
     if (!m_Finished)
-        return m_Finished;
+        return false;
 
     m_Engine->TickPlayback(SCRIPT_END_EXTRA_TICK_MS);
     if (m_Settings.Fade)

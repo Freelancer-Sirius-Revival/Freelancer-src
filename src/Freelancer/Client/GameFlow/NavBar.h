@@ -20,7 +20,6 @@ enum CharacterRole : int;
 // A room button or a tab of the bar.
 struct NavBarButton
 {
-    // Position is not set.
     NavBarButton();
 
     bool Disabled;
@@ -31,7 +30,7 @@ struct NavBarButton
     CWinControl* Control;
     RoomButtonInfo const* Hotspot;   // null for the launch tab
     bool Open;                      // its window is open
-    Vector Position;               // set by LayoutTabs
+    Vector Position{};              // set by LayoutTabs
     unsigned Type;                   // room id or HOTSPOT_* behaviour
 };
 
@@ -151,7 +150,7 @@ public:
     std::list<NavBarButton> Buttons;
 private:
     std::map<std::string, std::string> m_INIValues;
-    char const* m_DefaultMesh;                // set by Create
+    char const* m_DefaultMesh = nullptr;      // set by Create
     std::list<std::string> m_RoomControlNames;
     std::list<std::string> m_ButtonControlNames;
 public:

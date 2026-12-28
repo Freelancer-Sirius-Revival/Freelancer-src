@@ -110,6 +110,7 @@ struct GFScript
     void Teardown();
     // Creates one object per entity.
     void Spawn();
+    CThornComponent* SpawnEntity(int index, ThornEntitySnap const* snap, bool reference, bool hasPriority);
 
     // Fills out for a START_SOUND event of an entity that this script created. Returns false for
     // other events and for the engine sound of the player's ship.
@@ -131,6 +132,7 @@ struct GFScript
     void Start(IScriptEngine* engine, char const* scriptFile, char const* name,
                GFScriptSettings const& settings);
     // Returns true when the script has ended.
+    void StartFadeAtEnd(unsigned remainingMs);
     bool Update(int ms);
     void Restart();
     void DrawEffects(ICamera* camera);
@@ -219,7 +221,7 @@ public:
 
     struct Entry
     {
-        CCharacterObject* Object;
+        CCharacterObject* Object = nullptr;
         std::string Name;
     };
 

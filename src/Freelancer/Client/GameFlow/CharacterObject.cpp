@@ -609,6 +609,25 @@ void CCharacterObject::Update(double deltaSeconds)
     NNToolTipFeedHover(&info);
 }
 
+// The first LOD whose switch distance is not below the distance, -1 for none. With
+// low_character_lod a distant character gets the next LOD. After the last one the body keeps it and
+// the other parts disappear.
+int CCharacterObject::PickLod(int part, float distance) const
+{
+    int const count = m_LOD.Counts[part];
+    int index = 0;
+    while (index < count && m_LOD.SwitchDistances[part][index] < distance)
+        ++index;
+    if (index == count)
+        return -1;
+    if (!RtcSlider::IsEnabled("low_character_lod") ||
+        (float)m_LOD.Tables[part]->GetSwitchDistance(100.0f) >= distance)
+        return index;
+    if (index + 1 < count)
+        return index + 1;
+    return part == BODYPART_BODY ? index : -1;
+}
+
 // Retail: 0x00444f90
 void CCharacterObject::PickLods(ICamera const* camera)
 {
@@ -624,9 +643,6 @@ void CCharacterObject::PickLods(ICamera const* camera)
     // wide screen shows the same LODs as a 4:3 screen of the same height.
     float const surfaceWidth = (float)WidescreenEquivalentSurfaceWidth();
 
-    // The first LOD whose switch distance is not below the distance. With low_character_lod a
-    // distant character gets the next LOD; after the last one the body keeps it and the other parts
-    // disappear.
     int written = 0;
     for (int part = 0; part < BODYPART_TYPE_COUNT; ++part)
     {
@@ -637,30 +653,7 @@ void CCharacterObject::PickLods(ICamera const* camera)
         float const adjusted =
             m_LOD.Tables[part]->AdjustDistance(distance, halfFov, surfaceWidth) /
             s_CharacterDetailScale;
-        int pick = -1;
-        int index = 0;
-        for (index = 0; index < count; ++index)
-        {
-            if (m_LOD.SwitchDistances[part][index] >= adjusted)
-                break;
-        }
-        if (index < count)
-        {
-            pick = index;
-            if (RtcSlider::IsEnabled("low_character_lod"))
-            {
-                float const full = (float)m_LOD.Tables[part]->GetSwitchDistance(100.0f);
-                if (full < adjusted)
-                {
-                    if (index + 1 < count)
-                        pick = index + 1;
-                    else if (part == BODYPART_BODY)
-                        pick = m_LOD.Counts[BODYPART_BODY] - 1;
-                    else
-                        pick = -1;
-                }
-            }
-        }
+        int const pick = PickLod(part, adjusted);
         m_LODIDs[written] = pick;
         ++written;
     }

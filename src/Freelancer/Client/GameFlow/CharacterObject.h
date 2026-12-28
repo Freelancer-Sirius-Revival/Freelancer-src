@@ -185,6 +185,7 @@ private:
     void LoadAccessory(int index, Accessory const& accessory);
     void ConnectAccessory(int index, Accessory const& accessory);
     // Chooses the LODs by the distance to camera.
+    int PickLod(int part, float distance) const;
     void PickLods(ICamera const* camera);
 
     CCharacterObject(CCharacterObject const&) = delete;
