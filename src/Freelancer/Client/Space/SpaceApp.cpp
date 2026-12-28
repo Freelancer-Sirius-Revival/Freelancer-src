@@ -603,13 +603,20 @@ namespace
         s_PendingLandBase = NO_BASE_ID;
     }
 
-    // Needed before the client enters the system.
-    bool LoadSpaceSceneSlice()
+    // What the client needs before it enters the system.
+    void LoadSpaceData()
     {
         JumpEffectINILoad();
         LoadSolarStarArchINI();
         RefreshLoadingProgress();
-        return true;
+
+        char path[MAX_PATH];
+        GetFileSysPath(path, "fx\\lightanim.ini", nullptr);
+        LightAnimationLoad(path);
+        ClientFuseDB::LoadAll();
+        GetFileSysPath(path, g_Display.GateTunnels.Text, nullptr);
+        CGateTunnel::LoadINI(path);
+        PreloadClientSoundArchesByCategory(1);
     }
 } // namespace
 
@@ -644,6 +651,25 @@ namespace
         else
             g_ServerDisconnected = true;
     }
+
+    // False when the server has not answered or names a ship or a system that this client does not
+    // have. A base of universe.ini can name a wrong system.
+    bool CanEnterSpace()
+    {
+        if (!*GetPlayerCreateShipAnsweredByte())
+            return false;
+        if (Archetype::GetShip(GetPlayerShipArchetypeID()) == nullptr)
+            return false;
+        if (Universe::GetSystem(GetPlayerStarSystemID()) == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: launch into system %u, which this client does not have; "
+                  "leaving space\n",
+                  __FILE__, __LINE__, (unsigned)GetPlayerStarSystemID());
+            return false;
+        }
+        return true;
+    }
 } // namespace
 
 // Creates the ship once the server has answered, then waits for its launch. A missing answer
@@ -666,49 +692,15 @@ bool CSpaceApp::Init(int)
     ClearPlayerCreateShipResponse();
     WaitForServerResponse(GetPlayerCreateShipAnsweredByte(), 5.0f, 60.0f);
 
-    if (!*GetPlayerCreateShipAnsweredByte())
+    if (!CanEnterSpace())
     {
-        QuitOrDisconnect();
-        s_SpaceNextState = CLIENT_STATE_STAY;
-        return true;
-    }
-
-    // Without the archetype of the ship in the client's data the player leaves space as if the
-    // server did not answer.
-    if (Archetype::GetShip(GetPlayerShipArchetypeID()) == nullptr)
-    {
-        QuitOrDisconnect();
-        s_SpaceNextState = CLIENT_STATE_STAY;
-        return true;
-    }
-
-    // The same for the system, which a base of universe.ini can name wrongly.
-    if (Universe::GetSystem(GetPlayerStarSystemID()) == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR,
-              "%s(%d) : *** ERROR: launch into system %u, which this client does not have; "
-              "leaving space\n",
-              __FILE__, __LINE__, (unsigned)GetPlayerStarSystemID());
         QuitOrDisconnect();
         s_SpaceNextState = CLIENT_STATE_STAY;
         return true;
     }
 
     RefreshLoadingProgress();
-    LoadSpaceSceneSlice();
-
-    {
-        char lightAnimPath[MAX_PATH];
-        GetFileSysPath(lightAnimPath, "fx\\lightanim.ini", nullptr);
-        LightAnimationLoad(lightAnimPath);
-    }
-    ClientFuseDB::LoadAll();
-    {
-        char gateTunnelPath[MAX_PATH];
-        GetFileSysPath(gateTunnelPath, g_Display.GateTunnels.Text, nullptr);
-        CGateTunnel::LoadINI(gateTunnelPath);
-    }
-    PreloadClientSoundArchesByCategory(1);
+    LoadSpaceData();
 
     RefreshLoadingProgress();
     StarSysEnter(GetPlayerStarSystemID());
@@ -736,13 +728,10 @@ bool CSpaceApp::Init(int)
     m_PlayerLostHandled = false;
     m_LeaveRequested = false;
 
-    {
-        const unsigned eventIDs[] = {USER_NEXT_OBJECT, USER_PREV_OBJECT, USER_CANCEL,
-                                     USER_COCKPIT_CAMERA_MODE, USER_REARVIEW_CAMERA_MODE_OFF,
-                                     USER_REARVIEW_CAMERA_MODE, USER_AUTO_TURRET};
-        for (int index = 0; index < (int)_countof(eventIDs); ++index)
-            RegisterEvent(eventIDs[index]);
-    }
+    for (unsigned const eventID : {USER_NEXT_OBJECT, USER_PREV_OBJECT, USER_CANCEL,
+                                   USER_COCKPIT_CAMERA_MODE, USER_REARVIEW_CAMERA_MODE_OFF,
+                                   USER_REARVIEW_CAMERA_MODE, USER_AUTO_TURRET})
+        RegisterEvent(eventID);
 
     RefreshLoadingProgress();
     NNArrivalTextShowSystemNow();
