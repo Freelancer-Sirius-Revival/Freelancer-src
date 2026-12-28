@@ -204,6 +204,9 @@ namespace
                     IVP_Compact_Surface* const surfaceBlock =
                         static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(surfaceSize, SURFACE_ALIGNMENT));
                     PhyArch_Read(filesys, surfaceBlock, surfaceSize, &surfGot);
+                    // The last surface of a part counts.
+                    if (current.Surface != nullptr)
+                        ivp_free_aligned(current.Surface);
                     current.Surface = surfaceBlock;
                 }
                 else if (CallDacomStricmp(chunkTag, "exts") == 0)
