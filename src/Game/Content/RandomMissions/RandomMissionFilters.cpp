@@ -11,7 +11,7 @@
 #include "Encounters/RandomEncounters.h"
 #include "RandomMissionDB.h"
 #include "RandomMissionMachine.h"
-#include "NPCs/Cargo.h"
+#include "NPCs/FactionShips.h"
 #include "Encounters/EncounterParameters.h"
 #include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"

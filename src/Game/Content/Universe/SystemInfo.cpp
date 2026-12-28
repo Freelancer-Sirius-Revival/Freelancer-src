@@ -6,7 +6,6 @@
 #include "SystemInfo.h"
 #include "SystemZoneEnumerator.h"
 
-#include "NPCs/Cargo.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/IDLists.h"

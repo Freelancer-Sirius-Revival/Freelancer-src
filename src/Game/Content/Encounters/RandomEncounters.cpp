@@ -5,7 +5,8 @@
 
 #include "RandomEncounters.h"
 
-#include "NPCs/Cargo.h"
+#include "NPCs/FactionFeelings.h"
+#include "NPCs/FactionShips.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/StaticIDs.h"

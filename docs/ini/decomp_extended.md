@@ -972,7 +972,7 @@ Declared in [NNRepair.cpp](../../src/Freelancer/Client/NeuroNet/Economy/NNRepair
 
 ## `[Reputation]`
 
-Declared in [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp), [Vibe.cpp](../../src/Game/Common/Reputation/Vibe.cpp), [Cargo.cpp](../../src/Game/Content/NPCs/Cargo.cpp), [CombatReputation.cpp](../../src/Game/Content/NPCs/CombatReputation.cpp), [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
+Declared in [Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp), [Vibe.cpp](../../src/Game/Common/Reputation/Vibe.cpp), [FactionFeelings.cpp](../../src/Game/Content/NPCs/FactionFeelings.cpp), [CombatReputation.cpp](../../src/Game/Content/NPCs/CombatReputation.cpp), [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|

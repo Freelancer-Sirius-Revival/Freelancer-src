@@ -12,7 +12,6 @@
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStageNames.h"
-#include "NPCs/Cargo.h"
 #include "SpaceSupport/DockQueues.h"
 #include "Encounters/EncounterParameters.h"
 #include "Encounters/Formations.h"

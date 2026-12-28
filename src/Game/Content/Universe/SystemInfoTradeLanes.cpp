@@ -6,7 +6,7 @@
 #include "SystemInfo.h"
 #include "SystemZoneEnumerator.h"
 
-#include "NPCs/Cargo.h"
+#include "NPCs/FactionFeelings.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Encounters/Formations.h"

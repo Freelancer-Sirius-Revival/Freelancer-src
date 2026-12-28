@@ -6,6 +6,8 @@
 #include "EncounterParameters.h"
 
 #include "NPCs/Cargo.h"
+#include "NPCs/FactionFeelings.h"
+#include "NPCs/FactionShips.h"
 #include "Core/StaticIDs.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"

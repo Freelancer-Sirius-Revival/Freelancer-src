@@ -123,6 +123,8 @@
     <ClInclude Include="SpaceSupport\ShipFormations.h" />
     <ClInclude Include="SpaceSupport\DockLaunchQueue.h" />
     <ClInclude Include="NPCs\Cargo.h" />
+    <ClInclude Include="NPCs\FactionFeelings.h" />
+    <ClInclude Include="NPCs\FactionShips.h" />
     <ClInclude Include="Missions\MissionObjList.h" />
     <ClInclude Include="Core\IDLists.h" />
     <ClInclude Include="Core\RandomIndex.h" />
@@ -213,6 +215,8 @@
     <ClCompile Include="SpaceSupport\ShipFormations.cpp" />
     <ClCompile Include="SpaceSupport\DockLaunchQueue.cpp" />
     <ClCompile Include="NPCs\Cargo.cpp" />
+    <ClCompile Include="NPCs\FactionFeelings.cpp" />
+    <ClCompile Include="NPCs\FactionShips.cpp" />
     <ClCompile Include="Missions\MissionObjList.cpp" />
     <ClCompile Include="Comms\Gcs.cpp" />
     <ClCompile Include="Comms\GcsLines.cpp" />

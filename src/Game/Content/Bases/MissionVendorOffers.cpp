@@ -6,7 +6,7 @@
 
 #include "BaseDB.h"
 #include "BaseSupport.h"
-#include "NPCs/Cargo.h"
+#include "NPCs/FactionFeelings.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
 #include "RandomMissions/RandomMission.h"
