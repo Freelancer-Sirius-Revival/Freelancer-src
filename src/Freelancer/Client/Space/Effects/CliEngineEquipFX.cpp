@@ -95,7 +95,8 @@ CCliEngineEquipFX::CCliEngineEquipFX(CEquip* equip, CClientGameobj* host)
     if (!cruiseDisruptID->IsEmpty())
     {
         m_CruiseDisruptEffect = FindEffectArch(&cruiseDisruptID->ID);
-        m_CruiseDisruptEffect->AddRef();
+        if (m_CruiseDisruptEffect != nullptr)
+            m_CruiseDisruptEffect->AddRef();
     }
 
     AttachExhaustEffects();
