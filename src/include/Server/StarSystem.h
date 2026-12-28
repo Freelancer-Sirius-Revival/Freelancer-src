@@ -6,6 +6,7 @@
 #pragma once
 
 #include <list>
+#include <memory>
 #include <set>
 
 #include "Common/Universe.h"
@@ -70,13 +71,10 @@ struct ServerCreateProjectileInfo;
 struct ServerCreateGuidedInfo;
 
 // A list of objects in a star system. The list does not delete them.
-//
-// The copy of a list is empty and keeps no free nodes. The systems in SysDB::g_SysMap are such
-// copies.
 struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
 {
-    CObjectList() : CMetaList<CSrvGameObject>(true) {}
-    CObjectList(CObjectList const& other) : CMetaList<CSrvGameObject>(false) { (void)other; }
+    CObjectList() = default;
+    CObjectList(CObjectList const&) = delete;
 
     // For a range-based for. The loop also reaches objects that are appended meanwhile. The present
     // object must not be removed in the loop.
@@ -139,18 +137,15 @@ class CObserver // retail: Observer
 public:
     explicit CObserver(GameClientID playerID);
 
-    // The copy shares the records, so only an observer without records may be copied.
-    CObserver(CObserver const& source) = default;
-
-    // Deletes the records.
     virtual ~CObserver();
 
     GameClientID GetPlayerID() const { return m_PlayerID; }
 
 private:
-    // Owned; in the order in which they were added.
     typedef std::list<SystemTrackedObject*> TrackedList;
-    TrackedList m_Tracked;
+    typedef std::list<std::unique_ptr<SystemTrackedObject>> OwnedTrackedList;
+    // In the order in which they were added.
+    OwnedTrackedList m_Tracked;
 
     void SendObjectCreation(GameClientID playerID, CSrvGameObject const* obj);
     void QueuePositionUpdate(GameClientID playerID, SystemTrackedObject* record, TrackedList& pending);
@@ -249,9 +244,9 @@ public:
     // In multiplayer only when the player sees the mine.
     void SendMineExplosion(MineExplosion const* rec);
 
-    std::list<SystemTrackedObject*>::iterator FindByID(WorldObjectID objID);
+    OwnedTrackedList::iterator FindByID(WorldObjectID objID);
 
-    std::list<SystemTrackedObject*>::iterator FindByPointer(CSrvGameObject const* obj);
+    OwnedTrackedList::iterator FindByPointer(CSrvGameObject const* obj);
 };
 
 // A ship that has docked and waits for ProcessDockQueue. Target is null when the player lands at
@@ -282,8 +277,7 @@ class CStarSystem : public IObjDB // retail: StarSystem
 {
 public:
     CStarSystem();
-    // For the insertion into the map. The object lists of the copy are empty.
-    CStarSystem(CStarSystem const& other) = default;
+    CStarSystem(CStarSystem const&) = delete;
     ~CStarSystem();
     CStarSystem& operator=(CStarSystem const&) = delete;
 

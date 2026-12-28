@@ -258,12 +258,7 @@ void CStarSystem::AddPlayer(GameClientID sessionID)
     if (!IsSetID(sessionID))
         return;
 
-    {
-        CObserver temp(sessionID);
-        m_Players.push_back(temp);
-    }
-
-    CObserver* const view = &m_Players.back();
+    CObserver* const view = &m_Players.emplace_back(sessionID);
 
     bool const single = SinglePlayer();
 
@@ -887,10 +882,7 @@ void SysDB_Initialize()
     while (sys != nullptr)
     {
         StarSystemID const sysID = sys->NicknameID;
-        CStarSystem temp;
-        std::pair<SysDB::SysMapType::iterator, bool> const inserted =
-            SysDB::g_SysMap.insert(SysDB::SysMapType::value_type(sysID, temp));
-        inserted.first->second.Init(sys->NicknameID);
+        SysDB::g_SysMap.try_emplace(sysID).first->second.Init(sysID);
 
         sys = Universe::GetNextSystem();
     }
