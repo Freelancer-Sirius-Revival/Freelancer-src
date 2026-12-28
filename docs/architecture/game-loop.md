@@ -110,7 +110,7 @@ flowchart TB
 
 [[Win3DUpdateAll]] runs after [[PumpMessages]], so it picks the control under the cursor position of the current frame.
 
-[[UpdateClientState]] tests for a quit request before and after the `Update` of the current state. A queued character load replaces both the state that `Update` returns and a return to the menu. [[EnterClientState]] performs the change, and the client posts `WM_QUIT` when no state remains.
+[[UpdateClientState]] tests for a quit request before and after the `Update` of the current state. A queued character load replaces both the state that `Update` returns and a return to the menu. [[EnterClientState]] performs the change ([from space into a base](#/guide/base-interiors-and-characters?section=base-and-room-entry), [from a base into space](#/guide/launching-from-a-base)), and the client posts `WM_QUIT` when no state remains.
 
 :::media media/game-loop/frame_timing.svg
 caption: Order of work per frame in single player and multiplayer. Single player caps each physics step at 99.9 ms and discards the excess time. Multiplayer accumulates frame time until it exceeds 5.1 ms. Steering sampled after physics affects the next physics step.

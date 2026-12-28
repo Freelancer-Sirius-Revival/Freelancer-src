@@ -60,8 +60,8 @@ flowchart TD
   %% anchor Begin -> CSpaceApp::Update
   %% anchor Clear -> CGameCamera::Clear
   %% anchor Scene -> CGameCamera::DrawScene
-  %% anchor Stars -> DrainBucket2Special
-  %% anchor Near -> DrainMeshAndAsteroids
+  %% anchor Stars -> DrawDistantBucket
+  %% anchor Near -> DrawNearBuckets
   %% anchor Fx -> SpaceEffectsDrawFrame
   %% anchor Sun -> CGameCamera::ScaleEnvironmentEffects
   %% anchor Hud -> CHUDCamera::DrawSceneAndHUD
@@ -81,7 +81,7 @@ flowchart TD
 
 | Condition in [[EnqueueObject]] | Bucket |
 |---|---|
-| Distance at least the draw range (`[Space] default_draw_range`, 40 km): only a solar, only when the camera is not fully inside a nebula, the object is not inside a nebula, and [[CClientGameobj::PickLOD]] with the far plane `[Space] distant_far_plane` (250 km) returns a visible object with LOD group below 2 | 2 |
+| Distance at least the draw range (`[Space] default_draw_range`, 40 km): only a solar, only when the camera is not fully inside a nebula, the object is not inside a nebula, and [[CClientGameobj::PickLOD]] with the far plane `[Space] distant_far_plane` (250 km) returns a visible object that is not in the group `LOD_GROUP_CULLED` | 2 |
 | Distance below the draw range, object inside the fog of the nebula that controls the camera's fog | 1 |
 | Distance below the draw range, otherwise | 0 |
 | Distance below 200 m | 0, or 1 when the camera is inside or partly inside a nebula |
@@ -94,8 +94,8 @@ For a moon, planet or sun without a star sphere, [[EnqueueObject]] subtracts the
 [[CGameCamera::SelectFieldControllers]] selects the nebula that controls the fog and puts the other nebulae into bucket 2. Asteroid bands within the draw range go into bucket 0, farther ones into bucket 2. For planet rings this limit is 5 km shorter. [[CGameCamera::DrawScene]] then draws:
 
 1. [[StarSphereDraw]]: the star sphere, unless the camera is fully inside a nebula. [[CFLAppearance::DrawStarsphere]] applies the camera rotation and no translation, so the star sphere stays centred on the camera. [[CBackdropMaterial::Submit]] turns depth test and depth writes off.
-2. [[DrainBucket2Special]]: bucket 2 at the distant far plane, with depth test and depth writes off for each object. Distant planets add colour and leave no depth value.
-3. [[DrainMeshAndAsteroids]]: the ordinary far plane with depth test and depth writes on. Outside a nebula it draws the fog shell of the controlling nebula, bucket 1, the nebula exterior, bucket 0, the cloud panels of planet rings, asteroid fields and bucket 3. Inside or partly inside a nebula it draws buckets 0 and 3, the fog overlay, the sun billboards, bucket 1, asteroid fields, bucket 4 and the cloud panels.
+2. [[DrawDistantBucket]]: bucket 2 at the distant far plane, with depth test and depth writes off for each object. Distant planets add colour and leave no depth value.
+3. [[DrawNearBuckets]]: the ordinary far plane with depth test and depth writes on. Outside a nebula it draws the fog shell of the controlling nebula, bucket 1, the nebula exterior, bucket 0, the cloud panels of planet rings, asteroid fields and bucket 3. Inside or partly inside a nebula it draws buckets 0 and 3, the fog overlay, the sun billboards, bucket 1, asteroid fields, bucket 4 and the cloud panels.
 4. [[SpaceEffectsDrawFrame]]: particles and screen effects. Inside a nebula the fog colour is black for these draws.
 5. [[CGameCamera::ScaleEnvironmentEffects]]: sun spikes, corona and lens flare.
 
@@ -103,14 +103,14 @@ In a jump tunnel, [[CGameCamera::DrawScene]] draws only the tunnel, the player's
 
 :::excerpt CGameCamera::DrawScene
 from: SortBuckets\(\)
-to: DrainMeshAndAsteroids\(cam\)
+to: DrawNearBuckets\(cam\)
 caption: DrawScene sorts the buckets, draws the star sphere unless the camera is fully inside a nebula, then the distant and the near pass.
 :::
 
 :::media media/frame-draw-order/draw-buckets.svg
 caption: Bucket assignment with the default ranges in open space. The Defender at 2 km and Newark Station at 12 km are in bucket 0. The planet at 90 km is in bucket 2. The second Defender at 90 km is beyond the draw range and not drawn. Draw order: star sphere, planet, station, Defender.
 alt: A Defender at 2 km and Newark Station at 12 km enter bucket 0. At 90 km the planet enters bucket 2 and a second Defender is excluded. Draw order is star sphere, distant planet, station, then nearby ship.
-symbols: [EnqueueObject, SortBuckets, DrainBucket2Special, DrainMeshAndAsteroids]
+symbols: [EnqueueObject, SortBuckets, DrawDistantBucket, DrawNearBuckets]
 :::
 
 In a system without `space_farclip`, [[SpaceResetFarClip]] sets the draw range to `[Space] default_draw_range` and the ordinary far plane 1 km beyond it. With `space_farclip`, [[SpaceSetFarClip]] sets the far plane to that value and the draw range 1 km short of it. `[Space] distant_far_plane` applies to bucket 2, the star sphere, asteroid bands, and the fog shell and exterior of nebulae. The [Space settings](../ini/decomp_extended.md#space) describe the `[Space]` keys.
@@ -230,7 +230,7 @@ flowchart TD
 
 ### Visibility and level of detail
 
-[[CClientGameobj::PickLOD]] returns the visibility class of the bounding sphere in the low word and a distance group in the high word: 0 within the archetype's `distance_render`, 1 beyond it, 2 beyond the archetype's LOD pick distance. [[CClientGameobj::SubmitDraw]] skips invisible objects and objects in group 2. When environment maps are enabled, only objects in group 0 receive the archetype's `envmap_material` as override.
+[[CClientGameobj::PickLOD]] returns a [[LodResult]]: `Sphere`, the visibility class of the bounding sphere, and `Group`, a distance group: 0 within the archetype's `distance_render`, 1 beyond it, `LOD_GROUP_CULLED` (2) beyond the archetype's LOD pick distance. [[CClientGameobj::SubmitDraw]] skips invisible objects and objects in group 2. When environment maps are enabled, only objects in group 0 receive the archetype's `envmap_material` as override.
 
 [[CRenderManager::RenderInstance]] reads the transform and extent of the instance from [[EngBase::CEngineObject]]. With `DRAW_PICK_SWITCH`, it converts the view depth into a distance and selects the mesh from the `LODranges` that [[CRenderManager::SetArchetypeLODRange]] stores. It calls the selected mesh plugin and repeats this for each child instance.
 

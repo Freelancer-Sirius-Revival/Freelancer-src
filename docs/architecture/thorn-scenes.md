@@ -33,6 +33,8 @@ This guide documents how a mission script starts a Thorn cutscene in space and h
 
 The triggers in `m01a.ini` set when a shot starts and when the next `Act_CallThorn` replaces it. The `.thn` file sets where the camera travels and where it looks.
 
+Scenes in the rooms of a base run through other classes. [[CGFScriptManager]] holds all running sequences. A [[GFScriptSequence]] plays its scripts one after another and shows the offer dialogs and the black bars. Each script is a [[GFScript]], and [[GFScript::Spawn]] creates one `CThorn...` object of `Client/GameFlow/Thorn` for each entity of the file, for example [[CThornCamera]] or [[CThornDeformable]]. [Base interiors](#/guide/base-interiors-and-characters) documents which scripts a room plays.
+
 Decomp differences:
 
 - `[Missions] play_space_scripts` in [`decomp_extended.ini`](../ini/decomp_extended.md#missions) (default `true`) turns the script request to the client off.

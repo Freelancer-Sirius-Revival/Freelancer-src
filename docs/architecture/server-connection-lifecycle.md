@@ -166,6 +166,10 @@ The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the s
 | `LOGIN_NO_CHARACTER` | 6 | the account folder is not accessible | account not valid |
 | `LOGIN_ACCOUNT_LOCKED` | 7 | the account is locked by an operator action in progress | account locked by the administrator |
 
+> **Original bug, fixed in the decomp:** [CB-X3](../retail_bugs_fixed.md#cb-x3)
+>
+> When the player cancels the wait for the answer, or no answer comes, the client says that the account is not valid. In the decomp a cancelled login shows no message and a missing answer the message for a failed connection.
+
 After a refused login the client shows the message and closes the connection ([[LoginToServer]]).
 
 ## Character list, selection and entering the game

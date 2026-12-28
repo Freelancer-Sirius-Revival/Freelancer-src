@@ -77,9 +77,9 @@ The client runs the launch of the player's ship in single player and in multipla
 
 [[CSpaceApp::Init]] then requests the ship and launches it:
 
-1. `RequestCreateShip`: the server reserves the ship's ID ([[Server::IServerImpl::RequestCreateShip]]). The client waits up to 5 s in multiplayer and 60 s in single player.
+1. `RequestCreateShip`: the server reserves the ship's ID ([[Server::IServerImpl::RequestCreateShip]]). The client waits up to 60 s. In multiplayer a dialog that the player can cancel opens after 5 s.
 2. [[SpawnPlayerShip]] creates the client's ship and calls `PlayerLaunch` with the reserved ID.
-3. The client waits for the server's `LAUNCH` with the same limits. Without an answer single player quits and multiplayer disconnects.
+3. The client waits for the server's `LAUNCH` in the same way. Without an answer single player quits and multiplayer disconnects.
 
 :::excerpt SpawnPlayerShip
 from: s_PlayerLaunchAcknowledged = false;

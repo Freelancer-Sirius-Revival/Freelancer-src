@@ -101,10 +101,10 @@ to: SendServerLand
 
 ## Client base transition
 
-[[IClientImpl::SendServerLand]] identifies the ship and dock. For the player's ship, [[EnterBaseFromDock]] stores the base and sets the next state to `CLIENT_STATE_DOCKED`, in which the client leaves space and loads the base rooms.
+[[IClientImpl::SendServerLand]] identifies the ship and dock. For the player's ship, [[SetDockedBase]] stores the base. The player stays in space until the landing action ends: [[CAction_Land::Update]] calls [[SetPendingLandBase]], and the next frame of [[CSpaceApp::Update]] changes the client to `CLIENT_STATE_BASE`, in which it leaves space and loads the base rooms.
 
 :::excerpt IClientImpl::SendServerLand
-from: // The player enters the base at once.
+from: // The base of the player is known
 to: ship->SetOwnerPlayer
 :::
 
