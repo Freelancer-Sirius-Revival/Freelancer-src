@@ -558,6 +558,30 @@ namespace
         RunExchangeCase("exchange, send fails", {key, S_OK, true, E_FAIL, 1});
         RunExchangeCase("exchange, second send fails", {key, S_OK, true, E_FAIL, 2});
     }
+
+    // The end of a connection
+
+    // ConInfoRes queues a ConnectEv that nothing reads.
+    std::string EndWithMessage()
+    {
+        s_Watch.Active = false;
+        CGunConnection* const connection = new CGunConnection;
+        GUID const application = {1, 2, 3, {4, 5, 6, 7, 8, 9, 10, 11}};
+        connection->Initialize(&application, L"1", 9, L"key name");
+        CGunConInfoResMsg message;
+        message.Init(5, S_OK, 6);
+        s_Watch.Active = true;
+        std::string const shown = ResultText(connection->OnConInfoRes(&message));
+        TraceEvent(" |", 0);
+        connection->Release();
+        s_Watch.Active = false;
+        return shown;
+    }
+
+    void RunEndCases()
+    {
+        Run("end with a message in the queue", EndWithMessage);
+    }
 } // namespace
 
 int main()
@@ -571,6 +595,7 @@ int main()
     RunMessageCases();
     RunInitCases();
     RunExchangeCases();
+    RunEndCases();
     delete list;
     return 0;
 }
