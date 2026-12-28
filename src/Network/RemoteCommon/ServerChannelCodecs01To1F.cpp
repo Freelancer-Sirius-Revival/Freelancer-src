@@ -80,16 +80,6 @@ void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const
     out << "   RepInstance: " << RepInstance << " time: " << Time << "\n";
 }
 
-// Retail: 0x06be5340
-CServerCreateShipPacket::CServerCreateShipPacket()
-    : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(NO_CLIENT_ID),
-      GroupNameID(0), ReputationRank(0), GroupID(0),
-      DisplayNameLength(0), Affiliation((ReputationGroupID)0), Attitude(0.0f), MarkedBy(0)
-{
-    Velocity = {0.0f, 0.0f, 0.0f};
-    AngularVelocity = {0.0f, 0.0f, 0.0f};
-}
-
 // In multiplayer a player's ship carries its display name, any other ship two formatted names.
 // Retail: 0x06bf0da0 (RemoteServer), 0x06b3f9b0 (RemoteClient)
 unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,

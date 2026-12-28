@@ -9,16 +9,6 @@
 #include <new>
 #include <utility>
 
-// Retail: 0x06be4f60 (RemoteServer), 0x06b4a460 (RemoteClient)
-CServerCreateGuidedPacket::CServerCreateGuidedPacket() : CDAPacket(FLPACKET_SERVER_CREATEGUIDED)
-{
-    Position = {0.0f, 0.0f, 0.0f};
-    Orientation.w = 1.0f;
-    Orientation.x = 0.0f;
-    Orientation.y = 0.0f;
-    Orientation.z = 0.0f;
-}
-
 // Retail: 0x06bef7e0 (RemoteServer), 0x06b5c310 (RemoteClient)
 unsigned int CServerCreateGuidedPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -52,13 +42,6 @@ unsigned int CServerCreateGuidedPacket::Decode(const unsigned char* buffer,
     stream.Get(Position);
     RPCWireGetOrientation(stream, Orientation);
     return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be4920 (RemoteServer), 0x06b49e60 (RemoteClient)
-CServerSetAddItemPacket::CServerSetAddItemPacket() : CDAPacket(FLPACKET_SERVER_SETADDITEM)
-{
-    HardpointSize = 0;
-    Mission = 0;
 }
 
 // Retail: 0x06b3cd50
@@ -105,13 +88,6 @@ unsigned int CServerSetAddItemPacket::Decode(const unsigned char* buffer,
         RPCWireDecodeHardpoint(stream, HardpointSize, Hardpoint);
     }
     return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be64b0 (RemoteServer), 0x06b4b990 (RemoteClient)
-CServerRequestSpaceScriptPacket::CServerRequestSpaceScriptPacket()
-    : CDAPacket(FLPACKET_SERVER_REQUESTSPACESCRIPT)
-{
-    ObjectID = NO_OBJECT_ID;
 }
 
 // An empty name leaves the previous name. Name gets the terminator too.
@@ -175,13 +151,6 @@ unsigned int CServerReplaceMissionObjectivePacket::Decode(const unsigned char* b
     stream.Get(ObjectiveIndex);
     RPCWireGetText(stream, Text);
     return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be63e0 (RemoteServer), 0x06b4b8c0 (RemoteClient)
-CServerSetMissionObjectivesPacket::CServerSetMissionObjectivesPacket()
-    : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVES)
-{
-    Count = 0;
 }
 
 // Retail: 0x06b44e20
@@ -324,16 +293,6 @@ unsigned int CServerCreateLootPacket::Decode(const unsigned char* buffer,
         stream.Get(record.Temporary);
     }
     return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be5a50 (RemoteServer), 0x06b4af30 (RemoteClient)
-CServerSetReputationPacket::CServerSetReputationPacket() : CDAPacket(FLPACKET_SERVER_SETREPUTATION)
-{
-    Attitude = 0.0f;
-    Flags = 0;
-    Target = 0;
-    Affiliation = NO_AFFILIATION;
-    DisplayNameLength = 0;
 }
 
 // The length includes the terminator.
@@ -540,23 +499,6 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
         stream.Get(relation.GroupID);
     }
     return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be5500 (RemoteServer), 0x06b4a9e0 (RemoteClient)
-CServerCreateMinePacket::CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_CREATEMINE)
-{
-    ObjID = NO_OBJECT_ID;
-    ArchetypeNickname = NO_ARCHETYPE_ID;
-    OwnerID = NO_OBJECT_ID;
-    SubObjID = 0;
-    Orientation.w = 1.0f;
-    Orientation.x = 0.0f;
-    Orientation.y = 0.0f;
-    Orientation.z = 0.0f;
-    Position = {0.0f, 0.0f, 0.0f};
-    Velocity = {0.0f, 0.0f, 0.0f};
-    AngularVelocity = {0.0f, 0.0f, 0.0f};
-    OwnerPlayer = NO_CLIENT_ID;
 }
 
 // Orientation, Velocity and AngularVelocity are sent only in single player.

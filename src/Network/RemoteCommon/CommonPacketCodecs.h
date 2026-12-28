@@ -9,6 +9,7 @@
 #include "Common/INIReader.h"
 #include "Common/PhySys.h"
 #include "Server/IServerTypes.h"
+#include <cfloat>
 #include <vector>
 
 // A length followed by raw bytes. The destructor frees the buffer only when OwnsData is set.
@@ -28,9 +29,9 @@ public:
     // The packet owns the copy.
     void CopyData(const void* data, unsigned int size);
 
-    unsigned char* Data;
-    unsigned int DataSize; // not set by the constructor
-    bool OwnsData;
+    unsigned char* Data = nullptr;
+    unsigned int DataSize = 0;
+    bool OwnsData = false;
 private:
     const bool m_NullTerminate;
 };
@@ -54,61 +55,61 @@ using CRequestRankLevelPacket = CCommonBufferPacket<FLPACKET_COMMON_REQUEST_RANK
 class CUpdateObjectPacket : public CDAPacket
 {
 public:
-    CUpdateObjectPacket();
+    CUpdateObjectPacket() : CDAPacket(FLPACKET_COMMON_UPDATEOBJECT) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // SPObjUpdateInfo::State on the way to the server; freelancer.exe stores it as the ship's
     // BehaviorIndex.
-    unsigned char State;
-    WorldObjectID ObjectID;
-    Vector Position;
-    Quaternion Orientation;
-    float UpdateTime;
-    float Throttle;
+    unsigned char State = 0;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
+    float UpdateTime = 0.0f;
+    float Throttle = 0.0f;
 };
 
 class CPlayerTradePacket : public CDAPacket
 {
 public:
-    CPlayerTradePacket();
+    CPlayerTradePacket() : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // Decode writes only the fields of the received action.
-    unsigned int Action;
-    int Reason;
-    unsigned int TargetPlayer;
-    int Money;
-    unsigned char Accepted;
-    GameArchetypeID EquipArchID;
-    int EquipCount;
-    float EquipHealth;
-    unsigned short EquipID;
+    unsigned int Action = 0;
+    int Reason = 0;
+    unsigned int TargetPlayer = 0;
+    int Money = 0;
+    unsigned char Accepted = 0;
+    GameArchetypeID EquipArchID = (GameArchetypeID)0xffffffff;
+    int EquipCount = 0;
+    float EquipHealth = 0.0f;
+    unsigned short EquipID = 0;
 };
 
 class CChatMsgPacket : public CDAPacket
 {
 public:
-    CChatMsgPacket();
+    CChatMsgPacket() : CDAPacket(FLPACKET_COMMON_CHATMSG) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int TargetID; // the receiving player's chat id on the way to a client
+    unsigned int TargetID = 0; // the receiving player's chat id on the way to a client
     // The other end of the message: the sending player, the target on the copy sent back to the
     // sender, a channel, or a source id such as the console's.
-    unsigned int SenderID;
-    unsigned int DataSize;
+    unsigned int SenderID = 0;
+    unsigned int DataSize = 0;
     std::unique_ptr<unsigned char[]> Data;
 };
 
 class CPopUpDialogPacket : public CDAPacket
 {
 public:
-    CPopUpDialogPacket();
+    CPopUpDialogPacket() : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -117,13 +118,13 @@ public:
     RPCFlatText Text;
     // PopUpButton bits (Server/Pub.h): the buttons to show, and on the way back to the server the
     // button the player pressed.
-    unsigned int Buttons;
+    unsigned int Buttons = 0;
 };
 
 class CFireWeaponPacket : public CDAPacket
 {
 public:
-    CFireWeaponPacket();
+    CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -142,15 +143,15 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    Vector m_TargetPos;
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    Vector m_TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
     std::vector<unsigned short> m_Hardpoints;
 };
 
 class CTractorObjectsPacket : public CDAPacket
 {
 public:
-    CTractorObjectsPacket();
+    CTractorObjectsPacket() : CDAPacket(FLPACKET_COMMON_TRACTOROBJECTS) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -169,8 +170,8 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    unsigned short m_TractorEquipID;
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    unsigned short m_TractorEquipID = 0;
     std::vector<WorldObjectID> m_TargetIDs;
 };
 

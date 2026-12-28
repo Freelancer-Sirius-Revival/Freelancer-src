@@ -99,26 +99,26 @@ public:
     unsigned short UnitsTaken = 0;
 };
 
-// 0x2e. Only HardpointSize and Mission are initialised. Wire: ArchID, ID, Count, Health, byte
-// Equipped, byte Mission, AddResult, HardpointSize, then HardpointSize bytes.
+// 0x2e. Wire: ArchID, ID, Count, Health, byte Equipped, byte Mission, AddResult, HardpointSize, then
+// HardpointSize bytes.
 class CServerSetAddItemPacket : public CDAPacket
 {
 public:
-    CServerSetAddItemPacket();
+    CServerSetAddItemPacket() : CDAPacket(FLPACKET_SERVER_SETADDITEM) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // Copies a name with its terminator; an empty name is ignored.
     void SetHardpoint(const char* source, unsigned int length);
-    GameArchetypeID ArchID;
-    int Count;
-    unsigned int HardpointSize;  // with the terminator, 0 for an internal item
-    unsigned int AddResult;     // result of EquipDescList::AddEquipmentItem
-    unsigned int ID;
-    float Health;
-    unsigned char Equipped;
-    unsigned char Mission;
+    GameArchetypeID ArchID = NO_ARCHETYPE_ID;
+    int Count = 0;
+    unsigned int HardpointSize = 0; // with the terminator, 0 for an internal item
+    unsigned int AddResult = 0; // result of EquipDescList::AddEquipmentItem
+    unsigned int ID = 0;
+    float Health = 0.0f;
+    unsigned char Equipped = 0;
+    unsigned char Mission = 0;
     std::unique_ptr<char[]> Hardpoint; // null for an internal item
 };
 
@@ -127,14 +127,14 @@ public:
 class CServerRequestSpaceScriptPacket : public CDAPacket
 {
 public:
-    CServerRequestSpaceScriptPacket();
+    CServerRequestSpaceScriptPacket() : CDAPacket(FLPACKET_SERVER_REQUESTSPACESCRIPT) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // Copies a name with its terminator; an empty name is ignored.
     void SetName(const char* source, unsigned int length);
-    WorldObjectID ObjectID;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
     std::vector<char> Name;  // with its terminator; empty without a name
 };
 
@@ -158,8 +158,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    ContentControllerID MissionID;
-    unsigned int ObjectiveIndex;       // sent as a dword, but only a byte is used
+    ContentControllerID MissionID = NO_CONTROLLER_ID;
+    unsigned int ObjectiveIndex = 0; // sent as a dword, but only a byte is used
     RPCFlatText Text;
 };
 
@@ -175,7 +175,7 @@ struct RPCServerMissionObjectiveRecord
 class CServerSetMissionObjectivesPacket : public CDAPacket
 {
 public:
-    CServerSetMissionObjectivesPacket();
+    CServerSetMissionObjectivesPacket() : CDAPacket(FLPACKET_SERVER_SETMISSIONOBJECTIVES) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -183,11 +183,11 @@ public:
     void PushObjective(RPCServerMissionObjectiveRecord&& record);
     // Null past the end.
     const RPCServerMissionObjectiveRecord* ObjectiveAt(unsigned int index) const;
-    ContentControllerID MissionID;
-    unsigned int MissionType;       // sent as a dword, but only a byte is used
+    ContentControllerID MissionID = NO_CONTROLLER_ID;
+    unsigned int MissionType = 0; // sent as a dword, but only a byte is used
     RPCFlatText Title;
     RPCFlatText Description;
-    unsigned int Count;
+    unsigned int Count = 0;
     std::list<RPCServerMissionObjectiveRecord> Objectives;
 };
 
@@ -222,26 +222,26 @@ public:
     Vector AngularVelocity = {0.0f, 0.0f, 0.0f};
 };
 
-// 0x37. Only Position and Orientation are initialised. Wire: u16 small id of ArchetypeNickname,
-// OwnerID, u16 SubObjID, TargetID, u16 TargetSubObjID, ObjID, Position, then x, y, z, w as signed
-// bytes (times 127). The fields are those of ServerCreateGuidedInfo.
+// 0x37. Wire: u16 small id of ArchetypeNickname, OwnerID, u16 SubObjID, TargetID, u16
+// TargetSubObjID, ObjID, Position, then x, y, z, w as signed bytes (times 127). The fields are those
+// of ServerCreateGuidedInfo.
 class CServerCreateGuidedPacket : public CDAPacket
 {
 public:
-    CServerCreateGuidedPacket();
+    CServerCreateGuidedPacket() : CDAPacket(FLPACKET_SERVER_CREATEGUIDED) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    GameClientID OwnerPlayer;        // not sent; 0 after Decode
-    GameArchetypeID ArchetypeNickname;
-    WorldObjectID OwnerID;
-    unsigned short SubObjID;
-    WorldObjectID TargetID;
-    unsigned short TargetSubObjID;
-    WorldObjectID ObjID;
-    Vector Position;
-    Quaternion Orientation;
+    GameClientID OwnerPlayer = NO_CLIENT_ID; // not sent; 0 after Decode
+    GameArchetypeID ArchetypeNickname = NO_ARCHETYPE_ID;
+    WorldObjectID OwnerID = NO_OBJECT_ID;
+    unsigned short SubObjID = 0;
+    WorldObjectID TargetID = NO_OBJECT_ID;
+    unsigned short TargetSubObjID = 0;
+    WorldObjectID ObjID = NO_OBJECT_ID;
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
 };
 
 // The fields are those of ServerLootDesc (CreateInfo.h).
@@ -287,7 +287,7 @@ public:
 class CServerSetReputationPacket : public CDAPacket
 {
 public:
-    CServerSetReputationPacket();
+    CServerSetReputationPacket() : CDAPacket(FLPACKET_SERVER_SETREPUTATION) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -297,12 +297,12 @@ public:
     void SetDisplayName(const wchar_t* source, unsigned int length);
     RPCFlatText NameA;
     RPCFlatText NameB;
-    float Attitude;
+    float Attitude = 0.0f;
     std::list< ::Reputation::Relation> Relations;
-    unsigned char Flags;
-    unsigned int Target;            // ServerSetReputationInfo::VibeHandle
-    ReputationGroupID Affiliation;  // NO_AFFILIATION is not sent
-    int DisplayNameLength;          // with the terminator
+    unsigned char Flags = 0;
+    unsigned int Target = 0; // ServerSetReputationInfo::VibeHandle
+    ReputationGroupID Affiliation = NO_AFFILIATION; // NO_AFFILIATION is not sent
+    int DisplayNameLength = 0; // with the terminator
     std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
 };
 
@@ -328,20 +328,20 @@ public:
 class CServerCreateMinePacket : public CDAPacket
 {
 public:
-    CServerCreateMinePacket();
+    CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_CREATEMINE) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    WorldObjectID ObjID;
-    GameArchetypeID ArchetypeNickname;
-    WorldObjectID OwnerID;
-    unsigned short SubObjID;
-    Quaternion Orientation;
-    Vector Position;
-    Vector Velocity;
-    Vector AngularVelocity;
-    GameClientID OwnerPlayer;        // not sent; 0 after Decode
+    WorldObjectID ObjID = NO_OBJECT_ID;
+    GameArchetypeID ArchetypeNickname = NO_ARCHETYPE_ID;
+    WorldObjectID OwnerID = NO_OBJECT_ID;
+    unsigned short SubObjID = 0;
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Vector Velocity = {0.0f, 0.0f, 0.0f};
+    Vector AngularVelocity = {0.0f, 0.0f, 0.0f};
+    GameClientID OwnerPlayer = NO_CLIENT_ID; // not sent; 0 after Decode
 };
 
 // 0x3d. Wire: ObjectID, byte Flag, then the equipment list.

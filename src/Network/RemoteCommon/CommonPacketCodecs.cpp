@@ -6,21 +6,7 @@
 #include "CommonPacketCodecs.h"
 #include "Common/CmnMisc.h" // SinglePlayer selects one of the two FIREWEAPON formats
 
-#include <cfloat>
 #include <cmath>
-
-CUpdateObjectPacket::CUpdateObjectPacket() : CDAPacket(FLPACKET_COMMON_UPDATEOBJECT)
-{
-    Position = {0.0f, 0.0f, 0.0f};
-    Orientation.w = 1.0f;
-    Orientation.x = 0.0f;
-    Orientation.y = 0.0f;
-    Orientation.z = 0.0f;
-}
-
-CPlayerTradePacket::CPlayerTradePacket()
-    : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE), Action(0), Reason(0), TargetPlayer(0), Money(0),
-      Accepted(0), EquipArchID((GameArchetypeID)0xffffffff), EquipCount(0), EquipHealth(0.0f) {}
 
 // Action and direction decide whether the target counts in the reported length.
 // Retail: 0x06bfff80
@@ -131,9 +117,6 @@ unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-CChatMsgPacket::CChatMsgPacket()
-    : CDAPacket(FLPACKET_COMMON_CHATMSG), TargetID(0), SenderID(0), DataSize(0) {}
-
 // Retail: 0x06bfebd0
 unsigned int CChatMsgPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -158,9 +141,6 @@ unsigned int CChatMsgPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-CPopUpDialogPacket::CPopUpDialogPacket()
-    : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG), Buttons(0) {}
-
 // Retail: 0x06bfdde0
 unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -181,7 +161,7 @@ unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
 
 CCommonBufferPacketBase::CCommonBufferPacketBase(unsigned int id,
     bool nullTerminate)
-    : CDAPacket(id), Data(nullptr), OwnsData(false), m_NullTerminate(nullTerminate) {}
+    : CDAPacket(id), m_NullTerminate(nullTerminate) {}
 
 CCommonBufferPacketBase::~CCommonBufferPacketBase()
 {
@@ -353,11 +333,6 @@ unsigned int CPopUpDialogPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-CFireWeaponPacket::CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON), m_ObjectID(NO_OBJECT_ID)
-{
-    m_TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
-}
-
 // Single player sends the target as three floats, multiplayer chooses a width per component.
 // Retail: 0x06bfc670
 unsigned int CFireWeaponPacket::Encode(unsigned char** bufferHolder,
@@ -419,9 +394,6 @@ unsigned int CFireWeaponPacket::Decode(const unsigned char* buffer,
     }
     return stream.FinishDecode(outLength);
 }
-
-CTractorObjectsPacket::CTractorObjectsPacket()
-    : CDAPacket(FLPACKET_COMMON_TRACTOROBJECTS), m_ObjectID(NO_OBJECT_ID), m_TractorEquipID(0) {}
 
 // Retail: 0x06c00aa0
 unsigned int CTractorObjectsPacket::Encode(unsigned char** bufferHolder,

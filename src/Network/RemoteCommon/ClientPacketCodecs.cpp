@@ -22,11 +22,6 @@ constexpr unsigned int CHARACTER_NAME_CAPACITY =
     sizeof(CreateCharacterInfo::Name) / sizeof(CreateCharacterInfo::Name[0]);
 } // namespace
 
-CSaveGamePacket::CSaveGamePacket()
-    : CDAPacket(FLPACKET_CLIENT_SAVEGAME), DescriptionCount(0)
-{
-}
-
 void CSaveGamePacket::CopyDescription(const wchar_t* source, unsigned int count)
 {
     if (count == 0 || source == nullptr) return;
@@ -60,9 +55,6 @@ unsigned int CSaveGamePacket::Decode(const unsigned char* buffer,
     }
     return stream.FinishDecode(outLength);
 }
-
-CTradeResponsePacket::CTradeResponsePacket()
-    : CDAPacket(FLPACKET_CLIENT_TRADERESPONSE), DataSize(0) {}
 
 void CTradeResponsePacket::CopyData(const unsigned char* source, unsigned int size)
 {
@@ -109,12 +101,6 @@ unsigned int CRequestCollisionGroupsPacket::Decode(const unsigned char* buffer,
     RPCWireDecodeCollisionGroups(stream, Groups);
     return stream.FinishDecode(outLength);
 }
-
-CDebugCreateShipPacket::CDebugCreateShipPacket()
-    : CDAPacket(FLPACKET_CLIENT_DBGCREATESHIP), UnusedVector1{0.0f, 0.0f, 0.0f},
-      UnusedVector2{0.0f, 0.0f, 0.0f}, Orientation{1.0f, 0.0f, 0.0f, 0.0f},
-      UnusedValue6(0), WideCount(0), DataSizeA(0), DataSizeB(0), CostumeHead(0), CostumeBody(0),
-      CostumeLeftHand(0), CostumeRightHand(0), CostumeAccessoryCount(0) {}
 
 // Retail: 0x06c05c80
 unsigned int CDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
@@ -198,9 +184,6 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-CDebugLoadSystemPacket::CDebugLoadSystemPacket()
-    : CDAPacket(FLPACKET_CLIENT_DBGLOADSYSTEM), DataSize(0) {}
-
 // Retail: 0x06c06800
 unsigned int CDebugLoadSystemPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -269,13 +252,6 @@ unsigned int CItemChangePacketBase::DecodeFields(unsigned int& selector,
 void CRequestLaunchPacket::Dump(std::ostream& out) const
 {
     out << "   Object ID: " << (unsigned int)Value << "\n";
-}
-
-CCreateNewCharacterPacket::CCreateNewCharacterPacket()
-    : CDAPacket(FLPACKET_CLIENT_CREATENEWCHAR)
-{
-    // Decode leaves a name of length 0 unwritten.
-    Name[0] = L'\0';
 }
 
 CCharacterIDPacketBase::CCharacterIDPacketBase(unsigned int id)
@@ -365,9 +341,6 @@ void CCreateNewCharacterPacket::Dump(std::ostream& out) const
         << "   Fac: " << FactionID << "   Base: " << (unsigned int)BaseID
         << "   Pkg: " << PackageID << "   Pilot: " << PilotID << "\n";
 }
-
-// AccountName, Password and CreateFlag stay uninitialised.
-CClientLoginPacket::CClientLoginPacket() : CDAPacket(FLPACKET_CLIENT_LOGIN) {}
 
 // Retail: 0x06c04260
 unsigned int CClientLoginPacket::Encode(unsigned char** bufferHolder,

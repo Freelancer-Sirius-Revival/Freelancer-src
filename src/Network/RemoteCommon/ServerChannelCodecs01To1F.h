@@ -20,9 +20,8 @@ public:
     void Dump(std::ostream& out) const override;
 };
 
-// 0x05. ObjectID starts uninitialised. Wire: dword ObjectID, byte Destroyed, dword Cause, dword
-// InflictorID, word entry count, then per entry word SubObjID, byte Fate, float HitPts. The
-// inflictor's owner is not sent.
+// 0x05. Wire: dword ObjectID, byte Destroyed, dword Cause, dword InflictorID, word entry count, then
+// per entry word SubObjID, byte Fate, float HitPts. The inflictor's owner is not sent.
 class CDAPDamageSpaceObj : public CDAPacket
 {
 public:
@@ -31,7 +30,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    WorldObjectID ObjectID;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
     DamageList Damage;
 };
 
@@ -106,28 +105,28 @@ using CServerGFUpdateAmbientScriptPacket = CServerBlobPacket<FLPACKET_SERVER_GFU
 class CServerCreateShipPacket : public CDAPacket
 {
 public:
-    CServerCreateShipPacket();
+    CServerCreateShipPacket() : CDAPacket(FLPACKET_SERVER_CREATESHIP) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     RPCServerCreateObjectFields Object;
-    unsigned char UsingTradelane;
-    Vector Velocity;
-    Vector AngularVelocity;              // not sent
-    float Throttle;                      // sent as a 127-scale byte
-    GameClientID OwnerPlayer;            // only the low byte is sent
-    unsigned short GroupNameID;           // low word
-    unsigned char ReputationRank;        // low byte
-    unsigned short GroupID;           // low word
+    unsigned char UsingTradelane = 0;
+    Vector Velocity = {0.0f, 0.0f, 0.0f};
+    Vector AngularVelocity = {0.0f, 0.0f, 0.0f}; // not sent
+    float Throttle = 0.0f; // sent as a 127-scale byte
+    GameClientID OwnerPlayer = NO_CLIENT_ID; // only the low byte is sent
+    unsigned short GroupNameID = 0; // low word
+    unsigned char ReputationRank = 0; // low byte
+    unsigned short GroupID = 0; // low word
     // The two names of Vibe::GetName. A Size of 0 is no name.
     RPCFlatText NameA;
     RPCFlatText NameB;
-    int DisplayNameLength;               // without the terminator
+    int DisplayNameLength = 0; // without the terminator
     std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
-    ReputationGroupID Affiliation;       // Vibe::GetAffiliation
-    float Attitude;                      // Vibe::AttitudeTowards, sent as a 127-scale byte
-    unsigned char MarkedBy;
+    ReputationGroupID Affiliation = (ReputationGroupID)0; // Vibe::GetAffiliation
+    float Attitude = 0.0f; // Vibe::AttitudeTowards, sent as a 127-scale byte
+    unsigned char MarkedBy = 0;
 
     // Defined in ClientImplServerChannel.cpp.
     void SetDisplayName(const wchar_t* name);
@@ -170,7 +169,7 @@ struct RPCServerCharacterRecord
     std::optional<RPCServerCostume> BaseCostume;
 };
 
-// 0x03. SaveFailureCount starts uninitialised.
+// 0x03.
 class CDAPCharacterInfo : public CDAPacket
 {
 public:
@@ -180,6 +179,6 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    unsigned int SaveFailureCount;
+    unsigned int SaveFailureCount = 0;
     std::list<RPCServerCharacterRecord> Records;
 };

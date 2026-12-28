@@ -241,17 +241,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x06be7910 (RemoteServer), 0x06b4cd10 (RemoteClient)
-CServerSendCommPacket::CServerSendCommPacket()
-    : CDAPacket(FLPACKET_SERVER_SENDCOMM), ReceiverIsOwnShip(1)
-{
-    Body.PartIDs[COSTUME_HEAD] = 0;
-    Body.PartIDs[COSTUME_BODY] = 0;
-    Body.PartIDs[COSTUME_LEFT_HAND] = 0;
-    Body.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    Body.AccessoryCount = 0;
-}
-
 // The hands of the costume are not sent. Body.AccessoryCount must be at most
 // COSTUME_ACCESSORY_CAPACITY; Encode does not test it.
 // Retail: 0x06bf9370 (RemoteServer), 0x06b63190 (RemoteClient)
@@ -330,12 +319,6 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
     Duration = RPCServerSendCommExpand(stream.Read<unsigned char>());
     return stream.FinishDecode(outLength);
 }
-
-// Retail: 0x06be7cd0 (RemoteServer), 0x06b4d0b0 (RemoteClient)
-CServerMiscObjUpdatePacket::CServerMiscObjUpdatePacket()
-    : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE), Flags(0), PlayerID(NO_CLIENT_ID), ObjectID(NO_OBJECT_ID), Rank(0),
-      SystemID(NO_SYSTEM_ID), GroupID(NO_PLAYER_GROUP_ID), MissionID(NO_CONTROLLER_ID), MissionSetBy(NO_CLIENT_ID),
-      Affiliation(NO_AFFILIATION), IDCount(0) {}
 
 // Retail: 0x06b45830
 void CServerMiscObjUpdatePacket::SetObjectID(WorldObjectID value)
@@ -512,11 +495,6 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
     }
     return stream.FinishDecode(outLength);
 }
-
-// Affiliation and Attitude stay uninitialised.
-// Retail: 0x06be7410 (RemoteServer), 0x06b4c810 (RemoteClient)
-CServerCreateSolarPacket::CServerCreateSolarPacket()
-    : CDAPacket(FLPACKET_SERVER_CREATESOLAR), Destructible(0), MarkedBy(0) {}
 
 // Retail: 0x06bf8820 (RemoteServer), 0x06b62640 (RemoteClient)
 unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,

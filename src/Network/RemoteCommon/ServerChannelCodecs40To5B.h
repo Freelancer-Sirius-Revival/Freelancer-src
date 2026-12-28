@@ -50,7 +50,7 @@ public:
     unsigned char DockPort = 0;            // the receiver sign-extends it
 };
 
-// 0x45. Type starts uninitialised. Wire: Type, Text.
+// 0x45. Wire: Type, Text.
 class CServerSetMissionMessagePacket : public CDAPacket
 {
 public:
@@ -60,7 +60,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     RPCFlatText Text;
-    unsigned int Type;            // MissionMessageType
+    unsigned int Type = 0; // MissionMessageType
 };
 
 // 0x46.
@@ -214,29 +214,27 @@ public:
 // The number of text ids in the game's comm record.
 constexpr int RPC_COMM_TEXT_ID_SLOTS = 16;
 
-// 0x4f. SenderID, ReceiverID, VoiceID, CaptionIDs, PermutationIDs and Duration start
-// uninitialised.
-// Wire: three dwords, byte ReceiverIsOwnShip; when that is not 0 the head and body ids, the
+// 0x4f. Wire: three dwords, byte ReceiverIsOwnShip; when that is not 0 the head and body ids, the
 // accessory count as a byte and that many ids; then CaptionIDs, the signed byte count of TextIDs
 // and that many dwords, the low word of PermutationIDs, and Duration as one byte.
 class CServerSendCommPacket : public CDAPacket
 {
 public:
-    CServerSendCommPacket();
+    CServerSendCommPacket() : CDAPacket(FLPACKET_SERVER_SENDCOMM) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    WorldObjectID SenderID;
-    WorldObjectID ReceiverID;
-    VoiceProfileID VoiceID;
-    Costume Body;
-    unsigned int CaptionIDs;
+    WorldObjectID SenderID = NO_OBJECT_ID;
+    WorldObjectID ReceiverID = NO_OBJECT_ID;
+    VoiceProfileID VoiceID = NO_VOICE_ID;
+    Costume Body = {};
+    unsigned int CaptionIDs = 0;
     std::vector<VoiceLineID> TextIDs;
-    unsigned int PermutationIDs;      // only the low word is sent
-    float Duration;             // sent as one byte
+    unsigned int PermutationIDs = 0; // only the low word is sent
+    float Duration = 0.0f; // sent as one byte
     // Decides whether the costume is sent. The remote receiver passes false to the game.
-    unsigned char ReceiverIsOwnShip;
+    unsigned char ReceiverIsOwnShip = 1;
 };
 
 // 0x54. Each sender sets one or two bits of Flags. Wire: Flags, then per set bit in this order:
@@ -246,7 +244,7 @@ public:
 class CServerMiscObjUpdatePacket : public CDAPacket
 {
 public:
-    CServerMiscObjUpdatePacket();
+    CServerMiscObjUpdatePacket() : CDAPacket(FLPACKET_SERVER_MISCOBJUPDATE) {}
     void SetObjectID(WorldObjectID value);
     void SetPlayerID(GameClientID value);
     void SetAffiliation(ReputationGroupID value);
@@ -260,36 +258,35 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned short Flags;         // MiscObjUpdateFlag
-    GameClientID PlayerID;
-    WorldObjectID ObjectID;
-    unsigned short Rank;
-    StarSystemID SystemID;
-    PlayerGroupID GroupID;
-    ContentControllerID MissionID;
-    GameClientID MissionSetBy;
+    unsigned short Flags = 0; // MiscObjUpdateFlag
+    GameClientID PlayerID = NO_CLIENT_ID;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    unsigned short Rank = 0;
+    StarSystemID SystemID = NO_SYSTEM_ID;
+    PlayerGroupID GroupID = NO_PLAYER_GROUP_ID;
+    ContentControllerID MissionID = NO_CONTROLLER_ID;
+    GameClientID MissionSetBy = NO_CLIENT_ID;
     std::wstring Text;            // the message of the day
-    ReputationGroupID Affiliation;
+    ReputationGroupID Affiliation = NO_AFFILIATION;
     std::vector<WorldObjectID> IDs;  // the members of a formation
-    unsigned char IDCount;           // low byte of the number of IDs
+    unsigned char IDCount = 0; // low byte of the number of IDs
 };
 
-// 0x42. Affiliation and Attitude start uninitialised. Wire: the create-object block, the bytes
-// Destructible and MarkedBy, and only in multiplayer Affiliation, Attitude as one byte (times
-// 127) and the two flattened FmtStr names with their sizes.
+// 0x42. Wire: the create-object block, the bytes Destructible and MarkedBy, and only in multiplayer
+// Affiliation, Attitude as one byte (times 127) and the two flattened FmtStr names with their sizes.
 class CServerCreateSolarPacket : public CDAPacket
 {
 public:
-    CServerCreateSolarPacket();
+    CServerCreateSolarPacket() : CDAPacket(FLPACKET_SERVER_CREATESOLAR) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     RPCServerCreateObjectFields Object;
-    unsigned char Destructible;
-    unsigned char MarkedBy;
+    unsigned char Destructible = 0;
+    unsigned char MarkedBy = 0;
     RPCFlatText NameA;            // the two names of Reputation::Vibe::GetName
     RPCFlatText NameB;
-    ReputationGroupID Affiliation;  // Reputation::Vibe::GetAffiliation
-    float Attitude;               // Reputation::Vibe::AttitudeTowards
+    ReputationGroupID Affiliation = NO_AFFILIATION; // Reputation::Vibe::GetAffiliation
+    float Attitude = 0.0f; // Reputation::Vibe::AttitudeTowards
 };

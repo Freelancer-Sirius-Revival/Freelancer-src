@@ -20,7 +20,7 @@ using CRequestSetCashPacket = CScalarPacket<FLPACKET_CLIENT_REQSETCASH, int>;
 class CSaveGamePacket : public CDAPacket
 {
 public:
-    CSaveGamePacket();
+    CSaveGamePacket() : CDAPacket(FLPACKET_CLIENT_SAVEGAME) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -29,19 +29,19 @@ public:
     CharacterID CharID;
     // Null without a description.
     std::unique_ptr<wchar_t[]> Description;
-    unsigned int DescriptionCount;
+    unsigned int DescriptionCount = 0;
 };
 
 class CTradeResponsePacket : public CDAPacket
 {
 public:
-    CTradeResponsePacket();
+    CTradeResponsePacket() : CDAPacket(FLPACKET_CLIENT_TRADERESPONSE) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void CopyData(const unsigned char* source, unsigned int size);
-    unsigned int DataSize;
+    unsigned int DataSize = 0;
     std::unique_ptr<unsigned char[]> Data;
 };
 
@@ -216,10 +216,10 @@ class CItemChangePacketBase : public CDAPacket
 public:
     explicit CItemChangePacketBase(unsigned int packetTypeID);
     void CopyHardpoint(const char* data, unsigned int size);
-    int Count;
-    float Health;
-    unsigned char Mounted;
-    unsigned int HardpointSize;
+    int Count = 0;
+    float Health = 0.0f;
+    unsigned char Mounted = 0;
+    unsigned int HardpointSize = 0;
     std::unique_ptr<char[]> Hardpoint; // null without a hardpoint
 protected:
     unsigned int EncodeFields(const unsigned int& selector, unsigned char** bufferHolder,
@@ -299,45 +299,45 @@ using CGFRequestShipInfoPacket = CEmptyPacket<FLPACKET_CLIENT_GFREQUESTSHIPINFO>
 class CDebugCreateShipPacket : public CDAPacket
 {
 public:
-    CDebugCreateShipPacket();
+    CDebugCreateShipPacket() : CDAPacket(FLPACKET_CLIENT_DBGCREATESHIP) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
 
-    unsigned int UnusedValue1;
-    unsigned int UnusedValue2;
-    unsigned int UnusedValue3;
-    unsigned int UnusedValue4;
-    unsigned int UnusedValue5;
-    Vector UnusedVector1;
-    Vector UnusedVector2;
-    Quaternion Orientation;
-    unsigned int UnusedValue6;
+    unsigned int UnusedValue1 = 0;
+    unsigned int UnusedValue2 = 0;
+    unsigned int UnusedValue3 = 0;
+    unsigned int UnusedValue4 = 0;
+    unsigned int UnusedValue5 = 0;
+    Vector UnusedVector1 = {0.0f, 0.0f, 0.0f};
+    Vector UnusedVector2 = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
+    unsigned int UnusedValue6 = 0;
     std::unique_ptr<wchar_t[]> WideData;
-    unsigned int WideCount;
+    unsigned int WideCount = 0;
     std::unique_ptr<unsigned char[]> DataA;
-    unsigned int DataSizeA;
+    unsigned int DataSizeA = 0;
     std::unique_ptr<unsigned char[]> DataB;
-    unsigned int DataSizeB;
-    unsigned int CostumeHead;
-    unsigned int CostumeBody;
-    unsigned int CostumeLeftHand;
-    unsigned int CostumeRightHand;
-    unsigned int CostumeAccessoryCount;
+    unsigned int DataSizeB = 0;
+    unsigned int CostumeHead = 0;
+    unsigned int CostumeBody = 0;
+    unsigned int CostumeLeftHand = 0;
+    unsigned int CostumeRightHand = 0;
+    unsigned int CostumeAccessoryCount = 0;
     std::unique_ptr<unsigned int[]> CostumeAccessories;
 };
 
 class CDebugLoadSystemPacket : public CDAPacket
 {
 public:
-    CDebugLoadSystemPacket();
+    CDebugLoadSystemPacket() : CDAPacket(FLPACKET_CLIENT_DBGLOADSYSTEM) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     std::unique_ptr<char[]> Data;
-    unsigned int DataSize;
+    unsigned int DataSize = 0;
 };
 
 // DBGDESTROYOBJECT. Nothing sends it, and the receiver only logs it. The meaning of the members is
@@ -394,30 +394,30 @@ using CDestroyCharacterPacket = CCharacterIDPacket<FLPACKET_CLIENT_DESTROYCHAR>;
 class CCreateNewCharacterPacket : public CDAPacket
 {
 public:
-    CCreateNewCharacterPacket();
+    CCreateNewCharacterPacket() : CDAPacket(FLPACKET_CLIENT_CREATENEWCHAR) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    // Decode copies at most 24 characters.
-    wchar_t Name[64];
-    unsigned int FactionID;
-    UniverseBaseID BaseID;
-    unsigned int PackageID;
-    unsigned int PilotID;
+    // Decode copies at most 24 characters and leaves a name of length 0 unwritten.
+    wchar_t Name[64] = {};
+    unsigned int FactionID = 0;
+    UniverseBaseID BaseID = NO_BASE_ID;
+    unsigned int PackageID = 0;
+    unsigned int PilotID = 0;
 };
 
 class CClientLoginPacket : public CDAPacket
 {
 public:
-    CClientLoginPacket();
+    CClientLoginPacket() : CDAPacket(FLPACKET_CLIENT_LOGIN) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    wchar_t AccountName[256];
-    wchar_t Password[256];
-    unsigned char CreateFlag;
+    wchar_t AccountName[256] = {};
+    wchar_t Password[256] = {};
+    unsigned char CreateFlag = 0;
 };
