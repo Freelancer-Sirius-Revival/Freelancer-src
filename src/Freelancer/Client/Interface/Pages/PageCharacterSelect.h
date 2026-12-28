@@ -127,10 +127,10 @@ private:
     bool m_IntroBaseLeft;            // answer to m_LoadRequested
 
 private:
-    // The column that sorts the table gets the arrow.
     // Also sets the tool tips and the sort directions of the columns.
     void LoadTexts();
     void SetUpTable();
+    // The column that sorts the table gets the arrow.
     void FillHeaderRow();
     // Set the text of a cell below the header.
     void SetCell(unsigned row, unsigned column, RenderDisplayList const& content, bool selected);
