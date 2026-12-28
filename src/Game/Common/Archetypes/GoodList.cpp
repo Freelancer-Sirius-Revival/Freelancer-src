@@ -22,6 +22,7 @@
 #include <cstring>
 #include <list>
 #include <map>
+#include <memory>
 #include <new>
 #include <vector>
 
@@ -568,12 +569,10 @@ void GoodInfoList::Load(char const* relPath)
     {
         if (reader.IsHeader("Good"))
         {
-            CGoodInfo* info = new CGoodInfo();
-            if (!ReadGoodBlock(&reader, info))
-            {
-                delete info;
+            std::unique_ptr<CGoodInfo> read = std::make_unique<CGoodInfo>();
+            if (!ReadGoodBlock(&reader, read.get()))
                 continue;
-            }
+            CGoodInfo* const info = read.release();
             m_Goods.push_back(info);
             if (info->ID != NO_GOOD_ID && info->ArchID != NO_ARCHETYPE_ID &&
                 (unsigned int)info->ID != (unsigned int)info->ArchID)

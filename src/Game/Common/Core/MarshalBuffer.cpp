@@ -11,6 +11,7 @@
 #include <cstring>
 #include <cwchar>
 #include <list>
+#include <vector>
 
 // Also the limit for the length of a text that is read.
 constexpr unsigned MARSHAL_DEFAULT_BUFFER_SIZE = 0x4000;
@@ -325,11 +326,8 @@ void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
     for (FmtStr::Val const* node = fmt.GetHead(); node != nullptr; node = node->Next)
         totalSize += node->GetFlattenedSize();
 
-    unsigned char* tempBuf = new unsigned char[totalSize];
-    int const written = fmt.Flatten(tempBuf, totalSize);
-    PutVoid(tempBuf, written);
-
-    delete[] tempBuf;
+    std::vector<unsigned char> flat(totalSize);
+    PutVoid(flat.data(), fmt.Flatten(flat.data(), totalSize));
 }
 
 // A text that is longer than the data gives an empty FmtStr and moves nothing.

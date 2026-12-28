@@ -50,10 +50,6 @@ public:
     PetalRecord const* FindRecord(PetalCategory category, unsigned long nicknameID) const;
 
 private:
-    // retail: add_record
-    void AddRecord(PetalCategory category, char const* nickname, char const* mesh,
-                   char** extraNames, int extraCount);
-
     std::map<unsigned, PetalRecord> m_Categories[PETAL_CATEGORY_COUNT];
 };
 

@@ -15,9 +15,7 @@
 #include <mmsystem.h>
 #include <rpc.h>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <cwchar>
 #include <string>
 
 // Helpers local to this file.
@@ -97,47 +95,20 @@ namespace
 
     void AssignWidenedHash(std::wstring& out, const char* source)
     {
-        const size_t count = strlen(source) + 1;
-        wchar_t* wide = static_cast<wchar_t*>(malloc(count * sizeof(wchar_t)));
-        mbstowcs(wide, source, count);
-        out.assign(wide, wcslen(wide));
-        free(wide);
+        out.assign(source, source + strlen(source));
     }
 } // namespace
 
-CPlayerAccount::CPlayerAccount()
-    : m_HashName(nullptr)
-    , m_HashVerify(nullptr)
-{
-}
+CPlayerAccount::CPlayerAccount() = default;
 
 // Retail: 0x06306280
-CPlayerAccount::~CPlayerAccount()
-{
-    TossHashes();
-}
-
-// Retail: 0x063065a0
-void CPlayerAccount::TossHashes()
-{
-    if (m_HashName != nullptr)
-    {
-        delete m_HashName;
-        m_HashName = nullptr;
-    }
-    if (m_HashVerify != nullptr)
-    {
-        delete m_HashVerify;
-        m_HashVerify = nullptr;
-    }
-}
+CPlayerAccount::~CPlayerAccount() = default;
 
 // Retail: 0x063065d0
 void CPlayerAccount::GenerateAccount(const char* name)
 {
-    TossHashes();
-    m_HashName = new CMD5Hash();
-    m_HashVerify = new CMD5Hash();
+    m_HashName = std::make_unique<CMD5Hash>();
+    m_HashVerify = std::make_unique<CMD5Hash>();
 
     SeedMachineHash(*m_HashName);
     if (name != nullptr)
@@ -153,9 +124,8 @@ void CPlayerAccount::GenerateAccount(const char* name)
 // Retail: 0x063063a0
 bool CPlayerAccount::LoadAccount()
 {
-    TossHashes();
-    m_HashName = new CMD5Hash();
-    m_HashVerify = new CMD5Hash();
+    m_HashName = std::make_unique<CMD5Hash>();
+    m_HashVerify = std::make_unique<CMD5Hash>();
 
     HKEY key = nullptr;
     if (RegOpenKeyA(HKEY_CURRENT_USER, ACCOUNT_KEY_PATH, &key) != ERROR_SUCCESS)
@@ -179,9 +149,8 @@ bool CPlayerAccount::LoadAccount()
 // Retail: 0x063062c0
 bool CPlayerAccount::LoadAccountFromStrings(const char* nameHash, const char* verifyHash)
 {
-    TossHashes();
-    m_HashName = new CMD5Hash();
-    m_HashVerify = new CMD5Hash();
+    m_HashName = std::make_unique<CMD5Hash>();
+    m_HashVerify = std::make_unique<CMD5Hash>();
     m_HashName->FromString(nameHash);
     m_HashVerify->FromString(verifyHash);
     return true;

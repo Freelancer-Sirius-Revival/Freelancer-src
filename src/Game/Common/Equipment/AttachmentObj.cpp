@@ -263,16 +263,13 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip const* equip, bool makeDe
     {
         InstanceIndex inst = m_EngineInstanceID;
         CObject* parentObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(inst));
-        if (parentObj != nullptr)
+        for (std::vector<PartMapEntry>::iterator it = parentObj->PartMap.begin();
+             it != parentObj->PartMap.end(); ++it)
         {
-            for (std::vector<PartMapEntry>::iterator it = parentObj->PartMap.begin();
-                 it != parentObj->PartMap.end(); ++it)
+            if (it->PartID == m_HPCRC)
             {
-                if (it->PartID == m_HPCRC)
-                {
-                    parentObj->PartMap.erase(it);
-                    break;
-                }
+                parentObj->PartMap.erase(it);
+                break;
             }
         }
 

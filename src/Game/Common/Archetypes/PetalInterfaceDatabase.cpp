@@ -24,20 +24,10 @@ extern "C"
 // Helpers local to this file.
 namespace
 {
-    const unsigned PETAL_NAME_CHARS = 0x400;
-    const int MAX_PETAL_EXTRAS = 0x10;
+    const unsigned MAX_PETAL_EXTRAS = 0x10;
     const unsigned PETAL_PATH_CHARS = 0x400;
 
     PetalInterfaceDatabase s_PetalDB;
-
-    // Cuts the text to the buffer.
-    void CopyZ(char* dest, unsigned destChars, char const* src)
-    {
-        unsigned index = 0;
-        for (; index + 1 < destChars && src[index] != '\0'; ++index)
-            dest[index] = src[index];
-        dest[index] = '\0';
-    }
 
     // The keys of an [ObjectTable].
     PetalCategory ObjectTableCategory(char const* valueName)
@@ -95,22 +85,6 @@ PetalCategory __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
     return PETAL_CATEGORY_NONE;
 }
 
-// The first record with a nickname stays.
-// Retail: 0x0631c870
-void PetalInterfaceDatabase::AddRecord(PetalCategory category, char const* nickname, char const* mesh,
-                                       char** extraNames, int extraCount)
-{
-    PetalRecord record;
-    record.NicknameID = CreateID(nickname);
-    record.Mesh.assign(mesh, strlen(mesh));
-
-    for (int extraIndex = 0; extraIndex < extraCount; ++extraIndex)
-        record.Extras.push_back(StringAlloc(extraNames[extraIndex], true));
-
-    m_Categories[category].insert(
-        std::pair<unsigned const, PetalRecord>(record.NicknameID, record));
-}
-
 // category must not be PETAL_CATEGORY_NONE.
 // Retail: 0x0631cb40
 PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
@@ -123,7 +97,7 @@ PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
     return &it->second;
 }
 
-// A line without a nickname or a mesh is logged and added.
+// A line without a nickname or a mesh is logged and added. The first record with a nickname stays.
 // Retail: 0x0631c210
 void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
 {
@@ -156,26 +130,13 @@ void PetalInterfaceDatabase::LoadFromINI(char const* relPath)
                       __FILE__, __LINE__, reader.GetValueString(), fullPath);
             }
 
-            char nicknameBuf[PETAL_NAME_CHARS];
-            char meshBuf[PETAL_NAME_CHARS];
-            char extraBufs[MAX_PETAL_EXTRAS][PETAL_NAME_CHARS];
-            char* extraPtrs[MAX_PETAL_EXTRAS];
-
-            CopyZ(nicknameBuf, PETAL_NAME_CHARS, reader.GetValueString(0));
-            CopyZ(meshBuf, PETAL_NAME_CHARS, reader.GetValueString(1));
-
+            PetalRecord record;
+            record.NicknameID = CreateID(reader.GetValueString(0));
+            record.Mesh = reader.GetValueString(1);
             // More than MAX_PETAL_EXTRAS names are ignored.
-            int extraCount = 0;
-            unsigned paramIndex = 2;
-            while (!reader.IsValueEmpty(paramIndex) && extraCount < MAX_PETAL_EXTRAS)
-            {
-                CopyZ(extraBufs[extraCount], PETAL_NAME_CHARS, reader.GetValueString(paramIndex));
-                extraPtrs[extraCount] = extraBufs[extraCount];
-                extraCount += 1;
-                paramIndex += 1;
-            }
-
-            AddRecord(category, nicknameBuf, meshBuf, extraPtrs, extraCount);
+            for (unsigned extra = 0; extra < MAX_PETAL_EXTRAS && !reader.IsValueEmpty(2 + extra); ++extra)
+                record.Extras.push_back(StringAlloc(reader.GetValueString(2 + extra), true));
+            m_Categories[category].emplace(record.NicknameID, record);
         }
     }
 
