@@ -322,7 +322,7 @@ bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* r
 }
 
 // Retail: 0x06f31910
-bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayerStateBase** out)
+bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentReputation** out)
 {
     CNpcNameReputation* object = new CNpcNameReputation(params);
     *out = object;
@@ -330,7 +330,7 @@ bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayer
 }
 
 // Retail: 0x06f31d40
-bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentPlayerStateBase** out)
+bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentReputation** out)
 {
     NpcNameParams name;
     name.Second.BeginMadLib((unsigned int)npc->IndividualName);

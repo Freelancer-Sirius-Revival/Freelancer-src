@@ -150,6 +150,7 @@
     <ClCompile Include="Core\ContentPlayerStateLoad.cpp" />
     <ClCompile Include="Core\GameSupport.cpp" />
     <ClCompile Include="Core\GameTables.cpp" />
+    <ClCompile Include="Core\ContentRef.cpp" />
     <ClCompile Include="SpaceSupport\SpaceSupport.cpp" />
     <ClCompile Include="SpaceSupport\GateLocks.cpp" />
     <ClCompile Include="Bases\BaseSupport.cpp" />

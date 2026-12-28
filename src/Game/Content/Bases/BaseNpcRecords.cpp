@@ -70,7 +70,7 @@ bool BaseNpcBribe::Parse(INIReader* reader)
 }
 
 // Retail: 0x06ed4160
-bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
+bool BaseNpcBribe::IsOffered(CContentReputation const* player) const
 {
     float feeling = 0.0f;
     int reputation = player->GetReputation();
@@ -79,7 +79,7 @@ bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
 }
 
 // Retail: 0x06f50ea0
-float BaseNpcBribe::GetMissingReputation(CContentPlayerStateBase const* player) const
+float BaseNpcBribe::GetMissingReputation(CContentReputation const* player) const
 {
     float feeling = 0.0f;
     pub::Reputation::GetReputation(player->GetReputation(), Group, feeling);

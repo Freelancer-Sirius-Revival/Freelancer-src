@@ -13,13 +13,12 @@
 
 #include <vector>
 
-struct CContentPlayerStateBase;
 struct CContentBase;
 struct CSystemInfo;
 
 struct ContentSpaceObjParams
 {
-    RefHandle<CContentPlayerStateBase> ReputationHandle;
+    RefHandle<CContentReputation> ReputationHandle;
     CContentBase* Base = nullptr;
     FixedString<0x30> Nickname;
     CSystemInfo* System = nullptr;
@@ -90,7 +89,7 @@ public:
     bool FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttacker** out);
 
     WorldObjectID SpaceObjID;
-    RefHandle<CContentPlayerStateBase> ReputationHandle;
+    RefHandle<CContentReputation> ReputationHandle;
 
     CContentBase* Base;
 

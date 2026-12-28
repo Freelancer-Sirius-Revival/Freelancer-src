@@ -21,7 +21,7 @@
 class INIReader;
 struct CContentBase;
 struct IDString;
-struct CContentPlayerStateBase;
+struct CContentReputation;
 struct CContentPlayerState;
 struct BarOffer;
 struct CharacterEncounter;
@@ -39,10 +39,10 @@ struct BaseNpcBribe
     bool Parse(INIReader* reader);
     // The bribe raises the player's reputation with Group to [Bar] bribe_target_reputation of
     // decomp_extended.ini. It is offered only below that value.
-    bool IsOffered(CContentPlayerStateBase const* player) const;
+    bool IsOffered(CContentReputation const* player) const;
     // What the reputation with Group lacks to that value. For an unknown group the reputation
     // is 0.
-    float GetMissingReputation(CContentPlayerStateBase const* player) const;
+    float GetMissingReputation(CContentReputation const* player) const;
 };
 
 constexpr unsigned int BASE_NPC_REP_LEVEL_COUNT = 4;

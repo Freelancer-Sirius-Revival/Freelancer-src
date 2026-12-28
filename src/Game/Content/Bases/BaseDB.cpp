@@ -422,22 +422,6 @@ void __cdecl SaveContentBases(FILE* /*File*/)
 {
 }
 
-// Retail: 0x06eacd40
-unsigned int CContentRefObject::AddRef()
-{
-    ++m_ReferenceCount;
-    return m_ReferenceCount;
-}
-
-// Retail: 0x06eacd50
-unsigned int CContentRefObject::Release()
-{
-    unsigned int count = --m_ReferenceCount;
-    if (count == 0)
-        delete this;
-    return count;
-}
-
 // Retail: 0x06ea9310
 CSystemInfo* CContentBase::GetSystemInfo() const
 {

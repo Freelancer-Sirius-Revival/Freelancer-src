@@ -57,6 +57,9 @@
     <ClCompile Include="Core\GameTables.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Core\ContentRef.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="SpaceSupport\SpaceSupport.cpp">
       <Filter>SpaceSupport</Filter>
     </ClCompile>

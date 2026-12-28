@@ -1,8 +1,11 @@
-// Reference-counted objects of Content.dll and a pointer that holds a reference.
+// Reference-counted objects of Content.dll, a pointer that holds a reference, and the reputation
+// that ships, solars and players share.
 //
 // Retail: Content.dll.
 
 #pragma once
+
+#include "Common/IDTypes.h"
 
 #include <utility>
 
@@ -20,6 +23,19 @@ public:
 
 protected:
     unsigned int m_ReferenceCount = 1;
+};
+
+// The reputation of a player, ship or solar. m_Reputation is -1 until it is set.
+struct CContentReputation : public CContentRefObject
+{
+protected:
+    int m_Reputation;
+
+public:
+    CContentReputation();
+
+    ReputationGroupID GetAffiliation() const;
+    int GetReputation() const;
 };
 
 // Holds one reference. A copy adds a reference.

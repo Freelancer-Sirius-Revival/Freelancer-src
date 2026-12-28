@@ -25,6 +25,7 @@
 class INIReader;
 class CContentNpcShip;
 class CContentPlayerShip;
+struct CContentPlayerState;
 struct ContentNpcShipParams;
 struct SpawnRequest;
 struct CSystemInfo;

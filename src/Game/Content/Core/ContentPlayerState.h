@@ -93,19 +93,6 @@ struct ContentPlayerStats
     void LoadValue(INIReader* reader);
 };
 
-// m_Reputation is -1 until it is set.
-struct CContentPlayerStateBase : public CContentRefObject
-{
-protected:
-    int m_Reputation;
-
-public:
-    CContentPlayerStateBase();
-
-    ReputationGroupID GetAffiliation() const;
-    int GetReputation() const;
-};
-
 // Directives stays empty for a player.
 struct ContentPlayerShipParams : public ContentShipParams
 {
@@ -153,7 +140,7 @@ private:
 
 struct CContentBase;
 
-struct CContentPlayerState : CContentPlayerStateBase
+struct CContentPlayerState : CContentReputation
 {
 private:
     GameClientID m_PlayerID;

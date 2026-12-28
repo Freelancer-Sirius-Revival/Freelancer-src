@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "Core/ContentPlayerState.h"
+#include "Core/ContentRef.h"
 #include "Common/Costume.h"
 #include "Common/Reputation.h"
 
@@ -38,7 +38,7 @@ struct NpcNameParams
 };
 
 // The reputation of an NPC. It carries the name.
-class CNpcNameReputation : public CContentPlayerStateBase
+class CNpcNameReputation : public CContentReputation
 {
 public:
     explicit CNpcNameReputation(NpcNameParams const* params);
@@ -69,7 +69,7 @@ bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* par
 bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader);
 
-bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayerStateBase** out);
+bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentReputation** out);
 
 // The name is the individual_name of the NPC.
-bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentPlayerStateBase** out);
+bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentReputation** out);

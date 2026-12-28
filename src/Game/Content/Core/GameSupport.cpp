@@ -303,7 +303,7 @@ namespace
         if (state == nullptr)
             return;
 
-        params.ReputationHandle = RefHandle<CContentPlayerStateBase>(state);
+        params.ReputationHandle = RefHandle<CContentReputation>(state);
         params.System = state->GetSystemRecord();
 
         // The class of a fighter or freighter is added when the ship archetype does not name it.
