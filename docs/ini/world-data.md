@@ -221,7 +221,7 @@ file = rooms\xx01_deck.ini
 
 | Index | Meaning | Type | Default | Notes |
 |---|---|---|---|---|
-| 0 | good nickname | string | none | Looked up with `GoodList::FindByNickname`; an unknown good drops the line (no message). |
+| 0 | good nickname | string | none | Looked up with `GoodList::FindByNickname`; an unknown good drops the line with an error line. A `shiphull` good and equipment without `ids_name` also give an error line, because the dealers do not list them. |
 | 1 | required level (`MinLevel`) | float | 0.0 | |
 | 2 | required reputation (`MinRep`) | float | -1.0 | |
 | 3 | minimum inventory | int | 0 | The base sells the good only if this is not 0 and the maximum is above 0. |

@@ -60,7 +60,7 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
         {
             if (reader->IsValue("nickname"))
             {
-                key.ID = CreateID(reader->GetValueString(0));
+                key.ID = CreateNicknameID(reader->GetValueString(0));
                 arch.Nickname.ID = key.ID;
             }
             else if (reader->IsValue("ship_archetype"))
@@ -69,7 +69,7 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
             }
             else if (reader->IsValue("pilot"))
             {
-                arch.Pilot.ID = CreateID(reader->GetValueString(0));
+                arch.Pilot.ID = CreateNicknameID(reader->GetValueString(0));
             }
             else if (reader->IsValue("loadout"))
             {

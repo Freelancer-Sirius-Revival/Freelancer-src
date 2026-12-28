@@ -457,6 +457,10 @@ namespace Archetype
     void ArchDBDumpMiss(IDString const& name);
     void RegisterLargeID(GameArchetypeID largeID);
 
+    // Logs each explosion_arch and separation_explosion that names no [Explosion]. For the time
+    // when all files are loaded.
+    void CheckExplosionNames();
+
     // The archetypes of one kind by nickname id. Archetype::Free deletes them, not this class.
     template <typename T>
     class ArchDB

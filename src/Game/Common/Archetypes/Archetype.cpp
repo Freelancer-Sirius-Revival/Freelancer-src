@@ -130,6 +130,19 @@ namespace Archetype
             return true;
         }
 
+        bool ReadHPType(INIReader& reader, unsigned index, IDString const& nickname, char const* effect,
+                        unsigned* outValue)
+        {
+            char const* const name = reader.GetValueString(index);
+            if (TryLookupHPType(name, outValue))
+                return true;
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [%s] %s names %s %s, which does not exist; %s\n",
+                    __FILE__, __LINE__, reader.GetFileName(), reader.GetHeaderPtr(),
+                    nickname.GetLogString(), reader.GetNamePtr(), name, effect);
+            return false;
+        }
+
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out)
         {
             if (!reader.IsValue("loot_appearance"))
@@ -219,7 +232,7 @@ namespace Archetype
         if (!IsFirstReport(s_ReportedMisses, (unsigned)nicknameID))
             return;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed",
-              __FILE__, __LINE__, FormatLogID((unsigned int)nicknameID));
+              __FILE__, __LINE__, FormatLogID((unsigned int)nicknameID, true));
     }
 
     void ArchDBDumpMiss(IDString const& name)
@@ -435,7 +448,7 @@ namespace Archetype
 
         if (reader.IsValue("explosion_arch"))
         {
-            ExplosionArch.ID = CreateID(reader.GetValueString(0));
+            ExplosionArch.ID = CreateNicknameID(reader.GetValueString(0));
             return true;
         }
 

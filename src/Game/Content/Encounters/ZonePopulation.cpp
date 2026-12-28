@@ -25,6 +25,7 @@
 #include "DACOM/DACOM.h"
 
 #include <cstdlib>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -60,6 +61,13 @@ namespace
             }
         }
     }
+
+    // True the first time for a line of a zone: a zone is read each time that its system is loaded.
+    bool IsFirstReport(SpaceZoneID zoneID, int line)
+    {
+        static std::set<std::pair<SpaceZoneID, int>> s_ReportedLines;
+        return s_ReportedLines.insert(std::make_pair(zoneID, line)).second;
+    }
 } // namespace
 
 // Takes the faction lines that follow an encounter line, too.
@@ -86,6 +94,14 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
             PopulationKeysRead = true;
             return true;
         }
+        if (reader->IsValueEmpty(2) && IsFirstReport(zone->ZoneID, reader->GetLineNum()))
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s line %d: [Zone] %s has no weight for encounter %s; only its "
+                    "formations with a star spawn\n",
+                    __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                    FormatLogID((unsigned int)zone->ZoneID, true), reader->GetValueString(0));
+        }
         parameters.SetZoneID(zone->ZoneID);
         parameters.ApplyDifficulty(level);
 
@@ -105,7 +121,15 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
                     break;
                 }
                 ReputationGroupID faction;
-                pub::Reputation::GetReputationGroup(faction, reader->GetValueString(0));
+                if (pub::Reputation::GetReputationGroup(faction, reader->GetValueString(0)) != 0 &&
+                    IsFirstReport(zone->ZoneID, reader->GetLineNum()))
+                {
+                    g_Fdump(FDUMP_ERROR,
+                            "%s(%d) : *** ERROR: %s line %d: [Zone] %s names faction %s, which does not "
+                            "exist; the faction has no ships\n",
+                            __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                            FormatLogID((unsigned int)zone->ZoneID, true), reader->GetValueString(0));
+                }
                 float const weight = reader->GetValueFloat(1);
                 factions.Items.push_back(std::pair<ReputationGroupID, float>(faction, weight));
             }

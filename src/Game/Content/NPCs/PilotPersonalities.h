@@ -20,6 +20,8 @@ void __cdecl ClearPilotPersonalities();
 // False for an empty or unknown job.
 bool __cdecl ApplyPilotJob(IDString const* jobID, pub::AI::Personality* outPersonality);
 
+bool IsPilotKnown(unsigned int pilotID);
+
 // False for an unknown pilot, with *outPersonality unchanged.
 bool __cdecl GetPilotPersonality(unsigned int const* pilotID, pub::AI::Personality* outPersonality);
 

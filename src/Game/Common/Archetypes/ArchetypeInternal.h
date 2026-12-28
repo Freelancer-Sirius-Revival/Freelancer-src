@@ -47,6 +47,11 @@ namespace Archetype
         // False for an unknown name, which leaves outValue as it is.
         bool TryLookupHPType(char const* name, unsigned* outValue);
 
+        // The same for a value of the current line. An unknown name is logged with its section
+        // and with effect, which says what happens instead.
+        bool ReadHPType(INIReader& reader, unsigned index, IDString const& nickname, char const* effect,
+                        unsigned* outValue);
+
         // Reads the "loot_appearance" key. False for any other key.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);
 

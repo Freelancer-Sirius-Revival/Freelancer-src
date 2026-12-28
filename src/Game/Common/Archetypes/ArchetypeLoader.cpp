@@ -253,14 +253,17 @@ namespace
         delete entry;
     }
 
-    // The values of a ship, solar or asteroid, with the "inherit" key.
+    // The values of a ship, solar or asteroid, with the "inherit" key. True if the section has a
+    // mass or inherits one.
     template <typename T>
-    void ReadInheritingValues(INIReader& reader, T* record, Archetype::ArchDB<T> const& db)
+    bool ReadInheritingValues(INIReader& reader, T* record, Archetype::ArchDB<T> const& db)
     {
+        bool hasMass = false;
         while (reader.ReadValue())
         {
             if (!reader.IsValue("inherit"))
             {
+                hasMass = hasMass || reader.IsValue("mass");
                 record->Read(reader);
                 continue;
             }
@@ -271,6 +274,7 @@ namespace
             if (donor != nullptr)
             {
                 Archetype::InheritFrom(*record, *donor);
+                hasMass = true;
             }
             else
             {
@@ -278,6 +282,7 @@ namespace
                       __FILE__, __LINE__, donorID.GetLogString());
             }
         }
+        return hasMass;
     }
 
     // A [LOD] section belongs to the archetype before it.
@@ -286,6 +291,16 @@ namespace
         if (current == nullptr || current->Companion == nullptr)
             return;
         current->Companion->ReadLODSection(&reader);
+    }
+
+    void CheckRefireDelay(INIReader const& reader, Archetype::CGunArchetype const& gun)
+    {
+        if (gun.RefireDelay > 0.0f)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Gun] %s has no refire_delay above 0; it fires a shot in each "
+                "frame\n",
+                __FILE__, __LINE__, reader.GetFileName(), gun.Nickname.GetLogString());
     }
 
     // Null for a known nickname. With reload the existing archetype then takes the new values.
@@ -304,6 +319,9 @@ namespace
                 RedefineLiveRecord(reader, Archetype::g_EquipmentDB, record.get(), kind.Name);
             return nullptr;
         }
+
+        if (kind.FactoryTypeID == Archetype::A_CLASS_GUN)
+            CheckRefireDelay(reader, static_cast<Archetype::CGunArchetype const&>(*record));
 
         BindInsertedRecord(record.get());
         return record.release();
@@ -346,6 +364,31 @@ namespace
                 launcher->ProjectileArchetype.GetLogString());
         launcher->ProjectileArchetype.Clear();
     }
+
+    void CheckExplosionName(Archetype::CRootArchetype const& arch, char const* key, IDString const& name)
+    {
+        if (name.IsEmpty() || Archetype::GetExplosion(name) != nullptr)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: [%s] %s names %s %s, which does not exist; there is no explosion\n",
+                __FILE__, __LINE__, Archetype::SectionNameOf(arch.GetClassType()),
+                arch.Nickname.GetLogString(), key, name.GetLogString());
+    }
+
+    template <typename T>
+    void CheckArchetypeExplosion(T* record)
+    {
+        CheckExplosionName(*record, "explosion_arch", record->ExplosionArch);
+    }
+
+    template <typename T>
+    void CheckGroupExplosions(T* record)
+    {
+        CheckArchetypeExplosion(record);
+        Archetype::CollisionGroup const* group = nullptr;
+        while (record->TraverseGroups(group))
+            CheckExplosionName(*record, "separation_explosion", group->SeparationExplosion);
+    }
 } // namespace
 
 char const* Archetype::CmnArchetype::SectionNameOf(AClassType classType)
@@ -365,6 +408,16 @@ char const* Archetype::CmnArchetype::SectionNameOf(AClassType classType)
             return kind.Name;
     }
     return "Equipment";
+}
+
+void Archetype::CheckExplosionNames()
+{
+    g_ShipDB.ForEach(CheckGroupExplosions<CShipArchetype>);
+    g_SolarDB.ForEach(CheckGroupExplosions<CSolarArchetype>);
+    g_EquipmentDB.ForEach(CheckArchetypeExplosion<CEquipmentArchetype>);
+    g_SimpleDB.ForEach(CheckArchetypeExplosion<CRootArchetype>);
+    g_AsteroidDB.ForEach(CheckArchetypeExplosion<CAsteroidArchetype>);
+    g_DynamicAsteroidDB.ForEach(CheckArchetypeExplosion<CDynamicAsteroidArchetype>);
 }
 
 // Retail: 0x062f7c50
@@ -486,7 +539,15 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
             std::unique_ptr<CShipArchetype> record =
                 std::make_unique<CShipArchetype>(CreateCompanion(factory, A_CLASS_SHIP));
             groupIDs.Reset();
-            ReadInheritingValues(reader, record.get(), g_ShipDB);
+            bool const hasMass = ReadInheritingValues(reader, record.get(), g_ShipDB);
+            // The props of the cutscenes have neither a mass nor an hp_type.
+            if (!hasMass && !record->LegalHps.empty())
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [Ship] %s has no mass; its mass is %g\n",
+                        __FILE__, __LINE__, reader.GetFileName(), record->Nickname.GetLogString(),
+                        (double)record->Mass);
+            }
             if (g_ShipDB.Insert(record.get(), record->Nickname, "Ship"))
             {
                 current = record.release();

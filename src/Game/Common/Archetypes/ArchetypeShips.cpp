@@ -297,7 +297,7 @@ namespace Archetype
             }
             else if (reader.IsValue("separation_explosion"))
             {
-                group->SeparationExplosion.ID = CreateID(reader.GetValueString());
+                group->SeparationExplosion.ID = CreateNicknameID(reader.GetValueString());
             }
             else if (reader.IsValue("debris_type"))
             {
@@ -313,7 +313,7 @@ namespace Archetype
             else if (reader.IsValue("fuse"))
             {
                 GroupFuse fuse;
-                fuse.Fuse.ID = CreateID(reader.GetValueString(0));
+                fuse.Fuse.ID = CreateNicknameID(reader.GetValueString(0));
                 fuse.StartOffset = reader.GetValueFloat(1);
                 fuse.HitPointThreshold = reader.GetValueFloat(2);
                 group->Fuses.push_back(fuse);
@@ -437,7 +437,7 @@ namespace Archetype
         if (reader.IsValue("fuse"))
         {
             GroupFuse fuse;
-            fuse.Fuse.ID = CreateID(reader.GetValueString(0));
+            fuse.Fuse.ID = CreateNicknameID(reader.GetValueString(0));
             fuse.StartOffset = reader.GetValueFloat(1);
             fuse.HitPointThreshold = reader.GetValueFloat(2);
             Fuses.push_back(fuse);
@@ -785,7 +785,7 @@ namespace Archetype
 
         // A line with an unknown type is ignored.
         unsigned value = 0;
-        if (!TryLookupHPType(reader.GetValueString(0), &value) || value == HP_TYPE_NONE)
+        if (!ReadHPType(reader, 0, Nickname, "the line is ignored", &value) || value == HP_TYPE_NONE)
             return true;
         HPAttachmentType const type = (HPAttachmentType)value;
 

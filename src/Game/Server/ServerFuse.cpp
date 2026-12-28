@@ -867,11 +867,54 @@ void ServerFuseDB::Clear()
     s_Fuses.clear();
 }
 
+// Helpers local to this file.
+namespace
+{
+    void CheckFuseNames(Archetype::CEqObjArchetype const& arch, char const* sectionName,
+                        std::vector<Archetype::GroupFuse> const& names)
+    {
+        for (Archetype::GroupFuse const& name : names)
+        {
+            if (ServerFuseDB::Get().count(name.Fuse.ID) != 0)
+                continue;
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [%s] %s names fuse %s, which does not exist; the line has no "
+                    "effect\n",
+                    __FILE__, __LINE__, sectionName, arch.Nickname.GetLogString(), name.Fuse.GetLogString());
+        }
+    }
+
+    // Logs the fuse lines of ships and solars that name an unknown fuse.
+    struct FuseNameChecker : Archetype::CArchEnumeratorArchetype
+    {
+        bool Enumerate(Archetype::CRootArchetype* record) override
+        {
+            Archetype::CEqObjArchetype const& arch = *static_cast<Archetype::CEqObjArchetype const*>(record);
+            char const* const sectionName =
+                arch.GetClassType() == Archetype::A_CLASS_SHIP ? "Ship" : "Solar";
+            CheckFuseNames(arch, sectionName, arch.Fuses);
+            Archetype::CollisionGroup const* group = nullptr;
+            while (arch.TraverseGroups(group))
+                CheckFuseNames(arch, sectionName, group->Fuses);
+            return true;
+        }
+    };
+} // namespace
+
 // Retail: 0x06cfd4b0
 void ServerFuseDB::LoadAll()
 {
     for (FixedString<260> const& iniFile : s_FuseINIFiles)
         LoadFile(iniFile.Data);
+
+    // The archetypes stay the same when the server starts again.
+    static bool s_FuseNamesChecked = false;
+    if (s_FuseNamesChecked)
+        return;
+    s_FuseNamesChecked = true;
+    FuseNameChecker checker;
+    Archetype::EnumShips(&checker);
+    Archetype::EnumSolars(&checker);
 }
 
 // The first fuse of a nickname is used.

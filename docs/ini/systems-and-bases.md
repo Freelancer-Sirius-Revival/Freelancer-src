@@ -45,7 +45,7 @@ filename = missions\encounters\example_enc_01.ini
 | Line | Key (not checked) | Type | Meaning |
 |---|---|---|---|
 | 1 | `nickname` | id | Encounter id: `CreateID(value 0)`. Zones refer to it with `encounter = id, level, chance` (section 3.4). |
-| 2 | `filename` | string | Path relative to the Data path (copied into a 259-character buffer). The file is opened with `OpenContentDataINI`; if it cannot be opened the section is skipped without a message. Format: [ai-and-encounters.md](ai-and-encounters.md#3-encounter-parameter-files). |
+| 2 | `filename` | string | Path relative to the Data path (copied into a 259-character buffer). The file is opened with `OpenContentDataINI`; if it cannot be opened the section is skipped with an error line. Format: [ai-and-encounters.md](ai-and-encounters.md#3-encounter-parameter-files). |
 
 Repeating an ID replaces its parameters in the same slot. Each zone copies the parameters it needs during system loading. Later edits to the file do not affect a loaded system.
 
@@ -67,7 +67,7 @@ Content records trade lane rings, jump gates and jump holes, and makes solar NPC
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `nickname` | string | none | `CreateID(value 0)` gives the zone ID. Two **case-sensitive** substring checks (`strstr`) affect the zone. `Tradelane` marks a trade lane zone only for `BOX` (shape code 3) with both x and y sizes below one tenth of the z size. Otherwise `vignette` marks the zone lawful, unless it is an exclusion zone (`property_flags` bit 65536 or 131072, or `exclusion` in the nickname in any letter case). The original also marks exclusion zones lawful ([GA-055](../retail_bugs_fixed.md#ga-055), server-side only, always active). |
-| `path_label` | string label, ints | none | Patrol/trade path label: value 0 the label id, values 1.. path indices (duplicates removed, first-seen order). The zone then belongs to a path. |
+| `path_label` | string label, ints | none | Patrol/trade path label: value 0 the label id, values 1.. path indices (duplicates removed, first-seen order). The zone then belongs to a path. The indices of a path must run from 1 to their number. After a gap the zones with a higher index than this number are left out, with an error line. |
 | `usage` | list of words | 0 | `trade` (flag 0x10) and `patrol` (flag 0x01), case-insensitive, any number of values; other words are ignored. Applies to the zone's path label. |
 | `mission_eligible` | bool | false | Copied to the path (`PatrolPath::MissionEligible`). Read and stored; no code uses it. |
 | `faction` | - | - | Recognised and ignored at zone level (the faction lines that matter follow an `encounter` key, below). |
@@ -82,8 +82,8 @@ Population keys (read only when encounters are loaded; any of them marks the zon
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `encounter` | id, float, float | none | Repeatable. Use `encounter = id, level, weight`. Each line copies the named `[EncounterParameters]`. Unknown IDs cause the loader to skip the encounter and its following `faction` lines. The loader truncates `level` to an integer and adds `diff<level>` to the [ship classes](ai-and-encounters.md#31-encounterformation). The weight is relative to the zone's other encounters. |
-| `faction` (after `encounter`) | string, float | none | Directly following lines `faction = group, weight` are consumed by the preceding `encounter` key (the first non-`faction` line ends the run and is processed normally). They give the encounter its faction weights. |
+| `encounter` | id, float, float | none | Repeatable. Use `encounter = id, level, weight`. Each line copies the named `[EncounterParameters]`. Unknown IDs cause the loader to skip the encounter and its following `faction` lines. The loader truncates `level` to an integer and adds `diff<level>` to the [ship classes](ai-and-encounters.md#31-encounterformation). The weight is relative to the zone's other encounters; without it, which gives an error line, only the formations with a star spawn. |
+| `faction` (after `encounter`) | string, float | none | Directly following lines `faction = group, weight` are consumed by the preceding `encounter` key (the first non-`faction` line ends the run and is processed normally). They give the encounter its faction weights. An unknown faction has no ships and gives an error line. |
 | `density_restriction` | int, id | none | Repeatable; maximum count (value 0) of ships of a type (value 1, hashed id) allowed near the zone. |
 | `population_additive` | bool | true | `true` makes the zone a spawn candidate for a player outside it: within `[SpacePop] near_zone_distance` (2,000 m) of the player, or within 4,000 m in the player's view cone (`CollectSpacePopZones`). `false` makes the zone spawn only for players inside it. |
 | `tradelane_attack` | float | 0 | Trade lane attack probability for the zone, written as a percentage (stored divided by 100). |

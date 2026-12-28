@@ -19,9 +19,34 @@
 
 #include <cmath>
 #include <list>
+#include <set>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <utility>
+
+// Helpers local to this file.
+namespace
+{
+    // Only for ships: two solars of the original data have groups without a part. A ship without a
+    // model is logged as such.
+    void ReportMissingPart(CEqObj const& owner, Archetype::CollisionGroup const& group)
+    {
+        Archetype::CRootArchetype const* const arch = owner.GetArchetype();
+        if (arch->GetClassType() != Archetype::A_CLASS_SHIP || !arch->IsLoaded())
+            return;
+
+        // By archetype and group. Client and server create their ships in the same process.
+        static std::set<std::pair<GameArchetypeID, unsigned short>> s_ReportedGroups;
+        if (!s_ReportedGroups.insert(std::make_pair(arch->GetID(), group.ID)).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: [CollisionGroup] of ship %s names obj %s, which is no part of %s; "
+                "the group has no effect\n",
+                __FILE__, __LINE__, arch->Nickname.GetLogString(), group.ObjName.Value,
+                arch->DAArchetype.Value);
+    }
+} // namespace
 
 ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const ownerObj)
 {
@@ -36,6 +61,8 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_BoundCenter = {0.0f, 0.0f, 0.0f};
 
     m_RootIndex = FindChild(ownerObj->GetIndex(), groupArch.ObjName.Value);
+    if (m_RootIndex == INVALID_INSTANCE_INDEX)
+        ReportMissingPart(*ownerObj, groupArch);
 
     LoadDamageObjs();
 }
