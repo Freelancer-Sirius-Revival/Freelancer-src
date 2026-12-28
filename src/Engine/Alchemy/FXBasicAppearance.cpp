@@ -57,7 +57,7 @@ namespace AlchemyImpl
     {
         const float scale = GetLODScale();
         return GetParticleBounds(outSphere, [&](float lifeShare) {
-            return EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale;
+            return EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale;
         });
     }
 
@@ -94,12 +94,12 @@ namespace AlchemyImpl
             const float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, lifeShare);
             if (alpha < MIN_ALPHA)
                 continue;
-            const float size = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale);
+            const float size = (float)(EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale);
             const unsigned long diffuse = ParticleDiffuse(lifeShare, alpha);
-            const float angle = (float)EvalRamp(m_Descriptor->TexFrameRamp, lifeShare);
-            const float aspect = (float)EvalRamp(m_Descriptor->CommonTexFrameRamp, lifeShare);
+            const float angle = (float)EvalRamp(m_Descriptor->RotationRamp, lifeShare);
+            const float aspect = (float)EvalRamp(m_Descriptor->AspectRamp, lifeShare);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, lifeShare, lastFrame, &frame);
+                UpdateParticleFrame(lifeShare, lastFrame, &frame);
 
             if (streak)
             {
@@ -146,13 +146,13 @@ namespace AlchemyImpl
             const float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, lifeShare);
             if (alpha < MIN_ALPHA)
                 continue;
-            const float size = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale);
+            const float size = (float)(EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale);
             Vector const center = TransformPoint(viewWorld, particle->Pos);
             const unsigned long diffuse = ParticleDiffuse(lifeShare, alpha);
-            const float angle = (float)EvalRamp(m_Descriptor->TexFrameRamp, lifeShare);
+            const float angle = (float)EvalRamp(m_Descriptor->RotationRamp, lifeShare);
             const float cosine = std::cos(angle);
             const float sine = std::sin(angle);
-            if (frameLookup && UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, lifeShare, lastFrame, &frame))
+            if (frameLookup && UpdateParticleFrame(lifeShare, lastFrame, &frame))
                 LoadTriangleUVs(m_Descriptor->Flags, frame, u, v);
 
             const float radius = size * 2.0f;

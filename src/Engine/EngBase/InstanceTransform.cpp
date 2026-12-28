@@ -53,7 +53,7 @@ void CInstanceTransform::Free()
 void DACOM_API CInstanceTransform::InitializeInstance(long inst)
 {
     (void)inst;
-    InitIdentity3X4(&m_Xform);
+    TransformSetIdentity(m_Xform);
     m_Radius = 0.0f;
     m_Center = {0.0f, 0.0f, 0.0f};
 }

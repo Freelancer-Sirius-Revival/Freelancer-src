@@ -3,7 +3,6 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp and DeformablePart.cpp.
 
 #include "Deformable2Internal.h"
-#include "DeformMath.h"
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Render/Slots.h"
@@ -34,7 +33,6 @@ namespace
     std::vector<unsigned short> ExpandTristrip(const unsigned short* strip, int stripCount);
     void RebaseFaceIndices(FaceGroup* group);
     void ReadGroupIndices(FaceGroup* group, IFileSystem* child);
-    void NegateVec3(const Vector* source, Vector* dest);
 
     // LoadDeformMesh logs the name of the mesh after this.
     void ReportBadTable(const char* tableName)
@@ -144,20 +142,16 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
         do
         {
             FaceGroup& group = m_FaceGroups.emplace_back();
-            FileSystemDesc childDesc;
-            childDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
-            childDesc.FindHandle = finder;
-            IFileSystem* child = nullptr;
-            if (fs->CreateInstance(&childDesc, (void**)(&child)) >= 0)
+            IFileSystem* child = OpenFoundUtfFolder(fs, finder, findData.cFileName);
+            if (child != nullptr)
+            {
                 LoadFaceGroup(&group, child, findData.cFileName);
+                child->Release();
+            }
             else
             {
-                char message[0x2000];
-                FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
-                        FormatFdumpText(message, "couldnt open dfm face group"));
+                FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "couldnt open dfm face group");
             }
-            if (child != nullptr)
-                child->Release();
         } while ((int)m_FaceGroups.size() < count && fs->FindNext(finder, &findData) != 0);
         fs->FindClose(finder);
     }
@@ -446,8 +440,7 @@ void CMeshArchetype::FitBoundSphere()
     unsigned int maxY = 0;
     unsigned int minZ = 0;
     unsigned int maxZ = 0;
-    unsigned int index = 1;
-    while (index < count)
+    for (unsigned int index = 1; index < count; ++index)
     {
         const float* const p = points + index * 3;
         if ((double)p[0] < points[minX * 3])
@@ -462,7 +455,6 @@ void CMeshArchetype::FitBoundSphere()
             minZ = index;
         else if ((double)p[2] > points[maxZ * 3 + 2])
             maxZ = index;
-        index += 1;
     }
     const float dx = points[maxX * 3] - points[minX * 3];
     const float dy = points[maxY * 3 + 1] - points[minY * 3 + 1];
@@ -479,8 +471,7 @@ void CMeshArchetype::FitBoundSphere()
     m_SphereRadius = (float)radius;
     float radiusSq = (float)(radius * radius);
 
-    index = 0;
-    while (index < count)
+    for (unsigned int index = 0; index < count; ++index)
     {
         const float* const p = points + index * 3;
         const Vector d = {p[0] - m_SphereCenter.x, p[1] - m_SphereCenter.y,
@@ -507,7 +498,6 @@ void CMeshArchetype::FitBoundSphere()
                               (float)((double)blend.y * inv),
                               (float)((double)blend.z * inv)};
         }
-        index += 1;
     }
 }
 
@@ -609,10 +599,9 @@ namespace
             (float)((double)weight * bone.translation.z + (double)out->translation.z);
     }
 
-    bool EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
-                                unsigned long fvf, int /*Count*/)
+    bool EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer)
     {
-        vb->Listing.Fvf = fvf;
+        vb->Listing.Fvf = DEFORM_VERTEX_FORMAT;
         vb->Listing.BaseVertex = 0;
         if (vertexBuffer->IsVBValid(vb->Listing.VertexBuffer) != 0)
             return true;
@@ -667,10 +656,9 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
 {
     const Transform* const root =
         &holder->GetBoneSlots()[0].LocalTransform;
-    Vector rootPos = InverseRotateVector(root->rotation, root->translation);
     Transform inverseRoot;
-    NegateVec3(&rootPos, &inverseRoot.translation);
-    Transpose3X3(&root->rotation, &inverseRoot.rotation);
+    inverseRoot.translation = -InverseRotateVector(root->rotation, root->translation);
+    inverseRoot.rotation = Transpose(root->rotation);
 
     m_SkinnedVertexCount = 0;
     m_SkinnedBoneCount = 0;
@@ -679,7 +667,7 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
     DeformBufferVertex* locked = nullptr;
     const int capacity = GetVertexCapacity();
     IRPVertexBuffer* const vertexBuffer = g_Services.VertexBuffer;
-    if (!EnsurePartVertexBuffer(vb, vertexBuffer, DEFORM_VERTEX_FORMAT, capacity))
+    if (!EnsurePartVertexBuffer(vb, vertexBuffer))
         return false;
     vb->Listing.BaseVertex = 0;
     if (vertexBuffer->LockVB(vb->Listing.VertexBuffer,
@@ -743,16 +731,6 @@ void CMeshArchetype::MarkChangedBones(FLODHolder* holder, const Transform& inver
         }
     }
 }
-
-// Helpers local to this file.
-namespace
-{
-    // Retail: 0x065f70b0
-    void NegateVec3(const Vector* source, Vector* dest)
-    {
-        *dest = -*source;
-    }
-} // namespace
 
 // Retail: 0x065f7240
 bool CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)

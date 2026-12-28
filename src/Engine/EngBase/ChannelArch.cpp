@@ -5,16 +5,13 @@
 
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
-#include "Decomp/BitCast.h"
 #include "ReadFile/UtfNode.h"
 
 #include <cmath>
 #include <cstdarg>
 #include <cstddef>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <map>
 #include <new>
 
 // Constants local to this file.
@@ -23,47 +20,12 @@ namespace
     constexpr Genresult CHANNEL_READ_FAILED = (Genresult)0xFFFFFFFA;
 } // namespace
 
-// Variables local to this file.
-namespace
-{
-    unsigned long s_ChannelArchetypeLive = 0;
-} // namespace
-
-// Retail: 0x0661d730
-CChannelArchetypeObject::CChannelArchetypeObject()
-{
-    s_ChannelArchetypeLive += 1;
-}
-
-// Variables local to this file.
-namespace
-{
-    // Holds the packed frames of a channel while Load unpacks them. Freed with the last archetype.
-    unsigned char* s_ChannelFramePool = nullptr;
-    unsigned long s_ChannelFramePoolSize = 0;
-} // namespace
-
-// The last archetype also frees the shared frame pool.
-// Retail: 0x0661d750
-CChannelArchetypeObject::~CChannelArchetypeObject()
-{
-    if (m_Frames != nullptr)
-        std::free(m_Frames);
-    s_ChannelArchetypeLive -= 1;
-    if (s_ChannelArchetypeLive == 0 && s_ChannelFramePool != nullptr)
-    {
-        std::free(s_ChannelFramePool);
-        s_ChannelFramePool = nullptr;
-        s_ChannelFramePoolSize = 0;
-    }
-}
-
 // Time-stamped frames begin with their time, which is skipped.
 // Retail: 0x0661d7a0
 const unsigned char* CChannelArchetypeObject::FramePayload(unsigned long index) const
 {
     const unsigned long skip = (double)m_SampleRate < 0.0 ? sizeof(float) : 0;
-    return m_Frames + m_Stride * index + skip;
+    return m_Frames.get() + m_Stride * index + skip;
 }
 
 // Retail: 0x0661d7e0
@@ -86,7 +48,7 @@ double CChannelArchetypeObject::FrameTime(unsigned long index) const
     if ((double)m_SampleRate < 0.0)
     {
         float time = 0.0f;
-        std::memcpy(&time, m_Frames + m_Stride * index, sizeof(time));
+        std::memcpy(&time, m_Frames.get() + m_Stride * index, sizeof(time));
         return (double)time;
     }
     return (double)((unsigned long long)index) * (double)m_SampleRate;
@@ -152,7 +114,7 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
         return CHANNEL_READ_FAILED;
 
     m_FrameCount = header.FrameCount;
-    BitCopy(m_SampleRate, header.SampleRate);
+    m_SampleRate = header.SampleRate;
     m_Flags = header.Flags;
     m_Stride = ChannelStrideFromHeader(m_Flags, m_SampleRate);
 
@@ -171,62 +133,27 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
         return GR_GENERIC;
     }
 
-    // The pool keeps the packed frames; the channel owns only the unpacked block.
-    const bool packed = (m_Flags & CHANNEL_COMPRESS_MASK) != 0;
-    unsigned char* frames;
-    if (packed)
+    std::unique_ptr<unsigned char[]> frames(new (std::nothrow) unsigned char[fileSize]);
+    if (frames == nullptr)
     {
-        // Channels with constant values can have an empty frame file.
-        const unsigned long capacity = fileSize == 0 ? 1 : fileSize;
-        if (capacity > s_ChannelFramePoolSize)
-        {
-            auto* pool = static_cast<unsigned char*>(std::realloc(s_ChannelFramePool, capacity));
-            if (pool == nullptr)
-            {
-                fileSystem->CloseFile((unsigned long)framesHandle);
-                return GR_OUT_OF_MEMORY;
-            }
-            s_ChannelFramePool = pool;
-            s_ChannelFramePoolSize = capacity;
-        }
-        frames = s_ChannelFramePool;
-    }
-    else
-    {
-        frames = static_cast<unsigned char*>(std::malloc(fileSize));
-        if (frames == nullptr)
-        {
-            fileSystem->CloseFile((unsigned long)framesHandle);
-            return GR_OUT_OF_MEMORY;
-        }
+        fileSystem->CloseFile((unsigned long)framesHandle);
+        return GR_OUT_OF_MEMORY;
     }
 
     unsigned long bytesRead = 0;
-    const int framesOk = fileSystem->Read((unsigned long)framesHandle, frames, fileSize,
+    const int framesOk = fileSystem->Read((unsigned long)framesHandle, frames.get(), fileSize,
                                           &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)framesHandle);
     if (framesOk == 0 || bytesRead != fileSize)
-    {
-        if (!packed)
-            std::free(frames);
         return CHANNEL_READ_FAILED;
-    }
 
-    std::free(m_Frames);
-    m_Frames = packed ? DecompressFrames(frames) : frames;
+    if ((m_Flags & CHANNEL_COMPRESS_MASK) != 0)
+        frames = DecompressFrames(std::move(frames));
+    m_Frames = std::move(frames);
     if (m_Frames == nullptr)
         return GR_OUT_OF_MEMORY;
     const unsigned long last = m_FrameCount - 1;
-    if ((double)m_SampleRate < 0.0)
-    {
-        float time = 0.0f;
-        std::memcpy(&time, m_Frames + m_Stride * last, sizeof(time));
-        m_Duration = time;
-    }
-    else
-    {
-        m_Duration = (float)((double)((unsigned long long)last) * (double)m_SampleRate);
-    }
+    m_Duration = (float)FrameTime(last);
     return GR_OK;
 }
 
@@ -386,17 +313,13 @@ namespace
 
 // Expands the packed frames into a block of their own and updates the flags and the stride.
 // Retail: 0x0661db70
-unsigned char* CChannelArchetypeObject::DecompressFrames(const unsigned char* src)
+std::unique_ptr<unsigned char[]> CChannelArchetypeObject::DecompressFrames(std::unique_ptr<unsigned char[]> packed)
 {
     const PackedLayout layout(m_Flags);
     if (!CheckPackedFlags(m_Flags, layout))
     {
-        // Packed frames with invalid flags are kept as they are, in a block of their own.
-        const unsigned long size = m_FrameCount * m_Stride;
-        auto* frames = static_cast<unsigned char*>(std::malloc(size));
-        if (frames != nullptr)
-            std::memcpy(frames, src, size);
-        return frames;
+        // Packed frames with invalid flags are kept as they are.
+        return packed;
     }
 
     const bool stamp = (double)m_SampleRate < 0.0;
@@ -411,10 +334,11 @@ unsigned char* CChannelArchetypeObject::DecompressFrames(const unsigned char* sr
     const unsigned long long size = (unsigned long long)m_FrameCount * m_Stride;
     if (size > SIZE_MAX)
         return nullptr;
-    auto* out = static_cast<unsigned char*>(std::malloc((size_t)size));
+    std::unique_ptr<unsigned char[]> out(new (std::nothrow) unsigned char[(size_t)size]);
     if (out == nullptr)
         return nullptr;
-    unsigned char* dst = out;
+    const unsigned char* src = packed.get();
+    unsigned char* dst = out.get();
     for (unsigned long frame = 0; frame < m_FrameCount; ++frame)
     {
         if (stamp)
@@ -540,7 +464,7 @@ const unsigned char* CChannelArchetypeObject::RelocatedKey(unsigned long index) 
     const unsigned char* payload = FramePayload(index);
     unsigned long reloc = 0;
     std::memcpy(&reloc, payload, sizeof(reloc));
-    return m_Frames + m_Stride * m_FrameCount + reloc;
+    return m_Frames.get() + m_Stride * m_FrameCount + reloc;
 }
 
 // Constants local to this file.
@@ -633,7 +557,8 @@ Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsign
         return GR_INVALID_PARMS;
     const unsigned long hi = FrameIndexAt(time);
     const double frameTime = this->FrameTime(hi);
-    if (frameTime <= (double)time)
+    // The first frame can have a later time than 0. It counts from the start on.
+    if (hi == 0 || frameTime <= (double)time)
     {
         const unsigned char* payload = FramePayload(hi);
         *outHi = payload;

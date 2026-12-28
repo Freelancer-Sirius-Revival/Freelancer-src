@@ -8,6 +8,3 @@
 
 // The matrix of the angles in radians.
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll);
-
-// source and dest can be the same matrix.
-void Transpose3X3(const Matrix* source, Matrix* dest);

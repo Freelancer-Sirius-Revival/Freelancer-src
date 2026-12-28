@@ -17,18 +17,10 @@
 // Types and helpers local to this file.
 namespace
 {
-
-    unsigned char s_EnvMapGlassGuard = 0;
-    unsigned long s_EnvMapGlassCRC = 0;
-
     bool IsGlassMaterial(IMaterial* material)
     {
-        if ((s_EnvMapGlassGuard & 1) == 0)
-        {
-            s_EnvMapGlassGuard |= 1;
-            s_EnvMapGlassCRC = DACOM_CRC::GetCRC32(NAME_GLASS_MATERIAL);
-        }
-        return DACOM_CRC::GetCRC32(material->ClassName()) == s_EnvMapGlassCRC;
+        static unsigned long const s_GlassCRC = DACOM_CRC::GetCRC32(NAME_GLASS_MATERIAL);
+        return DACOM_CRC::GetCRC32(material->ClassName()) == s_GlassCRC;
     }
 
     const float GLASS_RAISE_THRESHOLD = 0.8f;
@@ -242,13 +234,23 @@ namespace
         return BitCast<float>((uintptr_t)value);
     }
 
-    // The caller keeps the queried interface until it has read back the material state.
-    void BindReplacedMaterial(MaterialSubmitContext const* context, ScopedComponentReference& batched)
+    // The caller keeps batched until it has read back the material state.
+    void BindReplacedMaterial(MaterialSubmitContext const* context, ComPtr<IBatchedMaterial>& batched)
     {
-        if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-            static_cast<IBatchedMaterial*>(batched.Object)->Bind(context);
+        if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, (void**)batched.GetAddressOf()) >= 0)
+            batched->Bind(context);
         else
             context->ReplacedMaterial->Bind(context);
+    }
+
+    // Moves the texture of stage 0 as the animation says. Teardown must switch the transform off.
+    void ApplyUVAnimation(IRenderPipeline* pipeline, IImaInstance* animation)
+    {
+        float uvTransform[16] = {};
+        if (animation == nullptr || !animation->FillUVMatrix(uvTransform))
+            return;
+        PipelineSetTextureStageState(pipeline, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+        PipelineSetTextureStageTransform(pipeline, 0, uvTransform);
     }
 
     // Edges with a smaller angle value are not drawn. Wire2 shifts its duplicate points by the half
@@ -406,6 +408,12 @@ MaterialParamTarget __thiscall CGenericPropertyMaterial::GetParameterAddress(uns
     return result;
 }
 
+// Retail: one copy per class, for example 0x066f7190
+unsigned long __thiscall CGenericPropertyMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
+{
+    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
+}
+
 CBackdropMaterial::CBackdropMaterial() : m_Backdrop(false) {}
 
 // Retail: 0x066f2e30
@@ -447,7 +455,7 @@ Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext const* context
 {
     if (context == nullptr || context->ReplacedMaterial == nullptr)
         return GR_GENERIC;
-    ScopedComponentReference batched;
+    ComPtr<IBatchedMaterial> batched;
     BindReplacedMaterial(context, batched);
     return GR_GENERIC;
 }
@@ -501,17 +509,14 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext const* context)
     float opacity = RootInstanceOpacity(context);
     if (context != nullptr && context->ReplacedMaterial != nullptr)
     {
-        ScopedComponentReference batched;
+        ComPtr<IBatchedMaterial> batched;
         BindReplacedMaterial(context, batched);
         m_Pipeline->GetMaterial(&m_Material);
         opacity *= m_Material.Diffuse.a;
     }
     else
     {
-        PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
-        ApplyTssFromTextureBlock(0, m_TextureBlock);
-        PipelineApplyTssTable(m_Pipeline, 0, TSS_DISABLE);
-        PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+        BindDiffuseTexture(TSS_DISABLE);
     }
 
     m_Material.Diffuse.a = opacity;
@@ -619,17 +624,14 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext const* context
     float opacity = m_ColorizeAmbientAlpha;
     if ((m_ColorizeOptionsFlags & COLORIZE_OPTION_OWN_TEXTURE) != 0)
     {
-        PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
-        ApplyTssFromTextureBlock(0, m_TextureBlock);
-        PipelineApplyTssTable(m_Pipeline, 0, TSS_DISABLE);
-        PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+        BindDiffuseTexture(TSS_DISABLE);
     }
     else
     {
         if (context == nullptr || context->ReplacedMaterial == nullptr)
             return GR_GENERIC;
 
-        ScopedComponentReference batched;
+        ComPtr<IBatchedMaterial> batched;
         BindReplacedMaterial(context, batched);
 
         struct ScopedParameterDescriptor
@@ -691,12 +693,6 @@ Genresult DACOM_API CEngineGlowMaterial::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CEngineGlowMaterial::ClassName() { return NAME_ENGINE_GLOW_MATERIAL; }
 
-// Retail: 0x066f5370
-unsigned long __thiscall CEngineGlowMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
-{
-    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
-}
-
 // Retail: 0x066f5760
 Genresult DACOM_API CEngineGlowMaterial::Bind(MaterialSubmitContext const* context)
 {
@@ -756,6 +752,27 @@ void CEnvMapMaterial::ResolveEnvMapTexture(const char* name)
         m_EnvMapResolvedHandle = frame.Handle;
 }
 
+// Uses the first free texture stage. Without a free one among the first two there is no reflection.
+void CEnvMapMaterial::AddReflectionStage()
+{
+    for (unsigned long stage = 0; stage < 2; ++stage)
+    {
+        unsigned long colorOp = D3DTOP_DISABLE;
+        PipelineGetTextureStageState(m_Pipeline, stage, D3DTSS_COLOROP, &colorOp);
+        if (colorOp != D3DTOP_DISABLE)
+            continue;
+
+        PipelineApplyTssTable(m_Pipeline, stage, TSS_TEXTURE_TIMES_CURRENT_2X);
+        PipelineApplyTssTable(m_Pipeline, stage + 1, TSS_DISABLE);
+        PipelineSetTextureStageTexture(m_Pipeline, stage, m_EnvMapResolvedHandle);
+        PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_TEXCOORDINDEX,
+                                     D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
+        PipelineSetRenderState(m_Pipeline, D3DRS_LOCALVIEWER, TRUE);
+        PipelineSetRenderState(m_Pipeline, D3DRS_NORMALIZENORMALS, TRUE);
+        return;
+    }
+}
+
 // Retail: 0x066f6240
 Genresult DACOM_API CEnvMapMaterial::Teardown(MaterialSubmitContext const* context)
 {
@@ -789,25 +806,7 @@ Genresult DACOM_API CEnvMapMaterial::Submit(MaterialSubmitContext* context, unsi
         return (Genresult)count;
 
     if (m_EnvMapResolvedHandle != nullptr)
-    {
-        unsigned long stage = 0;
-        int colorOp = D3DTOP_DISABLE;
-        m_Pipeline->GetTextureStageState(0, D3DTSS_COLOROP, &colorOp);
-        if (colorOp != D3DTOP_DISABLE)
-        {
-            stage = 1;
-            m_Pipeline->GetTextureStageState(1, D3DTSS_COLOROP, &colorOp);
-        }
-        if (colorOp == D3DTOP_DISABLE)
-        {
-            PipelineApplyTssTable(m_Pipeline, stage, TSS_TEXTURE_TIMES_CURRENT_2X);
-            PipelineApplyTssTable(m_Pipeline, stage + 1, TSS_DISABLE);
-            m_Pipeline->SetTextureStageTexture((int)stage, m_EnvMapResolvedHandle);
-            m_Pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
-            m_Pipeline->SetRenderState(D3DRS_LOCALVIEWER, TRUE);
-            m_Pipeline->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
-        }
-    }
+        AddReflectionStage();
     PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
     DrawMesh(context, primType, start, count, ibStart, indexSpan, flags);
     return (Genresult)count;
@@ -832,10 +831,10 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext const* context)
     if (context != nullptr && context->ReplacedMaterial != nullptr)
     {
         IMaterial* material = context->ReplacedMaterial;
-        ScopedComponentReference batched;
-        if (material->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
+        ComPtr<IBatchedMaterial> batched;
+        if (material->QueryInterface(IID_IBatchedMaterial, (void**)batched.GetAddressOf()) >= 0)
         {
-            static_cast<IBatchedMaterial*>(batched.Object)->Bind(context);
+            batched->Bind(context);
         }
         else
         {
@@ -856,25 +855,8 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext const* context)
     }
 
     ResolveEnvMapTexture(name);
-    if (m_EnvMapGlass || m_EnvMapResolvedHandle == nullptr)
-        return GR_OK;
-
-    unsigned long stage = 0;
-    unsigned long colorOp = D3DTOP_DISABLE;
-    PipelineGetTextureStageState(m_Pipeline, 0, D3DTSS_COLOROP, &colorOp);
-    if (colorOp != D3DTOP_DISABLE)
-    {
-        stage = 1;
-        PipelineGetTextureStageState(m_Pipeline, 1, D3DTSS_COLOROP, &colorOp);
-        if (colorOp != D3DTOP_DISABLE)
-            return GR_OK;
-    }
-    PipelineApplyTssTable(m_Pipeline, stage, TSS_TEXTURE_TIMES_CURRENT_2X);
-    PipelineApplyTssTable(m_Pipeline, stage + 1, TSS_DISABLE);
-    PipelineSetTextureStageTexture(m_Pipeline, stage, m_EnvMapResolvedHandle);
-    PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
-    PipelineSetRenderState(m_Pipeline, D3DRS_LOCALVIEWER, TRUE);
-    PipelineSetRenderState(m_Pipeline, D3DRS_NORMALIZENORMALS, TRUE);
+    if (!m_EnvMapGlass && m_EnvMapResolvedHandle != nullptr)
+        AddReflectionStage();
     return GR_OK;
 }
 
@@ -915,19 +897,10 @@ Genresult DACOM_API CExclusionZoneMaterial::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CExclusionZoneMaterial::ClassName() { return NAME_EXCLUSION_ZONE_MATERIAL; }
 
-// Retail: 0x066f66e0
-unsigned long __thiscall CExclusionZoneMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
-{
-    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
-}
-
 // Retail: 0x066f6a60
 Genresult DACOM_API CExclusionZoneMaterial::Bind(MaterialSubmitContext const* /*Context*/)
 {
-    PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
-    ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
-    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+    BindDiffuseTexture(TSS_TEXTURE_TIMES_DIFFUSE);
     PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
     return GR_OK;
 }
@@ -950,12 +923,6 @@ Genresult DACOM_API CGlassMaterial::Submit(MaterialSubmitContext* context, unsig
 
 const char* __thiscall CGlassMaterial::ClassName() { return NAME_GLASS_MATERIAL; }
 
-// Retail: 0x066f7190
-unsigned long __thiscall CGlassMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
-{
-    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
-}
-
 // Glass is at least as opaque as GLASS_RAISE_THRESHOLD.
 // Retail: 0x066f7500
 Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext const* context)
@@ -968,10 +935,7 @@ Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext const* context)
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
-    PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
-    ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
-    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+    BindDiffuseTexture(TSS_TEXTURE_TIMES_DIFFUSE);
     PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
     return GR_OK;
 }
@@ -985,20 +949,11 @@ Genresult DACOM_API CHUDIconMaterial::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CHUDIconMaterial::ClassName() { return NAME_HUD_ICON_MATERIAL; }
 
-// Retail: 0x066f7c10
-unsigned long __thiscall CHUDIconMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
-{
-    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
-}
-
 // The instance's user data gives the ambient colour and the diffuse alpha.
 // Retail: 0x066f8030
 Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext const* context)
 {
-    PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
-    ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
-    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+    BindDiffuseTexture(TSS_TEXTURE_TIMES_DIFFUSE);
     if (context != nullptr && g_FlmEngineOuter != nullptr)
     {
         const MaterialInstanceColor* instanceValues = static_cast<const MaterialInstanceColor*>(
@@ -1185,40 +1140,15 @@ Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext const* /*Context*
     return GR_OK;
 }
 
-CPlanetWaterMaterial::CPlanetWaterMaterial() : m_MatAnim(nullptr) {}
-
-// Retail: 0x066fa160
-CPlanetWaterMaterial::~CPlanetWaterMaterial() noexcept(false)
-{
-    if (m_MatAnim != nullptr)
-        m_MatAnim->Release();
-}
-
 // Creates the animation with the material's name, if there is one.
 // Retail: 0x066f9c00
 Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void const* /*Context*/, float /*Extra*/)
 {
-    struct AnimationLibraryReference
-    {
-        IMatAnimLibrary* Object = nullptr;
-        ~AnimationLibraryReference() noexcept(false)
-        {
-            if (Object != nullptr)
-            {
-                Object->Release();
-                Object = nullptr;
-            }
-        }
-    } animLib;
-    if (m_Pipeline->QueryInterface(IID_IMatAnimLibrary, (void**)&animLib.Object) >= 0)
+    ComPtr<IMatAnimLibrary> animLib;
+    if (m_Pipeline->QueryInterface(IID_IMatAnimLibrary, (void**)animLib.GetAddressOf()) >= 0)
     {
         NameKey query = {m_InstanceName, DACOM_CRC::GetCRC32(m_InstanceName)};
-        if (m_MatAnim != nullptr)
-        {
-            m_MatAnim->Release();
-            m_MatAnim = nullptr;
-        }
-        animLib.Object->CreateAnimationInstance(-1, &query, &m_MatAnim);
+        animLib->CreateAnimationInstance(-1, &query, m_MatAnim.ReleaseAndGetAddressOf());
     }
     Setup();
     Bind(nullptr);
@@ -1247,36 +1177,18 @@ Genresult DACOM_API CPlanetWaterMaterial::Submit(MaterialSubmitContext* context,
 
 const char* __thiscall CPlanetWaterMaterial::ClassName() { return NAME_PLANET_WATER_MATERIAL; }
 
-// Retail: 0x066f9890
-unsigned long __thiscall CPlanetWaterMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
-{
-    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
-}
-
 // Retail: 0x066f9cd0
 Genresult DACOM_API CPlanetWaterMaterial::Bind(MaterialSubmitContext const* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
-    PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
-    ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
-    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+    BindDiffuseTexture(TSS_TEXTURE_TIMES_DIFFUSE);
     if (m_AlphaBlend)
         PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
     else
         PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
-    if (m_MatAnim == nullptr)
-        return GR_OK;
-
-    float uvTransform[16];
-    std::memset(uvTransform, 0, sizeof(uvTransform));
-    if (m_MatAnim->FillUVMatrix(uvTransform))
-    {
-        PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
-        PipelineSetTextureStageTransform(m_Pipeline, 0, uvTransform);
-    }
+    ApplyUVAnimation(m_Pipeline, m_MatAnim.Get());
     return GR_OK;
 }
 
@@ -1367,7 +1279,7 @@ Genresult DACOM_API CShadowMaterial::Bind(MaterialSubmitContext const* context)
     int layerCount = (int)((intptr_t)context);
     context->ReplacedMaterial->GetPassCount(&layerCount);
     m_ShadowLayerCount = (unsigned long)layerCount;
-    ScopedComponentReference batched;
+    ComPtr<IBatchedMaterial> batched;
     BindReplacedMaterial(context, batched);
     return GR_GENERIC;
 }
@@ -1404,11 +1316,38 @@ Genresult DACOM_API CVisibleCounterMaterial::Bind(MaterialSubmitContext const* /
     return GR_OK;
 }
 
-CWireMaterial::CWireMaterial()
-    : m_WireColor{0.0f, 0.0f, 0.0f, 0.0f}, m_WireColorARGB(0),
-      m_WireGroupIndex(0)
+CWireMaterialBase::CWireMaterialBase() : m_WireColor{0.0f, 0.0f, 0.0f, 0.0f}, m_WireColorARGB(0), m_WireGroupIndex(0)
 {
     SeedWhiteMaterial();
+}
+
+// Retail: 0x066fb1e0
+Genresult DACOM_API CWireMaterialBase::GetRenderFlags(unsigned long* out)
+{
+    *out = 0x80 | MATERIAL_RENDER_REBIND;
+    return GR_OK;
+}
+
+// Retail: 0x066fb1b0
+Genresult __thiscall CWireMaterialBase::InitializeFromDescriptor(void* /*desc*/)
+{
+    m_WireColor = {1.0f, 1.0f, 1.0f, 1.0f};
+    m_WireColorARGB = COLOR_OPAQUE_WHITE;
+    return GR_OK;
+}
+
+// Retail: 0x066fb090
+unsigned long __thiscall CWireMaterialBase::GetParameterTable(const ShadingPropertyRecord** outBase) const
+{
+    return ReturnParameterTable(WIRE_PARAMETERS, outBase);
+}
+
+// Retail: 0x066fbe40
+MaterialParamTarget __thiscall CWireMaterialBase::GetParameterAddress(unsigned long index)
+{
+    if (index != WIRE_COLOR)
+        return {};
+    return &m_WireColor;
 }
 
 // Retail: 0x066fb540
@@ -1418,45 +1357,26 @@ Genresult DACOM_API CWireMaterial::Submit(MaterialSubmitContext* context, unsign
 {
     if (context->SourceVertices == nullptr || count == 0 || indexSpan == 0 || g_FlmEngineOuter == nullptr)
         return GR_GENERIC;
-    ScopedComponentReference wireReference;
-    if (g_FlmEngineOuter->QueryInstance(context->Inst, IID_IVMeshWire, &wireReference.Object) >= 0)
+    ComPtr<IVMeshWire> wire;
+    if (g_FlmEngineOuter->QueryInstance(context->Inst, IID_IVMeshWire, (void**)wire.GetAddressOf()) >= 0)
     {
         if (start == 0)
         {
             const SavedRenderState lighting(m_Pipeline, D3DRS_LIGHTING, TRUE);
             const SavedRenderState ambient(m_Pipeline, D3DRS_AMBIENT, (int)m_WireColorARGB);
-            static_cast<IVMeshWire*>(wireReference.Object)->Draw();
+            wire->Draw();
         }
         return GR_OK;
     }
-    ScopedComponentReference meshReference;
-    if (g_FlmEngineOuter->QueryInstance(context->Inst, IID_IMeshRead, &meshReference.Object) < 0)
+    ComPtr<IMeshRead> mesh;
+    if (g_FlmEngineOuter->QueryInstance(context->Inst, IID_IMeshRead, (void**)mesh.GetAddressOf()) < 0)
         return GR_GENERIC;
-    IMeshRead* mesh = static_cast<IMeshRead*>(meshReference.Object);
-    if (!MeshSelectAndAdvanceCursor(mesh, &m_WireGroupIndex))
+    if (!MeshSelectAndAdvanceCursor(mesh.Get(), &m_WireGroupIndex))
         return GR_OK;
-    return WireDrawEdges(m_Pipeline, m_VertexBufferManager, mesh, m_WireColorARGB, 0, false);
-}
-
-// Retail: 0x066fb1e0
-Genresult DACOM_API CWireMaterial::GetRenderFlags(unsigned long* out)
-{
-    *out = 0x80 | MATERIAL_RENDER_REBIND;
-    return GR_OK;
+    return WireDrawEdges(m_Pipeline, m_VertexBufferManager, mesh.Get(), m_WireColorARGB, 0, false);
 }
 
 const char* __thiscall CWireMaterial::ClassName() { return NAME_WIRE_MATERIAL; }
-
-// Retail: 0x066fb1b0
-Genresult __thiscall CWireMaterial::InitializeFromDescriptor(void* /*desc*/)
-{
-    m_WireColor.r = 1.0f;
-    m_WireColor.g = 1.0f;
-    m_WireColor.b = 1.0f;
-    m_WireColor.a = 1.0f;
-    m_WireColorARGB = COLOR_OPAQUE_WHITE;
-    return GR_OK;
-}
 
 // Retail: 0x066fb1f0
 Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index,
@@ -1469,39 +1389,15 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index,
         return GR_OK;
 
     const float* components = value->Floats;
-    unsigned long red;
-    unsigned long green;
-    unsigned long blue;
-    unsigned long alpha;
-    m_WireColor.r = components[0];
-    m_WireColor.g = components[1];
-    m_WireColor.b = components[2];
-    m_WireColor.a = components[3];
-    alpha = FlmWireColorByte(m_WireColor.a);
-    red = FlmWireColorByte(m_WireColor.r);
-    green = FlmWireColorByte(m_WireColor.g);
-    blue = FlmWireColorByte(m_WireColor.b);
-    m_WireColorARGB = D3DCOLOR_ARGB(alpha, red, green, blue);
+    m_WireColor = {components[0], components[1], components[2], components[3]};
+    m_WireColorARGB = D3DCOLOR_ARGB(FlmWireColorByte(m_WireColor.a), FlmWireColorByte(m_WireColor.r),
+                                    FlmWireColorByte(m_WireColor.g), FlmWireColorByte(m_WireColor.b));
     m_Material.Ambient.r = m_WireColor.r;
     m_Material.Ambient.g = m_WireColor.g;
     m_Material.Ambient.b = m_WireColor.b;
     m_Material.Diffuse.a = m_WireColor.a;
     m_WireGroupIndex = 0;
     return GR_OK;
-}
-
-// Retail: 0x066fb090
-unsigned long __thiscall CWireMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
-{
-    return ReturnParameterTable(WIRE_PARAMETERS, outBase);
-}
-
-// Retail: 0x066fbe40
-MaterialParamTarget __thiscall CWireMaterial::GetParameterAddress(unsigned long index)
-{
-    if (index != WIRE_COLOR)
-        return {};
-    return &m_WireColor;
 }
 
 // Retail: 0x066fb490
@@ -1517,16 +1413,9 @@ Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext const* /*Context*/
     return GR_OK;
 }
 
-CHUDAnimMaterial::CHUDAnimMaterial() : m_MatAnim(nullptr), m_HUDAnimEnabled(false), m_MaterialLibrary(nullptr)
+CHUDAnimMaterial::CHUDAnimMaterial() : m_HUDAnimEnabled(false), m_MaterialLibrary(nullptr)
 {
     SeedWhiteMaterial();
-}
-
-// Retail: 0x06700590
-CHUDAnimMaterial::~CHUDAnimMaterial() noexcept(false)
-{
-    if (m_MatAnim != nullptr)
-        m_MatAnim->Release();
 }
 
 // Retail: 0x066ffee0
@@ -1555,23 +1444,18 @@ Genresult DACOM_API CHUDAnimMaterial::ResolveTextures(float delta)
             m_HUDAnimEnabled = outValue >= 1;
     }
 
-    ScopedComponentReference animLib;
-    if (m_Pipeline->QueryInterface(IID_IMatAnimLibrary, &animLib.Object) < 0)
+    ComPtr<IMatAnimLibrary> animLib;
+    if (m_Pipeline->QueryInterface(IID_IMatAnimLibrary, (void**)animLib.GetAddressOf()) < 0)
         return GR_OK;
 
-    if (m_HUDAnimEnabled)
+    if (!m_HUDAnimEnabled)
     {
-        if (m_MatAnim == nullptr)
-        {
-            const char* name = m_InstanceName;
-            NameKey const crcStruct = MakeNameKey(name);
-            (static_cast<IMatAnimLibrary*>(animLib.Object))->CreateAnimationInstance(-1, &crcStruct, &m_MatAnim);
-        }
+        m_MatAnim.Reset();
     }
-    else if (m_MatAnim != nullptr)
+    else if (m_MatAnim == nullptr)
     {
-        m_MatAnim->Release();
-        m_MatAnim = nullptr;
+        NameKey const key = MakeNameKey(m_InstanceName);
+        animLib->CreateAnimationInstance(-1, &key, m_MatAnim.GetAddressOf());
     }
     return GR_OK;
 }
@@ -1609,12 +1493,6 @@ Genresult DACOM_API CHUDAnimMaterial::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CHUDAnimMaterial::ClassName() { return NAME_HUD_ANIM_MATERIAL; }
 
-// Retail: 0x066ffb70
-unsigned long __thiscall CHUDAnimMaterial::GetParameterTable(const ShadingPropertyRecord** outBase) const
-{
-    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
-}
-
 // Retail: 0x06700070
 Genresult DACOM_API CHUDAnimMaterial::Bind(MaterialSubmitContext const* context)
 {
@@ -1623,19 +1501,8 @@ Genresult DACOM_API CHUDAnimMaterial::Bind(MaterialSubmitContext const* context)
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
-    PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
-    ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
-    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+    BindDiffuseTexture(TSS_TEXTURE_TIMES_DIFFUSE);
     PipelineApplyRsTable(m_Pipeline, m_AlphaBlend ? RS_LIT_BLEND : RS_LIT_OPAQUE);
-    if (m_MatAnim == nullptr)
-        return GR_OK;
-
-    float uvTransform[16];
-    if (m_MatAnim->FillUVMatrix(uvTransform))
-    {
-        PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
-        PipelineSetTextureStageTransform(m_Pipeline, 0, uvTransform);
-    }
+    ApplyUVAnimation(m_Pipeline, m_MatAnim.Get());
     return GR_OK;
 }

@@ -58,17 +58,17 @@ struct FLODEntry
     IRenderComponent* Plugin;
 };
 
-// The levels of an archetype. LODRanges has the LODCount + 1 distances between them.
+// The levels of an archetype. LODRanges has GetLODCount() + 1 distances between them.
 struct FLODSet
 {
     std::vector<FLODEntry> Entries;
-    int LODCount;
     int CurrentLOD;
     bool RootLODSelection;
     std::vector<float> LODRanges;
 
-    FLODSet() : LODCount(0), CurrentLOD(0), RootLODSelection(false) {}
+    FLODSet() : CurrentLOD(0), RootLODSelection(false) {}
 
+    int GetLODCount() const { return (int)Entries.size(); }
     void Resize(int count);
     void Assign(const FLODSet& src);
     FLODEntry* Pick(float distance);
@@ -140,11 +140,10 @@ public:
 
 void ReleaseIf(IDAComponent* object);
 
-// The outputs are borrowed.
-void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
+// Sets the model view matrix and returns true when the lights are in view space. Otherwise sets
+// only the world matrix. The outputs are borrowed.
+bool PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
                          const Transform** outCameraView, const Transform** outWorld);
-void VectorNegate3(const Vector* src, Vector* dest);
-Matrix* TransposeXform3X3(const Transform* src, Matrix* dest);
 
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);
 // The result is borrowed; null when the data is not loaded.

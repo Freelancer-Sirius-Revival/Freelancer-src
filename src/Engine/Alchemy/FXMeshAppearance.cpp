@@ -85,7 +85,7 @@ namespace AlchemyImpl
                                                                   unsigned char* out)
     {
         if (hash != MESH_USE_PARTICLE_TRANSFORM_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         *out = UseParticleTransform;
         return GR_OK;
     }
@@ -95,7 +95,7 @@ namespace AlchemyImpl
                                                                   unsigned char value)
     {
         if (hash != MESH_USE_PARTICLE_TRANSFORM_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         UseParticleTransform = value;
         return GR_OK;
     }
@@ -105,7 +105,7 @@ namespace AlchemyImpl
                                                                  unsigned long* out)
     {
         if (hash != MESH_ID_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         *out = MeshID;
         return GR_OK;
     }
@@ -115,7 +115,7 @@ namespace AlchemyImpl
                                                                  unsigned long value)
     {
         if (hash != MESH_ID_HASH)
-            return GR_ALE_CREATE_FAIL;
+            return GR_NOT_FOUND;
         MeshID = value;
         return GR_OK;
     }

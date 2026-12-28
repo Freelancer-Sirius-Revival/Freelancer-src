@@ -110,24 +110,19 @@ void CMemFileSystem::ReleaseMemBuffer()
     }
 }
 
-// Joins srcArg to the stored path; ".\" and "..\" at its start are resolved. When ".." leaves the
+// Joins src to the stored path; ".\" and "..\" at its start are resolved. When ".." leaves the
 // path, the rest is still appended.
-int DACOM_API CMemFileSystem::ResolvePath(char* destArg, const char* srcArg,
-                     unsigned long destCharsArg)
+int DACOM_API CMemFileSystem::ResolvePath(char* dest, const char* src, unsigned long destChars)
 {
-    char* dest = destArg;
-    const char* src = srcArg;
-    const long destChars = (long)destCharsArg;
     int result = 1;
-    if (destChars <= 0)
+    if ((long)destChars <= 0)
         return 0;
     if (src[0] == '\\' || src[0] == '/')
     {
-        std::strncpy(dest, src, (size_t)destChars);
-        dest[destChars - 1] = '\0';
+        CopyPath(dest, destChars, src);
         return 1;
     }
-    CopyPath(dest, (unsigned long)destChars, m_RootPath);
+    CopyPath(dest, destChars, m_RootPath);
     if (src[0] == '.')
     {
         if (IsJoinSeparator(src[1]))
@@ -156,8 +151,8 @@ int DACOM_API CMemFileSystem::ResolvePath(char* destArg, const char* srcArg,
                 src = src + 1;
         }
     }
-    const long length = (long)(std::strlen(dest));
-    CopyPath(dest + length, (unsigned long)(destChars - length), src);
+    const unsigned long length = (unsigned long)std::strlen(dest);
+    CopyPath(dest + length, destChars - length, src);
     return result;
 }
 

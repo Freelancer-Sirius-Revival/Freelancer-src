@@ -24,6 +24,8 @@
 #include <string>
 #include <vector>
 
+#include <wrl/client.h>
+
 static const Genresult GR_E_FAIL = (Genresult)0x80004005;
 
 static const char* const NAME_ENGINE = "Engine";
@@ -194,8 +196,9 @@ const unsigned long INVALID_CHANNEL_KEY = 0xFFFFFFFF;
 // TypedChannel.cpp
 bool IsTypedChannelType(unsigned long type);
 void MixerBlendPosQuat(float* out, const float* left, const float* right, double alpha);
-CTypedChannel* NewTypedChannelWithOwner(unsigned long type, IChannelOwner* owner);
-CTypedChannel* NewTypedChannelWithArchetype(unsigned long type, CChannelArchetypeObject* archetype);
+// A channel plays an archetype or is driven by its owner; the other one is null. Null for an
+// unknown type.
+CTypedChannel* NewTypedChannel(unsigned long type, IChannelOwner* owner, CChannelArchetypeObject* archetype);
 
 // Anim.cpp
 unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem);

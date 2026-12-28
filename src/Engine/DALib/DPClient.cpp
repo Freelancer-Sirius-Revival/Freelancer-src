@@ -45,6 +45,20 @@ namespace
                          (void**)address.GetAddressOf());
         return address;
     }
+
+    // True when DirectPlay has accepted an asynchronous call.
+    bool IsStarted(HRESULT hr)
+    {
+        return hr == S_OK || hr == DPNSUCCESS_PENDING;
+    }
+
+    CDPMessage* MakeMessage(unsigned long type, CDPClient* owner)
+    {
+        CDPMessage* const message = new CDPMessage();
+        message->Type = type;
+        message->Owner = owner;
+        return message;
+    }
 } // namespace
 
 // Retail: 0x065c2090
@@ -86,16 +100,7 @@ CDPClient::~CDPClient()
 {
     if (s_ActiveClient == this)
         s_ActiveClient = nullptr;
-
-    if (m_Client != nullptr)
-    {
-        m_Client->CancelAsyncOperation(0, DPNCANCEL_ALL_OPERATIONS);
-        m_Client->Close(DPNCLOSE_IMMEDIATE);
-        m_Client->Release();
-    }
-
-    if (m_CoInitialized)
-        CoUninitialize();
+    Cleanup();
 }
 
 // Retail: 0x065c22e0
@@ -190,7 +195,7 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     DPNHANDLE connectHandle = 0;
     const HRESULT hr = m_Client->Connect(&appDesc, hostAddr.Get(), deviceAddr.Get(), nullptr, nullptr,
                                          nullptr, 0, nullptr, &connectHandle, 0);
-    return hr == S_OK || hr == DPNSUCCESS_PENDING;
+    return IsStarted(hr);
 }
 
 // Retail: 0x065c2790
@@ -219,7 +224,7 @@ bool CDPClient::Send(unsigned char* data, unsigned long size)
     DPN_BUFFER_DESC bufferDesc{size, data};
     DPNHANDLE asyncHandle = 0;
     const HRESULT hr = m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, DPNSEND_GUARANTEED | DPNSEND_COALESCE);
-    return hr == S_OK || hr == DPNSUCCESS_PENDING;
+    return IsStarted(hr);
 }
 
 // Retail: 0x065c2850
@@ -251,7 +256,7 @@ bool CDPClient::EnumerateHosts()
     // passes the CDPClient instead.
     const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr.Get(), deviceAddr.Get(), nullptr, 0, INFINITE, 0,
                                            0, nullptr, &m_EnumHostsHandle, 0);
-    return hr == S_OK || hr == DPNSUCCESS_PENDING;
+    return IsStarted(hr);
 }
 
 // Retail: 0x065c29d0
@@ -271,16 +276,16 @@ bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, un
     if (hostAddr == nullptr || deviceAddr == nullptr)
         return false;
 
-    wchar_t url[0x400];
-    _swprintf(url, L"x-directplay:/hostname=%s", hostAddress);
+    std::wstring url = L"x-directplay:/hostname=";
+    url += hostAddress;
     bool started = false;
-    if (hostAddr->BuildFromURLW(url) == S_OK && hostAddr->SetSP(&CLSID_DP8SP_TCPIP) == S_OK &&
+    if (hostAddr->BuildFromURLW(&url[0]) == S_OK && hostAddr->SetSP(&CLSID_DP8SP_TCPIP) == S_OK &&
         deviceAddr->SetSP(&CLSID_DP8SP_TCPIP) == S_OK &&
         (port == 0 || hostAddr->AddComponent(L"port", &port, sizeof(port), DPNA_DATATYPE_DWORD) == S_OK))
     {
         const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr.Get(), deviceAddr.Get(), nullptr, 0, enumCount,
                                                retryInterval, timeOut, this, &asyncHandle, DPNENUMHOSTS_NOBROADCASTFALLBACK);
-        started = hr == S_OK || hr == DPNSUCCESS_PENDING;
+        started = IsStarted(hr);
     }
     return started;
 }
@@ -429,8 +434,6 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     {
     case DPN_MSGID_ASYNC_OP_COMPLETE:
     {
-        if (self == nullptr)
-            break;
         const DPNMSG_ASYNC_OP_COMPLETE* const msg = static_cast<DPNMSG_ASYNC_OP_COMPLETE*>(msgData);
         if (msg->hAsyncOp == self->m_EnumHostsHandle)
             self->m_EnumHostsHandle = 0;
@@ -438,29 +441,20 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     }
     case DPN_MSGID_CONNECT_COMPLETE:
     {
-        if (self == nullptr)
-            break;
         s_LastMsgReceivedTime = timeGetTime();
         const DPNMSG_CONNECT_COMPLETE* const msg = static_cast<DPNMSG_CONNECT_COMPLETE*>(msgData);
-        CDPMessage* const message = new CDPMessage();
-        message->Owner = self;
-        message->Type = CLIENT_MSG_CONNECT_COMPLETE;
+        CDPMessage* const message = MakeMessage(CLIENT_MSG_CONNECT_COMPLETE, self);
         message->ConnectResult = msg->hResultCode;
         self->m_IncomingMsgs.Add(message);
         break;
     }
     case DPN_MSGID_ENUM_HOSTS_RESPONSE:
     {
-        if (self == nullptr)
-            break;
-
         const DPNMSG_ENUM_HOSTS_RESPONSE* const msg = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
         if (!IsUsableHostResponse(msg))
             break;
 
-        CDPMessage* const message = new CDPMessage();
-        message->Owner = self;
-        message->Type = CLIENT_MSG_ENUM_HOSTS_RESPONSE;
+        CDPMessage* const message = MakeMessage(CLIENT_MSG_ENUM_HOSTS_RESPONSE, self);
         message->HostResponse = CopyHostResponse(msg);
         self->m_IncomingMsgs.Add(message);
         break;
@@ -476,12 +470,11 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         const DPNMSG_RECEIVE* const msg = static_cast<DPNMSG_RECEIVE*>(msgData);
         if (msg->dwReceiveDataSize > PING_MESSAGE_SIZE)
         {
-            CDPMessage* const message = new CDPMessage();
+            CDPMessage* const message = MakeMessage(CLIENT_MSG_RECEIVE, self);
             message->SenderID = msg->dpnidSender;
             message->Size = msg->dwReceiveDataSize;
             message->Data = msg->pReceiveData;
             message->ReceiveBufferHandle = msg->hBufferHandle;
-            message->Owner = self;
             self->m_IncomingMsgs.Add(message);
             result = DPNSUCCESS_PENDING;
             s_RoundTripTime = connInfo.dwRoundTripLatencyMS;
@@ -498,13 +491,8 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     }
     case DPN_MSGID_TERMINATE_SESSION:
     {
-        if (self == nullptr)
-            break;
         s_LastMsgReceivedTime = timeGetTime();
-        CDPMessage* const message = new CDPMessage();
-        message->Owner = self;
-        message->Type = CLIENT_MSG_DISCONNECTED;
-        self->m_IncomingMsgs.Add(message);
+        self->m_IncomingMsgs.Add(MakeMessage(CLIENT_MSG_DISCONNECTED, self));
         break;
     }
     default:

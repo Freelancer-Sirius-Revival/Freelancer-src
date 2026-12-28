@@ -3,7 +3,6 @@
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePart.cpp.
 
 #include "Deformable2Internal.h"
-#include "DeformMath.h"
 #include "Render/ICamera.h"
 #include "X86Math/X86Math.h"
 
@@ -30,15 +29,13 @@ void DeformPart::Reset()
 
     if (Meshes != nullptr)
     {
-        int index = MeshCount - 1;
-        while (index >= 0)
+        for (int index = MeshCount - 1; index >= 0; --index)
         {
             if (Meshes[index] != nullptr)
             {
                 Meshes[index]->Release();
                 Meshes[index] = nullptr;
             }
-            index -= 1;
         }
         delete[] Meshes;
         Meshes = nullptr;
@@ -53,15 +50,12 @@ void DeformPart::Reset()
 // Takes over the references to the holder and the meshes. The buffers are large enough for each
 // LOD.
 // Retail: 0x065f67f0
-bool DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
+void DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
 {
     if (LOD != holder)
     {
         if (LOD != nullptr)
-        {
             LOD->Release();
-            LOD = nullptr;
-        }
         LOD = holder;
     }
 
@@ -70,8 +64,7 @@ bool DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
 
     int maxVertexCapacity = 0;
     int maxIndexCount = 0;
-    int index = 0;
-    while (index < MeshCount)
+    for (int index = 0; index < MeshCount; ++index)
     {
         Meshes[index] = meshes[index];
         const int vertexCapacity = Meshes[index]->GetVertexCapacity();
@@ -80,13 +73,11 @@ bool DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
         const int indexCount = Meshes[index]->GetIndexCount();
         if (indexCount > maxIndexCount)
             maxIndexCount = indexCount;
-        index += 1;
     }
     if (maxVertexCapacity > 0)
         VB.Capacity = maxVertexCapacity;
     if (maxIndexCount > 0)
         IB.Capacity = maxIndexCount;
-    return true;
 }
 
 // The sphere of the first LOD at the position of the root bone.

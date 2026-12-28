@@ -173,9 +173,9 @@ void CMD5Hash::Transform(unsigned char const* block)
 }
 
 // Retail: 0x065c6870
-bool CMD5Hash::AddData(void* const data, unsigned long length)
+bool CMD5Hash::AddData(void const* data, unsigned long length)
 {
-    unsigned char const* const input = (unsigned char*)data;
+    unsigned char const* const input = static_cast<unsigned char const*>(data);
     unsigned long previousBitCountLow = m_BitCountLow;
     m_BitCountLow += length << 3;
     if (m_BitCountLow < previousBitCountLow)
@@ -199,10 +199,10 @@ bool CMD5Hash::AddData(void* const data, unsigned long length)
     return true;
 }
 
-// Variables local to this file.
+// Constants local to this file.
 namespace
 {
-    unsigned char s_Md5Padding[MD5_BLOCK_SIZE] = {0x80};
+    constexpr unsigned char MD5_PADDING[MD5_BLOCK_SIZE] = {0x80};
 } // namespace
 
 // Retail: 0x065c6930
@@ -215,7 +215,7 @@ bool CMD5Hash::CalcValue()
     const unsigned long bufferIndex = (m_BitCountLow >> 3) & (MD5_BLOCK_SIZE - 1);
     const unsigned long padLength =
         (bufferIndex < PAD_END) ? (PAD_END - bufferIndex) : (MD5_BLOCK_SIZE + PAD_END - bufferIndex);
-    AddData(s_Md5Padding, padLength);
+    AddData(MD5_PADDING, padLength);
     AddData(bits, sizeof(bits));
     return true;
 }

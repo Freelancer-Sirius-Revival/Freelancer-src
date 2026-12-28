@@ -506,6 +506,9 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
 
         IFileSystem* filesys = nullptr;
         DAEngineCreateFilesystem(file, &filesys, nullptr);
+        // Null when the file was removed or damaged after the engine loaded its model.
+        if (filesys == nullptr)
+            return created;
         scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(filesys)));
         DAEngineReleaseFilesystem(&filesys);
         return created;

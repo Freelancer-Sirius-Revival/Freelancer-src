@@ -12,16 +12,22 @@
 #include <new>
 #include <utility>
 
+#include <wrl/client.h>
+
 // The per-archetype wrapper: the VWireData blob and a reference count.
 class CVmeshWireInstance final : public CCountedComponent<CVmeshWireInstance, IVMeshWire>
 {
 private:
-    VwireDataHeader* m_Blob;     // the whole VWireData leaf, owned
+    std::unique_ptr<unsigned char[]> m_Leaf;     // the whole VWireData leaf
     VmeshDataID m_DataID;
 
+    VwireDataHeader* Wire() const { return reinterpret_cast<VwireDataHeader*>(m_Leaf.get()); }
+
 public:
-    CVmeshWireInstance(VwireDataHeader* blob, const VmeshDataID& dataID) : m_Blob(blob), m_DataID(dataID) {}
-    ~CVmeshWireInstance() { delete[] reinterpret_cast<unsigned char*>(m_Blob); }
+    CVmeshWireInstance(std::unique_ptr<unsigned char[]> leaf, const VmeshDataID& dataID)
+        : m_Leaf(std::move(leaf)), m_DataID(dataID)
+    {
+    }
 
     // Retail: 0x06c304f0
     IDAComponent* FindInterface(const char* iid)
@@ -32,7 +38,7 @@ public:
     // Retail: 0x06c2f7d0
     void* DACOM_API GetWireData() const override
     {
-        return m_Blob;
+        return m_Leaf.get();
     }
 
     // Uses the vertices of the mesh data and its own indices.
@@ -53,11 +59,10 @@ public:
         unsigned int startIndex = 0;
         void* const scratchIB = (void*)((intptr_t)-1);
         g_Services.IndexBuffer->CopyIndices(scratchIB, &startIndex,
-                                   m_Blob->IndexArray(),
-                                   m_Blob->Count);
-        g_Services.IndexBuffer->SelectIB(scratchIB, m_Blob->IBBias + listing.BaseVertex, 0, 0);
+                                            Wire()->IndexArray(), Wire()->Count);
+        g_Services.IndexBuffer->SelectIB(scratchIB, Wire()->IBBias + listing.BaseVertex, 0, 0);
         IRPDraw* draw = g_Services.Draw;
-        return draw->DrawIndexedPrimitive(D3DPT_LINELIST, 0, m_Blob->NumVertices, startIndex, m_Blob->Count);
+        return draw->DrawIndexedPrimitive(D3DPT_LINELIST, 0, Wire()->NumVertices, startIndex, Wire()->Count);
     }
 
     // Null when the mesh data is not loaded.
@@ -75,12 +80,9 @@ public:
 class CFVMeshWire final : public CAggregatedComponent<CFVMeshWire, IEngineComponent>
 {
 private:
-    // The map holds references.
-    std::map<int, CVmeshWireInstance*> m_Archetypes;
+    std::map<ArchetypeIndex, Microsoft::WRL::ComPtr<CVmeshWireInstance>> m_Archetypes;
 
 public:
-    ~CFVMeshWire() { ClearArchetypes(); }
-
     // IEngineComponent, also as IAggregateComponent.
     // Retail: 0x06c305f0
     IDAComponent* FindInterface(const char* iid)
@@ -88,29 +90,6 @@ public:
         if (std::strcmp(iid, IID_IEngineComponent) == 0 || std::strcmp(iid, IID_IAggregateComponent) == 0)
             return this;
         return nullptr;
-    }
-
-    // Releases every value, then drops the nodes.
-    void ClearArchetypes()
-    {
-        std::map<int, CVmeshWireInstance*>::iterator it = m_Archetypes.begin();
-        while (it != m_Archetypes.end())
-        {
-            if (it->second != nullptr)
-                it->second->Release();
-            ++it;
-        }
-        m_Archetypes.clear();
-    }
-
-    void EraseArchetype(int key)
-    {
-        std::map<int, CVmeshWireInstance*>::iterator it = m_Archetypes.find(key);
-        if (it == m_Archetypes.end())
-            return;
-        if (it->second != nullptr)
-            it->second->Release();
-        m_Archetypes.erase(it);
     }
 
     // Retail: 0x06c2f5e0
@@ -164,55 +143,39 @@ namespace
     }
 } // namespace
 
-// When the leaf is missing or damaged, the VMeshWire node stays open.
 int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
-    IFileSystem* file = fileSystem;
-    const int result = file->OpenNode("VMeshWire");
+    const int result = fileSystem->OpenNode("VMeshWire");
     if (result == 0)
         return result;
 
     FileSystemDesc desc;
     desc.Init("VWireData", "FileSystem");
-    std::unique_ptr<unsigned char[]> blob;
-    const int handle = file->OpenByDesc(&desc);
+    std::unique_ptr<unsigned char[]> leaf;
+    const int handle = fileSystem->OpenByDesc(&desc);
     if (handle != (int)NO_FILE_HANDLE)
     {
-        const unsigned long size = file->GetSize((unsigned long)handle, 0);
-        blob.reset(new unsigned char[size]);
+        const unsigned long size = fileSystem->GetSize((unsigned long)handle, 0);
+        leaf.reset(new unsigned char[size]);
         unsigned long readCount = 0;
-        if (file->Read((unsigned long)handle, blob.get(), size, &readCount, 0) == 0 ||
-            !WireDataFits(blob.get(), size))
-            blob.reset();
-        file->CloseFile((unsigned long)handle);
+        if (fileSystem->Read((unsigned long)handle, leaf.get(), size, &readCount, 0) == 0 ||
+            !WireDataFits(leaf.get(), size))
+            leaf.reset();
+        fileSystem->CloseFile((unsigned long)handle);
     }
-    if (blob == nullptr)
+    if (leaf == nullptr)
     {
         FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
                 "couldnt load vmeshwire persistant wire_data; bad version?");
+        fileSystem->OpenNode("..");
         return 0;
     }
 
-    // The wrapper deletes the leaf.
-    VwireDataHeader* header = reinterpret_cast<VwireDataHeader*>(blob.release());
-    CVmeshWireInstance* wire =
-        new CVmeshWireInstance(header, VMeshDataIDForPart(file, header->CRC));
+    const VmeshDataID dataID =
+        VMeshDataIDForPart(fileSystem, reinterpret_cast<const VwireDataHeader*>(leaf.get())->CRC);
     if (result >= 0)
-    {
-        const int key = (int)((intptr_t)archetype);
-        std::pair<std::map<int, CVmeshWireInstance*>::iterator, bool> inserted =
-            m_Archetypes.insert(std::make_pair(key, static_cast<CVmeshWireInstance*>(nullptr)));
-        CVmeshWireInstance*& slot = inserted.first->second;
-        if (slot != wire)
-        {
-            if (slot != nullptr)
-                slot->Release();
-            slot = wire;
-            wire->AddRef();
-        }
-    }
-    wire->Release();
-    file->OpenNode("..");
+        m_Archetypes[archetype].Attach(new CVmeshWireInstance(std::move(leaf), dataID));
+    fileSystem->OpenNode("..");
     return result;
 }
 
@@ -220,27 +183,16 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
 // Retail: 0x06c2fa20
 int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
-    const int oldKey = (int)((intptr_t)oldArchetype);
-    std::map<int, CVmeshWireInstance*>::iterator found = m_Archetypes.find(oldKey);
-    if (found == m_Archetypes.end())
-        return 0;
-    CVmeshWireInstance* shared = found->second;
-    const int newKey = (int)((intptr_t)newArchetype);
-    std::pair<std::map<int, CVmeshWireInstance*>::iterator, bool> inserted =
-        m_Archetypes.insert(std::make_pair(newKey, static_cast<CVmeshWireInstance*>(nullptr)));
-    CVmeshWireInstance*& slot = inserted.first->second;
-    if (slot != nullptr)
-        slot->Release();
-    slot = shared;
-    if (shared != nullptr)
-        shared->AddRef();
+    const auto found = m_Archetypes.find(oldArchetype);
+    if (found != m_Archetypes.end())
+        m_Archetypes[newArchetype] = found->second;
     return 0;
 }
 
 // Retail: 0x06c2f900
 int DACOM_API CFVMeshWire::DestroyArchetype(ArchetypeIndex archetype)
 {
-    EraseArchetype((int)((intptr_t)archetype));
+    m_Archetypes.erase(archetype);
     return 0;
 }
 
@@ -250,12 +202,11 @@ int DACOM_API CFVMeshWire::QueryArchetype(ArchetypeIndex archetype, const char* 
 {
     if (std::strcmp(name, IID_IVMeshWire) != 0)
         return -1;
-    std::map<int, CVmeshWireInstance*>::iterator found =
-        m_Archetypes.find((int)((intptr_t)archetype));
+    const auto found = m_Archetypes.find(archetype);
     if (found == m_Archetypes.end())
         return -1;
+    *out = found->second.Get();
     found->second->AddRef();
-    *out = found->second;
     return 0;
 }
 

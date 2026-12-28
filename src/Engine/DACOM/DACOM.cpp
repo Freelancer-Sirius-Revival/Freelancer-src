@@ -398,6 +398,7 @@ namespace
         m_CurrentLibrary = fileName;
 
         HMODULE module = LoadLibraryA(foundPath);
+        m_CurrentLibrary.clear();
         if (module == nullptr)
         {
             FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
@@ -413,7 +414,6 @@ namespace
                 FormatFdumpText(message, "DACOM: AddLibrary: DLL '%s' [%d.%d.%d]\n", foundPath, major, minor, build));
 
         m_Libraries.push_back({module, fileName});
-        m_CurrentLibrary.clear();
         return GR_OK;
     }
 

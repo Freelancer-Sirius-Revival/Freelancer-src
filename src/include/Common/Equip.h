@@ -85,7 +85,7 @@ enum EquipType
     EQUIP_TYPE_ARMOR = 0x1000000
 };
 
-// IAnimation2::PlayScript returns this for a name that the script does not have.
+// IAnimation2::CreatePlayback returns this for a name that the script does not have.
 constexpr int NO_ANIM_SCRIPT = -1;
 
 // Owns a playback of DALib::g_Anim. Release and the destructor stop it and destroy the script.

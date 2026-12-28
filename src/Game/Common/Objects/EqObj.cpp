@@ -396,7 +396,7 @@ void CEqObj::InitDockingPoints(UniverseBaseID baseID)
         int animChannel = NO_ANIM_SCRIPT;
         if (sphere.AnimName.c_str()[0] != '\0')
         {
-            animChannel = DALib::g_Anim->PlayScript(AsOpaqueDword(arch->GetScriptIndex()),
+            animChannel = DALib::g_Anim->CreatePlayback(AsOpaqueDword(arch->GetScriptIndex()),
                                                  this->m_EngineInstanceID,
                                                  sphere.AnimName.c_str(), nullptr, nullptr);
             if (animChannel == NO_ANIM_SCRIPT)
@@ -1195,7 +1195,7 @@ void CEqObj::FlushAnimations()
         if (dockingPoint.AnimChannel != NO_ANIM_SCRIPT)
         {
             AnimDB::Rem(dockingPoint.AnimChannel);
-            DALib::g_Anim->DestroyScript(dockingPoint.AnimChannel);
+            DALib::g_Anim->DestroyPlayback(dockingPoint.AnimChannel);
         }
     }
     m_DockingPoints.clear();
@@ -1205,7 +1205,7 @@ namespace
 {
     void PlayDockDoor(int channel, unsigned long flags, float startTime)
     {
-        DALib::g_Anim->EvalPlayback(channel, flags, startTime, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
+        DALib::g_Anim->StartPlayback(channel, flags, startTime, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
     }
 }
 
@@ -1219,8 +1219,8 @@ void CEqObj::UpdateDockingAnimations(float /*dt*/)
         if (entry.AnimChannel == NO_ANIM_SCRIPT)
             continue;
 
-        float const playbackTime = DALib::g_Anim->GetStoredDuration(entry.AnimChannel);
-        float const scriptDuration = DALib::g_Anim->GetScriptDuration(entry.AnimChannel);
+        float const playbackTime = DALib::g_Anim->GetPlaybackTime(entry.AnimChannel);
+        float const scriptDuration = DALib::g_Anim->GetPlaybackDuration(entry.AnimChannel);
 
         if (entry.OpenRequested && playbackTime < scriptDuration)
         {

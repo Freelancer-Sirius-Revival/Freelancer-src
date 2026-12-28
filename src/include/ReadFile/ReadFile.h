@@ -5,7 +5,6 @@
 
 #pragma once
 
-
 #include "DACOM/DACOM.h"
 
 #include <cstddef>
@@ -33,7 +32,7 @@ struct FileSystemDesc : ComponentDesc
     unsigned long Flags;
     void* TemplateFile;
     IDAComponent* Parent;
-    unsigned long Extra;
+    unsigned long Extra;             // not used
     unsigned long FindHandle;
     void* MemBuffer;                 // MEM only, as the two below
     unsigned long MemSize;
@@ -49,7 +48,7 @@ struct FileSystemDesc : ComponentDesc
         Creation = OPEN_EXISTING;
         Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
         Path = newPath;
-        Size = 0x34;
+        Size = offsetof(FileSystemDesc, MemBuffer);
         FindHandle = NO_FILE_HANDLE;
         return this;
     }

@@ -781,7 +781,7 @@ LodResult CClientShipGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached,
         CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
         if (eqObj->GetCloakPercentage() > 0.0f)
         {
-            GetAppearanceOverrideMaterial(3, &extra);
+            GetAppearanceOverrideMaterial(OVERRIDE_CLOAK, &extra);
             void* value = nullptr;
             GetAppearanceInstanceValue((int)GetIndex(), &value);
             SetAppearanceInstanceValue(m_PilotMeshHolder.EngineInstance, value);

@@ -24,9 +24,7 @@
 
 namespace
 {
-    // Indices of the override materials and of the parameters of ColorizeMaterial.
-    constexpr unsigned long COLORIZE_MATERIAL = 0;
-    constexpr unsigned char WIRE_MATERIAL = 1;
+    // Indices of the parameters of ColorizeMaterial.
     constexpr unsigned long COLORIZE_AMBIENT = 0;
     constexpr unsigned long COLORIZE_OPTIONS = 10;
 
@@ -157,7 +155,7 @@ void SubmitWin3DTintedEngineInstanceWrapped(ICamera* camera, InstanceIndex engin
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | 0x200;
     if (!drawChildren)
         orFlags |= DRAW_NO_CHILDREN;
-    SubmitWin3DTintedEngineInstance(camera, engineInstance, WIRE_MATERIAL, orFlags, colour,
+    SubmitWin3DTintedEngineInstance(camera, engineInstance, OVERRIDE_WIRE, orFlags, colour,
                                     depthTested, scale);
 }
 
@@ -182,7 +180,7 @@ int SubmitWin3DMaterialEngineInstance(ICamera* camera, InstanceIndex engineInsta
     if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
     {
         void* outMat = nullptr;
-        ifl->GetOverrideMaterial(COLORIZE_MATERIAL, &outMat);
+        ifl->GetOverrideMaterial(OVERRIDE_COLORIZE, &outMat);
         material = static_cast<IMaterial*>(outMat);
         ifl->Release();
     }
@@ -235,7 +233,7 @@ void SubmitWin3DOutlinedEngineInstance(ICamera* camera, InstanceIndex engineInst
     unsigned long orFlags = flags | DRAW_NO_VERTEX_COPY | DRAW_NO_CULL;
     if (!drawChildren)
         orFlags |= DRAW_NO_CHILDREN;
-    SubmitWin3DTintedEngineInstance(camera, engineInstance, WIRE_MATERIAL, orFlags, colour, true, scale);
+    SubmitWin3DTintedEngineInstance(camera, engineInstance, OVERRIDE_WIRE, orFlags, colour, true, scale);
 }
 
 // Retail: 0x005a1130

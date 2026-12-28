@@ -466,7 +466,7 @@ void CSolar::UpdateSystemGate(float dt)
         return;
 
     case GATE_ANIM_CLOSING:
-        if (!DALib::g_Anim->FilterObjects(m_GateAnim.Index))
+        if (!DALib::g_Anim->IsPlaybackFinished(m_GateAnim.Index))
             return;
         m_GateAnimState = GATE_ANIM_CLOSED;
         code = INotify::GATE_STATE_CLOSED;

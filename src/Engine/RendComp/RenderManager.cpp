@@ -24,6 +24,8 @@
 #include <utility>
 #include <vector>
 
+#include <wrl/client.h>
+
 typedef std::map<int, FLODSet> ArchetypeMap;
 
 // Constants and variables local to this file.
@@ -105,10 +107,10 @@ namespace
         composed = *source;
         if ((flags & DRAW_CONJUGATE) != 0)
         {
-            Vector offset = InverseRotateVector(world->rotation, world->translation);
+            Vector const offset = InverseRotateVector(world->rotation, world->translation);
             Transform inverse;
-            VectorNegate3(&offset, &inverse.translation);
-            TransposeXform3X3(world, &inverse.rotation);
+            inverse.translation = -offset;
+            inverse.rotation = Transpose(world->rotation);
             Transform const worldTimesMatrix = MultiplyTransforms(*world, composed);
             composed = MultiplyTransforms(worldTimesMatrix, inverse);
             flags &= ~DRAW_CONJUGATE;
@@ -217,7 +219,6 @@ void FLODSet::Resize(int count)
     Entries.clear();
     LODRanges.clear();
     CurrentLOD = 0;
-    LODCount = count;
     if (count == 0)
         return;
     FLODEntry empty;
@@ -240,7 +241,7 @@ FLODEntry* FLODSet::Pick(float distance)
 {
     if (distance < 0.0f)
         return nullptr;
-    for (int index = 0; index < LODCount; ++index)
+    for (int index = 0; index < GetLODCount(); ++index)
     {
         if (LODRanges[index + 1] >= distance)
             return &Entries[index];
@@ -302,12 +303,11 @@ int CRenderManager::LoadPlugins()
 {
     if (m_PluginsLoaded)
         UnloadPlugins();
-    IProfileParser* parser = nullptr;
-    if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
+    Microsoft::WRL::ComPtr<IProfileParser> parser;
+    if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)parser.GetAddressOf()) < 0)
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "RenderMgr: load_engine_components: unable to acquire IID_IProfileParser\n");
-        ReleaseIf(parser);
         return -1;
     }
 
@@ -316,35 +316,27 @@ int CRenderManager::LoadPlugins()
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "RenderMgr: load_engine_components: [RenderManager] section not found!");
-        ReleaseIf(parser);
         return -1;
     }
 
     char line[0x400];
-    int lineIndex = 0;
-    while (parser->ReadLine(section, lineIndex, line, sizeof(line)) != 0)
+    for (int lineIndex = 0; parser->ReadLine(section, lineIndex, line, sizeof(line)) != 0; ++lineIndex)
     {
-        if (line[0] != ';')
-        {
-            char* cut = line;
-            while (*cut != '\0' && *cut != '\t' && *cut != ' ' && *cut != ';')
-                cut += 1;
-            *cut = '\0';
+        if (line[0] == ';')
+            continue;
+        line[std::strcspn(line, "\t ;")] = '\0';
 
-            RenderPluginDesc desc;
-            desc.Size = sizeof(RenderPluginDesc);
-            desc.InterfaceName = line;
-            desc.Parent = m_Parent;
-            desc.Engine = g_Services.Engine;
-            void* child = nullptr;
-            if (DACOM_Acquire()->CreateInstance(&desc, &child) >= 0)
-                m_Plugins.push_back(static_cast<IRenderComponent*>(child));
-        }
-        lineIndex += 1;
+        RenderPluginDesc desc;
+        desc.Size = sizeof(RenderPluginDesc);
+        desc.InterfaceName = line;
+        desc.Parent = m_Parent;
+        desc.Engine = g_Services.Engine;
+        void* child = nullptr;
+        if (DACOM_Acquire()->CreateInstance(&desc, &child) >= 0)
+            m_Plugins.push_back(static_cast<IRenderComponent*>(child));
     }
     parser->CloseSection(section);
     m_PluginsLoaded = true;
-    ReleaseIf(parser);
     return 0;
 }
 
@@ -426,7 +418,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
 
     char levelName[16] = "Level";
     IFileSystem* level = nullptr;
-    const int levelCount = set.LODCount;
+    const int levelCount = set.GetLODCount();
     int index = 0;
     bool failed = false;
     for (; index < levelCount; ++index)
@@ -537,7 +529,7 @@ int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex newArchetype, Ar
         return 0;
     FLODSet& dest = inserted.first->second;
     dest.Assign(source->second);
-    const int count = source->second.LODCount;
+    const int count = source->second.GetLODCount();
     for (int index = 0; index < count; ++index)
     {
         FLODEntry& entry = dest.Entries[index];
@@ -553,7 +545,7 @@ int DACOM_API CRenderManager::DestroyArchetype(ArchetypeIndex archetype)
     if (found == m_Archetypes.end())
         return 0;
     FLODSet& set = found->second;
-    const int count = set.LODCount;
+    const int count = set.GetLODCount();
     for (int index = 0; index < count; ++index)
         set.Entries[index].Plugin->DestroyHandle(set.Entries[index].Handle);
     m_Archetypes.erase(found);
@@ -565,7 +557,7 @@ int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex archetype, const cha
     FLODSet const* set = FindSet(archetype);
     if (set == nullptr)
         return -1;
-    if (set->CurrentLOD == set->LODCount)
+    if (set->CurrentLOD == set->GetLODCount())
     {
         *out = nullptr;
         return GR_NOT_FOUND;
@@ -580,7 +572,7 @@ int DACOM_API CRenderManager::CreateInstance(InstanceIndex instance, ArchetypeIn
     FLODSet* set = FindSet(archetype);
     if (set == nullptr)
         return 0;
-    const int count = set->LODCount;
+    const int count = set->GetLODCount();
     for (int index = 0; index < count; ++index)
     {
         if (set->Entries[index].Plugin->CreateMeshInstance(instance, set->Entries[index].Handle))
@@ -600,7 +592,7 @@ int DACOM_API CRenderManager::DestroyInstance(InstanceIndex instance)
     FLODSet* set = FindSet(arch);
     if (set == nullptr)
         return 0;
-    const int count = set->LODCount;
+    const int count = set->GetLODCount();
     for (int index = 0; index < count; ++index)
         set->Entries[index].Plugin->DestroyMeshInstance(instance, set->Entries[index].Handle);
     return 0;
@@ -622,7 +614,7 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
     FLODSet const* set = FindSet(arch);
     if (set == nullptr)
         return -1;
-    if (set->CurrentLOD == set->LODCount)
+    if (set->CurrentLOD == set->GetLODCount())
     {
         *out = nullptr;
         return GR_NOT_FOUND;
@@ -713,7 +705,7 @@ int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float t
     FLODEntry const* entry = nullptr;
     if ((flags & DRAW_KEEP_CURRENT) != 0)
     {
-        if (set->CurrentLOD < set->LODCount)
+        if (set->CurrentLOD < set->GetLODCount())
             entry = set->Entries.data() + set->CurrentLOD;
     }
     else if ((flags & DRAW_PICK_SWITCH) == 0)
@@ -736,7 +728,7 @@ int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float t
 
     if (entry == nullptr)
     {
-        set->CurrentLOD = set->LODCount;
+        set->CurrentLOD = set->GetLODCount();
         return SPHERE_OUTSIDE;
     }
     set->CurrentLOD = (int)(entry - set->Entries.data());
@@ -784,7 +776,7 @@ int DACOM_API CRenderManager::GetInstanceCurrentLOD(InstanceIndex inst, int* out
     return GetArchetypeCurrentLOD(arch, out);
 }
 
-// The level changes for all instances of the archetype. LODCount selects no level and returns -1.
+// The level changes for all instances of the archetype. The number of levels selects no level and returns -1.
 int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
 {
     const ArchetypeIndex arch = InstanceArchetype(inst);
@@ -794,7 +786,7 @@ int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
     if (set == nullptr)
         return -1;
     int result = -1;
-    if (index < set->LODCount)
+    if (index < set->GetLODCount())
     {
         if (set->Entries[index].Plugin->BindMeshInstance(inst, set->Entries[index].Handle))
         {
@@ -802,7 +794,7 @@ int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
             result = 0;
         }
     }
-    else if (index == set->LODCount)
+    else if (index == set->GetLODCount())
     {
         set->CurrentLOD = index;
     }
@@ -815,7 +807,7 @@ int DACOM_API CRenderManager::GetArchetypeLODCount(ArchetypeIndex id, int* out)
     FLODSet const* set = FindSet(id);
     if (set == nullptr)
         return -1;
-    *out = set->LODCount;
+    *out = set->GetLODCount();
     return 0;
 }
 
@@ -829,12 +821,12 @@ int DACOM_API CRenderManager::GetArchetypeCurrentLOD(ArchetypeIndex id, int* out
     return 0;
 }
 
-// LODCount selects no level.
+// The number of levels selects no level.
 // Retail: 0x06c33670
 int DACOM_API CRenderManager::SetArchetypeLOD(ArchetypeIndex id, int index)
 {
     FLODSet* set = FindSet(id);
-    if (set == nullptr || index > set->LODCount)
+    if (set == nullptr || index > set->GetLODCount())
         return -1;
     set->CurrentLOD = index;
     return 0;
@@ -845,7 +837,7 @@ int DACOM_API CRenderManager::GetArchetypeLODRange(ArchetypeIndex id, int index,
                                                    float* outNearDistance, float* outFarDistance)
 {
     FLODSet const* set = FindSet(id);
-    if (set == nullptr || index >= set->LODCount)
+    if (set == nullptr || index >= set->GetLODCount())
         return -1;
     *outNearDistance = set->LODRanges[index];
     *outFarDistance = set->LODRanges[index + 1];
@@ -860,7 +852,7 @@ int DACOM_API CRenderManager::SetArchetypeLODRange(ArchetypeIndex id, int index,
     if (nearDistance > farDistance)
         return -1;
     FLODSet* set = FindSet(id);
-    if (set == nullptr || index >= set->LODCount)
+    if (set == nullptr || index >= set->GetLODCount())
         return -1;
     set->LODRanges[index] = nearDistance;
     set->LODRanges[index + 1] = farDistance;
@@ -894,7 +886,7 @@ int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, int lodIndex
     FLODSet const* set = FindSet(id);
     if (set == nullptr)
         return 0;
-    if (lodIndex >= set->LODCount)
+    if (lodIndex >= set->GetLODCount())
         return 0;
     FLODEntry const& entry = set->Entries[lodIndex];
     return entry.Plugin->QueryGeometry(entry.Handle, queryMode, flags, out) ? 1 : 0;

@@ -3,7 +3,6 @@
 // Retail: Deformable2.dll, Src\Deformable2\Deformable.cpp.
 
 #include "Deformable2Internal.h"
-#include "DeformMath.h"
 #include "Decomp/BitCast.h"
 #include "X86Math/X86Math.h"
 
@@ -32,12 +31,10 @@ Skeleton::Skeleton()
 // Retail: 0x065f10c0
 void Skeleton::DestroyHandles()
 {
-    int index = 0;
-    while (index < BoneCount)
+    for (int index = 0; index < BoneCount; ++index)
     {
         g_Services.Engine->ReleaseHandle(
             Bones[index].Archetype);
-        index += 1;
     }
     g_Services.Engine->ReleaseHandle(EngineHandle);
 }
@@ -55,32 +52,22 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
             // Further bones of a modded model are left out.
             if (BoneCount >= MAX_BONE_COUNT)
                 break;
-            FileSystemDesc childDesc;
-            childDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
-            childDesc.FindHandle = finder;
-            IFileSystem* child = nullptr;
-            if (fs->CreateInstance(&childDesc,
-                                   (void**)(&child)) >= 0)
+            IFileSystem* child = OpenFoundUtfFolder(fs, finder, findData.cFileName);
+            if (child == nullptr)
+                continue;
+            const int skeletonNode = child->OpenNode("DFMSkeleton");
+            BoneSlot* bone = &Bones[BoneCount];
+            const bool read = ReadUtfValue(child, "Bone to root", &bone->BoneToRoot);
+            if (skeletonNode != 0)
+                child->OpenNode(PARENT_NODE);
+            if (read)
             {
-                const int skeletonNode = child->OpenNode("DFMSkeleton");
-                BoneSlot* bone = &Bones[BoneCount];
-                Transform buffer;
-                TransformSetIdentity(buffer);
-                const bool read = ReadUtfNode(child, "Bone to root", &buffer, sizeof(buffer));
-                if (read)
-                    BitCopy(bone->BoneToRoot, buffer);
-                if (skeletonNode != 0)
-                    fs->OpenNode(PARENT_NODE);
-                if (read)
-                {
-                    NameKey boneName = MakeNameKey(findData.cFileName);
-                    bone->Archetype = (int)((ptrdiff_t)(
-                        g_Services.Engine->CreateArchetypeHandle(&boneName, child)));
-                    BoneCount += 1;
-                }
+                NameKey boneName = MakeNameKey(findData.cFileName);
+                bone->Archetype = (int)((ptrdiff_t)(
+                    g_Services.Engine->CreateArchetypeHandle(&boneName, child)));
+                BoneCount += 1;
             }
-            if (child != nullptr)
-                child->Release();
+            child->Release();
         } while (fs->FindNext(finder, &findData) != 0);
         fs->FindClose(finder);
     }
@@ -155,9 +142,11 @@ void FLODHolder::DestroyBoneInstances()
 CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 {
     CBoneRuntime* slot = &m_BoneSlots[index];
-    unsigned char flags = slot->Flags;
-    flags = (unsigned char)(((index == 0) ^ flags) & BONE_FLAG_TRACK_SETTERS ^ flags);
-    slot->Flags = flags;
+    // Only the root reports its changes from the start.
+    if (index == 0)
+        slot->Flags |= BONE_FLAG_TRACK_SETTERS;
+    else
+        slot->Flags &= ~BONE_FLAG_TRACK_SETTERS;
     slot->Source = &m_Skeleton->Bones[index];
     g_Services.Engine->SetInstanceTransform(boneInst, slot);
     return slot;
@@ -168,21 +157,15 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
 {
     Skeleton const* skel = m_Skeleton;
-    int cursor = m_BindCursor;
-    if (cursor >= skel->BoneCount)
-        return false;
-
-    while (skel->Bones[cursor].Archetype != archetype)
+    for (int bone = m_BindCursor; bone < skel->BoneCount; ++bone)
     {
-        cursor += 1;
-        if (cursor >= skel->BoneCount)
-            return false;
+        if (skel->Bones[bone].Archetype != archetype)
+            continue;
+        BindOneBoneRuntime(bone, boneInst);
+        m_BindCursor = bone + 1;
+        return true;
     }
-
-    m_BindCursor = cursor;
-    CBoneRuntime const* slot = BindOneBoneRuntime(cursor, boneInst);
-    ++m_BindCursor;
-    return slot != nullptr;
+    return false;
 }
 
 CBoneRuntime::CBoneRuntime()
@@ -232,17 +215,15 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
     if (rootInst == INVALID_INSTANCE_INDEX)
         return true;
 
-    int boneIndex = 0;
-    while (boneIndex < m_Skeleton->BoneCount)
+    for (int boneIndex = 0; boneIndex < m_Skeleton->BoneCount; ++boneIndex)
     {
         if (m_BoneSlots[boneIndex].Instance == INVALID_INSTANCE_INDEX)
         {
             ArchetypeIndex archHandle = m_Skeleton->Bones[boneIndex].Archetype;
             InstanceIndex boneInst = g_Services.Engine->CreateInstance(archHandle, nullptr);
             CBoneRuntime* slot = BindOneBoneRuntime(boneIndex, boneInst);
-            slot->Flags = (unsigned char)(slot->Flags | (unsigned int)BONE_FLAG_TRACK_SETTERS);
+            slot->Flags |= BONE_FLAG_TRACK_SETTERS;
         }
-        boneIndex += 1;
     }
     return true;
 }

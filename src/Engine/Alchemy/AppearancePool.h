@@ -1,8 +1,5 @@
 // The particle pools and the records they hold.
 //
-// Not standalone: included from AlchemyInternal.h, whose includes and earlier declarations it
-// relies on.
-//
 // Retail: alchemy.dll.
 
 #pragma once

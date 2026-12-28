@@ -5,6 +5,7 @@
 
 #include "RendCompInternal.h"
 #include "Decomp/TextBuffer.h"
+#include "ReadFile/UtfNode.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -219,36 +220,27 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* file, int lodFilter)
                 if (lod != nullptr && lod[4] - '0' < lodFilter)
                     continue;
             }
-            FileSystemDesc desc;
-            desc.Init(findData.cFileName, "FileSystem");
-            desc.FindHandle = (unsigned long)find;
-            IFileSystem* child = nullptr;
-            VmeshData* data = nullptr;
-            if (file->CreateInstance(&desc, (void**)(&child)) >= 0)
+            IFileSystem* child = OpenFoundUtfFolder(file, (unsigned long)find, findData.cFileName);
+            if (child == nullptr)
+                continue;
+            VmeshData* data = VMeshDataLoad(child, findData.cFileName);
+            child->Release();
+            if (data == nullptr)
             {
-                data = VMeshDataLoad(child, findData.cFileName);
-                if (data == nullptr)
-                {
-                    char message[0x2000];
-                    FormatToBuffer(message, "couldnt load %s", findData.cFileName);
-                    FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
-                }
+                char message[0x2000];
+                FormatToBuffer(message, "couldnt load %s", findData.cFileName);
+                FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
+                continue;
             }
-            if (data != nullptr)
+            if (list == nullptr)
+                list = new VmeshDataList();
+            // The list takes over the reference.
+            list->push_back(data);
+            if (group == nullptr || !group->Add(data))
             {
-                if (list == nullptr)
-                    list = new VmeshDataList();
-                data->AddRef();
-                list->push_back(data);
-                if (group == nullptr || !group->Add(data))
-                {
-                    group = new VmeshGroup();
-                    group->Add(data);
-                }
-                data->Release();
+                group = new VmeshGroup();
+                group->Add(data);
             }
-            if (child != nullptr)
-                child->Release();
         } while (file->FindNext((unsigned long)find, &findData) != 0);
         file->FindClose((unsigned long)find);
     }

@@ -110,15 +110,15 @@ namespace
         IDAComponent* system = nullptr;
         if (DALib::g_Dacom->CreateInstance(&desc, (void**)(&system)) != GR_OK)
             return nullptr;
-        IAggregateComponent* aggregate = nullptr;
-        if (system->QueryInterface(IID_IAggregateComponent, (void**)(&aggregate)) != GR_OK)
-            return nullptr;
-        const Genresult initResult = aggregate->Initialize();
-        aggregate->Release();
         ISystemContainer* container = nullptr;
-        if (initResult == GR_OK &&
-            system->QueryInterface(IID_ISystemContainer, (void**)(&container)) == GR_OK)
-            system->Release();
+        IAggregateComponent* aggregate = nullptr;
+        if (system->QueryInterface(IID_IAggregateComponent, (void**)(&aggregate)) == GR_OK)
+        {
+            if (aggregate->Initialize() == GR_OK)
+                system->QueryInterface(IID_ISystemContainer, (void**)(&container));
+            aggregate->Release();
+        }
+        system->Release();
         return container;
     }
 
@@ -307,7 +307,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
     }
 
     // References that a module still holds keep the pipeline alive; they are released here.
-    while (s_LastReleaseCount != 0)
+    while (savedPipeline != nullptr && s_LastReleaseCount != 0)
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "******* DA SYSTEM: trailing references *******");
         s_LastReleaseCount = savedPipeline->Release();

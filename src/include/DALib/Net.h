@@ -158,12 +158,12 @@ public:
     void MoveList(CDPMsgList& other);  // retail: CopyList
     void WaitForMsg(unsigned long timeoutMs);
     // Wakes WaitForMsg without a message.
-    void SetEmptyEvent();
+    void Wake();  // retail: SetEmptyEvent
 
 private:
     std::list<CDPMessage*> m_Messages;
     CRITICAL_SECTION m_Cs;
-    HANDLE m_EmptyEvent = nullptr;
+    HANDLE m_WakeEvent = nullptr;
 };
 
 // A client connection; a derived class handles the events.

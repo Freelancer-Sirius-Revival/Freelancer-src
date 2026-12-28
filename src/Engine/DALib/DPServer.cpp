@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <cstring>
 #include <list>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -30,12 +31,15 @@ namespace
 {
     // Every proxy that exists.
     std::list<CDPClientProxy*> s_ClientProxies;
-    CRITICAL_SECTION s_ClientProxiesCs;
-    struct ClientProxyRegistryInit
+    std::recursive_mutex s_ClientProxiesLock;
+
+    CDPMessage* MakeMessage(unsigned long type, void* proxy)
     {
-        ClientProxyRegistryInit() { InitializeCriticalSection(&s_ClientProxiesCs); }
-        ~ClientProxyRegistryInit() { DeleteCriticalSection(&s_ClientProxiesCs); }
-    } s_ClientProxyRegistryInit;
+        CDPMessage* const message = new CDPMessage();
+        message->Type = type;
+        message->Owner = proxy;
+        return message;
+    }
 
     // The remote IP address without the port, or an empty text.
     std::string RemoteAddressText(IDirectPlay8Address* address)
@@ -90,12 +94,9 @@ namespace
     class ConnectionGate
     {
     public:
-        ConnectionGate() { InitializeCriticalSection(&m_Lock); }
-        ~ConnectionGate() { DeleteCriticalSection(&m_Lock); }
-
         void SetSettings(const ConnectionSettings& settings)
         {
-            EnterCriticalSection(&m_Lock);
+            const std::lock_guard<std::recursive_mutex> guard(m_Lock);
             m_Settings = settings;
             m_Table.SetSettings(settings);
             char line[0x200];
@@ -106,55 +107,49 @@ namespace
                         settings.MaxPending, settings.BlockAfterTimeouts, settings.BlockSeconds,
                         settings.SignedSession ? "true" : "false");
             m_Lines.push_back(line);
-            LeaveCriticalSection(&m_Lock);
         }
 
         void Clear()
         {
-            EnterCriticalSection(&m_Lock);
+            const std::lock_guard<std::recursive_mutex> guard(m_Lock);
             m_Table.Clear();
             m_Budget.Clear();
             m_Lines.clear();
-            LeaveCriticalSection(&m_Lock);
         }
 
         bool Admit(CDPClientProxy* proxy, const std::string& address)
         {
-            EnterCriticalSection(&m_Lock);
+            const std::lock_guard<std::recursive_mutex> guard(m_Lock);
             const unsigned long now = timeGetTime();
             const ConnectionTable::Verdict verdict = m_Table.Connect(proxy, address, now);
             if (verdict != ConnectionTable::ACCEPT)
                 AddLine(now, "connect from %s refused: %s", address.c_str(), RefusalName(verdict));
-            LeaveCriticalSection(&m_Lock);
             return verdict == ConnectionTable::ACCEPT;
         }
 
         void Created(CDPClientProxy* proxy)
         {
-            EnterCriticalSection(&m_Lock);
+            const std::lock_guard<std::recursive_mutex> guard(m_Lock);
             m_Table.Created(proxy, timeGetTime());
-            LeaveCriticalSection(&m_Lock);
         }
 
         void LoggedIn(CDPClientProxy* proxy)
         {
-            EnterCriticalSection(&m_Lock);
+            const std::lock_guard<std::recursive_mutex> guard(m_Lock);
             m_Table.LoggedIn(proxy);
-            LeaveCriticalSection(&m_Lock);
         }
 
         void Closed(CDPClientProxy* proxy)
         {
-            EnterCriticalSection(&m_Lock);
+            const std::lock_guard<std::recursive_mutex> guard(m_Lock);
             m_Table.Closed(proxy);
-            LeaveCriticalSection(&m_Lock);
         }
 
         // Returns the connections to close and the log lines; both are handled after the lock is
         // released.
         void Tick(std::vector<CDPClientProxy*>& closes, std::vector<std::string>& lines)
         {
-            EnterCriticalSection(&m_Lock);
+            const std::lock_guard<std::recursive_mutex> guard(m_Lock);
             const unsigned long now = timeGetTime();
             m_Table.Tick(now);
             std::vector<ConnectionTable::Event> events;
@@ -192,7 +187,6 @@ namespace
             }
             lines.insert(lines.end(), m_Lines.begin(), m_Lines.end());
             m_Lines.clear();
-            LeaveCriticalSection(&m_Lock);
         }
 
     private:
@@ -210,7 +204,7 @@ namespace
             m_Lines.push_back(line);
         }
 
-        CRITICAL_SECTION m_Lock;
+        std::recursive_mutex m_Lock;
         ConnectionSettings m_Settings;
         ConnectionTable m_Table;
         LogBudget m_Budget;
@@ -239,7 +233,6 @@ CDPServer::CDPServer()
     m_AppDesc.pwszSessionName = m_SessionName;
     CopyToBuffer(m_SessionName, L"DPServer Generic");
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
-    m_Server->SetApplicationDesc(&m_AppDesc, 0);
 
     m_AppDesc.guidApplication = {0xA690F026, 0x26F0, 0x4E57,
                                 {0xAC, 0xA0, 0xEC, 0xF8, 0x68, 0xE4, 0x8D, 0x21}};
@@ -257,7 +250,7 @@ CDPServer::CDPServer()
 CDPServer::~CDPServer()
 {
     m_Hosting = false;
-    m_IncomingMsgs.SetEmptyEvent();
+    m_IncomingMsgs.Wake();
     ReleaseHostAddresses();
 
     if (m_Server != nullptr)
@@ -550,10 +543,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         }
         CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->pvPlayerContext);
         proxy->m_PlayerID = msg->dpnidPlayer;
-        CDPMessage* const message = new CDPMessage();
-        message->Type = SERVER_MSG_PLAYER_CREATED;
-        message->Owner = proxy;
-        self->m_IncomingMsgs.Add(message);
+        self->m_IncomingMsgs.Add(MakeMessage(SERVER_MSG_PLAYER_CREATED, proxy));
         break;
     }
     case DPN_MSGID_DESTROY_PLAYER:
@@ -564,10 +554,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
             self->m_OwnPlayerID = 0;
             return 0;
         }
-        CDPMessage* const message = new CDPMessage();
-        message->Type = SERVER_MSG_PLAYER_DESTROYED;
-        message->Owner = msg->pvPlayerContext;
-        self->m_IncomingMsgs.Add(message);
+        self->m_IncomingMsgs.Add(MakeMessage(SERVER_MSG_PLAYER_DESTROYED, msg->pvPlayerContext));
         break;
     }
     case DPN_MSGID_ENUM_HOSTS_QUERY:
@@ -591,9 +578,8 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         proxy->m_Owner = self;
         msg->pvPlayerContext = proxy;
 
-        EnterCriticalSection(&s_ClientProxiesCs);
+        const std::lock_guard<std::recursive_mutex> guard(s_ClientProxiesLock);
         s_ClientProxies.push_back(proxy);
-        LeaveCriticalSection(&s_ClientProxiesCs);
         break;
     }
     case DPN_MSGID_INDICATED_CONNECT_ABORTED:
@@ -602,10 +588,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         if (msg->pvPlayerContext == nullptr)
             break;
 
-        CDPMessage* const message = new CDPMessage();
-        message->Type = SERVER_MSG_CONNECT_ABORTED;
-        message->Owner = msg->pvPlayerContext;
-        self->m_IncomingMsgs.Add(message);
+        self->m_IncomingMsgs.Add(MakeMessage(SERVER_MSG_CONNECT_ABORTED, msg->pvPlayerContext));
         break;
     }
     case DPN_MSGID_RECEIVE:
@@ -614,12 +597,11 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         if (msg->pvPlayerContext == nullptr)
             break;
 
-        CDPMessage* const message = new CDPMessage();
+        CDPMessage* const message = MakeMessage(SERVER_MSG_RECEIVE, msg->pvPlayerContext);
         message->SenderID = msg->dpnidSender;
         message->Size = msg->dwReceiveDataSize;
         message->Data = msg->pReceiveData;
         message->ReceiveBufferHandle = msg->hBufferHandle;
-        message->Owner = msg->pvPlayerContext;
         self->m_IncomingMsgs.Add(message);
         result = DPNSUCCESS_PENDING;
         self->s_LastMsgReceivedTime = timeGetTime();
@@ -655,9 +637,10 @@ namespace
     void DeleteProxy(CDPClientProxy* proxy)
     {
         s_ConnectionGate.Closed(proxy);
-        EnterCriticalSection(&s_ClientProxiesCs);
-        s_ClientProxies.remove(proxy);
-        LeaveCriticalSection(&s_ClientProxiesCs);
+        {
+            const std::lock_guard<std::recursive_mutex> guard(s_ClientProxiesLock);
+            s_ClientProxies.remove(proxy);
+        }
         delete proxy;
     }
 } // namespace
@@ -711,8 +694,7 @@ void CDPServer::DispatchMsgs()
     for (const std::string& line : lines)
         g_Fdump(FDUMP_NOTICE, "%s", line.c_str());
 
-    EnterCriticalSection(&s_ClientProxiesCs);
-    for (std::list<CDPClientProxy*>::iterator it = s_ClientProxies.begin(); it != s_ClientProxies.end(); ++it)
-        (*it)->UpdateQueueHistory();
-    LeaveCriticalSection(&s_ClientProxiesCs);
+    const std::lock_guard<std::recursive_mutex> guard(s_ClientProxiesLock);
+    for (CDPClientProxy* const proxy : s_ClientProxies)
+        proxy->UpdateQueueHistory();
 }

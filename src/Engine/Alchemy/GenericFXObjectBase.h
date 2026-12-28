@@ -22,6 +22,10 @@ namespace AlchemyImpl
         static constexpr int NO_HANDLE = -1;
 
         FXTextureWrapper();
+        ~FXTextureWrapper() { ReleaseHandle(); }
+        FXTextureWrapper(const FXTextureWrapper&) = delete;
+        FXTextureWrapper& operator=(const FXTextureWrapper&) = delete;
+
         void ReleaseHandle();
         void SetTexture(const NameKey* key);
         void Resolve();
@@ -69,10 +73,7 @@ namespace AlchemyImpl
         Genresult DACOM_API ComposeNodeTransform(float dt, const Transform* parent) override;
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API DrawOrEnqueue() override { return GR_OK; }
-        Genresult DACOM_API IsNodeDead() const override
-        {
-            return (Genresult)((m_NodeFlags & NODE_FLAG_DEAD) != 0);
-        }
+        bool DACOM_API IsNodeDead() const override { return (m_NodeFlags & NODE_FLAG_DEAD) != 0; }
         Genresult DACOM_API GetNodeFlags(unsigned long* out) override
         {
             *out = m_NodeFlags;
@@ -269,10 +270,6 @@ namespace AlchemyImpl
         }
         Genresult DACOM_API GetAssociatedFieldAt(unsigned long index, IDAComponent** out) const override;
         void RemoveDeadFields();
-        const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() const override
-        {
-            return m_Descriptor;
-        }
 
         float DACOM_API GetAppearanceOuterTime() const override { return m_AppearanceOuterTime; }
         Genresult DACOM_API SetAppearanceOuterTime(float time) override
@@ -352,11 +349,6 @@ namespace AlchemyImpl
 
         // The first argument of every ramp of ramps.
         float m_AppearanceOuterTime;
-
-        FXTextureWrapper m_Texture;
-
-        // m_PropertySet by its own type in the six billboard appearances, null in the other nodes.
-        CAppearanceRampDescriptor* m_Descriptor;
     };
 
     // A group: only a place in the node tree.

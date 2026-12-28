@@ -7,23 +7,12 @@
 #include "Render/ICamera.h"
 #include "DACOM/ProfileValue.h"
 
-#include <cstddef>
-#include <cstdarg>
-#include <cfloat>
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <map>
-#include <new>
-#include <vector>
 
 // Helpers local to this file.
 namespace
 {
     void ReleaseRenderCaches();
-
 
     void LogDeformError(int line, const char* message)
     {
@@ -318,15 +307,15 @@ Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int const* lod
 
 // Retail: 0x065f2070
 Genresult DACOM_API CDeformable::Draw(void* instance, ICamera* camera, void* lodIDs,
-                                              void* renderArg, int* outLOD, unsigned int flags)
+                                              void* renderArg, int* outVisibility, unsigned int flags)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     if (deformInstance == nullptr)
     {
-        *outLOD = 0;
+        *outVisibility = 0;
         return GR_GENERIC;
     }
-    deformInstance->DrawParts(lodIDs, camera, outLOD, renderArg, flags);
+    deformInstance->DrawParts(lodIDs, camera, outVisibility, renderArg, flags);
     return GR_OK;
 }
 

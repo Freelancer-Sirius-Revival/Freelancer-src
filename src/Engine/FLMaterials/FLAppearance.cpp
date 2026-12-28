@@ -26,22 +26,22 @@
 // Types and helpers local to this file.
 namespace
 {
-    const char* const OVERRIDE_NAMES[] = {
-        "ColorizeMaterial",        // 0
-        "WireMaterial",            // 1
-        "WireMaterial2",           // 2
-        "CloakMaterial",           // 3
-        "EnvMapMaterial",          // 4
-        "BackdropMaterial",        // 5
-        "StarsphereMaterial",      // 6
-        "ShadowMaterial",          // 7
-        "VisibleCounterMaterial",  // 8
+    // In the order of OverrideMaterial.
+    const char* const OVERRIDE_NAMES[OVERRIDE_MATERIAL_COUNT] = {
+        "ColorizeMaterial",
+        "WireMaterial",
+        "WireMaterial2",
+        "CloakMaterial",
+        "EnvMapMaterial",
+        "BackdropMaterial",
+        "StarsphereMaterial",
+        "ShadowMaterial",
+        "VisibleCounterMaterial",
     };
-    const int OVERRIDE_COUNT = 9;
 
-    IMaterial* s_Overrides[OVERRIDE_COUNT] = {};
+    IMaterial* s_Overrides[OVERRIDE_MATERIAL_COUNT] = {};
 
-    // Set by SetDirectionalLight; nothing reads them yet.
+    // Set by SetDirectionalLight; nothing reads them.
     float s_DirectionalLightDir[3] = {0.0f, -1.0f, 0.0f};
     float s_DirectionalLightColor[3] = {1.0f, 1.0f, 1.0f};
     bool s_DirectionalLightEnabled = false;
@@ -49,15 +49,15 @@ namespace
     // The values of SetInstanceValue, keyed by instance id.
     std::map<int, void*> s_InstanceValues;
 
-    // Options of DrawFadingShadows and DrawFixedShadows.
-    bool s_FadingShadowFadeAlpha = true;
-    bool s_FadingShadowScaleQuad = true;
-    bool s_FadingShadowAddExtent = false;
-    bool s_FadingShadowUseBounds = true;
-    bool s_FixedShadowFadeAlpha = false;
-    bool s_FixedShadowScaleQuad = false;
-    bool s_FixedShadowAddExtent = true;
-    bool s_FixedShadowUseBounds = false;
+    struct ShadowStyle
+    {
+        bool FadeAlpha;    // more transparent with the height of the caster
+        bool ScaleQuad;    // size changes with the height
+        bool AddExtent;    // quad is raised by Extents[3] of the caster, 5 cm for the fixed box
+        bool UseBounds;    // size of the model instead of a fixed box
+    };
+    constexpr ShadowStyle FADING_SHADOW = {true, true, false, true};
+    constexpr ShadowStyle FIXED_SHADOW = {false, false, true, false};
 
     const float CAMERA_NEAR_CONST = 1.0f;
     const float CAMERA_FAR_CONST = 200000.0f;
@@ -80,6 +80,7 @@ namespace
     // ICamera::GetViewport: left, top, right, bottom.
     const int VIEWPORT_LEFT = 0;
     const int VIEWPORT_RIGHT = 2;
+    // Written by the fading shadows. The fixed ones have the size of the last fading one.
     float s_ShadowQuadScale = 1.0f;
 
     // Camera wrapper borrows its inner camera and adjusts the projected scale.
@@ -270,17 +271,8 @@ namespace
         {
             Vector const dest = InverseRotateVector(m_CameraTransform.rotation,
                                                     m_CameraTransform.translation);
-            const Matrix& rotation = m_CameraTransform.rotation;
             Transform transposed;
-            transposed.rotation.e[0][0] = rotation.e[0][0];
-            transposed.rotation.e[0][1] = rotation.e[1][0];
-            transposed.rotation.e[0][2] = rotation.e[2][0];
-            transposed.rotation.e[1][0] = rotation.e[0][1];
-            transposed.rotation.e[1][1] = rotation.e[1][1];
-            transposed.rotation.e[1][2] = rotation.e[2][1];
-            transposed.rotation.e[2][0] = rotation.e[0][2];
-            transposed.rotation.e[2][1] = rotation.e[1][2];
-            transposed.rotation.e[2][2] = rotation.e[2][2];
+            transposed.rotation = Transpose(m_CameraTransform.rotation);
             transposed.translation = -dest;
             *outTransform = transposed;
         }
@@ -306,7 +298,7 @@ namespace
 
     void ReleaseOverrides()
     {
-        for (int index = 0; index < OVERRIDE_COUNT; ++index)
+        for (int index = 0; index < OVERRIDE_MATERIAL_COUNT; ++index)
         {
             if (s_Overrides[index] != nullptr)
             {
@@ -318,32 +310,29 @@ namespace
 
     // Creates one override material and removes its name from the library; s_Overrides keeps the
     // reference.
-    void CreateOneOverride(IDAComponent* library, int index)
+    void CreateOneOverride(IMaterialLibrary* library, int index)
     {
         const char* name = OVERRIDE_NAMES[index];
         s_Overrides[index] = nullptr;
-        IMaterialLibrary* materials = static_cast<IMaterialLibrary*>(library);
-        const Genresult found = materials->FindOrCreate(name, name, 0, &s_Overrides[index]);
+        const Genresult found = library->FindOrCreate(name, name, 0, &s_Overrides[index]);
         if (found != GR_OK)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:FLMaterials: couldnt create override material %s",
-                  __FILE__, __LINE__ + index, name);
+                  __FILE__, __LINE__, name);
             return;
         }
 
         NameKey const crcStruct = MakeNameKey(name);
-        materials->RemoveMaterial(0, &crcStruct);
+        library->RemoveMaterial(0, &crcStruct);
     }
 
-    void CreateOverrides(IDAComponent* library)
+    void CreateOverrides(IMaterialLibrary* library)
     {
-        for (int index = 0; index < OVERRIDE_COUNT; ++index)
+        for (int index = 0; index < OVERRIDE_MATERIAL_COUNT; ++index)
             CreateOneOverride(library, index);
 
-        unsigned long reserve[2];
-        reserve[0] = 1;
-        reserve[1] = 0;
-        (static_cast<IMaterialLibrary*>(library))->SetGlobalRecord(MATERIAL_RECORD_HUD_ANIMATION, reserve);
+        unsigned long reserve[2] = {1, 0};
+        library->SetGlobalRecord(MATERIAL_RECORD_HUD_ANIMATION, reserve);
     }
 
     // The appearance component. Of the engine component calls, only Initialize and DestroyInstance do something.
@@ -378,16 +367,15 @@ namespace
         Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) const override;
         Genresult DACOM_API DrawBackdrop(ICamera* camera, InstanceIndex extra) override;
         Genresult DACOM_API DrawStarsphere(ICamera* camera, InstanceIndex extra) override;
-        Genresult DACOM_API DrawFadingShadows(ICamera* camera, void const* instances, void const* instanceCount,
-                                              void* unused) override;
-        Genresult DACOM_API DrawFixedShadows(ICamera* camera, void const* instances, void const* instanceCount,
-                                             void* unused) override;
+        Genresult DACOM_API DrawFadingShadows(ICamera* camera, ShadowInstance const* instances,
+                                              int instanceCount) override;
+        Genresult DACOM_API DrawFixedShadows(ICamera* camera, ShadowInstance const* instances,
+                                             int instanceCount) override;
         Genresult DACOM_API CountVisibleGeometry(ICamera* camera, InstanceIndex instance,
-                                                 void* outCount) override;
+                                                 VisibleGeometryCounts* outCounts) override;
 
-        Genresult DrawShadowLike(bool fadeAlpha, bool scaleQuad,
-                                 bool addExtent, bool useBounds, ICamera* camera,
-                                 void const* shadowInstances, void const* shadowCount);
+        Genresult DrawShadows(const ShadowStyle& style, ICamera* camera, ShadowInstance const* instances,
+                              int instanceCount);
 
     private:
         IEngine* m_Engine;
@@ -438,8 +426,8 @@ namespace
             QueryInterface(IID_IEngine, (void**)(&m_Engine));
         if (engineQi < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IEngine, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IEngine, unable to continue.");
             return GR_GENERIC;
         }
         m_Engine->Release();
@@ -447,8 +435,8 @@ namespace
         m_System = desc->SystemContainer;
         if (m_System == nullptr)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_ISystem, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_ISystem, unable to continue.");
             return GR_GENERIC;
         }
 
@@ -461,32 +449,20 @@ namespace
         if (m_System == nullptr)
             return GR_GENERIC;
 
-        struct MaterialLibraryReference
-        {
-            IDAComponent* Library = nullptr;
-            ~MaterialLibraryReference() noexcept(false)
-            {
-                if (Library != nullptr)
-                {
-                    Library->Release();
-                    Library = nullptr;
-                }
-            }
-        } reference;
-        Genresult result =
-            m_System->QueryInterface(IID_IMaterialLibrary, (void**)(&reference.Library));
+        ComPtr<IMaterialLibrary> library;
+        Genresult result = m_System->QueryInterface(IID_IMaterialLibrary, (void**)library.GetAddressOf());
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue.");
             return GR_GENERIC;
         }
 
         result = m_System->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue.");
             return GR_GENERIC;
         }
         // The appearance holds no references to these interfaces; the system and the engine own
@@ -497,8 +473,8 @@ namespace
             m_System->QueryInterface(IID_IVertexBufferManager, (void**)&m_VertexBuffers);
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue.");
             return GR_GENERIC;
         }
         m_VertexBuffers->Release();
@@ -507,8 +483,8 @@ namespace
             m_System->QueryInterface(IID_ITextureLibraryA, (void**)(&m_TextureLibrary));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_ITextureLibrary, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_ITextureLibrary, unable to continue.");
             return GR_GENERIC;
         }
         m_TextureLibrary->Release();
@@ -516,17 +492,16 @@ namespace
         result = m_Engine->QueryInterface(IID_IRenderer, (void**)&m_Renderer);
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IRenderer, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IRenderer, unable to continue.");
             return GR_GENERIC;
         }
         m_Renderer->Release();
 
         g_FlmEngineOuter = m_Engine;
-        CreateOverrides(reference.Library);
+        CreateOverrides(library.Get());
 
-        CCameraBlob* camera = new (std::nothrow) CCameraBlob();
-        m_Camera = camera;
+        m_Camera = new CCameraBlob();
         return GR_OK;
     }
 
@@ -649,12 +624,6 @@ namespace
         IVertexBufferManager* Manager;
     };
 
-    struct ShadowInstance
-    {
-        InstanceIndex ID;
-        float FloorHeight;
-    };
-
     struct ShadowCorner
     {
         float x;
@@ -672,40 +641,24 @@ namespace
         char* UV;
         int Stride;
         int Written;
-        int MaxVerts;
         unsigned long ColorValue;
         unsigned long ExpanderCount;
         ShadowCorner Saved[SHADOW_QUAD_REPEATED_CORNERS];
 
-        void Reset(char* dest, int vertexLimit, unsigned long fvf);
+        void Reset(char* dest, unsigned long fvf);
         void WriteRaw(const ShadowCorner* corner);
         void Emit(float x, float y, float z, float u, float v);
     };
 
     // Finds the place of each channel in the vertex format of the buffer, which can differ from the
     // requested one.
-    void ShadowVertWriter::Reset(char* dest, int vertexLimit, unsigned long fvf)
+    void ShadowVertWriter::Reset(char* dest, unsigned long fvf)
     {
         Xyz = dest;
-        const unsigned long positionBytes = (fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4 ? 7 * sizeof(float) :
-            ((fvf & D3DFVF_XYZRHW) != 0 ? 4 * sizeof(float) : ((fvf & D3DFVF_XYZ) != 0 ? 3 * sizeof(float) : 0));
-        const unsigned long normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 3 * sizeof(float) : 0;
-        const unsigned long colorBytes = ((fvf & D3DFVF_DIFFUSE) != 0 ? sizeof(D3DCOLOR) : 0) +
-                                         ((fvf & D3DFVF_SPECULAR) != 0 ? sizeof(D3DCOLOR) : 0);
-        unsigned long textureBytes = 0;
-        for (unsigned long index = 0; index < (fvf & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT; ++index)
-        {
-            const unsigned long shift = TEXCOORD_SIZE_FIRST_BIT + index * TEXCOORD_SIZE_BITS;
-            const unsigned long lane = (fvf >> (shift & FVF_SHIFT_COUNT_MASK)) & TEXCOORD_SIZE_MASK;
-            textureBytes += lane == D3DFVF_TEXTUREFORMAT2 ? 2 * sizeof(float)
-                          : (lane == D3DFVF_TEXTUREFORMAT3 ? 3 * sizeof(float)
-                          : (lane == D3DFVF_TEXTUREFORMAT4 ? 4 * sizeof(float) : sizeof(float)));
-        }
-        Color = dest + positionBytes + normalBytes;
-        UV = dest + positionBytes + normalBytes + colorBytes;
-        Stride = (int)(positionBytes + normalBytes + colorBytes + textureBytes);
+        Color = dest + FvfPositionSize(fvf) + FvfNormalSize(fvf);
+        UV = Color + FvfColorSize(fvf);
+        Stride = (int)FvfStride(fvf);
         Written = 0;
-        MaxVerts = vertexLimit;
         ColorValue = COLOR_OPAQUE_WHITE;
         ExpanderCount = 0;
     }
@@ -836,16 +789,13 @@ namespace
 
     // Shadow quads use depth bias with depth writes disabled. A device without bias support fails
     // this pass even for an empty instance list.
-    Genresult CFLAppearance::DrawShadowLike(bool fadeAlpha, bool scaleQuad,
-                                                bool addExtent, bool useBounds,
-                                                ICamera* camera, void const* shadowInstances,
-                                                void const* shadowCount)
+    Genresult CFLAppearance::DrawShadows(const ShadowStyle& style, ICamera* camera,
+                                         ShadowInstance const* instances, int instanceCount)
     {
         unsigned long ability = 0;
         PipelineQueryDeviceAbility(m_Pipeline, Render::DEVICE_ABILITY_DEPTH_BIAS, &ability);
         if (ability == 0)
             return GR_GENERIC;
-        const int instanceCount = (int)((unsigned long)shadowCount);
         if (instanceCount == 0)
             return GR_OK;
 
@@ -877,22 +827,21 @@ namespace
         if (interfaces.Manager->LockVertexMemory(SHADOW_FVF, lockCount, &lockOut) == GR_OK)
         {
             ShadowVertWriter writer;
-            writer.Reset((char*)lockOut.Vertices, (int)lockCount, lockOut.Listing.Fvf);
-            const ShadowInstance* instances = static_cast<const ShadowInstance*>(shadowInstances);
+            writer.Reset((char*)lockOut.Vertices, lockOut.Listing.Fvf);
             for (int index = 0; index < instanceCount; ++index)
             {
                 const ShadowCaster caster =
-                    MeasureShadowCaster(m_Engine, m_Renderer, instances[index].ID, useBounds);
+                    MeasureShadowCaster(m_Engine, m_Renderer, instances[index].ID, style.UseBounds);
                 float floorHeight = instances[index].FloorHeight;
-                if (addExtent)
+                if (style.AddExtent)
                     floorHeight += caster.Extents[3];
                 const double height = std::max<double>(0.0, (double)caster.Position.y - floorHeight);
                 if (height > SHADOW_FADE_RANGE)
                     continue;
                 const double fade = height / SHADOW_FADE_RANGE;
-                if (scaleQuad)
+                if (style.ScaleQuad)
                     s_ShadowQuadScale = (float)((fade * fade) * SHADOW_FADE_QUAD + SHADOW_SCALE_BIAS);
-                const double opacity = ShadowOpacity(fade, fadeAlpha);
+                const double opacity = ShadowOpacity(fade, style.FadeAlpha);
                 if (opacity <= 0.0)
                     continue;
                 const int colorByte = (int)((opacity * opacity) * SHADOW_COLOR_SCALE);
@@ -913,12 +862,12 @@ namespace
         if (m_Renderer == nullptr)
             return GR_OK;
         CCameraBlob* blob = m_Camera;
-        IDAComponent* const override = s_Overrides[5];
-        blob->BindArg(camera, 1, 0);
+        IDAComponent* const override = s_Overrides[OVERRIDE_BACKDROP];
+        blob->BindArg(camera, /*backdropClip*/ true, /*ownTransform*/ false);
         CallSetPerspective(m_Pipeline, blob);
         FillLocalAxes(blob);
         m_Renderer->RenderInstance(blob, extra, 1.0f, 0, nullptr, override);
-        blob->SetBackdropClip(0);
+        blob->SetBackdropClip(false);
         CallSetPerspective(m_Pipeline, blob);
         blob->ClearArg();
         return GR_OK;
@@ -930,9 +879,9 @@ namespace
         if (m_Renderer == nullptr)
             return GR_OK;
         const SavedRenderState ambient(m_Pipeline, D3DRS_AMBIENT, (int)COLOR_OPAQUE_WHITE);
-        IDAComponent* const override = s_Overrides[6];
+        IDAComponent* const override = s_Overrides[OVERRIDE_STARSPHERE];
         CCameraBlob* blob = m_Camera;
-        blob->BindArg(camera, 0, 1);
+        blob->BindArg(camera, /*backdropClip*/ false, /*ownTransform*/ true);
         {
             const Matrix* orientation = camera->GetOrientation();
             Vector translation = {};
@@ -946,37 +895,32 @@ namespace
         return GR_OK;
     }
 
-    // Update the shared quad scale with height and ignore the draw result.
-    Genresult DACOM_API CFLAppearance::DrawFadingShadows(ICamera* camera, void const* instances,
-                                                             void const* instanceCount, void* /*unused*/)
+    // An error of the drawing is not reported.
+    Genresult DACOM_API CFLAppearance::DrawFadingShadows(ICamera* camera, ShadowInstance const* instances,
+                                                         int instanceCount)
     {
-        DrawShadowLike(s_FadingShadowFadeAlpha, s_FadingShadowScaleQuad, s_FadingShadowAddExtent,
-                       s_FadingShadowUseBounds, camera, instances, instanceCount);
+        DrawShadows(FADING_SHADOW, camera, instances, instanceCount);
         return GR_OK;
     }
 
-    // Keep the last quad scale and ignore the draw result.
-    Genresult DACOM_API CFLAppearance::DrawFixedShadows(ICamera* camera, void const* instances,
-                                                            void const* instanceCount, void* /*unused*/)
+    Genresult DACOM_API CFLAppearance::DrawFixedShadows(ICamera* camera, ShadowInstance const* instances,
+                                                        int instanceCount)
     {
-        DrawShadowLike(s_FixedShadowFadeAlpha, s_FixedShadowScaleQuad, s_FixedShadowAddExtent,
-                       s_FixedShadowUseBounds, camera, instances, instanceCount);
+        DrawShadows(FIXED_SHADOW, camera, instances, instanceCount);
         return GR_OK;
     }
 
-    // outCount is a VisibleGeometryCounts; not changed when the override material is missing.
     // Retail: 0x066ff620
-    Genresult DACOM_API CFLAppearance::CountVisibleGeometry(ICamera* camera,
-                                                                InstanceIndex instance,
-                                                                void* outCount)
+    Genresult DACOM_API CFLAppearance::CountVisibleGeometry(ICamera* camera, InstanceIndex instance,
+                                                            VisibleGeometryCounts* outCounts)
     {
         void* visible = nullptr;
-        const Genresult got = GetOverrideMaterial(8, &visible);
+        const Genresult got = GetOverrideMaterial(OVERRIDE_VISIBLE_COUNTER, &visible);
         if (got < 0)
             return GR_OK;
         g_VisibleGeometry = {};
         m_Renderer->RenderInstance(camera, instance, 1.0f, DRAW_KEEP_CURRENT, nullptr, visible);
-        *static_cast<VisibleGeometryCounts*>(outCount) = g_VisibleGeometry;
+        *outCounts = g_VisibleGeometry;
         return GR_OK;
     }
 } // namespace

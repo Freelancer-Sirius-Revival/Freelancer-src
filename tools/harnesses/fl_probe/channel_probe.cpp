@@ -58,8 +58,8 @@ void ProbeChannelPlayback(void (*emit)(const char*)) {
     record("seek", api->SetTime(key, 0.75f));
     record("resume", api->SetTime(key, -2.0f));
     record("reject", api->SetTime(key, -3.0f));
-    record("stop", api->StopGraph(key));
-    record("stop_again", api->StopGraph(key));
+    record("stop", api->Stop(key));
+    record("stop_again", api->Stop(key));
     header.StartTime = -2.0f;
     header.Rate = -1.0f;
     record("reverse", api->Play(key, &header));
