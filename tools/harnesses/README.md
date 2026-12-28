@@ -606,16 +606,19 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `enter_room` | Enters `room` of `base` (the character's) after it has left the room `from`. It can name another base than that of the player, as a changed client can. |
 | `count_offers` | Counts the persons in the room that have an offer for the player. |
 | `accept_foreign_offers` | Accepts the offers of the persons that the player does not see, of all ids up to `last` (200). |
-| `launch` | Leaves the base and launches the ship. From then on the program reports the ship's position to the server. |
+| `launch` | Leaves the base and launches the ship. From then on the program reports the ship's position to the server. `leave_base = false` and `complete = false` leave out the reports of the base exit and of the end of the launch. |
 | `fly_to` | In a straight line to `position` = `x, y, z`, or to `distance` metres (200) before the ship of `player`; `speed` in m/s (80). |
 | `set_target` | The ship of `player`, or `object`: a nickname; without both no target. |
 | `hit` | Reports `count` hits (1) on the ship of `player`, one every `interval` seconds (0.2), as the client of the shooter does. `munition` (`li_gun01_mark01_ammo`): the own ship must have a gun for it, or the server refuses the report. Ends when the ship is destroyed. |
 | `jettison` | Asks the server to drop `count` units (1) of the cargo `item`, a nickname, from the own ship. |
 | `chat` | `text`; `to`: `console`, `universe`, `system`, `local`, `group` or the name of a player (`system`, for a text that starts with `/` `console`). |
 | `group_invite`, `group_accept`, `group_leave` | `player`; `group_accept` without it takes the last invitation, and waits for one. |
-| `trade_request`, `trade_start`, `trade_money`, `trade_item`, `trade_accept`, `trade_cancel`, `trade_stop` | A trade, for players in space (`mp_two_players_space.ini` has the clicks of the client's side). `trade_request`: `player`; `trade_start` accepts the last request, and waits for one; `trade_money`: `amount`; `trade_item`: `count` (1) of the cargo `item`, a nickname; `trade_accept`: `accept` (`true`); `trade_stop`: ends the request of `player` (the own one). |
+| `trade_request`, `trade_start`, `trade_money`, `trade_item`, `trade_accept`, `trade_cancel`, `trade_stop` | A trade, for players in space (`mp_two_players_space.ini` has the clicks of the client's side). `trade_request`: `player`; `trade_start` accepts the last request, and waits for one; `trade_money`: `amount`; `trade_item`: `count` (1) of the cargo `item`, a nickname, with `pick` = `damaged` or `intact` the own item with the least or the most health, which is reported as `health` (its own); `trade_accept`: `accept` (`true`); `trade_stop`: ends the request of `player` (the own one). |
 | `hail` | Hails `target`, a nickname, with the ship of `player` (the own one) in `system` (`Li01`). |
-| `launch_complete` | Reports the end of a launch and of a jump-in for `object`, a nickname in `system` (`Li01`). |
+| `launch_complete` | Reports the end of a launch and of a jump-in in `system` (`Li01`) for `object`, a nickname, for the ship of `player` or for the own ship. |
+| `collide` | Reports a collision of the own ship with `damage` hit points (20). |
+| `camera_scene` | Asks for the invincibility of a camera scene. |
+| `add_item` | Asks the server to put `count` (1) of `item`, a nickname, into the hold, as after a purchase. |
 | `character_menu` | Asks for the list of characters, as the game does in the character menu. `select_character` can follow. |
 | `disconnect` | Closes the connection. |
 | `wait_event` | `event`: an event of the second player, `server.<event>` or `client.<event>` for the log of the server or of the game's client, also with `.<kind>`; `kind`, `player`, `text` with `*` and `?`; `count` (1); `since_step`: count from this step on (`false`). |
@@ -631,11 +634,13 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `player_joined`, `player_left` | `player`. The player list of the server. |
 | `ship_created`, `ship_destroyed` | `kind` `own` or `other`, `player`, `ship`. The ships of players. |
 | `money` | `amount` |
+| `item_added` | `count`, `health`: an item that the server has put on the own ship |
+| `damage` | The server has damaged the own ship. |
 | `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
 | `sound` | `sound`: the id of a sound effect the server plays. |
 | `room_entered` | `room`: the room whose persons the server has sent after `enter_room` |
 | `offers` | From `count_offers`. `value`: the persons with an offer; `lost`: how many fewer than at the count before |
-| `trade` | `kind` `requested`, `started`, `money`, `item`, `item_back`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, the count of the item, or for `ended` the `TradeEndReason` (1: completed) |
+| `trade` | `kind` `requested`, `started`, `money`, `item`, `item_back`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, the count of the item, or for `ended` the `TradeEndReason` (1: completed); `health` of an `item` |
 | `closed` | `kind` `server` (the server ended the connection) or `helper` |
 
 ## Expectations
