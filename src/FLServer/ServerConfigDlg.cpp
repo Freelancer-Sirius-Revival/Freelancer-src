@@ -152,7 +152,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 // Retail: 0x00406b70
 void CServerConfigDlg::OnOK()
 {
-    ServerConfigFile config;
+    ServerConfigFile config = {};
     config.Version = CONFIG_VERSION_PVP;
 
     char maxPlayersText[MAX_PLAYERS_DIGITS + 1];

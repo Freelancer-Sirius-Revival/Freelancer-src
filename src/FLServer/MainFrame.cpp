@@ -441,7 +441,8 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
         {
             seconds = UINT_MAX;
         }
-        m_ThroughputBits = ((m_TotalBytes - m_PrevTotalBytes) * 8) / seconds;
+        // The total falls when a client leaves.
+        m_ThroughputBits = m_TotalBytes < m_PrevTotalBytes ? 0 : ((m_TotalBytes - m_PrevTotalBytes) * 8) / seconds;
         std::copy_n(s_ClientStats, CLIENT_STATS_CAPACITY, s_PrevClientStats);
     }
     Default();
