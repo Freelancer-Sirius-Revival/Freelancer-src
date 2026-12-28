@@ -16,13 +16,8 @@ and [server checks](security.md) have their own pages.
 ## Features beyond the original
 
 The decomp adds only features that existed for Freelancer before the decomp: the fixes and options
-of [Freelancer: HD Edition](hd_edition.md) and its single player console. The console is a
-[plugin](plugins.md) and on by default, as in HD Edition.
-
-Changes to `src` for this plugin are limited to the plugin interface, its hooks and the settings
-that a plugin reads. Each such change is marked `Decomp-only` in a source comment and described in
-the documentation.
+of [Freelancer: HD Edition](hd_edition.md).
 
 No features beyond this parity are planned. New server extensions belong in a framework that is
 better integrated into the open-source game, and
-new features of the game are better made in `src` than as plugins.
+new features of the game are better made in `src`.

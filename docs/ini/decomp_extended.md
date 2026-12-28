@@ -28,7 +28,7 @@ The *Read by* column says which program uses the setting: *client* is the game, 
 
 *Multiplayer advantage* in a description names what the setting can give a player over others. The server does not check these settings.
 
-`tools/decomp_extended/generate.py` builds this reference, the template and `src/Game/Common/Core/DecompExtendedNames.inc` from the [key declarations](../../src/include/Common/DecompExtended.h).
+This reference, the template and `src/Game/Common/Core/DecompExtendedNames.inc` follow the [key declarations](../../src/include/Common/DecompExtended.h).
 
 ## Sections
 

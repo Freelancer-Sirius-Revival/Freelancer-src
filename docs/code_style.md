@@ -331,9 +331,9 @@ modders want to change becomes a key of `decomp_extended.ini`.
   in the file (`Squared`).
 - The description is the text of the reference page. It says in plain sentences what the value does
   and what a player notices, and for a fix also what the original does.
-- After a change to a key, run `python tools/decomp_extended/generate.py`. It writes the reference
-  page, the template `bin/decomp_extended.ini` and the list of names for the loader. `--check` only
-  tests whether they are up to date.
+- After a change to a key, update the reference page `docs/ini/decomp_extended.md`, the template
+  `bin/decomp_extended.ini` and the list of names for the loader,
+  `src/Game/Common/Core/DecompExtendedNames.inc`.
 - The engine DLLs do not link Common.dll, which reads the file. Their keys are in
   `src/Freelancer/Client/Core/EngineSettings.cpp`, which passes each value to a setter that the DLL
   exports (`src/include/Decomp/EngineSettings.h`).

@@ -29,8 +29,8 @@ BIN_DIR = BUILD_DIR / "bin"
 CALLED_DIR = BUILD_DIR / "bin_called"
 HITS_DIR = BUILD_DIR / "hits"
 RESULT_PATH = BUILD_DIR / "coverage.json"
-# Source folders whose functions count, and the parts of them that are other projects' code.
-SOURCE_FOLDERS = ("src/", "plugins/console/")
+# The source folder whose functions count, and the parts of it that are other projects' code.
+SOURCE_FOLDERS = ("src/",)
 FOREIGN_FOLDERS = ("src/thirdparty/", "/lua32/", "src/include/ivp/")
 BYTES_PER_MARK = 16
 # The mark is at the return address of the call at the start of the function.

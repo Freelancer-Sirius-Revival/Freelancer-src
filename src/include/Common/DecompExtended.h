@@ -6,8 +6,8 @@
 // with an unknown name is logged once and not used. The file is read from the data folder and from
 // the folder of the EXE (LoadAtStart).
 //
-// tools/decomp_extended/generate.py makes docs/ini/decomp_extended.md, the template
-// bin/decomp_extended.ini and Core/DecompExtendedNames.inc from the tables.
+// docs/ini/decomp_extended.md, the template bin/decomp_extended.ini and
+// Core/DecompExtendedNames.inc describe the same keys and are kept in step with the tables.
 
 #pragma once
 

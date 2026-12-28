@@ -218,7 +218,7 @@ Add only the lines, not the section names. The DLL is the seventh one there, so 
 
 ## Check in the game
 
-Load a game in New York and fly to the station in sector 3D. In single player, the chat line `jump mod_base01` moves the ship there. The console, a [plugin](../plugins.md) of the decomp, runs it.
+Load a game in New York and fly to the station in sector 3D.
 
 :::media media/adding-a-base/station.jpg
 caption: Merrow Station with Planet Manhattan behind it.

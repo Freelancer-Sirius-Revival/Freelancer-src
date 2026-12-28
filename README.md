@@ -7,7 +7,7 @@ and needs the game data of an existing installation.
 The [documentation](docs/README.md) covers configuration, modding and development.
 
 To play without building the programs, download the archive of the
-[latest release](https://github.com/chaosgrid/Freelancer-Decomp/releases) and follow its `README.txt`.
+[latest release](https://github.com/chaosgrid/Freelancer-Decomp/releases).
 The sections below describe the build from source.
 
 ## Repository layout
@@ -15,9 +15,8 @@ The sections below describe the build from source.
 ```
 src\          the Visual Studio solution (Freelancer.sln) and all source code
 bin\          configuration files; the Release build writes the programs into it
-plugins\      plugins of the game: the single player console
 docs\         documentation
-tools\        the settings file generator, the tests and the release script
+tools\        the tests
 EBUEula.dll   the license dialog of the original game
 EULA.RTF      the license text the dialog shows
 ```
@@ -98,9 +97,7 @@ other default settings are those of Freelancer: HD Edition. The differences are 
   [optional fixes](docs/deviations.md#optional-fixes) under `[Fixes]`. Some original bugs are
   [kept for compatibility](docs/retail_bugs_kept.md).
 - **Features of [Freelancer: HD Edition](docs/hd_edition.md)**, rebuilt in C++ without the
-  mod's artwork or game data ([credits](CREDITS.md)). Its single player console is a
-  [plugin](docs/plugins.md) of the decomp and on by default
-  ([`[Plugins]`](docs/ini/decomp_extended.md#plugins)).
+  mod's artwork or game data ([credits](CREDITS.md)).
 - **Server checks.** FLServer validates network packets and player reports and limits
   pending logins ([server security](docs/security.md)).
 

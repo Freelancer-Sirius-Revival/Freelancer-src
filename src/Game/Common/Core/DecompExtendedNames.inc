@@ -1,5 +1,4 @@
-// The section and key of every decomp_extended.ini key the modules declare. Written by
-// tools/decomp_extended/generate.py from the key tables; do not edit.
+// The section and key of every decomp_extended.ini key the modules declare.
 {"Accounts", "character_name_index"},
 {"Accounts", "max_characters"},
 {"AI", "max_circumvent_radius"},

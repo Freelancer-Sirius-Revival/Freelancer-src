@@ -63,7 +63,6 @@ In the table, "import" means the PE import table, so Windows loads the DLL befor
 | `ServerResources.dll` | - | `LoadLibrary` | The server window's menus, dialogs and strings |
 | `DecompResources.dll` | `LoadLibraryEx` as data file | `LoadLibraryEx` as data file | The decomp's own texts. Without the file the built-in English texts are used. |
 | `gundll.dll` | `LoadLibrary` | `LoadLibrary` | The list server connection |
-| `console_client.dll`, `console_server.dll` | `decomp_extended.ini` `[Plugins] game` | - | The single player console, a [plugin](../plugins.md) |
 
 `freelancer.exe`, `Common.dll`, `Server.dll` and `Content.dll` also import `x86math.dll`. `Server.dll` does not import the transport DLLs or `Content.dll`: it loads `rpclocal.dll`, `RemoteClient.dll` and `Content.dll` by names it gets at runtime. `freelancer.exe` has no import for `Server.dll`. `remoteserver.dll` imports the client object exported by `freelancer.exe`. `Content.dll` and `RemoteClient.dll` import `Server.dll`. [dll_inventory.md](../dll_inventory.md) lists the source folder of each module.
 

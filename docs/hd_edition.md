@@ -88,7 +88,6 @@ Planet Manhattan and Newark Station from 13 km, with the distances of Freelancer
 | Hail | RADIO key hails the target | Always active |
 | Dynamic Target Screen | Top-down target view | `[TargetPanel] switch_to_target_toggles_top_down` |
 | Console | Recall of sent chat lines | `[Chat] input_history_keys` |
-| Console | Console commands in single player | `[Plugins] game`, by default `console` |
 | FLHook crash_catcher | View distance and lifetime of NPCs in multiplayer (server) | `[Visibility] npc_view_distance`, `[NpcLife] persist_distance_mp` |
 
 In multiplayer, only the values in the `decomp_extended.ini` of the server count for the keys marked "(server)". In single player, the game reads them.

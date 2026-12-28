@@ -820,8 +820,7 @@ namespace DecompExtended
             if (!IsKnownKey(key.Section, key.Name))
             {
                 Report(
-                    "decomp_extended : *** ERROR: [%s] %s is missing from DecompExtendedNames.inc "
-                    "(tools/decomp_extended/generate.py writes it)\n",
+                    "decomp_extended : *** ERROR: [%s] %s is missing from DecompExtendedNames.inc\n",
                     key.Section, key.Name);
             }
 

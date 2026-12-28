@@ -192,7 +192,7 @@ alt: Two nav maps. The left one shows a sun in the centre, Planet Arlen, the New
 recipe: tools/harnesses/fl_probe/scenarios/modding_system.ini
 :::
 
-In single player, the chat line `system mod_sys01` moves the ship to the new system, and `jump mod_sys01_planet` moves it to an object. The console, a [plugin](../plugins.md) of the decomp, runs these commands. Search the log `%LOCALAPPDATA%\Freelancer\FLSpew.txt` for `ERROR` and `WARNING` after a visit, because the game reads most of the system file on arrival.
+Fly to the new system through the gate. Search the log `%LOCALAPPDATA%\Freelancer\FLSpew.txt` for `ERROR` and `WARNING` after a visit, because the game reads most of the system file on arrival.
 
 ## Mistakes
 

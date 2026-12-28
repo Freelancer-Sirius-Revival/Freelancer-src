@@ -79,7 +79,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
 | `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `rm_critical_loot`, `rm_won_mission`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_save_leader`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
-| `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
+| `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter` | the `decomp_extended.ini` loader |
 | `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `regress_scroll_arrow`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count`; without `space_light_count_4` and `options_timing` (`in_full = false`) | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
@@ -782,7 +782,6 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `player_weapons.ini` | The keys for the tractor beam, mines, countermeasures, missiles, torpedoes, cruise disruptors, nanobots and shield batteries. |
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
-| `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
 | `hud_damage_arrows.ini` | A hit from the right and 30 degrees above lights the damage arrow on the right (CB-348). |
 | `ui_waypoint_next_system.ini` | After a reached waypoint nothing is marked when the next one is in another system (CB-350). |
 | `ui_waypoint_reached.ini` | A reached waypoint is removed with those before it (CB-347). |
@@ -859,7 +858,7 @@ Many guide scenarios end with a `pair` step that reads the picture of an earlier
 
 ## Function coverage (`coverage`)
 
-`coverage` shows which functions of `src` and `plugins/console` run in the scenarios. It compiles the solution with the compiler option `/Gh`: every function first calls `_penter` (`coverage/coverage_hook.cpp`), which marks it in a file. `bin/` does not change; everything the tool writes is in `coverage/build/`.
+`coverage` shows which functions of `src` run in the scenarios. It compiles the solution with the compiler option `/Gh`: every function first calls `_penter` (`coverage/coverage_hook.cpp`), which marks it in a file. `bin/` does not change; everything the tool writes is in `coverage/build/`.
 
 ```powershell
 # The coverage build in coverage/build/bin (about 8 minutes); --jobs <n> projects at a time
