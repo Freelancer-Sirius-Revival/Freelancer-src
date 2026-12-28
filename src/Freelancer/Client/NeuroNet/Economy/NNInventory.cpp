@@ -2283,7 +2283,8 @@ void CNNInventory::SetItemMesh(unsigned row, CGoodInfo const* good, bool selecte
 }
 
 // item.EmptyIDs replaces the number.
-void CNNInventory::SetItemQuantity(unsigned row, ItemRow const& item, CGoodInfo const* good, bool selected)
+void CNNInventory::SetItemQuantity(unsigned row, ItemRow const& item, CGoodInfo const* good,
+                                   bool selected)
 {
     CWinControl* const quantityText = m_Rows[row].Quantity;
     if (quantityText == nullptr)

@@ -720,7 +720,8 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
 }
 
 // widthExt is the width of the label in screen units.
-void CNNNavMap::ZoomedLabelPosition(NavMapItem const& item, double widthExt, float* outX, float* outY) const
+void CNNNavMap::ZoomedLabelPosition(NavMapItem const& item, double widthExt, float* outX,
+                                    float* outY) const
 {
     // A label is drawn at whole pixels, so the order and the rounding of these steps decide
     // where it appears.
@@ -755,7 +756,8 @@ void CNNNavMap::ZoomedLabelPosition(NavMapItem const& item, double widthExt, flo
     *outY = -(frameYF * NAV_MAP_LABEL_FRAME_Y);
 }
 
-void CNNNavMap::FlatLabelPosition(NavMapItem const& item, double widthExt, float* outX, float* outY) const
+void CNNNavMap::FlatLabelPosition(NavMapItem const& item, double widthExt, float* outX,
+                                  float* outY) const
 {
     float const x0 = item.Position.x / m_MapExtentX * NAV_MAP_LABEL_FRAME_X;
     *outX = (float)(x0 - widthExt * 0.5);
@@ -807,7 +809,6 @@ void CNNNavMap::DrawItemLabel(IFont const* font, NavMapItem* item)
             MarkCrowdedLabels(x, y, width, height);
         return;
     }
-
 
     // The zoomed view takes x from a point in front of the label and y from one behind it.
     FontStringDrawOrigin origin;
