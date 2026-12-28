@@ -16,8 +16,8 @@ const unsigned long JOINT_TYPE_NONE = 0xFFFFFFFF;
 // An animation channel bound to a joint, an object or the root of an instance tree.
 struct CTypedChannel
 {
-    explicit CTypedChannel(IChannelOwner* newOwner);
-    explicit CTypedChannel(struct CChannelArchetypeObject* newArchetype);
+    // One of the two is null.
+    CTypedChannel(IChannelOwner* owner, CChannelArchetypeObject* archetype);
 
     virtual void Interpolate(float* out, const float* left, const float* right, double alpha);
     virtual void BindHeader(const ChannelPlayHeader* header);
@@ -33,14 +33,14 @@ struct CTypedChannel
     virtual float* GetSampled();
     virtual void GetSampledPosition(Vector* outPos, Vector* outSampledPos);
     virtual void Step(Vector* out, float dt);
-    virtual ~CTypedChannel();
+    virtual ~CTypedChannel() = default;
 
     IChannelOwner* Owner;                      // borrowed; drives a channel without an archetype
     ChannelBinding BindOut;
-    long MixerRoot;                            // key of the mixer the channel joins
+    long MixerRoot = 0;                        // key of the mixer the channel joins
     float Time;
     unsigned long LoopFlags;                   // LOOP_FLAG_* bits of ChannelPlayHeader
-    struct CChannelArchetypeObject* Archetype; // with a reference
+    Microsoft::WRL::ComPtr<CChannelArchetypeObject> Archetype;
     float Rate;                                // negative for reverse playback
     float Scale;
     float TranslationScale;                    // additional scale for translations
@@ -88,8 +88,7 @@ CTypedChannel* const INVALID_TYPED_CHANNEL = reinterpret_cast<CTypedChannel*>((p
 
 struct CScalarTypedChannel : CTypedChannel
 {
-    explicit CScalarTypedChannel(IChannelOwner* newOwner);
-    explicit CScalarTypedChannel(struct CChannelArchetypeObject* newArchetype);
+    using CTypedChannel::CTypedChannel;
 
     void Apply(const float* left, const float* right, double alpha) override;
     void InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
@@ -106,8 +105,7 @@ private:
 
 struct CVectorTypedChannel : CTypedChannel
 {
-    explicit CVectorTypedChannel(IChannelOwner* newOwner);
-    explicit CVectorTypedChannel(struct CChannelArchetypeObject* newArchetype);
+    using CTypedChannel::CTypedChannel;
 
     void Apply(const float* left, const float* right, double alpha) override;
     void InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
@@ -121,8 +119,7 @@ private:
 
 struct CQuatTypedChannel : CTypedChannel
 {
-    explicit CQuatTypedChannel(IChannelOwner* newOwner);
-    explicit CQuatTypedChannel(struct CChannelArchetypeObject* newArchetype);
+    using CTypedChannel::CTypedChannel;
 
     void Apply(const float* left, const float* right, double alpha) override;
     void InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
@@ -136,8 +133,7 @@ private:
 
 struct CPosQuatTypedChannel : CTypedChannel
 {
-    explicit CPosQuatTypedChannel(IChannelOwner* newOwner);
-    explicit CPosQuatTypedChannel(struct CChannelArchetypeObject* newArchetype);
+    using CTypedChannel::CTypedChannel;
 
     void Interpolate(float* out, const float* left, const float* right, double alpha) override;
     void BindHeader(const ChannelPlayHeader* header) override;

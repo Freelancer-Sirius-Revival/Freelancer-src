@@ -5,15 +5,14 @@
 
 #include "X86Math/X86Math.h"
 #include "EngBaseInternal.h"
-#include "Decomp/TextOrEmpty.h"
 #include "Decomp/TextBuffer.h"
 #include "ReadFile/UtfNode.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstddef>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <new>
@@ -49,25 +48,12 @@ namespace
         return INVALID_INSTANCE;
     }
 
-    // The CRC of the text in the file. *out receives the text, which the caller frees; without the
-    // file it stays as it is and gives the CRC.
+    // Reads the text of a file and returns its CRC, 0 when there is no text.
     // Retail: 0x06611290
-    unsigned long ReadUTFNameCRC(IFileSystem* fileSystem, const char* name, char** out)
+    unsigned long ReadUTFNameCRC(IFileSystem* fileSystem, const char* name, std::string* out)
     {
-        IFileSystem* fs = fileSystem;
-        FileSystemDesc desc;
-        desc.Init(name, NAME_FILE_SYSTEM);
-        const int handle = fs->OpenByDesc(&desc);
-        if (handle != (int)NO_FILE_HANDLE)
-        {
-            const unsigned long size = fs->GetSize((unsigned long)handle, 0);
-            *out = (char*)(std::malloc(size + 1));
-            unsigned long bytesRead = 0;
-            fs->Read((unsigned long)handle, *out, size, &bytesRead, 0);
-            (*out)[bytesRead] = '\0';
-            fs->CloseFile((unsigned long)handle);
-        }
-        return DACOM_CRC::GetCRC32(*out);
+        ReadUtfString(fileSystem, name, out);
+        return DACOM_CRC::GetCRC32(out->c_str());
     }
 } // namespace
 
@@ -77,34 +63,18 @@ void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
 {
     if (fileSystem->OpenNode(NAME_CHANNEL) == 0)
         return;
-    if (Channel != nullptr)
-    {
-        Channel->Release();
-        Channel = nullptr;
-    }
+    Channel.Reset();
     ComponentDesc desc;
     desc.Size = sizeof(desc);
     desc.InterfaceName = NAME_CHANNEL_ARCHETYPE;
     ICOManager* dacom = DACOM_Acquire();
-    if (dacom->CreateInstance(&desc, (void**)(&Channel)) == GR_OK &&
+    if (dacom->CreateInstance(&desc, (void**)Channel.GetAddressOf()) == GR_OK &&
         Channel->Load(fileSystem) != GR_OK)
     {
         // A track with incomplete frame data cannot be played.
-        Channel->Release();
-        Channel = nullptr;
+        Channel.Reset();
     }
     fileSystem->OpenNode(NAME_PARENT_DOT);
-}
-
-// Retail: 0x066113c0
-AnimNameEntry::~AnimNameEntry()
-{
-    std::free(Name);
-    std::vector<AnimTrack>().swap(Tracks);
-    if (LongestChannel != nullptr)
-    {
-        LongestChannel->Release();
-    }
 }
 
 // Constants local to this file.
@@ -133,8 +103,7 @@ void AnimNameEntry::ReadRootHeight(IFileSystem* fileSystem, int findHandle, cons
 // the longest if it is longer than *bestDuration.
 void AnimNameEntry::LoadMapTrack(IFileSystem* mapFs, const char* mapName, float* bestDuration)
 {
-    Tracks.resize(Tracks.size() + 1, AnimTrack());
-    AnimTrack* track = &Tracks.back();
+    AnimTrack* track = &Tracks.emplace_back();
     if (std::strncmp(mapName, NAME_JOINT_MAP, JOINT_MAP_LENGTH) == 0)
     {
         track->ParentCRC = ReadUTFNameCRC(mapFs, NAME_PARENT_NAME, &track->ParentName);
@@ -152,12 +121,7 @@ void AnimNameEntry::LoadMapTrack(IFileSystem* mapFs, const char* mapName, float*
     track->Channel->GetDuration(&duration);
     if (*bestDuration < duration)
     {
-        if (LongestChannel != nullptr)
-        {
-            LongestChannel->Release();
-        }
         LongestChannel = track->Channel;
-        LongestChannel->AddRef();
         *bestDuration = duration;
     }
 }
@@ -166,7 +130,7 @@ void AnimNameEntry::LoadMapTrack(IFileSystem* mapFs, const char* mapName, float*
 // Retail: 0x06611440
 void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSystem)
 {
-    this->Name = _strdup(scriptName);
+    Name = scriptName;
     WIN32_FIND_DATAA findData;
     const int findHandle = fileSystem->FindFirst(NAME_STAR,
                                       &findData);
@@ -231,7 +195,7 @@ namespace
     void ReportNoBoundChannel(const AnimPlayback* playback)
     {
         static std::set<std::string> s_Reported;
-        const char* const name = TextOrEmpty(playback->Name->Name);
+        const char* const name = playback->Name->Name.c_str();
         if (!s_Reported.insert(name).second)
             return;
         char message[0x200];
@@ -299,40 +263,28 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
 void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 {
     Name = entry;
-    this->Typed.resize(entry->Tracks.size(), nullptr);
-    std::vector<CTypedChannel*>::iterator slot = this->Typed.begin();
-    std::vector<AnimTrack>::iterator cursor = entry->Tracks.begin();
-    while (cursor != entry->Tracks.end())
+    for (const AnimTrack& track : entry->Tracks)
     {
         CTypedChannel* typed = nullptr;
-        if (cursor->Channel != nullptr)
+        if (track.Channel != nullptr)
         {
             unsigned long type = 0;
-            cursor->Channel->GetFlags(&type);
-            typed = NewTypedChannelWithArchetype(type, cursor->Channel);
+            track.Channel->GetFlags(&type);
+            typed = NewTypedChannel(type, nullptr, track.Channel.Get());
         }
         if (typed != nullptr)
             typed->StopPlaying();
-        *slot = typed;
-        ++slot;
-        ++cursor;
+        Typed.push_back(typed);
     }
 }
 
 // Retail: 0x06612250
 bool AnimPlayback::IsFinished(IChannel* filter)
 {
-    std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
-    while (cursor != this->Typed.end())
+    for (CTypedChannel const* typed : Typed)
     {
-        CTypedChannel const* typed = *cursor;
-        const unsigned long type = typed->GetType();
-        if (type != TYPED_TYPE_BASE)
-        {
-            if (filter->InMixer((unsigned long)((size_t)typed)) != 0)
-                return false;
-        }
-        ++cursor;
+        if (typed->GetType() != TYPED_TYPE_BASE && filter->InMixer((unsigned long)((size_t)typed)))
+            return false;
     }
     return true;
 }
@@ -340,31 +292,20 @@ bool AnimPlayback::IsFinished(IChannel* filter)
 // Retail: 0x066122a0
 bool AnimPlayback::HasChannel(void const* object)
 {
-    std::vector<CTypedChannel*>::iterator cursor = Typed.begin();
-    while (cursor != Typed.end())
-    {
-        if (*cursor == object)
-            return true;
-        ++cursor;
-    }
-    return false;
+    return std::find(Typed.begin(), Typed.end(), object) != Typed.end();
 }
 
 // Reads the first vector or position-quaternion channel in track order.
 // Retail: 0x066122d0
 bool AnimPlayback::GetSampledPosition(Vector* outPos, Vector* outSampledPos)
 {
-    std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
-    while (cursor != this->Typed.end())
+    for (CTypedChannel* typed : Typed)
     {
-        CTypedChannel* typed = *cursor;
-        const unsigned long type = typed->GetType();
-        if ((type & TYPED_TYPE_VECTOR) != 0)
+        if ((typed->GetType() & TYPED_TYPE_VECTOR) != 0)
         {
             typed->GetSampledPosition(outPos, outSampledPos);
             return true;
         }
-        ++cursor;
     }
     return false;
 }
@@ -397,8 +338,7 @@ namespace
         out->SinkContext = sinkContext;
         if (track->ChildCRC != 0)
         {
-            const char* childName = TextOrEmpty(track->ChildName);
-            EngineInstance const* inst = AnimEngineFindInstanceByName(root, childName);
+            EngineInstance const* inst = AnimEngineFindInstanceByName(root, track->ChildName.c_str());
             if (inst == INVALID_INSTANCE)
                 return false;
             const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
@@ -418,8 +358,7 @@ namespace
         }
         if (track->ParentCRC != 0)
         {
-            const char* parentName = TextOrEmpty(track->ParentName);
-            EngineInstance const* inst = AnimEngineFindInstanceByName(root, parentName);
+            EngineInstance const* inst = AnimEngineFindInstanceByName(root, track->ParentName.c_str());
             if (inst == INVALID_INSTANCE)
                 inst = root;
             const bool mapped = FindAnimHandle((unsigned long)((size_t)inst));
@@ -445,8 +384,6 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     this->Root = root;
     LongestTyped = nullptr;
     float bestDuration = NO_ANIMATION_TIME;
-    if (this->Typed.empty())
-        return;
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
     // Advances with every channel, also with the removed ones.
     AnimTrack const* track = Name->Tracks.data();
@@ -454,22 +391,15 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     {
         ChannelBinding bind;
         bool already;
-        bool bound = BindTrackTarget(&bind, root, track, sink, sinkContext, &already);
-        if (bound)
-        {
-            CTypedChannel* typed = *cursor;
-            if (typed != nullptr)
-                bound = typed->BindMap(&bind, ToIndex(root));
-            else
-                bound = false;
-        }
-        if (bound)
+        CTypedChannel* typed = *cursor;
+        if (BindTrackTarget(&bind, root, track, sink, sinkContext, &already) && typed != nullptr &&
+            typed->BindMap(&bind, ToIndex(root)))
         {
             float duration = 0.0f;
             track->Channel->GetDuration(&duration);
             if (bestDuration < duration)
             {
-                LongestTyped = *cursor;
+                LongestTyped = typed;
                 bestDuration = duration;
             }
             ++cursor;
@@ -480,27 +410,20 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
             {
                 if (track->ChildCRC != 0)
                 {
-                    const char* parent = TextOrEmpty(track->ParentName);
-                    const char* child = TextOrEmpty(track->ChildName);
                     char message[0x2000];
                     FormatToBuffer(message, "%s failed to map JOINT (parent: %s, child: %s) channel",
-                                   Name->Name, parent, child);
+                                   Name->Name.c_str(), track->ParentName.c_str(), track->ChildName.c_str());
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
                 else if (track->ParentCRC != 0)
                 {
-                    const char* parent = TextOrEmpty(track->ParentName);
                     char message[0x2000];
                     FormatToBuffer(message, "%s failed to map OBJECT (%s) channel",
-                                   Name->Name, parent);
+                                   Name->Name.c_str(), track->ParentName.c_str());
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
                 }
             }
-            CTypedChannel* typed = *cursor;
-            if (typed != nullptr)
-            {
-                delete typed;
-            }
+            delete typed;
             cursor = this->Typed.erase(cursor);
         }
         ++track;
@@ -514,12 +437,10 @@ namespace
     unsigned long PlaybackBindAll(AnimPlayback const* playback, const ChannelPlayHeader* header,
                                   unsigned long result)
     {
-        unsigned long index = 0;
-        while (index < playback->Typed.size())
+        for (CTypedChannel* typed : playback->Typed)
         {
-            if (playback->Typed[index]->TryBindIfTimeValid(header) == 0)
+            if (typed->TryBindIfTimeValid(header) == 0)
                 result = ANIM_FAILED;
-            index += 1;
         }
         return result;
     }
@@ -529,10 +450,8 @@ namespace
     {
         unsigned long result = 0;
         float first = NO_ANIMATION_TIME;
-        unsigned long index = 0;
-        while (index < playback->Typed.size())
+        for (CTypedChannel const* typed : playback->Typed)
         {
-            CTypedChannel const* typed = playback->Typed[index];
             if (first < 0.0f)
                 typed->Archetype->GetDuration(&first);
             else
@@ -542,7 +461,6 @@ namespace
                 if (first != duration)
                     result = 1;
             }
-            index += 1;
         }
         return result;
     }
@@ -594,50 +512,31 @@ unsigned long AnimPlayback::Resume()
 // Retail: 0x066128f0
 void AnimPlayback::Stop()
 {
-    unsigned long index = 0;
-    while (index < this->Typed.size())
+    for (CTypedChannel* typed : Typed)
     {
-        CTypedChannel* typed = this->Typed[index];
         typed->StopPlaying();
         typed->ApplyFromArchetype();
-        index += 1;
     }
 }
 
 // Retail: 0x06612920
 void AnimPlayback::Apply()
 {
-    unsigned long index = 0;
-    while (index < Typed.size())
-    {
-        Typed[index]->ApplyFromArchetype();
-        index += 1;
-    }
+    for (CTypedChannel* typed : Typed)
+        typed->ApplyFromArchetype();
 }
 
 // Joint and object channels match by instance, root channels by sink.
 // Retail: 0x06612940
 CTypedChannel* AnimPlayback::FindTypedByBinding(const ChannelBinding* binding)
 {
-    unsigned long index = 0;
-    while (index < this->Typed.size())
+    for (CTypedChannel* typed : Typed)
     {
-        CTypedChannel* typed = this->Typed[index];
         const ChannelBinding* desc = typed->BindDesc();
-        if (desc->Kind == binding->Kind)
-        {
-            if (desc->Kind == BIND_KIND_JOINT || desc->Kind == BIND_KIND_OBJECT)
-            {
-                if (desc->Instance == binding->Instance)
-                    return typed;
-            }
-            else if (desc->Kind == BIND_KIND_ROOT)
-            {
-                if (desc->Sink == binding->Sink)
-                    return typed;
-            }
-        }
-        index += 1;
+        if (desc->Kind != binding->Kind)
+            continue;
+        if (desc->Kind == BIND_KIND_ROOT ? desc->Sink == binding->Sink : desc->Instance == binding->Instance)
+            return typed;
     }
     return INVALID_TYPED_CHANNEL;
 }
@@ -645,13 +544,8 @@ CTypedChannel* AnimPlayback::FindTypedByBinding(const ChannelBinding* binding)
 // Retail: 0x066129c0
 void AnimPlayback::SetTime(float time)
 {
-    unsigned long index = 0;
-    while (index < this->Typed.size())
-    {
-        CTypedChannel* typed = this->Typed[index];
+    for (CTypedChannel* typed : Typed)
         typed->SetTime(time);
-        index += 1;
-    }
 }
 
 // The current time of the longest channel, or -1 without one. Not a duration.
@@ -688,63 +582,26 @@ void ClearAnimHandles()
 // Retail: 0x06612a00
 void AnimPlayback::FreeChannels()
 {
-    std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
-    while (cursor != this->Typed.end())
-    {
-        CTypedChannel* typed = *cursor;
-        if (typed != nullptr)
-        {
-            delete typed;
-        }
-        ++cursor;
-    }
-    this->Typed.clear();
+    for (CTypedChannel* typed : Typed)
+        delete typed;
+    Typed.clear();
     LongestTyped = nullptr;
 }
 
 // Retail: 0x06612d20
 unsigned long DACOM_API CAnimScript::AddRef()
 {
-    RefCount += 1;
-    return RefCount;
+    m_RefCount += 1;
+    return m_RefCount;
 }
 
 // Retail: 0x06612d30
 unsigned long DACOM_API CAnimScript::Release()
 {
-    RefCount -= 1;
-    const unsigned long left = RefCount;
+    m_RefCount -= 1;
+    const unsigned long left = m_RefCount;
     if (left != 0)
         return left;
     delete this;
     return 0;
-}
-
-// Retail: 0x066131d0
-AnimTrack::~AnimTrack()
-{
-    if (ParentName != nullptr)
-        std::free(ParentName);
-    if (ChildName != nullptr)
-        std::free(ChildName);
-    if (Channel != nullptr)
-    {
-        Channel->Release();
-    }
-}
-
-// Retail: 0x06613210
-AnimTrack::AnimTrack(const AnimTrack& other)
-    : Channel(other.Channel)
-    , ParentCRC(other.ParentCRC)
-    , ChildCRC(other.ChildCRC)
-    , ParentName(nullptr)
-    , ChildName(nullptr)
-{
-    if (Channel != nullptr)
-        Channel->AddRef();
-    if (other.ParentName != nullptr)
-        ParentName = _strdup(other.ParentName);
-    if (other.ChildName != nullptr)
-        ChildName = _strdup(other.ChildName);
 }

@@ -1,8 +1,7 @@
 // The typed animation channels: scalar, vector, quaternion and position+quaternion channels with
 // their play-header binding, interpolation, ticking, sampling and overlay handling.
 //
-// The mixer and the engine create channels through NewTypedChannelWithOwner and
-// NewTypedChannelWithArchetype.
+// CAnimationObject and the playbacks create channels through NewTypedChannel.
 //
 // Retail: EngBase.dll, the typed channel classes.
 
@@ -395,11 +394,11 @@ unsigned long CTypedChannel::Collect(float t0, float t1, ChannelKeyBatch& batch)
         const float span = forward ? (float)((double)duration - t0) : -t0;
         const float end = wrap ? (float)((double)span + t0) : t1;
         if (includeStart)
-            AppendEventKeys(Archetype, batch, t0, t0);
+            AppendEventKeys(Archetype.Get(), batch, t0, t0);
         if (t0 != end)
         {
-            AppendEventKeys(Archetype, batch, t0, end);
-            AppendEventKeys(Archetype, batch, end, end);
+            AppendEventKeys(Archetype.Get(), batch, t0, end);
+            AppendEventKeys(Archetype.Get(), batch, end, end);
         }
         if (!wrap)
         {
@@ -890,17 +889,7 @@ void CPosQuatTypedChannel::SetOrientation(const Matrix* orient)
     const Vector& pos = sample.Pos;
     const InstanceIndex instance = BindOut.Instance;
     const Matrix* instanceOrient = g_AnimEngine->GetInstanceOrientation(instance);
-    Matrix transposed;
-    transposed.e[0][0] = instanceOrient->e[0][0];
-    transposed.e[0][1] = instanceOrient->e[1][0];
-    transposed.e[0][2] = instanceOrient->e[2][0];
-    transposed.e[1][0] = instanceOrient->e[0][1];
-    transposed.e[1][1] = instanceOrient->e[1][1];
-    transposed.e[1][2] = instanceOrient->e[2][1];
-    transposed.e[2][0] = instanceOrient->e[0][2];
-    transposed.e[2][1] = instanceOrient->e[1][2];
-    transposed.e[2][2] = instanceOrient->e[2][2];
-    Matrix const r1 = MultiplyMatrices(*orient, transposed);
+    Matrix const r1 = MultiplyMatrices(*orient, Transpose(*instanceOrient));
     Matrix const r2 = MultiplyMatrices(r1, m_Orientation);
     Vector xformed = RotateVector(m_Orientation, pos);
     Vector world = xformed + m_Delta;
@@ -955,75 +944,31 @@ void CTypedChannel::ResetPlayState()
     TranslationScale = 1.0f;
 }
 
-// Unbound. Members of the derived class stay unset.
-// Retail: 0x0661ad50
-CTypedChannel::CTypedChannel(IChannelOwner* newOwner)
+// Not bound to anything.
+// Retail: 0x0661ad50 (owner), 0x0661acf0 (archetype)
+CTypedChannel::CTypedChannel(IChannelOwner* owner, CChannelArchetypeObject* archetype)
+    : Owner(owner)
+    , BindOut{BIND_KIND_ROOT, nullptr, nullptr, INVALID_INSTANCE_INDEX}
+    , Archetype(archetype)
 {
-    Owner = newOwner;
-    BindOut.Kind = BIND_KIND_ROOT;
-    BindOut.Instance = INVALID_INSTANCE_INDEX;
-    BindOut.Sink = nullptr;
-    BindOut.SinkContext = nullptr;
-    Archetype = nullptr;
     ResetPlayState();
 }
 
-// Holds a reference to the archetype.
-// Retail: 0x0661acf0
-CTypedChannel::CTypedChannel(CChannelArchetypeObject* newArchetype)
+CTypedChannel* NewTypedChannel(unsigned long type, IChannelOwner* owner, CChannelArchetypeObject* archetype)
 {
-    Owner = nullptr;
-    BindOut.Kind = BIND_KIND_ROOT;
-    BindOut.Instance = INVALID_INSTANCE_INDEX;
-    BindOut.Sink = nullptr;
-    BindOut.SinkContext = nullptr;
-    Archetype = newArchetype;
-    if (newArchetype != nullptr)
-        newArchetype->AddRef();
-    ResetPlayState();
-}
-
-CTypedChannel::~CTypedChannel()
-{
-    if (Archetype != nullptr)
-        Archetype->Release();
-}
-
-CScalarTypedChannel::CScalarTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
-CScalarTypedChannel::CScalarTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
-CVectorTypedChannel::CVectorTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
-CVectorTypedChannel::CVectorTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
-CQuatTypedChannel::CQuatTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
-CQuatTypedChannel::CQuatTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
-CPosQuatTypedChannel::CPosQuatTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
-CPosQuatTypedChannel::CPosQuatTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
-
-CTypedChannel* NewTypedChannelWithOwner(unsigned long type, IChannelOwner* owner)
-{
-    if (type == TYPED_TYPE_SCALAR)
-        return new CScalarTypedChannel(owner);
-    if (type == TYPED_TYPE_VECTOR)
-        return new CVectorTypedChannel(owner);
-    if (type == TYPED_TYPE_QUAT)
-        return new CQuatTypedChannel(owner);
-    if (type == TYPED_TYPE_POS_QUAT)
-        return new CPosQuatTypedChannel(owner);
-    if (type == TYPED_TYPE_BASE)
-        return new CTypedChannel(owner);
-    return nullptr;
-}
-
-CTypedChannel* NewTypedChannelWithArchetype(unsigned long type, CChannelArchetypeObject* archetype)
-{
-    if (type == TYPED_TYPE_SCALAR)
-        return new CScalarTypedChannel(archetype);
-    if (type == TYPED_TYPE_VECTOR)
-        return new CVectorTypedChannel(archetype);
-    if (type == TYPED_TYPE_QUAT)
-        return new CQuatTypedChannel(archetype);
-    if (type == TYPED_TYPE_POS_QUAT)
-        return new CPosQuatTypedChannel(archetype);
-    if (type == TYPED_TYPE_BASE)
-        return new CTypedChannel(archetype);
-    return nullptr;
+    switch (type)
+    {
+    case TYPED_TYPE_SCALAR:
+        return new CScalarTypedChannel(owner, archetype);
+    case TYPED_TYPE_VECTOR:
+        return new CVectorTypedChannel(owner, archetype);
+    case TYPED_TYPE_QUAT:
+        return new CQuatTypedChannel(owner, archetype);
+    case TYPED_TYPE_POS_QUAT:
+        return new CPosQuatTypedChannel(owner, archetype);
+    case TYPED_TYPE_BASE:
+        return new CTypedChannel(owner, archetype);
+    default:
+        return nullptr;
+    }
 }

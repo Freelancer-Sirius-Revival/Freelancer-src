@@ -68,15 +68,6 @@ unsigned long DACOM_API CAnimationObject::AddScriptNames(void* scriptHandle,
     return result;
 }
 
-// Helpers local to this file.
-namespace
-{
-    bool RemoveAnimNameByCRC(CAnimScript* script, unsigned long crc)
-    {
-        return script->Names.erase(crc) != 0;
-    }
-} // namespace
-
 unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* scriptHandle, const char** names,
                                                             int count)
 {
@@ -88,7 +79,7 @@ unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* scriptHandle, 
         const char* name = names[index];
         if (name == nullptr)
             continue;
-        if (!RemoveAnimNameByCRC(script, DACOM_CRC::GetCRC32(name)))
+        if (script->Names.erase(DACOM_CRC::GetCRC32(name)) == 0)
         {
             char message[0x2000];
             FormatFdumpText(message, "Failed to remove animation \"%s\".\n", name);
@@ -204,12 +195,10 @@ Genresult DACOM_API CAnimationObject::DestroyPlayback(unsigned long playbackID)
     // The mixers and m_Channels borrow the channels, so both lose them before they are freed.
     AnimPlayback* playback = &it->second;
     CAnimScript* script = playback->Script;
-    std::vector<CTypedChannel*>::const_iterator cursor = playback->Typed.begin();
-    while (cursor != playback->Typed.end())
+    for (CTypedChannel* typed : playback->Typed)
     {
-        MixerUnbindTyped(*cursor);
-        m_Channels.erase(*cursor);
-        ++cursor;
+        MixerUnbindTyped(typed);
+        m_Channels.erase(typed);
     }
     playback->FreeChannels();
     m_Playbacks.erase(it);
@@ -252,12 +241,8 @@ unsigned long DACOM_API CAnimationObject::StartPlayback(unsigned long playbackID
                                                  translationScale, xform);
     if (result == ANIM_FAILED)
         return result;
-    unsigned long index = 0;
-    while (index < playback->Typed.size())
-    {
-        MixerBlendAttach(playback->Typed[index], blendDuration, flags);
-        index += 1;
-    }
+    for (CTypedChannel* typed : playback->Typed)
+        MixerBlendAttach(typed, blendDuration, flags);
     return result;
 }
 
@@ -278,12 +263,8 @@ unsigned long DACOM_API CAnimationObject::StopPlayback(unsigned long playbackID)
     if (playback == nullptr)
         return 0;
     playback->Stop();
-    unsigned long index = 0;
-    while (index < playback->Typed.size())
-    {
-        MixerUnbindTyped(playback->Typed[index]);
-        index += 1;
-    }
+    for (CTypedChannel* typed : playback->Typed)
+        MixerUnbindTyped(typed);
     return 0;
 }
 
@@ -304,13 +285,8 @@ Genresult DACOM_API CAnimationObject::EnumScriptNames(AnimNameProc callback, voi
 
     if (callback == nullptr || !IsValidAnimScript(script))
         return GR_OK;
-    AnimNameProc enumObject = callback;
-    AnimNameMap::iterator it = script->Names.begin();
-    while (it != script->Names.end())
-    {
-        enumObject(it->second.Name, context);
-        ++it;
-    }
+    for (const AnimNameMap::value_type& entry : script->Names)
+        callback(entry.second.Name.c_str(), context);
     return GR_OK;
 }
 
@@ -326,16 +302,13 @@ Genresult DACOM_API CAnimationObject::EnumChannels(AnimChannelProc callback, voi
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
     if (entry == nullptr)
         return miss;
-    AnimChannelProc enumObject = callback;
-    std::vector<AnimTrack>::iterator track = entry->Tracks.begin();
-    while (track != entry->Tracks.end())
+    for (const AnimTrack& track : entry->Tracks)
     {
-        if (track->Channel != nullptr)
+        if (track.Channel != nullptr)
         {
-            track->Channel->AddRef();
-            enumObject(track->Channel, context);
+            track.Channel->AddRef();
+            callback(track.Channel.Get(), context);
         }
-        ++track;
     }
     return 0;
 }
@@ -434,7 +407,7 @@ const char* DACOM_API CAnimationObject::GetPlaybackName(unsigned long playbackID
     for (const AnimNameMap::value_type& entry : playback->Script->Names)
     {
         if (&entry.second == playback->Name)
-            return entry.second.Name;
+            return entry.second.Name.c_str();
     }
     return nullptr;
 }
@@ -490,7 +463,7 @@ unsigned long DACOM_API CAnimationObject::CreateTyped(void* owner, unsigned long
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
         return INVALID_CHANNEL_KEY;
     }
-    CTypedChannel* typed = NewTypedChannelWithOwner(type, static_cast<IChannelOwner*>(owner));
+    CTypedChannel* typed = NewTypedChannel(type, static_cast<IChannelOwner*>(owner), nullptr);
     return BindAndInsertChannel(typed, binding, mixerKey);
 }
 
@@ -509,7 +482,7 @@ unsigned long DACOM_API CAnimationObject::CreateFromObject(void* object, const C
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
         return INVALID_CHANNEL_KEY;
     }
-    CTypedChannel* typed = NewTypedChannelWithArchetype(type, archetype);
+    CTypedChannel* typed = NewTypedChannel(type, nullptr, archetype);
     return BindAndInsertChannel(typed, binding, mixerKey);
 }
 
@@ -531,7 +504,7 @@ unsigned long DACOM_API CAnimationObject::GetObject(unsigned long key, void** ou
     CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return ANIM_FAILED;
-    *out = static_cast<IChannelArchetype*>(typed->Archetype);
+    *out = static_cast<IChannelArchetype*>(typed->Archetype.Get());
     if (typed->Archetype != nullptr)
         typed->Archetype->AddRef();
     return 0;
@@ -651,14 +624,7 @@ bool DACOM_API CAnimationObject::InMixer(unsigned long key)
     MixerDescMap::iterator entry = inner->find(*typed->BindDesc());
     if (entry == inner->end())
         return false;
-    CMixerNode* node = entry->second.Head;
-    while (node != nullptr)
-    {
-        if (node->Type == CMixerNode::LEAF_NODE && static_cast<CMixerLeaf*>(node)->Typed == typed)
-            return true;
-        node = node->Next;
-    }
-    return false;
+    return entry->second.FindLeaf(typed) != nullptr;
 }
 
 // For an unknown key the output is an unbound binding.
@@ -691,7 +657,6 @@ bool DACOM_API CAnimationObject::IsPlayingForward(unsigned long key)
 
 unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, IFileSystem* fileSystem, void* context)
 {
-
     if (fileSystem->OpenNode(NAME_ANIMATION) == 0)
         return ANIM_FAILED;
 
@@ -705,14 +670,12 @@ unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, I
     const int findHandle = fileSystem->FindFirst(NAME_STAR, &findData);
     if (findHandle != (int)NO_FILE_HANDLE)
     {
-        AnimNameProc enumObject = callback;
         do
         {
-
             if (findData.cFileName[0] != '.' &&
                 (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
             {
-                enumObject(findData.cFileName, context);
+                callback(findData.cFileName, context);
             }
         } while (fileSystem->FindNext((unsigned long)findHandle, &findData) != 0);
 
@@ -758,13 +721,10 @@ unsigned long DACOM_API CAnimationObject::EnumObjects(AnimObjectProc callback, u
     AnimPlayback const* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return ANIM_FAILED;
-    AnimObjectProc enumObject = callback;
-    std::vector<CTypedChannel*>::const_iterator cursor = playback->Typed.begin();
-    while (cursor != playback->Typed.end())
+    for (CTypedChannel* typed : playback->Typed)
     {
-        if (enumObject(*cursor, context) == 0)
+        if (callback(typed, context) == 0)
             break;
-        ++cursor;
     }
     return 0;
 }

@@ -9,6 +9,8 @@
 
 #include "EngBase/EngBase.h"
 
+#include <memory>
+
 // One animation channel: Load reads a 0xC-byte Header plus a Frames blob.
 struct CChannelArchetypeObject : CCountedComponent<CChannelArchetypeObject, IChannelArchetype>
 {
@@ -16,14 +18,11 @@ private:
     unsigned long m_FrameCount = 0;
     float m_SampleRate = 0.0f;      // time between frames; negative: each frame stores its time
     unsigned long m_Flags = 0;
-    unsigned char* m_Frames = nullptr;
+    std::unique_ptr<unsigned char[]> m_Frames;
     unsigned long m_Stride = 0;  // bytes per frame, with the time
     float m_Duration = 0.0f;
 
 public:
-    CChannelArchetypeObject();
-    ~CChannelArchetypeObject();
-
     // IChannelArchetype only.
     IDAComponent* FindInterface(const char* iid);
 
@@ -47,7 +46,8 @@ public:
 
     unsigned long FrameIndexAt(float time) const;
 
-    unsigned char* DecompressFrames(const unsigned char* src);
+    // Null when there is not enough memory.
+    std::unique_ptr<unsigned char[]> DecompressFrames(std::unique_ptr<unsigned char[]> packed);
 
     const unsigned char* RelocatedKey(unsigned long index) const;
 };

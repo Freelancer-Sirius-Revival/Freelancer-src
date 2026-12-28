@@ -11,19 +11,13 @@
 
 #include "EngBaseInternal.h"
 
-// A copy adds a reference to the channel and duplicates the names.
 struct AnimTrack
 {
-    struct CChannelArchetypeObject* Channel = nullptr;
-    unsigned long ParentCRC = 0;
+    Microsoft::WRL::ComPtr<CChannelArchetypeObject> Channel;
+    unsigned long ParentCRC = 0;     // 0 without a name
     unsigned long ChildCRC = 0;
-    char* ParentName = nullptr;                        // allocated with malloc
-    char* ChildName = nullptr;
-
-    AnimTrack() = default;
-    AnimTrack(const AnimTrack& other);
-    ~AnimTrack();
-    AnimTrack& operator=(const AnimTrack&) = delete;
+    std::string ParentName;
+    std::string ChildName;
 
     void LoadChannelNode(IFileSystem* fileSystem);
 };
@@ -31,16 +25,15 @@ struct AnimTrack
 // One animation of a script.
 struct AnimNameEntry
 {
-    // The channel archetype with the longest duration, with a reference.
-    struct CChannelArchetypeObject* LongestChannel = nullptr;
+    // The channel archetype with the longest duration.
+    Microsoft::WRL::ComPtr<CChannelArchetypeObject> LongestChannel;
     bool RootHeightValid = false;
     // In the "Root height" file; valid when RootHeightValid is set.
     float RootHeight = 0.0f;
-    char* Name = nullptr;                    // allocated with _strdup
-    std::vector<AnimTrack> Tracks;          // in file order
+    std::string Name;
+    std::vector<AnimTrack> Tracks;   // in file order
 
     AnimNameEntry() = default;
-    ~AnimNameEntry();
     AnimNameEntry(const AnimNameEntry&) = delete;
     AnimNameEntry& operator=(const AnimNameEntry&) = delete;
 
@@ -62,10 +55,12 @@ public:
     virtual unsigned long DACOM_API Release();
 
     AnimNameMap Names;
-    unsigned long RefCount = 1;
 
 protected:
     ~CAnimScript() = default;
+
+private:
+    unsigned long m_RefCount = 1;
 };
 
 CAnimScript* const INVALID_ANIM_SCRIPT = reinterpret_cast<CAnimScript*>((ptrdiff_t)-1);
