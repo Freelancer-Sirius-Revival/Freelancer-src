@@ -47,7 +47,7 @@ The [random missions and population](#/atlas/random-missions-and-population) pag
 
 ## Mission sequence from offer to battle
 
-The two bugs are in steps 2 and 6 to 8 of this sequence.
+GA-055 is in step 2 and GA-054 in steps 6 to 8 of this sequence.
 
 1. The player docks. [[BuildMissionVendorOffers]] builds the job board offers of the base. [[CContentBase::LoadFactions]] reads the difficulty range and the optional weight of each offering faction from `[BaseFaction] mission_type` in `mbases.ini`. [[GenerateVendorMissions]] selects among the factions that are friendly or neutral.
 2. [[CRandomMissionLoader::CreateMission]] calls [[CRandomMissionLoader::PickObjectiveZone]] for the objective zone and `PickEnemyGroup` for the enemy faction.
@@ -57,7 +57,7 @@ The two bugs are in steps 2 and 6 to 8 of this sequence.
 6. [[CRmVignetteMachine::HandlePreBattle]] creates two proximity triggers at the target position. The 10,000 m trigger calls [[SpacePopAddExclusionSphere]]. The `ship_spawn_range` trigger enters `RM_STATE_TARGET_BATTLE`, and [[CRmVignetteMachine::HandleTargetBattle]] spawns the first target group.
 7. [[CRmVignetteMachine::OnTargetBattleOver]] enters `RM_STATE_SUCCEEDED` when no mission ship is alive and the main battle has no ship group left to spawn. Otherwise it moves the nav marker to the main battle position and enters `RM_STATE_APPROACH_MAIN`.
 8. [[CRmVignetteMachine::HandleApproachMain]] creates two proximity triggers at the main battle position: 10,000 m for a second population exclusion sphere and `solar_spawn_range` for the mission solars. When the solars have spawned, it creates the `ship_spawn_range` trigger for the ships.
-9. [[CRmVignetteMachine::Shutdown]] removes both spheres when the mission ends.
+9. After the last goal the mission enters `RM_STATE_SUCCEEDED`. [[CRmVignetteMachine::HandleSucceeded]] waits 5 seconds and reports the success. [[CRmVignetteMachine::Shutdown]] removes both spheres when the mission ends, also after a failure.
 
 | Distance of a mission player to the battle position | Effect | Setting in `decomp_extended.ini` |
 |---|---|---|
@@ -66,6 +66,10 @@ The two bugs are in steps 2 and 6 to 8 of this sequence.
 | 2,500 m | Spawns the mission ships. | `[RandomMission] ship_spawn_range` |
 
 Between 10,000 m and `ship_spawn_range` the server spawns neither population ships nor mission ships for the player.
+
+> **Original bug, fixed in the decomp:** [GA-278](../retail_bugs_fixed.md#ga-278)
+>
+> In the 5 seconds of step 9 the mission can still fail, for example when the player docks in single player or when the time to return to the battle ends.
 
 ```mermaid
 flowchart TB

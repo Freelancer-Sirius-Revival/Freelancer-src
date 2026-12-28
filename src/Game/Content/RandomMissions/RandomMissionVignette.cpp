@@ -655,6 +655,12 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
+    // Nothing fails a won mission, and no further loot has to be collected.
+    if (m_Won && (IsRmControllerEvent(event, Message::DOCK_EVENT) ||
+                  IsRmControllerEvent(event, Message::OBJECT_DESTROYED) ||
+                  IsRmMessage(this, event, RM_MSG_CRITICAL_LOOT_SPAWNED)))
+        return true;
+
     // Docking fails the mission in single player, once the players were near the battle.
     if (pub::Controller::DockEventMessage const* docked = RmRecordOf<Message::DOCK_EVENT>(event))
     {
@@ -1512,6 +1518,9 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
 {
     if (RmIsEnterEvent(event))
     {
+        m_Won = true;
+        DeleteCountdown();
+        m_LeftAreaTime = -1.0f;
         m_VignetteOffer->General.SendConversations(RM_COMM_GLOBAL_SUCCESS, this, nullptr);
         CStateMachineMessage timeout(SMM_TIMEOUT);
         SendDelayedMessageToMe(&timeout, END_WAIT_SECONDS, SMMS_SELF, 0);
@@ -1525,7 +1534,9 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
         SetState(RM_STATE_DONE);
         return true;
     }
-    if (TakeFiredTrigger(event, RM_COOKIE_REENTER_AREA) != nullptr)
+    // The area of a won mission no longer matters.
+    if (TakeFiredTrigger(event, RM_COOKIE_LEAVE_AREA) != nullptr ||
+        TakeFiredTrigger(event, RM_COOKIE_REENTER_AREA) != nullptr)
         return true;
     return false;
 }

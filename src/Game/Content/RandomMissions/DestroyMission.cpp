@@ -147,10 +147,21 @@ void CDestroyMission::FailMission(RmFailReason reason)
 // Retail: 0x06ef0390
 void CDestroyMission::RemoveMissionPlayer(GameClientID playerID, RmFailReason reason)
 {
-    FmtStr text;
-    text.BeginMadLib(GetReasonIDs(reason));
-    pub::Player::DisplayMissionMessage(playerID, text, MISSION_MSG_RANDOM_FAILURE, false);
+    if (!IsWon())
+    {
+        FmtStr text;
+        text.BeginMadLib(GetReasonIDs(reason));
+        pub::Player::DisplayMissionMessage(playerID, text, MISSION_MSG_RANDOM_FAILURE, false);
+    }
     CRandomMissionObject::RemoveMissionPlayer(playerID, reason);
+}
+
+bool CDestroyMission::IsWon() const
+{
+    if (m_RunningMachines.empty() || !m_StartingMachines.empty() || !m_PendingMachines.empty())
+        return false;
+    CRmRuntimeMachine const* const machine = DmLookupMachine(m_RunningMachines[0]);
+    return machine != nullptr && machine->IsWon();
 }
 
 // Retail: 0x06ef01d0
@@ -252,7 +263,8 @@ bool CDestroyMission::HandleAnyState(CSMEventData const* event)
     return false;
 }
 
-// The base class gets every message, except OBJECT_DESTROYED while a machine runs.
+// The base class gets every message, except OBJECT_DESTROYED while a machine runs and
+// ABORT_MISSION when the mission is won.
 void CDestroyMission::HandleControllerEvent(CSMControllerEvent const* controller)
 {
     switch ((Message)controller->MessageID)
@@ -262,6 +274,10 @@ void CDestroyMission::HandleControllerEvent(CSMControllerEvent const* controller
         break;
     case Message::OBJECT_DESTROYED:
         if (!m_RunningMachines.empty())
+            return;
+        break;
+    case Message::ABORT_MISSION:
+        if (IsWon())
             return;
         break;
     case Message::GROUP_MEMBER_LEFT:

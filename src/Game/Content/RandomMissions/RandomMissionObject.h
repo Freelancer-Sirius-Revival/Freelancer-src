@@ -41,7 +41,10 @@ public:
     virtual int GetPlayerCount() const;
     // Leaving the group counts as an abort.
     virtual void FailMission(RmFailReason reason);
+    // A player who leaves a won mission gets no reward, but also no failure.
     virtual void RemoveMissionPlayer(GameClientID playerID, RmFailReason reason);
+    // From the last goal on. The mission can then no longer fail.
+    virtual bool IsWon() const = 0;
     virtual void RefreshAllObjectives();
     // Sends the objectives only when one has changed.
     virtual void RefreshObjectives(GameClientID playerID);
@@ -67,8 +70,7 @@ protected:
     // ABORT_MISSION.
     void OnPlayerLeftGroup(GameClientID playerID);
     void AddGroupMember(GameClientID playerID);
-    // Whether the player's reputation with the group was changed before. Also true for a player
-    // whose name comes later.
+    // Whether the player's reputation with the group was changed before.
     bool HasReputationEntry(GameClientID playerID, ReputationGroupID group);
     // Adds a life for each new name, up to 8.
     void AddPlayerName(std::wstring const& name);
@@ -114,6 +116,7 @@ public:
     void OnMissionSucceed() override;
     void FailMission(RmFailReason reason) override;
     void RemoveMissionPlayer(GameClientID playerID, RmFailReason reason) override;
+    bool IsWon() const override;
     // 1 for an unknown reason.
     virtual unsigned int GetReasonIDs(RmFailReason reason) const;
 
