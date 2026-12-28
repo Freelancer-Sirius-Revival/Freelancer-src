@@ -244,7 +244,7 @@ Example: two players in New York, and the dedicated server measures 450 ms betwe
 | NPC, multiplayer | `NO_SCANNER` | `UPDATE_DUMB` |
 
 :::excerpt CClientShipGameobj::Update
-from: if \(owner == GetPlayerConnectionID
+from: if \(BelongsToThisClient\(\)\)
 to: CClientEquippedObj::Update
 caption: The client still updates equipment effects when it skips the shared ship update.
 :::

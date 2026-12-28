@@ -23,6 +23,10 @@
 #include <string>
 #include <vector>
 
+namespace Universe
+{
+    struct ISystem;
+}
 class INIReader;
 class IFont;
 struct CSpaceCamera;
@@ -153,8 +157,8 @@ std::wstring GetShipPilotName(CObject const* object);
 // The whole name of the pilot.
 std::wstring GetShipPilotNameWhole(CObject const* object);
 
-// The sector on the nav map, for example "D-5".
-std::wstring NavMapSectorName(Vector const* pos);
+// The sector of pos on the nav map of system, for example "D-5". system can be null.
+std::wstring NavMapSectorName(Universe::ISystem const* system, Vector const& pos);
 
 unsigned HUDObjectKindIDs(unsigned typeBits);
 

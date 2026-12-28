@@ -595,8 +595,8 @@ namespace
     // "System, sector".
     std::wstring LocationText(CSimple const* object)
     {
-        std::wstring const sector = NavMapSectorName(&object->GetPosition());
         Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+        std::wstring const sector = NavMapSectorName(system, object->GetPosition());
         if (system == nullptr)
             return sector;
         return GetIDsText((unsigned)system->GetStridName()) + GetIDsText(IDS_SYSTEM_COMMA) + sector;
@@ -733,12 +733,11 @@ namespace
 
 // Z gives the row and X the column.
 // Retail: 0x0048dc10
-std::wstring NavMapSectorName(Vector const* pos)
+std::wstring NavMapSectorName(Universe::ISystem const* system, Vector const& pos)
 {
-    Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
     float const scale = system != nullptr ? system->GetNavMapScale() : 1.0f;
-    int const row = NavMapSectorIndex(scale * pos->z + s_SectorRowOffset);
-    int const column = NavMapSectorIndex(scale * pos->x);
+    int const row = NavMapSectorIndex(scale * pos.z + s_SectorRowOffset);
+    int const column = NavMapSectorIndex(scale * pos.x);
     return FormatText(GetIDsText(IDS_SECTOR_FORMAT).c_str(),
                       GetIDsText(IDS_SECTOR_ROW_1 + row).c_str(),
                       GetIDsText(IDS_SECTOR_COLUMN_A + column).c_str());
