@@ -72,7 +72,7 @@ CEqObj::CEqObj(Class objectClass)
     VoiceID = NO_VOICE_ID;
     m_CloakPercent = 0.0f;
     m_ArchGroups.Init(this);
-    m_WeaponsOffline = 0;
+    m_WeaponsOffline = false;
     m_DockingBaseID = NO_BASE_ID;
     m_DockingPointBaseID = NO_BASE_ID;
     // Only the client connects a listener.
@@ -466,7 +466,7 @@ CEqObj::DockAnimInfo::DockAnimInfo()
 // Retail: 0x06287240
 bool CEqObj::IsTargetable() const
 {
-    if ((GetSimpleFlags() & SIMPLE_FLAG_TARGETABLE) == 0)
+    if (!CSimple::IsTargetable())
         return false;
     return m_CloakPercent < 1.0f;
 }
@@ -507,10 +507,9 @@ float CEqObj::GetCloakPercentage() const
 }
 
 // Retail: 0x06287210
-int CEqObj::IsCloaked() const
+bool CEqObj::IsCloaked() const
 {
-    // From 0 to 1, where 1 is cloaked.
-    return (m_CloakPercent >= 1.0f) ? 1 : 0;
+    return m_CloakPercent >= 1.0f;
 }
 
 // Retail: 0x062aa640
@@ -580,7 +579,7 @@ int CEqObj::Update(float dt, unsigned flags)
     CObject::Update(dt, flags);
 
     bool weaponsOfflineDestroyed = false;
-    if (m_WeaponsOffline != 0)
+    if (m_WeaponsOffline)
     {
         double const relHealth = CSimple::GetRelativeHealth();
         weaponsOfflineDestroyed = (relHealth <= 0.0);

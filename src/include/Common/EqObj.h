@@ -44,8 +44,8 @@ struct COMMON_API CEqObj : public CSimple
         // The next fields are for solars. The comments name their INI keys.
         unsigned char VisitValue = 0;                // visit
         unsigned ParentNicknameID = 0;               // parent
-        unsigned char Destructible = 0;              // destructible
-        unsigned char Dynamic = 0;
+        bool Destructible = false;                   // destructible
+        bool Dynamic = false;
         StarSystemID DestSystem = NO_SYSTEM_ID;      // goto, the system
         WorldObjectID DestGateID = NO_OBJECT_ID;     // goto, the object
         WorldObjectID PrevRing = NO_OBJECT_ID;       // prev_ring
@@ -53,19 +53,6 @@ struct COMMON_API CEqObj : public CSimple
         unsigned TradelaneSpaceNameID = 0;           // tradelane_space_name
         float AtmosphereRange = 0.0f;                // atmosphere_range
         UniverseBaseID DockWithBaseID = NO_BASE_ID;  // dock_with
-
-        // Sets only the docking base, voice, vibe and costume without its accessory ids.
-        void SetEqObjDefaults()
-        {
-            DockingBaseID = NO_BASE_ID;
-            VibeID = (unsigned)NO_VIBE_ID;
-            SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-            SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-            SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-            SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-            SpaceCostume.AccessoryCount = 0;
-            VoiceID = NO_VOICE_ID;
-        }
     };
 
 protected:
@@ -162,7 +149,7 @@ public:
     void SetControlExclusion(ControlExclusion flags);  // retail: set_control_exclusion
     bool IsControlExcluded(ControlExclusion flags) const;  // retail: is_control_excluded
     float GetCloakPercentage() const;  // retail: get_cloak_percentage
-    int IsCloaked() const;  // retail: is_cloaked
+    bool IsCloaked() const;  // retail: is_cloaked
     UniverseBaseID GetBase() const;  // retail: get_base
     bool IsBase() const;  // retail: is_base
     UniverseBaseID const& GetDockTarget() const;  // retail: get_dock_target
@@ -222,7 +209,7 @@ public:
     void SetCloakPercent(float value) { m_CloakPercent = value; }
     ArchGroupManager const& GetArchGroups() const { return m_ArchGroups; }
     ArchGroupManager& GetArchGroups() { return m_ArchGroups; }
-    unsigned char GetWeaponsOffline() const { return m_WeaponsOffline; }
+    bool GetWeaponsOffline() const { return m_WeaponsOffline; }
     INotify* GetNotify() const { return m_Notify; }
 
 protected:
@@ -236,7 +223,7 @@ protected:
     // 0 to 1; 1 is fully cloaked.
     float m_CloakPercent;
     ArchGroupManager m_ArchGroups;
-    unsigned char m_WeaponsOffline; // the launchers do not work
+    bool m_WeaponsOffline;          // the launchers do not work
     UniverseBaseID m_DockingBaseID;
 
 public:

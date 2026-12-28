@@ -36,7 +36,7 @@ CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 
 // Retail: 0x06309ae0
 EquipDesc::EquipDesc()
-    : Cached(0)
+    : Selected(false)
     , ID(SUBOBJ_ID_NONE)
     , ArchID(NO_ARCHETYPE_ID)
     , Hardpoint(CARGO_BAY_HP_NAME)
@@ -89,7 +89,7 @@ void EquipDesc::SetHardpoint(CacheString const& hp)
     Hardpoint = hp;
 }
 
-void EquipDesc::SetEquipped(unsigned char on)
+void EquipDesc::SetEquipped(bool on)
 {
     Equipped = on;
 }
@@ -123,7 +123,7 @@ GameArchetypeID EquipDesc::GetArchID() const
 }
 
 // Retail: 0x06263b90
-unsigned char EquipDesc::IsEquipped() const
+bool EquipDesc::IsEquipped() const
 {
     return Equipped;
 }

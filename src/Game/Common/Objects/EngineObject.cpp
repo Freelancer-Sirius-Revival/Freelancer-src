@@ -11,8 +11,6 @@
 
 #include <string.h>
 
-using CmnCobject::CopyMatrix9;
-
 // Helpers local to this file.
 namespace
 {
@@ -168,14 +166,13 @@ void CEngineObject::SetPosition(Vector const& pos)
 // Retail: 0x0627cb30
 void CEngineObject::SetOrientation(Matrix const& orient)
 {
-    CopyMatrix9(m_Transform.rotation, orient);
+    m_Transform.rotation = orient;
 }
 
 // Retail: 0x0627cb50
 void CEngineObject::SetTransform(Transform const& xform)
 {
-    CopyMatrix9(m_Transform.rotation, xform.rotation);
-    m_Transform.translation = xform.translation;
+    m_Transform = xform;
 }
 
 Transform const& CEngineObject::GetTransform() const

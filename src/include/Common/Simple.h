@@ -32,9 +32,9 @@ public:
     };
 
     explicit CSimple(Class objectClass = CLASS_SIMPLE);
-    CSimple(CSimple const& other);
     virtual ~CSimple();
 
+    CSimple(CSimple const&) = delete;
     CSimple& operator=(CSimple const&) = delete;
 
     virtual void Init(CreateParms const& parms);  // retail: init
@@ -57,7 +57,6 @@ public:
     // Also refreshes the centre of mass and the radius.
     // retail: beam_object
     virtual void BeamObject(Vector const& pos, Matrix const& orient, bool attach) override;
-    virtual void UnmakePhysical();  // retail: unmake_physical
     WorldObjectID const& GetID() const;  // retail: get_id
     unsigned int GetType() const;  // retail: get_type
     IObjDB* GetObjectDatabase() const;  // retail: get_object_database
@@ -69,23 +68,17 @@ protected:
     void UpdateZones();  // retail: update_zones
 
 public:
-    enum
-    {
-        SIMPLE_FLAG_TARGETABLE = 0x01,
-    };
-
     CWatchable const& GetSelfWatchable() const { return *this; }
     // Null for null.
     static CSimple* FromSelfWatchable(CWatchable const* watchable)
     {
         return static_cast<CSimple*>(const_cast<CWatchable*>(watchable));
     }
-    unsigned char GetSimpleFlags() const { return m_SimpleFlags; }
     Universe::IZone* GetCurrentZone() const { return m_CurrentZone; }
     float GetZoneImmersion() const { return m_ZoneImmersion; }
 
 protected:
-    unsigned char m_SimpleFlags;  // a SIMPLE_FLAG
+    bool m_Targetable;
     // The smallest physical zone at the position of the object, and the immersion in it.
     Universe::IZone* m_CurrentZone;
     float m_ZoneImmersion;

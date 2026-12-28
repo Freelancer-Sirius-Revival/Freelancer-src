@@ -805,7 +805,7 @@ int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, fl
 // Retail: 0x0053a930
 int CClientGameobj::StopTradelane() { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a940
-int CClientGameobj::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::PlayShipVoice(ShipVoiceNotice) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
 int CClientGameobj::LaunchComplete(WorldObjectID) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950

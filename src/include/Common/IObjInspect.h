@@ -218,7 +218,7 @@ struct IObjInspect
     virtual int GetEquipmentVal(EquipmentVal& outVal, unsigned short const& id,
                                    EquipmentValType type, float param) const = 0;
 
-    virtual int ScanCargo(IObjRW* scanner, EquipDescVector& outCargo) const = 0;
+    virtual int ScanCargo(IObjRW* target, EquipDescVector& outCargo) const = 0;
     virtual int EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerator) const = 0;
     // True towards next_ring, for an approach from the +Z side of the ring's physical centre.
     virtual int GetLaneDirection(Transform const& xform, bool* outDir) const = 0;

@@ -21,8 +21,6 @@ class PathfindManager;
 #include "Ship.h"
 
 // The object of a watcher's target. Null for null.
-inline IObjRW* ObjRwFromWatchable(void* watchableSubObject);
-
 inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable);
 
 // The object that watcher watches, or null.
@@ -94,11 +92,11 @@ struct IObjAffect
 
     virtual int SetNudgeVec(Vector const& nudgeVec) = 0;
 
-    virtual int SetStrafeDir(StrafeDir dir) = 0;
     // Also switches the engine on.
+    virtual int SetStrafeDir(StrafeDir dir) = 0;
 
-    virtual FormationRtype SetFormationLeader(IObjRW const* leader) = 0;
     // The server also reports the leader and the offset to the player.
+    virtual FormationRtype SetFormationLeader(IObjRW const* leader) = 0;
 
     virtual FormationRtype SetFormationOffset(Vector const& offset) = 0;
 
@@ -110,15 +108,15 @@ struct IObjAffect
     virtual FormationRtype AddFollowFollower(IObjRW* follower) = 0;
     virtual FormationRtype RemoveFollowFollower(IObjRW const* follower) = 0;
 
+    // Without targetPos the launchers fire along their barrels.
     virtual int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
                         GameClientID sourceClient) = 0;
-    // Without targetPos the launchers fire along their barrels.
 
     virtual int JettisonCargo(unsigned short equipID, int count, GameClientID sourceClient) = 0;
 
+    // OBJ_RESULT_NOT_FOUND if equipID is no tractor beam, -4 if no target is accepted.
     virtual int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
                         GameClientID sourceClient) = 0;
-    // OBJ_RESULT_NOT_FOUND if equipID is no tractor beam, -4 if no target is accepted.
 
     virtual int TractorSingle(unsigned short const* equipID, IObjRW const* target, GameClientID sourceClient) = 0;
 
@@ -133,12 +131,12 @@ struct IObjAffect
 
     virtual int ToggleThrusters(bool activate, GameClientID sourceClient) = 0;
 
-    virtual int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) = 0;
     // Removes count units of cargo, or all if there are fewer.
+    virtual int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) = 0;
 
+    // Only one request can be open at a time.
     virtual int RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
                         bool noTimeout, CRequestCB* callback) = 0;
-    // Only one request can be open at a time.
 
     // unusedValue is 0 for a dock or a trade lane and -1 for a formation; nothing reads it.
     virtual int RequestCancel(RequestEventType requestType, WorldObjectID const* targetID, int unusedValue) = 0;
@@ -149,14 +147,14 @@ struct IObjAffect
 
     virtual int StopTradelane() = 0;
 
-    virtual int PlayShipVoice(int notice) = 0;
-    // notice is a ShipVoiceNotice. The server does not support it.
+    // The server does not support it.
+    virtual int PlayShipVoice(ShipVoiceNotice notice) = 0;
 
-    virtual int LaunchComplete(WorldObjectID baseObjID) = 0;
     // Ends the launch.
+    virtual int LaunchComplete(WorldObjectID baseObjID) = 0;
 
-    virtual int JumpInComplete(StarSystemID systemID) = 0;
     // Ends the jump and the invincibility.
+    virtual int JumpInComplete(StarSystemID systemID) = 0;
 };
 
 // The access to an object that the AI and the game rules use. Watchers can watch it.
@@ -168,11 +166,6 @@ struct IObjRW : IObjInspect, IObjAffect, CWatchable
 inline IObjAffect* ObjAffectOf(void* objRw)
 {
     return static_cast<IObjRW*>(objRw);
-}
-
-inline IObjRW* ObjRwFromWatchable(void* watchableSubObject)
-{
-    return static_cast<IObjRW*>(static_cast<CWatchable*>(watchableSubObject));
 }
 
 inline IObjRW* ObjRwFromWatchable(CWatchable const* watchable)
@@ -316,7 +309,7 @@ public:
     int EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerator) const override;
     // retail: enumerate_cargo
     int EnumerateCargo(CCargoEnumerator* cargoEnumerator) const override;
-    int ScanCargo(IObjRW* scanner, EquipDescVector& outCargo) const override;  // retail: scan_cargo
+    int ScanCargo(IObjRW* target, EquipDescVector& outCargo) const override;  // retail: scan_cargo
     int GetFormationOffset(Vector& outOffset) const override;  // retail: get_formation_offset
     int GetFormationLeader(IObjRW*& outLeader) const override;  // retail: get_formation_leader
     int GetFollowOffset(Vector& outOffset) const override;  // retail: get_follow_offset
@@ -336,5 +329,4 @@ public:
     int GetRingSide(Transform const& xform, bool* outSide) const override;  // retail: get_ring_side
     int TraverseRings(WorldObjectID& outRing, bool forward) const override;  // retail: traverse_rings
     bool IsDying() const override;  // retail: is_dying
-
 };

@@ -407,8 +407,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.NicknameSrc.ID = 0;
     parms.VisitValue = 0;
     parms.ParentNicknameID = 0;
-    parms.Destructible = 0;
-    parms.Dynamic = 0;
+    parms.Destructible = false;
+    parms.Dynamic = false;
     parms.DestSystem = NO_SYSTEM_ID;
     parms.DestGateID = NO_OBJECT_ID;
     parms.PrevRing = NO_OBJECT_ID;
@@ -490,7 +490,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.ArchGroupDescs = req.CollisionGroups;
 
     parms.NicknameSrc = req.NicknameSrc;
-    parms.Destructible = 1;
+    parms.Destructible = true;
     parms.Dynamic = req.Dynamic;
     cs->Init(parms);
 
