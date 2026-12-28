@@ -656,6 +656,14 @@ int DACOM_API CUTFFileSystem::GetParentFileSystem(IFileSystem** out) const
     return 0;
 }
 
+int DACOM_API CUTFFileSystem::InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
+                                                   unsigned long secondArgument)
+{
+    if (m_ParentFileSystem != nullptr)
+        return m_ParentFileSystem->InvokeLockedCallback(firstArgument, callback, secondArgument);
+    return CFileSystemBase::InvokeLockedCallback(firstArgument, callback, secondArgument);
+}
+
 int DACOM_API CUTFFileSystem::SetEndOfFile(unsigned long)
 {
     m_LastError = ERROR_ACCESS_DENIED;

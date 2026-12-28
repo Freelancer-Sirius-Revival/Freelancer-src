@@ -157,7 +157,7 @@ int DACOM_API CDosFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
         FindFirstFileA(resolved, findData);
     if (found == INVALID_HANDLE_VALUE)
     {
-        CopyNestedLastError();
+        m_LastError = GetLastError();
         return -1;
     }
     return (int)((unsigned long)found);
@@ -168,7 +168,7 @@ int DACOM_API CDosFileSystem::FindNext(unsigned long handle, WIN32_FIND_DATAA* f
     const BOOL result = FindNextFileA((HANDLE)(handle),
                                       findData);
     if (result == 0)
-        CopyNestedLastError();
+        m_LastError = GetLastError();
     return result;
 }
 
@@ -176,6 +176,6 @@ int DACOM_API CDosFileSystem::FindClose(unsigned long handle)
 {
     const BOOL result = ::FindClose((HANDLE)(handle));
     if (result == 0)
-        CopyNestedLastError();
+        m_LastError = GetLastError();
     return result;
 }

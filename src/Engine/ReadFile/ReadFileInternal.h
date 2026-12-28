@@ -299,11 +299,7 @@ public:
 
     virtual ~CFileSystemBase();
 
-    void AttachNestedChild(IFileSystem* child);
-
-    unsigned long NestedHandle(unsigned long handle) const;
-
-    void CopyNestedLastError();
+    HANDLE FileHandle(unsigned long handle) const;
 
     // IFileSystem; the memory file system adds IDataBuffer.
     virtual IDAComponent* FindInterface(const char* iid);
@@ -311,7 +307,7 @@ public:
     int DACOM_API CloseFile(unsigned long handle) override;
 
     int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
-                       unsigned long* bytesRead, const OVERLAPPED* overlapped) override;
+                       unsigned long* bytesRead, const OVERLAPPED* /*overlapped*/) override;
 
     int DACOM_API Write(unsigned long, const void*, unsigned long, unsigned long*,
                          const void*) override;
@@ -322,9 +318,9 @@ public:
     unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* highOut) override;
     int DACOM_API GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
                          FILETIME* writeOut) override;
-    int DACOM_API CreateMapping(unsigned long fileKey, unsigned long security, unsigned long protect, unsigned long maxSizeHigh,
-                         unsigned long maxSizeLow, unsigned long name) override;
-    void* DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
+    int DACOM_API CreateMapping(unsigned long fileKey, unsigned long, unsigned long, unsigned long,
+                                unsigned long, unsigned long) override;
+    void* DACOM_API MapFileView(unsigned long token, unsigned long access, unsigned long /*offHigh*/,
                                 unsigned long offLow, unsigned long byteCount) override;
 
     int DACOM_API UnmapFileView(const void*) override
@@ -367,8 +363,6 @@ public:
                                        unsigned long secondArgument) override;
     int DACOM_API ResolvePath(char* dest, const char* src, unsigned long destChars) override;
 
-    void CloseMappedFile();
-
     HANDLE InsertWin32File(const char* path, const FileSystemDesc* desc);
 
     bool OpenWin32File(const char* path, const FileSystemDesc* desc);
@@ -404,7 +398,6 @@ public:
 
 protected:
     char m_RootPath[264];
-    IFileSystem* m_NestedChild;
     unsigned long m_PathPrefix;
 
 public:
@@ -507,12 +500,9 @@ public:
     int DACOM_API OpenByDesc(FileSystemDesc const* desc) override;
 
     int DACOM_API GetParentFileSystem(IFileSystem** out) const override;
-    // Only for a file inside an archive; an archive has no parent.
+    // Uses the lock of the archive.
     int DACOM_API InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
-                                       unsigned long secondArgument) override
-    {
-        return m_ParentFileSystem->InvokeLockedCallback(firstArgument, callback, secondArgument);
-    }
+                                       unsigned long secondArgument) override;
     int DACOM_API SetEndOfFile(unsigned long) override;
     int DACOM_API FindFirst(const char* pattern, WIN32_FIND_DATAA* findData) override;
     int DACOM_API FindNext(unsigned long handle, WIN32_FIND_DATAA* findData) override;
