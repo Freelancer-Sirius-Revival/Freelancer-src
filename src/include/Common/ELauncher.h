@@ -66,6 +66,8 @@ public:
         int EngineIndex;
         Matrix Orient;
         Vector Position;
+
+        Transform GetTransform() const { return {Orient, Position}; }
     };
 
     Barrel const* GetBarrelInfo(unsigned index) const;
@@ -73,8 +75,14 @@ public:
     Vector GetBarrelDirWS(unsigned barrel) const;
     Vector GetAvgBarrelPosWS() const;
     Vector GetAvgBarrelDirWS() const;
-    static CELauncher* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CELauncher const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CELauncher* Cast(CEquip* equip)
+    {
+        return EquipCast<CELauncher>(equip, EQUIP_TYPE_GUN | EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER);
+    }
+    static CELauncher const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CELauncher>(equip, EQUIP_TYPE_GUN | EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER);
+    }
     Archetype::CLauncherArchetype const* LauncherArch() const;
     Archetype::CProjectileArchetype const* ProjectileArch() const;
 
@@ -99,6 +107,9 @@ public:
     float GetRefireElapsed() const { return m_RefireElapsed; }
 
 private:
+    // The owner's ammunition for this launcher. Null without any.
+    CECargo* FindAmmo() const;
+
     Archetype::CEquipmentArchetype* m_Projectile;
     float m_RefireElapsed;
     Barrel m_Barrels[LAUNCHER_BARREL_COUNT];
@@ -127,23 +138,24 @@ public:
         // Always true without a joint.
         bool IsWithin(float threshold) const;
 
+        bool HasJoint() const { return m_EngineIndex != INVALID_INSTANCE_INDEX; }
         int GetEngineIndex() const { return m_EngineIndex; }
         // Sets the desired angle, in radians. The joint starts to turn if the angle is far enough from
         // the current one. True if it starts.
         bool AimAt(float angle);
-        bool IsSettled() const { return m_Settled != 0; }
+        bool IsSettled() const { return m_Settled; }
         // For a frame without a Tick.
-        void SetSettled() { m_Settled = 1; }
+        void SetSettled() { m_Settled = true; }
 
     private:
         CEGun* m_Owner;
         int m_EngineIndex;
-        // 0 for a joint that can turn all around.
-        unsigned char m_Limited;
+        // False for a joint that can turn all around.
+        bool m_Limited;
         float m_Desired;                    // radians
         float m_Current;                    // radians
-        // 1 if the joint did not move in the last frame.
-        unsigned char m_Settled;
+        // True if the joint did not move in the last frame.
+        bool m_Settled;
     };
 
     CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype const* arch,
@@ -172,8 +184,8 @@ public:
     // The earliest time at which a projectile of this speed can hit. False if it cannot.
     static bool __cdecl ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float speed,
                                          float& outTime);
-    static CEGun* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEGun const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEGun* Cast(CEquip* equip) { return EquipCast<CEGun>(equip, EQUIP_TYPE_GUN); }
+    static CEGun const* Cast(CEquip const* equip) { return EquipCast<CEGun>(equip, EQUIP_TYPE_GUN); }
     Archetype::CGunArchetype const* GunArch() const;
     Archetype::CMunitionArchetype const* MunitionArch() const;
 
@@ -226,10 +238,16 @@ public:
     CEMineDropper(CEqObj* ownerObj, unsigned short equipID, Archetype::CMineDropperArchetype const* arch,
                   bool missionFlag);
     virtual ~CEMineDropper();
-    static CEMineDropper* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEMineDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    Archetype::CMineDropperArchetype const* MineDropperArch();
-    Archetype::CMineArchetype const* MineArch();
+    static CEMineDropper* Cast(CEquip* equip)
+    {
+        return EquipCast<CEMineDropper>(equip, EQUIP_TYPE_MINE_DROPPER);
+    }
+    static CEMineDropper const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CEMineDropper>(equip, EQUIP_TYPE_MINE_DROPPER);
+    }
+    Archetype::CMineDropperArchetype const* MineDropperArch() const;
+    Archetype::CMineArchetype const* MineArch() const;
 
 protected:
     virtual FireResult CanFire(Vector const& target) const override;
@@ -246,8 +264,14 @@ public:
     // CObject::NO_COUNTERMEASURE_AI in flags prevents it.
     virtual bool Update(float dt, unsigned flags) override;
 
-    static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch();
-    Archetype::CCounterMeasureArchetype const* CounterMeasureArch();
+    static CECounterMeasureDropper* Cast(CEquip* equip)
+    {
+        return EquipCast<CECounterMeasureDropper>(equip, EQUIP_TYPE_CM_DROPPER);
+    }
+    static CECounterMeasureDropper const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CECounterMeasureDropper>(equip, EQUIP_TYPE_CM_DROPPER);
+    }
+    Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch() const;
+    Archetype::CCounterMeasureArchetype const* CounterMeasureArch() const;
 };

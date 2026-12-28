@@ -12,7 +12,6 @@
 
 struct CliAsteroid;
 
-// m_WatchListed: the asteroid explodes when a ship touches it.
 class CCliMedAsteroidGameobj : public CClientGameobj
 {
 public:
@@ -21,14 +20,19 @@ public:
     // False when the asteroid does not exist.
     bool Find(WorldObjectID const& id) override;
     // An asteroid that explodes on contact does so when a ship touches it.
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj const* other, void const* otherSubObjID) override;
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
+                               CClientGameobj const* other, unsigned short otherSubObjID) override;
     // An asteroid that explodes on contact is reported with SPBadLandsObjCollision, in multiplayer
     // only for objects of the local player.
-    void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                 CClientGameobj const* other, void const* otherSubObjID) override;
+    void ReportCollisionToServer(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                 CClientGameobj const* other, unsigned short otherSubObjID) override;
     // Once. The process of the explosion archetype must be PROCESS_NONE.
     void Explode(Vector const* pos) override;
+
+    void SetExplodesOnContact(bool explodes) { m_ExplodesOnContact = explodes; }
+
+private:
+    bool m_ExplodesOnContact = false;  // when a ship touches it
 };
 
 // A cube of the field and its asteroids.
@@ -44,9 +48,6 @@ struct CliAsteroidCube
     // An active cube creates the asteroid, an inactive one removes it.
     void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);
 
-    unsigned long CubeID = 0;
-    Matrix Orient = {};
-    Vector Pos = {};
     // By asteroid id.
     std::map<unsigned long, CCliMedAsteroidGameobj*> Asteroids;
 };

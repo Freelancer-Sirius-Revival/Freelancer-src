@@ -30,6 +30,9 @@ namespace
     constexpr float MIN_BLEND = 0.01f;
     // The part of the turn rate of the slowest follower.
     constexpr double WIDE_ANGLE_TURN_SCALE = 0.2;
+    // In radians, between the directions of the leader and of a follower.
+    constexpr float NARROW_ANGLE = 0.1f;
+    constexpr float WIDE_ANGLE = 0.2f;
     // The cosine between the directions of the leader and of a follower.
     constexpr double FORMATION_ALIGNED_COSINE = 0.995;
 } // namespace
@@ -72,26 +75,19 @@ namespace
         Vector const rotatedOffset = RotateVector(leaderRotation, formationOffset);
 
         Vector const& ownPos = sys->SelfTarget.Position();
-        Vector const desiredPos = { rotatedOffset.x + ownPos.x,
-                                    rotatedOffset.y + ownPos.y,
-                                    rotatedOffset.z + ownPos.z };
+        Vector const desiredPos = rotatedOffset + ownPos;
 
         Vector followerPos = { 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&followerPos, follower);
-        Vector const delta = { desiredPos.x - followerPos.x,
-                               desiredPos.y - followerPos.y,
-                               desiredPos.z - followerPos.z };
+        Vector const delta = desiredPos - followerPos;
 
-        Vector const ownerForward = { -leaderRotation.e[0][2], -leaderRotation.e[1][2],
-                                      -leaderRotation.e[2][2] };
+        Vector const leaderForward = ForwardDirection(leaderRotation);
 
         Vector deltaDir;
         VecNormalize3(&delta, &deltaDir);
-        double const cosine = ClampedDot3(deltaDir, ownerForward);
+        double const cosine = ClampedDot3(deltaDir, leaderForward);
 
-        double const distance = std::sqrt(((double)delta.z * delta.z +
-                                           (double)delta.y * delta.y) +
-                                          (double)delta.x * delta.x);
+        double const distance = std::sqrt(LengthSquaredZyx(delta));
         return cosine * distance;
     }
 
@@ -121,7 +117,7 @@ namespace
 // Retail: 0x062ecaf0
 IObjRW* FormationLeaderState::GetCurrentLeader() const
 {
-    if (m_LeaderSuppressed != 0)
+    if (m_LeaderSuppressed)
         return nullptr;
     CWatchable const* slot = m_FollowLeaderWatcher.Target();
     if (!IsLiveWatchable(slot))
@@ -132,38 +128,7 @@ IObjRW* FormationLeaderState::GetCurrentLeader() const
 // Retail: 0x062ec6a0
 void FormationLeaderState::SuppressCurrentLeader()
 {
-    m_LeaderSuppressed = 1;
-}
-
-// Retail: 0x062d27d0
-FormationLeaderState::~FormationLeaderState()
-{
-}
-
-// Retail: 0x062ebbc0
-FormationLeaderState::FormationLeaderState()
-{
-    m_FormationNarrowAngle = 0.1f;
-    m_FormationWideAngle = 0.2f;
-
-    m_BreakingFormation = 0;
-    m_BreakFormationTimer = 0.0f;
-    m_ForceAttackCycleTimer = 0.0f;
-    m_OrderPending = 0;
-    m_LeaderExitGateIDValid = 0;
-    m_LeaderExitGateID = NO_OBJECT_ID;
-    m_OrderMidLane = 0;
-
-    m_LeaderDockTargetIDValid = 0;
-    m_LeaderDockTargetID = NO_OBJECT_ID;
-    m_OrderSpawnOffset = 0.0f;
-    m_OrderEntranceRingID = NO_OBJECT_ID;
-    m_OrderNextRingID = NO_OBJECT_ID;
-    m_LeaderHasForcedOrder = 0;
-    m_ForceAttackFormation = 0;
-    m_LeaderSuppressed = 0;
-    m_BreakApartNotified = 0;
-    m_ReleaseRequested = 0;
+    m_LeaderSuppressed = true;
 }
 
 // After damage or with a missile on the way the ship leaves the formation, or the whole formation
@@ -175,27 +140,17 @@ void FormationLeaderState::Update(float dt)
     pub::AI::Personality::FormationUseStruct const& formation = sys->PersonalityData.FormationParams;
 
     // The order ends when the leader has left the trade lane.
-    if (m_OrderPending != 0 && m_LeaderSuppressed == 0)
+    IObjRW const* const leader = GetCurrentLeader();
+    if (m_Order.OrderPending && leader != nullptr)
     {
-        CWatchable const* watched = m_FollowLeaderWatcher.Target();
-        if (watched == nullptr || ObjRwFromWatchable(watched) == nullptr)
-            watched = m_FormationLeaderWatcher.Target();
-
-        if (watched != nullptr)
-        {
-            IObjRW const* const leader = ObjRwFromWatchable(watched);
-            if (leader != nullptr)
-            {
-                bool usingTradeLane = false;
-                (void)leader->IsUsingTradelane(&usingTradeLane);
-                if (!usingTradeLane)
-                    m_OrderPending = 0;
-            }
-        }
+        bool usingTradeLane = false;
+        (void)leader->IsUsingTradelane(&usingTradeLane);
+        if (!usingTradeLane)
+            m_Order.OrderPending = false;
     }
 
-    unsigned char const active = m_ForceAttackFormation;
-    if (active != 0)
+    bool const attacksInFormation = m_ForceAttackFormation && GetFormationLeader() != nullptr;
+    if (m_ForceAttackFormation)
     {
         double const sum = (double)dt + (double)m_ForceAttackCycleTimer;
         m_ForceAttackCycleTimer = (float)sum;
@@ -203,62 +158,44 @@ void FormationLeaderState::Update(float dt)
                            + (double)formation.ForceAttackFormationActiveTime;
         if (sum > limit)
             m_ForceAttackCycleTimer = 0.0f;
-
-        if (sys->FormationLeaders.m_LeaderSuppressed == 0 &&
-            IsWatcherLive(sys->FormationLeaders.m_FormationLeaderWatcher))
-            m_BreakingFormation = 0;
-    }
-
-    if (sys->DamageReactions.IsActive(DAMAGE_BREAK_FORMATION) &&
-        active != 0 &&
-        sys->FormationLeaders.m_LeaderSuppressed == 0)
-    {
-        if (IsWatcherLive(sys->FormationLeaders.m_FormationLeaderWatcher))
-            m_BreakingFormation = 1;
     }
 
     float const impactTime = sys->TargetList.GetMinMissileImpactTime();
-    if (impactTime > 0.0f)
+    if (attacksInFormation)
     {
-        if (impactTime <= formation.BreakFormationMissileReactionTime && active != 0 && sys->FormationLeaders.m_LeaderSuppressed == 0)
-        {
-            if (IsWatcherLive(sys->FormationLeaders.m_FormationLeaderWatcher))
-                m_BreakingFormation = 1;
-        }
+        m_BreakingFormation =
+            sys->DamageReactions.IsActive(DAMAGE_BREAK_FORMATION) ||
+            (impactTime > 0.0f && impactTime <= formation.BreakFormationMissileReactionTime);
     }
 
     if (!sys->DamageReactions.IsActive(DAMAGE_BREAK_APART_FORMATION))
     {
-        bool breakApart = false;
-        if (impactTime > 0.0f)
-        {
-            breakApart = impactTime <= formation.BreakApartFormationMissileReactionTime;
-        }
-
+        bool const breakApart =
+            impactTime > 0.0f && impactTime <= formation.BreakApartFormationMissileReactionTime;
         if (!breakApart)
         {
-            m_BreakApartNotified = 0;
+            m_BreakApartNotified = false;
         }
-        else if (m_BreakApartNotified == 0)
+        else if (!m_BreakApartNotified)
         {
-            m_BreakApartNotified = 1;
+            m_BreakApartNotified = true;
             NotifyLeaderBreakApart(formation.BreakApartFormationMissileReactionTime);
         }
     }
-    else if (m_BreakApartNotified == 0)
+    else if (!m_BreakApartNotified)
     {
-        m_BreakApartNotified = 1;
+        m_BreakApartNotified = true;
         NotifyLeaderBreakApart(formation.BreakFormationDamageTriggerTime);
     }
 
-    if (m_BreakingFormation != 0)
+    if (m_BreakingFormation)
         m_BreakFormationTimer = (float)((double)dt + (double)m_BreakFormationTimer);
     else
         m_BreakFormationTimer = 0.0f;
 }
 
 // Retail: 0x062ebf50
-bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out)
+bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out) const
 {
     SystemManager* const sys = m_Owner;
     if (sys->OwnerObject() == nullptr)
@@ -280,15 +217,14 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     CObject const* const obj = sys->OwnerObject()->Cobject();
     CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
 
-    IObjRW** const followers = m_FollowerScratch;
+    IObjRW* followers[AI_FORMATION_FOLLOWER_CAPACITY];
     unsigned const count =
         ship != nullptr ? (unsigned)ship->GetFormationFollowers(followers, AI_FORMATION_FOLLOWER_CAPACITY) : 0;
 
     if (count == 0)
         return false;
 
-    Vector ownerFacing = { 0.0f, 0.0f, 0.0f };
-    GetNegatedIfaceDirection(&ownerFacing, sys->OwnerObject());
+    Vector const ownerFacing = ForwardDirectionOrZero(sys->OwnerObject());
 
     float maxLag = MAX_LAG_START;
     float minAlignCos = 1.0f;
@@ -311,8 +247,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         if (lag > (double)maxLag)
             maxLag = (float)lag;
 
-        Vector followerFacing;
-        GetNegatedIfaceDirection(&followerFacing, follower);
+        Vector const followerFacing = ForwardDirectionOrZero(follower);
         double const alignCos = ClampedDot3(ownerFacing, followerFacing);
         if (alignCos < (double)minAlignCos)
             minAlignCos = (float)alignCos;
@@ -320,7 +255,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
 
     if (!cruise && s_LeaderWaitsForEscorts)
         out->CruiseAllowed =
-            (maxLag < TIGHT_FOLLOWER_LAG && (double)minAlignCos > FORMATION_ALIGNED_COSINE) ? 1 : 0;
+            maxLag < TIGHT_FOLLOWER_LAG && (double)minAlignCos > FORMATION_ALIGNED_COSINE;
 
     // Otherwise all followers are ahead of their places.
     if (maxLag > MIN_FOLLOWER_LAG)
@@ -347,21 +282,17 @@ float FormationLeaderState::GetWaitingLeaderTurnRate(float minFollowerAngularSpe
     double const angleExact = X87Acos((double)minAlignCos);
     float const angle = (float)angleExact;
 
-    // In radians.
-    float const narrowAngle = m_FormationNarrowAngle;
-    float const wideAngle = m_FormationWideAngle;
-
     float turnRate;
-    if (angleExact < (double)narrowAngle)
+    if (angleExact < (double)NARROW_ANGLE)
     {
         turnRate = minFollowerAngularSpeed;
     }
-    else if (angle < wideAngle)
+    else if (angle < WIDE_ANGLE)
     {
         // With the default angles and fraction the result is always turnRateFloor.
         turnRate = (float)(
-            ((double)wideAngle - angle) *
-            ((double)minFollowerAngularSpeed / wideAngle));
+            ((double)WIDE_ANGLE - angle) *
+            ((double)minFollowerAngularSpeed / WIDE_ANGLE));
         double const turnRateFloor = (double)minFollowerAngularSpeed * s_LeaderMinSpeedFraction;
         if ((double)turnRate < turnRateFloor)
             turnRate = (float)turnRateFloor;
@@ -376,16 +307,16 @@ float FormationLeaderState::GetWaitingLeaderTurnRate(float minFollowerAngularSpe
     return turnRate;
 }
 
-void FormationLeaderState::ClearLeaderStateBytes()
+void FormationLeaderState::ForgetLeaderOrders()
 {
-    m_OrderPending = 0;
-    m_LeaderExitGateIDValid = 0;
-    m_LeaderDockTargetIDValid = 0;
-    m_BreakingFormation = 0;
-    m_LeaderHasForcedOrder = 0;
-    m_OrderMidLane = 0;
-    m_ForceAttackFormation = 0;
-    m_BreakApartNotified = 0;
+    m_Order.OrderPending = false;
+    m_Order.MidLane = false;
+    m_LeaderExitGateID = NO_OBJECT_ID;
+    m_LeaderDockTargetIDValid = false;
+    m_BreakingFormation = false;
+    m_LeaderHasForcedOrder = false;
+    m_ForceAttackFormation = false;
+    m_BreakApartNotified = false;
 }
 
 void FormationLeaderState::ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW const* newLeader)
@@ -395,9 +326,9 @@ void FormationLeaderState::ForgetOldLeader(BaseWatcher const& leaderWatcher, IOb
         IObjRW const* const oldLeader = WatchedObject(leaderWatcher);
         if (oldLeader != nullptr && oldLeader->GetID() == newLeader->GetID())
             return;
-        ClearLeaderStateBytes();
+        ForgetLeaderOrders();
     }
-    m_LeaderSuppressed = 0;
+    m_LeaderSuppressed = false;
 }
 
 // Retail: 0x062ec870
@@ -448,7 +379,7 @@ void FormationLeaderState::SyncFormationLeader()
             if (!leaderIsSelf && !formationLeader->IsDying())
             {
                 SetFormationLeader(formationLeader);
-                m_LeaderHasForcedOrder = 0;
+                m_LeaderHasForcedOrder = false;
 
                 CObject const* const leaderObj = formationLeader->Cobject();
                 CEqObj const* const leaderEq = ObjectCast<CEqObj>(const_cast<CObject*>(leaderObj),
@@ -457,14 +388,14 @@ void FormationLeaderState::SyncFormationLeader()
                 IBehaviorManager const* const leaderMgr = leaderEq->GetBehaviorInterface();
                 if (leaderMgr == nullptr)
                 {
-                    m_ReleaseRequested = 0;
+                    m_ReleaseRequested = false;
                     return;
                 }
 
                 IDirectiveInfo const* const directive = leaderMgr->GetCurrentDirective();
                 bool const forcedOrder = directive->Kind == DIRECTIVE_INFO_BEHAVIOR && directive->IsAlwaysExecute();
-                m_ReleaseRequested = 0;
-                m_LeaderHasForcedOrder = forcedOrder ? 1 : 0;
+                m_ReleaseRequested = false;
+                m_LeaderHasForcedOrder = forcedOrder;
                 return;
             }
 
@@ -473,79 +404,62 @@ void FormationLeaderState::SyncFormationLeader()
                 IObjRW* const ship = m_Owner->OwnerObject();
                 static_cast<IObjAffect*>(ship)->PlayShipVoice(SHIP_VOICE_FORMATION_LOST);
                 SetFormationLeader(nullptr);
-                m_ReleaseRequested = 0;
+                m_ReleaseRequested = false;
                 return;
             }
         }
     }
 
-    if (m_ReleaseRequested == 0 && m_LeaderSuppressed == 0 && IsWatcherLive(m_FormationLeaderWatcher) &&
-        m_LeaderExitGateIDValid == 0)
+    if (!m_ReleaseRequested && GetFormationLeader() != nullptr && m_LeaderExitGateID == NO_OBJECT_ID)
     {
         IObjRW* const ship = m_Owner->OwnerObject();
         static_cast<IObjAffect*>(ship)->PlayShipVoice(SHIP_VOICE_FORMATION_LOST);
     }
 
     SetFormationLeader(nullptr);
-    m_ReleaseRequested = 0;
+    m_ReleaseRequested = false;
 }
 
 // Retail: 0x062ec590
-void FormationLeaderState::SetLeaderDockTargetID(WorldObjectID value, unsigned char flag)
+void FormationLeaderState::SetLeaderDockTargetID(WorldObjectID value, bool valid)
 {
     m_LeaderDockTargetID = value;
-    m_LeaderDockTargetIDValid = flag;
+    m_LeaderDockTargetIDValid = valid;
 }
 
 // Retail: 0x062ec5b0
-unsigned char FormationLeaderState::TryGetLeaderDockTargetID(WorldObjectID* out) const
+bool FormationLeaderState::TryGetLeaderDockTargetID(WorldObjectID* out) const
 {
-    unsigned char const valid = m_LeaderDockTargetIDValid;
-    if (valid)
+    if (m_LeaderDockTargetIDValid)
         *out = m_LeaderDockTargetID;
-    return valid;
+    return m_LeaderDockTargetIDValid;
 }
 
 // Retail: 0x062ec5d0
-void FormationLeaderState::SetDirectiveOrder(unsigned char orderPending, WorldObjectID entranceRingID,
-                                              WorldObjectID nextRingID, unsigned char midLane, float spawnOffset)
+void FormationLeaderState::SetDirectiveOrder(FollowerDirectiveOrder const& order)
 {
-    m_OrderPending = orderPending;
-    m_OrderEntranceRingID = entranceRingID;
-    m_OrderNextRingID = nextRingID;
-    m_OrderMidLane = midLane;
-    m_OrderSpawnOffset = spawnOffset;
+    m_Order = order;
 }
 
 // Retail: 0x062ec610
-void FormationLeaderState::GetDirectiveOrder(FollowerDirectiveOrder* out) const
+FollowerDirectiveOrder const& FormationLeaderState::GetDirectiveOrder() const
 {
-    out->EntranceRingID = m_OrderEntranceRingID;
-    out->NextRingID = m_OrderNextRingID;
-    out->OrderPending = m_OrderPending;
-    out->MidLane = m_OrderMidLane;
-    out->SpawnOffset = m_OrderSpawnOffset;
+    return m_Order;
 }
 
 // Retail: 0x062ec650
 void FormationLeaderState::SetLeaderExitGateID(WorldObjectID value)
 {
-    if (value == NO_OBJECT_ID)
-    {
-        m_LeaderExitGateID = NO_OBJECT_ID;
-        m_LeaderExitGateIDValid = 0;
-        return;
-    }
     m_LeaderExitGateID = value;
-    m_LeaderExitGateIDValid = 1;
 }
 
 // Retail: 0x062ec680
 bool FormationLeaderState::TryGetLeaderExitGateID(WorldObjectID* out) const
 {
-    if (m_LeaderExitGateIDValid != 0)
-        *out = m_LeaderExitGateID;
-    return m_LeaderExitGateIDValid != 0;
+    if (m_LeaderExitGateID == NO_OBJECT_ID)
+        return false;
+    *out = m_LeaderExitGateID;
+    return true;
 }
 
 // Retail: 0x062ecc00
@@ -554,7 +468,7 @@ bool FormationLeaderState::IsWithinFormationExitTime() const
     SystemManager const* const sys = m_Owner;
     if (sys->SelfTarget.Iface->IsPlayer())
         return false;
-    if (m_BreakingFormation == 0)
+    if (!m_BreakingFormation)
         return false;
     return m_BreakFormationTimer < sys->PersonalityData.FormationParams.FormationExitMaxTime;
 }
@@ -569,13 +483,11 @@ bool FormationLeaderState::MustHoldFormation() const
         return false;
     if (sys->PersonalityData.JobParams.ForceAttackFormation == 0)
         return false;
-    if (m_LeaderSuppressed != 0)
-        return false;
-    IObjRW* const watched = WatchedObject(m_FormationLeaderWatcher);
+    IObjRW* const watched = GetFormationLeader();
     if (watched == nullptr)
         return false;
 
-    if (m_BreakingFormation == 0 && m_ForceAttackFormation != 0)
+    if (!m_BreakingFormation && m_ForceAttackFormation)
     {
         IBehaviorManager const* const mgr = GetBehaviorManager(watched);
         if (mgr != nullptr && mgr->GetCurrentBehaviorIndex() == BEHAVIOR_FACE)
@@ -604,9 +516,9 @@ void FormationLeaderState::NotifyLeaderBreakApart(float delay)
     IObjRW const* const leader = FormationLeaderOfRecordOwner(m_Owner);
     if (leader == nullptr)
         return;
-    m_Owner->Owner->QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
+    m_Owner->Owner->NotifyFollowers(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0.0f);
     if (delay > 0.0f)
-        m_Owner->Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, delay);
+        m_Owner->Owner->NotifyFollowers(leader, FORMATION_NOTIFY_SET_ATTACK, delay);
 }
 
 // Retail: 0x062ecce0
@@ -615,11 +527,19 @@ void FormationLeaderState::NotifyLeaderRegroup()
     IObjRW const* const leader = FormationLeaderOfRecordOwner(m_Owner);
     if (leader == nullptr)
         return;
-    m_Owner->Owner->QueueNotification(leader, FORMATION_NOTIFY_SET_ATTACK, 0.0f);
+    m_Owner->Owner->NotifyFollowers(leader, FORMATION_NOTIFY_SET_ATTACK, 0.0f);
+}
+
+void FormationLeaderState::NotifyLeader(bool breakApart, float breakTime, bool regroup)
+{
+    if (breakApart)
+        NotifyLeaderBreakApart(breakTime);
+    if (regroup)
+        NotifyLeaderRegroup();
 }
 
 // Retail: 0x062ecc50
-void FormationLeaderState::SetForceAttackFormation(unsigned char value)
+void FormationLeaderState::SetForceAttackFormation(bool value)
 {
     m_ForceAttackFormation = value;
 }
@@ -627,7 +547,7 @@ void FormationLeaderState::SetForceAttackFormation(unsigned char value)
 // Retail: 0x062ecad0
 IObjRW* FormationLeaderState::GetFollowLeader() const
 {
-    if (m_LeaderSuppressed != 0)
+    if (m_LeaderSuppressed)
         return nullptr;
     return WatchedObject(m_FollowLeaderWatcher);
 }
@@ -637,7 +557,7 @@ IObjRW* FormationLeaderState::GetFollowLeader() const
 int FormationLeaderState::RequestRelease()
 {
     SystemManager const* const sys = m_Owner;
-    m_ReleaseRequested = 1;
+    m_ReleaseRequested = true;
     WorldObjectID const id = sys->SelfTarget.Iface->GetID();
     IObjRW* const self = sys->OwnerObject();
     if (self == nullptr)
@@ -648,25 +568,23 @@ int FormationLeaderState::RequestRelease()
 // Retail: 0x062ecab0
 IObjRW* FormationLeaderState::GetFormationLeader() const
 {
-    if (m_LeaderSuppressed != 0)
+    if (m_LeaderSuppressed)
         return nullptr;
     return WatchedObject(m_FormationLeaderWatcher);
 }
 
 // Retail: 0x062ec520
-bool FormationLeaderState::IsIDAmongOwnerFormationFollowers(WorldObjectID wantedID)
+bool FormationLeaderState::IsIDAmongOwnerFormationFollowers(WorldObjectID wantedID) const
 {
     IObjRW const* const ownerObj = m_Owner->OwnerObject();
     if (ownerObj == nullptr)
         return false;
 
-    unsigned const count = (unsigned)ownerObj->GetFormationFollowers(m_FollowerScratch, AI_FORMATION_FOLLOWER_CAPACITY);
-    if (count == 0)
-        return false;
-
+    IObjRW* followers[AI_FORMATION_FOLLOWER_CAPACITY];
+    unsigned const count = (unsigned)ownerObj->GetFormationFollowers(followers, AI_FORMATION_FOLLOWER_CAPACITY);
     for (unsigned index = 0; index < count; ++index)
     {
-        if (m_FollowerScratch[index] != nullptr && m_FollowerScratch[index]->GetID() == wantedID)
+        if (followers[index] != nullptr && followers[index]->GetID() == wantedID)
             return true;
     }
     return false;

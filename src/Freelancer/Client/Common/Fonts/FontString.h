@@ -23,7 +23,7 @@ const unsigned WIDE_LENGTH_TO_NUL = 0xffffffff;
 const unsigned FONT_SHADOW_COLOR = 0xff080808;
 
 const int FONT_NO_LINE_LIMIT = 0x7fff;
-const int FONT_NO_SCALE_KEY = 0x7fff;
+const int FONT_NO_WRAP_WIDTH = 0x7fff;
 
 // A wide text on the heap. The owner calls Free. Capacity is in characters, with the terminator.
 struct HUDWideText
@@ -234,7 +234,7 @@ private:
     int m_ExtentW = 0;
     int m_ExtentH = 0;
     int m_LayoutGen = 0;
-    int m_ScaleKey = FONT_NO_SCALE_KEY;
+    int m_WrapWidth = FONT_NO_WRAP_WIDTH; // in pixels
     bool m_MultiLine = false;
 
     friend struct FontStringDrawOrigin;

@@ -104,8 +104,7 @@ namespace
     template <typename T>
     T TakeRandom(std::vector<T>* values)
     {
-        int const count = (int)values->size();
-        int const index = count == 1 ? 0 : RandomIndex(count);
+        int const index = PickIndex((int)values->size());
         T const value = (*values)[index];
         values->erase(values->begin() + index);
         return value;
@@ -125,7 +124,7 @@ namespace
         BarCharacterList::iterator character = base->AddBarCharacter(&desc);
         BarOffer offer;
         npc->ChooseOffer(&offer, player);
-        character->SetOffer(&offer);
+        character->Offer = offer;
         StartBarCharacterScript(character);
         return character;
     }
@@ -233,9 +232,8 @@ namespace
         for (BarCharacterList::iterator character : found->second)
         {
             character->SetBehavior(NO_BASE_DB_HANDLE);
-            BarOffer noOffer;
-            character->SetOffer(&noOffer);
-            base->RemoveBarCharacter(-1, character, nullptr);
+            character->Offer = BarOffer();
+            base->RemoveBarCharacter(character, nullptr);
         }
         m_PlayerNpcs.erase(found);
     }

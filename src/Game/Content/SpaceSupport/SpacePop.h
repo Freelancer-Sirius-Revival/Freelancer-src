@@ -30,6 +30,9 @@ struct SpacePopExclusionSphere
 // The spheres of the system and those of every system.
 std::vector<SpacePopExclusionSphere> SpacePopSpheresOfSystem(StarSystemID systemID);
 
+// Always true when [NpcSpawn] exclusion_spheres is false.
+bool IsOutsideSpheres(Vector const& position, std::vector<SpacePopExclusionSphere> const& spheres);
+
 // The zones of a population request.
 enum SpawnZoneList
 {
@@ -79,7 +82,6 @@ bool __cdecl SpacePopGetEncounterEnabled();
 // Keeps SpacePop ships and other ships from attacking each other. Saved as att_clamp.
 void __cdecl SpacePopSetAttackClamp(bool enabled);
 bool SpacePopGetAttackClamp();
-bool __cdecl SpacePopPositionIsExcluded(StarSystemID systemID, Vector const& position);
 // The systemID of a sphere for every system.
 constexpr StarSystemID EXCLUSION_SPHERE_ALL_SYSTEMS = NO_SYSTEM_ID;
 void __cdecl SpacePopAddExclusionSphere(StarSystemID systemID, float x, float y, float z,
@@ -101,9 +103,3 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
                                   std::vector<SystemZone*>* outAtShip,
                                   std::vector<SystemZone*>* outNear,
                                   std::vector<SystemZone*>* outAhead, bool* outBlocked);
-
-// True when the position is inside (or, without inside, outside) all of the spheres, or with
-// all false at least one of them. Always true without a list.
-bool __cdecl TestExclusionSpheres(Vector const& position,
-                                  std::vector<SpacePopExclusionSphere> const* spheres,
-                                  bool all, bool inside);

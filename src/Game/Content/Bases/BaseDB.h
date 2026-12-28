@@ -16,12 +16,13 @@
 #include <cstdio>
 #include <list>
 #include <map>
+#include <string>
 #include <vector>
 
 class INIReader;
 struct CContentBase;
 struct IDString;
-struct CContentPlayerStateBase;
+struct CContentReputation;
 struct CContentPlayerState;
 struct BarOffer;
 struct CharacterEncounter;
@@ -39,10 +40,10 @@ struct BaseNpcBribe
     bool Parse(INIReader* reader);
     // The bribe raises the player's reputation with Group to [Bar] bribe_target_reputation of
     // decomp_extended.ini. It is offered only below that value.
-    bool IsOffered(CContentPlayerStateBase const* player) const;
+    bool IsOffered(CContentReputation const* player) const;
     // What the reputation with Group lacks to that value. For an unknown group the reputation
     // is 0.
-    float GetMissingReputation(CContentPlayerStateBase const* player) const;
+    float GetMissingReputation(CContentReputation const* player) const;
 };
 
 constexpr unsigned int BASE_NPC_REP_LEVEL_COUNT = 4;
@@ -184,7 +185,7 @@ struct CContentBase : public CCommReferrable
 
     BarCharacterList::iterator AddBarCharacter(BarCharacterDesc const* desc);
     // Drops one use. An unused character is destroyed unless keepRoles has its role.
-    void RemoveBarCharacter(int sceneID, BarCharacterList::iterator character,
+    void RemoveBarCharacter(BarCharacterList::iterator character,
                             std::vector<RTCScriptRole> const* keepRoles);
     // Puts the characters of the script into its room and starts it. A role already played in
     // the room for this player is reused. Returns the scene id.
@@ -211,6 +212,8 @@ struct CContentBase : public CCommReferrable
     BaseFaction* FindFaction(ReputationGroupID group);
 
 private:
+    // Empty for a base that the game does not have.
+    std::string GetNickname() const;
     void FindBaseSection(INIReader* reader) const;
     void LoadRoom(INIReader* reader);
     void AssignNpcFactions();

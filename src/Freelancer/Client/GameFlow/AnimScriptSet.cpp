@@ -63,8 +63,8 @@ int AnimScriptSet::Load(unsigned long newScript)
 // Retail: 0x00555c70
 unsigned long AnimScriptSet::Play(InstanceIndex root, int index)
 {
-    return DALib::g_Anim->PlayScript(reinterpret_cast<void*>(Script), root, Scripts[index].Name.c_str(), nullptr,
-                                   nullptr);
+    return DALib::g_Anim->CreatePlayback(reinterpret_cast<void*>(Script), root, Scripts[index].Name.c_str(), nullptr,
+                                         nullptr);
 }
 
 // Retail: 0x00555ca0
@@ -73,6 +73,6 @@ void AnimScriptSetStopPlayback(unsigned long* playback)
     if (*playback == ANIM_PLAYBACK_NONE)
         return;
     DALib::g_Anim->StopPlayback(*playback);
-    DALib::g_Anim->DestroyScript(*playback);
+    DALib::g_Anim->DestroyPlayback(*playback);
     *playback = ANIM_PLAYBACK_NONE;
 }

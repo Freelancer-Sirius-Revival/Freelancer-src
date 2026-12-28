@@ -7,29 +7,32 @@
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/MiscUtil.h"
 
-#include "DACOM/DACOM.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Decomp/TextBuffer.h"
 #include "Resources/StringIDs.h"
 
 #include <wchar.h>
 
-// Retail: 0x004ba830
-FmtStr::Val const* FmtStrFindValue(FmtStr const* fmt, unsigned char index, unsigned short tag)
-{
-    for (FmtStr::Val const* node = fmt->GetHead(); node != nullptr; node = node->Next)
-    {
-        if (node->TypeTag == tag && node->Flags == index)
-            return node;
-    }
-    return nullptr;
-}
-
 namespace
 {
-    inline unsigned int PositiveOverride(int override)
+    // Added to the id of a name for the names with an override, whose strings are elsewhere.
+    constexpr int ZONE_OVERRIDE_OFFSET = 0x11349;
+    constexpr int ZONE_OVERRIDE_STRIDE = 200;
+    constexpr int FACTION_OVERRIDE_OFFSET = 0x202fa;
+    constexpr int TYPE_OVERRIDE_STRIDE = 100;
+    constexpr unsigned int SECTOR_OVERRIDE_IDS = 0x50fa0;
+    // The names of installations and loot types.
+    constexpr unsigned int INSTALLATION_NAME_IDS = 0x507d0;
+    constexpr unsigned int LOOT_NAME_IDS = 0x50bb8;
+
+    constexpr unsigned int NO_TEXT_IDS = 2;
+
+    // The name of an installation or a loot type; type counts from firstIDs.
+    void AppendTypeName(wchar_t** cursor, wchar_t const* end, unsigned int firstIDs,
+                        unsigned int type, int override)
     {
-        return override > 0 ? (unsigned int)override : 0;
+        int const page = override > 0 ? override : 0;
+        MiscUtilAppendIDs(cursor, end, firstIDs + type + page * TYPE_OVERRIDE_STRIDE);
     }
 
     // The digits of an index after an escape code.
@@ -70,15 +73,19 @@ namespace
     {
         if (zone >= SECTOR_ZONE_LIMIT)
         {
-            AppendIDsStringOrWarn(cursor, end, override < 0 ? zone : zone + override * 200 + 0x11349);
+            MiscUtilAppendIDs(cursor, end,
+                              override < 0 ? zone
+                                           : zone + override * ZONE_OVERRIDE_STRIDE +
+                                                 ZONE_OVERRIDE_OFFSET);
             return;
         }
 
-        AppendIDsStringOrWarn(cursor, end,
-                              override < 0 ? IDS_SECTOR_PREFIX : (unsigned)(override * 200 + 0x50fa0));
-        AppendIDsStringOrWarn(cursor, end, IDS_BLANK);
+        MiscUtilAppendIDs(cursor, end,
+                          override < 0 ? IDS_SECTOR_PREFIX
+                                       : SECTOR_OVERRIDE_IDS + override * ZONE_OVERRIDE_STRIDE);
+        MiscUtilAppendIDs(cursor, end, IDS_BLANK);
         for (unsigned int const ids : GetSectorNameIDs(zone))
-            AppendIDsStringOrWarn(cursor, end, ids);
+            MiscUtilAppendIDs(cursor, end, ids);
     }
 } // namespace
 
@@ -97,7 +104,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
 
     wchar_t templateText[0x1000];
     GetIDsStringWWithRawFallback(fmt->GetMadLibID(), templateText,
-                                 (int)(sizeof(templateText) / sizeof(templateText[0])));
+                                 (int)_countof(templateText));
 
     wchar_t* cursor = dest;
     wchar_t const* src = templateText;
@@ -131,7 +138,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
         switch (ch)
         {
         case L'!':
-            found = FmtStrFindValue(fmt, index, FmtStr::TAG_FMT_STR);
+            found = fmt->FindVal(index, FmtStr::TAG_FMT_STR);
             if (found != nullptr)
             {
                 cursor += FormatFmtStrMadLib(found->Subtree, cursor,
@@ -148,26 +155,23 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
         case L'R':
         case L'S':
         case L's':
-            // 2 stands for no text.
-            found = FmtStrFindValue(fmt, index, (unsigned short)ch);
-            if (found != nullptr && found->Value != 2)
-                AppendIDsStringOrWarn(&cursor, end, found->Value);
+            found = fmt->FindVal(index, (unsigned short)ch);
+            if (found != nullptr && found->Value != NO_TEXT_IDS)
+                MiscUtilAppendIDs(&cursor, end, found->Value);
             break;
 
         case L'F':
-            found = FmtStrFindValue(fmt, index, FmtStr::TAG_REP_GROUP);
+            found = fmt->FindVal(index, FmtStr::TAG_REP_GROUP);
             if (found != nullptr)
             {
-                if (override < 0)
-                    AppendIDsStringOrWarn(&cursor, end, found->Value);
-                else
-                    AppendIDsStringOrWarn(&cursor, end,
-                                          found->Value + override * 100 + 0x202fa);
+                unsigned int const offset =
+                    override < 0 ? 0 : override * TYPE_OVERRIDE_STRIDE + FACTION_OVERRIDE_OFFSET;
+                MiscUtilAppendIDs(&cursor, end, found->Value + offset);
             }
             break;
 
         case L'd':
-            found = FmtStrFindValue(fmt, index, FmtStr::TAG_INT);
+            found = fmt->FindVal(index, FmtStr::TAG_INT);
             if (found != nullptr)
             {
                 wchar_t number[GROUPED_NUMBER_SIZE];
@@ -182,29 +186,21 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             break;
 
         case L'Z':
-            found = FmtStrFindValue(fmt, index, FmtStr::TAG_ZONE_ID);
+            found = fmt->FindVal(index, FmtStr::TAG_ZONE_ID);
             if (found != nullptr)
                 AppendZoneName(&cursor, end, found->Value, override);
             break;
 
         case L'I':
-            found = FmtStrFindValue(fmt, index, FmtStr::TAG_INSTALLATION);
+            found = fmt->FindVal(index, FmtStr::TAG_INSTALLATION);
             if (found != nullptr)
-            {
-                AppendIDsStringOrWarn(&cursor, end,
-                                      found->Value + PositiveOverride(override) * 100 +
-                                          0x507d0);
-            }
+                AppendTypeName(&cursor, end, INSTALLATION_NAME_IDS, found->Value, override);
             break;
 
         case L'L':
-            found = FmtStrFindValue(fmt, index, FmtStr::TAG_LOOT);
+            found = fmt->FindVal(index, FmtStr::TAG_LOOT);
             if (found != nullptr)
-            {
-                AppendIDsStringOrWarn(&cursor, end,
-                                      found->Value + PositiveOverride(override) * 100 +
-                                          0x50bb8);
-            }
+                AppendTypeName(&cursor, end, LOOT_NAME_IDS, found->Value, override);
             break;
 
         default:
@@ -220,28 +216,6 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
         *cursor = L'\0';
     }
     return (int)(cursor - dest);
-}
-
-// When the buffer is full, the cursor stays at end so that the caller notices it.
-// Retail: 0x004bb140
-void AppendIDsStringOrWarn(wchar_t** outCursor, wchar_t const* end, unsigned int ids)
-{
-    wchar_t* cursor = *outCursor;
-    unsigned int remainingChars = (unsigned int)(end - cursor);
-    unsigned int copied = GetIDsStringWWithRawFallback(ids, cursor, (int)remainingChars);
-    if (copied == 0)
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load ids: %u",
-              __FILE__, __LINE__, ids);
-    }
-    cursor += copied;
-    if (cursor == end)
-    {
-        cursor -= 1;
-        *cursor = L'\0';
-        cursor += 1;
-    }
-    *outCursor = cursor;
 }
 
 std::wstring FmtStrLogText(FmtStr const& fmt, bool includeMission)

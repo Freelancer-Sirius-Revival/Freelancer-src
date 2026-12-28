@@ -9,9 +9,10 @@
 class CClientGameobj;
 struct ButtonMontageTile;
 struct CObject;
-struct CSolar;
 struct HUDContactRecord;
+struct HUDMeshRect;
 struct IObjRW;
+struct Transform;
 struct Vector;
 
 // Depth of labels and tiles.
@@ -45,9 +46,9 @@ constexpr float TRAIL_BLINK_PERIOD = 0.5f;
 // Seconds.
 constexpr float LAG_CHECK_SECONDS = 1.0f;
 
-// The station that a part belongs to. Null for a solar that is no part or when the station is not
-// in space.
-CClientGameobj* ParentSolarObject(CSolar const* solar);
+// The station that object is a part of. Null when it is no part and when the station is not in
+// space.
+CClientGameobj* ParentSolarObject(CObject const* object);
 
 // Only such ships are marked.
 bool IsShipWithAffiliation(IObjRW const* object);
@@ -67,12 +68,21 @@ struct HUDTargetBars
 
 HUDTargetBars GetTargetBars(CObject const* object);
 
+// The plane of the mesh that the bars belong to.
+enum class BarPlane
+{
+    XY,
+    XZ,
+};
+
+// Background, filled part and frame of the bars. place is in front of the camera.
+void DrawTargetBars(HUDTargetBars const& bars, HUDMeshRect const& healthRect, HUDMeshRect const& shieldRect,
+                    Transform const& place, BarPlane plane);
+
 // An arrow at the border of the screen on its dark background. Draws nothing when one of the tiles
 // is missing.
 void DrawEdgeArrowTiles(ButtonMontageTile const* background, ButtonMontageTile const* arrow,
                         Vector const& pos, ColorRGBA8 const& color, float size, float angle);
-
-bool NotBelow(double value, float limit);
 
 // radius is half the size of the bracket in pixels.
 bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursorY);

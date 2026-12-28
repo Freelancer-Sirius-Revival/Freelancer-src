@@ -80,7 +80,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                 remainingUnits -= unitsPerHardpoint;
             }
             out->Back().SetCount(remainingUnits + unitsPerHardpoint);
-            if (++cargoIndex > MAX_POD_CARGO_TYPES - 1)
+            if (++cargoIndex >= MAX_POD_CARGO_TYPES)
                 return;
         }
         return;

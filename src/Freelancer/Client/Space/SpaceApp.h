@@ -134,5 +134,6 @@ void SetPendingLandBase(UniverseBaseID const* baseID);
 
 void SetPendingJumpSystem(StarSystemID const* systemID);
 
-// The player enters the base of a dock in this system. baseID is the dock's GetDockTarget().
-void EnterBaseFromDock(UniverseBaseID const* baseID);
+// The server has accepted the landing on this base. The player is in space until the landing action
+// calls SetPendingLandBase.
+void SetDockedBase(UniverseBaseID baseID);

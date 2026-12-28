@@ -96,6 +96,10 @@ The hash is case-sensitive and covers the effect name inside the `.ale` file, no
 
 The effect library section `ALEffectLib` of the `.ale` file lists the nodes of each effect by ID and pairs each emitter with an appearance. [[AlchemyImpl::CFXEffectObject::BindRec8Associates]] connects the pairs when the effect is created.
 
+- [[src/Engine/Alchemy/NodeLibraryFile.cpp]] reads the properties of the nodes from the section `AlchemyNodeLibrary`.
+- [[src/Engine/Alchemy/FXBillboardAppearance.cpp]] holds the property tables and the common drawing of the six appearances that are not `FxParticleAppearance` or `FxMeshAppearance`.
+- [[src/Engine/Alchemy/AppearancePool.cpp]] holds the particles. All nodes of one appearance class share a pool. When it is full, the oldest particle of the class makes room for a new one.
+
 ## Property evaluation by throttle and age
 
 An animated `.ale` property has two levels: one track per **outer time** key, and each track varies with an inner time.
@@ -241,7 +245,7 @@ lgt_range_scale = 30
 The second value of `effect` in `[Explosion]` is a delay in seconds. [[CAction_Explode::Update]] starts each effect in the update in which the elapsed time of the action reaches its delay, as a one-shot effect at the blast position with the ship's orientation and velocity. `CAction_Explode::Create` runs the first update with 0 s, so delay 0 starts the effect at once.
 
 :::excerpt CAction_Explode::Update
-from: if \(!DelayReachedThisTick\(effect.Strength\)\)
+from: if \(!DelayReachedThisTick\(effect.Delay\)\)
 to: nullptr\);
 caption: Update starts a one-shot effect at the blast position with the ship's orientation and velocity.
 :::

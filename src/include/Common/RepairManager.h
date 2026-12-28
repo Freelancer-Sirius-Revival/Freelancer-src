@@ -13,9 +13,6 @@
 class SystemManager;
 struct IObjRW;
 
-// Every three seconds the cargo is counted. If the hull or the shield falls to m_UseAtRatio, the
-// helper waits, uses an item and waits again.
-
 enum PotionState
 {
     POTION_STATE_ARMED = 0,
@@ -23,6 +20,8 @@ enum PotionState
     POTION_STATE_POST_USE_DELAY = 2,
 };
 
+// Every three seconds the cargo is counted. If the hull or the shield falls to m_UseAtRatio, the
+// helper waits, uses an item and waits again.
 struct CPotionHelper  // retail: PotionHelper
 {
     CPotionHelper();
@@ -47,7 +46,7 @@ struct CPotionHelper  // retail: PotionHelper
     }
 
 private:
-    int m_State;                  // a PotionState
+    PotionState m_State;
     unsigned short m_EquipID;
     int m_Count;
     float m_PreUseDelay;          // in seconds

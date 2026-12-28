@@ -8,6 +8,5 @@
 
 extern std::wstring g_Motd;
 
-// Writes g_Motd to motd.dat in the local user folder, as UTF-16 through a text-mode stream,
-// without BOM or terminator.
+// Writes g_Motd to motd.dat in the local user folder, as UTF-16 without BOM and terminator.
 void SaveMotd();

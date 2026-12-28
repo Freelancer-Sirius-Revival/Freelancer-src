@@ -50,9 +50,10 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID const& guid, const char* serv
     IClassFactory* factory = nullptr;
     if (getClassObject(CLSID_GUN_CONNECTION, IID_CLASS_FACTORY, (void**)(&factory)) != S_OK)
         return;
-    if (factory->CreateInstance(nullptr, IID_GUN_CONNECTION, (void**)(&m_Connection)) != S_OK)
-        return;
+    const HRESULT created = factory->CreateInstance(nullptr, IID_GUN_CONNECTION, (void**)(&m_Connection));
     factory->Release();
+    if (created != S_OK)
+        return;
 
     if (m_Connection->Initialize(&guid, cdKey != nullptr ? cdKey : (wchar_t*)DEFAULT_CD_KEY, 0,
                                CD_KEY_NAME) != 0)
@@ -101,12 +102,11 @@ void CGunWrapper::Update()
         return;
     IGunConnection::ConnectStatus current = IGunConnection::STATUS_NONE;
     m_Connection->GetStatus(&current);
-    const int currentValue = (int)current;
-    if (currentValue != IGunConnection::STATUS_FAILED && m_Status == current)
+    if (current != IGunConnection::STATUS_FAILED && m_Status == current)
         return;
     m_Status = current;
 
-    if (currentValue == IGunConnection::STATUS_CONNECTED)
+    if (current == IGunConnection::STATUS_CONNECTED)
     {
         if (m_Host == nullptr)
             m_Connection->QueryInterface(IID_GUN_HOST, (void**)(&m_Host));
@@ -114,14 +114,14 @@ void CGunWrapper::Update()
             m_Connection->QueryInterface(IID_GUN_BROWSER, (void**)(&m_Browser));
         return;
     }
-    if (currentValue < IGunConnection::STATUS_CONNECTED || currentValue > IGunConnection::STATUS_FAILED)
+    if (current < IGunConnection::STATUS_CONNECTED || current > IGunConnection::STATUS_FAILED)
         return;
     if (timeGetTime() <= m_RetryTime)
         return;
 
     m_Connection->Connect(m_ServerName.c_str(), (unsigned short)m_Port);
     m_Connection->GetStatus(&current);
-    if ((int)current == IGunConnection::STATUS_FAILED)
+    if (current == IGunConnection::STATUS_FAILED)
         m_RetryTime = timeGetTime() + RECONNECT_DELAY_MS;
     else
         m_RetryTime = 0;

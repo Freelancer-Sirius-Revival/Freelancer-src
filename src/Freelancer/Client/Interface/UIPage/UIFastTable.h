@@ -226,6 +226,8 @@ protected:
     // The point of the table's plane under the ray, in the table's coordinates.
     Vector RayToLocal(Vector const* ray) const;
     void DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const;
+    // The corners of the area from firstRow to lastRow.
+    void DrawRowCorners(unsigned firstRow, unsigned lastRow) const;
 
 private:
     // Pixel positions of the edges, all but the first relative to the first.

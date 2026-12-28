@@ -12,9 +12,6 @@
 #include "Server/IServer.h"
 #include "IClient.h"
 
-class CDAPCharacterInfo;
-class CDAPDamageSpaceObj;
-
 // C4275: IServer and IChatServer are not exported.
 #pragma warning(push)
 #pragma warning(disable : 4275)
@@ -87,7 +84,7 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     void RequestCancel(RequestEventType eventType, WorldObjectID objectID, WorldObjectID targetID,
                        unsigned long unusedValue, GameClientID sessionID) override;
     void MineAsteroid(StarSystemID systemID, const Vector& position, GameArchetypeID lootID, GameArchetypeID secondaryLoot, unsigned int quantity, GameClientID sessionID) override;
-    void CommComplete(WorldObjectID senderID, WorldObjectID receiverID, VoiceLineID msgID, CommResult result) override;
+    void CommComplete(WorldObjectID speakerID, WorldObjectID listenerID, VoiceLineID lastTextID, CommResult result) override;
     void RequestCreateShip(GameClientID sessionID) override;
     void SPScanCargo(const WorldObjectID& scannerID, const WorldObjectID& targetID, GameClientID sessionID) override;
     void SetManeuver(GameClientID sessionID, const SetManeuverInfo& info) override;
@@ -121,10 +118,6 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
 
     void SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, StarSystemID systemID) override;
 
-    // Receives CHARACTERINFO.
-    bool HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, GameClientID clientID);
-    // Receives DAMAGEOBJECT.
-    bool HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID);
     // Releases the packet, also when the opcode is unknown.
     void HandlePacket(CDAPacket* packet);
 };

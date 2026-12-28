@@ -190,54 +190,37 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
     int const saved = desc->Count;
     desc->SetCount(mount);
 
-    if (desc->IsInternal() && hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
+    if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
     {
         if (!hasRoom)
         {
             RefuseMount(desc, saved, playSound);
             return false;
         }
+        desc->MakeInternal();
         desc->SetEquipped(false);
-        Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
-        if (playSound)
-            PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
     }
     else
     {
+        // A missing hardpoint has the same voice message as a full hold.
         CHardpointSummary summary;
         summary.AnalyzeInstance(ShipView->GetInstance());
-
-        if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
+        if (summary.FindName(hardpoint->Value) == -1)
         {
-            if (!hasRoom)
-            {
-                RefuseMount(desc, saved, playSound);
-                return false;
-            }
-            desc->MakeInternal();
-            desc->SetEquipped(false);
+            RefuseMount(desc, saved, playSound);
+            return false;
         }
+        desc->SetHardpoint(*hardpoint);
+        desc->SetEquipped(true);
+    }
+
+    Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
+    if (playSound)
+    {
+        if (desc->IsInternal())
+            PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
         else
-        {
-            // A missing hardpoint has the same voice message as a full hold.
-            if (summary.FindName(hardpoint->Value) == -1)
-            {
-                RefuseMount(desc, saved, playSound);
-                return false;
-            }
-            desc->SetHardpoint(*hardpoint);
-            if (hardpoint->Value != EquipDesc::CARGO_BAY_HP_NAME.Value)
-                desc->SetEquipped(true);
-        }
-
-        Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
-        if (playSound)
-        {
-            if (desc->IsInternal())
-                PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
-            else
-                PlayMountSound(desc->ArchID);
-        }
+            PlayMountSound(desc->ArchID);
     }
 
     ShipView->LoadEquipment(&Loadout);
@@ -428,16 +411,22 @@ void InventoryShipModel::RefreshView()
         ShipView->LoadEquipment(&Loadout);
 }
 
+namespace
+{
+    // Null in space.
+    ClientMarket const* CurrentMarket()
+    {
+        UniverseBaseID const baseID = GetClientLocationCurrentBase();
+        return baseID != NO_BASE_ID ? GetClientLocationBaseMarket(baseID) : nullptr;
+    }
+} // namespace
+
 // With a saved loadout, only items that are also in it get the price of used equipment.
 // Retail: 0x004c6f70
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
                          EquipDescList const* saved)
 {
-    UniverseBaseID const baseID = GetClientLocationCurrentBase();
-    if (baseID == NO_BASE_ID)
-        return 0;
-
-    ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
+    ClientMarket const* const market = CurrentMarket();
     if (market == nullptr)
         return 0;
 
@@ -475,10 +464,7 @@ int NNShipResaleValue(GameArchetypeID shipArchID, bool applyCondition)
 {
     if (shipArchID == NO_ARCHETYPE_ID)
         return 0;
-    UniverseBaseID const baseID = GetClientLocationCurrentBase();
-    if (baseID == NO_BASE_ID)
-        return 0;
-    ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
+    ClientMarket const* const market = CurrentMarket();
     if (market == nullptr)
         return 0;
 

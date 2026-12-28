@@ -59,8 +59,6 @@ struct NebulaCloudPuff
     ColorRGB Color = {};      // between puff_colora and puff_colorb
     float Size = 0.0f;        // metres
     int ShapeIndex = 0;       // in m_PuffShapes
-    Vector LightningAnchor = {}; // where the lightning started
-    Vector LightningDir = {};    // from the puff to the light, 5 metres
     float LightningTimer = -1.0f; // seconds; negative until the next flash
     float LightningFlash = 0.0f; // brightness in this frame
     Vector Velocity = {};     // metres per second
@@ -143,7 +141,7 @@ private:
     void SortPuffsByDepth();
     bool RespawnPuff(NebulaCloudPuff* puff, float visibility,
                      Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
-    void UpdatePuffLightning(NebulaCloudPuff* puff, ICamera const* camera, float dt);
+    void UpdatePuffLightning(NebulaCloudPuff* puff, float dt);
     float PuffAlpha(Vector const& centre) const;
     // The colour of the vertices of a puff.
     unsigned PuffDiffuse(NebulaCloudPuff const& puff, float alpha, bool hasAlpha) const;
@@ -154,33 +152,6 @@ private:
 struct NebulaZoneShell;
 // By the CreateID of the mesh name.
 typedef std::map<unsigned, std::unique_ptr<NebulaZoneShell>> NebulaZoneShellMap;
-
-struct INebula
-{
-    virtual void Load(char const* filePath, char const* zoneName) = 0;
-    virtual void Shutdown() = 0;
-    virtual void Update(CSpaceCamera const* camera, float dt) = 0;
-    virtual void DrawFogOverlay(CSpaceCamera* camera) = 0;
-    virtual void DrawFogShell(CSpaceCamera* camera) = 0;
-    virtual void DrawExteriorBitsPass(CSpaceCamera* camera) = 0;
-    virtual void DrawExclusionShell(CSpaceCamera* camera) = 0;
-    virtual void DrawCloudsPanels(CSpaceCamera const* camera) = 0;
-    virtual float ZoneExteriorFactor(Vector const* camPos) = 0;
-    virtual float GetInsideFade() const = 0;
-    virtual float GetSunBurnthroughIntensity() const = 0;
-    virtual float GetSunBurnthroughScaler() const = 0;
-    virtual float* CopyFogRGB(float* outRGB3) = 0;
-    virtual ColorRGB* FillFogRGB(ColorRGB* outRGB3) = 0;
-    virtual float GetFogStart() const = 0;
-    virtual float FogFactor(Vector const* camPos) = 0;
-    virtual float GetFogEnd() const = 0;
-    virtual float FogFarClamp(float drawFar) = 0;
-    virtual unsigned char const* GetAmbientBytes() const = 0;
-    virtual Universe::IZone* GetZone() const = 0;
-    virtual float GetZoneCenterRadius(float* outPos3) = 0;
-    virtual void Detail(float detailLevel) = 0;
-    virtual ~INebula() {}
-};
 
 // A picture on the surface of the zone.
 struct NebulaExteriorBit
@@ -221,94 +192,101 @@ struct NebulaLightning
     void Draw(ICamera* camera);
 };
 
-struct CNebulaEffect : INebula
+// Load comes first; until then the draw functions do nothing.
+struct CNebulaEffect
 {
-    CNebulaEffect();
-    void Load(char const* filePath, char const* zoneName) override;
-    void Shutdown() override;
-    void Update(CSpaceCamera const* camera, float dt) override;
-    void DrawFogOverlay(CSpaceCamera* camera) override;
-    void DrawFogShell(CSpaceCamera* camera) override;
-    void DrawExteriorBitsPass(CSpaceCamera* camera) override;
-    void DrawExclusionShell(CSpaceCamera* camera) override;
-    void DrawCloudsPanels(CSpaceCamera const* camera) override;
-    float ZoneExteriorFactor(Vector const* camPos) override;
-    float GetInsideFade() const override;
-    float GetSunBurnthroughIntensity() const override;
-    float GetSunBurnthroughScaler() const override;
-    float* CopyFogRGB(float* outRGB3) override;
-    ColorRGB* FillFogRGB(ColorRGB* outRGB3) override;
-    float GetFogStart() const override;
-    float FogFactor(Vector const* camPos) override;
-    float GetFogEnd() const override;
-    float FogFarClamp(float drawFar) override;
-    unsigned char const* GetAmbientBytes() const override;
-    Universe::IZone* GetZone() const override;
-    float GetZoneCenterRadius(float* outPos3) override;
-    void Detail(float detailLevel) override;
-    ~CNebulaEffect() override;
+    CNebulaEffect() = default;
+    ~CNebulaEffect();
+    CNebulaEffect(CNebulaEffect const&) = delete;
+    CNebulaEffect& operator=(CNebulaEffect const&) = delete;
+
+    void Load(char const* filePath, char const* zoneName);
+    void Shutdown();
+    void Update(CSpaceCamera const* camera, float dt);
+    void DrawFogOverlay(CSpaceCamera* camera);
+    void DrawFogShell(CSpaceCamera* camera);
+    void DrawExteriorBitsPass(CSpaceCamera* camera);
+    void DrawExclusionShell(CSpaceCamera* camera);
+    void DrawCloudsPanels(CSpaceCamera const* camera);
+    // 0 outside, rising to 1 at the fog distance inside the surface of the zone.
+    float GetInsideFactor(Vector const& pos) const;
+    // The inside factor of the camera at the last Update.
+    float GetInsideFade() const;
+    float GetSunBurnthroughIntensity() const;
+    float GetSunBurnthroughScaler() const;
+    ColorRGB const& GetFogColor() const;
+    // The fog colour with the flashes of the background lightning, whose time goes on with each call.
+    ColorRGB UpdateFogColor();
+    // In metres.
+    float GetFogStart() const;
+    float GetFogEnd() const;
+    // The distance at which an object at pos is hidden by the fog.
+    float GetFogEndAt(Vector const& pos) const;
+    // Nothing farther away is visible.
+    float GetFogDrawDistance() const;
+    // Null when the file has no ambient colour.
+    unsigned char const* GetAmbientBytes() const;
+    Universe::IZone* GetZone() const;
+    // Also builds the pictures around the zone again.
+    void Detail(float detailLevel);
 
 private:
     ShapeDB m_Shapes;
-    float m_FrameDelta;
-    Universe::IZone* m_Zone;
-    Exclusion::NebulaExclusionZone* m_ActiveExclusionZone;
-    float m_ExclusionImmersion;                        // of the camera
-    bool m_HasExclusionShell;
-    NebulaZoneShell* m_ActiveExclusionShell;
+    float m_FrameDelta = 0.0f;
+    Universe::IZone* m_Zone = nullptr;
+    Exclusion::NebulaExclusionZone* m_ActiveExclusionZone = nullptr;
+    float m_ExclusionImmersion = 0.0f;                 // of the camera
+    NebulaZoneShell* m_ActiveExclusionShell = nullptr;
     std::unique_ptr<Exclusion::CNebulaExclusionZoneMgr> m_ExclusionMgr;
     NebulaZoneShellMap m_ZoneShells;
     bool m_ReachPending = true;                       // the exclusion zones do not know the reach
                                                       // of the clouds yet
-    float m_ExclusionSortTimer;
-    float m_ExteriorSortTimer;
-    float m_ExteriorOrientTimer;
-    TexShape* m_FillShape;                            // [Exterior] fill_shape
+    float m_ExteriorSortTimer = 10.0f;
+    float m_ExteriorOrientTimer = 0.2f;
+    TexShape* m_FillShape = nullptr;                  // [Exterior] fill_shape
     NebulaShapes m_ExteriorShapes;                    // [Exterior] shape
-    float m_BitRadius;                                 // [Exterior] bit_radius
-    ColorRGB m_ExteriorColor;                          // [Exterior] color
+    float m_BitRadius = 0.0f;                          // [Exterior] bit_radius
+    ColorRGB m_ExteriorColor = {1.0f, 1.0f, 1.0f};     // [Exterior] color
     float m_Opacity = 0.75f;                           // [Exterior] opacity
     float m_BitAlpha = 0.75f;                          // m_Opacity for the current detail
     int m_PlaneSlices = 1;                             // [Exterior] plane_slices
-    int m_MinBits;                                     // [Exterior] min_bits
-    int m_MaxBits;                                     // [Exterior] max_bits
-    float m_BitRadiusMin;                              // factors for m_BitRadius
-    float m_BitRadiusMax;
-    float m_EquatorBias;                               // 1 - [Exterior] equator_bias
-    float m_MoveBitPercent;                            // [Exterior] move_bit_percent
-    bool m_CullBackBits;                              // pictures on the far side of the zone are
-                                                      // not drawn
+    int m_MinBits = 4;                                 // [Exterior] min_bits
+    int m_MaxBits = 8;                                 // [Exterior] max_bits
+    float m_BitRadiusMin = 1.0f;                       // factors for m_BitRadius
+    float m_BitRadiusMax = 1.0f;
+    float m_EquatorBias = 0.0f;                        // 1 - [Exterior] equator_bias
+    float m_MoveBitPercent = 0.75f;                    // [Exterior] move_bit_percent
     std::vector<NebulaExteriorBit> m_ExteriorBits;
     std::list<NebulaClouds> m_Clouds;                  // [Clouds]
     NebulaLightning m_Lightning;
-    float m_BackLightningGap;                          // [BackgroundLightning] gap
-    float m_BackLightningDuration;                     // [BackgroundLightning] duration
-    float m_BackLightningTimer;
-    ColorRGB m_BackLightningColor;                     // [BackgroundLightning] color
-    float m_BackLightningIntensity;                    // [BackgroundLightning] intensity
-    bool m_BackLightningFlash;                        // a flash is visible
-    CGameLight* m_DynamicLight;                        // null without [DynamicLightning]
-    float m_DynLightningGap;                           // [DynamicLightning] gap
-    float m_DynLightningDuration;                      // [DynamicLightning] duration
-    float m_DynLightningTimer;
-    ColorRGB m_DynLightningColor;                      // [DynamicLightning] color
-    float m_DynAmbientIntensity;                       // [DynamicLightning] ambient_intensity
-    float m_DynIntensityIncrease;                      // [DynamicLightning] intensity_increase
-    float m_InsideFade;                                // 0 outside, 1 when the camera is the fog
+    float m_BackLightningGap = 10.0f;                  // [BackgroundLightning] gap
+    float m_BackLightningDuration = 0.5f;              // [BackgroundLightning] duration
+    float m_BackLightningTimer = -1.0f;
+    ColorRGB m_BackLightningColor = {0.25f, 0.25f, 0.25f}; // [BackgroundLightning] color
+    float m_BackLightningIntensity = 1.0f;             // [BackgroundLightning] intensity
+    bool m_BackLightningFlash = false;                // a flash is visible
+    CGameLight* m_DynamicLight = nullptr;              // null without [DynamicLightning]
+    float m_DynLightningGap = 3.0f;                    // [DynamicLightning] gap
+    float m_DynLightningDuration = 0.5f;               // [DynamicLightning] duration
+    float m_DynLightningTimer = -1.0f;
+    ColorRGB m_DynLightningColor = {1.0f, 1.0f, 1.0f}; // [DynamicLightning] color
+    float m_DynAmbientIntensity = 0.25f;               // [DynamicLightning] ambient_intensity
+    float m_DynIntensityIncrease = 0.75f;              // [DynamicLightning] intensity_increase
+    float m_InsideFade = 0.0f;                         // 0 outside, 1 when the camera is the fog
                                                        // distance inside the zone
     float m_FogDistance = 10000.0f;                     // [Fog] distance
     float m_FogNear = 0.0f;                             // [Fog] near
-    ColorRGB m_FogColor;                               // [Fog] color
+    ColorRGB m_FogColor = {0.0f, 0.0f, 0.0f};          // [Fog] color
     float m_FogStart = 0.0f;                           // metres from the camera
     float m_FogEnd = 0.0f;
-    float m_MaxCloudsReach;                            // metres
+    float m_MaxCloudsReach = 0.0f;                     // metres
     bool m_FullOverlayDrawn = false;                  // for the full fog
-    float m_FogFarMin;                                 // the draw distance does not get smaller, in
+    float m_FogFarMin = 5000.0f;                       // the draw distance does not get smaller, in
                                                        // metres
-    bool m_FlagLoaded;
-    float m_SunBurnthroughIntensity;                   // [NebulaLight] sun_burnthrough_intensity
-    float m_SunBurnthroughScaler;                      // [NebulaLight] sun_burnthrough_scaler
-    bool m_HasAmbient;
+    bool m_FlagLoaded = false;
+    float m_SunBurnthroughIntensity = 0.5f;            // [NebulaLight] sun_burnthrough_intensity
+    float m_SunBurnthroughScaler = 1.75f;              // [NebulaLight] sun_burnthrough_scaler
+    bool m_HasAmbient = false;
     unsigned char m_Ambient[3] = {};                   // [NebulaLight] ambient
 
 public:
@@ -325,15 +303,12 @@ public:
 
 private:
     // The dynamic lightning.
-    void AmbientTick(Vector const* camPos3);
+    void UpdateDynamicLightning(Vector const* camPos3);
     // On the surface of the zone, in the direction of point, a little inside.
     void PlaceBit(NebulaExteriorBit* bit, Vector const& point) const;
     void RandomizeBit(NebulaExteriorBit* bit, float scale) const;
     // The farthest first.
     void SortExteriorBits(Vector const& camPos, Vector const& zonePos);
-    // The fades of DrawExteriorBits, 0 to 1.
-    float ExteriorEdgeFade() const;
-    float ExteriorFacingFade(NebulaExteriorBit const& bit, Vector const& toCam, float edgeFade) const;
 
     // The steps of Update.
     void UpdateCloudsReach();

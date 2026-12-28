@@ -5,15 +5,15 @@
 #pragma once
 
 #include "Interface/EventHandler.h"
-#include "Interface/WinControl.h"
+#include "NeuroNet/Dialogs/ModalDialog.h"
 
-#include <stddef.h>
+#include <vector>
 
 class CWireButtonControl;
 
 enum PauseAction
 {
-    PAUSE_ACTION_NONE = 0,         // an unused button
+    PAUSE_ACTION_NONE = 0,
     PAUSE_ACTION_RESUME = 1,
     PAUSE_ACTION_SAVE = 2,
     PAUSE_ACTION_LOAD = 3,
@@ -23,40 +23,31 @@ enum PauseAction
     PAUSE_ACTION_LEAVE_SERVER = 7  // asks for confirmation
 };
 
-class CNNPause : public CWinControl, public CEventHandler
+class CNNPause : public CModalDialog, public CEventHandler
 {
 public:
-    CNNPause();
     ~CNNPause() override;
 
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
-    void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
     bool OnEvent(unsigned msgID) override;
 
     void DoAction(PauseAction action);
-    // Resumes the game and deletes this object.
-    void CloseNow();
 
 private:
-    // The cursor flag before the window opened.
-    bool m_CursorDrawFlag;
-    // Update deletes the window.
-    bool m_ClosePending;
-    CWinControl* m_Title;
-    static int const MAX_BUTTONS = 5;
-    CWireButtonControl* m_ButtonBox[MAX_BUTTONS];
-    CWinControl* m_ButtonText[MAX_BUTTONS];
-    PauseAction m_ButtonAction[MAX_BUTTONS];
+    struct PauseButton
+    {
+        PauseAction Action = PAUSE_ACTION_NONE;
+        CWireButtonControl* Box = nullptr;
+        CWinControl* Text = nullptr;
+    };
 
-private:
-    // Returns the number of buttons.
-    int ChooseButtonActions();
-    // Resumes the game and deletes this object.
-    void ResumeAndDelete();
+    bool m_ClosePending = false;    // Update deletes the window
+    std::vector<PauseButton> m_Buttons;
+    PauseAction m_AskedAction = PAUSE_ACTION_NONE;  // the action that waits for an answer
 };
 
 // Does nothing while a NeuroNet screen is up, the server tick is held, the location changes or the

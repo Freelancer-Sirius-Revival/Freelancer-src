@@ -219,11 +219,11 @@ namespace
 
         float DACOM_API Evaluate(float t) override
         {
-            if (m_Spec != nullptr && m_Spec->Eval == EVAL_HERMITE)
+            if (m_Spec->Eval == EVAL_HERMITE)
             {
                 return HermiteEvaluate(m_Knots.data(), (int)m_Knots.size(), t);
             }
-            if (m_Spec != nullptr && m_Spec->Eval == EVAL_LERP)
+            if (m_Spec->Eval == EVAL_LERP)
             {
                 return EvaluateLerp(t);
             }
@@ -255,21 +255,13 @@ namespace
             ParamKey* key = FindKeyByID(id);
             if (key == nullptr)
                 return false;
-            const float zero = 0.0f;
-            const float one = 1.0f;
-            float targetT;
-            if (id == 0)
-                targetT = zero;
-            else if (id == 1)
-                targetT = one;
-            else
+            if (id != 0 && id != 1)
             {
                 // Only a time strictly between the ends is accepted.
-                if (!(time > zero && time < one))
+                if (!(time > 0.0f && time < 1.0f))
                     return false;
-                targetT = time;
+                key->t = time;
             }
-            key->t = targetT;
             key->Value = value;
             key->TangentOut = tangentOut;
             key->TangentIn = tangentIn;
@@ -283,10 +275,10 @@ namespace
             ParamKey* key = FindKeyByID(id);
             if (key == nullptr)
                 return false;
-            BitCopy(*outTime, key->t);
-            BitCopy(*outValue, key->Value);
-            BitCopy(*outTangentIn, key->TangentIn);
-            BitCopy(*outTangentOut, key->TangentOut);
+            *outTime = key->t;
+            *outValue = key->Value;
+            *outTangentIn = key->TangentIn;
+            *outTangentOut = key->TangentOut;
             return true;
         }
 
@@ -294,24 +286,16 @@ namespace
         // Retail: 0x06f2f560
         int DACOM_API AddKey(float time, float value, float tangentIn, float tangentOut) override
         {
-            const float zero = 0.0f;
-            const float one = 1.0f;
-            int timeClass = 3;
-            if (!(time >= zero && time <= one))
-                timeClass = -1;
-            else if (time == zero)
-                timeClass = 0;
-            else if (time == one)
-                timeClass = 1;
-            if (timeClass < 0)
+            // Also false for a time that is not a number.
+            if (!(time >= 0.0f && time <= 1.0f))
                 return -1;
 
-            if (timeClass == 0)
+            if (time == 0.0f)
             {
                 ReplaceKey(0, time, value, tangentIn, tangentOut);
                 return 0;
             }
-            if (timeClass == 1)
+            if (time == 1.0f)
             {
                 ReplaceKey(1, time, value, tangentIn, tangentOut);
                 return 1;
@@ -319,10 +303,10 @@ namespace
 
             const int returnedID = m_NextID;
             ParamKey key;
-            BitCopy(key.t, time);
-            BitCopy(key.Value, value);
-            BitCopy(key.TangentIn, tangentIn);
-            BitCopy(key.TangentOut, tangentOut);
+            key.t = time;
+            key.Value = value;
+            key.TangentIn = tangentIn;
+            key.TangentOut = tangentOut;
             key.ID = returnedID;
             // After an overflow of the counter, a new key replaces the key that has its ID.
             m_Keys[returnedID] = key;
@@ -363,12 +347,12 @@ namespace
 
         const char* DACOM_API GetClassID() const override
         {
-            return m_Spec != nullptr ? m_Spec->FactoryName : "";
+            return m_Spec->FactoryName;
         }
 
         const char* DACOM_API GetDisplayName() const override
         {
-            return m_Spec != nullptr ? m_Spec->DisplayName : "";
+            return m_Spec->DisplayName;
         }
 
         // Period 0 gives time 0. Period -1 is handled apart because INT_MIN / -1 faults.
@@ -395,9 +379,9 @@ namespace
                 m_SortedKeys.push_back(key->second);
             }
             std::stable_sort(m_SortedKeys.begin(), m_SortedKeys.end(), KeyTimeLess);
-            if (m_Spec != nullptr && m_Spec->ClampNonNegative)
+            if (m_Spec->ClampNonNegative)
                 ClampNonNegative();
-            if (m_Spec == nullptr || m_Spec->Eval != EVAL_HERMITE)
+            if (m_Spec->Eval != EVAL_HERMITE)
                 return;
 
             m_Knots.clear();
@@ -405,10 +389,10 @@ namespace
                  ++key)
             {
                 ThornMath::HermiteKnot knot;
-                BitCopy(knot.Value, key->second.Value);
-                BitCopy(knot.t, key->second.t);
-                BitCopy(knot.MIn, key->second.TangentIn);
-                BitCopy(knot.MOut, key->second.TangentOut);
+                knot.Value = key->second.Value;
+                knot.t = key->second.t;
+                knot.MIn = key->second.TangentIn;
+                knot.MOut = key->second.TangentOut;
                 InsertKnot(knot);
             }
             ApplyHermiteTangents(m_Knots, m_Spec->HermiteMode);

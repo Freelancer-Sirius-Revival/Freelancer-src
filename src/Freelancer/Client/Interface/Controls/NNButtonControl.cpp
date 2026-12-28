@@ -37,9 +37,11 @@
 
 namespace
 {
-    CWinfactory<CNNButtonControl> s_ButtonControlFactory("ButtonControl");
-    CWinfactory<CNNToggleButtonControl> s_ToggleButtonControlFactory("ToggleButtonControl");
-    CWinfactory<CNNRichTextButtonControl> s_RichTextButtonControlFactory("RichTextButtonControl");
+    CWinfactory<CNNButtonControl> s_ButtonControlFactory(CNNButtonControl::FACTORY_NAME);
+    CWinfactory<CNNToggleButtonControl> s_ToggleButtonControlFactory(
+        CNNToggleButtonControl::FACTORY_NAME);
+    CWinfactory<CNNRichTextButtonControl> s_RichTextButtonControlFactory(
+        CNNRichTextButtonControl::FACTORY_NAME);
 
     // Colour of a selected or pressed button, without and with "action_button".
     ColorRGBA8 s_ButtonSelectedColour = {0xff, 0xff, 0x00, 0xff};
@@ -69,12 +71,6 @@ namespace
     float const DEFAULT_ICON_SIZE = 0.022f;
     float const SQRT2 = 1.4142135f;
 
-    bool HasInstance(CWinControl const* control)
-    {
-        return control->GetMeshHolder().EngineInstance !=
-               INVALID_INSTANCE_INDEX;
-    }
-
     // Draws the icon, or the mesh when there is no icon.
     // Retail: 0x00559aa0
     void ButtonDrawBody(CNNButtonControl* button, ColorRGBA8 const& colour)
@@ -93,20 +89,10 @@ namespace
         }
         size = size * SQRT2;
 
-        Vector where;
-        if (HasInstance(button))
-        {
-            const Vector* const placed = button->GetMeshHolder().GetPosition();
-            where = *placed;
-        }
-        else
-        {
-            where = button->OffsetPosition();
-        }
-
+        Vector const where = button->MeshPosition();
         if (NNMontageDrawTileAt(tile, &where, colour, size, MONTAGE_MIRROR_NONE, 0.0f))
             return;
-        if (!HasInstance(button))
+        if (!button->GetMeshHolder().HasInstance())
             return;
         button->GetMeshHolder().SetColor(colour);
         button->GetMeshHolder().SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
@@ -197,12 +183,6 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
     GetAttachPosition(&attach);
     Vector const placed = *newPosition + attach;
     CWinControl::SetPosition(&placed);
-
-    if (!HasInstance(this))
-        return;
-    Vector const instance = OffsetPosition();
-    DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &instance);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
 
 // Retail: 0x0055b5c0
@@ -213,10 +193,7 @@ void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
     Matrix attach;
     GetAttachOrientation(&attach);
     Placement.rotation = MultiplyMatrices(*newOrientation, attach);
-    if (!HasInstance(this))
-        return;
-    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &Placement.rotation);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
+    m_MeshHolder.TurnTo(Placement.rotation);
 }
 
 // Later keys replace what earlier ones set; "event" and "tooltip" both set the tool tip.
@@ -262,12 +239,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             if (ini->IsValue("offset"))
             {
                 Offset = ini->GetVector();
-                if (!HasInstance(this))
-                    continue;
-
-                Vector const placed = OffsetPosition();
-                DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &placed);
-                DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
+                m_MeshHolder.PlaceAt(OffsetPosition());
                 continue;
             }
             if (ini->IsValue("hardpoint"))
@@ -296,18 +268,18 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 m_NoColorChange = ini->GetValueFloat(0) != 0.0f;
                 continue;
             }
-            if (ini->IsValue("no_z_enable"))
-            {
-                m_NoZEnable = ini->GetValueFloat(0) != 0.0f;
-                continue;
-            }
             if (ini->IsValue("tooltip"))
             {
                 m_ToolTipIDs = (int)ini->GetValueFloat(0);
                 continue;
             }
             if (ini->IsValue("tooltip2"))
+            {
                 m_ToolTip2IDs = (int)ini->GetValueFloat(0);
+                continue;
+            }
+            // A known key without an effect.
+            ini->IsValue("no_z_enable");
         }
 
         MontageTile = FindButtonMontageTile(m_MeshPath);
@@ -422,7 +394,7 @@ void CNNButtonControl::Draw()
     {
         if (m_Spin && Hovered)
         {
-            if (HasInstance(this))
+            if (m_MeshHolder.HasInstance())
             {
                 m_MeshHolder.SetColor(body);
                 m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
@@ -435,7 +407,7 @@ void CNNButtonControl::Draw()
     }
 
     Win3DDisable(WIN3D_DEPTH_TEST);
-    if ((m_NoMeshRender || m_Glow) && HasInstance(this))
+    if ((m_NoMeshRender || m_Glow) && m_MeshHolder.HasInstance())
     {
         m_GlowARGB = ((unsigned long)glow.a << 24) |
                    ((unsigned long)glow.r << 16) |
@@ -570,25 +542,8 @@ void CNNButtonControl::ShowToolTip()
     ToolTipHoverInfo info;
     info.IDs = m_ToolTipIDs;
     info.IDsAlt = m_ToolTipIDs;
-    info.AuxField = m_CommandID;
-    if (HasInstance(this))
-    {
-        Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
-        info.WorldPos[0] = xform.translation.x;
-        info.WorldPos[1] = xform.translation.y;
-        info.WorldPos[2] = xform.translation.z;
-    }
-    else
-    {
-        Vector const position = OffsetPosition();
-        info.WorldPos[0] = position.x;
-        info.WorldPos[1] = position.y;
-        info.WorldPos[2] = position.z;
-    }
-    info.HalfExtents[0] = HalfExtents.x;
-    info.HalfExtents[1] = HalfExtents.y;
-    info.HalfExtents[2] = HalfExtents.z;
-    info.Live = true;
+    info.CommandID = m_CommandID;
+    info.PlaceAt(MeshPosition(), HalfExtents);
     NNToolTipFeedHover(&info);
 }
 
@@ -643,13 +598,11 @@ void CNNButtonControl::Activate()
 
 // The command and tool tip ids replace those found by keyCommandName.
 // Retail: 0x0055ac30
-void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
-                           char const* newSoundName, char const* keyCommandName,
-                           Vector const* newOffset, char const* hardpoint,
-                           Vector const* newHalfExtents, bool noMeshRender,
-                           bool actionButton, bool noColorChange,
-                           bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
-                           int newCommandID)
+void CNNButtonControl::Init(ButtonControlFlags flags, char const* newMeshPath,
+                           char const* newMesh2, char const* newSoundName,
+                           char const* keyCommandName, Vector const* newOffset,
+                           char const* hardpoint, Vector const* newHalfExtents,
+                           int newToolTipIDs, int newToolTip2IDs, int newCommandID)
 {
     if (newMeshPath != nullptr)
     {
@@ -674,12 +627,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     }
 
     Offset = *newOffset;
-    if (HasInstance(this))
-    {
-        Vector const placed = OffsetPosition();
-        DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &placed);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
-    }
+    m_MeshHolder.PlaceAt(OffsetPosition());
 
     if (hardpoint != nullptr)
     {
@@ -688,10 +636,9 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     }
 
     HalfExtents = *newHalfExtents;
-    m_NoMeshRender = noMeshRender;
-    m_ActionButton = actionButton;
-    m_NoColorChange = noColorChange;
-    m_NoZEnable = newNoZEnable;
+    m_NoMeshRender = (flags & BUTTON_FLAG_NO_MESH_RENDER) != 0;
+    m_ActionButton = (flags & BUTTON_FLAG_ACTION) != 0;
+    m_NoColorChange = (flags & BUTTON_FLAG_NO_COLOR_CHANGE) != 0;
     m_ToolTipIDs = newToolTipIDs;
     m_ToolTip2IDs = newToolTip2IDs;
     m_CommandID = newCommandID;
@@ -702,26 +649,12 @@ namespace
     // The second glow is turned by half a turn about y.
     double const TOGGLE_GLOW_ANGLE = PI_FLOAT;
 
-    bool HasToggleInstance(CNNToggleButtonControl const* control)
-    {
-        return control->GetToggleMesh().EngineInstance !=
-               INVALID_INSTANCE_INDEX;
-    }
-
     void FeedToggleToolTip(CNNToggleButtonControl const* control, int ids)
     {
         ToolTipHoverInfo info;
         info.IDs = ids;
         info.IDsAlt = ids;
-        Transform xform =
-            *DALib::g_Engine->GetInstanceTransform(control->GetMeshHolder().EngineInstance);
-        info.WorldPos[0] = xform.translation.x;
-        info.WorldPos[1] = xform.translation.y;
-        info.WorldPos[2] = xform.translation.z;
-        info.HalfExtents[0] = control->HalfExtents.x;
-        info.HalfExtents[1] = control->HalfExtents.y;
-        info.HalfExtents[2] = control->HalfExtents.z;
-        info.Live = true;
+        info.PlaceAt(control->MeshPosition(), control->HalfExtents);
         NNToolTipFeedHover(&info);
     }
 } // namespace
@@ -740,18 +673,9 @@ CNNToggleButtonControl::~CNNToggleButtonControl()
 
 void CNNToggleButtonControl::PlaceToggleMesh()
 {
-    if (HasToggleInstance(this))
-    {
-        Vector const placed = OffsetPosition();
-        DALib::g_Engine->SetInstancePosition(m_ToggleMesh.EngineInstance, &placed);
-        DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
-        if (HasInstance(this))
-        {
-            Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
-            DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.EngineInstance, &xform.rotation);
-            DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
-        }
-    }
+    m_ToggleMesh.PlaceAt(OffsetPosition());
+    if (m_MeshHolder.HasInstance())
+        m_ToggleMesh.TurnTo(*m_MeshHolder.GetOrientation());
     RefreshAttachment();
 }
 
@@ -779,18 +703,14 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 
 // Without a command: the parent gets the click.
 // Retail: 0x0055c1c0
-void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
-                                 char const* newSoundName, char const* keyCommandName,
-                                 Vector const* newOffset, char const* hardpoint,
-                                 Vector const* newHalfExtents, bool noMeshRender,
-                                 bool actionButton, bool noColorChange,
-                                 bool newNoZEnable, int newToolTipIDs,
-                                 int newToolTip2IDs)
+void CNNToggleButtonControl::Init(ButtonControlFlags flags, char const* newMeshPath,
+                                 char const* newMesh2, char const* newSoundName,
+                                 char const* keyCommandName, Vector const* newOffset,
+                                 char const* hardpoint, Vector const* newHalfExtents,
+                                 int newToolTipIDs, int newToolTip2IDs)
 {
-    CNNButtonControl::Init(newMeshPath, newMesh2, newSoundName, keyCommandName, newOffset,
-                          hardpoint, newHalfExtents, noMeshRender, actionButton,
-                          noColorChange, newNoZEnable, newToolTipIDs, newToolTip2IDs,
-                          0);
+    CNNButtonControl::Init(flags, newMeshPath, newMesh2, newSoundName, keyCommandName, newOffset,
+                          hardpoint, newHalfExtents, newToolTipIDs, newToolTip2IDs, NO_COMMAND);
 
     if (newMesh2 != nullptr)
     {
@@ -810,13 +730,8 @@ void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
 void CNNToggleButtonControl::SetPosition(Vector const* newPosition)
 {
     CNNButtonControl::SetPosition(newPosition);
-    if (!HasToggleInstance(this))
-        return;
-    if (!HasInstance(this))
-        return;
-    Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
-    DALib::g_Engine->SetInstanceMatrix(m_ToggleMesh.EngineInstance, &xform);
-    DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
+    if (m_MeshHolder.HasInstance())
+        m_ToggleMesh.PlaceAt(*m_MeshHolder.GetTransform());
 }
 
 // Retail: 0x0055c5a0
@@ -826,18 +741,10 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
     Matrix attach;
     GetAttachOrientation(&attach);
     Placement.rotation = MultiplyMatrices(*newOrientation, attach);
-    if (HasInstance(this))
-    {
-        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &Placement.rotation);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
-    }
-    if (!HasToggleInstance(this))
+    if (!m_MeshHolder.HasInstance())
         return;
-    if (!HasInstance(this))
-        return;
-    Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
-    DALib::g_Engine->SetInstanceOrientation(m_ToggleMesh.EngineInstance, &xform.rotation);
-    DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
+    m_MeshHolder.TurnTo(Placement.rotation);
+    m_ToggleMesh.TurnTo(*m_MeshHolder.GetOrientation());
 }
 
 // Retail: 0x0055c690
@@ -973,12 +880,8 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t value, uintptr_t
     case WIN_PROP_OFFSET:
     {
         Offset = *reinterpret_cast<Vector const*>(value);
-        if (HasInstance(this))
-        {
-            Vector const placed = OffsetPosition();
-            DALib::g_Engine->SetInstancePosition(m_ToggleMesh.EngineInstance, &placed);
-            DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, 0.0f);
-        }
+        if (m_MeshHolder.HasInstance())
+            m_ToggleMesh.PlaceAt(OffsetPosition());
         return CNNButtonControl::SetProperty(msg, value, extra);
     }
     case BUTTON_TOGGLE_PROP_GET_STATE:
@@ -1012,4 +915,3 @@ void CNNToggleButtonControl::Activate()
     m_SecondState = !m_SecondState;
     TellParent(WIN_NOTIFY_TOGGLED, m_SecondState);
 }
-

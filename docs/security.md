@@ -74,9 +74,10 @@ The original client uses the server's docking queue in multiplayer and sends a l
 only in single player, so the landing check does not affect it.
 
 An administrator account can move its ship with the chat command `/teleport` ([Nav map
-teleport](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport)). After such a move the
-server accepts the first position report near the destination without a `teleport` line. Other
-accounts get a refusal line, and their ship stays.
+teleport](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport)). After such a move, and
+after a jump to another system, the server ignores position reports far from the destination for up to
+ten seconds, or as long as the ship is in the jump tunnel. It accepts the first report near the
+destination without a `teleport` line. Other accounts get a refusal line, and their ship stays.
 
 For ten seconds after a death, landing or jump, the server accepts delayed reports from
 before the event or ignores them without a log line. Counters reset at login and character selection.
@@ -91,7 +92,7 @@ displays the balance returned by the server.
 |---|---|
 | Goods other than ships and hulls | At a fixed-price base, multiply the local price by the quantity for goods priced up to 9,999,999 credits. For goods without ammunition, correct and log discrepancies (`cash_buy`, observed). |
 | Items sold with ammunition | Charge for the item at purchase. Charge for the ammunition when it is added, at its price times the quantity added, up to the quantity purchased, if its purchase follows within two seconds of the cash request. A purchase that stops before the ammunition arrives (base exit, disconnect, another request) has paid for the item only, and later ammunition is a separate purchase. |
-| Sale | Wait for the sale announcement and until the item leaves the inventory. For stackable goods, pay the base price times the quantity. For other items, cap the requested payment at the higher of the full price and the used price at full health. Log discrepancies (`cash_sale`, observed). |
+| Sale | Wait for the sale announcement and until the item leaves the inventory. For stackable goods, pay the base price times the quantity, but not for more units than the player has. For other items, cap the requested payment at the higher of the full price and the used price at full health. Log discrepancies (`cash_sale`, observed). |
 | Incomplete sale | Cancel the payment and log `cash_no_sale` (observed) if another request arrives first, the player leaves the base or the connection closes. |
 | Ship purchase | Accept a new balance only immediately after a ship package purchase at the current base. Cap it at the old balance plus the full local value of the old hull, inventory and package equipment. Resale fractions below 1 count as 1, and at a base with a price variance v the prices count 1 + \|v\| times, the highest price the client can draw there. Log a reduction as `set_cash` (observed) and reject other balance changes as `set_cash` (impossible). |
 | Mission rewards, bribes, player trades | The server's amount, as in the original. |
@@ -268,8 +269,11 @@ The `LOG:` entries below count as errors.
 | `Connections: connection from A closed: no login within S s`, `... closed: pending limit, oldest of the address with the most` | A pending connection closed | As above |
 | `Connections: address A blocked for S s after K connections without login`, `address A unblocked` | A block starts or ends | As above |
 | `Client <id> is disconnected: more than <n> messages per second for 10 seconds ([Connections] max_messages_per_second)` | A client sends too many messages | Once; the client is disconnected. |
+| `Client <id> (<character>, A) is disconnected: <packet type> cannot be read: <reason>`, `... <packet type> before the login`, `... no client sends <packet type>`, `... unknown packet type, channel <c>, number <n>`, `... a single byte after the last packet of a message` | A client sends a packet that the server [does not accept](network_hardening.md#server-receive-loop-and-client-connections) | Once per connection; the client is disconnected. Up to 20 lines per second for all clients; the next line counts the clients left out. |
 
-`A` is the IPv4 address or IPv6 /64 prefix used for connection limits.
+`A` is the IPv4 address or IPv6 /64 prefix used for connection limits. A line about a refused
+packet contains the client id, the name of the character (`no character` before one is selected), `A`,
+the packet type and the reason, but nothing of the content of the packet.
 
 A `hit_position` entry records a projectile impact. Ship collisions have a separate check, `obj_collision`. The server uses the target's physical bounds when available and falls back to the model radius otherwise. A large station can extend hundreds of metres from its origin.
 

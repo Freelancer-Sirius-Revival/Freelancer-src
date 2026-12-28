@@ -68,7 +68,7 @@ private:
 
     void StartTimer();
 
-    MissionOwnedObjectiveList m_Objectives;
+    MissionObjectiveList m_Objectives;
     Vector m_Position = {0.0f, 0.0f, 0.0f};
     WorldObjectID m_TargetObjectID = NO_OBJECT_ID;
     float m_TargetRadius = 0.0f;

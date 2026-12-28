@@ -4,7 +4,6 @@
 
 #include "CliAsteroid.h"
 #include "CliAsteroidInternal.h"
-#include "AsteroidBillboardBatch.h"
 #include "CliDynamicAsteroidGameobj.h"
 #include "CliAsteroidMed.h"
 #include "NebulaEffect.h"
@@ -116,28 +115,22 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("fade"))
         {
-            m_FadeDist[0] = reader.GetValueFloat(0);
-            m_FadeDist[1] = reader.GetValueFloat(1);
-            m_FadeDist[2] = reader.GetValueFloat(2);
-            m_FadeDist[3] = reader.GetValueFloat(3);
+            m_Fade[0] = reader.GetValueFloat(0);
+            m_Fade[1] = reader.GetValueFloat(1);
+            m_Fade[2] = reader.GetValueFloat(2);
+            m_Fade[3] = reader.GetValueFloat(3);
         }
         else if (reader.IsValue("vert_increase"))
         {
-            int v = FloatToIntTrunc(reader.GetValueFloat(0));
-            if (v < 1)
-                v = 1;
-            m_VertIncrease = v;
+            m_VertIncrease = std::max<int>(1, (int)reader.GetValueFloat(0));
         }
         else if (reader.IsValue("render_parts"))
         {
-            int v = FloatToIntTrunc(reader.GetValueFloat(0));
-            if (v < 1)
-                v = 1;
-            m_RenderParts = v;
+            m_RenderParts = std::max<int>(1, (int)reader.GetValueFloat(0));
         }
         else if (reader.IsValue("cull_mode"))
         {
-            m_CullMode = (AsteroidBandCull)FloatToIntTrunc(reader.GetValueFloat(0));
+            m_CullMode = (AsteroidBandCull)(int)reader.GetValueFloat(0);
         }
         else if (reader.IsValue("ambient_intensity"))
         {
@@ -289,10 +282,10 @@ void AsteroidBand::Update(Vector const* camPos)
     if (m_MaxAlpha < BAND_MIN_UPDATE_ALPHA)
         return;
 
-    float const inner = m_FadeDist[0];
-    float const nearFade = m_FadeDist[1];
-    float const farFade = m_FadeDist[2];
-    float const outer = m_FadeDist[3];
+    float const inner = m_Fade[0] * m_Height;
+    float const nearFade = m_Fade[1] * m_Height;
+    float const farFade = m_Fade[2] * m_Height;
+    float const outer = m_Fade[3] * m_Height;
     float const innerSq = inner * inner;
     float const nearSq = nearFade * nearFade;
     float const farSq = farFade * farFade;
@@ -432,7 +425,7 @@ void AsteroidBand::BuildPieces()
     {
         acc += step;
         piece.FirstParticle = start;
-        start = AsteroidFtol(acc + 0.0001f);
+        start = (int)(acc + 0.0001f);
         piece.EndParticle = start;
     }
 
@@ -470,7 +463,7 @@ void AsteroidBand::BuildPieces()
 
 // The ring is an ellipse in the xz plane of the zone.
 // Retail: 0x0054c8b0
-void AsteroidBand::BuildExclusionRings()
+void AsteroidBand::BuildRing()
 {
     m_Particles.clear();
     m_Pieces.clear();
@@ -492,7 +485,7 @@ void AsteroidBand::BuildExclusionRings()
 
     double const countD =
         ((double)size.x + size.z) * PI_FLOAT / ((double)m_TextureAspect * m_Height) + 0.5f;
-    int const pointCount = AsteroidFtol(countD) * m_VertIncrease;
+    int const pointCount = (int)countD * m_VertIncrease;
     // Broken values give such a count; the band has no ring.
     if (pointCount <= 0 || pointCount > MAX_BAND_PARTICLES)
     {
@@ -501,16 +494,8 @@ void AsteroidBand::BuildExclusionRings()
     }
     m_Particles.resize((size_t)pointCount);
 
-    // The fade distances are in units of the full height.
-    for (float& fadeDist : m_FadeDist)
-        fadeDist *= m_Height;
-    m_Height *= 0.5f;
-
-    size = zone->GetSize();
     Matrix const& orient = zone->GetOrientation();
     Vector const zonePos = zone->GetPos();
-    if (size.z < FLAT_ZONE_DEPTH)
-        size.z = size.x;
 
     float const offset = this->m_Offset;
     float radiusX = 0.0f;
@@ -532,7 +517,7 @@ void AsteroidBand::BuildExclusionRings()
         float const angle = TWO_PI_FLOAT * (float)i / (float)pointCount;
         Vector const local = {cosf(angle) * radiusX, 0.0f, sinf(angle) * radiusZ};
         part.Pos = RotateVector(orient, local) + zonePos;
-        part.HalfHeight = m_Height;
+        part.HalfHeight = m_Height * 0.5f;
     }
 
     ComputeNormals();

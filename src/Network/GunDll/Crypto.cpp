@@ -18,7 +18,7 @@ const char* const GUN_CRYPT_CONTAINER_NAME = "Gun2Key";
 // Retail: 0x10007470
 CryptContext::CryptContext()
 {
-    m_BaseProvider = 1;
+    m_BaseProvider = true;
     m_ContainerName = nullptr;
     m_Provider = 0;
     m_ExchangeKey = 0;

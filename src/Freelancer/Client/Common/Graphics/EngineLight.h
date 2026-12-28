@@ -9,7 +9,6 @@
 #include "Common/ColorRGB.h"
 #include "Render/D3DLight8.h"
 
-// The light holds a reference on each of its curves.
 #include "GraphLibrary.h"
 #include "Common/MetaList.h"
 
@@ -50,7 +49,7 @@ struct CEngineLight
     D3DLight8 const& GetD3d() const { return m_D3d; }
     Vector const& GetPosition() const { return m_Position; }
     int GetType() const { return m_Type; }
-    unsigned char GetFlags() const { return m_Flags; }
+    unsigned GetFlags() const { return m_Flags; }
 
     // Switch off all lights that are applied now.
     static void ClearRegisteredList();
@@ -62,14 +61,13 @@ private:
     D3DLight8 m_D3d;
     Matrix m_Orient;
     Vector m_Position;
-    ColorRGB m_Color;       // 0..1, equal to m_D3d.Diffuse
+    ColorRGB m_Color;       // 0..1, without the curves
     int m_Type;             // EngineLightType
-    // EngineLightFlags
-    unsigned char m_Flags;
+    unsigned m_Flags;       // EngineLightFlags
     // "ambient_curve": the brightness of an ambient light over the distance.
-    IGraph* m_AmbientCurve;
-    IGraph* m_ZoneCurve;    // "atten_curve": the brightness over the distance
-    IGraph* m_ColorCurve;   // "color_curve": the colour over time
+    CGraph const* m_AmbientCurve;
+    CGraph const* m_ZoneCurve;    // "atten_curve": the brightness over the distance
+    CGraph const* m_ColorCurve;   // "color_curve": the colour over time
     // The length of m_ColorCurve in seconds.
     float m_ColorCurvePeriod;
 
@@ -104,13 +102,6 @@ public:
     // updated.
     void SetConeAngle(float degreesFullAngle);
 
-    // For an ambient light the same as "ambient_curve". A message box appears when the graph does
-    // not exist.
-    void SetAttenCurve(char const* graphName);
-
-    // period is in seconds.
-    void SetColorCurve(char const* graphName, float period);
-
     // Read one key of [LightSource]: pos, range, color, type, attenuation, direction,
     // ambient_curve, atten_curve or color_curve. False for any other key.
     bool ReadValue(char const* name, char const* value);
@@ -135,7 +126,14 @@ public:
     bool ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* outAmbient);
 
 private:
-    bool ReplaceCurve(IGraph*& curve, char const* graphName);
+    // For an ambient light the same as "ambient_curve". A message box appears when the graph does
+    // not exist.
+    void SetAttenCurve(char const* graphName);
+
+    // period is in seconds.
+    void SetColorCurve(char const* graphName, float period);
+
+    bool ReplaceCurve(CGraph const*& curve, char const* graphName);
     void StoreD3dDirection(Vector const& direction);
     void StoreOrientationZ(Vector const& direction);
     void PushLightUpdate();
@@ -145,21 +143,8 @@ private:
     void LinkIntoRegisteredList();
     void UnlinkFromList();
     void DestructLightBody();
-};
-
-// rgb3 is 0..255. The result has the alpha 255.
-unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rgb3);
-// To 0..1.
-float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3);
-// LIGHT_NONE with an error for an unknown name.
-EngineLightType EngineLightParseType(char const* text);
-
-// Cut to 127 characters.
-struct LightCurveName
-{
-    char Text[0x80];
-
-    LightCurveName* Init(char const* source);
+    // The factor of "ambient_curve" at a distance; 1 without the curve.
+    float AmbientCurveFactor(float dist) const;
 };
 
 // Create a light for a Thorn script, switched on. direction is relative to frame12. Release it with

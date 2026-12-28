@@ -13,7 +13,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -66,8 +65,7 @@ namespace
 
     int BodypartTypeFromName(char const* name)
     {
-        unsigned index = 0;
-        for (; index < BODYPART_TYPE_COUNT; ++index)
+        for (unsigned index = 0; index < BODYPART_TYPE_COUNT; ++index)
         {
             if (CallDacomStricmp(BODYPART_TYPE_NAMES[index], name) == 0)
                 return (int)index;
@@ -88,8 +86,7 @@ namespace
         const unsigned typeIDs[COSTUME_PART_COUNT] = {
             BODYPART_HEAD, BODYPART_BODY, BODYPART_LEFT_HAND, BODYPART_RIGHT_HAND,
         };
-        unsigned index = 0;
-        for (; index < COSTUME_PART_COUNT; ++index)
+        for (unsigned index = 0; index < COSTUME_PART_COUNT; ++index)
         {
             Bodypart const* const part = desc != nullptr ? desc->Parts[typeIDs[index]] : nullptr;
             out.PartIDs[index] = part != nullptr ? part->ID : 0;
@@ -97,7 +94,7 @@ namespace
 
         out.AccessoryCount = desc != nullptr ? desc->AccessoryCount : 0;
         // The unused accessory slots are not set.
-        for (index = 0; index < out.AccessoryCount; ++index)
+        for (unsigned index = 0; index < (unsigned)out.AccessoryCount; ++index)
             out.AccessoryIDs[index] = desc->Accessories[index]->ID;
     }
 
@@ -118,9 +115,7 @@ Bodypart::Bodypart()
 void Bodypart::Init(char const* nickname, char const* mesh, int sex,
                     std::list<std::string>* petalAnimations, DetailSwitchTable* switchTable)
 {
-    ID = (unsigned long)MsvcrtAtoi(nickname);
-    if (ID == 0)
-        ID = CreateID(nickname);
+    ID = NicknameToCreateID(nickname);
     Mesh = mesh;
     Sex = sex;
     PetalAnimations = petalAnimations;
@@ -174,9 +169,7 @@ Accessory::Accessory()
 void Accessory::Init(char const* nickname, char const* mesh, char const* accessoryHardpoint,
                      char const* characterHardpoint, std::list<std::string> const& materials)
 {
-    ID = (unsigned long)MsvcrtAtoi(nickname);
-    if (ID == 0)
-        ID = CreateID(nickname);
+    ID = NicknameToCreateID(nickname);
     Mesh = mesh;
     AccessoryHardpoint = accessoryHardpoint;
     CharacterHardpoint = characterHardpoint;

@@ -13,6 +13,7 @@
 #include "Decomp/Vc6Sort.h"
 #include "Core/ContentStageNames.h"
 #include "Core/StaticIDs.h"
+#include "Core/RandomIndex.h"
 #include "NPCs/FactionProps.h"
 #include "Missions/ObjListDirective.h"
 #include "Encounters/RandomEncounters.h"
@@ -168,8 +169,7 @@ namespace
     // The cosine makes easy missions more likely.
     float DrawRmDifficulty(float low, float high)
     {
-        double const fraction = (double)rand() / (RAND_MAX + 1.0);
-        double const spread = cos(fraction * HALF_PI_FLOAT);
+        double const spread = cos(RandomUnit() * HALF_PI_FLOAT);
         return (float)((double)high - spread * ((double)high - low));
     }
 } // namespace
@@ -186,7 +186,7 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     {
         if (s_MpEvenDifficulty)
         {
-            double const fraction = (double)rand() / (RAND_MAX + 1.0);
+            double const fraction = RandomUnit();
             return (float)(((double)maxDifficulty - minDifficulty) * fraction + minDifficulty);
         }
 

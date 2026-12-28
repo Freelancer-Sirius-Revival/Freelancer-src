@@ -19,7 +19,7 @@ public:
     CMissionNag();
     virtual ~CMissionNag();
 
-    virtual bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) = 0;
+    virtual void HandleMessage(pub::Controller::Message messageID, void const* messageParms) = 0;
     virtual void Say(char const* name);
 
     // SpeakerCostume points into npc, which must live as long as the nag.
@@ -46,7 +46,7 @@ class CMissionNagGreet : public CMissionNag
 {
 public:
     CMissionNagGreet();
-    bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
+    void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
 };
 
 // Distance nag: messages HEARTBEAT, COMM_COMPLETE, TIMER_EXPIRED, TRADELANE_ENTER,
@@ -55,10 +55,10 @@ class CMissionNagDist : public CMissionNag
 {
 public:
     CMissionNagDist();
-    bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
+    void HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
     void Say(char const* name) override;
     // Counts one nag; the last one fails the mission.
-    virtual bool CountDown();
+    virtual void CountDown();
 
     void FetchTargetPosition(Matrix& orientation) { pub::SpaceObj::GetLocation(TargetID, Position, orientation); }
 
@@ -67,8 +67,8 @@ private:
     void StartTimer();
     // Follows the target and starts the timer when the player is farther away than Distance.
     void OnHeartbeat(CContentPlayerState const* player);
-    // The result of CountDown when the line of this nag has ended.
-    bool OnCommComplete(pub::Controller::CommCompleteMessage const& done);
+    // Counts the nag when its line has ended.
+    void OnCommComplete(pub::Controller::CommCompleteMessage const& done);
     void OnTimerExpired(pub::Controller::TimerExpired const& timer, CSystemInfo* system,
                         CContentPlayerState const* player);
     // The line depends on the kind of the target. A ship that is in combat or out of combat

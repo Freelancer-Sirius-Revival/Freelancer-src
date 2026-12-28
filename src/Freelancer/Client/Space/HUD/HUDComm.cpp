@@ -589,7 +589,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
 
 // A line that does not start is replaced by a wait of LINE_RETRY_SECONDS.
 // Retail: 0x004cbfc0
-bool CommVoice::PlayLine(CommLine* line)
+void CommVoice::PlayLine(CommLine* line)
 {
     SoundPlayKey playKey = {};
     playKey.AttenuationDB = m_Attenuation + m_DuckDB;
@@ -597,10 +597,9 @@ bool CommVoice::PlayLine(CommLine* line)
     {
         SetClientSoundSourceType(line->Source, SOUND_SOURCE_VOICE);
         line->Source->SetAttenuation(m_Attenuation + m_DuckDB);
-        return true;
+        return;
     }
     m_Timer = LINE_RETRY_SECONDS;
-    return true;
 }
 
 // The position is relative to the listener. Sounds from the front and from behind have the same
@@ -1333,9 +1332,9 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_LowEndCommButton(nullptr)
     Vector const commButtonOffset = {-0.1617f, 0.0986f, -0.362f};
     Vector const commButtonHalfExtents = {0.0f, 0.0f, 0.0f};
     static_cast<CNNButtonControl*>(m_LowEndCommButton)
-        ->Init("interface\\HUD\\HUD_genericcomm.3db", nullptr, nullptr, nullptr,
-               &commButtonOffset, nullptr, &commButtonHalfExtents, false, false, false, false,
-               0, 0, 0);
+        ->Init(BUTTON_FLAGS_NONE, "interface\\HUD\\HUD_genericcomm.3db", nullptr, nullptr, nullptr,
+               &commButtonOffset, nullptr, &commButtonHalfExtents, NO_TOOL_TIP, NO_TOOL_TIP,
+               NO_COMMAND);
     m_LowEndCommButton->HideAndDeactivate();
 }
 
@@ -1490,15 +1489,19 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     }
     int const best = MaxVoicePriority(&head);
 
-    // A message with a negative priority is dropped while a higher one plays.
-    bool droppedFlag = false;
-    if (best < 0 && slot->Active && best < slot->Priority)
+    auto const dropHead = [this, slot]
     {
         CommMessage dropped;
         slot->Inbox.Pop(&dropped);
-        droppedFlag = true;
         dropped.Result = CommResult::CANCELLED;
         CommCancelled(&dropped);
+    };
+
+    // A message with a negative priority is dropped while a higher one plays.
+    if (best < 0 && slot->Active && best < slot->Priority)
+    {
+        dropHead();
+        return;
     }
     // A higher message ends one with a negative priority.
     if (slot->Active && !slot->Interrupted && slot->Priority < 0 && best > slot->Priority && IsAudible(&head))
@@ -1506,30 +1509,15 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
         slot->Channel->Cancel();
         slot->Interrupted = true;
     }
-    if (droppedFlag)
-    {
-        return;
-    }
     if (finished)
     {
         slot->Inbox.Pop(&head);
         Dispatch(slot, &head);
-        slot->Deferred = false;
+        return;
     }
-    else if (slot->Interrupted || best > g_CommConsts.CommConflictPriorityCutoff)
-    {
-        if (!slot->Deferred)
-        {
-            slot->Deferred = true;
-        }
-    }
-    else
-    {
-        CommMessage dropped;
-        slot->Inbox.Pop(&dropped);
-        dropped.Result = CommResult::CANCELLED;
-        CommCancelled(&dropped);
-    }
+    // A message that is important enough waits, the others are dropped.
+    if (!slot->Interrupted && best <= g_CommConsts.CommConflictPriorityCutoff)
+        dropHead();
 }
 
 // The talking head only for a message to the player with a costume, and not under the letterbox.

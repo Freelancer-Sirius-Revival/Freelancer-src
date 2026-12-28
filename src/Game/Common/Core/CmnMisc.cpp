@@ -45,15 +45,13 @@ namespace
 COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count)
 {
     char const* token = strtok(string, ",;/ ");
-    if (token != nullptr && count > 0)
+    if (token == nullptr)
+        return OPTION_NOT_FOUND;
+
+    for (int i = 0; i < count; ++i)
     {
-        for (int i = 0; i < count; ++i)
-        {
-            if (CallDacomStricmp(string, options[i].Name) == 0)
-            {
-                return options[i].Value;
-            }
-        }
+        if (CallDacomStricmp(token, options[i].Name) == 0)
+            return options[i].Value;
     }
     return OPTION_NOT_FOUND;
 }
@@ -318,8 +316,7 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
     data4[1] = (unsigned char)ReadGUIDByte(cursor);
     cursor += 3;
 
-    int index = 0;
-    for (; index < 6; ++index)
+    for (int index = 0; index < 6; ++index)
     {
         data4[2 + index] = (unsigned char)ReadGUIDByte(cursor);
         cursor += 2;
@@ -351,7 +348,6 @@ unsigned const SMM_TIMEOUT = CStateMachineMessage::GenerateUniqueMessageType();
 
 namespace
 {
-float const RAND_UNIT_SCALE = 3.0517578125e-05f;      // 1/32768
 double const RAND_TWO_PI = TWO_PI_FLOAT;
 double const RAND_ONE_THIRD = 0.3333333333333333;
 float const RAND_ZERO = 0.0f;
@@ -359,11 +355,6 @@ float const RAND_HALF = 0.5f;
 float const RAND_ONE = 1.0f;
 double const RAND_ALIGNED_DOT = 0.998;
 int const RAND_HALF_RANGE = RAND_MAX / 2;
-
-double RandUnit()
-{
-    return (double)(rand()) * (double)RAND_UNIT_SCALE;
-}
 } // namespace
 
 // Retail: 0x06303450
@@ -384,8 +375,8 @@ Vector __cdecl RandomVector(float radius)
 // Retail: 0x0631da50
 Vector __cdecl RandomOnUnitSphere()
 {
-    float const u1 = (float)(RandUnit());
-    float const u2 = (float)(RandUnit());
+    float const u1 = (float)(RandomUnit());
+    float const u2 = (float)(RandomUnit());
 
     double const cosRaw = (double)u1 + (double)u1 - 1.0;
     float cosTheta = (float)cosRaw;
@@ -408,13 +399,13 @@ Vector __cdecl RandomOnUnitSphere()
 // Retail: 0x0631db20
 Vector __cdecl RandomInsideSphere(float radius)
 {
-    float const scaled = (float)(pow(RandUnit(), RAND_ONE_THIRD) * radius);
+    float const scaled = (float)(pow(RandomUnit(), RAND_ONE_THIRD) * radius);
 
-    double const cosRaw = RandUnit() * 2.0 - 1.0;
+    double const cosRaw = RandomUnit() * 2.0 - 1.0;
     float const cosTheta = (float)cosRaw;
     float const sinScaled = (float)(X87Sin(acos(cosRaw)) * scaled);
 
-    double const phi = RandUnit() * RAND_TWO_PI;
+    double const phi = RandomUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * sinScaled);
@@ -426,9 +417,9 @@ Vector __cdecl RandomInsideSphere(float radius)
 // Retail: 0x0631dd30
 Vector __cdecl RandomInsideBox(float x, float y, float z)
 {
-    float const resultX = (float)((double)(rand()) * x * RAND_UNIT_SCALE);
-    float const resultY = (float)((double)(rand()) * y * RAND_UNIT_SCALE);
-    float const resultZ = (float)((double)(rand()) * z * RAND_UNIT_SCALE);
+    float const resultX = (float)(RandomUnit() * x);
+    float const resultY = (float)(RandomUnit() * y);
+    float const resultZ = (float)(RandomUnit() * z);
 
     Vector result;
     result.x = resultX;
@@ -440,10 +431,10 @@ Vector __cdecl RandomInsideBox(float x, float y, float z)
 // Retail: 0x0631dbd0
 Vector __cdecl RandomInsideCylinder(float radius, float halfHeight)
 {
-    float const scaled = (float)(sqrt(RandUnit()) * radius);
+    float const scaled = (float)(sqrt(RandomUnit()) * radius);
     float const negHalfHeight = -halfHeight;
-    double const t = RandUnit();
-    double const phi = RandUnit() * RAND_TWO_PI;
+    double const t = RandomUnit();
+    double const phi = RandomUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * scaled);
@@ -455,15 +446,15 @@ Vector __cdecl RandomInsideCylinder(float radius, float halfHeight)
 // Retail: 0x0631ddb0
 Vector __cdecl RandomInsideEllipsoid(float a, float b, float c)
 {
-    float const scaledA = (float)(pow(RandUnit(), RAND_ONE_THIRD) * a);
-    float const scaledB = (float)(pow(RandUnit(), RAND_ONE_THIRD) * b);
-    float const scaledC = (float)(pow(RandUnit(), RAND_ONE_THIRD) * c);
+    float const scaledA = (float)(pow(RandomUnit(), RAND_ONE_THIRD) * a);
+    float const scaledB = (float)(pow(RandomUnit(), RAND_ONE_THIRD) * b);
+    float const scaledC = (float)(pow(RandomUnit(), RAND_ONE_THIRD) * c);
 
-    double const cosRaw = RandUnit() * 2.0 - 1.0;
+    double const cosRaw = RandomUnit() * 2.0 - 1.0;
     float const cosTheta = (float)cosRaw;
     float const sinTheta = X87SinF(acos(cosRaw));
 
-    double const phi = RandUnit() * RAND_TWO_PI;
+    double const phi = RandomUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * ((double)sinTheta * scaledA));
@@ -475,10 +466,10 @@ Vector __cdecl RandomInsideEllipsoid(float a, float b, float c)
 // Retail: 0x0631dc80
 Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight)
 {
-    float const scaled = (float)(sqrt(RandUnit()) * ((double)outer - inner) + inner);
+    float const scaled = (float)(sqrt(RandomUnit()) * ((double)outer - inner) + inner);
     float const negHalfHeight = -halfHeight;
-    double const t = RandUnit();
-    double const phi = RandUnit() * RAND_TWO_PI;
+    double const t = RandomUnit();
+    double const phi = RandomUnit() * RAND_TWO_PI;
 
     Vector result;
     result.x = (float)(X87Sin(phi) * scaled);
@@ -509,8 +500,8 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
     rotation.z = axisScale * axisZ;
 
     float const negSinAngle = -X87SinF((double)angle);
-    float const height = (float)(RandUnit() * ((double)RAND_ONE - negSinAngle) + negSinAngle);
-    float const phi = (float)(RandUnit() * RAND_TWO_PI);
+    float const height = (float)(RandomUnit() * ((double)RAND_ONE - negSinAngle) + negSinAngle);
+    float const phi = (float)(RandomUnit() * RAND_TWO_PI);
     double const ring = X87Cos(asin((double)height));
 
     Vector point;
@@ -530,13 +521,13 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
 // Retail: 0x0631e050
 Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, float maxAngle)
 {
-    double const angleValue = RandUnit() * ((double)maxAngle - minAngle) + minAngle;
+    double const angleValue = RandomUnit() * ((double)maxAngle - minAngle) + minAngle;
     Vector cone;
     cone.x = X87SinF(angleValue);
     cone.y = 0.0f;
     cone.z = X87CosF(angleValue);
 
-    double const phiRaw = RandUnit() * RAND_TWO_PI;
+    double const phiRaw = RandomUnit() * RAND_TWO_PI;
     float const phiStored = (float)phiRaw;
     float const cosPhi = X87CosF(phiRaw);
     float const sinPhi = X87SinF((double)phiStored);
@@ -678,8 +669,6 @@ void __cdecl DebugPrint(char const* format, ...)
 // Helpers local to this file.
 namespace
 {
-    const unsigned long PATH_CHARS = MAX_PATH;
-
     char s_FullFilename[PATH_CHARS];
 
     bool s_SinglePlayer = true;
@@ -735,11 +724,6 @@ namespace
     };
 
     DecompExtended::Registration s_PathKeysRegistration(PATH_KEYS);
-
-    void CallIfsGetRootPath(IFileSystem* filesys, char* out, unsigned long maxChars)
-    {
-        filesys->GetFileSysPath(out, maxChars);
-    }
 
     bool AppendAndEnsureDir(char* dest, char const* subdir)
     {
@@ -836,16 +820,7 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
     const bool absDrive = relOrAbs[0] != '\0' && relOrAbs[1] == ':';
     if (absSlash || absDrive)
     {
-        char const* source = relOrAbs;
-        char* out = dest;
-        char copied;
-        do
-        {
-            copied = *source;
-            *out = copied;
-            ++source;
-            ++out;
-        } while (copied != '\0');
+        strcpy(dest, relOrAbs);
         return;
     }
 
@@ -859,17 +834,16 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
     }
 
     char rootDir[PATH_CHARS];
-    CallIfsGetRootPath(resolved, rootDir, PATH_CHARS);
+    resolved->GetFileSysPath(rootDir, PATH_CHARS);
     _makepath(dest, nullptr, rootDir, relOrAbs, nullptr);
 }
 
 // Retail: 0x06302ea0
 char const* __cdecl GetFullFilename(char const* relOrAbs)
 {
-    IFileSystem* filesys = DALib::g_DataFileSystem;
     char rootDir[PATH_CHARS];
     char joined[PATH_CHARS];
-    CallIfsGetRootPath(filesys, rootDir, PATH_CHARS);
+    DALib::g_DataFileSystem->GetFileSysPath(rootDir, PATH_CHARS);
     _makepath(joined, nullptr, rootDir, relOrAbs, nullptr);
     _fullpath(s_FullFilename, joined, PATH_CHARS);
     return s_FullFilename;

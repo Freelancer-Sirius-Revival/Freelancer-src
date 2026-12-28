@@ -38,9 +38,9 @@ public:
 
     void OnDisengage() override;
 
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
 
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
 
     void PostUpdate() override;
 
@@ -51,14 +51,14 @@ public:
 
     IObjRW const* GetTarget() const override;
 
-    // A DodgeStyle, at random by the weights of the personality.
-    int PickDodgeStyle();
+    // At random by the weights of the personality.
+    DodgeStyle PickDodgeStyle();
 
 private:
     void OnEvadeModeChanged();
     void UpdateDodge();
 
-    int m_EvadeMode;                  // an EvadeMode
+    EvadeMode m_EvadeMode;
     CDodgeIdea m_Dodge;
     CBreakAwayIdea m_BreakAway;
     CDodgeMissileIdea m_DodgeMissile;

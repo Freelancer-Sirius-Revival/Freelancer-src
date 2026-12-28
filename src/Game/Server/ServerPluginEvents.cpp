@@ -25,7 +25,7 @@ bool ServerPluginsAddDamageEntry(CSrvGameObject const& object, DamageList& damag
     if (hasHooks)
     {
         args.ObjectID = (unsigned int)object.GetID();
-        args.ClientID = (unsigned int)object.Csimple()->GetOwnerPlayer();
+        args.ClientID = (unsigned int)object.OwnerPlayer();
         args.Damage = &damage;
         args.SubObjectID = subObjID;
         args.PreviousHitPts = previousHitPts;

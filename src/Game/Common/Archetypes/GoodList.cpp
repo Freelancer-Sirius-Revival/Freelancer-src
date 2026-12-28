@@ -26,8 +26,6 @@
 #include <new>
 #include <vector>
 
-using CmnGoods::PATH_CHARS;
-
 // Helpers local to this file.
 namespace
 {
@@ -58,21 +56,7 @@ namespace
         if (count <= 0)
             count = 1;
 
-        char slot[0x40];
-        slot[0] = '\0';
-        if (!reader->IsValueEmpty(3))
-        {
-            char const* const slotText = reader->GetValueString(3);
-            if (slotText != nullptr)
-            {
-                size_t length = strlen(slotText);
-                if (length >= sizeof(slot))
-                    length = sizeof(slot) - 1;
-                memcpy(slot, slotText, length);
-                slot[length] = '\0';
-            }
-        }
-
+        char const* const slot = reader->IsValueEmpty(3) ? "" : reader->GetValueString(3);
         std::vector<EquipDesc>* target = &info->AddonLow;
         if (CallDacomStricmp(slot, "mid") == 0)
             target = &info->AddonMid;
@@ -155,15 +139,8 @@ CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
 COMMON_API int __cdecl AddGoodItem(TradeGoodID goodID, int count, float price, float unusedValue,
                                      bool combinable, CGoodDescList* list)
 {
-    GoodDesc* found = nullptr;
-    MetaNode<GoodDesc>* node = nullptr;
-    while (list->Traverse(node, true))
-    {
-        if (node->Data->GoodID == goodID)
-            found = node->Data;
-    }
-
-    if (found != nullptr && combinable == true)
+    GoodDesc* const found = FindGoodItem(list, goodID, nullptr);
+    if (found != nullptr && combinable)
     {
         found->Count += count;
         return 1;
@@ -181,17 +158,8 @@ COMMON_API int __cdecl AddGoodItem(TradeGoodID goodID, int count, float price, f
 // Retail: 0x0630aab0
 COMMON_API int __cdecl RemoveGoodItem(TradeGoodID goodID, int count, CGoodDescList* list)
 {
-    GoodDesc* found = nullptr;
     MetaNode<GoodDesc>* foundNode = nullptr;
-    MetaNode<GoodDesc>* node = nullptr;
-    while (list->Traverse(node, true))
-    {
-        if (node->Data->GoodID == goodID)
-        {
-            found = node->Data;
-            foundNode = node;
-        }
-    }
+    GoodDesc* const found = FindGoodItem(list, goodID, &foundNode);
     if (found == nullptr)
         return -1;
 

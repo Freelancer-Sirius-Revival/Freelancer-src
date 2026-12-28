@@ -19,8 +19,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-char const ZONE_TYPE_NOT_SUPPORTED[] = "PCI - zone type not supported!\n";
-
 // A point this close to the centre has no direction. Its distance is the smallest radius, negative.
 constexpr double NEAR_CENTRE_LENGTH = 1.0e-4;
 constexpr double MIN_ELLIPSOID_PRODUCT = 1.0e-4;
@@ -131,18 +129,16 @@ inline bool ClampToBoxSurface(ZoneFrame const& frame, Vector const& src, Vector&
 inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
 {
     ZoneFrame frame;
-    frame.xform.rotation = zone.GetOrientationMatrix();
-    frame.xform.translation = zone.GetPosition();
+    frame.xform.rotation = zone.GetOrientation();
+    frame.xform.translation = zone.GetPos();
     frame.dim[0] = 0.0f;
     frame.dim[1] = 0.0f;
     frame.dim[2] = 0.0f;
     return frame;
 }
 
-inline void ZoneTypeNotSupported(const char* file, int line)
-{
-    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", file, line, ZONE_TYPE_NOT_SUPPORTED);
-}
+// A zone without a valid shape. Logged once for each zone.
+void ReportZoneShape(SpaceZoneID zoneID);
 
 // From the middle of the ring's cross section to its surface. w has the length 1.
 inline double RingSurfaceScale(Vector const& size, Vector const& w)

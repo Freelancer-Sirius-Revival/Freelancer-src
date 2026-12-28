@@ -6,20 +6,16 @@
 #pragma once
 
 #include "Interface/EventHandler.h"
-#include "Interface/WinControl.h"
-
-#include <stddef.h>
+#include "ModalDialog.h"
 
 class CNNTextControl;
 
-class CNNError : public CWinControl, public CEventHandler
+class CNNError : public CModalDialog, public CEventHandler
 {
 public:
-    CNNError();
     ~CNNError() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    void Draw() override;
     bool KeyEvent(unsigned key, unsigned char const* modifiers) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
@@ -43,8 +39,7 @@ public:
 
 private:
     Win3DModalScope m_ModalScope;
-    // Whether the cursor was drawn before the box opened.
-    bool m_CursorDrawFlag = false;
+    CClientTimingPause m_TimingPause;
     CNNTextControl* m_Text = nullptr;
     CWinControl* m_OkayButton = nullptr;
     CNNTextControl* m_Title = nullptr;

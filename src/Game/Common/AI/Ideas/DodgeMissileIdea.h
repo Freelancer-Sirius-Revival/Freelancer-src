@@ -22,7 +22,7 @@ public:
     CDodgeMissileIdea();
 
     // IDEA_RESULT_DONE without a missile.
-    int Update(float deltaTime) override;
+    IdeaResult Update(float deltaTime) override;
 
     void Commit() override;
 

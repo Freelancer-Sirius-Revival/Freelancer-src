@@ -19,6 +19,9 @@ void FreeServerModule();
 bool StartServer(char const* iniPath);
 void ShutdownServerConnection();
 
+// When the server does not answer: single player quits the game, multiplayer disconnects.
+void QuitOrDisconnect();
+
 // The active g_Server interface, including RemoteServer.dll in multiplayer.
 IServer* GetLocalServerInterface();
 

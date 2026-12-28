@@ -29,7 +29,6 @@ void CMaterialBatcher::ResetScratch()
     m_ExtraScratch.clear();
     m_BufferSize = 0;
     m_ScratchOffset = 0;
-    m_ScratchResetOffset = 0;
 }
 
 // Retail: 0x06eca560
@@ -42,7 +41,6 @@ void CMaterialBatcher::InitializeScratch(unsigned long size)
         m_BufferSize = size;
     }
     m_ScratchOffset = 0;
-    m_ScratchResetOffset = 0;
 }
 
 // Retail: 0x06eca620
@@ -208,11 +206,8 @@ namespace
 
     double ComputeBatchPositionDepth(const BatchRecord& record, const float* position)
     {
-        double depth = (double)record.Combined.rotation.e[2][2] * position[2];
-        depth += (double)record.Combined.rotation.e[1][2] * position[1];
-        depth += (double)record.Combined.rotation.e[0][2] * position[0];
-        depth += record.Combined.translation.z;
-        return depth;
+        const Vector point = {position[0], position[1], position[2]};
+        return TransformPoint(record.Combined, point).z;
     }
 
     // The mean depth of all vertices, unless the submit gave a depth.
@@ -279,7 +274,6 @@ CMaterialBatcher::CMaterialBatcher()
       m_RecordTag(nullptr),
       m_RecordTagContext(nullptr),
       m_ScratchOffset(0),
-      m_ScratchResetOffset(0),
       m_ExtraScratchReported(false)
 {
     m_Library.SetOwnerBatcher(this);
@@ -349,56 +343,26 @@ Genresult CMaterialBatcher::StartupFromOuter()
     m_Bins[BATCH_BIN_TRANSLUCENT]->OrderKey = BATCH_ORDER_QUEUED;
     m_Bins[BATCH_BIN_TRANSLUCENT]->SortKind = m_Bin1SortOrder;
     m_SelectedBin = m_Bins[BATCH_BIN_OPAQUE].get();
-    m_ScratchResetOffset = m_ScratchOffset;
     return GR_OK;
 }
 
 // Retail: 0x06ec8bd0
 void CMaterialBatcher::ParseBatchedMaterials()
 {
-    IProfileParser* parser = nullptr;
-    ICOManager* manager = DACOM_Acquire();
-    const Genresult result = manager->QueryInterface(IID_IProfileParser, (void**)&parser);
-    if (result >= 0)
+    ForEachProfileLine("BatchedMaterials", [this](char* line)
     {
-        void* section = parser->OpenSection("BatchedMaterials", IProfileParser::OPEN_SECTION_FLAGS);
-        if (section != nullptr)
-        {
-            char line[0x400];
-            int lineIndex = 0;
-            while (parser->ReadLine(section, lineIndex, line, sizeof(line)) != 0)
-            {
-                char* eq = std::strchr(line, '=');
-                if (eq != nullptr)
-                {
-                    char const* key = line;
-                    while (*key != '\0' && *key != ';' && (*key == ' ' || *key == '\t'))
-                        ++key;
-                    char* keyEnd = eq;
-                    while (*keyEnd != '\0' &&
-                           (*keyEnd == '=' || *keyEnd == ';' || *keyEnd == ' ' || *keyEnd == '\t'))
-                        --keyEnd;
-                    keyEnd[1] = '\0';
-                    char* value = eq + 1;
-                    while (*value != '\0' && *value != ';' && (*value == ' ' || *value == '\t'))
-                        ++value;
-                    char* valueEnd = value + std::strlen(value) - 1;
-                    while (*valueEnd != '\0' &&
-                           (*valueEnd == ';' || *valueEnd == ' ' || *valueEnd == '\t'))
-                        --valueEnd;
-                    valueEnd[1] = '\0';
-                    if (_stricmp(key, "type") == 0)
-                        AddRule(BATCH_RULE_TYPE, value);
-                    else if (_stricmp(key, "name") == 0)
-                        AddRule(BATCH_RULE_NAME, value);
-                }
-                ++lineIndex;
-            }
-            parser->CloseSection(section);
-        }
-    }
-    if (parser != nullptr)
-        parser->Release();
+        char* const eq = std::strchr(line, '=');
+        if (eq == nullptr)
+            return;
+        const char* const key = SkipBlanks(line);
+        CutFieldEnd(key, eq, "=; \t");
+        char* const value = SkipBlanks(eq + 1);
+        CutFieldEnd(value, value + std::strlen(value), "; \t");
+        if (_stricmp(key, "type") == 0)
+            AddRule(BATCH_RULE_TYPE, value);
+        else if (_stricmp(key, "name") == 0)
+            AddRule(BATCH_RULE_NAME, value);
+    });
 }
 
 void CMaterialBatcher::ClearBin(BatchBin* bin)
@@ -627,29 +591,14 @@ Genresult DACOM_API CMaterialBatcher::SetBinOrder(unsigned long index, long key)
     m_BinOrder[0] = NO_BATCH_BIN;
     m_BinOrder[1] = NO_BATCH_BIN;
 
-    // This works only for two bins.
     unsigned long count = 0;
     for (unsigned long candidate = 0; candidate < BATCH_BIN_COUNT; ++candidate)
     {
-        if (m_Bins[candidate]->OrderKey < 0)
-            continue;
-        unsigned long position = 0;
-        for (; position < count; ++position)
-        {
-            const unsigned long slot = m_BinOrder[position];
-            if (m_Bins[index]->OrderKey < m_Bins[slot]->OrderKey)
-            {
-                std::memmove(&m_BinOrder[slot], &m_BinOrder[slot + 1], (BATCH_BIN_COUNT - 1 - slot) * sizeof(m_BinOrder[0]));
-                m_BinOrder[slot] = candidate;
-                break;
-            }
-        }
-        if (position == count)
-        {
-            m_BinOrder[count] = candidate;
-            ++count;
-        }
+        if (m_Bins[candidate]->OrderKey >= 0)
+            m_BinOrder[count++] = candidate;
     }
+    std::stable_sort(m_BinOrder, m_BinOrder + count,
+                     [this](unsigned long a, unsigned long b) { return m_Bins[a]->OrderKey < m_Bins[b]->OrderKey; });
     return GR_OK;
 }
 
@@ -686,7 +635,7 @@ Genresult DACOM_API CMaterialBatcher::FlushAll(bool clear)
     }
     if (clear != 0)
     {
-        m_ScratchOffset = m_ScratchResetOffset;
+        m_ScratchOffset = 0;
         m_ExtraScratch.clear();
     }
     return GR_OK;
@@ -766,7 +715,7 @@ Genresult DACOM_API CMaterialBatcher::ClearBins()
 {
     for (unsigned long index = 0; index < BATCH_BIN_COUNT; ++index)
         ClearBin(m_Bins[index].get());
-    m_ScratchOffset = m_ScratchResetOffset;
+    m_ScratchOffset = 0;
     m_ExtraScratch.clear();
     return GR_OK;
 }

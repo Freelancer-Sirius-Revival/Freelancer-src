@@ -12,7 +12,6 @@
 #include <map>
 #include <new>
 #include <string>
-#include "Decomp/BitCast.h"
 
 // Helpers local to this file.
 namespace
@@ -205,37 +204,36 @@ namespace
 
 // Ships and solars share this block. Only single player sends the loadout id and the damage list.
 // Retail: 0x06c08640 (RemoteServer), 0x06b50e50 (RemoteClient)
-void CDAPacket::EncodeCreateObject(RPCWireStream& stream,
-    const RPCServerCreateObjectFields& fields)
+void RPCServerCreateObjectFields::Encode(RPCWireStream& stream) const
 {
-    stream.Put(fields.ObjID);
-    stream.Put(Archetype::LargeIDToSmallID(fields.ArchetypeID));
-    stream.Put(fields.DockingBaseID);
-    stream.Put(fields.VibeHandle);
+    stream.Put(ObjID);
+    stream.Put(Archetype::LargeIDToSmallID(ArchetypeID));
+    stream.Put(DockingBaseID);
+    stream.Put(VibeHandle);
     // LeftHand and RightHand are not sent.
-    stream.Put(fields.Costume.Body);
-    stream.Put(fields.Costume.Head);
-    stream.Put((unsigned char)fields.Costume.Count);
-    stream.PutBytes(fields.Costume.IDs, (unsigned int)fields.Costume.Count * sizeof(*fields.Costume.IDs));
-    stream.Put(fields.VoiceID);
-    stream.Put(fields.Position);
-    RPCWirePutOrientation(stream, fields.Orientation);
-    stream.Put(RPCServerQuantizeHull(fields.HitPts, fields.ArchetypeID));
+    stream.Put(Costume.Body);
+    stream.Put(Costume.Head);
+    stream.Put((unsigned char)Costume.Count);
+    stream.PutBytes(Costume.IDs, (unsigned int)Costume.Count * sizeof(*Costume.IDs));
+    stream.Put(VoiceID);
+    stream.Put(Position);
+    RPCWirePutOrientation(stream, Orientation);
+    stream.Put(RPCServerQuantizeHull(HitPts, ArchetypeID));
     if (SinglePlayer())
-        stream.Put(fields.LoadoutID);
-    stream.Put((unsigned short)fields.Equipment.size());
-    for (const RPCEquipWireRecord& record : fields.Equipment)
+        stream.Put(LoadoutID);
+    stream.Put((unsigned short)Equipment.size());
+    for (const RPCEquipWireRecord& record : Equipment)
         RPCServerEncodeCreateObjectEquip(stream, record);
     // Per group the low byte of the id and a health byte.
-    stream.Put((unsigned char)fields.CollisionGroups.size());
-    for (const CollisionGroupDesc& group : fields.CollisionGroups)
+    stream.Put((unsigned char)CollisionGroups.size());
+    for (const CollisionGroupDesc& group : CollisionGroups)
     {
         stream.Put((unsigned char)group.ID);
         stream.Put(RPCServerQuantize255(group.Health));
     }
     if (!SinglePlayer()) return;
-    stream.Put((unsigned int)fields.Damage.Entries.size());
-    for (const DamageEntry& entry : fields.Damage.Entries)
+    stream.Put((unsigned int)Damage.Entries.size());
+    for (const DamageEntry& entry : Damage.Entries)
     {
         stream.Put(entry.SubObjID);
         stream.Put(entry.Fate);
@@ -244,39 +242,38 @@ void CDAPacket::EncodeCreateObject(RPCWireStream& stream,
 }
 
 // Retail: 0x06c08f40 (RemoteServer), 0x06b51750 (RemoteClient)
-void CDAPacket::DecodeCreateObject(RPCWireStream& stream,
-    RPCServerCreateObjectFields& fields)
+void RPCServerCreateObjectFields::Decode(RPCWireStream& stream)
 {
-    stream.Get(fields.ObjID);
-    fields.ArchetypeID = Archetype::SmallIDToLargeID(stream.Read<unsigned short>());
-    stream.Get(fields.DockingBaseID);
-    stream.Get(fields.VibeHandle);
-    stream.Get(fields.Costume.Body);
-    stream.Get(fields.Costume.Head);
-    fields.Costume.LeftHand = 0;
-    fields.Costume.RightHand = 0;
+    stream.Get(ObjID);
+    ArchetypeID = Archetype::SmallIDToLargeID(stream.Read<unsigned short>());
+    stream.Get(DockingBaseID);
+    stream.Get(VibeHandle);
+    stream.Get(Costume.Body);
+    stream.Get(Costume.Head);
+    Costume.LeftHand = 0;
+    Costume.RightHand = 0;
     const unsigned char idCount = stream.Read<unsigned char>();
-    // CEqObjCreateInfo::CostumeAccessory has eight slots; a larger count is refused.
+    // A costume has eight accessories; a larger count is refused.
     if (idCount > COSTUME_ACCESSORY_CAPACITY)
     {
         stream.Fail(PACKET_DECODE_OVERRUN);
         return;
     }
-    fields.Costume.Count = idCount;
-    stream.GetBytes(fields.Costume.IDs, idCount * sizeof(fields.Costume.IDs[0]));
-    stream.Get(fields.VoiceID);
-    stream.Get(fields.Position);
-    RPCWireGetOrientation(stream, fields.Orientation);
-    fields.HitPts = RPCServerExpandHull(stream.Read<unsigned char>(), fields.ArchetypeID);
+    Costume.Count = idCount;
+    stream.GetBytes(Costume.IDs, idCount * sizeof(Costume.IDs[0]));
+    stream.Get(VoiceID);
+    stream.Get(Position);
+    RPCWireGetOrientation(stream, Orientation);
+    HitPts = RPCServerExpandHull(stream.Read<unsigned char>(), ArchetypeID);
     if (SinglePlayer())
-        stream.Get(fields.LoadoutID);
+        stream.Get(LoadoutID);
     const unsigned short equipCount = stream.Read<unsigned short>();
     for (unsigned int index = 0; index < equipCount && !stream.Failed(); ++index)
-        RPCServerDecodeCreateObjectEquip(stream, fields.Equipment.emplace_back());
+        RPCServerDecodeCreateObjectEquip(stream, Equipment.emplace_back());
     const unsigned char groupCount = stream.Read<unsigned char>();
     for (unsigned int index = 0; index < groupCount && !stream.Failed(); ++index)
     {
-        CollisionGroupDesc& group = fields.CollisionGroups.emplace_back();
+        CollisionGroupDesc& group = CollisionGroups.emplace_back();
         group.ID = stream.Read<unsigned char>();
         RPCServerGetHealth(stream, group.Health);
     }
@@ -284,8 +281,8 @@ void CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     const unsigned int damageCount = stream.Read<unsigned int>();
     for (unsigned int index = 0; index < damageCount && !stream.Failed(); ++index)
     {
-        DamageEntry& entry = fields.Damage.Entries.emplace_back();
-        ++fields.Damage.Count;
+        DamageEntry& entry = Damage.Entries.emplace_back();
+        ++Damage.Count;
         stream.Get(entry.SubObjID);
         stream.Get(entry.Fate);
         stream.Get(entry.HitPts);
@@ -303,23 +300,20 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     fields->VoiceID = info->VoiceID;
     fields->HitPts = info->HitPts;
     fields->LoadoutID = info->LoadoutID;
-    fields->Costume.Head = info->CostumeHead;
-    fields->Costume.Body = info->CostumeBody;
-    fields->Costume.LeftHand = info->CostumeLeftHand;
-    fields->Costume.RightHand = info->CostumeRightHand;
-    // A count outside the eight slots is limited, a negative one to 0.
-    fields->Costume.Count = info->CostumeAccessoryCount;
-    if (fields->Costume.Count < 0)
-        fields->Costume.Count = 0;
-    else if (fields->Costume.Count > (int)COSTUME_ACCESSORY_CAPACITY)
-        fields->Costume.Count = (int)COSTUME_ACCESSORY_CAPACITY;
-    const unsigned int* accessories = &info->CostumeAccessory[0];
+    // At most eight accessories.
+    Costume costume;
+    costume.CopyFrom(&info->SpaceCostume);
+    fields->Costume.Head = costume.PartIDs[COSTUME_HEAD];
+    fields->Costume.Body = costume.PartIDs[COSTUME_BODY];
+    fields->Costume.LeftHand = costume.PartIDs[COSTUME_LEFT_HAND];
+    fields->Costume.RightHand = costume.PartIDs[COSTUME_RIGHT_HAND];
+    fields->Costume.Count = (int)costume.AccessoryCount;
     for (int index = 0; index < fields->Costume.Count; ++index)
     {
-        fields->Costume.IDs[index] = accessories[index];
+        fields->Costume.IDs[index] = costume.AccessoryIDs[index];
     }
-    BitCopy(fields->Position, info->Position);
-    BitCopy(fields->Orientation, info->Orientation);
+    fields->Position = info->Position;
+    fields->Orientation = info->Orientation;
     // Mounted equipment and cargo.
     RPCServerEquipRecordsFromVector(&info->Equipment, fields->Equipment, true);
     fields->CollisionGroups = info->CollisionGroups;
@@ -334,39 +328,22 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->ObjID = fields->ObjID;
     info->ArchetypeNickname = fields->ArchetypeID;
     info->DockingBaseID = fields->DockingBaseID;
-    info->CostumeBody = fields->Costume.Body;
-    info->CostumeHead = fields->Costume.Head;
-    info->CostumeRightHand = fields->Costume.RightHand;
-    info->CostumeLeftHand = fields->Costume.LeftHand;
-    info->CostumeAccessoryCount = fields->Costume.Count;
+    Costume& costume = info->SpaceCostume;
+    costume.PartIDs[COSTUME_BODY] = fields->Costume.Body;
+    costume.PartIDs[COSTUME_HEAD] = fields->Costume.Head;
+    costume.PartIDs[COSTUME_RIGHT_HAND] = fields->Costume.RightHand;
+    costume.PartIDs[COSTUME_LEFT_HAND] = fields->Costume.LeftHand;
     // The decoder admits at most eight.
-    if (fields->Costume.Count > 0)
-    {
-        unsigned int* accessories = &info->CostumeAccessory[0];
-        for (unsigned int index = 0; index < (unsigned int)fields->Costume.Count;
-             ++index)
-        {
-            accessories[index] = fields->Costume.IDs[index];
-        }
-    }
+    costume.AccessoryCount = (unsigned int)fields->Costume.Count;
+    for (int index = 0; index < fields->Costume.Count; ++index)
+        costume.AccessoryIDs[index] = fields->Costume.IDs[index];
     info->VibeHandle = fields->VibeHandle;
     info->VoiceID = fields->VoiceID;
     info->HitPts = fields->HitPts;
     info->LoadoutID = fields->LoadoutID;
-    info->Position.x = fields->Position.x;
-    info->Position.y = fields->Position.y;
-    info->Position.z = fields->Position.z;
-    info->Orientation.w = 1.0f;
-    info->Orientation.z = 0.0f;
-    info->Orientation.y = 0.0f;
-    info->Orientation.x = 0.0f;
-    BitCopy(info->Orientation, fields->Orientation);
-    for (const RPCEquipWireRecord& record : fields->Equipment)
-    {
-        EquipDesc item;
-        RPCApplyEquipWireRecord(record, item, false);
-        info->Equipment.Add(item);
-    }
+    info->Position = fields->Position;
+    info->Orientation = fields->Orientation;
+    RPCServerEquipVectorFromRecords(fields->Equipment, &info->Equipment);
     info->CollisionGroups = fields->CollisionGroups;
     info->Damage = fields->Damage;
 }

@@ -6,6 +6,8 @@
 #include "EncounterParameters.h"
 
 #include "NPCs/Cargo.h"
+#include "NPCs/FactionFeelings.h"
+#include "NPCs/FactionShips.h"
 #include "Core/StaticIDs.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
@@ -34,12 +36,17 @@
 #include <cstdlib>
 #include <cstring>
 #include <set>
+#include <utility>
 
 // Variables local to this file.
 namespace
 {
     // Formations that an error line has named, by id.
     std::set<unsigned int> s_ReportedFormations;
+    // A zone and a ship_by_npc_arch.
+    std::set<std::pair<SpaceZoneID, unsigned int>> s_ReportedShips;
+    // An encounter and a formation_by_class.
+    std::set<std::pair<unsigned int, unsigned int>> s_ReportedClasses;
 } // namespace
 
 // Constants local to this file.
@@ -48,7 +55,7 @@ namespace
     // times_to_create = infinite
     constexpr int TIMES_TO_CREATE_INFINITE = -1;
     // Before the first Refresh.
-    constexpr float NEVER_REROLLED = -1.0f;
+    constexpr float NEVER_REFRESHED = -1.0f;
     constexpr int DIFFICULTY_UNSET = -1;
     // The start of the calm of a player who has not fought.
     constexpr double NEVER_IN_COMBAT = -1.0;
@@ -108,7 +115,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
             EncounterShip ship;
             ship.MinCount = reader->GetValueInt(0);
             ship.MaxCount = reader->GetValueInt(1);
-            ship.NpcArch.ID = CreateID(reader->GetValueString(2));
+            ship.NpcArch.ID = CreateNicknameID(reader->GetValueString(2));
             Ships.push_back(ship);
         }
         else if (reader->IsValue("make_class"))
@@ -143,7 +150,7 @@ bool EncounterFormation::ParseSection(INIReader* reader)
         else if (reader->IsValue("formation_by_class"))
         {
             if (FormationByClass.IsEmpty() && Formation.IsEmpty())
-                FormationByClass.ID = CreateID(reader->GetValueString());
+                FormationByClass.ID = CreateNicknameID(reader->GetValueString());
         }
         else if (reader->IsValue("behavior"))
         {
@@ -301,7 +308,7 @@ EncounterParameters::EncounterParameters()
     : m_SystemID(NO_SYSTEM_ID)
     , m_ZoneID(NO_ZONE_ID)
     , m_RerollInterval(0.0f)
-    , m_LastRerollTime(0.0f)
+    , m_LastRefreshTime(0.0f)
     , m_Difficulty(0)
     , m_CurrentPermutation(nullptr)
 {
@@ -313,7 +320,7 @@ EncounterParameters::EncounterParameters(INIReader* reader, unsigned int id, Sta
     : m_SystemID(systemID)
     , m_ZoneID(NO_ZONE_ID)
     , m_RerollInterval(0.0f)
-    , m_LastRerollTime(NEVER_REROLLED)
+    , m_LastRefreshTime(NEVER_REFRESHED)
     , m_Difficulty(DIFFICULTY_UNSET)
     , m_CurrentPermutation(nullptr)
 {
@@ -549,7 +556,57 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
         if (Contains(allowed, choice.first))
             formation->Factions.Items.push_back(choice);
     }
+    if (formation->Factions.Items.empty() && !npcArchs.empty())
+        ReportShipWithoutFaction(npcArchs);
+    ReportMissingFormationClass(*formation);
     return !formation->Factions.Items.empty();
+}
+
+// Only for ship_by_npc_arch: a ship_by_class line can need several classes, and the factions
+// that fit are drawn from the zone.
+void EncounterParameters::ReportShipWithoutFaction(std::vector<unsigned int> const& npcArchs) const
+{
+    for (unsigned int const npcArch : npcArchs)
+    {
+        std::vector<ReputationGroupID> owners;
+        GetNpcArchFactions(std::vector<unsigned int>(1, npcArch), &owners);
+        bool const owned = std::any_of(Factions.Items.begin(), Factions.Items.end(),
+                                       [&owners](std::pair<ReputationGroupID, float> const& choice)
+                                       { return Contains(owners, choice.first); });
+        if (owned)
+            continue;
+        if (s_ReportedShips.insert(std::make_pair(m_ZoneID, npcArch)).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [Zone] %s: encounter %s names ship_by_npc_arch %s, but no "
+                    "faction of the zone has this npc_ship; the encounter is left out\n",
+                    __FILE__, __LINE__, FormatLogID((unsigned int)m_ZoneID, true),
+                    m_Nickname.GetLogString(), FormatLogID(npcArch, true));
+        }
+        return;
+    }
+}
+
+void EncounterParameters::ReportMissingFormationClass(EncounterFormation const& formation) const
+{
+    unsigned int const formationClass = formation.FormationByClass.ID;
+    if (formationClass == 0)
+        return;
+    for (std::pair<ReputationGroupID, float> const& choice : formation.Factions.Items)
+    {
+        unsigned int formationID;
+        if (GetFactionProps(choice.first)->GetFormation(formationClass, &formationID))
+            continue;
+        if (s_ReportedClasses.insert(std::make_pair(m_Nickname.ID, formationClass)).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [Zone] %s: encounter %s names formation_by_class %s, but a "
+                    "faction of the zone has no formation of this class; its ships have no formation\n",
+                    __FILE__, __LINE__, FormatLogID((unsigned int)m_ZoneID, true),
+                    m_Nickname.GetLogString(), FormatLogID(formationClass, true));
+        }
+        return;
+    }
 }
 
 // Helpers local to this file.
@@ -615,8 +672,8 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
 // Retail: 0x06ef52d0
 bool EncounterParameters::Refresh(float time)
 {
-    bool const first = m_LastRerollTime == NEVER_REROLLED;
-    bool const reroll = first || time - m_LastRerollTime >= m_RerollInterval;
+    bool const first = m_LastRefreshTime == NEVER_REFRESHED;
+    bool const reroll = first || time - m_LastRefreshTime >= m_RerollInterval;
     if (first)
     {
         for (EncounterFormation& formation : m_Formations)
@@ -653,7 +710,7 @@ bool EncounterParameters::Refresh(float time)
         m_CurrentPermutation = picked != m_Permutations.end() ? &*picked : nullptr;
     }
 
-    m_LastRerollTime = time;
+    m_LastRefreshTime = time;
     return true;
 }
 
@@ -959,7 +1016,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
         params.Longevity = (float)formation->Longevity;
         params.InitialLifeTime = (float)((double)formation->Longevity * 2.0);
 
-        int const count = RandomIndex(line->MaxCount - line->MinCount + 1) + line->MinCount;
+        int const count = RandomBetween(line->MinCount, line->MaxCount);
         for (int shipIndex = 0; shipIndex < count; ++shipIndex)
         {
             ApplyNpcShipArch(&params, arch, nullptr,
@@ -989,15 +1046,13 @@ void __cdecl NameFormationBlocks(std::list<ContentNpcShipParams>* blocks,
         request.ShipArchID = block->ShipArchID;
         NpcNameParams name;
         PickNpcNameGender(formation->Faction, &name);
-        if (BuildNpcName(formation->Faction, &request, &name, true))
-        {
-            ApplyNpcShipFaction(formation->Faction, name.Gender, &*block);
-            CreateNpcNameReputation(&name, block->ReputationHandle.GetAddress());
-        }
+        BuildNpcName(formation->Faction, &request, &name, true);
+        ApplyNpcShipFaction(formation->Faction, name.Gender, &*block);
+        CreateNpcNameReputation(&name, block->ReputationHandle.GetAddress());
         if (block == blocks->begin())
         {
-            GetFirstNameValue(&name.First, &name.Second, &request.Desig);
-            GetFirstNameLastValue(&name.First, &name.Second, &request.DesigNumber);
+            ReadFormationDesig(&name.First, &request.Desig);
+            ReadFormationNumber(&name.First, &request.DesigNumber);
         }
         ++request.EscortNumber;
     }

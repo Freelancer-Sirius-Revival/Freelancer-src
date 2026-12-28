@@ -15,7 +15,7 @@ struct StreamerInitDesc
     HWND Window;
     unsigned long Extra;       // not used
     unsigned long UnusedZero;  // 0; not read
-    float Gain;                // 0 means 1
+    float BufferSeconds;       // the length of the sound buffers; 0 means 1
 };
 
 // Results of IStreamer2::QueryStatus.

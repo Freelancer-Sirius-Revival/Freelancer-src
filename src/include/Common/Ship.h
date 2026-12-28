@@ -43,7 +43,7 @@ struct COMMON_API CShip : public CEqObj, public PhySys::CController
     {
         unsigned GroupNameID = 0;
         unsigned Rank = 0;
-        unsigned char UsingTradelane = 0;
+        bool UsingTradelane = false;
     };
 
     CShip();
@@ -65,8 +65,8 @@ public:
     virtual int Update(float dt, unsigned flags) override;  // retail: update
     // Starts to open the bay and returns the seconds until it is open.
     double OpenBay();  // retail: open_bay
-    // isTarget: targetShip now has this ship as its target, otherwise no longer.
-    void NotifySetTarget(CShip* targetShip, bool isTarget);  // retail: notify_set_target
+    // isTarget: targeter now has this ship as its target, otherwise no longer.
+    void NotifySetTarget(CShip* targeter, bool isTarget);  // retail: notify_set_target
     // Starts the launch from a dock.
     void Launch(IObjRW const* dockObj, CEqObj const* baseObj, int dockPortIndex);  // retail: launch
 
@@ -87,10 +87,6 @@ public:
     FormationRtype RemoveFollowFollower(IObjRW const* follower);  // retail: remove_follow_follower
     FormationRtype RemoveFormationFollower(IObjRW const* follower);  // retail: remove_formation_follower
 
-private:
-    void RecalculateFormationSpeed();  // retail: recalculate_formation_speed
-
-public:
     // The next or previous enemy by distance. After the last one comes the first.
     IObjRW* NextEnemy();  // retail: next_enemy
     IObjRW* PreviousEnemy();  // retail: previous_enemy
@@ -100,6 +96,11 @@ public:
 private:
     // The object if it is a hostile ship or solar and not dying, else null.
     IObjRW* HostileScanCandidate(BaseWatcher const& entry);
+    // noEnemy when the target is no enemy.
+    float DistanceToTargetedEnemy(float noEnemy) const;
+    // Null when the scanner has none.
+    IObjRW* FindNearestEnemyBeyond(float distance);
+    IObjRW* FindFarthestEnemyWithin(float distance);
 
 public:
     // Removes the object from the lists of followers and of ships that target this one.
@@ -189,9 +190,9 @@ public:
     // retail: get_distance_travelled
     float GetDistanceTravelled(float throttle, float fromSpeed, float time,
                                  ThrustEquipType thrustType) const;
-    // The start speed for a coasting distance of speed metres. stop adds the engine's drag.
+    // The start speed for a coasting distance of distance metres. stop adds the engine's drag.
     // retail: get_initial_speed_to_coast_distance
-    float GetInitialSpeedToCoastDistance(float speed, bool stop) const;
+    float GetInitialSpeedToCoastDistance(float distance, bool stop) const;
     float GetSpeed(float throttle, ThrustEquipType thrustType) const;  // retail: get_speed
     // retail: get_projected_throttle
     float GetProjectedThrottle(float speed, ThrustEquipType thrustType) const;
@@ -228,17 +229,12 @@ private:
     // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float forceOverMass, float mass, float drag,
                                  float fromSpeed, float toSpeed) const;
-    // retail: get_distance_travelled
-    float GetDistanceTravelled(float forceOverMass, float mass, float drag,
-                                 float fromSpeed, float time) const;
-    // retail: get_initial_speed_to_coast_distance
-    float GetInitialSpeedToCoastDistance(float speed, float mass, float drag) const;
     // Does nothing: the equipment has controllers of its own.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
-    bool IsPlayer() const { return m_IsPlayer != 0; }  // retail: is_player
+    bool IsPlayer() const { return m_IsPlayer; }  // retail: is_player
     enum BayState GetBayState() const { return (enum BayState)m_BayState; }  // retail: get_bay_state
     float GetThrottle() const { return m_Throttle; }  // retail: get_throttle
     Vector const& GetAxisThrottle() const { return m_Steering.GetAxisThrottle(); }  // retail: get_axis_throttle
@@ -247,7 +243,7 @@ public:
     void SetThrustPower(float power) { m_ThrustPower = power; }  // retail: set_thrust_power
     float GetMaxThrustPower() const { return m_MaxThrustPower; }  // retail: get_max_thrust_power
     void SetAngularDragFactor(float factor) { m_AngularDragFactor = factor; }  // retail: set_angular_drag_factor
-    void SetGunStatsDirty() { m_GunStatsDirty = 1; }  // retail: set_gun_stats_dirty
+    void SetGunStatsDirty() { m_GunStatsDirty = true; }  // retail: set_gun_stats_dirty
 
     // 0 if the ship has no group name of its own.
     unsigned GetGroupNameID() const { return m_GroupNameID; }
@@ -258,7 +254,7 @@ public:
     std::vector<ObjRWWatcher> const& GetFormationFollowerSlots() const { return m_FormationFollowers; }
     std::vector<ObjRWWatcher> const& GetFollowFollowerSlots() const { return m_FollowFollowers; }
 
-    bool HasJumpedOut() const { return m_JumpedOut != 0; }
+    bool HasJumpedOut() const { return m_JumpedOut; }
     void SetJumpedOut(bool jumpedOut) { m_JumpedOut = jumpedOut; }
     CSolar* GetAtmosphereSolar() const { return m_AtmosphereSolar; }
 
@@ -270,8 +266,6 @@ private:
 public:
     Vector FormationOffset;
 private:
-    // The speed of the slowest follower, 1e8 without followers.
-    float m_FormationSpeed;
     // A follower that left leaves an empty watcher, which the next new follower takes.
     std::vector<ObjRWWatcher> m_FormationFollowers;
     ObjRWWatcher m_FollowLeader;
@@ -281,7 +275,7 @@ private:
     std::vector<SimpleWatcher> m_Targeters;
     // Set after the jump of an NPC in single player. The server then removes the ship at once
     // instead of running the death timer.
-    unsigned char m_JumpedOut;
+    bool m_JumpedOut;
     // The solar whose atmosphere the ship is in, or null.
     CSolar* m_AtmosphereSolar;
     // 0 for the name of the vibe's group.
@@ -299,9 +293,9 @@ private:
     int m_BayState;                     // a BayState
     ActionDB m_Actions;
     float m_TradelaneSpeed;
-    unsigned char m_UsingTradelane;
-    unsigned char m_IsPlayer;
+    bool m_UsingTradelane;
+    bool m_IsPlayer;
     float m_AngularDragFactor;
-    mutable unsigned char m_GunStatsDirty;
+    mutable bool m_GunStatsDirty;
     mutable ShipGunStats m_GunStats;
 };

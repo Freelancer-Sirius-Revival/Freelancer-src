@@ -62,7 +62,7 @@ bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key
 }
 
 // Retail: 0x0627bd60
-unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity)
+unsigned long __cdecl ThornGetRenderType(ThornEntitySnap const* entity)
 {
     unsigned char const flags = entity->UsrFlg;
     unsigned long result =
@@ -137,7 +137,7 @@ Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName)
     int const count = (int)engine->GetEntityCount();
     for (int index = 0; index < count; ++index)
     {
-        ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+        ThornEntitySnap const* const entity = engine->GetEntityDesc(index);
         if (entity == nullptr || entity->Type != THORN_ENTITY_DEFORMABLE)
             continue;
 

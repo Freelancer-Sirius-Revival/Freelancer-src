@@ -10,8 +10,8 @@ freelancer.exe selects visible objects and sets the draw order. [[EngBase::CEngi
 ## Entry points
 - [[CGameCamera::DrawScene]]: renders the space scene from the current camera.
 - [[EnqueueObject]]: checks visibility and assigns objects to draw buckets.
-- [[DrainBucket2Special]]: draws distant objects with depth testing and writes disabled.
-- [[DrainMeshAndAsteroids]]: restores depth testing and orders nearby meshes, fog and asteroid fields.
+- [[DrawDistantBucket]]: draws distant objects with depth testing and writes disabled.
+- [[DrawNearBuckets]]: restores depth testing and orders nearby meshes, fog and asteroid fields.
 - [[CClientGameobj::SubmitDraw]]: submits one object instance to the renderer.
 - [[EngBase::CEngineObject]]: archetypes, instances and joint hierarchy.
 - [[CRenderManager]]: mesh plugins, culling and level selection.

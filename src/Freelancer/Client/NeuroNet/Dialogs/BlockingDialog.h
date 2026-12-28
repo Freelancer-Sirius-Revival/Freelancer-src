@@ -5,24 +5,21 @@
 
 #pragma once
 
-#include "Interface/WinControl.h"
+#include "ModalDialog.h"
 
-#include <stddef.h>
-
-class CBlockingDialog : public CWinControl  // retail: BlockingDialog
+class CBlockingDialog : public CModalDialog  // retail: BlockingDialog
 {
 public:
-    CBlockingDialog();
     ~CBlockingDialog() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    void Draw() override;
 
-    // Whether the cursor was drawn before the dialog opened.
-    bool CursorDrawFlag;
+    // The cursor stays hidden while the letterbox is visible.
+    void ResumeAndDelete() override;
 
 private:
     Win3DModalScope m_ModalScope;
+    CClientTimingPause m_TimingPause;
 };
 
 // Does nothing when the dialog is already open.

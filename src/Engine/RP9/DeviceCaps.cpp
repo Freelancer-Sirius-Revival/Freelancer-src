@@ -144,7 +144,7 @@ void CDirectX9::EnumAdapters()
         adapter.ModeCount = (unsigned long)modes.size();
         D3DCAPS9 caps9;
         memset(&caps9, 0, sizeof(caps9));
-        m_D3D->GetDeviceCaps(index, (D3DDEVTYPE)(m_DeviceType), &caps9);
+        m_D3D->GetDeviceCaps(index, m_DeviceType, &caps9);
         Rp9Caps8FromCaps9(caps9, &adapter.Caps);
         adapter.CanRenderWindowed = adapter.Caps.Caps2 & D3D8_CAPS2_CAN_RENDER_WINDOWED;
     }
@@ -237,7 +237,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase const* db)
 
     if (MgsdbHasFlag(db, "NoAlphaTest"))
     {
-        Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "MGS: ALPHA TEST DISALED", __FILE__);
+        Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "MGS: ALPHA TEST DISABLED", __FILE__);
         ForceRenderStateOff(m_RenderStateMap, D3DRS_ALPHATESTENABLE, "ALPHATESTENABLE", 0);
         ForceRenderStateOff(m_RenderStateMap, D3DRS_ALPHAREF, "ALPHAREF", 0);
         ForceRenderStateOff(m_RenderStateMap, D3DRS_ALPHAFUNC, "ALPHAFUNC", D3DCMP_ALWAYS);

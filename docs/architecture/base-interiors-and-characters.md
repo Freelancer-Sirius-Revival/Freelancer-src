@@ -81,7 +81,7 @@ The sections of the room INI that name a setpoint look it up in this list, so `[
 
 ## Base and room entry
 
-Docking ends with [[EnterBaseFromDock]] on the client ([docking trail](#/trail/docking-at-a-base)). The client then calls the server for the base and for each room.
+Docking ends with [[SetPendingLandBase]] on the client, at the end of the landing action ([docking trail](#/trail/docking-at-a-base)). The client then leaves space and calls the server for the base and for each room.
 
 ```mermaid
 sequenceDiagram
@@ -376,6 +376,8 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rtc_juni.ini
 | [GA-005](../retail_bugs_fixed.md#ga-005) | [[CBaseSupport::HandleMessage]], `CBasePop` | A debug breakpoint ends the process for a base exit without a visit record and for a second `BasePop` controller. | The process continues. |
 | [CA-012](../retail_bugs_fixed.md#ca-012) | [[CRoomRuntime::UpdateCharacter]] | A 65th character of a room overwrites the scene flags. | It is not created. |
 | [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160), [CB-161](../retail_bugs_fixed.md#cb-161) | [[CNavBar::Update]], [[CNavBar::ActivateButton]], [[CNavBar::CharacterClicked]] | The location frame flickers, a second dealer click leaves the dealer closed, and a dealer click during a room change can crash. | Fixed. |
+| [CB-328](../retail_bugs_fixed.md#cb-328) | [[CNavBar::Rebuild]] | A click on another dealer while the repair window still shrinks leaves the bar with a deleted button. | [[CNavBar::Rebuild]] ends the animation and forgets the button. |
+| [CB-334](../retail_bugs_fixed.md#cb-334) | [[GFScriptSequence::Play]] | A behaviour without a script crashes the client. | It ends in the next frame. |
 | [CB-201](../retail_bugs_fixed.md#cb-201) | [[GFScriptSequence::~GFScriptSequence]] | An answer of the server to a group mission that arrives after the scene can crash. | It is only stored. |
 | [CB-289](../retail_bugs_fixed.md#cb-289) | [[CMissionScript::OnCharacterSelect]], [[CMissionScript::OnOfferResponse]] | A story offer is lost when the game is closed before the answer. | The scene stays in the save. |
 | [Crash offset 12e10](../crash_offsets.md) | [[CContentBase::Load]] | A `[BaseFaction] npc` without `[GF_NPC]` crashes the bar population. | The NPC is left out with an error line. |

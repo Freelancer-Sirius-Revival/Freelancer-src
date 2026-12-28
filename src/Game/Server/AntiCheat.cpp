@@ -27,6 +27,7 @@
 #include "Common/Equip.h"
 #include "Common/ELauncher.h"
 #include "Common/EquipmentArchetype.h"
+#include <algorithm>
 #include <climits>
 #include <cmath>
 #include <cstdarg>
@@ -223,10 +224,10 @@ namespace
         std::deque<MotionSample> Motion;
         bool InLane = false;
         double MotionQuietUntil = 0.0;
-        // The ship was moved by an admin and its new position is still to come.
-        bool TeleportPending = false;
-        Vector TeleportTarget = {0.0f, 0.0f, 0.0f};
-        double TeleportAt = 0.0;
+        // The server has moved the ship, and the client has not reported the new position yet.
+        bool MovePending = false;
+        Vector MoveTarget = {0.0f, 0.0f, 0.0f};
+        double MovedAt = 0.0;
 
         PendingBuy Buy;
         PendingAmmo Ammo;
@@ -556,8 +557,8 @@ namespace
 
     // What a sale pays. A stackable item gets its full price. For any other item the server does
     // not know whether the client counts it as used, so it pays the claim, up to the higher of
-    // the two prices. When the removed item does not fit the sale, or the price is unknown, it
-    // logs that and pays the claim.
+    // the two prices. It pays only for units that the player has. When the removed item does not fit
+    // the sale, or the price is unknown, it logs that and pays the claim.
     int SaleAmount(PlayerData const& player, PendingSale const& sale, unsigned short equipID, int count,
                    GameClientID sessionID)
     {
@@ -574,6 +575,7 @@ namespace
         if (!ContainedUnitPrice(player, sale.BaseID, sale.GoodID, price))
             return sale.Claim;
 
+        count = std::min<int>(count, item->Count);
         double const full = (double)(float)price * (double)count;
         double const usedUnit = (double)(float)price * (double)Resale::g_UsedEquipmentFraction + USED_PRICE_ROUNDING;
         double const used = (double)count * usedUnit;
@@ -675,6 +677,7 @@ void OnLaunch(GameClientID sessionID, CSrvGameObject const* ship)
     state->HitTimes.clear();
     state->MiningTimes.clear();
     state->Motion.clear();
+    state->MovePending = false;
     state->InLane = false;
     state->MotionQuietUntil = Now() + MOTION_QUIET;
     state->PreviousShipID = state->KnownShipID;
@@ -773,14 +776,14 @@ void OnTradeLane(GameClientID sessionID, bool isInLane)
     state->MotionQuietUntil = Now() + MOTION_QUIET;
 }
 
-void OnAdminTeleport(GameClientID sessionID, Vector const& target)
+void OnServerMove(GameClientID sessionID, Vector const& target)
 {
     SessionState* const state = MultiplayerState(sessionID);
     if (state == nullptr)
         return;
-    state->TeleportPending = true;
-    state->TeleportTarget = target;
-    state->TeleportAt = Now();
+    state->MovePending = true;
+    state->MoveTarget = target;
+    state->MovedAt = Now();
 }
 
 bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* target, GameClientID sessionID)
@@ -1000,20 +1003,26 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
     double const now = Now();
     double const bound = (double)g_EngineEquipConsts.CruisingSpeed;
 
-    // After an admin teleport the measure starts again at the first position near the target. The
-    // wait ends after LOCATION_GRACE seconds.
-    if (state->TeleportPending)
+    // After a move by the server the client still sends the old position for a while: in the tunnel
+    // of a jump up to jump_in_tunnel_time. In the new system that would be a wrong place. The
+    // measure starts again at the first position near the target. The wait ends after
+    // LOCATION_GRACE seconds, but not while the ship is in the tunnel.
+    if (state->MovePending)
     {
-        double const elapsed = now - state->TeleportAt;
+        double const elapsed = now - state->MovedAt;
         double const reach = bound * elapsed * (1.0 + s_TeleportMargin / 100.0) + TELEPORT_SLACK;
-        if (elapsed > LOCATION_GRACE)
+        if (elapsed > LOCATION_GRACE && !static_cast<CSrvShip const*>(obj)->IsJumpingIn())
         {
-            state->TeleportPending = false;
+            state->MovePending = false;
         }
-        else if (Distance(info.Position, state->TeleportTarget) <= reach)
+        else if (Distance(info.Position, state->MoveTarget) <= reach)
         {
-            state->TeleportPending = false;
+            state->MovePending = false;
             state->Motion.clear();
+        }
+        else
+        {
+            return false;
         }
     }
 

@@ -4,7 +4,7 @@
 
 #include "DACOM/DACOM.h"
 
-// Types and helpers local to this file.
+// The unnamed namespace gives each source file its own copy.
 namespace
 {
     struct IProfileParser2;

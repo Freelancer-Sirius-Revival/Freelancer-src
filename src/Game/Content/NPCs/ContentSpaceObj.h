@@ -13,13 +13,12 @@
 
 #include <vector>
 
-struct CContentPlayerStateBase;
 struct CContentBase;
 struct CSystemInfo;
 
 struct ContentSpaceObjParams
 {
-    RefHandle<CContentPlayerStateBase> ReputationHandle;
+    RefHandle<CContentReputation> ReputationHandle;
     CContentBase* Base = nullptr;
     FixedString<0x30> Nickname;
     CSystemInfo* System = nullptr;
@@ -86,11 +85,11 @@ public:
     void GetOrientation(Matrix* out) const;
     void GetMotion(Vector& outLinear, Vector& outAngular) const;
     void DestroySpaceObj();
-    // Finds the slot of the victim or clears one for it. Always true.
-    bool FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttacker** out);
+    // Finds the slot of the victim or clears one for it.
+    SpaceObjAttacker& FindOrAllocAttacker(WorldObjectID victimID);
 
     WorldObjectID SpaceObjID;
-    RefHandle<CContentPlayerStateBase> ReputationHandle;
+    RefHandle<CContentReputation> ReputationHandle;
 
     CContentBase* Base;
 

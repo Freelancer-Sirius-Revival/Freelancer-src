@@ -63,7 +63,7 @@ struct UVDeformRecord
     float MaxDv;
 };
 
-struct CBoneRuntime;
+class CBoneRuntime;
 
 // What the draw passes to an EyeMaterial, as MaterialSubmitContext::MaterialContext.
 struct UVDeformBinding
@@ -94,7 +94,7 @@ enum DeformPartFlag
 };
 
 struct DeformPart;
-struct FLODHolder;
+class FLODHolder;
 
 struct DeformVBDesc;
 struct DeformIBDesc;
@@ -122,7 +122,7 @@ struct DeformBufferVertex
 };
 static_assert(sizeof(DeformBufferVertex) == 32, "the Direct3D vertex layout");
 
-struct CDeformMesh
+class CDeformMesh
 {
 private:
     int m_RefCount;
@@ -147,8 +147,9 @@ public:
 };
 
 // A mesh from a .dfm file.
-struct CMeshArchetype : CDeformMesh
+class CMeshArchetype : public CDeformMesh
 {
+public:
     explicit CMeshArchetype(const char* name);
     ~CMeshArchetype() override;
     int GetIndexCount() const override;
@@ -220,8 +221,9 @@ public:
 };
 
 // A rigid mesh as part of a character.
-struct CVmeshWrapper : CDeformMesh
+class CVmeshWrapper : public CDeformMesh
 {
+public:
     CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart* part);
     ~CVmeshWrapper() override;
     bool GetBoundSphere(float* outRadius, Vector* outCenter) override;
@@ -235,8 +237,9 @@ private:
 // The EyeMaterial classes live in EyeMaterial.h/.cpp.
 
 // The Deformable component.
-struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngineComponent>
+class CDeformable final : public CAggregatedComponent<CDeformable, IDeformable, IEngineComponent>
 {
+public:
     CDeformable();
     ~CDeformable();
 
@@ -264,7 +267,7 @@ struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngin
     Genresult DACOM_API StopAim(void* instance, void* node) override;
     Genresult DACOM_API SetLOD(void* instance, float dt, int const* lodIDs) override;
     Genresult DACOM_API Draw(void* instance, ICamera* camera, void* lodIDs, void* renderArg,
-                              int* outLOD, unsigned int flags) override;
+                              int* outVisibility, unsigned int flags) override;
     Genresult DACOM_API GetFirstBone(void* instance, int* out) override;
     Genresult DACOM_API SetPosePos(void* instance, const Vector* pos) override;
     Genresult DACOM_API SetPoseOri(void* instance, const Matrix* ori) override;
@@ -325,8 +328,9 @@ enum BoneFlag
 };
 
 // A bone, as the instance object of the engine.
-struct CBoneRuntime : IEngineInstance
+class CBoneRuntime : public IEngineInstance
 {
+public:
     InstanceIndex Instance;
     BoneSlot* Source;
     Transform LocalTransform;
@@ -365,7 +369,7 @@ struct CBoneRuntime : IEngineInstance
 };
 
 // The skeleton of a part, shared by its meshes.
-struct FLODHolder
+class FLODHolder
 {
 private:
     Skeleton* m_Skeleton;
@@ -494,7 +498,9 @@ private:
     void ReadStart(IkDlsFrame* frame);
     void FillRestPull(const IkDlsFrame* frame, float* pull);
     void StepJoints(IkDlsFrame* frame, const float* delta);
-    bool SolveRound(IkDlsFrame* frame);
+    void FillError(IkDlsFrame* frame);
+    void AddRestPull(IkDlsFrame* frame);
+    void SolveStep(IkDlsFrame* frame);
     void WriteQuats(const IkDlsFrame* frame);
 };
 
@@ -523,7 +529,7 @@ struct DeformPart
     // DeformPartFlag.
     unsigned char Flags;
 
-    bool BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count);
+    void BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count);
     void Reset();
 
     bool SelectLOD(int lodIndex);
@@ -565,7 +571,7 @@ public:
 
     void Teardown();
 
-    void DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, void* renderArg,
+    void DrawParts(void* /*lodIDs*/, ICamera* camera, int* outVisibility, void* renderArg,
                    unsigned long flags);
 
     int PlayAnim(void* animScript, const char* animName, float startTime, float blendDuration,
@@ -656,4 +662,3 @@ extern const char* const PARENT_NODE;
 // DeformMesh.cpp.
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
                             bool skinned);
-

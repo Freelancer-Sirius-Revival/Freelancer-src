@@ -75,7 +75,7 @@ In multiplayer, [[CObserver::Update]] checks tracked objects that the client has
 
 :::excerpt CObserver::SendObjectCreation
 from: else if \(IsObjectClass\(raw, CObject::CLASS_SHIP\)\)
-to: SendShipTargets\(playerID, ship\);
+to: SendShipTargets\(m_PlayerID, ship\);
 :::
 
 ## CREATESHIP serialisation

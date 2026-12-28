@@ -10,7 +10,6 @@
 #include "NeuroNet/ListRow.h"
 #include "BaseMarket.h"
 
-#include <stddef.h>
 #include <stdint.h>
 #include <vector>
 

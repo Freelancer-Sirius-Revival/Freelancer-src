@@ -19,8 +19,8 @@ public:
     void PostCreateInit() override;
     // Starts the const_effect at the end of its delay.
     void Update(float dt) override;
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj const* other, void const* otherSubObjID) override;
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
+                               CClientGameobj const* other, unsigned short otherSubObjID) override;
     void Explode(Vector const* pos) override;
     // Where the const_effect is attached, in the space of the object.
     virtual void GetConstEffectTransform(Transform* out);
@@ -46,8 +46,8 @@ public:
     explicit CClientMunitionGameobj(ClientGameobjKind kind);
     ~CClientMunitionGameobj() override;
 
-    void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
-                     CClientGameobj* other, void const* otherSubObjID) override;
+    void OnCollision(ClientCollisionRecord const* contact, unsigned short subObjID,
+                     CClientGameobj* other, unsigned short otherSubObjID) override;
 };
 
 struct CBeamEffect;
@@ -63,13 +63,13 @@ public:
     // The beam is removed at the end of its lifetime.
     void Update(float dt) override;
     // Stops the beam and explodes at the contact point.
-    void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
-                     CClientGameobj* other, void const* otherSubObjID) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+    void OnCollision(ClientCollisionRecord const* contact, unsigned short subObjID,
+                     CClientGameobj* other, unsigned short otherSubObjID) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                        CClientGameobj const* munition) override;
     // In multiplayer only for the player's own shots.
-    void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                 CClientGameobj const* other, void const* otherSubObjID) override;
+    void ReportCollisionToServer(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                 CClientGameobj const* other, unsigned short otherSubObjID) override;
     unsigned GetTypeBits() const override;
 
 private:
@@ -94,7 +94,7 @@ public:
     bool Find(WorldObjectID const& id) override;
     // The mines of this client get the full update. In multiplayer the others follow the server.
     void Update(float dt) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+    void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                        CClientGameobj const* munition) override;
     void UpdateNebula(float dt) override;
 };
@@ -108,7 +108,7 @@ public:
     void Create(Archetype::CRootArchetype* arch) override;
     bool Find(WorldObjectID const& id) override;
     void Update(float dt) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+    void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                        CClientGameobj const* munition) override;
     void UpdateNebula(float dt) override;
 };
@@ -122,11 +122,11 @@ public:
     void Create(Archetype::CRootArchetype* arch) override;
     bool Find(WorldObjectID const& id) override;
     void Update(float dt) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+    void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                        CClientGameobj const* munition) override;
     // In multiplayer only for objects of this client.
-    void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
-                                 CClientGameobj const* other, void const* otherSubObjID) override;
+    void ReportCollisionToServer(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                 CClientGameobj const* other, unsigned short otherSubObjID) override;
     // The trail stays in space.
     void Explode(Vector const* pos) override;
     void UpdateNebula(float dt) override;

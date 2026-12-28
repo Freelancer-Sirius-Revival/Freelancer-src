@@ -46,10 +46,10 @@ void CSphereIntruderChecker::CheckSphere(StarSystemID systemID, Vector const& ce
     MatrixSetIdentity(parms.Orientation);
     parms.Listener = this;
 
-    void* handle = nullptr;
-    PhySys::CreatePhantom(parms, radius, handle);
-    PhySys::SetCollisionStatePhantom(handle, true);
-    PhySys::DestroyPhantom(handle);
+    PhySys::CPhantom* phantom = nullptr;
+    PhySys::CreatePhantom(parms, radius, phantom);
+    PhySys::SetCollisionStatePhantom(phantom, true);
+    PhySys::DestroyPhantom(phantom);
 
     m_Intruders.unique();
 

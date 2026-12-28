@@ -13,6 +13,7 @@
 #include "IDTypes.h"
 
 #include <cstddef>
+#include <cstdlib>
 
 struct CObject;
 struct CSimple;
@@ -102,8 +103,15 @@ namespace PhySys
         ANIM_TECHNIQUE_MERGED = 2,
     };
 
-    // The name of a collision group is the id of its object in this radix.
+    // The name of a collision group is the id of its object in this radix, at most 7 characters.
     constexpr int COLLISION_GROUP_NAME_RADIX = 24;
+
+    template <size_t Size>
+    void SetCollisionGroupName(char (&outName)[Size], WorldObjectID id)
+    {
+        static_assert(Size >= 8, "the name does not fit");
+        _itoa((int)id, outName, COLLISION_GROUP_NAME_RADIX);
+    }
 
     // The mass, damping and collisions of a new body.
     struct CreateParms
@@ -140,6 +148,9 @@ namespace PhySys
         virtual void Added(CObject* obj) = 0;
         virtual void Deleted(CObject* obj) = 0;
     };
+
+    // Defined in Phantom.cpp.
+    struct CPhantom;
 
     // For CreatePhantom. Every field needs a value.
     struct PhantomParms
@@ -273,16 +284,16 @@ namespace PhySys
     COMMON_API void __cdecl ReMakePhysicalR(CObject* object, CreateParms const& parms, float radius);
     COMMON_API void __cdecl UnMakePhysicalR(CObject* object);
 
-    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, Vector const& pos, void*& outHandle);
-    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, float radius, void*& outHandle);
-    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, PhyArch::Part const& part, void*& outHandle);
-    COMMON_API void __cdecl DestroyPhantom(void* handle);
-    COMMON_API int __cdecl AttachPhantom(CObject* object, void* handle);
+    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, Vector const& halfExtents, CPhantom*& outPhantom);
+    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, float radius, CPhantom*& outPhantom);
+    COMMON_API int __cdecl CreatePhantom(PhantomParms const& parms, PhyArch::Part const& part, CPhantom*& outPhantom);
+    COMMON_API void __cdecl DestroyPhantom(CPhantom* phantom);
+    COMMON_API int __cdecl AttachPhantom(CObject* object, CPhantom* phantom);
     // The phantom keeps its owner.
-    COMMON_API int __cdecl DetachPhantom(void* handle);
-    COMMON_API bool __cdecl GetCollisionStatePhantom(void* const handle);
-    COMMON_API void __cdecl SetCollisionStatePhantom(void* handle, bool enable);
-    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(void* handle, unsigned typeMask, WorldObjectID excludedID,
+    COMMON_API int __cdecl DetachPhantom(CPhantom* phantom);
+    COMMON_API bool __cdecl GetCollisionStatePhantom(CPhantom const* phantom);
+    COMMON_API void __cdecl SetCollisionStatePhantom(CPhantom* phantom, bool enable);
+    COMMON_API bool __cdecl GetClosestPhantomIntruderPos(CPhantom const* phantom, unsigned typeMask, WorldObjectID excludedID,
                                                CSimple*& outObject, Vector& outPos);
 
     COMMON_API int __cdecl FindRayCollisions(StarSystemID systemID, Vector const& from, Vector const& to,

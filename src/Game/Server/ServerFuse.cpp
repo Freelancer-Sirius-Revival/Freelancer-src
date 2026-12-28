@@ -37,14 +37,14 @@ void InitFuseDamageList(DamageList& damage, CSrvEqObj const* owner, WorldObjectI
     {
         CSrvGameObject const* source = owner->GetOwnerSystem()->FindObject(sourceID, OBJ_SHIP_MASK);
         if (source != nullptr)
-            inflictorOwner = source->Csimple()->GetOwnerPlayer();
+            inflictorOwner = source->OwnerPlayer();
     }
     damage.InflictorOwner = inflictorOwner;
 }
 
-float RandomBetween(int roll, float low, float high)
+float RandomBetween(float low, float high)
 {
-    double const scaled = (double)roll * RAND_SCALE_DOUBLE;
+    double const scaled = (double)rand() * RAND_SCALE_DOUBLE;
     return (float)(scaled * ((double)high - (double)low) +
                               (double)low);
 }
@@ -581,7 +581,7 @@ void CImpulseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
     {
-        WorldObjectID ownerID = GetOwner()->GetID();
+        WorldObjectID const ownerID = GetOwner()->GetID();
         CSrvGameObject* found = nullptr;
         CStarSystem* system = nullptr;
         if (Server_FindObject(ownerID, found, system) && system != nullptr)
@@ -606,9 +606,8 @@ void CImpulseAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
 
                 ExplosionDamageEvent event;
                 event.SkipCollisionGroup = nullptr;
-                WorldObjectID const blastOwnerID = GetOwner()->GetID();
-                event.ExplodingObjID = blastOwnerID;
-                event.InflictorID = blastOwnerID;
+                event.ExplodingObjID = ownerID;
+                event.InflictorID = ownerID;
                 event.Position = blastPos;
                 event.Cause = DamageCause::FUSE;
                 event.ExplosionArch = &blast;
@@ -677,7 +676,7 @@ bool CTumbleAction::Read(INIReader& reader)
 
 void CTumbleAction::TumbleShip()
 {
-    if (GetOwner()->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (GetOwner()->OwnerPlayer() != NO_CLIENT_ID)
         return;
 
     CObject const* object = GetOwner()->Cobj();
@@ -693,9 +692,9 @@ void CTumbleAction::TumbleShip()
     ship->SetAngularDragFactor(m_AngDragScale);
 
     Vector axis;
-    axis.x = RandomBetween(rand(), m_TurnThrottleLow.x, m_TurnThrottleHigh.x);
-    axis.y = RandomBetween(rand(), m_TurnThrottleLow.y, m_TurnThrottleHigh.y);
-    axis.z = RandomBetween(rand(), m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
+    axis.x = RandomBetween(m_TurnThrottleLow.x, m_TurnThrottleHigh.x);
+    axis.y = RandomBetween(m_TurnThrottleLow.y, m_TurnThrottleHigh.y);
+    axis.z = RandomBetween(m_TurnThrottleLow.z, m_TurnThrottleHigh.z);
 
     // in world space
     Transform const& ownerXform = GetOwner()->GetTransform();
@@ -703,7 +702,7 @@ void CTumbleAction::TumbleShip()
 
     static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(rotated);
 
-    float const throttle = RandomBetween(rand(), m_ThrottleLow, m_ThrottleHigh);
+    float const throttle = RandomBetween(m_ThrottleLow, m_ThrottleHigh);
     static_cast<IObjAffect*>(GetOwner())->SetThrottle(throttle);
 
     if (m_EngineKill)
@@ -764,12 +763,10 @@ void CMakeInvincibleAction::Trigger(WorldObjectID sourceID, unsigned short subOb
 {
     if (!IsTriggered())
     {
-        Invincibility command;
-        command.Type = INVINCIBILITY_FUSE;
-        command.Protect = m_TurnOn;
-        command.FromPlayers = m_TurnOn;
-        command.MaxHPLoss = m_TurnOn ? 0.0f : 1.0f;
-        GetOwner()->SetInvincible(command);
+        if (m_TurnOn)
+            GetOwner()->ProtectFully(INVINCIBILITY_FUSE);
+        else
+            GetOwner()->EndProtection(INVINCIBILITY_FUSE);
     }
     CFuseAction::Trigger(sourceID, subObjID);
 }
@@ -829,11 +826,54 @@ void ServerFuseDB::Clear()
     s_Fuses.clear();
 }
 
+// Helpers local to this file.
+namespace
+{
+    void CheckFuseNames(Archetype::CEqObjArchetype const& arch, char const* sectionName,
+                        std::vector<Archetype::GroupFuse> const& names)
+    {
+        for (Archetype::GroupFuse const& name : names)
+        {
+            if (ServerFuseDB::Get().count(name.Fuse.ID) != 0)
+                continue;
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [%s] %s names fuse %s, which does not exist; the line has no "
+                    "effect\n",
+                    __FILE__, __LINE__, sectionName, arch.Nickname.GetLogString(), name.Fuse.GetLogString());
+        }
+    }
+
+    // Logs the fuse lines of ships and solars that name an unknown fuse.
+    struct FuseNameChecker : Archetype::CArchEnumerator
+    {
+        bool Enumerate(Archetype::CRootArchetype* record) override
+        {
+            Archetype::CEqObjArchetype const& arch = *static_cast<Archetype::CEqObjArchetype const*>(record);
+            char const* const sectionName =
+                arch.GetClassType() == Archetype::A_CLASS_SHIP ? "Ship" : "Solar";
+            CheckFuseNames(arch, sectionName, arch.Fuses);
+            Archetype::CollisionGroup const* group = nullptr;
+            while (arch.TraverseGroups(group))
+                CheckFuseNames(arch, sectionName, group->Fuses);
+            return true;
+        }
+    };
+} // namespace
+
 // Retail: 0x06cfd4b0
 void ServerFuseDB::LoadAll()
 {
     for (FixedString<260> const& iniFile : s_FuseINIFiles)
         LoadFile(iniFile.Data);
+
+    // The archetypes stay the same when the server starts again.
+    static bool s_FuseNamesChecked = false;
+    if (s_FuseNamesChecked)
+        return;
+    s_FuseNamesChecked = true;
+    FuseNameChecker checker;
+    Archetype::EnumShips(&checker);
+    Archetype::EnumSolars(&checker);
 }
 
 // The first fuse of a nickname is used.

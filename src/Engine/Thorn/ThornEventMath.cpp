@@ -13,58 +13,11 @@
 // Helpers local to this file.
 namespace
 {
-    // Result can be a or b.
-    // Retail: 0x06f2ecc0
-    void Cross3(Vector* result, const Vector* a, const Vector* b)
-    {
-        const float x = a->y * b->z - a->z * b->y;
-        const float y = a->z * b->x - b->z * a->x;
-        const float z = a->x * b->y - a->y * b->x;
-        *result = {x, y, z};
-    }
-
-    void WriteColumn(Matrix* m9, int col, const Vector* v)
-    {
-        m9->e[0][col] = v->x;
-        m9->e[1][col] = v->y;
-        m9->e[2][col] = v->z;
-    }
-
-    void ReadColumn(const Matrix* m9, int col, Vector* v)
-    {
-        *v = {m9->e[0][col], m9->e[1][col], m9->e[2][col]};
-    }
-
-    // Up x front.
-    void CrossAxisSide3(Vector* result, const Vector* up, const Vector* front)
-    {
-        result->z = front->y * up->x - up->y * front->x;
-        result->y = up->z * front->x - front->z * up->x;
-        result->x = front->z * up->y - up->z * front->y;
-    }
-
-    // Dir x side.
-    void CrossAxisUp3(Vector* result, const Vector* dir, const Vector* side)
-    {
-        result->z = side->y * dir->x - dir->y * side->x;
-        result->y = dir->z * side->x - side->z * dir->x;
-        result->x = side->z * dir->y - side->y * dir->z;
-    }
-
     bool AxisDotNotGreater(const Vector* up, const Vector* dir)
     {
         const double threshold = 0.99;
         return !(up->z * dir->z + up->y * dir->y + up->x * dir->x > threshold ||
                  up->z * dir->z + up->y * dir->y + up->x * dir->x < -threshold);
-    }
-
-    void InterpolateLightDirection(Vector* out, const Vector* from, const Vector* to, float u)
-    {
-        const float deltaX = (to->x - from->x) * u;
-        const float differenceZ = to->z - from->z;
-        out->x = deltaX + from->x;
-        out->y = (to->y - from->y) * u + from->y;
-        out->z = differenceZ * u + from->z;
     }
 
     // Writes the vector to the column of the axis, also for a negative axis, and marks the column.
@@ -89,7 +42,7 @@ namespace
         default:
             return;
         }
-        WriteColumn(out9, column, vector);
+        SetMatrixColumn(*out9, column, *vector);
         written[column] = true;
     }
 } // namespace
@@ -121,8 +74,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
 
     const Vector tableFront = AXIS_TABLE[frontIdx];
     const Vector tableUp = AXIS_TABLE[upIdx];
-    Vector tableSide;
-    CrossAxisSide3(&tableSide, &tableUp, &tableFront);
+    const Vector tableSide = Cross(tableUp, tableFront);
 
     Vector dir = *direction;
     ThornMath::Normalize(dir);
@@ -130,25 +82,25 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     Vector upVec = tableUp;
 
     if (frontAxis > THORN_AXIS_Z)
-        NegateVector3(&dir, &dir);
+        dir = -dir;
     if (upAxis > THORN_AXIS_Z)
-        NegateVector3(&upVec, &upVec);
+        upVec = -upVec;
 
     Vector orthoUp;
     Vector side;
     if (AxisDotNotGreater(&upVec, &dir))
     {
-        CrossAxisSide3(&side, &upVec, &dir);
+        side = Cross(upVec, dir);
         ThornMath::Normalize(side);
-        CrossAxisUp3(&orthoUp, &dir, &side);
+        orthoUp = Cross(dir, side);
         ThornMath::Normalize(orthoUp);
     }
     else
     {
         // The direction is nearly parallel to the up axis.
-        CrossAxisUp3(&orthoUp, &dir, &tableSide);
+        orthoUp = Cross(dir, tableSide);
         ThornMath::Normalize(orthoUp);
-        CrossAxisSide3(&side, &orthoUp, &dir);
+        side = Cross(orthoUp, dir);
         ThornMath::Normalize(side);
     }
 
@@ -156,45 +108,11 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     WriteAxisColumn(out9, frontAxis, &dir, written);
     WriteAxisColumn(out9, upAxis, &orthoUp, written);
 
-    if (!written[0])
-    {
-        Vector colY;
-        Vector colZ;
-        Vector colX;
-        colZ = {out9->e[0][2], out9->e[1][2], out9->e[2][2]};
-        ReadColumn(out9, 1, &colY);
-        Cross3(&colX, &colY, &colZ);
-        ThornMath::Normalize(colX);
-        WriteColumn(out9, 0, &colX);
-        return;
-    }
-    if (written[1])
-    {
-        Vector colX;
-        Vector colY;
-        Vector colZ;
-        ReadColumn(out9, 1, &colY);
-        ReadColumn(out9, 0, &colX);
-        Cross3(&colZ, &colX, &colY);
-        ThornMath::Normalize(colZ);
-        WriteColumn(out9, 2, &colZ);
-        return;
-    }
-    Vector colX;
-    Vector colZ;
-    Vector colY;
-    ReadColumn(out9, 0, &colX);
-    ReadColumn(out9, 2, &colZ);
-    Cross3(&colY, &colZ, &colX);
-    ThornMath::Normalize(colY);
-    WriteColumn(out9, 1, &colY);
-}
-
-void CopyLightProps(ThornLightProps* dst, const ThornLightProps* src)
-{
-    if (dst == nullptr || src == nullptr)
-        return;
-    *dst = *src;
+    // The missing column is at right angles to the other two.
+    const int missing = !written[0] ? 0 : written[1] ? 2 : 1;
+    Vector column = Cross(GetMatrixColumn(*out9, (missing + 1) % 3), GetMatrixColumn(*out9, (missing + 2) % 3));
+    ThornMath::Normalize(column);
+    SetMatrixColumn(*out9, missing, column);
 }
 
 // Out holds the current properties and receives the ones selected by the mask.
@@ -250,7 +168,7 @@ void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
     if ((mask & THORN_LIGHT_BIT_INFINITE) != 0 && u >= 1.0f)
         out->Infinite = target->Infinite;
     if ((mask & THORN_LIGHT_BIT_DIRECTION) != 0)
-        InterpolateLightDirection(&out->Direction, &capture->Direction, &target->Direction, u);
+        out->Direction = LerpSpatialPosition(capture->Direction, target->Direction, u);
     if ((mask & THORN_LIGHT_BIT_ON) != 0 && u >= 1.0f)
         out->On = target->On;
 }

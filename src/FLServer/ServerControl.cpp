@@ -47,7 +47,7 @@ void ServerControl::SetAppGUID(GUID const& guid)
 
 // Both files are beside the executable. Only the main path goes into StartupParams.
 // Retail: 0x004018e0
-bool ServerControl::SetINIPath(const char* path)
+void ServerControl::SetINIPath(const char* path)
 {
     std::string directory(path);
     directory.erase(directory.find_last_of("\\/:") + 1);
@@ -55,7 +55,6 @@ bool ServerControl::SetINIPath(const char* path)
     INIPath = directory + INI_FILE_NAME;
     LocalServerINIPath = directory + LOCAL_SERVER_INI_FILE_NAME;
     CopyToBuffer(StartupParams.INIPath, INIPath.c_str());
-    return true;
 }
 
 // False when the path is empty or does not fit.
@@ -117,10 +116,9 @@ bool ServerControl::WriteLog(const char* data, int count)
 }
 
 // Retail: 0x00401d40
-bool ServerControl::AddLogCategory(int category)
+void ServerControl::AddLogCategory(int category)
 {
     LogCategories.push_back(category);
-    return true;
 }
 
 // Retail: 0x00401f00
@@ -187,38 +185,33 @@ bool ServerControl::SetTitle(const char* prefix)
 }
 
 // Retail: 0x004020e0
-bool ServerControl::SetListServerHost(const char* hostName)
+void ServerControl::SetListServerHost(const char* hostName)
 {
     ListServerHost.assign(hostName);
-    return true;
 }
 
 // Retail: 0x004021a0
-bool ServerControl::SetListServerPort(int port)
+void ServerControl::SetListServerPort(int port)
 {
     ListServerPort = port;
-    return true;
 }
 
 // Retail: 0x004021b0
-bool ServerControl::SetServerName(const wchar_t* name)
+void ServerControl::SetServerName(const wchar_t* name)
 {
     ServerName.assign(name);
-    return true;
 }
 
 // Retail: 0x00402270
-bool ServerControl::SetServerDescription(const wchar_t* text)
+void ServerControl::SetServerDescription(const wchar_t* text)
 {
     ServerDescription.assign(text);
-    return true;
 }
 
 // Retail: 0x00402330
-bool ServerControl::SetServerPort(unsigned int port)
+void ServerControl::SetServerPort(unsigned int port)
 {
     StartupParams.Port = port;
-    return true;
 }
 
 // Retail: 0x00402340

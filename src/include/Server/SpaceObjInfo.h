@@ -120,8 +120,6 @@ struct LootInfo
     GameClientID MarkForPlayer;     // the player for whom it is marked, 0 for none
 };
 
-// namespace pub.
-
 // What ActivateEquipment does. The names are those of the decomp.
 enum EQInfoType : unsigned int
 {

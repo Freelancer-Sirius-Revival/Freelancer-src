@@ -33,14 +33,7 @@ namespace
 // Adds each group once.
 bool CRmAllGroupsEnumerator::Execute(ReputationGroupID groupID)
 {
-    std::vector<ReputationGroupID>::iterator it = m_Groups.begin();
-    for (; it != m_Groups.end(); ++it)
-    {
-        if (*it == groupID)
-            break;
-    }
-    if (it == m_Groups.end())
-        m_Groups.push_back(groupID);
+    AppendUnique(&m_Groups, groupID);
     return true;
 }
 
@@ -195,7 +188,7 @@ bool CRmOfferText::IsEmpty() const
 // form; an entry without one always.
 // Retail: 0x06f993c0
 void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
-                         IRmTextParamSource* source)
+                         IRmTextParamSource* source) const
 {
     for (RmOfferTextEntry const& entry : m_Entries)
     {
@@ -422,7 +415,7 @@ bool CRmVignetteParams::ParseKey(INIReader* reader)
 }
 
 CRmVignetteNode::CRmVignetteNode()
-    : NodeID(0xffffffff)
+    : NodeID(NO_NODE_ID)
     , Implemented(true)
     , FirstChildChance(UNIFORM_CHILD_CHANCE)
 {

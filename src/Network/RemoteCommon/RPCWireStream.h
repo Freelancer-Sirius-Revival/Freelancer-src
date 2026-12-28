@@ -1,6 +1,6 @@
 // The wire stream of the two remote DLLs: RPCWireStream reads and writes the fields of a packet
 // in its marshal buffer and records the packet statistics. Also here are the helpers for the
-// packets of the three channels (RPCWire*) and the packet templates of fixed scalar fields.
+// packets of the three channels (RPCWire*) and the templates of the packets that are a list of fields.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
@@ -13,6 +13,7 @@
 #include <list>
 #include <memory>
 #include <new>
+#include <tuple>
 #include <type_traits>
 #include <vector>
 
@@ -275,7 +276,7 @@ struct RPCFlatText
     // False without memory; the packet must then not be sent.
     bool Set(const FmtStr& text);
     // False when Data is too short for its content. FmtStr::Unflatten does not test the size, so a
-    // receiver drops a packet whose text does not fit. True without Data.
+    // receiver drops a packet whose text does not fit. True for an empty text.
     bool Fits() const;
     // An empty text without Data or with a Size of 0.
     void Get(FmtStr& outText) const;
@@ -296,148 +297,44 @@ void RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups);
 void RPCWireDecodeCollisionGroups(RPCWireStream& stream, std::list<CollisionGroupDesc>& groups);
 
-template<unsigned int id, typename T, bool zeroInitialValue = true>
-class CScalarPacket : public CDAPacket
+// A packet that sends its fields one after the other. PacketType::Fields lists them in the order of
+// the packet; the type of a field is its format.
+template<typename PacketType, unsigned int id>
+class CFieldPacket : public CDAPacket
 {
 public:
-    CScalarPacket() : CDAPacket(id)
+    CFieldPacket() : CDAPacket(id) {}
+    // One value per field, in the order of the packet.
+    template<typename... ValueTypes>
+    void Set(const ValueTypes&... values)
     {
-        if (zeroInitialValue) Value = T();
-    }
-    void Set(T value)
-    {
-        Value = value;
+        static_cast<PacketType*>(this)->Fields() = std::tie(values...);
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        stream.Put(Value);
+        std::apply([&stream](const auto&... field) { (stream.Put(field), ...); },
+                   static_cast<PacketType*>(this)->Fields());
         return stream.FinishEncode(outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, buffer, size);
-        stream.Get(Value);
+        std::apply([&stream](auto&... field) { (stream.Get(field), ...); },
+                   static_cast<PacketType*>(this)->Fields());
         return stream.FinishDecode(outLength);
     }
-    T Value;
 };
 
-template<unsigned int id, bool zeroFields = false>
-class CDwordPairPacket : public CDAPacket
+template<unsigned int id, typename T>
+class CScalarPacket : public CFieldPacket<CScalarPacket<id, T>, id>
 {
 public:
-    CDwordPairPacket() : CDAPacket(id)
-    {
-        if (zeroFields) { First = 0; Second = 0; }
-    }
-    void Set(unsigned int first, unsigned int second)
-    {
-        First = first;
-        Second = second;
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, bufferHolder, capacity);
-        stream.PutHeader();
-        stream.Put(First);
-        stream.Put(Second);
-        return stream.FinishEncode(outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, buffer, size);
-        stream.Get(First);
-        stream.Get(Second);
-        return stream.FinishDecode(outLength);
-    }
-    // In wire order. The meaning depends on the packet id.
-    unsigned int First;
-    unsigned int Second;
-};
-
-template<unsigned int id, bool zeroFields = false>
-class CDwordTriplePacket : public CDAPacket
-{
-public:
-    CDwordTriplePacket() : CDAPacket(id)
-    {
-        if (zeroFields) { First = 0; Second = 0; Third = 0; }
-    }
-    void Set(unsigned int first, unsigned int second, unsigned int third)
-    {
-        First = first;
-        Second = second;
-        Third = third;
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, bufferHolder, capacity);
-        stream.PutHeader();
-        stream.Put(First);
-        stream.Put(Second);
-        stream.Put(Third);
-        return stream.FinishEncode(outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, buffer, size);
-        stream.Get(First);
-        stream.Get(Second);
-        stream.Get(Third);
-        return stream.FinishDecode(outLength);
-    }
-    // In wire order. The meaning depends on the packet id.
-    unsigned int First;
-    unsigned int Second;
-    unsigned int Third;
-};
-
-template<unsigned int id>
-class CDwordQuadPacket : public CDAPacket
-{
-public:
-    CDwordQuadPacket() : CDAPacket(id) {}
-    void Set(unsigned int first, unsigned int second, unsigned int third, unsigned int fourth)
-    {
-        First = first;
-        Second = second;
-        Third = third;
-        Fourth = fourth;
-    }
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, bufferHolder, capacity);
-        stream.PutHeader();
-        stream.Put(First);
-        stream.Put(Second);
-        stream.Put(Third);
-        stream.Put(Fourth);
-        return stream.FinishEncode(outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, buffer, size);
-        stream.Get(First);
-        stream.Get(Second);
-        stream.Get(Third);
-        stream.Get(Fourth);
-        return stream.FinishDecode(outLength);
-    }
-    // In wire order. The meaning depends on the packet id.
-    unsigned int First;
-    unsigned int Second;
-    unsigned int Third;
-    unsigned int Fourth;
+    auto Fields() { return std::tie(Value); }
+    T Value{};
 };
 
 template<unsigned int id>

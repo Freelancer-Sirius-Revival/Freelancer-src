@@ -1,5 +1,5 @@
 // The Animation component (CAnimationObject): its IAnimation2, IChannel, IAggregateComponent
-// and IRootData facets, script management, playback start and stop, and queries on playbacks.
+// and IRootData functions, script management, playback start and stop, and queries on playbacks.
 //
 // Retail: EngBase.dll, Src\EngBase\Anim\AnimComponent.cpp.
 
@@ -68,15 +68,6 @@ unsigned long DACOM_API CAnimationObject::AddScriptNames(void* scriptHandle,
     return result;
 }
 
-// Helpers local to this file.
-namespace
-{
-    bool RemoveAnimNameByCRC(CAnimScript* script, unsigned long crc)
-    {
-        return script->Names.erase(crc) != 0;
-    }
-} // namespace
-
 unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* scriptHandle, const char** names,
                                                             int count)
 {
@@ -88,7 +79,7 @@ unsigned long DACOM_API CAnimationObject::RemoveScriptNames(void* scriptHandle, 
         const char* name = names[index];
         if (name == nullptr)
             continue;
-        if (!RemoveAnimNameByCRC(script, DACOM_CRC::GetCRC32(name)))
+        if (script->Names.erase(DACOM_CRC::GetCRC32(name)) == 0)
         {
             char message[0x2000];
             FormatFdumpText(message, "Failed to remove animation \"%s\".\n", name);
@@ -142,39 +133,37 @@ AnimPlayback* CAnimationObject::FindPlayback(unsigned long playbackID)
 
 // Moves every bound channel to the given time. The channels do not stop.
 // Retail: 0x06614860
-unsigned long DACOM_API CAnimationObject::StopChannels(unsigned long playbackID, float time)
+unsigned long DACOM_API CAnimationObject::SetPlaybackTime(unsigned long playbackID, float time)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback != nullptr)
-        playback->SetTypedTime(time);
+        playback->SetTime(time);
     return 0;
 }
 
 // The current time of the longest bound channel, not a duration.
-float DACOM_API CAnimationObject::GetStoredDuration(unsigned long playbackID)
+float DACOM_API CAnimationObject::GetPlaybackTime(unsigned long playbackID)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return NO_ANIMATION_TIME;
-    return playback->StoredDuration();
+    return playback->CurrentTime();
 }
 
 // True for a valid playback without a sampled channel in a mixer.
-bool DACOM_API CAnimationObject::FilterObjects(unsigned long playbackID)
+bool DACOM_API CAnimationObject::IsPlaybackFinished(unsigned long playbackID)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return false;
-    IChannel* channelFacet = static_cast<IChannel*>(this);
-    return playback->FilterTyped(channelFacet);
+    return playback->IsFinished(this);
 }
 
 // Sink and sinkContext go to every bound channel. An event track, which is bound to the root,
 // needs a sink.
 // Retail: 0x06614920
-unsigned long DACOM_API CAnimationObject::PlayScript(void* scriptHandle, InstanceIndex rootIndex,
-                                                     const char* name,
-                                                      void* sink, void* sinkContext)
+unsigned long DACOM_API CAnimationObject::CreatePlayback(void* scriptHandle, InstanceIndex rootIndex,
+                                                         const char* name, void* sink, void* sinkContext)
 {
     CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     // BindTracks tests for INVALID_INSTANCE.
@@ -197,7 +186,7 @@ unsigned long DACOM_API CAnimationObject::PlayScript(void* scriptHandle, Instanc
     return id;
 }
 
-Genresult DACOM_API CAnimationObject::DestroyScript(unsigned long playbackID)
+Genresult DACOM_API CAnimationObject::DestroyPlayback(unsigned long playbackID)
 {
     AnimPlaybackMap::iterator it = m_Playbacks.find((long)playbackID);
     if (it == m_Playbacks.end())
@@ -205,14 +194,12 @@ Genresult DACOM_API CAnimationObject::DestroyScript(unsigned long playbackID)
     // The mixers and m_Channels borrow the channels, so both lose them before they are freed.
     AnimPlayback* playback = &it->second;
     CAnimScript* script = playback->Script;
-    std::vector<CTypedChannel*>::const_iterator cursor = playback->Typed.begin();
-    while (cursor != playback->Typed.end())
+    for (CTypedChannel* typed : playback->Typed)
     {
-        MixerUnbindTyped(*cursor);
-        m_Channels.erase(*cursor);
-        ++cursor;
+        MixerUnbindTyped(typed);
+        m_Channels.erase(typed);
     }
-    playback->FreeTyped();
+    playback->FreeChannels();
     m_Playbacks.erase(it);
     script->Release();
     return GR_OK;
@@ -220,55 +207,51 @@ Genresult DACOM_API CAnimationObject::DestroyScript(unsigned long playbackID)
 
 // Reads the local position and stops all channels. Without a successful evaluation nothing stops.
 // Retail: 0x06614b30
-bool DACOM_API CAnimationObject::Eval(unsigned long playbackID, Vector* outSampledPos,
-                                      unsigned long flags, float time, float speed,
-                                      float blendDuration, float scale,
-                                      float translationScale)
+bool DACOM_API CAnimationObject::ApplyPose(unsigned long playbackID, Vector* outSampledPos,
+                                           unsigned long flags, float time, float speed,
+                                           float blendDuration, float scale,
+                                           float translationScale)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return false;
-    const unsigned long eval = playback->EvalTyped(flags, time, speed, blendDuration, scale,
-                                                   translationScale, nullptr);
+    const unsigned long eval = playback->Start(flags, time, speed, blendDuration, scale,
+                                               translationScale, nullptr);
     if (eval == ANIM_FAILED)
         return false;
     Vector worldPos;
     std::memset(&worldPos, 0, sizeof(worldPos));
-    const bool touch = playback->TouchMappedTyped(&worldPos, outSampledPos);
-    playback->StopTyped();
+    const bool touch = playback->GetSampledPosition(&worldPos, outSampledPos);
+    playback->Stop();
     return touch;
 }
 
 // Rebinds the channels and gives each one to its mixer with the blend duration.
 // Retail: 0x06614bb0
-unsigned long DACOM_API CAnimationObject::EvalPlayback(unsigned long playbackID, unsigned long flags,
-                                                     float time, float speed, float blendDuration,
-                                                     float scale, float translationScale,
-                                                     const Transform* xform)
+unsigned long DACOM_API CAnimationObject::StartPlayback(unsigned long playbackID, unsigned long flags,
+                                                        float time, float speed, float blendDuration,
+                                                        float scale, float translationScale,
+                                                        const Transform* xform)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return ANIM_FAILED;
-    const unsigned long result = playback->EvalTyped(flags, time, speed, blendDuration, scale,
-                                                     translationScale, xform);
+    const unsigned long result = playback->Start(flags, time, speed, blendDuration, scale,
+                                                 translationScale, xform);
     if (result == ANIM_FAILED)
         return result;
-    unsigned long index = 0;
-    while (index < playback->Typed.size())
-    {
-        MixerBlendAttach(playback->Typed[index], blendDuration, flags);
-        index += 1;
-    }
+    for (CTypedChannel* typed : playback->Typed)
+        MixerBlendAttach(typed, blendDuration, flags);
     return result;
 }
 
 // Retail: 0x06614c40
-unsigned long DACOM_API CAnimationObject::EvalStored(unsigned long playbackID)
+unsigned long DACOM_API CAnimationObject::ResumePlayback(unsigned long playbackID)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return ANIM_FAILED;
-    return playback->EvalStoredTyped();
+    return playback->Resume();
 }
 
 // Stops the channels and takes them out of their mixers.
@@ -278,13 +261,9 @@ unsigned long DACOM_API CAnimationObject::StopPlayback(unsigned long playbackID)
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return 0;
-    playback->StopTyped();
-    unsigned long index = 0;
-    while (index < playback->Typed.size())
-    {
-        MixerUnbindTyped(playback->Typed[index]);
-        index += 1;
-    }
+    playback->Stop();
+    for (CTypedChannel* typed : playback->Typed)
+        MixerUnbindTyped(typed);
     return 0;
 }
 
@@ -293,7 +272,7 @@ unsigned long DACOM_API CAnimationObject::ApplyChannels(unsigned long playbackID
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback != nullptr)
-        playback->ApplyTyped();
+        playback->Apply();
     return 0;
 }
 
@@ -305,20 +284,14 @@ Genresult DACOM_API CAnimationObject::EnumScriptNames(AnimNameProc callback, voi
 
     if (callback == nullptr || !IsValidAnimScript(script))
         return GR_OK;
-    AnimNameProc enumObject = callback;
-    AnimNameMap::iterator it = script->Names.begin();
-    while (it != script->Names.end())
-    {
-        enumObject(it->second.Name, context);
-        ++it;
-    }
+    for (const AnimNameMap::value_type& entry : script->Names)
+        callback(entry.second.Name.c_str(), context);
     return GR_OK;
 }
 
 // The callback receives each channel of the animation with a new reference.
-Genresult DACOM_API CAnimationObject::FindScriptName(AnimChannelProc callback, void* scriptHandle,
-                                                     const char* name,
-                                                     void* context)
+Genresult DACOM_API CAnimationObject::EnumChannels(AnimChannelProc callback, void* scriptHandle,
+                                                   const char* name, void* context)
 {
     CAnimScript* script = static_cast<CAnimScript*>(scriptHandle);
     const Genresult miss = GR_INVALID_PARMS;
@@ -327,45 +300,40 @@ Genresult DACOM_API CAnimationObject::FindScriptName(AnimChannelProc callback, v
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
     if (entry == nullptr)
         return miss;
-    AnimChannelProc enumObject = callback;
-    std::vector<AnimTrack>::iterator track = entry->Tracks.begin();
-    while (track != entry->Tracks.end())
+    for (const AnimTrack& track : entry->Tracks)
     {
-        if (track->Channel != nullptr)
+        if (track.Channel != nullptr)
         {
-            track->Channel->AddRef();
-            enumObject(track->Channel, context);
+            track.Channel->AddRef();
+            callback(track.Channel.Get(), context);
         }
-        ++track;
     }
     return 0;
 }
 
 // Without an entry for the root in the mixer map the position is not stored anywhere.
 // Retail: 0x06614de0
-unsigned long DACOM_API CAnimation2Facet::SetOverlayPos(unsigned long playbackID, const Vector* pos)
+unsigned long DACOM_API CAnimationObject::SetPlaybackPosition(unsigned long playbackID, const Vector* pos)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    AnimPlayback* playback = animation->FindPlayback(playbackID);
+    AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return 0;
-    MixerDescMap* inner = animation->MixerFindKey((long)((ptrdiff_t)playback->Root));
+    MixerDescMap* inner = MixerFindKey((long)((ptrdiff_t)playback->Root));
     if (inner != nullptr)
-        playback->WriteOverlayPos(pos, inner);
+        playback->SetPosition(pos, inner);
     return 0;
 }
 
-// The orientation; otherwise as SetOverlayPos.
+// The orientation; otherwise as SetPlaybackPosition.
 // Retail: 0x06614fd0
-unsigned long DACOM_API CAnimation2Facet::SetOverlayExtra(unsigned long playbackID, const Matrix* extra)
+unsigned long DACOM_API CAnimationObject::SetPlaybackOrientation(unsigned long playbackID, const Matrix* extra)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    AnimPlayback* playback = animation->FindPlayback(playbackID);
+    AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return 0;
-    MixerDescMap* inner = animation->MixerFindKey((long)((ptrdiff_t)playback->Root));
+    MixerDescMap* inner = MixerFindKey((long)((ptrdiff_t)playback->Root));
     if (inner != nullptr)
-        playback->WriteOverlayOrient(extra, inner);
+        playback->SetOrientation(extra, inner);
     return 0;
 }
 
@@ -390,35 +358,34 @@ bool DACOM_API CAnimationObject::HasObject(unsigned long playbackID, void const*
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return false;
-    return playback->HasTyped(object);
+    return playback->HasChannel(object);
 }
 
 // Retail: 0x066150e0
-bool DACOM_API CAnimationObject::TouchMapped(unsigned long playbackID, Vector* outPos,
-                                             Vector* outSampledPos)
+bool DACOM_API CAnimationObject::GetSampledPosition(unsigned long playbackID, Vector* outPos,
+                                                    Vector* outSampledPos)
 {
     AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return false;
-    return playback->TouchMappedTyped(outPos, outSampledPos);
+    return playback->GetSampledPosition(outPos, outSampledPos);
 }
 
-// Adds to the position; otherwise as SetOverlayPos.
+// Adds to the position; otherwise as SetPlaybackPosition.
 // Retail: 0x06615120
-unsigned long DACOM_API CAnimation2Facet::AddOverlayPos(unsigned long playbackID, const Vector* delta)
+unsigned long DACOM_API CAnimationObject::AddPlaybackPosition(unsigned long playbackID, const Vector* delta)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    AnimPlayback* playback = animation->FindPlayback(playbackID);
+    AnimPlayback* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return 0;
-    MixerDescMap* inner = animation->MixerFindKey((long)((ptrdiff_t)playback->Root));
+    MixerDescMap* inner = MixerFindKey((long)((ptrdiff_t)playback->Root));
     if (inner != nullptr)
-        playback->AddOverlayPos(delta, inner);
+        playback->AddPosition(delta, inner);
     return 0;
 }
 
 // The duration of the longest channel, bound or not. Without a playback 0, without a channel -1.
-float DACOM_API CAnimationObject::GetScriptDuration(unsigned long playbackID)
+float DACOM_API CAnimationObject::GetPlaybackDuration(unsigned long playbackID)
 {
     AnimPlayback const* playback = FindPlayback(playbackID);
     if (playback == nullptr)
@@ -429,25 +396,18 @@ float DACOM_API CAnimationObject::GetScriptDuration(unsigned long playbackID)
     return duration;
 }
 
-// Returns the pointer to the animation's name, borrowed, if the script still holds the animation.
-bool DACOM_API CAnimationObject::GetFirstInstanceField(unsigned long playbackID,
-                                                       unsigned long* out)
+// Null when the script no longer holds the animation.
+const char* DACOM_API CAnimationObject::GetPlaybackName(unsigned long playbackID)
 {
     AnimPlayback const* playback = FindPlayback(playbackID);
     if (playback == nullptr)
-        return false;
-    AnimNameMap& names = playback->Script->Names;
-    AnimNameMap::iterator cursor = names.begin();
-    while (cursor != names.end())
+        return nullptr;
+    for (const AnimNameMap::value_type& entry : playback->Script->Names)
     {
-        if (&cursor->second == playback->Name)
-        {
-            *out = (unsigned long)((size_t)cursor->second.Name);
-            return true;
-        }
-        ++cursor;
+        if (&entry.second == playback->Name)
+            return entry.second.Name.c_str();
     }
-    return false;
+    return nullptr;
 }
 
 bool DACOM_API CAnimationObject::GetPlaybackRootHeight(unsigned long playbackID, float* out)
@@ -491,10 +451,9 @@ unsigned long CAnimationObject::BindAndInsertChannel(CTypedChannel* typed, const
 }
 
 // Retail: 0x06615950
-unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigned long type,
-                                                            const ChannelBinding* binding, long mixerKey)
+unsigned long DACOM_API CAnimationObject::CreateTyped(void* owner, unsigned long type,
+                                                      const ChannelBinding* binding, long mixerKey)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     if (owner == nullptr)
         return INVALID_CHANNEL_KEY;
     if (!IsTypedChannelType(type))
@@ -502,15 +461,14 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
         return INVALID_CHANNEL_KEY;
     }
-    CTypedChannel* typed = NewTypedChannelWithOwner(type, static_cast<IChannelOwner*>(owner));
-    return animation->BindAndInsertChannel(typed, binding, mixerKey);
+    CTypedChannel* typed = NewTypedChannel(type, static_cast<IChannelOwner*>(owner), nullptr);
+    return BindAndInsertChannel(typed, binding, mixerKey);
 }
 
 // The archetype's flags are the channel type.
 // Retail: 0x06615b00
-unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, const ChannelBinding* binding, long mixerKey)
+unsigned long DACOM_API CAnimationObject::CreateFromObject(void* object, const ChannelBinding* binding, long mixerKey)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     if (object == nullptr)
         return INVALID_CHANNEL_KEY;
     CChannelArchetypeObject* archetype =
@@ -522,8 +480,8 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateFromObject(void* object, c
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
         return INVALID_CHANNEL_KEY;
     }
-    CTypedChannel* typed = NewTypedChannelWithArchetype(type, archetype);
-    return animation->BindAndInsertChannel(typed, binding, mixerKey);
+    CTypedChannel* typed = NewTypedChannel(type, nullptr, archetype);
+    return BindAndInsertChannel(typed, binding, mixerKey);
 }
 
 CTypedChannel* CAnimationObject::FindTypedChannel(unsigned long key)
@@ -539,55 +497,51 @@ CTypedChannel* CAnimationObject::FindTypedChannel(unsigned long key)
 
 // The archetype is returned with a reference. For an unknown key the output is unchanged.
 // Retail: 0x06615d80
-unsigned long DACOM_API CAnimationChannelFacet::GetObject(unsigned long key, void** out)
+unsigned long DACOM_API CAnimationObject::GetObject(unsigned long key, void** out)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return ANIM_FAILED;
-    *out = static_cast<IChannelArchetype*>(typed->Archetype);
+    *out = static_cast<IChannelArchetype*>(typed->Archetype.Get());
     if (typed->Archetype != nullptr)
         typed->Archetype->AddRef();
     return 0;
 }
 
 // Retail: 0x06615e10
-unsigned long DACOM_API CAnimationChannelFacet::Destroy(unsigned long key)
+unsigned long DACOM_API CAnimationObject::Destroy(unsigned long key)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return ANIM_FAILED;
-    animation->MixerUnbindTyped(typed);
+    MixerUnbindTyped(typed);
     delete typed;
-    animation->GetChannels()->erase(typed);
+    m_Channels.erase(typed);
     return 0;
 }
 
 // A channel that binds with the header plays and joins its mixer.
 // Retail: 0x06616430
-bool DACOM_API CAnimationChannelFacet::Play(unsigned long key, const ChannelPlayHeader* header)
+bool DACOM_API CAnimationObject::Play(unsigned long key, const ChannelPlayHeader* header)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     if (key == INVALID_CHANNEL_KEY || header == nullptr)
         return false;
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return false;
     const unsigned long bound = typed->TryBindIfTimeValid(header);
     typed->StorePlayingBit(bound);
     const bool playing = (typed->PlayState & PLAY_STATE_PLAYING) != 0;
     if (playing)
-        animation->MixerBlendAttach(typed, header->BlendDuration, header->LoopFlags);
+        MixerBlendAttach(typed, header->BlendDuration, header->LoopFlags);
     return playing;
 }
 
 // A playing channel applies its current pose and stops.
 // Retail: 0x066164d0
-bool DACOM_API CAnimationChannelFacet::StopGraph(unsigned long key)
+bool DACOM_API CAnimationObject::Stop(unsigned long key)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr || (typed->PlayState & PLAY_STATE_PLAYING) == 0)
         return false;
     typed->ApplyFromArchetype();
@@ -596,10 +550,9 @@ bool DACOM_API CAnimationChannelFacet::StopGraph(unsigned long key)
 }
 
 // Retail: 0x06616550
-float DACOM_API CAnimationChannelFacet::GetTime(unsigned long key)
+float DACOM_API CAnimationObject::GetTime(unsigned long key)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel const* typed = animation->FindTypedChannel(key);
+    CTypedChannel const* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return NO_ANIMATION_TIME;
     return typed->Time;
@@ -607,20 +560,18 @@ float DACOM_API CAnimationChannelFacet::GetTime(unsigned long key)
 
 // The channel keeps its place in the mixer.
 // Retail: 0x066165d0
-bool DACOM_API CAnimationChannelFacet::SetTime(unsigned long key, float time)
+bool DACOM_API CAnimationObject::SetTime(unsigned long key, float time)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return false;
     return typed->SetTime(time);
 }
 
 // Retail: 0x06616640
-Genresult DACOM_API CAnimationChannelFacet::SetUser(unsigned long key, float scale)
+Genresult DACOM_API CAnimationObject::SetScale(unsigned long key, float scale)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return GR_OK;
     typed->Scale = scale;
@@ -628,101 +579,82 @@ Genresult DACOM_API CAnimationChannelFacet::SetUser(unsigned long key, float sca
 }
 
 // Retail: 0x066166a0
-float DACOM_API CAnimationChannelFacet::GetUser(unsigned long key)
+float DACOM_API CAnimationObject::GetScale(unsigned long key)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel const* typed = animation->FindTypedChannel(key);
+    CTypedChannel const* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return 0.0f;
     return typed->Scale;
 }
 
-// Only the channel changes. IAnimation2::SetOverlayPos also changes the mixer overlays.
+// Only the channel changes. SetPlaybackPosition also changes the mixer overlays.
 // Retail: 0x06616720
-Genresult DACOM_API CAnimationChannelFacet::SetOverlayPos(unsigned long key, const Vector* pos)
+Genresult DACOM_API CAnimationObject::SetPosition(unsigned long key, const Vector* pos)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return GR_OK;
-    typed->SetOverlayPos(pos);
+    typed->SetPosition(pos);
     return GR_OK;
 }
 
 // Only the channel changes.
 // Retail: 0x06616790
-Genresult DACOM_API CAnimationChannelFacet::SetOverlayExtra(unsigned long key, const Matrix* extra)
+Genresult DACOM_API CAnimationObject::SetOrientation(unsigned long key, const Matrix* extra)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return GR_OK;
-    typed->SetOverlayExtra(extra);
+    typed->SetOrientation(extra);
     return GR_OK;
 }
 
 // True when a leaf of the mixer list plays the channel.
 // Retail: 0x066168f0
-bool DACOM_API CAnimationChannelFacet::InMixer(unsigned long key)
+bool DACOM_API CAnimationObject::InMixer(unsigned long key)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return false;
-    MixerDescMap* inner = animation->MixerFindKey(typed->MixerKey());
+    MixerDescMap* inner = MixerFindKey(typed->MixerKey());
     if (inner == nullptr)
         return false;
     MixerDescMap::iterator entry = inner->find(*typed->BindDesc());
     if (entry == inner->end())
         return false;
-    CMixerNode* node = entry->second.Head;
-    while (node != nullptr)
-    {
-        if (node->Type == CMixerNode::LEAF_NODE && static_cast<CMixerLeaf*>(node)->Typed == typed)
-            return true;
-        node = node->Next;
-    }
-    return false;
+    return entry->second.FindLeaf(typed) != nullptr;
 }
 
 // For an unknown key the output is an unbound binding.
 // Retail: 0x066169b0
-ChannelBinding* DACOM_API CAnimationChannelFacet::GetBinding(ChannelBinding* out, unsigned long key)
+ChannelBinding* DACOM_API CAnimationObject::GetBinding(ChannelBinding* out, unsigned long key)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
     const ChannelBinding unbound = {BIND_KIND_ROOT, nullptr, nullptr, INVALID_INSTANCE_INDEX};
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     *out = typed != nullptr ? *typed->BindDesc() : unbound;
     return out;
 }
 
 // Only the channel changes.
 // Retail: 0x06616a50
-Genresult DACOM_API CAnimationChannelFacet::AddOverlayPos(unsigned long key, const Vector* delta)
+Genresult DACOM_API CAnimationObject::AddPosition(unsigned long key, const Vector* delta)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel* typed = animation->FindTypedChannel(key);
+    CTypedChannel* typed = FindTypedChannel(key);
     if (typed == nullptr)
         return GR_OK;
-    typed->AddOverlayPos(delta);
+    typed->AddPosition(delta);
     return GR_OK;
 }
 
-// False for a negative rate. For an unknown key the output is unchanged.
 // Retail: 0x06616ac0
-Genresult DACOM_API CAnimationChannelFacet::GetMapped(unsigned long key, bool* out)
+bool DACOM_API CAnimationObject::IsPlayingForward(unsigned long key)
 {
-    CAnimationObject* animation = static_cast<CAnimationObject*>(this);
-    CTypedChannel const* typed = animation->FindTypedChannel(key);
-    if (typed == nullptr)
-        return GR_INVALID_PARMS;
-    *out = typed->Rate >= 0.0f;
-    return GR_OK;
+    CTypedChannel const* typed = FindTypedChannel(key);
+    return typed != nullptr && typed->Rate >= 0.0f;
 }
 
 unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, IFileSystem* fileSystem, void* context)
 {
-
     if (fileSystem->OpenNode(NAME_ANIMATION) == 0)
         return ANIM_FAILED;
 
@@ -736,14 +668,12 @@ unsigned long DACOM_API CAnimationObject::EnumFsScripts(AnimNameProc callback, I
     const int findHandle = fileSystem->FindFirst(NAME_STAR, &findData);
     if (findHandle != (int)NO_FILE_HANDLE)
     {
-        AnimNameProc enumObject = callback;
         do
         {
-
             if (findData.cFileName[0] != '.' &&
                 (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
             {
-                enumObject(findData.cFileName, context);
+                callback(findData.cFileName, context);
             }
         } while (fileSystem->FindNext((unsigned long)findHandle, &findData) != 0);
 
@@ -789,13 +719,10 @@ unsigned long DACOM_API CAnimationObject::EnumObjects(AnimObjectProc callback, u
     AnimPlayback const* playback = FindPlayback(playbackID);
     if (playback == nullptr)
         return ANIM_FAILED;
-    AnimObjectProc enumObject = callback;
-    std::vector<CTypedChannel*>::const_iterator cursor = playback->Typed.begin();
-    while (cursor != playback->Typed.end())
+    for (CTypedChannel* typed : playback->Typed)
     {
-        if (enumObject(*cursor, context) == 0)
+        if (callback(typed, context) == 0)
             break;
-        ++cursor;
     }
     return 0;
 }
@@ -828,7 +755,7 @@ CAnimationObject::~CAnimationObject()
     MixerDestroyAll();
 }
 
-// IAnimation gets the IAnimation2 facet.
+// IAnimation is the same interface as IAnimation2.
 // Retail: 0x0661a880
 IDAComponent* CAnimationObject::FindInterface(const char* iid)
 {

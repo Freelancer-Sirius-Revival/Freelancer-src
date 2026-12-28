@@ -168,11 +168,44 @@ ObjectShipEngineSound::ObjectShipEngineSound()
 ObjectShipEngineSound::~ObjectShipEngineSound()
 {
     // The sound system keeps the source until it has finished.
+    EndLoop();
+    if (Source != nullptr)
+        Source->Release();
+}
+
+void ObjectShipEngineSound::Start(IDString const* soundName)
+{
+    SoundPlayKey key;
+    key.Offset = 0;
+    key.Flags = MakeSoundKeyFlags(0, 1, 1);
+    key.Position = *DALib::g_Engine->GetInstancePosition(Instance);
+    key.AttenuationDB = 0.0f;
     if (Source != nullptr)
     {
-        Source->SetLooping(false);
         Source->Release();
+        Source = nullptr;
     }
+    PlayClientSoundArch(LookupClientSoundArch(soundName), &key, &Source, false);
+}
+
+void ObjectShipEngineSound::EndLoop()
+{
+    if (Source != nullptr)
+        Source->SetLooping(false);
+}
+
+void ObjectShipEngineSound::FollowInstance()
+{
+    if (Instance == ROOM_OBJECT_NO_INSTANCE || Source == nullptr)
+        return;
+    Vector where = *DALib::g_Engine->GetInstancePosition(Instance);
+    Source->SetPosition(&where);
+}
+
+void ObjectShipEngineSound::SetAttenuation(float attenuation)
+{
+    if (Source != nullptr)
+        Source->SetAttenuation(attenuation);
 }
 
 // Retail: 0x00446be0
@@ -195,6 +228,12 @@ CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
 // Retail: 0x00446fb0
 CObjectShip::~CObjectShip()
 {
+    DestroyModel();
+    s_GFObjectShip = nullptr;
+}
+
+void CObjectShip::DestroyModel()
+{
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
     m_EngineFX.clear();
@@ -202,8 +241,10 @@ CObjectShip::~CObjectShip()
     m_RumbleSounds.clear();
     m_Visuals.Clear();
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
+    {
         DALib::g_Engine->DestroyInstance(m_Instance);
-    s_GFObjectShip = nullptr;
+        m_Instance = ROOM_OBJECT_NO_INSTANCE;
+    }
 }
 
 // Retail: 0x0044fd00
@@ -234,17 +275,7 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
 void CObjectShip::RebuildModel()
 {
     s_GFObjectShip = this;
-    for (int index = 0; index < m_Visuals.GetCount(); ++index)
-        m_Visuals.Detach(index);
-    m_EngineFX.clear();
-    m_LoopSounds.clear();
-    m_RumbleSounds.clear();
-    m_Visuals.Clear();
-    if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
-    {
-        DALib::g_Engine->DestroyInstance(m_Instance);
-        m_Instance = ROOM_OBJECT_NO_INSTANCE;
-    }
+    DestroyModel();
 
     // The player has no ship.
     if (m_Ship == nullptr)
@@ -252,9 +283,7 @@ void CObjectShip::RebuildModel()
 
     Archetype::ICliObj* const companion = m_Ship->Companion;
     long handle = -1;
-    m_Instance = MiscUtilLoadEngineInstance(m_Ship->DAArchetype.Value, nullptr,
-                                            Archetype::CliObjMaterialPaths(companion),
-                                            &MaterialEntries, &handle);
+    m_Instance = MiscUtilLoadArchetypeInstance(*m_Ship, nullptr, &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         GFShipApplyCollisionDamage(m_Instance);
@@ -298,20 +327,8 @@ void CObjectShip::Update(double deltaSeconds)
     float const delta = (float)deltaSeconds;
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
-        ObjectShipEngineSound& loop = m_LoopSounds[index];
-        if (loop.Instance != ROOM_OBJECT_NO_INSTANCE && loop.Source != nullptr)
-        {
-            Vector const* const at = DALib::g_Engine->GetInstancePosition(loop.Instance);
-            Vector where = {at->x, at->y, at->z};
-            loop.Source->SetPosition(&where);
-        }
-        ObjectShipEngineSound& rumble = m_RumbleSounds[index];
-        if (rumble.Instance != ROOM_OBJECT_NO_INSTANCE && rumble.Source != nullptr)
-        {
-            const Vector* const at = DALib::g_Engine->GetInstancePosition(rumble.Instance);
-            Vector where = {at->x, at->y, at->z};
-            rumble.Source->SetPosition(&where);
-        }
+        m_LoopSounds[index].FollowInstance();
+        m_RumbleSounds[index].FollowInstance();
         m_EngineFX[index].Update(delta);
     }
 
@@ -453,36 +470,8 @@ void CObjectShip::StartEngineSound()
             if (index == NO_HARDPOINT)
                 continue;
 
-            ObjectShipEngineSound& loop = m_LoopSounds[index];
-            const Vector* const loopAt = DALib::g_Engine->GetInstancePosition(loop.Instance);
-            SoundPlayKey loopKey;
-            loopKey.Offset = 0;
-            loopKey.Flags = MakeSoundKeyFlags(0, 1, 1);
-            loopKey.Position = *loopAt;
-            loopKey.AttenuationDB = 0.0f;
-            // The earlier sound plays on.
-            if (loop.Source != nullptr)
-            {
-                loop.Source->Release();
-                loop.Source = nullptr;
-            }
-            PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineCharacterLoopSound(companion)),
-                                &loopKey, &loop.Source, false);
-
-            ObjectShipEngineSound& rumble = m_RumbleSounds[index];
-            const Vector* const rumbleAt = DALib::g_Engine->GetInstancePosition(rumble.Instance);
-            SoundPlayKey rumbleKey;
-            rumbleKey.Offset = 0;
-            rumbleKey.Flags = MakeSoundKeyFlags(0, 1, 1);
-            rumbleKey.Position = *rumbleAt;
-            rumbleKey.AttenuationDB = 0.0f;
-            if (rumble.Source != nullptr)
-            {
-                rumble.Source->Release();
-                rumble.Source = nullptr;
-            }
-            PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineRumbleSound(companion)),
-                                &rumbleKey, &rumble.Source, false);
+            m_LoopSounds[index].Start(Archetype::CliEngineCharacterLoopSound(companion));
+            m_RumbleSounds[index].Start(Archetype::CliEngineRumbleSound(companion));
         }
     }
 }
@@ -492,10 +481,8 @@ void CObjectShip::StopEngineSound()
 {
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
-        if (m_LoopSounds[index].Source != nullptr)
-            m_LoopSounds[index].Source->SetLooping(false);
-        if (m_RumbleSounds[index].Source != nullptr)
-            m_RumbleSounds[index].Source->SetLooping(false);
+        m_LoopSounds[index].EndLoop();
+        m_RumbleSounds[index].EndLoop();
     }
 }
 
@@ -504,10 +491,8 @@ void CObjectShip::SetEngineSoundAttenuation(float attenuation)
 {
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
     {
-        if (m_LoopSounds[index].Source != nullptr)
-            m_LoopSounds[index].Source->SetAttenuation(attenuation);
-        if (m_RumbleSounds[index].Source != nullptr)
-            m_RumbleSounds[index].Source->SetAttenuation(attenuation);
+        m_LoopSounds[index].SetAttenuation(attenuation);
+        m_RumbleSounds[index].SetAttenuation(attenuation);
     }
 }
 
@@ -652,9 +637,7 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
 
     Archetype::ICliObj* const companion = desc.Ship->Companion;
     long handle = -1;
-    m_Instance = MiscUtilLoadEngineInstance(desc.Ship->DAArchetype.Value, nullptr,
-                                            Archetype::CliObjMaterialPaths(companion),
-                                            &MaterialEntries, &handle);
+    m_Instance = MiscUtilLoadArchetypeInstance(*desc.Ship, nullptr, &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         Csys frame;
@@ -687,6 +670,8 @@ InstanceIndex CDealerShipObject::GetEngineInstance() const
 // Retail: 0x00443a30
 void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
 {
+    if (m_Instance == ROOM_OBJECT_NO_INSTANCE)
+        return;
     if (m_Shadow)
     {
         float const height = GetFloorHeight();
@@ -715,7 +700,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             if (name == nullptr)
                 name = "";
             Archetype::CollisionGroup const* const group = ship->GetGroupByID(groupState.ID);
-            if (name == nullptr || group == nullptr)
+            if (group == nullptr)
                 continue;
             if (_stricmp(name, group->ObjName.Value) != 0)
                 continue;
@@ -746,9 +731,9 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
                         damageObj.Arch.GetLogString());
                 continue;
             }
-            const InstanceIndex child = MiscUtilLoadEngineInstance(
-                arch->DAArchetype.Value, nullptr, Archetype::CliObjMaterialPaths(arch->Companion),
-                nullptr, nullptr);
+            const InstanceIndex child = MiscUtilLoadArchetypeInstance(*arch, nullptr, nullptr, nullptr);
+            if (child == INVALID_INSTANCE_INDEX)
+                continue;
             NameKey const childKey = MakeNameKey("DpConnect");
             NameKey const parentKey = MakeNameKey(hpName);
             long const parent = summary.FindNameInstance(hpName);

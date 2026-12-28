@@ -50,6 +50,11 @@ public:
     static void ResetScripts();
 
 private:
+    // Releases everything.
+    void Clear();
+    // Adds count scripts of a file to m_AnimScript. Logs a warning when the file cannot be opened.
+    void AddScripts(char const* path, char const** names, int count);
+
     std::list<std::string> m_ScriptFiles;           // each file once
     std::map<unsigned, CharacterScript> m_Scripts; // by id
     std::list<CharacterScript*> m_Queued;
@@ -62,5 +67,5 @@ private:
 
 CharacterInfoDB* GetCharacterInfoDB();
 void LoadCharacterInfo();
-// Loads the scripts of the `preload =` values for good.
+// Loads the scripts of the `preload =` values. ResetScripts unloads them.
 void PreloadCharacterScripts();

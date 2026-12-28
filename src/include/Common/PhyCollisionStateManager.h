@@ -30,11 +30,11 @@ namespace PhySys
         explicit CPhyCollisionStateManager(CObject* object);
         ~CPhyCollisionStateManager();
 
-        void EnableCollisions(bool enable, bool immediate);  // retail: enable_collisions
+        void EnableCollisions(bool enable);  // retail: enable_collisions
         // Also true while a phantom prevents contact.
         bool GetDesiredCollisionState() const;  // retail: get_desired_collision_state
         bool GetActualCollisionState() const;  // retail: get_actual_collision_state
-        void Update(float dt);  // retail: update
+        void Update();  // retail: update
         // Adds the objects inside this one to out, with root the root of each. Returns the size of
         // out.
         // retail: get_intruding_cobjs
@@ -51,8 +51,6 @@ namespace PhySys
     private:
         CObject* m_OwnerObject;
         unsigned m_IntruderCount;
-        // In seconds, while something is inside.
-        float m_IntruderTime;
         unsigned char m_CollisionType;  // PhantomPhysics of the archetype
     };
 #pragma warning(pop)

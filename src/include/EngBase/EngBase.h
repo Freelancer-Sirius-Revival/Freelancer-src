@@ -193,8 +193,6 @@ struct IEngine : IDAComponent
                                                      ArchetypeIndex childHandle) const = 0;
 };
 
-#ifndef FREELANCER_IENGINECOMPONENT
-#define FREELANCER_IENGINECOMPONENT
 // A component of the engine. It is told of every archetype and instance.
 struct IEngineComponent : IDAComponent
 {
@@ -211,7 +209,6 @@ struct IEngineComponent : IDAComponent
     virtual int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) = 0;
     virtual int DACOM_API Notify(float deltaSeconds) = 0;
 };
-#endif
 
 // A float in an argument that is declared as a pointer.
 inline void* AsOpaqueDword(float value)
@@ -248,46 +245,47 @@ struct IAnimation2 : IDAComponent
 {
     virtual void* DACOM_API OpenScript(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API CloseScript(void* script) = 0;
-    // Takes a playback ID, not a script.
-    virtual float DACOM_API GetScriptDuration(unsigned long playbackID) = 0;
+    // The longest channel, bound or not; 0 for an unknown playback.
+    virtual float DACOM_API GetPlaybackDuration(unsigned long playbackID) = 0;
     // The longest channel of the animation; -1 when there is none with this name.
     virtual float DACOM_API GetNamedDuration(void* script, const char* name) = 0;
     virtual Genresult DACOM_API EnumScriptNames(AnimNameProc callback, void* script,
                                                 void* context) = 0;
     // -2 when there is no animation with this name. The callback releases each channel.
-    virtual Genresult DACOM_API FindScriptName(AnimChannelProc callback, void* script,
-                                              const char* name, void* context) = 0;
-    // sink is an IChannelSink. An animation with an event channel on the root needs one.
-    virtual unsigned long DACOM_API PlayScript(void* script, InstanceIndex root, const char* name,
-                                               void* sink, void* sinkContext) = 0;
-    virtual Genresult DACOM_API DestroyScript(unsigned long playbackID) = 0;
+    virtual Genresult DACOM_API EnumChannels(AnimChannelProc callback, void* script,
+                                             const char* name, void* context) = 0;
+    // Binds the channels; StartPlayback starts them. 0xffffffff for an unknown name. sink is an
+    // IChannelSink. An animation with an event channel on the root needs one.
+    virtual unsigned long DACOM_API CreatePlayback(void* script, InstanceIndex root, const char* name,
+                                                   void* sink, void* sinkContext) = 0;
+    virtual Genresult DACOM_API DestroyPlayback(unsigned long playbackID) = 0;
     // flags: PLAY_FLAG_*. xform is the reference frame of a pose.
-    virtual unsigned long DACOM_API EvalPlayback(unsigned long playbackID, unsigned long flags,
-                                                 float time, float speed, float blendDuration,
-                                                 float scale, float translationScale,
-                                                 const Transform* xform) = 0;
+    virtual unsigned long DACOM_API StartPlayback(unsigned long playbackID, unsigned long flags,
+                                                  float time, float speed, float blendDuration,
+                                                  float scale, float translationScale,
+                                                  const Transform* xform) = 0;
     // All channels continue with the state of the longest one.
-    virtual unsigned long DACOM_API EvalStored(unsigned long playbackID) = 0;
+    virtual unsigned long DACOM_API ResumePlayback(unsigned long playbackID) = 0;
     virtual unsigned long DACOM_API ApplyChannels(unsigned long playbackID) = 0;
     // The channels take their pose before they stop.
     virtual unsigned long DACOM_API StopPlayback(unsigned long playbackID) = 0;
-    virtual unsigned long DACOM_API StopChannels(unsigned long playbackID, float time) = 0;
+    // Moves the channels to the time. They do not stop.
+    virtual unsigned long DACOM_API SetPlaybackTime(unsigned long playbackID, float time) = 0;
     // The current time of the longest channel.
-    virtual float DACOM_API GetStoredDuration(unsigned long playbackID) = 0;
+    virtual float DACOM_API GetPlaybackTime(unsigned long playbackID) = 0;
     // True when no channel of the playback is active.
-    virtual bool DACOM_API FilterObjects(unsigned long playbackID) = 0;
-    virtual unsigned long DACOM_API SetOverlayPos(unsigned long playbackID, const Vector* pos) = 0;
-    virtual unsigned long DACOM_API SetOverlayExtra(unsigned long playbackID,
-                                                    const Matrix* extra) = 0;
+    virtual bool DACOM_API IsPlaybackFinished(unsigned long playbackID) = 0;
+    virtual unsigned long DACOM_API SetPlaybackPosition(unsigned long playbackID, const Vector* pos) = 0;
+    virtual unsigned long DACOM_API SetPlaybackOrientation(unsigned long playbackID,
+                                                           const Matrix* extra) = 0;
     virtual bool DACOM_API HasObject(unsigned long playbackID, void const* object) = 0;
     // Reads the first position channel.
-    virtual bool DACOM_API TouchMapped(unsigned long playbackID, Vector* outPos,
-                                       Vector* outSampledPos) = 0;
-    virtual unsigned long DACOM_API AddOverlayPos(unsigned long playbackID,
-                                                  const Vector* delta) = 0;
-    // *out receives a pointer to the name, which belongs to the script.
-    virtual bool DACOM_API GetFirstInstanceField(unsigned long playbackID,
-                                                 unsigned long* out) = 0;
+    virtual bool DACOM_API GetSampledPosition(unsigned long playbackID, Vector* outPos,
+                                              Vector* outSampledPos) = 0;
+    virtual unsigned long DACOM_API AddPlaybackPosition(unsigned long playbackID,
+                                                        const Vector* delta) = 0;
+    // The name of the animation, which belongs to the script, or null.
+    virtual const char* DACOM_API GetPlaybackName(unsigned long playbackID) = 0;
     // False, without writing out, when the animation has no root height.
     virtual bool DACOM_API GetPlaybackRootHeight(unsigned long playbackID,
                                                  float* out) = 0;
@@ -313,11 +311,9 @@ struct IAnimation2 : IDAComponent
     virtual unsigned long DACOM_API HasHandle(unsigned long key, bool* out) = 0;
     // 0, or 0xffffffff for an unknown key.
     virtual unsigned long DACOM_API UnregisterHandle(unsigned long key) = 0;
-    // The instance that PlayScript got, or INVALID_INSTANCE_INDEX for an unknown playback.
+    // The instance that CreatePlayback got, or INVALID_INSTANCE_INDEX for an unknown playback.
     virtual InstanceIndex DACOM_API GetPlaybackRoot(unsigned long playbackID) = 0;
 };
-
-using CIAnimation = IAnimation2;
 
 static const unsigned long TYPED_TYPE_SCALAR = 1;
 static const unsigned long TYPED_TYPE_VECTOR = 2;
@@ -400,29 +396,29 @@ struct IChannel : IDAComponent
     virtual unsigned long DACOM_API GetObject(unsigned long key, void** out) = 0;
     virtual bool DACOM_API Play(unsigned long key, const ChannelPlayHeader* header) = 0;
     // Applies the pose of the present time first.
-    virtual bool DACOM_API StopGraph(unsigned long key) = 0;
+    virtual bool DACOM_API Stop(unsigned long key) = 0;
     // Seconds; -1 for an unknown key.
     virtual float DACOM_API GetTime(unsigned long key) = 0;
     virtual bool DACOM_API SetTime(unsigned long key, float time) = 0;
-    virtual Genresult DACOM_API SetUser(unsigned long key, float scale) = 0;
-    virtual float DACOM_API GetUser(unsigned long key) = 0;
-    virtual Genresult DACOM_API SetOverlayPos(unsigned long key, const Vector* pos) = 0;
-    virtual Genresult DACOM_API SetOverlayExtra(unsigned long key, const Matrix* extra) = 0;
+    virtual Genresult DACOM_API SetScale(unsigned long key, float scale) = 0;
+    virtual float DACOM_API GetScale(unsigned long key) = 0;
+    virtual Genresult DACOM_API SetPosition(unsigned long key, const Vector* pos) = 0;
+    virtual Genresult DACOM_API SetOrientation(unsigned long key, const Matrix* extra) = 0;
     virtual bool DACOM_API InMixer(unsigned long key) = 0;
     // An unknown key gives a binding without an object.
     virtual ChannelBinding* DACOM_API GetBinding(ChannelBinding* out, unsigned long key) = 0;
-    virtual Genresult DACOM_API AddOverlayPos(unsigned long key, const Vector* delta) = 0;
-    // *out is false for reverse playback.
-    virtual Genresult DACOM_API GetMapped(unsigned long key, bool* out) = 0;
+    virtual Genresult DACOM_API AddPosition(unsigned long key, const Vector* delta) = 0;
+    // False for reverse playback and for an unknown key.
+    virtual bool DACOM_API IsPlayingForward(unsigned long key) = 0;
 };
 
 struct IRootData : IDAComponent
 {
     // Applies one pose and stops the playback. False when the animation has no position channel.
-    virtual bool DACOM_API Eval(unsigned long playbackID, Vector* outSampledPos,
-                                unsigned long flags, float time, float speed,
-                                float blendDuration, float scale,
-                                float translationScale) = 0;
+    virtual bool DACOM_API ApplyPose(unsigned long playbackID, Vector* outSampledPos,
+                                     unsigned long flags, float time, float speed,
+                                     float blendDuration, float scale,
+                                     float translationScale) = 0;
 };
 
 // In the order in which they were added, in lower case.

@@ -28,7 +28,7 @@
 #include <windows.h>
 
 // Changes when the display changes. Never 0, which marks a layout that has not been made.
-// writer is FontDeviceReset, which bumps it and wraps 0 back to 1.
+// FontDeviceReset sets it.
 int g_FontLayoutGeneration = 1;
 
 namespace
@@ -59,17 +59,14 @@ enum BreakKind
 };
 
 // Cuts quad and its texture coordinates to left..right. False when nothing is left.
-bool ClipQuadX(ScreenQuadRecord& quad, float left, float right)
+bool ClipTextX(ScreenQuadRecord& quad, float left, float right)
 {
-    return ScreenQuadClip1D(&quad.x0, &quad.x1, &quad.u0, &quad.u1, left, right,
-                            quad.x1 - quad.x0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED;
+    return ClipQuadX(quad, left, right, quad.x1 - quad.x0 + 1.0f);
 }
 
 bool ClipQuadToScreenHeight(ScreenQuadRecord& quad)
 {
-    return ScreenQuadClip1D(&quad.y0, &quad.y1, &quad.v0, &quad.v1, 0.0f,
-                            (float)((int)g_RenderSurfaceHeight - 1),
-                            quad.y1 - quad.y0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED;
+    return ClipQuadY(quad, 0.0f, (float)((int)g_RenderSurfaceHeight - 1), quad.y1 - quad.y0 + 1.0f);
 }
 
 // The used part of a page of a text whose upper left corner is at x, y. ColorBits is 0.
@@ -381,7 +378,7 @@ void CFontStringChild::Paint(void const* origin, float trimLeft, float trimRight
 
             ScreenQuadRecord text = PageQuad(*col, originX, originY);
             ScreenQuadRecord shadow = PageQuad(*col, originX + scale, originY + scale);
-            if (!ClipQuadX(text, clipLeftF, clipRightF))
+            if (!ClipTextX(text, clipLeftF, clipRightF))
                 continue;
             // All further rows are also below the screen.
             if (!ClipQuadToScreenHeight(text))
@@ -390,7 +387,7 @@ void CFontStringChild::Paint(void const* origin, float trimLeft, float trimRight
             unsigned const tint = FontAtlasDrawColor();
             unsigned char const alpha = (unsigned char)(tint >> 24);
             // The shadow, as transparent as the text.
-            if (m_Shadow && ClipQuadX(shadow, clipLeftF, clipRightF) &&
+            if (m_Shadow && ClipTextX(shadow, clipLeftF, clipRightF) &&
                 ClipQuadToScreenHeight(shadow))
             {
                 shadow.ColorBits = NumberPackColor(alpha, m_Color);
@@ -458,9 +455,9 @@ void FontString::SetScale(float worldSize, float viewDepth)
     }
     int const key = (int)std::floor(
         (cam->XScale / cam->ZNear) * (cam->ZNear / depth) * worldSize + 0.5);
-    if (key != m_ScaleKey)
+    if (key != m_WrapWidth)
     {
-        m_ScaleKey = key;
+        m_WrapWidth = key;
         m_LayoutGen = 0;
     }
 }
@@ -491,7 +488,7 @@ CFontStringElement* FontString::EnsureChild(unsigned index, FontChildKind kind)
 // Returns the number of lines.
 size_t FontString::CreateWrappedChildren()
 {
-    float const wrapWidth = (float)(unsigned)m_ScaleKey;
+    float const wrapWidth = (float)(unsigned)m_WrapWidth;
     std::vector<std::wstring> lines =
         FontStringWordWrap(FontIface, m_Text, wrapWidth, (unsigned)m_MaxLines);
     for (unsigned index = 0; index < lines.size(); ++index)
@@ -541,7 +538,7 @@ void FontString::Rebuild()
     else
     {
         // A text of which at least one character fits stays whole.
-        if (FontIface->ProbeString(m_ScaleKey, m_Text.c_str(), FONT_LENGTH_TO_NUL) > 0)
+        if (FontIface->ProbeString(m_WrapWidth, m_Text.c_str(), FONT_LENGTH_TO_NUL) > 0)
         {
             lineCount = 1;
             EnsureChild(0, FONT_CHILD_TEXT)->SetText(m_Text.c_str());
@@ -614,10 +611,10 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float trimLeft, float 
     float const savedX = x;
     float const savedY = y;
 
-    int const scaleKey = (int)Scale;
-    if (scaleKey != self->m_ScaleKey)
+    int const wrapWidth = (int)Scale;
+    if (wrapWidth != self->m_WrapWidth)
     {
-        self->m_ScaleKey = scaleKey;
+        self->m_WrapWidth = wrapWidth;
         self->m_LayoutGen = 0;
     }
     if (self->m_LayoutGen != g_FontLayoutGeneration)
@@ -992,7 +989,7 @@ void CNumberStringChild::Paint(void const* origin, float, float)
     bounds.u1 = 1.0f;
     bounds.v1 = face->UV[0].v1;
     float const screenRight = (float)((int)g_RenderSurfaceWidth - 1);
-    if (!ClipQuadToScreenHeight(bounds) || !ClipQuadX(bounds, 0.0f, screenRight))
+    if (!ClipQuadToScreenHeight(bounds) || !ClipTextX(bounds, 0.0f, screenRight))
         return;
 
     float penX = x0;
@@ -1025,7 +1022,7 @@ void CNumberStringChild::Paint(void const* origin, float, float)
             shadow.y0 += scale;
             shadow.y1 = bounds.y1;
             shadow.ColorBits = NumberPackColor(alpha, m_Color);
-            if (ClipQuadX(shadow, 0.0f, screenRight))
+            if (ClipTextX(shadow, 0.0f, screenRight))
                 ScreenQuadAppendRecord(shadow);
         }
 

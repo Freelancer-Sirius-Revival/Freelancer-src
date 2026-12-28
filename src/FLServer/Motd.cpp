@@ -16,8 +16,8 @@ std::wstring g_Motd;
 // Retail: 0x0040ac80
 void SaveMotd()
 {
-    FILE* file = fopen(g_Players.GetLocalUserPath("motd.dat").c_str(), "w");
-    if (file == NULL)
+    FILE* file = fopen(g_Players.GetLocalUserPath("motd.dat").c_str(), "wb");
+    if (file == nullptr)
     {
         return;
     }

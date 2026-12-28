@@ -36,7 +36,7 @@ namespace AlchemyImpl
     {
         if (m_Handle != NO_HANDLE && g_DrawState.TextureLibrary != nullptr)
         {
-            TexInfoLibrary()->DecRefByID(m_Handle);
+            TexInfoLibrary()->ReleasePlayback(m_Handle);
             m_Handle = NO_HANDLE;
         }
         m_TexCRC = 0;
@@ -49,7 +49,7 @@ namespace AlchemyImpl
             return;
         if (m_Handle != NO_HANDLE && g_DrawState.TextureLibrary != nullptr)
         {
-            TexInfoLibrary()->DecRefByID(m_Handle);
+            TexInfoLibrary()->ReleasePlayback(m_Handle);
             m_Handle = NO_HANDLE;
         }
         m_TexCRC = key->CRC;
@@ -74,7 +74,7 @@ namespace AlchemyImpl
                     FormatFdumpText(message, TEX_INFO_RESOLVE_FAIL_FMT, TEX_INFO_KEY_NAME));
             return;
         }
-        TexInfoLibrary()->CreatePlaybackGroup(record, &id);
+        TexInfoLibrary()->CreatePlayback(record, &id);
         TexInfoLibrary()->GetFrameCount(record, &m_FrameCount);
         TexInfoLibrary()->ReleaseTextureRecord(record);
         m_Handle = id;

@@ -12,17 +12,17 @@
 #include <string>
 
 // Retail: 0x0627b250
-void SetpointProperties::SetSegment(char const* newSegment)
+void SetpointProperties::SetName(char const* name)
 {
-    size_t length = strlen(newSegment);
+    size_t length = strlen(name);
     if (length >= sizeof(NameBuffer))
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: setpoint name %s is longer than %u characters and is cut\n",
-              __FILE__, __LINE__, newSegment, (unsigned)(sizeof(NameBuffer) - 1));
+              __FILE__, __LINE__, name, (unsigned)(sizeof(NameBuffer) - 1));
         length = sizeof(NameBuffer) - 1;
     }
-    memcpy(NameBuffer, newSegment, length);
+    memcpy(NameBuffer, name, length);
     NameBuffer[length] = '\0';
     for (size_t index = 0; index < length; ++index)
         NameBuffer[index] = (char)toupper((unsigned char)NameBuffer[index]);
@@ -90,7 +90,7 @@ void SetpointProperties::ExtractFromName(char const* fullName)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: setpoint zone number %s (of %s) is not a number\n",
               __FILE__, __LINE__, zoneToken, fullName);
 
-    SetSegment(nameToken);
+    SetName(nameToken);
 
     if (strcmp(postureToken, "stand") == 0)
         Posture = SETPOINT_POSTURE_STAND;

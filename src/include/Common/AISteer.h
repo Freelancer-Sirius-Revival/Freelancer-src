@@ -47,14 +47,13 @@ struct ObstacleAvoidance
     Slot Slots[SLOT_COUNT];
 
     int CursorIndex;                         // the next slot to replace
-    unsigned char Active;                     // while the ship avoids a contact
+    bool Active;                     // while the ship avoids a contact
 
     Vector ContactPoint;
     WorldObjectID ContactObjectID;
     Vector AvoidDirection;
     Vector AvoidPoint;
-    unsigned char ContactFound;
-    float ContactTimer;
+    bool ContactFound;
     float ContactTimeEstimate;  // seconds until the contact, 0 at a speed of up to 1
 
     // Casts a ray ahead of the ship. After a hit that is close enough, three random rays look for
@@ -79,7 +78,6 @@ private:
     int CastSpiralProbe(ProbeFrame const& frame, float spiralAngle, PhySys::RayHit* hits) const;
     ProbeResult ScanProbeHits(ProbeFrame const& frame, PhySys::RayHit const* hits, int hitCount,
                               unsigned ownType, Vector const& target, bool haveTarget);
-    void SteerTowardTarget(ProbeFrame const& frame, Vector const& target, bool haveTarget);
     Slot* ChooseSlot();
     void CastConeRays(ProbeFrame const& frame);
     // The mean direction away from all slots in use. False if there are none.

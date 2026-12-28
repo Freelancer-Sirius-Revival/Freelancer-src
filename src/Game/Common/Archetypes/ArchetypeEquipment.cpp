@@ -590,13 +590,8 @@ namespace Archetype
 
         if (reader.IsValue("hp_type"))
         {
-            unsigned value = 0;
-            if (!TryLookupHPType(reader.GetValueString(0), &value))
-            {
-                HPType = HP_TYPE_ELITE_SHIELD_GENERATOR;
-                return true;
-            }
-            HPType = value;
+            HPType = HP_TYPE_ELITE_SHIELD_GENERATOR;
+            ReadHPType(reader, 0, Nickname, "it is hp_elite_shield_generator", &HPType);
             return true;
         }
 
@@ -645,14 +640,7 @@ namespace Archetype
         if (!reader.IsValue("hp_shield_type"))
             return false;
 
-        unsigned index = 0;
-        while (!reader.IsValueEmpty(index))
-        {
-            unsigned value = 0;
-            if (TryLookupHPType(reader.GetValueString(index), &value))
-                HPShieldTypes.push_back(value);
-            index += 1;
-        }
+        ReadHPTypes(reader, Nickname, HPShieldTypes);
         return true;
     }
 

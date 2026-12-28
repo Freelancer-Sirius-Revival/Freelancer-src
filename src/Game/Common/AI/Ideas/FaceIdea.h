@@ -27,7 +27,7 @@ public:
 
     // IDEA_RESULT_DONE when the ship points at the target, IDEA_RESULT_FAILED when the object is
     // gone.
-    int Update(float deltaTime) override;
+    IdeaResult Update(float deltaTime) override;
 
     void Commit() override;
 
@@ -43,11 +43,11 @@ public:
 
     void SetAxis(Vector const& axis);
 
-    // value is an angular speed.
-    void SetThrottleScale(float value);
+    // Sets the turn throttle that gives this angular speed.
+    void SetTurnThrottleForSpeed(float angularSpeed);
 
-    // Added once to the input around the axes of the ship. Zero takes it back.
-    void SetUpVector(Vector const& up);
+    // The next Update adds this to the input around the axes of the ship. Zero takes it back.
+    void AddTurnInput(Vector const& turn);
 
     void SetFacingTolerance(float value);
 
@@ -75,7 +75,6 @@ private:
     FaceTargetKind m_TargetKind;
     // In radians.
     float m_RemainingAngle;
-    // m_UpVector is not used yet.
-    unsigned char m_UpValid;
-    Vector m_UpVector;
+    bool m_HasExtraTurn;
+    Vector m_ExtraTurn;                // for the next Update
 };

@@ -1,8 +1,7 @@
 // The typed animation channels: scalar, vector, quaternion and position+quaternion channels with
 // their play-header binding, interpolation, ticking, sampling and overlay handling.
 //
-// The mixer and the engine create channels through NewTypedChannelWithOwner and
-// NewTypedChannelWithArchetype.
+// CAnimationObject and the playbacks create channels through NewTypedChannel.
 //
 // Retail: EngBase.dll, the typed channel classes.
 
@@ -100,18 +99,8 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
     else
     {
         Matrix const quatMatrix = QuaternionToMatrix(sample.Quat);
-        Matrix transposed;
-        transposed.e[0][0] = quatMatrix.e[0][0];
-        transposed.e[0][1] = quatMatrix.e[1][0];
-        transposed.e[0][2] = quatMatrix.e[2][0];
-        transposed.e[1][0] = quatMatrix.e[0][1];
-        transposed.e[1][1] = quatMatrix.e[1][1];
-        transposed.e[1][2] = quatMatrix.e[2][1];
-        transposed.e[2][0] = quatMatrix.e[0][2];
-        transposed.e[2][1] = quatMatrix.e[1][2];
-        transposed.e[2][2] = quatMatrix.e[2][2];
         const Matrix* orient = g_AnimEngine->GetInstanceOrientation(instance);
-        m_Orientation = MultiplyMatrices(*orient, transposed);
+        m_Orientation = MultiplyMatrices(*orient, Transpose(quatMatrix));
         xformed = RotateVector(m_Orientation, pos);
         const Vector* position = g_AnimEngine->GetInstancePosition(instance);
         m_Delta = *position - xformed;
@@ -283,7 +272,7 @@ void CTypedChannel::CopySampled(float* out)
     (void)out;
 }
 
-void CTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
+void CTypedChannel::GetSampledPosition(Vector* outPos, Vector* outSampledPos)
 {
     (void)outPos;
     (void)outSampledPos;
@@ -395,11 +384,11 @@ unsigned long CTypedChannel::Collect(float t0, float t1, ChannelKeyBatch& batch)
         const float span = forward ? (float)((double)duration - t0) : -t0;
         const float end = wrap ? (float)((double)span + t0) : t1;
         if (includeStart)
-            AppendEventKeys(Archetype, batch, t0, t0);
+            AppendEventKeys(Archetype.Get(), batch, t0, t0);
         if (t0 != end)
         {
-            AppendEventKeys(Archetype, batch, t0, end);
-            AppendEventKeys(Archetype, batch, end, end);
+            AppendEventKeys(Archetype.Get(), batch, t0, end);
+            AppendEventKeys(Archetype.Get(), batch, end, end);
         }
         if (!wrap)
         {
@@ -577,8 +566,8 @@ unsigned long CTypedChannel::Tick(float dt)
         unsigned long wraps = 0;
         if (duration != 0.0f)
         {
-            const long low = (long)((long long)(remaining / duration));
-            wraps = (unsigned long)((low ^ (low >> 31)) - (low >> 31));
+            const long passes = (long)((long long)(remaining / duration));
+            wraps = (unsigned long)std::labs(passes);
         }
         const float frac = (float)(std::fabs(remaining) -
                                               (double)wraps * duration);
@@ -605,7 +594,7 @@ unsigned long CTypedChannel::Tick(float dt)
 
 // Moves the reference frame so that the current sample is at the requested position.
 // Retail: 0x0661caf0
-void CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
+void CPosQuatTypedChannel::SetPosition(const Vector* target)
 {
     if (BindOut.Kind != BIND_KIND_OBJECT)
         return;
@@ -754,7 +743,7 @@ void CPosQuatTypedChannel::CopySampled(float* out)
 }
 
 // Retail: 0x0661c6d0
-void CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
+void CPosQuatTypedChannel::AddPosition(const Vector* add)
 {
     m_Delta += *add;
     if ((PlayFlags & CHANNEL_STATE_POSE_APPLIED) != 0)
@@ -769,7 +758,7 @@ float* CPosQuatTypedChannel::GetSampled()
 
 // Returns the unscaled local position and the same point in the object's reference frame.
 // Retail: 0x0661c5c0
-void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
+void CPosQuatTypedChannel::GetSampledPosition(Vector* outPos, Vector* outSampledPos)
 {
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
@@ -876,7 +865,7 @@ void CPosQuatTypedChannel::Step(Vector* out, float dt)
 
 // Turns the reference frame around the current position.
 // Retail: 0x0661cc40
-void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
+void CPosQuatTypedChannel::SetOrientation(const Matrix* orient)
 {
     if (BindOut.Kind != BIND_KIND_OBJECT)
         return;
@@ -890,17 +879,7 @@ void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     const Vector& pos = sample.Pos;
     const InstanceIndex instance = BindOut.Instance;
     const Matrix* instanceOrient = g_AnimEngine->GetInstanceOrientation(instance);
-    Matrix transposed;
-    transposed.e[0][0] = instanceOrient->e[0][0];
-    transposed.e[0][1] = instanceOrient->e[1][0];
-    transposed.e[0][2] = instanceOrient->e[2][0];
-    transposed.e[1][0] = instanceOrient->e[0][1];
-    transposed.e[1][1] = instanceOrient->e[1][1];
-    transposed.e[1][2] = instanceOrient->e[2][1];
-    transposed.e[2][0] = instanceOrient->e[0][2];
-    transposed.e[2][1] = instanceOrient->e[1][2];
-    transposed.e[2][2] = instanceOrient->e[2][2];
-    Matrix const r1 = MultiplyMatrices(*orient, transposed);
+    Matrix const r1 = MultiplyMatrices(*orient, Transpose(*instanceOrient));
     Matrix const r2 = MultiplyMatrices(r1, m_Orientation);
     Vector xformed = RotateVector(m_Orientation, pos);
     Vector world = xformed + m_Delta;
@@ -914,9 +893,9 @@ void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     m_AppliedQuat = MatrixToQuaternion(r3);
 }
 
-void CTypedChannel::SetOverlayPos(const Vector* pos) { (void)pos; }
-void CTypedChannel::SetOverlayExtra(const Matrix* extra) { (void)extra; }
-void CTypedChannel::AddOverlayPos(const Vector* delta) { (void)delta; }
+void CTypedChannel::SetPosition(const Vector* pos) { (void)pos; }
+void CTypedChannel::SetOrientation(const Matrix* extra) { (void)extra; }
+void CTypedChannel::AddPosition(const Vector* delta) { (void)delta; }
 float* CTypedChannel::GetSampled() { return nullptr; }
 
 // Retail: 0x0661b880
@@ -955,75 +934,31 @@ void CTypedChannel::ResetPlayState()
     TranslationScale = 1.0f;
 }
 
-// Unbound. Members of the derived class stay unset.
-// Retail: 0x0661ad50
-CTypedChannel::CTypedChannel(IChannelOwner* newOwner)
+// Not bound to anything.
+// Retail: 0x0661ad50 (owner), 0x0661acf0 (archetype)
+CTypedChannel::CTypedChannel(IChannelOwner* owner, CChannelArchetypeObject* archetype)
+    : Owner(owner)
+    , BindOut{BIND_KIND_ROOT, nullptr, nullptr, INVALID_INSTANCE_INDEX}
+    , Archetype(archetype)
 {
-    Owner = newOwner;
-    BindOut.Kind = BIND_KIND_ROOT;
-    BindOut.Instance = INVALID_INSTANCE_INDEX;
-    BindOut.Sink = nullptr;
-    BindOut.SinkContext = nullptr;
-    Archetype = nullptr;
     ResetPlayState();
 }
 
-// Holds a reference to the archetype.
-// Retail: 0x0661acf0
-CTypedChannel::CTypedChannel(CChannelArchetypeObject* newArchetype)
+CTypedChannel* NewTypedChannel(unsigned long type, IChannelOwner* owner, CChannelArchetypeObject* archetype)
 {
-    Owner = nullptr;
-    BindOut.Kind = BIND_KIND_ROOT;
-    BindOut.Instance = INVALID_INSTANCE_INDEX;
-    BindOut.Sink = nullptr;
-    BindOut.SinkContext = nullptr;
-    Archetype = newArchetype;
-    if (newArchetype != nullptr)
-        newArchetype->AddRef();
-    ResetPlayState();
-}
-
-CTypedChannel::~CTypedChannel()
-{
-    if (Archetype != nullptr)
-        Archetype->Release();
-}
-
-CScalarTypedChannel::CScalarTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
-CScalarTypedChannel::CScalarTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
-CVectorTypedChannel::CVectorTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
-CVectorTypedChannel::CVectorTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
-CQuatTypedChannel::CQuatTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
-CQuatTypedChannel::CQuatTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
-CPosQuatTypedChannel::CPosQuatTypedChannel(IChannelOwner* newOwner) : CTypedChannel(newOwner) {}
-CPosQuatTypedChannel::CPosQuatTypedChannel(CChannelArchetypeObject* newArchetype) : CTypedChannel(newArchetype) {}
-
-CTypedChannel* NewTypedChannelWithOwner(unsigned long type, IChannelOwner* owner)
-{
-    if (type == TYPED_TYPE_SCALAR)
-        return new CScalarTypedChannel(owner);
-    if (type == TYPED_TYPE_VECTOR)
-        return new CVectorTypedChannel(owner);
-    if (type == TYPED_TYPE_QUAT)
-        return new CQuatTypedChannel(owner);
-    if (type == TYPED_TYPE_POS_QUAT)
-        return new CPosQuatTypedChannel(owner);
-    if (type == TYPED_TYPE_BASE)
-        return new CTypedChannel(owner);
-    return nullptr;
-}
-
-CTypedChannel* NewTypedChannelWithArchetype(unsigned long type, CChannelArchetypeObject* archetype)
-{
-    if (type == TYPED_TYPE_SCALAR)
-        return new CScalarTypedChannel(archetype);
-    if (type == TYPED_TYPE_VECTOR)
-        return new CVectorTypedChannel(archetype);
-    if (type == TYPED_TYPE_QUAT)
-        return new CQuatTypedChannel(archetype);
-    if (type == TYPED_TYPE_POS_QUAT)
-        return new CPosQuatTypedChannel(archetype);
-    if (type == TYPED_TYPE_BASE)
-        return new CTypedChannel(archetype);
-    return nullptr;
+    switch (type)
+    {
+    case TYPED_TYPE_SCALAR:
+        return new CScalarTypedChannel(owner, archetype);
+    case TYPED_TYPE_VECTOR:
+        return new CVectorTypedChannel(owner, archetype);
+    case TYPED_TYPE_QUAT:
+        return new CQuatTypedChannel(owner, archetype);
+    case TYPED_TYPE_POS_QUAT:
+        return new CPosQuatTypedChannel(owner, archetype);
+    case TYPED_TYPE_BASE:
+        return new CTypedChannel(owner, archetype);
+    default:
+        return nullptr;
+    }
 }

@@ -25,9 +25,9 @@ public:
     void Update(float dt) override;
     float GetPhysicalRadiusAndCenter(Vector& center) override;
     LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj const* other, void const* otherSubObjID) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
+                               CClientGameobj const* other, unsigned short otherSubObjID) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                        CClientGameobj const* munition) override;
     void Explode(Vector const* pos) override;
 

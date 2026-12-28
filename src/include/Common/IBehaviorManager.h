@@ -15,20 +15,11 @@
 class SystemManager;
 class PathfindManager;
 class CBehavior;
+class IBehaviorManager;
+
 COMMON_API CBehavior* __cdecl CreateBehavior(int typeID);  // retail: CREATE_BEHAVIOR
 
-class IBehaviorManager;
-class CBehavior;
-
 COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj);
-
-// An action that waits for its timer. An action without a delay runs at once and is not queued.
-
-enum NotificationMode : unsigned
-{
-    NOTIFICATION_MODE_QUEUE = 0,   // send to the followers of the target
-    NOTIFICATION_MODE_INSERT = 1,  // only for the target
-};
 
 // What a leader tells its followers.
 enum FormationNotification : unsigned
@@ -39,11 +30,10 @@ enum FormationNotification : unsigned
     FORMATION_NOTIFY_RELAY_CLEAR = 3,       // CLEAR_ATTACK for the receiver's own followers
 };
 
+// A notification that waits for its timer. One without a delay is sent at once and is not queued.
 struct QueuedNotification
 {
-    NotificationMode Mode = NOTIFICATION_MODE_QUEUE;
-    BaseWatcher QueueTarget;
-    BaseWatcher InsertTarget;
+    BaseWatcher Leader;  // its followers get the notification
     FormationNotification Notification = FORMATION_NOTIFY_UPDATE_FORMATION;
     float Timer = 0.0f;  // in seconds
 };
@@ -64,7 +54,7 @@ struct BehaviorManagerEvent
     {
         EVENT_DAMAGE_TAKEN = 0,       // BehaviorDamageEvent
         EVENT_MUNITION_HIT = 1,       // MunitionImpact, ignored
-        EVENT_SET_MANEUVER = 2,       // XSetManeuver
+        EVENT_SET_MANEUVER = 2,       // SetManeuverInfo
         EVENT_OBJECT_LEFT_SYSTEM = 3,  // BehaviorLeftSystemEvent
         EVENT_TRADELANE = 4,         // BehaviorTradelaneEvent
         EVENT_DOCK_REQUEST = 5,       // BehaviorDockRequestEvent
@@ -216,10 +206,10 @@ public:
     COMMON_API void UpdateCurrentBehaviorThrottle(float throttle);
     COMMON_API void UpdateLevelCamera(bool enable);  // retail: update_level_camera
 
-    // duration is the delay in seconds.
     void UpdateNotificationQueue(float dt);
-    void QueueNotification(IObjRW const* target, FormationNotification notification, float duration);
-    void InsertNotification(IObjRW const* target, FormationNotification notification, float duration);
+    // To all followers of leader. delay is in seconds.
+    void NotifyFollowers(IObjRW const* leader, FormationNotification notification, float delay);
+    void NotifyShip(IObjRW const* ship, FormationNotification notification);
 
     void UpdateBehaviorTick(float dt);
 
@@ -249,8 +239,9 @@ public:
                            pub::AI::CContentCallback::TetherStatusType status, Vector const& position);
 
     // The same for Guide.
-    bool NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watchedID, int eventCode, float clearance,
-                          Vector const* point);
+    bool NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watchedID,
+                          pub::AI::CContentCallback::LeadProgressType progress, float clearance,
+                          Vector const& point);
 
     // Null disconnects.
     void ConnectObjectDB(IObjDB* objectDB);
@@ -301,25 +292,24 @@ private:
     PathfindManager* m_Pathfind;
     BehaviorScore m_BehaviorScores[BEHAVIOR_REGISTRY_SIZE];
     unsigned m_ManeuverMask;
-    unsigned char m_LockManeuversByte;
+    bool m_ManeuversLocked;
     int m_CurrentBehaviorIndex;
     IDirectiveInfo m_DirectiveStorage;
     // In seconds. Every 3 seconds the behavior is chosen again.
     float m_ReevaluateTimer;
     float m_BehaviorDeltaTime;
-    unsigned char m_BehaviorDirty;
+    bool m_BehaviorDirty;
     float m_ElapsedTime;
     // In seconds.
     float m_AttackOverrideTimer;
-    float m_AttackOverridePeriod;
     // 0 for none.
     WorldObjectID m_InSightsTargetID;
     IObjDB* m_ObjectDB;
     BaseWatcher m_OwnerWatcher;
     // Whether the ship can scan others: it flies somewhere, is out of combat and has no important
     // directive.
-    unsigned char m_ScanState;
-    unsigned char m_LevelCameraFlag;
+    bool m_ScanState;
+    bool m_LevelCamera;
     static int const DIRECTIVE_CALLBACK_CAPACITY = 5;
     pub::AI::CDirectiveCallback* m_DirectiveCallbacks[DIRECTIVE_CALLBACK_CAPACITY];
     pub::AI::CContentCallback* m_ContentCbPtr;
@@ -331,16 +321,16 @@ private:
     Vector m_LastCommandedDirection;
     Vector m_ShipUpDirection;
     Vector m_CameraUp;
-    unsigned char m_UserTurningInputState;
+    bool m_UserIsTurning;
     IBehaviorCameraMode m_CameraLevelStatus;
     // A list, because an action can add or remove others while it runs.
     std::list<QueuedNotification> m_NotificationQueue;
     float m_TurnSensitivity;
     bool m_AllowUserSteering;
-    unsigned char m_DockingPortFlag;
+    bool m_BehaviorBusy;
     DockingPortStatus m_DockingPortStatus;
     // The ship is dying, so its AI is off.
-    unsigned char m_TickSuppressedFlag;
+    bool m_TickSuppressed;
     // One for each BehaviorTypeID, owned.
     CBehavior* m_BehaviorDispatchTable[BEHAVIOR_REGISTRY_SIZE];
     unsigned char m_CombatAIFlags;

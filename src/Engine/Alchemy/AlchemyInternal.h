@@ -131,11 +131,15 @@ namespace AlchemyImpl
         unsigned long BlendInfo[2];
         INestedSingleRamp* AlphaRamp;
         IRampColorRamp* ColorRamp;
-        INestedSingleRamp* PrimarySizeRamp;
-        INestedSingleRamp* TexFrameRamp;
-        INestedSingleRamp* AxisOverrideRamp;
-        INestedSingleRamp* FrameRamp;
-        INestedSingleRamp* CommonTexFrameRamp;
+        INestedSingleRamp* SizeRamp;           // size or scale
+        INestedSingleRamp* TexFrameRamp;       // the texture frame of one particle
+        INestedSingleRamp* CommonTexFrameRamp; // the texture frame that all particles share
+        // Null in a class that does not use them.
+        INestedSingleRamp* RotationRamp;
+        INestedSingleRamp* AspectRamp;
+        INestedSingleRamp* LengthRamp;
+        INestedSingleRamp* WidthRamp;
+        INestedSingleRamp* HeightRamp;
         IAnimatedTransform* LocalTransform;
     };
 
@@ -247,8 +251,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API ComposeNodeTransform(float dt, const Transform* parent) = 0;
         virtual Genresult DACOM_API UpdateNode(float dt) = 0;
         virtual Genresult DACOM_API DrawOrEnqueue() = 0;
-        // Only the low byte of the result counts.
-        virtual Genresult DACOM_API IsNodeDead() const = 0;
+        virtual bool DACOM_API IsNodeDead() const = 0;
         virtual Genresult DACOM_API GetNodeFlags(unsigned long* out) = 0;
         // An emitter that dies also releases its hold on its appearance (ReleaseEmitterRef).
         virtual Genresult DACOM_API SetNodeFlags(unsigned long flags) = 0;
@@ -329,8 +332,6 @@ namespace AlchemyImpl
         virtual void DACOM_API BeginField(IDAComponent* appearance) = 0;
         virtual void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) = 0;
         virtual IDAComponent* DACOM_API GetAssociatedField() const = 0;
-        // Null for a node that is no billboard appearance. Adds no reference.
-        virtual const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() const = 0;
 
         // The same value as the outer time of the node.
         virtual float DACOM_API GetAppearanceOuterTime() const = 0;

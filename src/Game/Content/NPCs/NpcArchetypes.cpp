@@ -60,7 +60,7 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
         {
             if (reader->IsValue("nickname"))
             {
-                key.ID = CreateID(reader->GetValueString(0));
+                key.ID = CreateNicknameID(reader->GetValueString(0));
                 arch.Nickname.ID = key.ID;
             }
             else if (reader->IsValue("ship_archetype"))
@@ -69,7 +69,7 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
             }
             else if (reader->IsValue("pilot"))
             {
-                arch.Pilot.ID = CreateID(reader->GetValueString(0));
+                arch.Pilot.ID = CreateNicknameID(reader->GetValueString(0));
             }
             else if (reader->IsValue("loadout"))
             {
@@ -181,9 +181,7 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
          !reader->IsValueEmpty(index) && outCostume->AccessoryCount < COSTUME_ACCESSORY_CAPACITY;
          ++index)
     {
-        outCostume->AccessoryIDs[outCostume->AccessoryCount] =
-            pub::GF::GetAccessory(reader->GetValueString(index));
-        ++outCostume->AccessoryCount;
+        outCostume->AddAccessory(pub::GF::GetAccessory(reader->GetValueString(index)));
     }
     return outCostume->PartIDs[COSTUME_HEAD] != 0 && outCostume->PartIDs[COSTUME_BODY] != 0;
 }
@@ -191,11 +189,7 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
 // Retail: 0x06f32920
 NpcCharacterDesc::NpcCharacterDesc()
 {
-    Appearance.PartIDs[COSTUME_HEAD] = 0;
-    Appearance.PartIDs[COSTUME_BODY] = 0;
-    Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
-    Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    Appearance.AccessoryCount = 0;
+    Appearance.Clear();
     Voice = NO_VOICE_ID;
     IndividualName = 0;
     Affiliation = NO_AFFILIATION;
@@ -238,11 +232,7 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
     }
     if (reader->IsValue("accessory"))
     {
-        // More accessories than a costume can have are skipped.
-        if (Appearance.AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
-            return true;
-        Appearance.AccessoryIDs[Appearance.AccessoryCount] = pub::GF::GetAccessory(reader->GetValueString());
-        ++Appearance.AccessoryCount;
+        Appearance.AddAccessory(pub::GF::GetAccessory(reader->GetValueString()));
         return true;
     }
     if (reader->IsValue("nickname"))
@@ -285,123 +275,13 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
     return !outNickname->IsEmpty() && desc->IsComplete();
 }
 
-// Helpers local to this file.
-namespace
-{
-    int NameValue(FmtStr::Val const* node)
-    {
-        return (int)node->Value;
-    }
-} // namespace
-
-// The ids that BuildNpcName has reserved. An escort has only a last name, 1 stands for the first
-// one.
-// Retail: 0x06f322a0
-bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second,
-                                 int* outFirst, int* outLast)
-{
-    *outLast = 1;
-    *outFirst = 1;
-    switch (second->GetMadLibID())
-    {
-    case NPC_NAME_LONE_FIGHTER:
-    case NPC_NAME_LEADER:
-    case NPC_NAME_RANKED_PILOT:
-    {
-        FmtStr::Val const* node = second->GetHead()->Next;
-        *outFirst = NameValue(node);
-        *outLast = NameValue(node->Next);
-        return true;
-    }
-    case NPC_NAME_PILOT:
-    {
-        FmtStr::Val const* node = second->GetHead();
-        *outFirst = NameValue(node);
-        *outLast = NameValue(node->Next);
-        return true;
-    }
-    case NPC_NAME_ESCORT:
-        *outLast = NameValue(second->GetHead()->Next->Next->Next);
-        return true;
-    default:
-        return false;
-    }
-}
-
-// The name of a large ship.
-// Retail: 0x06f32320
-bool __cdecl GetSecondNameThirdValue(FmtStr const* /*first*/, FmtStr const* second, int* out)
-{
-    *out = 1;
-    if (second->GetMadLibID() != NPC_NAME_LONE_LARGE_SHIP && second->GetMadLibID() != NPC_NAME_LARGE_SHIP)
-        return false;
-    *out = NameValue(second->GetHead()->Next->Next);
-    return true;
-}
-
-// The formation designation. A named leader has no name word before it.
-// Retail: 0x06f32350
-bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
-{
-    *out = 1;
-    switch (first->GetMadLibID())
-    {
-    case NPC_NAME_LONE_FIGHTER_FIRST:
-    case NPC_NAME_LONE_LARGE_SHIP_FIRST:
-    case NPC_NAME_LARGE_SHIP_FIRST:
-    case NPC_NAME_ESCORT_FIRST:
-    case NPC_NAME_LEADER_FIRST:
-        *out = NameValue(first->GetHead()->Next->Next);
-        return true;
-    case NPC_NAME_NAMED_LEADER_FIRST:
-        *out = NameValue(first->GetHead()->Next);
-        return true;
-    default:
-        return false;
-    }
-}
-
-// The number after the formation designation.
-// Retail: 0x06f323c0
-bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
-{
-    *out = -1;
-    switch (first->GetMadLibID())
-    {
-    case NPC_NAME_LONE_FIGHTER_FIRST:
-    case NPC_NAME_LONE_LARGE_SHIP_FIRST:
-    case NPC_NAME_LARGE_SHIP_FIRST:
-    case NPC_NAME_ESCORT_FIRST:
-    case NPC_NAME_LEADER_FIRST:
-        *out = NameValue(first->GetHead()->Next->Next->Next);
-        return true;
-    case NPC_NAME_NAMED_LEADER_FIRST:
-        *out = NameValue(first->GetHead()->Next->Next);
-        return true;
-    default:
-        return false;
-    }
-}
-
-// Always returns false, but calls rand.
-// Retail: 0x06f32420
-bool __cdecl RollNpcNameValue(FmtStr const* /*first*/, FmtStr const* /*second*/, int* out)
-{
-    *out = RandomIndex(5) + 1;
-    return false;
-}
-
 // Retail: 0x06f31430
 MsnNpc::MsnNpc()
 {
     Affiliation = NO_AFFILIATION;
     IndividualName = 0;
     NpcShipArch.Clear();
-    Appearance.PartIDs[COSTUME_HEAD] = 0;
-    Appearance.PartIDs[COSTUME_BODY] = 0;
-    Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
-    Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    Appearance.AccessoryCount = 0;
+    Appearance.Clear();
     Voice = NO_VOICE_ID;
     Nickname.Clear();
 }
@@ -422,17 +302,7 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
         }
         else if (reader->IsValue("space_costume"))
         {
-            npc->Appearance.PartIDs[COSTUME_HEAD] =
-                pub::GF::GetBodyPart(reader->GetValueString(0), BODYPART_HEAD);
-            npc->Appearance.PartIDs[COSTUME_BODY] =
-                pub::GF::GetBodyPart(reader->GetValueString(1), BODYPART_BODY);
-            for (unsigned int index = 2; !reader->IsValueEmpty(index) &&
-                 npc->Appearance.AccessoryCount < COSTUME_ACCESSORY_CAPACITY; ++index)
-            {
-                npc->Appearance.AccessoryIDs[npc->Appearance.AccessoryCount] =
-                    pub::GF::GetAccessory(reader->GetValueString(index));
-                ++npc->Appearance.AccessoryCount;
-            }
+            ParseSpaceCostume(&npc->Appearance, reader);
         }
         else if (reader->IsValue("voice"))
         {

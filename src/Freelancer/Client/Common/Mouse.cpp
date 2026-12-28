@@ -374,7 +374,7 @@ namespace
         if (GetCursorPos(&point) == 0 || ScreenToClient(g_ClientGlobals.Window, &point) == 0)
             return;
         if (point.x < 0 || point.y < 0 || point.x >= (int)g_Display.Width ||
-            point.y > (int)g_Display.Height)
+            point.y >= (int)g_Display.Height)
         {
             while (ShowCursor(TRUE) <= 0)
             {
@@ -1037,7 +1037,7 @@ void MouseDispatchEvents()
         if (!KeyMapRouteMouseEvent(&event.Record) && event.ButtonIndex == 0 &&
             event.Record.KeyDown)
         {
-            NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN, 0, 0);
+            NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN);
         }
     }
 }

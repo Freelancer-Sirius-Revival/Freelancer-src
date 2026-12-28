@@ -289,11 +289,6 @@ namespace
         RenderMgrCreateBuffers(s_RenderMgrWindow, &g_Display, &g_Display);
     }
 
-    IRenderPipeline* FramePipeline()
-    {
-        return DALib::g_Pipeline;
-    }
-
     // 24 or 53 bits; any other value changes nothing.
     void SetFpuPrecision(int bits)
     {
@@ -301,79 +296,6 @@ namespace
             _control87(_PC_24, _MCW_PC);
         else if (bits == 53)
             _control87(_PC_53, _MCW_PC);
-    }
-
-    // Retail: 0x00424f30
-    bool TryBeginFrame()
-    {
-        s_FrameBegun = false;
-        if (!ClientAppDrawsFrames())
-            return false;
-
-        RefreshBorderlessLayout();
-        RenderMgrUpdateCursorClip();
-
-        if (g_FpExceptionTrap)
-            SetFpuExceptionTrap(false);
-
-        // Draw with the precision that Direct3D uses.
-        if (s_FpuPrecisionFound != FPU_PRECISION_WANTED)
-            SetFpuPrecision(s_FpuPrecisionFound);
-
-        if (s_BuffersReady)
-            s_FrameBegun = FramePipeline()->BeginScene() >= 0;
-
-        if (!s_FrameBegun)
-        {
-            // The device was lost or the last frame failed: create the buffers again.
-            Sleep(DEVICE_RECOVERY_WAIT_MILLISECONDS);
-            if (RenderMgrCreateBuffers(s_RenderMgrWindow, &g_Display, &g_Display))
-            {
-                FramePipeline()->ClearBuffers(D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, nullptr);
-                if (FramePipeline()->SwapBuffers() >= 0)
-                    s_FrameBegun = FramePipeline()->BeginScene() >= 0;
-            }
-            if (!s_FrameBegun)
-                return false;
-        }
-
-        const int ditherEnable = (g_Display.ColorBpp == 16 && s_RenderDither) ? 1 : 0;
-        FramePipeline()->SetRenderState(D3DRS_DITHERENABLE, ditherEnable);
-        FramePipeline()->SetTextureStageState(0, D3DTSS_MIPFILTER, g_RenderMipFilter);
-
-        return s_FrameBegun;
-    }
-
-    // Only after TryBeginFrame returned true.
-    // Retail: 0x00425080
-    void EndSceneHalf()
-    {
-        DALib::g_MaterialBatcher->FlushAll(true);
-
-        FramePipeline()->EndScene();
-
-        // The state that the next frame starts with.
-        Win3DDisable(WIN3D_FOG);
-        Win3DSetDepthWrite(true);
-        Win3DDisable(WIN3D_BLEND);
-        Win3DEnable(WIN3D_DEPTH_TEST);
-        Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
-        Win3DEnable(WIN3D_CULL_FACE);
-
-        if (g_FpExceptionTrap)
-            SetFpuExceptionTrap(true);
-
-        // Back to the precision of the rest of the game.
-        if (s_FpuPrecisionFound != FPU_PRECISION_WANTED)
-            SetFpuPrecision(FPU_PRECISION_WANTED);
-    }
-
-    // Retail: 0x00425140
-    void PresentHalf()
-    {
-        Win3DOnPresentFrame();
-        // Even a success code other than 0 makes the next frame create the buffers again.
-        s_BuffersReady = FramePipeline()->SwapBuffers() == 0;
     }
 
     void ShrinkToDesktop(RenderMode& mode)
@@ -806,8 +728,7 @@ bool ToggleRenderFullscreen()
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 {
     RenderMode local = *mode;
-    bool ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
-    if (ok)
+    if (RenderMgrCreateBuffers(hwnd, &local, &g_Display))
         return true;
 
     if (local.Fullscreen == 0)
@@ -815,17 +736,16 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
         if (g_Display.Width == 0)
         {
             ApplyGameWindowLayout(hwnd, false, FALLBACK_SURFACE_WIDTH, FALLBACK_SURFACE_HEIGHT);
-            return ok;
+            return false;
         }
         if (g_Display.Height != 0)
         {
             const int COLOR_BITS[] = {32, 24, 16};
-            for (unsigned index = 0; index < _countof(COLOR_BITS); ++index)
+            for (int const colorBits : COLOR_BITS)
             {
-                local.ColorBpp = COLOR_BITS[index];
+                local.ColorBpp = colorBits;
                 local.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
-                ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
-                if (ok)
+                if (RenderMgrCreateBuffers(hwnd, &local, &g_Display))
                     return true;
             }
         }
@@ -834,11 +754,11 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
     if (g_Display.Width != 0 && g_Display.Height != 0)
         return RenderMgrCreateBuffers(hwnd, &g_Display, &g_Display);
     ApplyGameWindowLayout(hwnd, false, FALLBACK_SURFACE_WIDTH, FALLBACK_SURFACE_HEIGHT);
-    return ok;
+    return false;
 }
 
 // Retail: 0x00424dd0
-bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
+bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, bool fullscreen)
 {
     RenderMode local;
     local.ModeIndex = RENDER_MODE_SELECT_INDEX;
@@ -882,7 +802,7 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
         // one.
         int desktopWidth = 0;
         int desktopHeight = 0;
-        if (fullscreen != 0 && format == 32 && WidescreenGetDesktopSize(&desktopWidth, &desktopHeight) &&
+        if (fullscreen && format == 32 && WidescreenGetDesktopSize(&desktopWidth, &desktopHeight) &&
             desktopWidth >= (int)START_MODE_WIDTH && desktopHeight >= (int)START_MODE_HEIGHT &&
             desktopWidth * 3 >= desktopHeight * 4)
         {
@@ -897,38 +817,94 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
         {START_MODE_WIDTH, START_MODE_HEIGHT, 16},
     };
     local.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
-    bool ok = false;
-    for (unsigned index = 0; index < _countof(modes); ++index)
+    for (unsigned const (&candidate)[3] : modes)
     {
-        local.Width = (int)modes[index][0];
-        local.Height = (int)modes[index][1];
-        local.ColorBpp = (int)modes[index][2];
-        ok = RenderMgrCreateBuffers(hwnd, &local, &g_Display);
-        if (ok)
-            break;
+        local.Width = (int)candidate[0];
+        local.Height = (int)candidate[1];
+        local.ColorBpp = (int)candidate[2];
+        if (RenderMgrCreateBuffers(hwnd, &local, &g_Display))
+            return true;
     }
-    return ok;
+    return false;
 }
 
-void EndClientRenderScene()
-{
-    EndSceneHalf();
-}
-
-void PresentClientRenderFrame()
-{
-    PresentHalf();
-}
-
+// Retail: 0x00424f30
 bool BeginClientRenderFrame()
 {
-    return TryBeginFrame();
+    s_FrameBegun = false;
+    if (!ClientAppDrawsFrames())
+        return false;
+
+    RefreshBorderlessLayout();
+    RenderMgrUpdateCursorClip();
+
+    if (g_FpExceptionTrap)
+        SetFpuExceptionTrap(false);
+
+    // Draw with the precision that Direct3D uses.
+    if (s_FpuPrecisionFound != FPU_PRECISION_WANTED)
+        SetFpuPrecision(s_FpuPrecisionFound);
+
+    if (s_BuffersReady)
+        s_FrameBegun = DALib::g_Pipeline->BeginScene() >= 0;
+
+    if (!s_FrameBegun)
+    {
+        // The device was lost or the last frame failed: create the buffers again.
+        Sleep(DEVICE_RECOVERY_WAIT_MILLISECONDS);
+        if (RenderMgrCreateBuffers(s_RenderMgrWindow, &g_Display, &g_Display))
+        {
+            DALib::g_Pipeline->ClearBuffers(D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, nullptr);
+            if (DALib::g_Pipeline->SwapBuffers() >= 0)
+                s_FrameBegun = DALib::g_Pipeline->BeginScene() >= 0;
+        }
+        if (!s_FrameBegun)
+            return false;
+    }
+
+    const int ditherEnable = (g_Display.ColorBpp == 16 && s_RenderDither) ? 1 : 0;
+    DALib::g_Pipeline->SetRenderState(D3DRS_DITHERENABLE, ditherEnable);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MIPFILTER, g_RenderMipFilter);
+
+    return s_FrameBegun;
+}
+
+// Only after BeginClientRenderFrame returned true.
+// Retail: 0x00425080
+void EndClientRenderScene()
+{
+    DALib::g_MaterialBatcher->FlushAll(true);
+
+    DALib::g_Pipeline->EndScene();
+
+    // The state that the next frame starts with.
+    Win3DDisable(WIN3D_FOG);
+    Win3DSetDepthWrite(true);
+    Win3DDisable(WIN3D_BLEND);
+    Win3DEnable(WIN3D_DEPTH_TEST);
+    Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
+    Win3DEnable(WIN3D_CULL_FACE);
+
+    if (g_FpExceptionTrap)
+        SetFpuExceptionTrap(true);
+
+    // Back to the precision of the rest of the game.
+    if (s_FpuPrecisionFound != FPU_PRECISION_WANTED)
+        SetFpuPrecision(FPU_PRECISION_WANTED);
+}
+
+// Retail: 0x00425140
+void PresentClientRenderFrame()
+{
+    Win3DOnPresentFrame();
+    // Even a success code other than 0 makes the next frame create the buffers again.
+    s_BuffersReady = DALib::g_Pipeline->SwapBuffers() == 0;
 }
 
 void EndClientRenderFrame()
 {
-    EndSceneHalf();
-    PresentHalf();
+    EndClientRenderScene();
+    PresentClientRenderFrame();
 }
 
 bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
@@ -947,10 +923,10 @@ bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
     {
         mode->Fullscreen = 0;
         s_BorderlessWindow = true;
-        if (SelectInitialRenderMode(hwnd, mode, 0))
+        if (SelectInitialRenderMode(hwnd, mode, false))
             return true;
         s_BorderlessWindow = false;
-        if (SelectInitialRenderMode(hwnd, mode, 0))
+        if (SelectInitialRenderMode(hwnd, mode, false))
         {
             LogDisplayFallback("the borderless window could not be created; the game runs in a "
                                "framed window");
@@ -962,7 +938,7 @@ bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
     else if (options.Windowed)
     {
         mode->Fullscreen = 0;
-        if (SelectInitialRenderMode(hwnd, mode, 0))
+        if (SelectInitialRenderMode(hwnd, mode, false))
             return true;
         fallback = "a framed window could not be created; the game runs in full screen";
     }
@@ -970,7 +946,7 @@ bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
     mode->Fullscreen = 1;
     if (fallback != nullptr)
         LogDisplayFallback(fallback);
-    return SelectInitialRenderMode(hwnd, mode, 1);
+    return SelectInitialRenderMode(hwnd, mode, true);
 }
 
 bool RenderMgrIsBorderless()

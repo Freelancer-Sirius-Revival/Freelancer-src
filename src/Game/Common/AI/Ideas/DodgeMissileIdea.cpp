@@ -25,19 +25,6 @@ namespace
     double const HEAD_ON_COSINE = (double)0.7f;
 } // namespace
 
-// Helpers local to this file.
-namespace
-{
-    Vector DodgeCross(Vector const& dir, Vector const& axis)
-    {
-        Vector result;
-        result.x = (float)((double)dir.y * axis.z - (double)axis.y * dir.z);
-        result.y = (float)((double)dir.z * axis.x - (double)axis.z * dir.x);
-        result.z = (float)((double)axis.y * dir.x - (double)dir.y * axis.x);
-        return result;
-    }
-} // namespace
-
 // Retail: 0x062d94b0
 CDodgeMissileIdea::CDodgeMissileIdea()
     : CBaseIdea()
@@ -54,26 +41,21 @@ void CDodgeMissileIdea::SlideFromMissile(IObjRW const* missile)
 
     Vector const& missilePos = missile->GetPosition();
     Vector const& ownPos = nav->Position();
-    Vector delta{ missilePos.x - ownPos.x,
-                  missilePos.y - ownPos.y,
-                  missilePos.z - ownPos.z };
+    Vector delta = missilePos - ownPos;
 
     Vector dir{ 0.0f, 0.0f, 0.0f };
     VecNormalize3(&delta, &dir);
 
-    Matrix const& rot = owner->GetTransform().rotation;
-    Vector const fwd = MatrixColumn2(rot);
-    double const headOnDot = (double)dir.z * fwd.z
-                           + (double)dir.y * fwd.y
-                           + (double)dir.x * fwd.x;
+    double const headOnDot =
+        DotZyx(dir, ForwardDirection(owner->GetTransform().rotation));
     if (std::fabs(headOnDot) <= HEAD_ON_COSINE)
     {
         return;
     }
 
-    Matrix const& rot2 = owner->GetTransform().rotation;
-    Vector const up{ rot2.e[0][1], rot2.e[1][1], rot2.e[2][1] };
-    Vector const cross = DodgeCross(dir, up);
+    Vector const up = MatrixColumn1(owner->GetTransform().rotation);
+    Vector cross;
+    VecCross3(&cross, &dir, &up);
 
     Vector sideways;
     VecNormalize3(&cross, &sideways);
@@ -89,46 +71,27 @@ Vector CDodgeMissileIdea::ComputeBreakThrottle(IObjRW const* missile)
 
     Vector const& missilePos = missile->GetPosition();
     Vector const& ownPos = nav->Position();
-    Vector delta{ missilePos.x - ownPos.x,
-                  missilePos.y - ownPos.y,
-                  missilePos.z - ownPos.z };
+    Vector delta = missilePos - ownPos;
 
     Vector dir{ 0.0f, 0.0f, 0.0f };
     VecNormalize3(&delta, &dir);
 
-    Matrix const& rot = owner->GetTransform().rotation;
-    Vector const fwd = MatrixColumn2(rot);
-    double const headOnDot = (double)dir.z * fwd.z
-                           + (double)dir.y * fwd.y
-                           + (double)dir.x * fwd.x;
+    Matrix const& orientation = owner->GetTransform().rotation;
+    double const headOnDot = DotZyx(dir, ForwardDirection(orientation));
 
-    Matrix const& rot2 = owner->GetTransform().rotation;
-    Vector axis{ 0.0f, 0.0f, 0.0f };
-    if (std::fabs(headOnDot) >= HEAD_ON_COSINE)
-    {
-        axis.x = rot2.e[0][1];
-        axis.y = rot2.e[1][1];
-        axis.z = rot2.e[2][1];
-    }
-    else
-    {
-        axis.x = rot2.e[0][2];
-        axis.y = rot2.e[1][2];
-        axis.z = rot2.e[2][2];
-    }
-
-    Vector const cross = DodgeCross(dir, axis);
+    Vector const axis = (std::fabs(headOnDot) >= HEAD_ON_COSINE) ? MatrixColumn1(orientation)
+                                                                 : MatrixColumn2(orientation);
+    Vector cross;
+    VecCross3(&cross, &dir, &axis);
 
     Vector escape;
     VecNormalize3(&cross, &escape);
 
-    Matrix const& rot3 = owner->GetTransform().rotation;
-    Vector const upHint{ rot3.e[0][1], rot3.e[1][1], rot3.e[2][1] };
+    Vector const upHint = MatrixColumn1(orientation);
     Matrix basis;
-    BuildOrientationBasis(basis, owner->GetTransform().rotation, escape, &upHint);
+    BuildOrientationBasis(basis, orientation, escape, &upHint);
 
-    Vector throttle = TurnHelper::GetAngularThrottle(owner->GetTransform().rotation,
-                                                       basis, nullptr);
+    Vector throttle = TurnHelper::GetAngularThrottle(orientation, basis, nullptr);
 
     Vector const up = m_BehaviorMgr->GetShipUpDirection();
     ComputeBankedSteeringFrame(nav, up, basis, throttle, BANK_VECTOR_WORLD);
@@ -137,7 +100,7 @@ Vector CDodgeMissileIdea::ComputeBreakThrottle(IObjRW const* missile)
 
 // A zone to avoid comes before the missile.
 // Retail: 0x062d94f0
-int CDodgeMissileIdea::Update(float /*deltaTime*/)
+IdeaResult CDodgeMissileIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
     {

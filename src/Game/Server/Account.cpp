@@ -6,7 +6,7 @@
 #include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
 #include "Server/PlayerData.h"
-#include "SaveGame.h"
+#include "AccountFiles.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Server/StarSystem.h"
@@ -54,24 +54,13 @@ CAccount::~CAccount()
 // Retail: 0x06d56940
 void CAccount::InitFromFolder(const char* folderPath)
 {
-    char path[MAX_PATH];
-    _makepath(path, nullptr, folderPath, "name", nullptr);
-    FILE* file = fopen(path, "rb");
-    if (file != nullptr)
-    {
-        unsigned short raw[ACCOUNT_NAME_FILE_CHARS];
-        wchar_t decoded[ACCOUNT_NAME_FILE_CHARS + 1];
-        size_t const count = fread(raw, sizeof(raw[0]), ACCOUNT_NAME_FILE_CHARS, file);
-        decoded[count] = L'\0';
-        fclose(file);
-        unsigned short const xorKey = AccountNameFileXorKey();
-        for (size_t i = 0; i < count; ++i)
-            decoded[i] = (wchar_t)(raw[i] ^ xorKey);
-        Name.assign(decoded, wcslen(decoded));
-    }
+    std::wstring name;
+    if (Server_ReadAccountNameFile(folderPath, name))
+        Name = name.c_str();
 
+    char path[MAX_PATH];
     _makepath(path, nullptr, folderPath, "banned", nullptr);
-    file = fopen(path, "rb");
+    FILE* file = fopen(path, "rb");
     if (file != nullptr)
     {
         NotBanned = false;
@@ -105,7 +94,7 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString const& charID)
     std::list<CaseInsensitiveWString>::iterator it = Characters.begin();
     for (; it != Characters.end(); ++it)
     {
-        std::string const fileName = Server_AccountDirName(it->c_str()) + ".fl";
+        std::string const fileName = Server_CharacterFileName(it->c_str());
         if (charID.compare(0, charID.size(), fileName.c_str()) != 0)
             continue;
 

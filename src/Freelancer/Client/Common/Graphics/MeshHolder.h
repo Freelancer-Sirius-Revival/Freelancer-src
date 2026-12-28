@@ -33,8 +33,8 @@ public:
 
     void Release();
 
-    // Loads a .3db with the materials of path and auxPath and replaces the instance. Returns the
-    // result of Archetype::LoadMesh.
+    // Loads a .3db with the materials of path and auxPath and replaces the instance. A missing file
+    // leaves the holder as it is. Returns the result of Archetype::LoadMesh.
     bool Load(char const* path, char const* auxPath);
 
     // Null paths are skipped. The previous entries are not released.
@@ -62,6 +62,11 @@ public:
     void SetOrientation(Matrix const* orientation);
 
     void Update();
+
+    // These move the instance and update it at once. They do nothing without an instance.
+    void PlaceAt(Vector const& position);
+    void PlaceAt(Transform const& transform);
+    void TurnTo(Matrix const& orientation);
 };
 
 // A mesh holder with an animation script and an instance colour. The destructor releases both the
@@ -128,4 +133,3 @@ struct Win3DModelCacheEntry
 bool Win3DModelCachePreload(char const* path, char const* auxPath);
 
 void Win3DModelCacheClear();
-

@@ -208,7 +208,7 @@ namespace
     Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*meshID*/, void const* meshName,
                                                Vector const* position, IFxMesh** out)
     {
-        // meshName is the text of the appearance's MeshApp_MeshName (CB-176).
+        // meshName is the text of the appearance's MeshApp_MeshName.
         CFLFXMeshComponent* const mesh = new (std::nothrow) CFLFXMeshComponent;
         if (mesh == nullptr)
             return GR_OK;

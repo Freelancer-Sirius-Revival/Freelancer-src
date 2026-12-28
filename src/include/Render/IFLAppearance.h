@@ -10,6 +10,35 @@
 
 struct ICamera;
 
+// Index for GetOverrideMaterial.
+enum OverrideMaterial : unsigned long
+{
+    OVERRIDE_COLORIZE = 0,
+    OVERRIDE_WIRE = 1,
+    OVERRIDE_WIRE2 = 2,
+    OVERRIDE_CLOAK = 3,
+    OVERRIDE_ENV_MAP = 4,
+    OVERRIDE_BACKDROP = 5,
+    OVERRIDE_STARSPHERE = 6,
+    OVERRIDE_SHADOW = 7,
+    OVERRIDE_VISIBLE_COUNTER = 8,
+    OVERRIDE_MATERIAL_COUNT
+};
+
+// An instance that throws a shadow on the floor below it.
+struct ShadowInstance
+{
+    InstanceIndex ID;
+    float FloorHeight;
+};
+
+struct VisibleGeometryCounts
+{
+    unsigned long Submissions = 0;
+    unsigned long Indices = 0;
+    unsigned long Vertices = 0;
+};
+
 struct IFLAppearance : IDAComponent
 {
     // The override material decides what value is: EnvMap takes a texture name, which must stay
@@ -20,16 +49,15 @@ struct IFLAppearance : IDAComponent
     // Also switches the light on.
     virtual Genresult DACOM_API SetDirectionalLight(const float* direction, const float* color) = 0;
     virtual Genresult DACOM_API SetDirectionalLightEnabled(bool flag) = 0;
-    // The material belongs to the appearance.
+    // index: OverrideMaterial. The material belongs to the appearance.
     virtual Genresult DACOM_API GetOverrideMaterial(unsigned long index, void** out) const = 0;
     virtual Genresult DACOM_API DrawBackdrop(ICamera* camera, InstanceIndex extra) = 0;
     virtual Genresult DACOM_API DrawStarsphere(ICamera* camera, InstanceIndex extra) = 0;
-    virtual Genresult DACOM_API DrawFadingShadows(ICamera* camera, void const* instances,
-                                                  void const* instanceCount, void* unused) = 0;
-    virtual Genresult DACOM_API DrawFixedShadows(ICamera* camera, void const* instances, void const* instanceCount,
-                                                 void* unused) = 0;
-    // outCount receives submissions, indices and vertices. It is unchanged when the override
-    // material is missing.
+    virtual Genresult DACOM_API DrawFadingShadows(ICamera* camera, ShadowInstance const* instances,
+                                                  int instanceCount) = 0;
+    virtual Genresult DACOM_API DrawFixedShadows(ICamera* camera, ShadowInstance const* instances,
+                                                 int instanceCount) = 0;
+    // outCounts is unchanged when the override material is missing.
     virtual Genresult DACOM_API CountVisibleGeometry(ICamera* camera, InstanceIndex instance,
-                                                     void* outCount) = 0;
+                                                     VisibleGeometryCounts* outCounts) = 0;
 };

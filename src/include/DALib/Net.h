@@ -158,12 +158,12 @@ public:
     void MoveList(CDPMsgList& other);  // retail: CopyList
     void WaitForMsg(unsigned long timeoutMs);
     // Wakes WaitForMsg without a message.
-    void SetEmptyEvent();
+    void Wake();  // retail: SetEmptyEvent
 
 private:
     std::list<CDPMessage*> m_Messages;
     CRITICAL_SECTION m_Cs;
-    HANDLE m_EmptyEvent = nullptr;
+    HANDLE m_WakeEvent = nullptr;
 };
 
 // A client connection; a derived class handles the events.
@@ -267,6 +267,9 @@ public:
     // Decomp-only. Writes the remote IP address without the port, or an empty text. capacity in
     // characters.
     void GetAddress(wchar_t* address, unsigned int capacity);
+    // Decomp-only. The remote IP address as in the log lines about connections: an IPv6 address only
+    // with its /64 prefix, "(unknown)" without an address.
+    std::string GetLogAddress() const;
 
 private:
     CDPServer* m_Owner = nullptr;
@@ -310,6 +313,8 @@ public:
     unsigned int GetSendQBytes(CDPClientProxy const* proxy) const;
     // Decomp-only. See CDPClientProxy::GetAddress.
     void GetClientAddress(CDPClientProxy const* proxy, wchar_t* address, unsigned int capacity);
+    // Decomp-only. As CDPClientProxy::GetLogAddress.
+    std::string GetClientLogAddress(CDPClientProxy const* proxy);
     // Appends one port for each host address; 0 when it has none.
     void GetPort(std::vector<unsigned long>& ports);
 

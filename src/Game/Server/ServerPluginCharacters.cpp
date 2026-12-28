@@ -9,6 +9,7 @@
 #include "Server/PlayerData.h"
 #include "Common/AccountLimits.h"
 #include "Common/INIReader.h"
+#include "AccountFiles.h"
 #include "SaveGame.h"
 #include "ServerInternal.h"
 #include "Decomp/HexText.h"
@@ -28,9 +29,9 @@ namespace
     constexpr size_t CHARACTER_NAME_CHARS = _countof(CreateCharacterInfo::Name);
 
     // fileName is without ".fl".
-    std::string CharacterPath(CAccount const& account, char const* fileName)
+    std::string CharacterPath(CAccount const& account, std::string const& fileName)
     {
-        return std::string(Server_GetAccountsRoot()) + "\\" + Server_AccountDirName(account.Name.c_str()) + "\\" +
+        return std::string(Server_GetAccountsRoot()) + "\\" + Server_HashedName(account.Name.c_str()) + "\\" +
                fileName + ".fl";
     }
 
@@ -147,7 +148,7 @@ int __cdecl ServerPluginWriteCharacterFile(char const* fileName, char const* tex
         if (player.SystemID == NO_SYSTEM_ID || player.SelectedCharacter != key)
         {
             player.SavedCharacters.erase(key);
-            player.ReloadSavedCharacter(key.Buffer);
+            player.RereadCharacter(key.Buffer);
         }
     }
     return 1;
@@ -176,8 +177,8 @@ int __cdecl ServerPluginMoveCharacter(wchar_t const* name, wchar_t const* newNam
     if (source != target && target->Characters.size() >= (size_t)Accounts::g_MaxCharacters)
         return 0;
 
-    std::string const path = CharacterPath(*source, Server_AccountDirName(name).c_str());
-    std::string const newPath = CharacterPath(*target, Server_AccountDirName(newName).c_str());
+    std::string const path = CharacterPath(*source, Server_HashedName(name));
+    std::string const newPath = CharacterPath(*target, Server_HashedName(newName));
 
     // The old file goes last, so that a failure leaves the character as it was.
     std::string text;
@@ -214,7 +215,7 @@ int __cdecl ServerPluginCreateCharacter(wchar_t const* accountName, void const* 
     }
 
     // The failed creation below deletes the file.
-    std::string const path = CharacterPath(*account, Server_AccountDirName(choices.Name).c_str());
+    std::string const path = CharacterPath(*account, Server_HashedName(choices.Name));
     if (GetFileAttributesA(path.c_str()) != INVALID_FILE_ATTRIBUTES)
         return 0;
 

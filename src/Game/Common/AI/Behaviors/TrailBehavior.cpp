@@ -28,6 +28,15 @@ namespace
 
     // In m/s. An NPC does not trail a slower target.
     constexpr float MIN_TRAIL_TARGET_SPEED = 20.0f;
+
+    // In metres.
+    constexpr float CATCH_UP_RANGE = 1500.0f;
+
+    // In seconds. The ship rolls again only after this time.
+    constexpr double AXIS_PAUSE = 5.0;
+
+    // In seconds that the target is in the cone, until ShipInSightsEvent.
+    constexpr float SIGHT_TIME = 4.0f;
 } // namespace
 
 // Helpers local to this file.
@@ -66,15 +75,12 @@ CTrailBehavior::CTrailBehavior()
     , m_LagTimer(0.0f)
     , m_AxisTimer(0.0f)
     , m_LagTime(2.5f)
-    , m_AxisPause(5.0f)
     , m_AxisTime(3.0f)
     , m_BreakRollThrottle(0.0f)
     , m_BreakAfterburner(false)
     , m_AxisArmed(false)
     , m_SightTimer(0.0f)
-    , m_SightTime(4.0f)
     , m_MatchThrottleDriving(false)
-    , m_CatchUpRange(1500.0f)
 {
 }
 
@@ -89,11 +95,11 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetMaxBearing(PI_FLOAT);
-    m_MatchThrottle.SetCatchUpRange(m_CatchUpRange);
+    m_MatchThrottle.SetCatchUpRange(CATCH_UP_RANGE);
     if (!m_OwnerContext->IsPlayer())
         m_MatchThrottle.SetAllowAfterburner(true);
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
-    m_Move.SetMode(MOVE_MODE_TRADELANE);
+    m_Move.SetMode(MOVE_MODE_NUDGE);
     m_Afterburner.SetContext(m_OwnerContext, m_SysMgr, manager);
     return ok;
 }
@@ -159,9 +165,8 @@ void CTrailBehavior::OnDisengage()
 }
 
 // Retail: 0x062ca820
-int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CTrailBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 
@@ -195,9 +200,8 @@ int CTrailBehavior::OnEvaluateReadiness(float elapsedTime)
 }
 
 // Retail: 0x062ca940
-EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
+EvaluateResult CTrailBehavior::Evaluate()
 {
-    (void)context;
     if (!g_PlayerTrailAvailable)
         return EVAL_UNAVAILABLE;
 
@@ -237,7 +241,7 @@ void CTrailBehavior::PostUpdate()
         m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
-bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult)
+bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, BehaviorUpdateResult& outResult)
 {
     SystemManager* const sys = m_SysMgr;
     AITarget* const nav = NavOf(sys);
@@ -249,14 +253,11 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult)
     VecNormalize3(&toLeader, &toLeaderDir);
 
     Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
-    Vector ownFwd;
-    ownFwd.x = -ownXf.rotation.e[0][2];
-    ownFwd.y = -ownXf.rotation.e[1][2];
-    ownFwd.z = -ownXf.rotation.e[2][2];
+    Vector const ownFwd = ForwardDirection(ownXf.rotation);
     float const facingCos = (float)ClampedDot3(toLeaderDir, ownFwd);
 
     // Without the target in its cone the ship rolls after m_AxisTime seconds.
-    if (m_AxisArmed && !m_TargetInCone && (double)m_AxisPause + m_AxisTime > m_AxisTimer)
+    if (m_AxisArmed && !m_TargetInCone && AXIS_PAUSE + m_AxisTime > m_AxisTimer)
     {
         if (m_AxisTimer > m_AxisTime)
         {
@@ -313,9 +314,9 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult)
 
     if (m_TargetInCone)
     {
-        bool const wasBelow = m_SightTimer < m_SightTime;
+        bool const wasBelow = m_SightTimer < SIGHT_TIME;
         m_SightTimer = static_cast<float>((double)m_DeltaTime + m_SightTimer);
-        if (m_SightTimer > m_SightTime && wasBelow)
+        if (m_SightTimer > SIGHT_TIME && wasBelow)
         {
             pub::AI::CContentCallback* const callback = sys->Owner->GetContentCbPtr();
             if (callback != nullptr)
@@ -331,7 +332,7 @@ bool CTrailBehavior::UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult)
 
 // An NPC without a directive also rolls when it loses its target.
 // Retail: 0x062caa60
-int CTrailBehavior::OnUpdate()
+BehaviorUpdateResult CTrailBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
         return BEHAVIOR_UPDATE_ABORTED;
@@ -368,7 +369,7 @@ int CTrailBehavior::OnUpdate()
 
     if (trailTarget && !OwnShipIsPlayer(sys))
     {
-        int lagResult = BEHAVIOR_UPDATE_RUNNING;
+        BehaviorUpdateResult lagResult = BEHAVIOR_UPDATE_RUNNING;
         if (UpdateNpcLagManoeuvre(leader, lagResult))
             return lagResult;
     }
@@ -411,12 +412,12 @@ int CTrailBehavior::OnUpdate()
     if (!OwnShipIsPlayer(sys) || m_BehaviorMgr->GetCameraLevelStatus())
         (void)GetInterceptClearanceOfIface(NavOf(sys), leader);
 
-    // After damage the ship stays upright.
+    // After damage the ship rolls.
     m_Face.SetWatchObject(leader);
     if (sys->DamageReactions.IsActive(DAMAGE_ROLL))
     {
-        Vector up = {0.0f, 0.0f, 1.0f};
-        m_Face.SetUpVector(up);
+        Vector const roll = {0.0f, 0.0f, 1.0f};
+        m_Face.AddTurnInput(roll);
     }
     m_Face.Update(m_DeltaTime);
     return BEHAVIOR_UPDATE_RUNNING;

@@ -15,6 +15,6 @@ public:
     // The versions of CBehavior would also reset the PathfindManager.
     void OnEngage() override {}
     void OnDisengage() override {}
-    int OnEvaluateReadiness(float) override { return BEHAVIOR_READINESS_WEIGHTED; }
-    int OnUpdate() override { return BEHAVIOR_UPDATE_RUNNING; }
+    BehaviorReadiness OnEvaluateReadiness() override { return BEHAVIOR_READINESS_WEIGHTED; }
+    BehaviorUpdateResult OnUpdate() override { return BEHAVIOR_UPDATE_RUNNING; }
 };

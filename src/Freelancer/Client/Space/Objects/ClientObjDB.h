@@ -1,6 +1,6 @@
 // The live objects of the client in space, one list per kind.
 //
-// Retail: freelancer.exe, the client IObjDB (StarSys.cpp). The concrete type CFIObjDB is in
+// Retail: freelancer.exe, the client IObjDB (StarSys.cpp).
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "Common/Object.h"
 #include "Space/Objects/GameObj.h"
 
-#include <cstddef>
+#include <vector>
 #include <list>
 
 class CClientGameobj;
@@ -49,9 +49,7 @@ void ClientObjDB_RebuildSpatial();
 
 // The first object of the kind. GetListNext gives the others.
 CClientGameobj* ClientObjDB_GetKindHead(ClientGameobjKind kind);
-// Walk over the large solars. *it is the position. Null at the end.
-CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it);
-CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it);
+std::vector<CClientGameobj*> const& ClientObjDB_LargeSolars();
 bool ClientObjDB_IsLargeSolar(CClientGameobj const* go);
 void ClientObjDB_MoveBeams(float dt);
 // Both objects of a collision hear of it.

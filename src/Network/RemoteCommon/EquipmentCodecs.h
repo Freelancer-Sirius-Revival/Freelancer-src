@@ -11,6 +11,11 @@
 
 class RPCWireStream;
 
+// Wire: Count, Health, ArchID, u16 ID, byte Equipped, byte Mission, u16 HardpointSize and
+// HardpointSize bytes.
+void RPCWirePutEquipment(RPCWireStream& stream, const RPCEquipWireRecord& record);
+void RPCWireGetEquipment(RPCWireStream& stream, RPCEquipWireRecord& record);
+
 class CServerEquipListPacketBase : public CDAPacket
 {
 public:

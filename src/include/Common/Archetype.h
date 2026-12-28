@@ -248,7 +248,7 @@ namespace Archetype
     };
 
     // The callback of the Enum functions. Return true to continue.
-    struct CArchEnumeratorArchetype  // retail: ArchEnumerator
+    struct CArchEnumerator  // retail: ArchEnumerator
     {
         virtual bool Enumerate(CRootArchetype* record) = 0;
     };
@@ -452,9 +452,14 @@ namespace Archetype
     COMMON_API GameArchetypeID __cdecl SmallIDToLargeID(unsigned short smallID);
 
     void ArchDBDumpNoNickname(char const* kindName);
+    // Once for each id.
     void ArchDBDumpMiss(GameArchetypeID nicknameID);
     void ArchDBDumpMiss(IDString const& name);
     void RegisterLargeID(GameArchetypeID largeID);
+
+    // Logs each explosion_arch and separation_explosion that names no [Explosion]. For the time
+    // when all files are loaded.
+    void CheckExplosionNames();
 
     // The archetypes of one kind by nickname id. Archetype::Free deletes them, not this class.
     template <typename T>
@@ -543,7 +548,7 @@ namespace Archetype
         }
 
         // In the order of the ids, until Enumerate returns false.
-        void Enumerate(CArchEnumeratorArchetype* enumerator) const
+        void Enumerate(CArchEnumerator* enumerator) const
         {
             for (auto const& [id, record] : m_Records)
             {
@@ -585,16 +590,20 @@ namespace Archetype
     COMMON_API MotorData const* __cdecl GetMotor(GameArchetypeID nicknameID);
     COMMON_API Explosion* __cdecl GetExplosion(IDString const& name);
 
-    COMMON_API void __cdecl EnumShips(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumSolars(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumEquipment(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumSimples(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumAsteroids(CArchEnumeratorArchetype* enumerator);
-    COMMON_API void __cdecl EnumDynamicAsteroids(CArchEnumeratorArchetype* enumerator);
+    COMMON_API void __cdecl EnumShips(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumSolars(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumEquipment(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumSimples(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumAsteroids(CArchEnumerator* enumerator);
+    COMMON_API void __cdecl EnumDynamicAsteroids(CArchEnumerator* enumerator);
 
     // The id at index of the archetypes of one class, in the order of the ids, and their number.
     COMMON_API GameArchetypeID __cdecl GetID(AClassType classType, unsigned index);  // retail: GetId
     COMMON_API unsigned __cdecl GetIDCount(AClassType classType);  // retail: GetIdCount
+
+    // An error line with the section of an archetype whose DA_archetype cannot be loaded, once for
+    // each archetype. An archetype without DA_archetype is no error.
+    COMMON_API void __cdecl ReportMissingModel(CRootArchetype const& arch);
 
     // The hit points of a ship, a solar or equipment, without the fraction. 1 for any other id.
     COMMON_API int __cdecl GetArchMaxHitPts(GameArchetypeID largeID);
@@ -660,6 +669,8 @@ enum ObjectType : unsigned int
     OBJ_DEBRIS = 0x80000000,            // debris in the client
     // OBJ_FIGHTER to OBJ_MINING.
     OBJ_SHIP_MASK = 0x7f0000,
+    // The objects that lead to another system.
+    OBJ_JUMP_MASK = OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE,
     // OBJ_MOON to OBJ_MISSION_SATELLITE without OBJ_WAYPOINT.
     OBJ_SOLAR_NO_WAYPOINT_MASK = 0xfdff,
 };

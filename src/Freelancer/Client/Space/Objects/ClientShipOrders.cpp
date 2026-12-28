@@ -162,12 +162,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, Game
     if (!local)
         return 0;
 
-    SetTargetInfo info{};
-    info.ObjectID = HostObjectID(this);
-    info.SubObjID = SUBOBJ_ID_NONE;
-    info.TargetObjectID = TargetObjectID(target);
-    info.TargetSubObjID = effectiveSub;
-    InvokeServerSetTarget(info);
+    SendTargetToServer(SUBOBJ_ID_NONE, target, effectiveSub);
     return 0;
 }
 
@@ -302,7 +297,7 @@ int CClientShipGameobj::GoTradelane(IObjInspect const* entranceRing, IObjInspect
 
     CClientGameobj const* const entranceGo = ClientObjDB_FindObject(entranceRing->GetID(), ClientGameobjKind::SOLAR);
     CClientGameobj const* const secondGo = ClientObjDB_FindObject(secondRing->GetID(), ClientGameobjKind::SOLAR);
-    TradeLaneShipGoHandler(this, entranceGo, secondGo);
+    TradeLaneStartCommand(entranceGo, secondGo, this, false);
     return 0;
 }
 
@@ -337,9 +332,9 @@ int CClientShipGameobj::StopTradelane()
 
 // Only for the player's ship.
 // Retail: 0x00547250
-int CClientShipGameobj::PlayShipVoice(int notice)
+int CClientShipGameobj::PlayShipVoice(ShipVoiceNotice notice)
 {
-    if (GetPlayerObjRW() != this)
+    if (!IsPlayerShip())
         return 0;
     VoiceLineID lineID = NO_LINE_ID;
     switch (notice)
@@ -374,7 +369,7 @@ void CClientShipGameobj::RequestReturned(RequestEventType requestType, int respo
     if (!m_PendingRequestCB->OnResult(requestType, response, extra))
         m_PendingRequestCB = nullptr;
 
-    if (GetPlayerObjRW() != this)
+    if (!IsPlayerShip())
         return;
 
     VoiceLineID lineID = NO_LINE_ID;

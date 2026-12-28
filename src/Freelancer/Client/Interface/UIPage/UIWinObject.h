@@ -24,6 +24,6 @@ private:
     float m_Width;
     float m_Height;
     float m_Depth;                           // z of the mesh
-    float m_Origin[3];                       // upper left corner in the page, for the frame of Draw
-    float m_Corner[3];                       // lower right corner
+    Vector m_Origin;                         // upper left corner in the page, for the frame of Draw
+    Vector m_Corner;                         // lower right corner
 };

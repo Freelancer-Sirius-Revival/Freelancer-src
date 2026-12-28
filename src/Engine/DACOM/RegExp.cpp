@@ -5,16 +5,10 @@
 #include "DACOMInternal.h"
 #include "DACOM/CountedComponent.h"
 #include "DACOM/DacomComponentFactory.h"
-#include "LuaProfile/LuaProfile.h"
-#include "Decomp/MsvcrtCompat.h"
 
 #include <cctype>
-#include <cstdarg>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <list>
-#include <map>
 #include <new>
 
 // Types and helpers local to this file.

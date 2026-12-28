@@ -9,7 +9,6 @@
 #include "Interface/WinControl.h"
 
 #include <memory>
-#include <stddef.h>
 #include <stdint.h>
 
 class CShip;
@@ -115,7 +114,7 @@ private:
     CWinControl* m_AcceptTradeText = nullptr;
     CTradeEquipListLine* m_SelectedLine = nullptr; // the row of m_SelectedItem
     EquipDesc* m_SelectedItem = nullptr; // the item of the quantity panel, null without one
-    WorldObjectID m_TargetObjectID;
+    WorldObjectID m_TargetObjectID = NO_OBJECT_ID;
     bool m_HUDTargetWasExpanded = false; // restored when the window closes
     bool m_HUDStatusWasExpanded = false; // restored when the window closes
     CShip* m_PlayerShip = nullptr; // null while the player has no ship

@@ -334,19 +334,19 @@ CThornReference::CThornReference(Csys const& scriptFrame, GFScript* owner,
 }
 
 // Retail: 0x00457c00
-Genresult DACOM_API CThornReference::SetTransform(const Transform* transform12)
+Genresult DACOM_API CThornReference::SetTransform(const Transform* transform)
 {
     if (m_Target == nullptr)
         return THORN_REFERENCE_MISSING;
-    return m_Target->SetTransform(transform12);
+    return m_Target->SetTransform(transform);
 }
 
 // Retail: 0x00457c20
-Genresult DACOM_API CThornReference::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornReference::GetTransform(Transform* outTransform)
 {
     if (m_Target == nullptr)
         return THORN_REFERENCE_MISSING;
-    return m_Target->GetTransform(outTransform12);
+    return m_Target->GetTransform(outTransform);
 }
 
 // Retail: 0x00457bc0
@@ -358,11 +358,11 @@ Genresult DACOM_API CThornReference::SetPosition(const Vector* position)
 }
 
 // Retail: 0x00457be0
-Genresult DACOM_API CThornReference::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornReference::SetOrientation(const Matrix* orient)
 {
     if (m_Target == nullptr)
         return THORN_REFERENCE_MISSING;
-    return m_Target->SetOrientation(orient9);
+    return m_Target->SetOrientation(orient);
 }
 
 // Retail: 0x00453560
@@ -374,11 +374,11 @@ Genresult DACOM_API CThornReference::GetPosition(Vector* outPosition)
 }
 
 // Retail: 0x00453580
-Genresult DACOM_API CThornReference::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornReference::GetOrientation(Matrix* outOrient)
 {
     if (m_Target == nullptr)
         return THORN_REFERENCE_MISSING;
-    return m_Target->GetOrientation(outOrient9);
+    return m_Target->GetOrientation(outOrient);
 }
 
 // Retail: 0x00450cd0

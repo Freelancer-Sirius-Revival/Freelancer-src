@@ -3,34 +3,22 @@
 // Retail: Common.dll, Common\CExternalEquip.cpp (and the CEquip classes).
 
 #include "Common/Equip.h"
+#include "Common/CmnMisc.h"
+#include "Common/EqObj.h"
 #include "Common/GoodList.h"
+#include "Common/Hierarchy.h"
+#include "Common/IObjInspect.h"
+#include "DACOM/CallDacomStricmp.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
+#include "Decomp/TextBuffer.h"
+#include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "DALib/DALib.h"
-#include "DACOM/DACOM.h"
-#include "Decomp/TextBuffer.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
 #include <cstdint>
 #include <math.h>
-#include <new>
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
+
 #include "EquipInternal.h"
 
 using namespace CmnCequip;
@@ -48,9 +36,6 @@ namespace
     const unsigned INTERNAL_EQUIP_MASK = EQUIP_TYPE_CARGO | EQUIP_TYPE_ENGINE | EQUIP_TYPE_POWER |
                                         EQUIP_TYPE_SCANNER | EQUIP_TYPE_TRACTOR | EQUIP_TYPE_REPAIR_DROID |
                                         EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE | EQUIP_TYPE_ARMOR;
-    static_assert(INTERNAL_LIST_MASK == 0xc10003 && EXTERNAL_LIST_MASK == 0xff3efffc &&
-                      EXTERNAL_EQUIP_MASK == 0x1fe3 && INTERNAL_EQUIP_MASK == 0x1ff0000,
-                  "the retail traverser masks");
     constexpr double HEALTH_SYNC_TOLERANCE = 0.001;
 
     // For the ids and a nickname.
@@ -96,10 +81,9 @@ namespace
 
         CEquip* FindNext(EquipTraverser const& walk, bool backwards) const
         {
-            bool const includeDestroyed = walk.IncludeDestroyed != 0;
             if (backwards)
-                return FindMatching(Items.rbegin(), Items.rend(), walk.Current, walk.TypeMask, includeDestroyed);
-            return FindMatching(Items.begin(), Items.end(), walk.Current, walk.TypeMask, includeDestroyed);
+                return FindMatching(Items.rbegin(), Items.rend(), walk.Current, walk.TypeMask, walk.IncludeDestroyed);
+            return FindMatching(Items.begin(), Items.end(), walk.Current, walk.TypeMask, walk.IncludeDestroyed);
         }
     };
 
@@ -143,24 +127,10 @@ CEquip::CEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
     m_Owner = ownerObj;
     m_ID = equipID;
     m_Arch = const_cast<Archetype::CEquipmentArchetype*>(archObj);
-    m_Active = 0;
-    m_Destroyed = 0;
-    m_Mission = missionFlag ? 1 : 0;
+    m_Active = false;
+    m_Destroyed = false;
+    m_Mission = missionFlag;
     m_Type = typeBits;
-    m_ServerNotify = nullptr;
-    m_ClientNotify = nullptr;
-}
-
-// Retail: 0x06286d60
-CEquip::CEquip()
-{
-    m_Owner = nullptr;
-    m_ID = SUBOBJ_ID_NONE;
-    m_Arch = nullptr;
-    m_Active = 0;
-    m_Destroyed = 0;
-    m_Mission = 0;
-    m_Type = EQUIP_TYPE_NONE;
     m_ServerNotify = nullptr;
     m_ClientNotify = nullptr;
 }
@@ -217,13 +187,13 @@ void CEquip::Notify(INotify::Event code, void* param)
 
 bool CEquip::IsActive() const
 {
-    return m_Active != 0;
+    return m_Active;
 }
 
 // Retail: 0x06286d10
 bool CEquip::IsDestroyed() const
 {
-    return m_Destroyed != 0;
+    return m_Destroyed;
 }
 
 // Retail: 0x06286d20
@@ -243,19 +213,15 @@ bool CEquip::Activate(bool on)
     // The event comes before the change.
     if (on)
     {
-        if (m_Active == 0)
-        {
+        if (!m_Active)
             Notify(INotify::EQUIP_ACTIVATING, nullptr);
-        }
-        m_Active = 1;
+        m_Active = true;
     }
     else
     {
-        if (m_Active != 0)
-        {
+        if (m_Active)
             Notify(INotify::EQUIP_DEACTIVATING, nullptr);
-        }
-        m_Active = 0;
+        m_Active = false;
     }
     return IsActive();
 }
@@ -263,7 +229,7 @@ bool CEquip::Activate(bool on)
 // Retail: 0x0629af40
 void CEquip::Destroy()
 {
-    m_Destroyed = 1;
+    m_Destroyed = true;
     Notify(INotify::EQUIP_DESTROYING, (void*)(uintptr_t)m_ID);
 }
 
@@ -325,7 +291,7 @@ double CEquip::GetRelativeHealth() const
 // Retail: 0x06286d50
 bool CEquip::IsTemporary() const
 {
-    return m_Mission != 0;
+    return m_Mission;
 }
 
 // Retail: 0x0629adc0
@@ -447,15 +413,13 @@ bool CInternalEquip::GetEquipDesc(EquipDesc& desc) const
 // Retail: 0x0629f320
 CInternalEquip* __cdecl CInternalEquip::Cast(CEquip* equip)
 {
-    if (equip == nullptr || (equip->GetType() & INTERNAL_EQUIP_MASK) == 0)
-        return nullptr;
-    return static_cast<CInternalEquip*>(equip);
+    return EquipCast<CInternalEquip>(equip, INTERNAL_EQUIP_MASK);
 }
 
 // Retail: 0x0629f320
 CInternalEquip const* __cdecl CInternalEquip::Cast(CEquip const* equip)
 {
-    return Cast(const_cast<CEquip*>(equip));
+    return EquipCast<CInternalEquip>(equip, INTERNAL_EQUIP_MASK);
 }
 
 CExternalEquip::CExternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
@@ -484,7 +448,7 @@ bool CExternalEquip::IsDestroyed() const
 {
     if (!IsConnected())
         return true;
-    return m_Destroyed != 0;
+    return m_Destroyed;
 }
 
 // Retail: 0x0629ed80
@@ -606,23 +570,33 @@ CacheString CExternalEquip::GetParentHPName() const
     return m_HardpointName;
 }
 
+// Retail: 0x0629f110
+void CExternalEquip::DisconnectFromGroup(unsigned short groupID)
+{
+    if (!IsConnected())
+        return;
+    long const groupInst = m_Owner->SubObjIDToInst(groupID);
+    if (groupInst == INVALID_INSTANCE_INDEX || !IsDescendant(groupInst, GetConnectionIndex()))
+        return;
+    Disconnect();
+    Notify(INotify::EQUIP_DESTROYING, (void*)(uintptr_t)m_ID);
+}
+
 CExternalEquip* __cdecl CExternalEquip::Cast(CEquip* equip)
 {
-    if (equip == nullptr || (equip->GetType() & EXTERNAL_EQUIP_MASK) == 0)
-        return nullptr;
-    return static_cast<CExternalEquip*>(equip);
+    return EquipCast<CExternalEquip>(equip, EXTERNAL_EQUIP_MASK);
 }
 
 CExternalEquip const* __cdecl CExternalEquip::Cast(CEquip const* equip)
 {
-    return Cast(const_cast<CEquip*>(equip));
+    return EquipCast<CExternalEquip>(equip, EXTERNAL_EQUIP_MASK);
 }
 
 // Retail: 0x0629b970
 EquipTraverser::EquipTraverser()
 {
     TypeMask = ALL_EQUIP_TYPES;
-    IncludeDestroyed = 0;
+    IncludeDestroyed = false;
     State = STATE_START;
     Current = nullptr;
 }
@@ -631,7 +605,7 @@ EquipTraverser::EquipTraverser()
 EquipTraverser::EquipTraverser(int typeMaskValue)
 {
     TypeMask = (unsigned)typeMaskValue;
-    IncludeDestroyed = 0;
+    IncludeDestroyed = false;
     State = STATE_START;
     Current = nullptr;
 }
@@ -640,7 +614,7 @@ EquipTraverser::EquipTraverser(int typeMaskValue)
 EquipTraverser::EquipTraverser(int typeMaskValue, bool includeDestroyedValue)
 {
     TypeMask = (unsigned)typeMaskValue;
-    IncludeDestroyed = includeDestroyedValue ? 1 : 0;
+    IncludeDestroyed = includeDestroyedValue;
     State = STATE_START;
     Current = nullptr;
 }

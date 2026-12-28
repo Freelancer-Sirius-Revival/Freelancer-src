@@ -140,11 +140,7 @@ namespace
     template <typename IDType>
     IDType PickRandomID(std::vector<IDType> const& ids)
     {
-        int const count = (int)ids.size();
-        int index = 0;
-        if (count - 1 != 0)
-            index = RandomIndex(count);
-        return ids[index];
+        return ids[PickIndex((int)ids.size())];
     }
 } // namespace
 
@@ -218,9 +214,9 @@ void CRandomMissionData::LoadValue(INIReader* reader)
 // The saved seed gives the same offer again when the mission is loaded. RM_CREATE_NO_OFFER when
 // no offer fits.
 // Retail: 0x06ef09c0
-int CRandomMissionLoader::FinalizeMission()
+RmCreateResult CRandomMissionLoader::FinalizeMission()
 {
-    int result = RM_CREATE_OK;
+    RmCreateResult result = RM_CREATE_OK;
     RmOfferQuery query;
     query.OfferGroup = m_Mission->OfferGroup;
     query.EnemyGroup = m_Mission->EnemyGroup;
@@ -525,7 +521,8 @@ SpaceZoneID CRandomMissionLoader::PickObjectiveZone(GameClientID playerID, CSyst
     ReputationGroupID offerGroup = m_Mission->OfferGroup;
     if (GetFactionProps(offerGroup) == nullptr)
     {
-        if (s_ReportedFactionsWithoutProps.insert(offerGroup).second)
+        // A faction that does not exist is logged when the base is read.
+        if (offerGroup != NO_AFFILIATION && s_ReportedFactionsWithoutProps.insert(offerGroup).second)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: faction_prop.ini has no [FactionProps] for faction "
@@ -609,10 +606,9 @@ ReputationGroupID CRandomMissionLoader::PickEnemyGroup(CSystemInfo const* system
 // grows with the number of players in the system. *outMission gets the mission also when the
 // result is an error, without a reference of its own; it is null only when there is no memory.
 // Retail: 0x06ef1c70
-int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
-                                        CRandomMissionData** outMission)
+RmCreateResult CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
+                                                   CRandomMissionData** outMission)
 {
-    int const noObjective = RM_CREATE_NO_OBJECTIVE;
     constexpr float REP_REWARD = 0.15f;
     constexpr float REP_HIT = -0.15f;
     // The range of the zone search, and how much each other player in the system adds in
@@ -645,7 +641,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     if (system == nullptr)
     {
         *outMission = m_Mission;
-        return noObjective;
+        return RM_CREATE_NO_OBJECTIVE;
     }
     RegisterRmDestSystem(system->GetSystemID());
 
@@ -664,7 +660,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     if (zone == NO_ZONE_ID)
     {
         *outMission = m_Mission;
-        return noObjective;
+        return RM_CREATE_NO_OBJECTIVE;
     }
 
     AppendUnique(&s_RmObjectiveZones, zone);
@@ -691,7 +687,7 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
 
     if (m_Mission->EnemyGroup != NO_AFFILIATION)
     {
-        int const result = FinalizeMission();
+        RmCreateResult const result = FinalizeMission();
         *outMission = m_Mission;
         return result;
     }
@@ -756,7 +752,7 @@ void CRmMissionDataBase::LoadValue(INIReader* reader)
         return;
     }
     if (reader->IsValue("jump_pref"))
-        JumpPref = reader->GetValueInt(0);
+        JumpPref = (ConnectionType)reader->GetValueInt(0);
 }
 
 // Always true; *outLoader is null when there is no memory.

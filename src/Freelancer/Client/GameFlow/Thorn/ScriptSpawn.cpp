@@ -206,11 +206,7 @@ void GFScript::ApplySnapshot(ThornEntitySnap const* snap, CThornComponent* objec
     }
     else if (type == THORN_ENTITY_CAMERA)
     {
-        float cameraProps[3];
-        cameraProps[0] = snap->Camera.Fovh;
-        cameraProps[1] = snap->Camera.NearPlane;
-        cameraProps[2] = snap->Camera.FarPlane;
-        ApplySpecialCamera(snap, object, cameraProps);
+        ApplySpecialCamera(snap, object);
     }
 }
 
@@ -234,7 +230,7 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
 
     SetpointProperties props;
     props.ExtractFromName(m_Name.c_str());
-    props.SetSegment(segment);
+    props.SetName(segment);
     char const* const mapped = props.CombineToName();
     // Null if the name of the script is no setpoint name.
     SetpointInfo const* const info =
@@ -304,10 +300,9 @@ CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
 }
 
 // A camera "camera/<segment>" goes to a camera of the room: the one whose name has the properties
-// of the script's name, with this segment. cameraProps3 is the field of view, near and far plane.
+// of the script's name, with this segment.
 // Retail: 0x0044da40
-void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
-                                   float const* cameraProps3)
+void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj)
 {
     char const* const entityName = snap->Name;
     size_t const prefixLength = strlen("camera/");
@@ -317,7 +312,7 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
 
     SetpointProperties props;
     props.ExtractFromName(m_Name.c_str());
-    props.SetSegment(segment);
+    props.SetName(segment);
     char const* const mapped = props.CombineToName();
     // Null if the name of the script is no setpoint name.
     RoomCameraInfo const* const info =
@@ -333,9 +328,9 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
 
     Csys const local = m_Frame.TransToFrame(info->Frame);
     SetGeoPose(obj, &local.Pos, &local.Orient);
-    obj->SetFov(&cameraProps3[0]);
-    obj->SetNear(&cameraProps3[1]);
-    obj->SetFar(&cameraProps3[2]);
+    obj->SetFov(&snap->Camera.Fovh);
+    obj->SetNear(&snap->Camera.NearPlane);
+    obj->SetFar(&snap->Camera.FarPlane);
 }
 
 // Never becomes the active camera.
@@ -371,16 +366,10 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
 
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
     camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Settings.Priority, false);
-    float fov;
-    float nearValue;
-    float farValue;
-    fov = snap->Camera.Fovh;
-    nearValue = snap->Camera.NearPlane;
-    farValue = snap->Camera.FarPlane;
     SetGeoPose(camera, &info->Frame.Pos, &info->Frame.Orient);
-    camera->SetFov(&fov);
-    camera->SetNear(&nearValue);
-    camera->SetFar(&farValue);
+    camera->SetFov(&snap->Camera.Fovh);
+    camera->SetNear(&snap->Camera.NearPlane);
+    camera->SetFar(&snap->Camera.FarPlane);
     return camera;
 }
 
@@ -413,8 +402,7 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
 
     object->LightGroup = snap->LtGrp;
     object->Layer = snap->SrtGrp;
-    object->RenderMode = (RoomRenderMode)ThornGetRenderType(
-        static_cast<ThornEntity const*>(snap));
+    object->RenderMode = (RoomRenderMode)ThornGetRenderType(snap);
     return compound;
 }
 
@@ -442,11 +430,8 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
     deformable->SetActorName(snap->Name);
     if (actor == "player")
     {
-        m_PlayerActor = true;
-        m_PlayerCharacter = character;
-        m_PlayerCsys = deformable->GetCharacterCsys();
-        m_PlayerFloorHeight = character->GetFloorHeight();
-        m_PlayerDeformInstance = deformable->GetDeformInstance();
+        m_PlayerPose = PlayerPose{deformable->GetCharacterCsys(), character->GetFloorHeight(),
+                                  deformable->GetDeformInstance(), character};
     }
     return deformable;
 }

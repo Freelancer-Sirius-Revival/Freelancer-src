@@ -31,11 +31,11 @@ to: return behavior->SetCurrentDirective\(info, &op\);
 
 ## Server controller message
 
-[[Server::IServerImpl::RequestEvent]] accepts only the sender's own ship. [[CSrvShip::RequestEvent]] ignores the request while an earlier one is open. Otherwise it dispatches a `DOCK_REQUEST` message to the controllers of Content.dll.
+[[Server::IServerImpl::RequestEvent]] accepts only the sender's own ship. [[CSrvShip::RequestEvent]] ignores the request while an earlier one is open, and refuses a player at a gate to a system that does not exist. Otherwise it dispatches a `DOCK_REQUEST` message to the controllers of Content.dll.
 
 :::excerpt CSrvShip::RequestEvent
 from: if \(requestType == REQUEST_EVENT_DOCK\)
-to: return 0;
+to: SendToAll<Message::DOCK_REQUEST>
 :::
 
 ## Docking authorisation
@@ -83,10 +83,10 @@ to: OnEngage\(\);
 
 ## Bay arrival detection
 
-Each tick, [[CSrvEqObj::ProcessDockQueue]] checks whether queued ships have entered their assigned docking spheres. A ship at a gate or hole completes docking, and a ship at a station joins the landing queue unless it used a mooring point.
+Each tick, [[CSrvEqObj::ProcessDockQueue]] checks whether queued ships have entered their assigned docking spheres. A ship at a gate or hole completes docking, and a ship at a station joins the landing queue unless it used a mooring point. A station that loses a collision group forgets its queued ships.
 
 :::excerpt CSrvEqObj::ProcessDockQueue
-from: int const port = it->Port;
+from: for \(DockRequest const& request : arrived\)
 to: GetOwnerSystem\(\)->QueueDock
 :::
 
@@ -101,10 +101,10 @@ to: SendServerLand
 
 ## Client base transition
 
-[[IClientImpl::SendServerLand]] identifies the ship and dock. For the player's ship, [[EnterBaseFromDock]] stores the base and sets the next state to `CLIENT_STATE_DOCKED`, in which the client leaves space and loads the base rooms.
+[[IClientImpl::SendServerLand]] identifies the ship and dock. For the player's ship, [[SetDockedBase]] stores the base. The player stays in space until the landing action ends: [[CAction_Land::Update]] calls [[SetPendingLandBase]], and the next frame of [[CSpaceApp::Update]] changes the client to `CLIENT_STATE_BASE`, in which it leaves space and loads the base rooms.
 
 :::excerpt IClientImpl::SendServerLand
-from: // The player enters the base at once.
+from: // The base of the player is known
 to: ship->SetOwnerPlayer
 :::
 

@@ -1,9 +1,6 @@
 // RemoteClient.dll's public exports: the server-side half of the transport (client statistics, the
 // error callback, the IClient and IChatClient getters).
 //
-// ClientStats: only the final five words are written by RemoteClient.dll; the caller owns the
-// preceding part of each record.
-//
 // Retail: RemoteClient.dll.
 
 #pragma once

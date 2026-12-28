@@ -7,7 +7,6 @@
 #include "Resources/StringIDs.h"
 #include "Common/Geometry.h"
 #include "NeuroNet/Missions/BestPath.h"
-#include "Interface/Controls/CargoBarControl.h"
 #include "Core/Player.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Core/FrameTimer.h"
@@ -65,21 +64,21 @@ namespace
     float const NAV_MAP_FULL_TURN = 360.0f;
 
     // The cursor picks a marker within its size times this.
-    float const NAV_MAP_PICK_MARGIN = 1.0499999523162842f;
+    float const NAV_MAP_PICK_MARGIN = 1.05f;
     // Stars have a larger radius for the cursor.
     float const NAV_MAP_SYSTEM_PICK_SCALE = 1.5f;
-    float const NAV_MAP_RAY_OFFSET_X = 0.0024999999441206455f;
-    float const NAV_MAP_RAY_OFFSET_Y = 0.0010000000474974513f;
+    float const NAV_MAP_RAY_OFFSET_X = 0.0025f;
+    float const NAV_MAP_RAY_OFFSET_Y = 0.001f;
     // The offset of the map in the window, added to its corners before they are projected.
     float const NAV_MAP_SCREEN_RECT_OFFSET_X = 0.005f;
     float const NAV_MAP_SCREEN_RECT_OFFSET_Y = 0.048f;
     // The object tools close when the cursor is farther away than this (squared).
-    float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.004999999888241291f;
+    float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.005f;
     // How far a tool tip appears below the cursor.
-    float const NAV_MAP_HOVER_DROP = 0.029999999329447746f;
-    float const NAV_MAP_SYSTEM_MESH_SCALE = 1.2000000476837158f;
+    float const NAV_MAP_HOVER_DROP = 0.03f;
+    float const NAV_MAP_SYSTEM_MESH_SCALE = 1.2f;
     float const NAV_MAP_MESH_SCALE = 60.0f;
-    float const NAV_MAP_ITEM_DEPTH = -0.54999995231628418f;
+    float const NAV_MAP_ITEM_DEPTH = -0.54999995f;
     float const NAV_MAP_NO_BEST_PATH_SECONDS = 8.0f;
 
     // The colour channels that NavMapStarTint names stay full, the others take level.
@@ -130,13 +129,7 @@ namespace
     {
         Vector ray;
         Win3DGetMouseRay(&ray);
-        record->WorldPos[0] = ray.x;
-        record->WorldPos[1] = ray.y - NAV_MAP_HOVER_DROP;
-        record->WorldPos[2] = ray.z;
-        record->HalfExtents[0] = 0.0f;
-        record->HalfExtents[1] = 0.0f;
-        record->HalfExtents[2] = 0.0f;
-        record->Live = true;
+        record->PlaceAt({ray.x, ray.y - NAV_MAP_HOVER_DROP, ray.z}, {0.0f, 0.0f, 0.0f});
     }
 
     // While the tip stays the same, it does not follow the cursor.
@@ -145,11 +138,7 @@ namespace
         ToolTipHoverInfo current;
         current.Reset();
         if (NNToolTipReadHover(&current) && current.IDsAlt == record->IDsAlt)
-        {
-            record->WorldPos[0] = current.WorldPos[0];
-            record->WorldPos[1] = current.WorldPos[1];
-            record->WorldPos[2] = current.WorldPos[2];
-        }
+            record->WorldPos = current.WorldPos;
         NNToolTipFeedHover(record);
     }
 
@@ -157,7 +146,7 @@ namespace
     void ShowNameTip(int nameIDs, void const* key)
     {
         ToolTipHoverInfo record;
-        ToolTipHoverInit(&record);
+        record.Reset();
         record.IDsAlt = nameIDs;
         record.IDs = (int)reinterpret_cast<intptr_t>(key);
         NavMapPlaceHoverAtCursor(&record);
@@ -169,7 +158,7 @@ namespace
     void ShowGroupMemberTip(int rep)
     {
         ToolTipHoverInfo record;
-        ToolTipHoverInit(&record);
+        record.Reset();
         ReputationGroupID affiliation = NO_AFFILIATION;
         if (Reputation::Vibe::GetAffiliation(rep, affiliation, false) == VIBE_RESULT_OK &&
             affiliation != NO_AFFILIATION)
@@ -180,7 +169,7 @@ namespace
         if (Reputation::Vibe::GetName(rep, name, pilotName, display) != VIBE_RESULT_OK)
             return;
         if (display != nullptr)
-            ToolTipHoverSetCaption(&record, display);
+            record.SetCaption(display);
         else
             record.Caption.Clear();
         record.IDs = rep + 1;
@@ -191,7 +180,7 @@ namespace
 
 void CNNNavMap::RefreshSystemName()
 {
-    if (m_CurrentSystem == nullptr || IsSkippedSystem(m_CurrentSystem))
+    if (!HasSystemMap())
     {
         m_SystemNameText->SetTextIDs(IDS_NAV_MAP_NOT_AVAILABLE);
         return;
@@ -239,39 +228,29 @@ namespace
 } // namespace
 
 // Retail: 0x0048d780
-Vector* NavMapBasePosition(Vector* out, UniverseBaseID baseID, StarSystemID systemID)
+Vector NavMapBasePosition(UniverseBaseID baseID, StarSystemID systemID)
 {
     Universe::ISystem const* const system = Universe::GetSystem(systemID);
     if (system == nullptr)
-        *out = {0.0f, 0.0f, 0.0f};
-    else if (!NavMapFindDockingObject(*system, baseID, out))
-        *out = MissionBasePosition(baseID);
-    return out;
+        return {0.0f, 0.0f, 0.0f};
+    Vector pos;
+    return NavMapFindDockingObject(*system, baseID, &pos) ? pos : MissionBasePosition(baseID);
 }
 
 // Solars created by a mission are not cached.
 // Retail: 0x00491e10
-Vector* CNNNavMap::CachedBasePosition(Vector* out, UniverseBaseID baseID,
-                                          Universe::ISystem const* system)
+Vector CNNNavMap::CachedBasePosition(UniverseBaseID baseID, Universe::ISystem const* system)
 {
     if (m_CachedBaseID == baseID)
-    {
-        *out = m_CachedBasePosition;
-    }
-    else if (system == nullptr)
-    {
-        *out = {0.0f, 0.0f, 0.0f};
-    }
-    else if (NavMapFindDockingObject(*system, baseID, out))
-    {
-        m_CachedBasePosition = *out;
-        m_CachedBaseID = baseID;
-    }
-    else
-    {
-        *out = MissionBasePosition(baseID);
-    }
-    return out;
+        return m_CachedBasePosition;
+    if (system == nullptr)
+        return {0.0f, 0.0f, 0.0f};
+    Vector pos;
+    if (!NavMapFindDockingObject(*system, baseID, &pos))
+        return MissionBasePosition(baseID);
+    m_CachedBasePosition = pos;
+    m_CachedBaseID = baseID;
+    return pos;
 }
 
 // Retail: 0x00491be0
@@ -281,18 +260,14 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading, float syste
     {
         *outPos = {0.0f, 0.0f, 0.0f};
         *outHeading = 0.0f;
-        for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
-             system = Universe::GetNextSystem())
-        {
-            if (system->GetID() != GetPlayerStarSystemID())
-                continue;
-            NavMapSettings const& settings = g_NavMapSettings;
-            Vector const* const pos = system->GetPos();
-            float const z = pos->y * settings.UniverseMarkerScale - settings.UniverseOffset;
-            *outPos = {pos->x * settings.UniverseMarkerScale - settings.UniverseOffset, 0.0f,
-                       z + settings.UniverseLift};
+        Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+        if (system == nullptr)
             return;
-        }
+        NavMapSettings const& settings = g_NavMapSettings;
+        Vector const* const pos = system->GetPos();
+        float const z = pos->y * settings.UniverseMarkerScale - settings.UniverseOffset;
+        *outPos = {pos->x * settings.UniverseMarkerScale - settings.UniverseOffset, 0.0f,
+                   z + settings.UniverseLift};
         return;
     }
 
@@ -305,11 +280,8 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading, float syste
         Universe::IBase const* const base = Universe::GetBase(GetPlayerBaseID());
         if (base != nullptr)
         {
-            Universe::ISystem const* const system =
-                Universe::GetSystem(GetPlayerStarSystemID());
-            Vector pos;
-            Vector const* const result = CachedBasePosition(&pos, base->NicknameID, system);
-            *outPos = *result;
+            *outPos = CachedBasePosition(base->NicknameID,
+                                         Universe::GetSystem(GetPlayerStarSystemID()));
         }
     }
     else
@@ -394,30 +366,11 @@ void NavMapSetGroupPositions(void const* data, unsigned int size)
         static_cast<unsigned char const*>(data) + sizeof(int));
     for (int index = 0; index < count; ++index, ++record)
     {
-        NavMapGroupMember member;
-        if (record->BaseID != NO_BASE_ID)
-        {
-            Vector pos;
-            NavMapBasePosition(&pos, record->BaseID, record->SystemID);
-            if (IsNearOrigin(pos))
-                continue;
-
-            member.Pos = pos;
-            member.BaseID = record->BaseID;
-            member.SystemID = record->SystemID;
-            member.RepID = record->RepID;
+        NavMapGroupMember member = *record;
+        if (member.BaseID != NO_BASE_ID)
+            member.Pos = NavMapBasePosition(member.BaseID, member.SystemID);
+        if (!IsNearOrigin(member.Pos))
             g_NavMapGroupPositions.push_back(member);
-            continue;
-        }
-
-        if (IsNearOrigin(record->Pos))
-            continue;
-
-        member.Pos = record->Pos;
-        member.BaseID = NO_BASE_ID;
-        member.SystemID = record->SystemID;
-        member.RepID = record->RepID;
-        g_NavMapGroupPositions.push_back(member);
     }
 }
 
@@ -439,10 +392,10 @@ int CNNNavMap::GroupMemberAt(Vector const* mapPos)
         NavMapGroupMember const& member = g_NavMapGroupPositions[(size_t)index];
         if (member.SystemID != m_CurrentSystem->GetID())
             continue;
-        double const dx = (double)mapPos->x - member.Pos.x;
-        double const dy = (double)mapPos->y - member.Pos.y;
-        double const dz = (double)mapPos->z - member.Pos.z;
-        if (dx * dx + dz * dz + dy * dy <= radius2)
+        // The map shows the member without its height.
+        double const dx = (double)mapPos->x - member.Pos.x * m_SystemScale;
+        double const dz = (double)mapPos->z - member.Pos.z * m_SystemScale;
+        if (dx * dx + dz * dz <= radius2)
             return member.RepID;
     }
     return NO_GROUP_MEMBER;
@@ -476,8 +429,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
             continue;
         if (!showAll)
         {
-            unsigned char const visitFlags = GetPlayerVisitFlags((unsigned)zone->GetID());
-            unsigned char const visit = (unsigned char)(visitFlags | zone->GetVisit());
+            unsigned char const visit = NavMapKnownVisit((unsigned)zone->GetID(), zone->GetVisit());
             if ((visit & VISIT_SHOWN) == 0)
                 continue;
             if (info && (visit & VISIT_ZONE_INFO) == 0)
@@ -579,7 +531,7 @@ NavMapItem* CNNNavMap::ItemAt(Vector const* mapPos, bool skipWaypoints)
 {
     for (NavMapItem* const item : m_Items)
     {
-        if (skipWaypoints && (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH))
+        if (skipWaypoints && IsRouteMarker(item->Kind))
             continue;
         if (!item->Shown)
             continue;
@@ -593,7 +545,7 @@ NavMapItem* CNNNavMap::ItemAt(Vector const* mapPos, bool skipWaypoints)
         double radius = item->Size;
         if ((item->Type & OBJ_SUN) != 0)
             radius *= NAV_MAP_SYSTEM_PICK_SCALE;
-        if (item->Kind == NAV_MAP_ITEM_PLAYER || item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH)
+        if (item->Kind == NAV_MAP_ITEM_PLAYER || IsRouteMarker(item->Kind))
         {
             double half = m_ZoomScale * 0.5;
             if (half < 1.0)
@@ -655,15 +607,8 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, StarSystemID*
             system = Universe::GetSystem(*outSystem);
         while (system != nullptr)
         {
-            Universe::SystemObject object;
-            unsigned const count = (unsigned)system->GetObjectCount();
-            for (unsigned slot = 0; slot < count; ++slot)
+            if (NavMapFindDockingObject(*system, baseID, outPos))
             {
-                if (!system->GetSystemObject(slot, &object))
-                    continue;
-                if (object.DockWith != baseID)
-                    continue;
-                *outPos = object.Pos;
                 *outSystem = system->GetID();
                 m_CachedWaypointPos = *outPos;
                 m_CachedWaypointSystem = *outSystem;
@@ -676,6 +621,16 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, StarSystemID*
     return false;
 }
 
+NavMapItem* CNNNavMap::AddRouteMarker(NavMapItemKind kind)
+{
+    NavMapItem* const item =
+        AddItem(kind, 0, 0.0f, 0.0f, 0.0f, 2.0f * m_WaypointMarkerSize, "NAV_waypointdiamond",
+                IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
+    if (item != nullptr)
+        item->Mesh.SetColor(NN_PALETTE_VIOLET);
+    return item;
+}
+
 bool CNNNavMap::RefreshPlayerWaypointItems()
 {
     bool moved = false;
@@ -684,15 +639,12 @@ bool CNNNavMap::RefreshPlayerWaypointItems()
     {
         if (m_WaypointItems[index] == nullptr)
         {
-            NavMapItem* const item =
-                AddItem(NAV_MAP_ITEM_WAYPOINT, 0, 0.0f, 0.0f, 0.0f,
-                        2.0f * m_WaypointMarkerSize,
-                        "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
+            NavMapItem* const item = AddRouteMarker(NAV_MAP_ITEM_WAYPOINT);
+            if (item == nullptr)
+                break;
             m_WaypointItems[index] = item;
             item->Variant = index + 1;
             item->Ordinal = index + 1;
-            item->Shown = true;
-            item->Mesh.SetColor(NN_PALETTE_VIOLET);
         }
 
         NavMapItem* const item = m_WaypointItems[index];
@@ -737,14 +689,12 @@ bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
     {
         if (m_BestPathItems[index] == nullptr)
         {
-            NavMapItem* const item =
-                AddItem(NAV_MAP_ITEM_BEST_PATH, 0, 0.0f, 0.0f, 0.0f,
-                        2.0f * m_WaypointMarkerSize,
-                        "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
+            NavMapItem* const item = AddRouteMarker(NAV_MAP_ITEM_BEST_PATH);
+            if (item == nullptr)
+                break;
             m_BestPathItems[index] = item;
             item->Shown = false;
             outPathChanged = true;
-            item->Mesh.SetColor(NN_PALETTE_VIOLET);
         }
 
         NavMapItem* const item = m_BestPathItems[index];
@@ -885,7 +835,7 @@ void CNNNavMap::PlaceItems()
     {
         NavMapItemKind const kind = item->Kind;
         int const type = item->Type;
-        if ((kind == NAV_MAP_ITEM_SOLAR || kind == NAV_MAP_ITEM_UNUSED) && (m_SolarTypeMask & (unsigned)type) == 0)
+        if (kind == NAV_MAP_ITEM_SOLAR && (m_SolarTypeMask & (unsigned)type) == 0)
             continue;
 
         if (kind == NAV_MAP_ITEM_PLAYER)
@@ -906,7 +856,7 @@ void CNNNavMap::PlaceItems()
         }
 
         float size = item->Size;
-        if (kind == NAV_MAP_ITEM_PLAYER || kind == NAV_MAP_ITEM_WAYPOINT || kind == NAV_MAP_ITEM_BEST_PATH)
+        if (kind == NAV_MAP_ITEM_PLAYER || IsRouteMarker(kind))
             size = MarkerSize(size, m_Transition && !m_ViewSwitch);
         else
             size *= m_SystemScale;
@@ -992,11 +942,11 @@ void CNNNavMap::BuildPendingSystemView()
 void CNNNavMap::OpenPendingSystem()
 {
     Universe::ISystem const* const pending = m_PendingSystem;
-    if (pending == m_CurrentSystem && (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED || m_ViewMode == NAV_MAP_VIEW_SYSTEM))
+    if (pending == m_CurrentSystem && m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
     {
         m_PendingSystem = nullptr;
     }
-    else if (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
+    else if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
     {
         for (NavMapItem const* const item : m_Items)
         {
@@ -1334,4 +1284,3 @@ void CNNNavMap::UpdateTimers()
         }
     }
 }
-

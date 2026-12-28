@@ -189,7 +189,6 @@ CPageServerSelect::CPageServerSelect()
     , m_SlideT(0.0)
     , m_Leaving(false)
     , m_LeaveDirection(SERVER_SELECT_LEAVE_NONE)
-    , m_FirstVisible(0)
     , m_UpPip(nullptr)
     , m_DownPip(nullptr)
     , m_Locked(nullptr)
@@ -270,19 +269,19 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SelectedServerID = NO_SELECTED_SERVER;
     Result = MENU_STATE_NONE;
 
-    m_Connect = static_cast<CUITextMsgButton*>(FindWidget("Connect"));
-    m_MainMenu = static_cast<CUITextMsgButton*>(FindWidget("MainMenu"));
-    m_SetFilter = static_cast<CUITextMsgButton*>(FindWidget("SetFilter"));
-    m_ServerTable = static_cast<CUIFastTable*>(FindWidget(SERVER_TABLE_KEY));
-    m_ServerScroll = static_cast<CUIScroll*>(FindWidget("ServerScroll"));
-    m_ServerDetails = static_cast<CUIRichTextWin*>(FindWidget("ServerDetails"));
-    m_ListServerStatus = static_cast<CUIRichTextWin*>(FindWidget("ListServerStatus"));
-    m_Refresh = static_cast<CUITextMsgButton*>(FindWidget("Refresh"));
-    m_Title = static_cast<CUIRichTextWin*>(FindWidget("Title"));
+    m_Connect = FindWidgetAs<CUITextMsgButton>("Connect");
+    m_MainMenu = FindWidgetAs<CUITextMsgButton>("MainMenu");
+    m_SetFilter = FindWidgetAs<CUITextMsgButton>("SetFilter");
+    m_ServerTable = FindWidgetAs<CUIFastTable>(SERVER_TABLE_KEY);
+    m_ServerScroll = FindWidgetAs<CUIScroll>("ServerScroll");
+    m_ServerDetails = FindWidgetAs<CUIRichTextWin>("ServerDetails");
+    m_ListServerStatus = FindWidgetAs<CUIRichTextWin>("ListServerStatus");
+    m_Refresh = FindWidgetAs<CUITextMsgButton>("Refresh");
+    m_Title = FindWidgetAs<CUIRichTextWin>("Title");
     m_ServerInfoBox = FindWidget("ServerInfoBox");
     m_ServerSelectBox = FindWidget("ServerSelectBox");
-    m_SubTitle = static_cast<CUIRichTextWin*>(FindWidget("SubTitle"));
-    m_Legend = static_cast<CUIRichTextWin*>(FindWidget("Legend"));
+    m_SubTitle = FindWidgetAs<CUIRichTextWin>("SubTitle");
+    m_Legend = FindWidgetAs<CUIRichTextWin>("Legend");
 
     CreateVersionText();
 
@@ -290,12 +289,12 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     CreateImages();
 
-    m_Connect->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CONNECT_TO_SERVER;
-    m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
-    m_SetFilter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SET_FILTER_PARAMETERS;
-    m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
-    m_ListServerStatus->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_GLOBAL_SERVER_STATUS;
-    m_Refresh->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_REFRESH_SERVER_LIST;
+    m_Connect->SetToolTipText(IDS_TIP_CONNECT_TO_SERVER);
+    m_MainMenu->SetToolTipText(IDS_TIP_BACK_TO_MAIN_MENU);
+    m_SetFilter->SetToolTipText(IDS_TIP_SET_FILTER_PARAMETERS);
+    m_ServerDetails->SetToolTipText(IDS_TIP_SERVER_DESCRIPTION);
+    m_ListServerStatus->SetToolTipText(IDS_TIP_GLOBAL_SERVER_STATUS);
+    m_Refresh->SetToolTipText(IDS_TIP_REFRESH_SERVER_LIST);
 
     m_ServerTable->SetTipMode(TABLE_TIP_CELL);
 
@@ -423,11 +422,11 @@ void CPageServerSelect::ShowLegend()
 
 void CPageServerSelect::CreateVersionText()
 {
-    m_Version = WinFactoryCreate("Version", "TextControl", this, nullptr);
-    if (m_Version == nullptr)
+    CNNTextControl* const versionText = WinCreate<CNNTextControl>("Version", this);
+    m_Version = versionText;
+    if (versionText == nullptr)
         return;
 
-    CNNTextControl* const versionText = static_cast<CNNTextControl*>(m_Version);
     IFont* const normalFont = FindMenuFontImp("Normal");
     if (normalFont == nullptr)
     {
@@ -521,11 +520,11 @@ void CPageServerSelect::RebuildTable()
     int const visibleRows = rowCount - 1;
     m_ServerScroll->SetPage((float)visibleRows);
     m_ServerScroll->SetStep(1.0f);
-    m_FirstVisible = (int)m_ServerScroll->GetValue();
     m_ServerScroll->SetShown(serverCount > visibleRows && !m_Leaving);
 
+    int const firstVisible = (int)m_ServerScroll->GetValue();
     int row = 1;
-    for (int index = m_FirstVisible; index < serverCount; ++index, ++row)
+    for (int index = firstVisible; index < serverCount; ++index, ++row)
     {
         if (row >= rowCount)
             return;

@@ -9,13 +9,9 @@
 #include "LuaProfile/LuaProfile.h"
 #include "Decomp/MsvcrtCompat.h"
 
-#include <cctype>
-#include <cstdarg>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <list>
-#include <map>
 #include <new>
 #include <string>
 #include <vector>
@@ -162,7 +158,7 @@ namespace
         }
 
         // Retail: 0x065b1f70
-        int Next()
+        INIToken Next()
         {
             return Scan();
         }
@@ -195,7 +191,7 @@ namespace
         // Retail: 0x065b1c90
         void TerminateText() { m_Text[m_Length] = '\0'; }
 
-        int SingleCharToken(int token)
+        INIToken SingleCharToken(INIToken token)
         {
             m_Text[0] = (char)m_Current;
             ++m_Length;
@@ -206,7 +202,7 @@ namespace
 
         // Skips spaces and comments. Line ends are tokens, since they end keys and values.
         // Retail: 0x065b1cc0
-        int Scan()
+        INIToken Scan()
         {
             m_Length = 0;
             for (;;)
@@ -328,12 +324,12 @@ namespace
         // Joins words with spaces until stopToken or the end of the line. INI_TOKEN_OVERFLOW when
         // they do not fit.
         // Retail: 0x065b1650
-        static int ReadPhrase(INILexer& lexer, int stopToken, std::string* out)
+        static INIToken ReadPhrase(INILexer& lexer, INIToken stopToken, std::string* out)
         {
             out->clear();
             for (;;)
             {
-                const int token = lexer.Next();
+                const INIToken token = lexer.Next();
                 if (token == INI_TOKEN_END)
                     return INI_TOKEN_NEWLINE;
                 if (token == INI_TOKEN_OVERFLOW || token == INI_TOKEN_NEWLINE || token == stopToken)
@@ -424,7 +420,7 @@ namespace
         {
             const std::string first = lexer.GetText();
             std::string tail;
-            const int tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, &tail);
+            const INIToken tailResult = ReadPhrase(lexer, INI_TOKEN_EQUALS, &tail);
             if (tailResult == INI_TOKEN_NEWLINE)
             {
                 AddKey(first, tail, nullptr, sourceName);
@@ -450,7 +446,7 @@ namespace
         bool ParseSection(INILexer& lexer, const char* sourceName)
         {
             std::string name;
-            const int nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, &name);
+            const INIToken nameResult = ReadPhrase(lexer, INI_TOKEN_CLOSE_BRACKET, &name);
             if (nameResult == INI_TOKEN_CLOSE_BRACKET)
                 m_CurrentSection = AddSection(name.c_str());
             else if (nameResult != INI_TOKEN_NEWLINE)
@@ -466,7 +462,7 @@ namespace
         // Retail: 0x065b17d0
         bool Parse(INILexer& lexer, const char* sourceName)
         {
-            for (int token = lexer.Next(); token != INI_TOKEN_END; token = lexer.Next())
+            for (INIToken token = lexer.Next(); token != INI_TOKEN_END; token = lexer.Next())
             {
                 bool parsed = true;
                 switch (token)

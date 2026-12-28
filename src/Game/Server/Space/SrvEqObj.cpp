@@ -70,19 +70,14 @@ CSrvEqObj::~CSrvEqObj()
 // Retail: 0x06ce6870
 CEqObj* CSrvGameObject::Ceqobj() const
 {
-    CObject* obj = Cobj();
-    if (obj == nullptr)
-        return nullptr;
-    if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-        return nullptr;
-    return static_cast<CEqObj*>(obj);
+    return ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
 }
 
 // The player when this is his present ship, otherwise null.
 PlayerData* CSrvEqObj::PlayerOfShip() const
 {
     WorldObjectID const id = GetID();
-    GameClientID const owner = Csimple()->GetOwnerPlayer();
+    GameClientID const owner = OwnerPlayer();
     if (!g_Players.IsValid(owner))
         return nullptr;
     PlayerData& data = g_Players[owner];
@@ -94,12 +89,7 @@ PlayerData* CSrvEqObj::PlayerOfShip() const
 // null for an object that is no solar.
 CSolar* CSrvEqObj::AsSolar() const
 {
-    CObject* const raw = Cobj();
-    if (raw == nullptr)
-        return nullptr;
-    if (!IsObjectClass(raw, CObject::CLASS_SOLAR))
-        return nullptr;
-    return static_cast<CSolar*>(raw);
+    return ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
 }
 
 // Helpers local to this file.
@@ -239,12 +229,7 @@ namespace
     // null for an object that is no loot.
     CLoot* EqObj_LootOf(IObjRW const* obj)
     {
-        CObject const* const raw = obj->Cobject();
-        if (raw == nullptr)
-            return nullptr;
-        if (!IsObjectClass(raw, CObject::CLASS_LOOT))
-            return nullptr;
-        return const_cast<CLoot*>(static_cast<CLoot const*>(raw));
+        return const_cast<CLoot*>(ObjectCast<CLoot>(obj->Cobject(), CObject::CLASS_LOOT));
     }
 } // namespace
 
@@ -259,11 +244,8 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
         return -4;
 
     int result = 0;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
-
-    // In single player the client has done it already.
-    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
+    GameClientID const client = GetRequestingClient(sourceClient);
+    if (!HasClientApplied(client))
     {
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr)
@@ -277,7 +259,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
                 result = OBJ_RESULT_REFUSED;
         }
 
-        if (sourceClient == NO_CLIENT_ID && result != 0)
+        if (client == NO_CLIENT_ID && result != 0)
             return result;
     }
 
@@ -286,8 +268,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW const* target
     info.TractorEquipID = *equipID;
     info.TargetIDs.push_back(target->GetID());
 
-    GameClientID const skipPlayerID = sourceClient;
-    GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
+    GetOwnerSystem()->SendTractorObjects(client, info);
 
     return result;
 }
@@ -301,10 +282,8 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
-
-    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
+    GameClientID const client = GetRequestingClient(sourceClient);
+    if (!HasClientApplied(client))
     {
         CETractor* const tractor = CETractor::Cast(Ceqobj()->GetEquipManager().FindByID(*equipID));
         if (tractor == nullptr)
@@ -325,7 +304,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
                 result = -4;
         }
 
-        if (sourceClient == NO_CLIENT_ID && result != 0)
+        if (client == NO_CLIENT_ID && result != 0)
             return result;
     }
 
@@ -335,8 +314,7 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
     for (IObjRW const* target : targets)
         info.TargetIDs.push_back(target->GetID());
 
-    GameClientID const skipPlayerID = sourceClient;
-    GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
+    GetOwnerSystem()->SendTractorObjects(client, info);
 
     return result;
 }
@@ -350,11 +328,10 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
+    GameClientID const client = GetRequestingClient(sourceClient);
 
     bool changed = false;
-    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
+    if (!HasClientApplied(client))
     {
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
@@ -376,12 +353,12 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
             }
         }
 
-        if (sourceClient == NO_CLIENT_ID && (!changed || result != 0))
+        if (client == NO_CLIENT_ID && (!changed || result != 0))
             return result;
     }
 
     WorldObjectID const objID = GetID();
-    GetOwnerSystem()->NotifySetTarget(objID, *equipID, target, subTarget, sourceClient);
+    GetOwnerSystem()->NotifySetTarget(objID, *equipID, target, subTarget, client);
     return result;
 }
 
@@ -393,11 +370,10 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, GameClie
         return OBJ_RESULT_REFUSED;
 
     int result = 0;
-    if (sourceClient == NO_SOURCE_CLIENT)
-        sourceClient = NO_CLIENT_ID;
+    GameClientID const client = GetRequestingClient(sourceClient);
 
     bool changed = false;
-    if (!SinglePlayer() || sourceClient == NO_CLIENT_ID)
+    if (!HasClientApplied(client))
     {
         CEquip* const found = Ceqobj()->GetEquipManager().FindByID(*equipID);
         if (found == nullptr || found->IsDestroyed())
@@ -421,12 +397,12 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, GameClie
             }
         }
 
-        if (sourceClient == NO_CLIENT_ID && (!changed || result != 0))
+        if (client == NO_CLIENT_ID && (!changed || result != 0))
             return result;
     }
 
     WorldObjectID const objID = GetID();
-    GetOwnerSystem()->NotifyActivateEquip(objID, *equipID, activate, sourceClient);
+    GetOwnerSystem()->NotifyActivateEquip(objID, *equipID, activate, client);
     return result;
 }
 
@@ -508,7 +484,7 @@ int CSrvEqObj::UseRepairKits(Archetype::CRepairKitArchetype const* kit, int coun
     DamageList damage;
     damage.Cause = DamageCause::REPAIR_KIT;
     damage.InflictorID = GetID();
-    damage.InflictorOwner = Csimple()->GetOwnerPlayer();
+    damage.InflictorOwner = OwnerPlayer();
 
     float newHitPts;
     int const taken = CountHealItems(Ceqobj()->GetHitPts(), Ceqobj()->GetMaxHitPts(), kit->HitPts, count, newHitPts);
@@ -547,7 +523,7 @@ int CSrvEqObj::UseShieldBatteries(Archetype::CShieldBatteryArchetype const* batt
     DamageList damage;
     damage.Cause = DamageCause::SHIELD_BATTERY;
     damage.InflictorID = GetID();
-    damage.InflictorOwner = Csimple()->GetOwnerPlayer();
+    damage.InflictorOwner = OwnerPlayer();
 
     float newHitPts;
     int const taken = CountHealItems(weakest->GetHitPoints(), weakest->GetMaxHitPoints(), battery->HitPts, count, newHitPts);
@@ -612,25 +588,28 @@ namespace
 // Retail: 0x06ce7930
 void CSrvEqObj::ProcessDockQueue()
 {
-    CEqObj const* const ce = Ceqobj();
-
+    // A receiver of the messages below can empty the queue, so the arrived ships leave it first.
+    std::list<DockRequest> arrived;
     std::list<DockRequest>::iterator it = m_DockQueue.begin();
     while (it != m_DockQueue.end())
     {
-        CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(it->ShipID, OBJ_SHIP_MASK);
-        if (shipObj == nullptr)
-        {
-            it = m_DockQueue.erase(it);
-            GetOwnerSystem()->RemoveDockingSolar(this);
+        std::list<DockRequest>::iterator const request = it++;
+        CSrvGameObject const* const shipObj = GetOwnerSystem()->FindObject(request->ShipID, OBJ_SHIP_MASK);
+        if (shipObj != nullptr && !InDockingSphere(shipObj, request->Port))
             continue;
-        }
+        arrived.splice(arrived.end(), m_DockQueue, request);
+        GetOwnerSystem()->RemoveDockingSolar(this);
+    }
 
-        int const port = it->Port;
-        if (!InDockingSphere(shipObj, port))
-        {
-            ++it;
+    CEqObj const* const ce = Ceqobj();
+    for (DockRequest const& request : arrived)
+    {
+        // The receivers can also destroy this object or the next ship.
+        if (!CanAct())
+            return;
+        CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(request.ShipID, OBJ_SHIP_MASK);
+        if (shipObj == nullptr)
             continue;
-        }
 
         unsigned int const bits = GetTypeBits();
         if (bits == (bits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE)) || (bits & OBJ_JUMP_HOLE) != 0)
@@ -639,16 +618,21 @@ void CSrvEqObj::ProcessDockQueue()
         }
         else
         {
-            bool const land = !IsMooring(ce->Eqobjarch()->DockingSpheres[port].Type);
-            GetOwnerSystem()->QueueDock(shipObj, this, &ce->GetDockTarget(), &land);
+            bool const land = !IsMooring(ce->Eqobjarch()->DockingSpheres[request.Port].Type);
+            GetOwnerSystem()->QueueDock(shipObj, this, ce->GetDockTarget(), land);
         }
-
-        it = m_DockQueue.erase(it);
-        GetOwnerSystem()->RemoveDockingSolar(this);
     }
 }
 
-// Whether the hardpoint HpMount of the ship is inside.
+// The list of the system has the solar once for each request.
+void CSrvEqObj::ClearDockQueue()
+{
+    for (; !m_DockQueue.empty(); m_DockQueue.pop_front())
+        GetOwnerSystem()->RemoveDockingSolar(this);
+}
+
+// Whether the hardpoint HpMount of the ship is inside. A ship without it docks with its centre, as
+// its pilot flies it.
 bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 {
     CEqObj const* const ce = Ceqobj();
@@ -660,10 +644,13 @@ bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 
     long hpHandle = 0;
     HardpointInfo hp;
-    FindHardpointOS(shipObj->GetIndex(), "hpmount", hpHandle, hp);
     Transform hpXform;
-    hpXform.rotation = hp.Orient;
-    hpXform.translation = hp.Position;
+    TransformSetIdentity(hpXform);
+    if (FindHardpointOS(shipObj->GetIndex(), "hpmount", hpHandle, hp))
+    {
+        hpXform.rotation = hp.Orient;
+        hpXform.translation = hp.Position;
+    }
 
     Transform const* const shipXform = DALib::g_Engine->GetInstanceTransform(shipObj->GetIndex());
 
@@ -713,12 +700,10 @@ bool CSrvEqObj::IsShipQueued(WorldObjectID shipID) const
 // Retail: 0x06ce7c80
 void CSrvEqObj::DestroyNotify()
 {
-    // one for each request
-    for (DockRequest const& request : m_DockQueue)
-        GetOwnerSystem()->RemoveDockingSolar(this);
+    ClearDockQueue();
 
     // In single player the ship of the player stays connected.
-    if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID))
+    if (!(SinglePlayer() && OwnerPlayer() != NO_CLIENT_ID))
         Ceqobj()->Disconnect(static_cast<IObjRW*>(this));
 
     CSrvGameObject::DestroyNotify();
@@ -832,7 +817,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
     {
         m_DeathFuseLit = true;
 
-        if (Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
+        if (OwnerPlayer() == NO_CLIENT_ID)
         {
             if (kind == DESTROY_FUSE)
             {
@@ -842,6 +827,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
                     WorldObjectID const selfID = GetID();
                     SendBehaviorEvent(m_Object, BehaviorManagerEvent::EVENT_OBJECT_DYING, &selfID);
 
+                    // The requests stay: ships can still dock while the fuse burns.
                     for (DockRequest const& request : m_DockQueue)
                         GetOwnerSystem()->RemoveDockingSolar(this);
 
@@ -865,7 +851,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
     ev.ObjID = GetID();
     ev.KillerID = objID;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-    ev.OwnerPlayer = Csimple()->GetOwnerPlayer();
+    ev.OwnerPlayer = OwnerPlayer();
     ev.Kind = kind;
     ev.Position = GetPosition();
     if (kind == DESTROY_FUSE)
@@ -878,16 +864,10 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
     if (kind == DESTROY_FUSE)
     {
         Explode();
-        if (SinglePlayer() || Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
+        if (SinglePlayer() || OwnerPlayer() == NO_CLIENT_ID)
             DropLoot(ev.DroppedEquip);
     }
     return true;
-}
-
-// Retail: 0x06ce83c0
-GameClientID CSrvEqObj::OwnerPlayer() const
-{
-    return Csimple()->GetOwnerPlayer();
 }
 
 // The collision group of the object itself takes no damage.
@@ -921,7 +901,7 @@ void CSrvEqObj::CollectDroppableEquip(std::vector<EquipDesc>& out)
 // Retail: 0x06ce8760
 void CSrvEqObj::DropLoot(std::vector<EquipDesc> const& descs)
 {
-    std::vector<FLootRecord> loot;
+    std::vector<LootRecord> loot;
     if (!descs.empty())
         loot.reserve(descs.size());
 
@@ -989,7 +969,7 @@ void CSrvEqObj::CreateServerEquip(unsigned short equipID)
 
 // Returns the number of loot objects.
 // Retail: 0x06cebe80
-int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
+int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<LootRecord>& out)
 {
     int built = 0;
 
@@ -997,7 +977,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
     if (arch == nullptr)
         return 0;
 
-    FLootRecord record;
+    LootRecord record;
     record.ContentsArch = arch;
     record.ContentsHitPts = desc.Health * arch->HitPts;
     Archetype::CEquipmentArchetype const* const appearance = arch->GetLootAppearance();
@@ -1048,34 +1028,8 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
                            ? perContainer
                            : remaining;
 
-        record.Velocity = GetVelocity();
-
-        // Pushes it in a random direction.
-        double const scale = (double)rand() * RAND_SCALE_DOUBLE;
-        Vector const direction = RandomOnUnitSphere();
-        Vector const push = { (float)((scale + scale) * direction.x),
-                              (float)((scale + scale) * direction.y),
-                              (float)((scale + scale) * direction.z) };
-        Vector const kick = { push.x * LOOT_KICK_SCALE, push.y * LOOT_KICK_SCALE,
-                              push.z * LOOT_KICK_SCALE };
-        record.Velocity.x = kick.x + record.Velocity.x;
-        record.Velocity.y = record.Velocity.y + kick.y;
-        record.Velocity.z = record.Velocity.z + kick.z;
-
-        // Spins it around the X and Z axes.
-        float const spinA =
-            (float)((double)rand() * RAND_SCALE_DOUBLE * LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
-        float const col0X = record.Orientation.e[0][0] * spinA;
-        float const col0Y = record.Orientation.e[1][0] * spinA;
-        float const col0Z = record.Orientation.e[2][0] * spinA;
-        float const spinB =
-            (float)((double)rand() * RAND_SCALE_DOUBLE * LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
-        float const col2Z = record.Orientation.e[2][2] * spinB;
-        record.AngularVelocity.x =
-            (float)((double)record.Orientation.e[0][2] * spinB + col0X);
-        record.AngularVelocity.y =
-            (float)((double)record.Orientation.e[1][2] * spinB + col0Y);
-        record.AngularVelocity.z = col2Z + col0Z;
+        record.Velocity = GetVelocity() + RandomLootPush(LOOT_KICK_SCALE);
+        record.AngularVelocity = RandomLootSpin(record.Orientation);
 
         out.push_back(record);
 
@@ -1088,7 +1042,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
 
 // For a cargo pod the contents are its cargo.
 // Retail: 0x06cec260
-bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
+void CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out)
 {
     out.ID = FLIDMaker::GetInstance()->AllocateObjectID();
     out.Arch = equip->EquipArch();
@@ -1108,8 +1062,6 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
         out.ContentsArch = out.Arch;
         out.Count = 1;
     }
-
-    equip->GetCenterOfMass(out.Position);
 
     long const instance = equip->GetRootIndex();
     Vector const* const position = DALib::g_Engine->GetInstancePosition(instance);
@@ -1150,7 +1102,6 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     out.AngularVelocity *= factor;
 
     out.Mission = equip->IsTemporary();
-    return true;
 }
 
 CServerFuse* CSrvEqObj::FindFuse(IDString const& fuseID)
@@ -1257,7 +1208,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     if (IsObjectClass(ce, CObject::CLASS_SOLAR) || ce->GetEquipManager().GetDecayingCargoCount() <= 0)
         return;
 
-    GameClientID const owner = Csimple()->GetOwnerPlayer();
+    GameClientID const owner = OwnerPlayer();
     if (g_Players.IsValid(owner) && g_Players[owner].TradeOffer != nullptr)
         return;
 
@@ -1272,7 +1223,8 @@ void CSrvEqObj::DecayCargo(float elapsed)
         if (amount <= 0.0f)
             continue;
 
-        // A single item without hit points is destroyed. A stack stays with 0 hit points.
+        // A single item without hit points is destroyed. A stack loses one unit and starts
+        // again with full hit points.
         float const left = cargo->GetHitPoints() - amount;
         if (left > 0.0f)
             decay.AddDamageEntry(cargo->GetID(), left, DamageEntry::SubObjFate::NONE);

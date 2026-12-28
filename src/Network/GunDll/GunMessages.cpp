@@ -30,31 +30,19 @@ namespace
 
 // Retail: 0x1001c3f0
 CGunMessage::CGunMessage(unsigned long typeIn)
+    : m_Type(typeIn)
 {
-    m_Ready = 0;
-    m_Type = typeIn;
-    m_Document = nullptr;
-    m_Text = nullptr;
-    m_TextCapacity = 0;
-    m_TextLength = 0;
 }
 
 // Retail: 0x1001c3a0
-CGunMessage::CGunMessage(unsigned long typeIn, CXmlDocument* documentIn)
+CGunMessage::CGunMessage(unsigned long typeIn, CXMLDocument* documentIn)
+    : m_Type(typeIn), m_Document(documentIn)
 {
-    m_Type = typeIn;
-    m_Ready = 0;
-    m_Document = documentIn;
-    m_Text = nullptr;
-    m_TextCapacity = 0;
-    m_TextLength = 0;
 }
 
 // Retail: 0x1001c420
 CGunMessage::~CGunMessage()
 {
-    if (m_Document != nullptr)
-        GunXMLRelease(m_Document);
     if (m_Text != nullptr)
         GunFree(m_Text);
 }
@@ -63,7 +51,7 @@ CGunMessage::~CGunMessage()
 // Retail: 0x1001c460
 HRESULT __stdcall CGunMessage::Parse()
 {
-    m_Ready = 1;
+    m_Ready = true;
     return S_OK;
 }
 
@@ -91,7 +79,7 @@ HRESULT __stdcall CGunMessage::Render()
 HRESULT __stdcall CGunMessage::GetBytes(char* buffer, unsigned long size, unsigned long* length)
 {
     HRESULT result = S_OK;
-    if (m_Ready == 0)
+    if (!m_Ready)
         return GUN_E_NOTINITIALIZED;
     if (m_Text == nullptr)
     {
@@ -113,7 +101,7 @@ CGunMessageEvent::CGunMessageEvent(unsigned long typeIn)
 }
 
 // Retail: 0x1001c9e0
-CGunMessageEvent::CGunMessageEvent(unsigned long typeIn, CXmlDocument* documentIn)
+CGunMessageEvent::CGunMessageEvent(unsigned long typeIn, CXMLDocument* documentIn)
     : CGunMessage(typeIn, documentIn)
 {
 }
@@ -137,7 +125,7 @@ CGunMessageCx::CGunMessageCx(unsigned long typeIn)
 }
 
 // Retail: 0x1001c720
-CGunMessageCx::CGunMessageCx(unsigned long typeIn, CXmlDocument* documentIn)
+CGunMessageCx::CGunMessageCx(unsigned long typeIn, CXMLDocument* documentIn)
     : CGunMessage(typeIn, documentIn)
 {
     m_Cx = 0;
@@ -180,7 +168,7 @@ CGunMessageCxHr::CGunMessageCxHr(unsigned long typeIn)
 }
 
 // Retail: 0x1001c870
-CGunMessageCxHr::CGunMessageCxHr(unsigned long typeIn, CXmlDocument* documentIn)
+CGunMessageCxHr::CGunMessageCxHr(unsigned long typeIn, CXMLDocument* documentIn)
     : CGunMessage(typeIn, documentIn)
 {
     m_Cx = 0;
@@ -201,7 +189,11 @@ HRESULT __stdcall CGunMessageCxHr::Parse()
     result = GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_CX, &m_Cx);
     if (result < 0)
         return result;
-    return GetDocument()->GetAttrHex2(ROOT_NODE, GUN_ATTR_HR, &m_HR);
+    unsigned long number;
+    result = GetDocument()->GetAttrHex(ROOT_NODE, GUN_ATTR_HR, &number);
+    if (result >= 0)
+        m_HR = (HRESULT)number;
+    return result;
 }
 
 // Retail: 0x1001c8b0
@@ -222,7 +214,7 @@ void __stdcall CGunMessageCxHr::WriteCxHrOpenTag(std::wstring& out, const char* 
 // Generic messages. Parse and Serialize know only the header; Render writes the whole received
 // document.
 
-CGunGenericEventMsg::CGunGenericEventMsg(unsigned long typeIn, CXmlDocument* documentIn)
+CGunGenericEventMsg::CGunGenericEventMsg(unsigned long typeIn, CXMLDocument* documentIn)
     : CGunMessageEvent(typeIn, documentIn)
 {
     memset(m_Fields, 0, sizeof(m_Fields));
@@ -241,7 +233,7 @@ void __stdcall CGunGenericEventMsg::Serialize(std::wstring& out)
     out += XML_EMPTY_END;
 }
 
-CGunGenericCxMsg::CGunGenericCxMsg(unsigned long typeIn, CXmlDocument* documentIn)
+CGunGenericCxMsg::CGunGenericCxMsg(unsigned long typeIn, CXMLDocument* documentIn)
     : CGunMessageCx(typeIn, documentIn)
 {
     memset(m_Fields, 0, sizeof(m_Fields));
@@ -260,7 +252,7 @@ void __stdcall CGunGenericCxMsg::Serialize(std::wstring& out)
     out += XML_EMPTY_END;
 }
 
-CGunGenericCxHrMsg::CGunGenericCxHrMsg(unsigned long typeIn, CXmlDocument* documentIn)
+CGunGenericCxHrMsg::CGunGenericCxHrMsg(unsigned long typeIn, CXMLDocument* documentIn)
     : CGunMessageCxHr(typeIn, documentIn)
 {
     memset(m_Fields, 0, sizeof(m_Fields));

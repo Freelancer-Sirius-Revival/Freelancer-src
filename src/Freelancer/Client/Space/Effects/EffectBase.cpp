@@ -76,7 +76,7 @@ void CEffectBase::operator delete(void* memory, size_t size)
 
 // Retail: 0x004f79f0
 CEffectBase::CEffectBase(unsigned typeID)
-    : Vis(nullptr), EffectFlags(0), Priority(1.0f), EngineIndex(INVALID_INSTANCE_INDEX),
+    : Vis(nullptr), Priority(1.0f), EngineIndex(INVALID_INSTANCE_INDEX),
       FrozenVelocity{}, RefCount(1), EffectTypeID(typeID), TypeLink{}
 {
     TransformSetIdentity(LocalXform);
@@ -116,9 +116,7 @@ bool CEffectBase::Start(EffectArch const* arch)
 // Retail: 0x004f8dd0
 CEffectBase::~CEffectBase()
 {
-    // Set(nullptr) needs a target.
-    if (Watcher.Target() != nullptr)
-        Watcher.Set(nullptr);
+    Watcher.Set(nullptr);
 }
 
 void CEffectBase::SetIntensity(float /*Intensity*/)
@@ -129,9 +127,7 @@ void CEffectBase::SetIntensity(float /*Intensity*/)
 // Retail: 0x004f7d20
 void CEffectBase::Attach(IObjRW const* owner, int engineIndex, Transform const* localXform)
 {
-    CWatchable const* const watchablePtr = owner;
-    if (watchablePtr != Watcher.Target())
-        Watcher.Set(watchablePtr);
+    Watcher.Set(owner);
     this->EngineIndex = engineIndex;
     this->LocalXform = *localXform;
     std::memset(&FrozenVelocity, 0, sizeof(FrozenVelocity));
@@ -172,10 +168,7 @@ void CEffectBase::BakeInstance()
 // Retail: 0x004f7d80
 void CEffectBase::SetOwner(CClientGameobj* owner)
 {
-    CWatchable const* const target =
-        (owner != nullptr) ? static_cast<CWatchable const*>(static_cast<IObjRW*>(owner))
-                           : nullptr;
-    Watcher.Set(target);
+    Watcher.Set(static_cast<IObjRW*>(owner));
 }
 
 void CEffectBase::ApplyFrozenVelocity(float dt)
@@ -194,7 +187,7 @@ void CEffectBase::FreezeToWorld()
     {
         LinkToTypeList();
         // Freelancer 1.1 crashes here.
-        EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
+        Ended = true;
         return;
     }
 
@@ -212,13 +205,13 @@ void CEffectBase::Kill()
         if (WatchedObject() == nullptr)
         {
             // Freelancer 1.1 crashes here.
-            EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
+            Ended = true;
             return;
         }
         BakeInstance();
     }
 
-    EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
+    Ended = true;
 }
 
 bool CEffectBase::IsBehindCamera(ICamera const* camera, Vector const& viewPos, float radius)

@@ -7,13 +7,11 @@
 
 #include "Common/StrafeDir.h"
 
-// Null without a ship.
+struct CShip;
 struct IObjRW;
 
+// Both are null without a ship.
 IObjRW* GetPlayerObjRW();
-
-// Null without a ship.
-struct CShip;
 CShip* GetPlayerShipObject();
 
 void ResetPlayerBehaviorDirection();

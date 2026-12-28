@@ -129,9 +129,8 @@ void CGotoBehavior::OnDisengage()
 }
 
 // Retail: 0x062fda20
-int CGotoBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CGotoBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (m_DirectiveAccepted)
         result = BEHAVIOR_READINESS_WEIGHTED;
@@ -140,9 +139,8 @@ int CGotoBehavior::OnEvaluateReadiness(float elapsedTime)
 
 // Whether the player can fly to his target.
 // Retail: 0x062fda60
-EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
+EvaluateResult CGotoBehavior::Evaluate()
 {
-    (void)context;
     IObjInspect const* const owner = m_OwnerContext;
     IObjRW* target = nullptr;
     owner->GetTarget(target);
@@ -169,9 +167,7 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
         return EVAL_AVAILABLE;
 
     Vector const velocity = target->GetVelocity();
-    double const speedSq = (double)velocity.x * velocity.x
-                         + (double)velocity.y * velocity.y
-                         + (double)velocity.z * velocity.z;
+    double const speedSq = LengthSquaredX87(velocity);
     return (speedSq > MOVING_DESTINATION_SPEED * MOVING_DESTINATION_SPEED) ? EVAL_UNAVAILABLE
                                                                             : EVAL_AVAILABLE;
 }
@@ -193,17 +189,8 @@ IObjRW const* CGotoBehavior::GetTarget() const
     return WatchedObject(m_DestinationWatcher);
 }
 
-// Helpers local to this file.
-namespace
-{
-    Vector NegatedColumn2(Matrix const& rotation)
-    {
-        return Vector{ -rotation.e[0][2], -rotation.e[1][2], -rotation.e[2][2] };
-    }
-} // namespace
-
 // Retail: 0x062fdb80
-int CGotoBehavior::OnUpdate()
+BehaviorUpdateResult CGotoBehavior::OnUpdate()
 {
     if (m_DisengageRequested)
         return BEHAVIOR_UPDATE_FINISHED;
@@ -247,7 +234,7 @@ int CGotoBehavior::OnUpdate()
     m_ProxWatcher.RecomputeZoneFlags(m_SysMgr, m_ActiveTargetPos);
     m_ProxWatcher.NotifyZoneChange(m_SysMgr, m_BehaviorMgr, m_ActiveTargetPos);
 
-    int result = BEHAVIOR_UPDATE_ABORTED;
+    BehaviorUpdateResult result = BEHAVIOR_UPDATE_ABORTED;
     if (m_GotoKind == GOTO_KIND_SPLINE)
         result = FlySpline(throttle);
     else if (m_GotoKind == GOTO_KIND_OBJECT || m_GotoKind == GOTO_KIND_POINT)
@@ -272,7 +259,7 @@ float CGotoBehavior::ChooseThrottle(AITarget const* self) const
 }
 
 // Returns result.
-int CGotoBehavior::EndGoto(int result)
+BehaviorUpdateResult CGotoBehavior::EndGoto(BehaviorUpdateResult result)
 {
     m_DisengageRequested = true;
     m_Cruising = false;
@@ -295,7 +282,7 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
         return false;
     }
 
-    Vector const dir = NegatedColumn2(self->Iface->GetTransform().rotation);
+    Vector const dir = ForwardDirection(self->Iface->GetTransform().rotation);
 
     // The rounding of x and y before the sum reaches the physics.
     float const scaledX = dir.x * GOTO_LOOK_AHEAD_DISTANCE;
@@ -320,7 +307,7 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
 }
 
 // Reports the end twice, and the first time leaves m_Cruising as it is.
-int CGotoBehavior::EndWithLostDestination(AITarget const* self)
+BehaviorUpdateResult CGotoBehavior::EndWithLostDestination(AITarget const* self)
 {
     m_DisengageRequested = true;
     OnDisengage();
@@ -349,16 +336,16 @@ bool CGotoBehavior::SteerTowardObject(AITarget const* self, float clearance)
         return false;
     }
 
-    Vector const dir = NegatedColumn2(self->Iface->GetTransform().rotation);
+    Vector const dir = ForwardDirection(self->Iface->GetTransform().rotation);
     m_Face.SetAxis(m_SteerAxis);
     m_Move.SetDirection(dir);
     return clearance < m_ArrivalRange;
 }
 
-int CGotoBehavior::FlySpline(float throttle)
+BehaviorUpdateResult CGotoBehavior::FlySpline(float throttle)
 {
     m_ActiveTargetPos = m_Spline.P2;
-    m_SplineMove.SetBankBlendCap(throttle);
+    m_SplineMove.SetMaxThrottle(throttle);
 
     if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
     {
@@ -366,10 +353,10 @@ int CGotoBehavior::FlySpline(float throttle)
             m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, m_MaxThrottle));
         IObjInspect const* const owner = m_OwnerContext;
         if (owner->GetSpeed(throttle, THRUST_EQUIP_ENGINE) > speedCap)
-            m_SplineMove.SetThrottleScale(speedCap);
+            m_SplineMove.SetMaxSpeed(speedCap);
     }
 
-    int const splineResult = m_SplineMove.Update(m_DeltaTime);
+    IdeaResult const splineResult = m_SplineMove.Update(m_DeltaTime);
     if (splineResult == IDEA_RESULT_RUNNING)
         return BEHAVIOR_UPDATE_RUNNING;
     if (splineResult != IDEA_RESULT_DONE)
@@ -379,7 +366,7 @@ int CGotoBehavior::FlySpline(float throttle)
     return BEHAVIOR_UPDATE_FINISHED;
 }
 
-int CGotoBehavior::FlyWithIdeas(AITarget const* self, float throttle, float clearance)
+BehaviorUpdateResult CGotoBehavior::FlyWithIdeas(AITarget const* self, float throttle, float clearance)
 {
     m_Move.SetStopStyle(m_FlyThrough ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
 
@@ -398,8 +385,8 @@ int CGotoBehavior::FlyWithIdeas(AITarget const* self, float throttle, float clea
     SwitchCruiseMode(cruise);
     throttle = CapThrottleForTether(throttle, tetherCruise);
 
-    int const faceResult = m_Face.Update(m_DeltaTime);
-    int const moveResult = RunMoveIdea(self, throttle);
+    IdeaResult const faceResult = m_Face.Update(m_DeltaTime);
+    IdeaResult const moveResult = RunMoveIdea(self, throttle);
     if (moveResult == IDEA_RESULT_RUNNING)
         return BEHAVIOR_UPDATE_RUNNING;
     if (moveResult != IDEA_RESULT_DONE)
@@ -458,7 +445,7 @@ void CGotoBehavior::ApplyFormationEnvelope(float& throttle, bool& cruise)
         throttle = envelope.Throttle;
     m_Move.SetThrottle(throttle);
 
-    m_Face.SetThrottleScale(envelope.AngularSpeed);
+    m_Face.SetTurnThrottleForSpeed(envelope.AngularSpeed);
     if (!envelope.CruiseAllowed)
         cruise = false;
 }
@@ -504,7 +491,7 @@ float CGotoBehavior::CapThrottleForTether(float throttle, bool tetherCruise)
     return throttle;
 }
 
-int CGotoBehavior::RunMoveIdea(AITarget const* self, float throttle)
+IdeaResult CGotoBehavior::RunMoveIdea(AITarget const* self, float throttle)
 {
     if (self->Iface->IsPlayer())
     {
@@ -535,7 +522,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_DisengageRequested = false;
     pub::AI::CDirectiveGotoOp const& op = *static_cast<pub::AI::CDirectiveGotoOp const*>(directiveOp);
     m_GotoOp = op;
-    m_GotoKind = op.GotoKind;
+    m_GotoKind = (GotoKind)op.GotoKind;
 
     switch (op.GotoKind)
     {
@@ -559,9 +546,8 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_Spline.P1 = op.SplineP1;
         m_Spline.P2 = op.SplineP2;
         m_Spline.P3 = op.SplineP3;
-        m_Spline.CalculateArclength();
         m_SplineMove.SetSpline(&m_Spline);
-        m_SplineMove.SetWideMode(op.GotoCruise);
+        m_SplineMove.SetCruise(op.GotoCruise != 0);
         m_ActiveTargetPos = m_Spline.P2;
         break;
     default:
@@ -609,19 +595,6 @@ bool CGotoBehavior::CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const
     return m_DirectiveAccepted;
 }
 
-// Helpers local to this file.
-namespace
-{
-    float GotoClampUnit(float value)
-    {
-        if (value <= -1.0f)
-            return -1.0f;
-        if (value >= 1.0f)
-            return 1.0f;
-        return value;
-    }
-} // namespace
-
 // A zero direction ends the steering on the way to an object, but not to a point.
 // Retail: 0x062fe970
 void CGotoBehavior::SetDirection(Vector const& dir)
@@ -633,9 +606,7 @@ void CGotoBehavior::SetDirection(Vector const& dir)
     }
     else if (m_GotoKind == GOTO_KIND_OBJECT)
     {
-        double const lengthSq = (double)dir.x * dir.x
-                              + (double)dir.y * dir.y
-                              + (double)dir.z * dir.z;
+        double const lengthSq = LengthSquaredX87(dir);
         proceed = lengthSq > 0.0;
     }
     if (!proceed)
@@ -645,18 +616,7 @@ void CGotoBehavior::SetDirection(Vector const& dir)
     }
 
     m_SteerAxisSet = true;
-    m_SteerAxis.x = -dir.y;
-    m_SteerAxis.z = 0.0f;
-    m_SteerAxis.y = -dir.x;
-    double const factor = m_BehaviorMgr->GetTurnSensitivityFactor();
-    if (factor > 0.0)
-    {
-        double const invFactor = 1.0 / factor;
-        m_SteerAxis.x = (float)(invFactor * m_SteerAxis.x);
-        m_SteerAxis.y = (float)(invFactor * m_SteerAxis.y);
-    }
-    m_SteerAxis.x = GotoClampUnit(m_SteerAxis.x);
-    m_SteerAxis.y = GotoClampUnit(m_SteerAxis.y);
+    m_SteerAxis = SteeringInputToAxes(dir);
     m_SteerAxis.z = -dir.z;
 }
 

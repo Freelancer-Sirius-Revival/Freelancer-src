@@ -28,6 +28,8 @@ struct ScrollHitRect
 class CUIScroll : public CWinControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "UIScroll";
+
     CUIScroll();
     ~CUIScroll() override;
 
@@ -130,6 +132,8 @@ protected:
 class CUICycle : public CUIScroll
 {
 public:
+    static constexpr char const* FACTORY_NAME = "UICycle";
+
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
 };

@@ -316,30 +316,16 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
 {
     if (m_Data == nullptr)
         return false;
-    const Transform* view = (camera->GetViewTransform());
-    const Transform* world = static_cast<const Transform*>(g_Services.Engine->GetInstanceTransform(inst));
-    if ((flags & VMESH_KEEP_TRANSFORMS) == 0)
+    const Transform* view = nullptr;
+    const Transform* world = nullptr;
+    if ((flags & VMESH_KEEP_TRANSFORMS) != 0)
     {
-        int state = 1;
-        g_Services.Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
-        if (state != 0)
-        {
-            Transform product;
-            if (xform != nullptr)
-            {
-                Transform const local = MultiplyTransforms(*xform, *world);
-                product = MultiplyTransforms(*view, local);
-            }
-            else
-                product = MultiplyTransforms(*view, *world);
-            g_Services.Pipeline->SetModelview(&product);
-        }
-        else
-        {
-            g_Services.Pipeline->SetWorld(world);
-            if (xform == nullptr)
-                g_Services.Pipeline->SetView(view);
-        }
+        view = camera->GetViewTransform();
+        world = g_Services.Engine->GetInstanceTransform(inst);
+    }
+    else if (!PipelineApplySubmit(camera, inst, xform, &view, &world) && xform == nullptr)
+    {
+        g_Services.Pipeline->SetView(view);
     }
     flags |= MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES | MATERIAL_SUBMIT_USE_BUFFERS;
 

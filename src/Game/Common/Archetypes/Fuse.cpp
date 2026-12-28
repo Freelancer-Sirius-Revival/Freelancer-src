@@ -11,7 +11,6 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <utility>
@@ -25,8 +24,6 @@ namespace
     float const NO_RANDOM_RANGE = -1.0f;
     // In seconds, for a "lifetime" that is missing or not above 0. The fuse burns in one update.
     float const SHORTEST_LIFETIME = 0.001f;
-    // 1 / 32768, for rand().
-    float const RAND_SCALE = 3.0517578125e-05f;
 } // namespace
 
 std::list<FixedString<260>> FuseDB::s_FuseINIFiles;
@@ -120,11 +117,8 @@ float CFuseAction::Randomize()
 {
     float const begin = m_AtT;
     float const end = m_AtTEnd;
-    int const roll = rand();
     m_AtTEnd = NO_RANDOM_RANGE;
-    double const scaled = (double)roll * RAND_SCALE;
-    double const span = (double)end - begin;
-    m_AtT = (float)(scaled * span + begin);
+    m_AtT = (float)(RandomUnit() * ((double)end - begin) + begin);
     return m_AtT;
 }
 
@@ -184,21 +178,6 @@ CFuse::~CFuse()
     {
         delete action;
     }
-}
-
-// Retail: 0x062bd100
-CFuse& CFuse::operator=(CFuse const& other)
-{
-    // The actions are shared with other, not copied.
-    m_Nickname = other.m_Nickname;
-    m_LifetimeSec = other.m_LifetimeSec;
-    m_DeathFuse = other.m_DeathFuse;
-    if (&m_Actions != &other.m_Actions)
-        m_Actions = other.m_Actions;
-    m_NeedsRandomize = other.m_NeedsRandomize;
-    if (&m_Burns != &other.m_Burns)
-        m_Burns = other.m_Burns;
-    return *this;
 }
 
 // Retail: 0x062bdb80

@@ -20,15 +20,13 @@
 #include <cfloat>
 #include <cmath>
 
-using namespace CmnAiSteer;
-
 // Retail: 0x062d09b0
 void AITarget::Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIface)
 {
     AttitudeRefIface = const_cast<IObjInspect*>(newAttitudeRef);
     Iface = const_cast<IObjInspect*>(newIface);
-    AttitudeValid = 0;
-    FlagsValid = 0;
+    AttitudeValid = false;
+    FlagsValid = false;
     m_PositionValid = false;
 }
 
@@ -56,10 +54,10 @@ float AITarget::Radius()
 // Retail: 0x062ca1b0
 unsigned AITarget::GetFlags()
 {
-    if (FlagsValid == 0)
+    if (!FlagsValid)
     {
         Iface->GetType(CachedFlags);
-        FlagsValid = 1;
+        FlagsValid = true;
     }
     return CachedFlags;
 }
@@ -67,7 +65,7 @@ unsigned AITarget::GetFlags()
 // Retail: 0x062e6a80
 void AITarget::GetCachedAttitudes(float* outAttitude, float* outReverseAttitude)
 {
-    if (AttitudeValid == 0)
+    if (!AttitudeValid)
     {
         IObjInspect const* const refIface = AttitudeRefIface;
         IObjInspect const* const otherIface = Iface;
@@ -86,7 +84,7 @@ void AITarget::GetCachedAttitudes(float* outAttitude, float* outReverseAttitude)
             }
         }
 
-        AttitudeValid = 1;
+        AttitudeValid = true;
     }
 
     *outAttitude = CachedAttitude;
@@ -199,10 +197,8 @@ namespace
             GetAITargetEffectiveRadius(&candidate) * AI_OBSTACLE_RADIUS_SCALE;
 
         Transform const& candidateXform = candidate.Iface->GetTransform();
-        Vector const candidateForward{ -candidateXform.rotation.e[0][2],
-                                       -candidateXform.rotation.e[1][2],
-                                       -candidateXform.rotation.e[2][2] };
-        Vector const candidateEnd = Add(candidatePos, Scale(candidateForward, candidateTravel));
+        Vector const candidateForward = ForwardDirection(candidateXform.rotation);
+        Vector const candidateEnd = candidatePos + candidateForward * candidateTravel;
 
         float impactTime = 0.0f;
         return SweptSphereCollisionTime(ownerRadius, ownerPos, ownerEnd,
@@ -336,7 +332,7 @@ std::vector<AITarget>& AITargetList::Build()
         local.Iface = candidate;
 
         candidate->GetType(local.CachedFlags);
-        local.FlagsValid = 1;
+        local.FlagsValid = true;
         if ((local.CachedFlags & SCAN_TYPE_MASK) == 0)
         {
             continue;
@@ -468,11 +464,7 @@ float AITargetList::GetClosestTrailingShipDistance()
 
         Vector const& targetPos = target.Position();
         Vector const& ownPos = ownerElem->Position();
-        double const dx = (double)targetPos.x - ownPos.x;
-        double const dy = (double)targetPos.y - ownPos.y;
-        double const dz = (double)targetPos.z - ownPos.z;
-        double const distanceSq = (dz * dz + dy * dy) + dx * dx;
-        double const distance = CmnAiSteer::InlineFastLength(distanceSq);
+        double const distance = FastDistance(targetPos, ownPos);
 
         if (distance < best)
         {
@@ -547,8 +539,7 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
     Transform const& ownerXform = ownerElem->Iface->GetTransform();
     float const ownerRadiusScaled = ownerElem->Radius() * AI_OBSTACLE_RADIUS_SCALE;
 
-    Vector heading{ 0.0f, 0.0f, 0.0f };
-    GetNegatedIfaceDirection(&heading, sys->OwnerObject());
+    Vector const heading = ForwardDirectionOrZero(sys->OwnerObject());
 
     double const readiness =
         (double)(Behavior_GetSpeed(sys->OwnerObject(), 1.0f,
@@ -602,7 +593,7 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
             continue;
 
         // Behind the ship.
-        Vector const toCandidate = Sub(candidate.Position(), ownerXform.translation);
+        Vector const toCandidate = candidate.Position() - ownerXform.translation;
         double const aheadDot =
             ((double)heading.x * toCandidate.x + (double)heading.z * toCandidate.z) +
             (double)heading.y * toCandidate.y;
@@ -631,12 +622,7 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
         if (!IsOnCollisionCourse(course, candidate))
             continue;
 
-        Vector const candidatePos = candidate.Position();
-        double const dx = (double)candidatePos.x - ownerXform.translation.x;
-        double const dy = (double)candidatePos.y - ownerXform.translation.y;
-        double const dz = (double)candidatePos.z - ownerXform.translation.z;
-        double const separationSq = (dz * dz + dy * dy) + dx * dx;
-        double const distance = InlineFastLength(separationSq);
+        double const distance = FastDistance(candidate.Position(), ownerXform.translation);
         if (distance < bestDistance)
         {
             bestDistance = (float)distance;
@@ -662,29 +648,23 @@ bool AITargetList::HasHostileInMineCone(float maxAngle, float maxRange)
         // From the other ship to this one.
         Vector d = own->Position() - target.Position();
 
-        Matrix const& ownRotA = own->Iface->GetTransform().rotation;
-        Vector const ownFwdA{ -ownRotA.e[0][2], -ownRotA.e[1][2], -ownRotA.e[2][2] };
-        double const dot = ((double)ownFwdA.z * d.z + (double)ownFwdA.y * d.y) + (double)ownFwdA.x * d.x;
+        Vector const ownForward = ForwardDirection(own->Iface->GetTransform().rotation);
+        double const dot = DotZyx(ownForward, d);
         float const dotF = (float)dot;
         if (dot <= 0.0)
             continue;
 
-        double const distSq = ((double)d.z * d.z + (double)d.y * d.y) + (double)d.x * d.x;
+        double const distSq = LengthSquaredZyx(d);
         if (distSq >= (double)maxRange * maxRange)
             continue;
 
         Vector const velocity = target.Iface->GetVelocity();
-        double const speedSq = ((double)velocity.z * velocity.z + (double)velocity.y * velocity.y) +
-                               (double)velocity.x * velocity.x;
+        double const speedSq = LengthSquaredZyx(velocity);
         if (speedSq <= MINE_TARGET_MIN_SPEED_SQUARED)
             continue;
 
-        Matrix const& ownRotB = own->Iface->GetTransform().rotation;
-        Vector const ownFwdB{ -ownRotB.e[0][2], -ownRotB.e[1][2], -ownRotB.e[2][2] };
-        Matrix const& tgtRot = target.Iface->GetTransform().rotation;
-        Vector const tgtFwd{ -tgtRot.e[0][2], -tgtRot.e[1][2], -tgtRot.e[2][2] };
-        double const heading = ((double)ownFwdB.z * tgtFwd.z + (double)ownFwdB.y * tgtFwd.y) +
-                               (double)tgtFwd.x * ownFwdB.x;
+        Vector const targetForward = ForwardDirection(target.Iface->GetTransform().rotation);
+        double const heading = DotZyx(ownForward, targetForward);
         if (heading <= (double)MINE_TARGET_PARALLEL_COSINE)
             continue;
 
@@ -735,22 +715,14 @@ void AITargetList::UpdateIncomingMissile()
 
         Vector const& candidatePos = candidate->GetPosition();
         Vector const& ownPos = owner->SelfTarget.Position();
-        Vector delta;
-        Vec3Assign(&delta,
-            ownPos.x - candidatePos.x,
-            ownPos.y - candidatePos.y,
-            ownPos.z - candidatePos.z);
+        Vector const delta = ownPos - candidatePos;
 
         Vector const candidateVelocity = candidate->GetVelocity();
-        double const along = ((double)delta.z * candidateVelocity.z +
-                              (double)delta.y * candidateVelocity.y) +
-                             (double)delta.x * candidateVelocity.x;
+        double const along = DotZyx(delta, candidateVelocity);
 
         if (along > 0.0)
         {
-            double const distance = std::sqrt(
-                ((double)delta.z * delta.z + (double)delta.y * delta.y) +
-                (double)delta.x * delta.x);
+            double const distance = std::sqrt(LengthSquaredZyx(delta));
 
             float const maxRange = owner->PersonalityData.MissileReaction.EvadeMissileDistance;
 
@@ -782,10 +754,7 @@ void AITargetList::UpdateIncomingMissile()
         ((double)bestCandidateVelocity.y * bestCandidateVelocity.y +
          (double)bestCandidateVelocity.z * bestCandidateVelocity.z) +
         (double)bestCandidateVelocity.x * bestCandidateVelocity.x);
-    double const ownerSpeed = std::sqrt(
-        ((double)ownerVelocity.z * ownerVelocity.z +
-         (double)ownerVelocity.y * ownerVelocity.y) +
-        (double)ownerVelocity.x * ownerVelocity.x);
+    double const ownerSpeed = std::sqrt(LengthSquaredZyx(ownerVelocity));
 
     double const closingRate = candidateSpeed - ownerSpeed * dot;
     double const estimate = bestDistance / closingRate;

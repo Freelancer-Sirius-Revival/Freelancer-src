@@ -24,7 +24,7 @@ class CDodgeIdea : public CBaseIdea  // retail: DodgeIdea
 public:
     CDodgeIdea();
 
-    int Update(float deltaTime) override;
+    IdeaResult Update(float deltaTime) override;
 
     void Commit() override;
 
@@ -40,11 +40,11 @@ public:
     void SetDodgeDistance(float value) { m_DodgeDistance = value; }
     void SetTurnThrottle(float value) { m_TurnThrottle = value; }
     void SetThrottle(float value) { m_Throttle = value; }
-    void SetDodgeStyle(int value) { m_DodgeStyle = value; }
+    void SetDodgeStyle(DodgeStyle value) { m_DodgeStyle = value; }
     void SetSlideThrottle(float value) { m_SlideThrottle = value; }
     void SetCorkscrewTurnThrottle(float value) { m_CorkscrewThrottle.x = value; }
     void SetCorkscrewRollThrottle(float value) { m_CorkscrewThrottle.z = value; }
-    void SetRollFlipDirection(unsigned char value) { m_RollFlipDirection = value; }
+    void SetRollFlipDirection(bool value) { m_RollFlipDirection = value; }
 
     void ClearWatcher() { m_Picker.Watcher.Set(nullptr); }
     void SetPickerWeights(float left, float right, float up, float down) { m_Picker.SetWeights(left, right, up, down); }
@@ -84,8 +84,7 @@ private:
     float m_IntervalTimeLeft;
     float m_TurnThrottle;
     float m_Throttle;
-    // A DodgeStyle.
-    int m_DodgeStyle;
+    DodgeStyle m_DodgeStyle;
     // The ship slides at a right angle to this direction.
     Vector m_SlideDirection;
     float m_SlideThrottle;

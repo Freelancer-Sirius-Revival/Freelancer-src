@@ -50,6 +50,18 @@ namespace
     constexpr float WAYPOINT_SCALE_PER_METRE = 0.0005f;
     constexpr float WAYPOINT_MAX_SCALE = 99.0f;
 
+    // Once for each object: it is read each time that its system is loaded.
+    void ReportUnknownStar(WorldObjectID solarID, INIReader& reader)
+    {
+        static std::set<WorldObjectID> s_Reported;
+        if (!s_Reported.insert(solarID).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Object] %s names star %s, which stararch.ini does not have; "
+                "the star is invisible\n",
+                __FILE__, __LINE__, reader.GetFileName(), FormatLogID((unsigned int)solarID, true),
+                reader.GetValueString());
+    }
 } // namespace
 
 // Retail: 0x005475b0
@@ -225,8 +237,8 @@ LodResult CClientSolarGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached
 
 // Retail: 0x00548520
 void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                                void const* subObjID, CClientGameobj const* other,
-                                                void const* otherSubObjID)
+                                                unsigned short subObjID, CClientGameobj const* other,
+                                                unsigned short otherSubObjID)
 {
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
@@ -235,7 +247,7 @@ void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* con
 
 // Moons, planets, suns and black holes ignore hits.
 // Retail: 0x00548570
-void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                                         CClientGameobj const* munition)
 {
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
@@ -289,7 +301,8 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             StarSphere = StarSphereCreateListed(this);
             char path[MAX_PATH];
             GetFileSysPath(path, "solar\\stararch.ini", DALib::g_DataFileSystem);
-            StarSphere->Load(path, reader.GetValueString());
+            if (StarSphere->Load(path, reader.GetValueString()) != STAR_LOADED)
+                ReportUnknownStar(ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetID(), reader);
         }
         // burn_color and dock_script have no effect.
     }
@@ -377,4 +390,14 @@ void CClientSolarGameobj::Notify(Event code, void* param)
                 TradeLaneSolarLaneSwitch(this, *static_cast<bool const*>(param));
     }
     CClientEquippedObj::Notify(code, param);
+}
+
+// Retail: 0x005484c0
+void CClientSolarGameobj::TradeLaneSolarActivate(bool activate, WorldObjectID shipID)
+{
+    CSolar* const solar = ObjectCast<CSolar>(GetObject(), CObject::CLASS_SOLAR);
+    if (solar->IsLaneRing())
+        TradeLaneRingSideCommand(this, shipID, activate);
+    if (!SinglePlayer())
+        solar->Activate(activate, (unsigned)shipID);
 }

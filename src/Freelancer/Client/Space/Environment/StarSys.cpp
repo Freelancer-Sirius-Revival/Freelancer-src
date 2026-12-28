@@ -171,52 +171,22 @@ namespace
         return ClientObjDB_FindObject(id, ANY_GAMEOBJ_KIND);
     }
 
-    // The class of an archetype of an [Object] section.
-    enum PreloadArchKind
-    {
-        PRELOAD_ARCH_SIMPLE = 0,
-        PRELOAD_ARCH_SOLAR = 2,
-        PRELOAD_ARCH_ASTEROID = 4
-    };
-    // fileName: for the message.
+    // The archetype of an [Object] section. fileName: for the message.
     // Retail: 0x00553100
-    void PreloadObjectArchetype(char const* name, int kind, char const* fileName)
+    void PreloadSolarArchetype(char const* name, char const* fileName)
     {
-        // An archetype that does not exist is left out.
-        Archetype::CRootArchetype* arch = nullptr;
-        if (kind == PRELOAD_ARCH_SIMPLE)
+        IDString nick;
+        nick.ID = CreateID(name);
+        GameArchetypeID const id = Archetype::GetSolarID(nick);
+        if (!IsSetID(id))
         {
-            IDString nick;
-            nick.ID = CreateID(name);
-            arch = Archetype::GetSimple(Archetype::GetSimpleID(nick));
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [Object] archetype = %s names no solar archetype; "
+                    "it is not preloaded\n",
+                    __FILE__, __LINE__, fileName, name);
+            return;
         }
-        else if (kind == PRELOAD_ARCH_SOLAR)
-        {
-            IDString nick;
-            nick.ID = CreateID(name);
-            GameArchetypeID const id = Archetype::GetSolarID(nick);
-            if (IsSetID(id))
-                arch = Archetype::GetSolar(id);
-            else
-                g_Fdump(FDUMP_ERROR,
-                        "%s(%d) : *** ERROR: %s: [Object] archetype = %s names no solar archetype; "
-                        "it is not preloaded\n",
-                        __FILE__, __LINE__, fileName, name);
-        }
-        else if (kind == PRELOAD_ARCH_ASTEROID)
-        {
-            IDString nick;
-            nick.ID = CreateID(name);
-            GameArchetypeID const id = Archetype::GetAsteroidID(nick);
-            if (IsSetID(id))
-                arch = Archetype::GetAsteroid(id);
-            else
-                g_Fdump(FDUMP_ERROR,
-                        "%s(%d) : *** ERROR: %s: [Object] archetype = %s names no asteroid "
-                        "archetype; it is not preloaded\n",
-                        __FILE__, __LINE__, fileName, name);
-        }
-
+        Archetype::CRootArchetype* const arch = Archetype::GetSolar(id);
         if (arch == nullptr)
             return;
         Archetype::CliObjPreloadMaterials(arch->Companion, false);
@@ -266,7 +236,7 @@ namespace
             while (reader.ReadValue())
             {
                 if (reader.IsValue("archetype"))
-                    PreloadObjectArchetype(reader.GetValueString(), PRELOAD_ARCH_SOLAR, path);
+                    PreloadSolarArchetype(reader.GetValueString(), path);
             }
         }
     }
@@ -591,7 +561,7 @@ namespace
     }
 
     // Archetypes that both systems use stay loaded.
-    struct CKeepLoadedRoots : Archetype::CArchEnumeratorArchetype
+    struct CKeepLoadedRoots : Archetype::CArchEnumerator
     {
         // Retail: 0x00554e20
         bool Enumerate(Archetype::CRootArchetype* record) override
@@ -605,8 +575,8 @@ namespace
         }
     };
 
-    // In multiplayer the objects of the local player do not collide until
-    // s_PlayerCollisionsSuppressedUntil.
+    // In multiplayer only the objects of the local player collide, and beams. The player's objects
+    // do so after s_PlayerCollisionsSuppressedUntil.
     // Retail: 0x005544e0
     IVP_BOOL __cdecl StarSysCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
     {
@@ -813,7 +783,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
     {
         if (hint != nullptr)
         {
-            float const factor = hint->ZoneExteriorFactor(pos);
+            float const factor = hint->GetInsideFactor(*pos);
             if (factor > 0.0f)
             {
                 if (outFactor != nullptr)
@@ -823,7 +793,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
         }
         for (CNebulaEffect* const nebula : s_Nebulae)
         {
-            float const factor = nebula->ZoneExteriorFactor(pos);
+            float const factor = nebula->GetInsideFactor(*pos);
             if (factor > 0.0f)
             {
                 if (outFactor != nullptr)
@@ -845,8 +815,7 @@ void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
     CNebulaEffect* const nebula = StarSysFindNebula(pos, &factor, nullptr);
     if (nebula != nullptr && factor >= 1.0f)
     {
-        ColorRGB rgb = {0.0f, 0.0f, 0.0f};
-        nebula->FillFogRGB(&rgb);
+        ColorRGB const rgb = nebula->UpdateFogColor();
         outRGB[0] = FloatToByte(rgb.r * 255.0f);
         outRGB[1] = FloatToByte(rgb.g * 255.0f);
         outRGB[2] = FloatToByte(rgb.b * 255.0f);
@@ -1127,15 +1096,13 @@ void SystemMusic::Update(float dt)
 void StarSysUpdate(float dt)
 {
     CSpaceCamera* const camera = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
-    if (camera != nullptr)
-    {
-        SpaceDustUpdate(s_System, camera);
-    }
-    else
+    if (camera == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "No active camera available upon StarSys update");
+        return;
     }
+    SpaceDustUpdate(s_System, camera);
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
     {

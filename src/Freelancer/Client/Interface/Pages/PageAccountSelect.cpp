@@ -8,7 +8,6 @@
 #include "Interface/UISounds.h"
 #include "NeuroNet/Dialogs/NNError.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UITextEdit.h"
 #include "Interface/UIPage/UITextMsgButton.h"
@@ -76,15 +75,15 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
         return false;
     Result = MENU_STATE_NONE;
 
-    m_AccountID = static_cast<CUITextEdit*>(FindWidget("AccountID"));
-    m_SelectServer = static_cast<CUITextMsgButton*>(FindWidget("SelectServer"));
-    m_Back = static_cast<CUITextMsgButton*>(FindWidget("Back"));
-    m_Explain = static_cast<CUIRichTextWin*>(FindWidget("Explain"));
+    m_AccountID = FindWidgetAs<CUITextEdit>("AccountID");
+    m_SelectServer = FindWidgetAs<CUITextMsgButton>("SelectServer");
+    m_Back = FindWidgetAs<CUITextMsgButton>("Back");
+    m_Explain = FindWidgetAs<CUIRichTextWin>("Explain");
     m_AccountBox = FindWidget("AccountBoxShort");
 
-    m_AccountID->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_ACCOUNT_ID_TO_USE;
-    m_SelectServer->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_NEW_ACCOUNT;
-    m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
+    m_AccountID->SetToolTipText(IDS_TIP_ACCOUNT_ID_TO_USE);
+    m_SelectServer->SetToolTipText(IDS_TIP_CREATE_NEW_ACCOUNT);
+    m_Back->SetToolTipText(IDS_TIP_BACK_TO_MAIN_MENU);
 
     RegisterEvent(USER_CANCEL);
 
@@ -197,6 +196,8 @@ void CPageAccountSelect::Update()
 // Retail: 0x00573010
 bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*extra*/)
 {
+    if (m_Leaving)
+        return true;
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
@@ -244,6 +245,8 @@ bool CPageAccountSelect::OnEvent(unsigned msgID)
 {
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
+    if (m_Leaving)
+        return true;
     BeginLeave(ACCOUNT_SELECT_LEAVE_BACK);
     return true;
 }

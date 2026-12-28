@@ -3,6 +3,7 @@
 // Retail: freelancer.exe, class HUD_CruiseProgress.
 
 #include "HUD_CruiseProgress.h"
+#include "HUDTargetBase.h"
 
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
@@ -107,11 +108,6 @@ void CHUD_CruiseProgress::Draw()
     {
         return;
     }
-    IObjRW const* const player = GetPlayerObjRW();
-    if (player == nullptr)
-    {
-        return;
-    }
     if (!GetClientMouseCursorDrawFlag())
     {
         return;
@@ -120,16 +116,9 @@ void CHUD_CruiseProgress::Draw()
     {
         return;
     }
-    CObject* const object = const_cast<CObject*>(player->Cobject());
-    if (object == nullptr)
-    {
+    CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+    if (ship == nullptr)
         return;
-    }
-    if (!IsObjectClass(object, CObject::CLASS_SHIP))
-    {
-        return;
-    }
-    CEqObj const* const ship = static_cast<CEqObj*>(object);
     CEEngine const* const engine = CEEngine::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
     if (engine == nullptr)
     {

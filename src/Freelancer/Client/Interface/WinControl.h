@@ -29,6 +29,7 @@ class CScrollControl;
 class CShipViewControl;
 class CWireButtonControl;
 class CWireStaticControl;
+struct ScrollControlDesc;
 
 // Property ids of all controls. CWinControl has typed functions for them (SetVisible, SetText,
 // ...); derived classes have further ids.
@@ -419,10 +420,7 @@ public:
                                            ColorRGBA8 const& highlightColor);
     CShipViewControl* CreateShipViewControl(char const* name, Vector const* rotSpeed,
                                            Vector const* newOffset, Vector const* ypr,
-                                           Vector const* newViewSize, char const* hardpoint,
-                                           bool showRect, bool showWire,
-                                           ColorRGBA8 const& rectColor,
-                                           ColorRGBA8 const& wireColor);
+                                           Vector const* newViewSize, char const* hardpoint);
     // position is the middle of the text.
     CNNEditControl* CreateEditControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,
@@ -433,19 +431,12 @@ public:
         ButtonControlFlags flags, char const* name, char const* meshPath, char const* altMeshPath,
         char const* soundName, char const* keyCommandName, Vector const* position,
         char const* hardpoint, Vector const* halfExtents, int toolTipIDs, int toolTip2IDs);
-    CScrollControl* CreateScrollControl(
-        char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
-        Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
-        Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
-        bool nextNoMeshRender, char const* prevMesh, Vector const* prevOffset,
-        char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
-        char const* thumbMesh, Vector const* thumbOffset0, Vector const* thumbOffset1,
-        char const* thumbHP0, char const* thumbHP1, Vector const* thumbMouse,
-        bool thumbNoMeshRender, int minRange, int maxRange, int pageSize,
-        bool sliderBehavior, bool noZEnableArg);
+    CScrollControl* CreateScrollControl(char const* name, ScrollControlDesc const& desc);
 
     // The position plus Offset: there the control is drawn and hit.
     Vector OffsetPosition() const { return Placement.translation + Offset; }
+    // Of the mesh, which can move away from OffsetPosition(). Without a mesh OffsetPosition().
+    Vector MeshPosition() const;
     CClientMeshHolder const& GetMeshHolder() const { return m_MeshHolder; }
     CClientMeshHolder& GetMeshHolder() { return m_MeshHolder; }
     void RestoreHomeOffset() { Offset = m_HomeOffset; }
@@ -503,4 +494,3 @@ private:
     CWinControl(CWinControl const&) = delete;
     CWinControl& operator=(CWinControl const&) = delete;
 };
-

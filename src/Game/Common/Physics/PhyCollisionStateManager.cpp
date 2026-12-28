@@ -19,7 +19,6 @@ namespace
 PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
     : m_OwnerObject(object)
     , m_IntruderCount(0)
-    , m_IntruderTime(0.0f)
     , m_CollisionType(0)
 {
     Archetype::CRootArchetype const* const arch = object->GetArchetype();
@@ -39,10 +38,10 @@ PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
     phantom->remove_listener_phantom(this);
 }
 
-// With immediate the body is a phantom until nothing is inside it. An archetype with phantom
+// With enable the body is a phantom until nothing is inside it. An archetype with phantom
 // physics always stays one.
 // Retail: 0x06281510
-void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immediate)
+void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable)
 {
     IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
@@ -58,23 +57,7 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
         {
             body->enable_collision_detection(false);
             m_IntruderCount = 0;
-            m_IntruderTime = 0.0f;
         }
-        return;
-    }
-
-    // No phantom: the body is solid at once.
-    if (!immediate && m_CollisionType == 0)
-    {
-        if (body->controller_phantom != nullptr)
-        {
-            body->convert_phantom_to_object();
-            m_IntruderCount = 0;
-            m_IntruderTime = 0.0f;
-        }
-        if (wasEnabled)
-            return;
-        m_OwnerObject->BodyPtr->enable_collision_detection(true);
         return;
     }
 
@@ -104,7 +87,6 @@ void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immed
     if (m_IntruderCount != 0)
         return;
     bodyAfter->convert_phantom_to_object();
-    m_IntruderTime = 0.0f;
 }
 
 // Also true while a phantom prevents contact.
@@ -132,7 +114,7 @@ bool PhySys::CPhyCollisionStateManager::GetActualCollisionState() const
 
 // The temporary phantom ends when nothing is inside.
 // Retail: 0x06281680
-void PhySys::CPhyCollisionStateManager::Update(float dt)
+void PhySys::CPhyCollisionStateManager::Update()
 {
     IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
@@ -145,12 +127,7 @@ void PhySys::CPhyCollisionStateManager::Update(float dt)
         IVP_Real_Object::COLLISION_DETECTION_TRUE)
         return;
     if (m_IntruderCount == 0)
-    {
         body->convert_phantom_to_object();
-        m_IntruderTime = 0.0f;
-        return;
-    }
-    m_IntruderTime += dt;
 }
 
 // Helpers local to this file.

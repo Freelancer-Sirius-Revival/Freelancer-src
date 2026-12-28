@@ -315,8 +315,7 @@ void CTargetGuide::IssueLaunchDirective()
 void CTargetGuide::IssueDockDirective()
 {
     RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
-    WorldObjectID const zero = NO_OBJECT_ID;
-    dock->SetTarget(m_DestinationID, zero);
+    dock->SetTarget(m_DestinationID, NO_OBJECT_ID);
     dock->Op.Priority = pub::AI::DIR_PRI_LOW;
     IssueOnlyDirective(m_Ship, dock);
 }
@@ -324,8 +323,8 @@ void CTargetGuide::IssueDockDirective()
 // Flees to the nearer target. When that is the origin, the targets change places.
 // Retail: 0x06f06b20
 bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                          Vector& outPosition, WorldObjectID& outParam,
-                                          float& outFloat)
+                                          Vector& outPosition, WorldObjectID& outObjectID,
+                                          float& outArrivalRange)
 {
     if (m_OriginID == NO_OBJECT_ID || m_DestinationID == NO_OBJECT_ID)
         return false;
@@ -361,14 +360,14 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
         outPosition = static_cast<CObjListGotoVec*>(first)->Op.Destination;
-        outFloat = 2000.0f;
+        outArrivalRange = 2000.0f;
         return true;
     }
     if (type != OBJLIST_DOCK)
         return false;
 
     outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-    outParam = static_cast<CObjListDock*>(first)->Op.DockObjectID;
+    outObjectID = static_cast<CObjListDock*>(first)->Op.DockObjectID;
     return true;
 }
 
@@ -397,37 +396,11 @@ void CNothingGuide::Start()
     IssueOnlyDirective(m_Ship, m_DelayDirective);
 }
 
-// Retail: 0x06f0af30
-void CNothingGuide::OnDirectivesDone()
+void CTradeRoute::SetTarget(Vector const& center, float range)
 {
-    Start();
-}
-
-// Retail: 0x06f070f0
-GuideRouteStatus CGuideRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
-{
-    (void)msgID;
-    (void)parms;
-    return GetStatus();
-}
-
-// Retail: 0x06f07100
-void CGuideRoute::SetShip(CContentNpcShip* ship)
-{
-    m_Ship = ship;
-}
-
-// Retail: 0x06f07750
-CGuideRoute* CTradeRoute::Clone()
-{
-    CTradeRoute* copy = new CTradeRoute(*this);
-    return copy;
-}
-
-// Retail: 0x06ee9e10
-GuideRouteType CTradeRoute::GetType() const
-{
-    return GUIDE_ROUTE_TRADE;
+    m_State = TRADE_ROUTE_START;
+    m_Center = center;
+    m_Range = range;
 }
 
 // Retail: 0x06f07110
@@ -509,34 +482,18 @@ bool CTradeRoute::AddFormationWaitDirective(MissionDirectiveList* out)
 // Retail: 0x06f06fe0
 CTradeGuide::CTradeGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
+    , m_Route(desc->Ship)
     , m_TradeGood(desc->TradeGood)
     , m_ReturnGood(desc->ReturnGood)
 {
     float radius;
     Vector radiusCenter;
     pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
-    CTradeRoute* newRoute = new CTradeRoute();
-    newRoute->m_Ship = desc->Ship;
-    newRoute->m_State = TRADE_ROUTE_START;
-    newRoute->m_Center = radiusCenter;
-    newRoute->m_Range = radius + TRADE_ROUTE_RANGE_MARGIN;
-    m_Route = newRoute;
-}
-
-CTradeGuide::CTradeGuide(CTradeGuide const& other)
-    : CTargetGuide(other)
-    , m_State(other.m_State)
-    , m_TradeGood(other.m_TradeGood)
-    , m_ReturnGood(other.m_ReturnGood)
-{
-    m_Route = other.m_Route != nullptr ? static_cast<CTradeRoute*>(other.m_Route->Clone()) : nullptr;
+    m_Route.SetTarget(radiusCenter, radius + TRADE_ROUTE_RANGE_MARGIN);
 }
 
 // Retail: 0x06f07160
-CTradeGuide::~CTradeGuide()
-{
-    delete m_Route;
-}
+CTradeGuide::~CTradeGuide() = default;
 
 // Retail: 0x06f07180
 CContentGuide* CTradeGuide::Clone()
@@ -556,7 +513,7 @@ void CTradeGuide::Start()
         case TRADE_GUIDE_ROUTE:
         {
             MissionDirectiveList next;
-            if (m_Route->Update(&next) == GUIDE_ROUTE_FINISHED)
+            if (m_Route.Update(&next) == GUIDE_ROUTE_FINISHED)
             {
                 m_State = TRADE_GUIDE_DOCK;
                 continue;
@@ -584,10 +541,11 @@ void CTradeGuide::Start()
             continue;
         }
         case TRADE_GUIDE_LAUNCH:
+            // The route starts when the ship has launched.
             IssueLaunchDirective();
             SwapTargets();
             m_State = TRADE_GUIDE_ROUTE;
-            continue;
+            return;
         default:
             continue;
         }
@@ -600,17 +558,11 @@ void CTradeGuide::Reset()
     m_State = TRADE_GUIDE_ROUTE;
 }
 
-// Retail: 0x06f0af30
-void CTradeGuide::OnDirectivesDone()
-{
-    Start();
-}
-
 // Retail: 0x06f07120
 void CTradeGuide::SetShip(CContentNpcShip* ship)
 {
     m_Ship = ship;
-    m_Route->SetShip(ship);
+    m_Route.SetShip(ship);
 }
 
 // Retail: 0x06f07140
@@ -639,17 +591,15 @@ void CTradeGuide::SwapTargets()
     float radius;
     Vector radiusCenter;
     pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
-    m_Route->m_Range = radius + TRADE_ROUTE_RANGE_MARGIN;
-    m_Route->m_Center = position;
-    m_Route->m_State = TRADE_ROUTE_START;
+    m_Route.SetTarget(position, radius + TRADE_ROUTE_RANGE_MARGIN);
 }
 
 // Flees into the trade lane of its route when it is near, else towards it; without a lane it
 // docks at the destination.
 // Retail: 0x06f07470
 bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                         Vector& outPosition, WorldObjectID& outParam,
-                                         float& outFloat)
+                                         Vector& outPosition, WorldObjectID& outObjectID,
+                                         float& outArrivalRange)
 {
     std::list<NNPathLeg> legs;
     Vector const shipPosition = GetShipPosition(m_Ship);
@@ -662,7 +612,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     if (legs.empty() || legs.front().Kind == NN_PATH_LEG_FLIGHT)
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-        outParam = m_DestinationID;
+        outObjectID = m_DestinationID;
         return true;
     }
 
@@ -678,7 +628,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     if (lengthSquared <= LANE_ENTRY_RANGE_SQUARED)
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-        outParam = first.ObjectA;
+        outObjectID = first.ObjectA;
         return true;
     }
 
@@ -693,7 +643,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     outPosition.y = (float)((double)sy + shipPosition.y);
     outPosition.z = (float)((double)sz + shipPosition.z);
     outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
-    outFloat = 500.0f;
+    outArrivalRange = 500.0f;
     return true;
 }
 
@@ -712,12 +662,6 @@ CWanderGuide::~CWanderGuide() = default;
 CContentGuide* CWanderGuide::Clone()
 {
     return new CWanderGuide(*this);
-}
-
-// Retail: 0x06f0af30
-void CWanderGuide::OnDirectivesDone()
-{
-    Start();
 }
 
 void CWanderGuide::SetGotoDirective(Vector const& destination, float arrivalRange)

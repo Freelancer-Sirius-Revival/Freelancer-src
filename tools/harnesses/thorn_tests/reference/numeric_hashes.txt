@@ -1,4 +1,4 @@
-# reference: bins p14_4b, commit 17ca45167, Thorn.dll sha256 9dd207a027fa2a7f505b01a7c0b18cfcabc124a9adabbd5983586340b40ebb90
+# reference: bins rrnew, commit 98a9ec793, Thorn.dll sha256 70c2d681fa16016b449b7eb9e1dc1234087cd98110a18c8b581af6133fdd3c0f
 # mode hash exit group
 pc24 a324d9693c069028 0 start
 pc24 3e11f74eb37e52a7 0 curve CatmullRomPCurve defaults
@@ -254,7 +254,7 @@ pc24 8896ab508f1db8f0 0 path CV_CRSplinePath short-group
 pc24 39375a800a6dd5b0 0 path CV_CRSplinePath text-noise
 pc24 6dd2cbbd92c352e5 0 path CV_CROrientationSplinePath two-points
 pc24 f57665fc5b0fec96 0 path CV_CROrientationSplinePath three-points
-pc24 899988b0733f943f 0 path CV_CROrientationSplinePath closed
+pc24 7d1d0d05c47f17b8 0 path CV_CROrientationSplinePath closed
 pc24 4500dad922623558 0 path CV_CROrientationSplinePath opposite-quaternions
 pc24 aed2b26f1aca5f0c 0 path CV_CROrientationSplinePath unnormalized
 pc24 6f0302b097fac77b 0 path CV_CROrientationSplinePath zero-quaternion
@@ -265,8 +265,8 @@ pc24 c26d90f3e446dd7f 0 path CV_CROrientationSplinePath empty
 pc24 7acb502f75dba0f3 0 path CV_CROrientationSplinePath one-point
 pc24 4ba454ad635732e0 0 path CV_CROrientationSplinePath four-points
 pc24 f3c7c15a9d714da8 0 path CV_CROrientationSplinePath seven-points
-pc24 a94babbc34883b82 0 path CV_CROrientationSplinePath closed-three
-pc24 e55212585a1277a1 0 path CV_CROrientationSplinePath closed-four
+pc24 9a18a241afe1dbb0 0 path CV_CROrientationSplinePath closed-three
+pc24 1b8a92fa1aaff5c0 0 path CV_CROrientationSplinePath closed-four
 pc24 87c77dd9c42222dc 0 path CV_CROrientationSplinePath two-equal-points
 pc24 24e3e4ad6c3f623a 0 path CV_CROrientationSplinePath collinear
 pc24 b87a5960ef1783cc 0 path CV_CROrientationSplinePath back-and-forth
@@ -277,23 +277,23 @@ pc24 48559791160feb77 0 path CV_CROrientationSplinePath no-flag
 pc24 8a5174dd2c5609b9 0 path CV_CROrientationSplinePath short-group
 pc24 90703df722944755 0 path CV_CROrientationSplinePath text-noise
 pc24 166e35cecdbb23f6 0 path CV_CRSplinePath edits
-pc24 85719816ccc2a51b 0 path CV_CROrientationSplinePath edits
+pc24 1181cae91c22273f 0 path CV_CROrientationSplinePath edits
 pc24 ad0fba51bac209b3 0 path-random 0 CV_CRSplinePath
-pc24 9de052aa35dcb4b3 0 path-random 1 CV_CROrientationSplinePath
+pc24 adca09904b205339 0 path-random 1 CV_CROrientationSplinePath
 pc24 4e4f8694494275ad 0 path-random 2 CV_CRSplinePath
-pc24 10b681537af663c4 0 path-random 3 CV_CROrientationSplinePath
+pc24 690387198972c981 0 path-random 3 CV_CROrientationSplinePath
 pc24 c22d2eef228bb1fa 0 path-random 4 CV_CRSplinePath
-pc24 b431ead142588ded 0 path-random 5 CV_CROrientationSplinePath
+pc24 29b1744275bc9858 0 path-random 5 CV_CROrientationSplinePath
 pc24 d7585ff5a5101e84 0 path-random 6 CV_CRSplinePath
 pc24 6647b9b0431923b5 0 path-random 7 CV_CROrientationSplinePath
 pc24 857551a05b483bd5 0 path-random 8 CV_CRSplinePath
-pc24 a8010081af9d5e72 0 path-random 9 CV_CROrientationSplinePath
+pc24 2be4318b45180142 0 path-random 9 CV_CROrientationSplinePath
 pc24 4502fc62071777df 0 path-random 10 CV_CRSplinePath
-pc24 5188950a28fe6dff 0 path-random 11 CV_CROrientationSplinePath
+pc24 33c16ffdefc1fafe 0 path-random 11 CV_CROrientationSplinePath
 pc24 dc72823f051c6774 0 path-random 12 CV_CRSplinePath
 pc24 e7fda40642684cbe 0 path-random 13 CV_CROrientationSplinePath
 pc24 9d463d30739ba881 0 path-random 14 CV_CRSplinePath
-pc24 ade3897d64ddf44b 0 path-random 15 CV_CROrientationSplinePath
+pc24 5d991ac174487c47 0 path-random 15 CV_CROrientationSplinePath
 pc24 f61dc0ba991ca6e7 0 stock-scenes
 pc24 60d0682d9f45e8ee 0 stock-curves CatmullRomPCurve
 pc24 a18a3f1cd1ea9225 0 stock-curves FreeFormPCurve
@@ -553,7 +553,7 @@ pc53 8896ab508f1db8f0 0 path CV_CRSplinePath short-group
 pc53 d453f563c9d47dc0 0 path CV_CRSplinePath text-noise
 pc53 6d6c8e3b45bff3cc 0 path CV_CROrientationSplinePath two-points
 pc53 17ed0f7117314ecc 0 path CV_CROrientationSplinePath three-points
-pc53 6427762dc7f214bd 0 path CV_CROrientationSplinePath closed
+pc53 4e2cc0309bd5642d 0 path CV_CROrientationSplinePath closed
 pc53 ff5e0ec7ba809b8a 0 path CV_CROrientationSplinePath opposite-quaternions
 pc53 ca69c43e7e2af913 0 path CV_CROrientationSplinePath unnormalized
 pc53 fa87227a38af5260 0 path CV_CROrientationSplinePath zero-quaternion
@@ -564,8 +564,8 @@ pc53 c26d90f3e446dd7f 0 path CV_CROrientationSplinePath empty
 pc53 7acb502f75dba0f3 0 path CV_CROrientationSplinePath one-point
 pc53 d2e3e72942a653ce 0 path CV_CROrientationSplinePath four-points
 pc53 0d634b6b7fb5c7dc 0 path CV_CROrientationSplinePath seven-points
-pc53 d5a51fc92cee6ae9 0 path CV_CROrientationSplinePath closed-three
-pc53 e0b9efb74ecf382d 0 path CV_CROrientationSplinePath closed-four
+pc53 0492caa7de7a20f8 0 path CV_CROrientationSplinePath closed-three
+pc53 10ec3bab9d463486 0 path CV_CROrientationSplinePath closed-four
 pc53 87c77dd9c42222dc 0 path CV_CROrientationSplinePath two-equal-points
 pc53 f4c9b09c60613d81 0 path CV_CROrientationSplinePath collinear
 pc53 b53137d458921f00 0 path CV_CROrientationSplinePath back-and-forth
@@ -576,23 +576,23 @@ pc53 05dfb3fca40e63f1 0 path CV_CROrientationSplinePath no-flag
 pc53 8a5174dd2c5609b9 0 path CV_CROrientationSplinePath short-group
 pc53 a130822e49075f2d 0 path CV_CROrientationSplinePath text-noise
 pc53 895f410e56c86b83 0 path CV_CRSplinePath edits
-pc53 165098ce36e21ad7 0 path CV_CROrientationSplinePath edits
+pc53 0473bf3b59edf969 0 path CV_CROrientationSplinePath edits
 pc53 b2eb7456ee0479bd 0 path-random 0 CV_CRSplinePath
-pc53 cd10d40e5707f925 0 path-random 1 CV_CROrientationSplinePath
+pc53 94349730c4b16e20 0 path-random 1 CV_CROrientationSplinePath
 pc53 6ff913c45668b112 0 path-random 2 CV_CRSplinePath
-pc53 0acd66f0f3cd9f0b 0 path-random 3 CV_CROrientationSplinePath
+pc53 af3a041400c0da53 0 path-random 3 CV_CROrientationSplinePath
 pc53 7d6f3bc4890ca24d 0 path-random 4 CV_CRSplinePath
-pc53 629d97f50b1d1884 0 path-random 5 CV_CROrientationSplinePath
+pc53 4068ba158f4165f8 0 path-random 5 CV_CROrientationSplinePath
 pc53 c3e34b8d04a33688 0 path-random 6 CV_CRSplinePath
 pc53 ca17d30b9aa11946 0 path-random 7 CV_CROrientationSplinePath
 pc53 025ff49afedb8ca4 0 path-random 8 CV_CRSplinePath
-pc53 e6ac6ca4d300fc9a 0 path-random 9 CV_CROrientationSplinePath
+pc53 20103916bd5f3b7e 0 path-random 9 CV_CROrientationSplinePath
 pc53 69b04c4ebc5d0788 0 path-random 10 CV_CRSplinePath
-pc53 dc835884f57a0381 0 path-random 11 CV_CROrientationSplinePath
+pc53 6b3faeac1b083993 0 path-random 11 CV_CROrientationSplinePath
 pc53 22b0da6265da59d6 0 path-random 12 CV_CRSplinePath
 pc53 fc4ddd0837542411 0 path-random 13 CV_CROrientationSplinePath
 pc53 9e7cb4a4d2e046d0 0 path-random 14 CV_CRSplinePath
-pc53 c747d98c626a7354 0 path-random 15 CV_CROrientationSplinePath
+pc53 8cfcdc439a4df6ac 0 path-random 15 CV_CROrientationSplinePath
 pc53 f61dc0ba991ca6e7 0 stock-scenes
 pc53 c3ddef450bcf18ae 0 stock-curves CatmullRomPCurve
 pc53 89d40bc0ee92a3e8 0 stock-curves FreeFormPCurve

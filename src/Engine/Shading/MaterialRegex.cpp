@@ -419,8 +419,6 @@ namespace
         const unsigned char* m_Program;
         const char* m_Input;
         const char* m_Begin;
-        const char* m_Starts[CAPTURE_SLOTS] = {};
-        const char* m_Ends[CAPTURE_SLOTS] = {};
 
     public:
         // Returns how often the operand matches.
@@ -526,22 +524,10 @@ namespace
                         return false;
                     break;
                 default:
-                    if (opcode >= REGEX_OPEN + 1 && opcode <= REGEX_OPEN + CAPTURE_SLOTS - 1)
-                    {
-                        if (!Match(next))
-                            return false;
-                        if (m_Starts[opcode - REGEX_OPEN] == nullptr)
-                            m_Starts[opcode - REGEX_OPEN] = saved;
-                        return true;
-                    }
-                    if (opcode < REGEX_CLOSE + 1 || opcode > REGEX_CLOSE + CAPTURE_SLOTS - 1)
-                        return false;
-
-                    if (!Match(next))
-                        return false;
-                    if (m_Ends[opcode - REGEX_CLOSE] == nullptr)
-                        m_Ends[opcode - REGEX_CLOSE] = saved;
-                    return true;
+                    // A group has no effect on the match; nobody asks for its text.
+                    return ((opcode >= REGEX_OPEN + 1 && opcode <= REGEX_OPEN + CAPTURE_SLOTS - 1) ||
+                            (opcode >= REGEX_CLOSE + 1 && opcode <= REGEX_CLOSE + CAPTURE_SLOTS - 1)) &&
+                           Match(next);
                 }
                 node = next;
             }
@@ -552,16 +538,7 @@ namespace
         bool Try(const char* start)
         {
             m_Input = start;
-            for (int index = 0; index < CAPTURE_SLOTS; ++index)
-            {
-                m_Starts[index] = nullptr;
-                m_Ends[index] = nullptr;
-            }
-            if (!Match(PROGRAM_START))
-                return false;
-            m_Starts[0] = start;
-            m_Ends[0] = m_Input;
-            return true;
+            return Match(PROGRAM_START);
         }
     };
 } // namespace

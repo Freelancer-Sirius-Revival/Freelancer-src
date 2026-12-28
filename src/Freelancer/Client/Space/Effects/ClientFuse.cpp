@@ -288,14 +288,8 @@ void CStartCameraParticlesAction::Trigger(WorldObjectID sourceID, unsigned short
     if (!IsTriggered())
     {
         Vector const velocity = {0.0f, 0.0f, 0.0f};
-        Transform const& hostXform = GetHost()->GetTransform();
-
-        if (!m_Effect.IsEmpty())
-        {
-            CLI_EFFECT_FACTORY_CAMERA_PARTICLES.CreateEffectWorldOneShotOn(FindEffectArch(&m_Effect.ID),
-                                                                         &hostXform, &velocity,
-                                                                         nullptr);
-        }
+        CLI_EFFECT_FACTORY_CAMERA_PARTICLES.CreateWorldEffectFromID(m_Effect, GetHost()->GetTransform(),
+                                                                    velocity, nullptr);
     }
 
     CFuseAction::Trigger(sourceID, subObjID);
@@ -451,14 +445,13 @@ bool CStartEffectAction::PickHardpoint(long& outEngineIndex, Transform& outLocal
 void CStartEffectAction::StartOnHost()
 {
     long engineIndex = INVALID_INSTANCE_INDEX;
-    Transform local;
-    TransformSetIdentity(local);
+    Transform local = IdentityTransform();
     if (!PickHardpoint(engineIndex, local))
         return;
 
     if (m_Attached && engineIndex != INVALID_INSTANCE_INDEX)
     {
-        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&m_Effect, GetHost(), (int)engineIndex, &local,
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(m_Effect, GetHost(), (int)engineIndex, local,
                                                        &m_Companion);
         return;
     }
@@ -467,7 +460,7 @@ void CStartEffectAction::StartOnHost()
     Transform world = MultiplyTransforms(*instanceXform, local);
     Vector const velocity = GetHost()->GetVelocity();
     // It keeps the speed of the host.
-    CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(&m_Effect, &world, &velocity, nullptr);
+    CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(m_Effect, world, velocity, nullptr);
 }
 
 // At a random hardpoint.

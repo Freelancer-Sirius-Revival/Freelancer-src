@@ -379,9 +379,7 @@ void IClientImpl::SendServerSetReputation(GameClientID /*clientID*/, const Serve
         info.NameB.Sprintf(printed, _countof(printed));
         displayName = printed;
     }
-    // The rank starts as the bits of the info pointer, and that value stays when GetRank leaves
-    // the rank alone.
-    unsigned rank = (unsigned)reinterpret_cast<uintptr_t>(&info);
+    unsigned rank = 0;
     Reputation::Vibe::GetRank(info.VibeHandle, rank);
     Reputation::Vibe::Set(info.VibeHandle, info.Affiliation, rank, info.RelationCount,
                           info.Relations, info.NameA, info.NameB, displayName);
@@ -443,14 +441,11 @@ void IClientImpl::SendServerMarkObj(GameClientID /*clientID*/, WorldObjectID obj
         GetPlayerConnectionID(), markType == MARK_OBJ_MARK);
 }
 
-// FLPACKET_SERVER_CFGINTERFACENOTIFICATION. The client ignores the notification values.
-// MakeID initializes its lookup table on first use.
+// FLPACKET_SERVER_CFGINTERFACENOTIFICATION. The client ignores it.
 // Retail: 0x005a5f20
 void IClientImpl::SendServerCfgInterfaceNotification(GameClientID /*clientID*/,
                                                      const PayloadServerCfgInterfaceNotification& /*info*/)
 {
-    (void)MakeID("target_window");
-    (void)MakeID("status_window");
 }
 
 // FLPACKET_SERVER_SETCASH.
@@ -486,7 +481,7 @@ void IClientImpl::SendServerSetMissionFailures(GameClientID /*clientID*/, int /*
 // Retail: 0x005a5fc0
 void IClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID /*clientID*/, WorldObjectID shipID)
 {
-    NNMainButtonOnModalOpen();
+    NNMainButtonClosePanel();
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
     Vector const tradeWindowPosition = {0.0f, 0.35f, -1.4f};
     g_NNTrade->SetPosition(&tradeWindowPosition);
@@ -538,7 +533,13 @@ void IClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID /*clientID*/, Wo
     }
 }
 
-// Either way both "accepted" texts drop back to red.
+// A change of the offer: both "accepted" texts drop back to red.
+static void ResetTradeAccepted()
+{
+    g_NNTrade->SetTargetAccepted(false);
+    g_NNTrade->SetPlayerAccepted(false);
+}
+
 // Retail: 0x005a6100
 void IClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID /*clientID*/, WorldObjectID shipID,
                                                      unsigned long money)
@@ -551,8 +552,7 @@ void IClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID /*clientID*/, 
     {
         g_NNTrade->SetTargetMoney((int)money);
     }
-    g_NNTrade->SetTargetAccepted(false);
-    g_NNTrade->SetPlayerAccepted(false);
+    ResetTradeAccepted();
 }
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player offered.
@@ -568,8 +568,7 @@ void IClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID /*clientID*/, 
     {
         g_NNTrade->AddTargetItem(&item);
     }
-    g_NNTrade->SetTargetAccepted(false);
-    g_NNTrade->SetPlayerAccepted(false);
+    ResetTradeAccepted();
 }
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player took back.
@@ -585,8 +584,7 @@ void IClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID /*clientID*/, 
     {
         g_NNTrade->RemoveTargetItem(&item);
     }
-    g_NNTrade->SetTargetAccepted(false);
-    g_NNTrade->SetPlayerAccepted(false);
+    ResetTradeAccepted();
 }
 
 // SHIP_FLAG_TRADE_REQUEST marks a ship with a pending trade request, queued on NN_GroupControl.

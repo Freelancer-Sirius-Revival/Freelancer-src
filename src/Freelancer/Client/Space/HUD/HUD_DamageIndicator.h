@@ -41,9 +41,8 @@ public:
     void FlashFromPosition(Vector const* worldPos);
     // A hit with this direction.
     void FlashAlongRay(Vector const* origin, Vector const* direction);
-    // radius is not used.
-    void FlashTowardsPoint(Vector const* point, float radius);
-    // point is the source of the hit. A hit from the front flashes all four arrows.
+    // point is the source of the hit. A hit from behind flashes all four arrows, one from
+    // the front none.
     void FlashTowards(Vector const* point);
 
 private:

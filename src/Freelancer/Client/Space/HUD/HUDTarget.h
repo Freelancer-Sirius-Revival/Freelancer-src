@@ -143,8 +143,8 @@ private:
     int m_HardpointCount;
     int m_HardpointCursor;
     bool m_ScannerOpen;
-    Vector m_SweepFrom;
-    Vector m_SweepTo;
+    Vector m_SweepFrom = {0.0f, 0.0f, 0.0f};
+    Vector m_SweepTo = {0.0f, 0.0f, 0.0f};
     float m_SweepTime;
     bool m_SweepRestart;
     enum { SWEEP_TRAIL_CAPACITY = 10 };

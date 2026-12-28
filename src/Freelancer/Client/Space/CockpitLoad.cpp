@@ -5,7 +5,7 @@
 #include "CockpitLoad.h"
 
 #include "Common/CliArch.h"
-#include "PlayerSpawn.h"
+#include "PlayerBehavior.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
@@ -29,28 +29,14 @@ namespace
     bool s_CockpitResourceStringLoading = false;
 
 
-    // Null without a ship.
-    // Retail: 0x00543350
-    Archetype::CRootArchetype* ShipArchetypeOf(IObjRW* objRW)
-    {
-        if (objRW == nullptr)
-            return nullptr;
-
-        CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
-        CEqObj const* const eqObj = static_cast<CEqObj*>(base->Cobject());
-        if (eqObj == nullptr || !IsObjectClass(eqObj, CObject::CLASS_SHIP))
-            return nullptr;
-        return eqObj->GetArchetype();
-    }
 } // namespace
 
-bool InitPlayerCockpitSlice()
+void LoadPlayerCockpit()
 {
-    IObjRW* const objRW = ObjRwFromWatchable(GetPlayerShipWatcher());
-
     // The ship can be missing when a packet of the local server removed it just after the spawn.
     // The default cockpit is loaded then.
-    Archetype::CRootArchetype const* const arch = ShipArchetypeOf(objRW);
+    CShip const* const ship = GetPlayerShipObject();
+    Archetype::CRootArchetype const* const arch = ship != nullptr ? ship->GetArchetype() : nullptr;
     const char* const cockpitPath =
         arch != nullptr ? static_cast<Archetype::CCliShipArchetype*>(arch->Companion)->CockpitINI.Value
                         : "";
@@ -71,8 +57,6 @@ bool InitPlayerCockpitSlice()
     CSpaceApp::LoadCockpitCameras(fullPath);
 
     LoadHUDElementsFromINI();
-
-    return true;
 }
 
 // Retail: 0x004c7290

@@ -17,7 +17,6 @@ struct FontAtlasPage
     RpTextureHandle* Texture;
     unsigned PageW;         // a power of two
     unsigned PageH;         // a power of two
-    unsigned ContentH;      // height of the whole string, set after it was drawn
     int SrcX;               // position of this part in the string
     int SrcY;
     unsigned UsedW;         // size of this part

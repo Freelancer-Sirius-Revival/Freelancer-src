@@ -3,7 +3,6 @@
 // Retail: RendComp.dll, the VMesh render plugin.
 
 #include "FVMeshPart.h"
-#include "Decomp/BitCast.h"
 #include "RendCompInternal.h"
 #include "RenderPlugin.h"
 #include "Render/ICamera.h"
@@ -63,10 +62,8 @@ public:
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         part->IncrementUseCount();
         part->AddRef();
-        // The start value is used when the engine does not know the instance.
-        float radius;
-        BitCopy(radius, handle);
-        Vector center;
+        float radius = 0.0f;
+        Vector center = {0.0f, 0.0f, 0.0f};
         g_Services.Engine->GetInstanceExtent(instID, INSTANCE_EXTENT_SELF, &radius, &center);
         if (radius > 0.0f)
             return true;

@@ -63,6 +63,8 @@ bool NNArrivalTextIsCaptionVisible();
 void NNArrivalTextHurry();
 // delay is in seconds. Does not wait for the letterbox.
 void NNArrivalTextShowRaw(float delay, uintptr_t stringID);
+// The caption waits until the letterbox is gone.
+void NNArrivalTextShow();
 void NNArrivalTextShowSystemNow();
 // The text is shown after two seconds and does not wait for the letterbox.
 void NNArrivalTextShowText(wchar_t const* text);

@@ -5,7 +5,6 @@
 #include "ServerChannelCodecs.h"
 #include "ServerChannelCodecs01To1F.h"
 #include "Common/EquipDesc.h"
-#include "Decomp/BitCast.h"
 #include <algorithm>
 #include <cstring>
 #include <new>
@@ -66,64 +65,6 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-// Retail: 0x06bf03e0 (RemoteServer), 0x06b5cf10 (RemoteClient)
-unsigned int CServerDestroyObjectPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ObjectID);
-    stream.Put(DestroyType);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf0500 (RemoteServer), 0x06b5d030 (RemoteClient)
-unsigned int CServerDestroyObjectPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ObjectID);
-    stream.Get(DestroyType);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be5e00 (RemoteServer), 0x06b4b2e0 (RemoteClient)
-CServerLaunchPacket::CServerLaunchPacket() : CDAPacket(FLPACKET_SERVER_LAUNCH)
-{
-    Position = {0.0f, 0.0f, 0.0f};
-    Orientation.w = 1.0f;
-    Orientation.x = 0.0f;
-    Orientation.y = 0.0f;
-    Orientation.z = 0.0f;
-}
-
-// Retail: 0x06bf2fc0 (RemoteServer), 0x06b5e770 (RemoteClient)
-unsigned int CServerLaunchPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ShipID);
-    stream.Put(LaunchObjID);
-    stream.Put(LaunchPosIndex);
-    stream.Put(Position);
-    stream.Put(Orientation);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf31c0 (RemoteServer), 0x06b5e970 (RemoteClient)
-unsigned int CServerLaunchPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ShipID);
-    stream.Get(LaunchObjID);
-    stream.Get(LaunchPosIndex);
-    stream.Get(Position);
-    stream.Get(Orientation);
-    return stream.FinishDecode(outLength);
-}
-
 // Retail: 0x06bf3360 (RemoteServer), 0x06b5eb10 (RemoteClient)
 void CServerLaunchPacket::Dump(std::ostream& out) const
 {
@@ -132,64 +73,10 @@ void CServerLaunchPacket::Dump(std::ostream& out) const
     out << "   Z: " << Position.z << "\n";
 }
 
-// Retail: 0x06bf4aa0 (RemoteServer), 0x06b5fed0 (RemoteClient)
-unsigned int CServerCharSelectVerifiedPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(RepInstance);
-    stream.Put(Time);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf4bc0 (RemoteServer), 0x06b5fff0 (RemoteClient)
-unsigned int CServerCharSelectVerifiedPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(RepInstance);
-    stream.Get(Time);
-    return stream.FinishDecode(outLength);
-}
-
 // Retail: 0x06bf4cd0 (RemoteServer), 0x06b60100 (RemoteClient)
 void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const
 {
     out << "   RepInstance: " << RepInstance << " time: " << Time << "\n";
-}
-
-// Retail: 0x06bf0130 (RemoteServer), 0x06b5cc60 (RemoteClient)
-unsigned int CServerActivateObjectPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ObjectID);
-    stream.Put(Activate);
-    stream.Put(ActivateParam);
-    return stream.FinishEncode(outLength);
-}
-
-// Retail: 0x06bf0280 (RemoteServer), 0x06b5cdb0 (RemoteClient)
-unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ObjectID);
-    stream.Get(Activate);
-    stream.Get(ActivateParam);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06be5340
-CServerCreateShipPacket::CServerCreateShipPacket()
-    : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(NO_CLIENT_ID),
-      GroupNameID(0), ReputationRank(0), GroupID(0),
-      DisplayNameLength(0), Affiliation((ReputationGroupID)0), Attitude(0.0f), MarkedBy(0)
-{
-    Velocity = {0.0f, 0.0f, 0.0f};
-    AngularVelocity = {0.0f, 0.0f, 0.0f};
 }
 
 // In multiplayer a player's ship carries its display name, any other ship two formatted names.
@@ -199,7 +86,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    EncodeCreateObject(stream, Object);
+    Object.Encode(stream);
     unsigned char flags = 0;
     if (UsingTradelane != 0) flags = CREATE_SHIP_FLAG_USING_TRADELANE;
     if (OwnerPlayer != NO_CLIENT_ID) flags |= CREATE_SHIP_FLAG_OWNER_PLAYER;
@@ -238,7 +125,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, buffer, size);
-    DecodeCreateObject(stream, Object);
+    Object.Decode(stream);
     const unsigned char flags = stream.Read<unsigned char>();
     if ((flags & CREATE_SHIP_FLAG_USING_TRADELANE) != 0) UsingTradelane = 1;
     if ((flags & CREATE_SHIP_FLAG_MARKED_BY) != 0) MarkedBy = 1;
@@ -338,7 +225,7 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
     Rank = source->Rank;
     BaseID = source->BaseID;
     LocationID = source->LocationID;
-    BitCopy(HullStatus, source->HullStatus);
+    HullStatus = source->HullStatus;
     NumKills = (unsigned int)source->NumKills;
     NumMissionFailures = (unsigned int)source->NumMissionFailures;
     NumMissionSuccesses = (unsigned int)source->NumMissionSuccesses;
@@ -380,7 +267,7 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
     dest->BaseID = BaseID;
     dest->LocationID = LocationID;
     dest->SystemID = SystemID;
-    BitCopy(dest->HullStatus, HullStatus);
+    dest->HullStatus = HullStatus;
     dest->NumKills = (int)NumKills;
     dest->NumMissionFailures = (int)NumMissionFailures;
     dest->NumMissionSuccesses = (int)NumMissionSuccesses;
@@ -463,16 +350,7 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
             // FillFromInfo takes at most CHARACTER_INFO_MAX_ITEMS items.
             stream.Put((unsigned char)record.Equipment.size());
             for (const RPCEquipWireRecord& equipRecord : record.Equipment)
-            {
-                stream.Put(equipRecord.Count);
-                stream.Put(equipRecord.Health);
-                stream.Put(equipRecord.ArchID);
-                stream.Put(equipRecord.ID);
-                stream.Put(equipRecord.Equipped);
-                stream.Put(equipRecord.Mission);
-                stream.Put(equipRecord.HardpointSize);
-                stream.PutBytes(equipRecord.Hardpoint.get(), equipRecord.HardpointSize);
-            }
+                RPCWirePutEquipment(stream, equipRecord);
             stream.Put((unsigned int)record.CollisionGroups.size());
             for (const CollisionGroupDesc& group : record.CollisionGroups)
             {
@@ -556,17 +434,7 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
         RPCServerGetCostume(stream, record.BaseCostume);
         const unsigned char equipmentCount = stream.Read<unsigned char>();
         for (unsigned short item = 0; item < equipmentCount && !stream.Failed(); ++item)
-        {
-            RPCEquipWireRecord& equipRecord = record.Equipment.emplace_back();
-            stream.Get(equipRecord.Count);
-            stream.Get(equipRecord.Health);
-            stream.Get(equipRecord.ArchID);
-            stream.Get(equipRecord.ID);
-            stream.Get(equipRecord.Equipped);
-            stream.Get(equipRecord.Mission);
-            stream.Get(equipRecord.HardpointSize);
-            RPCWireDecodeHardpoint(stream, equipRecord.HardpointSize, equipRecord.Hardpoint);
-        }
+            RPCWireGetEquipment(stream, record.Equipment.emplace_back());
         const unsigned int groupCount = stream.Read<unsigned int>();
         for (unsigned int index = 0; index < groupCount && !stream.Failed(); ++index)
         {

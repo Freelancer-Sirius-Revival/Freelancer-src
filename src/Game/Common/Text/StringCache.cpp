@@ -26,8 +26,6 @@ namespace
     char s_StringCachePool[STRING_CACHE_POOL_BYTES];
     unsigned int s_StringCacheBottom = 1;
     unsigned int s_StringCacheTop = STRING_CACHE_POOL_BYTES;
-    unsigned int s_StringCacheInternedCount = 1;
-    unsigned int s_StringCacheTemporaryCount = 0;
 
     // Compares without case.
     struct StringCacheLess
@@ -171,7 +169,6 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
         s_StringCacheTop -= length + 1;
         char* const copy = s_StringCachePool + s_StringCacheTop;
         memcpy(copy, text, length + 1);
-        s_StringCacheTemporaryCount += 1;
         CountStringCacheCopy(length + 1);
         return copy;
     }
@@ -195,7 +192,6 @@ char* __cdecl StringAlloc(char const* text, bool temporary)
     std::pair<StringCacheIndex::iterator, bool> const inserted =
         s_StringCacheIndex->insert(StringCacheIndex::value_type(copy, nullptr));
     inserted.first->second = copy;
-    s_StringCacheInternedCount += 1;
     s_StringCacheBottom = s_StringCacheBottom + length + 1;
     CountStringCacheCopy(length + 1);
     return copy;

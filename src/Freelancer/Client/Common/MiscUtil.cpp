@@ -301,7 +301,7 @@ int MiscUtilLoadTextureLibrary(char const* file)
 // Retail: 0x0041c830
 void MiscUtilReleaseTextureLibrary(int group)
 {
-    DALib::g_TextureLib->GarbageCollect(group);
+    DALib::g_TextureLib->ReleaseGroup(group);
 }
 
 // Retail: 0x0041c850
@@ -506,6 +506,9 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
 
         IFileSystem* filesys = nullptr;
         DAEngineCreateFilesystem(file, &filesys, nullptr);
+        // Null when the file was removed or damaged after the engine loaded its model.
+        if (filesys == nullptr)
+            return created;
         scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(filesys)));
         DAEngineReleaseFilesystem(&filesys);
         return created;
@@ -526,11 +529,14 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
     int const extraCount = Archetype::ResolveMaterialEntryList(
         materialPaths, extraEntries, (int)_countof(extraEntries));
 
-    // The file system and the materials are not freed here.
     long handle = 0;
     if (!Archetype::LoadMesh(filesys, &handle, nullptr))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt load archetype (%s) .", __FILE__, __LINE__, file);
+        DAEngineReleaseFilesystem(&filesys);
+        Archetype::ReleaseMaterialEntrySlot(&fileEntry);
+        for (int index = 0; index < extraCount; ++index)
+            Archetype::ReleaseMaterialEntrySlot(&extraEntries[index]);
         return instance;
     }
 
@@ -553,6 +559,18 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
     Archetype::ReleaseMaterialEntrySlot(&fileEntry);
     for (int index = 0; index < extraCount; ++index)
         Archetype::ReleaseMaterialEntrySlot(&extraEntries[index]);
+    return instance;
+}
+
+InstanceIndex MiscUtilLoadArchetypeInstance(Archetype::CRootArchetype const& arch, AnimScriptSet* scripts,
+                                            std::vector<Archetype::CliMaterialEntry*>* entries,
+                                            long* outHandle)
+{
+    InstanceIndex const instance = MiscUtilLoadEngineInstance(
+        arch.DAArchetype.Value, scripts, Archetype::CliObjMaterialPaths(arch.Companion), entries,
+        outHandle);
+    if (instance == INVALID_INSTANCE_INDEX)
+        Archetype::ReportMissingModel(arch);
     return instance;
 }
 

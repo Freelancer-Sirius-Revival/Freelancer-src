@@ -207,9 +207,9 @@ namespace Archetype
             ExplosionEffect effect;
             effect.FX.ID = CreateID(reader.GetValueString(0));
             if (reader.IsValueEmpty(1))
-                effect.Strength = DELAY_AT_LIFETIME_END;
+                effect.Delay = DELAY_AT_LIFETIME_END;
             else
-                effect.Strength = reader.GetValueFloat(1);
+                effect.Delay = reader.GetValueFloat(1);
             Effects.push_back(effect);
             return true;
         }
@@ -229,9 +229,9 @@ namespace Archetype
         {
             ExplosionDebrisType debris;
             debris.Debris.ID = CreateID(reader.GetValueString(0));
-            debris.Count = 0.0f;
+            debris.Weight = 0.0f;
             if (!reader.IsValueEmpty(1))
-                debris.Count = reader.GetValueFloat(1);
+                debris.Weight = reader.GetValueFloat(1);
             DebrisTypes.push_back(debris);
             return true;
         }

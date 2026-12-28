@@ -8,8 +8,11 @@
 #include "Zone.h"
 
 #include "ZoneInternal.h"
+#include "Common/AsteroidSystem.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
+
+#include <set>
 
 // Constants local to this file.
 namespace
@@ -428,8 +431,7 @@ CZone::~CZone()
 {
     if (m_MeshHandle != INVALID_ARCHETYPE_INDEX)
         DALib::g_Engine->ReleaseHandle(m_MeshHandle);
-    if (m_OwnedLootEntry != nullptr)
-        free(m_OwnedLootEntry);
+    delete m_OwnedLootEntry;
 }
 
 // From 1 to 0 in the outer part that the edge fraction gives.
@@ -454,6 +456,16 @@ double CZone::GetImmersion(Vector const& point) const
     if (m_EdgeFraction < MIN_EDGE_FRACTION)
         return 1.0;
     return (1.0 - valueF) / m_EdgeFraction;
+}
+
+void ReportZoneShape(SpaceZoneID zoneID)
+{
+    static std::set<SpaceZoneID> s_ReportedZones;
+    if (!s_ReportedZones.insert(zoneID).second)
+        return;
+    g_Fdump(FDUMP_WARNING,
+            "%s(%d) : *** WARNING: PCI - zone type not supported! [Zone] %s has no valid shape\n",
+            __FILE__, __LINE__, FormatLogID((unsigned int)zoneID, true));
 }
 
 // Retail: 0x062d1ad0
@@ -578,7 +590,7 @@ float CZone::GetRadius() const
         break;
 
     default:
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         m_CachedRadius = 0.0f;
         break;
     }
@@ -664,7 +676,7 @@ bool CZone::InZone(Vector const& point, float margin) const
         return false;
 
     default:
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         return false;
     }
 }
@@ -733,7 +745,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
         return false;
 
     default:
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         return false;
     }
 }
@@ -850,7 +862,7 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     }
 
     default:
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         return GetRadius();
     }
 }
@@ -1005,7 +1017,7 @@ bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) co
 
     default:
         // Counts as a sphere.
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         break;
     }
 
@@ -1133,11 +1145,7 @@ int CZone::GetIDsInfo() const
 // Retail: 0x0633aea0
 void CZone::SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry)
 {
-    if (m_OwnedLootEntry != nullptr)
-    {
-        free(m_OwnedLootEntry);
-        m_OwnedLootEntry = nullptr;
-    }
+    delete m_OwnedLootEntry;
     m_OwnedLootEntry = lootEntry;
 }
 

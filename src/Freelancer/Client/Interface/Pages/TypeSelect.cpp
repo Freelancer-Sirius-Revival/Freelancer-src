@@ -112,6 +112,7 @@ namespace
     constexpr int HIDDEN_FRAMES_BEFORE_COMMAND = 2;
 
     constexpr unsigned MULTIPLAYER_BUTTON = 2;
+    constexpr unsigned MULTIPLAYER_POLL_MS = 1000;
 
     CTypeSelect s_TypeSelect;
 
@@ -187,12 +188,11 @@ void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWi
 CTypeSelect::CTypeSelect()
     : NextState(MENU_STATE_NONE)
     , m_Version(nullptr)
-    , m_PollIntervalMs(0)
     , m_LastPollMs(0)
     , m_AnimTime(0.0)
     , m_PendingCommand(MENU_STATE_NONE)
     , m_Animating(false)
-    , m_Phase(0)
+    , m_HiddenFrames(0)
 {
     for (unsigned index = 0; index < BUTTON_COUNT; ++index)
         m_Statics[index] = nullptr;
@@ -221,7 +221,6 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
     BuildVersion();
 
     m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
-    m_PollIntervalMs = 1000;
     m_LastPollMs = timeGetTime();
     RegisterEvent(USER_CANCEL);
     return true;
@@ -232,16 +231,15 @@ void CTypeSelect::BuildColumn()
     Vector const zeroVector = {0.0f, 0.0f, 0.0f};
     for (unsigned index = 0; index < BUTTON_COUNT; ++index)
     {
-        CNNStaticControl* const picture =
-            static_cast<CNNStaticControl*>(WinFactoryCreate("bImg", "StaticControl", this, nullptr));
+        CNNStaticControl* const picture = WinCreate<CNNStaticControl>("bImg", this);
         m_Statics[index] = picture;
         if (picture == nullptr)
             continue;
         Vector const offset = {MAIN_COLUMN_POS_X,
                                MAIN_COLUMN_POS_Y0 - (float)index * MAIN_COLUMN_POS_Y_STEP,
                                MAIN_COLUMN_POS_Z};
-        picture->Init(FRONT_BUTTON_MESH, &offset, nullptr, &zeroVector, false, false, false, true,
-                      true, false, true, 0, 0, false, &zeroVector);
+        picture->Init(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING, FRONT_BUTTON_MESH,
+                      &offset, nullptr, &zeroVector, &zeroVector, 0, 0);
         if (!MainMenuEntryShown(MAIN_COLUMN_SLOTS[index].Command))
             picture->HideAndDeactivate();
     }
@@ -261,8 +259,7 @@ void CTypeSelect::BuildColumn()
 
 void CTypeSelect::BuildVersion()
 {
-    CNNTextControl* const versionText =
-        static_cast<CNNTextControl*>(WinFactoryCreate("Version", "TextControl", this, nullptr));
+    CNNTextControl* const versionText = WinCreate<CNNTextControl>("Version", this);
     m_Version = versionText;
     if (versionText == nullptr)
         return;
@@ -308,7 +305,7 @@ void CTypeSelect::Update()
     CWin3D::Update();
 
     unsigned const now = timeGetTime();
-    if (now - m_LastPollMs > m_PollIntervalMs)
+    if (now - m_LastPollMs > MULTIPLAYER_POLL_MS)
     {
         m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
         m_LastPollMs = now;
@@ -343,13 +340,13 @@ void CTypeSelect::Update()
 
     if (m_AnimTime > SLIDE_OUT_HIDDEN)
         return;
-    ++m_Phase;
+    ++m_HiddenFrames;
     for (unsigned index = 0; index < BUTTON_COUNT; ++index)
     {
         m_Buttons[index].HideAndDeactivate();
         m_Statics[index]->HideAndDeactivate();
     }
-    if (m_Phase >= HIDDEN_FRAMES_BEFORE_COMMAND)
+    if (m_HiddenFrames >= HIDDEN_FRAMES_BEFORE_COMMAND)
     {
         NextState = m_PendingCommand;
         m_Animating = false;
@@ -360,6 +357,17 @@ void CTypeSelect::Update()
 void CTypeSelect::Draw()
 {
     DrawChildren();
+}
+
+bool CTypeSelect::StartLeaving(MenuState command)
+{
+    if (m_Animating)
+        return false;
+    m_PendingCommand = command;
+    m_HiddenFrames = 0;
+    m_Animating = true;
+    m_AnimTime = SLIDE_OUT_START;
+    return true;
 }
 
 // Retail: 0x00566bd0
@@ -374,13 +382,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*extr
     case MENU_STATE_LOAD_GAME:
     case MENU_STATE_OPTIONS:
     case MENU_STATE_NEW_GAME:
-        if (m_Animating)
-            return false;
-        m_PendingCommand = (MenuState)command;
-        m_Phase = 0;
-        m_Animating = true;
-        m_AnimTime = SLIDE_OUT_START;
-        return true;
+        return StartLeaving((MenuState)command);
 
     case MENU_STATE_MULTIPLAYER:
     {
@@ -394,12 +396,9 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*extr
         RenderDisplayList lanCaption;
         RenderDisplayList internetCaption;
         RenderDisplayList question;
-        if (LoadIDsIntoRdl(IDS_LAN, lanCaption))
-            lanCaption.RemoveLastParagraph();
-        if (LoadIDsIntoRdl(IDS_INTERNET, internetCaption))
-            internetCaption.RemoveLastParagraph();
-        if (LoadIDsIntoRdl(IDS_MP_GAME_TYPE_PROMPT, question))
-            question.RemoveLastParagraph();
+        LoadIDsCut(lanCaption, IDS_LAN);
+        LoadIDsCut(internetCaption, IDS_INTERNET);
+        LoadIDsCut(question, IDS_MP_GAME_TYPE_PROMPT);
 
         int choice = -1;
         if (s_ServerList != SERVER_LIST_ASK)
@@ -410,13 +409,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*extr
 
         g_LoginMgr.ChooseServerList(choice == SERVER_LIST_INTERNET);
 
-        if (m_Animating)
-            return false;
-        m_PendingCommand = (MenuState)command;
-        m_Phase = 0;
-        m_Animating = true;
-        m_AnimTime = SLIDE_OUT_START;
-        return true;
+        return StartLeaving((MenuState)command);
     }
 
     case MENU_STATE_EXIT:

@@ -3,35 +3,11 @@
 // Retail: Common.dll, Common\CECargo.cpp.
 
 #include "Common/Equip.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "DALib/DALib.h"
+#include "Common/EqObj.h"
+#include "Common/EquipmentArchetype.h"
+#include "Common/UtilityEquip.h"
+#include "DACOM/CallDacomStricmp.h"
 #include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
 
 CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipmentArchetype const* archObj,
                  bool missionFlag)
@@ -197,18 +173,6 @@ float CECargo::GetDecayDamagePerSecond() const
     if (m_Arch->GetClassType() != Archetype::A_CLASS_COMMODITY)
         return 0.0f;
     return static_cast<Archetype::CCommodityArchetype*>(m_Arch)->GetDecayPerSecond();
-}
-
-CECargo* __cdecl CECargo::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_CARGO)
-        return nullptr;
-    return static_cast<CECargo*>(equip);
-}
-
-CECargo const* __cdecl CECargo::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x06295740

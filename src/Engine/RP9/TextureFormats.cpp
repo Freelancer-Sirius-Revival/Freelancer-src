@@ -69,7 +69,7 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
         return false;
     const unsigned int adapterFormat = PfToD3d(m_DisplayPfIndex);
     const unsigned int checkFormat = PfToD3d(format);
-    const HRESULT hr = m_D3D->CheckDeviceFormat(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+    const HRESULT hr = m_D3D->CheckDeviceFormat(m_AdapterIndex, m_DeviceType,
                                                (D3DFORMAT)(adapterFormat), usage, rType,
                                                (D3DFORMAT)(checkFormat));
     return hr == D3D_OK;

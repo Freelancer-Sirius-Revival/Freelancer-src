@@ -4,7 +4,6 @@
 
 #include "CharacterObject.h"
 
-#include "Interface/Controls/CargoBarControl.h"
 #include "Common/CliArch.h"
 #include "Core/GameOptions.h"
 #include "GameFlow/Thorn/Script.h"
@@ -582,8 +581,7 @@ void CCharacterObject::Update(double deltaSeconds)
         return;
 
     ToolTipHoverInfo info;
-    ToolTipHoverInit(&info);
-    ToolTipHoverSetCaption(&info, m_DisplayName.c_str());
+    info.SetCaption(m_DisplayName.c_str());
     info.IDs = (int)reinterpret_cast<intptr_t>(this);
 
     // Direction from the camera to that corner.
@@ -594,14 +592,7 @@ void CCharacterObject::Update(double deltaSeconds)
     Matrix camOrientation = cam->WorldXform.rotation;
     Vector const world = RotateVector(camOrientation, local);
 
-    Vector const towards = Normalize(world);
-    info.WorldPos[0] = towards.x;
-    info.WorldPos[1] = towards.y;
-    info.WorldPos[2] = towards.z;
-    info.HalfExtents[0] = 0.0f;
-    info.HalfExtents[1] = 0.0f;
-    info.HalfExtents[2] = 0.0f;
-    info.Live = true;
+    info.PlaceAt(Normalize(world), {0.0f, 0.0f, 0.0f});
     NNToolTipFeedHover(&info);
 }
 
@@ -1135,6 +1126,8 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
         }
     }
 
+    // A mod or its server can send a behaviour without a script. The sequence then ends in the next
+    // frame.
     sequence->Play();
 }
 

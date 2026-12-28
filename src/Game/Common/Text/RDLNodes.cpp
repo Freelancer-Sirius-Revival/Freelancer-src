@@ -54,56 +54,6 @@ bool CRDLNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNod
     return false;
 }
 
-CRDLNode::operator CTextNode*() { return nullptr; }
-CRDLNode::operator const CTextNode*() const { return nullptr; }
-CRDLNode::operator CTRANode*() { return nullptr; }
-CRDLNode::operator const CTRANode*() const { return nullptr; }
-CRDLNode::operator CPositionNode*() { return nullptr; }
-CRDLNode::operator const CPositionNode*() const { return nullptr; }
-CRDLNode::operator CParagraphNode*() { return nullptr; }
-CRDLNode::operator const CParagraphNode*() const { return nullptr; }
-CRDLNode::operator CJustifyNode*() { return nullptr; }
-CRDLNode::operator const CJustifyNode*() const { return nullptr; }
-CRDLNode::operator CClipNode*() { return nullptr; }
-CRDLNode::operator const CClipNode*() const { return nullptr; }
-CRDLNode::operator CStyleNode*() { return nullptr; }
-CRDLNode::operator const CStyleNode*() const { return nullptr; }
-CRDLNode::operator CNullNode*() { return nullptr; }
-CRDLNode::operator const CNullNode*() const { return nullptr; }
-CRDLNode::operator CRDLRefNode*() { return nullptr; }
-CRDLNode::operator const CRDLRefNode*() const { return nullptr; }
-CRDLNode::operator CTextPtrNode*() { return nullptr; }
-CRDLNode::operator const CTextPtrNode*() const { return nullptr; }
-CRDLNode::operator CImageNode*() { return nullptr; }
-CRDLNode::operator const CImageNode*() const { return nullptr; }
-CRDLNode::operator CAttribStackNode*() { return nullptr; }
-CRDLNode::operator const CAttribStackNode*() const { return nullptr; }
-
-CNullNode::operator CNullNode*() { return this; }
-CNullNode::operator const CNullNode*() const { return this; }
-CTRANode::operator CTRANode*() { return this; }
-CTRANode::operator const CTRANode*() const { return this; }
-CTextNode::operator CTextNode*() { return this; }
-CTextNode::operator const CTextNode*() const { return this; }
-CTextPtrNode::operator CTextPtrNode*() { return this; }
-CTextPtrNode::operator const CTextPtrNode*() const { return this; }
-CAttribStackNode::operator CAttribStackNode*() { return this; }
-CAttribStackNode::operator const CAttribStackNode*() const { return this; }
-CImageNode::operator CImageNode*() { return this; }
-CImageNode::operator const CImageNode*() const { return this; }
-CPositionNode::operator CPositionNode*() { return this; }
-CPositionNode::operator const CPositionNode*() const { return this; }
-CParagraphNode::operator CParagraphNode*() { return this; }
-CParagraphNode::operator const CParagraphNode*() const { return this; }
-CJustifyNode::operator CJustifyNode*() { return this; }
-CJustifyNode::operator const CJustifyNode*() const { return this; }
-CClipNode::operator CClipNode*() { return this; }
-CClipNode::operator const CClipNode*() const { return this; }
-CStyleNode::operator CStyleNode*() { return this; }
-CStyleNode::operator const CStyleNode*() const { return this; }
-CRDLRefNode::operator CRDLRefNode*() { return this; }
-CRDLRefNode::operator const CRDLRefNode*() const { return this; }
-
 CNullNode::CNullNode() : CRDLNode() {}
 // Retail: 0x06328630
 CRDLNode* CNullNode::Clone() const
@@ -674,7 +624,7 @@ CRDLRefNode::CRDLRefNode(RenderDisplayList& ref) : CRDLNode(), m_List(ref)
 }
 
 // Retail: 0x062d1ad0
-const RenderDisplayList& CRDLRefNode::GetList()
+const RenderDisplayList& CRDLRefNode::GetList() const
 {
     return m_List;
 }

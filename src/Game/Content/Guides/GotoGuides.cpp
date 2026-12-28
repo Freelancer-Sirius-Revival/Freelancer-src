@@ -31,7 +31,7 @@ namespace
     constexpr float GOTO_REACH_RANGE = 1500.0f;
     // Within this distance of the target the entry of a trade lane becomes the waypoint.
     constexpr double LANE_ENTRY_NEAR_TARGET_RANGE = 3000.0;
-    // The guide goes on when the target is this close to the ship.
+    // The guide goes on along its path when the target is this close to the ship.
     constexpr double NODE_PASS_RANGE = 2000.0;
     // Arrival range at a leg point or the waypoint.
     constexpr float GUIDE_POINT_RANGE = 500.0f;
@@ -62,7 +62,7 @@ namespace
         if (PickVoiceLine(name, "-", voiceID, &line) != 0)
             return;
         system->SendComm(ship->SpaceObjID, targetID, (VoiceLineID)pub::GetNicknameID(line.Data),
-                         NO_VOICE_ID, 0, nullptr, 0.5f);
+                         NO_VOICE_ID, 0, nullptr, COMM_DURATION);
     }
 
     // False for a target in another system.
@@ -194,10 +194,10 @@ void CGotoGuide::RefreshTarget()
 // The state before the current one decides. A leg whose end is reached is taken from the path.
 // Retail: 0x06f084d0
 bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                        Vector& outPosition, WorldObjectID& outParam,
-                                        float& outFloat)
+                                        Vector& outPosition, WorldObjectID& outObjectID,
+                                        float& outArrivalRange)
 {
-    (void)outParam;
+    (void)outObjectID;
     if (m_Path.empty())
         return false;
     NNPathLeg const leg = m_Path.front();
@@ -234,7 +234,7 @@ bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinati
         {
             outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
             outPosition = *fleePoint;
-            outFloat = GOTO_REACH_RANGE;
+            outArrivalRange = GOTO_REACH_RANGE;
             return true;
         }
         // Nothing has changed, so the next pass would not end the loop.
@@ -298,7 +298,7 @@ bool CGotoGuide::FindLaneEntryNearTarget()
 }
 
 // Sets m_Waypoint to the first point of a leg that is close to the target; the start of the
-// first leg does not count.
+// first leg does not count. A ship near the target does not need such a point.
 // Retail: 0x06f08a80
 bool CGotoGuide::FindLegPointNearTarget()
 {
@@ -307,6 +307,8 @@ bool CGotoGuide::FindLegPointNearTarget()
     Vector targetPosition;
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_TargetID, targetPosition, orientation);
+    if (DistanceSquaredZyx(GetShipPosition(m_Ship), targetPosition) < NODE_PASS_RANGE * NODE_PASS_RANGE)
+        return false;
     double const limit = (double)GOTO_REACH_RANGE * GOTO_REACH_RANGE;
     for (std::list<NNPathLeg>::iterator leg = m_Path.begin(); leg != m_Path.end(); ++leg)
     {
@@ -763,7 +765,7 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         unsigned int type;
         if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
             break;
-        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+        if ((type & OBJ_JUMP_MASK) == 0)
             break;
         if (m_DockTargetID != docked.DockID)
             break;
@@ -806,8 +808,7 @@ void CDockGuide::Start()
     {
         MissionDirectiveList directives;
         RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
-        WorldObjectID const zero = NO_OBJECT_ID;
-        dock->SetTarget(m_DockTargetID, zero);
+        dock->SetTarget(m_DockTargetID, NO_OBJECT_ID);
         KeepAndQueue(dock, &directives);
         m_Ship->SetDirectives(&directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     }

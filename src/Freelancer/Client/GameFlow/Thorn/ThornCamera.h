@@ -19,13 +19,13 @@ struct CThornCamera : CThornComponent
     // Takes a slot of the pool.
     void Register(CRoomCamera* camera, int priority, bool canBeActive);
 
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
+    Genresult DACOM_API SetTransform(const Transform* transform) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform) override;
 
     Genresult DACOM_API SetPosition(const Vector* position) override;
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     Genresult DACOM_API SetFov(const float* fov) override;
     Genresult DACOM_API SetNear(const float* nearPlane) override;
@@ -38,6 +38,12 @@ struct CThornCamera : CThornComponent
     InstanceIndex GetEngineInstance() const override;
 
 private:
+    // Relative to the script frame. The slot has the pose in world space.
+    void StorePosition(Vector const& position);
+    void StoreOrientation(Matrix const& orientation);
+    Vector LoadPosition() const;
+    Matrix LoadOrientation() const;
+
     int m_PoolSlot; // -1 until Register, and when the pool was full
 };
 
@@ -47,13 +53,13 @@ struct CThornCameraReference : CThornReference
     CThornCameraReference(Csys const& scriptFrame, GFScript* owner,
                           ThornEntitySnap const* desc);
 
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
+    Genresult DACOM_API SetTransform(const Transform* transform) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform) override;
 
     Genresult DACOM_API SetPosition(const Vector* position) override;
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient) override;
 
     Genresult DACOM_API SetFov(const float* fov) override;
     Genresult DACOM_API SetNear(const float* nearPlane) override;

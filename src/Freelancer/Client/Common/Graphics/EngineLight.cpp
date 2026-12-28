@@ -186,11 +186,10 @@ CEngineLight::CEngineLight(int lightType)
 // Retail: 0x00411120
 void CEngineLight::SetLight(D3DLight8 const* source)
 {
-    unsigned char const was = m_Flags;
-    m_Flags = (unsigned char)(was | LIGHT_FLAG_HAS_D3D);
-    if ((was & LIGHT_FLAG_REGISTERED) == 0)
+    m_Flags |= LIGHT_FLAG_HAS_D3D;
+    if ((m_Flags & LIGHT_FLAG_REGISTERED) == 0)
     {
-        m_Flags = (unsigned char)((was & ~LIGHT_FLAG_DYNAMIC) | LIGHT_FLAG_HAS_D3D);
+        m_Flags &= ~LIGHT_FLAG_DYNAMIC;
         StoreType(source->Type, true);
     }
 
@@ -272,15 +271,14 @@ void CEngineLight::SetOrientation(Matrix const* orient)
 // Retail: 0x00410dd0
 bool CEngineLight::Enable()
 {
-    unsigned char const was = m_Flags;
-    if ((was & LIGHT_FLAG_REGISTERED) == 0)
+    if ((m_Flags & LIGHT_FLAG_REGISTERED) == 0)
     {
-        m_Flags = (unsigned char)(was | LIGHT_FLAG_REGISTERED);
+        m_Flags |= LIGHT_FLAG_REGISTERED;
         if (s_PipelineLightState == 0)
             DALib::g_Pipeline->AddLight(&m_D3d);
     }
-    m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_ENABLED);
-    return (m_Flags & LIGHT_FLAG_ENABLED) != 0;
+    m_Flags |= LIGHT_FLAG_ENABLED;
+    return true;
 }
 
 CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
@@ -327,11 +325,10 @@ void EngineLightDestroy(CEngineLight* light)
 // Retail: 0x00410e20
 void CEngineLight::Disable()
 {
-    unsigned char const was = m_Flags;
-    m_Flags = (unsigned char)(was & ~LIGHT_FLAG_ENABLED);
-    if ((was & LIGHT_FLAG_LINKED) != 0)
+    m_Flags &= ~LIGHT_FLAG_ENABLED;
+    if ((m_Flags & LIGHT_FLAG_LINKED) != 0)
     {
-        m_Flags = (unsigned char)(m_Flags & ~LIGHT_FLAG_LINKED);
+        m_Flags &= ~LIGHT_FLAG_LINKED;
         UnlinkFromList();
     }
 }
@@ -352,8 +349,10 @@ void CEngineLight::SetTransform(Matrix const* orient, Vector const* pos3)
 // Retail: 0x004110c0
 void CEngineLight::SetType(int lightType, bool dynamic)
 {
-    m_Flags = (unsigned char)((m_Flags & ~LIGHT_FLAG_DYNAMIC) |
-                                              (dynamic ? LIGHT_FLAG_DYNAMIC : 0u));
+    if (dynamic)
+        m_Flags |= LIGHT_FLAG_DYNAMIC;
+    else
+        m_Flags &= ~LIGHT_FLAG_DYNAMIC;
     StoreType(lightType, true);
 }
 
@@ -404,87 +403,47 @@ void CEngineLight::SetConeAngle(float degreesFullAngle)
     m_D3d.Theta = m_D3d.Phi * 0.5f;
 }
 
-// Retail: 0x00411bc0
-unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rgb3)
+namespace
 {
-    int blue = (int)rgb3->b;
-    if (blue < 0)
-        blue = 0;
-    else if (blue > 0xff)
-        blue = 0xff;
-    int green = (int)rgb3->g;
-    if (green < 0)
-        green = 0;
-    else if (green > 0xff)
-        green = 0xff;
-    int red = (int)rgb3->r;
-    if (red < 0)
-        red = 0;
-    else if (red > 0xff)
-        red = 0xff;
-    out4[0] = (unsigned char)red;
-    out4[2] = (unsigned char)blue;
-    out4[1] = (unsigned char)green;
-    out4[3] = 0xff;
-    return out4;
-}
+    // LIGHT_NONE with an error for an unknown name.
+    // Retail: 0x00411cd0
+    EngineLightType ParseLightType(char const* text)
+    {
+        if (_stricmp(text, "AMBIENT") == 0)
+            return LIGHT_AMBIENT;
+        if (_stricmp(text, "POINT") == 0)
+            return LIGHT_POINT;
+        if (_stricmp(text, "CONE") == 0)
+            return LIGHT_SPOT;
+        if (_stricmp(text, "DIRECTIONAL") == 0)
+            return LIGHT_DIRECTIONAL;
 
-// Retail: 0x00411c80
-float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3)
-{
-    outRGB3[0] = (float)rgbBytes[0] * COLOUR_BYTE_TO_UNIT_FLOAT;
-    outRGB3[1] = (float)rgbBytes[1] * COLOUR_BYTE_TO_UNIT_FLOAT;
-    outRGB3[2] = (float)rgbBytes[2] * COLOUR_BYTE_TO_UNIT_FLOAT;
-    return outRGB3;
-}
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid [LightSource] type = '%s'", __FILE__, __LINE__,
+              text);
+        return LIGHT_NONE;
+    }
 
-// Retail: 0x00411cd0
-EngineLightType EngineLightParseType(char const* text)
-{
-    if (_stricmp(text, "AMBIENT") == 0)
-        return LIGHT_AMBIENT;
-    if (_stricmp(text, "POINT") == 0)
-        return LIGHT_POINT;
-    if (_stricmp(text, "CONE") == 0)
-        return LIGHT_SPOT;
-    if (_stricmp(text, "DIRECTIONAL") == 0)
-        return LIGHT_DIRECTIONAL;
-
-    g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: invalid [LightSource] type = '%s'", __FILE__, __LINE__,
-          text);
-    return LIGHT_NONE;
-}
-
-// Retail: 0x00411f00
-LightCurveName* LightCurveName::Init(char const* source)
-{
-    Text[0] = '\0';
-    if (source == nullptr)
-        return this;
-    unsigned length = (unsigned)strlen(source);
-    if (length >= sizeof(Text))
-        length = sizeof(Text) - 1;
-    memcpy(Text, source, length);
-    Text[length] = '\0';
-    return this;
-}
+    // Retail: 0x004104c0
+    int ClampColorByte(int value)
+    {
+        if (value < 0)
+            return 0;
+        if (value > 0xff)
+            return 0xff;
+        return value;
+    }
+} // namespace
 
 // Without the graph curve is null, and a message box shows its name.
-bool CEngineLight::ReplaceCurve(IGraph*& curve, char const* graphName)
+bool CEngineLight::ReplaceCurve(CGraph const*& curve, char const* graphName)
 {
-    if (curve != nullptr)
-    {
-        curve->Release();
-        curve = nullptr;
-    }
-    IGraph* const graph = GraphLibraryFind(graphName);
-    if (graph == nullptr)
+    curve = GraphLibraryFind(graphName);
+    if (curve == nullptr)
     {
         MessageBoxA(nullptr, graphName, "Error: unknown graph name", MB_OK);
         return false;
     }
-    curve = graph;
-    m_Flags = (unsigned char)(m_Flags | LIGHT_FLAG_HAS_CURVE);
+    m_Flags |= LIGHT_FLAG_HAS_CURVE;
     return true;
 }
 
@@ -521,14 +480,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         pos.z = (float)ValueNum(value, 2);
         pos.y = (float)ValueNum(value, 1);
         pos.x = (float)ValueNum(value, 0);
-        m_Position = pos;
-        if (m_Type != LIGHT_DIRECTIONAL)
-        {
-            m_D3d.Position.x = m_Position.x;
-            m_D3d.Position.y = m_Position.y;
-            m_D3d.Position.z = -m_Position.z;
-        }
-        PushLightUpdate();
+        SetPosition(&pos);
         return true;
     }
 
@@ -540,29 +492,16 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
 
     if (_stricmp(name, "color") == 0)
     {
-        ColorRGB rgb;
-        rgb.b = (float)ValueNum(value, 2);
-        rgb.g = (float)ValueNum(value, 1);
-        rgb.r = (float)ValueNum(value, 0);
-        // Rounds the colour down to steps of 1/255.
-        unsigned char packed[4];
-        EngineLightPackColorBytes(packed, &rgb);
-        float color[3];
-        float const* const unpacked = EngineLightUnpackColorBytes(packed, color);
-        this->m_Color.r = unpacked[0];
-        this->m_Color.g = unpacked[1];
-        this->m_Color.b = unpacked[2];
-        m_D3d.Diffuse[0] = this->m_Color.r;
-        m_D3d.Diffuse[1] = this->m_Color.g;
-        m_D3d.Diffuse[2] = this->m_Color.b;
-        m_D3d.Diffuse[3] = 1.0f;
-        PushLightUpdate();
+        unsigned char rgb[3];
+        for (unsigned channel = 0; channel < 3; ++channel)
+            rgb[channel] = (unsigned char)ClampColorByte((int)(float)ValueNum(value, channel));
+        SetColorBytes(rgb);
         return true;
     }
 
     if (_stricmp(name, "type") == 0)
     {
-        SetType(EngineLightParseType(value), false);
+        SetType(ParseLightType(value), false);
         return true;
     }
 
@@ -606,7 +545,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         // "atten_curve = graph[, type]"
         char const* const typeName = StringIndex(value, 1);
         if (typeName != nullptr && typeName[0] != '\0')
-            SetType(EngineLightParseType(typeName), false);
+            SetType(ParseLightType(typeName), false);
         SetAttenCurve(StringIndex(value, 0));
         return true;
     }
@@ -614,10 +553,8 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
     if (_stricmp(name, "color_curve") != 0)
         return false;
 
-    LightCurveName curveName;
-    curveName.Init(StringIndex(value, 0));
     float const period = (float)ValueNum(value, 1);
-    SetColorCurve(curveName.Text, period);
+    SetColorCurve(StringIndex(value, 0), period);
     return true;
 }
 
@@ -647,10 +584,7 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     bool modified = false;
     if (m_ColorCurve != nullptr)
     {
-        GraphRange period;
-        period.Clamp = GRAPH_RANGE_WRAP;
-        period.Min = 0.0f;
-        period.Max = m_ColorCurvePeriod;
+        GraphRange const period = {GRAPH_RANGE_WRAP, 0.0f, m_ColorCurvePeriod};
         float const now = (float)GetClientElapsedTime();
         unsigned const packed = m_ColorCurve->EvaluateColor(now, &period);
         outColor3[0] *= ((packed >> 0x10) & 0xff) * COLOUR_BYTE_TO_UNIT_FLOAT;
@@ -662,15 +596,21 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
     if (m_ZoneCurve == nullptr)
         return modified;
 
-    GraphRange reach;
-    reach.Clamp = GRAPH_RANGE_CLAMP;
-    reach.Min = 0.0f;
-    reach.Max = m_D3d.Range;
+    GraphRange const reach = {GRAPH_RANGE_CLAMP, 0.0f, m_D3d.Range};
     float const scale = (float)m_ZoneCurve->Evaluate(dist, &reach);
     outColor3[0] *= scale;
     outColor3[1] *= scale;
     outColor3[2] *= scale;
     return true;
+}
+
+float CEngineLight::AmbientCurveFactor(float dist) const
+{
+    if (m_AmbientCurve == nullptr)
+        return 1.0f;
+
+    GraphRange const reach = {GRAPH_RANGE_CLAMP, 0.0f, m_D3d.Range};
+    return (float)m_AmbientCurve->Evaluate(dist, &reach);
 }
 
 // Retail: 0x00411370
@@ -719,15 +659,7 @@ bool CEngineLight::Sample(float const* point, float* outDir3, float* outAmbient3
     if (m_Type != LIGHT_AMBIENT)
         return true;
 
-    float scale = 1.0f;
-    if (m_AmbientCurve != nullptr)
-    {
-        GraphRange reach;
-        reach.Clamp = GRAPH_RANGE_CLAMP;
-        reach.Min = 0.0f;
-        reach.Max = m_D3d.Range;
-        scale = (float)m_AmbientCurve->Evaluate(dist, &reach);
-    }
+    float const scale = AmbientCurveFactor(dist);
     outAmbient3[0] += outColor3[0] * scale;
     outAmbient3[1] += outColor3[1] * scale;
     outAmbient3[2] += outColor3[2] * scale;
@@ -799,15 +731,7 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
 
             if (m_Type == LIGHT_AMBIENT)
             {
-                float scale = 1.0f;
-                if (m_AmbientCurve != nullptr)
-                {
-                    GraphRange reach;
-                    reach.Clamp = GRAPH_RANGE_CLAMP;
-                    reach.Min = 0.0f;
-                    reach.Max = m_D3d.Range;
-                    scale = (float)m_AmbientCurve->Evaluate(dist, &reach);
-                }
+                float const scale = AmbientCurveFactor(dist);
                 outAmbient->r += color[0] * scale;
                 outAmbient->g += color[1] * scale;
                 outAmbient->b += color[2] * scale;
@@ -820,20 +744,20 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* out
             SoftCameraRewriteLight(camera, &dir);
     }
 
-    unsigned char const oldFlags = m_Flags;
-    bool const wasLinked = (oldFlags & LIGHT_FLAG_LINKED) != 0;
+    bool const wasLinked = (m_Flags & LIGHT_FLAG_LINKED) != 0;
     if (wasLinked == lit)
         return lit;
 
-    unsigned char const newFlags = (unsigned char)(
-        ((((unsigned)lit << 4) ^ oldFlags) & LIGHT_FLAG_LINKED) ^ oldFlags);
-    m_Flags = newFlags;
-    if ((newFlags & LIGHT_FLAG_LINKED) != 0)
+    if (lit)
     {
+        m_Flags |= LIGHT_FLAG_LINKED;
         LinkIntoRegisteredList();
-        return lit;
     }
-    UnlinkFromList();
+    else
+    {
+        m_Flags &= ~LIGHT_FLAG_LINKED;
+        UnlinkFromList();
+    }
     return lit;
 }
 
@@ -844,7 +768,7 @@ void CEngineLight::ClearRegisteredList()
     while (light != nullptr)
     {
         DALib::g_Pipeline->SetLightEnable(&light->m_D3d, 0);
-        light->m_Flags = (unsigned char)(light->m_Flags & ~LIGHT_FLAG_LINKED);
+        light->m_Flags &= ~LIGHT_FLAG_LINKED;
         light = light->m_RegListNext;
     }
     s_LightListHead = nullptr;
@@ -854,16 +778,6 @@ void CEngineLight::ClearRegisteredList()
 namespace
 {
     const unsigned OPAQUE_ALPHA = 0xff000000u;
-
-    // Retail: 0x004104c0
-    int ClampColorByte(int value)
-    {
-        if (value < 0)
-            return 0;
-        if (value > 0xff)
-            return 0xff;
-        return value;
-    }
 
     // [Lighting] room_ambient_scale of decomp_extended.ini; s_AmbientByteScale is 255 times the
     // factor.
@@ -944,11 +858,4 @@ void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3])
 CEngineLight::~CEngineLight()
 {
     DestructLightBody();
-
-    for (IGraph* const curve : {m_AmbientCurve, m_ZoneCurve, m_ColorCurve})
-    {
-        if (curve != nullptr)
-            curve->Release();
-    }
 }
-

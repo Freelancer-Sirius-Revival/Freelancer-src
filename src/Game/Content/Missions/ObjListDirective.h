@@ -24,7 +24,6 @@ enum ScriptPriority
 // The directive types, named after the [ObjList] keys. OBJLIST_TRACTOR_BEAM has no key.
 enum ObjListDirectiveType
 {
-    OBJLIST_UNKNOWN = -1,
     OBJLIST_AVOIDANCE = 0x0,
     OBJLIST_DELAY = 0x1,
     OBJLIST_IDLE = 0x2,

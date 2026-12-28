@@ -21,6 +21,9 @@ namespace
         float HalfFovXDeg;
         float ZNear;
         float ZFar;
+        int Priority;
+        bool CanBeActive;
+        bool Occupied;
     };
 
     // The cameras of all scripts. Of the slots that can be active, the one with the highest
@@ -30,12 +33,8 @@ namespace
         static const int SLOT_COUNT = 256;
         static const int EMPTY_PRIORITY = -256;
         static const int NO_SLOT = -1;
-        static const int FREE_PRIORITY = -1;
 
         GFCameraSlot Slots[SLOT_COUNT];
-        int Priority[SLOT_COUNT];
-        bool CanBeActive[SLOT_COUNT];
-        bool Occupied[SLOT_COUNT];
         int ActiveIndex;
 
         // Empties all slots.
@@ -61,6 +60,9 @@ namespace
         slot.HalfFovXDeg = 35.0f;
         slot.ZNear = 0.25f;
         slot.ZFar = 1000000.0f;
+        slot.Priority = 0;
+        slot.CanBeActive = false;
+        slot.Occupied = false;
     }
 } // namespace
 
@@ -78,40 +80,31 @@ GFCameraPool::~GFCameraPool()
 
 void GFCameraPool::Reset()
 {
-    for (int index = 0; index < SLOT_COUNT; ++index)
-    {
-        ResetSlot(Slots[index]);
-        Priority[index] = FREE_PRIORITY;
-        CanBeActive[index] = false;
-        Occupied[index] = false;
-    }
+    for (GFCameraSlot& slot : Slots)
+        ResetSlot(slot);
     ActiveIndex = NO_SLOT;
 }
 
 // Retail: 0x00450580
 int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBeActive)
 {
-    int slot = 0;
-    for (slot = 0; slot < SLOT_COUNT; ++slot)
-    {
-        if (!Occupied[slot])
-            break;
-    }
-    if (slot == SLOT_COUNT)
+    int index = 0;
+    while (index < SLOT_COUNT && Slots[index].Occupied)
+        ++index;
+    if (index == SLOT_COUNT)
         return NO_SLOT;
 
-    ResetSlot(Slots[slot]);
-    Slots[slot].Camera = camera;
-    Priority[slot] = slotPriority;
-    CanBeActive[slot] = slotCanBeActive;
-    Occupied[slot] = true;
+    GFCameraSlot& slot = Slots[index];
+    ResetSlot(slot);
+    slot.Camera = camera;
+    slot.Priority = slotPriority;
+    slot.CanBeActive = slotCanBeActive;
+    slot.Occupied = true;
 
-    int activePriority = EMPTY_PRIORITY;
-    if (ActiveIndex != NO_SLOT)
-        activePriority = Priority[ActiveIndex];
+    int const activePriority = ActiveIndex != NO_SLOT ? Slots[ActiveIndex].Priority : EMPTY_PRIORITY;
     if (slotCanBeActive && slotPriority > activePriority)
-        ActiveIndex = slot;
-    return slot;
+        ActiveIndex = index;
+    return index;
 }
 
 // The slot with the lower index wins when priorities are equal.
@@ -120,9 +113,6 @@ void GFCameraPool::Free(int slot)
 {
     const bool wasActive = slot == ActiveIndex;
     ResetSlot(Slots[slot]);
-    Priority[slot] = FREE_PRIORITY;
-    CanBeActive[slot] = false;
-    Occupied[slot] = false;
     if (!wasActive)
         return;
 
@@ -130,11 +120,11 @@ void GFCameraPool::Free(int slot)
     int bestPriority = EMPTY_PRIORITY;
     for (int index = 0; index < SLOT_COUNT; ++index)
     {
-        if (!Occupied[index] || !CanBeActive[index])
+        if (!Slots[index].Occupied || !Slots[index].CanBeActive)
             continue;
-        if (Priority[index] > bestPriority)
+        if (Slots[index].Priority > bestPriority)
         {
-            bestPriority = Priority[index];
+            bestPriority = Slots[index].Priority;
             best = index;
         }
     }
@@ -143,11 +133,11 @@ void GFCameraPool::Free(int slot)
         return;
 
     GFCameraSlot const& next = Slots[best];
-    RoomCameraSetPosition(next.Camera, &next.Pos);
-    RoomCameraSetOrientation(next.Camera, &next.Orient);
-    RoomCameraSetHalfFovX(next.Camera, next.HalfFovXDeg);
-    RoomCameraSetZNear(next.Camera, next.ZNear);
-    RoomCameraSetZFar(next.Camera, next.ZFar);
+    next.Camera->SetPosition(next.Pos);
+    next.Camera->SetOrientation(next.Orient);
+    next.Camera->SetHalfFovX(next.HalfFovXDeg);
+    next.Camera->SetZNear(next.ZNear);
+    next.Camera->SetZFar(next.ZFar);
 }
 
 namespace
@@ -162,43 +152,6 @@ namespace
         if (slot < 0)
             return s_NoSlot;
         return s_GFCameraPool.Slots[slot];
-    }
-
-    // local3 is relative to the script frame.
-    void StorePoolPosition(Csys const& frame, int slot, Vector const* local3)
-    {
-        if (slot < 0)
-            return;
-        Vector const world = frame.TransFromFrame(*local3);
-        GFCameraSlot& target = PoolSlotAt(slot);
-        target.Pos = world;
-        if (slot == s_GFCameraPool.ActiveIndex)
-            RoomCameraSetPosition(target.Camera, &target.Pos);
-    }
-
-    void StorePoolOrientation(Csys const& frame, int slot, Matrix const* local)
-    {
-        if (slot < 0)
-            return;
-        Matrix const world = frame.TransFromFrame(*local);
-        GFCameraSlot& target = PoolSlotAt(slot);
-        target.Orient = world;
-        if (slot == s_GFCameraPool.ActiveIndex)
-            RoomCameraSetOrientation(target.Camera, &target.Orient);
-    }
-
-    void LoadPoolPosition(Csys const& frame, int slot, Vector* out3)
-    {
-        GFCameraSlot const& source = PoolSlotAt(slot);
-        Vector const local = frame.TransToFrame(source.Pos);
-        *out3 = local;
-    }
-
-    void LoadPoolOrientation(Csys const& frame, int slot, Matrix* out)
-    {
-        GFCameraSlot const& source = PoolSlotAt(slot);
-        Matrix const local = frame.TransToFrame(source.Orient);
-        *out = local;
     }
 
     Genresult ReportInvalidReference(char const* name, int line)
@@ -222,47 +175,77 @@ void CThornCamera::Register(CRoomCamera* camera, int priority, bool canBeActive)
     m_PoolSlot = s_GFCameraPool.Allocate(priority, camera, canBeActive);
 }
 
-// Retail: 0x00450940
-Genresult DACOM_API CThornCamera::SetTransform(const Transform* transform12)
+void CThornCamera::StorePosition(Vector const& position)
 {
-    StorePoolPosition(GetFrame(), m_PoolSlot, &transform12->translation);
-    StorePoolOrientation(GetFrame(), m_PoolSlot, &transform12->rotation);
+    if (m_PoolSlot < 0)
+        return;
+    GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
+    slot.Pos = GetFrame().TransFromFrame(position);
+    if (m_PoolSlot == s_GFCameraPool.ActiveIndex)
+        slot.Camera->SetPosition(slot.Pos);
+}
+
+void CThornCamera::StoreOrientation(Matrix const& orientation)
+{
+    if (m_PoolSlot < 0)
+        return;
+    GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
+    slot.Orient = GetFrame().TransFromFrame(orientation);
+    if (m_PoolSlot == s_GFCameraPool.ActiveIndex)
+        slot.Camera->SetOrientation(slot.Orient);
+}
+
+Vector CThornCamera::LoadPosition() const
+{
+    return GetFrame().TransToFrame(PoolSlotAt(m_PoolSlot).Pos);
+}
+
+Matrix CThornCamera::LoadOrientation() const
+{
+    return GetFrame().TransToFrame(PoolSlotAt(m_PoolSlot).Orient);
+}
+
+// Retail: 0x00450940
+Genresult DACOM_API CThornCamera::SetTransform(const Transform* transform)
+{
+    StorePosition(transform->translation);
+    StoreOrientation(transform->rotation);
     return GR_OK;
 }
 
 // Retail: 0x00450aa0
-Genresult DACOM_API CThornCamera::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornCamera::GetTransform(Transform* outTransform)
 {
-    LoadPoolPosition(GetFrame(), m_PoolSlot, &outTransform12->translation);
-    LoadPoolOrientation(GetFrame(), m_PoolSlot, &outTransform12->rotation);
+    outTransform->translation = LoadPosition();
+    outTransform->rotation = LoadOrientation();
     return GR_OK;
 }
 
 // Retail: 0x00450880
 Genresult DACOM_API CThornCamera::SetPosition(const Vector* position)
 {
-    StorePoolPosition(GetFrame(), m_PoolSlot, position);
+    StorePosition(*position);
     return GR_OK;
 }
 
 // Retail: 0x004508e0
-Genresult DACOM_API CThornCamera::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornCamera::SetOrientation(const Matrix* orient)
 {
-    StorePoolOrientation(GetFrame(), m_PoolSlot, orient9);
+    StoreOrientation(*orient);
     return GR_OK;
 }
 
 // Retail: 0x004509f0
 Genresult DACOM_API CThornCamera::GetPosition(Vector* outPosition)
 {
-    LoadPoolPosition(GetFrame(), m_PoolSlot, outPosition);
+    *outPosition = LoadPosition();
     return GR_OK;
 }
 
 // Retail: 0x00450a50
-Genresult DACOM_API CThornCamera::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornCamera::GetOrientation(Matrix* outOrient)
 {
-    LoadPoolOrientation(GetFrame(), m_PoolSlot, outOrient9);
+    *outOrient = LoadOrientation();
     return GR_OK;
 }
 
@@ -273,11 +256,9 @@ Genresult DACOM_API CThornCamera::SetFov(const float* fov)
     if (m_PoolSlot < 0)
         return GR_OK;
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
-    float value;
-    value = *fov;
-    slot.HalfFovXDeg = value;
+    slot.HalfFovXDeg = *fov;
     if (m_PoolSlot == s_GFCameraPool.ActiveIndex)
-        slot.Camera->SetHalfFovXValue(&value);
+        slot.Camera->SetHalfFovX(slot.HalfFovXDeg);
     return GR_OK;
 }
 
@@ -287,11 +268,9 @@ Genresult DACOM_API CThornCamera::SetNear(const float* nearPlane)
     if (m_PoolSlot < 0)
         return GR_OK;
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
-    float value;
-    value = *nearPlane;
-    slot.ZNear = value;
+    slot.ZNear = *nearPlane;
     if (m_PoolSlot == s_GFCameraPool.ActiveIndex)
-        slot.Camera->SetZNearValue(&value);
+        slot.Camera->SetZNear(slot.ZNear);
     return GR_OK;
 }
 
@@ -301,11 +280,9 @@ Genresult DACOM_API CThornCamera::SetFar(const float* farPlane)
     if (m_PoolSlot < 0)
         return GR_OK;
     GFCameraSlot& slot = PoolSlotAt(m_PoolSlot);
-    float value;
-    value = *farPlane;
-    slot.ZFar = value;
+    slot.ZFar = *farPlane;
     if (m_PoolSlot == s_GFCameraPool.ActiveIndex)
-        slot.Camera->SetZFarValue(&value);
+        slot.Camera->SetZFar(slot.ZFar);
     return GR_OK;
 }
 
@@ -354,19 +331,19 @@ CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* 
 }
 
 // Retail: 0x00450dc0
-Genresult DACOM_API CThornCameraReference::SetTransform(const Transform* transform12)
+Genresult DACOM_API CThornCameraReference::SetTransform(const Transform* transform)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), __LINE__);
-    return GetTarget()->SetTransform(transform12);
+    return GetTarget()->SetTransform(transform);
 }
 
 // Retail: 0x00450ea0
-Genresult DACOM_API CThornCameraReference::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornCameraReference::GetTransform(Transform* outTransform)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), __LINE__);
-    return GetTarget()->GetTransform(outTransform12);
+    return GetTarget()->GetTransform(outTransform);
 }
 
 // Retail: 0x00450d20
@@ -378,11 +355,11 @@ Genresult DACOM_API CThornCameraReference::SetPosition(const Vector* position)
 }
 
 // Retail: 0x00450d70
-Genresult DACOM_API CThornCameraReference::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornCameraReference::SetOrientation(const Matrix* orient)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), __LINE__);
-    return GetTarget()->SetOrientation(orient9);
+    return GetTarget()->SetOrientation(orient);
 }
 
 // Retail: 0x00450e00
@@ -394,11 +371,11 @@ Genresult DACOM_API CThornCameraReference::GetPosition(Vector* outPosition)
 }
 
 // Retail: 0x00450e50
-Genresult DACOM_API CThornCameraReference::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornCameraReference::GetOrientation(Matrix* outOrient)
 {
     if (GetTarget() == nullptr)
         return ReportInvalidReference(GetName(), __LINE__);
-    return GetTarget()->GetOrientation(outOrient9);
+    return GetTarget()->GetOrientation(outOrient);
 }
 
 // Retail: 0x00450ee0

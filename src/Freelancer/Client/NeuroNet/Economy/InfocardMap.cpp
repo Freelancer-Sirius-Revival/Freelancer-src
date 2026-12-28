@@ -7,10 +7,12 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 
+#include <memory>
+
 namespace
 {
     // Null before InfocardMapCreate and after InfocardMapDestroy.
-    InfocardMap* s_InfocardMap = nullptr;
+    std::unique_ptr<InfocardMap> s_InfocardMap;
 } // namespace
 
 // Retail: 0x004583a0
@@ -39,9 +41,6 @@ void InfocardMap::Load()
             unsigned const key = (unsigned)(int)reader.GetValueFloat(0);
             InfocardMapEntry entry;
             entry.ExtraIDs = (int)reader.GetValueFloat(1);
-            entry.ShowEquipment = true;
-            entry.ShowCommodities = true;
-            entry.ShowShips = true;
             if (!reader.IsValueEmpty(2))
             {
                 entry.ShowEquipment = (int)reader.GetValueFloat(2) != 0;
@@ -55,7 +54,7 @@ void InfocardMap::Load()
                 entry.ShowShips = (int)reader.GetValueFloat(4) != 0;
             }
             // The first line of a key counts.
-            Entries.insert(std::pair<unsigned const, InfocardMapEntry>(key, entry));
+            Entries.emplace(key, entry);
         } while (reader.ReadValue());
     } while (reader.ReadHeader());
 }
@@ -64,39 +63,22 @@ void InfocardMap::Load()
 void InfocardMapCreate()
 {
     if (s_InfocardMap != nullptr)
-    {
         return;
-    }
-    InfocardMap* const map = new InfocardMap();
-    map->Load();
-    s_InfocardMap = map;
+    s_InfocardMap = std::make_unique<InfocardMap>();
+    s_InfocardMap->Load();
 }
 
 // Retail: 0x00458860
 void InfocardMapDestroy()
 {
-    InfocardMap* const map = s_InfocardMap;
-    if (map == nullptr)
-    {
-        return;
-    }
-    delete map;
-    s_InfocardMap = nullptr;
+    s_InfocardMap.reset();
 }
 
 // Retail: 0x00458890
-bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry)
+InfocardMapEntry const* InfocardMapFind(unsigned key)
 {
-    InfocardMap const* const map = s_InfocardMap;
-    if (map == nullptr)
-    {
-        return false;
-    }
-    std::map<unsigned, InfocardMapEntry>::const_iterator const it = map->Entries.find(key);
-    if (it == map->Entries.end())
-    {
-        return false;
-    }
-    *outEntry = &it->second;
-    return true;
+    if (s_InfocardMap == nullptr)
+        return nullptr;
+    std::map<unsigned, InfocardMapEntry>::const_iterator const it = s_InfocardMap->Entries.find(key);
+    return it != s_InfocardMap->Entries.end() ? &it->second : nullptr;
 }

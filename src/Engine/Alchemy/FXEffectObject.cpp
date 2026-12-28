@@ -74,7 +74,7 @@ namespace AlchemyImpl
         for (long index = 0; index < m_RootNodeCount; ++index)
         {
             IGenericFx* const node = m_Nodes[index].Node.Pointer;
-            if ((unsigned char)node->IsNodeDead() != 0)
+            if (node->IsNodeDead())
                 continue;
             if (node->SetNodeTransform(slot, xform) == GR_OK)
                 continue;
@@ -196,7 +196,7 @@ namespace AlchemyImpl
         for (long index = 0; index < m_RootNodeCount; ++index)
         {
             IGenericFx* const node = m_Nodes[index].Node.Pointer;
-            if ((unsigned char)node->IsNodeDead() != 0)
+            if (node->IsNodeDead())
                 continue;
             result = (CFXEffectLibrary::GetBoundAlchemy()->*method)(value, node);
         }
@@ -227,7 +227,7 @@ namespace AlchemyImpl
         for (const NodeRecord& record : m_Nodes)
         {
             IGenericFx* const node = record.Node.Pointer;
-            if (node == m_TransformNode || (unsigned char)node->IsNodeDead() != 0)
+            if (node == m_TransformNode || node->IsNodeDead())
                 continue;
             if (nodeClasses == FX_NODE_CLASS_ALL || MatchesNodeClass(node, nodeClasses))
                 return 0;
@@ -245,7 +245,7 @@ namespace AlchemyImpl
             for (long index = 0; index < m_RootNodeCount; ++index)
             {
                 IGenericFx* const node = m_Nodes[index].Node.Pointer;
-                if ((unsigned char)node->IsNodeDead() == 0)
+                if (!node->IsNodeDead())
                     CFXEffectLibrary::GetBoundAlchemy()->SubmitNode(node);
             }
             ClearNodes();
@@ -254,7 +254,7 @@ namespace AlchemyImpl
         for (const NodeRecord& record : m_Nodes)
         {
             IGenericFx* const node = record.Node.Pointer;
-            if ((unsigned char)node->IsNodeDead() == 0 && MatchesNodeClass(node, nodeClasses))
+            if (!node->IsNodeDead() && MatchesNodeClass(node, nodeClasses))
                 CFXEffectLibrary::GetBoundAlchemy()->SubmitNode(node);
         }
         return GR_OK;
@@ -485,8 +485,11 @@ namespace AlchemyImpl
                 // Two nodes of the same name share their ID, so the wrong one can be found.
                 if (targetNode->QueryInterface(IID_IFxAppearance,
                                           reinterpret_cast<void**>(&appearance.Pointer)) < 0)
+                {
                     ReportBadNodePair(initialArchetype, rec8,
                                       "but the second node is no appearance; two nodes may share one name");
+                    continue;
+                }
                 emitter.Pointer->AssociateAppearance(appearance.Pointer);
                 continue;
             }

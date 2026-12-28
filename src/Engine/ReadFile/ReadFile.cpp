@@ -4,11 +4,10 @@
 // DllMain registers four factories. CDosFileSystem reads Win32 files (DosFileSystem.cpp),
 // CUTFFileSystem walks the archive formats (.cmp, .3db, .vms, .txm, .sph ...) with a UTFWalker
 // (UTFFileSystem.cpp, UTFWalker.cpp), CMemFileSystem serves a memory buffer (MemFileSystem.cpp)
-// and CSearchPathInstance tries a list of roots separated by ';' (SearchPathInstance.cpp); the
+// and CSearchPathInstance tries a list of folders separated by ';' (SearchPathInstance.cpp). The
 // three file systems share CFileSystemBase (FileSystemBase.cpp). This file holds the module's
-// globals and DllMain;
-// the declarations are in ReadFileInternal.h. The ABI (IFileSystem, ISearchPath, IDataBuffer)
-// is src/include/ReadFile/ReadFile.h; docs/re/readfile.md has the archive format.
+// globals and DllMain. The interfaces (IFileSystem, ISearchPath, IDataBuffer) are in
+// src/include/ReadFile/ReadFile.h; docs/re/readfile.md has the archive format.
 //
 // Retail: ReadFile.dll.
 

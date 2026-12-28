@@ -179,7 +179,8 @@ void CInputBox::SetInputBufferSize(DWORD size)
         wcsncpy(newBuffer, m_Buffer, count);
         newBuffer[count] = 0;
     }
-    if (m_CaretPos > m_BufferSize) m_CaretPos = m_BufferSize;
+    const DWORD length = (DWORD)wcslen(newBuffer);
+    if (m_CaretPos > length) m_CaretPos = length;
     delete[] m_Buffer;
     m_Buffer = newBuffer;
     m_BufferSize = size;
@@ -217,38 +218,33 @@ bool CInputBox::HandleMultiByteChar(char character)
     return HandleWideChar(wideCharacter);
 }
 
-// In overwrite mode the text after the caret is lost.
+// In overwrite mode and in a full text the character replaces the one at the caret, or the last one
+// when the caret is at the end of a full text.
 void CInputBox::AddChar(wchar_t character)
 {
-    if (!m_InsertMode) DeleteChar();
-    if (GetFreeInputBufferSize() == 0)
+    if (m_BufferSize == 0)
     {
-        DeleteChar();
-        if (GetFreeInputBufferSize() == 0)
-        {
-            IMEUI_FinalizeString(false);
-            return;
-        }
+        IMEUI_FinalizeString(false);
+        return;
     }
-    wchar_t* tail = m_Buffer + m_CaretPos;
-    size_t length = wcslen(tail);
-    if (length != 0) memmove(tail + 1, tail, length * sizeof(wchar_t));
-    *tail = character;
+    const bool full = wcslen(m_Buffer) >= m_BufferSize;
+    if (m_CaretPos >= m_BufferSize) m_CaretPos = m_BufferSize - 1;
+    if (full || !m_InsertMode) DeleteChar();
+
+    wchar_t* const caret = m_Buffer + m_CaretPos;
+    memmove(caret + 1, caret, (wcslen(caret) + 1) * sizeof(wchar_t));
+    *caret = character;
     ++m_CaretPos;
     RecalcCaretPos();
     UpdatedText(m_Buffer);
 }
 
-// Deletes the character at the caret and all text after it.
+// Deletes the character at the caret. False at the end of the text.
 bool CInputBox::DeleteChar()
 {
-    if ((int)m_CaretPos < 0)
-    {
-        m_CaretPos = 0;
-        return false;
-    }
-    if (m_CaretPos >= m_BufferSize) m_CaretPos = m_BufferSize - 1;
-    m_Buffer[m_CaretPos] = 0;
+    wchar_t* const caret = m_Buffer + m_CaretPos;
+    if (*caret == 0) return false;
+    memmove(caret, caret + 1, (wcslen(caret + 1) + 1) * sizeof(wchar_t));
     RecalcCaretPos();
     UpdatedText(m_Buffer);
     return true;

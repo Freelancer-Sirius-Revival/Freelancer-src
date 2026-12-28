@@ -167,55 +167,40 @@ void ScriptBehavior::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&RTCID, sizeof(RTCID));
 }
 
-// For an empty record: earlier strings are not freed. If the buffer is too short, a field gets the
-// value read before it.
+// For an empty record: earlier strings are not freed. If the buffer is too short, the remaining
+// number fields are 0.
 // Retail: 0x0632e160
 void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
 {
-    unsigned int scratch = (unsigned int)reinterpret_cast<uintptr_t>(buf);
-
-    buf->GetVoid(&scratch, sizeof(scratch));
-    BehaviorID = (int)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    LocationID = (BaseRoomID)scratch;
+    BehaviorID = buf->GetInt();
+    LocationID = (BaseRoomID)buf->GetInt();
     ApplySpatial = buf->GetBool();
     Autoplay = buf->GetBool();
     GenericScript = buf->GetBool();
-    buf->GetVoid(&scratch, sizeof(scratch));
-    RelocateLocationID = (BaseRoomID)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    StartRoomLocationID = (BaseRoomID)scratch;
+    RelocateLocationID = (BaseRoomID)buf->GetInt();
+    StartRoomLocationID = (BaseRoomID)buf->GetInt();
     BindSingleCharacter = buf->GetBool();
-    buf->GetVoid(&scratch, sizeof(scratch));
-    IDArrayCount = (int)scratch;
+    IDArrayCount = buf->GetInt();
     // A packet can give a larger count.
     if (IDArrayCount > BEHAVIOR_ID_SLOTS)
         IDArrayCount = BEHAVIOR_ID_SLOTS;
     for (int i = 0; i < IDArrayCount; ++i)
     {
-        buf->GetVoid(&scratch, sizeof(scratch));
-        IDArray[i] = scratch;
+        IDArray[i] = buf->GetInt();
         StringArray[i] = buf->GetString();
     }
-    buf->GetVoid(&scratch, sizeof(scratch));
-    ScriptCount = (int)scratch;
+    ScriptCount = buf->GetInt();
     if (ScriptCount > BEHAVIOR_SCRIPT_SLOTS)
         ScriptCount = BEHAVIOR_SCRIPT_SLOTS;
     for (int i = 0; i < ScriptCount; ++i)
     {
         ScriptFiles[i] = buf->GetString();
-        buf->GetVoid(&scratch, sizeof(scratch));
-        ScriptKinds[i] = scratch;
+        ScriptKinds[i] = buf->GetInt();
     }
-    buf->GetVoid(&scratch, sizeof(scratch));
-    DialogType = scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    OfferID = scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    OfferKind = scratch;
+    DialogType = buf->GetInt();
+    OfferID = buf->GetInt();
+    OfferKind = buf->GetInt();
     NameFmtStr = buf->GetFmtStr();
     DescFmtStr = buf->GetFmtStr();
-    unsigned int trailingScratch = 0;
-    buf->GetVoid(&trailingScratch, sizeof(trailingScratch));
-    RTCID = trailingScratch;
+    RTCID = buf->GetInt();
 }

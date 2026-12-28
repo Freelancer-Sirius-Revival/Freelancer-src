@@ -25,7 +25,7 @@ void CFreeFlightBehavior::OnEngage()
     m_Move.SetArrivalRange(0.0f);
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
     SystemManager const* const sys = m_SysMgr;
-    SetAvoidanceAllowed(sys->Thrust.AutoAvoidance != 0);
+    SetAvoidanceAllowed(sys->Thrust.AutoAvoidance);
     m_GotoKind = GOTO_KIND_POINT;
     m_SteerAxisSet = true;
     m_SteerAxis = {0.0f, 0.0f, 0.0f};
@@ -51,9 +51,8 @@ void CFreeFlightBehavior::OnDisengage()
 }
 
 // Retail: 0x062d1730
-EvaluateResult CFreeFlightBehavior::Evaluate(unsigned int context)
+EvaluateResult CFreeFlightBehavior::Evaluate()
 {
-    (void)context;
     return EVAL_AVAILABLE;
 }
 

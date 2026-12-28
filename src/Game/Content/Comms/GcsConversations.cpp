@@ -286,16 +286,7 @@ void CGcsCombatConversation::AddKilledLines(WorldObjectID objectA, WorldObjectID
     }
     else if (shipA != nullptr)
     {
-        int const pick = RandomIndex(2);
-        if (pick == 1)
-        {
-            brag = true;
-        }
-        else if (pick != 0)
-        {
-            Cancel();
-            return;
-        }
+        brag = RandomIndex(2) == 1;
     }
     CGcsLine* line = nullptr;
     if (brag)
@@ -394,15 +385,9 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
     }
     if (ship->IsFormationWingman())
     {
-        // State 3 returns to the formation, any other state only reports that the fight is
-        // over.
         if (GivesFormationOrders(ship->GetFormationLeader()))
             return;
-        pub::AI::CContentCallback::CSNType const reason = event->Reason;
-        if (reason == 3)
-            AddLine(new CGcsLineCombatRejoiningForm(m_System, ship->SpaceObjID, NO_OBJECT_ID));
-        else
-            AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, NO_OBJECT_ID));
+        AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, NO_OBJECT_ID));
         return;
     }
     if (!ship->IsSpacePopShip() || !GivesFormationOrders(ship))
@@ -731,9 +716,7 @@ bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const
 // At gates and trade lanes the formation leader speaks to its wingmen instead of the dock.
 // Retail: 0x06ee6e60
 CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
-    : CGcsEventConversation(event->System)
-    , m_Speaker(event->Speaker)
-    , m_Listener(event->Listener)
+    : CGcsStationConversation(event->System, event->Speaker, event->Listener)
     , m_DockIndex(event->DockIndex)
     , m_DockType(event->DockType)
     , m_Response(event->Response)
@@ -831,9 +814,7 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
 
 // Retail: 0x06ee2000
 CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
-    : CGcsEventConversation(event->System)
-    , m_Speaker(event->Speaker)
-    , m_Listener(event->Listener)
+    : CGcsStationConversation(event->System, event->Speaker, event->Listener)
 {
     m_Lines.reserve(4);
 
@@ -894,14 +875,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
 }
 
 // Retail: 0x06ee6e20
-bool CGcsDockHailConversation::IsValid() const
-{
-    return CGcsEventConversation::IsValid() && m_System->FindShip(m_Listener) != nullptr &&
-           m_System->FindShipOrSolar(m_Speaker) != nullptr;
-}
-
-// Retail: 0x06ee6e20
-bool CGcsDockConversation::IsValid() const
+bool CGcsStationConversation::IsValid() const
 {
     return CGcsEventConversation::IsValid() && m_System->FindShip(m_Listener) != nullptr &&
            m_System->FindShipOrSolar(m_Speaker) != nullptr;

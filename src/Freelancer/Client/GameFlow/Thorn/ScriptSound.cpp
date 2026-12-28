@@ -61,17 +61,17 @@ CThornSound::CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
 CThornSound::~CThornSound()
 {
     if (!m_Music && !m_Ambient)
+        StopOwnSound();
+    else if (m_Handle != nullptr)
+        m_Handle->Release();
+}
+
+void CThornSound::StopOwnSound()
+{
+    GetOwner()->RemoveSoundEvent(m_Handle);
+    if (m_Handle != nullptr)
     {
-        GetOwner()->RemoveSoundEvent(m_Handle);
-        if (m_Handle != nullptr)
-        {
-            m_Handle->Stop();
-            m_Handle->Release();
-            m_Handle = nullptr;
-        }
-    }
-    if ((m_Music || m_Ambient) && m_Handle != nullptr)
-    {
+        m_Handle->Stop();
         m_Handle->Release();
         m_Handle = nullptr;
     }
@@ -183,19 +183,19 @@ void CThornSound::ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* a
 }
 
 // Retail: 0x00457400
-Genresult DACOM_API CThornSound::SetTransform(const Transform* transform12)
+Genresult DACOM_API CThornSound::SetTransform(const Transform* transform)
 {
-    m_Local.Pos = transform12->translation;
-    m_Local.Orient = transform12->rotation;
+    m_Local.Pos = transform->translation;
+    m_Local.Orient = transform->rotation;
     RefreshSound();
     return GR_OK;
 }
 
 // Retail: 0x00457490
-Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform12)
+Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform)
 {
-    outTransform12->translation = m_Local.Pos;
-    outTransform12->rotation = m_Local.Orient;
+    outTransform->translation = m_Local.Pos;
+    outTransform->rotation = m_Local.Orient;
     return GR_OK;
 }
 
@@ -220,8 +220,7 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
         else
         {
             SoundPlayKey key = {};
-            bool const streamer = soundArch->IsStreamer();
-            key.Flags = MakeSoundKeyFlags(streamer, m_Spatial, loop);
+            key.Flags = MakeSoundKeyFlags(false, m_Spatial, loop);
             key.Offset = (unsigned)offset;
             PlayClientSoundArch(m_Arch, &key, &m_Handle, false);
         }
@@ -235,14 +234,7 @@ Genresult DACOM_API CThornSound::StopSound(ThornSoundEventDesc const*)
 {
     if (m_Music || m_Ambient)
         return GR_OK;
-
-    GetOwner()->RemoveSoundEvent(m_Handle);
-    if (m_Handle != nullptr)
-    {
-        m_Handle->Stop();
-        m_Handle->Release();
-        m_Handle = nullptr;
-    }
+    StopOwnSound();
     return GR_OK;
 }
 
@@ -337,9 +329,9 @@ Genresult DACOM_API CThornSound::SetPosition(const Vector* position)
 }
 
 // Retail: 0x004573e0
-Genresult DACOM_API CThornSound::SetOrientation(const Matrix* orient9)
+Genresult DACOM_API CThornSound::SetOrientation(const Matrix* orient)
 {
-    m_Local.Orient = *orient9;
+    m_Local.Orient = *orient;
     return GR_OK;
 }
 
@@ -351,9 +343,9 @@ Genresult DACOM_API CThornSound::GetPosition(Vector* outPosition)
 }
 
 // Retail: 0x00457470
-Genresult DACOM_API CThornSound::GetOrientation(Matrix* outOrient9)
+Genresult DACOM_API CThornSound::GetOrientation(Matrix* outOrient)
 {
-    *outOrient9 = m_Local.Orient;
+    *outOrient = m_Local.Orient;
     return GR_OK;
 }
 

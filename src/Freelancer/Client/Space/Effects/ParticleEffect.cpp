@@ -57,8 +57,8 @@ namespace
 // Retail: 0x005033e0
 bool CJumpParticleEffect::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
 {
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_VISIBLE);
-    return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = true;
+    return true;
 }
 
 // Retail: 0x005134c0
@@ -66,11 +66,8 @@ bool CParticleTunnel::UpdateVisibility(float /*Dt*/, CSpaceCamera* cam)
 {
     bool const cockpitView = cam == GetFirstPersonSpaceCamera() || cam == GetThirdPersonSpaceCamera() ||
                              cam == GetTurretSpaceCamera();
-    if (cockpitView)
-        m_ParticleFlags |= PARTICLE_FLAG_VISIBLE;
-    else
-        m_ParticleFlags &= ~PARTICLE_FLAG_VISIBLE;
-    return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = cockpitView;
+    return m_Visible;
 }
 
 // Retail: 0x00513510
@@ -126,9 +123,9 @@ void CParticleEffect::CleanupAlchemy()
 // Retail: 0x004f8360
 bool CParticleEffect::CreateAlchemyNodes()
 {
-    if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
+    if (m_FXCreated)
         return true;
-    if ((m_ParticleFlags & PARTICLE_FLAG_STARTED) == 0)
+    if (!m_Started)
         return false;
 
     ComponentDesc desc = {sizeof(ComponentDesc), "FxNode"};
@@ -140,18 +137,19 @@ bool CParticleEffect::CreateAlchemyNodes()
               "%s(%d) : *** WARNING: ParticleEffect::start_effect: couldnt create ale.tree "
               "for %s",
               __FILE__, __LINE__, Vis->Nickname);
-        m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
+        m_Started = false;
         return false;
     }
 
     Vis->AddRef();
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_ARCH_REF);
+    m_HoldsArchetype = true;
 
     unsigned long const key = Vis->EffectCRC;
     Genresult const hr = DALib::g_FxEffectLibrary->CreateEffect(
         m_FXNode, reinterpret_cast<void*>(key), &m_FXEffect);
     if (hr != GR_OK)
     {
+        CleanupAlchemy();
         if (hr == GR_NOT_FOUND)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find alchemy effect (%s) in file (%s)",
@@ -164,7 +162,7 @@ bool CParticleEffect::CreateAlchemyNodes()
               "(%s) in file (%s) ... Effect is most likely corrupted",
               __FILE__, __LINE__,
               Vis->Nickname, Vis->AlchemyPath);
-        m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
+        m_Started = false;
         return false;
     }
 
@@ -173,7 +171,7 @@ bool CParticleEffect::CreateAlchemyNodes()
     DALib::g_Alchemy->AttachNode(rootRaw, m_FXNode);
     rootRaw->Release();
 
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_FX_CREATED);
+    m_FXCreated = true;
     return true;
 }
 
@@ -182,8 +180,8 @@ bool CParticleEffect::CreateAlchemyNodes()
 bool CParticleEffect::Start(EffectArch const* effectArch)
 {
     // A failed Start ends the effect.
-    EffectFlags |= EFFECT_FLAG_DEACTIVATED;
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
+    Ended = true;
+    m_Started = false;
 
     if (effectArch == nullptr)
     {
@@ -233,8 +231,8 @@ bool CParticleEffect::Start(EffectArch const* effectArch)
         return false;
     }
 
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_STARTED);
-    EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
+    m_Started = true;
+    Ended = false;
     m_RunTime = typeInfo->RunTime;
     m_Radius = typeInfo->Radius;
 
@@ -242,7 +240,7 @@ bool CParticleEffect::Start(EffectArch const* effectArch)
     if (IsAlive())
         LinkToTypeList();
 
-    return (m_ParticleFlags & PARTICLE_FLAG_STARTED) != 0;
+    return true;
 }
 
 // The particles that exist fade out.
@@ -328,7 +326,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     // Left out by the effects option.
     if (Priority < GetPerfGenericEffectPerf())
-        return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+        return m_Visible;
 
     Vector worldPos;
     float const radius = GetWorldPos(&worldPos);
@@ -339,7 +337,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     if (IsBehindCamera(camIface, viewPos, radius) ||
         IsTooFar(viewPos, radius, GetPerfGenericEffectPerf()))
-        return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+        return m_Visible;
 
     // Too small on the screen.
     if (GetGameOption(GAME_OPT_ALCHEMY_LOD) != 0)
@@ -348,15 +346,12 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
                                 &m_LOD))
         {
             m_LOD = 0.0f;
-            return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+            return m_Visible;
         }
     }
 
-    if (!IsBesideView(cam, viewPos, radius))
-        m_ParticleFlags |= PARTICLE_FLAG_VISIBLE;
-    else
-        m_ParticleFlags &= ~PARTICLE_FLAG_VISIBLE;
-    return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = !IsBesideView(cam, viewPos, radius);
+    return m_Visible;
 }
 
 // An effect that is not visible can expire too.
@@ -369,9 +364,8 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     if (ShouldSkipLocalServerTick())
         return true;
 
-    unsigned char const flags = m_ParticleFlags;
     bool finished = true;
-    if ((flags & PARTICLE_FLAG_STARTED) != 0)
+    if (m_Started)
     {
         finished = false;
         if (m_RunTime > 0.0f)
@@ -381,7 +375,7 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
                 finished = true;
         }
         // An effect ends when its particles are gone, although its emitters may still exist.
-        if (!finished && (flags & PARTICLE_FLAG_FX_CREATED) != 0 &&
+        if (!finished && m_FXCreated &&
             (unsigned char)m_FXEffect->IsFinished(FX_NODE_CLASS_APPEARANCE) != 0)
             finished = true;
     }
@@ -394,7 +388,7 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
 
-    if (!typeInfo->UpdateOffscreen && (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0)
+    if (!typeInfo->UpdateOffscreen && !m_Visible)
         return false;
 
     if (!CreateAlchemyNodes())
@@ -419,8 +413,8 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
 // Retail: 0x004f8be0
 bool CParticleEffect::BuildGeometry(CSpaceCamera* cam)
 {
-    // UpdateVisibility must set the bit again for the next frame.
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_VISIBLE);
+    // UpdateVisibility must set it again for the next frame.
+    m_Visible = false;
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return false;
     if (m_FXEffect != nullptr)
@@ -463,24 +457,20 @@ void CParticleEffectCruise::SetIntensity(float scale)
 bool CParticleEffectCruise::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     float const savedLOD = m_LOD;
-    bool const visible = CParticleEffect::UpdateVisibility(dt, cam);
-    if (visible)
-        m_ParticleFlags |= PARTICLE_FLAG_VISIBLE;
-    else
-        m_ParticleFlags &= ~PARTICLE_FLAG_VISIBLE;
-    if (!((m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0 && savedLOD > 0.0f))
-        return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = CParticleEffect::UpdateVisibility(dt, cam);
+    if (m_Visible || savedLOD <= 0.0f)
+        return m_Visible;
 
     m_LOD = std::max<float>(savedLOD - dt * CRUISE_LOD_FADE_RATE, 0.0f);
-    m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_VISIBLE);
-    return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
+    m_Visible = true;
+    return true;
 }
 
 CParticleEffect::~CParticleEffect()
 {
-    if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
+    if (m_FXCreated)
         CleanupAlchemy();
-    if ((m_ParticleFlags & PARTICLE_FLAG_ARCH_REF) != 0 && Vis != nullptr)
+    if (m_HoldsArchetype && Vis != nullptr)
         Vis->Release();
 }
 
@@ -620,7 +610,7 @@ namespace
             }
             else if (effectArch->LgtEffectLen != 0)
             {
-                Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->LgtEffect);
+                Light::CAnimationArch const* anim = GameLightFindAnimByName(effectArch->LgtEffect);
                 if (anim != nullptr)
                     light->AttachAnim(anim, effectArch->LgtRangeScale,
                                       effectArch->LgtTimeScale, 0.0f);
@@ -630,18 +620,17 @@ namespace
 
     // The started parts go into companionOut and the list of listOwner, both can be null. The
     // references of the caller are released. False when no part runs.
-    bool HandOverParts(EffectArch* effectArch, CEffectBase* particle, ISoundSource* sound,
-                       CGameLight* light, CClientGameobj* listOwner, EffectCompanion* companionOut)
+    bool HandOverParts(CEffectBase* particle, ISoundSource* sound, CGameLight* light,
+                       CClientGameobj* listOwner, EffectCompanion* companionOut)
     {
         OwnedEffectCompanion parts;
-        parts.EffectArchetype = effectArch;
         parts.Sound = sound;
         parts.Effect = particle;
         parts.Light = light;
 
         bool const alive = parts.IsAlive();
         if (alive && companionOut != nullptr)
-            companionOut->Init(effectArch, particle, sound, light);
+            companionOut->Init(particle, sound, light);
         if (alive && listOwner != nullptr)
             listOwner->InsertEffect(&parts);
         return alive;
@@ -663,18 +652,10 @@ void CCliEffectFactory::CreateParts(EffectArch const* effectArch, CEffectBase*& 
         outLight = new CGameLight;
 }
 
-bool CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
-                            int engineIndex, Transform const* localXform,
-                            EffectCompanion* companionOut)
-{
-    return CLI_EFFECT_FACTORY_STANDARD.CreateEffectOneShotOn(effectArch, listOwner, engineIndex,
-                                                       localXform, companionOut);
-}
-
 // Retail: 0x00503070
-bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner,
-                                              int engineIndex, Transform const* localXform,
-                                              EffectCompanion* companionOut) const
+bool CCliEffectFactory::CreateEffect(EffectArch const* effectArch, CClientGameobj* listOwner,
+                                     int engineIndex, Transform const& localXform,
+                                     EffectCompanion* companionOut) const
 {
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0 || effectArch == nullptr)
         return false;
@@ -685,30 +666,35 @@ bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGam
     CreateParts(effectArch, particle, sound, light);
 
     if (particle != nullptr)
-        particle->Attach(listOwner, engineIndex, localXform);
-    if (sound != nullptr && localXform != nullptr)
-        sound->SetPose(engineIndex, localXform);
-    if (light != nullptr && localXform != nullptr)
-        light->AttachLocalXform(engineIndex, localXform);
+        particle->Attach(listOwner, engineIndex, &localXform);
+    if (sound != nullptr)
+        sound->SetPose(engineIndex, &localXform);
+    if (light != nullptr)
+        light->AttachLocalXform(engineIndex, &localXform);
 
     StartParts(effectArch, particle, sound, light);
 
-    return HandOverParts(effectArch, particle, sound, light, listOwner, companionOut);
+    return HandOverParts(particle, sound, light, listOwner, companionOut);
 }
 
-bool CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
-                                 Vector const* velocity, EffectCompanion* companionOut)
+// Retail: 0x00514070
+bool CCliEffectFactory::CreateEffectFromID(IDString const& id, CClientGameobj* listOwner,
+                                           int engineIndex, Transform const& xform,
+                                           EffectCompanion* companionOut) const
 {
-    return CLI_EFFECT_FACTORY_STANDARD.CreateEffectWorldOneShotOn(effectArch, localXform, velocity,
-                                                            companionOut);
+    if (id.IsEmpty())
+        return false;
+    return CreateEffect(FindEffectArch(&id.ID), listOwner, engineIndex, xform, companionOut);
 }
 
-// Retail: 0x00503f40
-bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
-                                                   Transform const* localXform,
-                                                   Vector const* velocity,
-                                                   EffectCompanion* companionOut) const
+// Retail: 0x00515dd0
+bool CCliEffectFactory::CreateWorldEffectFromID(IDString const& id, Transform const& xform,
+                                                Vector const& velocity,
+                                                EffectCompanion* companionOut) const
 {
+    if (id.IsEmpty())
+        return false;
+    EffectArch const* const effectArch = FindEffectArch(&id.ID);
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0 || effectArch == nullptr)
         return false;
 
@@ -718,55 +704,32 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
     CreateParts(effectArch, particle, sound, light);
 
     if (particle != nullptr)
-        particle->LocalXform = *localXform;
+    {
+        particle->LocalXform = xform;
+        particle->FrozenVelocity = velocity;
+    }
 
     // A sound of the camera effects has no place.
     if (sound != nullptr)
     {
-        sound->SetPosition(const_cast<float*>(&localXform->translation.x));
-        sound->SetVelocity(velocity);
+        sound->SetPosition(const_cast<float*>(&xform.translation.x));
+        sound->SetVelocity(&velocity);
     }
 
     if (light != nullptr)
     {
-        if ((int)light->GetEngineIndex() == INVALID_INSTANCE_INDEX)
+        if (light->GetEngineIndex() == INVALID_INSTANCE_INDEX)
         {
-            light->SetTransform(&localXform->rotation, &localXform->translation);
+            light->SetTransform(&xform.rotation, &xform.translation);
         }
         else
         {
-            light->SetLocalXform(*localXform);
+            light->SetLocalXform(xform);
         }
-        light->SetFreeMotionOffset(&velocity->x);
-    }
-
-    if (particle != nullptr)
-    {
-        particle->FrozenVelocity = {velocity->x, velocity->y, velocity->z};
+        light->SetVelocity(velocity);
     }
 
     StartParts(effectArch, particle, sound, light);
 
-    return HandOverParts(effectArch, particle, sound, light, nullptr, companionOut);
-}
-
-// Retail: 0x00514070
-bool CCliEffectFactory::CreateEffectFromID(IDString const* id, CClientGameobj* listOwner,
-                                            int engineIndex, Transform const* xform,
-                                            EffectCompanion* companionOut) const
-{
-    if (id->IsEmpty())
-        return false;
-    return CreateEffectOneShotOn(FindEffectArch(&id->ID), listOwner, engineIndex, xform,
-                                 companionOut);
-}
-
-// Retail: 0x00515dd0
-bool CCliEffectFactory::CreateWorldEffectFromID(IDString const* id, Transform const* xform,
-                                                 Vector const* velocity,
-                                                 EffectCompanion* companionOut) const
-{
-    if (id->IsEmpty())
-        return false;
-    return CreateEffectWorldOneShotOn(FindEffectArch(&id->ID), xform, velocity, companionOut);
+    return HandOverParts(particle, sound, light, nullptr, companionOut);
 }

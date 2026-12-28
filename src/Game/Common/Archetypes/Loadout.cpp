@@ -139,7 +139,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: %s: [Loadout] %s line before the nickname; the line "
                           "is left out\n",
-                          __FILE__, __LINE__, reader.GetFileName(), reader.GetName());
+                          __FILE__, __LINE__, reader.GetFileName(), reader.GetNamePtr());
                 }
                 else
                 {

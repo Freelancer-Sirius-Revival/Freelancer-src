@@ -14,10 +14,6 @@ namespace AlchemyImpl
 {
     // ---- Constants ----------------------------------------------------
     constexpr Genresult GR_ALE_LOAD_FAIL = (Genresult)0xFFFFFFFA;
-    constexpr Genresult GR_ALE_CREATE_FAIL = (Genresult)0xFFFFFFF8;
-    constexpr Genresult GR_NODE_NOT_FOUND = (Genresult)0xFFFFFFF8;
-    // The object has no such function.
-    constexpr Genresult GR_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
 
     extern const char FX_NODE_FACTORY[];
     extern const char ALE_LEAVE_NODE[];
@@ -36,7 +32,7 @@ namespace AlchemyImpl
 
     // ---- CRC / hash / string helpers ------------------------------------
     unsigned long HashNameCRC(const char* name);
-    void CopyCString(char* dest, unsigned long destChars, const char* src);
+    // name has room for ALE_NAME_MAX characters.
     void FixColideFieldAlias(char* name);
 
     class CGenericFXObjectBase;
@@ -91,7 +87,5 @@ namespace AlchemyImpl
 
     // Grows sphere to the smallest sphere around itself and other.
     void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other);
-
-    void FillIdentity3X3(Matrix* out);
 
 } // namespace AlchemyImpl

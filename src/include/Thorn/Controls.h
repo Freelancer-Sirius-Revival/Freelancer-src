@@ -19,8 +19,6 @@ struct ThornStartIkDesc;
 struct ThornSoundEventDesc;
 struct ThornUserEventDesc;
 
-// a Thorn object answers E_NOINTERFACE (-3) for them.
-
 // Position and orientation of the entity. Every entity type has it.
 struct IGeoTransformControl : IDAComponent
 {
@@ -35,8 +33,8 @@ struct ICameraControl : IDAComponent
 {
     virtual Genresult DACOM_API SetFov(const float* fov) = 0;
     virtual Genresult DACOM_API SetAspect(const float* aspect) = 0;
-    virtual Genresult DACOM_API SetNear(const float* nearObject) = 0;
-    virtual Genresult DACOM_API SetFar(const float* farObject) = 0;
+    virtual Genresult DACOM_API SetNear(const float* nearPlane) = 0;
+    virtual Genresult DACOM_API SetFar(const float* farPlane) = 0;
     virtual Genresult DACOM_API GetFov(float* outFov) = 0;
     virtual Genresult DACOM_API GetAspect(float* outAspect) const = 0;
     virtual Genresult DACOM_API GetNear(float* outNear) = 0;
@@ -157,8 +155,8 @@ struct ThornAudio8;
 struct ISoundControl : IDAComponent
 {
     virtual Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) = 0;
-    // The attenuation is added to the fade of the sound.
     virtual Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) = 0;
+    // The attenuation is added to the fade of the sound.
     virtual Genresult DACOM_API SetAttenuation(float attenuation) = 0;
     virtual Genresult DACOM_API SetPan(float pan) = 0;
     virtual Genresult DACOM_API GetAttenuation(float* outAttenuation) = 0;

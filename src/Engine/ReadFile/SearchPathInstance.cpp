@@ -10,85 +10,72 @@
 // Helpers local to this file.
 namespace
 {
-    // Opens each folder of path in turn. "\\server\share" counts as one. Changes path.
-    template <typename FFactoryType>
-    bool OpenSearchPathEntry(FFactoryType* factory, char* path, IFileSystem** out)
+    // The first separator, or the end of text.
+    char* FindSeparator(char* text)
     {
-        FileSystemDesc desc = {};
-        desc.Size = offsetof(FileSystemDesc, MemBuffer);
-        desc.InterfaceName = "FileSystem";
-        desc.Implementation = "DOS";
-        desc.Path = path;
-        desc.Access = GENERIC_READ;
-        desc.ShareMode = FILE_SHARE_READ;
-        desc.Creation = OPEN_EXISTING;
-        desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc.FindHandle = NO_FILE_HANDLE;
+        while (*text != '\0' && !IsJoinSeparator(*text))
+            ++text;
+        return text;
+    }
 
-        bool result = false;
-        IFileSystem* created = nullptr;
-        *out = nullptr;
-        char* rest = nullptr;
-        const char first = path[0];
-        if ((first == '\\' || first == '/') && (path[1] == '\\' || path[1] == '/'))
+    // The end of the first folder in path. "\\server\share" counts as one folder, and a drive belongs
+    // to the folder behind it. Null for an incomplete share.
+    char* FindFirstFolderEnd(char* path)
+    {
+        if (IsJoinSeparator(path[0]) && IsJoinSeparator(path[1]))
         {
-            if (path[2] == '\\' || path[2] == '/')
-                return false;
-            char* cursor = path + 3;
-            if (*cursor == '\0')
-                return false;
-            while (*cursor != '\\' && *cursor != '/')
-            {
-                cursor = cursor + 1;
-                if (*cursor == '\0')
-                    return false;
-            }
-            cursor = cursor + 1;
-            if (*cursor == '\\' || *cursor == '/')
-                return false;
-            while (*cursor != '\0' && *cursor != '\\' && *cursor != '/')
-                cursor = cursor + 1;
-            if (*cursor != '\0')
-            {
-                *cursor = '\0';
-                rest = cursor + 1;
-            }
+            char* const server = path + 2;
+            char* const serverEnd = FindSeparator(server);
+            if (serverEnd == server || *serverEnd == '\0' || IsJoinSeparator(serverEnd[1]))
+                return nullptr;
+            return FindSeparator(serverEnd + 1);
         }
-        else
-        {
-            char* cursor = path + 1;
-            if (std::isalpha((unsigned char)first) != 0 && path[1] == ':')
-                cursor = path + 3;
-            while (*cursor != '\0' && *cursor != '\\' && *cursor != '/')
-                cursor = cursor + 1;
-            if (*cursor != '\0')
-            {
-                *cursor = '\0';
-                rest = cursor + 1;
-            }
-        }
+        char* start = path + 1;
+        if (std::isalpha((unsigned char)path[0]) != 0 && path[1] == ':')
+            start = path[2] != '\0' ? path + 3 : path + 2;
+        return FindSeparator(start);
+    }
 
-        if (factory->CreateInstance(&desc, reinterpret_cast<void**>(&created)) == GR_OK)
+    // Opens each folder of path in turn and returns the last one. Null when one cannot be opened.
+    IFileSystem* OpenFolderPath(std::string path)
+    {
+        IFileSystem* folder = nullptr;
+        char* rest = &path[0];
+        while (*rest != '\0')
         {
-            if (rest != nullptr && *rest != '\0')
-                result = OpenSearchPathEntry(created, rest, out);
-            else
+            FileSystemDesc desc;
+            desc.Init(rest, "FileSystem");
+            desc.Implementation = "DOS";
+
+            IFileSystem* next = nullptr;
+            rest = FindFirstFolderEnd(rest);
+            if (rest != nullptr)
             {
-                *out = created;
-                created->AddRef();
-                result = true;
+                if (*rest != '\0')
+                {
+                    *rest = '\0';
+                    ++rest;
+                }
+                void** const out = reinterpret_cast<void**>(&next);
+                if (folder != nullptr)
+                    folder->CreateInstance(&desc, out);
+                else
+                    g_Dacom->CreateInstance(&desc, out);
             }
+            if (folder != nullptr)
+                folder->Release();
+            if (next == nullptr)
+                return nullptr;
+            folder = next;
         }
-        if (created != nullptr)
-            created->Release();
-        return result;
+        return folder;
     }
 } // namespace
 
 // Retail: 0x06b78210
 CSearchPathInstance::~CSearchPathInstance()
 {
-    ReleaseChildren();
+    ReleaseFolders();
 }
 
 IDAComponent* CSearchPathInstance::FindInterface(const char* iid)
@@ -103,85 +90,50 @@ Genresult DACOM_API CSearchPathInstance::CreateInstance(ComponentDesc* desc, voi
 {
     *instance = nullptr;
     Genresult result = GR_OPEN_FAILED;
-    for (int index = 0; index < m_ChildCount; ++index)
+    for (IFileSystem* const folder : m_Folders)
     {
-        IFileSystem* child = m_Children[(size_t)index];
-        if (child == nullptr)
-            continue;
-        result = child->CreateInstance(desc, instance);
+        result = folder->CreateInstance(desc, instance);
         if (result == GR_OK)
             return result;
     }
     return result;
 }
 
-// Works on a copy, since opening a folder changes the text.
+// Empty entries and folders that cannot be opened are left out.
 int DACOM_API CSearchPathInstance::SetPath(const char* pathList)
 {
     if (pathList == nullptr)
         return GR_INVALID_PARMS;
-    ReleaseChildren();
-    std::strncpy(m_PathText, pathList, MAX_PATH);
-    char local[0x108];
-    std::memset(local, 0, sizeof(local));
-    std::memcpy(local, m_PathText, MAX_PATH);
-    m_ChildCount = SplitSearchPath(local, 0);
-    return 0;
-}
-
-// Opens the folders from the last to the first and returns their number. Empty entries are skipped.
-int CSearchPathInstance::SplitSearchPath(char* str, int depth)
-{
-    char* segment = str;
-    char* semi = std::strchr(segment, ';');
-    while (semi != nullptr)
+    ReleaseFolders();
+    CopyPath(m_PathText, MAX_PATH + 1, pathList);
+    const char* entry = m_PathText;
+    while (*entry != '\0')
     {
-        *semi = '\0';
-        if (semi != segment)
-        {
-            const int count = SplitSearchPath(semi + 1, depth + 1);
-            OpenSearchPathSlot((size_t)depth, segment);
-            return count;
-        }
-        segment = semi + 1;
-        semi = std::strchr(segment, ';');
+        const size_t length = std::strcspn(entry, ";");
+        IFileSystem* const folder = OpenFolderPath(std::string(entry, length));
+        if (folder != nullptr)
+            m_Folders.push_back(folder);
+        entry += length;
+        if (*entry == ';')
+            ++entry;
     }
-    int count = depth;
-    if (*segment != '\0')
-        ++count;
-    if (count != 0)
-        m_Children.assign((size_t)count, nullptr);
-    if (*segment != '\0')
-        OpenSearchPathSlot((size_t)(count - 1), segment);
-    return count;
-}
-
-void CSearchPathInstance::OpenSearchPathSlot(size_t slot, char* segment)
-{
-    OpenSearchPathEntry(g_Dacom, segment, &m_Children[slot]);
+    return 0;
 }
 
 // Retail: 0x06b77fc0
 int DACOM_API CSearchPathInstance::GetPath(char* dest, unsigned long maxChars)
 {
-    char* out = dest;
-    unsigned long len = (unsigned long)(std::strlen(m_PathText)) + 1;
-    unsigned long copyLen = maxChars;
-    if (maxChars >= len)
-        copyLen = len;
-    if (copyLen == 0 || out == nullptr)
-        return (int)copyLen;
-    std::memcpy(out, m_PathText, copyLen);
-    out[copyLen - 1] = '\0';
-    return (int)copyLen;
+    unsigned long copied = (unsigned long)std::strlen(m_PathText) + 1;
+    if (copied > maxChars)
+        copied = maxChars;
+    if (copied != 0 && dest != nullptr)
+        CopyPath(dest, copied, m_PathText);
+    return (int)copied;
 }
 
-void CSearchPathInstance::ReleaseChildren()
+void CSearchPathInstance::ReleaseFolders()
 {
-    for (size_t index = m_Children.size(); index > 0; --index)
-    {
-        if (m_Children[index - 1] != nullptr)
-            m_Children[index - 1]->Release();
-    }
-    m_Children.clear();
+    for (IFileSystem* const folder : m_Folders)
+        folder->Release();
+    m_Folders.clear();
 }

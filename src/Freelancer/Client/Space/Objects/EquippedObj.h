@@ -45,14 +45,13 @@ public:
     void PreSubmitDraw() override;
     LodResult SubmitDraw(CSpaceCamera* camera, LodResult cached, Transform const* xform, void* extra) override;
     void ApplyDamageList(DamageList const& damage) override;
-    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                               CClientGameobj const* other, void const* otherSubObjID) override;
-    void OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+    void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
+                               CClientGameobj const* other, unsigned short otherSubObjID) override;
+    void OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                        CClientGameobj const* munition) override;
     void SetSubTarget(unsigned short subObj, WorldObjectID targetID, unsigned short targetSubObj) override;
 
-    // Aims the gun subObj (SUBOBJ_ID_NONE: the object itself) at the target stored in
-    // m_SubTargets.
+    // Aims the gun subObj at the target stored in m_SubTargets.
     void ApplySubTarget(unsigned short subObj);
     void Explode(Vector const* pos) override;
 
@@ -89,9 +88,6 @@ public:
 
     void CreateEquipFX(unsigned short equipID);
 
-    // Makes the effects of all equipment again and lights the fuses that the damage calls for.
-    void RebuildEquipFX();
-
 private:
     CCliLauncherFX* FindLauncherFX(unsigned short equipID);
 
@@ -108,22 +104,6 @@ private:
     // The target of each gun as the server sent it last.
     std::map<unsigned short, EquipSubTarget> m_SubTargets;
     bool m_CloakOverrideActive;
-
-public:
-    // USER_NEXT_ITEM and USER_PREV_ITEM become USER_ACTIVATE_ITEM with the next or previous
-    // launcher.
-    void ShipPreprocessEquipUpdate(SpaceCommand* command);
-
-    // Fires all weapons straight ahead, as far as the lead point of the target.
-    void ShipLeadAimFire();
-
-    // Handles the equipment commands, USER_SET_TARGET and USER_FIRE_FORWARD.
-    bool ShipHandleEquipUpdate(SpaceCommand const* command);
-
-protected:
-    static WorldObjectID HostObjectID(CClientEquippedObj const* host);
-    static WorldObjectID TargetObjectID(IObjRW const* target);
-    static void InvokeServerSetTarget(SetTargetInfo const& info);
 };
 
 // Null for an object that cannot have equipment.

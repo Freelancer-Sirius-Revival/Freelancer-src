@@ -49,35 +49,37 @@ namespace CmnAsteroid
 
     constexpr unsigned long NO_CUBE_ID = 0;
 
-    // Turns outOrient, which must be the identity, by one of the four angles around each axis. The
-    // seed alone decides about the result, so client and server get the same asteroids. False if
-    // the cube is empty; freq is the probability for this, a negative one means never.
+    // The orientation of a cube: turned by one of the four angles around each axis. The seed alone
+    // decides about the result, so client and server get the same asteroids. False and the identity
+    // if the cube is empty; freq is the probability for this, a negative one means never.
     // retail: compute_cube_orientation
     COMMON_API bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient,
                                                    AxisRotations const& rot, float freq);
+
+    // Turns orient about the x, y and z axis, in radians.
+    void TurnAboutAxes(Matrix& orient, double angleX, double angleY, double angleZ);
 
     // A [LootableZone] section. The dynamic_loot_ keys fill the Dynamic fields. The asteroid_loot_
     // keys have no effect.
     struct LootableZoneEntry
     {
-        IDString AsteroidLootContainerID;
-        IDString DynamicLootContainerID;
-        IDString AsteroidLootCommodityID;
-        IDString DynamicLootCommodityID;
-        int AsteroidLootCountMin;
-        int AsteroidLootCountMax;
-        int DynamicLootCountMin;            // 1 or more
-        int DynamicLootCountMax;            // 1 or more
-        int AsteroidLootDifficulty;
-        int DynamicLootDifficulty;          // 1 to 100
+        IDString AsteroidLootContainerID{};
+        IDString DynamicLootContainerID{};
+        IDString AsteroidLootCommodityID{};
+        IDString DynamicLootCommodityID{};
+        int AsteroidLootCountMin = 1;
+        int AsteroidLootCountMax = 1;
+        int DynamicLootCountMin = 1;        // 1 or more
+        int DynamicLootCountMax = 1;        // 1 or more
+        int AsteroidLootDifficulty = 100;
+        int DynamicLootDifficulty = 1;      // 1 to 100
     };
 
     class AsteroidField;
 
     // An "asteroid" line of [Cube]: one asteroid in each cube.
     //
-    // The entry owns one reference to the archetype and releases it. A copied entry releases it
-    // again, so entries must not be copied.
+    // The entry owns one reference to the archetype and releases it.
     struct AsteroidCubeArchEntry
     {
         AsteroidCubeArchEntry()
@@ -86,10 +88,11 @@ namespace CmnAsteroid
             , Mine(false)
             , InstantKill(false)
         {
-            for (int row = 0; row < 3; ++row)
-                for (int col = 0; col < 3; ++col)
-                    Orient.e[row][col] = (row == col) ? 1.0f : 0.0f;
+            MatrixSetIdentity(Orient);
         }
+
+        AsteroidCubeArchEntry(AsteroidCubeArchEntry const&) = delete;
+        AsteroidCubeArchEntry& operator=(AsteroidCubeArchEntry const&) = delete;
 
         ~AsteroidCubeArchEntry()
         {
@@ -182,6 +185,9 @@ namespace CmnAsteroid
     public:
         AsteroidField();
         ~AsteroidField();
+
+        AsteroidField(AsteroidField const&) = delete;
+        AsteroidField& operator=(AsteroidField const&) = delete;
 
         // Reads [Cube], [Exclusion Zones] and [LootableZone].
         void Load(INIReader& reader, int cubeSize);  // retail: load
@@ -298,8 +304,8 @@ namespace CmnAsteroid
         ASTEROID_SYSTEM_SHARED = 2,
     };
 
-    COMMON_API int __cdecl Load(StarSystemID systemID);
-    COMMON_API int __cdecl Unload(StarSystemID systemID);
+    COMMON_API AsteroidSystemRefResult __cdecl Load(StarSystemID systemID);
+    COMMON_API AsteroidSystemRefResult __cdecl Unload(StarSystemID systemID);
     COMMON_API void __cdecl Update(IObjDB* objDB, float dt);
     // Null for a system that is not loaded, but the call also registers it.
     COMMON_API AsteroidField* __cdecl CreateAsteroidField(StarSystemID systemID);

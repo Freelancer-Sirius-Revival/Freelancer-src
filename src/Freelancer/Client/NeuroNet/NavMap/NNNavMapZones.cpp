@@ -79,23 +79,23 @@ namespace
     // Each segment has 8 vertices, whose indices must fit in 16 bits.
     int const NAV_MAP_MAX_TRADE_LANE_SEGMENTS = 0x2000;
     // Half the width of an outline.
-    float const NAV_MAP_OUTLINE_WIDTH = 0.0024999999441206455f;
+    float const NAV_MAP_OUTLINE_WIDTH = 0.0025f;
     // The outlines are drawn in parts of this many points.
     int const NAV_MAP_OUTLINE_BATCH_POINTS = 0x100;
     // Half the width of a trade lane depends on the zoom.
-    float const NAV_MAP_LANE_WIDTH_PER_ZOOM = 0.1315789520740509f;
-    float const NAV_MAP_LANE_WIDTH_SCALE = 0.0020000000949949026f;
-    float const NAV_MAP_LANE_WIDTH_BASE = 0.003000000026077032f;
+    float const NAV_MAP_LANE_WIDTH_PER_ZOOM = 0.13157895f;
+    float const NAV_MAP_LANE_WIDTH_SCALE = 0.002f;
+    float const NAV_MAP_LANE_WIDTH_BASE = 0.003f;
     // Repeats of the terrain texture per unit of zoom.
-    float const NAV_MAP_TERRAIN_UV_SCALE = 0.09000000357627869f;
+    float const NAV_MAP_TERRAIN_UV_SCALE = 0.09f;
     // The alpha of the terrain during a zoom is SPAN / zoom + BASE.
     float const NAV_MAP_TERRAIN_ALPHA_SPAN = 191.0f;
     float const NAV_MAP_TERRAIN_ALPHA_BASE = 64.0f;
     // The colour of a nebula is brightened by this.
     float const NAV_MAP_ZONE_COLOUR_BOOST = 1.5f;
     // The reputation from which a zone counts as hostile or friendly.
-    float const NAV_MAP_HOSTILE_FEEL = -0.6000000238418579f;
-    float const NAV_MAP_FRIENDLY_FEEL = 0.6000000238418579f;
+    float const NAV_MAP_HOSTILE_FEEL = -0.6f;
+    float const NAV_MAP_FRIENDLY_FEEL = 0.6f;
 
     // Render and texture stage states, ended by a state of 0.
     struct NavMapStatePair
@@ -218,9 +218,7 @@ namespace
 
     bool IsZoneVisited(Universe::IZone const* zone, unsigned char bit)
     {
-        unsigned char const flags = GetPlayerVisitFlags((unsigned)zone->GetID());
-        unsigned char const own = zone->GetVisit();
-        return ((flags | own) & bit) != 0;
+        return (NavMapKnownVisit((unsigned)zone->GetID(), zone->GetVisit()) & bit) != 0;
     }
 
     bool ShadeZoneQualifies(Universe::IZone const* zone, int population, NavMapFilterMode filterMode,

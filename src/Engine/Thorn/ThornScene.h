@@ -20,7 +20,6 @@
 constexpr int THORN_NO_ENTITY = -1;
 constexpr int THORN_NO_EVENT_ID = -1;
 constexpr int THORN_UNBOUNDED_END_MS = -1;
-constexpr unsigned int THORN_FLOAT_ONE_BITS = 0x3f800000u;
 
 constexpr int THORN_SCENE_ALL_PROPS = 0xFF;
 
@@ -74,6 +73,13 @@ public:
 
     CThornEntity* EntityAt(int index);
     const CThornEntity* EntityAt(int index) const;
+    // Null for an entity of another ThornEntityType. Some classes stand for two types.
+    template <class Entity>
+    Entity* EntityOfType(int index, int type)
+    {
+        CThornEntity* const entity = EntityAt(index);
+        return entity != nullptr && entity->GetType() == type ? dynamic_cast<Entity*>(entity) : nullptr;
+    }
 
     unsigned long EntityCount() const;
     unsigned long LiveEntityCount() const;
@@ -142,7 +148,7 @@ private:
     static bool EventAllowsMissingSecondary(int type);
 
     std::map<int, CThornEntity*> m_Entities;
-    int m_EntityCount;
+    int m_NextEntityIndex;
     // All events, sorted by start time; owned. The lists of the events that have not started and
     // of the active ones borrow them.
     std::vector<CThornEvent*> m_Master;
@@ -150,7 +156,7 @@ private:
     std::vector<CThornEvent*> m_Active;
 
     // The end times of the started events.
-    std::set<float> m_StopTimes;
+    std::set<int> m_StopTimes;
     // The entities that are updated every frame; borrowed.
     std::list<CThornEntity*> m_FrameEntities;
 
@@ -159,7 +165,6 @@ private:
     int m_ClockAfterDt;
     ThornPlayState m_PlaybackState;
     bool m_Loop;
-    int m_LoopCarryMs;
     unsigned int m_SceneUpAxis;
     unsigned int m_SceneFrontAxis;
     ThornCsys m_SceneForwardCsys;

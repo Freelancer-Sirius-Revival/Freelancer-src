@@ -316,9 +316,9 @@ SERVER_API int __cdecl GetMissionVendorOfferCount(UniverseBaseID baseID, GameCli
 }
 
 // Retail: 0x06d183e0
-SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accepted, const FmtStr& reasonFmtstr, GameClientID sessionID)
+SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accepted, const FmtStr& reason, GameClientID playerID)
 {
-    GetBaseDB()->MissionVendorAcceptance(handle, accepted, reasonFmtstr, sessionID);
+    GetBaseDB()->MissionVendorAcceptance(handle, accepted, reason, playerID);
 }
 
 // Retail: 0x06d18410

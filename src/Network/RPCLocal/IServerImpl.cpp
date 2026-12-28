@@ -6,7 +6,7 @@
 
 #include "Server/Pub.h"
 #include "TransportInternal.h"
-#include "CodecInternal.h"
+#include "PacketDeliveryInternal.h"
 #include "PacketClassesInternal.h"
 #include "PayloadChannel1Internal.h"
 #include "PayloadChannel3Internal.h"
@@ -496,28 +496,27 @@ void IServerImpl::RTCDone(GameClientID sessionID, unsigned int rtcID)
 {
     SendToServer<CClientRTCDonePacket>(this, rtcID);
 }
-// The caller must keep the bytes until the server has processed the packet.
+
 // Retail: 0x06d8dfb0
 void IServerImpl::SetWeaponGroup(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonSetWeaponGroupPacket>(this, BufferBorrowed{}, data, (unsigned int)size);
+    SendToServer<CCommonSetWeaponGroupPacket>(this, data, (unsigned int)size);
 }
 
-// The packets of the next seven methods with a block copy its bytes.
 // Retail: 0x06d8e000
 void IServerImpl::SetVisitedState(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonSetVisitedStatePacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonSetVisitedStatePacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e080
 void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonRequestBestPathPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonRequestBestPathPacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e100
 void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonRequestPlayerStatsPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonRequestPlayerStatsPacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e180
 void IServerImpl::PopUpDialog(GameClientID sessionID, PopUpButton button)
@@ -527,25 +526,25 @@ void IServerImpl::PopUpDialog(GameClientID sessionID, PopUpButton button)
 // Retail: 0x06d8e1c0
 void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonRequestGroupPositionsPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonRequestGroupPositionsPacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e240
 void IServerImpl::SetMissionLog(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonSetMissionLogPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonSetMissionLogPacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e2c0
 void IServerImpl::SetInterfaceState(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonSetInterfaceStatePacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonSetInterfaceStatePacket>(this, data, (unsigned int)size);
 }
 // Retail: 0x06d8e340
 void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonRequestRankLevelPacket>(this, BufferCopied{}, data, (unsigned int)size);
+    SendToServer<CCommonRequestRankLevelPacket>(this, data, (unsigned int)size);
 }
 
-// The trade messages all use COMMON_PLAYER_TRADE; its sub-type tells them apart.
+// The trade messages all use COMMON_PLAYER_TRADE; its action tells them apart.
 
 // Constants local to this file.
 namespace
@@ -663,28 +662,19 @@ void IServerImpl::HandlePacket(CDAPacket* packet)
     packet->Release();
 }
 
-// A packet without a codec is dropped.
-
+// A packet without a Deliver function is dropped.
 void RPCHandleIncomingPacket(CDAPacket const* packet)
 {
-    const RPCDeliverFn deliver = RPCFindClientBoundDeliver(packet->GetChannel(), packet->GetOpcode());
-    if (deliver == nullptr)
+    const LocalSession& session = RPCSession();
+    const unsigned int channel = packet->GetChannel();
+    if (channel == PACKET_CHANNEL_COMMON)
     {
-        return;
+        DispatchCommonToClient(packet, session.RealClient, session.RealChatClient);
     }
-    deliver(packet, RPCSession().RealClient, RPCSession().RealChatClient);
-}
-
-// Retail: 0x06d84490
-bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, GameClientID clientID)
-{
-    return RPCHandleCharacterInfo(packet, client, clientID);
-}
-
-// Retail: 0x06d84c60
-bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID)
-{
-    return RPCHandleDamageObject(packet, client, clientID);
+    else if (channel == PACKET_CHANNEL_SERVER)
+    {
+        DispatchServerToClient(packet, session.RealClient, session.RealChatClient);
+    }
 }
 
 // Retail: 0x06d81110

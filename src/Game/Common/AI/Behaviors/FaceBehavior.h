@@ -10,7 +10,6 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "AI/Ideas/Idea.h"
-#include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 
 #include "Common/DirectiveOps.h"
@@ -31,12 +30,12 @@ public:
     void OnDisengage() override;
 
     // Without a directive an NPC turns to the nearest hostile ship.
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
 
     // Also makes the target of the ship the target of the AI.
-    EvaluateResult Evaluate(unsigned int context) override;
+    EvaluateResult Evaluate() override;
 
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
 
     // Takes a CDirectiveFaceOp. False if the target is gone.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
@@ -59,7 +58,7 @@ public:
 private:
     BehaviorReadiness EvaluateAutonomousReadiness();
     // outResult is the result of the update. True if the update ends at once.
-    bool UpdateNpcEngineKillState(int& outResult);
+    bool UpdateNpcEngineKillState(BehaviorUpdateResult& outResult);
     bool ConfigureFaceTarget();
 
     FaceKind m_TargetKind;
@@ -67,14 +66,11 @@ private:
     Matrix m_Orientation;        // for FACE_KIND_ORIENTATION
     Vector m_TargetPosition;      // for FACE_KIND_POINT
 
-    CMoveIdea m_Move;
     CFaceIdea m_Face;
     CAfterburnerIdea m_Afterburner;
-    // Steer by m_FaceAxisX, m_FaceAxisY and m_FaceAxisZ.
+    // Steer by m_FaceAxis.
     bool m_FaceAxisSet;
-    float m_FaceAxisX;
-    float m_FaceAxisY;
-    float m_FaceAxisZ;
+    Vector m_FaceAxis;
     // Fly on without the engine.
     bool m_KillEngine;
     // The ship points at its target.

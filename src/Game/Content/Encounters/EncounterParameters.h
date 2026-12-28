@@ -130,7 +130,7 @@ private:
     StarSystemID m_SystemID;
     SpaceZoneID m_ZoneID;
     float m_RerollInterval;               // seconds
-    float m_LastRerollTime;               // game time, -1 before the first Refresh
+    float m_LastRefreshTime;              // game time, -1 before the first Refresh
     int m_Difficulty;                     // -1 before ApplyDifficulty
     std::vector<EncounterPermutation> m_Permutations;
     // Null when none is picked. A copy points into the list of its
@@ -171,6 +171,9 @@ public:
     bool Refresh(float time);
     // True when a faction is left that has ships for all ship lines.
     bool BuildFormationFactions(EncounterFormation* formation);
+    // Log the first ship that no faction of the zone has, and a class without a formation.
+    void ReportShipWithoutFaction(std::vector<unsigned int> const& npcArchs) const;
+    void ReportMissingFormationClass(EncounterFormation const& formation) const;
     // False when no faction fits.
     bool PickFaction(EncounterFormation* formation);
 

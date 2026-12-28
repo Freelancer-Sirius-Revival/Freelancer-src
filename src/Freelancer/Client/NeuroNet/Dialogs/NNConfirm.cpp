@@ -6,18 +6,14 @@
 
 #include "Common/Fonts/FontString.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Interface/Controls/NNStaticControl.h"
+#include "Common/MiscUtil.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"
-#include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
-#include <stdio.h>
-#include <wchar.h>
+#include <string>
 
 namespace
 {
@@ -25,13 +21,6 @@ namespace
 
     char const CONFIRM_FRAME_MESH[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
 } // namespace
-
-CNNConfirm::CNNConfirm()
-    : m_Text(nullptr)
-    , m_YesBox(nullptr)
-    , m_NoBox(nullptr)
-{
-}
 
 // Retail: 0x00488320
 CNNConfirm::~CNNConfirm()
@@ -46,12 +35,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     wchar_t const* const question = payload->Text;
 
     Vector const base = {-0.018f, 0.0f, -1.0f};
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-
-    Vector const framePosition = base + Vector{0.02f, 0.015f, 0.0f};
-    CreateStaticControl(
-        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-        "Confirm_deleteBox", CONFIRM_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
+    CreateFrame("Confirm_deleteBox", CONFIRM_FRAME_MESH, base + Vector{0.02f, 0.015f, 0.0f});
 
     float const ROW_OFFSET_Y = 0.05f;
     float const TEXT_OFFSET_X = 0.025f;
@@ -101,13 +85,6 @@ void CNNConfirm::Answer(ConfirmAnswer answer)
     CWin3D::DeleteTree(this);
 }
 
-// Retail: 0x00488960
-void CNNConfirm::Draw()
-{
-    Win3DFlushBeforeOverlayDraw();
-    CWinControl::Draw();
-}
-
 // Retail: 0x004887d0
 bool CNNConfirm::ProcessMessage(unsigned msg, unsigned /*value*/, unsigned /*extra*/)
 {
@@ -150,48 +127,16 @@ bool CNNConfirm::OnEvent(unsigned msgID)
     }
 }
 
-namespace
-{
-    // Returns null when a confirmation is already open.
-    CWin3D* RaiseConfirm(CWin3D* parent, NNConfirmPayload* payload)
-    {
-        if (Win3DFindByClassName("NN_Confirm") != nullptr)
-            return nullptr;
-        CWin3D* const created = WinFactoryCreate("NN_Confirm", "NN_Confirm", parent, payload);
-        if (created == nullptr)
-            return nullptr;
-        CNNConfirm* const dialog = static_cast<CNNConfirm*>(created);
-        Vector const zero = {0.0f, 0.0f, 0.0f};
-        dialog->PlaceAtOffset(zero);
-        dialog->CaptureMouse();
-        return created;
-    }
-} // namespace
-
 // Retail: 0x004889e0
 CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style)
 {
-    NNConfirmPayload payload;
-    payload.Text = text;
-    payload.Style = style;
-    if (style == nullptr)
-        payload.Style = "ConfirmText";
-    return RaiseConfirm(parent, &payload);
+    NNConfirmPayload payload = {text, style != nullptr ? style : "ConfirmText"};
+    return OpenDialog<CNNConfirm>("NN_Confirm", parent, &payload);
 }
 
 // Retail: 0x00488a80
 void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* style)
 {
-    wchar_t format[0x400];
-    wchar_t formatted[0x400];
-    GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format,
-                                 (int)(sizeof(format) / sizeof(format[0])));
-    swprintf(formatted, sizeof(formatted) / sizeof(formatted[0]), format, name);
-
-    NNConfirmPayload payload;
-    payload.Text = formatted;
-    payload.Style = style;
-    if (payload.Style == nullptr)
-        payload.Style = "ConfirmPlayerText";
-    RaiseConfirm(parent, &payload);
+    std::wstring const question = FormatText(GetIDsText(IDS_CONFIRM_DELETE_FORMAT).c_str(), name);
+    NNConfirmOpen(parent, question.c_str(), style != nullptr ? style : "ConfirmPlayerText");
 }

@@ -93,19 +93,6 @@ struct ContentPlayerStats
     void LoadValue(INIReader* reader);
 };
 
-// m_Reputation is -1 until it is set.
-struct CContentPlayerStateBase : public CContentRefObject
-{
-protected:
-    int m_Reputation;
-
-public:
-    CContentPlayerStateBase();
-
-    ReputationGroupID GetAffiliation() const;
-    int GetReputation() const;
-};
-
 // Directives stays empty for a player.
 struct ContentPlayerShipParams : public ContentShipParams
 {
@@ -153,7 +140,7 @@ private:
 
 struct CContentBase;
 
-struct CContentPlayerState : CContentPlayerStateBase
+struct CContentPlayerState : CContentReputation
 {
 private:
     GameClientID m_PlayerID;
@@ -232,7 +219,7 @@ public:
     unsigned int GetShipTypesKilledCount() const;
     // out has room for GetShipTypesKilledCount entries. They are ordered by ship type.
     void CopyShipTypesKilled(PlayerStatsShipKills* out) const;
-    unsigned int FindRumor(unsigned int id) const;
+    unsigned int CountRumor(unsigned int id) const;
     void AddRumor(unsigned int id);
     // Counts a conversation with a bar character. The result of a finished mission is cleared.
     // Nothing happens for npcID 0.
@@ -316,4 +303,3 @@ void UpdateAllContentPlayerTimes(float deltaTime);
 
 // [PlayerToughnessScale] ptough_graph_pt.
 void LoadPlayerToughnessScale(INIReader* reader);
-

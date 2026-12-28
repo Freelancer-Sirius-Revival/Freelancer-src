@@ -102,10 +102,7 @@ namespace
 
 void EffectVertexBatch::SetColorScaled(float scale, float r, float g, float b)
 {
-    m_ColorR = ColorByte(r, scale);
-    m_ColorG = ColorByte(g, scale);
-    m_ColorB = ColorByte(b, scale);
-    m_ColorA = 0xff;
+    m_Color = D3DCOLOR_XRGB(ColorByte(r, scale), ColorByte(g, scale), ColorByte(b, scale));
 }
 
 // Retail: 0x004f9540
@@ -155,7 +152,7 @@ bool CBeamEffect::Start(EffectArch const* effectArch)
     EffectTypeID = BEAM_EFFECT_TYPE_ID;
     Priority = EffectTypeInfoByIndex((int)BEAM_EFFECT_TYPE_ID)->Priority;
 
-    EffectFlags &= ~EFFECT_FLAG_DEACTIVATED;
+    Ended = false;
     LinkToTypeList();
 
     if (s_BeamEffectTexture != nullptr)
@@ -173,7 +170,7 @@ bool CBeamEffect::Start(EffectArch const* effectArch)
 
     // Without the texture nothing is drawn.
     FreezeToWorld();
-    EffectFlags |= EFFECT_FLAG_DEACTIVATED;
+    Ended = true;
     return false;
 }
 
@@ -195,7 +192,7 @@ void CBeamEffect::Kill()
     {
         LinkToTypeList();
         FreezeToWorld();
-        EffectFlags |= EFFECT_FLAG_DEACTIVATED;
+        Ended = true;
         return;
     }
 

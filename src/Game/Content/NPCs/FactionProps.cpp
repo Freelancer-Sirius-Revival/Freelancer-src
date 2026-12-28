@@ -139,11 +139,9 @@ namespace
 
     void SetFactionNameTimer(unsigned int messageID, ReputationGroupID group)
     {
-        pub::Controller::TimerExpired timer;
-        timer.TimerID = messageID;
-        timer.UserData = (unsigned int)group;
         constexpr float FACTION_NAME_RELEASE_SECONDS = 30.0f;
-        pub::SetTimer(g_SpaceSupportControllerID, timer, FACTION_NAME_RELEASE_SECONDS);
+        StartContentTimer(g_SpaceSupportControllerID, messageID, FACTION_NAME_RELEASE_SECONDS,
+                          (unsigned int)group);
     }
 
     // A group without [FactionProps] has no NPC ships and is left out of s_FactionGroups, so
@@ -260,11 +258,7 @@ bool CFactionProps::PickVoice(unsigned int roles, VoiceProfileID* out) const
 
     while (!candidates.empty())
     {
-        int const count = (int)candidates.size();
-        int pick = 0;
-        if (count != 1)
-            pick = RandomIndex(count);
-
+        int const pick = PickIndex((int)candidates.size());
         VoiceProperties const* props = FindVoiceProperties(candidates[pick]);
         if (props != nullptr && props->SupportsRoles(roles))
         {
@@ -751,11 +745,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             else if (reader->IsValue("space_costume"))
             {
                 Costume appearance;
-                appearance.PartIDs[COSTUME_HEAD] = 0;
-                appearance.PartIDs[COSTUME_BODY] = 0;
-                appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
-                appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
-                appearance.AccessoryCount = 0;
+                appearance.Clear();
                 ParseSpaceCostume(&appearance, reader);
                 props.SpaceCostumes.push_back(appearance);
             }

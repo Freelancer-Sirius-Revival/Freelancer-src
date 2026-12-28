@@ -8,6 +8,7 @@
 
 #include "Alchemy/Alchemy.h"
 #include "Common/ClientFileNames.h"
+#include "Common/DataFile.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "Core/Globals.h"
@@ -69,7 +70,7 @@ TextureRef::TextureRef(TextureRef const& other)
     Texture = nullptr;
     Texture = other.Texture;
     if (Texture != nullptr)
-        DALib::g_TextureLib->CreatePlaybackGroup(Texture, nullptr);
+        DALib::g_TextureLib->AddRefTextureRecord(Texture);
     AlphaCache = other.AlphaCache;
 }
 
@@ -125,7 +126,7 @@ void TextureRef::SetTexture(void* value)
     }
     this->Texture = value;
     if (value != nullptr)
-        DALib::g_TextureLib->CreatePlaybackGroup(value, nullptr);
+        DALib::g_TextureLib->AddRefTextureRecord(value);
 }
 
 
@@ -271,14 +272,11 @@ void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
 
     CurrentFile = value;
 
-    IFileSystem* archive = nullptr;
-    FileSystemDesc desc;
-    desc.Init(CurrentFile.Data, "FileSystem");
-    if (DALib::g_DataFileSystem->CreateInstance(&desc,
-                                    reinterpret_cast<void**>(&archive)) == GR_OK)
+    Microsoft::WRL::ComPtr<IFileSystem> const archive = OpenDataFile(CurrentFile.Data);
+    if (archive != nullptr)
     {
         int group = NO_TEXTURE_GROUP;
-        Library->LoadTextureGroup(archive, &group);
+        Library->LoadTextureGroup(archive.Get(), &group);
         LoadedGroups->push_back(group);
     }
     else
@@ -286,8 +284,6 @@ void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nfile not found (%s)",
               __FILE__, __LINE__, EMPTY, CurrentFile.Data);
     }
-    if (archive != nullptr)
-        archive->Release();
 }
 
 // The textures are loaded at full size. The groups are released at the end; the shapes keep the
@@ -301,8 +297,8 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     ITextureLibrary2* const library = DALib::g_TextureLib;
 
     unsigned long savedSizeLimit = 0;
-    library->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
-    library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, 0);
+    library->GetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, &savedSizeLimit);
+    library->SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, 0);
 
     char fullPath[MAX_PATH] = "";
     if (baseDir != nullptr)
@@ -343,9 +339,9 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     }
 
     for (int const group : loadedGroups)
-        library->GarbageCollect(group);
+        library->ReleaseGroup(group);
     loadedGroups.clear();
-    library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
+    library->SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, savedSizeLimit);
     return (int)Count();
 }
 
@@ -533,8 +529,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
         {
             // Without any size value the shape is the whole texture.
             shape->Texture = state.CurrentTexture;
-            state.Library->CreatePlaybackGroup(state.CurrentTexture, nullptr);
-            shape->SetFullRect();
+            state.Library->AddRefTextureRecord(state.CurrentTexture);
             shape->SetRect(x, y, w, h);
         }
     }

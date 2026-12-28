@@ -19,6 +19,7 @@
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
 #include "../ServerPluginEvents.h"
+#include "Decomp/TextBuffer.h"
 
 // Retail: 0x06cee360
 CSrvGameObject::CSrvGameObject()
@@ -60,7 +61,7 @@ void CSrvGameObject::DestroyNotify()
 
     if (SinglePlayer())
     {
-        if (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+        if (OwnerPlayer() != NO_CLIENT_ID)
             return;
     }
 
@@ -83,7 +84,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
     if (parms != nullptr)
         m_Object->RemakePhysical(*parms, 0.0f);
 
-    if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (!SinglePlayer() && OwnerPlayer() != NO_CLIENT_ID)
     {
         Quaternion const orientation = MatrixToQuaternion(m_Object->GetOrientation());
 
@@ -93,7 +94,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
         PhySys::RCBegin(simple, m_Object->GetPosition(), velocity, orientation, angularVelocity);
     }
 
-    if (SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (SinglePlayer() && OwnerPlayer() != NO_CLIENT_ID)
         return;
     Csimple()->Connect(sys);
 }
@@ -106,7 +107,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 
     m_OwnerSystem->NotifyObjectLeft(Csimple()->GetID());
 
-    if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (!SinglePlayer() && OwnerPlayer() != NO_CLIENT_ID)
         PhySys::RCEnd(Csimple());
 
     if (outParms != nullptr)
@@ -124,20 +125,12 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
         outParms->EnableCollisions = PhySys::GetCollisionState(raw) ? 1 : 0;
         PhySys::GetDamping(raw, outParms->LinearDamping,
                            outParms->AngularDamping);
-        // Copied without a limit: the name is an object id in radix 24 and fits.
-        char const* src = PhySys::GetCollisionGroup(raw);
-        char* dst = outParms->Name;
-        char ch;
-        do
-        {
-            ch = *src++;
-            *dst++ = ch;
-        } while (ch != 0);
+        CopyToBuffer(outParms->Name, PhySys::GetCollisionGroup(raw));
     }
 
     raw->UnmakePhysical();
 
-    if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID))
+    if (!(SinglePlayer() && OwnerPlayer() != NO_CLIENT_ID))
         Csimple()->Disconnect(m_OwnerSystem);
     m_OwnerSystem = nullptr;
 }
@@ -165,7 +158,7 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 {
     if (hit.Other->GetID() == NO_OBJECT_ID)
         return;
-    if (hit.Other->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (hit.Other->OwnerPlayer() != NO_CLIENT_ID)
         return;
 
     Vector const otherVelocity = hit.Other->GetVelocity();
@@ -293,11 +286,7 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
     if (amount == 0.0f)
         return false;
 
-    // earlier entries of the list count
-    float current = damage.GetHitPtsLeft(SUBOBJ_ID_ROOT);
-    if (current < 0.0f)
-        current = Csimple()->GetHitPts();
-
+    float const current = GetPendingHitPoints(damage, SUBOBJ_ID_ROOT, Csimple()->GetHitPts());
     float newHitPts = current;
     if (amount > 0.0f)
     {
@@ -338,6 +327,18 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
 CSimple* CSrvGameObject::Csimple() const
 {
     return static_cast<CSimple*>(Cobj());
+}
+
+// Retail: 0x06ce83c0
+GameClientID CSrvGameObject::OwnerPlayer() const
+{
+    return Csimple()->GetOwnerPlayer();
+}
+
+float GetPendingHitPoints(DamageList const& damage, unsigned short subObjID, float present)
+{
+    float const pending = damage.GetHitPtsLeft(subObjID);
+    return pending < 0.0f ? present : pending;
 }
 
 // Retail: 0x06ce61a0
@@ -419,18 +420,18 @@ bool CSrvGameObject::IsInDamageCallback() const
 }
 
 // pending is emptied before its entries are applied, so that new ones can arrive.
-// pending.Destroyed stays set.
-void CSrvGameObject::FlushPendingDamage(DamageList& pending)
+void CSrvGameObject::FlushPendingDamage()
 {
     DamageList local;
-    local.Entries.insert(local.Entries.begin(), pending.Entries.begin(), pending.Entries.end());
-    local.Count = pending.Count;
-    local.Destroyed = pending.Destroyed;
-    local.Cause = pending.Cause;
-    local.InflictorID = pending.InflictorID;
-    local.InflictorOwner = pending.InflictorOwner;
-    pending.Entries.clear();
-    pending.Count = 0;
+    local.Entries.insert(local.Entries.begin(), m_PendingDamage.Entries.begin(), m_PendingDamage.Entries.end());
+    local.Count = m_PendingDamage.Count;
+    local.Destroyed = m_PendingDamage.Destroyed;
+    local.Cause = m_PendingDamage.Cause;
+    local.InflictorID = m_PendingDamage.InflictorID;
+    local.InflictorOwner = m_PendingDamage.InflictorOwner;
+    m_PendingDamage.Entries.clear();
+    m_PendingDamage.Count = 0;
+    m_PendingDamage.Destroyed = false;
     ApplyDamageList(local);
 }
 
@@ -441,7 +442,7 @@ void CSrvGameObject::SetInDamageCallback(bool in)
     m_InDamageCallback = in;
     if (in || m_PendingDamage.Count == 0)
         return;
-    FlushPendingDamage(m_PendingDamage);
+    FlushPendingDamage();
 }
 
 // Causes from DAMAGE_CAUSE_WORLD_END up are never blocked.
@@ -486,14 +487,26 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
         m_Invincibilities.push_back(cmd);
 }
 
+void CSrvGameObject::ProtectFully(InvincibilityReason reason)
+{
+    Invincibility cmd;
+    cmd.Type = reason;
+    cmd.Protect = true;
+    cmd.FromPlayers = true;
+    cmd.MaxHPLoss = 0.0f;
+    SetInvincible(cmd);
+}
+
+void CSrvGameObject::EndProtection(InvincibilityReason reason)
+{
+    Invincibility cmd;
+    cmd.Type = reason;
+    SetInvincible(cmd);
+}
+
 CObject* CSrvGameObject::Cobj() const
 {
-    CObject* obj = m_Object;
-    if (obj == nullptr)
-        return nullptr;
-    if (!IsObjectClass(obj, CObject::CLASS_SIMPLE))
-        return nullptr;
-    return obj;
+    return ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE);
 }
 
 // Retail: 0x06cef1c0
@@ -515,7 +528,7 @@ void CSrvGameObject::SetRelativeHealth(float relative)
         m_PendingDamage.Destroyed = true;
     if (IsInDamageCallback())
         return;
-    FlushPendingDamage(m_PendingDamage);
+    FlushPendingDamage();
 }
 
 // Retail: 0x06cef340
@@ -549,7 +562,7 @@ int CSrvGameObject::GetFormationFollowerCount() const { return 0; }
 int CSrvGameObject::ToggleThrusters(bool, GameClientID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef350
-int CSrvGameObject::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CSrvGameObject::PlayShipVoice(ShipVoiceNotice) { return OBJ_RESULT_NOT_SUPPORTED; }
 
 // Retail: 0x06cef360
 int CSrvGameObject::RequestEvent(RequestEventType, WorldObjectID const*, WorldObjectID const*, bool, CRequestCB*)

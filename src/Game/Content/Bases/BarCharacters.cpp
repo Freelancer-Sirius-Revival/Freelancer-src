@@ -59,10 +59,7 @@ namespace
     {
         if (values.empty())
             return values.end();
-        int count = (int)values.size();
-        if (count - 1 == 0)
-            return values.begin();
-        return values.begin() + RandomIndex(count);
+        return values.begin() + PickIndex((int)values.size());
     }
 
     // Draws again until a value fits. At least one must.
@@ -202,12 +199,6 @@ void BarCharacter::SetBehavior(unsigned long newBehavior)
     Behavior = newBehavior;
 }
 
-// Retail: 0x06ea7ef0
-void BarCharacter::SetOffer(BarOffer const* newOffer)
-{
-    Offer = *newOffer;
-}
-
 // Retail: 0x06ea8d50
 bool BarOffer::Accept(CContentPlayerState* state, BarCharacter const* character)
 {
@@ -333,7 +324,7 @@ BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const*
 }
 
 // Retail: 0x06ea94c0
-void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterator character,
+void CContentBase::RemoveBarCharacter(BarCharacterList::iterator character,
                                       std::vector<RTCScriptRole> const* keepRoles)
 {
     if (--character->UseCount != 0)
@@ -357,7 +348,7 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
         Characters.front()->SetBehavior(NO_BASE_DB_HANDLE);
 
     for (BarCharacterList::iterator character : Characters)
-        Base->RemoveBarCharacter(SceneID, character, keepRoles);
+        Base->RemoveBarCharacter(character, keepRoles);
     Characters.clear();
 
     // The room state is gone when the base was unloaded before the scene ended.
@@ -398,13 +389,13 @@ namespace
         behavior->BindSingleCharacter = 0;
         behavior->ApplySpatial = 1;
 
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_WALKUP), SCRIPT_ENTRY_PLAIN);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_GREET), SCRIPT_ENTRY_PLAIN);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_ACTION), SCRIPT_ENTRY_PLAIN);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_OFFER), SCRIPT_ENTRY_PLAIN);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_DECISION), SCRIPT_ENTRY_OFFER);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_ACCEPT), SCRIPT_ENTRY_ACCEPT);
-        behavior->AppendText(script.FindActionText(ENCOUNTER_ACTION_DECLINE), SCRIPT_ENTRY_DECLINE);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_WALKUP), SCRIPT_ENTRY_PLAIN);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_GREET), SCRIPT_ENTRY_PLAIN);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_ACTION), SCRIPT_ENTRY_PLAIN);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_OFFER), SCRIPT_ENTRY_PLAIN);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_DECISION), SCRIPT_ENTRY_OFFER);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_ACCEPT), SCRIPT_ENTRY_ACCEPT);
+        behavior->AddScript(script.FindActionText(ENCOUNTER_ACTION_DECLINE), SCRIPT_ENTRY_DECLINE);
 
         bool const hasOffer = script.FindActionText(ENCOUNTER_ACTION_OFFER) != nullptr;
         behavior->StartRoomLocationID = script.StartRoomLocationID;

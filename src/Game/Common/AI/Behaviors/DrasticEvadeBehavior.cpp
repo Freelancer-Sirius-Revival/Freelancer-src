@@ -37,9 +37,8 @@ void CDrasticEvadeBehavior::OnDisengage()
 }
 
 // Retail: 0x062c8760
-int CDrasticEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CDrasticEvadeBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (m_DirectiveAccepted)
         result = BEHAVIOR_READINESS_SELECT;
@@ -47,12 +46,13 @@ int CDrasticEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
 }
 
 // Retail: 0x062c8800
-int CDrasticEvadeBehavior::OnUpdate()
+BehaviorUpdateResult CDrasticEvadeBehavior::OnUpdate()
 {
+    double const timer = (double)m_DeltaTime + (double)m_Elapsed;
+    m_Elapsed = (float)timer;
+
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
     {
-        double const timer = (double)m_DeltaTime + (double)m_Elapsed;
-        m_Elapsed = (float)timer;
         IObjAffect* const affect = m_OwnerContext;
         if (timer < (double)m_Duration)
         {
@@ -67,8 +67,6 @@ int CDrasticEvadeBehavior::OnUpdate()
 
     if (m_EvadeMode == DRASTIC_EVADE_REVERSE)
     {
-        double const timer = (double)m_DeltaTime + (double)m_Elapsed;
-        m_Elapsed = (float)timer;
         ThrustManager* const thrust = &m_SysMgr->Thrust;
         if (timer < (double)m_Duration)
         {
@@ -87,7 +85,7 @@ bool CDrasticEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp
 {
     pub::AI::CDirectiveDrasticEvadeOp const* const op =
         static_cast<pub::AI::CDirectiveDrasticEvadeOp const*>(directiveOp);
-    m_EvadeMode = (int)op->Mode;
+    m_EvadeMode = (DrasticEvadeMode)op->Mode;
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
         m_NudgeOffset = op->Nudge;
     m_DirectiveAccepted = true;

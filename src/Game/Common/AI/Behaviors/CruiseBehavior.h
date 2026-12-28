@@ -13,7 +13,7 @@ public:
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
     void OnDisengage() override;
-    int OnEvaluateReadiness(float) override { return BEHAVIOR_READINESS_WEIGHTED; }
-    EvaluateResult Evaluate(unsigned int) override { return EVAL_AVAILABLE; }
-    int OnUpdate() override;
+    BehaviorReadiness OnEvaluateReadiness() override { return BEHAVIOR_READINESS_WEIGHTED; }
+    EvaluateResult Evaluate() override { return EVAL_AVAILABLE; }
+    BehaviorUpdateResult OnUpdate() override;
 };

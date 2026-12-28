@@ -28,8 +28,6 @@ namespace
 
     std::vector<GateLock> s_ContentGateLocks;
 
-    GameClientID const EVERY_PLAYER = NO_CLIENT_ID;
-
     std::vector<GateLock>::iterator FindGateLock(WorldObjectID gateID)
     {
         return std::find_if(s_ContentGateLocks.begin(), s_ContentGateLocks.end(),

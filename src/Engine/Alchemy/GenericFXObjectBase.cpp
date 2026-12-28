@@ -50,8 +50,7 @@ namespace AlchemyImpl
           m_LODInput(1.0f), m_IsAppearanceNode(false), m_IsEmitterNode(false), m_IsFieldNode(false),
           m_EmitterRefCount(0),
           m_InstanceListHead(nullptr), m_InstanceListTail(nullptr),
-          m_Age(0.0f), m_Duration(100.0f), m_AppearanceOuterTime(0.0f),
-          m_Descriptor(nullptr)
+          m_Age(0.0f), m_Duration(100.0f), m_AppearanceOuterTime(0.0f)
     {
         TransformSetIdentity(m_NodeLocalXform);
         TransformSetIdentity(m_NodeWorldXform);
@@ -68,7 +67,6 @@ namespace AlchemyImpl
         PooledParticle* particle = m_InstanceListHead;
         while (particle != nullptr)
             particle = EraseListParticle(pool, particle);
-        m_Texture.ReleaseHandle();
         if (m_AssociatedAppearance != nullptr)
             m_AssociatedAppearance->Release();
         m_AssociatedFields.clear();
@@ -142,12 +140,12 @@ namespace AlchemyImpl
     Genresult DACOM_API CGenericFXObjectBase::GetNodeTransform(unsigned long index,
                                                                Transform** outSlot)
     {
-        if (index == 0)
+        if (index == FX_TRANSFORM_WORLD)
         {
             *outSlot = &m_NodeWorldXform;
             return GR_OK;
         }
-        if (index == 1)
+        if (index == FX_TRANSFORM_LOCAL)
         {
             *outSlot = &m_NodeLocalXform;
             return GR_OK;
@@ -160,13 +158,13 @@ namespace AlchemyImpl
     Genresult DACOM_API CGenericFXObjectBase::SetNodeTransform(unsigned long index,
                                                                const Transform* source)
     {
-        if (index == 0)
+        if (index == FX_TRANSFORM_WORLD)
         {
             m_NodeWorldXform = *source;
             m_NodeFlags |= NODE_FLAG_WORLD_XFORM_SET;
             return GR_OK;
         }
-        if (index == 1)
+        if (index == FX_TRANSFORM_LOCAL)
         {
             m_NodeLocalXform = *source;
             m_NodeFlags |= NODE_FLAG_LOCAL_XFORM_SET;
@@ -213,10 +211,7 @@ namespace AlchemyImpl
         Transform local;
         IAnimatedTransform* const anim = FindNodeAnimatedTransform();
         anim->Evaluate(m_AppearanceOuterTime, m_Age, &local);
-        Transform composed = MultiplyTransforms(*parent, m_NodeLocalXform);
-        m_NodeWorldXform = composed;
-        composed = MultiplyTransforms(m_NodeWorldXform, local);
-        m_NodeWorldXform = composed;
+        m_NodeWorldXform = MultiplyTransforms(MultiplyTransforms(*parent, m_NodeLocalXform), local);
         return GR_OK;
     }
 
@@ -386,9 +381,7 @@ namespace AlchemyImpl
             return nullptr;
         if (pool->FreeCount == 0)
         {
-            const unsigned long oldestIndex = (unsigned long)(pool->UsedHead - pool->FreeNodes);
-            PooledParticle* const oldest = reinterpret_cast<PooledParticle*>(
-                static_cast<unsigned char*>(pool->Items) + oldestIndex * pool->Stride);
+            PooledParticle* const oldest = ParticleFromUsedLink(pool, pool->UsedHead);
             oldest->Appearance->EraseListParticle(pool, oldest);
         }
 
@@ -443,8 +436,7 @@ namespace AlchemyImpl
     // Retail: 0x06226600
     void CGenericFXObjectBase::RemoveDeadFields()
     {
-        const auto isDead = [](const ComReference<IGenericFx>& field)
-        { return (unsigned char)field.Pointer->IsNodeDead() != 0; };
+        const auto isDead = [](const ComReference<IGenericFx>& field) { return field->IsNodeDead(); };
         m_AssociatedFields.erase(std::remove_if(m_AssociatedFields.begin(), m_AssociatedFields.end(), isDead),
                                  m_AssociatedFields.end());
     }

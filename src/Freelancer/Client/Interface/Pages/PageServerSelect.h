@@ -16,7 +16,6 @@
 #include <array>
 
 enum MenuState : int;
-class CUIFastTable;
 class CUIRichTextWin;
 class CUIScroll;
 class CUITextMsgButton;
@@ -100,7 +99,6 @@ private:
     double m_SlideT;                           // time of the movement, see SLIDE_IN_START
     bool m_Leaving;
     ServerSelectLeave m_LeaveDirection;
-    int m_FirstVisible;                        // first shown server of the sorted list
     RenderDisplayList m_ColumnHeaders[SERVER_COLUMN_COUNT];
     RenderDisplayList m_DetailsHeader;
     RenderDisplayList m_DetailsRestricted;

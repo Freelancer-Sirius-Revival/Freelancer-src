@@ -35,8 +35,8 @@ namespace
     // One ptough_graph_pt line: the worth needed for a rank.
     struct PlayerToughPt
     {
-        int Experience;
-        int Toughness;
+        int Worth;
+        int Rank;
     };
 
     std::vector<PlayerToughPt> s_PlayerToughnessScale;
@@ -70,7 +70,7 @@ namespace
     // At least 1.
     int GetMoneyNeeded(PlayerToughPt const& point, unsigned int worth)
     {
-        float const threshold = (float)(unsigned int)point.Experience;
+        float const threshold = (float)(unsigned int)point.Worth;
         if (threshold == 0.0f)
             return NO_NEXT_RANK_MONEY_NEEDED;
         double const needed = (double)threshold - (double)worth;
@@ -141,7 +141,7 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
 // Retail: 0x06f49c50
 void LoadPlayerToughnessScale(INIReader* reader)
 {
-    int maxExperience = 0;
+    int maxWorth = 0;
     while (reader->ReadHeader())
     {
         if (!reader->IsHeader("PlayerToughnessScale"))
@@ -151,17 +151,17 @@ void LoadPlayerToughnessScale(INIReader* reader)
             if (!reader->IsValue("ptough_graph_pt"))
                 continue;
 
-            int experience = reader->GetValueInt(0);
-            int toughness = reader->GetValueInt(1);
-            if ((unsigned int)experience < (unsigned int)maxExperience)
-                experience = maxExperience;
-            maxExperience = experience;
+            int worth = reader->GetValueInt(0);
+            int rank = reader->GetValueInt(1);
+            if ((unsigned int)worth < (unsigned int)maxWorth)
+                worth = maxWorth;
+            maxWorth = worth;
 
-            if (toughness > s_RankMaxLevel)
-                toughness = s_RankMaxLevel;
-            else if (toughness < 1)
-                toughness = 1;
-            s_PlayerToughnessScale.push_back({experience, toughness});
+            if (rank > s_RankMaxLevel)
+                rank = s_RankMaxLevel;
+            else if (rank < 1)
+                rank = 1;
+            s_PlayerToughnessScale.push_back({worth, rank});
         }
         break;
     }
@@ -169,10 +169,10 @@ void LoadPlayerToughnessScale(INIReader* reader)
     if (SinglePlayer())
         return;
 
-    while (maxExperience < MULTIPLAYER_MAX_RANK_WORTH)
+    while (maxWorth < MULTIPLAYER_MAX_RANK_WORTH)
     {
-        maxExperience += (std::max)(maxExperience / 8, 1);
-        s_PlayerToughnessScale.push_back({maxExperience, (int)s_PlayerToughnessScale.size()});
+        maxWorth += (std::max)(maxWorth / 8, 1);
+        s_PlayerToughnessScale.push_back({maxWorth, (int)s_PlayerToughnessScale.size()});
     }
 }
 
@@ -191,13 +191,13 @@ void CContentPlayerState::RecalculateRank()
     PointIterator const begin = s_PlayerToughnessScale.begin();
     PointIterator const end = s_PlayerToughnessScale.end();
     PointIterator next = std::find_if(begin, end, [worth](PlayerToughPt const& point)
-                                      { return (unsigned int)point.Experience > worth; });
+                                      { return (unsigned int)point.Worth > worth; });
     unsigned int tableRank = 0;
     if (next != begin)
     {
         if (!s_RankFromWorth)
             return;
-        tableRank = (unsigned int)std::prev(next)->Toughness;
+        tableRank = (unsigned int)std::prev(next)->Rank;
     }
 
     int reputationID = m_Reputation;
@@ -212,7 +212,7 @@ void CContentPlayerState::RecalculateRank()
     if (tableRank < currentRank)
     {
         next = std::find_if(begin, end, [currentRank](PlayerToughPt const& point)
-                            { return (unsigned int)point.Toughness == currentRank + 1; });
+                            { return (unsigned int)point.Rank == currentRank + 1; });
     }
     int const moneyNeeded = next != end ? GetMoneyNeeded(*next, worth) : NO_NEXT_RANK_MONEY_NEEDED;
 

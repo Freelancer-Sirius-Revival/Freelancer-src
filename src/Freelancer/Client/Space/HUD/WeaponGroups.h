@@ -68,7 +68,6 @@ public:
 private:
     BaseWatcher m_Ship;
     std::vector<WeaponGroup> m_Groups;
-    std::string m_Text;                  // for SetWeaponGroup, which borrows the bytes in single player
     int m_Current;                       // NO_CURRENT_WEAPON_GROUP when weapons are chosen one by one
 
     // Null without a ship.

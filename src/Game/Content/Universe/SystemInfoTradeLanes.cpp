@@ -6,7 +6,7 @@
 #include "SystemInfo.h"
 #include "SystemZoneEnumerator.h"
 
-#include "NPCs/Cargo.h"
+#include "NPCs/FactionFeelings.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Encounters/Formations.h"
@@ -60,8 +60,12 @@ namespace
 
 TradeLane::TradeLane()
 {
-    SetMatrixIdentity(&Placement.rotation);
-    Placement.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(Placement);
+}
+
+TradeLaneRing::TradeLaneRing()
+{
+    TransformSetIdentity(Placement);
 }
 
 // Retail: 0x06f77e00
@@ -97,10 +101,8 @@ namespace
         pub::SpaceObj::GetLocation(ringID, position, orientation);
         TradeLaneRing ring;
         ring.Placement.rotation = orientation;
-        ring.Placement.translation = {0.0f, 0.0f, 0.0f};
         ring.ObjectID = ringID;
         ring.Position = position;
-        ring.Reputation = NO_AFFILIATION;
         return ring;
     }
 
@@ -207,8 +209,7 @@ void CSystemInfo::CollectRingCandidates(Vector const& position, ReputationGroupI
     std::vector<SystemZone*> nearObject;
     std::vector<SystemZone*> ahead;
     SpaceObjPlacement placement;
-    SetMatrixIdentity(&placement.Orientation);
-    placement.Position = position;
+    placement.SetAt(position);
     bool blocked;
     CollectSpacePopZones(this, &placement, &atShip, &nearObject, &ahead, &blocked);
 
@@ -371,7 +372,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int
         return;
     lane->LastAttackTime = (float)GetContentGameTime();
 
-    if ((double)rand() * (1.0 / 32768.0) >= (double)lane->MaxWeight)
+    if (RandomUnit() >= lane->MaxWeight)
         return;
     if (HasDestroyedRing(*lane))
         return;
@@ -438,11 +439,11 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip const* playerShip, int
 // Retail: 0x06f78110
 void CSystemInfo::AddTradeLaneShip(WorldObjectID ringID, int direction, WorldObjectID shipID)
 {
-    TradeLane* theLane = m_TradeLaneByRing.find(ringID)->second;
+    TradeLane* lane = m_TradeLaneByRing.find(ringID)->second;
     if (direction == TRADE_LANE_FORWARD)
-        theLane->ForwardShips.push_back(shipID);
+        lane->ForwardShips.push_back(shipID);
     else
-        theLane->BackwardShips.push_back(shipID);
+        lane->BackwardShips.push_back(shipID);
 }
 
 // With ring 0 it searches all lanes. Once the ship is found, only the ships that travel forward
@@ -451,38 +452,38 @@ void CSystemInfo::AddTradeLaneShip(WorldObjectID ringID, int direction, WorldObj
 void CSystemInfo::RemoveTradeLaneShip(WorldObjectID shipID, WorldObjectID ringID)
 {
     // A client can send a ring that is in no lane.
-    TradeLane* theLane = m_TradeLanes.data();
+    TradeLane* lane = m_TradeLanes.data();
     if (ringID != NO_OBJECT_ID)
     {
         std::map<WorldObjectID, TradeLane*>::iterator const found = m_TradeLaneByRing.find(ringID);
         if (found == m_TradeLaneByRing.end())
             return;
-        theLane = found->second;
+        lane = found->second;
     }
     bool removed = false;
-    while (theLane != m_TradeLanes.data() + m_TradeLanes.size())
+    while (lane != m_TradeLanes.data() + m_TradeLanes.size())
     {
         std::vector<WorldObjectID>::iterator found =
-            std::find(theLane->ForwardShips.begin(), theLane->ForwardShips.end(), shipID);
-        if (found != theLane->ForwardShips.end())
+            std::find(lane->ForwardShips.begin(), lane->ForwardShips.end(), shipID);
+        if (found != lane->ForwardShips.end())
         {
-            theLane->ForwardShips.erase(found);
-            theLane->LastForwardLeaveTime = (float)GetContentGameTime();
+            lane->ForwardShips.erase(found);
+            lane->LastForwardLeaveTime = (float)GetContentGameTime();
             removed = true;
         }
         if (!removed)
         {
-            found = std::find(theLane->BackwardShips.begin(), theLane->BackwardShips.end(), shipID);
-            if (found != theLane->BackwardShips.end())
+            found = std::find(lane->BackwardShips.begin(), lane->BackwardShips.end(), shipID);
+            if (found != lane->BackwardShips.end())
             {
-                theLane->BackwardShips.erase(found);
-                theLane->LastBackwardLeaveTime = (float)GetContentGameTime();
+                lane->BackwardShips.erase(found);
+                lane->LastBackwardLeaveTime = (float)GetContentGameTime();
                 removed = true;
             }
         }
         if (ringID != NO_OBJECT_ID)
             break;
-        ++theLane;
+        ++lane;
     }
 }
 
@@ -596,9 +597,9 @@ int CSystemInfo::GetTradeLaneRingOrder(WorldObjectID firstRing, WorldObjectID se
 bool CSystemInfo::GetLaneShipDistance(int direction, WorldObjectID ringID,
                                       Vector const& position, float* outDistance)
 {
-    TradeLane const* theLane = m_TradeLaneByRing.find(ringID)->second;
+    TradeLane const* lane = m_TradeLaneByRing.find(ringID)->second;
     std::vector<WorldObjectID> const& ships =
-        direction == TRADE_LANE_FORWARD ? theLane->ForwardShips : theLane->BackwardShips;
+        direction == TRADE_LANE_FORWARD ? lane->ForwardShips : lane->BackwardShips;
     if (ships.empty())
         return false;
 
@@ -627,9 +628,9 @@ bool CSystemInfo::GetLaneShipDistance(int direction, WorldObjectID ringID,
     float const ay = position.y - nearestPosition.y;
     float const az = position.z - nearestPosition.z;
     // The z axis of the lane.
-    double const zx = theLane->Placement.rotation.e[0][2];
-    double const zy = theLane->Placement.rotation.e[1][2];
-    double const zz = theLane->Placement.rotation.e[2][2];
+    double const zx = lane->Placement.rotation.e[0][2];
+    double const zy = lane->Placement.rotation.e[1][2];
+    double const zz = lane->Placement.rotation.e[2][2];
     if (direction == TRADE_LANE_FORWARD)
     {
         double const dot = (az * zz + ay * zy) + ax * zx;
@@ -649,21 +650,11 @@ bool CSystemInfo::GetLaneShipDistance(int direction, WorldObjectID ringID,
 double CSystemInfo::GetTimeSinceLaneLeave(int direction, WorldObjectID ringID) const
 {
     // The ring must be known.
-    TradeLane const* theLane = m_TradeLaneByRing.find(ringID)->second;
+    TradeLane const* lane = m_TradeLaneByRing.find(ringID)->second;
     float const leaveTime =
-        direction == TRADE_LANE_FORWARD ? theLane->LastForwardLeaveTime
-                                         : theLane->LastBackwardLeaveTime;
+        direction == TRADE_LANE_FORWARD ? lane->LastForwardLeaveTime
+                                         : lane->LastBackwardLeaveTime;
     if (leaveTime == -1.0f)
         return -1.0f;
     return GetContentGameTime() - leaveTime;
-}
-
-// Retail: 0x06f67050
-void TradeLaneRing::InitEmpty()
-{
-    ObjectID = NO_OBJECT_ID;
-    Position = {0.0f, 0.0f, 0.0f};
-    SetMatrixIdentity(&Placement.rotation);
-    Placement.translation = {0.0f, 0.0f, 0.0f};
-    Reputation = NO_AFFILIATION;
 }

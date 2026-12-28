@@ -104,12 +104,10 @@ void CCliCloakEquipFX::Notify(Event code, void* /*param*/)
     if (code == EQUIP_ACTIVATING)
     {
         // cloakout_fx
-        Transform identity;
-        TransformSetIdentity(identity);
         long const root = static_cast<CAttachedEquip*>(device)->GetRootIndex();
         IDString fxID;
         fxID.ID = static_cast<CECloakingDevice*>(device)->CloakArch()->CloakOutFX;
-        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&fxID, m_Host, (int)root, &identity, nullptr);
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(fxID, m_Host, (int)root, IdentityTransform(), nullptr);
         return;
     }
     if (code == EQUIP_DEACTIVATING)
@@ -117,10 +115,10 @@ void CCliCloakEquipFX::Notify(Event code, void* /*param*/)
         // cloakin_fx
         RemoveAppearanceInstanceValue((int)m_Host->GetIndex());
         Vector const velocity = m_Host->GetVelocity();
-        Transform const& hostXform = m_Host->GetTransform();
         IDString fxID;
         fxID.ID = static_cast<CECloakingDevice*>(device)->CloakArch()->CloakInFX;
-        CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(&fxID, &hostXform, &velocity, nullptr);
+        CLI_EFFECT_FACTORY_STANDARD.CreateWorldEffectFromID(fxID, m_Host->GetTransform(), velocity,
+                                                            nullptr);
         return;
     }
     if (code == EQUIP_DESTROYING)
@@ -142,12 +140,11 @@ void CCliRepairDroidEquipFX::Notify(Event code, void* /*param*/)
     if (code == EQUIP_ACTIVATING)
     {
         m_Companion.StopAndClear();
-        Transform identity;
-        TransformSetIdentity(identity);
         Archetype::CCliRepairDroidArchetype const* const comp =
             ClientArch<Archetype::CCliRepairDroidArchetype>();
-        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&comp->GetActiveEffect(), m_Host,
-                                                       (int)m_Host->GetIndex(), &identity, &m_Companion);
+        CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(comp->GetActiveEffect(), m_Host,
+                                                       (int)m_Host->GetIndex(), IdentityTransform(),
+                                                       &m_Companion);
         if (HostIsPlayer())
             NNVoiceEnqueue(REPAIR_DROID_ACTIVATED_ID, false);
         return;
@@ -186,13 +183,9 @@ CCliAttachedFXEquipFX::CCliAttachedFXEquipFX(CEquip* equip, CClientGameobj* host
     HardpointInfo hardpoint;
     if (!external->GetHardPointInfo(hardpoint))
         return;
-    Transform local;
-    local.rotation = hardpoint.Orient;
-    local.translation = hardpoint.Position;
-
     long const part = external->GetParentConnector(false);
-    CliCreateEffectOneShot(FindEffectArch(&comp->GetParticles().ID), m_Host, (int)part,
-                           &local, &m_Companion);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(comp->GetParticles(), m_Host, (int)part,
+                                                   hardpoint.GetTransform(), &m_Companion);
 }
 
 // Retail: 0x00532460
@@ -239,8 +232,7 @@ CCliInternalFXEquipFX::CCliInternalFXEquipFX(CEquip* equip, CClientGameobj* host
     ISoundSource* const voice = CreateClientSoundSource3D();
     m_Voice = voice;
     voice->SetLooping(true);
-    Transform identityXform;
-    TransformSetIdentity(identityXform);
+    Transform const identityXform = IdentityTransform();
     voice->SetPose((int)host->GetIndex(),
                    &identityXform);
     voice->Start(soundArch, 0);

@@ -58,7 +58,7 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::CreateParms phy;
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
-    _itoa((int)((m_OwnerID != NO_OBJECT_ID) ? m_OwnerID : GetID()), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+    PhySys::SetCollisionGroupName(phy.Name, (m_OwnerID != NO_OBJECT_ID) ? m_OwnerID : GetID());
     PhySys::BuildIVPReal(this, phy);
 
     if (BodyPtr == nullptr)
@@ -66,7 +66,7 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
         char const* const contentsName = m_ContentsArch->Nickname.GetLogString();
         char const* const containerName = ContainerArch()->Nickname.GetLogString();
         g_Fdump(FDUMP_ERROR,
-              "%s(%d) : *** ERROR: CLoot::init_physics() failed for %s (containing %s). Verify 'DA_archeytpe' data! NOT ignorable.",
+              "%s(%d) : *** ERROR: CLoot::init_physics() failed for %s (containing %s). Verify 'DA_archetype' data! NOT ignorable.",
               __FILE__, __LINE__, containerName, contentsName);
         return;
     }
@@ -86,7 +86,7 @@ int CLoot::Update(float dt, unsigned flags)
         if (m_OwnerSafeTime <= 0.0f)
         {
             char name[8];
-            _itoa((int)GetID(), name, PhySys::COLLISION_GROUP_NAME_RADIX);
+            PhySys::SetCollisionGroupName(name, GetID());
             PhySys::SetCollisionGroup(this, name);
         }
     }

@@ -77,9 +77,9 @@ The client runs the launch of the player's ship in single player and in multipla
 
 [[CSpaceApp::Init]] then requests the ship and launches it:
 
-1. `RequestCreateShip`: the server reserves the ship's ID ([[Server::IServerImpl::RequestCreateShip]]). The client waits up to 5 s in multiplayer and 60 s in single player.
+1. `RequestCreateShip`: the server reserves the ship's ID ([[Server::IServerImpl::RequestCreateShip]]). The client waits up to 60 s. In multiplayer a dialog that the player can cancel opens after 5 s.
 2. [[SpawnPlayerShip]] creates the client's ship and calls `PlayerLaunch` with the reserved ID.
-3. The client waits for the server's `LAUNCH` with the same limits. Without an answer single player quits and multiplayer disconnects.
+3. The client waits for the server's `LAUNCH` in the same way. Without an answer single player quits and multiplayer disconnects.
 
 :::excerpt SpawnPlayerShip
 from: s_PlayerLaunchAcknowledged = false;
@@ -217,7 +217,7 @@ A missing point takes the position of the dock mount.
 | `LAUNCH_STATE_DWELL` | waits 3.5 s in the bay | plan |
 | `LAUNCH_STATE_PLAN_APPROACH` | reads the three points and the offset of the ship's `HpMount` | await port |
 | `LAUNCH_STATE_AWAIT_PORT` | port -1: plans again; port -2: ends the behaviour; other ports: [[CLaunchBehavior::StartLaunchSequence]] | exit bay |
-| `LAUNCH_STATE_EXIT_BAY` | flies to the middle point in move mode `MOVE_MODE_TRADELANE` with throttle scale `[Launch] exit_bay_throttle_scale` (default 15), facing along the middle point's orientation; skipped for a straight path | fly out |
+| `LAUNCH_STATE_EXIT_BAY` | flies to the middle point in move mode `MOVE_MODE_NUDGE` at `[Launch] exit_bay_throttle_scale` (default 15 m/s), facing along the middle point's orientation; skipped for a straight path | fly out |
 | `LAUNCH_STATE_FLY_OUT` | flies to the outer point; ends when the ship arrives or passes it; switches the shield on | done, or turn around |
 | `LAUNCH_STATE_TURN_AROUND` | turns the ship by 180 degrees | done |
 
@@ -357,7 +357,7 @@ The `[Launch]` keys of [`decomp_extended.ini`](../ini/decomp_extended.md#launch)
 |---|---|---|
 | `ring_exit_throttle` | 1 | Throttle at the end of a docking ring launch. |
 | `manual_launch` | false | A station or capital ship launch ends at once: the pilot controls the ship inside the bay. |
-| `exit_bay_throttle_scale` | 15 | Throttle scale of the bay exit to the middle point on a path that is not straight. |
+| `exit_bay_throttle_scale` | 15 | Speed in m/s of the bay exit to the middle point on a path that is not straight. |
 | `berth_exit_throttle` | 0.5 | Throttle at the outer point of a berth. |
 
 The launch behaviour reads `exit_bay_throttle_scale` and `berth_exit_throttle` in the process that runs it: the player's client for the player's ship, the server for an NPC.

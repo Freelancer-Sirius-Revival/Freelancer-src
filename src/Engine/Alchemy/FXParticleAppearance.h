@@ -50,6 +50,8 @@ namespace AlchemyImpl
 
         // Moves the particle and passes its transform to the life effect.
         void IntegrateRecord(PooledParticle* record, float dt);
+        // Gives a new effect the outer time and the LOD input of this node.
+        void PassLevels(IFxEffect* effect) const;
         // Removes a particle with its effects. Returns the next one.
         PooledParticle* EraseRecord(PooledParticle* record);
     };

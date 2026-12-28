@@ -245,15 +245,13 @@ enum GcsFidgetKind
     GCS_FIDGET_RUMOR = 2
 };
 
-// The event types, which are also the categories of IsGcsCommAllowed. Nothing uses
-// GCS_EVENT_UNUSED_4.
+// The event types, which are also the categories of IsGcsCommAllowed. The value 4 has no event.
 enum GcsEventType
 {
     GCS_EVENT_NONE = 0,
     GCS_EVENT_DOCK_HAIL = 1,            // a station hails a ship
     GCS_EVENT_DOCK_GRANTED = 2,
     GCS_EVENT_LAUNCH = 3,
-    GCS_EVENT_UNUSED_4 = 4,
     GCS_EVENT_PLAYER_HAIL = 5,          // a player hails a ship
     GCS_EVENT_DAMAGED = 6,
     GCS_EVENT_KILLED = 7,
@@ -336,35 +334,52 @@ public:
 class CGcsCombatEvent : public CGcsEvent
 {
 public:
+    CGcsCombatEvent(GcsEventType type, CSystemInfo* system, WorldObjectID objectA,
+                    WorldObjectID objectB)
+        : ObjectA(objectA)
+        , ObjectB(objectB)
+        , Type(type)
+    {
+        System = system;
+    }
+
     GcsEventType GetType() const override;
 
-    WorldObjectID ObjectA = NO_OBJECT_ID;
-    WorldObjectID ObjectB = NO_OBJECT_ID;
-    GcsEventType Type = GCS_EVENT_NONE;
+    WorldObjectID ObjectA;
+    WorldObjectID ObjectB;
+    GcsEventType Type;
 };
 
 // Health is the relative health of ObjectB.
 class CGcsCombatDamageEvent : public CGcsCombatEvent
 {
 public:
+    using CGcsCombatEvent::CGcsCombatEvent;
+
     float Health = 0.0f;
 };
 
 class CGcsCombatOverEvent : public CGcsCombatEvent
 {
 public:
+    using CGcsCombatEvent::CGcsCombatEvent;
+
     pub::AI::CContentCallback::CSNType Reason = {};
 };
 
 class CGcsCombatNoEngageEvent : public CGcsCombatEvent
 {
 public:
+    using CGcsCombatEvent::CGcsCombatEvent;
+
     pub::AI::CContentCallback::CSNType Reason = {};
 };
 
 class CGcsCombatFleeEvent : public CGcsCombatEvent
 {
 public:
+    using CGcsCombatEvent::CGcsCombatEvent;
+
     pub::AI::CContentCallback::FleeReason Reason = {};
 };
 

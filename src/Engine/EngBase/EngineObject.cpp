@@ -127,22 +127,21 @@ void CEngineObject::AggregateEngineSection(ICOManager* dacom, IProfileParser* pa
     }
 }
 
-// A component that fails is taken off the list but not released, and the loop starts again at the
-// first component.
+// Releases a component that fails and starts again without it, because a component that is
+// initialized already can point to it.
 void CEngineObject::InitializeAggregates()
 {
-    IAggregateComponent* aggregate = nullptr;
     std::list<EngineComponentEntry>::iterator node = m_Components.begin();
     while (node != m_Components.end())
     {
-        if (aggregate != nullptr)
+        IAggregateComponent* aggregate = nullptr;
+        bool initialized = false;
+        if (node->Object->QueryInterface(IID_IAggregateComponent, (void**)(&aggregate)) >= 0)
         {
+            initialized = aggregate->Initialize() >= 0;
             aggregate->Release();
-            aggregate = nullptr;
         }
-        if (node->Object->QueryInterface(IID_IAggregateComponent,
-                                         (void**)(&aggregate)) >= 0 &&
-            aggregate->Initialize() >= 0)
+        if (initialized)
         {
             ++node;
             continue;
@@ -153,11 +152,10 @@ void CEngineObject::InitializeAggregates()
                        "removing from aggregate\n",
                        node->Name.c_str());
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, warning);
+        node->Object->Release();
         m_Components.erase(node);
         node = m_Components.begin();
     }
-    if (aggregate != nullptr)
-        aggregate->Release();
 }
 
 // The list holds borrowed facets; m_Components keeps the components alive.

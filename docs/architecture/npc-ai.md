@@ -34,8 +34,11 @@ This guide documents how the AI chooses the flight behaviour of an NPC ship and 
 | Order priority | `SetPriority` in a mission `[ObjList]` | [[CObjListSetPriority::Execute]], [[CContentShipBase::SetDirectives]] |
 | Formation role | `MakeNewFormation` in a mission `[ObjList]`, `DATA/MISSIONS/formations.ini` | [[CObjListMakeNewFormation::Execute]], [[ResetFormationState]] |
 | Buzz manoeuvre | `[BuzzHeadTowardBlock]`, `[BuzzPassByBlock]` and `[Pilot]` in `pilots_population.ini` and `pilots_story.ini` | [[CBuzzBehavior::OnEngage]], [[GetPilotPersonality]] |
+| Attitudes during a fight | `[NpcReputation]` in `decomp_extended.ini` | [[HandleDamageReputation]], [[UpdateNpcReputations]] |
 
-The behaviour code is in `Common.dll`; the order, formation and pilot code is in `Content.dll`.
+The behaviour code is in `Common.dll`; the order, formation, pilot and attitude code is in `Content.dll`.
+
+Each behaviour is a class in `src/Game/Common/AI/Behaviors`; the [behaviour tree](#/tree/behaviors) lists them. A behaviour holds ideas (`src/Game/Common/AI/Ideas`), small steering parts such as [[CMoveIdea]] and [[CFaceIdea]], gives them a goal and calls their `Update` each tick. The ideas write throttle and turn input to the ship's [[SystemManager]]. Flee, Guide and the follower behaviours pass the work to another behaviour (Goto, Dock or Formation).
 
 Differences from the original:
 
@@ -59,7 +62,7 @@ Differences from the original:
 
 ### Scoring and the weighted draw
 
-**Readiness** is the value that the `OnEvaluateReadiness` of a behaviour returns for the current situation: `SELECT`, `WEIGHTED`, or one of `NOT_READY`, `DISABLED` and `DONE`.
+**Readiness** is the value that the `OnEvaluateReadiness` of a behaviour returns for the current situation: `SELECT`, `WEIGHTED`, `NOT_READY` or `DONE`.
 
 [[IBehaviorManager::ReevaluateBehavior]] calls [[IBehaviorManager::ScoreCandidateBehaviors]], which tests the 21 columns of the current behaviour's row in the ship's state graph table in order:
 
@@ -77,7 +80,7 @@ flowchart TD
   Order["Active order replaces its column weight with 0.001"] --> Loop
   Loop -->|Zero weight| Next["Skip column"]
   Loop -->|Nonzero weight| Ready["Poll OnEvaluateReadiness"]
-  Ready -->|NOT_READY, DISABLED, DONE| Next
+  Ready -->|NOT_READY, DONE| Next
   Ready -->|WEIGHTED| Keep["Score = weight"]
   Ready -->|SELECT| Force["Score = 1.0"]
   Loop -. after all 21 columns .-> Pick["ReevaluateBehavior chooses winner"]
@@ -101,7 +104,7 @@ caption: Zero-weight columns are skipped; every other column is polled for readi
 :::
 
 :::excerpt IBehaviorManager::DrawWeightedBehavior
-from: double const unit
+from: float const pick
 to: int const chosen = m_BehaviorScores\[picked\]\.BehaviorIndex;
 caption: Without a score of 1.0, a prefix-sum weighted draw picks the next behaviour.
 :::
@@ -188,6 +191,20 @@ alt: A fighter flies from right to left in front of a planet. It stops, turns, c
 symbols: [CLootBehavior::OnEvaluateReadiness, CLootBehavior::AcquireLootTarget]
 recipe: tools/harnesses/fl_probe/scenarios/scene_npc_loot.ini
 :::
+
+## Attitudes during a fight
+
+An attitude of -0.6 or less counts as hostile. During a fight, `Content.dll` changes the attitudes of single ships and stations. A kill also changes the reputation with the factions ([[ApplyKillReputation]]).
+
+**Hits of a player.** [[HandleDamageReputation]] counts the hits of a player on each object that is not hostile yet. The damage and the time of the fire raise a hostility level: above 25 the victim warns the player, and from 50 it and its formation become hostile. A missile, torpedo or cruise disruptor makes the victim hostile at once. In single player, hits during a mission fight have no effect.
+
+**Help for friends.** Once per second, [[UpdateNpcReputations]] looks at up to 32 ships and stations within 5,000 m of each player. An NPC becomes hostile to an object when all of these conditions are met:
+
+- The NPC has an attitude of 0.6 or more to a third object, its friend, within 5,000 m. The friend belongs to a faction.
+- The object is hostile to the friend, or the object is a player to whom the friend is hostile. The two are within 5,000 m of each other.
+- The NPC is neither a friend of the object nor hostile to it already.
+
+A player without a faction gets no such help. When an NPC is a friend of both the player and the player's opponent, the reputation of the player with the opponent's faction decides against which of the two it turns. In single player, mission ships take no part. The keys of [`[NpcReputation]`](../ini/decomp_extended.md#npcreputation) change the distance and the attitudes.
 
 ## Order priority
 

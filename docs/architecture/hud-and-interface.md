@@ -151,7 +151,7 @@ A key press goes through these steps in [[KeyMapRouteInputMessage]]:
 
 [Key map](../ini/client-ui-config.md#1-key-map) lists the keys and all command names. A new command needs a number in the code. A new key for an existing command needs only the file.
 
-The Esc key sends `USER_CANCEL`. If no handler takes it, the last handler that called `PushCancelHandler` gets `USER_STACKABLE_CANCEL`. A NeuroNet window calls `PushCancelHandler` in `Create` and closes on that command, so Esc closes the window that was opened last. A text field and some dialogs limit keyboard commands to one handler with [[HUDPushInputFocus]].
+The Esc key sends `USER_CANCEL`. If no handler takes it, the last handler that called `PushCancelHandler` gets `USER_STACKABLE_CANCEL`. The NeuroNet bar, the job board, the news, the repair window and the ship dealer call `PushCancelHandler` when they open and close on that command, so Esc closes the window that was opened last. A text field and some dialogs limit keyboard commands to one handler with [[HUDPushInputFocus]].
 
 ## Reports to the owner
 
@@ -192,6 +192,10 @@ The owner changes a control through functions such as [[CWinControl::SetText]], 
 
 The client state of the menus contains a [[MenuNavState]]. [[MenuNavState::EnterState]] loads the page file, creates the page and keeps it as the active page. [[MenuNavState::PollState]] reads the `Result` of the page in each frame and enters the next state. If a page file cannot be loaded, the game returns to the main menu. [[CTypeSelect]], the main menu, creates its buttons in code and has no page file.
 
+> **Original bug, fixed in the decomp:** [CB-315](../retail_bugs_fixed.md#cb-315)
+>
+> [[MenuNavState::ReturnFromGame]] keeps its state when the server does not answer. The menu then has no page, and only closing the game helps.
+
 Each line of a page file is one widget: type, name, left, top, width, height and the values of the type. The type is the class name of a factory. Lines that start with `#` or a space are ignored. The code finds a widget by its name, so a renamed or removed widget is missing for the code: [[UIPage::CMasterWin::FindWidget]] writes an error to the log. A line that cannot be read makes the whole page fail.
 
 | Type | Content |
@@ -214,6 +218,10 @@ Each line of a page file is one widget: type, name, left, top, width, height and
 3. [[CNNMainButton::OnScaleFinished]] creates the window with [[WinFactoryCreate]], or shows it if it still exists.
 
 Only one panel is open at a time. On a base, [[CNavBar]] opens the dealers, the repair window, the news and the mission board with the same two animations, and [[CNNMainButton::OpenPanel]] first closes the window of the base.
+
+### Dialogs
+
+[[CModalDialog]] is the base class of the dialogs in the middle of the screen, for example the game menu [[CNNPause]], the question [[CNNConfirm]] and the load and save window [[CNNLoadSave]]. A dialog is drawn over the other windows. `PauseGame` shows the mouse cursor and stops the game in single player, `ResumeGame` undoes both. The function `OpenDialog` creates a dialog by its class name and gives it the mouse capture. It returns null while a dialog of the same class is open.
 
 ## Coordinates and wide screens
 

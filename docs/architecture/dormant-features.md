@@ -98,7 +98,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_nav_teleport.ini
 
 In multiplayer the client does not move its ship. It sends the chat line `/teleport <x> <y> <z>` to the console id, which no other player receives. Each number has nine significant digits, so the server reads back the same float. The decomp server runs the command only for an [administrator account](#/guide/dormant-features?section=unused-data-hooks) whose ship is in space. For any other account it sends one line to the sender ("Teleport requires admin rights on this server.") and the ship stays. A line without three numbers gets the usage line, and a ship in a base gets "Teleport works only for a ship in space."
 
-For an administrator the server sends a LAUNCH packet without a launch object. A client receives this packet at every launch, and for a ship in space it only places the ship at the packet's position and orientation, with no launch camera. The server then moves its own copy of the ship with `pub::SpaceObj::Relocate`. [[AntiCheat::OnAdminTeleport]] makes the server accept the first position report near the destination without a `teleport` line. Every other jump is logged as before ([player reports](../security.md#player-reports)).
+For an administrator the server sends a LAUNCH packet without a launch object. A client receives this packet at every launch, and for a ship in space it only places the ship at the packet's position and orientation, with no launch camera. The server then moves its own copy of the ship with `pub::SpaceObj::Relocate`. [[AntiCheat::OnServerMove]] makes the server accept the first position report near the destination without a `teleport` line and ignore reports far from it for at most 10 s. Every other jump is logged as before ([player reports](../security.md#player-reports)).
 
 An original server does not know the command and handles the line as a private message to the console: it sends the line back to the sender alone as chat text, and the ship stays. An administrator who plays with an original client can type the same command on a decomp server, because an original client handles the LAUNCH packet in the same way.
 
@@ -272,7 +272,7 @@ The stock `DATA\INTERFACE\keymap.ini` binds horizontal strafing to `A`, `D` and 
 |---|---|
 | `USER_MANEUVER_SLIDE_EVADE_UP`, `USER_MANEUVER_SLIDE_EVADE_DOWN` | Vertical strafing |
 | `USER_MANEUVER_TRAIL_CLOSER`, `USER_MANEUVER_TRAIL_FARTHER` | While the ship follows a target: follow distance in 20 m steps between 20 m and 2,000 m |
-| `USER_MANEUVER_CORKSCREW_EVADE` | Evasion maneuver |
+| `USER_MANEUVER_CORKSCREW_EVADE` | Nothing: the client starts no evade manoeuvre |
 
 To bind a command, add a `[KeyCmd]` and a line in the `IDR_SPACE` key map. Example for upward strafing:
 

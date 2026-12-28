@@ -305,35 +305,14 @@ void __cdecl RefreshLoadingProgress()
     s_LoadingScreen->Refresh();
 }
 
+// header is the start of the file.
 // Retail: 0x0630fbd0
-bool INIReader::BiniFile::Init()
+void INIReader::BiniFile::Init(BINI_Header const& header)
 {
-    BINI_Header const* candidate = nullptr;
-    if (m_View != nullptr)
-    {
-        m_Cursor = 0;
-        unsigned int const start = m_Cursor;
-        if (start < m_Size)
-        {
-            unsigned int take = m_Size - start;
-            if (take > BINI_HEADER_BYTES)
-                take = BINI_HEADER_BYTES;
-            BINI_Header const* const read = reinterpret_cast<BINI_Header const*>((m_View + start));
-            m_Cursor = start + take;
-            if (take == BINI_HEADER_BYTES && read->Magic == BINI_MAGIC && read->StringTableOffset < m_Size)
-                candidate = read;
-        }
-        if (candidate == nullptr)
-            m_Cursor = 0;
-    }
-
-    m_FileHeader = candidate;
-    if (candidate == nullptr)
-        return false;
-    m_StringBase = reinterpret_cast<char const*>(candidate) + candidate->StringTableOffset;
+    m_FileHeader = &header;
+    m_StringBase = m_View + header.StringTableOffset;
     m_Block = nullptr;
     m_Value = nullptr;
-    return true;
 }
 
 char const* INIReader::BiniFile::String(unsigned int offset) const
@@ -341,32 +320,29 @@ char const* INIReader::BiniFile::String(unsigned int offset) const
     return m_StringBase + offset;
 }
 
-BiniParam const* INIReader::BiniFile::ParamAt(unsigned int index) const
+// Null without a current value, and with a message when the value has fewer parameters.
+BiniParam const* INIReader::BiniFile::FindParam(unsigned int index) const
 {
-    return &m_Params[index];
-}
+    if (m_Value == nullptr)
+        return nullptr;
+    if (index < m_Value->ParamCount)
+        return &m_Params[index];
 
-void INIReader::BiniFile::ReportMissingParam(unsigned int index) const
-{
     char buffer[0x100];
     FormatToBuffer(buffer, "header [%s] value %s missing parameter %u",
                    String(m_Block->NameOffset), String(m_Value->NameOffset), index);
     MessageBoxA(nullptr, buffer, "ERROR", MB_OK);
+    return nullptr;
 }
 
 // The next call overwrites the text of a number.
 // Retail: 0x0630ff40
 char const* INIReader::BiniFile::FormatParam(unsigned int index)
 {
-    if (m_Value == nullptr)
+    BiniParam const* const param = FindParam(index);
+    if (param == nullptr)
         return EMPTY_C;
-    if (index >= m_Value->ParamCount)
-    {
-        ReportMissingParam(index);
-        return EMPTY_C;
-    }
 
-    BiniParam const* const param = ParamAt(index);
     switch (param->Type)
     {
     case BINI_PARAM_BYTE:
@@ -440,28 +416,19 @@ bool INIReader::Open(char const* path, bool fatal)
         return false;
     }
 
-    temp.Seek(0);
-    BINI_Header* fileHeader = nullptr;
-    if (temp.ReadPtr(fileHeader) && fileHeader->Magic == BINI_MAGIC &&
-        fileHeader->StringTableOffset < temp.GetFileLength())
+    BINI_Header const* header = nullptr;
+    if (temp.ReadPtr(header) && header->Magic == BINI_MAGIC &&
+        header->StringTableOffset < temp.GetFileLength())
     {
         temp.HandoffTo(m_Bini);
-        if (m_Bini.Init())
-        {
-            m_BiniFlag = true;
-            return true;
-        }
-    }
-    else
-    {
-        temp.Seek(0);
+        m_Bini.Init(*header);
+        m_BiniFlag = true;
+        return true;
     }
 
     m_BiniFlag = false;
     temp.HandoffTo(m_Text);
-    m_Text.LineNum = 0;
-    m_Header[0] = '\0';
-    m_Text.Seek(0);
+    Reset();
     return true;
 }
 
@@ -474,9 +441,7 @@ bool INIReader::OpenMemory(char const* buffer, unsigned int bytes)
 
     m_BiniFlag = false;
     temp.HandoffTo(m_Text);
-    m_Text.LineNum = 0;
-    m_Header[0] = '\0';
-    m_Text.Seek(0);
+    Reset();
     return true;
 }
 
@@ -535,11 +500,7 @@ int INIReader::GetLineNum() const
 {
     // A BINI file has no lines.
     if (m_BiniFlag)
-    {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-              "INI_Reader behavior here differs from traditional behavior.");
         return 0;
-    }
     return m_Text.LineNum;
 }
 
@@ -564,28 +525,18 @@ bool INIReader::IsEnd() const
 bool INIReader::ReadTextHeader()
 {
     LineParser32 line;
-    if (!m_Text.ReadLine(line))
-    {
-        m_Header[0] = '\0';
-        return false;
-    }
-
-    for (;;)
+    while (m_Text.ReadLine(line))
     {
         line.SkipWhite();
-        if (line.HasMore() && line.PeekChar() == '[')
+        if (line.SkipChar('['))
         {
-            line.Advance();
             line.ReadTerminator(m_Header, ']');
             if (m_Header[0] != ';')
                 return true;
         }
-        if (!m_Text.ReadLine(line))
-        {
-            m_Header[0] = '\0';
-            return false;
-        }
     }
+    m_Header[0] = '\0';
+    return false;
 }
 
 // Skips the values that were not read.
@@ -595,11 +546,7 @@ bool INIReader::ReadBiniHeader()
     {
         while (m_Bini.m_ValueIndex < m_Bini.m_Block->ValueCount)
         {
-            unsigned int got = BINI_VALUE_BYTES;
-            m_Bini.m_Value = static_cast<BINI_Value const*>(m_Bini.RequestPointer(got));
-            if (got != BINI_VALUE_BYTES)
-                m_Bini.m_Value = nullptr;
-            else
+            if (m_Bini.ReadPtr(m_Bini.m_Value))
                 m_Bini.Seek(m_Bini.Tell() + m_Bini.m_Value->ParamCount * BINI_PARAM_BYTES);
             ++m_Bini.m_ValueIndex;
         }
@@ -610,13 +557,8 @@ bool INIReader::ReadBiniHeader()
     if (m_Bini.Tell() >= m_Bini.m_FileHeader->StringTableOffset)
         return false;
 
-    unsigned int got = BINI_BLOCK_BYTES;
-    m_Bini.m_Block = static_cast<BINI_Block const*>(m_Bini.RequestPointer(got));
-    if (got != BINI_BLOCK_BYTES)
-    {
-        m_Bini.m_Block = nullptr;
+    if (!m_Bini.ReadPtr(m_Bini.m_Block))
         return false;
-    }
     m_Bini.m_ValueIndex = 0;
     return true;
 }
@@ -647,9 +589,7 @@ bool INIReader::ReadTextValue()
         }
 
         line.SkipWhite();
-        if (!(line.HasMore()))
-            continue;
-        char const ch = line.PeekChar();
+        char const ch = line.GetChar();
         if (ch == '\0' || ch == ';')
             continue;
         if (ch == '[')
@@ -660,13 +600,12 @@ bool INIReader::ReadTextValue()
         }
 
         line.ReadTerminator2(m_ValueName, '=', ';');
-        if (!(line.HasMore()) || line.PeekChar() != '=')
+        if (!line.SkipChar('='))
         {
             m_ValueParams[0] = '\0';
             return true;
         }
 
-        line.Advance();
         line.SkipWhite();
         line.ReadTerminator(m_ValueParams, ';');
         return true;
@@ -689,13 +628,8 @@ bool INIReader::ReadBiniValue()
     if (m_Bini.m_Block == nullptr || m_Bini.m_ValueIndex >= m_Bini.m_Block->ValueCount)
         return false;
 
-    unsigned int got = BINI_VALUE_BYTES;
-    m_Bini.m_Value = static_cast<BINI_Value const*>(m_Bini.RequestPointer(got));
-    if (got != BINI_VALUE_BYTES)
-    {
-        m_Bini.m_Value = nullptr;
+    if (!m_Bini.ReadPtr(m_Bini.m_Value))
         return false;
-    }
 
     unsigned int paramBytes = m_Bini.m_Value->ParamCount * BINI_PARAM_BYTES;
     m_Bini.m_Params = static_cast<BiniParam const*>(m_Bini.RequestPointer(paramBytes));
@@ -764,12 +698,6 @@ char const* INIReader::GetFileName() const
     return m_Text.GetFileName();
 }
 
-// Retail: 0x06263450
-char const* INIReader::GetName() const
-{
-    return GetFileName();
-}
-
 // For messages.
 // Retail: 0x0630fe10
 char const* INIReader::GetLinePtr()
@@ -826,14 +754,10 @@ bool INIReader::GetValueBool(unsigned int index) const
 {
     if (m_BiniFlag)
     {
-        if (m_Bini.m_Value == nullptr)
+        BiniParam const* const param = m_Bini.FindParam(index);
+        if (param == nullptr)
             return false;
-        if (index >= m_Bini.m_Value->ParamCount)
-        {
-            m_Bini.ReportMissingParam(index);
-            return false;
-        }
-        BiniParam const* const param = m_Bini.ParamAt(index);
+
         switch (param->Type)
         {
         case BINI_PARAM_BYTE:
@@ -876,14 +800,10 @@ int INIReader::GetValueInt(unsigned int index) const
 {
     if (m_BiniFlag)
     {
-        if (m_Bini.m_Value == nullptr)
+        BiniParam const* const param = m_Bini.FindParam(index);
+        if (param == nullptr)
             return 0;
-        if (index >= m_Bini.m_Value->ParamCount)
-        {
-            m_Bini.ReportMissingParam(index);
-            return 0;
-        }
-        BiniParam const* const param = m_Bini.ParamAt(index);
+
         switch (param->Type)
         {
         case BINI_PARAM_BYTE:
@@ -902,18 +822,15 @@ int INIReader::GetValueInt(unsigned int index) const
 }
 
 // A text in a BINI file is read as a decimal number, in a text file with ParseNumber.
-double INIReader::ValueAsNumber(unsigned int index)
+// Retail: 0x063108f0
+double INIReader::GetValueFloat(unsigned int index)
 {
     if (m_BiniFlag)
     {
-        if (m_Bini.m_Value == nullptr)
+        BiniParam const* const param = m_Bini.FindParam(index);
+        if (param == nullptr)
             return 0.0;
-        if (index >= m_Bini.m_Value->ParamCount)
-        {
-            m_Bini.ReportMissingParam(index);
-            return 0.0;
-        }
-        BiniParam const* const param = m_Bini.ParamAt(index);
+
         switch (param->Type)
         {
         case BINI_PARAM_BYTE:
@@ -929,12 +846,6 @@ double INIReader::ValueAsNumber(unsigned int index)
         }
     }
     return ParseNumber(StringIndex(m_ValueParams, index));
-}
-
-// Retail: 0x063108f0
-double INIReader::GetValueFloat(unsigned int index)
-{
-    return ValueAsNumber(index);
 }
 
 // Retail: 0x06310a30
@@ -966,28 +877,10 @@ wchar_t const* INIReader::GetValueWstring()
     return m_ValueWide;
 }
 
-// Retail: 0x062634c0
-char const* INIReader::GetValuePtr()
-{
-    return GetValueString();
-}
-
-// Retail: 0x062634d0
-char const* INIReader::GetIndexedValue(unsigned int index)
-{
-    return GetValueString(index);
-}
-
-// Retail: 0x062634e0
-bool INIReader::GetBool(unsigned int index) const
-{
-    return GetValueBool(index);
-}
-
 // Retail: 0x062634b0
 double INIReader::ValueNum(unsigned int index)
 {
-    return ValueAsNumber(index);
+    return GetValueFloat(index);
 }
 
 // Retail: 0x06263460

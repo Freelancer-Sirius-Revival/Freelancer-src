@@ -22,11 +22,6 @@ constexpr unsigned int CHARACTER_NAME_CAPACITY =
     sizeof(CreateCharacterInfo::Name) / sizeof(CreateCharacterInfo::Name[0]);
 } // namespace
 
-CSaveGamePacket::CSaveGamePacket()
-    : CDAPacket(FLPACKET_CLIENT_SAVEGAME), DescriptionCount(0)
-{
-}
-
 void CSaveGamePacket::CopyDescription(const wchar_t* source, unsigned int count)
 {
     if (count == 0 || source == nullptr) return;
@@ -61,9 +56,6 @@ unsigned int CSaveGamePacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-CTradeResponsePacket::CTradeResponsePacket()
-    : CDAPacket(FLPACKET_CLIENT_TRADERESPONSE), DataSize(0) {}
-
 void CTradeResponsePacket::CopyData(const unsigned char* source, unsigned int size)
 {
     DataSize = RPCWireCopyBlock(Data, source, size) ? size : 0;
@@ -92,28 +84,6 @@ unsigned int CTradeResponsePacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-// Retail: 0x06c02750
-unsigned int CMissionResponsePacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(OfferID);
-    stream.Put(OfferKind);
-    stream.Put(Accepted);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CMissionResponsePacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(OfferID);
-    stream.Get(OfferKind);
-    stream.Get(Accepted);
-    return stream.FinishDecode(outLength);
-}
-
 // Retail: 0x06c078c0
 unsigned int CRequestCollisionGroupsPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -131,12 +101,6 @@ unsigned int CRequestCollisionGroupsPacket::Decode(const unsigned char* buffer,
     RPCWireDecodeCollisionGroups(stream, Groups);
     return stream.FinishDecode(outLength);
 }
-
-CDebugCreateShipPacket::CDebugCreateShipPacket()
-    : CDAPacket(FLPACKET_CLIENT_DBGCREATESHIP), UnusedVector1{0.0f, 0.0f, 0.0f},
-      UnusedVector2{0.0f, 0.0f, 0.0f}, Orientation{1.0f, 0.0f, 0.0f, 0.0f},
-      UnusedValue6(0), WideCount(0), DataSizeA(0), DataSizeB(0), CostumeHead(0), CostumeBody(0),
-      CostumeLeftHand(0), CostumeRightHand(0), CostumeAccessoryCount(0) {}
 
 // Retail: 0x06c05c80
 unsigned int CDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
@@ -220,9 +184,6 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-CDebugLoadSystemPacket::CDebugLoadSystemPacket()
-    : CDAPacket(FLPACKET_CLIENT_DBGLOADSYSTEM), DataSize(0) {}
-
 // Retail: 0x06c06800
 unsigned int CDebugLoadSystemPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -246,349 +207,8 @@ unsigned int CDebugLoadSystemPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-// Retail: 0x06c06e90
-unsigned int CDebugDestroyObjectPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(UnusedDword);
-    stream.Put(UnusedWord);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CDebugDestroyObjectPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(UnusedDword);
-    stream.Get(UnusedWord);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06c07360
-unsigned int CDebugConsolePacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(UnusedZero);
-    stream.Put(Command);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CDebugConsolePacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(UnusedZero);
-    stream.Get(Command);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06c070c0
-unsigned int CDebugRelocateShipPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(UnusedValue);
-    stream.Put(Position);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CDebugRelocateShipPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(UnusedValue);
-    stream.Get(Position);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06c06b10
-unsigned int CDebugFreeSystemPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CDebugFreeSystemPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    return stream.FinishDecode(outLength);
-}
-
-CMunitionCollisionPacket::CMunitionCollisionPacket()
-    : CDAPacket(FLPACKET_CLIENT_MUNCOLLISION), ProjectileArchID(NO_ARCHETYPE_ID), AttackerID(NO_OBJECT_ID), ObjectID(NO_OBJECT_ID),
-      SubObjID(SUBOBJ_ID_NONE), HitPosition{0.0f, 0.0f, 0.0f} {}
-
-CObjectCollisionPacket::CObjectCollisionPacket()
-    : CDAPacket(FLPACKET_CLIENT_OBJCOLLISION), SourceID(NO_OBJECT_ID), SourceSubObjID(0), TargetID(NO_OBJECT_ID),
-      TargetSubObjID(0), Damage(0.0f) {}
-
-CBadlandsObjectCollisionPacket::CBadlandsObjectCollisionPacket()
-    : CDAPacket(FLPACKET_CLIENT_BADLANDSOBJCOLLISION), BadLandsObjID(NO_OBJECT_ID), SubObjID(0), ObjectID(NO_OBJECT_ID) {}
-
-CMineAsteroidPacket::CMineAsteroidPacket()
-    : CDAPacket(FLPACKET_CLIENT_MINEASTEROID), Position{0.0f, 0.0f, 0.0f} {}
-
-CSetManeuverPacket::CSetManeuverPacket()
-    : CDAPacket(FLPACKET_CLIENT_SETMANEUVER), ShipFrom(NO_OBJECT_ID), ObjectID(NO_OBJECT_ID), ManeuverID(0) {}
-
-CRequestEventPacket::CRequestEventPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_EVENT) {}
-CRequestCancelPacket::CRequestCancelPacket() : CDAPacket(FLPACKET_CLIENT_REQUEST_CANCEL) {}
-
-// Retail: 0x06c01820
-unsigned int CMunitionCollisionPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ProjectileArchID);
-    stream.Put(AttackerID);
-    stream.Put(ObjectID);
-    stream.Put(SubObjID);
-    stream.Put(HitPosition);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CMunitionCollisionPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ProjectileArchID);
-    stream.Get(AttackerID);
-    stream.Get(ObjectID);
-    stream.Get(SubObjID);
-    stream.Get(HitPosition);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06c01e40
-unsigned int CObjectCollisionPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(TargetID);
-    stream.Put(TargetSubObjID);
-    stream.Put(SourceID);
-    stream.Put(SourceSubObjID);
-    stream.Put(Damage);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CObjectCollisionPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(TargetID);
-    stream.Get(TargetSubObjID);
-    stream.Get(SourceID);
-    stream.Get(SourceSubObjID);
-    stream.Get(Damage);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06c02190
-unsigned int CMineAsteroidPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(SystemID);
-    stream.Put(Position);
-    stream.Put(LootID);
-    stream.Put(SecondaryLoot);
-    stream.Put(Quantity);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CMineAsteroidPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(SystemID);
-    stream.Get(Position);
-    stream.Get(LootID);
-    stream.Get(SecondaryLoot);
-    stream.Get(Quantity);
-    return stream.FinishDecode(outLength);
-}
-
-unsigned int CSetManeuverPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ShipFrom);
-    stream.Put(ObjectID);
-    stream.Put(ManeuverID);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CSetManeuverPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ShipFrom);
-    stream.Get(ObjectID);
-    stream.Get(ManeuverID);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06bf2440
-unsigned int CRequestEventPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(EventType);
-    stream.Put(ShipID);
-    stream.Put(TargetID);
-    stream.Put(SecondID);
-    stream.Put(Flag);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CRequestEventPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(EventType);
-    stream.Get(ShipID);
-    stream.Get(TargetID);
-    stream.Get(SecondID);
-    stream.Get(Flag);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06bf2760
-unsigned int CRequestCancelPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(EventType);
-    stream.Put(ShipID);
-    stream.Put(TargetID);
-    stream.Put(UnusedValue);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CRequestCancelPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(EventType);
-    stream.Get(ShipID);
-    stream.Get(TargetID);
-    stream.Get(UnusedValue);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06c01bc0
-unsigned int CBadlandsObjectCollisionPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ObjectID);
-    stream.Put(SubObjID);
-    stream.Put(BadLandsObjID);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CBadlandsObjectCollisionPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ObjectID);
-    stream.Get(SubObjID);
-    stream.Get(BadLandsObjID);
-    return stream.FinishDecode(outLength);
-}
-
-unsigned int CRequestInvincibilityPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ShipID);
-    stream.Get(Reason);
-    stream.Get(Invincible);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06c081e0
-unsigned int CRequestInvincibilityPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ShipID);
-    stream.Put(Reason);
-    stream.Put(Invincible);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CRequestUseItemPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ObjectID);
-    stream.Get(ItemID);
-    stream.Get(Count);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06c07f00
-unsigned int CRequestUseItemPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ObjectID);
-    stream.Put(ItemID);
-    stream.Put(Count);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CRequestRemoveItemPacket::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(EquipID);
-    stream.Get(Count);
-    return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06c01400
-unsigned int CRequestRemoveItemPacket::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(EquipID);
-    stream.Put(Count);
-    return stream.FinishEncode(outLength);
-}
-
-CRequestInvincibilityPacket::CRequestInvincibilityPacket()
-    : CDAPacket(FLPACKET_CLIENT_REQINVINCIBILITY), ShipID(NO_OBJECT_ID), Reason(0), Invincible(0) {}
-
-CRequestUseItemPacket::CRequestUseItemPacket()
-    : CDAPacket(FLPACKET_CLIENT_REQUEST_USE_ITEM), ObjectID(NO_OBJECT_ID), ItemID(0), Count(0) {}
-
-CRequestRemoveItemPacket::CRequestRemoveItemPacket()
-    : CDAPacket(FLPACKET_CLIENT_REQREMOVEITEM), EquipID(0), Count(-1) {}
-
 CItemChangePacketBase::CItemChangePacketBase(unsigned int packetTypeID)
-    : CDAPacket(packetTypeID), Count(0), Health(0.0f), Mounted(0),
-      HardpointSize(0) {}
+    : CDAPacket(packetTypeID) {}
 
 void CItemChangePacketBase::CopyHardpoint(const char* data, unsigned int size)
 {
@@ -628,39 +248,9 @@ unsigned int CItemChangePacketBase::DecodeFields(unsigned int& selector,
     return stream.FinishDecode(outLength);
 }
 
-CClientInfoRequestPacketBase::CClientInfoRequestPacketBase(unsigned int packetTypeID)
-    : CDAPacket(packetTypeID) {}
-
-// Retail: 0x06c03190
-unsigned int CClientInfoRequestPacketBase::Encode(unsigned char** bufferHolder,
-    unsigned int capacity, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, bufferHolder, capacity);
-    stream.PutHeader();
-    stream.Put(ID);
-    stream.Put(Full);
-    return stream.FinishEncode(outLength);
-}
-
-unsigned int CClientInfoRequestPacketBase::Decode(const unsigned char* buffer,
-    unsigned int size, unsigned int* outLength)
-{
-    RPCWireStream stream(*this, buffer, size);
-    stream.Get(ID);
-    stream.Get(Full);
-    return stream.FinishDecode(outLength);
-}
-
 void CRequestLaunchPacket::Dump(std::ostream& out) const
 {
     out << "   Object ID: " << (unsigned int)Value << "\n";
-}
-
-CCreateNewCharacterPacket::CCreateNewCharacterPacket()
-    : CDAPacket(FLPACKET_CLIENT_CREATENEWCHAR)
-{
-    // Decode leaves a name of length 0 unwritten.
-    Name[0] = L'\0';
 }
 
 CCharacterIDPacketBase::CCharacterIDPacketBase(unsigned int id)
@@ -750,9 +340,6 @@ void CCreateNewCharacterPacket::Dump(std::ostream& out) const
         << "   Fac: " << FactionID << "   Base: " << (unsigned int)BaseID
         << "   Pkg: " << PackageID << "   Pilot: " << PilotID << "\n";
 }
-
-// AccountName, Password and CreateFlag stay uninitialised.
-CClientLoginPacket::CClientLoginPacket() : CDAPacket(FLPACKET_CLIENT_LOGIN) {}
 
 // Retail: 0x06c04260
 unsigned int CClientLoginPacket::Encode(unsigned char** bufferHolder,

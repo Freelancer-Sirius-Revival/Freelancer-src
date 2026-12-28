@@ -147,7 +147,7 @@ private:
     void SetFilter(ContactFilter filter);
     void AddFormationContacts(CShip const* playerShip);
     void AddLeaderAndFollowers(CShip const* playerShip);
-    void AddGroupMembers(CShip const* playerShip);
+    void AddFormationMembers(CShip const* playerShip);
     void AddShipByID(WorldObjectID shipID);
     void AddShipContacts(IObjRW const* player, Vector const& playerPos, float rangeSq, WorldObjectID excludeID);
     void AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, WorldObjectID excludeID);

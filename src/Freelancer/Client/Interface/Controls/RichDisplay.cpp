@@ -570,8 +570,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     FormatToBuffer(name, "ScrollV_%d", s_ScrollVSerial);
     ++s_ScrollVSerial;
 
-    CUIScroll* const created =
-        static_cast<CUIScroll*>(WinFactoryCreate(name, "UIScroll", this, &payload));
+    CUIScroll* const created = WinCreate<CUIScroll>(name, this, &payload);
     if (created == nullptr)
         return created;
 
@@ -739,17 +738,17 @@ void CBaseRichTextWin::RebuildSurface(int width, int height)
     unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
     std::vector<unsigned char> buffer(bufferBytes);
 
-    unsigned long dstFormat = (unsigned long)PixelFormatFromD3D(0);
-    unsigned long srcFormat = (unsigned long)PixelFormatFromD3D(0);
-    PixelFormatFind(&dstFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
-    PixelFormatFind(&srcFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
+    unsigned long pixelFormat = (unsigned long)PixelFormatFromD3D(0);
+    unsigned long textureFormat = (unsigned long)PixelFormatFromD3D(0);
+    PixelFormatFind(&pixelFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
+    PixelFormatFind(&textureFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
     BigImageDesc desc;
     desc.Size = sizeof(desc);
     desc.InterfaceName = "BigImage";
     desc.Pipeline = DALib::g_Pipeline;
     desc.ImageSource = nullptr;
-    desc.SrcFormat = &srcFormat;
-    desc.DstFormat = &dstFormat;
+    desc.TextureFormat = &textureFormat;
+    desc.PixelFormat = &pixelFormat;
     desc.Pixels = buffer.data();
     desc.Width = (unsigned long)m_Surface.Width;
     desc.Height = (unsigned long)m_Surface.Height;
@@ -868,25 +867,9 @@ CRichTextWin::~CRichTextWin()
 }
 
 // Retail: 0x0057b5a0
-bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
+bool CRichTextWin::Create(CWin3D* newParent, void* data)
 {
-    bool const result = CWin3D::Create(newParent, nullptr);
-    m_WorldRect[3] = 0.0f;
-    m_WorldRect[2] = 0.0f;
-    m_WorldRect[1] = 0.0f;
-    m_WorldRect[0] = 0.0f;
-    m_PixelHeight = 0;
-    m_PixelWidth = 0;
-    m_ScreenRect[3] = 0;
-    m_ScreenRect[1] = 0;
-    m_ScreenRect[2] = 0;
-    m_ScreenRect[0] = 0;
-    m_AttachOffset = {0.0f, 0.0f, 0.0f};
-    m_LayoutDirty = true;
-    m_SurfaceDirty = true;
-    m_NormWidth = DEFAULT_NORM_WIDTH;
-    m_NormHeight = DEFAULT_NORM_HEIGHT;
-    EnsureSurface();
+    bool const result = CBaseRichTextWin::Create(newParent, data);
     m_Content.Clear();
     return result;
 }
@@ -984,5 +967,5 @@ void CRichTextWin::SetLayoutFlag(bool wordWrap)
 
 namespace
 {
-    CWinfactory<CRichTextWin> s_RichTextWinFactory("RichTextWin");
+    CWinfactory<CRichTextWin> s_RichTextWinFactory(CRichTextWin::FACTORY_NAME);
 } // namespace

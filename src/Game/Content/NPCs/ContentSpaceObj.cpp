@@ -21,6 +21,26 @@ ContentSpaceObjParams::~ContentSpaceObjParams() = default;
 
 ContentSpaceObjParams::ContentSpaceObjParams(ContentSpaceObjParams const& other) = default;
 
+// Retail: 0x06f5be70
+void SpaceObjPlacement::SetAt(Vector const& atPosition)
+{
+    for (int row = 0; row < 3; ++row)
+    {
+        for (int column = 0; column < 3; ++column)
+            Orientation.e[row][column] = row == column ? 1.0f : 0.0f;
+    }
+    Position = atPosition;
+}
+
+// Retail: 0x06f5c6d0
+Vector SpaceObjPlacement::TransformPoint(Vector const& point) const
+{
+    Transform placement;
+    placement.rotation = Orientation;
+    placement.translation = Position;
+    return ::TransformPoint(placement, point);
+}
+
 // Retail: 0x06eb7190
 CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
     : SpaceObjID(NO_OBJECT_ID)
@@ -62,7 +82,7 @@ void CContentSpaceObj::SendPendingComm(VoiceLineID key, bool skip)
         if (skip)
             System->AddSkippedComm(SpaceObjID, pending->TargetID, pending->TextID);
         else
-            System->SendComm(SpaceObjID, pending->TargetID, pending->TextID, NO_VOICE_ID, 0, nullptr, 0.5f);
+            System->SendComm(SpaceObjID, pending->TargetID, pending->TextID, NO_VOICE_ID, 0, nullptr, COMM_DURATION);
         PendingComms.erase(pending);
     }
 
@@ -133,7 +153,7 @@ void CContentSpaceObj::GetMotion(Vector& outLinear, Vector& outAngular) const
 
 // Without a free slot the one with the oldest hit is used again.
 // Retail: 0x06eb7280
-bool CContentSpaceObj::FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttacker** out)
+SpaceObjAttacker& CContentSpaceObj::FindOrAllocAttacker(WorldObjectID victimID)
 {
     float minTime = FLT_MAX;
     int oldestIndex = -1;
@@ -142,10 +162,7 @@ bool CContentSpaceObj::FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttac
     {
         SpaceObjAttacker& slot = Attackers[index];
         if (slot.VictimID == victimID)
-        {
-            *out = &slot;
-            return true;
-        }
+            return slot;
         if (slot.VictimID == NO_OBJECT_ID)
             emptyIndex = index;
         if (minTime > slot.LastTime)
@@ -158,15 +175,8 @@ bool CContentSpaceObj::FindOrAllocAttacker(WorldObjectID victimID, SpaceObjAttac
     int chosen = emptyIndex;
     if (chosen == -1)
         chosen = oldestIndex;
-    SpaceObjAttacker* slot = &Attackers[0] + chosen;
-    *out = slot;
-    slot->VictimID = NO_OBJECT_ID;
-    slot->Hostility = 0.0f;
-    slot->LastTime = 0.0f;
-    slot->HostilityTime = 0.0f;
-    slot->Warned = false;
-    slot->Provoked = false;
-    return true;
+    Attackers[chosen] = SpaceObjAttacker();
+    return Attackers[chosen];
 }
 
 // Retail: 0x06f34670

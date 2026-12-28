@@ -19,6 +19,7 @@
 #include "RPC/IClient.h"
 #include "../ServerInternal.h"
 #include <windows.h>
+#include <algorithm>
 #include <cmath>
 #include <list>
 #include "Server/IServerImpl.h"
@@ -89,12 +90,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, GameClientID sessionID)
         return;
     }
 
-    SysDB::SysMapType::iterator it = SysDB::g_SysMap.lower_bound(systemID);
-    if (it == SysDB::g_SysMap.end() || systemID < it->first)
-    {
-        it = SysDB::g_SysMap.end();
-    }
-    CStarSystem* const system = (it != SysDB::g_SysMap.end()) ? &it->second : nullptr;
+    CStarSystem* const system = SysDB_LookupSystem(systemID);
     if (system != nullptr)
     {
         system->RemovePlayer(sessionID);
@@ -136,14 +132,7 @@ void ShipQueueDockExited(CSrvShip* exitedShip)
 // Retail: 0x06d00180
 void ShipForgetDockExited(CSrvShip const* exitedShip)
 {
-    std::list<CSrvShip*>::iterator it = s_DockExitedShips.begin();
-    while (it != s_DockExitedShips.end())
-    {
-        if (*it == exitedShip)
-            it = s_DockExitedShips.erase(it);
-        else
-            ++it;
-    }
+    s_DockExitedShips.remove_if([exitedShip](CSrvShip const* ship) { return ship == exitedShip; });
 }
 
 // Sends the events of the phantoms and the undocked ships after all systems were updated.
@@ -154,16 +143,17 @@ void Server_UpdateSpace(float dt)
 
     Server_PumpPhantomEvents();
 
-    for (std::list<CSrvShip*>::iterator it = s_DockExitedShips.begin(); it != s_DockExitedShips.end(); ++it)
+    // A receiver can delete the ship, which takes it off the list.
+    while (!s_DockExitedShips.empty())
     {
-        CSrvShip const* const exited = *it;
+        CSrvShip const* const exited = s_DockExitedShips.front();
+        s_DockExitedShips.pop_front();
         pub::Controller::ShipLeftSystemMessage event;
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
         event.ShipID = exited->GetID();
         event.GateID = exited->DockedObjID;
         SendToAll<Message::SHIP_LEFT_SYSTEM>(event);
     }
-    s_DockExitedShips.clear();
 }
 
 // null for an unknown system.
@@ -176,13 +166,36 @@ CStarSystem* SysDB_LookupSystem(StarSystemID systemID)
     return nullptr;
 }
 
+// Helpers local to this file.
+namespace
+{
+    std::list<InTransitObject>::iterator FindInTransit(CSrvGameObject const* obj)
+    {
+        return std::find_if(s_InTransitObjects.begin(), s_InTransitObjects.end(),
+                            [obj](InTransitObject const& transit) { return transit.Obj == obj; });
+    }
+
+    // The object of the last search, null when it no longer exists.
+    CSrvGameObject* GetCachedObject()
+    {
+        CWatchable const* const watched = s_LookupCacheObject.Target();
+        if (watched == nullptr)
+            return nullptr;
+        return static_cast<CSrvGameObject*>(static_cast<IObjRW*>(const_cast<CWatchable*>(watched)));
+    }
+
+    void ForgetCachedObject(CSrvGameObject const* obj)
+    {
+        if (GetCachedObject() == obj)
+            s_LookupCacheObject.Set(nullptr);
+    }
+} // namespace
+
 // Ends the transit. false when the object is not in transit.
 // Retail: 0x06d00380
 bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outParms)
 {
-    std::list<InTransitObject>::iterator it = s_InTransitObjects.begin();
-    while (it != s_InTransitObjects.end() && it->Obj != obj)
-        ++it;
+    std::list<InTransitObject>::iterator const it = FindInTransit(obj);
     if (it == s_InTransitObjects.end())
         return false;
 
@@ -190,10 +203,7 @@ bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outPar
     s_InTransitObjects.erase(it);
 
     // the cached system is wrong for it now
-    CWatchable const* const watched = s_LookupCacheObject.Target();
-    if (watched != nullptr &&
-        static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched)) == obj)
-        s_LookupCacheObject.Set(nullptr);
+    ForgetCachedObject(obj);
     return true;
 }
 
@@ -201,20 +211,13 @@ bool Server_TakeInTransit(CSrvGameObject const* obj, PhySys::CreateParms& outPar
 // Retail: 0x06d00410
 bool Server_DestroyInTransit(CSrvGameObject* obj)
 {
-    std::list<InTransitObject>::iterator it = s_InTransitObjects.begin();
-    while (it != s_InTransitObjects.end() && it->Obj != obj)
-        ++it;
+    std::list<InTransitObject>::iterator const it = FindInTransit(obj);
     if (it == s_InTransitObjects.end())
         return false;
 
     s_InTransitObjects.erase(it);
 
-    CWatchable const* const watched = s_LookupCacheObject.Target();
-    CSrvGameObject const* const cached = (watched != nullptr)
-        ? static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched))
-        : nullptr;
-    if (cached == obj)
-        s_LookupCacheObject.Set(nullptr);
+    ForgetCachedObject(obj);
 
     ObjectDestroyedMessage event;
     event.Kind = DESTROY_VANISH;
@@ -236,14 +239,10 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 
 // Call it before the object goes away or changes the system.
 // Retail: 0x06d005d0
-void Server_LookupCacheForget(WorldObjectID const& objID)
+void Server_LookupCacheForget(WorldObjectID objID)
 {
-    CWatchable const* const watched = s_LookupCacheObject.Target();
-    if (watched == nullptr)
-        return;
-    CSrvGameObject const* const obj =
-        static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched));
-    if (obj->Csimple()->GetID() != objID)
+    CSrvGameObject const* const cached = GetCachedObject();
+    if (cached == nullptr || cached->Csimple()->GetID() != objID)
         return;
     s_LookupCacheObject.Set(nullptr);
     s_LookupCacheSystem = nullptr;
@@ -289,16 +288,11 @@ bool Server_FindObject(WorldObjectID const& id, CSrvGameObject*& outObj, CStarSy
     outObj = nullptr;
     outSys = s_LookupCacheSystem;
 
-    CWatchable const* const watched = s_LookupCacheObject.Target();
-    if (watched != nullptr)
+    CSrvGameObject* const cached = GetCachedObject();
+    if (cached != nullptr && cached->Csimple()->GetID() == id)
     {
-        CSrvGameObject* const cached =
-            static_cast<CSrvGameObject*>(static_cast<IObjRW*>(const_cast<CWatchable*>(watched)));
-        if (cached->Csimple()->GetID() == id)
-        {
-            outObj = cached;
-            return true;
-        }
+        outObj = cached;
+        return true;
     }
 
     if (s_LookupCacheSystem != nullptr)
@@ -454,7 +448,7 @@ namespace
     {
         CStarSystem* const system = SysDB_LookupSystem(player.SystemID);
         WorldObjectID const ringID = (WorldObjectID)player.StartingRing.ID;
-        CSrvGameObject const* const found = system->FindSolar(&ringID);
+        CSrvGameObject const* const found = system->FindSolar(ringID);
         CObject const* const object = (found != nullptr) ? found->GetCObject() : nullptr;
         return ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
     }

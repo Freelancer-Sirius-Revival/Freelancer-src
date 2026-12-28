@@ -38,15 +38,16 @@ namespace
     float const NAV_MAP_WAYPOINT_SCALE = 0.6f;
 } // namespace
 
-bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
+bool CNNNavMap::HasSystemMap() const
 {
-    StarSystemID const id = system->GetID();
-    for (int index = 0; index < SKIPPED_SYSTEMS; ++index)
+    if (m_CurrentSystem == nullptr)
+        return false;
+    for (StarSystemID const skipped : m_SkipSystemIDs)
     {
-        if (m_SkipSystemIDs[index] == id)
-            return true;
+        if (skipped == m_CurrentSystem->GetID())
+            return false;
     }
-    return false;
+    return true;
 }
 
 // Retail: 0x004917c0
@@ -62,7 +63,7 @@ void CNNNavMap::BuildSystemItems()
     unsigned count = 0;
     if (m_CurrentSystem != nullptr)
     {
-        if (!IsSkippedSystem(m_CurrentSystem))
+        if (HasSystemMap())
             count = (unsigned)m_CurrentSystem->GetObjectCount();
         m_SystemScale = m_CurrentSystem->GetNavMapScale();
     }
@@ -117,10 +118,10 @@ void CNNNavMap::BuildSystemItems()
     }
 
     BuildLaneSegments();
-    if (m_CurrentSystem == nullptr || IsSkippedSystem(m_CurrentSystem))
-        m_MapZones.clear();
-    else
+    if (HasSystemMap())
         BuildMapZones();
+    else
+        m_MapZones.clear();
     if (!HasVisitedContent())
         m_LaneSegments.clear();
 }
@@ -133,7 +134,8 @@ void CNNNavMap::AddPlayerMarker()
     PlayerMapPosition(&pos, &heading, m_SystemScale);
     m_PlayerItem = AddItem(NAV_MAP_ITEM_PLAYER, 0, pos.x, pos.y, pos.z, m_ShipMarkerSize, "NNM_SM_INFO_POSITION",
                          IDS_NAV_MAP_PLAYER_SHIP, 0, heading, 0, 0);
-    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemID())
+    if (m_PlayerItem != nullptr && m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
+        m_CurrentSystem->GetID() != GetPlayerStarSystemID())
         m_PlayerItem->Shown = false;
 
     for (int index = 0; index < DIGIT_MESHES; ++index)
@@ -247,17 +249,14 @@ bool CNNNavMap::HasVisitedContent() const
         Archetype::CSolarArchetype const* const arch = Archetype::GetSolar(object.ArchetypeID);
         if (arch != nullptr && (arch->ObjectType & (OBJ_SUN | OBJ_TRADELANE_RING)) != 0)
             continue;
-        unsigned char const visit = GetPlayerVisitFlags(CreateID(object.Nickname.Data));
-        if (((visit | object.Visit) & VISIT_SHOWN) != 0)
+        unsigned const id = CreateID(object.Nickname.Data);
+        if ((NavMapKnownVisit(id, object.Visit) & VISIT_SHOWN) != 0)
             return true;
     }
 
-    int const zoneCount = (int)m_MapZones.size();
-    for (int index = 0; index < zoneCount; ++index)
+    for (Universe::IZone const* const zone : m_MapZones)
     {
-        Universe::IZone const* const zone = m_MapZones[index];
-        unsigned char const visit = GetPlayerVisitFlags((unsigned)zone->GetID());
-        if (((visit | zone->GetVisit()) & VISIT_SHOWN) != 0)
+        if ((NavMapKnownVisit((unsigned)zone->GetID(), zone->GetVisit()) & VISIT_SHOWN) != 0)
             return true;
     }
     return false;

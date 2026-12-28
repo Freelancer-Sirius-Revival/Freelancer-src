@@ -43,6 +43,7 @@
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
 
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
@@ -190,23 +191,13 @@ void CCliLauncherFX::FireDirect(Vector const*)
 // Retail: 0x0052dd40
 void CCliGunFX::FireDirect(Vector const* target)
 {
-    // Begins like CCliLauncherFX::FireDirect.
     if (m_Equip == nullptr)
         return;
-    PlayMuzzleFX();
-    if (!SinglePlayer())
-        LaunchEquip()->ConsumeFireResources();
-    StarSysNoteTargetChange(m_Host->GetID());
+    CCliLauncherFX::FireDirect(target);
 
     // Only for a ship that belongs to a player.
-    GameClientID owner = NO_CLIENT_ID;
-    CObject* const object = m_Host->GetObject();
-    if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
-        owner = static_cast<CSimple*>(object)->GetOwnerPlayer();
-    else
-        owner = GetPlayerConnectionID();
     CEGun* const gun = static_cast<CEGun*>(m_Equip);
-    if (owner != NO_CLIENT_ID)
+    if (m_Host->GetOwnerPlayer() != NO_CLIENT_ID)
         gun->SetTargetPoint(*target);
     if (gun->MunitionArch()->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
         FireProjectiles(target);
@@ -299,7 +290,7 @@ namespace
         if (companion->LightAnim.Length == 0)
             return;
 
-        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->LightAnim.Data);
+        Light::CAnimationArch const* const anim = GameLightFindAnimByName(companion->LightAnim.Data);
         if (anim == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: light animation (%s) is not defined\n",
@@ -317,8 +308,7 @@ namespace
             return;
         }
 
-        Vector const hostVelocity = host->GetVelocity();
-        light->SetFreeMotionOffset(&hostVelocity.x);
+        light->SetVelocity(host->GetVelocity());
 
         // The archetype of the animation is not valid. The registered light keeps its own
         // reference.
@@ -344,7 +334,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     // use_animation
     if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
     {
-        DALib::g_Anim->EvalPlayback(
+        DALib::g_Anim->StartPlayback(
             (unsigned long)m_AnimJointIndex.Value, 0, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
         AnimDB::Add(m_AnimJointIndex.Value);
     }
@@ -362,50 +352,19 @@ void CCliLauncherFX::PlayMuzzleFX()
         return;
     }
 
-    if (companion->FlashParticle.IsEmpty())
-        return;
-
-    PlayBarrelFlashes(companion);
-
-    if (m_MuzzleEffect != nullptr)
-    {
-        CParticleEffect* const prior = m_MuzzleEffect;
-        prior->CleanupAlchemy();
-        prior->Kill();
-        prior->Release();
-        m_MuzzleEffect = nullptr;
-    }
-
-    // A launcher without the hardpoint HpFire01. CELauncher::Connect logs it.
-    CELauncher::Barrel const* const barrel = launch->GetBarrelInfo(0);
-    if (barrel == nullptr || barrel->EngineIndex == INVALID_INSTANCE_INDEX)
-        return;
-
-    EffectArch const* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
-    CParticleEffect* const effect = new CParticleEffect(0);
-    m_MuzzleEffect = effect;
-
-    // At the barrel.
-    Transform barrelXform;
-    barrelXform.rotation = barrel->Orient;
-    barrelXform.translation = barrel->Position;
-    effect->Attach(m_Host, barrel->EngineIndex, &barrelXform);
-
-    if (!effect->Start(effectArch))
-    {
-        effect->Release();
-        m_MuzzleEffect = nullptr;
-    }
+    if (!companion->FlashParticle.IsEmpty())
+        PlayMuzzleFlashes(companion->FlashParticle);
 }
 
 // Retail: 0x0052ca50
-LauncherAnimHandle::~LauncherAnimHandle()
+void LauncherAnimHandle::Stop()
 {
     if (Value == LAUNCHER_ANIM_HANDLE_NONE)
         return;
 
+    AnimDB::Rem(Value);
     DALib::g_Anim->StopPlayback((unsigned long)Value);
-    DALib::g_Anim->DestroyScript(Value);
+    DALib::g_Anim->DestroyPlayback(Value);
     Value = LAUNCHER_ANIM_HANDLE_NONE;
 }
 
@@ -418,13 +377,6 @@ namespace
     VoiceLineID const GUN_DESTROYED_ID = (VoiceLineID)CreateID("gun_destroyed");
     VoiceLineID const LAUNCHER_DESTROYED_ID = (VoiceLineID)CreateID("launcher_destroyed");
     VoiceLineID const TURRET_DESTROYED_ID = (VoiceLineID)CreateID("turret_destroyed");
-
-    Transform IdentityTransform()
-    {
-        Transform xform;
-        TransformSetIdentity(xform);
-        return xform;
-    }
 } // namespace
 
 // Retail: 0x0052caa0
@@ -436,17 +388,7 @@ CCliLauncherFX::~CCliLauncherFX()
         m_FireVoice->Release();
         m_FireVoice = nullptr;
     }
-    // Leaves the ship and ends.
-    if (m_MuzzleEffect != nullptr)
-    {
-        CEffectBase* const effect = m_MuzzleEffect;
-        Transform const identity = IdentityTransform();
-        effect->Attach(nullptr, INVALID_INSTANCE_INDEX, &identity);
-        effect->Kill();
-        effect->Release();
-        m_MuzzleEffect = nullptr;
-    }
-    ReleaseBarrelFlashes(true);
+    ReleaseMuzzleFlashes(true);
     if (m_MunitionExplosion != nullptr)
         ExplosionArchRelease(m_MunitionExplosion);
     if (m_ConstEffectArch != nullptr)
@@ -455,49 +397,27 @@ CCliLauncherFX::~CCliLauncherFX()
         ReleaseClientSoundArch(m_OneShotSoundArch);
     if (m_DryFireSoundArch != nullptr)
         ReleaseClientSoundArch(m_DryFireSoundArch);
-    // Also without an animation.
-    AnimDB::Rem(m_AnimJointIndex.Value);
-    if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
-    {
-        DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
-        DALib::g_Anim->DestroyScript(m_AnimJointIndex.Value);
-        m_AnimJointIndex.Value = LAUNCHER_ANIM_HANDLE_NONE;
-    }
     if (m_DefaultEffectArch != nullptr)
         m_DefaultEffectArch->Release();
 }
 
 void CCliLauncherFX::DropOnDestroying()
 {
-    // Also without an animation.
-    AnimDB::Rem(m_AnimJointIndex.Value);
-    if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
-    {
-        DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
-        DALib::g_Anim->DestroyScript(m_AnimJointIndex.Value);
-        m_AnimJointIndex.Value = LAUNCHER_ANIM_HANDLE_NONE;
-    }
+    m_AnimJointIndex.Stop();
     m_Host->RemoveEffect(&m_Companion);
-    ReleaseBarrelFlashes(false);
-    if (m_MuzzleEffect == nullptr)
-        return;
-
-    CEffectBase* const effect = m_MuzzleEffect;
-    effect->Kill();
-    effect->Release();
-    m_MuzzleEffect = nullptr;
+    ReleaseMuzzleFlashes(false);
 }
 
-void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype const* companion)
+void CCliLauncherFX::PlayMuzzleFlashes(IDString const& flashParticle)
 {
     CELauncher const* const launch = LaunchEquip();
-    unsigned const barrels = launch->GetProjectilesPerFire();
-    if (barrels > 1 && m_BarrelFlashes.size() < barrels - 1)
-        m_BarrelFlashes.resize(barrels - 1, nullptr);
+    unsigned const barrels = std::max<unsigned>(launch->GetProjectilesPerFire(), 1);
+    if (m_MuzzleFlashes.size() < barrels)
+        m_MuzzleFlashes.resize(barrels, nullptr);
 
-    for (unsigned index = 1; index < barrels; ++index)
+    for (unsigned index = 0; index < barrels; ++index)
     {
-        CParticleEffect*& flash = m_BarrelFlashes[index - 1];
+        CParticleEffect*& flash = m_MuzzleFlashes[index];
         if (flash != nullptr)
         {
             flash->CleanupAlchemy();
@@ -506,28 +426,25 @@ void CCliLauncherFX::PlayBarrelFlashes(Archetype::CCliLauncherArchetype const* c
             flash = nullptr;
         }
 
+        // A launcher without the hardpoint of the barrel. CELauncher::Connect logs it.
         CELauncher::Barrel const* const barrel = launch->GetBarrelInfo(index);
         if (barrel == nullptr || barrel->EngineIndex == INVALID_INSTANCE_INDEX)
             continue;
 
-        EffectArch const* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
-        CParticleEffect* const effect = new CParticleEffect(0);
-        Transform barrelXform;
-        barrelXform.rotation = barrel->Orient;
-        barrelXform.translation = barrel->Position;
-        effect->Attach(m_Host, barrel->EngineIndex, &barrelXform);
-        if (!effect->Start(effectArch))
+        flash = new CParticleEffect(0);
+        Transform const barrelXform = barrel->GetTransform();
+        flash->Attach(m_Host, barrel->EngineIndex, &barrelXform);
+        if (!flash->Start(FindEffectArch(&flashParticle.ID)))
         {
-            effect->Release();
-            continue;
+            flash->Release();
+            flash = nullptr;
         }
-        flash = effect;
     }
 }
 
-void CCliLauncherFX::ReleaseBarrelFlashes(bool detach)
+void CCliLauncherFX::ReleaseMuzzleFlashes(bool detach)
 {
-    for (CParticleEffect*& flash : m_BarrelFlashes)
+    for (CParticleEffect*& flash : m_MuzzleFlashes)
     {
         if (flash == nullptr)
             continue;
@@ -563,10 +480,8 @@ bool CCliLauncherFX::Update(float dt)
             {
                 IDString sparksID;
                 sparksID.ID = CreateID("multi_sparks02");
-                Transform const local = IdentityTransform();
-                long const part = static_cast<CAttachedEquip*>(launch)->GetRootIndex();
-                CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(&sparksID, m_Host, (int)part, &local,
-                                                               &m_Companion);
+                CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(sparksID, m_Host, (int)launch->GetRootIndex(),
+                                                               IdentityTransform(), &m_Companion);
             }
         }
         else
@@ -604,14 +519,7 @@ void CCliCmDropperFX::Notify(Event code, void* param)
     }
     else if (code == INCOMING_MISSILE_DETECTED)
     {
-        // Only for a ship of this client.
-        GameClientID owner = NO_CLIENT_ID;
-        CObject* const object = m_Host->GetObject();
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
-            owner = static_cast<CSimple*>(object)->GetOwnerPlayer();
-        else
-            owner = GetPlayerConnectionID();
-        if (owner == GetPlayerConnectionID())
+        if (m_Host->BelongsToThisClient())
         {
             unsigned short const equipID = m_Equip->GetID();
             static_cast<IObjAffect*>(m_Host)->FireWeapons(&equipID, 1, nullptr,
@@ -714,7 +622,6 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
     , m_FireVoice(nullptr)
     , m_ConstEffectArch(nullptr)
     , m_MunitionExplosion(nullptr)
-    , m_MuzzleEffect(nullptr)
     , m_DefaultEffectArch(nullptr)
 {
     // use_animation. A name with a leading underscore is an animation of the ship or station, for guns
@@ -728,13 +635,13 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
         if (useAnimation[0] == '_')
         {
             CEqObj const* const owner = launch->GetOwner();
-            m_AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
+            m_AnimJointIndex.Value = (int)DALib::g_Anim->CreatePlayback(
                 AsOpaqueDword(owner->GetArchetype()->GetScriptIndex()), owner->GetIndex(),
                 useAnimation + 1, nullptr, nullptr);
         }
         else
         {
-            m_AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
+            m_AnimJointIndex.Value = (int)DALib::g_Anim->CreatePlayback(
                 AsOpaqueDword(launchArch->AnimIndex), launch->GetRootIndex(),
                 useAnimation, nullptr, nullptr);
         }

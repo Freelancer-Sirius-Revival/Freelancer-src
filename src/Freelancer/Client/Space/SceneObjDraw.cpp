@@ -4,7 +4,6 @@
 // Retail: freelancer.exe, Client\space\Gamecam.cpp (scene draw) and Gameobj.cpp (object draw).
 
 #include "SceneObjDraw.h"
-#include "Decomp/EngineSettings.h"
 
 #include "Alchemy/Alchemy.h"
 #include "Space/Effects/BeamEffect.h"
@@ -27,7 +26,6 @@
 #include "Space/Effects/EffectBase.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
-#include "Common/Graphics/LightGrid.h"
 #include "Space/Effects/EffectTypes.h"
 #include "Space/Effects/EffectTypeBucket.h"
 #include "Core/GameOptions.h"
@@ -61,9 +59,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdarg>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <vector>
 #include <windows.h>
@@ -113,11 +109,6 @@ namespace
     constexpr float EFFECT_MAX_STEP_SECONDS = 0.1f;
 
     constexpr int EFFECT_TYPE_ALL = -1;
-
-    // Below this value of EffectPerfOneMinus() dynamic lights do not light objects.
-    constexpr double FULL_EFFECT_PERF = 0.999;
-
-    constexpr int MAX_SORTED_LIGHTS = 0x100;
 } // namespace
 
 float g_DistantFarPlane = DEFAULT_DISTANT_FAR_PLANE;
@@ -235,6 +226,11 @@ namespace
     float s_DrawCtxZFar = DEFAULT_DISTANT_FAR_PLANE;
     float s_SpaceDrawFar = FAR_CLIP_MARGIN + DEFAULT_DRAW_RANGE;
 
+    void SetFarPlane(CSpaceCamera* cam, float zFar)
+    {
+        cam->SetNearFar(AsCamera(cam)->GetZNear(), zFar);
+    }
+
     bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
         CGameCamera const* gc = static_cast<CGameCamera*>(cam);
@@ -294,7 +290,7 @@ void CGameCamera::SelectFieldControllers()
             continue;
         }
 
-        const float enclose = field->ZoneExteriorFactor(camera->GetPosition());
+        const float enclose = field->GetInsideFactor(*camera->GetPosition());
 
         if (enclose >= 1.0f)
         {
@@ -332,231 +328,47 @@ void CGameCamera::SelectFieldControllers()
     }
 }
 
-    // False also when the engine has no IFLAppearance.
-    // Retail: 0x00533880
-    bool SetAppearanceInstanceValue(InstanceIndex instID, void* value)
-    {
-        IFLAppearance* ifl = nullptr;
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
-        {
-            if (ifl != nullptr)
-                ifl->Release();
-            return false;
-        }
-        bool const ok = ifl->SetInstanceValue((int)instID, value) >= 0;
-        if (ifl != nullptr)
-            ifl->Release();
-        return ok;
-    }
-
-    // Retail: 0x00533930
-    bool GetAppearanceOverrideMaterial(unsigned long index, void** out)
-    {
-        IFLAppearance* ifl = nullptr;
-        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&ifl)) < 0)
-        {
-            if (ifl != nullptr)
-                ifl->Release();
-            return false;
-        }
-        bool const ok = ifl->GetOverrideMaterial(index, out) >= 0;
-        if (ifl != nullptr)
-            ifl->Release();
-        return ok;
-    }
-
-// Retail: 0x004f70c0
-double EffectPerfOneMinus()
+// Helpers local to this file.
+namespace
 {
-    return 1.0 - GetPerfGenericEffectPerf();
+    // The caller releases it. Null when the engine has none.
+    IFLAppearance* QueryAppearance()
+    {
+        IFLAppearance* appearance = nullptr;
+        if (DALib::g_Engine->QueryInterface(IID_IFLAppearance, reinterpret_cast<void**>(&appearance)) < 0)
+            return nullptr;
+        return appearance;
+    }
+} // namespace
+
+// False also when the engine has no IFLAppearance.
+// Retail: 0x00533880
+bool SetAppearanceInstanceValue(InstanceIndex instID, void* value)
+{
+    IFLAppearance* const appearance = QueryAppearance();
+    if (appearance == nullptr)
+        return false;
+    bool const ok = appearance->SetInstanceValue((int)instID, value) >= 0;
+    appearance->Release();
+    return ok;
+}
+
+// Retail: 0x00533930
+bool GetAppearanceOverrideMaterial(unsigned long index, void** out)
+{
+    IFLAppearance* const appearance = QueryAppearance();
+    if (appearance == nullptr)
+        return false;
+    bool const ok = appearance->GetOverrideMaterial(index, out) >= 0;
+    appearance->Release();
+    return ok;
 }
 
 // Helpers local to this file.
 namespace
 {
     unsigned long s_EffectsListKey = 0xffffffff;
-
-    // Descending by range, each light once. With MAX_SORTED_LIGHTS in the list the light with the
-    // shortest range drops out.
-    void InsertLightByRange(LightGridPayload** sorted, int& sortedCount, LightGridPayload* pay)
-    {
-        for (int j = 0; j < sortedCount; ++j)
-        {
-            if (sorted[j]->Light == pay->Light)
-                return;
-        }
-
-        int lo = 0;
-        int hi = sortedCount;
-        while (lo < hi)
-        {
-            int const mid = (lo + hi) / 2;
-            if (pay->Range < sorted[mid]->Range)
-                lo = mid + 1;
-            else
-                hi = mid;
-        }
-        if (sortedCount < MAX_SORTED_LIGHTS)
-            ++sortedCount;
-        LightGridPayload* carry = pay;
-        for (int k = hi; k < sortedCount; ++k)
-        {
-            LightGridPayload* const next = sorted[k];
-            sorted[k] = carry;
-            carry = next;
-        }
-    }
-
 } // namespace
-
-// The lights with the longest range first. With more than maxSlots lights in reach, lights
-// that a later test removes still use up slots.
-// Retail: 0x00537f40
-int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                        bool includeDynamicLights)
-{
-    LightGridNode* nodes[LIGHT_GRID_MAX_NODES];
-    int const nodeCount = LightGridFindNodes((int)pos3[0], (int)pos3[2], (int)radius, nodes);
-
-    LightGridPayload* sorted[MAX_SORTED_LIGHTS];
-    int sortedCount = 0;
-    for (int i = 0; i < nodeCount; ++i)
-    {
-        for (LightGridPayload* pay = nodes[i]->Payload; pay != nullptr; pay = pay->Next)
-            InsertLightByRange(sorted, sortedCount, pay);
-    }
-
-    // The distance is measured in the xz plane.
-    int filterCount = 0;
-    for (int i = 0; i < sortedCount; ++i)
-    {
-        if (filterCount >= maxSlots)
-            break;
-        LightGridPayload* const pay = sorted[i];
-        if (!includeDynamicLights && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
-            continue;
-        float const dx = pos3[0] - pay->Ix;
-        float const dz = pos3[2] - pay->Iz;
-        float const reach = pay->Range + radius;
-        if (reach * reach > dx * dx + dz * dz)
-        {
-            outSlots[filterCount] = pay->Light;
-            ++filterCount;
-        }
-    }
-
-    int outCount = 0;
-    for (int i = 0; i < filterCount; ++i)
-    {
-        CEngineLight* const light = outSlots[i];
-        if (light->AffectsPoint(pos3, radius))
-        {
-            outSlots[outCount] = light;
-            ++outCount;
-        }
-    }
-    return outCount;
-}
-
-// Helpers local to this file.
-namespace
-{
-    // The graphics device can lower the limit (DeviceLightLimit).
-    constexpr int MAX_OBJECT_LIGHTS = 10;
-    constexpr int USUAL_DEVICE_LIGHTS = 8;
-
-    // [Lighting] object_light_count
-    int s_ObjectLightCount = MAX_OBJECT_LIGHTS;
-
-    const DecompExtended::Key LIGHTING_KEYS[] = {
-        DecompExtended::Int("Lighting", "object_light_count", &s_ObjectLightCount,
-                          MAX_OBJECT_LIGHTS, DecompExtended::SIDE_CLIENT, "lights",
-                          "Maximum lights per object, at most what the graphics device supports "
-                          "(8 on most). The client takes nearby system and effect lights by "
-                          "range, longest first, so the light of shots and explosions is dropped "
-                          "first. Original: 4.")
-            .Range(1.0, MAX_OBJECT_LIGHTS),
-    };
-
-    DecompExtended::Registration s_LightingKeysRegistration(LIGHTING_KEYS);
-
-    int DeviceLightLimit()
-    {
-        static int s_Limit = 0;
-        if (s_Limit != 0)
-        {
-            return s_Limit;
-        }
-        HMODULE const rp9 = GetModuleHandleA("RP9.dll");
-        decltype(&Rp9GetMaxActiveLights) const query =
-            rp9 != nullptr ? reinterpret_cast<decltype(&Rp9GetMaxActiveLights)>(
-                                 GetProcAddress(rp9, "Rp9GetMaxActiveLights"))
-                           : nullptr;
-        if (query == nullptr)
-        {
-            s_Limit = USUAL_DEVICE_LIGHTS;
-            return s_Limit;
-        }
-        unsigned long const deviceLights = query();
-        if (deviceLights == 0)
-        {
-            return USUAL_DEVICE_LIGHTS;
-        }
-        s_Limit = deviceLights < (unsigned long)MAX_OBJECT_LIGHTS ? (int)deviceLights : MAX_OBJECT_LIGHTS;
-        return s_Limit;
-    }
-
-} // namespace
-
-// fogFactor is the part of the nebula's ambient colour.
-// Retail: 0x005554d0
-void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
-                                CNebulaEffect* nebula, float fogFactor,
-                                bool includeDynamicLights)
-{
-    Win3DDisable(WIN3D_FOG);
-
-    if (GetGameOption(GAME_OPT_LIGHTING) == 0)
-    {
-        CEngineLight::ClearRegisteredList();
-        unsigned char white[3] = {0xff, 0xff, 0xff};
-        EngineLightSetAmbientRGBBytes(white);
-        return;
-    }
-
-    unsigned char ambient[3];
-    StarSysGetAmbientColor(ambient);
-    if (nebula != nullptr)
-    {
-        unsigned char const* const src = nebula->GetAmbientBytes();
-        if (src != nullptr)
-        {
-            // Not clamped: only the low byte is kept.
-            for (int c = 0; c < 3; ++c)
-            {
-                int const system = (int)ambient[c];
-                int const diff = (int)src[c] - system;
-                ambient[c] = (unsigned char)(int)(diff * fogFactor + system + 0.5f);
-            }
-        }
-
-        // FogFactor returns the fog end for a position.
-        float const fogEnd = nebula->FogFactor(pos);
-        float const fogStart = nebula->GetFogStart();
-        ColorRGB fogColor;
-        float const* const fogRGB = nebula->CopyFogRGB(&fogColor.r);
-        FogApplyColorAndRange(fogRGB, fogStart, fogEnd);
-    }
-
-    EngineLightSetAmbientRGBBytes(ambient);
-
-    CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
-    int const lightLimit = s_ObjectLightCount < DeviceLightLimit() ? s_ObjectLightCount : DeviceLightLimit();
-    int const count = CollectNearbyLights(lightSlots, lightLimit, &pos->x, radius,
-                                          includeDynamicLights);
-    EngineLightApplyList(lightSlots,
-                         (unsigned)count, camera, &pos->x);
-}
 
 // Helpers local to this file.
 namespace
@@ -570,9 +382,9 @@ namespace
             return;
 
         // The distant far plane counts for the LOD.
-        cam->SetNearFar(AsCamera(cam)->GetZNear(), g_DistantFarPlane);
+        SetFarPlane(cam, g_DistantFarPlane);
         LodResult const lod = go->PickLOD(cam, {});
-        cam->SetNearFar(AsCamera(cam)->GetZNear(), s_DrawCtxZFar);
+        SetFarPlane(cam, s_DrawCtxZFar);
 
         if (!lod.IsDrawn())
             return;
@@ -709,7 +521,7 @@ namespace
             CEffectBase* const effect = node->Owner;
             node = next;
 
-            if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
+            if (effect->Ended)
             {
                 effect->UnlinkFromTypeListAndRelease();
                 continue;
@@ -726,7 +538,7 @@ namespace
             {
                 effect->LinkToTypeList();
                 effect->FreezeToWorld();
-                effect->EffectFlags |= (unsigned)EFFECT_FLAG_DEACTIVATED;
+                effect->Ended = true;
             }
             else
             {
@@ -738,7 +550,7 @@ namespace
                 }
             }
 
-            if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+            if (!effect->Ended)
             {
                 if (effect->IsAlive())
                     continue;
@@ -888,26 +700,25 @@ namespace
 
     // Without depth test, at the distant far plane.
     // Retail: 0x0051f8d0
-    void DrainBucket2Special(CSpaceCamera* cam)
+    void DrawDistantBucket(CSpaceCamera* cam)
     {
         if (s_Buckets[DRAW_BUCKET_DISTANT].empty())
             return;
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         pipe->SetRenderState(D3DRS_ZENABLE, 0);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-        cam->SetNearFar(AsCamera(cam)->GetZNear(), g_DistantFarPlane);
+        SetFarPlane(cam, g_DistantFarPlane);
         DrainBucket(cam, DRAW_BUCKET_DISTANT, true);
     }
 
     // Draws the buckets around the fog of the nebula. The fog and the parts outside of it use the
     // distant far plane.
     // Retail: 0x0051f950
-    void DrainMeshAndAsteroids(CSpaceCamera* cam)
+    void DrawNearBuckets(CSpaceCamera* cam)
     {
-        ICamera const* const camera = AsCamera(cam);
         IRenderPipeline* const pipe = DALib::g_Pipeline;
 
-        cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
+        SetFarPlane(cam, s_DrawCtxZFar);
         pipe->SetRenderState(D3DRS_ZENABLE, 1);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
@@ -916,13 +727,13 @@ namespace
         {
             if (s_FieldController != nullptr)
             {
-                cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
+                SetFarPlane(cam, g_DistantFarPlane);
                 s_FieldController->DrawFogShell(cam);
-                cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
+                SetFarPlane(cam, s_DrawCtxZFar);
                 DrainBucket(cam, DRAW_BUCKET_IN_FIELD, false);
-                cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
+                SetFarPlane(cam, g_DistantFarPlane);
                 s_FieldController->DrawExteriorBitsPass(cam);
-                cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
+                SetFarPlane(cam, s_DrawCtxZFar);
             }
             DrainBucket(cam, DRAW_BUCKET_NEAR, false);
             PlanetRingsDrawClouds(cam);
@@ -936,9 +747,9 @@ namespace
 
         if (s_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
         {
-            cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
+            SetFarPlane(cam, g_DistantFarPlane);
             s_FieldController->DrawFogShell(cam);
-            cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
+            SetFarPlane(cam, s_DrawCtxZFar);
         }
 
         s_FieldController->DrawFogOverlay(cam);
@@ -954,9 +765,9 @@ namespace
 
         if (s_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
         {
-            cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
+            SetFarPlane(cam, g_DistantFarPlane);
             s_FieldController->DrawExteriorBitsPass(cam);
-            cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
+            SetFarPlane(cam, s_DrawCtxZFar);
         }
 
         DrainBucket(cam, DRAW_BUCKET_IN_FIELD, false);
@@ -964,6 +775,16 @@ namespace
         CliAsteroidTickFields(cam);
         DrainBucket(cam, DRAW_BUCKET_IN_FIELD + DRAW_BUCKET_NOMAD_OFFSET, false);
         s_FieldController->DrawCloudsPanels(cam);
+    }
+} // namespace
+
+// Helpers local to this file.
+namespace
+{
+    bool IsSphereInView(CSpaceCamera& cam, Vector const& center, float radius)
+    {
+        Vector const viewCenter = TransformPoint(*cam.GetViewTransform(), center);
+        return (unsigned short)cam.ClassifySphere(&viewCenter, radius) >= SPHERE_STRADDLING;
     }
 } // namespace
 
@@ -998,19 +819,12 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
         }
 
         Vector const* const camPos = GetPosition();
-        Transform const* const viewXform =
-            GetViewTransform();
         for (int piece = 0; piece < pieces; ++piece)
         {
             Vector piecePos = {};
             field->GetPiecePos(piece, &piecePos.x);
 
-            Vector viewPoint = TransformPoint(*viewXform, piecePos);
-
-            float const radius = field->GetPieceRadius(piece);
-            unsigned short const classValue =
-                (unsigned short)ClassifySphere(&viewPoint, radius);
-            if (classValue < SPHERE_STRADDLING)
+            if (!IsSphereInView(*this, piecePos, field->GetPieceRadius(piece)))
                 continue;
 
             Vector const offset = piecePos - *camPos;
@@ -1059,7 +873,6 @@ void CGameCamera::EnqueuePlanetRingPieces()
         }
 
         const Vector* const camPos = GetPosition();
-        Transform const* const viewXform = GetViewTransform();
         for (int piece = 0; piece < pieces; ++piece)
         {
             float const radius = ring->GetPieceRadius(piece);
@@ -1071,10 +884,7 @@ void CGameCamera::EnqueuePlanetRingPieces()
                 continue;
             }
 
-            Vector viewCenter = TransformPoint(*viewXform, *center);
-            unsigned short const classValue =
-                (unsigned short)ClassifySphere(&viewCenter, radius);
-            if (classValue < SPHERE_STRADDLING)
+            if (!IsSphereInView(*this, *center, radius))
                 continue;
 
             Vector const offset = *center - *camPos;
@@ -1093,26 +903,6 @@ void CGameCamera::EnqueuePlanetRingPieces()
                 new CFZItemPlanetRing(nearValue, ring, (unsigned)piece));
         }
     }
-}
-
-// Lights the object by its physical radius, but around its position and not the centre of the
-// radius. Planets, suns and jump holes get no dynamic lights.
-// Retail: 0x00539b40
-void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
-{
-    Vector center;
-    float const radius = GetPhysicalRadiusAndCenter(center);
-
-    unsigned type;
-    GetType(type);
-    bool includeDynamicLights =
-        (type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0;
-    if (EffectPerfOneMinus() < FULL_EFFECT_PERF)
-        includeDynamicLights = false;
-
-    Vector const& pos = GetPosition();
-    StarSysApplyObjectLighting(&pos, radius, camera, m_CurrentNebula, m_NebulaFogFactor,
-                               includeDynamicLights);
 }
 
 // Helpers local to this file.
@@ -1169,9 +959,7 @@ namespace
     // Without celestial bodies when the option PLANETS is off.
     void EnqueueLargeSolars(CSpaceCamera* cam)
     {
-        size_t it = 0;
-        for (CClientGameobj* go = ClientObjDB_LargeSolarFirst(&it); go != nullptr;
-             go = ClientObjDB_LargeSolarNext(&it))
+        for (CClientGameobj* const go : ClientObjDB_LargeSolars())
         {
             if (GetGameOption(GAME_OPT_PLANETS) == 0)
             {
@@ -1189,15 +977,11 @@ namespace
     {
         if ((layerFlags & SCENE_LAYER_SHIPS) != 0 && GetGameOption(GAME_OPT_SHIPS) != 0)
             EnqueueByManagerKind(ClientGameobjKind::SHIP, cam);
-        const unsigned projectileLayer = layerFlags & SCENE_LAYER_PROJECTILES;
-        if (projectileLayer != 0 && GetGameOption(GAME_OPT_PROJECTILES) != 0)
-            EnqueueByManagerKind(ClientGameobjKind::GUIDED, cam);
-        if (projectileLayer != 0)
+        if ((layerFlags & SCENE_LAYER_PROJECTILES) != 0 && GetGameOption(GAME_OPT_PROJECTILES) != 0)
         {
-            if (GetGameOption(GAME_OPT_PROJECTILES) != 0)
-                EnqueueByManagerKind(ClientGameobjKind::MINE, cam);
-            if (GetGameOption(GAME_OPT_PROJECTILES) != 0)
-                EnqueueByManagerKind(ClientGameobjKind::COUNTER_MEASURE, cam);
+            EnqueueByManagerKind(ClientGameobjKind::GUIDED, cam);
+            EnqueueByManagerKind(ClientGameobjKind::MINE, cam);
+            EnqueueByManagerKind(ClientGameobjKind::COUNTER_MEASURE, cam);
         }
         if ((layerFlags & SCENE_LAYER_LOOT) != 0 && GetGameOption(GAME_OPT_DEBRIS) != 0)
             EnqueueByManagerKind(ClientGameobjKind::LOOT, cam);
@@ -1214,7 +998,7 @@ namespace
             if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
             {
                 ColorRGB rgb = {0.0f, 0.0f, 0.0f};
-                const float fogEnd = s_FieldController->FogFactor(AsCamera(cam)->GetPosition());
+                const float fogEnd = s_FieldController->GetFogEndAt(*AsCamera(cam)->GetPosition());
                 const float fogStart = s_FieldController->GetFogStart();
                 FogApplyColorAndRange(&rgb.r, fogStart, fogEnd);
             }
@@ -1222,7 +1006,7 @@ namespace
             {
                 Win3DDisable(WIN3D_FOG);
             }
-            cam->SetNearFar(AsCamera(cam)->GetZNear(), farValue);
+            SetFarPlane(cam, farValue);
             SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), EFFECT_TYPE_ALL);
             Win3DDisable(WIN3D_FOG);
         }
@@ -1233,7 +1017,7 @@ void CGameCamera::DrawJumpTunnel(CClientShipGameobj* ship)
 {
     ICamera const* const camera = AsCamera(this);
     s_FieldController = nullptr;
-    SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
+    SetFarPlane(this, s_SpaceDrawFar);
 
     if (camera->GetHalfFovXDeg() != m_BaseHalfFovXDeg)
         SetHalfFovX(m_BaseHalfFovXDeg);
@@ -1262,8 +1046,7 @@ void CGameCamera::UpdateClearColor()
     unsigned char clearColor[3] = {spaceColor[0], spaceColor[1], spaceColor[2]};
     if (s_FieldController != nullptr && s_FieldController->GetInsideFade() >= 1.0f)
     {
-        ColorRGB fog;
-        s_FieldController->FillFogRGB(&fog);
+        ColorRGB const fog = s_FieldController->UpdateFogColor();
         clearColor[0] = (unsigned char)(long)(fog.r * 255.0f);
         clearColor[1] = (unsigned char)(long)(fog.g * 255.0f);
         clearColor[2] = (unsigned char)(long)(fog.b * 255.0f);
@@ -1276,8 +1059,7 @@ void CGameCamera::UpdateClearColor()
 // Retail: 0x0051c200
 void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*unused*/)
 {
-    CSpaceCamera* cam = this;
-    ICamera const* const camera = AsCamera(cam);
+    CSpaceCamera* const cam = this;
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
     IObjRW* const playerRW = GetPlayerObjRW();
@@ -1299,10 +1081,10 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*unused*/)
     // Asteroid fields and rings are visible up to the distant far plane.
     if (s_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
-        cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
+        SetFarPlane(cam, g_DistantFarPlane);
         EnqueueAsteroidFarHelpers();
         EnqueuePlanetRingPieces();
-        cam->SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
+        SetFarPlane(cam, s_SpaceDrawFar);
     }
 
     // Inside a nebula its fog sets the far plane.
@@ -1313,12 +1095,12 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*unused*/)
     }
     else
     {
-        farValue = s_FieldController->FogFarClamp(s_SpaceDrawFar);
+        farValue = s_FieldController->GetFogDrawDistance();
         if (s_ClampFieldFarPlane && farValue > s_SpaceDrawFar)
             farValue = s_SpaceDrawFar;
     }
 
-    cam->SetNearFar(camera->GetZNear(), farValue);
+    SetFarPlane(cam, farValue);
     s_DrawCtxZFar = farValue;
 
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && GetGameOption(GAME_OPT_SOLAR) != 0)
@@ -1339,8 +1121,8 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*unused*/)
     if (s_FieldEnclosure != FIELD_ENCLOSURE_INSIDE && GetGameOption(GAME_OPT_BACKGROUND_GROUP) != 0 && (layerFlags & SCENE_LAYER_BACKGROUND) != 0)
         StarSphereDraw(cam);
 
-    DrainBucket2Special(cam);
-    DrainMeshAndAsteroids(cam);
+    DrawDistantBucket(cam);
+    DrawNearBuckets(cam);
 
     if ((layerFlags & SCENE_LAYER_EFFECTS) != 0)
     {
@@ -1369,35 +1151,37 @@ void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned unused)
     CHUDCamera::DrawScene(layerFlags, unused);
 }
 
+// Helpers local to this file.
+namespace
+{
+    bool SunEffectsShown()
+    {
+        return GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 && GetGameOption(GAME_OPT_SUN) != 0 &&
+               GetGameOption(GAME_OPT_SUN_EFFECTS) != 0;
+    }
+} // namespace
+
 // Draws the suns before the cockpit. Inside a nebula they are hidden.
 // Retail: 0x0051c970
 void CSpaceCamera::EnvFXBeginCockpitPass()
 {
-    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
-        return;
-    if (GetGameOption(GAME_OPT_SUN) == 0)
-        return;
-    if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
+    if (!SunEffectsShown())
         return;
 
     for (CStarSphere* const star : GetStarSphereList())
-        star->Draw(this, 1.0f, s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE);
+        star->Draw(this, s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE);
 }
 
 // Draws the flares after the cockpit.
 // Retail: 0x0051c9e0
 void CSpaceCamera::EnvFXEndCockpitPass()
 {
-    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
-        return;
-    if (GetGameOption(GAME_OPT_SUN) == 0)
-        return;
-    if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
+    if (!SunEffectsShown())
         return;
 
     for (CStarSphere* const star : GetStarSphereList())
     {
-        star->DrawFlare(this, 1.0f);
+        star->DrawFlare(this);
     }
 }
 

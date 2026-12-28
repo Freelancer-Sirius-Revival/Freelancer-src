@@ -5,6 +5,7 @@
 #include "Voice.h"
 
 #include "Common/ClientFileNames.h"
+#include "Common/DataFile.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
@@ -119,15 +120,7 @@ IFileSystem* CVoiceProfile::OpenScriptFileSystem()
     if (m_UTFPath.empty())
         return nullptr;
 
-    FileSystemDesc desc;
-    desc.Init(m_UTFPath.c_str(), "FileSystem");
-    desc.Implementation = "UTF";
-
-    IFileSystem* out = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(&desc, reinterpret_cast<void**>(&out)) != 0)
-        return nullptr;
-    return out;
+    return OpenDataFile(m_UTFPath.c_str(), "UTF").Detach();
 }
 
 // Retail: 0x00431630

@@ -160,7 +160,7 @@ void CStarSystem::Load()
     if (SinglePlayer())
     {
         LoadSolars();
-        SrvAsteroid::SrvAsteroid_MapSystem(systemID);
+        SrvAsteroid::MapSystem(systemID);
     }
     else
     {
@@ -168,7 +168,7 @@ void CStarSystem::Load()
         Universe::GetFilename(systemINIPath, m_SystemInfo->File.Value);
 
         CmnAsteroid::Load(systemID);
-        SrvAsteroid::SrvAsteroid_LoadSystem(systemID, systemINIPath);
+        SrvAsteroid::LoadSystem(systemID, systemINIPath);
 
         INIReader reader;
         if (reader.Open(systemINIPath, false))
@@ -291,8 +291,7 @@ void CStarSystem::SyncSolarsToPlayer(GameClientID sessionID)
     {
         for (CSrvGameObject const* const obj : m_Solars)
         {
-            CObject* raw = const_cast<CObject*>(obj->Cobject());
-            CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
+            CSolar* const solar = ObjectCast<CSolar>(obj->GetCObject(), CObject::CLASS_SOLAR);
 
             if (solar != nullptr && solar->IsDynamic())
             {
@@ -444,7 +443,7 @@ void CStarSystem::RemovePlayer(GameClientID sessionID)
 
     for (CSrvGameObject* const obj : m_Ships)
     {
-        if (obj->Csimple()->GetOwnerPlayer() == sessionID && !obj->IsDestroyed())
+        if (obj->OwnerPlayer() == sessionID && !obj->IsDestroyed())
             obj->Destroy(DESTROY_VANISH, obj->GetID());
     }
 }
@@ -598,7 +597,7 @@ void CStarSystem::SendChangedAffiliations()
 }
 
 // Updates the solars near a player, and each only once (GA-071).
-void CStarSystem::UpdateNearShips(float step)
+void CStarSystem::UpdateNearSolars(float step)
 {
     ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     if (bucket == nullptr)
@@ -644,14 +643,14 @@ void CStarSystem::UpdateObjects(float step)
 {
     m_Ships.Tick(step, &m_Deferred);
     m_GuidedMunitions.Tick(step, &m_Deferred);
-    UpdateNearShips(step);
+    UpdateNearSolars(step);
     m_Loot.Tick(step, &m_Deferred);
     m_Beams.Tick(step, &m_Deferred);
     m_Mines.Tick(step, &m_Deferred);
     m_CounterMeasures.Tick(step, &m_Deferred);
 
     CmnAsteroid::Update(this, step);
-    SrvAsteroid::SrvAsteroid_UpdateSystem(this);
+    SrvAsteroid::UpdateSystem(this);
     m_MedAsteroids.Tick(step, &m_Deferred);
 }
 
@@ -731,7 +730,7 @@ void CStarSystem::ProcessDockQueue()
             for (CObserver& view : m_Players)
             {
                 WorldObjectID objID = obj->GetID();
-                view.OnObjectLanded(&objID, &targetID, &entry.BaseID);
+                view.OnObjectLanded(objID, targetID, entry.BaseID);
             }
         }
 
@@ -744,7 +743,7 @@ void CStarSystem::ProcessDockQueue()
 
         if (!entry.Land)
             continue;
-        GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
+        GameClientID const owner = obj->OwnerPlayer();
         if (owner == NO_CLIENT_ID)
         {
             obj->Destroy(DESTROY_VANISH, NO_OBJECT_ID);
@@ -764,7 +763,6 @@ void CStarSystem::ProcessDockQueue()
             Shutdown();
     }
 
-    landed.clear();
     m_DockQueue.clear();
 }
 
@@ -784,13 +782,13 @@ void CStarSystem::StepPhysics(float curStep)
 }
 
 // Retail: 0x06d0c7e0
-CSrvGameObject* CStarSystem::FindSolar(WorldObjectID const* nicknameID) const
+CSrvGameObject* CStarSystem::FindSolar(WorldObjectID nicknameID) const
 {
     for (CSrvGameObject* const obj : m_Solars)
     {
         CObject const* const raw = obj->Cobject();
         CSolar const* const solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
-        if (solar->GetNickname().ID == (unsigned int)*nicknameID)
+        if (solar->GetNickname().ID == (unsigned int)nicknameID)
             return obj;
     }
     return nullptr;
@@ -855,6 +853,7 @@ void CStarSystem::Unload()
 {
     m_Players.clear();
 
+    m_DockingSolars.Free();
     m_Ships.DeleteAll();
     m_Loot.DeleteAll();
     m_GuidedMunitions.DeleteAll();
@@ -872,7 +871,7 @@ void CStarSystem::Unload()
     }
 
     StarSystemID const systemID = m_SystemInfo->NicknameID;
-    SrvAsteroid::SrvAsteroid_UnloadSystem(systemID);
+    SrvAsteroid::UnloadSystem(systemID);
     CmnAsteroid::Unload(systemID);
     m_MedAsteroids.DeleteAll();
 
@@ -933,10 +932,9 @@ void Server_StepSystems(float dt)
         AnimDB::Update(dt);
 
     static std::vector<StarSystemID> steppedSystems;
-    for (PlayerData* player = g_Players.TraverseActive(nullptr); player != nullptr;
-         player = g_Players.TraverseActive(player))
+    for (PlayerData const& player : g_Players.ActivePlayers())
     {
-        StarSystemID const systemID = player->SystemID;
+        StarSystemID const systemID = player.SystemID;
         if (std::find(steppedSystems.begin(), steppedSystems.end(), systemID) != steppedSystems.end())
             continue;
 

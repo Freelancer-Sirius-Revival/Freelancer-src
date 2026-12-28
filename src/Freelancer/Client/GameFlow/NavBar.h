@@ -76,9 +76,6 @@ public:
     void OpenService(NavBarButton* button);
     // Shrinks the background of the window. Waits for a running animation.
     void CloseService(NavBarButton* button);
-    // Scale of the background of a window.
-    static float ServiceScale(unsigned type);
-    void MakeServiceBackground(unsigned type, float scale);
     void OnButtonClicked(NavBarButton* button);
     // Plays the script that leads from one hotspot to the other, or moves the camera.
     void ActivateButton(NavBarButton const* from, NavBarButton* to);

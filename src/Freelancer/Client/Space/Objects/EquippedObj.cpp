@@ -29,6 +29,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/DecompExtended.h"
 #include "EngBase/EngBase.h"
+#include "Render/IFLAppearance.h"
 #include "Space/PlayerSpawn.h"
 #include "Network/ServerConnect.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -210,7 +211,7 @@ void CClientEquippedObj::Notify(Event code, void* param)
     case INotify::ARCH_GROUP_SEPARATED:
     {
         ArchGroup* const group = static_cast<ArchGroup*>(param);
-        CObject* const partObject = group->RetreiveDestroyedObj();
+        CObject* const partObject = group->RetrieveDestroyedObj();
         if (IsExploding())
         {
             SpawnPartDebris(partObject, &group->DebrisTypeName(), nullptr);
@@ -379,8 +380,9 @@ namespace
     }
 } // namespace
 
+// Makes the effects of all equipment and lights the fuses that the damage calls for.
 // Retail: 0x00533e10
-void CClientEquippedObj::RebuildEquipFX()
+void CClientEquippedObj::PostCreateInit()
 {
     ClearEquipFX();
     CEqObj const* eq = GetEqObject();
@@ -409,12 +411,6 @@ CClientEquip* CClientEquippedObj::FindEquipFX(unsigned short equipID)
             return wrapper;
     }
     return nullptr;
-}
-
-// Retail: 0x00533e10
-void CClientEquippedObj::PostCreateInit()
-{
-    RebuildEquipFX();
 }
 
 // A fuse that burns already is lit again. Only a new copy gets random actions and overrideLifetime.
@@ -504,7 +500,7 @@ LodResult CClientEquippedObj::SubmitDraw(CSpaceCamera* camera, LodResult cached,
         {
             Archetype::CEqObjArchetype const* const arch = again->Eqobjarch();
             if (arch != nullptr && !arch->Nomad)
-                GetAppearanceOverrideMaterial(3, &extra);
+                GetAppearanceOverrideMaterial(OVERRIDE_CLOAK, &extra);
         }
     }
     else if (m_CloakOverrideActive)
@@ -578,13 +574,12 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
 // A hit on a shield is handled by the effect of the shield.
 // Retail: 0x005340b0
 void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                               void const* subObjID, CClientGameobj const* other,
-                                               void const* otherSubObjID)
+                                               unsigned short subObjID, CClientGameobj const* other,
+                                               unsigned short otherSubObjID)
 {
-    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
-    if (SubObjectID::IsShieldEquipID(subObj))
+    if (SubObjectID::IsShieldEquipID(subObjID))
     {
-        CClientEquip* const wrapper = FindEquipFX(subObj);
+        CClientEquip* const wrapper = FindEquipFX(subObjID);
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
             static_cast<CCliShieldEquipFX*>(wrapper)->OnCollisionHit(contact, other, otherSubObjID);
@@ -596,13 +591,12 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
 
 // A hit on a shield is handled by the effect of the shield.
 // Retail: 0x00534190
-void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+void CClientEquippedObj::OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                                        CClientGameobj const* munition)
 {
-    unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
-    if (SubObjectID::IsShieldEquipID(subObj))
+    if (SubObjectID::IsShieldEquipID(subObjID))
     {
-        CClientEquip* const wrapper = FindEquipFX(subObj);
+        CClientEquip* const wrapper = FindEquipFX(subObjID);
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
         {
             static_cast<CCliShieldEquipFX*>(wrapper)->OnMunitionHit(contact, munition);
@@ -620,53 +614,30 @@ void CClientEquippedObj::SetSubTarget(unsigned short subObj, WorldObjectID targe
     entry.TargetSubObj = targetSubObj;
 }
 
-// Aims the gun, or with SUBOBJ_ID_NONE the object, at the target that the server sent last.
+// Aims the gun at the target that the server sent last.
 // Retail: 0x005357f0
 void CClientEquippedObj::ApplySubTarget(unsigned short subObj)
 {
-    std::pair<std::map<unsigned short, EquipSubTarget>::iterator, bool> const inserted =
-        m_SubTargets.insert(std::make_pair(subObj, EquipSubTarget()));
-    EquipSubTarget const& entry = inserted.first->second;
-
-    if (entry.TargetID == NO_OBJECT_ID)
+    auto const found = m_SubTargets.find(subObj);
+    if (found == m_SubTargets.end() || found->second.TargetID == NO_OBJECT_ID)
         return;
+    EquipSubTarget const& entry = found->second;
     CClientGameobj* const target = ClientObjDB_FindObject(entry.TargetID, ANY_GAMEOBJ_KIND);
     if (target == nullptr)
         return;
 
-    if (subObj == SUBOBJ_ID_NONE)
-    {
-        IObjRW* current = nullptr;
-        unsigned short currentSub = SUBOBJ_ID_NONE;
-        GetTarget(current);
-        GetSubtarget(currentSub);
-        if (current != nullptr)
-        {
-            WorldObjectID const currentID = current->GetID();
-            WorldObjectID const targetGoID = target->GetID();
-            if (currentID == targetGoID && currentSub == entry.TargetSubObj)
-                return;
-        }
-    }
-    else
-    {
-        CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
-        CEquip const* const equip = eqObj->GetEquipManager().FindByID(subObj);
-        if (equip == nullptr)
-            return;
-        CEGun const* const gun = CEGun::Cast(equip);
-        if (gun == nullptr)
-            return;
-        CSimple* gunTarget = nullptr;
-        unsigned short gunSub = SUBOBJ_ID_NONE;
-        gun->GetTarget(gunTarget, gunSub);
-        if (gunTarget != nullptr)
-        {
-            WorldObjectID const targetGoID = target->GetID();
-            if (gunTarget->GetID() == targetGoID && gunSub == entry.TargetSubObj)
-                return;
-        }
-    }
+    CEqObj const* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+    CEquip const* const equip = eqObj->GetEquipManager().FindByID(subObj);
+    if (equip == nullptr)
+        return;
+    CEGun const* const gun = CEGun::Cast(equip);
+    if (gun == nullptr)
+        return;
+    CSimple* gunTarget = nullptr;
+    unsigned short gunSub = SUBOBJ_ID_NONE;
+    gun->GetTarget(gunTarget, gunSub);
+    if (gunTarget != nullptr && gunTarget->GetID() == entry.TargetID && gunSub == entry.TargetSubObj)
+        return;
 
     static_cast<IObjAffect*>(this)->SetGunTarget(&subObj, static_cast<IObjRW*>(target),
                                             entry.TargetSubObj, NO_CLIENT_ID);
@@ -748,28 +719,6 @@ int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) co
         GetLocalServerInterface()->SPScanCargo(selfID, scannedID, GetPlayerConnectionID());
     }
     return result;
-}
-
-WorldObjectID CClientEquippedObj::HostObjectID(CClientEquippedObj const* host)
-{
-    IObjInspect const* inspect = host;
-    return inspect->GetID();
-}
-
-WorldObjectID CClientEquippedObj::TargetObjectID(IObjRW const* target)
-{
-    if (target == nullptr)
-        return NO_OBJECT_ID;
-    return target->GetID();
-}
-
-void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
-{
-    // Null after the connection has ended.
-    IServer* const server = GetLocalServerInterface();
-    if (server == nullptr)
-        return;
-    server->SetTarget(GetPlayerConnectionID(), info);
 }
 
 // True only for USER_USE_ITEM.
@@ -1057,12 +1006,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
     if (!changed || !local)
         return 0;
 
-    SetTargetInfo info{};
-    info.ObjectID = HostObjectID(this);
-    info.SubObjID = *equipID;
-    info.TargetObjectID = TargetObjectID(target);
-    info.TargetSubObjID = subTarget;
-    InvokeServerSetTarget(info);
+    SendTargetToServer(*equipID, target, subTarget);
     return 0;
 }
 

@@ -83,7 +83,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count`; without `space_light_count_4` and `options_timing` (`in_full = false`) | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
-| `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
+| `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade`, `mp_formation_list` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
 | `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
 | `story` | `story_m<mission>` | after changes to the missions in `Content.dll`, to the AI or to the scenes; not part of `full` |
 | `story_paths` | `story_m<mission>_*`: failed missions, refused offers, reminders, limits and starts from the saves of a mission | after the same changes as `story`; not part of `full` |
@@ -260,6 +260,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `npc_goto`* | A goto order for the ship of a marker `npc_route`. Counted only. |
 | `send_comm`* | `sender`, `target`, `voice`, `line_count`, `first_line`, `line_ids`, `duration` |
 | `submit_directive`* | `ship_id`, `kind` (the name of the order), `op_type`, `priority`, `result`; for a goto `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far`; also counted as `submit_directive.<kind>` |
+| `after_launch`* | The first order of an NPC ship after a launch: `ship_id`, `kind`, `launch_frames` since the launch order (0: the launch was replaced at once) |
 | `instant_tradelane`* | `ship_id`, `lane_id`, `exit_ring` (the next ring), `lane_speed_bits`, `lane_speed_hex` (the spawn offset in metres as float bits), `result` |
 | `set_timer`* | `controller`, `timer_id`, `user_data`, `timeout` |
 | `story_mission`*, `story_mission_end`*, `trigger`*, `player_shoot_done`* | [Story missions](#story-missions) |
@@ -650,6 +651,7 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `launch` | Leaves the base and launches the ship. From then on the program reports the ship's position to the server. `leave_base = false` and `complete = false` leave out the reports of the base exit and of the end of the launch. |
 | `fly_to` | In a straight line to `position` = `x, y, z`, or to `distance` metres (200) before the ship of `player`; `speed` in m/s (80). |
 | `set_target` | The ship of `player`, or `object`: a nickname; without both no target. |
+| `join_formation` | Asks for a place in formation behind the ship of `player`. The server grants it only to a member of the same group. |
 | `hit` | Reports `count` hits (1) on the ship of `player`, one every `interval` seconds (0.2), as the client of the shooter does. `munition` (`li_gun01_mark01_ammo`): the own ship must have a gun for it, or the server refuses the report. Ends when the ship is destroyed. |
 | `jettison` | Asks the server to drop `count` units (1) of the cargo `item`, a nickname, from the own ship. |
 | `chat` | `text`; `to`: `console`, `universe`, `system`, `local`, `group` or the name of a player (`system`, for a text that starts with `/` `console`). |
@@ -660,6 +662,7 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `collide` | Reports a collision of the own ship with `damage` hit points (20). |
 | `camera_scene` | Asks for the invincibility of a camera scene. |
 | `add_item` | Asks the server to put `count` (1) of `item`, a nickname, into the hold, as after a purchase. |
+| `change_ship` | Asks the server for the ship archetype `ship`, a nickname, as after a purchase, and for an undamaged part. Without `ship` it asks for none. |
 | `character_menu` | Asks for the list of characters, as the game does in the character menu. `select_character` can follow. |
 | `disconnect` | Closes the connection. |
 | `wait_event` | `event`: an event of the second player, `server.<event>` or `client.<event>` for the log of the server or of the game's client, also with `.<kind>`; `kind`, `player`, `text` with `*` and `?`; `count` (1); `since_step`: count from this step on (`false`). |
@@ -739,7 +742,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 |---|---|
 | `quick_space.ini` | The game starts, loads a save into Li01 space, draws and exits clean. |
 | `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. `crash_unknown_names*.ini` have misspelt sections and keys, which the log must name. `crash_misspelt_names.ini` has the misspelt keys of the original that count (CB-291, CB-292). |
-| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script. |
+| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script, help for friends, a trader that launches, arrivals out of a trade lane, a guide of a mission. |
 | `story_m<mission>.ini` | The original missions from their start to their success, with the scripts of the `DATA` folder ([Story missions](#story-missions)). |
 | `story_m<mission>_fail_*.ini`, `_load_*.ini`, `_refuse.ini` and others | Failures of these missions, starts from their saves, refused offers, reminders and limits. |
 | `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). It also takes a crate whose good has another nickname than its item (GA-249). |
@@ -775,7 +778,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `options_key_map.ini` | The last command of each group of the key map can be reached and keeps its place after a key capture. |
 | `menu_load_game.ini` | LOAD GAME of the main menu: the page shows the selected save and loads it. |
 | `ui_*.ini` | One window or menu each, used with clicks, keys and the mouse wheel; the checks read the texts of the controls, the credits, the cargo and the stored files. Lists are scrolled to their last row. The saves are in `scenarios/ui/`. The scenarios for one player draw nothing; `--set render_device=auto` draws them and writes their pictures. |
-| `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini` | The menus of a multiplayer session, three of them with a second player. |
+| `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini`, `mp_formation_list.ini` | The menus of a multiplayer session, four of them with a second player. |
 | `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade, equipment of the other ship and a duel in space. |
 | `mp_trade_request.ini` | Three players: only the two players of a trade request can end it. |
 | `mp_foreign_ids.ini` | Three players: the server refuses persons, a room and a ship that are not the sender's, and a negative count in a trade. |

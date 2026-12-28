@@ -187,6 +187,30 @@ inline Matrix Transpose(Matrix const& m)
                   m.e[0][2], m.e[1][2], m.e[2][2]);
 }
 
+// Turns two rows of m by an angle, of which cosine and sine are given. Swapped rows turn the other way.
+inline void TurnRows(Matrix& m, int first, int second, double cosine, double sine)
+{
+    for (int col = 0; col < 3; ++col)
+    {
+        double const a = m.e[first][col];
+        double const b = m.e[second][col];
+        m.e[first][col] = (float)(cosine * a - sine * b);
+        m.e[second][col] = (float)(sine * a + cosine * b);
+    }
+}
+
+// The same for two columns.
+inline void TurnColumns(Matrix& m, int first, int second, double cosine, double sine)
+{
+    for (int row = 0; row < 3; ++row)
+    {
+        double const a = m.e[row][first];
+        double const b = m.e[row][second];
+        m.e[row][first] = (float)(cosine * a - sine * b);
+        m.e[row][second] = (float)(sine * a + cosine * b);
+    }
+}
+
 // Column 0, 1 or 2: the x, y or z axis of the rotated frame.
 inline Vector GetMatrixColumn(Matrix const& m, int column)
 {
@@ -213,6 +237,19 @@ inline void TransformSetIdentity(Transform& out)
     out.translation.x = 0.0f;
     out.translation.y = 0.0f;
     out.translation.z = 0.0f;
+}
+
+inline Transform TranslationTransform(Vector const& translation)
+{
+    Transform transform;
+    MatrixSetIdentity(transform.rotation);
+    transform.translation = translation;
+    return transform;
+}
+
+inline Transform IdentityTransform()
+{
+    return TranslationTransform({0.0f, 0.0f, 0.0f});
 }
 
 class Quaternion

@@ -94,15 +94,14 @@ The campaign order is code in `Content.dll`. A mission INI cannot add a chapter,
 
 | Part of a chapter | Code |
 |---|---|
-| Controller name, such as `Mission_02`, and its create function | Controller table in [[src/Game/Content/Core/Content.cpp]] |
+| Controller name, such as `Mission_02`, and its create function | `FACTORIES` in [[src/Game/Content/Core/Content.cpp]] |
 | Loaded and accepted stage, title and save description string IDs, mission INI path | `STORY_CHAPTER_ROWS` in [[src/Game/Content/Missions/StoryMissions.cpp]] for [[CChapterMission]] (missions 02 to 12). Missions 01A, 01B and 13 have their own classes. |
 | Stage values | [[StoryChapter]]. The stage names in [[src/Game/Content/Core/ContentStageNames.cpp]] are the values of `rank` in news items, of the stage range of bar rumours and of `rank_diff` in `[RankDiffDB]`. |
-| Next step after the mission succeeds | `switch` in [[CStory::OnMissionEvent]] |
-| Next mission after the net worth gain | `switch` in [[CStory::AdvanceMission]] |
+| Next stage and next mission, and whether that mission waits for the net worth gain | `CAMPAIGN` in [[src/Game/Content/Missions/Story.cpp]]. [[CStory::OnMissionEvent]] handles missions 01A and 13. |
 | Net worth gain | `STORY_WORTH_CHAPTERS` in [[src/Game/Content/Missions/Story.cpp]] assigns the 13 values of `[Story] next_mission_worth` to stages. |
 | Rank increase when a stage is set | [[CContentPlayerState::SetMissionNumber]] |
 
-The chain ends at Mission 13: its case in `OnMissionEvent` sets stage 42, `STORY_CHAPTER_COMPLETE`, and starts no controller. Other code treats stage 42 as the end of the story:
+The chain ends at Mission 13: after it `OnMissionEvent` sets stage 42, `STORY_CHAPTER_COMPLETE`, and starts no controller. Other code treats stage 42 as the end of the story:
 
 - [[CStory::HandleMessage]] does not call `AdvanceMission` at stage 42.
 - [[CContentPlayerState::RecalculateRank]] sets the money needed for the next rank only at stage 42.
@@ -120,6 +119,8 @@ The chain ends at Mission 13: its case in `OnMissionEvent` sets stage 42, `STORY
 | `InitState = ACTIVE`, `INACTIVE` or `COMPLETE` | Initial state, `INACTIVE` by default. With `ACTIVE`, `MISSION_START` activates the trigger. |
 | `repeatable = true` | The trigger becomes active again after it fires. |
 | `system` | Read and ignored. The trigger is not restricted to a system. |
+
+`CND_FACTORY` and `ACT_FACTORY` in [[src/Game/Content/Missions/MissionScript.cpp]] map these names to classes. A new action needs a class with `Parse` and `Execute` in `MissionAct.cpp` and a row in `ACT_FACTORY`. A new condition needs a class with `Parse` and `Matches` in `MissionCnd.cpp` and a row in `CND_FACTORY`, which lists the messages that the condition receives. `Matches` has to read the parameters as the type of these messages.
 
 When a section has no `Cnd_` line, `LoadTriggerSection` logs an error and leaves the trigger out of the mission, so `Act_ActTrig` with its nickname does nothing.
 

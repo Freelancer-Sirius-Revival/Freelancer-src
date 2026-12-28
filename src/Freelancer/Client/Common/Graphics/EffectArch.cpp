@@ -356,7 +356,7 @@ void EffectArch::Merge(EffectArch const* incoming)
 
     if (incoming->LgtRadius != LgtRadius)
     {
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %2.f: 'lgt_radius' changed to %2.f.",
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %.2f: 'lgt_radius' changed to %.2f.",
               __FILE__, __LINE__, LgtRadius, incoming->LgtRadius);
         LgtRadius = incoming->LgtRadius;
     }

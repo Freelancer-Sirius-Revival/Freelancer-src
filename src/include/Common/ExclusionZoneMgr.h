@@ -12,9 +12,6 @@
 #include <string>
 #include <vector>
 
-// The copy of SetMaxCliasteroidExclusionDistance in CliAsteroid.cpp.
-struct CliAsteroidExclusionInline;
-
 namespace Exclusion
 {
 
@@ -33,7 +30,7 @@ struct COMMON_API AsteroidExclusionZone
 {
     Universe::IZone const* ZonePtr;
     // The squared distance from the observer to the surface, 0 inside. Set by UpdateDist.
-    float         MaxDistSq;
+    float         SurfaceDistSq;
     unsigned char ExcludeBillboards;
     unsigned char ExcludeDynamicAsteroids;
     // empty_cube_frequency. A value from 0 up does not exclude asteroids but changes their number.
@@ -53,7 +50,7 @@ struct COMMON_API NebulaExclusionZone
 {
     Universe::IZone const* ZonePtr;
     // The squared distance from the observer to the surface, 0 inside. Set by UpdateDist.
-    float         MaxDistSq;
+    float         SurfaceDistSq;
     float         FogFar;             // fog_far; -1: not set
     IDString     ZoneShellName;      // the mesh, from zone_shell
 
@@ -108,10 +105,6 @@ public:
     void SetMaxDynamicasteroidExclusionDistance(float dist);
 
 private:
-    // freelancer.exe squares the distance before the rounding to float, the exported function after
-    // it. The results differ in the last bit.
-    friend struct ::CliAsteroidExclusionInline;
-
     // retail: is_cliasteroid_excluded
     bool IsCliasteroidExcluded(const Vector& pos, float* outFrequency);
     // retail: is_cmnasteroid_excluded

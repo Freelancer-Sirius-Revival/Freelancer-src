@@ -131,8 +131,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, VoiceProfileID v
         {
             float const countFloat = (float)count;
             double const countDouble = (double)count;
-            double const spread = cos((double)rand() *
-                                      (double)(1.0f / 32768.0f) * (double)HALF_PI_FLOAT);
+            double const spread = cos(RandomUnit() * (double)HALF_PI_FLOAT);
             double const pick = floor(countDouble -
                                       spread * (double)(countFloat - 1.0f) + 0.5);
             FormatTString64(out, "%s_%02d%s", name, (int)pick, suffix);
@@ -295,7 +294,7 @@ FixedString<0x40> __cdecl MakeObjectLocationName(WorldObjectID spaceObjID)
     {
         unsigned int type = 0;
         pub::SpaceObj::GetType(spaceObjID, type);
-        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+        if ((type & OBJ_JUMP_MASK) == 0)
             return result;
         StarSystemID targetSystem = NO_SYSTEM_ID;
         WorldObjectID targetGate = NO_OBJECT_ID;
@@ -432,19 +431,15 @@ void CGcsLine::Play()
     if (CostumeID != 0)
     {
         Costume commCostume;
-        commCostume.PartIDs[COSTUME_HEAD] = 0;
-        commCostume.PartIDs[COSTUME_BODY] = 0;
-        commCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-        commCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-        commCostume.AccessoryCount = 0;
+        commCostume.Clear();
         pub::GF::GetCostumeByID(CostumeID, commCostume);
         SendSpaceComm(Speaker, Listener, texts, textCount, VoiceID, CaptionIDs,
-                      &commCostume, PermutationIDs, 0.5f, true);
+                      &commCostume, PermutationIDs, COMM_DURATION, true);
     }
     else
     {
         SendSpaceComm(Speaker, Listener, texts, textCount, VoiceID, CaptionIDs,
-                      nullptr, PermutationIDs, 0.5f, true);
+                      nullptr, PermutationIDs, COMM_DURATION, true);
     }
 
     if (pub::SinglePlayer())
@@ -571,11 +566,7 @@ void CGcsPlayerListLine::Play()
     Costume const* commCostumePtr = nullptr;
     if (CostumeID != 0)
     {
-        commCostume.PartIDs[COSTUME_HEAD] = 0;
-        commCostume.PartIDs[COSTUME_BODY] = 0;
-        commCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-        commCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-        commCostume.AccessoryCount = 0;
+        commCostume.Clear();
         pub::GF::GetCostumeByID(CostumeID, commCostume);
         commCostumePtr = &commCostume;
     }
@@ -986,8 +977,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, WorldObjectID speaker,
         return;
     }
 
-    int const pick = RandomIndex(2);
-    if (pick == 1)
+    if (RandomIndex(2) == 1)
     {
         BeginText(7);
         PushText("gcs_dockhail_dock_incoming+");
@@ -998,8 +988,6 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, WorldObjectID speaker,
         PushVoiceLine("gcs_dockhail_dock_idreq", "-");
         return;
     }
-    if (pick != 0)
-        return;
     BeginText(6);
     PushText("gcs_misc_thisis+");
     PushText(MakeObjectLocationName(Speaker));
@@ -1534,8 +1522,7 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* system, WorldObjectID 
     FixedString<0x40> const place = MakeObjectLocationName(Speaker);
     if (place.Length == 0)
         return;
-    int const pick = RandomIndex(2);
-    if (pick == 1)
+    if (RandomIndex(2) == 1)
     {
         BeginText(4);
         PushVoiceLine("gcs_combat_attentionallunits", "-");
@@ -1544,8 +1531,6 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* system, WorldObjectID 
         PushVoiceLine("gcs_combat_announce_engage", "-");
         return;
     }
-    if (pick != 0)
-        return;
     BeginText(1);
     PushVoiceLine("gcs_combat_manturrets", "-");
 }

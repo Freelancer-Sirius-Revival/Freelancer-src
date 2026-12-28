@@ -144,7 +144,6 @@ namespace
     float const SEGMENT_END_TOLERANCE_SQ = 0.01f;
     // 3500 m, squared.
     float const DOCK_LAUNCH_DISTANCE_SQ = 12250000.0f;
-    float const RAND_SCALE = 1.0f / 32768.0f;
     constexpr float OBJECT_SCAN_RADIUS = 300.0f;
     // No ship or solar may be this near to a spawn point or a destination. Tested only while
     // the solar detection is on.
@@ -351,7 +350,7 @@ namespace
                 if (IsAtSegmentEnd(onSegment, segmentStart) || IsAtSegmentEnd(onSegment, segmentEnd))
                     break;
 
-                if (TestExclusionSpheres(*outPosition, &spheres, true, false) &&
+                if (IsOutsideSpheres(*outPosition, spheres) &&
                     IsNearZone(zone, maxZoneDistance, *outPosition) &&
                     HasNoObjectNear(*outPosition, system) &&
                     IsClearOfObjects(*outPosition, system))
@@ -400,16 +399,14 @@ namespace
         {
             if (s_SpawnHeightBand && (point.y > maxHeight || lookFrom.y - halfHeight > point.y))
                 continue;
-            if (TestExclusionSpheres(point, &spheres, true, false))
+            if (IsOutsideSpheres(point, spheres))
                 candidates.push_back(point);
         }
 
         while (!candidates.empty())
         {
             double const scaled = std::floor(
-                (double)rand() * RAND_SCALE *
-                    (double)(long long)(candidates.size() - 1) +
-                0.5);
+                RandomUnit() * (double)(long long)(candidates.size() - 1) + 0.5);
             size_t const pick = (size_t)(int)scaled;
             *outPosition = candidates[pick];
             candidates.erase(candidates.begin() + (std::ptrdiff_t)pick);
@@ -515,9 +512,7 @@ namespace
     std::vector<std::vector<TradeLaneRing>>::iterator
     PickLane(std::vector<std::vector<TradeLaneRing>>* lanes)
     {
-        int const count = (int)lanes->size();
-        int const pick = count - 1 == 0 ? 0 : RandomIndex(count);
-        return lanes->begin() + pick;
+        return lanes->begin() + PickIndex((int)lanes->size());
     }
 
     // Looks for a ring near the player whose lane has no traffic there. *outRingID is 0 when
@@ -544,7 +539,7 @@ namespace
                                        [zone](std::vector<TradeLaneRing> const& lane)
                                        {
                                            return pub::Zone::ClassifyPoint(
-                                                      zone->ZoneID, lane.front().Position) <=
+                                                      zone->ZoneID, lane.front().Position) >
                                                   (float)ZONE_CLASSIFY_INSIDE;
                                        }),
                         lanes.end());
@@ -689,7 +684,7 @@ namespace
         Vector ringPosition;
         Matrix ringOrientation;
         pub::SpaceObj::GetLocation(ringID, ringPosition, ringOrientation);
-        if (!TestExclusionSpheres(ringPosition, &request->ExclusionSpheres, true, false))
+        if (!IsOutsideSpheres(ringPosition, request->ExclusionSpheres))
             return false;
 
         plan->RingID = ringID;
@@ -728,7 +723,7 @@ namespace
                             (method[ARRIVAL_OBJECT_DOCKING_RING] ? OBJ_DOCKING_RING : 0u);
         ContentNpcShipParams const& block = blocks->front();
         if (request->Arrival)
-            mask &= ~(OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
+            mask &= ~(OBJ_DOCKING_RING | OBJ_JUMP_MASK);
 
         std::vector<unsigned int> const& classes = block.ClassIDs;
         bool const usesMoors = Contains(classes, ID_CAN_USE_SMALL_MOORS) ||
@@ -740,7 +735,7 @@ namespace
             if (request->Arrival)
                 return false;
             if (!Contains(classes, ID_CAN_USE_BERTHS) &&
-                (mask & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+                (mask & OBJ_JUMP_MASK) == 0)
                 return false;
         }
         float const range = usesMoors ? MOORING_DOCK_SEARCH_RANGE : DOCK_SEARCH_RANGE;
@@ -758,7 +753,7 @@ namespace
             Vector position;
             Matrix orientation;
             pub::SpaceObj::GetLocation(plan->DockTarget, position, orientation);
-            if (!TestExclusionSpheres(position, &spheres, true, false))
+            if (!IsOutsideSpheres(position, spheres))
                 continue;
 
             double const dx = (double)position.x - from.x;
@@ -849,7 +844,7 @@ namespace
         float minDistance;
         if (request->Arrival)
         {
-            radius = (float)((double)rand() * RAND_SCALE * s_ArrivalRadiusSpan +
+            radius = (float)(RandomUnit() * s_ArrivalRadiusSpan +
                              s_ArrivalRadiusMin);
             center = requestPosition;
             lookFrom = requestPosition;
@@ -857,7 +852,7 @@ namespace
         }
         else
         {
-            radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+            radius = (float)(RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
             center = requestPosition + request->Velocity * CRUISE_CENTER_LEAD_SECONDS;
             lookFrom = requestPosition + request->Velocity * CRUISE_LOOK_LEAD_SECONDS;
             minDistance = (float)s_SpawnRadius;
@@ -970,7 +965,7 @@ namespace
         {
             center = requestPosition;
             lookFrom = requestPosition;
-            radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+            radius = (float)(RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
         }
         else
         {
@@ -985,7 +980,7 @@ namespace
             {
                 // A vertical path has no right axis.
                 center = requestPosition;
-                radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+                radius = (float)(RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
             }
             else
             {
@@ -1161,7 +1156,7 @@ namespace
         std::vector<TradeLane*> nearbyLanes;
         system->FindTradeLanesNear(anchor, TARGET_SEARCH_RANGE, &nearbyLanes);
         bool const oneLane = nearbyLanes.size() == 1;
-        if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE || oneLane)
+        if (RandomUnit() < NEAR_TARGET_CHANCE || oneLane)
         {
             WorldObjectID const target =
                 PickLeaderDockTarget(system, leader, originID, anchor, TARGET_SEARCH_RANGE);
@@ -1222,12 +1217,12 @@ namespace
         return targets;
     }
 
-    // plan->PathPoint gets a point of the destination; it stays as it is when the path has no
+    // plan->PathEndPoint gets a point of the destination; it stays as it is when the path has no
     // usable dock.
     GuideTargets PickTargetsOnPath(CSystemInfo* system, SpawnPlan* plan,
                                    ContentNpcShipParams const& leader)
     {
-        constexpr float SECOND_TARGET_MIN_DISTANCE_SQ = 5000.0f;
+        constexpr float SECOND_TARGET_MIN_DISTANCE_SQ = 5000.0f;  // about 71 m
         PatrolPath* path = plan->Path;
         ReputationGroupID const affiliation = leader.ReputationHandle->GetAffiliation();
         PathPointRange const range = GetTargetRange(*plan, true);
@@ -1243,11 +1238,11 @@ namespace
                                     { return point < range.First || point > range.Last; }),
                      points.end());
         if (!points.empty())
-            plan->PathPoint = points[RandomIndex((int)points.size())];
+            plan->PathEndPoint = points[RandomIndex((int)points.size())];
 
         PathPointRange originRange = GetTargetRange(*plan, false);
         if (path->Loop)
-            originRange = {plan->PathTargetPoint, plan->PathPoint};
+            originRange = {plan->PathTargetPoint, plan->PathEndPoint};
         targets.Origin = system->PickPathDockTarget(
             leader.ClassIDs, affiliation, targets.Destination, path, originRange.First,
             originRange.Last, SECOND_TARGET_MIN_DISTANCE_SQ, ANY_OBJECT_TYPE);
@@ -1259,7 +1254,7 @@ namespace
     GuideTargets PickTargetsAnywhere(CSystemInfo* system, ContentNpcShipParams const* leader)
     {
         GuideTargets targets;
-        if ((double)rand() * RAND_SCALE < NEAR_TARGET_CHANCE)
+        if (RandomUnit() < NEAR_TARGET_CHANCE)
             targets.Destination = PickLeaderDockTarget(system, leader, NO_OBJECT_ID,
                                                        leader->Position, TARGET_SEARCH_RANGE);
         if (targets.Destination == NO_OBJECT_ID)
@@ -1289,7 +1284,7 @@ namespace
 } // namespace
 
 // A ship from a dock starts there, one from a trade lane goes on from the end of the lane, and
-// one on a patrol path stays on the path. plan->PathPoint gets the point of the destination.
+// one on a patrol path stays on the path. plan->PathEndPoint gets the point of the destination.
 // Retail: 0x06f63cc0
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                                    ContentNpcShipParams const* leader)

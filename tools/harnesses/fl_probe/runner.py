@@ -2941,7 +2941,7 @@ MP_ACCOUNT_NAME_KEY = 0x2E6E
 
 
 def _account_crc_table() -> list[int]:
-    """Server_AccountCRC's table (PlayerDB.cpp): crc width 31, poly 0x8005, reflected."""
+    """Server_AccountCRC's table (AccountFiles.cpp): crc width 31, poly 0x8005, reflected."""
     def reflect(value: int, bits: int) -> int:
         result = value
         for i in range(bits):
@@ -2963,7 +2963,7 @@ _ACCOUNT_CRC_TABLE = _account_crc_table()
 
 
 def server_account_dir_name(name: str) -> str:
-    """Server_AccountDirName: "%02x-%08x" of the name's length and the byte-swapped CRC of the
+    """Server_HashedName: "%02x-%08x" of the name's length and the byte-swapped CRC of the
     lowercased UTF-16 name; the name of an account folder and of a character file."""
     crc = 0
     for b in name.lower().encode("utf-16-le"):
@@ -3025,7 +3025,7 @@ def stage_mp_account(user_dir: Path | None = None, account: str = MP_FIXTURE_ACC
 
 def stage_mp_character(src: Path, user_dir: Path | None = None, account: str = MP_FIXTURE_ACCOUNT) -> Path:
     """The account of stage_mp_account and the prepared character's file (plain text, which the
-    server reads as it reads its own FLS1 files) under its Server_AccountDirName file name."""
+    server reads as it reads its own FLS1 files) under its Server_HashedName file name."""
     text = src.read_text(encoding="latin1")
     char_name = mp_character_name(text)
     account_dir = stage_mp_account(user_dir, account)

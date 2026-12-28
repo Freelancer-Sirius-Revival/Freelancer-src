@@ -15,9 +15,6 @@
 // Constants local to this file.
 namespace
 {
-    // Flags of the materials: whether a group can use the shared vertices in video memory.
-    constexpr int MATERIAL_FORBIDS_LISTING_REUSE = 0x1;
-    constexpr int MATERIAL_ALLOWS_LISTING_REUSE = 0x8;
     constexpr float NO_BOUNDING_SPHERE = -1.0f;
 } // namespace
 
@@ -61,11 +58,7 @@ CTriMeshArch::CTriMeshArch()
     , m_Cursor(0)
     , m_LockedMask(0)
     , m_Editing(false)
-    , m_MaterialLibrary(nullptr)
-    , m_Pipeline(nullptr)
-    , m_VBManager(nullptr)
 {
-    m_Name[0] = '\0';
     ResetMesh();
 }
 
@@ -73,15 +66,8 @@ CTriMeshArch::CTriMeshArch()
 CTriMeshArch::~CTriMeshArch()
 {
     Reset();
-    if (m_VBManager != nullptr)
-        m_VBManager->Release();
-    if (m_Pipeline != nullptr)
-        m_Pipeline->Release();
-    if (m_MaterialLibrary != nullptr)
-        m_MaterialLibrary->Release();
 }
 
-// Keeps the interfaces.
 // Retail: 0x06c23ea0
 int CTriMeshArch::Reset()
 {
@@ -184,7 +170,7 @@ unsigned long DACOM_API CTriMeshArch::CRenderableFacet::Release()
 int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
 {
     CTriMeshArch* arch = m_Owner;
-    if (arch->m_MaterialLibrary == nullptr)
+    if (g_Services.MaterialLibrary == nullptr)
         return -1;
     bool failed = false;
     for (const std::unique_ptr<TriMeshGroup>& group : arch->m_Groups)
@@ -203,7 +189,7 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
                 group->Material->Release();
                 group->Material = nullptr;
             }
-            if (arch->m_MaterialLibrary->FindMaterialByCRC(&query, &group->Material) == 0)
+            if (g_Services.MaterialLibrary->FindMaterialByCRC(&query, &group->Material) == 0)
                 bound = true;
         }
         if (!bound)
@@ -221,9 +207,9 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
             unsigned long renderFlags = 0;
             group->Material->GetRenderFlags(&renderFlags);
             const unsigned char low = (unsigned char)renderFlags;
-            if ((low & MATERIAL_FORBIDS_LISTING_REUSE) != 0)
+            if ((low & MATERIAL_RENDER_NO_LISTING_REUSE) != 0)
                 group->Bucket = TRI_BUCKET_NO_REUSE;
-            else if ((low & MATERIAL_ALLOWS_LISTING_REUSE) == 0)
+            else if ((low & MATERIAL_RENDER_LISTING_REUSE) == 0)
                 group->Bucket = TRI_BUCKET_OTHER;
             else if ((low & (MATERIAL_RENDER_TRANSLUCENT | MATERIAL_RENDER_BATCHED)) != 0)
                 group->Bucket = TRI_BUCKET_TRANSLUCENT_OR_BATCHED;
@@ -249,7 +235,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::GetVertexCount(int* out)
 // Retail: 0x06c23e10
 int DACOM_API CTriMeshArch::CRenderableFacet::CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount)
 {
-    return (int)(m_Owner->m_VBManager->CopyVertexData(dest, fvf, &m_Owner->Vertices, startVertex, vertexCount));
+    return (int)(g_Services.VBManager->CopyVertexData(dest, fvf, &m_Owner->Vertices, startVertex, vertexCount));
 }
 
 // Retail: 0x06c23e80
@@ -804,21 +790,6 @@ namespace
             stream->IndexArray = indices.release();
         }
     }
-
-    template <typename InterfaceType>
-    void ReplaceReference(InterfaceType*& member, InterfaceType* value)
-    {
-        if (member == value)
-            return;
-        if (member != nullptr)
-        {
-            member->Release();
-            member = nullptr;
-        }
-        member = value;
-        if (value != nullptr)
-            value->AddRef();
-    }
 } // namespace
 
 void CTriMeshArch::LoadGeometry(IFileSystem* file)
@@ -879,8 +850,8 @@ void CTriMeshArch::LoadUVAnimation(IFileSystem* file)
     m_UVAnim = TriMeshUVAnim();
 }
 
-// With tristrips 0, triangle strips become lists.
-void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
+// Without tristrips, triangle strips become lists.
+void CTriMeshArch::LoadFaceGroups(IFileSystem* file, bool tristrips)
 {
     unsigned long groupCount = 0;
     if (!ReadUtfValue(file, "Count", &groupCount))
@@ -905,7 +876,7 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
         if (group->Indices != nullptr)
         {
             group->Type = D3DPT_TRIANGLESTRIP;
-            if (tristrips == 0)
+            if (!tristrips)
                 group->ConvertStripToList();
         }
         else
@@ -927,11 +898,8 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
 
 // Succeeds also when the materials are not found.
 // Retail: 0x06c23fd0
-int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
-                       IVertexBufferManager* vbManager,
-                       IMaterialLibrary* library, int tristrips)
+int CTriMeshArch::Load(IFileSystem* file, bool tristrips)
 {
-    file->ResolvePath(m_Name, "", MAX_PATH);
     m_Flags &= ~TRI_MESH_ARCH_LOADED;
     if (file->OpenNode("Mesh") == 0)
         return -1;
@@ -947,9 +915,6 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
     if (file->OpenNode("Face_groups") != 0)
     {
         LoadFaceGroups(file, tristrips);
-        ReplaceReference(m_MaterialLibrary, library);
-        ReplaceReference(m_Pipeline, pipeline);
-        ReplaceReference(m_VBManager, vbManager);
         m_HookFacet.HookUpMaterials();
         file->OpenNode("..");
     }
@@ -958,7 +923,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
     return 0;
 }
 
-// The copy has no texture animation and no interfaces.
+// The copy has the materials, but no texture animation.
 // Retail: 0x06c24aa0
 int CTriMeshArch::Clone(CTriMeshArch** out)
 {
@@ -983,7 +948,6 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
         copy->m_Box[index] = m_Box[index];
     copy->m_SphereCenter = m_SphereCenter;
     copy->m_SphereRadius = m_SphereRadius;
-    std::strncpy(copy->m_Name, m_Name, MAX_PATH);
     copy->m_Cursor = copy->m_Groups.size();
     return 0;
 }

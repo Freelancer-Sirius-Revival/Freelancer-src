@@ -71,10 +71,10 @@ class CGunQueue : public CGunEventQueue
 {
 public:
     // From the shared pool GunQueueLinkPool.
-    struct FLink
+    struct Link
     {
-        FLink* Next;
-        FLink* Prev;
+        Link* Next;
+        Link* Prev;
         Gun2::GUNQueueMessage* Item;
     };
 
@@ -105,7 +105,7 @@ private:
     volatile long m_RefCount;
     bool m_Signal;                      // the event is set while items wait
     HANDLE m_Event;                      // manual reset
-    FLink m_Head;                        // its Item is not used
+    Link m_Head;                        // its Item is not used
     unsigned long m_Count;               // items in the list
     volatile long m_Bytes;               // the sum of the sizes of the items
     volatile long m_Items;               // items that are not handled yet

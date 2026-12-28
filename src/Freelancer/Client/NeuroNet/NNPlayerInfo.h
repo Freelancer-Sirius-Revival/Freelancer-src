@@ -9,7 +9,6 @@
 #include "Interface/WinFactory.h"
 #include "Interface/WinControl.h"
 
-#include <stddef.h>
 #include <stdint.h>
 #include <vector>
 

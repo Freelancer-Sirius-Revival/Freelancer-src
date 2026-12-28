@@ -4,11 +4,9 @@
 
 #include "EyeMaterial.h"
 #include "Render/FvfSize.h"
-#include "DeformMath.h"
 #include "Render/PixelFormat.h"
 #include "X86Math/X86Math.h"
 
-#include <cstdint>
 #include <cstring>
 #include <cmath>
 #include <new>
@@ -103,7 +101,7 @@ namespace
 
 MaterialTextureRow::MaterialTextureRow()
     : Name(nullptr)
-    , Handle(NO_PLAYBACK_GROUP)
+    , Handle(NO_PLAYBACK)
     , Frame{}
     , WrapMode(TEXTURE_WRAP_FIRST_COORD_SET)
     , AddressU(0)
@@ -140,16 +138,14 @@ CEyeMaterialImpl::CEyeMaterialImpl()
 // Retail: 0x06600a30
 CEyeMaterialImpl::~CEyeMaterialImpl()
 {
-    unsigned long index = 0;
-    while (index < m_TextureRowCount)
+    for (unsigned long index = 0; index < m_TextureRowCount; ++index)
     {
         MaterialTextureRow* const row = &m_TextureRows[index];
-        if (row->Handle != NO_PLAYBACK_GROUP)
+        if (row->Handle != NO_PLAYBACK)
         {
-            m_TextureLib->DecRefByID(row->Handle);
-            row->Handle = NO_PLAYBACK_GROUP;
+            m_TextureLib->ReleasePlayback(row->Handle);
+            row->Handle = NO_PLAYBACK;
         }
-        index += 1;
     }
     delete[] m_TextureRows;
     delete[] m_Name;
@@ -178,21 +174,15 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
     const ShadingPropertyRecord* table = nullptr;
     const unsigned long count = GetParameterTable(&table);
     m_TextureRowCount = 0;
-    unsigned long index = 0;
-    while (index < count)
+    for (unsigned long index = 0; index < count; ++index)
     {
         if (table[index].Current.Type == MATERIAL_PARAM_TEXTURE_NAME)
             m_TextureRowCount += 1;
-        index += 1;
     }
     if (m_TextureRowCount != 0)
         m_TextureRows = new (std::nothrow) MaterialTextureRow[m_TextureRowCount];
-    index = 0;
-    while (index < count)
-    {
+    for (unsigned long index = 0; index < count; ++index)
         StoreParameterValue(index, &table[index], &table[index].Current);
-        index += 1;
-    }
     return GR_OK;
 }
 
@@ -303,7 +293,8 @@ namespace
             const unsigned long mode = cell.Integer;
             if (which == ADDRESS_U)
                 raw ^= (raw ^ mode) & ADDRESS_MASK;
-            raw ^= ((mode << ADDRESS_V_SHIFT) ^ raw) & (ADDRESS_MASK << ADDRESS_V_SHIFT);
+            else
+                raw ^= ((mode << ADDRESS_V_SHIFT) ^ raw) & (ADDRESS_MASK << ADDRESS_V_SHIFT);
             return WriteUtfNode(fs, entry->Name, &raw, sizeof(raw));
         }
         default:
@@ -320,8 +311,7 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
     const ShadingPropertyRecord* table = nullptr;
     const unsigned long count = GetParameterTable(&table);
     Genresult result = GR_OK;
-    unsigned long index = 0;
-    while (index < count)
+    for (unsigned long index = 0; index < count; ++index)
     {
         const ShadingPropertyRecord* const entry = &table[index];
         if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) == 0)
@@ -339,7 +329,6 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
                     result = GR_GENERIC;
             }
         }
-        index += 1;
     }
     return result;
 }
@@ -358,15 +347,13 @@ Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void const* /*Context*/, float
 // Retail: 0x065fe9a0
 Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
 {
-    unsigned long index = 0;
-    while (index < m_TextureRowCount)
+    for (unsigned long index = 0; index < m_TextureRowCount; ++index)
     {
         MaterialTextureRow* const row = &m_TextureRows[index];
-        if (row->Handle == NO_PLAYBACK_GROUP)
+        if (row->Handle == NO_PLAYBACK)
             row->Frame.Handle = nullptr;
         else if (!row->SingleFrame)
             m_TextureLib->GetFrame(row->Handle, TEXTURE_FRAME_CURRENT, &row->Frame);
-        index += 1;
     }
     return GR_OK;
 }
@@ -624,15 +611,14 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
 Genresult __thiscall CEyeMaterialImpl::Setup()
 {
     char message[0x2000];
-    unsigned long index = 0;
-    while (index < m_TextureRowCount)
+    for (unsigned long index = 0; index < m_TextureRowCount; ++index)
     {
         MaterialTextureRow* const row = &m_TextureRows[index];
         ITextureLibrary2* const library = m_TextureLib;
         const int oldHandle = row->Handle;
         row->Frame.Handle = nullptr;
         bool verified = true;
-        row->Handle = NO_PLAYBACK_GROUP;
+        row->Handle = NO_PLAYBACK;
         row->SingleFrame = true;
         if (row->Name != nullptr)
         {
@@ -647,20 +633,19 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
                 int frameCount;
                 library->GetFrameCount(texture, &frameCount);
                 row->SingleFrame = frameCount == 1;
-                if (library->CreatePlaybackGroup(texture, &row->Handle) >= 0 &&
+                if (library->CreatePlayback(texture, &row->Handle) >= 0 &&
                     row->SingleFrame)
                     library->GetFrame(row->Handle, 0, &row->Frame);
                 library->ReleaseTextureRecord(texture);
             }
         }
-        if (oldHandle != NO_PLAYBACK_GROUP)
-            library->DecRefByID(oldHandle);
+        if (oldHandle != NO_PLAYBACK)
+            library->ReleasePlayback(oldHandle);
         if (!verified)
         {
             FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,
                     FormatFdumpText(message, "texture verify failed: %s: %s", m_Name, row->Name));
         }
-        index += 1;
     }
     return UpdateTranslucency();
 }
@@ -677,15 +662,13 @@ bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index
     const float* const minimum = entry->Minimum.Floats;
     const float* const maximum = entry->Maximum.Floats;
     const float* const candidate = value->Floats;
-    unsigned long component = 0;
-    while (component < components)
+    for (unsigned long component = 0; component < components; ++component)
     {
         const double test = (double)(candidate[component]);
         if ((double)(maximum[component]) + (double)PARAM_RANGE_SLACK <= test)
             return false;
         if ((double)(minimum[component]) - (double)PARAM_RANGE_SLACK >= test)
             return false;
-        component += 1;
     }
     return true;
 }
@@ -741,13 +724,12 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index,
         break;
     }
 
-    const char* const key = entry->Name;
-    if (key[0] == 'D' && key[1] == 'c' && key[2] == '\0')
+    if (std::strcmp(entry->Name, "Dc") == 0)
     {
         m_Material.Ambient = m_Material.Diffuse;
         return GR_OK;
     }
-    if (key[0] == 'O' && key[1] == 'c' && key[2] == '\0')
+    if (std::strcmp(entry->Name, "Oc") == 0)
         return UpdateTranslucency();
     return GR_OK;
 }
@@ -844,39 +826,32 @@ IDAComponent* CEyeMaterial::FindInterface(const char* iid)
 // Retail: 0x065fff20
 Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext const* context)
 {
-    MaterialSubmitContext const* const ctx = context;
     m_Pipeline->SetMaterial(&m_Material);
-    if (ContextHasDiffuseStream(ctx))
+    if (ContextHasDiffuseStream(context))
         m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, TRUE);
 
-    IRenderPipeline* const stagePipeline = m_Pipeline;
     const MaterialTextureRow* const row = m_TextureRows;
-    stagePipeline->SetTextureStageTexture(0, row->Frame.Handle);
-    stagePipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX,
+    m_Pipeline->SetTextureStageTexture(0, row->Frame.Handle);
+    m_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX,
         (int)(row->WrapMode >= TEXTURE_WRAP_FIRST_COORD_SET ? row->WrapMode - TEXTURE_WRAP_FIRST_COORD_SET : 0));
-    stagePipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, (int)(row->AddressU + 1));
-    stagePipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, (int)(row->AddressV + 1));
+    m_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, (int)(row->AddressU + 1));
+    m_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, (int)(row->AddressV + 1));
 
-    IRenderPipeline* listPipeline = m_Pipeline;
     for (const StateValue* state = EYE_STAGE0_STATES; state->State != 0; ++state)
-        listPipeline->SetTextureStageState(0, state->State, state->Value);
-    listPipeline = m_Pipeline;
+        m_Pipeline->SetTextureStageState(0, state->State, state->Value);
     for (const StateValue* state = EYE_STAGE1_STATES; state->State != 0; ++state)
-        listPipeline->SetTextureStageState(1, state->State, state->Value);
-    listPipeline = m_Pipeline;
+        m_Pipeline->SetTextureStageState(1, state->State, state->Value);
     const StateValue* const renderStates = m_Translucent ? EYE_BLEND_STATES : EYE_OPAQUE_STATES;
     for (const StateValue* state = renderStates; state->State != 0; ++state)
-        listPipeline->SetRenderState((D3DRENDERSTATETYPE)state->State, state->Value);
+        m_Pipeline->SetRenderState((D3DRENDERSTATETYPE)state->State, state->Value);
 
-    if (ctx == nullptr)
+    if (context == nullptr)
         return GR_OK;
-    UVDeformBinding* const binding = static_cast<UVDeformBinding*>(ctx->MaterialContext);
+    UVDeformBinding* const binding = static_cast<UVDeformBinding*>(context->MaterialContext);
     if (binding == nullptr || binding->Record == nullptr)
         return GR_OK;
     const CBoneRuntime* const bone = binding->Bone;
-    const Transform* const boneLocal =
-        &bone->LocalTransform;
-    Vector axis = {boneLocal->rotation.e[0][2], boneLocal->rotation.e[1][2], boneLocal->rotation.e[2][2]};
+    Vector axis = GetMatrixColumn(bone->LocalTransform.rotation, 2);
     const InstanceIndex parent = g_Services.Engine->GetInstanceParent(bone->Instance);
     if (parent != INVALID_INSTANCE_INDEX)
     {

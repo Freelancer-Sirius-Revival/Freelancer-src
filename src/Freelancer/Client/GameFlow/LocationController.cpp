@@ -5,7 +5,6 @@
 #include "LocationController.h"
 
 #include "NeuroNet/Economy/BaseMarket.h"
-#include "NeuroNet/Economy/NNInventory.h"
 #include "MirrorPropertyBucket.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Audio/SoundConfig.h"
@@ -53,12 +52,9 @@
 
 namespace
 {
-    // Start the sounds of the next room even when they do not loop.
-    bool s_LocationKeepAudio = false;
+    // The next room also starts sounds that do not loop.
+    bool s_StartOneShotSounds = false;
 
-    // The bases with their rooms. The maps and other code keep pointers to the entries, so they are
-    // in lists. A room id is CreateID("%X_%s", BaseID, nickname).
-    //
     // What the client knows about a loaded base. Complete of each list is set when the server has
     // sent the whole list; LoadLocationBase waits for it.
     struct LocationBaseRuntime
@@ -93,6 +89,8 @@ namespace
         std::list<LocationRoomEntry> Rooms;
     };
 
+    // The bases with their rooms. The maps and other code keep pointers to the entries, so they are
+    // in lists. A room id is CreateID("%X_%s", BaseID, nickname).
     std::list<LocationBaseEntry> s_LocationBases;
     std::map<BaseRoomID, LocationRoomEntry*> s_LocationRooms;
     std::map<UniverseBaseID, LocationBaseEntry*> s_LocationBaseByID;
@@ -139,7 +137,7 @@ namespace
 
         unsigned musicID = room->Music.ID;
         unsigned ambientID = room->Ambient.ID;
-        if (!s_LocationKeepAudio)
+        if (!s_StartOneShotSounds)
         {
             if (!room->MusicLoop)
                 musicID = 0;
@@ -151,7 +149,7 @@ namespace
                                  MUSIC_FADE_DEFAULT);
         SetClientBackgroundAmbient(ambientID, room->AmbientLoop ? SOUND_KEY_LOOP : 0u,
                                    MUSIC_FADE_DEFAULT);
-        s_LocationKeepAudio = false;
+        s_StartOneShotSounds = false;
 
         // music_fade_time
         float fadeSeconds = 0.f;
@@ -171,9 +169,9 @@ void ApplyClientLocationAudio(BaseRoomID locationID)
     ApplyLocationAudio(locationID);
 }
 
-void SetClientLocationKeepAudio()
+void AllowClientLocationOneShotSounds()
 {
-    s_LocationKeepAudio = true;
+    s_StartOneShotSounds = true;
 }
 
 // Retail: 0x004393b0
@@ -309,8 +307,7 @@ namespace
     {
         for (bool* const complete : completeFlags)
         {
-            if (WaitForServerResponse(complete, SERVER_WAIT_DIALOG_SECONDS,
-                                      SERVER_WAIT_LIMIT_SECONDS) != SERVER_WAIT_ANSWERED)
+            if (WaitForServerResponse(complete) != SERVER_WAIT_ANSWERED)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "Synchronization failed\n");
@@ -319,10 +316,7 @@ namespace
             if (*complete)
                 continue;
 
-            if (SinglePlayer())
-                SetClientQuitRequested(true);
-            else
-                g_ServerDisconnected = true;
+            QuitOrDisconnect();
             return false;
         }
         return true;
@@ -704,16 +698,6 @@ ICamera* GetClientRoomCamera()
 
 namespace
 {
-    // The inventory window resets its ship dealer.
-    // Retail: 0x00439220
-    void NotifyInventoryLocationLeft()
-    {
-        CWin3D* const inventory = Win3DFindByName("NN_Inventory");
-        if (inventory == nullptr)
-            return;
-        static_cast<CNNInventory*>(inventory)->LocationLeft();
-    }
-
     // Leaves the current room, if there is one. The last user unloads it.
     // Retail: 0x0043b970
     void LeaveCurrentRoom()
@@ -731,7 +715,6 @@ namespace
             server->LocationExit(location, GetPlayerConnectionID());
         s_LocationCurrentRoom = NO_ROOM_ID;
         s_LocationCurrentRoomEntry = nullptr;
-        NotifyInventoryLocationLeft();
     }
 
     // The last user unloads the base.

@@ -65,7 +65,7 @@ namespace
     bool s_GameflowMissionBriefing = false;
     // The next frame returns CLIENT_STATE_LAUNCHING.
     bool s_GameflowLaunchPending = false;
-    float s_GameflowMsRemainder = 0.0f;        // seconds that the last frame left over
+    float s_GameflowTimeRemainder = 0.0f;      // seconds that the last frame left over
     unsigned s_GameflowArrivalDelayMs = 0;
     unsigned s_GameflowHoldUntilFrame = 0;
 
@@ -134,26 +134,17 @@ namespace
     private:
         bool OnMove(int const* point)
         {
-            bool hovering = false;
             if (!s_HotspotInputLock)
             {
                 s_HotspotLastCursor[0] = point[0];
                 s_HotspotLastCursor[1] = point[1];
                 s_HotspotTracking = true;
                 MoveHotspotHover(point);
-                hovering = s_HoveredHotspot != nullptr;
-                if (hovering)
+                if (s_HoveredHotspot != nullptr)
                     return true;
             }
-            s_HotspotTracking = false;
-            if (s_HoveredHotspot != nullptr)
-            {
-                int const zero[2] = {0, 0};
-                s_HoveredHotspot->Hovered = false;
-                s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
-            }
-            s_HoveredHotspot = nullptr;
-            return hovering;
+            ReleaseHoveredHotspot();
+            return false;
         }
 
         bool OnButton(int const* point)
@@ -165,21 +156,7 @@ namespace
             s_HotspotLastCursor[0] = point[0];
             s_HotspotLastCursor[1] = point[1];
             s_HotspotTracking = true;
-            CHotspot* hit = nullptr;
-            FindHotspotAt(point, &hit);
-            if (hit != s_HoveredHotspot)
-            {
-                if (s_HoveredHotspot != nullptr)
-                {
-                    s_HoveredHotspot->Hovered = false;
-                    s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
-                }
-                s_HoveredHotspot = hit;
-                if (hit == nullptr)
-                    return false;
-                hit->Hovered = true;
-                s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
-            }
+            MoveHotspotHover(point);
             if (s_HoveredHotspot == nullptr)
                 return false;
             s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_CLICK, point);
@@ -192,9 +169,9 @@ namespace
     // Retail: 0x00558ac0
     void TickGameflow(double deltaSeconds)
     {
-        double const sum = s_GameflowMsRemainder + deltaSeconds;
+        double const sum = s_GameflowTimeRemainder + deltaSeconds;
         double const milliseconds = floor(sum * 1000.0);
-        s_GameflowMsRemainder = (float)((float)sum - milliseconds * 0.001);
+        s_GameflowTimeRemainder = (float)((float)sum - milliseconds * 0.001);
         g_GFScriptManager.Update((int)milliseconds);
 
         float const dt = (float)deltaSeconds;
@@ -262,8 +239,7 @@ namespace
             Win3DDrawAll();
             if (!IsClientServerTickPaused())
                 DrawFade(GetClientRoomCamera());
-            EndClientRenderScene();
-            PresentClientRenderFrame();
+            EndClientRenderFrame();
         }
 
         CLoadingScreen::Reset();
@@ -390,8 +366,7 @@ namespace
         {
             if (!ClientQuitRequested())
                 Win3DDrawAll();
-            EndClientRenderScene();
-            PresentClientRenderFrame();
+            EndClientRenderFrame();
         }
         CLoadingScreen::Reset();
         return CLIENT_STATE_STAY;
@@ -424,7 +399,7 @@ bool ShutdownGameflow()
 }
 
 // Retail: 0x005588a0
-bool EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIntro)
+void EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIntro)
 {
     LoadingScreenStart();
     ResetClientLocationController();
@@ -445,13 +420,13 @@ bool EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIn
     MouseSetCursor("arrow", false);
     RefreshLoadingProgress();
     g_GFScriptManager.RegisterEvents();
-    s_GameflowMsRemainder = 0.0f;
+    s_GameflowTimeRemainder = 0.0f;
     RefreshLoadingProgress();
     s_GameflowMissionBriefing = false;
     s_GameflowLaunchPending = false;
     RoomControlSetLandingPending(!fromIntro);
-    // The room change below keeps the music.
-    SetClientLocationKeepAudio();
+    // The first room of a visit also plays sounds that do not loop.
+    AllowClientLocationOneShotSounds();
     RefreshLoadingProgress();
 
     if (locationID == NO_ROOM_ID)
@@ -479,7 +454,6 @@ bool EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIn
     RefreshLoadingProgress();
     // Decomp-only: the frame rate in bases is limited by max_fps.
     SetClientFpsCap(RtcSlider::GetDefaultFpsCap());
-    return true;
 }
 
 // Retail: 0x00558a30

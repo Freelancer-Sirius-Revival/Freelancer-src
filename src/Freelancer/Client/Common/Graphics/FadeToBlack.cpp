@@ -38,9 +38,7 @@ namespace
 
     void ResetColourToDefault()
     {
-        s_FadeColour.r = FADE_DEFAULT_COLOUR.r;
-        s_FadeColour.g = FADE_DEFAULT_COLOUR.g;
-        s_FadeColour.b = FADE_DEFAULT_COLOUR.b;
+        s_FadeColour = FADE_DEFAULT_COLOUR;
     }
 
     void CopyColour(const float* colour3)
@@ -48,6 +46,12 @@ namespace
         s_FadeColour.r = colour3[0];
         s_FadeColour.g = colour3[1];
         s_FadeColour.b = colour3[2];
+    }
+
+    // Reaches the target after s_FadeDuration when it starts from the opposite level.
+    void StartFade(float target)
+    {
+        SetFadeTarget(target, 1.0f / s_FadeDuration);
     }
 } // namespace
 
@@ -107,10 +111,7 @@ void FadeIn(bool startOpaque)
 
     s_FadeDuration = DEFAULT_FADE_SECONDS;
     ResetColourToDefault();
-    s_FadeTarget = FADE_LEVEL_CLEAR;
-    s_FadeAnimating = true;
-    s_FadeSkipStep = true;
-    s_FadeSpeed = DEFAULT_FADE_SPEED;
+    StartFade(FADE_LEVEL_CLEAR);
 }
 
 // Retail: 0x00412170
@@ -119,10 +120,7 @@ void FadeOut()
     s_FadeDuration = DEFAULT_FADE_SECONDS;
     ResetColourToDefault();
     s_FadeLevel = FADE_LEVEL_CLEAR;
-    s_FadeTarget = FADE_LEVEL_COVERED;
-    s_FadeAnimating = true;
-    s_FadeSkipStep = true;
-    s_FadeSpeed = DEFAULT_FADE_SPEED;
+    StartFade(FADE_LEVEL_COVERED);
 }
 
 // Retail: 0x004121d0
@@ -139,10 +137,7 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
     if (duration > 0.0f)
         s_FadeDuration = duration;
 
-    s_FadeTarget = FADE_LEVEL_CLEAR;
-    s_FadeAnimating = true;
-    s_FadeSkipStep = true;
-    s_FadeSpeed = 1.0f / s_FadeDuration;
+    StartFade(FADE_LEVEL_CLEAR);
 }
 
 // Retail: 0x004122a0
@@ -156,10 +151,7 @@ void FadeOutColoured(const float* colour3, float duration)
     if (duration > 0.0f)
         s_FadeDuration = duration;
 
-    s_FadeTarget = FADE_LEVEL_COVERED;
-    s_FadeAnimating = true;
-    s_FadeSkipStep = true;
-    s_FadeSpeed = 1.0f / s_FadeDuration;
+    StartFade(FADE_LEVEL_COVERED);
 }
 
 // Retail: 0x00412360

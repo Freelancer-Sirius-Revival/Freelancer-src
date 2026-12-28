@@ -432,6 +432,8 @@ struct ChatID // retail: CHAT_ID
     ChatID() : ID(0) {}
     ChatID(unsigned int id) : ID(id) {}
     GameClientID GetPlayerID() const { return (GameClientID)(unsigned short)ID; }
+    // Byte 2 is the channel. 0 there means a player or the console.
+    bool IsChannel() const { return ((ID >> 16) & 0xff) != 0; }
 };
 
 inline ChatID ChatIDForPlayer(GameClientID playerID)

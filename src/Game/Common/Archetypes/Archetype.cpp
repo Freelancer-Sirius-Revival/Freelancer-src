@@ -22,6 +22,7 @@
 #include <map>
 #include <math.h>
 #include <memory>
+#include <set>
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
@@ -119,13 +120,40 @@ namespace Archetype
             return GetEquipmentByName(key);
         }
 
-        bool TryLookupHPType(char const* name, unsigned* outValue)
+        bool ReadHPType(INIReader& reader, unsigned index, IDString const& nickname, char const* effect,
+                        unsigned* outValue)
         {
+            char const* const name = reader.GetValueString(index);
             NamedValue const* const type = FindNamedValue(HP_TYPES, name);
-            if (type == nullptr)
-                return false;
-            *outValue = type->Value;
-            return true;
+            if (type != nullptr)
+            {
+                *outValue = type->Value;
+                return true;
+            }
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [%s] %s names %s %s, which does not exist; %s\n",
+                    __FILE__, __LINE__, reader.GetFileName(), reader.GetHeaderPtr(),
+                    nickname.GetLogString(), reader.GetNamePtr(), name, effect);
+            return false;
+        }
+
+        void ReadHPTypes(INIReader& reader, IDString const& nickname, std::vector<unsigned>& out)
+        {
+            for (unsigned index = 0; !reader.IsValueEmpty(index); ++index)
+            {
+                unsigned value = 0;
+                if (ReadHPType(reader, index, nickname, "the name is left out", &value))
+                    out.push_back(value);
+            }
+        }
+
+        GroupFuse ReadGroupFuse(INIReader& reader)
+        {
+            GroupFuse fuse;
+            fuse.Fuse.ID = CreateNicknameID(reader.GetValueString(0));
+            fuse.StartOffset = reader.GetValueFloat(1);
+            fuse.HitPointThreshold = reader.GetValueFloat(2);
+            return fuse;
         }
 
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out)
@@ -178,6 +206,10 @@ namespace Archetype
         // Both tables stay when the archetypes are freed.
         std::map<GameArchetypeID, unsigned short> s_LargeToSmall;
         std::vector<GameArchetypeID> s_SmallToLarge;
+
+        // The archetypes that an error line has named.
+        std::set<unsigned> s_ReportedMisses;
+        std::set<unsigned> s_ReportedModels;
     } // namespace
 
     // Small ids start at 1.
@@ -201,12 +233,16 @@ namespace Archetype
 
     void ArchDBDumpMiss(GameArchetypeID nicknameID)
     {
+        if (!s_ReportedMisses.insert((unsigned)nicknameID).second)
+            return;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed",
-              __FILE__, __LINE__, FormatLogID((unsigned int)nicknameID));
+              __FILE__, __LINE__, FormatLogID((unsigned int)nicknameID, true));
     }
 
     void ArchDBDumpMiss(IDString const& name)
     {
+        if (!s_ReportedMisses.insert(name.ID).second)
+            return;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed. ID=%d",
               __FILE__, __LINE__, name.GetLogString(), name.ID);
     }
@@ -416,7 +452,7 @@ namespace Archetype
 
         if (reader.IsValue("explosion_arch"))
         {
-            ExplosionArch.ID = CreateID(reader.GetValueString(0));
+            ExplosionArch.ID = CreateNicknameID(reader.GetValueString(0));
             return true;
         }
 
@@ -557,6 +593,17 @@ namespace Archetype
         return true;
     }
 
+    void __cdecl ReportMissingModel(CRootArchetype const& arch)
+    {
+        char const* const path = arch.DAArchetype.Value;
+        if (path[0] == '\0' || !s_ReportedModels.insert(arch.Nickname.ID).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: [%s] %s names DA_archetype %s, which cannot be loaded; it has no "
+                "model\n",
+                __FILE__, __LINE__, SectionNameOf(arch.GetClassType()), arch.Nickname.GetLogString(), path);
+    }
+
     // False if the mesh was loaded before.
     bool CRootArchetype::Load()
     {
@@ -569,8 +616,7 @@ namespace Archetype
                 loaded = LoadMesh(path, &EngineIndex, &AnimIndex);
                 if (!loaded)
                 {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing Archetype file %s\n",
-                          __FILE__, __LINE__, path);
+                    ReportMissingModel(*this);
                     LoadCount += 1;
                     return false;
                 }
@@ -763,37 +809,37 @@ namespace Archetype
     }
 
     // Retail: 0x062f3310
-    void __cdecl EnumShips(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumShips(CArchEnumerator* enumerator)
     {
         g_ShipDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062f3dc0
-    void __cdecl EnumSolars(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumSolars(CArchEnumerator* enumerator)
     {
         g_SolarDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062f9690
-    void __cdecl EnumEquipment(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumEquipment(CArchEnumerator* enumerator)
     {
         g_EquipmentDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062f12e0
-    void __cdecl EnumSimples(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumSimples(CArchEnumerator* enumerator)
     {
         g_SimpleDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062fa8a0
-    void __cdecl EnumAsteroids(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumAsteroids(CArchEnumerator* enumerator)
     {
         g_AsteroidDB.Enumerate(enumerator);
     }
 
     // Retail: 0x062fa910
-    void __cdecl EnumDynamicAsteroids(CArchEnumeratorArchetype* enumerator)
+    void __cdecl EnumDynamicAsteroids(CArchEnumerator* enumerator)
     {
         g_DynamicAsteroidDB.Enumerate(enumerator);
     }

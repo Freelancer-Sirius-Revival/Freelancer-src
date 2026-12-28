@@ -17,15 +17,11 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "NeuroNet/Dialogs/NNConfirm.h"
 #include "NeuroNet/Dialogs/NNError.h"
-#include "NNModal.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichTextEditWin.h"
 #include "Interface/UIPage/UIScroll.h"
-#include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"
-#include "Interface/WinFactory.h"
 
 #include "Common/Archetype.h"
 #include "Common/CmnMisc.h"
@@ -67,15 +63,6 @@ namespace
     constexpr int SAVE_NAME_MAX_CHARS = 30;
     constexpr long MAX_GENERATED_SAVE_NUMBER = 1000000000;
 
-    void CreateBackground(CNNLoadSave* window, char const* name, char const* mesh,
-                          Vector const& position)
-    {
-        Vector const zero = {0.0f, 0.0f, 0.0f};
-        window->CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            name, mesh, &position, nullptr, &zero, &zero);
-    }
-
     CNNButtonControl* CreatePageButton(CNNLoadSave* window, char const* name, float y,
                                        int toolTipIDs)
     {
@@ -102,23 +89,13 @@ namespace
     }
 } // namespace
 
-// Retail: 0x00485960
-CNNLoadSave::CNNLoadSave()
-{
-}
-
-// Retail: 0x00485a60
-CNNLoadSave::~CNNLoadSave()
-{
-}
-
 // Retail: 0x00485be0
 bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 {
     m_Mode = *static_cast<NNLoadSaveMode const*>(data);
 
-    CreateBackground(this, "LoadSave_BlackPlane", BLACK_PLANE_MESH, {0.0f, 0.0f, -1.0f});
-    CreateBackground(this, "LoadSave_Frame", FRAME_MESH, {0.14f, 0.0f, CONTROL_DEPTH});
+    CreateFrame("LoadSave_BlackPlane", BLACK_PLANE_MESH, {0.0f, 0.0f, -1.0f});
+    CreateFrame("LoadSave_Frame", FRAME_MESH, {0.14f, 0.0f, CONTROL_DEPTH});
 
     Vector const titlePosition = {0.145f, 0.25f, CONTROL_DEPTH};
     m_Title = CreateTextControl("LoadSave_Title", "PageHeader", &titlePosition, nullptr, 0.27f,
@@ -143,7 +120,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     DrawLayer = NN_LAYER_DIALOG;
     DrawSubLayer = 6;
-    m_CursorDrawFlag = NNModalPauseGame();
+    PauseGame();
     RegisterEvent(USER_CANCEL);
     RefreshSaveList();
     SelectSave(-1);
@@ -190,7 +167,7 @@ void CNNLoadSave::CreatePageButtons()
 // What the selected save contains.
 void CNNLoadSave::CreateSaveInfo()
 {
-    CreateBackground(this, "LoadSave_InfoFrame", INFO_FRAME_MESH, {BUTTON_X, -0.2f, CONTROL_DEPTH});
+    CreateFrame("LoadSave_InfoFrame", INFO_FRAME_MESH, {BUTTON_X, -0.2f, CONTROL_DEPTH});
 
     float const infoY = -0.125f;
     m_InfoTitles[INFO_LOCATION] = CreateInfoText(this, "LoadSave_InfoLocationTitle", infoY);
@@ -223,9 +200,7 @@ void CNNLoadSave::CreateLists()
     m_NameList.DrawFrame = false;
     m_NameList.DrawRowRules = true;
     m_NameList.Width = 0.4f;
-    m_NameListOffset[0] = -0.142f;
-    m_NameListOffset[1] = listY;
-    m_NameListOffset[2] = CONTROL_DEPTH;
+    m_NameListOffset = {-0.142f, listY, CONTROL_DEPTH};
 
     m_TimeList.Create(this, nullptr);
     m_TimeList.Height = listHeight;
@@ -233,9 +208,7 @@ void CNNLoadSave::CreateLists()
     m_TimeList.DrawFrame = false;
     m_TimeList.DrawRowRules = true;
     m_TimeList.Width = 0.14000002f;
-    m_TimeListOffset[0] = 0.25800002f;
-    m_TimeListOffset[1] = listY;
-    m_TimeListOffset[2] = CONTROL_DEPTH;
+    m_TimeListOffset = {0.25800002f, listY, CONTROL_DEPTH};
 }
 
 void CNNLoadSave::CreateDescriptionEdit()
@@ -276,7 +249,7 @@ void CNNLoadSave::LoadSaveNamePrefix()
 {
     wchar_t prefixText[0x100];
     if (GetIDsStringWWithRawFallback(IDS_SAVE_LOWERCASE, prefixText,
-                                     (int)(sizeof(prefixText) / sizeof(prefixText[0]))) == 0)
+                                     (int)_countof(prefixText)) == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", __FILE__, __LINE__, (int)IDS_SAVE_LOWERCASE);
     }
@@ -324,11 +297,9 @@ void CNNLoadSave::HidePageButton(ButtonSlot button)
 // The two lists are members and must be destroyed before the window.
 void CNNLoadSave::ResumeAndDelete()
 {
-    NNModalResumeGame(m_CursorDrawFlag);
     m_NameList.Destroy();
     m_TimeList.Destroy();
-    ReleaseMouse();
-    CWin3D::DeleteTree(this);
+    CModalDialog::ResumeAndDelete();
 }
 
 void CNNLoadSave::ClearListsAndSelection()
@@ -365,10 +336,8 @@ bool CNNLoadSave::OnEvent(unsigned msgID)
 // Retail: 0x00486c10
 void CNNLoadSave::Draw()
 {
-    if (!GetClientMouseCursorDrawFlag())
-        SetClientMouseCursorDrawFlag(true);
-    Win3DFlushBeforeOverlayDraw();
-    CWinControl::Draw();
+    SetClientMouseCursorDrawFlag(true);
+    CModalDialog::Draw();
     if (m_ListRefreshed)
         m_SaveAllowed = true;
 }
@@ -398,13 +367,17 @@ bool CNNLoadSave::ProcessMessage(unsigned msg, unsigned value, unsigned extra)
             SaveGame();
         break;
     case WIN_MSG_CONFIRM_ANSWER:
-        HandleConfirmAnswer(value == CNNConfirm::CONFIRM_ANSWER_YES);
+    {
+        // The answer can lead to the next question.
+        LoadSaveConfirm const question = m_ConfirmMode;
         m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
         if (m_DescripEdit != nullptr)
             m_DescripEdit->Activate();
         m_NameList.Selectable = true;
         m_TimeList.Selectable = true;
+        HandleConfirmAnswer(question, value == CNNConfirm::CONFIRM_ANSWER_YES);
         break;
+    }
     default:
         break;
     }
@@ -427,9 +400,18 @@ int CNNLoadSave::SelectListRow(int row)
     return selected;
 }
 
-void CNNLoadSave::HandleConfirmAnswer(bool yes)
+void CNNLoadSave::LockForQuestion(LoadSaveConfirm question)
 {
-    switch (m_ConfirmMode)
+    m_ConfirmMode = question;
+    if (m_DescripEdit != nullptr)
+        m_DescripEdit->Deactivate(false);
+    m_NameList.Selectable = false;
+    m_TimeList.Selectable = false;
+}
+
+void CNNLoadSave::HandleConfirmAnswer(LoadSaveConfirm question, bool yes)
+{
+    switch (question)
     {
     case LOAD_SAVE_CONFIRM_DELETE:
         if (yes && m_NameList.SelectedIndex != -1)
@@ -456,7 +438,7 @@ void CNNLoadSave::HandleConfirmAnswer(bool yes)
             StoreSave();
         break;
     default:
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid confirmation mode %d\n", __FILE__, __LINE__, m_ConfirmMode);
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid confirmation mode %d\n", __FILE__, __LINE__, question);
         break;
     }
 }
@@ -480,31 +462,16 @@ void CNNLoadSave::HandleButtonClick(CWinControl const* button)
     {
         if (!m_ButtonEnabled[BUTTON_DELETE] || m_NameList.SelectedIndex == -1)
             return;
-        wchar_t format[0x400];
-        wchar_t text[0x400];
-        wchar_t const* const name = m_Entries[m_NameList.SelectedIndex].Name.c_str();
-        m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
-        if (m_DescripEdit != nullptr)
-            m_DescripEdit->Deactivate(false);
-        GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format,
-                                     (int)(sizeof(format) / sizeof(format[0])));
-        swprintf(text, sizeof(text) / sizeof(text[0]), format, name);
-        NNConfirmOpen(this, text, "ConfirmPlayerText");
+        LockForQuestion(LOAD_SAVE_CONFIRM_DELETE);
+        NNConfirmOpenFormatted(this, m_Entries[m_NameList.SelectedIndex].Name.c_str(), nullptr);
         return;
     }
     if (button == m_Buttons[BUTTON_MAIN_MENU])
     {
         if (!m_ButtonEnabled[BUTTON_MAIN_MENU])
             return;
-        wchar_t text[0x400];
-        GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text,
-                                     (int)(sizeof(text) / sizeof(text[0])));
-        m_ConfirmMode = LOAD_SAVE_CONFIRM_MAIN_MENU;
-        if (m_DescripEdit != nullptr)
-            m_DescripEdit->Deactivate(false);
-        m_NameList.Selectable = false;
-        m_TimeList.Selectable = false;
-        NNConfirmOpen(this, text, nullptr);
+        LockForQuestion(LOAD_SAVE_CONFIRM_MAIN_MENU);
+        NNConfirmOpen(this, GetIDsText(IDS_QUIT_TO_MAIN_MENU).c_str(), nullptr);
         return;
     }
     if (button == m_Buttons[BUTTON_RESUME])
@@ -582,15 +549,8 @@ void CNNLoadSave::SaveGame()
 
     if (m_OverwriteID.Buffer[0] != 0)
     {
-        wchar_t text[0x400];
-        GetIDsStringWWithRawFallback(IDS_CONFIRM_OVERWRITE_SAVE, text,
-                                     (int)(sizeof(text) / sizeof(text[0])));
-        m_ConfirmMode = LOAD_SAVE_CONFIRM_OVERWRITE;
-        if (m_DescripEdit != nullptr)
-            m_DescripEdit->Deactivate(false);
-        m_NameList.Selectable = false;
-        m_TimeList.Selectable = false;
-        NNConfirmOpen(this, text, "ConfirmText");
+        LockForQuestion(LOAD_SAVE_CONFIRM_OVERWRITE);
+        NNConfirmOpen(this, GetIDsText(IDS_CONFIRM_OVERWRITE_SAVE).c_str(), nullptr);
         return;
     }
 
@@ -702,9 +662,7 @@ void CNNLoadSave::RefreshSaveList()
         // Saves that have failed since the last request.
         if (g_LoginMgr.SaveFailureCount != 0)
         {
-            m_ConfirmMode = LOAD_SAVE_CONFIRM_SAVE_FAILED;
-            if (m_DescripEdit != nullptr)
-                m_DescripEdit->Deactivate(false);
+            LockForQuestion(LOAD_SAVE_CONFIRM_SAVE_FAILED);
             CNNError::Open(IDS_ERR_SAVE_FAILED, this);
         }
     }
@@ -743,8 +701,8 @@ void CNNLoadSave::RefreshSaveList()
         m_NameList.SetItemText(index, m_Entries[index].Name.c_str());
         m_TimeList.SetItemText(index, m_Entries[index].Time.c_str());
     }
-    FitSaveListColumns(m_NameList, m_TimeList, m_TimeListOffset[2]);
-    m_TimeListOffset[0] = m_NameListOffset[0] + m_NameList.Width;
+    FitSaveListColumns(m_NameList, m_TimeList, m_TimeListOffset.z);
+    m_TimeListOffset.x = m_NameListOffset.x + m_NameList.Width;
 
     if (count - m_VisibleRows + 1 <= 1)
     {
@@ -758,7 +716,7 @@ void CNNLoadSave::RefreshSaveList()
     }
 }
 
-void CNNLoadSave::SetButtonEnabled(int button, bool enabled)
+void CNNLoadSave::SetButtonEnabled(ButtonSlot button, bool enabled)
 {
     m_ButtonTexts[button]->SetEnabled(enabled);
     m_ButtonEnabled[button] = enabled;
@@ -798,11 +756,8 @@ void CNNLoadSave::SelectSave(int index)
     else
         m_InfoValues[INFO_LOCATION]->SetText(EMPTY_TEXT);
 
-    wchar_t number[0x400];
-    swprintf(number, sizeof(number) / sizeof(number[0]), L"%d", info->Money);
-    m_InfoValues[INFO_CREDITS]->SetText(number);
-    swprintf(number, sizeof(number) / sizeof(number[0]), L"%d", info->Rank);
-    m_InfoValues[INFO_RANK]->SetText(number);
+    m_InfoValues[INFO_CREDITS]->SetText(std::to_wstring(info->Money).c_str());
+    m_InfoValues[INFO_RANK]->SetText(std::to_wstring(info->Rank).c_str());
 
     // The ship of another mod can be unknown.
     Archetype::CShipArchetype const* const ship =
@@ -823,15 +778,10 @@ void CNNLoadSave::SelectSave(int index)
     }
 
     // The restart and autosave records cannot be overwritten or deleted.
-    if (!info->IsRestart && !info->IsAutoSave)
-    {
-        for (int button = 0; button < BUTTON_COUNT; ++button)
-            SetButtonEnabled(button, true);
-        return;
-    }
-    SetButtonEnabled(BUTTON_SAVE, false);
+    bool const changeable = !info->IsRestart && !info->IsAutoSave;
+    SetButtonEnabled(BUTTON_SAVE, changeable);
     SetButtonEnabled(BUTTON_LOAD, true);
-    SetButtonEnabled(BUTTON_DELETE, false);
+    SetButtonEnabled(BUTTON_DELETE, changeable);
     SetButtonEnabled(BUTTON_MAIN_MENU, true);
     SetButtonEnabled(BUTTON_RESUME, true);
 }
@@ -885,28 +835,18 @@ void CNNLoadSave::Update()
 void CNNLoadSave::PlaceWithLists(Vector const& offset)
 {
     PlaceAtOffset(offset);
-    Vector const namePosition = {Placement.translation.x + m_NameListOffset[0],
-                                 Placement.translation.y + m_NameListOffset[1],
-                                 Placement.translation.z + m_NameListOffset[2]};
+    Vector const namePosition = Placement.translation + m_NameListOffset;
     m_NameList.SetPosition(&namePosition);
-    Vector const timePosition = {Placement.translation.x + m_TimeListOffset[0],
-                                 Placement.translation.y + m_TimeListOffset[1],
-                                 Placement.translation.z + m_TimeListOffset[2]};
+    Vector const timePosition = Placement.translation + m_TimeListOffset;
     m_TimeList.SetPosition(&timePosition);
 }
 
 // Retail: 0x00488970
 void OpenNNLoadSave(NNLoadSaveMode mode)
 {
-    if (Win3DFindByClassName("NN_LoadSave") != nullptr)
-        return;
-    CWin3D* const created = WinFactoryCreate("NN_LoadSave", "NN_LoadSave", nullptr, &mode);
-    if (created == nullptr)
-        return;
-    CNNLoadSave* const loadSave = static_cast<CNNLoadSave*>(created);
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    loadSave->PlaceWithLists(zero);
-    loadSave->CaptureMouse();
+    CNNLoadSave* const window = OpenDialog<CNNLoadSave>("NN_LoadSave", nullptr, &mode);
+    if (window != nullptr)
+        window->PlaceWithLists({0.0f, 0.0f, 0.0f});
 }
 
 // Retail: 0x00488b70

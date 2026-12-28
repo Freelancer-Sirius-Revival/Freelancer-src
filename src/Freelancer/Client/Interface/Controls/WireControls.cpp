@@ -32,10 +32,10 @@
 
 namespace
 {
-    CWinfactory<CWireStaticControl> s_WireStaticControlFactory("WireStaticControl");
-    CWinfactory<CWireButtonControl> s_WireButtonControlFactory("WireButtonControl");
+    CWinfactory<CWireStaticControl> s_WireStaticControlFactory(CWireStaticControl::FACTORY_NAME);
+    CWinfactory<CWireButtonControl> s_WireButtonControlFactory(CWireButtonControl::FACTORY_NAME);
     CWinfactory<CRichTextWireButtonControl> s_RichTextWireButtonControlFactory(
-        "RichTextWireButtonControl");
+        CRichTextWireButtonControl::FACTORY_NAME);
 
     float const WIRE_BLINK_SECONDS = 1.0f;
 
@@ -67,19 +67,13 @@ namespace
         Win3DImmedDrawWireLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
 
-    void FeedWireToolTip(CWireStaticControl const* self, int aux)
+    void FeedWireToolTip(CWireStaticControl const* self, int commandID)
     {
         ToolTipHoverInfo info;
         info.IDs = self->GetToolTipIDs();
         info.IDsAlt = self->GetToolTipIDs();
-        info.AuxField = aux;
-        info.WorldPos[0] = self->GetWireCenter().x;
-        info.WorldPos[1] = self->GetWireCenter().y;
-        info.WorldPos[2] = self->GetWireCenter().z;
-        info.HalfExtents[0] = self->HalfExtents.x;
-        info.HalfExtents[1] = self->HalfExtents.y;
-        info.HalfExtents[2] = self->HalfExtents.z;
-        info.Live = true;
+        info.CommandID = commandID;
+        info.PlaceAt(self->GetWireCenter(), self->HalfExtents);
         NNToolTipFeedHover(&info);
     }
 } // namespace
@@ -209,8 +203,6 @@ void CWireStaticControl::Draw()
     else if (m_Highlighted || (m_Hovered && PulseWhileHovered))
     {
         NNUIPulseBlend(&colour);
-        ColorRGBA8 scratch = {0, 0, 0, 0};
-        NNUIPulseBlend(&scratch);
     }
     else
     {
@@ -282,16 +274,15 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t ext
 }
 
 // Retail: 0x005a3360
-void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExtents,
-                             bool alwaysWhite, bool newNoZEnable,
-                             int newToolTipIDs, unsigned newEdgeMask)
+void CWireStaticControl::Init(WireControlFlags flags, Vector const* newOffset,
+                             Vector const* newHalfExtents, int newToolTipIDs,
+                             unsigned newEdgeMask)
 {
     m_EdgeMask = (newEdgeMask != 0) ? newEdgeMask : WIRE_EDGE_ALL;
     Offset = *newOffset;
     m_WireCenter = OffsetPosition();
     HalfExtents = *newHalfExtents;
-    m_AlwaysWhite = alwaysWhite;
-    m_NoZEnable = newNoZEnable;
+    m_AlwaysWhite = (flags & WIRE_FLAG_ALWAYS_WHITE) != 0;
     m_ToolTipIDs = newToolTipIDs;
 }
 
@@ -456,13 +447,11 @@ void CWireButtonControl::Activate()
 }
 
 // Retail: 0x005a3ee0
-void CWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
-                             Vector const* newHalfExtents, bool alwaysWhite,
-                             bool newNoZEnable, int newToolTipIDs, int newCommandID,
-                             unsigned newEdgeMask)
+void CWireButtonControl::Init(WireControlFlags flags, char const* newSoundName,
+                             Vector const* newOffset, Vector const* newHalfExtents,
+                             int newToolTipIDs, int newCommandID, unsigned newEdgeMask)
 {
-    CWireStaticControl::Init(newOffset, newHalfExtents, alwaysWhite, newNoZEnable,
-                            newToolTipIDs, newEdgeMask);
+    CWireStaticControl::Init(flags, newOffset, newHalfExtents, newToolTipIDs, newEdgeMask);
     m_CommandID = newCommandID;
     StoreSoundName(newSoundName);
 }
@@ -479,21 +468,17 @@ CRichTextWireButtonControl::~CRichTextWireButtonControl()
 
 // The text is a child window that takes no mouse input.
 // Retail: 0x005a4810
-void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
-                                     Vector const* newHalfExtents, bool alwaysWhite,
-                                     bool newNoZEnable, int newToolTipIDs,
-                                     unsigned captionIDs, int newCommandID,
+void CRichTextWireButtonControl::Init(WireControlFlags flags, char const* newSoundName,
+                                     Vector const* newOffset, Vector const* newHalfExtents,
+                                     int newToolTipIDs, unsigned captionIDs, int newCommandID,
                                      unsigned newEdgeMask)
 {
-    CWireStaticControl::Init(newOffset, newHalfExtents, alwaysWhite, newNoZEnable,
-                            newToolTipIDs, newEdgeMask);
-    m_CommandID = newCommandID;
-    StoreSoundName(newSoundName);
+    CWireButtonControl::Init(flags, newSoundName, newOffset, newHalfExtents, newToolTipIDs,
+                             newCommandID, newEdgeMask);
 
     std::string nickname(GetName());
     nickname.append("Text");
-    m_TextWin = static_cast<CRichTextWin*>(
-        WinFactoryCreate(nickname.c_str(), "RichTextWin", this, nullptr));
+    m_TextWin = WinCreate<CRichTextWin>(nickname.c_str(), this);
     if (m_TextWin == nullptr)
         return;
 

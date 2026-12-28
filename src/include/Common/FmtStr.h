@@ -202,11 +202,11 @@ struct FmtValFlat
     };
 };
 #pragma pack(pop)
-static_assert(offsetof(FmtStrFlat, NodeCount) == 0x04, "FFmtStrFlat::NodeCount offset");
-static_assert(sizeof(FmtStrFlat) == 0x06, "FFmtStrFlat size");
-static_assert(offsetof(FmtValFlat, Flags) == 0x02, "FFmtValFlat::Flags offset");
-static_assert(offsetof(FmtValFlat, Value) == 0x03, "FFmtValFlat::Value offset");
-static_assert(sizeof(FmtValFlat) == 0x17, "FFmtValFlat size (the TagNavMarker record)");
+static_assert(offsetof(FmtStrFlat, NodeCount) == 0x04, "FmtStrFlat::NodeCount offset");
+static_assert(sizeof(FmtStrFlat) == 0x06, "FmtStrFlat size");
+static_assert(offsetof(FmtValFlat, Flags) == 0x02, "FmtValFlat::Flags offset");
+static_assert(offsetof(FmtValFlat, Value) == 0x03, "FmtValFlat::Value offset");
+static_assert(sizeof(FmtValFlat) == 0x17, "FmtValFlat size (the TagNavMarker record)");
 
 constexpr unsigned int FMT_VAL_HEADER_BYTES = offsetof(FmtValFlat, Value);
 constexpr unsigned int FMT_VAL_SIMPLE_BYTES = FMT_VAL_HEADER_BYTES + sizeof(unsigned int);

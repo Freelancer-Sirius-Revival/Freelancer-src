@@ -67,7 +67,7 @@ namespace Reputation
 
     COMMON_API ReputationGroupID __cdecl GetID(FixedString<16> const& name);  // retail: get_id
     // retail: get_nickname
-    COMMON_API int __cdecl GetNickname(FixedString<16>& out, ReputationGroupID const& groupID);
+    COMMON_API int __cdecl GetNickname(FixedString<16>& out, ReputationGroupID groupID);
     COMMON_API unsigned __cdecl GetName(ReputationGroupID groupID);  // retail: get_name
     COMMON_API unsigned __cdecl GetShortName(ReputationGroupID groupID);  // retail: get_short_name
     COMMON_API unsigned __cdecl GetInfoCard(ReputationGroupID groupID);  // retail: get_info_card
@@ -79,7 +79,7 @@ namespace Reputation
     COMMON_API int __cdecl GetFeelingsTowards(ReputationGroupID fromID, ReputationGroupID toID, float& out);
     // Changes only the relation from fromID to toID and keeps it in the range -1 to 1.
     // retail: affect_relation
-    COMMON_API int __cdecl AffectRelation(ReputationGroupID const& fromID, ReputationGroupID const& toID, float delta);
+    COMMON_API int __cdecl AffectRelation(ReputationGroupID fromID, ReputationGroupID toID, float delta);
     COMMON_API bool __cdecl IsStoryFaction(ReputationGroupID groupID);
     // Replaces the relations of the faction.
     // retail: set
@@ -138,12 +138,12 @@ namespace Reputation
         COMMON_API bool __cdecl Verify(int vibeID);
         // Makes the vibe, or sets an existing one to the default values. An existing one keeps its
         // attitude deltas.
-        COMMON_API VibeResult __cdecl Alloc(int const& vibeID);
+        COMMON_API VibeResult __cdecl Alloc(int vibeID);
         // Always returns VIBE_RESULT_OK.
-        COMMON_API VibeResult __cdecl EnsureExists(int const& vibeID);
+        COMMON_API VibeResult __cdecl EnsureExists(int vibeID);
         // Only for a vibe of the dynamic store. Also removes the attitude deltas of other vibes
         // towards it.
-        COMMON_API VibeResult __cdecl Free(int const& vibeID);
+        COMMON_API VibeResult __cdecl Free(int vibeID);
         COMMON_API void __cdecl FreeDynamic();
 
         // New vibes go to the static store between these two calls.
@@ -153,41 +153,42 @@ namespace Reputation
         void __cdecl FreeStatic();
 
         // With excludeIfPlayerOwned a player's vibe gives NO_AFFILIATION.
-        COMMON_API VibeResult __cdecl GetAffiliation(int const& vibeID, ReputationGroupID& out, bool excludeIfPlayerOwned);
+        COMMON_API VibeResult __cdecl GetAffiliation(int vibeID, ReputationGroupID& out, bool excludeIfPlayerOwned);
         // With notify a change in multiplayer goes to GetChangedAffiliationClientMap.
-        COMMON_API VibeResult __cdecl SetAffiliation(int const& vibeID, ReputationGroupID affiliation, bool notify);
+        COMMON_API VibeResult __cdecl SetAffiliation(int vibeID, ReputationGroupID affiliation, bool notify);
         // Only for vibes of the dynamic store.
         COMMON_API VibeResult __cdecl SetClientID(int vibeID, GameClientID clientID);
         COMMON_API GameClientID __cdecl GetClientID(int vibeID);
-        COMMON_API VibeResult __cdecl GetInfocard(int const& vibeID, unsigned& out);
-        COMMON_API VibeResult __cdecl SetInfocard(int const& vibeID, unsigned infocard);
-        COMMON_API VibeResult __cdecl GetRank(int const& vibeID, unsigned& out);
-        COMMON_API VibeResult __cdecl SetRank(int const& vibeID, unsigned rank);
+        COMMON_API VibeResult __cdecl GetInfocard(int vibeID, unsigned& out);
+        COMMON_API VibeResult __cdecl SetInfocard(int vibeID, unsigned infocard);
+        COMMON_API VibeResult __cdecl GetRank(int vibeID, unsigned& out);
+        COMMON_API VibeResult __cdecl SetRank(int vibeID, unsigned rank);
         // displayNameOut points into the vibe.
-        COMMON_API VibeResult __cdecl GetName(int const& vibeID, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
+        COMMON_API VibeResult __cdecl GetName(int vibeID, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
         // displayName is cut to 23 characters. Null clears it.
-        COMMON_API VibeResult __cdecl SetName(int const& vibeID, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
+        COMMON_API VibeResult __cdecl SetName(int vibeID, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
         // How the faction factionID feels about the vibe, -1 to 1.
-        COMMON_API VibeResult __cdecl GetGroupFeelingsTowards(int const& vibeID, ReputationGroupID const& factionID, float& out);
+        COMMON_API VibeResult __cdecl GetGroupFeelingsTowards(int vibeID, ReputationGroupID factionID, float& out);
         // Stores the difference from the feeling towards the vibe's faction; for a player the whole
         // feeling.
-        COMMON_API VibeResult __cdecl SetGroupFeelingsTowards(int const& vibeID, ReputationGroupID const& factionID, float feeling);
+        COMMON_API VibeResult __cdecl SetGroupFeelingsTowards(int vibeID, ReputationGroupID factionID, float feeling);
         COMMON_API VibeResult __cdecl SetAttitudeTowardsPlayer(int vibeID, float attitude);
 
         // relations needs room for 255 entries. After 255 the count starts again at 0.
         // displayNameOut points into the vibe.
-        COMMON_API VibeResult __cdecl Get(int const& vibeID, ReputationGroupID& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
+        COMMON_API VibeResult __cdecl Get(int vibeID, ReputationGroupID& affiliationOut, unsigned& rankOut, unsigned char& countOut, Relation* const relations, FmtStr& nameOut, FmtStr& pilotNameOut, wchar_t const*& displayNameOut);
         // Replaces these fields of an existing vibe. Relations with unknown factions are left out.
         // displayName must not be null. A player's affiliation is then chosen again from the
         // feelings.
-        COMMON_API VibeResult __cdecl Set(int const& vibeID, ReputationGroupID affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
+        COMMON_API VibeResult __cdecl Set(int vibeID, ReputationGroupID affiliation, unsigned rank, unsigned char count, Relation const* const relations, FmtStr const& name, FmtStr const& pilotName, wchar_t const* displayName);
 
         // An attitude is between -1 and 1 in steps of 0.01. outReverseAttitude stays as it is after
-        // a failure. delta of AdjustAttitude is the attitude to reach, not a change.
-        COMMON_API VibeResult __cdecl AttitudeTowards(int const& fromVibeID, int const& toVibeID, float& out);
-        COMMON_API VibeResult __cdecl AttitudeTowardsSymmetrical(int const& fromVibeID,
-                                                                 int const& toVibeID, float& outAttitude,
+        // a failure.
+        COMMON_API VibeResult __cdecl AttitudeTowards(int fromVibeID, int toVibeID, float& out);
+        COMMON_API VibeResult __cdecl AttitudeTowardsSymmetrical(int fromVibeID, int toVibeID,
+                                                                 float& outAttitude,
                                                                  float& outReverseAttitude);
-        COMMON_API VibeResult __cdecl AdjustAttitude(int const& fromVibeID, int const& toVibeID, float delta);
+        // Sets the attitude of the first vibe towards the second.
+        COMMON_API VibeResult __cdecl AdjustAttitude(int fromVibeID, int toVibeID, float attitude);
     }
 }

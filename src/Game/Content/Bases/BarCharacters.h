@@ -116,7 +116,6 @@ struct BarCharacter
 
     void Create(BarCharacterDesc const* desc);
     void SetBehavior(unsigned long newBehavior);
-    void SetOffer(BarOffer const* newOffer);
     void CountTalk() { ++TalkCount; }
     bool IsSeenBy(GameClientID playerID) const { return PlayerID == NO_CLIENT_ID || PlayerID == playerID; }
 

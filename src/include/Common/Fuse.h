@@ -84,12 +84,13 @@ class COMMON_API CFuse  // retail: Fuse
 {
 public:
     CFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
+    // The copy gets its own actions and no burns.
     CFuse(CFuse const& other);
     virtual ~CFuse();
 
     virtual void FreeActions();
 
-    CFuse& operator=(CFuse const& other);
+    CFuse& operator=(CFuse const&) = delete;
 
     void Load() const;
     void UnLoad() const;

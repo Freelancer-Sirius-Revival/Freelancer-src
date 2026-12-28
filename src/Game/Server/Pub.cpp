@@ -93,7 +93,7 @@ SERVER_API SpaceZoneID __cdecl GetID(StarSystemID systemID, const char* name) //
     Universe::IZone const* zone = Universe::GetZone(name);
     if (zone != nullptr)
     {
-        return zone->GetNicknameID();
+        return zone->GetID();
     }
     return NO_ZONE_ID;
 }
@@ -117,7 +117,7 @@ SERVER_API int __cdecl GetPopulation(SpaceZoneID zoneID, const WeightedVector<Re
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outPopulation = &zone->GetPopulationWeights();
+        outPopulation = &zone->GetPopulation();
         return 0;
     }
     outPopulation = nullptr;
@@ -131,7 +131,7 @@ SERVER_API Vector __cdecl GetPos(SpaceZoneID zoneID)
     Vector result = {};
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (!zone) return result;
-    result = zone->GetPosition();
+    result = zone->GetPos();
     return result;
 }
 
@@ -162,7 +162,7 @@ SERVER_API int __cdecl GetSize(SpaceZoneID zoneID, Vector& outSize)
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outSize = zone->GetDimensions();
+        outSize = zone->GetSize();
         return 0;
     }
     return PUB_RESULT_NOT_FOUND;
@@ -174,7 +174,7 @@ SERVER_API int __cdecl GetShape(SpaceZoneID zoneID, ZoneShape& outShape)
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outShape = (ZoneShape)zone->GetShapeType();
+        outShape = (ZoneShape)zone->GetShape();
         return 0;
     }
     outShape = INVALID_ZONE_SHAPE;
@@ -233,7 +233,7 @@ SERVER_API int __cdecl GetProperties(SpaceZoneID zoneID, unsigned long& outProps
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outProps = (unsigned long)zone->GetPropertyFlags();
+        outProps = (unsigned long)zone->GetProperties();
         return 0;
     }
     return PUB_RESULT_NOT_FOUND;
@@ -270,7 +270,7 @@ SERVER_API int __cdecl GetName(SpaceZoneID zoneID, unsigned int& outNameID)
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outNameID = (unsigned int)zone->GetIDsName();
+        outNameID = (unsigned int)zone->GetName();
         return 0;
     }
     return PUB_RESULT_NOT_FOUND;
@@ -303,7 +303,7 @@ SERVER_API int __cdecl Find(const StarSystemID& systemID, const char* name, Worl
     CStarSystem const* sys = SysDB_LookupSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
     WorldObjectID const key = (WorldObjectID)CreateID(name);
-    CSrvGameObject const* solar = sys->FindSolar(&key);
+    CSrvGameObject const* solar = sys->FindSolar(key);
     if (solar == nullptr) return -3;
     outID = solar->GetID();
     return 0;
@@ -517,17 +517,30 @@ namespace Market
 // Functions with a base log an unknown base.
 // All failures return PUB_RESULT_INVALID_ARGUMENT.
 
+// null for an unknown base.
+static BaseData const* FindBaseData(UniverseBaseID baseID)
+{
+    if (!IsSetID(baseID)) return nullptr;
+    BaseEntry const* const entry = GetBaseDB()->FindBase(baseID);
+    return entry != nullptr ? entry->Data : nullptr;
+}
+
+// null for a good that the base does not trade.
+static MarketGoodInfo const* FindMarketGood(BaseData const& base, TradeGoodID goodID)
+{
+    std::map<TradeGoodID, MarketGoodInfo>::const_iterator const it = base.Market.find(goodID);
+    return it != base.Market.end() ? &it->second : nullptr;
+}
+
 // 0 for a good that the base does not trade.
 // Retail: 0x06d185c0
 SERVER_API int __cdecl GetMinInventory(UniverseBaseID baseID, TradeGoodID goodID, int& outInv)
 {
-    if (!IsSetID(baseID) || !IsSetID(goodID))
-        return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
-    if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData const* base = entry->Data;
-    std::map<TradeGoodID, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
-    outInv = (it != base->Market.end()) ? it->second.MinInventory : 0;
+    if (!IsSetID(goodID)) return PUB_RESULT_INVALID_ARGUMENT;
+    BaseData const* const base = FindBaseData(baseID);
+    if (base == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
+    MarketGoodInfo const* const entry = FindMarketGood(*base, goodID);
+    outInv = entry != nullptr ? entry->MinInventory : 0;
     return 0;
 }
 
@@ -536,18 +549,11 @@ SERVER_API int __cdecl GetMinInventory(UniverseBaseID baseID, TradeGoodID goodID
 // Retail: 0x06d18610
 SERVER_API int __cdecl GetPrice(UniverseBaseID baseID, TradeGoodID goodID, float& outPrice)
 {
-    if (!IsSetID(baseID) || !IsSetID(goodID))
-        return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
-    if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData const* base = entry->Data;
-    std::map<TradeGoodID, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
-    if (it != base->Market.end())
-    {
-        outPrice = it->second.Price;
-        return 0;
-    }
-    outPrice = GoodList::FindByID(goodID)->Price;
+    if (!IsSetID(goodID)) return PUB_RESULT_INVALID_ARGUMENT;
+    BaseData const* const base = FindBaseData(baseID);
+    if (base == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
+    MarketGoodInfo const* const entry = FindMarketGood(*base, goodID);
+    outPrice = entry != nullptr ? entry->Price : GoodList::FindByID(goodID)->Price;
     return 0;
 }
 
@@ -575,17 +581,12 @@ SERVER_API int __cdecl GetGoodJumpDist(TradeGoodID goodID, unsigned int& outDist
 SERVER_API int __cdecl IsGoodInDemand(UniverseBaseID baseID, TradeGoodID goodID, bool& outDemand)
 {
     outDemand = false;
-    if (!IsSetID(baseID) || !IsSetID(goodID))
-        return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
-    if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData const* base = entry->Data;
-    std::map<TradeGoodID, MarketGoodInfo>::const_iterator it = base->Market.find(goodID);
-    if (it != base->Market.end())
-    {
-        outDemand = (it->second.Type == TRANSACTION_BUY_AND_SELL ||
-                     it->second.Type == TRANSACTION_DEMAND_ONLY);
-    }
+    if (!IsSetID(goodID)) return PUB_RESULT_INVALID_ARGUMENT;
+    BaseData const* const base = FindBaseData(baseID);
+    if (base == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
+    MarketGoodInfo const* const entry = FindMarketGood(*base, goodID);
+    outDemand = entry != nullptr && (entry->Type == TRANSACTION_BUY_AND_SELL ||
+                                     entry->Type == TRANSACTION_DEMAND_ONLY);
     return 0;
 }
 
@@ -607,21 +608,39 @@ static bool MarketGoodInDemand(MarketGoodInfo const& entry)
            (entry.Type == TRANSACTION_BUY_AND_SELL || entry.Type == TRANSACTION_DEMAND_ONLY);
 }
 
+static int CountGoods(BaseData const& base, bool (*accepts)(MarketGoodInfo const&))
+{
+    int count = 0;
+    for (auto const& [goodID, marketGood] : base.Market)
+    {
+        if (accepts(marketGood))
+            count++;
+    }
+    return count;
+}
+
+// Returns the number of ids written, at most maxCount.
+static int CollectGoods(BaseData const& base, bool (*accepts)(MarketGoodInfo const&),
+                        TradeGoodID* outGoods, int maxCount)
+{
+    int count = 0;
+    for (auto const& [goodID, marketGood] : base.Market)
+    {
+        if (count >= maxCount)
+            break;
+        if (accepts(marketGood))
+            outGoods[count++] = marketGood.GoodID;
+    }
+    return count;
+}
+
 // Retail: 0x06d18710
 SERVER_API int __cdecl GetNumCommoditiesForSale(UniverseBaseID baseID, int* outCount)
 {
     *outCount = 0;
-    if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
-    if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData const* base = entry->Data;
-    int count = 0;
-    for (auto const& [goodID, marketGood] : base->Market)
-    {
-        if (MarketGoodForSale(marketGood))
-            count++;
-    }
-    *outCount = count;
+    BaseData const* const base = FindBaseData(baseID);
+    if (base == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
+    *outCount = CountGoods(*base, &MarketGoodForSale);
     return 0;
 }
 
@@ -630,21 +649,9 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(UniverseBaseID baseID, int* outC
 SERVER_API int __cdecl GetCommoditiesForSale(UniverseBaseID baseID, TradeGoodID* const outGoods,
                                              int* outCount)
 {
-    if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
-    if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData const* base = entry->Data;
-    int const maxCount = *outCount;
-    int count = 0;
-    for (auto const& [goodID, marketGood] : base->Market)
-    {
-        if (!MarketGoodForSale(marketGood))
-            continue;
-        if (count >= maxCount)
-            continue;
-        outGoods[count++] = marketGood.GoodID;
-    }
-    *outCount = count;
+    BaseData const* const base = FindBaseData(baseID);
+    if (base == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
+    *outCount = CollectGoods(*base, &MarketGoodForSale, outGoods, *outCount);
     return 0;
 }
 
@@ -652,17 +659,9 @@ SERVER_API int __cdecl GetCommoditiesForSale(UniverseBaseID baseID, TradeGoodID*
 SERVER_API int __cdecl GetNumCommoditiesInDemand(UniverseBaseID baseID, int* outCount)
 {
     *outCount = 0;
-    if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
-    if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData const* base = entry->Data;
-    int count = 0;
-    for (auto const& [goodID, marketGood] : base->Market)
-    {
-        if (MarketGoodInDemand(marketGood))
-            count++;
-    }
-    *outCount = count;
+    BaseData const* const base = FindBaseData(baseID);
+    if (base == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
+    *outCount = CountGoods(*base, &MarketGoodInDemand);
     return 0;
 }
 
@@ -671,21 +670,9 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(UniverseBaseID baseID, int* out
 SERVER_API int __cdecl GetCommoditiesInDemand(UniverseBaseID baseID, TradeGoodID* const outGoods,
                                               int* outCount)
 {
-    if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseEntry const* entry = GetBaseDB()->FindBase(baseID);
-    if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
-    BaseData const* base = entry->Data;
-    int const maxCount = *outCount;
-    int count = 0;
-    for (auto const& [goodID, marketGood] : base->Market)
-    {
-        if (!MarketGoodInDemand(marketGood))
-            continue;
-        if (count >= maxCount)
-            continue;
-        outGoods[count++] = marketGood.GoodID;
-    }
-    *outCount = count;
+    BaseData const* const base = FindBaseData(baseID);
+    if (base == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
+    *outCount = CollectGoods(*base, &MarketGoodInDemand, outGoods, *outCount);
     return 0;
 }
 

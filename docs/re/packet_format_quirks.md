@@ -97,8 +97,8 @@ The field at `+0x04` is not sent.
 ### `0x28` CREATELOOT
 
 - Velocity and orientation are not sent in multiplayer.
-- In single player the receiver exchanges X and Y of the orientation, so the loot does not have the
-  orientation that the server set.
+- In single player the client takes the loot object of the server and does not read the
+  orientation.
 
 ### `0x29` SETREPUTATION
 

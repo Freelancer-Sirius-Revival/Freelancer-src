@@ -2,36 +2,8 @@
 //
 // Retail: Common.dll, class CEPower.
 
-#include "Common/Equip.h"
-#include "X86Math/X86Math.h"
-
-#include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "DALib/DALib.h"
-#include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
+#include "Common/EngineEquip.h"
+#include "Common/Ship.h"
 
 CEPower::CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArchetype const* archObj,
                  bool missionFlag)
@@ -97,18 +69,6 @@ float CEPower::GetThrustChargeRate() const
     if (IsDestroyed())
         return 0.0f;
     return PowerArch()->ThrustChargeRate;
-}
-
-CEPower* __cdecl CEPower::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_POWER)
-        return nullptr;
-    return static_cast<CEPower*>(equip);
-}
-
-CEPower const* __cdecl CEPower::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
 }
 
 // Retail: 0x0629fb90

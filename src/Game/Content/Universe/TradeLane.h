@@ -48,13 +48,13 @@ struct TradeLaneRingInfo
 
 struct TradeLaneRing
 {
-    WorldObjectID ObjectID;
-    Vector Position;
-    Transform Placement;           // the translation is zero
-    ReputationGroupID Reputation;   // -1 for a ring that is read from the live objects
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Transform Placement;                            // the translation is zero
+    // NO_AFFILIATION for a ring that is read from the live objects.
+    ReputationGroupID Reputation = NO_AFFILIATION;
 
-    // Id 0 and reputation -1.
-    void InitEmpty();
+    TradeLaneRing();
 };
 
 // The zones near a ring whose NPCs can attack the lane there.

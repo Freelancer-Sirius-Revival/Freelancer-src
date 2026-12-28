@@ -10,7 +10,6 @@
 #include "DACOM/CallDacomStricmp.h"
 
 #include <cmath>
-#include <cstring>
 #include <memory>
 #include <vector>
 
@@ -118,6 +117,7 @@ namespace
         }
 
         void Build(Vector const& point, Vector const& direction);
+        void BuildRounded(Vector const& point, Vector const& direction);
         bool BuildFromEdge(SpatialEntry const& a, SpatialEntry const& b);
         void ComputeInitialSplit(SpatialEntry const* entries, int count);
         void ComputeCentroidSplit(SpatialEntry const* entries, int count);
@@ -151,6 +151,15 @@ namespace
         double const z = inv * Normal.z;
         Normal.z = (float)z;
         Distance = (float)((z * point.z + y * point.y) + x * point.x);
+    }
+
+    // As Build, but the distance comes from the rounded normal. The shape of the tree and with it
+    // the order of a query depend on this rounding.
+    void SpatialPlane::BuildRounded(Vector const& point, Vector const& direction)
+    {
+        Normal = direction;
+        NormalizeX87(Normal);
+        Distance = (float)DotZyx(Normal, point);
     }
 
     // The normal is the direction from a to b. The plane lies outside the radius of a, on the side
@@ -208,16 +217,17 @@ namespace
             }
         }
 
+        // As ClassifyEntries, with SpatialPlane::Classify, which rounds differently.
         // Retail: 0x06330d90
-        void ClassifyVector(SpatialPlane const& splitPlane, std::vector<SpatialEntry> const& entries)
+        void CountSides(SpatialPlane const& splitPlane, SpatialEntry const* entries, int count)
         {
             Plane = splitPlane;
             Counts[BSP_BEHIND] = 0;
             Counts[BSP_BEYOND] = 0;
             Counts[BSP_TOUCHING] = 0;
-            for (SpatialEntry const& entry : entries)
+            for (int index = 0; index < count; ++index)
             {
-                ++Counts[Plane.Classify(entry.Position, entry.Radius)];
+                ++Counts[Plane.Classify(entries[index].Position, entries[index].Radius)];
             }
         }
     };
@@ -268,14 +278,7 @@ namespace
         Build(centroid, direction);
 
         SpatialSplit best;
-        best.Plane = *this;
-        best.Counts[BSP_BEHIND] = 0;
-        best.Counts[BSP_BEYOND] = 0;
-        best.Counts[BSP_TOUCHING] = 0;
-        for (int index = 0; index < count; ++index)
-        {
-            ++best.Counts[best.Plane.Classify(entries[index].Position, entries[index].Radius)];
-        }
+        best.CountSides(*this, entries, count);
         unsigned bestScore = ScoreCounts(best.Counts);
         if (bestScore == 0)
         {
@@ -299,14 +302,7 @@ namespace
                 Build(point, delta);
 
                 SpatialSplit candidate;
-                candidate.Plane = *this;
-                candidate.Counts[BSP_BEHIND] = 0;
-                candidate.Counts[BSP_BEYOND] = 0;
-                candidate.Counts[BSP_TOUCHING] = 0;
-                for (int index = 0; index < count; ++index)
-                {
-                    ++candidate.Counts[candidate.Plane.Classify(entries[index].Position, entries[index].Radius)];
-                }
+                candidate.CountSides(*this, entries, count);
                 unsigned const score = ScoreCounts(candidate.Counts);
                 if (score >= bestScore)
                     continue;
@@ -543,8 +539,7 @@ public:
 private:
     void InsertWalk(SpatialNode* node, SpatialEntry const* entry);
     void InsertSplit(SpatialNode* node, SpatialEntry const* entry);
-    SpatialPlane SplitEntries(std::vector<SpatialEntry> const& entries, std::vector<SpatialEntry>& touching,
-                               std::vector<SpatialEntry>& beyond, std::vector<SpatialEntry>& behind);
+    void InsertIntoChild(SpatialNode* node, SpatialEntry const& entry);
     void Build(SpatialNode* node, std::vector<SpatialEntry> const& entries);
     void QueryRayNode(SpatialNode const* node, SpatialRay const* ray, SpatialQueryResult* result);
     void QuerySphereNode(SpatialNode const* node, Geometry::Sphere const* sphere, SpatialQueryResult* result);
@@ -565,7 +560,7 @@ namespace
 {
     // outSide is set in any case. An origin on the plane counts as behind it.
     // Retail: 0x063310c0
-    bool IntersectRayPlane(SpatialRay const* ray, SpatialPlane const* plane, Vector* outHit, int* outSide)
+    bool IntersectRayPlane(SpatialRay const* ray, SpatialPlane const* plane, Vector* outHit, BspSide* outSide)
     {
         double const s = (((double)ray->Origin.z * plane->Normal.z +
                            (double)ray->Origin.y * plane->Normal.y) +
@@ -632,33 +627,10 @@ namespace
 // Retail: 0x0632f060
 void CBspPartition::Remove(void* object)
 {
-    if (m_Root == nullptr)
-    {
-        return;
-    }
-    SpatialNode* node = nullptr;
-    unsigned const rootUsed = m_Root->CountUsed();
-    for (unsigned index = 0; index < rootUsed; ++index)
-    {
-        if (m_Root->Slots[index].Object == object)
-        {
-            node = m_Root.get();
-            break;
-        }
-    }
+    SpatialNode* const node = m_Root != nullptr ? m_Root->FindObject(object) : nullptr;
     if (node == nullptr)
     {
-        for (int child = 0; child < BSP_SIDE_COUNT && node == nullptr; ++child)
-        {
-            if (m_Root->Children[child] != nullptr)
-            {
-                node = m_Root->Children[child]->FindObject(object);
-            }
-        }
-        if (node == nullptr)
-        {
-            return;
-        }
+        return;
     }
 
     // The last entry moves into the gap.
@@ -694,18 +666,8 @@ void CBspPartition::Add(SpatialEntry const* entry)
             node->Plane.ComputeInitialSplit(node->Slots, BSP_LEAF_CAPACITY);
             for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
             {
-                SpatialEntry& slot = node->Slots[index];
-                int const side = node->Plane.Classify(slot.Position, slot.Radius);
-                SpatialNode* child = node->Children[side].get();
-                if (child != nullptr)
-                {
-                    InsertSplit(child, &slot);
-                }
-                else
-                {
-                    node->AddChild(side)->AddEntry(slot);
-                }
-                slot.Object = nullptr;
+                InsertIntoChild(node, node->Slots[index]);
+                node->Slots[index].Object = nullptr;
             }
             InsertWalk(node, entry);
         }
@@ -714,37 +676,8 @@ void CBspPartition::Add(SpatialEntry const* entry)
 
     m_Root = std::make_unique<SpatialNode>();
     node = m_Root.get();
-    node->Plane.Normal.x = 1.0f;
-    node->Plane.Normal.y = 0.0f;
-    node->Plane.Normal.z = 0.0f;
-    {
-        double const inv = 1.0 / LengthX87(node->Plane.Normal);
-        double const x = inv * node->Plane.Normal.x;
-        node->Plane.Normal.x = (float)x;
-        double const y = inv * node->Plane.Normal.y;
-        node->Plane.Normal.y = (float)y;
-        double const z = inv * node->Plane.Normal.z;
-        node->Plane.Normal.z = (float)z;
-        node->Plane.Distance = (float)(((z + y) + x) * (double)(0.0f));
-    }
-    if (node->IsSplit())
-    {
-        InsertWalk(node, entry);
-    }
-    else if (node->HasFreeSlot())
-    {
-        node->AddEntry(*entry);
-    }
-    else
-    {
-        node->Plane.ComputeInitialSplit(node->Slots, BSP_LEAF_CAPACITY);
-        for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
-        {
-            InsertWalk(node, &node->Slots[index]);
-            node->Slots[index].Object = nullptr;
-        }
-        InsertWalk(node, entry);
-    }
+    node->Plane.Normal = {1.0f, 0.0f, 0.0f};
+    InsertWalk(node, entry);
 }
 
 // Splits each full leaf on the way.
@@ -817,149 +750,126 @@ namespace
 // Retail: 0x0632fbe0
 void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
 {
-    for (;;)
+    if (!node->IsSplit())
     {
-        if (!node->IsSplit())
+        if (node->HasFreeSlot())
         {
-            if (node->HasFreeSlot())
-            {
-                node->AddEntry(*entry);
-                return;
-            }
-
-            ChooseLeafSplitPlane(node);
-
-            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
-            {
-                SpatialEntry& slot = node->Slots[index];
-                int const side = node->Plane.Classify(slot.Position, slot.Radius);
-                SpatialNode* child = node->Children[side].get();
-                if (child != nullptr)
-                {
-                    InsertSplit(child, &slot);
-                }
-                else
-                {
-                    node->AddChild(side)->AddEntry(slot);
-                }
-                slot.Object = nullptr;
-            }
+            node->AddEntry(*entry);
+            return;
         }
 
-        int const side = node->Plane.Classify(entry->Position, entry->Radius);
-        SpatialNode* child = node->Children[side].get();
-        if (child != nullptr)
+        ChooseLeafSplitPlane(node);
+
+        for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
         {
-            node = child;
-            continue;
+            InsertIntoChild(node, node->Slots[index]);
+            node->Slots[index].Object = nullptr;
         }
-        node->AddChild(side)->AddEntry(*entry);
-        return;
+    }
+    InsertIntoChild(node, *entry);
+}
+
+// Creates the child on the side of the entry if it is missing.
+void CBspPartition::InsertIntoChild(SpatialNode* node, SpatialEntry const& entry)
+{
+    int const side = node->Plane.Classify(entry.Position, entry.Radius);
+    SpatialNode* const child = node->Children[side].get();
+    if (child != nullptr)
+    {
+        InsertSplit(child, &entry);
+    }
+    else
+    {
+        node->AddChild(side)->AddEntry(entry);
     }
 }
 
-// Retail: 0x06330630
-SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entries, std::vector<SpatialEntry>& touching,
-                                         std::vector<SpatialEntry>& beyond, std::vector<SpatialEntry>& behind)
+// Helpers local to this file.
+namespace
 {
-    int const count = (int)entries.size();
-    Vector sum = {0.0f, 0.0f, 0.0f};
-    for (int index = 0; index < count; ++index)
+    // The planes go through the centroid, with the direction to each entry as the normal. The plane
+    // is zero if all entries are at the centroid.
+    // Retail: 0x06330630
+    SpatialPlane SplitEntries(std::vector<SpatialEntry> const& entries,
+                              void (SpatialPlane::*buildPlane)(Vector const& point, Vector const& direction),
+                              std::vector<SpatialEntry>& touching, std::vector<SpatialEntry>& beyond,
+                              std::vector<SpatialEntry>& behind)
     {
-        sum += entries[index].Position;
-    }
-    Vector const centroid = DivideByScalar(sum, (float)count);
-
-    // Stays zero if all entries are at the centroid.
-    int bestScore = BSP_INVALID_SCORE;
-    SpatialPlane best;
-    memset(&best, 0, sizeof(best));
-    for (int index = 0; index < count; ++index)
-    {
-        Vector const delta = entries[index].Position - centroid;
-        double const distSq = ((double)delta.y * delta.y + (double)delta.z * delta.z) +
-                              (double)delta.x * delta.x;
-        if (distSq < MIN_SPLIT_OFFSET_SQ)
-        {
-            continue;
-        }
-        SpatialPlane candidate;
-        candidate.Normal = delta;
-        double const inv = 1.0 / LengthX87(candidate.Normal);
-        candidate.Normal.x = (float)(candidate.Normal.x * inv);
-        candidate.Normal.y = (float)(candidate.Normal.y * inv);
-        candidate.Normal.z = (float)(candidate.Normal.z * inv);
-        candidate.Distance = (float)(DotZyx(candidate.Normal, centroid));
-
-        unsigned counts[BSP_SIDE_COUNT] = { 0, 0, 0 };
+        int const count = (int)entries.size();
+        Vector sum = {0.0f, 0.0f, 0.0f};
         for (SpatialEntry const& entry : entries)
         {
-            ++counts[candidate.Classify(entry.Position, entry.Radius)];
+            sum += entry.Position;
         }
-        int const score = (int)ScoreCounts(counts);
-        if (score < bestScore)
+        Vector const centroid = DivideByScalar(sum, (float)count);
+
+        unsigned bestScore = BSP_INVALID_SCORE;
+        SpatialPlane best{};
+        for (SpatialEntry const& entry : entries)
         {
+            Vector const delta = entry.Position - centroid;
+            if (LengthSquaredX87(delta) < MIN_SPLIT_OFFSET_SQ)
+            {
+                continue;
+            }
+            SpatialPlane plane;
+            (plane.*buildPlane)(centroid, delta);
+            SpatialSplit candidate;
+            candidate.CountSides(plane, entries.data(), count);
+            unsigned const score = ScoreCounts(candidate.Counts);
+            if (score >= bestScore)
+                continue;
+
+            best = plane;
             bestScore = score;
-            best = candidate;
             if (score == 0)
             {
                 break;
             }
         }
-    }
 
-    for (int index = 0; index < count; ++index)
-    {
-        SpatialEntry const& entry = entries[index];
-        int const side = best.Classify(entry.Position, entry.Radius);
-        if (side == BSP_BEYOND)
+        for (SpatialEntry const& entry : entries)
         {
-            beyond.push_back(entry);
+            switch (best.Classify(entry.Position, entry.Radius))
+            {
+            case BSP_BEYOND:
+                beyond.push_back(entry);
+                break;
+            case BSP_BEHIND:
+                behind.push_back(entry);
+                break;
+            default:
+                touching.push_back(entry);
+                break;
+            }
         }
-        else if (side == BSP_BEHIND)
-        {
-            behind.push_back(entry);
-        }
-        else
-        {
-            touching.push_back(entry);
-        }
+        return best;
     }
-    return best;
-}
+} // namespace
 
 // Only for an empty tree. Otherwise the entries are dropped.
 // Retail: 0x06330340
 void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
 {
-    std::vector<SpatialEntry> all;
-    if (count != 0)
-    {
-        all.reserve((int)count >= 0 ? count : 0);
-        for (unsigned index = 0; index < count; ++index)
-        {
-            all.push_back(entries[index]);
-        }
-    }
-
     if (m_Root != nullptr)
     {
         return;
     }
     m_Root = std::make_unique<SpatialNode>();
-    if (all.size() <= BSP_LEAF_CAPACITY)
+    if (count <= BSP_LEAF_CAPACITY)
     {
-        for (SpatialEntry const& entry : all)
+        for (unsigned index = 0; index < count; ++index)
         {
-            m_Root->AddEntry(entry);
+            m_Root->AddEntry(entries[index]);
         }
         return;
     }
 
+    std::vector<SpatialEntry> const all(entries, entries + count);
     std::vector<SpatialEntry> touching;
     std::vector<SpatialEntry> beyond;
     std::vector<SpatialEntry> behind;
-    m_Root->Plane = SplitEntries(all, touching, beyond, behind);
+    m_Root->Plane = SplitEntries(all, &SpatialPlane::BuildRounded, touching, beyond, behind);
     for (SpatialEntry const& entry : touching)
     {
         InsertWalk(m_Root.get(), &entry);
@@ -989,73 +899,10 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     std::vector<SpatialEntry> touching;
     std::vector<SpatialEntry> beyond;
     std::vector<SpatialEntry> behind;
-
-    int const count = (int)entries.size();
-    Vector sum = {0.0f, 0.0f, 0.0f};
-    for (int index = 0; index < count; ++index)
-    {
-        sum += entries[index].Position;
-    }
-    Vector const centroid = DivideByScalar(sum, (float)count);
-
-    // Stays zero if all entries are at the centroid.
-    int bestScore = BSP_INVALID_SCORE;
-    SpatialPlane best;
-    memset(&best, 0, sizeof(best));
-    for (int index = 0; index < count; ++index)
-    {
-        Vector const delta = entries[index].Position - centroid;
-        if (LengthSquaredX87(delta) < MIN_SPLIT_OFFSET_SQ)
-        {
-            continue;
-        }
-        SpatialPlane candidate;
-        candidate.Build(centroid, delta);
-        SpatialSplit split;
-        split.ClassifyVector(candidate, entries);
-        int const score = (int)ScoreCounts(split.Counts);
-        if (score >= bestScore)
-            continue;
-
-        best = candidate;
-        bestScore = score;
-        if (score == 0)
-        {
-            break;
-        }
-    }
-
-    for (int index = 0; index < count; ++index)
-    {
-        SpatialEntry const& entry = entries[index];
-        int const side = best.Classify(entry.Position, entry.Radius);
-        if (side == BSP_BEYOND)
-        {
-            beyond.push_back(entry);
-        }
-        else if (side == BSP_BEHIND)
-        {
-            behind.push_back(entry);
-        }
-        else
-        {
-            touching.push_back(entry);
-        }
-    }
-    node->Plane = best;
-
+    node->Plane = SplitEntries(entries, &SpatialPlane::Build, touching, beyond, behind);
     for (SpatialEntry const& entry : touching)
     {
-        int const side = node->Plane.Classify(entry.Position, entry.Radius);
-        SpatialNode* child = node->Children[side].get();
-        if (child != nullptr)
-        {
-            InsertSplit(child, &entry);
-        }
-        else
-        {
-            node->AddChild(side)->AddEntry(entry);
-        }
+        InsertIntoChild(node, entry);
     }
     if (!beyond.empty())
     {
@@ -1102,45 +949,7 @@ int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryRe
 // Retail: 0x063315b0
 int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result)
 {
-    SpatialNode const* node = m_Root.get();
-    while (node != nullptr)
-    {
-        if (!node->IsSplit())
-        {
-            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
-            {
-                SpatialEntry const& slot = node->Slots[index];
-                if (slot.Object == nullptr)
-                {
-                    break;
-                }
-                Vector const delta = slot.Position - sphere->center;
-                double const reach = (double)slot.Radius + sphere->radius;
-                double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
-                                      (double)delta.z * delta.z;
-                if (reach * reach > distSq)
-                {
-                    result->Append(slot.Object);
-                }
-            }
-            break;
-        }
-        double const s = DotZyx(sphere->center, node->Plane.Normal) - node->Plane.Distance;
-        if (s > sphere->radius)
-        {
-            QuerySphereNode(node->Children[BSP_BEYOND].get(), sphere, result);
-        }
-        else if (s < -(double)sphere->radius)
-        {
-            QuerySphereNode(node->Children[BSP_BEHIND].get(), sphere, result);
-        }
-        else
-        {
-            QuerySphereNode(node->Children[BSP_BEYOND].get(), sphere, result);
-            QuerySphereNode(node->Children[BSP_BEHIND].get(), sphere, result);
-        }
-        node = node->Children[BSP_TOUCHING].get();
-    }
+    QuerySphereNode(m_Root.get(), sphere, result);
     return (int)result->Count;
 }
 
@@ -1151,9 +960,8 @@ void CBspPartition::QuerySphereNode(SpatialNode const* node, Geometry::Sphere co
     {
         if (!node->IsSplit())
         {
-            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
+            for (SpatialEntry const& slot : node->Slots)
             {
-                SpatialEntry const& slot = node->Slots[index];
                 if (slot.Object == nullptr)
                 {
                     return;
@@ -1170,9 +978,7 @@ void CBspPartition::QuerySphereNode(SpatialNode const* node, Geometry::Sphere co
             }
             return;
         }
-        double const s = (((double)sphere->center.z * node->Plane.Normal.z +
-                           (double)sphere->center.y * node->Plane.Normal.y) +
-                          (double)node->Plane.Normal.x * sphere->center.x) - node->Plane.Distance;
+        double const s = node->Plane.SignedDistance(sphere->center);
         if (s > sphere->radius)
         {
             QuerySphereNode(node->Children[BSP_BEYOND].get(), sphere, result);
@@ -1195,20 +1001,25 @@ void CBspPartition::QuerySphereNode(SpatialNode const* node, Geometry::Sphere co
 // Retail: 0x06330e70
 int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
 {
-    SpatialNode const* const node = m_Root.get();
+    QueryRayNode(m_Root.get(), ray, result);
+    return (int)result->Count;
+}
+
+// Retail: 0x063311e0
+void CBspPartition::QueryRayNode(SpatialNode const* node, SpatialRay const* ray, SpatialQueryResult* result)
+{
     if (node == nullptr)
     {
-        return (int)result->Count;
+        return;
     }
 
     if (!node->IsSplit())
     {
-        for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
+        for (SpatialEntry const& slot : node->Slots)
         {
-            SpatialEntry const& slot = node->Slots[index];
             if (slot.Object == nullptr)
             {
-                break;
+                return;
             }
             Vector const delta = slot.Position - ray->Origin;
             if (RayHitsEntry(ray, slot, delta, LengthX87(delta)))
@@ -1216,137 +1027,25 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
                 result->Append(slot.Object);
             }
         }
-        return (int)result->Count;
-    }
-
-    if (node->Children[BSP_TOUCHING] != nullptr)
-    {
-        QueryRayNode(node->Children[BSP_TOUCHING].get(), ray, result);
-    }
-    Vector hit;
-    int side = BSP_TOUCHING;
-    if (!IntersectRayPlane(ray, &node->Plane, &hit, &side))
-    {
-        if (node->Children[side] != nullptr)
-        {
-            QueryRayNode(node->Children[side].get(), ray, result);
-        }
-        return (int)result->Count;
-    }
-
-    int const other = side ^ BSP_OPPOSITE_SIDE_MASK;
-    if (node->Children[side] != nullptr)
-    {
-        // Up to the plane.
-        SpatialRay nearRay;
-        nearRay.Origin = ray->Origin;
-        nearRay.Direction = ray->Direction;
-        Vector const toHit = hit - ray->Origin;
-        nearRay.Length = (float)(std::sqrt(((double)toHit.z * toHit.z +
-                                                    (double)toHit.x * toHit.x) +
-                                                   (double)toHit.y * toHit.y));
-        QueryRayNode(node->Children[side].get(), &nearRay, result);
-    }
-    if (node->Children[other] == nullptr)
-        return (int)result->Count;
-
-    // From the plane on, with the full length again.
-    SpatialRay farRay;
-    farRay.Origin = hit;
-    farRay.Direction = ray->Direction;
-    farRay.Length = ray->Length;
-    QueryRayNode(node->Children[other].get(), &farRay, result);
-    return (int)result->Count;
-}
-
-// As in QueryRay.
-// Retail: 0x063311e0
-void CBspPartition::QueryRayNode(SpatialNode const* node, SpatialRay const* ray, SpatialQueryResult* result)
-{
-    while (node != nullptr)
-    {
-        if (!node->IsSplit())
-        {
-            for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
-            {
-                SpatialEntry const& slot = node->Slots[index];
-                if (slot.Object == nullptr)
-                {
-                    return;
-                }
-                Vector const delta = slot.Position - ray->Origin;
-                double const dist = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
-                                              (double)delta.x * delta.x);
-                if (RayHitsEntry(ray, slot, delta, dist))
-                {
-                    result->Append(slot.Object);
-                }
-            }
-            return;
-        }
-
-        if (node->Children[BSP_TOUCHING] != nullptr)
-        {
-            QueryRayNode(node->Children[BSP_TOUCHING].get(), ray, result);
-        }
-        double const s = DotZyx(ray->Origin, node->Plane.Normal) - node->Plane.Distance;
-        double const dn = ((double)ray->Direction.z * node->Plane.Normal.z +
-                           (double)ray->Direction.y * node->Plane.Normal.y) +
-                          (double)ray->Direction.x * node->Plane.Normal.x;
-        int side;
-        double num;
-        double den;
-        if (s > 0.0)
-        {
-            side = BSP_BEYOND;
-            num = s;
-            den = -dn;
-        }
-        else
-        {
-            side = BSP_BEHIND;
-            num = -s;
-            den = dn;
-        }
-        bool crosses = false;
-        float t = 0.0f;
-        if (den >= MIN_RAY_APPROACH)
-        {
-            t = (float)(num / den);
-            crosses = t >= 0.0f && t <= ray->Length;
-        }
-        if (!crosses)
-        {
-            node = node->Children[side].get();
-            continue;
-        }
-
-        Vector const hit = ray->Origin + (ray->Direction * t);
-        int const other = side ^ BSP_OPPOSITE_SIDE_MASK;
-        SpatialNode const* const nearChild = node->Children[side].get();
-        if (nearChild != nullptr)
-        {
-            double const dx = (double)hit.x - ray->Origin.x;
-            double const dy = (double)hit.y - ray->Origin.y;
-            double const dz = (double)hit.z - ray->Origin.z;
-            SpatialRay nearRay;
-            nearRay.Origin = ray->Origin;
-            nearRay.Direction = ray->Direction;
-            nearRay.Length = (float)(std::sqrt((dz * dz + dx * dx) + dy * dy));
-            QueryRayNode(nearChild, &nearRay, result);
-        }
-        SpatialNode const* const farChild = node->Children[other].get();
-        if (farChild == nullptr)
-        {
-            return;
-        }
-        SpatialRay farRay;
-        farRay.Origin = hit;
-        farRay.Direction = ray->Direction;
-        farRay.Length = ray->Length;
-        QueryRayNode(farChild, &farRay, result);
         return;
     }
+
+    QueryRayNode(node->Children[BSP_TOUCHING].get(), ray, result);
+    Vector hit;
+    BspSide side = BSP_TOUCHING;
+    if (!IntersectRayPlane(ray, &node->Plane, &hit, &side))
+    {
+        QueryRayNode(node->Children[side].get(), ray, result);
+        return;
+    }
+
+    // Up to the plane, then from the plane on with the full length again.
+    SpatialRay part = *ray;
+    part.Length = (float)LengthX87(hit - ray->Origin);
+    QueryRayNode(node->Children[side].get(), &part, result);
+    part.Origin = hit;
+    part.Length = ray->Length;
+    QueryRayNode(node->Children[side ^ BSP_OPPOSITE_SIDE_MASK].get(), &part, result);
 }
 
 // Retail: 0x06331940

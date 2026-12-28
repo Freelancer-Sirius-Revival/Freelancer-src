@@ -29,8 +29,7 @@ namespace AlchemyImpl
         : CFXBillboardAppearance("FLDustAppearance", &DUST_CLASS),
           m_LastDt(0.05f), m_LastCameraStep(0.0f), m_Fade(0.0f)
     {
-        FillIdentity3X3(&m_ViewXform.rotation);
-        m_ViewXform.translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(m_ViewXform);
         m_LastCameraPos = {0.0f, 0.0f, 0.0f};
     }
 
@@ -51,7 +50,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLDustAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
         return GetParticleBounds(outSphere, [&](float lifeShare) {
-            return EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare);
+            return EvalRamp(m_Descriptor->SizeRamp, lifeShare);
         });
     }
 
@@ -100,7 +99,7 @@ namespace AlchemyImpl
         if (alpha <= MIN_ALPHA)
             return;
 
-        const float halfSize = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * 0.5);
+        const float halfSize = (float)(EvalRamp(m_Descriptor->SizeRamp, lifeShare) * 0.5);
         const Vector motion = viewPos - particle->LastViewPos;
         Vector direction = Normalize(Cross(Cross(viewPos, motion), viewPos));
         const float halfLength = Dot(motion, direction) * (STREAK_SCALE / m_LastDt) * 0.5f;

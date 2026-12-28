@@ -57,7 +57,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_flight_hud.ini
 | `[DamageIndicator]` | [[CHUD_DamageIndicator]] | Arrows on the side of a hit |
 | `[CruiseProgress]` | [[CHUD_CruiseProgress]] | Charge of the cruise engine |
 
-Only `[Receiver]`, `[Maneuvers]` and `[Steer]` read keys ([hud.ini](../ini/client-ui-config-windows.md#4-hudini)). Positions, sizes and meshes of the other elements are constants in the code. A section that is removed from the file removes its element. `[Waypoint]`, `[Status]`, `[Target]` and `[Targetable_Objects]` are needed by other code, so the decomp creates them anyway and writes an error to the log.
+Only `[Receiver]`, `[Maneuvers]`, `[Steer]` and `[Button]`, which adds a button of its own, read keys ([hud.ini](../ini/client-ui-config-windows.md#4-hudini)). Positions, sizes and meshes of the other elements are constants in the code. A section that is removed from the file removes its element. `[Waypoint]`, `[Status]`, `[Target]` and `[Targetable_Objects]` are needed by other code, so the decomp creates them anyway and writes an error to the log.
 
 > **Original bug, fixed in the decomp:** [CB-023](../retail_bugs_fixed.md#cb-023)
 >
@@ -65,7 +65,7 @@ Only `[Receiver]`, `[Maneuvers]` and `[Steer]` read keys ([hud.ini](../ini/clien
 
 ## Lifetime
 
-1. `CSpaceApp::Init` creates the NeuroNet bar, then the player's ship, then calls [[InitPlayerCockpitSlice]]. This function loads the cockpit of the ship and the elements of `hud.ini`.
+1. `CSpaceApp::Init` creates the NeuroNet bar, then the player's ship, then calls [[LoadPlayerCockpit]]. This function loads the cockpit of the ship and the elements of `hud.ini`.
 2. [[CHUDCamera::Attach]] passes the ship to every element through [[CHUDItem::SetTarget]]. The elements keep a watcher that becomes empty when the ship is deleted.
 3. [[HUDElementListShutdown]] deletes all elements when the player leaves space. Docking and launching therefore create the HUD again, and a panel cannot keep a value in its members. [[CHUDTarget]] and [[CHUD_Status]] store in the game session whether they are open.
 
@@ -133,7 +133,7 @@ A click in the contact list, on a bracket or on a part in the target panel calls
 
 | Cause | Effect |
 |---|---|
-| Cutscene bars visible | Panels are not drawn. [[CHUD_Maneuvers::OnEvent]] ignores its commands. |
+| Cutscene bars visible | Panels are not drawn, except the arrows of [[CHUD_DamageIndicator]]. [[CHUD_Maneuvers::OnEvent]] ignores its commands. |
 | Cursor hidden by a script | Panels are not drawn and [[HUDIsMousePickBlocked]] is true. |
 | `[Hud] hide_key` pressed once | The panels and markers are not drawn. Keys still work. |
 | `[Hud] hide_key` pressed twice | The cursor is hidden too. |

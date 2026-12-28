@@ -204,21 +204,24 @@ The lines are without the time and the source file at their start.
 |---|---|---|
 | No `pos` in `[System]` | Wrong place on the universe map | `..\DATA\universe\universe.ini: [System] mod_sys01 has no pos; it takes the position of the system before it` |
 | No `msg_id_prefix` in `[System]` | None, as long as your mod has no voice line for the system | `System "mod_sys01" has no msg_id_prefix information, which it will need to be referred to by space GCS - See TAYBRO` |
-| Wrong path of the system file | The ship stays in the jump tunnel | `missing System file '..\DATA\universe\Systems\MOD_SYS01\mod_sys1.ini'` |
-| Wrong system in `goto` | The ship stays in the jump tunnel | `Jumpgate has invalid destination: Li1` |
-| Wrong gate in `goto` | The ship stays in the jump tunnel | `names arrival object 0x8a820747 in system 0x83a78e4f (Li01), which does not exist; the ship arrives at the system's origin` |
+| Wrong path of the system file | The ship stays in the jump tunnel | `[System] 0xb070af0e (mod_sys01) names file Systems\MOD_SYS01\mod_sys1.ini, which cannot be opened; the system is empty` |
+| Wrong system in `goto` | The gate refuses the ship ("cannot dock") | `Jumpgate has invalid destination: Li1` |
+| Wrong gate in `goto` | The ship arrives at another gate of the system | `names arrival object 0x8a820747 in system 0x83a78e4f (Li01), which does not exist; the ship arrives at another gate` |
 | Wrong `archetype` | The object is missing | `Archetype "0xb7da5706 (planet_watblucld_2001)" not found while reading Solar object "0xb1e1ee00 (mod_sys01_planet)"` |
+| Wrong `star` | The sun is invisible | `..\DATA\universe\Systems\MOD_SYS01\mod_sys01.ini: [Object] 0x9f7c1847 (mod_sys01_sun) names star med_yellow_sn, which stararch.ini does not have; the star is invisible` |
+| Wrong `reputation` | The gate belongs to no faction | `..\DATA\universe\Systems\MOD_SYS01\mod_sys01.ini: [Object] mod_sys01_to_Li01 names reputation li_p_gr, which does not exist; the object has no reputation` |
+| Wrong `pilot` | The gate has no pilot | `..\DATA\universe\Systems\MOD_SYS01\mod_sys01.ini: [Object] mod_sys01_to_Li01 names pilot pilot_solar_eas, which does not exist; the object has no pilot` |
 | Wrong `loadout` | The gate has no turrets and lights | `0xbc7efe09 (mod_sys01_to_Li01): Unable to find [Loadout] 0xbe6e16cc (jumpgate_li_1).` |
 | `atmosphere_range` below the radius | Ships on autopilot keep only the radius as distance | `Solar with Archetype(0x97da4306 (planet_watblucld_2000)) is larger than atmosphere 220f in INI File(..\DATA\universe\Systems\MOD_SYS01\mod_sys01.ini)!` |
 | Misspelt key, here `rotate` | The key has its default | `..\DATA\universe\Systems\MOD_SYS01\mod_sys01.ini: line 26: [Object]: unknown key rotat; the line is ignored` |
-| Wrong `shape` in `[Zone]` | The zone has no effect | `invalid ZoneShape 'SPHER'` |
+| Wrong `shape` in `[Zone]` | The zone has no effect | `..\DATA\universe\Systems\MOD_SYS01\mod_sys01.ini line 42: [Zone] has invalid ZoneShape 'SPHER'; no point is inside it` |
 | Wrong `zone` in `[Asteroids]` | No field | `AsteroidField (solar\asteroids\mod_sys01_rocks.ini) linked to missing Zone (Zone_mod_sys01_rock); the field is left out` |
 | Wrong `file` in `[Asteroids]` | No field | `asteroid field ini file (solar\asteroids\mod_sys01_rock.ini) could not be opened` |
 | Wrong `exclusion` | No clearing | `AsteroidField linked to missing Exclusion Zone (Zone_mod_sys01_rocks_exclusio) in file named (..\DATA\solar\asteroids\mod_sys01_rocks.ini)` |
 | Wrong asteroid in `[Cube]` | This rock is missing | `..\DATA\solar\asteroids\mod_sys01_rocks.ini: [Cube] asteroid rock_asteroid61 names no asteroid archetype; the line is ignored` |
 | Wrong `shape` in `[Band]` | No belt | `ShapeDB: unable to find shape 'asteroid_belt_044'` |
 | Wrong model in `[Background]` | This part of the background is missing | `couldnt create starsphere solar\starsphere\starsphere_li2.cmp` |
-| Wrong track in `[Music]` | No music | `unknown Sound archetype '0x8bf9bc0b'` |
+| Wrong track in `[Music]` | No music | `unknown Sound archetype '0x8bf9bc0b (music_li_spac)'` |
 | DLL not in `EXE` | No names | `Couldn't load ModSystemText.dll! Error code 126` |
 
 A number such as `0xb1e1ee00` is the ID that the game calculates from a nickname.
@@ -229,7 +232,6 @@ A number such as `0xb1e1ee00` is the ID that the game calculates from a nickname
 |---|---|
 | `systems_shortest_path.ini` not deleted | The nav map answers "No best path." for a route to or from the system. The gates work. |
 | No `[LightSource]` | Ships, planets and asteroids are almost black. |
-| Wrong `star` | The sun is invisible. |
 | No `property_flags` in the zone of the field | The nav map does not show the field. |
 | Wrong angle in `rotate` of a gate | Ships fly around the gate before they enter it. |
 | No `DLL` line, or wrong text numbers | No names, or the names of other things |

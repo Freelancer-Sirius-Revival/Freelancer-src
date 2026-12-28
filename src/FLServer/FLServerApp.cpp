@@ -46,7 +46,7 @@
 #include <mmsystem.h>
 #include <vector>
 
-CFLServerApp* g_App = NULL;
+CFLServerApp* g_App = nullptr;
 
 // Variables local to this file.
 namespace
@@ -54,15 +54,15 @@ namespace
     CFLServerApp s_TheApp;
 
     // Guards m_GunWrapper and the gun thread's work.
-    HANDLE const s_AppMutex = CreateMutexA(NULL, FALSE, NULL);
+    HANDLE const s_AppMutex = CreateMutexA(nullptr, FALSE, nullptr);
     // Nothing reads the handle; the named mutex only has to exist while the process runs.
-    HANDLE const s_CoopMutex = CreateMutexA(NULL, FALSE, "FreelancerCoopMutex");
+    HANDLE const s_CoopMutex = CreateMutexA(nullptr, FALSE, "FreelancerCoopMutex");
     // Held by the server thread around IServerImpl::Update.
-    HANDLE const s_ServerMutex = CreateMutexA(NULL, FALSE, NULL);
+    HANDLE const s_ServerMutex = CreateMutexA(nullptr, FALSE, nullptr);
 
-    HANDLE s_ServerThread = NULL;
+    HANDLE s_ServerThread = nullptr;
     DWORD s_ServerThreadID = 0;
-    HANDLE s_GunThread = NULL;
+    HANDLE s_GunThread = nullptr;
 } // namespace
 
 // Helpers local to this file.
@@ -161,7 +161,7 @@ void LockServer()
     MSG msg;
     do
     {
-        while (PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE))
+        while (PeekMessageA(&msg, nullptr, 0, 0, PM_NOREMOVE))
         {
             AfxGetApp()->PumpMessage();
         }
@@ -179,7 +179,7 @@ class CAboutDlg : public CDialog
 public:
     enum { IDD = 100 };
 
-    CAboutDlg() : CDialog(IDD, NULL) {}
+    CAboutDlg() : CDialog(IDD, nullptr) {}
 
 protected:
     // Retail: 0x0040cab0
@@ -234,7 +234,7 @@ END_MESSAGE_MAP()
 
 // Retail: 0x0040b370
 CFLServerApp::CFLServerApp()
-    : CWinApp(NULL)
+    : CWinApp(nullptr)
 {
     g_App = this;
 }
@@ -242,12 +242,12 @@ CFLServerApp::CFLServerApp()
 // Retail: 0x0040b420
 CFLServerApp::~CFLServerApp()
 {
-    if (m_RichEditModule != NULL)
+    if (m_RichEditModule != nullptr)
     {
         FreeLibrary(m_RichEditModule);
-        m_RichEditModule = NULL;
+        m_RichEditModule = nullptr;
     }
-    g_App = NULL;
+    g_App = nullptr;
 }
 
 // Helpers local to this file.
@@ -268,12 +268,12 @@ namespace
             CopyToBuffer(warning, L"Freelancer has encountered an unknown issue.\n");
         }
         CStringW message(warning);
-        if (text != NULL)
+        if (text != nullptr)
         {
             message += L"\n\n";
             message += CStringW(text);
         }
-        if (MessageBoxW(NULL, message, title, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES)
+        if (MessageBoxW(nullptr, message, title, MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) != IDYES)
         {
             exit(EXIT_FAILURE);
         }
@@ -283,7 +283,7 @@ namespace
     // Retail: 0x0040be90
     UINT __cdecl StartupThreadProc(LPVOID)
     {
-        HRESULT result = CoInitialize(NULL);
+        HRESULT result = CoInitialize(nullptr);
         UINT started = g_Server.Startup(s_TheApp.GetServerControl().GetStartupInfo()) ? STARTUP_SUCCEEDED : STARTUP_FAILED;
         if (result == S_OK || result == S_FALSE)
         {
@@ -295,7 +295,7 @@ namespace
     // Retail: 0x0040b710
     UINT __cdecl ShutdownThreadProc(LPVOID)
     {
-        HRESULT result = CoInitialize(NULL);
+        HRESULT result = CoInitialize(nullptr);
         g_Server.Shutdown();
         if (result == S_OK || result == S_FALSE)
         {
@@ -307,7 +307,7 @@ namespace
     // Retail: 0x0040afc0
     DWORD WINAPI GunThreadProc(LPVOID)
     {
-        HRESULT result = CoInitialize(NULL);
+        HRESULT result = CoInitialize(nullptr);
         while (s_ServerRunning)
         {
             g_App->UpdateListServer();
@@ -338,7 +338,7 @@ namespace
     void LoadMessageOfTheDay()
     {
         FILE* motdFile = fopen(g_Players.GetLocalUserPath("motd.dat").c_str(), "rb");
-        if (motdFile == NULL)
+        if (motdFile == nullptr)
             return;
 
         wchar_t motdText[0x1400] = L"";
@@ -352,8 +352,8 @@ namespace
     CFLServerDoc* InitializeServerThread()
     {
         LoadMessageOfTheDay();
-        if (g_App == NULL)
-            return NULL;
+        if (g_App == nullptr)
+            return nullptr;
 
         SetupServerFpu(g_App->GetServerControl().UnmaskFpuExceptions);
         AlwaysLogResourceString(g_App->GetServerControl(), IDS_SERVER_RUNNING);
@@ -364,7 +364,7 @@ namespace
     // Retail: 0x0040cb40
     DWORD WINAPI ServerThreadProc(LPVOID)
     {
-        HRESULT const result = CoInitialize(NULL);
+        HRESULT const result = CoInitialize(nullptr);
         CFLServerDoc* const document = InitializeServerThread();
         long long lastTicks = Timing::ReadTicks();
         srand(timeGetTime());
@@ -392,7 +392,7 @@ namespace
             DWORD const frameEnd = timeGetTime();
             // Decomp-only.
             ServerPluginsSetFrameTime(frameEnd - frameStart);
-            if (document == NULL)
+            if (document == nullptr)
                 continue;
 
             document->SetLoad((int)(frameEnd - frameStart));
@@ -415,26 +415,26 @@ namespace
     bool AcceptLicense()
     {
         HMODULE eulaModule = LoadLibraryA("..\\EBUEula.dll");
-        if (eulaModule == NULL)
+        if (eulaModule == nullptr)
         {
             eulaModule = LoadLibraryA("EBUEula.dll");
-            if (eulaModule == NULL)
+            if (eulaModule == nullptr)
             {
-                MessageBoxA(NULL, "FreeLancer failed to attach to EBUEula.dll.", "Notice", MB_ICONHAND);
+                MessageBoxA(nullptr, "FreeLancer failed to attach to EBUEula.dll.", "Notice", MB_ICONHAND);
                 return false;
             }
         }
         typedef int (__cdecl* EbuEulaFn)(const char* registryKey, const char* eulaPath,
             const char* warrantyPath, int checkFirstRun);
         EbuEulaFn ebuEula = (EbuEulaFn)GetProcAddress(eulaModule, "EBUEula");
-        if (ebuEula == NULL)
+        if (ebuEula == nullptr)
         {
             FreeLibrary(eulaModule);
-            MessageBoxA(NULL, "FreeLancer failed to find EBUEula entry point.", "Notice", MB_ICONHAND);
+            MessageBoxA(nullptr, "FreeLancer failed to find EBUEula entry point.", "Notice", MB_ICONHAND);
             return false;
         }
         const char* warrantyPath = GetFileAttributesA("..\\Warranty.rtf") != INVALID_FILE_ATTRIBUTES
-            ? "..\\Warranty.rtf" : NULL;
+            ? "..\\Warranty.rtf" : nullptr;
         const bool accepted = ebuEula("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0",
             "..\\EULA.rtf", warrantyPath, 1) != 0;
         FreeLibrary(eulaModule);
@@ -472,7 +472,7 @@ void CFLServerApp::CreateSummaryForm()
     CString name;
     LoadStringChecked(name, IDS_FREELANCER_SERVER);
     // CFormView::Create is protected, the virtual CWnd::Create is not.
-    static_cast<CWnd*>(m_SummaryForm)->Create(NULL, name, WS_CHILD, rect, m_pMainWnd, AFX_IDW_PANE_FIRST + 1, &context);
+    static_cast<CWnd*>(m_SummaryForm)->Create(nullptr, name, WS_CHILD, rect, m_pMainWnd, AFX_IDW_PANE_FIRST + 1, &context);
     SendMessageA(m_SummaryForm->m_hWnd, WM_INITIALUPDATE, 0, 0);
 }
 
@@ -487,7 +487,7 @@ BOOL CFLServerApp::InitInstance()
     g_CriticalWarningFn = CriticalWarning;
 
     char modulePath[MAX_PATH] = {};
-    GetModuleFileNameA(GetModuleHandleA(NULL), modulePath, MAX_PATH);
+    GetModuleFileNameA(GetModuleHandleA(nullptr), modulePath, MAX_PATH);
     g_ServerVersion = GetProgramVersion(modulePath);
 
     // Decomp-only: the decomp's own texts, then a test for the two resource DLLs of the game
@@ -501,7 +501,7 @@ BOOL CFLServerApp::InitInstance()
     }
 
     HMODULE resourceModule = LoadLibraryA("ServerResources.dll");
-    if (resourceModule != NULL)
+    if (resourceModule != nullptr)
     {
         AfxSetResourceHandle(resourceModule);
     }
@@ -516,10 +516,10 @@ BOOL CFLServerApp::InitInstance()
         return FALSE;
     }
 
-    if (m_RichEditModule == NULL)
+    if (m_RichEditModule == nullptr)
     {
         m_RichEditModule = LoadLibraryA("RICHED20.DLL");
-        if (m_RichEditModule == NULL)
+        if (m_RichEditModule == nullptr)
         {
             AfxMessageBox("Failed to load RichText DLL.", 0, 0);
             return FALSE;
@@ -552,7 +552,7 @@ BOOL CFLServerApp::InitInstance()
 
     CreateSummaryForm();
     SwitchView();
-    if (m_SummaryForm != NULL)
+    if (m_SummaryForm != nullptr)
     {
         m_SummaryForm->ResizeParentToFit(FALSE);
     }
@@ -567,10 +567,10 @@ BOOL CFLServerApp::InitInstance()
     WriteServerTrafficPanesNotice();
 
     UpdateWindow(m_pMainWnd->m_hWnd);
-    RedrawWindow(m_pMainWnd->m_hWnd, NULL, NULL, RDW_UPDATENOW | RDW_ALLCHILDREN);
-    RedrawWindow(m_SummaryForm->m_hWnd, NULL, NULL, RDW_UPDATENOW | RDW_ALLCHILDREN);
+    RedrawWindow(m_pMainWnd->m_hWnd, nullptr, nullptr, RDW_UPDATENOW | RDW_ALLCHILDREN);
+    RedrawWindow(m_SummaryForm->m_hWnd, nullptr, nullptr, RDW_UPDATENOW | RDW_ALLCHILDREN);
 
-    if (!DALib::Startup(NULL, "DACOMsrv.ini"))
+    if (!DALib::Startup(nullptr, "DACOMsrv.ini"))
     {
         return FALSE;
     }
@@ -580,7 +580,7 @@ BOOL CFLServerApp::InitInstance()
     // or the file that [Data] decomp_extended names.
     DecompExtended::LoadAtStart(m_ServerControl.INIPath.c_str(), nullptr);
 
-    CServerConfigDlg configDlg(NULL);
+    CServerConfigDlg configDlg(nullptr);
     if (configDlg.DoModal() != IDOK)
     {
         return FALSE;
@@ -588,8 +588,8 @@ BOOL CFLServerApp::InitInstance()
     UpdateWindow(m_pMainWnd->m_hWnd);
     SetServerLogFunction(ServerLogf);
     DoWaitCursor(1);
-    m_StartupThread = AfxBeginThread(StartupThreadProc, NULL, THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED, NULL);
-    if (m_StartupThread == NULL)
+    m_StartupThread = AfxBeginThread(StartupThreadProc, nullptr, THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED, nullptr);
+    if (m_StartupThread == nullptr)
     {
         return FALSE;
     }
@@ -602,7 +602,7 @@ BOOL CFLServerApp::InitInstance()
 int CFLServerApp::ExitInstance()
 {
     DALib::CloseData();
-    DALib::Shutdown(NULL);
+    DALib::Shutdown(nullptr);
     return 0;
 }
 
@@ -623,7 +623,7 @@ void CFLServerApp::WaitForServerThread()
         for (;;)
         {
             MSG msg;
-            while (PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE))
+            while (PeekMessageA(&msg, nullptr, 0, 0, PM_NOREMOVE))
             {
                 if (!PumpMessage())
                 {
@@ -643,7 +643,7 @@ void CFLServerApp::WaitForServerThread()
         }
     }
     CloseHandle(s_ServerThread);
-    s_ServerThread = NULL;
+    s_ServerThread = nullptr;
 }
 
 // Messages handled during the wait can call this function again, so the flag is set before the
@@ -659,15 +659,15 @@ bool CFLServerApp::BeginShutdown()
     if (s_ServerRunning)
     {
         s_ServerRunning = false;
-        if (s_ServerThread != NULL)
+        if (s_ServerThread != nullptr)
         {
             WaitForServerThread();
         }
-        if (s_GunThread != NULL)
+        if (s_GunThread != nullptr)
         {
             WaitForSingleObject(s_GunThread, INFINITE);
             CloseHandle(s_GunThread);
-            s_GunThread = NULL;
+            s_GunThread = nullptr;
         }
     }
 
@@ -675,8 +675,8 @@ bool CFLServerApp::BeginShutdown()
     m_GunWrapper.reset();
     UnlockApp();
 
-    m_ShutdownThread = AfxBeginThread(ShutdownThreadProc, NULL, THREAD_PRIORITY_HIGHEST, 0, CREATE_SUSPENDED, NULL);
-    if (m_ShutdownThread != NULL)
+    m_ShutdownThread = AfxBeginThread(ShutdownThreadProc, nullptr, THREAD_PRIORITY_HIGHEST, 0, CREATE_SUSPENDED, nullptr);
+    if (m_ShutdownThread != nullptr)
     {
         m_ShutdownThread->m_bAutoDelete = FALSE;
         ::ResumeThread(m_ShutdownThread->m_hThread);
@@ -691,7 +691,7 @@ bool CFLServerApp::BeginShutdown()
 // Retail: 0x0040b6a0
 bool CFLServerApp::PollShutdownThread()
 {
-    if (m_ShutdownThread == NULL)
+    if (m_ShutdownThread == nullptr)
         return true;
 
     if (WaitForSingleObject(m_ShutdownThread->m_hThread, 0) == WAIT_TIMEOUT)
@@ -699,7 +699,7 @@ bool CFLServerApp::PollShutdownThread()
         return false;
     }
     delete m_ShutdownThread;
-    m_ShutdownThread = NULL;
+    m_ShutdownThread = nullptr;
     m_ShuttingDown = false;
     return true;
 }
@@ -707,7 +707,7 @@ bool CFLServerApp::PollShutdownThread()
 // Retail: 0x0040c100
 bool CFLServerApp::PollStartupThread()
 {
-    if (m_StartupThread == NULL)
+    if (m_StartupThread == nullptr)
     {
         return true;
     }
@@ -721,7 +721,7 @@ bool CFLServerApp::PollStartupThread()
         }
         started = exitCode == STARTUP_SUCCEEDED;
         delete m_StartupThread;
-        m_StartupThread = NULL;
+        m_StartupThread = nullptr;
         DoWaitCursor(-1);
         m_StartupPending = false;
     }
@@ -747,14 +747,14 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
         s_ServerRunning = true;
         AlwaysLogResourceString(m_ServerControl, IDS_STARTING_LOGIC_THREAD);
         // CWinThread has a CreateThread of its own.
-        s_ServerThread = ::CreateThread(NULL, 0, ServerThreadProc, NULL, 0, &s_ServerThreadID);
-        if (s_ServerThread == NULL)
+        s_ServerThread = ::CreateThread(nullptr, 0, ServerThreadProc, nullptr, 0, &s_ServerThreadID);
+        if (s_ServerThread == nullptr)
         {
             s_ServerRunning = false;
             return false;
         }
         s_GunThread = m_ServerControl.ListServerReporting
-            ? ::CreateThread(NULL, 0, GunThreadProc, NULL, 0, NULL) : NULL;
+            ? ::CreateThread(nullptr, 0, GunThreadProc, nullptr, 0, nullptr) : nullptr;
     }
     SetRemoteClientSessionName(m_ServerControl.ServerName.c_str());
     SetRemoteClientPassword(m_ServerControl.ServerPassword.c_str());
@@ -884,8 +884,8 @@ bool CFLServerApp::UpdateGunReport()
     }
     bool result = true;
     WaitForSingleObject(s_AppMutex, INFINITE);
-    IGunHost* host = m_GunWrapper != NULL ? m_GunWrapper->GetHost() : NULL;
-    if (host != NULL && host->CreateSession(m_ServerControl.ServerName.c_str()) == 0)
+    IGunHost* host = m_GunWrapper != nullptr ? m_GunWrapper->GetHost() : nullptr;
+    if (host != nullptr && host->CreateSession(m_ServerControl.ServerName.c_str()) == 0)
     {
         std::vector<unsigned long> ports;
         GetRemoteClientPort(ports);
@@ -951,14 +951,14 @@ CView* CFLServerApp::SwitchView()
 
     static_cast<CFrameWnd*>(m_pMainWnd)->SetActiveView(newView, TRUE);
     static_cast<CFrameWnd*>(m_pMainWnd)->RecalcLayout(TRUE);
-    InvalidateRect(newView->m_hWnd, NULL, TRUE);
+    InvalidateRect(newView->m_hWnd, nullptr, TRUE);
 
     if (newView == m_SummaryForm)
     {
         m_SummaryForm->ResizeParentToFit(FALSE);
         return oldView;
     }
-    m_pMainWnd->SetWindowPos(NULL, 0, 0, m_ConsoleFrameRect.right - m_ConsoleFrameRect.left,
+    m_pMainWnd->SetWindowPos(nullptr, 0, 0, m_ConsoleFrameRect.right - m_ConsoleFrameRect.left,
         m_ConsoleFrameRect.bottom - m_ConsoleFrameRect.top, SWP_NOMOVE | SWP_NOZORDER);
     return oldView;
 }
@@ -989,59 +989,55 @@ void CFLServerApp::OnUpdateDisabled(CCmdUI* cmdUI)
 // Retail: 0x0040d050
 void CFLServerApp::OnUpdateNeedsServer(CCmdUI* cmdUI)
 {
-    cmdUI->Enable(m_StartupThread == NULL);
+    cmdUI->Enable(m_StartupThread == nullptr);
 }
 
 // Retail: 0x0040d070
 void CFLServerApp::OnEditAccounts()
 {
-    CAccountsDlg accountsDlg(NULL);
+    CAccountsDlg accountsDlg(nullptr);
     accountsDlg.DoModal();
 }
+
+// Helpers local to this file.
+namespace
+{
+    // Opens the modeless dialog, or brings it to the front.
+    void ShowModelessDialog(CDialog& dialog, UINT templateID)
+    {
+        if (dialog.m_hWnd != nullptr)
+        {
+            dialog.ShowWindow(SW_SHOW);
+            BringWindowToTop(dialog.m_hWnd);
+            return;
+        }
+        dialog.Create(templateID, nullptr);
+        dialog.ShowWindow(SW_SHOW);
+    }
+} // namespace
 
 // Retail: 0x0040d1f0
 void CFLServerApp::OnChatPlayer()
 {
-    if (g_ChoosePlayerDlg.m_hWnd != NULL)
-    {
-        g_ChoosePlayerDlg.ShowWindow(SW_SHOW);
-        BringWindowToTop(g_ChoosePlayerDlg.m_hWnd);
-        return;
-    }
-    g_ChoosePlayerDlg.Create(CChoosePlayerDlg::IDD, NULL);
-    g_ChoosePlayerDlg.ShowWindow(SW_SHOW);
+    ShowModelessDialog(g_ChoosePlayerDlg, CChoosePlayerDlg::IDD);
 }
 
 // Retail: 0x0040d250
 void CFLServerApp::OnChatStarSystem()
 {
-    if (g_SelectStarSystemDlg.m_hWnd != NULL)
-    {
-        g_SelectStarSystemDlg.ShowWindow(SW_SHOW);
-        BringWindowToTop(g_SelectStarSystemDlg.m_hWnd);
-        return;
-    }
-    g_SelectStarSystemDlg.Create(CSelectStarSystemDlg::IDD, NULL);
-    g_SelectStarSystemDlg.ShowWindow(SW_SHOW);
+    ShowModelessDialog(g_SelectStarSystemDlg, CSelectStarSystemDlg::IDD);
 }
 
 // Retail: 0x0040d2b0
 void CFLServerApp::OnChatUniverse()
 {
-    if (g_UniverseChatDlg.m_hWnd != NULL)
-    {
-        g_UniverseChatDlg.ShowWindow(SW_SHOW);
-        BringWindowToTop(g_UniverseChatDlg.m_hWnd);
-        return;
-    }
-    g_UniverseChatDlg.Create(CUniverseChatDlg::IDD, NULL);
-    g_UniverseChatDlg.ShowWindow(SW_SHOW);
+    ShowModelessDialog(g_UniverseChatDlg, CUniverseChatDlg::IDD);
 }
 
 // Retail: 0x0040d310
 void CFLServerApp::OnServerNews()
 {
-    CServerNewsDlg newsDlg(NULL);
+    CServerNewsDlg newsDlg(nullptr);
     newsDlg.DoModal();
 }
 
@@ -1051,30 +1047,27 @@ void CFLServerApp::OnDebugCrashMe()
     *(volatile char*)0 = 0;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The menu item of the view that is shown is checked and cannot be chosen.
+    void UpdateViewItem(CCmdUI* cmdUI, bool shown)
+    {
+        cmdUI->Enable(!shown);
+        cmdUI->SetCheck(shown);
+    }
+} // namespace
+
 // Retail: 0x0040d580
 void CFLServerApp::OnUpdateViewConsole(CCmdUI* cmdUI)
 {
-    if (static_cast<CFrameWnd*>(m_pMainWnd)->GetActiveView() == m_MainView)
-    {
-        cmdUI->Enable(FALSE);
-        cmdUI->SetCheck(1);
-        return;
-    }
-    cmdUI->Enable(TRUE);
-    cmdUI->SetCheck(0);
+    UpdateViewItem(cmdUI, static_cast<CFrameWnd*>(m_pMainWnd)->GetActiveView() == m_MainView);
 }
 
 // Retail: 0x0040d5c0
 void CFLServerApp::OnUpdateViewStatusSummary(CCmdUI* cmdUI)
 {
-    if (static_cast<CFrameWnd*>(m_pMainWnd)->GetActiveView() == m_SummaryForm)
-    {
-        cmdUI->Enable(FALSE);
-        cmdUI->SetCheck(1);
-        return;
-    }
-    cmdUI->Enable(TRUE);
-    cmdUI->SetCheck(0);
+    UpdateViewItem(cmdUI, static_cast<CFrameWnd*>(m_pMainWnd)->GetActiveView() == m_SummaryForm);
 }
 
 // Retail: 0x0040d600

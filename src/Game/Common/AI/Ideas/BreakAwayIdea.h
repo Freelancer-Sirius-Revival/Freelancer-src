@@ -22,10 +22,7 @@ public:
     CBreakAwayIdea();
 
     // IDEA_RESULT_DONE at the end of the maneuver.
-    int Update(float deltaTime) override;
-
-    // A ReverseStatus.
-    int EvaluateBreakAwayClearance();
+    IdeaResult Update(float deltaTime) override;
 
     // object can be null. Clears AlongWatchedHeading.
     void SetWatchObject(IObjRW const* object);
@@ -33,7 +30,7 @@ public:
     // The afterburner of a player stays as it is.
     void Commit() override;
 
-    void SetBreakStyle(int value) { m_BreakStyle = value; }
+    void SetBreakStyle(BreakStyle value) { m_BreakStyle = value; }
     void SetThrottle(float value) { m_Throttle = value; }
     void SetAttemptReverseTime(float value) { m_AttemptReverseTime = value; }
     void SetReverseDistance(float value) { m_ReverseDistance = value; }
@@ -47,11 +44,6 @@ public:
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
 
 private:
-    void DrawBreakFrame();
-    int UpdateReverseBreak(float deltaTime);
-    int UpdateSidewaysBreak(IBehaviorManager const* manager, float deltaTime);
-    int UpdateOutrunBreak(float deltaTime);
-
     enum ReverseStatus
     {
         REVERSE_IN_PROGRESS = 0,
@@ -59,11 +51,14 @@ private:
         REVERSE_NOT_READY = 2,    // the other ship is not behind this one, or too far away
     };
 
+    void DrawBreakFrame();
+    ReverseStatus EvaluateBreakAwayClearance();
+    IdeaResult UpdateReverseBreak(float deltaTime);
+    IdeaResult UpdateSidewaysBreak(IBehaviorManager const* manager, float deltaTime);
+    IdeaResult UpdateOutrunBreak(float deltaTime);
+
     DirectionPicker m_Picker;
-    // A BreakStyle.
-    int m_BreakStyle;
-    // In metres. The maneuver ends at this distance.
-    float m_BreakAwayRange;
+    BreakStyle m_BreakStyle;
     float m_Throttle;
     // In seconds.
     float m_AttemptReverseElapsed;
@@ -72,7 +67,6 @@ private:
     float m_ReverseHoldElapsed;
     // In metres. The ship only starts to fly backwards within this distance.
     float m_ReverseDistance;
-    float m_ReverseHoldTime;             // in seconds
     bool m_Reversing;
     // The orientation for BREAK_STYLE_SIDEWAYS.
     Matrix m_BreakFrame;

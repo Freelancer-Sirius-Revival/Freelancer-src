@@ -32,18 +32,6 @@ namespace
 } // namespace
 
 CNNOfferDialog::CNNOfferDialog()
-    : m_Callback(nullptr)
-    , m_Context(nullptr)
-    , m_SingleButton(false)
-    , m_AcceptButton(nullptr)
-    , m_AcceptText(nullptr)
-    , m_CornerCloseButton(nullptr)
-    , m_Title(nullptr)
-    , m_OfferText(nullptr)
-    , m_DeclineButton(nullptr)
-    , m_DeclineText(nullptr)
-    , m_CloseButton(nullptr)
-    , m_CloseText(nullptr)
 {
     g_NNScreenUp = true;
 }

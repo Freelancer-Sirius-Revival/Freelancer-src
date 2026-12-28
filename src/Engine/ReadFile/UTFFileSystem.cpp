@@ -24,6 +24,12 @@ namespace
             CloseHandle(map->Mapping);
         }
     }
+
+    // The search whose match is opened. Only the longer descriptor has one.
+    unsigned long FindHandleOf(FileSystemDesc const* desc)
+    {
+        return desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
+    }
 } // namespace
 
 CUTFFileSystem::CUTFFileSystem()
@@ -259,10 +265,7 @@ Genresult CUTFFileSystem::CloneAtNode(FileSystemDesc const* desc, void** created
         return GR_GENERIC;
     char dest[0x105] = {};
     ResolvePath(dest, desc->Path, MAX_PATH);
-    const unsigned long extra =
-        desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
-    UTFHandle* found =
-        activeW->Open(dest, RootHandle(), extra);
+    UTFHandle* found = activeW->Open(dest, RootHandle(), FindHandleOf(desc));
     if (found == nullptr)
         return GR_GENERIC;
 
@@ -499,10 +502,8 @@ int DACOM_API CUTFFileSystem::Read(unsigned long handle, void* buffer, unsigned 
         m_LastError = ERROR_READ_FAULT;
         return 0;
     }
-    const unsigned long dataSection =
-        ReadUTFDword(archive->m_Walker->GetView(), offsetof(UTFHeader, DataOffset));
     const unsigned long position = utfHandle->Position;
-    const unsigned long fileOff = dataSection + utfHandle->DataOffset() + position;
+    const unsigned long fileOff = archive->m_Walker->GetDataSection() + utfHandle->DataOffset() + position;
     unsigned long end = position + size;
     const unsigned long handleSize = utfHandle->Size();
     if (end > handleSize)
@@ -587,21 +588,16 @@ void* DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long a
         m_LastError = ERROR_ACCESS_DENIED;
         return nullptr;
     }
-    const unsigned long dataSection = ReadUTFDword(activeW->GetView(), offsetof(UTFHeader, DataOffset));
-    const unsigned long fileOff = dataSection + utfHandle->DataOffset();
+    const unsigned long fileOff = activeW->GetDataSection() + utfHandle->DataOffset();
     return static_cast<char*>(m_ArchiveOwner->GetMappedView()) + fileOff + offLow;
 }
 
 std::list<UTFHandle*>::iterator CUTFFileSystem::FindMapToken(unsigned long value)
 {
     std::list<UTFHandle*>::iterator it = m_MapTokens.begin();
-    while (it != m_MapTokens.end())
-    {
-        if ((unsigned long)(&*it) == value)
-            return it;
+    while (it != m_MapTokens.end() && (unsigned long)&*it != value)
         ++it;
-    }
-    return m_MapTokens.end();
+    return it;
 }
 
 int DACOM_API CUTFFileSystem::UnmapFileView(const void*)
@@ -623,11 +619,7 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc const* desc)
     }
     UTFHandle const* opened = nullptr;
     if (m_OpenNodeHandle != nullptr)
-    {
-        const unsigned long extra =
-            desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
-        opened = activeW->Open(desc->Path, m_OpenNodeHandle, extra);
-    }
+        opened = activeW->Open(desc->Path, m_OpenNodeHandle, FindHandleOf(desc));
     else
     {
         char dest[0x105];
@@ -636,9 +628,7 @@ int DACOM_API CUTFFileSystem::OpenByDesc(FileSystemDesc const* desc)
             m_LastError = ERROR_BAD_PATHNAME;
             return -1;
         }
-        const unsigned long extra =
-            desc->Size == offsetof(FileSystemDesc, MemBuffer) ? desc->FindHandle : NO_FILE_HANDLE;
-        opened = activeW->Open(dest, RootHandle(), extra);
+        opened = activeW->Open(dest, RootHandle(), FindHandleOf(desc));
     }
     if (opened == nullptr)
     {
@@ -656,6 +646,14 @@ int DACOM_API CUTFFileSystem::GetParentFileSystem(IFileSystem** out) const
     return 0;
 }
 
+int DACOM_API CUTFFileSystem::InvokeLockedCallback(unsigned long firstArgument, unsigned long callback,
+                                                   unsigned long secondArgument)
+{
+    if (m_ParentFileSystem != nullptr)
+        return m_ParentFileSystem->InvokeLockedCallback(firstArgument, callback, secondArgument);
+    return CFileSystemBase::InvokeLockedCallback(firstArgument, callback, secondArgument);
+}
+
 int DACOM_API CUTFFileSystem::SetEndOfFile(unsigned long)
 {
     m_LastError = ERROR_ACCESS_DENIED;
@@ -671,10 +669,9 @@ int DACOM_API CUTFFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
         m_LastError = ERROR_FILE_NOT_FOUND;
         return -1;
     }
-    WIN32_FIND_DATAA* out = findData;
     int result = -1;
     if (m_OpenNodeHandle != nullptr)
-        result = activeW->FindFirst(pattern, out, m_OpenNodeHandle);
+        result = activeW->FindFirst(pattern, findData, m_OpenNodeHandle);
     else
     {
         char dest[0x105];
@@ -683,7 +680,7 @@ int DACOM_API CUTFFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
             m_LastError = ERROR_BAD_PATHNAME;
             return -1;
         }
-        result = activeW->FindFirst(dest, out, m_OwnRootHandle);
+        result = activeW->FindFirst(dest, findData, m_OwnRootHandle);
     }
     if (result == -1)
         m_LastError = activeW->GetLastError();

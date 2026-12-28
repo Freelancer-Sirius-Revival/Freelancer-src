@@ -30,6 +30,7 @@ This guide documents how `Content.dll` spawns NPC ships around players from the 
 | Spawn positions of a formation | [[PlaceSpawnFormation]] | [Formation placement](#/guide/npc-population?section=formation-placement) |
 | Trade lane traffic, lane attacks and mission spawns | [[CSystemInfo::SpawnTradeLaneAttack]] | [Trade lane traffic](#/guide/npc-population?section=trade-lane-traffic-and-lane-attacks) |
 | Population exclusion spheres | [[SpacePopSpheresOfSystem]] | [Population exclusion spheres](#/guide/npc-population?section=population-exclusion-spheres) |
+| Flight of a trader or patrol after the spawn | [[CTradeGuide::Start]], [[CPatrolGuide::Start]] | [Guides](#/guide/npc-population?section=guides-after-the-spawn) |
 | NPC lifetimes and removal | [[CSystemInfo::UpdateNpcShipLives]] | [NPC lifetimes](#/guide/npc-population?section=npc-lifetimes-and-despawning) |
 
 The decomp fixes [GA-054](#/guide/random-mission-spawn-fixes) in this code (server-side only, always active): in the original, a population exclusion sphere blocks spawns at its coordinates in every system.
@@ -81,7 +82,7 @@ sequenceDiagram
 
 :::excerpt ZonePopulation::RollSpawnChance
 from: unsigned int limit = maxDensity;
-to: \(double\)chance;
+to: RandomUnit\(\) < chance;
 caption: Spawn probability from unused density and zone repopulation settings
 :::
 
@@ -116,7 +117,7 @@ An encounter file lists the arrival methods of each formation (`arrival = all, -
 For a heartbeat spawn, [[PlaceCruising]] rejects points inside any population exclusion sphere or within 2,500 m of any player. The point must also clear every ship by about 300 m. A formation with `behavior = patrol_path` is placed on the zone's [patrol path](#/guide/system-anatomy?section=patrol-paths).
 
 :::excerpt FindSphereCruiseRoute
-from: radius = \(float\)\(\(double\)rand\(\) \* RAND_SCALE \* SPAWN_RADIUS_JITTER \+ s_SpawnRadius\);
+from: radius = \(float\)\(RandomUnit\(\) \* SPAWN_RADIUS_JITTER \+ s_SpawnRadius\);
 to: spheres->push_back\(around\);
 caption: Cruise formations spawn between 2,500 and 2,550 m from the player's predicted position on a heartbeat.
 :::
@@ -145,6 +146,23 @@ On lane entry, [[CSystemInfo::SpawnTradeLaneAttack]] can spawn a hostile formati
 [Story missions](#/guide/mission-scripting) create ships and stations with `Act_SpawnShip`, `Act_SpawnFormation` and `Act_SpawnSolar`. They suspend the population with `Act_RandomPop` and restrict hostile encounters with `Act_HostileClamp` and `Act_RpopAttClamp`.
 
 [Random missions](#/guide/random-mission-spawn-fixes) spawn their ships when a mission player is within 2,500 m of the target or main battle position (`[RandomMission] ship_spawn_range`) and their solars within 7,500 m (`solar_spawn_range`).
+
+A story mission can also own encounters: a [`[MsnRandEnc]`](../ini/missions.md#msnrandenc) section creates ships near the player while the encounter is enabled. `Act_EnableEnc` resets and enables it, and `Act_DisableEnc` disables it.
+
+### Guides after the spawn
+
+`behavior` in an [encounter file](../ini/ai-and-encounters.md) selects the guide of the ships. A guide gives its ship orders, and each time the ship has finished them, [[CContentGuide::OnDirectivesDone]] asks for the next ones. The code is in `src/Game/Content/Guides`.
+
+| `behavior` | Class | Flight |
+|---|---|---|
+| `trade` | [[CTradeGuide]] | Flies to its destination through the trade lanes, docks, waits 20 to 30 s, launches and flies back with another good. The states are `TradeGuideState`. |
+| `patrol_path` | [[CPatrolGuide]] | Flies along the points of a patrol path, docks at the end, waits and flies back. The states are `PatrolGuideState`. |
+| `wander` | [[CWanderGuide]] | Flies to random free points around it, inside the zone of the encounter. |
+| `nothing` | [[CNothingGuide]] | Waits. |
+
+A guide without a dock at its destination turns back at once. During the flight, the [[CCargoScanRoute]] of a patrol can interrupt the route: it follows a ship nearby, scans its cargo and demands the goods in `scan_for_cargo` of the patrol's faction. Its steps are `CargoScanState`.
+
+Missions use two more guides, which a [`[MetaBehavior]`](../ini/missions.md#metabehavior) section creates: [[CGotoGuide]] leads the player to a point and [[CDockGuide]] leads the player to a dock and docks there.
 
 ### Population exclusion spheres
 
@@ -200,7 +218,7 @@ A formation expires with its leader: the lifetimes of the other members are refi
 
 In single player, docking shuts down the system and removes every NPC ship in it ([[CSystemInfo::DestroyObjectsIfUnoccupied]]). [[CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers]] removes flagged mission objects once no player is within 10 km.
 
-The server updates the NPC ships of a system at any distance from the players, but only while a player is in the system ([[CStarSystem::Update]]). It updates solars, such as stations and weapon platforms, within 10,000 m of a player (`[Server] object_update_radius`) and solars with a pending dock request ([[CStarSystem::UpdateNearShips]]).
+The server updates the NPC ships of a system at any distance from the players, but only while a player is in the system ([[CStarSystem::Update]]). It updates solars, such as stations and weapon platforms, within 10,000 m of a player (`[Server] object_update_radius`) and solars with a pending dock request ([[CStarSystem::UpdateNearSolars]]).
 
 :::media media/system-anatomy/ships_track_annotated.png
 caption: Two-leg flight past Newark Station. White dots: the 33 points where NPC ships were created. Boxes: the seven NPC ships that exist at the end; the others have expired behind the player.

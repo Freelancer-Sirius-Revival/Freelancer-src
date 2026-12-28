@@ -38,8 +38,8 @@ struct SystemZone
     VignetteZoneType VignetteType = VIGNETTE_ZONE_OPEN;
     ZonePopulation Population;
 
-    // The ends of the zone along its y axis. Always true.
-    bool GetPathEnds(Vector* outFirst, Vector* outSecond);
+    // The ends of the zone along its y axis.
+    void GetPathEnds(Vector* outFirst, Vector* outSecond);
     void SetPath(PatrolPath* path);
     PatrolPath* GetPath() const;
     // The factions of the zone and their weights.

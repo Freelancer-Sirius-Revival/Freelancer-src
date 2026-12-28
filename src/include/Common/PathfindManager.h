@@ -96,7 +96,7 @@ public:
     // Cruise is only possible while this is true.
     bool IsCruiseUnobstructed() const
     {
-        bool obstructed = (m_Avoidance.ContactFound == 1);
+        bool obstructed = m_Avoidance.ContactFound;
         if (m_Reaction.State != REACTION_IDLE && m_Reaction.InReaction)
             obstructed = true;
         return !obstructed;
@@ -169,12 +169,11 @@ public:
     Vector CachedTargetPosition;
 private:
     float m_AvoidRecordTimer;
-    float m_AvoidRecordPeriod;
     AvoidRecord m_Avoid;
     // Whether the nudge starts slowly.
     bool m_BlendAvoidNudge;
     // Off: the ship avoids nothing.
-    unsigned char m_ObstacleAvoidanceEnabled;
+    bool m_ObstacleAvoidanceEnabled;
     // OBJ_ types.
     int m_NudgeObstacleTypeMask;
     // The current behavior can switch the avoidance off.
@@ -186,7 +185,7 @@ private:
 public:
     void SetAvoidExcludeID(WorldObjectID value) { m_AvoidExcludeID = value; }
     AvoidRecord const& GetAvoid() const { return m_Avoid; }
-    void SetObstacleAvoidanceEnabled(unsigned char value) { m_ObstacleAvoidanceEnabled = value; }
+    void SetObstacleAvoidanceEnabled(bool value) { m_ObstacleAvoidanceEnabled = value; }
     void SetNudgeObstacleTypeMask(int value) { m_NudgeObstacleTypeMask = value; }
     WorldObjectID GetCachedObstacleID() const { return m_CachedObstacleID; }
     bool HasCachedObstacle() const { return m_HasCachedObstacle; }

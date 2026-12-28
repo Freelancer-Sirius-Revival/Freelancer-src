@@ -55,10 +55,7 @@ namespace
     void StartEventTimer(NpcShipEvent* event, float delay)
     {
         event->TimerID = NextContentTimerID();
-        pub::Controller::TimerExpired timer;
-        timer.TimerID = event->TimerID;
-        timer.UserData = 0;
-        pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
+        StartContentTimer(g_SpaceSupportControllerID, event->TimerID, delay);
     }
 } // namespace
 
@@ -160,6 +157,11 @@ void NpcShipEventList::ClearTimer(CContentNpcShip const* ship)
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
         found->TimerID = 0;
+}
+
+void NpcShipEventList::RemoveShip(CContentNpcShip const* ship)
+{
+    m_Events.remove_if([ship](NpcShipEvent const& event) { return event.Ship == ship; });
 }
 
 // A timer that lets the ship talk again keeps running.

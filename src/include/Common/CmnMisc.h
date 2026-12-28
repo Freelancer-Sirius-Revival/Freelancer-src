@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdio>
+#include <cstdlib>
 #include <list>
 #include "INIReader.h"
 #include "FLIDMaker.h"
@@ -87,6 +88,11 @@ COMMON_API extern unsigned short const SUBOBJ_ID_POWER;
 COMMON_API extern unsigned const SMM_TIMEOUT;
 COMMON_API extern unsigned const SMM_CHANGE_STATE;
 
+// 0 to just below 1, with one call of rand. The value is exact, also as a float.
+inline double RandomUnit()
+{
+    return (double)std::rand() / (RAND_MAX + 1.0);
+}
 COMMON_API Vector __cdecl RandomVector(float radius);
 COMMON_API Vector __cdecl RandomOnUnitSphere();  // retail: random_on_unit_sphere
 COMMON_API Vector __cdecl RandomInsideSphere(float radius);  // retail: random_inside_sphere
@@ -117,8 +123,6 @@ COMMON_API void __cdecl BuildDirectory(char const* path);
 
 COMMON_API void __cdecl DebugPrint(char const* format, ...);
 
-struct IFileSystem;
-
 // True at start.
 COMMON_API bool __cdecl SinglePlayer();
 COMMON_API void __cdecl SetMultiPlayer(bool multiPlayer);
@@ -128,6 +132,10 @@ COMMON_API void __cdecl SetIsMPServer(bool isMPServer);
 // DataConfig::Shutdown frees the game data.
 COMMON_API void __cdecl CleanUpDatabases();
 
+// The size of a buffer for a path.
+constexpr unsigned long PATH_CHARS = MAX_PATH;
+
+// dest has PATH_CHARS characters.
 COMMON_API void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* filesys);
 
 // In a static buffer.

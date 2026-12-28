@@ -68,6 +68,9 @@ namespace
     bool s_SpacePopAttackClamp = false;
     std::vector<SpacePopExclusionSphere> s_SpacePopExclusionSpheres;
 
+    // While false, every point is outside every sphere.
+    bool s_ExclusionSpheresActive = true;
+
     // Seconds.
     float s_SpacePopHeartbeatInterval = 3.0f;
     float s_NearZoneDistance = 2000.0f;
@@ -90,6 +93,11 @@ namespace
                             1200.0f, DecompExtended::SIDE_SERVER, "m",
                             "When the player enters a trade lane, the server "
                             "populates an area this far beyond the exit ring."),
+        DecompExtended::Bool("NpcSpawn", "exclusion_spheres", &s_ExclusionSpheresActive, true,
+                            DecompExtended::SIDE_SERVER,
+                            "NPC spawns keep out of the exclusion spheres around players, "
+                            "spawn points, missions and random-mission vignettes; false lets "
+                            "them appear inside every such sphere."),
     };
 
     DecompExtended::Registration s_SpacePopKeysRegistration(SPACE_POP_KEYS);
@@ -112,26 +120,6 @@ SpawnRequest::SpawnRequest(bool arrival, SpawnZoneList zoneList, ContentControll
     ExclusionSpheres = exclusionSpheres;
 }
 
-// Retail: 0x06f5be70
-void SpaceObjPlacement::SetAt(Vector const& atPosition)
-{
-    for (int row = 0; row < 3; ++row)
-    {
-        for (int column = 0; column < 3; ++column)
-            Orientation.e[row][column] = row == column ? 1.0f : 0.0f;
-    }
-    Position = atPosition;
-}
-
-// Retail: 0x06f5c6d0
-Vector SpaceObjPlacement::TransformPoint(Vector const& point) const
-{
-    Transform placement;
-    placement.rotation = Orientation;
-    placement.translation = Position;
-    return ::TransformPoint(placement, point);
-}
-
 // Types and helpers local to this file.
 namespace
 {
@@ -139,11 +127,7 @@ namespace
     float const SPACE_POP_ATTITUDE_FLOOR =
         (float)((double)REP_HOSTILE_THRESHOLD + 0.01);
 
-    // Retail: 0x06f5bb10
-    float GetSpacePopAheadStep()
-    {
-        return 2500.0f;
-    }
+    constexpr float SPACE_POP_AHEAD_DISTANCE = 5000.0f;
 
     unsigned int GetDensityPart(SystemZone const* zone, float factor)
     {
@@ -238,7 +222,7 @@ namespace
     void CSpacePop::PopulateAround(CSystemInfo* system, CContentPlayerShip* ship,
                                    Vector const& position)
     {
-        if (SpacePopPositionIsExcluded(system->GetSystemID(), position))
+        if (!IsOutsideSpheres(position, SpacePopSpheresOfSystem(system->GetSystemID())))
             return;
 
         std::vector<SystemZone*> atShip;
@@ -323,7 +307,7 @@ namespace
     {
         std::vector<SpacePopExclusionSphere> const spheres =
             SpacePopSpheresOfSystem(system->GetSystemID());
-        if (!TestExclusionSpheres(placement->Position, &spheres, true, false))
+        if (!IsOutsideSpheres(placement->Position, spheres))
             return;
 
         // A near zone is compared with a part of its density, but then counts with all of it.
@@ -357,7 +341,7 @@ namespace
 
         // The encounter appears around a point 5000 m ahead of the ship.
         SpaceObjPlacement aheadPlacement;
-        aheadPlacement.SetAt(placement->TransformPoint({0.0f, 0.0f, GetSpacePopAheadStep() * -2.0f}));
+        aheadPlacement.SetAt(placement->TransformPoint({0.0f, 0.0f, -SPACE_POP_AHEAD_DISTANCE}));
         SpawnRequest const aheadRequest(false, SPAWN_ZONES_AHEAD, g_SpacePopControllerID, ship,
                                         aheadPlacement, {0.0f, 0.0f, 0.0f}, spheres);
         for (SystemZone* zone : ahead)
@@ -401,7 +385,7 @@ namespace
     {
         std::vector<SpacePopExclusionSphere> const spheres =
             SpacePopSpheresOfSystem(system->GetSystemID());
-        if (!TestExclusionSpheres(placement->Position, &spheres, true, false))
+        if (!IsOutsideSpheres(placement->Position, spheres))
             return;
 
         int budget = (int)GetMaxDensity(atShip, nearObject);
@@ -701,19 +685,20 @@ bool SpacePopGetAttackClamp()
     return s_SpacePopAttackClamp;
 }
 
-bool __cdecl SpacePopPositionIsExcluded(StarSystemID systemID, Vector const& position)
+// Retail: 0x06f616e0
+bool IsOutsideSpheres(Vector const& position, std::vector<SpacePopExclusionSphere> const& spheres)
 {
-    for (SpacePopExclusionSphere const& sphere : SpacePopSpheresOfSystem(systemID))
+    if (!s_ExclusionSpheresActive)
+        return true;
+    for (SpacePopExclusionSphere const& sphere : spheres)
     {
-        Vector const center = {sphere.x, sphere.y, sphere.z};
-        Vector const delta = center - position;
-        float const square = (float)(
-            ((double)delta.z * delta.z + (double)delta.y * delta.y) +
-            (double)delta.x * delta.x);
-        if (FastLength(square) < (double)sphere.Radius)
-            return true;
+        double const dx = (double)position.x - sphere.x;
+        double const dy = (double)position.y - sphere.y;
+        double const dz = (double)position.z - sphere.z;
+        if (FastLength(dz * dz + dy * dy + dx * dx) < sphere.Radius)
+            return false;
     }
-    return false;
+    return true;
 }
 
 // Helpers local to this file.

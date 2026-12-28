@@ -54,9 +54,31 @@ unsigned int CServerEquipListPacketBase::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-// Wire: u16 count, then per record Count, Health, ArchID, u16 ID, byte Equipped, byte Mission,
-// u16 HardpointSize and HardpointSize bytes. The count is cut to 16 bits, but every record goes
-// out.
+void RPCWirePutEquipment(RPCWireStream& stream, const RPCEquipWireRecord& record)
+{
+    stream.Put(record.Count);
+    stream.Put(record.Health);
+    stream.Put(record.ArchID);
+    stream.Put(record.ID);
+    stream.Put(record.Equipped);
+    stream.Put(record.Mission);
+    stream.Put(record.HardpointSize);
+    stream.PutBytes(record.Hardpoint.get(), record.HardpointSize);
+}
+
+void RPCWireGetEquipment(RPCWireStream& stream, RPCEquipWireRecord& record)
+{
+    stream.Get(record.Count);
+    stream.Get(record.Health);
+    stream.Get(record.ArchID);
+    stream.Get(record.ID);
+    stream.Get(record.Equipped);
+    stream.Get(record.Mission);
+    stream.Get(record.HardpointSize);
+    RPCWireDecodeHardpoint(stream, record.HardpointSize, record.Hardpoint);
+}
+
+// Wire: u16 count, then the records. The count is cut to 16 bits, but every record goes out.
 // Retail: 0x06becfb0
 void CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream)
 {
@@ -64,16 +86,7 @@ void CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream)
     stream.Put(count);
     if (count == 0) return;
     for (const RPCEquipWireRecord& record : Equipment)
-    {
-        stream.Put(record.Count);
-        stream.Put(record.Health);
-        stream.Put(record.ArchID);
-        stream.Put(record.ID);
-        stream.Put(record.Equipped);
-        stream.Put(record.Mission);
-        stream.Put(record.HardpointSize);
-        stream.PutBytes(record.Hardpoint.get(), record.HardpointSize);
-    }
+        RPCWirePutEquipment(stream, record);
 }
 
 // Appends to Equipment.
@@ -82,15 +95,5 @@ void CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream)
 {
     const unsigned short count = stream.Read<unsigned short>();
     for (unsigned short index = 0; index < count && !stream.Failed(); ++index)
-    {
-        RPCEquipWireRecord& record = Equipment.emplace_back();
-        stream.Get(record.Count);
-        stream.Get(record.Health);
-        stream.Get(record.ArchID);
-        stream.Get(record.ID);
-        stream.Get(record.Equipped);
-        stream.Get(record.Mission);
-        stream.Get(record.HardpointSize);
-        RPCWireDecodeHardpoint(stream, record.HardpointSize, record.Hardpoint);
-    }
+        RPCWireGetEquipment(stream, Equipment.emplace_back());
 }

@@ -9,11 +9,8 @@
 
 #include <string>
 
-struct PlayerData;
 struct CEqObj;
 class CSrvGameObject;
-class RenderDisplayList;
-class CRDLNode;
 class IClient;
 class IChatClient;
 
@@ -28,12 +25,13 @@ constexpr unsigned short TEXT_STYLE_CHAT_UNIVERSE = ChatStyle::UNIVERSE;
 // Decomp-only: whether text, a chat line after its '/', is one of Server_SubmitChat's commands.
 bool Server_IsChatCommand(const wchar_t* text);
 
-// A group message to a client.
+// A group message. Param is the id of the player it is about, in the low 16 bits.
 struct GroupMsgPayload
 {
     unsigned int MsgType;
     unsigned int Param;
 };
+void Server_SendGroupMessage(GameClientID recipient, BaseGroupMessage::Type msgType, unsigned int param);
 
 // ObjectLookup.cpp
 void PlayerDB_LeaveSystem(PlayerData& slot, GameClientID sessionID);
@@ -50,10 +48,8 @@ unsigned int Server_VibeID_Alloc();
 constexpr unsigned int VIBE_RELATION_CAPACITY = 256;
 
 // PlayerDB.cpp
-constexpr int ACCOUNT_NAME_FILE_CHARS = 1024;
 constexpr int ACCESS_READ_WRITE = 6;
 constexpr int INVALID_FIND_HANDLE = -1;
-unsigned short AccountNameFileXorKey();
 // For names in the log: control characters and line separators become '?', also those that appear
 // when the character is narrowed to char. null gives an empty text.
 std::wstring Server_LogName(wchar_t const* name);
@@ -78,8 +74,6 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID);
 
 // Dlls.cpp and PubMisc.cpp
 extern "C" int __cdecl Server_ControllerSetHeartbeat(ContentControllerID controllerID, float interval);
-extern "C" int __cdecl Server_ControllerSetTimer(ContentControllerID controllerID, unsigned int timerID,
-                                                 unsigned int userData, float timeout);
 extern "C" bool __cdecl Server_ControllerExists(const ContentControllerID& controllerID);
 ContentControllerID Server_ControllerCreate(const char* dllPath, const char* instanceName,
                                             void const* parms, pub::Controller::Priority priority);

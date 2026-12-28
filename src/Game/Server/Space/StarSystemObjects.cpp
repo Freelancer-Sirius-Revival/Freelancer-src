@@ -82,7 +82,7 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
 }
 
 // Retail: 0x06d08a40
-void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, FLootRecord const* records, int count)
+void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, LootRecord const* records, int count)
 {
     std::vector<ServerLootDesc> items((size_t)count);
     for (ServerLootDesc& item : items)
@@ -100,7 +100,7 @@ void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, FLo
     {
         spawned.reserve((size_t)(count >= 0 ? count : 0));
 
-        FLootRecord const* record = records;
+        LootRecord const* record = records;
         ServerLootDesc* item = items.data();
         for (unsigned int left = (unsigned int)count; left != 0; --left)
         {
@@ -242,7 +242,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 
 // For a mine of an asteroid field. The asteroid with this id exists already.
 // Retail: 0x06d09c80
-SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(WorldObjectID const& objID)
+SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(WorldObjectID objID)
 {
     SrvAsteroid::CSrvMedMine* const obj = new SrvAsteroid::CSrvMedMine();
     m_MedAsteroids.Append(obj);
@@ -359,7 +359,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 
 // For an asteroid of a field. The asteroid with this id exists already.
 // Retail: 0x06d09bb0
-SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(WorldObjectID const& objID)
+SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(WorldObjectID objID)
 {
     SrvAsteroid::CSrvMedAsteroid* const obj = new SrvAsteroid::CSrvMedAsteroid();
     m_MedAsteroids.Append(obj);
@@ -394,28 +394,7 @@ namespace
 CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 {
     CSolar::CreateParms parms;
-    parms.DockingBaseID = NO_BASE_ID;
     parms.VibeID = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
-        parms.SpaceCostume.AccessoryIDs[index] = 0;
-    parms.SpaceCostume.AccessoryCount = 0;
-    parms.VoiceID = NO_VOICE_ID;
-    parms.NicknameSrc.ID = 0;
-    parms.VisitValue = 0;
-    parms.ParentNicknameID = 0;
-    parms.Destructible = 0;
-    parms.Dynamic = 0;
-    parms.DestSystem = NO_SYSTEM_ID;
-    parms.DestGateID = NO_OBJECT_ID;
-    parms.PrevRing = NO_OBJECT_ID;
-    parms.NextRing = NO_OBJECT_ID;
-    parms.TradelaneSpaceNameID = 0;
-    parms.AtmosphereRange = 0.0f;
-    parms.DockWithBaseID = NO_BASE_ID;
 
     Archetype::CSolarArchetype* arch;
     CSolar::ReadObj(reader, arch, parms);
@@ -454,14 +433,6 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     CSolar* const cs = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
 
     CSolar::CreateParms parms;
-    parms.ParentNicknameID = 0;
-    parms.DestSystem = NO_SYSTEM_ID;
-    parms.DestGateID = NO_OBJECT_ID;
-    parms.PrevRing = NO_OBJECT_ID;
-    parms.NextRing = NO_OBJECT_ID;
-    parms.TradelaneSpaceNameID = 0;
-    parms.AtmosphereRange = 0.0f;
-
     parms.HitPts = (float)req.HitPts;
     parms.ID = req.ObjID;
     parms.ObjDB = this;
@@ -472,17 +443,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.DockingBaseID = req.DockingBaseID;
     parms.DockWithBaseID = req.DockingBaseID;
     parms.VibeID = (unsigned int)req.VibeHandle;
-    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = req.CostumeHead;
+    parms.SpaceCostume.CopyFrom(&req.SpaceCostume);
     parms.VoiceID = req.VoiceID;
-    parms.SpaceCostume.PartIDs[COSTUME_BODY] = req.CostumeBody;
-    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = req.CostumeLeftHand;
-    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = req.CostumeRightHand;
-    // Too many accessories are cut.
-    if (req.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-        req.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
-    parms.SpaceCostume.AccessoryCount = req.CostumeAccessoryCount;
-    for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
-        parms.SpaceCostume.AccessoryIDs[index] = req.CostumeAccessory[index];
 
     CopyLoadout(parms.Equipment, req.LoadoutID, req.ObjID);
     parms.Equipment.Append(req.Equipment);
@@ -490,7 +452,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.ArchGroupDescs = req.CollisionGroups;
 
     parms.NicknameSrc = req.NicknameSrc;
-    parms.Destructible = 1;
+    parms.Destructible = true;
     parms.Dynamic = req.Dynamic;
     cs->Init(parms);
 
@@ -541,9 +503,6 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     ::CSrvShip* const wrapper = new ::CSrvShip();
 
     CShipCreateInfo copy(static_cast<CShipCreateInfo const&>(req));
-    // Too many accessories are cut.
-    if (copy.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-        copy.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
 
     CShip* cs = nullptr;
     if (copy.OwnerPlayer != NO_CLIENT_ID && SinglePlayer())
@@ -574,15 +533,9 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         parms.AngularVelocity = copy.AngularVelocity;
         parms.VibeID = (unsigned int)copy.VibeHandle;
         parms.UsingTradelane = copy.UsingTradelane;
-        parms.SpaceCostume.PartIDs[COSTUME_HEAD] = copy.CostumeHead;
+        parms.SpaceCostume.CopyFrom(&copy.SpaceCostume);
         parms.VoiceID = copy.VoiceID;
-        parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = copy.CostumeRightHand;
         parms.Rank = copy.ReputationRank;
-        parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = copy.CostumeLeftHand;
-        parms.SpaceCostume.PartIDs[COSTUME_BODY] = copy.CostumeBody;
-        parms.SpaceCostume.AccessoryCount = copy.CostumeAccessoryCount;
-        for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
-            parms.SpaceCostume.AccessoryIDs[index] = copy.CostumeAccessory[index];
 
         CopyLoadout(parms.Equipment, copy.LoadoutID, copy.ObjID);
         parms.Equipment.Append(copy.Equipment);
@@ -636,7 +589,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 // Retail: 0x06d0b160
 void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 {
-    GameClientID const sessionID = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const sessionID = obj->OwnerPlayer();
 
     if (sessionID != NO_CLIENT_ID)
     {
@@ -647,9 +600,9 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
         if (slot != nullptr && slot->ShipObjectID == objID)
         {
             slot->TerminateTrade();
-            slot->CancelTradeRequest(/*bDropPartnerEntry*/true);
+            slot->CancelTradeRequest(/*dropPartnerEntry*/true);
             if (kind == DESTROY_FUSE)
-                slot->SetRelativeHealth(0.0f, /*bNotify*/false);
+                slot->SetRelativeHealth(0.0f, /*notify*/false);
             slot->ShipObjectID = NO_OBJECT_ID;
             pub::Controller::SpaceExitMessage payload;
             payload.SystemID = slot->SystemID;
@@ -721,7 +674,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
             damage.SetCause(blast.Cause);
             damage.SetInflictorID(blast.InflictorID);
             if (inflictor != nullptr)
-                damage.SetInflictorOwnerPlayer(inflictor->Csimple()->GetOwnerPlayer());
+                damage.SetInflictorOwnerPlayer(inflictor->OwnerPlayer());
 
             obj->ExplosionHit(blast, damage);
             obj->ApplyDamageList(damage);
@@ -769,7 +722,7 @@ void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* dama
 
     WorldObjectID const objID = obj->GetID();
 
-    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->OwnerPlayer();
 
     CObject const* const raw = obj->Cobj();
     CEqObj const* const eqObj = ObjectCast<CEqObj>(raw, CObject::CLASS_EQ_OBJ);
@@ -801,7 +754,7 @@ void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* dama
                 else
                 {
                     slot.RemoveEquipment(entry.SubObjID, REMOVE_WHOLE_STACK,
-                                          /*bNotify*/false);
+                                          /*notify*/false);
                 }
             }
             else if (SubObjectID::IsArchGroupID(entry.SubObjID))
@@ -816,7 +769,7 @@ void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* dama
             else if (entry.SubObjID == SUBOBJ_ID_ROOT)
             {
                 slot.SetRelativeHealth(eqObj->GetRelativeHealth(),
-                                         /*bNotify*/false);
+                                         /*notify*/false);
             }
         }
     }
@@ -876,7 +829,7 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     damage.SetInflictorID(info.AttackerID);
 
     if (shooter != nullptr)
-        damage.SetInflictorOwnerPlayer(shooter->Csimple()->GetOwnerPlayer());
+        damage.SetInflictorOwnerPlayer(shooter->OwnerPlayer());
 
     target->MunitionHit(impact, damage);
     target->ApplyDamageList(damage);
@@ -918,7 +871,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     damage.Cause = DamageCause::COLLISION;
     damage.InflictorID = rec.SourceID;
     if (source != nullptr)
-        damage.InflictorOwner = source->Csimple()->GetOwnerPlayer();
+        damage.InflictorOwner = source->OwnerPlayer();
 
     target->DamageSubObj(hit, damage);
     target->ApplyDamageList(damage);
@@ -1039,7 +992,7 @@ void CStarSystem::ProcessCollisions()
 void CStarSystem::SpawnMinedLoot(Vector const& pos, GameArchetypeID containerArchID,
                                   GameArchetypeID contentsArchID, int count)
 {
-    FLootRecord rec;
+    LootRecord rec;
     rec.ID = FLIDMaker::GetInstance()->AllocateObjectID();
 
     Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(contentsArchID);

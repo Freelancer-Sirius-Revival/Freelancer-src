@@ -223,14 +223,14 @@ void CTurretCamera::MoveTargetAngles(float yaw, float pitch)
     m_TargetPitch = std::clamp(m_TargetPitch + pitch, s_PitchMin, s_PitchMax);
 }
 
-// True, with outView unchanged, without a ship.
+// Without a ship, outView stays as it is.
 // Retail: 0x0051a7d0
-bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
+void CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
 {
     CHUDCamera* const hud = this;
 
     if (GameCameraWatchedShip(hud) == nullptr)
-        return true;
+        return;
 
     IObjRW* const object = GameCameraGetTarget(hud);
     Matrix const* const shipRot = &object->GetTransform().rotation;
@@ -251,7 +251,6 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
 
     outView->rotation = m;
     outView->translation = object->GetPosition() + RotateVector(m, m_Tether);
-    return false;
 }
 
 // The view starts straight behind the ship.

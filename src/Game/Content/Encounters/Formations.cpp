@@ -21,12 +21,6 @@ namespace
     std::map<unsigned int, Formation> s_Formations;
 } // namespace
 
-// Retail: 0x06efc7a0
-void SetMatrixIdentity(Matrix* mat)
-{
-    MatrixSetIdentity(*mat);
-}
-
 // Retail: 0x06efcac0
 int Formation::CountPlayerSlots() const
 {
@@ -83,7 +77,6 @@ bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
     return true;
 }
 
-// False for an index without a slot.
 // Retail: 0x06efccd0
 bool Formation::IsPlayerSlot(int index) const
 {
@@ -100,7 +93,7 @@ void __cdecl LoadFormation(INIReader* reader)
     key.Clear();
 
     Matrix slotOrientation;
-    SetMatrixIdentity(&slotOrientation);
+    MatrixSetIdentity(slotOrientation);
 
     while (reader->ReadValue())
     {

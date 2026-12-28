@@ -82,12 +82,12 @@ The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. `remoteserve
 | `ObjectID` | the ship's ID | 4 bytes |
 | `Position` | world position in metres | 3 floats, 12 bytes |
 | `Orientation` | rotation as a quaternion | 4 bytes: each component times 127, truncated to a signed byte |
-| `ThrottleBits` | the throttle from 0 to 1, 0 under engine kill | 1 byte, times 127 like the orientation |
+| `Throttle` | the throttle from 0 to 1, 0 under engine kill | 1 byte, times 127 like the orientation |
 | `Timestamp` | seconds since the client created the ship, the sum of its frame times | a float, 4 bytes |
 
 > **Original bug, fixed in the decomp:** [CB-137](../retail_bugs_fixed.md#cb-137)
 >
-> The client never writes `ThrottleBits`, so the field holds stack contents, in practice 0. Other clients set the ship's throttle and engine effects to that value. The decomp sends the ship's throttle.
+> The client never writes `Throttle`, so the field holds stack contents, in practice 0. Other clients set the ship's throttle and engine effects to that value. The decomp sends the ship's throttle.
 
 The server sends the same layout ([[CommonUpdateObjectInfo]]) to clients. In a forwarded player update `Timestamp` is the owner's clock. In an NPC update it is the clock of the receiving player's [[CObserver]], which starts when the player enters the system. A receiver compares timestamps only between samples of the same object.
 
@@ -186,9 +186,10 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_updates.ini
 
 [[ServerThreadProc]] runs a server tick every 1/30 s (`SERVER_FRAME_PERIOD`). Each tick handles the received packets before it advances the simulation.
 
-[[Server::IServerImpl::SPObjUpdate]] drops a report in two cases:
+[[Server::IServerImpl::SPObjUpdate]] drops a report in three cases:
 
 - [[AntiCheat::AcceptObjUpdate]] rejects a report for an object that is not the sender's ship, with a non-finite position or timestamp, or with an orientation quaternion whose length is outside 0.9 to 1.1.
+- After the server has moved the ship, for example through a jump gate, `AcceptObjUpdate` ignores positions far from the new place until the client reports one near it, for at most 10 s or as long as the ship is in the tunnel. In the tunnel of a jump the client still reports its place in the old system.
 - [[PlayerData::CheckPositionBound]] destroys the ship when the reported position is farther than `[Server] max_distance_from_origin` (default 750,000 m) from the system origin.
 
 `AcceptObjUpdate` also compares the average speed over 2 s and the distance between consecutive reports with cruise speed. It logs values above `[AntiCheat] speed_margin` or `teleport_margin` and accepts the report. It does not measure in a trade lane and for 10 s after a launch, a trade lane, a jump or a landing.

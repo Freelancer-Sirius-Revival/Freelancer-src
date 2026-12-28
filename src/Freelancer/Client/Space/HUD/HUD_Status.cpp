@@ -813,15 +813,7 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
 
     CShip const* const ship = HUDShipOfObjRw(WatchedObject(m_Target));
 
-    CSimple* targetObject = nullptr;
-    if (ship->GetTarget() != nullptr)
-    {
-        CObject const* const object = ship->GetTarget()->Cobject();
-        if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
-        {
-            targetObject = static_cast<CSimple*>(const_cast<CObject*>(object));
-        }
-    }
+    CSimple* const targetObject = ObjectCast<CSimple>(CObjectOfObjRW(ship->GetTarget()), CObject::CLASS_SIMPLE);
 
     CEGun* const gun = CEGun::Cast(equip);
     if (equip->IsActive() && gun != nullptr)
@@ -1349,16 +1341,9 @@ namespace
         {
             return;
         }
-        CObject* const object = const_cast<CObject*>(player->Cobject());
-        if (object == nullptr)
-        {
+        CEqObj const* const owner = ObjectCast<CEqObj>(player->Cobject(), CObject::CLASS_EQ_OBJ);
+        if (owner == nullptr)
             return;
-        }
-        if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
-        {
-            return;
-        }
-        CEqObj const* const owner = static_cast<CEqObj*>(object);
         EquipTraverser walk(dropperType);
         unsigned short ids[24];
         int count = 0;
@@ -1388,16 +1373,9 @@ void CHUD_Status::FireSeekerGuns(SeekerKind kind)
     {
         return;
     }
-    CObject* const object = const_cast<CObject*>(player->Cobject());
-    if (object == nullptr)
-    {
+    CShip const* const ship = HUDShipOfObjRw(player);
+    if (ship == nullptr)
         return;
-    }
-    if (!IsObjectClass(object, CObject::CLASS_SHIP))
-    {
-        return;
-    }
-    CShip const* const ship = static_cast<CShip*>(object);
 
     unsigned short ids[26];
     int count = 0;

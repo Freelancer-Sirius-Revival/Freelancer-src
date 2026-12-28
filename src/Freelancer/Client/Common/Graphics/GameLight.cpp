@@ -65,38 +65,30 @@ void CGameLight::Disable()
 }
 
 // Retail: 0x005377a0
-void CGameLight::SetFreeMotionOffset(float const* offset)
+void CGameLight::SetVelocity(Vector const& velocity)
 {
-    m_VelocityX = offset[0];
-    m_VelocityY = offset[1];
-    m_VelocityZ = offset[2];
+    m_Velocity = velocity;
 }
 
 // Retail: 0x005377c0
-void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
+void CGameLight::AttachLocalXform(InstanceIndex engineIndex, Transform const* localXform)
 {
     m_EngineIndex = engineIndex;
     m_LocalXform = *localXform;
 
     Transform const* const instance =
         DALib::g_Engine->GetInstanceTransform(engineIndex);
-
-
     Transform world = MultiplyTransforms(*instance, m_LocalXform);
     SetTransform(&world.rotation, &world.translation);
 
-    m_VelocityX = 0.0f;
-    m_VelocityY = 0.0f;
-    m_VelocityZ = 0.0f;
+    m_Velocity = {0.0f, 0.0f, 0.0f};
 }
 
 namespace
 {
-    COwnerList<Light::CAnimationArch> s_LightAnimations;
+    std::list<Light::CAnimationArch> s_LightAnimations;
 
     const int HEAP_NO_FREE_LIMIT = -1;
-
-    const float UNBOUND_ANIM_ELAPSED = -1.0f;
 
     // For a frame whose intensity is zero or negative.
     const float MIN_ANIM_INTENSITY = 0.01f;
@@ -110,14 +102,9 @@ namespace
 CGameLight::CGameLight() : CEngineLight(LIGHT_NONE)
 {
     m_RefCount = 1;
-    memset(&m_Anim, 0, sizeof(m_Anim));
-    m_Anim.CurrentIndex = GameLightAnimSlot::ANIM_PAST_END;
-    m_Anim.Elapsed = UNBOUND_ANIM_ELAPSED;
-    m_EngineIndex = NO_ENGINE_INSTANCE;
+    m_EngineIndex = INVALID_INSTANCE_INDEX;
     TransformSetIdentity(m_LocalXform);
-    m_VelocityX = 0.0f;
-    m_VelocityY = 0.0f;
-    m_VelocityZ = 0.0f;
+    m_Velocity = {0.0f, 0.0f, 0.0f};
 }
 
 // Retail: 0x00537af0
@@ -134,217 +121,146 @@ CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[
     return light;
 }
 
-Light::CAnimationArch::CAnimationArch()
-    : COwnerList<AnimFrame>(), KeyBuffers(true)
-{
-    Name[0] = '\0';
-}
-
-// Retail: 0x00538560
-Light::CAnimationArch::~CAnimationArch()
-{
-    // The base class deletes the frames.
-    for (MetaNode<void>* node = KeyBuffers.GetHead(); node != nullptr; node = node->Next)
-    {
-        ::free(node->Data);
-        node->Data = nullptr;
-    }
-}
-
 // Retail: 0x00538b20
 void LightAnimationLoad(char const* path)
 {
     INIReader reader;
-    if (!reader.Open(path, false) || !reader.ReadHeader())
+    if (!reader.Open(path, false))
         return;
     reader.WarnUnknownNames();
 
-    do
+    while (reader.ReadHeader())
     {
         if (!reader.IsHeader("LightAnim"))
             continue;
 
-        Light::CAnimationArch* const anim = new Light::CAnimationArch();
-        Light::AnimFrame* lastFrame = nullptr;
+        Light::CAnimationArch anim;
         while (reader.ReadValue())
         {
             if (reader.IsValue("name"))
             {
                 char const* const value = reader.GetValueString();
-                if (value == nullptr)
-                    anim->Name[0] = '\0';
-                else
-                    CopyBoundedString(anim->Name, sizeof(anim->Name), value);
+                CopyBoundedString(anim.Name, sizeof(anim.Name), value != nullptr ? value : "");
             }
             else if (reader.IsValue("frame"))
             {
-                lastFrame = new Light::AnimFrame;
-                lastFrame->Time = reader.GetValueFloat(0);
-                lastFrame->Color[0] = (unsigned char)(
-                    (int)reader.GetValueFloat(1));
-                lastFrame->Color[1] = (unsigned char)(
-                    (int)reader.GetValueFloat(2));
-                lastFrame->Color[2] = (unsigned char)(
-                    (int)reader.GetValueFloat(3));
-                lastFrame->Intensity = reader.GetValueFloat(4);
-                if (lastFrame->Intensity <= 0.0f)
-                    lastFrame->Intensity = MIN_ANIM_INTENSITY;
-                lastFrame->EndMarker = Light::AnimFrame::END_MARKER_NONE;
-                anim->Append(lastFrame);
+                Light::AnimFrame frame;
+                frame.Time = reader.GetValueFloat(0);
+                for (unsigned channel = 0; channel < 3; ++channel)
+                    frame.Color[channel] = (unsigned char)(int)reader.GetValueFloat(1 + channel);
+                frame.Intensity = reader.GetValueFloat(4);
+                if (frame.Intensity <= 0.0f)
+                    frame.Intensity = MIN_ANIM_INTENSITY;
+                anim.Frames.push_back(frame);
             }
         }
 
         // The light changes from one frame to the next. A single frame at time 0 ends the animation
         // at once.
-        if (lastFrame == nullptr || (anim->Count() == 1 && lastFrame->Time > 0.0f))
+        if (anim.Frames.empty() || (anim.Frames.size() == 1 && anim.Frames[0].Time > 0.0f))
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: %s: [LightAnim] %s has fewer than two lines \"frame\"; "
                     "the animation is left out\n",
-                    __FILE__, __LINE__, path, anim->Name);
-            delete anim;
+                    __FILE__, __LINE__, path, anim.Name);
             continue;
         }
 
-        lastFrame->EndMarker = Light::AnimFrame::END_MARKER_ONE_SHOT;
-        s_LightAnimations.Append(anim);
-    } while (reader.ReadHeader());
+        s_LightAnimations.push_back(anim);
+    }
 }
 
 // Retail: 0x00538ab0
 void LightAnimationFreeAll()
 {
-    s_LightAnimations.Free();
+    s_LightAnimations.clear();
 }
 
 // Retail: 0x00538e80
-Light::CAnimationArch* GameLightFindAnimByName(char const* name)
+Light::CAnimationArch const* GameLightFindAnimByName(char const* name)
 {
-    for (MetaNode<Light::CAnimationArch> const* node = s_LightAnimations.GetHead(); node != nullptr;
-         node = node->Next)
+    for (Light::CAnimationArch const& anim : s_LightAnimations)
     {
-        if (_stricmp(node->Data->Name, name) == 0)
-            return node->Data;
+        if (_stricmp(anim.Name, name) == 0)
+            return &anim;
     }
     return nullptr;
 }
 
 // Retail: 0x005388e0
-void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRangeScale,
+void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch const& anim, float newRangeScale,
                                       float intensityScale, float timeScale, float startTime)
 {
-    if (Def != nullptr)
-        Def->KeyBuffers.Append(static_cast<void*>(this->Keys));
-
-    Def = anim;
-    MetaNode<void>* spare = anim->KeyBuffers.GetHead();
-    Light::AnimFrame* buffer;
-    if (spare != nullptr)
-        buffer = static_cast<Light::AnimFrame*>(spare->Data);
-    else
-        buffer = static_cast<Light::AnimFrame*>(malloc(anim->Count() * sizeof(Light::AnimFrame)));
-    anim->KeyBuffers.Remove(spare); // does nothing for null
-    this->Keys = buffer;
-    KeyCount = (int)Def->Count();
-
-    int index = 0;
-    for (MetaNode<Light::AnimFrame> const* node = Def->GetHead(); node != nullptr;
-         node = node->Next)
+    Keys = anim.Frames;
+    for (Light::AnimFrame& key : Keys)
     {
-        this->Keys[index] = *node->Data;
-        this->Keys[index].Time *= timeScale;
-        this->Keys[index].Intensity *= intensityScale;
-        ++index;
+        key.Time *= timeScale;
+        key.Intensity *= intensityScale;
     }
 
     Elapsed = startTime;
-    this->RangeScale = newRangeScale;
+    RangeScale = newRangeScale;
     CurrentIndex = 0;
 
-    int const count = KeyCount;
-    Light::AnimFrame const* const animKeys = this->Keys;
-    if (animKeys[count - 1].Time <= startTime)
+    if (Keys.back().Time <= startTime)
     {
         CurrentIndex = ANIM_PAST_END;
         return;
     }
-    for (int key = 0; key < count; ++key)
+    for (int index = 0; index < (int)Keys.size(); ++index)
     {
-        if (animKeys[key].Time < startTime)
-            CurrentIndex = key;
+        if (Keys[index].Time < startTime)
+            CurrentIndex = index;
     }
 }
 
 // False without an animation, for example when fx\lightanim.ini does not have the name.
 // Retail: 0x00537960
-bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, float timeScale,
+bool CGameLight::AttachAnim(Light::CAnimationArch const* anim, float intensityScale, float timeScale,
                             float startTime)
 {
     if (anim == nullptr)
         return false;
-    this->m_Anim.BindAnimKeys(anim, GetD3d().Range, intensityScale, timeScale,
-                            startTime);
-    bool const bound = this->m_Anim.Keys != nullptr;
-    if (bound)
-        ++m_RefCount;
-    return bound;
+    m_Anim.BindAnimKeys(*anim, GetD3d().Range, intensityScale, timeScale, startTime);
+    ++m_RefCount;
+    return true;
 }
 
 // Can delete light.
 // Retail: 0x005386d0
 void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
 {
-    Light::AnimFrame const* const animKeys = this->Keys;
-    if (animKeys == nullptr)
-        return;
-    if (CurrentIndex < 0)
+    if (Keys.empty() || CurrentIndex == ANIM_PAST_END)
         return;
 
-    int const count = KeyCount;
-    Light::AnimFrame const* const last = &animKeys[count - 1];
-    this->Elapsed += dt;
-
-    if (this->Elapsed < last->Time)
-    {
-        for (int index = CurrentIndex; index < count; ++index)
-        {
-            if (this->Elapsed > animKeys[index].Time)
-                CurrentIndex = index;
-        }
-    }
-    else
+    Elapsed += dt;
+    if (Elapsed >= Keys.back().Time)
     {
         CurrentIndex = ANIM_PAST_END;
-    }
-
-    int const current = CurrentIndex;
-    if (current != ANIM_PAST_END)
-    {
-        Light::AnimFrame const& from = animKeys[current];
-        Light::AnimFrame const& to = animKeys[current + 1];
-        float const blend = (this->Elapsed - from.Time) / (to.Time - from.Time);
-
-        unsigned char rgb[3];
-        for (int channel = 0; channel < 3; ++channel)
-        {
-            int const delta = to.Color[channel] - from.Color[channel];
-            rgb[channel] = (unsigned char)(int)(from.Color[channel] + delta * blend);
-        }
-        light->SetColorBytes(rgb);
-
-        float const intensity = from.Intensity + (to.Intensity - from.Intensity) * blend;
-        light->SetRadius(intensity * RangeScale);
-        return;
-    }
-
-    if (last->EndMarker == Light::AnimFrame::END_MARKER_ONE_SHOT)
-    {
         light->AnimDetach();
         return;
     }
 
-    light->SetColorBytes(last->Color);
-    light->SetRadius(last->Intensity * RangeScale);
+    for (int index = CurrentIndex; index < (int)Keys.size(); ++index)
+    {
+        if (Elapsed > Keys[index].Time)
+            CurrentIndex = index;
+    }
+
+    Light::AnimFrame const& from = Keys[CurrentIndex];
+    Light::AnimFrame const& to = Keys[CurrentIndex + 1];
+    float const blend = (Elapsed - from.Time) / (to.Time - from.Time);
+
+    unsigned char rgb[3];
+    for (int channel = 0; channel < 3; ++channel)
+    {
+        int const delta = to.Color[channel] - from.Color[channel];
+        rgb[channel] = (unsigned char)(int)(from.Color[channel] + delta * blend);
+    }
+    light->SetColorBytes(rgb);
+
+    float const intensity = from.Intensity + (to.Intensity - from.Intensity) * blend;
+    light->SetRadius(intensity * RangeScale);
 }
 
 // The animation comes last, because it can delete the light.
@@ -353,13 +269,10 @@ void CGameLight::Tick(float dt)
 {
     if ((GetFlags() & LIGHT_FLAG_ENABLED) == 0)
         return;
-    if (m_EngineIndex == NO_ENGINE_INSTANCE)
+    if (m_EngineIndex == INVALID_INSTANCE_INDEX)
     {
-        Vector pos = GetPosition();
-        pos.x += m_VelocityX * dt;
-        pos.y += m_VelocityY * dt;
-        pos.z += m_VelocityZ * dt;
-        this->SetPosition(&pos);
+        Vector const pos = GetPosition() + m_Velocity * dt;
+        SetPosition(&pos);
     }
     else
     {
@@ -368,8 +281,7 @@ void CGameLight::Tick(float dt)
         Transform world = MultiplyTransforms(*instance, m_LocalXform);
         SetTransform(&world.rotation, &world.translation);
     }
-    if (m_Anim.Keys != nullptr)
-        m_Anim.TickAnim(dt, this);
+    m_Anim.TickAnim(dt, this);
 }
 
 // Retail: 0x00538390
@@ -405,12 +317,12 @@ void CGameLight::DetachInstance(long instance)
 {
     ForEachGameLight([instance](CGameLight* light)
     {
-        long const attached = (long)light->m_EngineIndex;
+        InstanceIndex const attached = light->m_EngineIndex;
         if (attached == INVALID_INSTANCE_INDEX || (attached != instance && !IsDescendant(instance, attached)))
             return;
-        light->m_EngineIndex = NO_ENGINE_INSTANCE;
+        light->m_EngineIndex = INVALID_INSTANCE_INDEX;
         // AnimDetach also switches the light off.
-        if (light->m_Anim.Keys != nullptr)
+        if (light->HasAnim())
             light->AnimDetach();
         else
             light->Disable();
@@ -444,15 +356,10 @@ int CGameLight::Release()
 // Retail: 0x005379b0
 void CGameLight::AnimDetach()
 {
-    if (m_Anim.Keys == nullptr)
+    if (m_Anim.Keys.empty())
         return;
-    if (m_Anim.Def != nullptr)
-    {
-        m_Anim.Def->KeyBuffers.Append(static_cast<void*>(m_Anim.Keys));
-        m_Anim.Keys = nullptr;
-        m_Anim.Def = nullptr;
-    }
 
+    m_Anim.Keys.clear();
     Disable();
     int const remaining = --m_RefCount;
     if (remaining <= 0)
@@ -469,13 +376,6 @@ void CGameLight::Load(INIReader* reader)
         this->ReadValue(name, value);
     }
     Enable();
-}
-
-CGameLight::~CGameLight()
-{
-    Light::CAnimationArch* const def = m_Anim.Def;
-    if (def != nullptr)
-        def->KeyBuffers.Append(static_cast<void*>(m_Anim.Keys));
 }
 
 // A derived class can be larger than the blocks of the heap.

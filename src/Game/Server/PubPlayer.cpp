@@ -66,13 +66,13 @@ namespace Player
 // Also finds an object destroyed in this update, so that the client still gets the removal of its
 // mark.
 // Retail: 0x06d54970
-SERVER_API int __cdecl MarkObj(GameClientID playerID, WorldObjectID objID, MarkObjMode markType)
+SERVER_API int __cdecl MarkObj(GameClientID playerID, WorldObjectID objectID, MarkObjMode markType)
 {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
-    CSrvGameObject* obj = Server_LookupGameObject(objID);
+    CSrvGameObject* obj = Server_LookupGameObject(objectID);
     if (!obj) return -3;
     obj->MarkForPlayer(playerID, markType);
-    g_ClientInterface->SendServerMarkObj(playerID, objID, markType);
+    g_ClientInterface->SendServerMarkObj(playerID, objectID, markType);
     return 0;
 }
 
@@ -100,11 +100,11 @@ SERVER_API int __cdecl GetSystem(const GameClientID& playerID, StarSystemID& out
 
 // 0 for a docked player.
 // Retail: 0x06d54ad0
-SERVER_API int __cdecl GetShip(const GameClientID& playerID, WorldObjectID& outShipID)
+SERVER_API int __cdecl GetShip(const GameClientID& playerID, WorldObjectID& outShipObjID)
 {
     PlayerSlot const* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
-    outShipID = player->ShipObjectID;
+    outShipObjID = player->ShipObjectID;
     return 0;
 }
 
@@ -195,6 +195,25 @@ SERVER_API int __cdecl GetRemainingHoldSize(const GameClientID& playerID, float&
     return 0;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The ship of a player in space and its system. false for a ship in a jump, which is in no system;
+    // functionName is for the line in the log.
+    bool FindCargoShip(GameClientID playerID, char const* functionName, CSrvGameObject*& outShip,
+                       CStarSystem*& outSystem)
+    {
+        if (!Server_FindObject(g_Players[playerID].ShipObjectID, outShip, outSystem))
+            return false;
+        if (outSystem != nullptr)
+            return true;
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: %s for player %u during a jump; the cargo is not changed\n",
+              __FILE__, __LINE__, functionName, (unsigned int)playerID);
+        return false;
+    }
+} // namespace
+
 // Puts the cargo into the ship in space or into the hold of a docked player. Mission cargo does
 // not join other stacks.
 // Retail: 0x06d54e90
@@ -209,19 +228,10 @@ SERVER_API int __cdecl AddCargo(const GameClientID& playerID, const TradeGoodID&
 
     if (player->ShipObjectID != NO_OBJECT_ID)
     {
-        // A ship in a jump is in no system.
         CSrvGameObject* shipObj = nullptr;
         CStarSystem* shipSys = nullptr;
-        if (!Server_FindObject(player->ShipObjectID, shipObj, shipSys))
+        if (!FindCargoShip(playerID, "AddCargo", shipObj, shipSys))
             return PUB_RESULT_NOT_FOUND;
-        if (shipSys == nullptr)
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: AddCargo for player %u during a jump; the cargo is "
-                  "not added\n",
-                  __FILE__, __LINE__, (unsigned int)playerID);
-            return PUB_RESULT_NOT_FOUND;
-        }
         shipSys->AddCargo(shipObj, Good2Arch(goodID), quantity, health,
                            missionFlag);
         return 0;
@@ -245,16 +255,8 @@ SERVER_API int __cdecl RemoveCargo(const GameClientID& playerID, unsigned short 
     {
         CSrvGameObject* shipObj = nullptr;
         CStarSystem* shipSys = nullptr;
-        if (!Server_FindObject(player->ShipObjectID, shipObj, shipSys))
+        if (!FindCargoShip(playerID, "RemoveCargo", shipObj, shipSys))
             return PUB_RESULT_NOT_FOUND;
-        if (shipSys == nullptr)
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: RemoveCargo for player %u during a jump; the cargo is "
-                  "not removed\n",
-                  __FILE__, __LINE__, (unsigned int)playerID);
-            return PUB_RESULT_NOT_FOUND;
-        }
         shipSys->RemoveCargo(shipObj, cargoSlot, (int)quantity);
         return 0;
     }
@@ -265,16 +267,16 @@ SERVER_API int __cdecl RemoveCargo(const GameClientID& playerID, unsigned short 
 
 // Every item gets a new id.
 // Retail: 0x06d550a0
-SERVER_API int __cdecl SetShipAndLoadout(const GameClientID& playerID, GameArchetypeID shipArch,
-                                          const EquipDescVector& equipDescVector)
+SERVER_API int __cdecl SetShipAndLoadout(const GameClientID& playerID, GameArchetypeID shipArchID,
+                                          const EquipDescVector& loadout)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
-    player->SetShipArch(shipArch);
+    player->SetShipArch(shipArchID);
 
     EquipDescList fresh;
-    for (EquipDesc const& item : equipDescVector)
+    for (EquipDesc const& item : loadout)
     {
         EquipDesc copy(item);
         copy.SetID(SUBOBJ_ID_NONE);
@@ -365,20 +367,20 @@ SERVER_API int __cdecl InspectCash(const GameClientID& playerID, int& outCash)
 }
 
 // Retail: 0x06d55500
-SERVER_API int __cdecl SetInitialPos(const GameClientID& playerID, const Vector& pos)
+SERVER_API int __cdecl SetInitialPos(const GameClientID& playerID, const Vector& position)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
-    player->InitialPos = pos;
+    player->InitialPos = position;
     return 0;
 }
 
 // Retail: 0x06d55560
-SERVER_API int __cdecl SetInitialOrnt(const GameClientID& playerID, const Matrix& orient)
+SERVER_API int __cdecl SetInitialOrnt(const GameClientID& playerID, const Matrix& orientation)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
-    player->InitialOrnt = orient;
+    player->InitialOrnt = orientation;
     return 0;
 }
 
@@ -445,12 +447,12 @@ SERVER_API int __cdecl SetNumMissionFailures(const GameClientID& playerID, int c
 // broadcast sends it to the whole group. A failure message also suppresses the next automatic
 // save.
 // Retail: 0x06d55830
-SERVER_API int __cdecl DisplayMissionMessage(const GameClientID& playerID, const FmtStr& fmtStr,
+SERVER_API int __cdecl DisplayMissionMessage(const GameClientID& playerID, const FmtStr& text,
                                                MissionMessageType msgType, bool broadcast)
 {
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_NOT_FOUND;
     SetMissionMessageInfo record;
-    record.Text = fmtStr;
+    record.Text = text;
     record.Type = (unsigned int)msgType;
     if (msgType == MISSION_MSG_FAILURE)
     {
@@ -478,9 +480,9 @@ SERVER_API int __cdecl SetStoryCue(const GameClientID& playerID, unsigned int cu
 
 // playerID is not tested.
 // Retail: 0x06d55df0
-SERVER_API int __cdecl PopUpDialog(GameClientID playerID, const FmtStr& title, const FmtStr& text, unsigned int param)
+SERVER_API int __cdecl PopUpDialog(GameClientID playerID, const FmtStr& title, const FmtStr& text, unsigned int buttons)
 {
-    g_ClientInterface->SendCommonPopUpDialog(playerID, title, text, param);
+    g_ClientInterface->SendCommonPopUpDialog(playerID, title, text, buttons);
     return 0;
 }
 
@@ -570,12 +572,12 @@ SERVER_API int __cdecl GetName(GameClientID playerID, std::wstring& outName)
 
 // Always returns 0. A player belongs to his own group even when he has none.
 // Retail: 0x06d56170
-SERVER_API int __cdecl IsGroupMember(GameClientID player1ID, GameClientID player2ID, bool& outResult)
+SERVER_API int __cdecl IsGroupMember(GameClientID playerID, GameClientID otherID, bool& outResult)
 {
-    if (player1ID == player2ID) { outResult = true; return 0; }
-    PlayerSlot const* firstPlayer = PlayerDB_GetPlayer(player1ID);
+    if (playerID == otherID) { outResult = true; return 0; }
+    PlayerSlot const* firstPlayer = PlayerDB_GetPlayer(playerID);
     CPlayerGroup const* group = firstPlayer ? firstPlayer->Group : nullptr;
-    outResult = group ? group->IsMember(player2ID) : false;
+    outResult = group ? group->IsMember(otherID) : false;
     return 0;
 }
 
@@ -590,36 +592,33 @@ SERVER_API int __cdecl RemoveFromGroup(GameClientID playerID)
     return 0;
 }
 
-// Without a group only the player gets the amount. playerID must be in the range of the slots.
+// Without a group only the player gets the amount. Always returns 0.
 // Retail: 0x06d563a0
 SERVER_API int __cdecl RewardGroup(GameClientID playerID, int amount)
 {
-    CPlayerGroup* const group = g_Players[playerID].Group;
-    if (group != nullptr)
-    {
-        group->RewardMembers(amount);
+    PlayerSlot* const player = PlayerDB_GetPlayer(playerID);
+    if (player == nullptr)
         return 0;
-    }
-    if (g_Players.IsValid(playerID))
-    {
-        g_Players[playerID].AdjustCash(amount, true);
-    }
+    if (player->Group != nullptr)
+        player->Group->RewardMembers(amount);
+    else
+        player->AdjustCash(amount, true);
     return 0;
 }
 
-// Always returns 0. flag also makes the client save the game for the mission.
+// Always returns 0. notify also makes the client save the game for the mission.
 // Retail: 0x06d56460
-SERVER_API int __cdecl SetMsnID(GameClientID playerID, ContentControllerID msnID, GameClientID subID,
-                                  bool flag, unsigned int param)
+SERVER_API int __cdecl SetMsnID(GameClientID playerID, ContentControllerID missionID, GameClientID subID,
+                                  bool notify, unsigned int notifyArg)
 {
     if (!g_Players.IsValid(playerID)) return 0;
     PlayerData& slot = g_Players[playerID];
-    slot.SetGroupMission(msnID, subID);
-    if (flag)
+    slot.SetGroupMission(missionID, subID);
+    if (notify)
     {
-        g_ClientInterface->SendServerMissionSaveA(slot.ClientID, param);
+        g_ClientInterface->SendServerMissionSaveA(slot.ClientID, notifyArg);
     }
-    g_ClientInterface->SendServerMiscObjUpdateMission(playerID, msnID, subID);
+    g_ClientInterface->SendServerMiscObjUpdateMission(playerID, missionID, subID);
     return 0;
 }
 
@@ -688,11 +687,11 @@ SERVER_API int __cdecl SetTrent(GameClientID playerID)
 }
 
 // Retail: 0x06d56720
-SERVER_API int __cdecl SendNNMessage(GameClientID playerID, VoiceLineID msgID)
+SERVER_API int __cdecl SendNNMessage(GameClientID playerID, VoiceLineID messageID)
 {
-    if (msgID == NO_LINE_ID) return PUB_RESULT_INVALID_ARGUMENT;
+    if (messageID == NO_LINE_ID) return PUB_RESULT_INVALID_ARGUMENT;
     if (!g_Players.IsValid(playerID)) return PUB_RESULT_INVALID_ARGUMENT;
-    g_ClientInterface->SendServerSendNNMessage(playerID, msgID);
+    g_ClientInterface->SendServerSendNNMessage(playerID, messageID);
     return 0;
 }
 

@@ -168,6 +168,9 @@
     <ClCompile Include="Client\NeuroNet\Dialogs\NNPrompt.cpp">
       <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\CaptionButton.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
     <ClCompile Include="Client\NeuroNet\NNModal.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
@@ -210,6 +213,9 @@
     <ClCompile Include="Client\NeuroNet\NNPause.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Dialogs\ModalDialog.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
+    </ClCompile>
     <ClCompile Include="Client\NeuroNet\Dialogs\NNConfirm.cpp">
       <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
@@ -232,6 +238,9 @@
       <Filter>Interface\Controls</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\Controls\NNToolTipControl.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\ToolTipHoverInfo.cpp">
       <Filter>Interface\Controls</Filter>
     </ClCompile>
     <ClCompile Include="Client\Interface\Controls\NNRolloverControl.cpp">
@@ -456,7 +465,7 @@
     <ClCompile Include="Client\Space\Environment\CliAsteroidMed.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
-    <ClCompile Include="Client\Space\Environment\AsteroidBillboardBatch.cpp">
+    <ClCompile Include="Client\Space\Environment\BillboardBatch.cpp">
       <Filter>Space\Environment</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\AsteroidBillboardBlock.cpp">
@@ -482,6 +491,9 @@
     </ClCompile>
     <ClCompile Include="Client\Space\Environment\SpaceDust.cpp">
       <Filter>Space\Environment</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\ObjectLighting.cpp">
+      <Filter>Space</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\SceneObjDraw.cpp">
       <Filter>Space</Filter>
@@ -602,6 +614,9 @@
     </ClCompile>
     <ClCompile Include="Client\Common\Graphics\GraphLibrary.cpp">
       <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Common\DataFile.cpp">
+      <Filter>Common</Filter>
     </ClCompile>
     <ClCompile Include="Client\Common\MiscUtil.cpp">
       <Filter>Common</Filter>
@@ -788,6 +803,9 @@
     </ClCompile>
     <ClCompile Include="Client\Common\Graphics\SwappedMaterial.cpp">
       <Filter>Common\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\BarBoard.cpp">
+      <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\Missions\NNMissionVendor.cpp">
       <Filter>NeuroNet\Missions</Filter>
@@ -1052,6 +1070,9 @@
     <ClInclude Include="Client\NeuroNet\Dialogs\NNPrompt.h">
       <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
+    <ClInclude Include="Client\NeuroNet\CaptionButton.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
     <ClInclude Include="Client\NeuroNet\NNModal.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
@@ -1096,6 +1117,9 @@
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\NNPause.h">
       <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Dialogs\ModalDialog.h">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Dialogs\NNConfirm.h">
       <Filter>NeuroNet\Dialogs</Filter>
@@ -1199,6 +1223,9 @@
     <ClInclude Include="Client\Space\Environment\StarSys.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Client\Space\Effects\EffectVertex.h">
+      <Filter>Space\Effects</Filter>
+    </ClInclude>
     <ClInclude Include="Client\Space\Effects\EffectVertexBatch.h">
       <Filter>Space\Effects</Filter>
     </ClInclude>
@@ -1265,7 +1292,7 @@
     <ClInclude Include="Client\Space\Environment\CliAsteroidMed.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Space\Environment\AsteroidBillboardBatch.h">
+    <ClInclude Include="Client\Space\Environment\BillboardBatch.h">
       <Filter>Space\Environment</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\PartCache.h">
@@ -1285,6 +1312,9 @@
     </ClInclude>
     <ClInclude Include="Client\Space\Environment\SpaceDust.h">
       <Filter>Space\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Space\ObjectLighting.h">
+      <Filter>Space</Filter>
     </ClInclude>
     <ClInclude Include="Client\Space\SceneObjDraw.h">
       <Filter>Space</Filter>
@@ -1354,6 +1384,9 @@
     </ClInclude>
     <ClInclude Include="Client\GameFlow\MirrorPropertyBucket.h">
       <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\BarBoard.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h">
       <Filter>NeuroNet\Missions</Filter>
@@ -1471,6 +1504,9 @@
     </ClInclude>
     <ClInclude Include="Client\Common\Graphics\GraphLibrary.h">
       <Filter>Common\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Common\DataFile.h">
+      <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="Client\Common\MiscUtil.h">
       <Filter>Common</Filter>

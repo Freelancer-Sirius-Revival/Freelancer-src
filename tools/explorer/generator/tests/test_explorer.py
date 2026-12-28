@@ -13,7 +13,7 @@ from tools.explorer.generator.guides import (
     build_and_validate_guides,
     parse_and_validate_guide,
 )
-from tools.explorer.generator.ini_extract import build_ini_index, extract_ini_keys_from_text
+from tools.explorer.generator.ini_extract import _inline_section_names, build_ini_index, extract_ini_keys_from_text
 from tools.explorer.generator.model_builder import (
     _sanitize_type_spelling,
     assemble_model,
@@ -1060,6 +1060,27 @@ bool LoadStar(char const* iniPath, char const* nickname)
                 ("section", "star_glow", None),
                 ("key", "star_glow", "scale"),
             ],
+        )
+
+    def test_section_name_from_a_local_constant(self):
+        src = """
+void LoadDlls(INIReader& reader)
+{
+    char const* const section = SinglePlayer() ? "Initial SP DLLs" : "Initial MP DLLs";
+    while (reader.ReadHeader())
+    {
+        if (reader.IsHeader(section))
+            LoadSection(reader);
+    }
+}
+"""
+        fns = [{"symbolId": "LoadDlls", "name": "LoadDlls", "start": 2, "end": 10}]
+        text = _inline_section_names(src)
+        self.assertEqual(text.count("\n"), src.count("\n"))
+        entries = extract_ini_keys_from_text("src/Game/Server/Test.cpp", "Server", text, fns)
+        self.assertEqual(
+            [(e["kind"], e["section"], e["line"]) for e in entries],
+            [("section", "Initial SP DLLs", 7), ("section", "Initial MP DLLs", 7)],
         )
 
     def test_tables_read_in_a_range_based_loop(self):

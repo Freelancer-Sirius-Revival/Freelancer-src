@@ -92,7 +92,7 @@ struct IDeformable : IDAComponent
     // lodIDs has one number for each part. After a change all parts are skinned again.
     virtual Genresult DACOM_API SetLOD(void* instance, float dt, int const* lodIDs) = 0;
     virtual Genresult DACOM_API Draw(void* instance, ICamera* camera, void* lodIDs, void* renderArg,
-                                       int* outLOD, unsigned int flags) = 0;
+                                     int* outVisibility, unsigned int flags) = 0;
     virtual Genresult DACOM_API GetFirstBone(void* instance, int* out) = 0;
     virtual Genresult DACOM_API SetPosePos(void* instance, const Vector* pos) = 0;
     virtual Genresult DACOM_API SetPoseOri(void* instance, const Matrix* ori) = 0;

@@ -226,7 +226,7 @@ void CFLuaObject::CloseLuaVm()
         lua_setstate(previous);
 }
 
-// A failed lookup leaves this VM current. Once the call starts, its status is ignored.
+// The status of the call is ignored.
 // Lua accepts numbers as strings, so numeric results also take the string path.
 // Retail: 0x06801690
 Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue* outValue,
@@ -236,20 +236,17 @@ Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue*
     lua_State* previous = lua_setstate(m_LuaState);
     lua_Object func = lua_getglobal(const_cast<char*>(name));
     if (func == LUA_NOOBJECT || lua_isfunction(func) == 0)
-        return GR_INVALID_PARMS;
-
-    int argIndex = 0;
-    while (argIndex < argc)
     {
-        FLuaTaggedValue const* argument = argv[argIndex];
-        PushInvokeArg(argument);
-        ++argIndex;
+        lua_setstate(previous);
+        return GR_INVALID_PARMS;
     }
+
+    for (int index = 0; index < argc; ++index)
+        PushInvokeArg(argv[index]);
 
     lua_callfunction(func);
 
-    FLuaTaggedValue* out = outValue;
-    if (out != nullptr)
+    if (outValue != nullptr)
     {
         lua_Object result = lua_getparam(1);
         if (lua_isnil(result) == 0)
@@ -257,15 +254,15 @@ Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue*
             if (lua_isstring(result) != 0)
             {
                 char const* text = lua_getstring(result);
-                out->Tag = LUA_STRING_VALUE;
-                out->Unused = 0;
-                out->Payload.String = _strdup(text);
+                outValue->Tag = LUA_STRING_VALUE;
+                outValue->Unused = 0;
+                outValue->Payload.String = _strdup(text);
                 lua_setstate(previous);
                 return GR_OK;
             }
-            out->Tag = LUA_DOUBLE_VALUE;
-            out->Unused = 0;
-            out->Payload.Number = lua_getnumber(result);
+            outValue->Tag = LUA_DOUBLE_VALUE;
+            outValue->Unused = 0;
+            outValue->Payload.Number = lua_getnumber(result);
         }
     }
 
@@ -292,7 +289,6 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
     if (callback == nullptr)
         return 0;
 
-    SectionEnumCallback enumCb = callback;
     lua_State* previous = lua_setstate(m_LuaState);
 
     char* name = lua_nextvar(nullptr);
@@ -300,14 +296,10 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
     {
         lua_getparam(1);
         lua_Object global = lua_getglobal(name);
-        if (lua_istable(global) != 0)
+        if (lua_istable(global) != 0 && callback(this, name, context) == 0)
         {
-            IProfileParser* parser = this;
-            if (enumCb(parser, name, context) == 0)
-            {
-                // This object's virtual machine stays current here.
-                return 0;
-            }
+            lua_setstate(previous);
+            return 0;
         }
         name = lua_nextvar(name);
     }

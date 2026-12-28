@@ -36,8 +36,11 @@ protected:
 
 public:
 
-    static CEThruster* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEThruster const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEThruster* Cast(CEquip* equip) { return EquipCast<CEThruster>(equip, EQUIP_TYPE_THRUSTER); }
+    static CEThruster const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CEThruster>(equip, EQUIP_TYPE_THRUSTER);
+    }
     Archetype::CThrusterArchetype const* ThrusterArch() const;
 
 private:
@@ -78,8 +81,11 @@ public:
     Vector GetSourcePos() const;
     // Null if no arm has this target.
     TractorArm const* GetTractorArm(WorldObjectID targetID) const;
-    static CETractor* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CETractor const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CETractor* Cast(CEquip* equip) { return EquipCast<CETractor>(equip, EQUIP_TYPE_TRACTOR); }
+    static CETractor const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CETractor>(equip, EQUIP_TYPE_TRACTOR);
+    }
     Archetype::CTractorArchetype const* TractorArch() const;
     std::vector<TractorArm> const& GetTractorArms() const { return m_Arms; }
 
@@ -179,8 +185,11 @@ public:
     ScanResult ScanCargo(CEqObj const* target);
 
     Archetype::CScannerArchetype const* ScannerArch() const;
-    static CEScanner* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEScanner const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEScanner* Cast(CEquip* equip) { return EquipCast<CEScanner>(equip, EQUIP_TYPE_SCANNER); }
+    static CEScanner const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CEScanner>(equip, EQUIP_TYPE_SCANNER);
+    }
 
 protected:
     virtual bool AddObj(IObjRW const* obj) override;  // retail: add_obj
@@ -204,8 +213,8 @@ public:
             bool missionFlag);
     virtual ~CEArmor();
     Archetype::CArmorArchetype const* ArmorArch() const;
-    static CEArmor* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEArmor const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEArmor* Cast(CEquip* equip) { return EquipCast<CEArmor>(equip, EQUIP_TYPE_ARMOR); }
+    static CEArmor const* Cast(CEquip const* equip) { return EquipCast<CEArmor>(equip, EQUIP_TYPE_ARMOR); }
 };
 
 class COMMON_API CECargoPod : public CAttachedEquip
@@ -222,8 +231,11 @@ public:
     virtual bool IsLootable() const override;
     CECargo const* GetContents() const;
 
-    static CECargoPod* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CECargoPod const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CECargoPod* Cast(CEquip* equip) { return EquipCast<CECargoPod>(equip, EQUIP_TYPE_CARGO_POD); }
+    static CECargoPod const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CECargoPod>(equip, EQUIP_TYPE_CARGO_POD);
+    }
 
     CECargo* GetCargo() const { return m_Cargo; }
 
@@ -238,10 +250,12 @@ public:
                  bool missionFlag);
     virtual ~CELightEquip();
 
-    static CELightEquip* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CELightEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CELightEquip* Cast(CEquip* equip) { return EquipCast<CELightEquip>(equip, EQUIP_TYPE_LIGHT); }
+    static CELightEquip const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CELightEquip>(equip, EQUIP_TYPE_LIGHT);
+    }
     Archetype::CLightArchetype const* LightArch() const;
-    // Disconnects the light if it was on the destroyed group.
     virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 };
 
@@ -252,8 +266,14 @@ public:
                  Archetype::CAttachedFXEquipArchetype const* arch, bool missionFlag);
     virtual ~CEAttachedFX();
 
-    static CEAttachedFX* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEAttachedFX const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEAttachedFX* Cast(CEquip* equip)
+    {
+        return EquipCast<CEAttachedFX>(equip, EQUIP_TYPE_ATTACHED_FX);
+    }
+    static CEAttachedFX const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CEAttachedFX>(equip, EQUIP_TYPE_ATTACHED_FX);
+    }
     Archetype::CAttachedFXEquipArchetype const* FXArch() const;
     virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 };
@@ -267,8 +287,14 @@ public:
     virtual ~CEInternalFX();
     virtual void Destroy();
 
-    static CEInternalFX* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CEInternalFX const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CEInternalFX* Cast(CEquip* equip)
+    {
+        return EquipCast<CEInternalFX>(equip, EQUIP_TYPE_INTERNAL_FX);
+    }
+    static CEInternalFX const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CEInternalFX>(equip, EQUIP_TYPE_INTERNAL_FX);
+    }
     Archetype::CInternalFXEquipArchetype const* InternalFXArch() const;
 
 private:
@@ -283,8 +309,14 @@ public:
                      Archetype::CTradeLaneEquipArchetype const* arch, bool missionFlag);
     virtual ~CETradeLaneEquip();
 
-    static CETradeLaneEquip* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CETradeLaneEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CETradeLaneEquip* Cast(CEquip* equip)
+    {
+        return EquipCast<CETradeLaneEquip>(equip, EQUIP_TYPE_TRADE_LANE);
+    }
+    static CETradeLaneEquip const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CETradeLaneEquip>(equip, EQUIP_TYPE_TRADE_LANE);
+    }
 
     Archetype::CTradeLaneEquipArchetype const* TradeLaneArch() const;
 };
@@ -299,8 +331,14 @@ public:
     // At 0 or less the droid is switched off.
     virtual void SetHitPoints(float hit);
 
-    static CERepairDroid* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CERepairDroid const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CERepairDroid* Cast(CEquip* equip)
+    {
+        return EquipCast<CERepairDroid>(equip, EQUIP_TYPE_REPAIR_DROID);
+    }
+    static CERepairDroid const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CERepairDroid>(equip, EQUIP_TYPE_REPAIR_DROID);
+    }
     Archetype::CRepairDroidArchetype const* RepairDroidArch() const;
 
 private:
@@ -318,14 +356,20 @@ public:
     virtual bool Activate(bool active) override;
     // 0 to 1; 1 is fully cloaked.
     double CloakPercent() const;  // retail: cloak_percent
-    static CECloakingDevice* __cdecl Cast(CEquip* equip);  // retail: cast
-    static CECloakingDevice const* __cdecl Cast(CEquip const* equip);  // retail: cast
+    static CECloakingDevice* Cast(CEquip* equip)
+    {
+        return EquipCast<CECloakingDevice>(equip, EQUIP_TYPE_CLOAK);
+    }
+    static CECloakingDevice const* Cast(CEquip const* equip)
+    {
+        return EquipCast<CECloakingDevice>(equip, EQUIP_TYPE_CLOAK);
+    }
     Archetype::CCloakingDeviceArchetype const* CloakArch() const;
 
 private:
-    // The fade between visible (0) and cloaked (1). It runs while m_FadeTarget and m_BaselineState
-    // differ, for the archetype's CloakOutTime towards 1 and CloakInTime towards 0.
+    // The fade between visible and cloaked. It runs while m_Cloaking and m_WasCloaked differ, for
+    // the archetype's CloakOutTime towards cloaked and CloakInTime towards visible.
     float m_CloakTimer;                 // seconds since the start of the fade
-    unsigned char m_FadeTarget;
-    unsigned char m_BaselineState;      // the state before the fade
+    bool m_Cloaking;                    // the state at the end of the fade
+    bool m_WasCloaked;                  // the state before the fade
 };

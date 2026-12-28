@@ -26,11 +26,10 @@ struct CCliShieldEquipFX : CClientEquip
     void Notify(Event code, void* param) override;
     // The sounds of the shield generator. Holds references to them.
     virtual void ReloadSounds();
-    // The pointers are not cleared.
     virtual void ReleaseSounds();
     // Something hits the shield.
     virtual void OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj const* other,
-                                void const* otherSubObjID);
+                                unsigned short otherSubObjID);
     // A shot hits the shield.
     virtual void OnMunitionHit(ClientCollisionRecord const* hitInfo, CClientGameobj const* munition);
 

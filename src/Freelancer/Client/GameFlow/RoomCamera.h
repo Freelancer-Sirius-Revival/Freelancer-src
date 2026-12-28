@@ -9,6 +9,15 @@
 struct Rect;
 struct ViewRect;
 
+// What a camera shows.
+struct RoomCameraView
+{
+    Transform Pose;
+    float HalfFovXDeg;
+    float ZNear;
+    float ZFar;
+};
+
 class CRoomCamera : public ICamera
 {
 public:
@@ -32,22 +41,42 @@ public:
     double DACOM_API GetYScaleOverNear() const override;
     bool DACOM_API Project(float* outX, float* outY, float* outZ,
                            const Vector* world) override;
-    void DACOM_API Unproject(Vector* outWorld3, float screenX,
+    void DACOM_API Unproject(Vector* outWorld, float screenX,
                              float screenY) override;
     int DACOM_API ClassifySphere(const Vector* center,
                                  float radius) override;
     const Transform* DACOM_API GetViewTransform() override;
 
-    bool DACOM_API ProjectVec(Vector* out3, const Vector* world) override;
-    void GetVelocity(Vector* out3) override;
+    bool DACOM_API ProjectVec(Vector* out, const Vector* world) override;
+    void GetVelocity(Vector* out) override;
     bool SetProperty(char const* key, char const* value) override;
 
-    void SetPosition(Vector const* pos3);
-    void SetOrientation(Matrix const* orient9);
-    void SetTransform(Transform const* transform);
+    void SetPosition(Vector const& position);
+    void SetOrientation(Matrix const& orientation);
+    void SetTransform(Transform const& transform);
+    void SetHalfFovX(float halfFovXDeg);
+    void SetZNear(float zNear);
+    void SetZFar(float zFar);
+    RoomCameraView GetView() const;
+    void SetView(RoomCameraView const& view);
 
-    // Null selects 0, 0, 639, 479.
-    void InitFromViewRect(int const* viewRect4);
+    // Keeps the horizontal angle.
+    void SetViewport(Rect const& bounds);
+
+    int GetViewportEdge(int index) const { return m_Viewport[index]; }
+
+    static CRoomCamera* Create(Vector const& position, Matrix const& orientation,
+                               Rect const& viewport, float halfFovXDeg, float zNear,
+                               float zFar);
+    // A camera for the whole surface. The owner deletes it, whatever the reference count is.
+    static CRoomCamera* CreateForSurface();
+
+    // Moves the black bars and adapts the viewport of the camera to them. Without a camera only the
+    // bars move. Defined in Letterbox.cpp.
+    static void UpdateLetterbox(CRoomCamera* cam, float deltaSeconds);
+
+private:
+    void SetViewportEdges(ViewRect const& viewport);
     // aspect is width / height.
     void SetProjection(float halfFovXDeg, float aspect);
     // From m_TanHalfFovX.
@@ -55,21 +84,6 @@ public:
     // From m_TanHalfFovY.
     void RebuildPlaneY();
 
-    int GetViewportEdge(int index) const { return m_Viewport[index]; }
-
-    static CRoomCamera* Create(Vector const& position, Matrix const& orientation,
-                               Rect const& viewport, float halfFovXDeg, float zNear,
-                               float zFar);
-    // Used by the camera entities of scripts.
-    void SetHalfFovXValue(const float* halfFovXDeg);
-    void SetZNearValue(const float* zNear);
-    void SetZFarValue(const float* zFar);
-
-    // Moves the black bars and adapts the viewport of the camera to them. Without a camera only the
-    // bars move. Defined in Letterbox.cpp.
-    static void UpdateLetterbox(CRoomCamera* cam, float deltaSeconds);
-
-private:
     int m_Viewport[4];             // left, top, right, bottom
     float m_HalfFovXDeg;
     float m_HalfFovYDeg;
@@ -87,31 +101,4 @@ private:
     unsigned long m_RefCount;
     Transform m_WorldXform;
     Transform m_View;              // result of GetViewTransform
-
 };
-
-// What a camera shows.
-struct RoomCameraView
-{
-    Transform Pose;
-    float HalfFovXDeg;
-    float ZNear;
-    float ZFar;
-};
-
-// A camera for the whole surface.
-CRoomCamera* RoomCameraCreate();
-
-// Ignores the reference count.
-void RoomCameraDestroy(CRoomCamera* camera);
-
-void RoomCameraSetPosition(CRoomCamera* camera, Vector const* pos3);
-void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9);
-void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform);
-
-void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg);
-void RoomCameraSetZNear(CRoomCamera* camera, float zNear);
-void RoomCameraSetZFar(CRoomCamera* camera, float zFar);
-
-RoomCameraView RoomCameraGetView(ICamera const* camera);
-void RoomCameraSetView(CRoomCamera* camera, RoomCameraView const& view);

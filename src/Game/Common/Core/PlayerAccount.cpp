@@ -69,6 +69,7 @@ namespace
         }
         if (keyNT != nullptr)
         {
+            productIDSize = sizeof(productID);
             if (!gotProductID &&
                 RegQueryValueExA(keyNT, "DigitalProductId", nullptr, nullptr, productID,
                                  &productIDSize) == ERROR_SUCCESS)
@@ -112,11 +113,11 @@ void CPlayerAccount::GenerateAccount(const char* name)
 
     SeedMachineHash(*m_HashName);
     if (name != nullptr)
-        m_HashName->AddData((void*)name, (unsigned long)strlen(name));
+        m_HashName->AddData(name, (unsigned long)strlen(name));
     m_HashName->CalcValue();
 
     const unsigned long nameLength = (unsigned long)strlen(m_HashName->AsString());
-    m_HashVerify->AddData((void*)m_HashName->AsString(), nameLength);
+    m_HashVerify->AddData(m_HashName->AsString(), nameLength);
     m_HashVerify->CalcValue();
 }
 
@@ -165,7 +166,7 @@ bool CPlayerAccount::VerifyAccount()
 
     const char* nameStr = m_HashName->AsString();
     CMD5Hash tempHash;
-    tempHash.AddData((void*)nameStr, (unsigned long)strlen(nameStr));
+    tempHash.AddData(nameStr, (unsigned long)strlen(nameStr));
     tempHash.CalcValue();
     return m_HashVerify->Compare(tempHash);
 }
@@ -184,7 +185,7 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
 
     CMD5Hash verifyHash;
     OutputDebugStringA(FormatFdumpText(debugLine, "Raw key length: %d\n", (int)strlen(rawKey)));
-    verifyHash.AddData((void*)rawKey, (unsigned long)strlen(rawKey));
+    verifyHash.AddData(rawKey, (unsigned long)strlen(rawKey));
     verifyHash.CalcValue();
 
     CopyToBuffer(outKey, TEXT_KEY_BYTES, rawKey);
@@ -230,7 +231,7 @@ bool CPlayerAccount::SetTextKey(char* key)
                    (DWORD)strlen(nameHashStr));
 
     CMD5Hash sigHash;
-    sigHash.AddData((void*)nameHashStr, (unsigned long)strlen(nameHashStr));
+    sigHash.AddData(nameHashStr, (unsigned long)strlen(nameHashStr));
     sigHash.CalcValue();
     const char* sigHashStr = sigHash.AsString();
     RegSetValueExA(regKey, "MPAccountNameSig", 0, REG_SZ, reinterpret_cast<const BYTE*>(sigHashStr),

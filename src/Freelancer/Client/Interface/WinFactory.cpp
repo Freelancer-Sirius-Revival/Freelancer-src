@@ -18,15 +18,7 @@ namespace
 CWinFactory::CWinFactory(char const* name)
     : Next(nullptr)
 {
-    ClassName[0] = '\0';
-    if (name != nullptr)
-    {
-        unsigned length = (unsigned)strlen(name);
-        if (length >= sizeof(ClassName))
-            length = sizeof(ClassName) - 1;
-        memcpy(ClassName, name, length);
-        ClassName[length] = '\0';
-    }
+    CopyToBuffer(ClassName, name != nullptr ? name : "");
     WinFactoryRegister(this);
 }
 
@@ -89,4 +81,3 @@ CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* pa
     widget->SetName(nickname);
     return widget;
 }
-

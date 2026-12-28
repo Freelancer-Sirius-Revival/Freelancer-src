@@ -337,7 +337,7 @@ std::string ChatText(const void* data, unsigned long size) {
     std::wstring text;
     for (const auto& entry : list.GetNodes()) {
         const CRDLNode& node = *entry;
-        if (const CTextNode* const textNode = node.operator const CTextNode*()) {
+        if (const CTextNode* const textNode = dynamic_cast<const CTextNode*>(&node)) {
             text += textNode->GetText();
         }
     }
@@ -1328,6 +1328,15 @@ void SetTarget(const Step& step) {
     g_Server->SetTarget(g_Session.clientID, info);
 }
 
+// Asks for a place in formation behind the ship of a player.
+void JoinFormation(const Step& step) {
+    if (!g_Ship.active) {
+        Fail("the player is not in space");
+    }
+    const WorldObjectID leader = FindShipOf(Get(step, "player"), Timeout(step)).shipID;
+    g_Server->RequestEvent(REQUEST_EVENT_FORMATION, g_Ship.id, leader, NO_OBJECT_ID, false, g_Session.clientID);
+}
+
 // Asks the server to jettison cargo of the own ship.
 void Jettison(const Step& step) {
     if (!g_Ship.active) {
@@ -1617,6 +1626,17 @@ void AddItem(const Step& step) {
                          static_cast<int>(GetNumber(step, "count", 1)), 1.0f, false, g_Session.clientID);
 }
 
+// Asks for another ship, as the game's client does after a purchase, and for its damage: one part.
+void ChangeShip(const Step& step) {
+    RequireCharacter();
+    const std::string ship = Get(step, "ship");
+    g_Server->ReqShipArch(ship.empty() ? NO_ARCHETYPE_ID : (GameArchetypeID)CreateID(ship.c_str()), g_Session.clientID);
+    CollisionGroupDesc group = {};
+    group.ID = 1;
+    group.Health = 1.0f;
+    g_Server->ReqCollisionGroups({group}, g_Session.clientID);
+}
+
 void RunStep(Program& program, const Step& step) {
     struct Action {
         const char* name;
@@ -1631,8 +1651,10 @@ void RunStep(Program& program, const Step& step) {
         {"character_menu", CharacterMenu},     {"wait", Wait},
         {"jettison", Jettison},                {"trade_stop", TradeStop},       {"trade_item", TradeItem},
         {"enter_room", EnterRoom},             {"hail", Hail},                  {"launch_complete", LaunchComplete},
+        {"join_formation", JoinFormation},
         {"count_offers", CountOffers},         {"accept_foreign_offers", AcceptForeignOffers},
         {"collide", Collide},                  {"camera_scene", CameraScene},   {"add_item", AddItem},
+        {"change_ship", ChangeShip},
         {"request_lists", RequestLists},
     };
     if (step.action == "login") {

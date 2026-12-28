@@ -9,7 +9,7 @@ class CErrorDlg : public CDialog
 public:
     enum { IDD = 145 };
 
-    CErrorDlg(CWnd* parent = NULL);
+    CErrorDlg(CWnd* parent = nullptr);
 
 protected:
     virtual void DoDataExchange(CDataExchange* dx);

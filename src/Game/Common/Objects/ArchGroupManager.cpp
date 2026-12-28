@@ -19,9 +19,34 @@
 
 #include <cmath>
 #include <list>
+#include <set>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <utility>
+
+// Helpers local to this file.
+namespace
+{
+    // Only for ships: two solars of the original data have groups without a part. A ship without a
+    // model is logged as such.
+    void ReportMissingPart(CEqObj const& owner, Archetype::CollisionGroup const& group)
+    {
+        Archetype::CRootArchetype const* const arch = owner.GetArchetype();
+        if (arch->GetClassType() != Archetype::A_CLASS_SHIP || !arch->IsLoaded())
+            return;
+
+        // By archetype and group. Client and server create their ships in the same process.
+        static std::set<std::pair<GameArchetypeID, unsigned short>> s_ReportedGroups;
+        if (!s_ReportedGroups.insert(std::make_pair(arch->GetID(), group.ID)).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: [CollisionGroup] of ship %s names obj %s, which is no part of %s; "
+                "the group has no effect\n",
+                __FILE__, __LINE__, arch->Nickname.GetLogString(), group.ObjName.Value,
+                arch->DAArchetype.Value);
+    }
+} // namespace
 
 ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const ownerObj)
 {
@@ -36,6 +61,8 @@ ArchGroup::ArchGroup(Archetype::CollisionGroup const& groupArch, CEqObj* const o
     m_BoundCenter = {0.0f, 0.0f, 0.0f};
 
     m_RootIndex = FindChild(ownerObj->GetIndex(), groupArch.ObjName.Value);
+    if (m_RootIndex == INVALID_INSTANCE_INDEX)
+        ReportMissingPart(*ownerObj, groupArch);
 
     LoadDamageObjs();
 }
@@ -131,6 +158,15 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
             PhySys::BuildIVPReal(obj, phy);
             PhySys::Attach(target, obj);
         }
+        else
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Collision group %s of archetype 0x%08x: damage object %s has no "
+                  "hardpoint DpConnect; it is left out\n",
+                  __FILE__, __LINE__, m_Arch->ObjName.Value,
+                  (unsigned int)m_Owner->GetArchetype()->GetID(), simple->Nickname.GetLogString());
+            obj->Release();
+        }
         simple->Release();
     }
 }
@@ -190,7 +226,7 @@ void ArchGroup::Destroy()
                 parms.Inertia.z = m_Arch->RotationInertiaZ;
                 parms.InertiaSet = 1;
             }
-            _itoa((int)m_Owner->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+            PhySys::SetCollisionGroupName(parms.Name, m_Owner->GetID());
 
             m_DestroyedObj = DetachInstance(m_RootIndex, parms);
             if (m_DestroyedObj != nullptr)
@@ -267,10 +303,23 @@ bool ArchGroup::IsInstInGroup(long instIndex) const
 bool ArchGroup::GetVelocity(Vector& out) const
 {
     out = {0.0f, 0.0f, 0.0f};
-    if (m_State == STATE_DESTROYED || m_RootIndex == INVALID_INSTANCE_INDEX)
+    if (!HasInstance())
         return false;
     out = PhySys::GetVelocity(static_cast<CObject const*>(DALib::g_Engine->GetInstanceUserData(m_RootIndex)));
     return true;
+}
+
+bool ArchGroup::HasInstance() const
+{
+    return m_State != STATE_DESTROYED && m_RootIndex != INVALID_INSTANCE_INDEX;
+}
+
+void ArchGroup::UpdateBounds() const
+{
+    if (m_BoundsValid)
+        return;
+    m_BoundsValid = true;
+    GetBoundingSphere(m_BoundRadius, m_BoundCenter);
 }
 
 // Retail: 0x062a07a0
@@ -285,20 +334,12 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 bool ArchGroup::GetCenterOfMass(Vector& out) const
 {
     out = {0.0f, 0.0f, 0.0f};
-    if (m_State == STATE_DESTROYED || m_RootIndex == INVALID_INSTANCE_INDEX)
+    if (!HasInstance())
         return false;
 
-    if (!m_BoundsValid)
-    {
-        m_BoundsValid = true;
-        GetBoundingSphere(m_BoundRadius, m_BoundCenter);
-    }
+    UpdateBounds();
 
-    Transform const* const xform =
-        DALib::g_Engine->GetInstanceTransform(m_RootIndex);
-
-    Vector const world = TransformPoint(*xform, m_BoundCenter);
-    out = world;
+    out = TransformPoint(*DALib::g_Engine->GetInstanceTransform(m_RootIndex), m_BoundCenter);
     return true;
 }
 
@@ -306,14 +347,10 @@ bool ArchGroup::GetCenterOfMass(Vector& out) const
 bool ArchGroup::GetRadius(float& out) const
 {
     out = 0.0f;
-    if (m_State == STATE_DESTROYED || m_RootIndex == INVALID_INSTANCE_INDEX)
+    if (!HasInstance())
         return false;
 
-    if (!m_BoundsValid)
-    {
-        m_BoundsValid = true;
-        GetBoundingSphere(m_BoundRadius, m_BoundCenter);
-    }
+    UpdateBounds();
 
     out = m_BoundRadius;
     return true;
@@ -355,7 +392,7 @@ unsigned ArchGroup::GetCollisionGroupType() const
 }
 
 // Retail: 0x062a02f0
-CObject* ArchGroup::RetreiveDestroyedObj()
+CObject* ArchGroup::RetrieveDestroyedObj()
 {
     CObject* obj = m_DestroyedObj;
     m_DestroyedObj = nullptr;

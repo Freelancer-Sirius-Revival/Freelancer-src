@@ -43,11 +43,7 @@ void CDockingCamera::Attach(IObjRW const* object)
     ResetPlayerBehaviorDirection();
     SetPlayerStrafeBurst(STRAFE_NONE);
 
-    CWatchable const* const target =
-        (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
-
-    if (target != m_Watched.Target())
-        m_Watched.Set(target);
+    m_Watched.Set(object);
 }
 
 // Retail: 0x0051ea50

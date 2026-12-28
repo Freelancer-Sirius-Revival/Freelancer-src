@@ -9,7 +9,6 @@
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
 
-#include <stddef.h>
 #include <string>
 #include <vector>
 
@@ -36,7 +35,8 @@ enum CommodityByBaseColumn : int
     COMMODITY_COLUMN_PRICE = 1,
     COMMODITY_COLUMN_BASE = 2,
     COMMODITY_COLUMN_SYSTEM = 3,
-    COMMODITY_COLUMN_BUY_SELL = 4
+    COMMODITY_COLUMN_BUY_SELL = 4,
+    COMMODITY_COLUMNS = 5
 };
 
 // Prices sort from high to low, and bases that sell come before the others. Equal rows are sorted
@@ -45,14 +45,6 @@ void SortCommodityByBaseRows(std::vector<CommodityByBaseRow>& rows, CommodityByB
 
 // Adds one line per base, the highest price first.
 void AppendCommodityTradeReport(RenderDisplayList* card, GameArchetypeID archID);
-
-struct CommodityByBaseRowControls
-{
-    CWinControl* Price = nullptr;
-    CWinControl* BuySell = nullptr;
-    CWinControl* Base = nullptr;
-    CWinControl* System = nullptr;
-};
 
 class CNNCommodityByBase : public CWinControl, public CEventHandler
 {
@@ -74,17 +66,17 @@ private:
     GameArchetypeID m_ArchID = NO_ARCHETYPE_ID;
     std::vector<CommodityByBaseRow> m_Bases;
     CWinControl* m_CloseButton = nullptr;
-    CWinControl* m_PriceTitle = nullptr;
-    CWinControl* m_BaseTitle = nullptr;
-    CWinControl* m_SystemTitle = nullptr;
-    CWinControl* m_BuySellTitle = nullptr;
     CUIScroll* m_Scroll = nullptr;
     CommodityByBaseColumn m_SortColumn = COMMODITY_COLUMN_NONE;
     int m_FirstRow = 0;
     static int const VISIBLE_ROWS = 13;
-    CommodityByBaseRowControls m_Rows[VISIBLE_ROWS];
+    // Indexed by CommodityByBaseColumn; the first one has no controls.
+    CWinControl* m_Titles[COMMODITY_COLUMNS] = {};
+    CWinControl* m_Cells[VISIBLE_ROWS][COMMODITY_COLUMNS] = {};
 
 private:
+    CWinControl* CreateColumnText(CommodityByBaseColumn column, char const* name, float y,
+                                  char const* style, unsigned ids);
     void Close();
     void OnClick(CWinControl const* sender);
     // COMMODITY_COLUMN_NONE for a control that is not a title.

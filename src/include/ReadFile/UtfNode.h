@@ -1,4 +1,5 @@
-// Reads and writes the leaves of a UTF node, or the files of a folder, with one call each.
+// Reads and writes the leaves of a UTF node, or the files of a folder, with one call each, and
+// opens the folders of a search.
 //
 // Retail: each engine DLL has its own copies of these functions.
 
@@ -11,6 +12,21 @@
 #include <new>
 #include <string>
 #include <vector>
+
+// Opens a folder that FindFirst or FindNext of fs found. Null when it cannot be opened.
+inline IFileSystem* OpenFoundUtfFolder(IFileSystem* fs, unsigned long findHandle, const char* name)
+{
+    FileSystemDesc desc;
+    desc.Init(name, "FileSystem");
+    desc.FindHandle = findHandle;
+    IFileSystem* folder = nullptr;
+    if (fs->CreateInstance(&desc, (void**)&folder) < 0 && folder != nullptr)
+    {
+        folder->Release();
+        folder = nullptr;
+    }
+    return folder;
+}
 
 // False when the leaf is missing or shorter than size. out can be changed then.
 // Retail: Deformable2.dll 0x066003a0

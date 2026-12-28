@@ -70,10 +70,8 @@ void SetAsteroidTransform(Transform const& world, Transform const& view);
 // lit: false shows the diffuse colour as the ambient one. The alpha is 0.
 D3DMATERIAL8 AsteroidMaterial(ColorRGB const& diffuse, ColorRGB const& ambient, bool lit);
 
-// Pairs of a state and a value up to a state of 0.
-extern unsigned const RS_ASTEROID_OPAQUE[7];
-extern unsigned const RS_ASTEROID_BLEND[11];
+// The render states of transparent or of opaque asteroids.
+void SetAsteroidBlend(bool blending);
 
-// D3DRS_ALPHAREF
+// D3DRS_ALPHAREF of transparent asteroids.
 constexpr int ASTEROID_ALPHA_REF_BLEND = 5;
-constexpr int ASTEROID_ALPHA_REF_OPAQUE = 0x7f;

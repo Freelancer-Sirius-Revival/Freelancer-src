@@ -82,8 +82,6 @@ namespace
     constexpr unsigned WATCHER_LIST_RESERVE = 16;
 
     constexpr int FOLLOWERS_PER_RING = 4;
-
-    constexpr float NO_FOLLOWER_FORMATION_SPEED = 1.0e8f;
 } // namespace
 
 // Retail: 0x062b0670
@@ -92,8 +90,7 @@ CShip::CShip()
     , PhySys::CController()
 {
     GroupID = NO_PLAYER_GROUP_ID;
-    m_FormationSpeed = 0.0f;
-    m_JumpedOut = 0;
+    m_JumpedOut = false;
     m_AtmosphereSolar = nullptr;
     m_GroupNameID = 0;
     m_SubTargetIndex = SUBOBJ_ID_NONE;
@@ -108,10 +105,10 @@ CShip::CShip()
     m_BayDoorCounter = 0;
     m_BayState = BAY_CLOSED;
     m_TradelaneSpeed = 0.0f;
-    m_UsingTradelane = 0;
-    m_IsPlayer = 0;
+    m_UsingTradelane = false;
+    m_IsPlayer = false;
     m_AngularDragFactor = 1.0f;
-    m_GunStatsDirty = 1;
+    m_GunStatsDirty = true;
 
     m_FormationFollowers.reserve(WATCHER_LIST_RESERVE);
     m_FollowFollowers.reserve(WATCHER_LIST_RESERVE);
@@ -126,14 +123,14 @@ AnimScriptRef::~AnimScriptRef()
 
 bool AnimScriptRef::Open(CObject const& object, char const* animName)
 {
-    Index = DALib::g_Anim->PlayScript(AsOpaqueDword(object.GetArchetype()->GetScriptIndex()), object.GetIndex(),
-                                      animName, nullptr, nullptr);
+    Index = DALib::g_Anim->CreatePlayback(AsOpaqueDword(object.GetArchetype()->GetScriptIndex()), object.GetIndex(),
+                                          animName, nullptr, nullptr);
     return Index != NO_ANIM_SCRIPT;
 }
 
 void AnimScriptRef::Play(unsigned flags) const
 {
-    DALib::g_Anim->EvalPlayback(Index, flags, CHANNEL_TIME_RESUME, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
+    DALib::g_Anim->StartPlayback(Index, flags, CHANNEL_TIME_RESUME, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
     AnimDB::Add(Index);
 }
 
@@ -149,7 +146,7 @@ void AnimScriptRef::Release()
     if (Index != NO_ANIM_SCRIPT)
     {
         DALib::g_Anim->StopPlayback(Index);
-        DALib::g_Anim->DestroyScript(Index);
+        DALib::g_Anim->DestroyPlayback(Index);
         Index = NO_ANIM_SCRIPT;
     }
 }
@@ -167,7 +164,7 @@ CShip::~CShip()
 void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
     PhySys::CreateParms phy;
-    _itoa((int)GetID(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+    PhySys::SetCollisionGroupName(phy.Name, GetID());
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     phy.EnableCollisions = 0;
@@ -241,7 +238,7 @@ void CShip::Init(CreateParms const& parms)
 
     Reputation::Vibe::SetRank(GetVibe(), parms.Rank);
 
-    m_IsPlayer = (GetOwnerPlayer() != NO_CLIENT_ID) ? 1 : 0;
+    m_IsPlayer = GetOwnerPlayer() != NO_CLIENT_ID;
 }
 
 // Retail: 0x062b0c40
@@ -274,7 +271,7 @@ bool CShip::IsCruiseActive() const
 // Retail: 0x062b1790
 bool CShip::IsUsingTradelane() const
 {
-    return m_UsingTradelane != 0;
+    return m_UsingTradelane;
 }
 
 // Retail: 0x062b5f70
@@ -311,17 +308,12 @@ StrafeDir CShip::GetStrafeDir() const
 // Retail: 0x062b14f0
 ShipGunStats const& CShip::GetGunStats() const
 {
-    if (m_GunStatsDirty == 0)
+    if (!m_GunStatsDirty)
         return m_GunStats;
 
-    m_GunStatsDirty = 0;
-    m_GunStats.ActiveGunCount = 0;
-    m_GunStats.AvgMuzzleVelocity = 0.0f;
-    m_GunStats.MaxMunitionRange = 0.0f;
-    m_GunStats.ActiveMissileCount = 0;
-    m_GunStats.MaxActiveMissileRange = 0.0f;
+    m_GunStatsDirty = false;
+    m_GunStats.Clear();
 
-    bool const playerShip = m_IsPlayer != 0;
     EquipTraverser walk(EQUIP_TYPE_GUN);
     while (CEquip const* equip = GetEquipManager().Traverse(walk))
     {
@@ -329,7 +321,7 @@ ShipGunStats const& CShip::GetGunStats() const
             continue;
 
         Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip->EquipArch());
-        if (!playerShip && gunArch->AutoTurret)
+        if (!m_IsPlayer && gunArch->AutoTurret)
             continue;
 
         CEGun const* const gun = static_cast<CEGun const*>(equip);
@@ -617,7 +609,6 @@ FormationRtype CShip::AddFormationFollower(IObjRW* follower)
         m_FormationFollowers.push_back(temp);
     }
 
-    RecalculateFormationSpeed();
     return FORMATION_RTYPE_OK;
 }
 
@@ -724,7 +715,7 @@ WorldObjectID CShip::GetTradelaneExitRing() const
 // Retail: 0x062b17c0
 float CShip::GetTradelaneSpeed() const
 {
-    if (m_UsingTradelane != 0)
+    if (m_UsingTradelane)
         return m_TradelaneSpeed;
     return 0.0f;
 }
@@ -735,7 +726,7 @@ int CShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secon
 {
     // The ship is already at its start position, so spawnOffset must not move it again.
     (void)spawnOffset;
-    m_UsingTradelane = 1;
+    m_UsingTradelane = true;
     m_Actions.Add(new CLaneAction(entranceRing, secondRing, tradelaneObj, midLane));
     return 0;
 }
@@ -744,11 +735,7 @@ int CShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secon
 // Retail: 0x062b2ff0
 void CShip::AirlockIn(Vector const& pos, Matrix const& orient)
 {
-    // Moves the attached objects, too.
-    m_Throttle = 1.0f;
-    CEEngine* const engine = GetEngine();
-    if (engine != nullptr && !engine->IsActive())
-        engine->Activate(true);
+    SetThrottle(1.0f);
     BeamObject(pos, orient, false);
 }
 
@@ -759,7 +746,7 @@ float CShip::CloseBay()
     m_BayDoorCounter -= 1;
     if (m_BayDoorCounter != 0)
     {
-        return DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+        return DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
     }
 
     if (m_BayState != BAY_OPENING && m_BayState != BAY_OPEN)
@@ -772,7 +759,7 @@ float CShip::CloseBay()
 
     m_BayState = BAY_CLOSING;
     m_BayAnim.Play(PLAY_FLAG_REVERSE);
-    float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+    float const result = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
 
     if (GetNotify() != nullptr)
     {
@@ -792,7 +779,6 @@ float CShip::CloseBay()
 void CShip::JumpIn(IObjRW const* jumpObj, Vector const& pos, Matrix const& orient, float duration)
 {
     m_Actions.Add(new CJumpInAction(jumpObj, pos, orient, duration));
-
 }
 
 // Retail: 0x0628f050
@@ -942,11 +928,7 @@ int CShip::Update(float dt, unsigned flags)
 
         float const linearDamping = (float)((double)drag / GetMass());
 
-        Vector angularDrag;
-        angularDrag.x = (float)((double)m_AngularDragFactor * shipArch->AngularDragX);
-        angularDrag.y = (float)((double)m_AngularDragFactor * shipArch->AngularDragY);
-        angularDrag.z = (float)((double)m_AngularDragFactor * shipArch->AngularDragZ);
-
+        Vector const angularDrag = GetAngularDrag();
         Vector const momentOfInertia = PhySys::GetMomentOfInertia(this);
         Vector angularDamping;
         angularDamping.x = (float)((double)angularDrag.x / momentOfInertia.x);
@@ -957,16 +939,12 @@ int CShip::Update(float dt, unsigned flags)
 
     if (m_BayState == BAY_OPENING)
     {
-        float const scriptDuration =
-            DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
-        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-        if (storedDuration >= scriptDuration)
+        if (DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index) >= DALib::g_Anim->GetPlaybackDuration(m_BayAnim.Index))
             m_BayState = BAY_OPEN;
     }
     else if (m_BayState == BAY_CLOSING)
     {
-        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-        if (storedDuration <= 0.0f)
+        if (DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index) <= 0.0f)
             m_BayState = BAY_CLOSED;
     }
 
@@ -995,8 +973,8 @@ double CShip::OpenBay()
     m_BayDoorCounter = oldCounter + 1;
     if (oldCounter != 0)
     {
-        float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-        float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
+        float const stored = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
+        float const script = DALib::g_Anim->GetPlaybackDuration(m_BayAnim.Index);
         return (double)script - stored;
     }
 
@@ -1010,8 +988,8 @@ double CShip::OpenBay()
 
     m_BayState = BAY_OPENING;
     m_BayAnim.Play(0);
-    float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-    float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
+    float const stored = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
+    float const script = DALib::g_Anim->GetPlaybackDuration(m_BayAnim.Index);
     float const result = (float)((double)script - stored);
 
     if (GetNotify() != nullptr)
@@ -1063,7 +1041,7 @@ void CShip::SetStrafeDir(StrafeDir strafeDirValue)
 // Retail: 0x062b17a0
 void CShip::UseTradelane(bool useTradelane)
 {
-    m_UsingTradelane = useTradelane ? 1 : 0;
+    m_UsingTradelane = useTradelane;
 }
 
 // Retail: 0x062b17e0
@@ -1074,7 +1052,7 @@ void CShip::StopTradelane()
         return;
 
     CLaneAction* laneAct = static_cast<CLaneAction*>(lane);
-    m_UsingTradelane = 0;
+    m_UsingTradelane = false;
     laneAct->Stop(true);
 }
 
@@ -1169,36 +1147,15 @@ FormationRtype CShip::RemoveFormationFollower(IObjRW const* follower)
         if (existing != nullptr && existing->GetID() == follower->GetID())
         {
             watcher.Set(nullptr);
-            RecalculateFormationSpeed();
             return FORMATION_RTYPE_OK;
         }
     }
     return FORMATION_RTYPE_NOT_FOUND;
 }
 
-// The speed of the slowest follower.
-// Retail: 0x062b4790
-void CShip::RecalculateFormationSpeed()
-{
-    float minSpeed = NO_FOLLOWER_FORMATION_SPEED;
-    for (ObjRWWatcher const& watcher : m_FormationFollowers)
-    {
-        IObjRW const* const follower = watcher.Get();
-        if (follower != nullptr)
-        {
-            float const speed = follower->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
-            if (minSpeed >= speed)
-                minSpeed = speed;
-        }
-    }
-    m_FormationSpeed = minSpeed;
-}
-
-// The formation speed stays as it is.
 // Retail: 0x062b4b10
 bool CShip::LeavingSystemUpdate(WorldObjectID const& leavingObjID)
 {
-
     bool found = false;
 
     for (ObjRWWatcher& watcher : m_FormationFollowers)

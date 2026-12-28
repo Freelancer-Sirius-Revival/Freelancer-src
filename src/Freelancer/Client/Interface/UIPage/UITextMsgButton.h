@@ -43,7 +43,6 @@ private:
     float m_LocalWidth;
     float m_LocalHeight;
     int m_MessageArg;
-    RenderDisplayList m_CaptionBodyList;
     RenderDisplayList m_TextBodyList;
     TextRenderAttributes m_CaptionAttrs;
 

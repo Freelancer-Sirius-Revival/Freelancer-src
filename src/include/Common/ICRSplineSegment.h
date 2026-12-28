@@ -14,7 +14,6 @@ struct COMMON_API ICRSplineSegment
     Vector P1{0.0f, 0.0f, 0.0f};  // t = 0
     Vector P2{0.0f, 0.0f, 0.0f};  // t = 1
     Vector P3{0.0f, 0.0f, 0.0f};
-    float ArcLength = 0.0f;       // set by CalculateArclength
     unsigned SampleCount = 20;    // how many lines replace the curve when its length is measured
 
     Vector CalculateSplineVector(float t);  // retail: calculate_spline_vector
@@ -22,14 +21,11 @@ struct COMMON_API ICRSplineSegment
     // A unit vector.
     Vector CalculateSplineTangent(float t);  // retail: calculate_spline_tangent
 
-    // Starts at P0 and not at P1, unlike GetSplineLength.
-    void CalculateArclength();  // retail: calculate_arclength
-
     // The length of the curve from P1 to P2.
     float GetSplineLength();  // retail: get_spline_length
 
-    // Goes from startT in steps of stepT as long as the distance to point does not grow. Does not
-    // return if the distance never grows.
+    // Goes from startT in steps of stepT as long as the distance to point does not grow and t
+    // grows.
     // retail: get_t_from_point
     float GetTFromPoint(Vector const& point, float startT, float stepT);
 };

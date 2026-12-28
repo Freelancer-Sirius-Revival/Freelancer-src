@@ -897,6 +897,6 @@ bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
 
 namespace
 {
-    CWinfactory<CUIScroll> s_UIScrollFactory("UIScroll");
-    CWinfactory<CUICycle> s_UICycleFactory("UICycle");
+    CWinfactory<CUIScroll> s_UIScrollFactory(CUIScroll::FACTORY_NAME);
+    CWinfactory<CUICycle> s_UICycleFactory(CUICycle::FACTORY_NAME);
 } // namespace

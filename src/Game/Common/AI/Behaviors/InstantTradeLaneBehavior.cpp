@@ -66,14 +66,7 @@ void CInstantTradeLaneBehavior::OnDisengage()
     if (wasInLane)
     {
         m_InTradeLane = false;
-
-        CObject const* const obj = m_OwnerContext->Cobject();
-
-        CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(obj), CObject::CLASS_SHIP);
-
-        // The object can also be no ship.
-        if (ship != nullptr)
-            ship->RequestExitTradelane();
+        LeaveTradeLane();
     }
 
     CBehavior::OnDisengage();
@@ -82,9 +75,8 @@ void CInstantTradeLaneBehavior::OnDisengage()
 }
 
 // Retail: 0x062ceeb0
-int CInstantTradeLaneBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CInstantTradeLaneBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
 
     if (m_OwnerContext != nullptr)
@@ -105,7 +97,7 @@ int CInstantTradeLaneBehavior::OnEvaluateReadiness(float elapsedTime)
 }
 
 // Retail: 0x062cefb0
-int CInstantTradeLaneBehavior::OnUpdate()
+BehaviorUpdateResult CInstantTradeLaneBehavior::OnUpdate()
 {
     if (m_DisengageRequested)
         return BEHAVIOR_UPDATE_FINISHED;
@@ -144,7 +136,7 @@ int CInstantTradeLaneBehavior::OnUpdate()
         }
 
         // The followers enter together with the leader.
-        m_BehaviorMgr->QueueNotification(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
+        m_BehaviorMgr->NotifyFollowers(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
 
         m_InTradeLane = true;
         m_LaneState = ITL_STATE_IN_LANE;

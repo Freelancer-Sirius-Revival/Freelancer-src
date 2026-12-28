@@ -14,50 +14,74 @@
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 
+#include <set>
+#include <string>
+#include <utility>
+
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
+
+// Helpers local to this file.
+namespace
+{
+    // Once for each object and value: the objects are read each time that their system is loaded.
+    void ReportUnknownObjectName(INIReader* reader, CSolarNpcDesc const& desc, char const* key)
+    {
+        static std::set<std::pair<std::string, std::string>> s_Reported;
+        std::string const object = desc.Nickname.Data;
+        std::string const value = reader->GetValueString();
+        if (!s_Reported.insert(std::make_pair(object, value)).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Object] %s names %s %s, which does not exist; the object has "
+                "no %s\n",
+                __FILE__, __LINE__, reader->GetFileName(), object.c_str(), key, value.c_str(),
+                key);
+    }
+} // namespace
 
 // Only the first base counts.
 // Retail: 0x06ed5590
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
 {
-    bool result = true;
     if (reader->IsValue("nickname"))
     {
         desc->Nickname = reader->GetValueString();
-        return result;
+        return true;
     }
     if (reader->IsValue("base"))
     {
         if (desc->Base != nullptr)
-            return result;
+            return true;
         UniverseBaseID baseID;
         pub::GetBaseID(baseID, reader->GetValueString());
         desc->Base = FindContentBaseInfo(baseID);
-        return result;
+        return true;
     }
     if (reader->IsValue("reputation"))
     {
-        pub::Reputation::GetReputationGroup(desc->ReputationGroup, reader->GetValueString());
-        return result;
+        if (pub::Reputation::GetReputationGroup(desc->ReputationGroup, reader->GetValueString()) != 0)
+            ReportUnknownObjectName(reader, *desc, "reputation");
+        return true;
     }
     if (desc->ReadCommINIData(*reader))
-        return result;
+        return true;
     if (reader->IsValue("pilot"))
     {
         unsigned int pilotID = CreateID(reader->GetValueString());
-        if (GetPilotPersonality(&pilotID, &desc->PilotPersonality))
+        if (GetPilotPersonality(pilotID, &desc->PilotPersonality))
             desc->PilotKnown = true;
-        return result;
+        else
+            ReportUnknownObjectName(reader, *desc, "pilot");
+        return true;
     }
     if (reader->IsValue("behavior"))
     {
         desc->StateGraph = pub::StateGraph::GetStateGraph(reader->GetValueString(),
                                                             pub::StateGraph::LEADER);
-        return result;
+        return true;
     }
-    result = false;
-    return result;
+    return false;
 }
 
 CSolarNpcReputation::CSolarNpcReputation(char const* nickname, ReputationGroupID const& group)

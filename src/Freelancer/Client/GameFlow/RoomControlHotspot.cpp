@@ -81,8 +81,11 @@ void CRoomRuntime::BuildButtons()
         case HOTSPOT_REPAIR:
             // Handled by CNavBar.
             continue;
+        case NO_HOTSPOT_BEHAVIOR:
+            // Logged when the room was read.
+            continue;
         default:
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown button behavior type [%d]",
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown button behavior type [%d]\n",
                   __FILE__, __LINE__, behavior);
             continue;
         }

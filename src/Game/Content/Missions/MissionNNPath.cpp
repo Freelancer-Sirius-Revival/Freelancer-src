@@ -1,4 +1,4 @@
-// MissionNNPath, the NN path objective of a mission: the legs to the target, the type 5
+// MissionNNPath, the NN path objective of a mission: the legs to the target, the path
 // objectives built from them, the sends to the player and the path timer.
 //
 // Retail: Content.dll.
@@ -41,13 +41,9 @@ namespace
 // Only the latest timer id can trigger a path update.
 void MissionNNPath::StartTimer()
 {
-    unsigned int const id = NextContentTimerID();
-    m_TimerID = id;
     constexpr float NN_PATH_TIMER_SECONDS = 1.0f;
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = id;
-    timer.UserData = 0;
-    pub::SetTimer(m_Mission->ControllerID, timer, NN_PATH_TIMER_SECONDS);
+    m_TimerID = NextContentTimerID();
+    StartContentTimer(m_Mission->ControllerID, m_TimerID, NN_PATH_TIMER_SECONDS);
 }
 
 // The cases that fall through rebuild, resend and restart the timer.
@@ -257,8 +253,6 @@ void MissionNNPath::Rebuild()
                                OBJECTIVE_STATE_LISTED, nullptr);
 }
 
-// An objective whose description cannot be built leaves an active entry with an empty text at
-// the end of the array.
 // Retail: 0x06f1c7c0
 void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
 {
@@ -277,8 +271,7 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
         if (skipFirst && it == m_Objectives.GetObjectives().begin())
             continue;
         CMissionObjective* objective = *it;
-        if (!objective->BuildDescription())
-            continue;
+        objective->BuildDescription();
         unsigned int type = OBJECTIVE_STATE_NUMBERED;
         if (m_State == NN_PATH_HEARTBEAT_SEEN || m_State == NN_PATH_ARRIVED)
         {

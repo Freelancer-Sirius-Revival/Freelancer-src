@@ -54,7 +54,7 @@ public:
     double GetMaxHitPoints() const;
     unsigned GetCollisionGroupType() const;
     // The caller takes over the reference.
-    CObject* RetreiveDestroyedObj();
+    CObject* RetrieveDestroyedObj();
     bool Separable() const;
     bool DestroysParent() const;
     bool IsRootHealthProxy() const;
@@ -81,25 +81,28 @@ protected:
     void GetBoundingSphere(float& outRadius, Vector& outCenter) const;
 
 public:
-    enum
+    enum State
     {
         STATE_ALIVE = 1,
         STATE_KILLED = 2,
         STATE_DESTROYED = 3,
     };
 
-public:
-    int GetState() const { return m_State; }
+    State GetState() const { return m_State; }
 
 private:
+    // False for a destroyed group and for one without a part in the model.
+    bool HasInstance() const;
+    void UpdateBounds() const;
+
     CEqObj* m_Owner;
     Archetype::CollisionGroup const* m_Arch;
     int m_RootIndex;                              // -1 for none
     float m_HitPts;
-    int m_State;
+    State m_State;
     DamageEntry::SubObjFate m_Fate;
     CObject* m_DestroyedObj;
-    // Filled by the first GetCenterOfMass or GetRadius.
+    // Filled by UpdateBounds.
     mutable bool m_BoundsValid;
     mutable float m_BoundRadius;
     mutable Vector m_BoundCenter;

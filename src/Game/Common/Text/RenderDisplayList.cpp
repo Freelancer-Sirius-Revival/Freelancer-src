@@ -62,13 +62,13 @@ namespace
             CRDLNode* const node = top.Cur->get();
             ++top.Cur;
 
-            CRDLRefNode* const ref = node->operator CRDLRefNode*();
+            auto* const ref = dynamic_cast<CRDLRefNode*>(node);
             if (ref != nullptr)
             {
                 PushLayoutFrame(frames, ref->GetList());
                 continue;
             }
-            CStyleNode const* const style = node->operator CStyleNode*();
+            auto const* const style = dynamic_cast<CStyleNode const*>(node);
             if (style != nullptr)
             {
                 PushLayoutFrame(frames, StyleCollection::GetStyle(style->GetStyleID()));
@@ -172,8 +172,8 @@ namespace
     // An empty CTextNode leaves outText as it is.
     void ReadTextRun(CRDLNode* node, wchar_t const*& outText, int& outLength)
     {
-        CTextNode const* const asText = node->operator CTextNode*();
-        CTextPtrNode const* const asPtr = node->operator CTextPtrNode*();
+        auto const* const asText = dynamic_cast<CTextNode const*>(node);
+        auto const* const asPtr = dynamic_cast<CTextPtrNode const*>(node);
         if (asText != nullptr)
         {
             outLength = (int)asText->GetText().size();
@@ -247,9 +247,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         }
 
         bool broken = false;
-        CParagraphNode const* const paragraph =
-            node != nullptr ? node->operator CParagraphNode*() : nullptr;
-        if (paragraph != nullptr)
+        if (dynamic_cast<CParagraphNode const*>(node) != nullptr)
         {
             node->Execute(ctx, false);
             LayoutLineEntry entry;
@@ -261,7 +259,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         }
         else if (node != nullptr)
         {
-            CJustifyNode const* const justify = node->operator CJustifyNode*();
+            auto const* const justify = dynamic_cast<CJustifyNode const*>(node);
             if (justify != nullptr)
             {
                 justifyMode = (int)justify->GetJustify();
@@ -364,7 +362,7 @@ int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, b
                 break;
             }
             // A CTextPtrNode without a text ends b.
-            if (node->operator CTextPtrNode*() != nullptr)
+            if (dynamic_cast<CTextPtrNode const*>(node) != nullptr)
             {
                 return aText != nullptr ? 1 : 0;
             }
@@ -483,7 +481,7 @@ bool RenderDisplayList::RemoveLastParagraph()
     for (auto it = m_Nodes.end(); it != m_Nodes.begin();)
     {
         --it;
-        if ((*it)->operator CParagraphNode*() != nullptr)
+        if (dynamic_cast<CParagraphNode const*>(it->get()) != nullptr)
         {
             m_Nodes.erase(it);
             return true;
@@ -518,8 +516,6 @@ void RenderDisplayList::GetDimensions(CTextRenderContext& ctx, float& outWidth,
     VisualSize nodeSize;
     nodeSize.Ascent = ctx.GetPosV();
     ctx.PushState();
-
-
     ctx.ResetToDefault();
     ctx.SetPos(0, 0);
 

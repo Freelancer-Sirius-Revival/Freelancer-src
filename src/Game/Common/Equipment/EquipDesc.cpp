@@ -36,7 +36,7 @@ CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 
 // Retail: 0x06309ae0
 EquipDesc::EquipDesc()
-    : Cached(0)
+    : Selected(false)
     , ID(SUBOBJ_ID_NONE)
     , ArchID(NO_ARCHETYPE_ID)
     , Hardpoint(CARGO_BAY_HP_NAME)
@@ -89,7 +89,7 @@ void EquipDesc::SetHardpoint(CacheString const& hp)
     Hardpoint = hp;
 }
 
-void EquipDesc::SetEquipped(unsigned char on)
+void EquipDesc::SetEquipped(bool on)
 {
     Equipped = on;
 }
@@ -123,7 +123,7 @@ GameArchetypeID EquipDesc::GetArchID() const
 }
 
 // Retail: 0x06263b90
-unsigned char EquipDesc::IsEquipped() const
+bool EquipDesc::IsEquipped() const
 {
     return Equipped;
 }
@@ -317,21 +317,13 @@ int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
         if (item.ID != id)
             continue;
 
-        if (countToRemove == REMOVE_WHOLE_STACK)
-        {
-            item.Count = 0;
-        }
-        else
-        {
-            item.Count -= countToRemove;
-            item.Health = 1.0f;
-        }
-
-        if (item.Count == 0)
+        if (countToRemove == REMOVE_WHOLE_STACK || countToRemove >= item.Count)
         {
             m_Items.erase(it);
             return 0;
         }
+        item.Count -= countToRemove;
+        item.Health = 1.0f;
         return 1;
     }
     return -1;

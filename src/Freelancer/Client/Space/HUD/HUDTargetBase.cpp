@@ -476,8 +476,18 @@ CObject* CObjectOfObjRW(IObjRW* objRW)
     return base != nullptr ? base->Cobject() : nullptr;
 }
 
+CObject const* CObjectOfObjRW(IObjRW const* objRW)
+{
+    return objRW != nullptr ? objRW->Cobject() : nullptr;
+}
+
 // Retail: 0x00543320
 CShip* HUDShipOfObjRw(IObjRW* objRw)
+{
+    return ObjectCast<CShip>(CObjectOfObjRW(objRw), CObject::CLASS_SHIP);
+}
+
+CShip const* HUDShipOfObjRw(IObjRW const* objRw)
 {
     return ObjectCast<CShip>(CObjectOfObjRW(objRw), CObject::CLASS_SHIP);
 }
@@ -585,8 +595,8 @@ namespace
     // "System, sector".
     std::wstring LocationText(CSimple const* object)
     {
-        std::wstring const sector = NavMapSectorName(&object->GetPosition());
         Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
+        std::wstring const sector = NavMapSectorName(system, object->GetPosition());
         if (system == nullptr)
             return sector;
         return GetIDsText((unsigned)system->GetStridName()) + GetIDsText(IDS_SYSTEM_COMMA) + sector;
@@ -723,12 +733,11 @@ namespace
 
 // Z gives the row and X the column.
 // Retail: 0x0048dc10
-std::wstring NavMapSectorName(Vector const* pos)
+std::wstring NavMapSectorName(Universe::ISystem const* system, Vector const& pos)
 {
-    Universe::ISystem const* const system = Universe::GetSystem(GetPlayerStarSystemID());
     float const scale = system != nullptr ? system->GetNavMapScale() : 1.0f;
-    int const row = NavMapSectorIndex(scale * pos->z + s_SectorRowOffset);
-    int const column = NavMapSectorIndex(scale * pos->x);
+    int const row = NavMapSectorIndex(scale * pos.z + s_SectorRowOffset);
+    int const column = NavMapSectorIndex(scale * pos.x);
     return FormatText(GetIDsText(IDS_SECTOR_FORMAT).c_str(),
                       GetIDsText(IDS_SECTOR_ROW_1 + row).c_str(),
                       GetIDsText(IDS_SECTOR_COLUMN_A + column).c_str());
@@ -1580,14 +1589,6 @@ CEquip* CHUDTargetBase::FindTargetEquip(unsigned short subID)
     {
         return nullptr;
     }
-    CObject* const object = CObjectOfObjRW(WatchedObject(CHUDItem::m_Target));
-    if (object == nullptr)
-    {
-        return nullptr;
-    }
-    if (!IsObjectClass(object, CObject::CLASS_SHIP))
-    {
-        return nullptr;
-    }
-    return static_cast<CEqObj*>(object)->GetEquipManager().FindByID(subID);
+    CShip* const ship = HUDShipOfObjRw(WatchedObject(CHUDItem::m_Target));
+    return ship != nullptr ? ship->GetEquipManager().FindByID(subID) : nullptr;
 }

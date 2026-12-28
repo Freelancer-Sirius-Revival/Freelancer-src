@@ -98,7 +98,7 @@ StarSystemID CDestroyMission::GetTargetSystemID()
 }
 
 // Retail: 0x06eef730
-int CDestroyMission::GetJumpPreference() const
+ConnectionType CDestroyMission::GetJumpPreference() const
 {
     return m_Data->JumpPref;
 }
@@ -182,10 +182,9 @@ void CDestroyMission::CreateRuntimeMachines()
 {
     for (RefHandle<CRmOffer> const& offer : m_Data->Offers)
     {
-        CRmRuntimeMachine* machine = nullptr;
         offer->Mission = this;
-        CreateRmRuntimeMachine(offer, &machine);
         // Every offer has a machine type for which CreateRmRuntimeMachine builds a machine.
+        CRmRuntimeMachine* const machine = CreateRmRuntimeMachine(offer);
         unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
         AddStateMachine(machine);
         AppendUnique(&m_PendingMachines, id);

@@ -364,6 +364,20 @@ int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
     WriteGameEvent(msg);
     CountGameEvent("submit_directive");
     CountGameEvent("submit_directive." + kind);
+    // A launch takes many frames. Another order in the same frame replaces it.
+    static std::map<unsigned int, int> s_LaunchFrames;
+    if (kind == "launch") {
+        s_LaunchFrames[ship] = g_TotalFrames;
+    } else if (kind != "cancel" && s_LaunchFrames.count(ship) != 0) {
+        const int launchFrames = g_TotalFrames - s_LaunchFrames[ship];
+        s_LaunchFrames.erase(ship);
+        char launchMsg[160];
+        std::snprintf(launchMsg, sizeof(launchMsg),
+                      "\"event\":\"after_launch\",\"kind\":\"%s\",\"frame\":%d,\"ship_id\":%u,\"launch_frames\":%d",
+                      kind.c_str(), g_TotalFrames, ship, launchFrames);
+        WriteGameEvent(launchMsg);
+        CountGameEvent("after_launch");
+    }
     if (haveLane) {
         char laneMsg[384];
         std::snprintf(laneMsg, sizeof(laneMsg),

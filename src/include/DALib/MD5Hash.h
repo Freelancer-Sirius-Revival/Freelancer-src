@@ -17,8 +17,8 @@ public:
     CMD5Hash();
     virtual ~CMD5Hash();
 
-    // Only reads data; a const buffer needs a cast.
-    bool AddData(void* const data, unsigned long length);
+    // Always true.
+    bool AddData(void const* data, unsigned long length);
     // Finishes the digest; AddData must not be called after it.
     bool CalcValue();
     // Four hexadecimal words with hyphens between them, in the object's own buffer.

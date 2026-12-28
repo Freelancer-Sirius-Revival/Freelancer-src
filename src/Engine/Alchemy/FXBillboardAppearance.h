@@ -26,17 +26,14 @@ namespace AlchemyImpl
         unsigned long FlagCount;
         const BillboardRampSlot* SingleRamps;
         unsigned long SingleRampCount;
-        const BillboardRampSlot* AnimatedRamps;
-        unsigned long AnimatedRampCount;
         // The property that is LocalTransform; 0 for a class without one.
         unsigned long LocalTransformHash;
         // The properties besides those of every node.
         const NodePropertyRow* Rows;
         // Fills the property set of a new node.
         void (*BuildDescriptor)(CAppearanceRampDescriptor& descriptor);
-        // The ramp that picks the texture frame all particles share; null for a texture that
-        // is not animated.
-        INestedSingleRamp* CAppearanceRampDescriptor::*CommonFrameRamp;
+        // False for a texture that keeps its first frame.
+        bool AnimatesTexture;
         AppearancePool* Pool;
         // The list the node is queued on with the material batcher; BATCH_LIST_NONE for a class
         // that always draws at once.
@@ -137,11 +134,15 @@ namespace AlchemyImpl
         bool UsesParticleFrames() const;
         void LoadSpriteFrame(TextureFrame* frame) const;
         // True when a frame change requires new UVs, including the triangle lookup table.
-        bool UpdateParticleFrame(INestedSingleRamp* ramp, float lifeShare, int& lastIndex, TextureFrame* frame);
+        bool UpdateParticleFrame(float lifeShare, int& lastIndex, TextureFrame* frame);
         unsigned long ParticleDiffuse(float lifeShare, float alpha) const;
 
         // The nodes draw one after the other.
         static AlDrawContext s_DrawContext;
+
+        FXTextureWrapper m_Texture;
+        // m_PropertySet by its own type.
+        CAppearanceRampDescriptor* m_Descriptor = nullptr;
 
     private:
         void UpdateTexture(float dt);

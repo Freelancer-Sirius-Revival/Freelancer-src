@@ -77,13 +77,7 @@ CSolar::CSolar(Class objectClass)
 // Retail: 0x062b7420
 CSolar::~CSolar()
 {
-    for (AnimScriptRef const& anim : m_ContinualAnims)
-    {
-        if (anim.Index != NO_ANIM_SCRIPT)
-            AnimDB::Rem(anim.Index);
-    }
-    AnimDB::Rem(m_GateAnim.Index);
-    CEqObj::FlushAnimations();
+    CSolar::FlushAnimations();
 
     // Waypoints own their vibe.
     if ((m_TypeBits & OBJ_WAYPOINT) != 0)
@@ -100,8 +94,8 @@ void CSolar::Init(CreateParms const& parms)
 
     m_Nickname.ID = parms.NicknameSrc.ID;
 
-    m_Destructible = parms.Destructible != 0;
-    m_Dynamic = parms.Dynamic != 0;
+    m_Destructible = parms.Destructible;
+    m_Dynamic = parms.Dynamic;
 
     // Static solars start with weapons offline outside single-player.
     if (!SinglePlayer() && !m_Dynamic)
@@ -218,13 +212,9 @@ Archetype::CSolarArchetype const* CSolar::Solararch() const
 // Retail: 0x0629ac70
 Vector CSolar::GetAngularVelocity() const
 {
-    if ((m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0 && BodyPtr != nullptr)
-    {
-        Vector const objSpace = PhySys::GetAngularVelocityOS(this);
-        Vector const world = RotateVector(m_Transform.rotation, objSpace);
-        return Vector{world.x, world.y, world.z};
-    }
-    return Vector{0.0f, 0.0f, 0.0f};
+    if (IsPlanetary() && BodyPtr != nullptr)
+        return RotateVector(m_Transform.rotation, PhySys::GetAngularVelocityOS(this));
+    return {0.0f, 0.0f, 0.0f};
 }
 
 // Retail: 0x0629a7f0
@@ -233,7 +223,6 @@ bool CSolar::IsPlanetary() const
     return (m_TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0;
 }
 
-// Also true without any type bit.
 // Retail: 0x0629a800
 bool CSolar::IsSystemGate() const
 {
@@ -325,7 +314,7 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     (void)velocity;
 
     PhySys::CreateParms phy;
-    _itoa((int)GetID(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+    PhySys::SetCollisionGroupName(phy.Name, GetID());
 
     double const spinSq =
         ((double)angularVelocity.x * angularVelocity.x +
@@ -466,7 +455,7 @@ void CSolar::UpdateSystemGate(float dt)
         return;
 
     case GATE_ANIM_CLOSING:
-        if (!DALib::g_Anim->FilterObjects(m_GateAnim.Index))
+        if (!DALib::g_Anim->IsPlaybackFinished(m_GateAnim.Index))
             return;
         m_GateAnimState = GATE_ANIM_CLOSED;
         code = INotify::GATE_STATE_CLOSED;
@@ -689,7 +678,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         else if (reader.IsValue("destructible"))
         {
             destructibleSet = true;
-            parms.Destructible = reader.GetValueBool(0) ? 1 : 0;
+            parms.Destructible = reader.GetValueBool(0);
         }
         else if (reader.IsValue("space_costume"))
         {
@@ -765,7 +754,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
 
     // Default: the archetype's Destructible.
     if (!destructibleSet)
-        parms.Destructible = (unsigned char)outArch->Destructible;
+        parms.Destructible = outArch->Destructible;
 
     return true;
 }

@@ -16,7 +16,7 @@ symbols:
   - CScriptCamera::Update
   - IClientImpl::SendServerRequestSpaceScript
   - CActRevertCam::Execute
-  - CMissionScript::RevertStaticCam
+  - CMissionScript::EndCutscene
 ---
 
 ## Scope
@@ -29,9 +29,11 @@ This guide documents how a mission script starts a Thorn cutscene in space and h
 | Placement and playback on the client | [[IClientImpl::SendServerRequestSpaceScript]], [[CScriptCamera::Activate]], [[CScriptCamera::Update]] |
 | Script file | `.thn` (Lua 3.2), [[src/Engine/Thorn/ThornLuaLoadParser.cpp]]; spotlight cones of `LIGHT` entities in [[CEngineLight::SetLight]] |
 | Camera path and aim | `START_PATH_ANIMATION`, `ATTACH_ENTITY`, `START_SPATIAL_PROP_ANIM`; [[CThornPathEvent::Update]], [[CThornAttachEvent::Update]], [[CThornSpatialPropEvent::Update]] |
-| End of a scene | [[CSpaceApp::HandleFinishedCamera]], `Act_RevertCam`, [[CMissionScript::RevertStaticCam]] |
+| End of a scene | [[CSpaceApp::HandleFinishedCamera]], `Act_RevertCam`, [[CMissionScript::EndCutscene]] |
 
 The triggers in `m01a.ini` set when a shot starts and when the next `Act_CallThorn` replaces it. The `.thn` file sets where the camera travels and where it looks.
+
+Scenes in the rooms of a base run through other classes. [[CGFScriptManager]] holds all running sequences. A [[GFScriptSequence]] plays its scripts one after another and shows the offer dialogs and the black bars. Each script is a [[GFScript]], and [[GFScript::Spawn]] creates one `CThorn...` object of `Client/GameFlow/Thorn` for each entity of the file, for example [[CThornCamera]] or [[CThornDeformable]]. [Base interiors](#/guide/base-interiors-and-characters) documents which scripts a room plays.
 
 Decomp differences:
 
@@ -74,10 +76,8 @@ The script path is relative to `DATA`. `fp7base` is the nickname of a mission `[
 
 When the mission has a player, `Execute` also sets the mission's cutscene state: the player ship becomes invulnerable, the comms of the mission NPCs are muted, and the nag clamp and the population's GCS clamp are on. `Act_RevertCam` clears the whole state; `Act_Invulnerable`, `Act_NagClamp` and `Act_GCSClamp` change single parts of it.
 
-:::excerpt CActCallThorn::Execute
-from: pub::SpaceObj::RequestSpaceScript\(targetID
-to: SpacePopSetGcsClampEnabled\(true\);
-caption: Execute sends the request, then sets the cutscene state when the mission has a player.
+:::excerpt CMissionScript::BeginCutscene
+caption: The cutscene state that Execute sets after it has sent the request.
 :::
 
 With `[Missions] play_space_scripts = false`, [[pub::SpaceObj::RequestSpaceScript]] returns without sending the request. `Execute` ignores the result, so the cutscene state is set without a scene.
@@ -172,7 +172,7 @@ The event has no `param_curve`, so the path parameter rises linearly from `start
 The `MOTION_PATH` entity `Path_shot1` has `path_type = "CV_CROrientationSplinePath"`. Its `pathprops.path_data` string starts with `OPEN` and alternates four positions with four orientation quaternions. The positions are in the coordinates of the path entity. [[CThornPathEvent::Update]] rotates a path point by `spatialprops.orient` of `Path_shot1` and adds its `pos`, so the first point `{-236.642, -60.018, 365.302}` (rounded to three decimals) becomes `{2721.359, 1357.490, -21798.830}` in system coordinates. Changing `spatialprops` of the path entity moves all four points together; changing a triple in `path_data` moves one point.
 
 :::excerpt CThornPathEvent::Update
-from: const float percent = EvaluateControlBackedCurve
+from: const float percent = PositionOnPath
 to: position = TransformPoint
 caption: Update converts a point on Path_shot1 from path coordinates to system coordinates.
 :::
@@ -218,4 +218,4 @@ A later `Act_CallThorn` replaces the running script: [[CScriptCamera::Setup]] te
 
 `tr_fp7_cam_end`, activated by `tr_fp7_cam`, runs `Act_ForceLand = Li01_01_Base` after 68.5 s, so `m01a_fp7_01.thn` never reaches its `duration` of 74.527 s. To find why a longer camera move is cut short, check the next `Act_CallThorn` and the trigger that activates it.
 
-A scene that returns to flight needs `Act_RevertCam = no_params` in the trigger that ends it. [[CActRevertCam::Execute]] sends `REVERT_CAMERA`, and [[IClientImpl::SendServerRevertCamera]] switches the client to the player camera. When the player is valid, [[CMissionScript::RevertStaticCam]] clears the cutscene state: it removes the invulnerability, clears the nag clamp, unmutes the NPC comms, gives the player ship an avoidance directive and turns the GCS clamp off.
+A scene that returns to flight needs `Act_RevertCam = no_params` in the trigger that ends it. [[CActRevertCam::Execute]] sends `REVERT_CAMERA`, and [[IClientImpl::SendServerRevertCamera]] switches the client to the player camera. When the player is valid, [[CMissionScript::EndCutscene]] clears the cutscene state: it removes the invulnerability, clears the nag clamp, unmutes the NPC comms, gives the player ship an avoidance directive and turns the GCS clamp off.

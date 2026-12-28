@@ -225,30 +225,30 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     UIPage::CMasterWin::Create(newParent, nullptr);
     m_Result = MENU_STATE_NONE;
 
-    m_CharacterTable = static_cast<CUIFastTable*>(FindWidget(CHARACTER_TABLE_KEY));
-    m_CharacterScroll = static_cast<CUIScroll*>(FindWidget("CharacterScroll"));
-    m_LoadCharacter = static_cast<CUITextMsgButton*>(FindWidget("LoadCharacter"));
-    m_NewCharacter = static_cast<CUITextMsgButton*>(FindWidget("NewCharacter"));
-    m_DeleteCharacter = static_cast<CUITextMsgButton*>(FindWidget("DeleteCharacter"));
-    m_Back = static_cast<CUITextMsgButton*>(FindWidget("Back"));
-    m_MainMenu = static_cast<CUITextMsgButton*>(FindWidget("MainMenu"));
+    m_CharacterTable = FindWidgetAs<CUIFastTable>(CHARACTER_TABLE_KEY);
+    m_CharacterScroll = FindWidgetAs<CUIScroll>("CharacterScroll");
+    m_LoadCharacter = FindWidgetAs<CUITextMsgButton>("LoadCharacter");
+    m_NewCharacter = FindWidgetAs<CUITextMsgButton>("NewCharacter");
+    m_DeleteCharacter = FindWidgetAs<CUITextMsgButton>("DeleteCharacter");
+    m_Back = FindWidgetAs<CUITextMsgButton>("Back");
+    m_MainMenu = FindWidgetAs<CUITextMsgButton>("MainMenu");
     m_CharacterBox = FindWidget("CharacterBox");
     m_MotdBox = FindWidget("MOTDBox");
     m_ServerDetailsBox = FindWidget("ServerDetailsBox");
-    m_Title = static_cast<CUIRichTextWin*>(FindWidget("Title"));
-    m_ServerDetails = static_cast<CUIRichTextWin*>(FindWidget("ServerDetails"));
-    m_Motd = static_cast<CUIRichTextWin*>(FindWidget("MOTD"));
+    m_Title = FindWidgetAs<CUIRichTextWin>("Title");
+    m_ServerDetails = FindWidgetAs<CUIRichTextWin>("ServerDetails");
+    m_Motd = FindWidgetAs<CUIRichTextWin>("MOTD");
     m_CharacterChosen = false;
 
     RegisterEvent(USER_CANCEL);
 
-    m_LoadCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_LOAD_SELECTED_CHARACTER;
-    m_NewCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_CREATE_NEW_CHARACTER;
-    m_DeleteCharacter->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_DELETE_SELECTED_CHARACTER;
-    m_Back->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SELECT_ANOTHER_SERVER;
-    m_MainMenu->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_BACK_TO_MAIN_MENU;
-    m_ServerDetails->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_DESCRIPTION;
-    m_Motd->GetToolTipHoverInfo()->IDsAlt = IDS_TIP_SERVER_NEWS;
+    m_LoadCharacter->SetToolTipText(IDS_TIP_LOAD_SELECTED_CHARACTER);
+    m_NewCharacter->SetToolTipText(IDS_TIP_CREATE_NEW_CHARACTER);
+    m_DeleteCharacter->SetToolTipText(IDS_TIP_DELETE_SELECTED_CHARACTER);
+    m_Back->SetToolTipText(IDS_TIP_SELECT_ANOTHER_SERVER);
+    m_MainMenu->SetToolTipText(IDS_TIP_BACK_TO_MAIN_MENU);
+    m_ServerDetails->SetToolTipText(IDS_TIP_SERVER_DESCRIPTION);
+    m_Motd->SetToolTipText(IDS_TIP_SERVER_NEWS);
 
     m_CharacterTable->SetTipMode(TABLE_TIP_CELL);
     m_CharacterTable->SetToolTipEnabled(true);

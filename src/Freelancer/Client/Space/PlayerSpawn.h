@@ -60,7 +60,7 @@ void ClearPlayerShipWatcher();
 void SetPlayerLaunchAcknowledged(bool acknowledged);
 // The space init waits for the two flags.
 void ClearPlayerCreateShipResponse();
-bool* GetPlayerCreateShipAnsweredByte();
-bool* GetPlayerLaunchAcknowledgedByte();
+bool* GetPlayerCreateShipAnswered();
+bool* GetPlayerLaunchAcknowledged();
 
 CClientShipGameobj* SpawnPlayerShip();

@@ -9,6 +9,7 @@
 #include "Server/PlayerDB.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
+#include "AccountFiles.h"
 #include "SaveGame.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
@@ -112,7 +113,7 @@ std::string Server_RestartFileName()
 
 // Disconnects the client in multiplayer.
 // Retail: 0x06d48d20
-void PlayerData::SendClientNullPacket()
+void PlayerData::DisconnectForCheat()
 {
     if (SinglePlayer()) return;
     g_ClientInterface->PushToClient(ClientID, nullptr);
@@ -157,7 +158,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
             {
                 bool const skip = !s_ReuseRestartFile && SinglePlayer() &&
                                   _stricmp(findData.name, restartName.c_str()) == 0;
-                if (!skip && LoadSavedCharacter(accountDir, findData.name))
+                if (!skip && ReadCharacterOfAccount(accountDir, findData.name))
                 {
                     result = LOGIN_ACCEPTED;
                     if (!foundRestart && _stricmp(findData.name, restartName.c_str()) == 0)
@@ -171,7 +172,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         if (SinglePlayer())
         {
             if (!foundRestart && g_Players.CreateRestartFile(accountDir) &&
-                LoadSavedCharacter(accountDir, restartName.c_str()))
+                ReadCharacterOfAccount(accountDir, restartName.c_str()))
             {
                 result = LOGIN_ACCEPTED;
             }
@@ -256,11 +257,10 @@ void PlayerData::Teardown()
     ClientID = NO_CLIENT_ID;
     CheatReported = false;
 
-    // Account itself stays.
-    CAccount* account = Account;
-    if (account != nullptr)
+    if (Account != nullptr)
     {
-        account->ClientID = NO_CLIENT_ID;
+        Account->ClientID = NO_CLIENT_ID;
+        Account = nullptr;
     }
 
     EquipIDGenerator.Reset();
@@ -282,7 +282,7 @@ void PlayerData::Teardown()
     GroupMissionSetBy = NO_CLIENT_ID;
     VisitMap.clear();
     // Some fields keep their values: RankLevel, MoneyNeededToNextRank, TotalEarned, the equipment
-    // snapshot, WeaponGroupName, MissionLog, InterfaceState, the pending visits, DifficultyScale,
+    // snapshot, WeaponGroupLines, MissionLog, InterfaceState, the pending visits, DifficultyScale,
     // TradeOffer and GroupMissionID.
 }
 
@@ -295,19 +295,14 @@ PlayerData::PlayerData()
       NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
       GroupMissionID(NO_CONTROLLER_ID), GroupMissionSetBy(NO_CLIENT_ID), TotalEarned(0), ClientID(NO_CLIENT_ID),
       CheatReported(false), AutosaveSkipPending(false), SaveFailureCount(0), StartingRing{0},
-      SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
+      SelectedCharacter(), WeaponGroupLines(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
       TradeRequestPartner(NO_CLIENT_ID), InboundTradeRequests(), ShipObjectID(NO_OBJECT_ID),
       LastBaseID(NO_BASE_ID), Account(nullptr), SavedCharacters(), CreatedShipID(NO_OBJECT_ID), LongEquipmentListPending(false),
       CharID(0), ExitedBaseID(NO_BASE_ID)
 {
-    for (int part = 0; part < COSTUME_PART_COUNT; ++part)
-    {
-        ComCostume.PartIDs[part] = 0;
-        BaseCostume.PartIDs[part] = 0;
-    }
-    ComCostume.AccessoryCount = 0;
-    BaseCostume.AccessoryCount = 0;
+    ComCostume.Clear();
+    BaseCostume.Clear();
     Voice[0] = '\0';
     for (int accessory = 0; accessory < (int)COSTUME_ACCESSORY_CAPACITY; ++accessory)
     {
@@ -369,7 +364,7 @@ namespace
 // Retail: 0x06d499c0
 void PlayerData::BuildCharacterSet(CharacterSet& out)
 {
-    if (IsMPServer() && SelectedCharacter.Buffer[0] != '\0')
+    if (IsMPServer() && SelectedCharacter.IsValid())
     {
         AutoSave();
 
@@ -399,18 +394,18 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         }
 
         info->ShipArchetype = saved.ShipArchetype;
-        info->Money = saved.Money;
+        info->Money = saved.Cash;
         info->NumKills = saved.NumKills;
         info->NumMissionSuccesses = saved.NumMissionSuccesses;
         info->NumMissionFailures = saved.NumMissionFailures;
-        info->HullStatus = saved.HullStatus;
+        info->HullStatus = saved.RelativeHealth;
         info->Equipment = saved.Equipment;
         info->CollisionGroups = saved.CollisionGroups;
         info->SystemID = saved.SystemID;
-        info->BaseID = saved.BaseID;
-        info->LocationID = saved.LocationID;
+        info->BaseID = saved.CurrentBase;
+        info->LocationID = saved.CurrentLocation;
         info->VoiceID = (VoiceProfileID)CreateID(saved.Voice.Data);
-        info->Rank = saved.Rank;
+        info->Rank = saved.RankLevel;
         info->BaseCostume.CopyFrom(&saved.BaseCostume);
         info->ComCostume.CopyFrom(&saved.ComCostume);
 
@@ -438,13 +433,13 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
 
 // false for Restart.fl, which cannot be deleted. The selected character is deselected first.
 // Retail: 0x06d49f60
-bool PlayerData::DestroyCharacter(CharacterID const& id, GameClientID sessionID)
+bool PlayerData::DestroyCharacter(CharacterID const& charID, GameClientID sessionID)
 {
-    if (SelectedCharacter == id)
+    if (SelectedCharacter == charID)
         DeselectCharacter(sessionID);
 
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
-        SavedCharacters.find(id);
+        SavedCharacters.find(charID);
     if (it == SavedCharacters.end())
         return false;
     PlayerData::SavedCharacter& record = it->second;
@@ -479,9 +474,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, GameClientID sessionID)
 // Retail: 0x06d4a1e0
 bool PlayerData::HasSelectedCharacter() const
 {
-    if (!IsMPServer())
-        return true;
-    return SelectedCharacter.Buffer[0] != '\0';
+    return !IsMPServer() || SelectedCharacter.IsValid();
 }
 
 // Constants local to this file.
@@ -565,6 +558,7 @@ namespace
         SendToAll<Message::PLAYER_LOGOUT>(sessionID);
         if (owner.Group != nullptr)
             owner.Group->HandleClientLogout(sessionID);
+        CPlayerGroup::DelAllInvites(sessionID);
         PlayerDB_RemoveFromPlayerLists(sessionID);
         SendToAll<Message::PLAYER_LOGIN>(sessionID);
     }
@@ -603,7 +597,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
         if (g_Players.IsValid(sessionID) && owner.Group != nullptr)
             ownGroupID = owner.Group->GetID();
 
-        if (SelectedCharacter.Buffer[0] != '\0')
+        if (SelectedCharacter.IsValid())
         {
             g_Players.Cleanup(sessionID);
 
@@ -621,15 +615,11 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
 
         wchar_t const* const recordName = record.Name.c_str();
 
-        unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
-        for (unsigned int number = 1; number <= maxPlayers; ++number)
+        for (PlayerData const& otherSlot : g_Players.ActivePlayers())
         {
-            GameClientID const other = (GameClientID)number;
-            if (!g_Players.IsValid(other))
-                continue;
-            PlayerData const& otherSlot = g_Players[other];
+            GameClientID const other = otherSlot.ClientID;
             // Players without a character are not in the lists.
-            if (IsMPServer() && otherSlot.SelectedCharacter.Buffer[0] == '\0')
+            if (!otherSlot.HasSelectedCharacter())
                 continue;
 
             int otherVibe = otherSlot.RepVibe;
@@ -655,12 +645,13 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
             g_ClientInterface->SendServerPlayerListAdd(other, recordName, sessionID, false);
             g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(other, sessionID, ownGroupID);
             g_ClientInterface->SendServerMiscObjUpdateRank(other, sessionID,
-                                                            (int)record.Rank);
+                                                            (int)record.RankLevel);
             g_ClientInterface->SendServerMiscObjUpdateSystem(other, sessionID, record.SystemID);
         }
     }
 
-    return LoadSelectedCharacter(record, sessionID);
+    StartSelectedCharacter(record, sessionID);
+    return true;
 }
 
 // Pending visits do not count: otherwise the first dropped item would block the others of the
@@ -1041,43 +1032,25 @@ bool PlayerData::CheckForCheats()
     AntiCheat::ReportDetector(*this, reasonName, TotalEquipmentValue() - TotalEarned);
     CheatReported = true;
 
-    if (!SinglePlayer())
-        ::g_ClientInterface->PushToClient(ClientID, nullptr);
+    DisconnectForCheat();
     return true;
-}
-
-// In multiplayer the equipment changes only with a selected character.
-bool PlayerData::EquipGateOpen() const
-{
-    if (!IsMPServer())
-        return true;
-    return SelectedCharacter.IsValid();
 }
 
 // CollisionGroups gets the undamaged groups of the new ship. An unknown ship changes nothing.
 // Retail: 0x06d4ec10
 void PlayerData::SetShipArch(GameArchetypeID shipArch)
 {
-    if (shipArch != NO_ARCHETYPE_ID && Archetype::GetShip(shipArch) == nullptr)
+    Archetype::CShipArchetype const* const arch =
+        shipArch != NO_ARCHETYPE_ID ? Archetype::GetShip(shipArch) : nullptr;
+    if (shipArch != NO_ARCHETYPE_ID && arch == nullptr)
         return;
 
     if (ShipArchetype != shipArch)
     {
         CollisionGroups.clear();
 
-        if (IsSetID(shipArch))
-        {
-            Archetype::CShipArchetype const* const arch = Archetype::GetShip(shipArch);
-            if (arch != nullptr)
-            {
-                arch->GetUndamagedCollisionGroupList(CollisionGroups);
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Error retrieving ship type %u",
-                      __FILE__, __LINE__, (unsigned int)shipArch);
-            }
-        }
+        if (arch != nullptr)
+            arch->GetUndamagedCollisionGroupList(CollisionGroups);
     }
 
     ShipArchetype = shipArch;
@@ -1092,7 +1065,7 @@ void PlayerData::SetShipArch(GameArchetypeID shipArch)
 void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count,
                                   float health, bool equipped)
 {
-    if (!EquipGateOpen())
+    if (!HasSelectedCharacter())
         return;
 
     EquipDesc* item = Equipment.FindEquipmentItem(id);
@@ -1129,7 +1102,7 @@ void PlayerData::SetRelativeHealth(float relativeHealth, bool notify)
 // Retail: 0x06d4eeb0
 void PlayerData::LoadEquipment(EquipDescList const& newList)
 {
-    if (!EquipGateOpen())
+    if (!HasSelectedCharacter())
         return;
 
     Equipment = newList;
@@ -1168,7 +1141,7 @@ unsigned short PlayerData::AddEquipment(GameArchetypeID archID, CacheString cons
                                          int count, float health, bool equipped,
                                          bool mission, bool notify)
 {
-    if (!EquipGateOpen())
+    if (!HasSelectedCharacter())
         return SUBOBJ_ID_NONE;
 
     unsigned short equipID;
@@ -1218,7 +1191,7 @@ unsigned short PlayerData::AddEquipment(GameArchetypeID archID, CacheString cons
 // Retail: 0x06d4f100
 void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
 {
-    if (!EquipGateOpen())
+    if (!HasSelectedCharacter())
         return;
 
     int const result = Equipment.RemoveEquipmentItem(id, count);
@@ -1270,30 +1243,32 @@ void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    int LimitCash(int cash)
+    {
+        if (cash < 0)
+            return 0;
+        return cash < s_MaxCash ? cash : s_MaxCash;
+    }
+} // namespace
+
 // Between 0 and s_MaxCash.
 // Retail: 0x06d4f460
 int PlayerData::GetCash() const
 {
-    int cash = Cash;
-    if (cash < 0)
-        return 0;
-    if (cash > s_MaxCash)
-        cash = s_MaxCash;
-    return cash;
+    return LimitCash(Cash);
 }
 
 // Limits the amount to 0..s_MaxCash. In multiplayer only with a selected character.
 // Retail: 0x06d4f480
 void PlayerData::SetCash(int cash)
 {
-    if (IsMPServer() && !SelectedCharacter.IsValid())
+    if (!HasSelectedCharacter())
         return;
-    if (cash < 0)
-        cash = 0;
-    else if (cash > s_MaxCash)
-        cash = s_MaxCash;
-    Cash = cash;
-    g_ClientInterface->SendServerSetCash(ClientID, cash);
+    Cash = LimitCash(cash);
+    g_ClientInterface->SendServerSetCash(ClientID, Cash);
     SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
 }
 
@@ -1303,16 +1278,7 @@ void PlayerData::AdjustCash(int amount, bool countEarned)
 {
     if (countEarned)
         TotalEarned += amount;
-    int newCash = Cash + amount;
-    if (IsMPServer() && !SelectedCharacter.IsValid())
-        return;
-    if (newCash < 0)
-        newCash = 0;
-    else if (newCash > s_MaxCash)
-        newCash = s_MaxCash;
-    Cash = newCash;
-    g_ClientInterface->SendServerSetCash(ClientID, newCash);
-    SendToAll<Message::PLAYER_WORTH_CHANGED>(ClientID);
+    SetCash(Cash + amount);
 }
 
 // Retail: 0x06d4f560
@@ -1361,14 +1327,7 @@ void PlayerData::CancelTradeRequest(bool dropPartnerEntry)
         if (partner != nullptr)
         {
             std::vector<GameClientID>& requests = partner->InboundTradeRequests;
-            for (std::vector<GameClientID>::iterator it = requests.begin();
-                 it != requests.end(); )
-            {
-                if (*it == ClientID)
-                    it = requests.erase(it);
-                else
-                    ++it;
-            }
+            requests.erase(std::remove(requests.begin(), requests.end(), ClientID), requests.end());
         }
     }
 

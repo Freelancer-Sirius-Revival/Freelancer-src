@@ -154,6 +154,7 @@ public:
     public:
         ~WinFont();
 
+        void Release();
         // Fills LogFont with the unscaled size.
         void BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc);
 
@@ -198,6 +199,8 @@ private:
 
     static int s_DropShadowX;  // retail: mDropShadowX
     static int s_DropShadowY;  // retail: mDropShadowY
+    WinFont const& CurrentFont() const;
+
     static WinFont s_Font[256];  // retail: mFont
 
     HDC m_MHdc;

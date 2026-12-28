@@ -4,8 +4,6 @@
 
 #include "DeformFile.h"
 
-#include <cstdint>
-
 // Retail: 0x065f8390
 UtfNodeView::UtfNodeView(IFileSystem* fs, const char* nodeName)
     : m_Fs(fs)

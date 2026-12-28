@@ -115,7 +115,6 @@ bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentAr
         return true;
     }
     if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
-
     {
         m_Shield.AddCargo(id, count);
     }
@@ -145,32 +144,7 @@ bool CRepairManager::RefreshFromPersonality()
     if (owner == nullptr)
         return true;
 
-    SystemManager const* source = owner;
-
-    if (!owner->SelfTarget.Iface->IsPlayer()
-        && owner->PersonalityData.FormationParams.LeaderMakesMeTougher != 0
-        && !owner->FormationLeaders.IsLeaderSuppressed())
-    {
-        CWatchable const* const node = owner->FormationLeaders.GetFormationLeaderWatcher().Target();
-        if (IsLiveWatchable(node))
-        {
-            IObjRW const* const handle = ObjRwFromWatchable(node);
-            CObject const* const obj = handle->Cobject();
-
-            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-            {
-                IBehaviorManager const* const iface =
-                    const_cast<CEqObj*>(static_cast<CEqObj const*>(obj))->GetBehaviorInterface();
-                if (iface != nullptr)
-                {
-                    source = iface->GetSys();
-                    owner->LeaderParamsBorrowed = 1;   // of the follower
-                }
-            }
-        }
-    }
-
-    pub::AI::Personality::RepairUseStruct const& r = source->PersonalityData.RepairParams;
+    pub::AI::Personality::RepairUseStruct const& r = owner->TakeEffectivePersonality().RepairParams;
     m_Hull.SetUseParams(r.UseHullRepairPreDelay, r.UseHullRepairPostDelay,
                         r.UseHullRepairAtDamagePercent);
     m_Shield.SetUseParams(r.UseShieldRepairPreDelay, r.UseShieldRepairPostDelay,

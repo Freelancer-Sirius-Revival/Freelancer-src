@@ -64,8 +64,6 @@ public:
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
-    void SetChannelTable(ChatChannelTable* table);
-    static void ShowControl(CWin3D* control);
     // Shows the oldest request.
     void RefreshRequestDisplay();
     void AddTradeRequest(WorldObjectID shipID);
@@ -104,7 +102,6 @@ private:
     void DeclineShownRequest();
     // Shows the next request. After the last one the window closes.
     void RemoveShownRequest();
-    void LeaveGroup();
 
     CNNGroupControl(CNNGroupControl const&) = delete;
     CNNGroupControl& operator=(CNNGroupControl const&) = delete;

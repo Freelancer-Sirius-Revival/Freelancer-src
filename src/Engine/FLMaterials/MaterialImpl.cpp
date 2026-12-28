@@ -8,6 +8,7 @@
 #include "ReadFile/UtfNode.h"
 #include "Render/FvfSize.h"
 #include "Render/PixelFormat.h"
+#include "Render/StateTables.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -76,17 +77,11 @@ namespace
     // Retail: 0x066f29b0
     void FlmPackTwoBitField(unsigned long* outWord, unsigned long value, int fieldIndex)
     {
-        if (fieldIndex == 0)
-        {
-            const unsigned long orig = *outWord;
-            *outWord = orig ^ ((orig ^ value) & ADDRESS_MODE_FIELD_MASK);
-        }
-        if (fieldIndex == 0 || fieldIndex == 1)
-        {
-            const unsigned long orig = *outWord;
-            const unsigned long shifted = value << ADDRESS_MODE_FIELD_BITS;
-            *outWord = orig ^ ((orig ^ shifted) & (ADDRESS_MODE_FIELD_MASK << ADDRESS_MODE_FIELD_BITS));
-        }
+        if (fieldIndex != 0 && fieldIndex != 1)
+            return;
+        const int shift = fieldIndex * ADDRESS_MODE_FIELD_BITS;
+        *outWord &= ~(ADDRESS_MODE_FIELD_MASK << shift);
+        *outWord |= (value & ADDRESS_MODE_FIELD_MASK) << shift;
     }
 } // namespace
 
@@ -293,8 +288,8 @@ void CMaterialImpl::ReleaseMaterialResources()
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         FlmTextureRecord const* record = &m_TextureBlock[index];
-        if (record->PlaybackGroupID != NO_PLAYBACK_GROUP)
-            m_TextureLibrary->DecRefByID(record->PlaybackGroupID);
+        if (record->PlaybackGroupID != NO_PLAYBACK)
+            m_TextureLibrary->ReleasePlayback(record->PlaybackGroupID);
     }
     if (m_TextureBlock != nullptr)
     {
@@ -321,8 +316,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     Genresult result = outer->QueryInterface(IID_ITextureLibraryA, (void**)(&m_TextureLibrary));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
-                 "IMaterialImpl: intitialize: this material requires IID_ITextureLibrary\n");
+        FdumpAt(FDUMP_TRACE1, __FILE__, __LINE__,
+                "IMaterialImpl: intitialize: this material requires IID_ITextureLibrary\n");
         return GR_GENERIC;
     }
     m_TextureLibrary->Release();
@@ -330,8 +325,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     result = outer->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
-                 "IMaterialImpl: intitialize: this material requires IID_IRenderPipeline\n");
+        FdumpAt(FDUMP_TRACE1, __FILE__, __LINE__,
+                "IMaterialImpl: intitialize: this material requires IID_IRenderPipeline\n");
         return GR_GENERIC;
     }
     m_Pipeline->Release();
@@ -339,8 +334,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     result = outer->QueryInterface(IID_IRPDraw, (void**)(&m_RpDraw));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
-                 "IMaterialImpl: intitialize: this material requires IID_IRPDraw\n");
+        FdumpAt(FDUMP_TRACE1, __FILE__, __LINE__,
+                "IMaterialImpl: intitialize: this material requires IID_IRPDraw\n");
         return GR_GENERIC;
     }
     m_RpDraw->Release();
@@ -349,8 +344,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
                                    (void**)(&m_VertexBufferManager));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
-                 "IMaterialImpl: intitialize: this material requires IID_IVertexBufferManager\n");
+        FdumpAt(FDUMP_TRACE1, __FILE__, __LINE__,
+                "IMaterialImpl: intitialize: this material requires IID_IVertexBufferManager\n");
         return GR_GENERIC;
     }
     m_VertexBufferManager->Release();
@@ -370,7 +365,7 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
         {
             FlmTextureRecord* record = &m_TextureBlock[index];
             record->Name = nullptr;
-            record->PlaybackGroupID = NO_PLAYBACK_GROUP;
+            record->PlaybackGroupID = NO_PLAYBACK;
             record->Frame.Handle = nullptr;
             record->Wrap = TEXTURE_WRAP_FIRST_COORD_SET;
             record->AddressU = 0;
@@ -460,7 +455,7 @@ Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         FlmTextureRecord* record = &m_TextureBlock[index];
-        if (record->PlaybackGroupID == NO_PLAYBACK_GROUP)
+        if (record->PlaybackGroupID == NO_PLAYBACK)
             record->Frame.Handle = nullptr;
         else if (!record->SingleFrame)
             m_TextureLibrary->GetFrame(record->PlaybackGroupID, TEXTURE_FRAME_CURRENT, &record->Frame);
@@ -675,7 +670,7 @@ Genresult __thiscall CMaterialImpl::Setup()
         const int oldPlaybackGroupID = record->PlaybackGroupID;
         const char* name = record->Name;
         record->Frame.Handle = nullptr;
-        record->PlaybackGroupID = NO_PLAYBACK_GROUP;
+        record->PlaybackGroupID = NO_PLAYBACK;
         record->SingleFrame = true;
         bool verified = true;
         if (name != nullptr)
@@ -686,7 +681,7 @@ Genresult __thiscall CMaterialImpl::Setup()
                 int frameCount;
                 library->GetFrameCount(resolvedRecord, &frameCount);
                 record->SingleFrame = frameCount == 1;
-                if (library->CreatePlaybackGroup(resolvedRecord, &record->PlaybackGroupID) >= 0 &&
+                if (library->CreatePlayback(resolvedRecord, &record->PlaybackGroupID) >= 0 &&
                     record->SingleFrame)
                     library->GetFrame(record->PlaybackGroupID, 0, &record->Frame);
                 library->ReleaseTextureRecord(resolvedRecord);
@@ -694,15 +689,15 @@ Genresult __thiscall CMaterialImpl::Setup()
             else
                 verified = std::strcmp(name, "(None)") == 0;
         }
-        if (oldPlaybackGroupID != NO_PLAYBACK_GROUP)
-            library->DecRefByID(oldPlaybackGroupID);
+        if (oldPlaybackGroupID != NO_PLAYBACK)
+            library->ReleasePlayback(oldPlaybackGroupID);
         if (verified)
             continue;
 
         char message[0x2000];
         FormatFdumpText(message, "texture verify failed: %s: %s",
                      m_InstanceName, name);
-        FlmFdump(FDUMP_NOTICE, __FILE__, __LINE__, "NOTICE", message);
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
     }
     RecomputeOpacityFlags();
     return GR_OK;
@@ -752,12 +747,13 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index,
     return GR_OK;
 }
 
-// Tests the texture format only when the diffuse colour is opaque.
+// Tests the texture format only when the diffuse colour is opaque. A material without a texture has
+// no texture block.
 void CMaterialImpl::RecomputeOpacityFlags()
 {
     m_AlphaBlend = m_Material.Diffuse.a < (float)OPAQUE_ALPHA;
     m_OneBitAlpha = false;
-    if (m_AlphaBlend)
+    if (m_AlphaBlend || m_TextureBlock == nullptr)
         return;
     int actualFormat = PixelFormatFromD3D(D3DFMT_UNKNOWN);
     RpTextureHandle const* const handle = m_TextureBlock->Frame.Handle;
@@ -798,6 +794,14 @@ void CMaterialImpl::ApplyTssFromTextureBlock(unsigned long stage, const FlmTextu
     PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSV, record->AddressV + D3DTADDRESS_WRAP);
 }
 
+void CMaterialImpl::BindDiffuseTexture(const unsigned long* stageTable)
+{
+    PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
+    ApplyTssFromTextureBlock(0, m_TextureBlock);
+    PipelineApplyTssTable(m_Pipeline, 0, stageTable);
+    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+}
+
 RpTextureHandle* CMaterialImpl::TextureHandleAt(const FlmTextureRecord* record) const
 {
     return record->Frame.Handle;
@@ -820,9 +824,9 @@ float CMaterialImpl::GetDiffuseAlpha() const
 
 Genresult CMaterialImpl::TeardownReplacedMaterial(MaterialSubmitContext const* context)
 {
-    ScopedComponentReference batched;
-    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        return static_cast<IBatchedMaterial*>(batched.Object)->Teardown(context);
+    ComPtr<IBatchedMaterial> batched;
+    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, (void**)batched.GetAddressOf()) >= 0)
+        return batched->Teardown(context);
     return context->ReplacedMaterial->Teardown(context);
 }
 
@@ -830,9 +834,8 @@ Genresult CMaterialImpl::SubmitReplacedMaterial(MaterialSubmitContext* context, 
                                                unsigned long start, unsigned long count, unsigned long ibStart,
                                                unsigned long indexSpan, unsigned long flags)
 {
-    ScopedComponentReference batched;
-    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        return static_cast<IBatchedMaterial*>(batched.Object)->Submit(context, primType, start, count,
-                                                                     ibStart, indexSpan, flags);
+    ComPtr<IBatchedMaterial> batched;
+    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, (void**)batched.GetAddressOf()) >= 0)
+        return batched->Submit(context, primType, start, count, ibStart, indexSpan, flags);
     return context->ReplacedMaterial->Submit(context, primType, start, count, ibStart, indexSpan, flags);
 }

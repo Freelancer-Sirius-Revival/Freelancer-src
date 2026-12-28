@@ -12,8 +12,6 @@
 
 class INIReader;
 
-void SetMatrixIdentity(Matrix* mat);
-
 struct FormationSlot
 {
     Vector Position;           // relative to the leader
@@ -37,7 +35,7 @@ struct Formation
     // In world space. False for an unknown index, with both outputs unchanged.
     bool GetSlotTransform(unsigned int index, Vector* outPosition,
                           Matrix* outOrientation) const;
-    // index must be valid.
+    // False for an index without a slot.
     bool IsPlayerSlot(int index) const;
 };
 

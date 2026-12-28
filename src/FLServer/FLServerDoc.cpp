@@ -29,7 +29,6 @@ END_MESSAGE_MAP()
 CFLServerDoc::CFLServerDoc()
 {
     m_Load = INITIAL_LOAD_MILLISECONDS;
-    m_Mutex = CreateMutexA(NULL, FALSE, NULL);
     for (int index = 0; index < LOAD_HISTORY_SIZE; ++index)
     {
         m_LoadHistory[index] = INITIAL_LOAD_MILLISECONDS;
@@ -38,16 +37,6 @@ CFLServerDoc::CFLServerDoc()
     m_LoadHistoryIndex = 0;
     m_AverageDirty = true;
     m_Stats = {};
-}
-
-// Retail: 0x0040d990
-CFLServerDoc::~CFLServerDoc()
-{
-    if (m_Mutex != NULL)
-    {
-        CloseHandle(m_Mutex);
-        m_Mutex = NULL;
-    }
 }
 
 // Retail: 0x0040d9d0
@@ -75,7 +64,7 @@ BOOL CFLServerDoc::SaveModified()
 // Retail: 0x0040da80
 void CFLServerDoc::SetTitle(LPCTSTR title)
 {
-    if (g_App != NULL)
+    if (g_App != nullptr)
     {
         title = g_App->GetServerTitle();
     }
@@ -85,23 +74,15 @@ void CFLServerDoc::SetTitle(LPCTSTR title)
 // Retail: 0x0040daa0
 int CFLServerDoc::GetLoad() const
 {
-    if (m_Mutex == NULL)
-        return m_Load;
-
-    WaitForSingleObject(m_Mutex, INFINITE);
-    int result = m_Load;
-    ReleaseMutex(m_Mutex);
-    return result;
+    std::lock_guard<std::mutex> const lock(m_Mutex);
+    return m_Load;
 }
 
 // Until the history is full, the mean includes samples of INITIAL_LOAD_MILLISECONDS.
 // Retail: 0x0040dae0
 int CFLServerDoc::GetAverageLoad()
 {
-    if (m_Mutex == NULL)
-        return m_AverageLoad;
-
-    WaitForSingleObject(m_Mutex, INFINITE);
+    std::lock_guard<std::mutex> const lock(m_Mutex);
     if (m_AverageDirty)
     {
         int sum = 0;
@@ -112,50 +93,28 @@ int CFLServerDoc::GetAverageLoad()
         m_AverageLoad = sum / LOAD_HISTORY_SIZE;
         m_AverageDirty = false;
     }
-    int result = m_AverageLoad;
-    ReleaseMutex(m_Mutex);
-    return result;
+    return m_AverageLoad;
 }
 
 // Retail: 0x0040db50
 bool CFLServerDoc::SetLoad(int newLoad)
 {
-    if (m_Mutex != NULL)
-    {
-        DWORD wait = WaitForSingleObject(m_Mutex, 0);
-        if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED)
-        {
-            return false;
-        }
-        m_Load = newLoad;
-        m_LoadHistory[m_LoadHistoryIndex] = newLoad;
-        ++m_LoadHistoryIndex;
-        if (m_LoadHistoryIndex >= LOAD_HISTORY_SIZE)
-        {
-            m_LoadHistoryIndex = 0;
-        }
-        m_AverageDirty = true;
-        ReleaseMutex(m_Mutex);
-        return true;
-    }
+    std::unique_lock<std::mutex> const lock(m_Mutex, std::try_to_lock);
+    if (!lock.owns_lock())
+        return false;
     m_Load = newLoad;
+    m_LoadHistory[m_LoadHistoryIndex] = newLoad;
+    m_LoadHistoryIndex = (m_LoadHistoryIndex + 1) % LOAD_HISTORY_SIZE;
+    m_AverageDirty = true;
     return true;
 }
 
 // Retail: 0x0040dbe0
 bool CFLServerDoc::SetStats(const ServerStats* newStats)
 {
-    if (m_Mutex != NULL)
-    {
-        DWORD wait = WaitForSingleObject(m_Mutex, 0);
-        if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED)
-        {
-            return false;
-        }
-        m_Stats = *newStats;
-        ReleaseMutex(m_Mutex);
-        return true;
-    }
+    std::unique_lock<std::mutex> const lock(m_Mutex, std::try_to_lock);
+    if (!lock.owns_lock())
+        return false;
     m_Stats = *newStats;
     return true;
 }
@@ -163,13 +122,7 @@ bool CFLServerDoc::SetStats(const ServerStats* newStats)
 // Retail: 0x0040dc50
 void CFLServerDoc::GetStats(ServerStats* outStats)
 {
-    if (m_Mutex != NULL)
-    {
-        WaitForSingleObject(m_Mutex, INFINITE);
-        *outStats = m_Stats;
-        ReleaseMutex(m_Mutex);
-        return;
-    }
+    std::lock_guard<std::mutex> const lock(m_Mutex);
     *outStats = m_Stats;
 }
 

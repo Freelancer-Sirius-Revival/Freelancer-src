@@ -57,6 +57,9 @@
     <ClCompile Include="Core\GameTables.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Core\ContentRef.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="SpaceSupport\SpaceSupport.cpp">
       <Filter>SpaceSupport</Filter>
     </ClCompile>
@@ -250,6 +253,12 @@
       <Filter>SpaceSupport</Filter>
     </ClCompile>
     <ClCompile Include="NPCs\Cargo.cpp">
+      <Filter>NPCs</Filter>
+    </ClCompile>
+    <ClCompile Include="NPCs\FactionFeelings.cpp">
+      <Filter>NPCs</Filter>
+    </ClCompile>
+    <ClCompile Include="NPCs\FactionShips.cpp">
       <Filter>NPCs</Filter>
     </ClCompile>
     <ClCompile Include="Missions\MissionObjList.cpp">
@@ -465,6 +474,12 @@
       <Filter>SpaceSupport</Filter>
     </ClInclude>
     <ClInclude Include="NPCs\Cargo.h">
+      <Filter>NPCs</Filter>
+    </ClInclude>
+    <ClInclude Include="NPCs\FactionFeelings.h">
+      <Filter>NPCs</Filter>
+    </ClInclude>
+    <ClInclude Include="NPCs\FactionShips.h">
       <Filter>NPCs</Filter>
     </ClInclude>
     <ClInclude Include="Missions\MissionObjList.h">

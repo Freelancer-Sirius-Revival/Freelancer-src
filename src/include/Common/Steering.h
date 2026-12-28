@@ -56,8 +56,6 @@ protected:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
-    static float const NUDGE_CHANGE_THRESHOLD;
-
 private:
     CShip* m_OwnerShip;
     bool m_Active;

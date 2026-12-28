@@ -426,7 +426,7 @@ size = 300, 800
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `distance` | float | 10000 | Length in metres of the fog range: inside the zone the fog ends `near + distance` from the camera, and the camera's inside fade (its depth below the zone surface divided by `near + distance`) reaches 1 at that depth (`CNebulaEffect::Update`). An object less deep than `distance` gets a longer fog end, divided by the square of its depth / `distance` (`FogFactor`), and its ambient reaches `[NebulaLight] ambient` at that depth. With the camera deeper than `distance`, the far clip becomes the fog end + 500 m, at least 5,000 m and at most the normal far clip with `[Space] clamp_field_far_plane` of [decomp_extended.ini](decomp_extended.md#space) (`FogFarClamp`). |
+| `distance` | float | 10000 | Length in metres of the fog range: inside the zone the fog ends `near + distance` from the camera, and the camera's inside fade (its depth below the zone surface divided by `near + distance`) reaches 1 at that depth (`CNebulaEffect::Update`). An object less deep than `distance` gets a longer fog end, divided by the square of its depth / `distance` (`GetFogEndAt`), and its ambient reaches `[NebulaLight] ambient` at that depth. With the camera deeper than `distance`, the far clip becomes the fog end + 500 m, at least 5,000 m and at most the normal far clip with `[Space] clamp_field_far_plane` of [decomp_extended.ini](decomp_extended.md#space) (`GetFogDrawDistance`). |
 | `near` | float | 0 | Distance in metres from the camera to the fog start inside the zone. Outside, the fog starts at the camera's distance from the zone surface plus `near`. |
 | `color` | float x3 (/255) | 0, 0, 0 | Fog colour of objects, each channel capped at 1.0 (effects fade to black instead). Also the colour of the fill sheets, of the screen overlay whose alpha is the inside fade (`DrawFogOverlay`) and of the clear colour while the camera is fully inside (with `[BackgroundLightning]` added). |
 
@@ -445,9 +445,9 @@ The flashing of the sky colour while the camera is fully inside the nebula. The 
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `gap` | float | 10 | The countdown to the first flash is `gap` seconds (1 second without the key). Each later pause between flashes is a random 0.8 to 1.5 times `gap` seconds. The countdown runs only while the camera is fully inside the nebula (`FillFogRGB`). |
+| `gap` | float | 10 | The countdown to the first flash is `gap` seconds (1 second without the key). Each later pause between flashes is a random 0.8 to 1.5 times `gap` seconds. The countdown runs only while the camera is fully inside the nebula (`UpdateFogColor`). |
 | `duration` | float | 0.5 | Seconds a flash lasts. 0 or less turns the background lightning off. |
-| `color` | float x3 (/255) | `0.25, 0.25, 0.25` | Colour added to the fog colour during a flash, times a random flicker from 0 to `intensity` each frame and clamped at 1 per channel. The result is the clear colour while the camera is fully inside the nebula (`FillFogRGB`). |
+| `color` | float x3 (/255) | `0.25, 0.25, 0.25` | Colour added to the fog colour during a flash, times a random flicker from 0 to `intensity` each frame and clamped at 1 per channel. The result is the clear colour while the camera is fully inside the nebula (`UpdateFogColor`). |
 | `intensity` | float | 1.0 | Upper bound of the random flicker factor that multiplies `color`. |
 
 ### 4.7 `[DynamicLightning]`
@@ -456,9 +456,9 @@ A positive `duration` creates a [directional light](../../src/Freelancer/Client/
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `gap` | float | 3.0 | Pause between flashes: a random 0.8 to 1.5 times `gap` seconds. The first flash comes after 1 second. At each pause the light takes a new random direction (`AmbientTick`). |
+| `gap` | float | 3.0 | Pause between flashes: a random 0.8 to 1.5 times `gap` seconds. The first flash comes after 1 second. At each pause the light takes a new random direction (`UpdateDynamicLightning`). |
 | `duration` | float | 0.5 | Seconds the light is on per flash. 0 or less creates no light. |
-| `color` | float x3 (/255) | `1, 1, 1` | Colour of the directional light, times a random flicker from 0 to `ambient_intensity` each frame and clamped at 1 per channel (`AmbientTick`). |
+| `color` | float x3 (/255) | `1, 1, 1` | Colour of the directional light, times a random flicker from 0 to `ambient_intensity` each frame and clamped at 1 per channel (`UpdateDynamicLightning`). |
 | `ambient_intensity` | float | 0.25 | Upper bound of the flicker factor that multiplies `color`. It scales the directional light, not the ambient light. |
 | `intensity_increase` | float | 0.75 | Added to `ambient_intensity` while a `[BackgroundLightning]` flash is on. |
 
@@ -476,8 +476,8 @@ A positive `duration` creates a [directional light](../../src/Freelancer/Client/
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `exclusion` | str (whole value) | - | Zone nickname of this system. Cloud puffs deeper in the zone than immersion 0.9 (by the zone's `edge_fraction`) are hidden, and while the camera is in the zone its `fog_far` and shell apply and the far clip is at least the zone diameter + 500 m (`FogFarClamp`). An unknown zone logs "AsteroidField linked to missing Exclusion Zone (%s)" and is skipped. A zone without a positive `edge_fraction` or not inside the nebula logs an error and is still used. |
-| `fog_far` | float | -1 (no change) | Fog end in metres inside this exclusion zone: while the camera is in the zone, the fog end blends from `near + distance` towards `fog_far` by the camera's immersion 0..1, if `fog_far` is beyond the fog start (`CNebulaEffect::Update`). An object's fog end blends between `near + distance` and that value by the object's immersion (`FogFactor`). |
+| `exclusion` | str (whole value) | - | Zone nickname of this system. Cloud puffs deeper in the zone than immersion 0.9 (by the zone's `edge_fraction`) are hidden, and while the camera is in the zone its `fog_far` and shell apply and the far clip is at least the zone diameter + 500 m (`GetFogDrawDistance`). An unknown zone logs "Nebula linked to missing Exclusion Zone (%s)" and is skipped. A zone without a positive `edge_fraction` or not inside the nebula logs an error and is still used. |
+| `fog_far` | float | -1 (no change) | Fog end in metres inside this exclusion zone: while the camera is in the zone, the fog end blends from `near + distance` towards `fog_far` by the camera's immersion 0..1, if `fog_far` is beyond the fog start (`CNebulaEffect::Update`). An object's fog end blends between `near + distance` and that value by the object's immersion (`GetFogEndAt`). |
 | `zone_shell` | str (whole value) | none | Model file of the shell drawn around the zone while the camera is in it, path relative to the Data directory (stock `solar\nebula\generic_exclusion.3db`). A model already loaded for this nebula is reused. A model that cannot be loaded leaves no shell. |
 | `shell_scalar` | float | 1.0 | The shell mesh is scaled by zone radius × `shell_scalar` / 1000, so a mesh of radius 1000 matches the zone at 1.0 (`DrawExclusionShell`). Values below 1.0 are raised to 1.0. |
 | `max_alpha` | float | 1.0 | Shell alpha at full fade-in: the alpha is `max_alpha × clamp((immersion - 0.2) × 1.25, 0, 1)`, so the shell appears at immersion 0.2 and reaches `max_alpha` at 1 (`DrawExclusionShell`). Values above 1.0 are lowered to 1.0. |

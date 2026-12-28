@@ -13,7 +13,6 @@
 
 #include "Common/FmtStr.h"
 
-#include <stddef.h>
 #include <stdint.h>
 
 class CRichTextWin;

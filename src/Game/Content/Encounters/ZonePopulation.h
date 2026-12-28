@@ -47,7 +47,7 @@ struct ZonePopulation
     // Returns the number of ships the encounters asked for.
     int Populate(SpawnRequest const* request, float time, float densityScale,
                  unsigned int maxDensity);
-    // Draws whether ships are created. maxDensity 0xffffffff stands for the density of the zone.
+    // Draws whether ships are created. maxDensity can be ZONE_OWN_DENSITY.
     bool RollSpawnChance(SpaceObjPlacement const* placement, float densityScale,
                          unsigned int maxDensity);
     // Without the draw whether ships are created, and until there are maxCount ships or no
@@ -58,10 +58,12 @@ struct ZonePopulation
         return (unsigned int)Density;
     }
 
-
 private:
     int RefreshAndSpawnStarred(SpawnRequest const* request, float time);
 };
+
+// A limit of RollSpawnChance: the density of the zone.
+constexpr unsigned int ZONE_OWN_DENSITY = 0xffffffff;
 
 extern float g_EncounterDensityRadiusSP;     // meters, single player
 extern float g_EncounterDensityRadiusMP;     // meters, multiplayer

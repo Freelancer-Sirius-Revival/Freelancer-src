@@ -23,6 +23,10 @@
 #include <string>
 #include <vector>
 
+namespace Universe
+{
+    struct ISystem;
+}
 class INIReader;
 class IFont;
 struct CSpaceCamera;
@@ -105,7 +109,7 @@ constexpr float FULLY_CLOAKED_PERCENTAGE = 1.0f;
 // Another float than DEGREES_TO_RADIANS_FLOAT.
 constexpr float HUD_DEGREES_TO_RADIANS = 0.0174533f;
 
-// damage is the lost part of the health, 0 to 1. Returns outColour.
+// damage is the lost part of the health, 0 to 1.
 ColorRGBA8 HUDDamageColor(float damage);
 
 // Left and top from a, right and bottom from b, in pixels. A point that cannot be projected gives
@@ -114,8 +118,11 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b);
 
 // Null for null.
 CObject* CObjectOfObjRW(IObjRW* objRW);
+CObject const* CObjectOfObjRW(IObjRW const* objRW);
 
+// Null for null and for an object that is no ship.
 CShip* HUDShipOfObjRw(IObjRW* objRw);
+CShip const* HUDShipOfObjRw(IObjRW const* objRw);
 
 // White, purple for a player who asks for a trade, pink for a member of the player's group, red
 // for a hostile and green for a friendly object.
@@ -150,8 +157,8 @@ std::wstring GetShipPilotName(CObject const* object);
 // The whole name of the pilot.
 std::wstring GetShipPilotNameWhole(CObject const* object);
 
-// The sector on the nav map, for example "D-5".
-std::wstring NavMapSectorName(Vector const* pos);
+// The sector of pos on the nav map of system, for example "D-5". system can be null.
+std::wstring NavMapSectorName(Universe::ISystem const* system, Vector const& pos);
 
 unsigned HUDObjectKindIDs(unsigned typeBits);
 

@@ -1,5 +1,5 @@
 // The mission objectives: CMissionObjective and its eight types, the objective factory with its
-// load and save, and the owning lists MissionObjectiveList and MissionOwnedObjectiveList.
+// load and save, and the owning list MissionObjectiveList.
 //
 // Retail: Content.dll.
 
@@ -43,24 +43,14 @@ public:
     virtual void Parse(INIReader* reader) = 0;
     // Writes the values after "type = %d, ".
     virtual void Save(FILE* file) = 0;
-    // Builds Objective.Description from the fields. Always true.
-    virtual bool BuildDescription() = 0;
+    // Builds Objective.Description from the fields.
+    virtual void BuildDescription() = 0;
     virtual MissionObjectiveType GetType() const = 0;
     virtual CMissionObjective* Clone() = 0;
     // Two objectives are the same when their type and description match; the state flags are
     // ignored.
     virtual bool IsSame(CMissionObjective const* other) const;
 
-protected:
-    // Shared by types 5 and 6. The position is read and written in the order z, y, x.
-    void ParseType56(INIReader* reader, int& repInstance, StarSystemID& systemID,
-                     FmtStr::NavMarker& marker);
-    void SaveType56(FILE* file, int repInstance, StarSystemID systemID,
-                    FmtStr::NavMarker const& marker) const;
-    void BuildType56(int const& repInstance, StarSystemID const& systemID,
-                     FmtStr::NavMarker const& marker);
-
-public:
     bool Hidden;                                         // SendObjectives skips the objective
     IDString Nickname;
 
@@ -80,7 +70,7 @@ public:
     explicit CNNObjectiveBase(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
-    bool BuildDescription() override;
+    void BuildDescription() override;
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
@@ -95,7 +85,7 @@ public:
     explicit CNNObjectiveNavMarker(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
-    bool BuildDescription() override;
+    void BuildDescription() override;
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
@@ -117,7 +107,7 @@ public:
     explicit CNNObjectiveIDs(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
-    bool BuildDescription() override;
+    void BuildDescription() override;
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 };
@@ -129,7 +119,7 @@ public:
     explicit CNNObjectiveRepInst(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
-    bool BuildDescription() override;
+    void BuildDescription() override;
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
@@ -140,14 +130,14 @@ private:
     FmtStr::NavMarker m_Marker{};
 };
 
-// Types 5 and 6, created by code. Both have the same fields.
+// Type 5, created by code.
 class CNNObjectivePath : public CMissionObjective
 {
 public:
     explicit CNNObjectivePath(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
-    bool BuildDescription() override;
+    void BuildDescription() override;
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
@@ -162,20 +152,13 @@ private:
     FmtStr::NavMarker m_Marker{};
 };
 
-class CNNObjectiveType6 : public CMissionObjective
+// Type 6, with the same fields as type 5.
+class CNNObjectiveType6 : public CNNObjectivePath
 {
 public:
     explicit CNNObjectiveType6(CMissionObject* mission);
-    void Parse(INIReader* reader) override;
-    void Save(FILE* file) override;
-    bool BuildDescription() override;
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
-
-private:
-    int m_RepInstance = -1;                                 // -1 for none
-    StarSystemID m_SystemID = NO_SYSTEM_ID;
-    FmtStr::NavMarker m_Marker{};
 };
 
 // Type 7: a text set by code. It has no values in an ini or a save.
@@ -186,7 +169,7 @@ public:
     ~CNNObjectiveText() override;
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
-    bool BuildDescription() override;
+    void BuildDescription() override;
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
@@ -203,7 +186,7 @@ public:
     explicit CNNObjectiveCount(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
-    bool BuildDescription() override;
+    void BuildDescription() override;
     MissionObjectiveType GetType() const override;
     CMissionObjective* Clone() override;
 
@@ -253,14 +236,4 @@ public:
 
 private:
     std::list<CMissionObjective*> m_Objectives;
-};
-
-class CMissionPlayer;
-
-// An objective list that knows its player.
-class MissionOwnedObjectiveList : public MissionObjectiveList
-{
-public:
-    // The player that owns the list, or null.
-    CMissionPlayer* Owner = nullptr;
 };

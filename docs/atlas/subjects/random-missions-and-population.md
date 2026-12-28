@@ -5,17 +5,19 @@ icon: fleet
 order: 8
 guides: [system-anatomy, npc-population, random-mission-spawn-fixes]
 ---
-Content.dll tracks zones, paths, lanes and objects in a [[CSystemInfo]] for each star system. It uses [[EncounterParameters::Spawn]] to create NPC formations in encounter zones near players. At bases, [[CRandomMissionGenerator]] follows a decision tree of mission templates (vignettes) to generate job offers. When a player accepts a job, [[CDestroyMission]] sets the waypoints and triggers encounters as the player approaches.
+Content.dll tracks zones, paths, lanes and objects in a [[CSystemInfo]] for each star system. It uses [[EncounterParameters::Spawn]] to create NPC formations in encounter zones near players. At bases, [[CRandomMissionGenerator]] follows a decision tree of mission templates (vignettes) to generate job offers. When a player accepts a job, [[CDestroyMission]] starts a [[CRmVignetteMachine]] for each part of the mission, which sets the waypoints and creates the ships and solars as the player approaches.
 
 ## Entry points
 - [[CSystemInfo]]: tracks zones, patrol paths, lanes, solars, players and objects in one system.
+- [[CSpacePop]]: fills the zones around each player with NPC ships.
 - [[EncounterParameters::Spawn]]: spawns one encounter's formation in a zone, in space or out of a dock.
 - [[CSystemInfo::CreateNpcShip]]: creates the ship that fills a formation slot.
 - [[CContentNpcShip]]: tracks an NPC ship's pilot, cargo, reputation and spawn type.
 - [[ZonePopulation::ParseValue]]: reads the encounter keys of a zone.
+- [[CRandomMissionLoader::CreateMission]]: creates a random mission for an offer, starting with its zone and enemy.
 - [[CRandomMissionGenerator]]: selects a mission vignette, difficulty and reward.
-- [[CRmVignetteNode]]: one node of the vignette tree in `vignetteparams.ini`.
 - [[CDestroyMission]]: starts the mission state machines for the accepted offer.
+- [[CRmVignetteMachine]]: runs one part of the mission, with its ships, objectives and conversations.
 
 ## Modules
 - Content: encounters in `src/Game/Content/Encounters`, population and dock launches in `src/Game/Content/SpaceSupport`, random missions in `src/Game/Content/RandomMissions`, NPCs in `src/Game/Content/NPCs`.

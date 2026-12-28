@@ -13,39 +13,21 @@
 // Helpers local to this file.
 namespace
 {
-    // Retail: 0x06d15d10
-    void Rp9NormalizeInPlace(Vector& vec)
+    const Transform IDENTITY = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
+
+    // The product of a scale of -1 along Z with xform.
+    Transform FlipZ(const Transform& xform)
     {
-        const double length = std::sqrt((double)vec.x * vec.x +
-                                        (double)vec.y * vec.y +
-                                        (double)vec.z * vec.z);
-        const float inverse = (float)(1.0 / length);
-        vec.x = (float)((double)vec.x * inverse);
-        vec.y = (float)((double)vec.y * inverse);
-        vec.z = (float)((double)vec.z * inverse);
+        Transform out = xform;
+        for (float& element : out.rotation.e[2])
+            element = -element;
+        out.translation.z = -out.translation.z;
+        return out;
     }
 } // namespace
 
-void CDirectX9::MulZFlip12(Transform* out, const Transform* in)
-{
-    Transform zFlip;
-    zFlip.rotation.e[0][0] = 1.0f;
-    zFlip.rotation.e[0][1] = 0.0f;
-    zFlip.rotation.e[0][2] = 0.0f;
-    zFlip.rotation.e[1][0] = 0.0f;
-    zFlip.rotation.e[1][1] = 1.0f;
-    zFlip.rotation.e[1][2] = 0.0f;
-    zFlip.rotation.e[2][0] = 0.0f;
-    zFlip.rotation.e[2][1] = 0.0f;
-    zFlip.rotation.e[2][2] = -1.0f;
-    zFlip.translation = {0.0f, 0.0f, 0.0f};
-    *out = MultiplyTransforms(zFlip, *in);
-}
-
 void CDirectX9::ApplyIdentityTransforms()
 {
-    const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                  {0.0f, 0.0f, 0.0f}};
     const bool viewspaceLightsOff =
         m_PipelineStates[Render::PIPELINE_STATE_VIEWSPACE_LIGHTS].Value == 0;
     struct IdentityStep
@@ -62,14 +44,7 @@ void CDirectX9::ApplyIdentityTransforms()
     for (int index = 0; index < 3; ++index)
     {
         Rp9TransformCache& block = *steps[index].Cache;
-        if (steps[index].Flip)
-        {
-            Transform flipped;
-            MulZFlip12(&flipped, &identity12);
-            block.StoreAffine(&flipped);
-        }
-        else
-            block.StoreAffine(&identity12);
+        block.StoreAffine(steps[index].Flip ? FlipZ(IDENTITY) : IDENTITY);
         block.ClearCommitted();
         block.Commit(m_Device, steps[index].Type);
         block.MarkApplied();
@@ -78,23 +53,17 @@ void CDirectX9::ApplyIdentityTransforms()
 
 void CDirectX9::ApplyDeviceViewport()
 {
-    m_DepthRangeValid = 0;
-    m_ViewportRectValid = 0;
+    m_DepthRangeValid = false;
+    m_ViewportRectValid = false;
     m_ViewportCache.X = 0;
     m_ViewportCache.Y = 0;
     m_ViewportCache.Width = (DWORD)m_Mode.Width;
     m_ViewportCache.Height = (DWORD)m_Mode.Height;
-    HRESULT hr = m_Device->SetViewport(&m_ViewportCache);
-    if (hr >= 0)
-        m_ViewportRectValid = 0;
+    m_ViewportCache.MinZ = 0.0f;
+    m_ViewportCache.MaxZ = 1.0f;
+    const HRESULT hr = m_Device->SetViewport(&m_ViewportCache);
     if (hr < 0)
         FdumpHr("set_viewport: %s", hr, __LINE__, __FILE__);
-
-    m_ViewportCache.MinZ = 0.f;
-    m_ViewportCache.MaxZ = 1.f;
-    hr = m_Device->SetViewport(&m_ViewportCache);
-    if (hr >= 0)
-        m_DepthRangeValid = 0;
 }
 
 Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
@@ -104,7 +73,7 @@ Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
         return ready;
 
     HRESULT hr = D3D_OK;
-    if (m_ViewportRectValid == 0 || m_ViewportCache.X != (DWORD)x ||
+    if (!m_ViewportRectValid || m_ViewportCache.X != (DWORD)x ||
         m_ViewportCache.Y != (DWORD)y || m_ViewportCache.Width != (DWORD)w ||
         m_ViewportCache.Height != (DWORD)h)
     {
@@ -114,7 +83,7 @@ Genresult DACOM_API CDirectX9::SetViewportRect(int x, int y, int w, int h)
         m_ViewportCache.Height = (DWORD)h;
         hr = m_Device->SetViewport(&m_ViewportCache);
         if (!FAILED(hr))
-            m_ViewportRectValid = 1;
+            m_ViewportRectValid = true;
     }
     if (FAILED(hr))
         FdumpHr("set_viewport: %s", hr, __LINE__, __FILE__);
@@ -128,15 +97,15 @@ Genresult DACOM_API CDirectX9::GetViewportRect(int* outX, int* outY, int* outW, 
     if (ready != GR_OK)
         return ready;
 
-    if (m_ViewportRectValid == 0)
+    if (!m_ViewportRectValid)
     {
         const HRESULT hr = m_Device->GetViewport(&m_ViewportCache);
         if (FAILED(hr))
             memset(&m_ViewportCache, 0, sizeof(m_ViewportCache));
         else
         {
-            m_DepthRangeValid = 1;
-            m_ViewportRectValid = 1;
+            m_DepthRangeValid = true;
+            m_ViewportRectValid = true;
         }
     }
     *outX = (int)m_ViewportCache.X;
@@ -152,14 +121,14 @@ Genresult DACOM_API CDirectX9::SetDepthRange(float minZ, float maxZ)
         "set_depth_range() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    if (m_DepthRangeValid != 0 && minZ == m_ViewportCache.MinZ && maxZ == m_ViewportCache.MaxZ)
+    if (m_DepthRangeValid && minZ == m_ViewportCache.MinZ && maxZ == m_ViewportCache.MaxZ)
         return GR_OK;
 
     m_ViewportCache.MinZ = minZ;
     m_ViewportCache.MaxZ = maxZ;
     const HRESULT hr = m_Device->SetViewport(&m_ViewportCache);
     if (SUCCEEDED(hr))
-        m_DepthRangeValid = 1;
+        m_DepthRangeValid = true;
     return GR_OK;
 }
 
@@ -170,11 +139,11 @@ Genresult DACOM_API CDirectX9::GetDepthRange(float* outMinZ, float* outMaxZ)
         "get_depth_range() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    if (m_DepthRangeValid == 0)
+    if (!m_DepthRangeValid)
     {
         const HRESULT hr = m_Device->GetViewport(&m_ViewportCache);
         if (hr >= 0)
-            m_DepthRangeValid = 1;
+            m_DepthRangeValid = true;
         else
             memset(&m_ViewportCache, 0, sizeof(m_ViewportCache));
     }
@@ -228,7 +197,7 @@ Genresult DACOM_API CDirectX9::SetWorld(const Transform* m12)
         NeedDeviceLifetime("set_world() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    m_Transforms.World.StoreAffine(m12);
+    m_Transforms.World.StoreAffine(*m12);
     return GR_OK;
 }
 
@@ -250,9 +219,7 @@ Genresult DACOM_API CDirectX9::SetView(const Transform* m12)
         NeedDeviceLifetime("set_view() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    Transform flipped;
-    MulZFlip12(&flipped, m12);
-    m_Transforms.View.StoreAffine(&flipped);
+    m_Transforms.View.StoreAffine(FlipZ(*m12));
     return GR_OK;
 }
 
@@ -266,7 +233,7 @@ Genresult DACOM_API CDirectX9::GetView(Transform* out12)
         return ready;
     Transform stored;
     m_Transforms.View.LoadAffine(&stored);
-    MulZFlip12(out12, &stored);
+    *out12 = FlipZ(stored);
     return GR_OK;
 }
 
@@ -280,32 +247,12 @@ Genresult DACOM_API CDirectX9::SetModelview(const Transform* m12)
         return ready;
 
     const bool viewspaceLightsOff = PipelineStateValue(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS) == 0;
-    if (!viewspaceLightsOff)
-    {
-        Transform flipped;
-        MulZFlip12(&flipped, m12);
-        m_Transforms.World.StoreAffine(&flipped);
-    }
-    else
-    {
-        m_Transforms.World.StoreAffine(m12);
-    }
+    m_Transforms.World.StoreAffine(viewspaceLightsOff ? *m12 : FlipZ(*m12));
 
     if (m_Transforms.View.GetApplyMarker())
         return GR_OK;
 
-    const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                  {0.0f, 0.0f, 0.0f}};
-    if (viewspaceLightsOff)
-    {
-        Transform flipped;
-        MulZFlip12(&flipped, &identity12);
-        m_Transforms.View.StoreAffine(&flipped);
-    }
-    else
-    {
-        m_Transforms.View.StoreAffine(&identity12);
-    }
+    m_Transforms.View.StoreAffine(viewspaceLightsOff ? FlipZ(IDENTITY) : IDENTITY);
     m_Transforms.View.MarkApplied();
     return GR_OK;
 }
@@ -320,16 +267,14 @@ Genresult DACOM_API CDirectX9::GetModelview(Transform* out12)
     const bool viewspaceLightsOff = PipelineStateValue(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS) == 0;
 
     Transform world;
-    Transform* world12 = &world;
-    m_Transforms.World.LoadAffine(world12);
+    m_Transforms.World.LoadAffine(&world);
     if (!viewspaceLightsOff)
-        MulZFlip12(world12, world12);
+        world = FlipZ(world);
 
     Transform view;
-    Transform* view12 = &view;
-    m_Transforms.View.LoadAffine(view12);
+    m_Transforms.View.LoadAffine(&view);
     if (viewspaceLightsOff)
-        MulZFlip12(view12, view12);
+        view = FlipZ(view);
 
     *out12 = MultiplyTransforms(view, world);
     return GR_OK;
@@ -358,8 +303,7 @@ Genresult DACOM_API CDirectX9::GetProjection(float* out16)
 }
 
 // With view-space lights the camera goes into the world matrix, otherwise into the view matrix.
-// When the eye is at the target, or up is parallel to the view direction, the matrix has no valid
-// numbers.
+// When the eye is at the target, or up is parallel to the view direction, rows of the matrix are zero.
 // Retail: 0x06d0c57c
 Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, float atX, float atY,
                                          float atZ, float upX, float upY, float upZ)
@@ -369,63 +313,25 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
     if (ready != GR_OK)
         return ready;
 
-    Vector eye = {eyeX, eyeY, eyeZ};
-
-    Vector fwd = {atX - eyeX, atY - eyeY, atZ - eyeZ};
-    Rp9NormalizeInPlace(fwd);
-
-    Vector axisZ = -fwd;
-
-    Vector axisX;
-    axisX.x = (float)((double)upY * axisZ.z -
-                                 (double)upZ * axisZ.y);
-    axisX.y = (float)((double)upZ * axisZ.x -
-                                 (double)upX * axisZ.z);
-    axisX.z = (float)((double)upX * axisZ.y -
-                                 (double)upY * axisZ.x);
-    Rp9NormalizeInPlace(axisX);
-
-    Vector axisY;
-    axisY.x = (float)((double)axisZ.y * axisX.z -
-                                 (double)axisZ.z * axisX.y);
-    axisY.y = (float)((double)axisZ.z * axisX.x -
-                                 (double)axisZ.x * axisX.z);
-    axisY.z = (float)((double)axisZ.x * axisX.y -
-                                 (double)axisZ.y * axisX.x);
-    Rp9NormalizeInPlace(axisY);
-
+    const Vector eye = {eyeX, eyeY, eyeZ};
+    const Vector axisZ = -Normalize({atX - eyeX, atY - eyeY, atZ - eyeZ});
+    const Vector axisX = Normalize(Cross({upX, upY, upZ}, axisZ));
+    const Vector axisY = Normalize(Cross(axisZ, axisX));
     Transform xform;
-    xform.rotation.e[0][0] = axisX.x;
-    xform.rotation.e[0][1] = axisX.y;
-    xform.rotation.e[0][2] = axisX.z;
-    xform.rotation.e[1][0] = axisY.x;
-    xform.rotation.e[1][1] = axisY.y;
-    xform.rotation.e[1][2] = axisY.z;
-    xform.rotation.e[2][0] = axisZ.x;
-    xform.rotation.e[2][1] = axisZ.y;
-    xform.rotation.e[2][2] = axisZ.z;
-    Vector const rotated = RotateVector(xform.rotation, eye);
-    xform.translation = -rotated;
-    const Transform* xform12 = &xform;
+    xform.rotation = Matrix(axisX.x, axisX.y, axisX.z, axisY.x, axisY.y, axisY.z, axisZ.x, axisZ.y, axisZ.z);
+    xform.translation = -RotateVector(xform.rotation, eye);
 
-    Transform flipped;
     if (PipelineStateValue(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS) != 0)
     {
-        MulZFlip12(&flipped, xform12);
-        m_Transforms.World.StoreAffine(&flipped);
+        m_Transforms.World.StoreAffine(FlipZ(xform));
         if (!m_Transforms.View.GetApplyMarker())
         {
-            const Transform identity12 = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                          {0.0f, 0.0f, 0.0f}};
-            m_Transforms.View.StoreAffine(&identity12);
+            m_Transforms.View.StoreAffine(IDENTITY);
             m_Transforms.View.MarkApplied();
         }
     }
     else
-    {
-        MulZFlip12(&flipped, xform12);
-        m_Transforms.View.StoreAffine(&flipped);
-    }
+        m_Transforms.View.StoreAffine(FlipZ(xform));
     return GR_OK;
 }
 
@@ -452,8 +358,8 @@ Genresult DACOM_API CDirectX9::SetOrtho(float left, float right, float bottom, f
     return GR_OK;
 }
 
-// The full vertical angle in degrees. far can be less than near.
-Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float nearPlane,
+// The angle is half the vertical field of view, in degrees. far can be less than near.
+Genresult DACOM_API CDirectX9::SetPerspective(float halfFovYDeg, float aspect, float nearPlane,
                                               float farPlane)
 {
     const Genresult ready = NeedDeviceLifetime(
@@ -466,7 +372,7 @@ Genresult DACOM_API CDirectX9::SetPerspective(float fovDeg, float aspect, float 
         return GR_GENERIC;
     if (farPlane == nearPlane)
         return GR_GENERIC;
-    const float cot = (float)(1.0 / tan(DEGREES_TO_RADIANS_DOUBLE * (double)fovDeg));
+    const float cot = (float)(1.0 / tan(DEGREES_TO_RADIANS_DOUBLE * (double)halfFovYDeg));
     const float invDepth =
         (float)(1.0 / ((double)farPlane - (double)nearPlane));
     D3DMATRIX matrix = {};
@@ -488,24 +394,8 @@ Genresult DACOM_API CDirectX9::SetWorldN(int worldIndex, const Transform* m12)
         "set_world_n() called outside of device lifetime", __FILE__, __LINE__);
     if (ready != GR_OK)
         return ready;
-    static D3DMATRIX scratch;
-    scratch._11 = m12->rotation.e[0][0];
-    scratch._21 = m12->rotation.e[0][1];
-    scratch._31 = m12->rotation.e[0][2];
-    scratch._12 = m12->rotation.e[1][0];
-    scratch._22 = m12->rotation.e[1][1];
-    scratch._32 = m12->rotation.e[1][2];
-    scratch._13 = m12->rotation.e[2][0];
-    scratch._23 = m12->rotation.e[2][1];
-    scratch._33 = m12->rotation.e[2][2];
-    scratch._41 = m12->translation.x;
-    scratch._42 = m12->translation.y;
-    scratch._43 = m12->translation.z;
-    scratch._14 = 0.0f;
-    scratch._24 = 0.0f;
-    scratch._34 = 0.0f;
-    scratch._44 = 1.0f;
+    const D3DMATRIX matrix = AffineMatrix(*m12);
     const HRESULT hr = m_Device->SetTransform(
-        (D3DTRANSFORMSTATETYPE)((unsigned long)worldIndex + D3DTS_WORLDMATRIX(0)), &scratch);
+        (D3DTRANSFORMSTATETYPE)((unsigned long)worldIndex + D3DTS_WORLDMATRIX(0)), &matrix);
     return (Genresult)hr;
 }

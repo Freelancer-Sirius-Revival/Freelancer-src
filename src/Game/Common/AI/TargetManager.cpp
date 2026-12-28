@@ -25,7 +25,7 @@ namespace
     constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MIN = 2;
     constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MAX = 2;
     // In seconds. After a fight that has drifted too far the ship waits this long for a new target.
-    constexpr double DRIFT_COMMIT_TIME = 10.0;
+    constexpr double DRIFT_PAUSE_TIME = 10.0;
     constexpr float MAX_HOSTILE_ATTITUDE = -1.0f;
     constexpr float FRIENDLY_ATTITUDE = 0.6f;
     constexpr double MIN_TOTAL_TOUGHNESS = 0.01;
@@ -61,9 +61,9 @@ namespace
 } // namespace
 
 // The zones within ZONE_PROBE_RADIUS. outLevels gets two levels from 0 to 3, and 1 for a nebula.
-// Returns 0 in a zone with damage.
+// False in a zone with damage. outLevels then stays as it is.
 // Retail: 0x062ed670
-int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels)
+bool TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* outLevels)
 {
     Vector const& pos = probeSrc->GetPosition();
 
@@ -77,7 +77,7 @@ int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out
 
     if ((mask & Universe::ZONE_PROP_DAMAGE) != 0)
     {
-        return 0;
+        return false;
     }
 
     outLevels[0] = 0;
@@ -90,12 +90,12 @@ int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out
     if (mask & 0x10) outLevels[1] = 2;
     if (mask & 0x20) outLevels[1] = 3;
     if (mask & Universe::ZONE_PROP_NEBULA) outLevels[2] = 1;
-    return 1;
+    return true;
 }
 
 // Tells the content about the change. m_AnchorPosition is where the fight began.
 // Retail: 0x062ee280
-void TargetManager::SetAttackState(int newState)
+void TargetManager::SetAttackState(AttackState newState)
 {
     if (m_AttackState == newState)
     {
@@ -261,25 +261,25 @@ bool TargetManager::Attach(SystemManager* newOwner)
     m_NumForcedTargets = 0;
     m_AggressionRatio = 0.5f;
     m_AnchorPosition = {0.0f, 0.0f, 0.0f};
-    m_CommitTimer = 0.0f;
-    m_Committed = false;
+    m_DriftPauseTimer = 0.0f;
+    m_PausedAfterDrift = false;
     return true;
 }
 
 // Ends the wait after a fight that has drifted too far.
 // Retail: 0x062ed740
-void TargetManager::UpdateCommitTimer(float dt)
+void TargetManager::UpdateDriftPause(float dt)
 {
-    if (!m_Committed)
+    if (!m_PausedAfterDrift)
         return;
-    double const sum = (double)dt + m_CommitTimer;
-    m_CommitTimer = (float)sum;
-    if (sum <= DRIFT_COMMIT_TIME)
+    double const sum = (double)dt + m_DriftPauseTimer;
+    m_DriftPauseTimer = (float)sum;
+    if (sum <= DRIFT_PAUSE_TIME)
         return;
 
-    m_CommitTimer = 0.0f;
+    m_DriftPauseTimer = 0.0f;
     m_AnchorPosition = {0.0f, 0.0f, 0.0f};
-    m_Committed = false;
+    m_PausedAfterDrift = false;
 }
 
 // Retail: 0x062ed5a0
@@ -318,14 +318,7 @@ double TargetManager::GetHostilePowerRatio()
         float attitude = 0.0f;
         float reverse = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverse);
-        bool hostileFlag = (reverse <= HOSTILE_ATTITUDE);
-        if (!hostileFlag)
-        {
-            target.GetCachedAttitudes(&attitude, &reverse);
-            hostileFlag = (attitude <= HOSTILE_ATTITUDE);
-        }
-
-        if (hostileFlag)
+        if (reverse <= HOSTILE_ATTITUDE || attitude <= HOSTILE_ATTITUDE)
         {
             hostile = (float)((double)(target.Iface->GetToughness())
                                          + (double)hostile);
@@ -488,10 +481,7 @@ AITarget* TargetManager::SelectAttackCandidate(
             Vector const ownerPos = m_Owner->OwnerObject()->GetPosition();
 
             Vector const& candidatePos = cand->Position();
-            double const dx = (double)candidatePos.x - ownerPos.x;
-            double const dy = (double)candidatePos.y - ownerPos.y;
-            double const dz = (double)candidatePos.z - ownerPos.z;
-            double const dist = CmnAiSteer::InlineFastLength((dz * dz + dy * dy) + dx * dx);
+            double const dist = FastDistance(candidatePos, ownerPos);
 
             if (dist <= (double)pref.Range)
             {
@@ -589,7 +579,7 @@ void TargetManager::UpdateAttackTargetOverride()
             return;
     }
 
-    if (m_Committed == 1)
+    if (m_PausedAfterDrift)
         return;
 
     Vector const selfPos = sys->OwnerObject()->GetPosition();
@@ -643,7 +633,7 @@ bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
     float const dx = m_AnchorPosition.x - selfPos.x;
     float const dy = m_AnchorPosition.y - selfPos.y;
     float const dz = m_AnchorPosition.z - selfPos.z;
-    double const dist = CmnAiSteer::InlineFastLength(
+    double const dist = FastLength(
         ((double)dx * dx + (double)dz * dz) + (double)dy * dy);
 
     if (dist < (double)m_Owner->PersonalityData.JobParams.CombatDriftDistance)
@@ -654,7 +644,7 @@ bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
     {
         listener->CombatDriftEvent();
     }
-    m_Committed = true;
+    m_PausedAfterDrift = true;
     SetAttackState(ATTACK_STATE_COMBAT_OVER);
     return true;
 }
@@ -662,7 +652,7 @@ bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
 bool TargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 {
     int ambientFlags[3] = { 0, 0, 0 };
-    if (QueryZonePropertyLevels(object, ambientFlags) == 0)
+    if (!QueryZonePropertyLevels(object, ambientFlags))
         return false;
     return ClassifyZoneLevelTier(ambientFlags) <= m_Owner->PersonalityData.JobParams.FieldTargetingMode;
 }
@@ -690,7 +680,7 @@ float TargetManager::HostileAttitudeLimit(std::vector<AITarget>& targets, Vector
         float const ndx = elemPos.x - selfPos.x;
         float const ndy = elemPos.y - selfPos.y;
         float const ndz = elemPos.z - selfPos.z;
-        double const nDist = CmnAiSteer::InlineFastLength(
+        double const nDist = FastLength(
             ((double)ndx * ndx + (double)ndz * ndz) + (double)ndy * ndy);
 
         if (nDist < proximityLimit)
@@ -778,10 +768,7 @@ bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan,
     }
 
     Vector const& candPos = cand->Iface->GetTransform().translation;
-    double const cdx = (double)candPos.x - scan.SelfPos.x;
-    double const cdy = (double)candPos.y - scan.SelfPos.y;
-    double const cdz = (double)candPos.z - scan.SelfPos.z;
-    double const candDist = CmnAiSteer::InlineFastLength((cdz * cdz + cdy * cdy) + cdx * cdx);
+    double const candDist = FastDistance(candPos, scan.SelfPos);
     if (candDist >= TargetingRangeLimit(job.RangeThreshold))
     {
         return false;
@@ -791,10 +778,7 @@ bool TargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan,
     {
         Vector const& candPos2 = cand->Iface->GetTransform().translation;
         Vector const& leaderPosition = scan.Leader->GetPosition();
-        double const odx = (double)candPos2.x - leaderPosition.x;
-        double const ody = (double)candPos2.y - leaderPosition.y;
-        double const odz = (double)candPos2.z - leaderPosition.z;
-        double const leaderDistance = CmnAiSteer::InlineFastLength((odz * odz + ody * ody) + odx * odx);
+        double const leaderDistance = FastDistance(candPos2, leaderPosition);
         if (leaderDistance > (double)job.MaximumLeaderTargetDistance)
         {
             return false;

@@ -6,7 +6,6 @@
 #include "SystemInfo.h"
 #include "SystemZoneEnumerator.h"
 
-#include "NPCs/Cargo.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/IDLists.h"
@@ -14,7 +13,6 @@
 #include "Decomp/Vc6Sort.h"
 #include "Core/StaticIDs.h"
 #include "SpaceSupport/DockQueues.h"
-#include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"
 #include "Missions/MissionObject.h"
 #include "NPCs/ContentNpcShip.h"
@@ -108,7 +106,7 @@ void CSystemInfo::LoadEncounterParameters(INIReader* reader)
 {
     // nickname, then filename.
     reader->ReadValue();
-    unsigned int const encounterID = CreateID(reader->GetValueString());
+    unsigned int const encounterID = CreateNicknameID(reader->GetValueString());
     std::string const nickname = ReadText(reader);
     reader->ReadValue();
     std::string const fileName = ReadText(reader);
@@ -134,8 +132,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
     WorldObjectID objectID = NO_OBJECT_ID;
     Vector position = {0.0f, 0.0f, 0.0f};
     Transform placement;
-    SetMatrixIdentity(&placement.rotation);
-    placement.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(placement);
     WorldObjectID prevRing = NO_OBJECT_ID;
     WorldObjectID nextRing = NO_OBJECT_ID;
     ReputationGroupID reputation = (ReputationGroupID)0;
@@ -228,21 +225,13 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
         reader = &systemReader;
     }
 
-    m_LocalFaction = (ReputationGroupID)0;
     // By nickname.
     std::map<WorldObjectID, TradeLaneRingInfo> rings;
 
     while (reader->ReadHeader())
     {
-        if (reader->IsHeader("System") || reader->IsHeader("SystemInfo"))
-        {
-            while (reader->ReadValue())
-            {
-                if (reader->IsValue("local_faction"))
-                    pub::Reputation::GetReputationGroup(m_LocalFaction, reader->GetValueString());
-            }
-        }
-        else if (loadEncounters && reader->IsHeader("EncounterParameters"))
+        // [System] and [SystemInfo] have the key local_faction, which has no effect.
+        if (loadEncounters && reader->IsHeader("EncounterParameters"))
         {
             LoadEncounterParameters(reader);
         }
@@ -427,7 +416,7 @@ void CSystemInfo::RemoveMissionObject(WorldObjectID spaceObjID)
 }
 
 // Retail: 0x06f745a0
-void CSystemInfo::SetObjectFlag(WorldObjectID spaceObjID, bool flag)
+void CSystemInfo::SetDestroyWhenAway(WorldObjectID spaceObjID, bool flag)
 {
     if (flag)
         AppendUnique(&m_DeferredDestroyObjects, spaceObjID);
@@ -1206,9 +1195,7 @@ void __cdecl BuildSystemInfos()
         return;
     do
     {
-        CSystemInfo info(systemID);
-        std::pair<StarSystemID const, CSystemInfo> entry(systemID, info);
-        s_SystemInfos.insert(entry);
+        s_SystemInfos.emplace(systemID, CSystemInfo(systemID));
     } while (pub::NextSystemID(systemID));
 }
 
@@ -1220,24 +1207,10 @@ void __cdecl ClearSystemInfos()
 
 // Reads nothing from the [DynSysInfo] sections of the saved game.
 // Retail: 0x06f76200
-void __cdecl LoadDynSysInfo(INIReader* reader)
+void __cdecl LoadDynSysInfo()
 {
     s_SystemInfos.clear();
     BuildSystemInfos();
-    while (reader->ReadHeader())
-    {
-        if (!reader->IsHeader("DynSysInfo"))
-            continue;
-        while (reader->ReadValue())
-        {
-            if (!reader->IsValue("nickname"))
-                continue;
-
-            StarSystemID systemID;
-            pub::GetSystemID(systemID, reader->GetValueString());
-            break;
-        }
-    }
 }
 
 // Retail: 0x06f73ac0
@@ -1282,7 +1255,7 @@ namespace
     {
         unsigned int type;
         pub::SpaceObj::GetType(objectID, type);
-        return (type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0;
+        return (type & OBJ_JUMP_MASK) != 0;
     }
 
     // Whether ships of these classes and of this faction can dock at the object. The faction must

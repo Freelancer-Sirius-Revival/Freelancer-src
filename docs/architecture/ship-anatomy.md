@@ -293,6 +293,8 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_ship_wing.ini
 
 [[CShip::InitPhysics]] builds the body with the archetype's `mass` (150) and, when set, `rotation_inertia` (8400 on each axis). Outside single player [[PhySys::BuildIVPReal]] sets the centre of mass to the model origin. Controllers apply forces once per physics step.
 
+A controller derives from [[PhySys::CController]]. In each step the physics library calls its `do_simulation_controller`, which adds a force with [[PhySys::CController::Push]] or a torque with [[PhySys::CController::Rotate]]. After the steps of a frame, [[CPhysicalSystem::Update]] copies the pose of each body to its object.
+
 - [[CEEngine]] applies `max_force` times throttle, in reverse scaled by `reverse_fraction` (0.2). `ge_le_engine_01` has `power_usage = 0`, so it draws no power outside cruise.
 - Cruise draws `cruise_power_usage` (20 units per second) from the start of charging. For the first 5 s (`cruise_charge_time`) the engine applies normal thrust. Over the next 5 s (`CRUISE_ACCEL_TIME`), cruise thrust rises to the force that holds 300 m/s at full throttle.
 - [[CSteering]] applies `steering_torque` times the steering input on each axis.
@@ -440,5 +442,5 @@ The decomp logs an error or warning and leaves the part or item out.
 
 - [[CEqObj::AllocEquip]] leaves out a gun, mine dropper or countermeasure dropper whose `projectile_archetype` does not exist.
 - [[CEqObj::LoadArchGroups]] leaves out a collision group from a save or packet that the archetype does not have; the client's ship screens skip it as well ([CA-014](../retail_bugs_fixed.md#ca-014) and [CB-006](../retail_bugs_fixed.md#cb-006)).
-- [[ArchGroup::AttachDamageObjs]] attaches nothing for a `dmg_obj` that names no `[Simple]` archetype.
+- [[ArchGroup::AttachDamageObjs]] attaches nothing for a `dmg_obj` that names no `[Simple]` archetype, nor a cap whose model has no hardpoint `DpConnect`.
 - A `.sur` part without a surface builds no body, and the ship's controllers are not attached to the missing body.

@@ -177,7 +177,7 @@ CClientGameobj::~CClientGameobj()
         m_HitEffects[index] = nullptr;
     }
 
-    m_EffectList.Clear(EFT_NONE);
+    m_EffectList.Clear();
     m_Actions.Free();
     if (m_ExplosionArch != nullptr)
         ExplosionArchRelease(m_ExplosionArch);
@@ -245,18 +245,12 @@ Archetype::Explosion* AcquireExplosion(IDString const& explosionID,
     return explosion;
 }
 
-// An object that can be a contact joins the watch list of the HUD.
 // Retail: 0x00539740
 void CClientGameobj::PostCreateInit()
 {
     Archetype::CRootArchetype const& arch = *m_Object->GetArchetype();
     if (!arch.ExplosionArch.IsEmpty())
         m_ExplosionArch = AcquireExplosion(arch.ExplosionArch, arch, "explosion_arch");
-
-    Uint type = 0;
-    GetType(type);
-    if ((type & (OBJ_LOOT | OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK)) != 0 && m_WatchListed != 0)
-        GameobjWatchListAdd(this);
 }
 
 // Retail: 0x00539c60
@@ -332,7 +326,7 @@ LodResult CClientGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Tra
     // The player's ship keeps its mesh at a low LOD scale. The other objects switch meshes by
     // distance.
     unsigned long flags = 0;
-    if (static_cast<IObjRW*>(this) != GetPlayerObjRW())
+    if (!IsPlayerShip())
     {
         flags = DRAW_PICK_SWITCH;
     }
@@ -378,7 +372,7 @@ LodResult CClientGameobj::SubmitDraw(CSpaceCamera* camera, LodResult cached, Tra
                 nameCompanion = m_Object->GetArchetype()->Companion;
             char const* const envmap = Archetype::CliObjEnvmapMaterial(nameCompanion);
 
-            if (GetAppearanceOverrideMaterial(4, &extra))
+            if (GetAppearanceOverrideMaterial(OVERRIDE_ENV_MAP, &extra))
                 SetAppearanceInstanceValue((intptr_t)inst,
                                    const_cast<char*>(envmap));
         }
@@ -415,8 +409,8 @@ void CClientGameobj::ResetNebula()
 
 // The other object handles the hit before the server hears of it.
 // Retail: 0x00539c90
-void CClientGameobj::OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
-                                 CClientGameobj* other, void const* otherSubObjID)
+void CClientGameobj::OnCollision(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                 CClientGameobj* other, unsigned short otherSubObjID)
 {
     other->OnSurfaceCollisionHit(contact, otherSubObjID, this, subObjID);
     ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
@@ -447,29 +441,29 @@ void CClientGameobj::Destroy(DestroyType destroyType)
 // The damage only selects the effect and its sound.
 // Retail: 0x00539cd0
 void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                           void const*, CClientGameobj const* other,
-                                           void const*)
+                                           unsigned short, CClientGameobj const* other,
+                                           unsigned short)
 {
     float const speed = Length(contact->RelativeVelocity);
     float const otherMass = other->GetMass();
     float const myMass = GetMass();
     float const damage = Collision::CalcCollisionDamage(speed, myMass, otherMass);
     EffectArch const* const effect =
-        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), damage);
+        Archetype::CliObjPickSurfaceHitEffect(CompanionOfObjectArchetype(m_Object), damage);
     SpawnSurfaceHitEffect(other->GetID(), effect, &contact->Point, &contact->SurfaceNormal);
 }
 
 // The effect on the surface depends on the hull damage. The splash is a random effect of the
 // munition.
 // Retail: 0x00539d80
-void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const*,
+void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, unsigned short,
                                    CClientGameobj const* munition)
 {
     Vector const* const hit = &contact->Point;
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype());
     EffectArch const* const hullEffect =
-        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->HullDamage);
+        Archetype::CliObjPickSurfaceHitEffect(CompanionOfObjectArchetype(m_Object), munArch->HullDamage);
     CProjectile const* const shot = ObjectCast<CProjectile>(munition->m_Object, CObject::CLASS_MUNITION);
     SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &contact->SurfaceNormal);
     EffectArch* const liveEffect = Archetype::CliMunitionPickLiveEffect(
@@ -487,20 +481,13 @@ void CClientGameobj::SetSubTarget(unsigned short, WorldObjectID, unsigned short)
 // target reports it.
 // Retail: 0x00539e70
 void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const*,
-                                             void const* subObjID, CClientGameobj const* other,
-                                             void const* otherSubObjID)
+                                             unsigned short subObjID, CClientGameobj const* other,
+                                             unsigned short otherSubObjID)
 {
     if (other->GetID() == NO_OBJECT_ID)
         return;
-    if (!SinglePlayer())
-    {
-        CObject const* const otherObj = ObjectCast<CObject>(other->m_Object, CObject::CLASS_SIMPLE);
-        GameClientID const owner = (otherObj != nullptr)
-                                       ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
-                                       : GetPlayerConnectionID();
-        if (owner != GetPlayerConnectionID())
-            return;
-    }
+    if (!SinglePlayer() && !other->BelongsToThisClient())
+        return;
     Vector const otherVelocity = other->GetVelocity();
     Vector const myVelocity = GetVelocity();
     Vector relative = myVelocity - otherVelocity;
@@ -512,9 +499,9 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const*,
     float const damage = Collision::CalcCollisionDamage(speed, otherMass, myMass);
     SPObjCollisionInfo info;
     info.SourceID = GetID();
-    info.SourceSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(subObjID);
+    info.SourceSubObjID = subObjID;
     info.TargetID = other->GetID();
-    info.TargetSubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
+    info.TargetSubObjID = otherSubObjID;
     BitCopy(info.Damage, damage);
     GetLocalServerInterface()->SPObjCollision(info, GetPlayerConnectionID());
 }
@@ -528,7 +515,7 @@ void CClientGameobj::Explode(Vector const* pos)
         MarkForRemoval(true);
         return;
     }
-    m_EffectList.Clear(EFT_NONE);
+    m_EffectList.Clear();
     Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
     Vector const copy = *where;
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, &copy));
@@ -598,7 +585,7 @@ void CClientGameobj::PlayHitSound(WorldObjectID sourceID, Archetype::ISound* sou
 void CClientGameobj::SpawnSurfaceHitEffect(WorldObjectID sourceID, EffectArch const* effectArch,
                                            Vector const* pos, Vector const* normal)
 {
-    if (static_cast<IObjRW*>(this) == GetPlayerObjRW() &&
+    if (IsPlayerShip() &&
         GetGameOption(GAME_OPT_SURFACE_HIT_EFFECTS) == 0)
         return;
     if (effectArch == nullptr)
@@ -619,7 +606,7 @@ void CClientGameobj::SpawnSurfaceHitEffect(WorldObjectID sourceID, EffectArch co
             for (int index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
             {
                 CParticleEffect const* const slot = m_HitEffects[index];
-                if (slot == nullptr || (slot->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
+                if (slot == nullptr || slot->Ended)
                 {
                     chosen = index;
                     break;
@@ -659,7 +646,7 @@ void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* 
                                           Vector const* normal, Vector const* velocity,
                                           EffectCompanion* companionOut)
 {
-    if (static_cast<IObjRW*>(this) == GetPlayerObjRW() &&
+    if (IsPlayerShip() &&
         GetGameOption(GAME_OPT_SPLASH_HIT_EFFECTS) == 0)
         return;
     if (effectArch == nullptr)
@@ -681,8 +668,8 @@ void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* 
 
     Transform effectXform;
     BuildHitEffectTransform(&effectXform, m_Object, direction, localPos);
-    CliCreateEffectOneShot(effectArch, this, (int)GetIndex(), &effectXform,
-                           companionOut);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffect(effectArch, this, (int)GetIndex(), effectXform,
+                                             companionOut);
 }
 
 // Retail: 0x0053e4a0
@@ -805,17 +792,54 @@ int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, fl
 // Retail: 0x0053a930
 int CClientGameobj::StopTradelane() { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a940
-int CClientGameobj::PlayShipVoice(int) { return OBJ_RESULT_NOT_SUPPORTED; }
+int CClientGameobj::PlayShipVoice(ShipVoiceNotice) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
 int CClientGameobj::LaunchComplete(WorldObjectID) { return OBJ_RESULT_NOT_SUPPORTED; }
 // Retail: 0x0053a950
 int CClientGameobj::JumpInComplete(StarSystemID) { return OBJ_RESULT_NOT_SUPPORTED; }
 
+// Retail: 0x005397f0
+void CClientGameobj::SetOwnerPlayer(GameClientID playerID)
+{
+    ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetOwnerPlayer(playerID);
+}
+
+GameClientID CClientGameobj::GetOwnerPlayer() const
+{
+    CSimple const* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE);
+    return simple != nullptr ? simple->GetOwnerPlayer() : GetPlayerConnectionID();
+}
+
+bool CClientGameobj::BelongsToThisClient() const
+{
+    return GetOwnerPlayer() == GetPlayerConnectionID();
+}
+
+bool CClientGameobj::IsPlayerShip() const
+{
+    return static_cast<IObjRW const*>(this) == GetPlayerObjRW();
+}
+
+void CClientGameobj::SendTargetToServer(unsigned short subObjID, IObjRW const* target,
+                                        unsigned short targetSubObjID) const
+{
+    // Null after the connection has ended.
+    IServer* const server = GetLocalServerInterface();
+    if (server == nullptr)
+        return;
+
+    SetTargetInfo info{};
+    info.ObjectID = GetID();
+    info.SubObjID = subObjID;
+    info.TargetObjectID = target != nullptr ? target->GetID() : NO_OBJECT_ID;
+    info.TargetSubObjID = targetSubObjID;
+    server->SetTarget(GetPlayerConnectionID(), info);
+}
+
 // Retail: 0x00547440
 CClientSimpleGameobj::CClientSimpleGameobj(ClientGameobjKind kind)
     : CClientGameobj(kind)
 {
-    m_WatchListed = 0;
 }
 
 // Retail: 0x00547470
@@ -852,7 +876,7 @@ unsigned CClientSimpleGameobj::GetTypeBits() const
 // Retail: 0x00547550
 void CClientSimpleGameobj::SetWatchListed(GameClientID, bool watch)
 {
-    m_WatchListed = watch ? 1 : 0;
+    m_WatchListed = watch;
     if (watch)
         GameobjWatchListAdd(this);
     else

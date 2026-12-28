@@ -4,7 +4,6 @@
 //
 // One class, CSplinePath, serves both component names; m_Orientation selects the variant.
 // The arithmetic is in ThornMath.h, the quaternion and look-at helpers in SplineQuaternion.cpp.
-// The comment below describes the evaluators.
 //
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp, CV_CRSplinePath and CV_CROrientationSplinePath.
 
@@ -55,7 +54,6 @@ namespace
     static const char PERSIST_FLAG_FMT[] = "%s, ";
     static const char PERSIST_VEC3_FMT[] = "{%f,%f,%f}, ";
     static const char PERSIST_QUAT_FMT[] = "{%f,%f,%f,%f}, ";
-    static const char PERSIST_DIGITS[] = "0123456789.";
     static const char PERSIST_NUMBER_CHARS[] = "-0123456789.";
     static const unsigned long PERSIST_PREFIX_BYTES = 10;
     static const unsigned long PERSIST_VEC3_BYTES = 36;       // per point of a path of positions
@@ -75,7 +73,6 @@ namespace
                     *cursor = nullptr;
                 return false;
             }
-            strspn(number, PERSIST_DIGITS);
             const unsigned int span = (unsigned int)strspn(number, PERSIST_NUMBER_CHARS);
             local[index] = (float)atof(number);
             const char* after = number + span;
@@ -643,6 +640,8 @@ namespace
                 return;
             m_LastLive = PointCount() - (m_Closed ? CLOSED_EXTRA_SLOTS : OPEN_EXTRA_SLOTS);
             ApplyEndGhosts(m_Core.Points, m_LastLive, m_Closed);
+            if (m_OrientationReady)
+                ApplyEndGhosts(m_Core.Quats, m_LastLive, m_Closed);
         }
 
         // Rebuilds the distances of the samples and the times of the points.

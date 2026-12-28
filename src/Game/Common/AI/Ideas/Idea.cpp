@@ -6,6 +6,7 @@
 
 #include "Idea.h"
 #include "Common/AISteer.h"
+#include "Common/CmnMisc.h"
 #include "AI/Behavior.h"
 #include "Common/Equip.h"
 #include "Common/Csys.h"
@@ -81,7 +82,7 @@ CAfterburnerIdea::CAfterburnerIdea()
 }
 
 // Retail: 0x062da520
-int CAfterburnerIdea::Update(float /*deltaTime*/)
+IdeaResult CAfterburnerIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
     {
@@ -107,7 +108,7 @@ CIdleIdea::CIdleIdea()
 }
 
 // Retail: 0x062d9b30
-int CIdleIdea::Update(float /*deltaTime*/)
+IdeaResult CIdleIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
@@ -124,7 +125,7 @@ int CIdleIdea::Update(float /*deltaTime*/)
 }
 
 DirectionPicker::DirectionPicker()
-    : LastDirection(0)
+    : LastDirection(DODGE_DIR_NONE)
     , WeightLeft(1.0f)
     , WeightRight(1.0f)
     , WeightUp(1.0f)
@@ -152,26 +153,22 @@ void DirectionPicker::SetWeights(float left, float right, float up, float down)
 
 // The last direction does not come again, unless it was DODGE_DIR_DOWN and all other weights are 0.
 // Retail: 0x062d76d0
-int GenericWeightedPick(DirectionPicker& picker)
+DodgeDirection DirectionPicker::Pick()
 {
-    int const lastDirection = picker.LastDirection;
-    float const left = (lastDirection == DODGE_DIR_LEFT) ? 0.0f : picker.WeightLeft;
-    float const right = (lastDirection == DODGE_DIR_RIGHT) ? 0.0f : picker.WeightRight;
-    float const up = (lastDirection == DODGE_DIR_UP) ? 0.0f : picker.WeightUp;
-    float const down = (lastDirection == DODGE_DIR_DOWN) ? 0.0f : picker.WeightDown;
+    float const left = (LastDirection == DODGE_DIR_LEFT) ? 0.0f : WeightLeft;
+    float const right = (LastDirection == DODGE_DIR_RIGHT) ? 0.0f : WeightRight;
+    float const up = (LastDirection == DODGE_DIR_UP) ? 0.0f : WeightUp;
+    float const down = (LastDirection == DODGE_DIR_DOWN) ? 0.0f : WeightDown;
 
-    double const draw = ((double)rand() * ((((double)down + up) + right) + left)) * (1.0 / 32768.0);
+    double const draw = RandomUnit() * ((((double)down + up) + right) + left);
 
-    int direction;
     if (draw < left)
-        direction = DODGE_DIR_LEFT;
+        LastDirection = DODGE_DIR_LEFT;
     else if (draw < (double)right + left)
-        direction = DODGE_DIR_RIGHT;
+        LastDirection = DODGE_DIR_RIGHT;
     else if (draw < ((double)up + right) + left)
-        direction = DODGE_DIR_UP;
+        LastDirection = DODGE_DIR_UP;
     else
-        direction = DODGE_DIR_DOWN;
-
-    picker.LastDirection = direction;
-    return direction;
+        LastDirection = DODGE_DIR_DOWN;
+    return LastDirection;
 }

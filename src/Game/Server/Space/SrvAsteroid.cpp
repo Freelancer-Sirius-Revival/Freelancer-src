@@ -17,6 +17,7 @@
 #include "DALib/DALib.h"
 #include "RPC/IClient.h"
 #include "../ServerInternal.h"
+#include "Decomp/TextBuffer.h"
 #include <windows.h>
 #include <cstring>
 #include <cmath>
@@ -41,7 +42,7 @@ constexpr int DEFAULT_CUBE_SIZE = 250;
 
 // Counts the references to the system.
 // Retail: 0x06d032b0
-void SrvAsteroid_LoadSystem(StarSystemID systemID, const char* path)
+void LoadSystem(StarSystemID systemID, const char* path)
 {
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it != s_SrvAsteroidSystems.end())
@@ -57,7 +58,7 @@ void SrvAsteroid_LoadSystem(StarSystemID systemID, const char* path)
 
 // The last call frees the system.
 // Retail: 0x06d03410
-void SrvAsteroid_UnloadSystem(StarSystemID systemID)
+void UnloadSystem(StarSystemID systemID)
 {
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it == s_SrvAsteroidSystems.end())
@@ -118,7 +119,7 @@ struct SrvAsteroidField
 };
 
 // Retail: 0x06d03480
-void SrvAsteroid_UpdateSystem(IObjDB const* db)
+void UpdateSystem(IObjDB const* db)
 {
     Universe::ISystem const* info = db->GetZoneDB();
     StarSystemID systemID = info->NicknameID;
@@ -132,7 +133,7 @@ void SrvAsteroid_UpdateSystem(IObjDB const* db)
 // Single player: uses the fields of the client. Do not call it twice for a system: the fields
 // would be there twice.
 // Retail: 0x06d03500
-void SrvAsteroid_MapSystem(StarSystemID systemID)
+void MapSystem(StarSystemID systemID)
 {
     CmnAsteroid::AsteroidSystem* cmn = CmnAsteroid::Find(systemID);
     if (cmn == nullptr)
@@ -162,24 +163,6 @@ SrvAsteroidSystem::~SrvAsteroidSystem()
         delete field;
 }
 
-// Helpers local to this file.
-namespace
-{
-
-// A longer text is cut.
-// Retail: 0x06d03cf0
-unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* src)
-{
-    unsigned int length = (unsigned int)strlen(src);
-    if (length >= size)
-        length = size - 1;
-    memcpy(dst, src, length);
-    dst[length] = '\0';
-    return length;
-}
-
-} // namespace
-
 // Each [Asteroids] section with "file" and "zone".
 // Retail: 0x06d038c0
 void SrvAsteroidSystem::Load(const char* path)
@@ -195,44 +178,18 @@ void SrvAsteroidSystem::Load(const char* path)
         if (!reader.IsHeader("Asteroids"))
             continue;
 
-        unsigned int fileLen = 0;
-        char fileName[0x100];
-        fileName[0] = '\0';
-        unsigned int zoneLen = 0;
-        char zoneName[0x40];
-        zoneName[0] = '\0';
+        char fileName[0x100] = "";
+        char zoneName[0x40] = "";
 
         while (reader.ReadValue())
         {
             if (reader.IsValue("file"))
-            {
-                char const* value = reader.GetValueString();
-                if (value == nullptr)
-                {
-                    fileLen = 0;
-                    fileName[0] = '\0';
-                }
-                else
-                {
-                    fileLen = SrvAsteroid_CopyBounded(fileName, sizeof(fileName), value);
-                }
-            }
+                CopyToBuffer(fileName, reader.GetValueString());
             else if (reader.IsValue("zone"))
-            {
-                char const* value = reader.GetValueString();
-                if (value == nullptr)
-                {
-                    zoneLen = 0;
-                    zoneName[0] = '\0';
-                }
-                else
-                {
-                    zoneLen = SrvAsteroid_CopyBounded(zoneName, sizeof(zoneName), value);
-                }
-            }
+                CopyToBuffer(zoneName, reader.GetValueString());
         }
 
-        if (fileLen == 0 || zoneLen == 0)
+        if (fileName[0] == '\0' || zoneName[0] == '\0')
             continue;
 
         // the field is placed relative to its zone
@@ -249,12 +206,7 @@ void SrvAsteroidSystem::Load(const char* path)
         CmnAsteroid::AsteroidField* field = CmnAsteroid::CreateAsteroidField(m_SystemID);
         m_Fields.push_back(new SrvAsteroidField());
         SrvAsteroidField* entry = m_Fields.back();
-        entry->Field = field;
-        if (field != nullptr)
-        {
-            field->AddRef();
-            entry->CubeSize = entry->Field->GetCubeSize();
-        }
+        entry->SetField(field);
         entry->SystemID = m_SystemID;
 
         field->SetZone(zone);

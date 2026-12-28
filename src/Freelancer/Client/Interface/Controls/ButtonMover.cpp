@@ -132,6 +132,12 @@ void CButtonScaler::Start(float seconds)
     m_Entries.erase(m_Entries.begin(), m_Entries.end());
 }
 
+void CButtonScaler::Cancel()
+{
+    m_Active = false;
+    m_Entries.clear();
+}
+
 // The scale follows a cosine curve. The default step replaces the rotation of the mesh by the
 // scale.
 // Retail: 0x0055e5e0

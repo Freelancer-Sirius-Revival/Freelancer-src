@@ -251,7 +251,6 @@ namespace
         unsigned int mask = 0;    // the bits the node sets
         unsigned int defBits = 0; // those of them that come from the context
         unsigned int attrsIn = 0;
-                                  // bold/italic/underline in bits 0-7)
 
         auto applyDefaultBit = [&](unsigned int bit)
         {
@@ -493,9 +492,7 @@ namespace
             return;
         }
 
-        CRDLNode* lastNode = rdl->GetNodes().back().get();
-
-        CTextNode* asText = lastNode->operator CTextNode*();
+        auto* const asText = dynamic_cast<CTextNode*>(rdl->GetNodes().back().get());
         if (asText == nullptr)
         {
             return;

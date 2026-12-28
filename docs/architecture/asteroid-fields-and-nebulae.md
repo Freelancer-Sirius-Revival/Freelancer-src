@@ -165,8 +165,8 @@ recipe: tools/harnesses/fl_probe/field_comparison.py
 The Tau-31 frame capture has 111 draws, 49 of them static cells. With `distance_scale = 3`, the same frame has 924 draws.
 
 :::excerpt AsteroidBillboardBlock::FadeRock
-from: if \(depth < m_NearFadeEnd\)
-to: return true;
+from: if \(depth < m_NearFadeStart\)
+to: rock\.Alpha \*= .*;
 caption: FadeRock sets the opacity to 0 before the near fade and multiplies it by the progress through the near fade.
 :::
 

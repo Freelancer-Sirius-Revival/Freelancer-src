@@ -20,11 +20,8 @@ public:
     void Dump(std::ostream& out) const override;
 };
 
-// Fields whose meaning is not known are named after their offset.
-
-// 0x05. ObjectID starts uninitialised. Wire: dword ObjectID, byte Destroyed, dword Cause, dword
-// InflictorID, word entry count, then per entry word SubObjID, byte Fate, float HitPts. The
-// inflictor's owner is not sent.
+// 0x05. Wire: dword ObjectID, byte Destroyed, dword Cause, dword InflictorID, word entry count, then
+// per entry word SubObjID, byte Fate, float HitPts. The inflictor's owner is not sent.
 class CDAPDamageSpaceObj : public CDAPacket
 {
 public:
@@ -33,87 +30,94 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    WorldObjectID ObjectID;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
     DamageList Damage;
 };
 
-// 0x06. Wire: dword, byte.
-class CServerDestroyObjectPacket : public CDAPacket
+// 0x06.
+class CServerDestroyObjectPacket : public CFieldPacket<CServerDestroyObjectPacket, FLPACKET_SERVER_DESTROYOBJECT>
 {
 public:
-    CServerDestroyObjectPacket() : CDAPacket(FLPACKET_SERVER_DESTROYOBJECT), ObjectID(NO_OBJECT_ID), DestroyType(0) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID ObjectID;
+    auto Fields() { return std::tie(ObjectID, DestroyType); }
+    WorldObjectID ObjectID = NO_OBJECT_ID;
     // DESTROY_VANISH, DESTROY_FUSE or DESTROY_TRACTORED: what CObserver::OnObjectDestroyed gets.
-    unsigned char DestroyType;
+    unsigned char DestroyType = 0;
 };
 
-// 0x07. The three ids start uninitialised. Wire: three dwords, position, orientation.
-class CServerLaunchPacket : public CDAPacket
+// 0x07.
+class CServerLaunchPacket : public CFieldPacket<CServerLaunchPacket, FLPACKET_SERVER_LAUNCH>
 {
 public:
-    CServerLaunchPacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(ShipID, LaunchObjID, LaunchPosIndex, Position, Orientation); }
     void Dump(std::ostream& out) const override;
-    WorldObjectID ShipID;
-    WorldObjectID LaunchObjID;
-    unsigned int LaunchPosIndex;
-    Vector Position;
-    Quaternion Orientation;
+    WorldObjectID ShipID = NO_OBJECT_ID;
+    WorldObjectID LaunchObjID = NO_OBJECT_ID;
+    unsigned int LaunchPosIndex = 0;
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
 };
 
-// 0x08. Both fields start uninitialised. Wire: dword, double.
-class CServerCharSelectVerifiedPacket : public CDAPacket
+// 0x08.
+class CServerCharSelectVerifiedPacket : public CFieldPacket<CServerCharSelectVerifiedPacket, FLPACKET_SERVER_CHARSELECTVERIFIED>
 {
 public:
-    CServerCharSelectVerifiedPacket() : CDAPacket(FLPACKET_SERVER_CHARSELECTVERIFIED) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(RepInstance, Time); }
     void Dump(std::ostream& out) const override;
-    unsigned int RepInstance;
-    double Time;
+    unsigned int RepInstance = 0;
+    double Time = 0.0;
 };
 
-// 0x0a. The fields start uninitialised. Wire: dword, byte, dword.
-class CServerActivateObjectPacket : public CDAPacket
+// 0x0a.
+class CServerActivateObjectPacket : public CFieldPacket<CServerActivateObjectPacket, FLPACKET_SERVER_ACTIVATEOBJECT>
 {
 public:
-    CServerActivateObjectPacket() : CDAPacket(FLPACKET_SERVER_ACTIVATEOBJECT) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
-    WorldObjectID ObjectID;
-    unsigned char Activate;
-    unsigned int ActivateParam; // index of the activate state (IClientArgs.h)
+    auto Fields() { return std::tie(ObjectID, Activate, ActivateParam); }
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    unsigned char Activate = 0;
+    unsigned int ActivateParam = 0; // index of the activate state (IClientArgs.h)
 };
 
-// 0x0b: the ship, dock and base ids in that order.
-using CServerLandPacket = CDwordTriplePacket<FLPACKET_SERVER_LAND>;
-// 0x0d: the base id, then the room id.
-using CServerSetStartRoomPacket = CDwordPairPacket<FLPACKET_SERVER_SETSTARTROOM>;
+// 0x0b.
+class CServerLandPacket : public CFieldPacket<CServerLandPacket, FLPACKET_SERVER_LAND>
+{
+public:
+    auto Fields() { return std::tie(ShipID, DockID, BaseID); }
+    WorldObjectID ShipID = NO_OBJECT_ID;
+    WorldObjectID DockID = NO_OBJECT_ID; // the object docked with
+    UniverseBaseID BaseID = NO_BASE_ID;
+};
 
-// One dword each; Value starts uninitialised.
-using CServerGFCompleteNewsBroadcastListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, UniverseBaseID, false>;
-using CServerGFCompleteCharListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, BaseRoomID, false>;
-using CServerGFCompleteMissionComputerListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, UniverseBaseID, false>;
-using CServerGFCompleteScriptBehaviorListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, BaseRoomID, false>;
-using CServerGFCompleteAmbientScriptListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, BaseRoomID, false>;
+// 0x0d.
+class CServerSetStartRoomPacket : public CFieldPacket<CServerSetStartRoomPacket, FLPACKET_SERVER_SETSTARTROOM>
+{
+public:
+    auto Fields() { return std::tie(BaseID, RoomID); }
+    UniverseBaseID BaseID = NO_BASE_ID;
+    BaseRoomID RoomID = NO_ROOM_ID;
+};
 
-// The base or room id, then the key of the entry to remove.
-using CServerGFDestroyNewsBroadcastPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYNEWSBROADCAST>;
-using CServerGFDestroyCharacterPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYCHARACTER>;
-using CServerGFDestroyMissionComputerPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER>;
-using CServerGFDestroyScriptBehaviorPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR>;
-using CServerGFDestroyAmbientScriptPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT>;
+// One dword each.
+using CServerGFCompleteNewsBroadcastListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, UniverseBaseID>;
+using CServerGFCompleteCharListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, BaseRoomID>;
+using CServerGFCompleteMissionComputerListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, UniverseBaseID>;
+using CServerGFCompleteScriptBehaviorListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, BaseRoomID>;
+using CServerGFCompleteAmbientScriptListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, BaseRoomID>;
+
+// The base or room, then the key of the entry to remove.
+template<unsigned int id, typename PlaceType>
+class CServerGFDestroyPacket : public CFieldPacket<CServerGFDestroyPacket<id, PlaceType>, id>
+{
+public:
+    auto Fields() { return std::tie(PlaceID, Key); }
+    PlaceType PlaceID{};
+    unsigned int Key = 0;
+};
+
+using CServerGFDestroyNewsBroadcastPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYNEWSBROADCAST, UniverseBaseID>;
+using CServerGFDestroyCharacterPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYCHARACTER, BaseRoomID>;
+using CServerGFDestroyMissionComputerPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER, UniverseBaseID>;
+using CServerGFDestroyScriptBehaviorPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR, BaseRoomID>;
+using CServerGFDestroyAmbientScriptPacket = CServerGFDestroyPacket<FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT, BaseRoomID>;
 
 using CServerGFScriptBehaviorPacket = CServerBlobPacket<FLPACKET_SERVER_GFSCRIPTBEHAVIOR>;
 using CServerGFUpdateMissionComputerPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER>;
@@ -124,28 +128,28 @@ using CServerGFUpdateAmbientScriptPacket = CServerBlobPacket<FLPACKET_SERVER_GFU
 class CServerCreateShipPacket : public CDAPacket
 {
 public:
-    CServerCreateShipPacket();
+    CServerCreateShipPacket() : CDAPacket(FLPACKET_SERVER_CREATESHIP) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     RPCServerCreateObjectFields Object;
-    unsigned char UsingTradelane;
-    Vector Velocity;
-    Vector AngularVelocity;              // not sent
-    float Throttle;                      // sent as a 127-scale byte
-    GameClientID OwnerPlayer;            // only the low byte is sent
-    unsigned short GroupNameID;           // low word
-    unsigned char ReputationRank;        // low byte
-    unsigned short GroupID;           // low word
+    unsigned char UsingTradelane = 0;
+    Vector Velocity = {0.0f, 0.0f, 0.0f};
+    Vector AngularVelocity = {0.0f, 0.0f, 0.0f}; // not sent
+    float Throttle = 0.0f; // sent as a 127-scale byte
+    GameClientID OwnerPlayer = NO_CLIENT_ID; // only the low byte is sent
+    unsigned short GroupNameID = 0; // low word
+    unsigned char ReputationRank = 0; // low byte
+    unsigned short GroupID = 0; // low word
     // The two names of Vibe::GetName. A Size of 0 is no name.
     RPCFlatText NameA;
     RPCFlatText NameB;
-    int DisplayNameLength;               // without the terminator
+    int DisplayNameLength = 0; // without the terminator
     std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
-    ReputationGroupID Affiliation;       // Vibe::GetAffiliation
-    float Attitude;                      // Vibe::AttitudeTowards, sent as a 127-scale byte
-    unsigned char MarkedBy;
+    ReputationGroupID Affiliation = (ReputationGroupID)0; // Vibe::GetAffiliation
+    float Attitude = 0.0f; // Vibe::AttitudeTowards, sent as a 127-scale byte
+    unsigned char MarkedBy = 0;
 
     // Defined in ClientImplServerChannel.cpp.
     void SetDisplayName(const wchar_t* name);
@@ -188,7 +192,7 @@ struct RPCServerCharacterRecord
     std::optional<RPCServerCostume> BaseCostume;
 };
 
-// 0x03. SaveFailureCount starts uninitialised.
+// 0x03.
 class CDAPCharacterInfo : public CDAPacket
 {
 public:
@@ -198,6 +202,6 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    unsigned int SaveFailureCount;
+    unsigned int SaveFailureCount = 0;
     std::list<RPCServerCharacterRecord> Records;
 };

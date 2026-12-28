@@ -21,7 +21,7 @@ symbols:
   - Server_ExpireTimers
   - CStarSystem::Update
   - CStarSystem::UpdateObjects
-  - CStarSystem::UpdateNearShips
+  - CStarSystem::UpdateNearSolars
   - CSpaceApp::Update
   - CSpaceApp::UpdateSpaceSimulation
   - CSpaceApp::DrawSpaceFrame
@@ -110,7 +110,7 @@ flowchart TB
 
 [[Win3DUpdateAll]] runs after [[PumpMessages]], so it picks the control under the cursor position of the current frame.
 
-[[UpdateClientState]] tests for a quit request before and after the `Update` of the current state. A queued character load replaces both the state that `Update` returns and a return to the menu. [[EnterClientState]] performs the change, and the client posts `WM_QUIT` when no state remains.
+[[UpdateClientState]] tests for a quit request before and after the `Update` of the current state. A queued character load replaces both the state that `Update` returns and a return to the menu. [[EnterClientState]] performs the change ([from space into a base](#/guide/base-interiors-and-characters?section=base-and-room-entry), [from a base into space](#/guide/launching-from-a-base)), and the client posts `WM_QUIT` when no state remains.
 
 :::media media/game-loop/frame_timing.svg
 caption: Order of work per frame in single player and multiplayer. Single player caps each physics step at 99.9 ms and discards the excess time. Multiplayer accumulates frame time until it exceeds 5.1 ms. Steering sampled after physics affects the next physics step.
@@ -124,13 +124,12 @@ symbols: [WinMain, TickLocalServer, CSpaceApp::Update, CPhysicalSystem::Update, 
 
 | Time value | Consumer | Value after a 1.4 s stall |
 |---|---|---|
-| [[GetClientFrameTimeRaw]] | Multiplayer client clock | 1.4 s, or 0 while paused |
-| [[GetClientFrameTimeCapped]] | Single-player client clock, and the frame time that [[TickClientFrame]] receives in both modes | 1 s, or 0 while paused |
+| [[GetClientFrameTimeCapped]] | The frame time that [[TickClientFrame]] receives | 1 s, or 0 while paused |
 | [[GetClientElapsedTime]] | Elapsed time since the timer started | Adds 1 s, also while paused |
 
 The client has two pauses:
 
-- [[PushClientTimingPause]] makes both frame-time getters return 0.
+- [[PushClientTimingPause]] makes [[GetClientFrameTimeCapped]] return 0.
 - [[SetClientServerTickPause]] sets the server tick pause. In single player, [[ShouldSkipLocalServerTick]] then returns true, and the client skips the global game clock update, the local server and the simulation part of the flight frame. The sound mixer and drawing still run, so the pause menu responds over a stationary scene.
 
 The frame cap wait of the original sleeps 1 ms per check, and one `Sleep(1)` can last a full timer tick of about 15.6 ms. The decomp's wait polls the clock and keeps one CPU core busy. With `[Graphics] frame_cap_sleep = true` it sleeps 1 ms per check and raises the Windows timer resolution to 1 ms before the first sleep.
@@ -205,7 +204,7 @@ caption: The server updates space, sends changed base records, dispatches contro
 
 [[Server_StepSystems]] calls [[CStarSystem::Update]] once per system, also when several players are in it. In multiplayer, `CStarSystem::Update` splits `dt` into steps of at most 200 ms; in single player it runs one step of `dt`. Each step runs:
 
-1. [[CStarSystem::UpdateObjects]] ticks the object lists. [[CObjectList::Tick]] moves an object whose `Update` returns false to the deferred list. [[CStarSystem::UpdateNearShips]] updates the solars within `[Server] object_update_radius` (default 10,000 m) of a player ship and the solars with a queued dock request, each once per step ([GA-071](../retail_bugs_fixed.md#ga-071)).
+1. [[CStarSystem::UpdateObjects]] ticks the object lists. [[CObjectList::Tick]] moves an object whose `Update` returns false to the deferred list. [[CStarSystem::UpdateNearSolars]] updates the solars within `[Server] object_update_radius` (default 10,000 m) of a player ship and the solars with a queued dock request, each once per step ([GA-071](../retail_bugs_fixed.md#ga-071)).
 2. [[CStarSystem::DeleteDeferredObjects]] deletes the deferred objects.
 3. [[CStarSystem::ProcessDockQueue]], when a dock request is waiting. It drops an entry whose ship has been deleted and removes landed players from the system.
 4. In multiplayer, while the system has players, [[CStarSystem::StepPhysics]] moves beams, steps physics and processes collisions. When the last player lands in step 3, the system skips physics for that step. Single player runs physics on the client.
@@ -244,7 +243,7 @@ Example: two players in New York, and the dedicated server measures 450 ms betwe
 | NPC, multiplayer | `NO_SCANNER` | `UPDATE_DUMB` |
 
 :::excerpt CClientShipGameobj::Update
-from: if \(owner == GetPlayerConnectionID
+from: if \(BelongsToThisClient\(\)\)
 to: CClientEquippedObj::Update
 caption: The client still updates equipment effects when it skips the shared ship update.
 :::

@@ -32,7 +32,6 @@ CDetailMapMaterial::CDetailMapMaterial()
     : m_DetailFlipU(0),
       m_DetailFlipV(0),
       m_DetailTileRate0(DEFAULT_TILE_RATE),
-      m_DetailMultiPassEnabled(true),
       m_DetailSecondStageVerified(true)
 {
 }
@@ -40,27 +39,7 @@ CDetailMapMaterial::CDetailMapMaterial()
 // Retail: 0x06eb80d0
 Genresult DACOM_API CDetailMapMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
-    m_DetailMultiPassEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_DETAIL_TEXTURES) >= 1;
-    Setup();
-    m_DetailSecondStageVerified = true;
-    Bind(nullptr);
-    Genresult result = m_Pipeline->VerifyState();
-    m_DetailSecondStageVerified = result >= 0;
-    if (!m_DetailSecondStageVerified || !m_DetailMultiPassEnabled)
-    {
-        TexBlock& detail = m_TexBlocks[1];
-        if (detail.TextureID != NO_TEXTURE_PLAYBACK)
-        {
-            m_TexLib->DecRefByID(detail.TextureID);
-            detail.TextureID = NO_TEXTURE_PLAYBACK;
-        }
-        Bind(nullptr);
-        m_DetailSecondStageVerified = false;
-        m_DetailMultiPassEnabled = false;
-        result = m_Pipeline->VerifyState();
-    }
-    Teardown(nullptr);
-    return result;
+    return VerifyWithDetailTexture(m_DetailSecondStageVerified);
 }
 
 // Retail: 0x06eb81e0

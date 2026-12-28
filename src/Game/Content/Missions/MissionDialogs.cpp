@@ -112,7 +112,7 @@ bool MissionDialog::Start(GameClientID playerID)
 
     if (speaker == nullptr)
         return result;
-    float duration = 0.5f;
+    float duration = COMM_DURATION;
     std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players = GetContentPlayerStates();
     for (auto const& [otherPlayerID, otherPlayer] : players)
     {

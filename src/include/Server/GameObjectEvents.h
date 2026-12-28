@@ -24,9 +24,9 @@ enum InvincibilityReason : int;  // IServerTypes.h
 struct Invincibility
 {
     InvincibilityReason Type;   // the key of the entry
-    bool Protect;               // against damage by NPCs and the world
-    bool FromPlayers;           // against damage by players
-    float MaxHPLoss;            // the part of the maximum hit points that can still be lost
+    bool Protect = false;       // against damage by NPCs and the world
+    bool FromPlayers = false;   // against damage by players
+    float MaxHPLoss = 1.0f;     // the part of the maximum hit points that can still be lost
 };
 
 // The argument of DamageSubObj.
@@ -69,7 +69,7 @@ struct CollisionEvent
 };
 
 // One loot object to create, for CStarSystem::CreateLoot.
-struct FLootRecord
+struct LootRecord
 {
     WorldObjectID ID = NO_OBJECT_ID;                           // without the flag bits
     Archetype::CEquipmentArchetype const* Arch = nullptr;      // of the loot object

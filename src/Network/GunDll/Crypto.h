@@ -54,7 +54,7 @@ public:
     HCRYPTKEY GetExchangeKeyHandle() const { return m_ExchangeKey; }
 
 private:
-    unsigned char m_BaseProvider;
+    bool m_BaseProvider;
     char* m_ContainerName;           // made with GunAlloc
     HCRYPTPROV m_Provider;
     HCRYPTKEY m_ExchangeKey;         // the imported key or the container's own

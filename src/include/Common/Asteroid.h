@@ -22,6 +22,7 @@ public:
         unsigned CubeID = 0;            // CmnAsteroid::NO_CUBE_ID
         bool Mine = false;
         bool InstantKill = false;
+        StarSystemID SystemID = NO_SYSTEM_ID;
         CmnAsteroid::AsteroidField const* OwnerField = nullptr;
     };
 
@@ -48,14 +49,12 @@ public:
     bool IsMine() const;  // retail: is_mine
     bool IsInstantKill() const;  // retail: is_instant_kill
     CmnAsteroid::AsteroidField const* GetOwnerField() const;  // retail: get_owner_field
-    void SetSystem(StarSystemID systemID);    // retail: set_system
 
 private:
     unsigned long m_AsteroidID;
     unsigned m_CubeID;
     bool m_Mine;
     bool m_InstantKill;
-    // The star system. SetSystem must come before Init.
     StarSystemID m_SystemID;
     CmnAsteroid::AsteroidField const* m_OwnerField;
 };
@@ -81,8 +80,9 @@ public:
     Archetype::CDynamicAsteroidArchetype const* DynamicAsteroidArch() const;
 
     void Init(CreateParms const& parms);  // retail: init
-    // The velocities are ignored.
+
 protected:
+    // The velocities are ignored.
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity, StarSystemID systemID);
 

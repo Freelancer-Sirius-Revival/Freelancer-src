@@ -83,7 +83,8 @@ namespace
     // The order matters: the records are destroyed first, because they give their indices back to
     // the pool.
     std::vector<int> s_LightIndexPool(LIGHT_INDEX_POOL_INITIAL_SIZE, 0);
-    // s_LightIndexUsed counts the indices in use; s_LightIndexNext was never used.
+    // s_LightIndexUsed counts the indices in use; s_LightIndexNext is the next one that was never
+    // given out.
     unsigned int s_LightIndexUsed = 0;
     unsigned int s_LightIndexNext = 0;
     std::vector<Rp9LightRecord*> s_DirtyLights;
@@ -156,7 +157,6 @@ namespace
 void Rp9LightManager::Initialize()
 {
     m_Generation = 0;
-    m_EnabledCount = 0;
     s_DirtyLights.reserve(LIGHT_INDEX_POOL_INITIAL_SIZE);
 }
 
@@ -193,8 +193,6 @@ bool Rp9LightManager::Remove(unsigned long handle)
         if (s_DirtyLights[index] != record)
             continue;
 
-        if (record->Enabled != 0)
-            --m_EnabledCount;
         s_DirtyLights[index] = nullptr;
         break;
     }
@@ -247,11 +245,12 @@ void Rp9LightManager::Reset()
 {
     s_DirtyLights.clear();
     m_Generation = 0;
-    m_EnabledCount = 0;
     for (std::map<unsigned long, Rp9LightRecord>::iterator it = s_LightRecords.begin();
          it != s_LightRecords.end(); ++it)
     {
         Rp9LightRecord* record = &it->second;
+        // The old number can be the one with which the counter starts again.
+        record->Generation = LIGHT_NEVER_QUEUED;
         if (record->Data != nullptr)
             record->DataDirty = true;
         if (record->WantEnabled)
@@ -272,7 +271,6 @@ HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
         Rp9LightRecord* record = s_DirtyLights[index];
         if (record == nullptr)
             continue;
-        const bool wasEnabled = record->Enabled;
         HRESULT hr = D3D_OK;
         if (record->DataDirty && record->WantEnabled)
         {
@@ -289,13 +287,6 @@ HRESULT Rp9LightManager::Flush(IDirect3DDevice9* device)
         result = hr;
         if (result < 0)
             break;
-        if (wasEnabled == record->Enabled)
-            continue;
-
-        if (record->Enabled)
-            ++m_EnabledCount;
-        else
-            --m_EnabledCount;
     }
     s_DirtyLights.clear();
     ++m_Generation;
@@ -338,12 +329,6 @@ HRESULT Rp9RenderStateCache::Apply(IDirect3DDevice9* device, unsigned int stateI
     return hr;
 }
 
-// Variables local to this file.
-namespace
-{
-    bool s_RsQueueOverflowReported = false;
-} // namespace
-
 // False when the state was already queued for this flush or is disabled.
 bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
 {
@@ -351,20 +336,12 @@ bool Rp9RenderStateCache::MarkDirty(unsigned int stateID, unsigned long value)
     if (!entry.Enabled)
         return entry.Generation == m_Generation;
 
+    // Each state is queued once per flush, so m_DirtyStates has room.
     if (entry.Generation != m_Generation && entry.Cached != value)
     {
-        if (m_DirtyCount < STATE_COUNT)
-        {
-            m_DirtyStates[m_DirtyCount] = stateID;
-            ++m_DirtyCount;
-            entry.Generation = m_Generation;
-        }
-        else if (!s_RsQueueOverflowReported)
-        {
-            s_RsQueueOverflowReported = true;
-            Rp9Fdump(FDUMP_ERROR, __LINE__, "ERROR",
-                     "critical error: too many renderstate requests", __FILE__);
-        }
+        m_DirtyStates[m_DirtyCount] = stateID;
+        ++m_DirtyCount;
+        entry.Generation = m_Generation;
     }
     entry.Pending = value;
     return entry.Generation == m_Generation;
@@ -416,14 +393,14 @@ void Rp9StreamCache::Reset()
     VertexBuffer = nullptr;
     IndexBuffer = nullptr;
     BaseVertex = NO_BASE_VERTEX;
-    memset(&Flags, 0, sizeof(Flags));
+    Dirty = 0;
 }
 
 void Rp9StreamCache::SelectVertexStream(Rp9VB* buffer, unsigned long fvf)
 {
     if (buffer != VertexBuffer || fvf != Fvf)
     {
-        Flags.Dirty = (unsigned char)(Flags.Dirty | STREAM_DIRTY_VERTEX_SOURCE);
+        Dirty |= STREAM_DIRTY_VERTEX_SOURCE;
         VertexBuffer = buffer;
         Fvf = fvf;
     }
@@ -433,31 +410,38 @@ void Rp9StreamCache::SelectIndices(Rp9IB* buffer, unsigned int baseVertex)
 {
     if (buffer != IndexBuffer || baseVertex != BaseVertex)
     {
-        Flags.Dirty = (unsigned char)(Flags.Dirty | STREAM_DIRTY_INDICES);
+        Dirty |= STREAM_DIRTY_INDICES;
         IndexBuffer = buffer;
         BaseVertex = baseVertex;
     }
 }
 
 // Direct3D matrices are transposed.
-void Rp9TransformCache::StoreAffine(const Transform* xform)
+D3DMATRIX AffineMatrix(const Transform& xform)
 {
-    m_Matrix._11 = xform->rotation.e[0][0];
-    m_Matrix._21 = xform->rotation.e[0][1];
-    m_Matrix._31 = xform->rotation.e[0][2];
-    m_Matrix._12 = xform->rotation.e[1][0];
-    m_Matrix._22 = xform->rotation.e[1][1];
-    m_Matrix._32 = xform->rotation.e[1][2];
-    m_Matrix._13 = xform->rotation.e[2][0];
-    m_Matrix._23 = xform->rotation.e[2][1];
-    m_Matrix._33 = xform->rotation.e[2][2];
-    m_Matrix._41 = xform->translation.x;
-    m_Matrix._42 = xform->translation.y;
-    m_Matrix._43 = xform->translation.z;
-    m_Matrix._14 = 0.0f;
-    m_Matrix._24 = 0.0f;
-    m_Matrix._34 = 0.0f;
-    m_Matrix._44 = 1.0f;
+    D3DMATRIX matrix;
+    matrix._11 = xform.rotation.e[0][0];
+    matrix._21 = xform.rotation.e[0][1];
+    matrix._31 = xform.rotation.e[0][2];
+    matrix._12 = xform.rotation.e[1][0];
+    matrix._22 = xform.rotation.e[1][1];
+    matrix._32 = xform.rotation.e[1][2];
+    matrix._13 = xform.rotation.e[2][0];
+    matrix._23 = xform.rotation.e[2][1];
+    matrix._33 = xform.rotation.e[2][2];
+    matrix._41 = xform.translation.x;
+    matrix._42 = xform.translation.y;
+    matrix._43 = xform.translation.z;
+    matrix._14 = 0.0f;
+    matrix._24 = 0.0f;
+    matrix._34 = 0.0f;
+    matrix._44 = 1.0f;
+    return matrix;
+}
+
+void Rp9TransformCache::StoreAffine(const Transform& xform)
+{
+    m_Matrix = AffineMatrix(xform);
     m_Committed = false;
 }
 

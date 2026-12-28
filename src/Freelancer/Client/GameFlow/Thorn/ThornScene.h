@@ -18,8 +18,8 @@ void GFSetSceneAmbient(float r, float g, float b);
 void GFFogReset();
 void GFFogSetOn(bool on);
 bool GFFogIsActive();
-void GFFogSetColor(int const* rgb3);
-void GFFogGetColor(int* rgb3);
+void GFFogSetColor(int const* rgb);
+void GFFogGetColor(int* rgb);
 void GFFogSetRangeValue(const float* start, const float* end, const float* density);
 void GFFogGetRange(float* start, float* end, float* density);
 void GFFogSetMode(bool table, unsigned mode);
@@ -32,8 +32,8 @@ struct CThornScene : CThornComponent
 
     Genresult DACOM_API SetOn(bool on) override;
     Genresult DACOM_API GetOn(bool* outOn) override;
-    Genresult DACOM_API SetColor(int const* rgb3) override;
-    Genresult DACOM_API GetColor(int* outRGB3) override;
+    Genresult DACOM_API SetColor(int const* rgb) override;
+    Genresult DACOM_API GetColor(int* outRGB) override;
     Genresult DACOM_API SetRange(float start, float end, float density) override;
     Genresult DACOM_API GetRange(float* outStart, float* outEnd,
                                  float* outDensity) override;
@@ -52,8 +52,8 @@ struct CThornScene : CThornComponent
 
     InstanceIndex GetEngineInstance() const override;
 
-    virtual Genresult DACOM_API SetAmbient(int const* rgb3);
-    virtual Genresult DACOM_API GetAmbient(int* outRGB3);
+    virtual Genresult DACOM_API SetAmbient(int const* rgb);
+    virtual Genresult DACOM_API GetAmbient(int* outRGB);
 
     int const* GetAmbientRGB() const { return m_Ambient; }
 

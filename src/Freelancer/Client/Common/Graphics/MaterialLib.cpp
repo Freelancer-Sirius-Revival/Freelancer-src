@@ -6,6 +6,7 @@
 #include "MaterialLib.h"
 
 #include "Core/PerfOptions.h"
+#include "Common/DataFile.h"
 #include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/IIDs.h"
@@ -139,14 +140,14 @@ namespace Archetype
                 if (sizeLimit < 0)
                     sizeLimit = s_LowDetailTextureSize;
 
-                DALib::g_TextureLib->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
-                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, (unsigned long)sizeLimit);
+                DALib::g_TextureLib->GetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, &savedSizeLimit);
+                DALib::g_TextureLib->SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, (unsigned long)sizeLimit);
             }
 
             Genresult const result = DALib::g_TextureLib->LoadTextureGroup(filesys, &entry->TextureID);
 
             if (restoreSizeLimit)
-                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
+                DALib::g_TextureLib->SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, savedSizeLimit);
 
             return result >= 0;
         }
@@ -188,7 +189,7 @@ namespace Archetype
         {
             if (entry->TextureID != NO_TEXTURE_GROUP)
             {
-                DALib::g_TextureLib->GarbageCollect(entry->TextureID);
+                DALib::g_TextureLib->ReleaseGroup(entry->TextureID);
                 entry->TextureID = NO_TEXTURE_GROUP;
             }
 
@@ -223,13 +224,8 @@ namespace Archetype
 
         if (inserted)
         {
-            FileSystemDesc desc;
-            desc.Init(path, "FileSystem");
-
-            IFileSystem* fsOut = nullptr;
-            Genresult const openResult = static_cast<IFileSystem*>(DALib::g_DataFileSystem)->CreateInstance(
-                &desc, reinterpret_cast<void**>(&fsOut));
-            if (openResult < 0)
+            Microsoft::WRL::ComPtr<IFileSystem> const file = OpenDataFile(path);
+            if (file == nullptr)
             {
                 // The empty entry stays in the cache and is returned.
                 g_Fdump(FDUMP_ERROR,
@@ -239,15 +235,12 @@ namespace Archetype
             else
             {
                 // Nothing was loaded: remove the entry.
-                if (!LoadMaterialEntry(fsOut, entry, textureSizeLimit))
+                if (!LoadMaterialEntry(file.Get(), entry, textureSizeLimit))
                 {
                     RemoveMaterialEntry(entry);
                     entry = nullptr;
                 }
             }
-
-            if (fsOut != nullptr)
-                fsOut->Release();
         }
 
         if (entry == nullptr)

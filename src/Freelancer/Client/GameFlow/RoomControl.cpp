@@ -3,7 +3,6 @@
 // Retail: freelancer.exe, Client\gf\RoomControl.cpp.
 
 #include "RoomControl.h"
-#include "Decomp/BitCast.h"
 #include "Decomp/TextBuffer.h"
 #include "Decomp/TextOrEmpty.h"
 
@@ -87,8 +86,6 @@ namespace
     constexpr float CAMERA_MOVE_SECONDS = 2.0f;
     // Size of the bulb as a share of the scale of its set.
     constexpr float FLASHLIGHT_BULB_SHARE = 0.25f;
-    // Index for IFLAppearance::GetOverrideMaterial.
-    constexpr unsigned long ENVMAP_OVERRIDE_MATERIAL = 4;
 } // namespace
 
 namespace
@@ -329,7 +326,7 @@ CRoomRuntime::~CRoomRuntime()
     for (int characterSlot = 0; characterSlot < CHARACTER_SLOTS; ++characterSlot)
         DeleteCharacter(characterSlot);
 
-    RoomCameraDestroy(m_Camera);
+    delete m_Camera;
     m_Camera = nullptr;
     for (GFLightWrapper*& light : m_RoomLights)
         GFLightWrapperDestroy(&light);
@@ -467,7 +464,7 @@ bool CRoomRuntime::IsCameraAt(char const* cameraName) const
     RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
-    return IsSameCameraView(ViewOfRoomDataCamera(*info), RoomCameraGetView(m_Camera));
+    return IsSameCameraView(ViewOfRoomDataCamera(*info), m_Camera->GetView());
 }
 
 // Retail: 0x0044c290
@@ -479,7 +476,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
     if (info == nullptr)
         return false;
 
-    RoomCameraSetView(m_Camera, ViewOfRoomDataCamera(*info));
+    m_Camera->SetView(ViewOfRoomDataCamera(*info));
     return true;
 }
 
@@ -496,7 +493,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
 
     m_CameraMoveElapsed = 0.0f;
     m_CameraMoveDuration = CAMERA_MOVE_SECONDS;
-    m_CameraFrom = RoomCameraGetView(m_Camera);
+    m_CameraFrom = m_Camera->GetView();
     m_CameraTo = ViewOfRoomDataCamera(*info);
     m_CameraDone = done;
     m_CameraDoneContext = doneContext;
@@ -510,7 +507,7 @@ void CRoomRuntime::FinishCameraMove()
 {
     m_CameraMoving = false;
     g_NNKeepPanelOpen = false;
-    RoomCameraSetView(m_Camera, m_CameraTo);
+    m_Camera->SetView(m_CameraTo);
     if (m_CameraDone != nullptr)
         m_CameraDone(m_CameraDoneContext, false);
 }
@@ -545,7 +542,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     view.HalfFovXDeg = from.HalfFovXDeg + (to.HalfFovXDeg - from.HalfFovXDeg) * t;
     view.ZNear = from.ZNear + (to.ZNear - from.ZNear) * t;
     view.ZFar = from.ZFar + (to.ZFar - from.ZFar) * t;
-    RoomCameraSetView(m_Camera, view);
+    m_Camera->SetView(view);
 }
 
 // Retail: 0x0044ad80
@@ -813,16 +810,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
 
 void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
 {
-    CCharacterObject* character = nullptr;
-    for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
-    {
-        CCharacterObject* const candidate = m_Characters[slot].get();
-        if (candidate != nullptr && candidate->GetProps().GetKey() == (unsigned)characterKey)
-        {
-            character = candidate;
-            break;
-        }
-    }
+    CCharacterObject* const character = FindCharacterByKey((unsigned)characterKey);
     // The room can have a record of a character that was not created.
     if (character == nullptr)
         return;
@@ -1144,8 +1132,8 @@ void CRoomRuntime::StartAnimations()
         unsigned long const playback = m_Scripts.Play(m_MainInstance, script);
         m_AnimationPlaybacks[index] = playback;
         unsigned long const flags = room->Animations[index].Loop ? LOOP_FLAG_LOOP : 0u;
-        DALib::g_Anim->EvalPlayback(playback, flags, CHANNEL_TIME_RESUME, 1.0f,
-                                   0.0f, 1.0f, 1.0f, nullptr);
+        DALib::g_Anim->StartPlayback(playback, flags, CHANNEL_TIME_RESUME, 1.0f,
+                                     0.0f, 1.0f, 1.0f, nullptr);
     }
 }
 
@@ -1201,9 +1189,9 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
             GFLightWrapperCreate(&light->Frame, &light->D3d, &light->Direction, light->Type));
     }
 
-    CRoomCamera* cam = RoomCameraCreate();
+    CRoomCamera* cam = CRoomCamera::CreateForSurface();
     runtime->m_Camera = cam;
-    RoomCameraSetView(cam, ViewOfRoomDataCamera(room->Camera));
+    cam->SetView(ViewOfRoomDataCamera(room->Camera));
 
     BuildCharacterPlacements(runtime->m_Placements, room->CharacterPlacements);
 
@@ -1336,7 +1324,7 @@ namespace
             return nullptr;
 
         void* envValue = nullptr;
-        if (appearance->GetOverrideMaterial(ENVMAP_OVERRIDE_MATERIAL, &envValue) >= 0)
+        if (appearance->GetOverrideMaterial(OVERRIDE_ENV_MAP, &envValue) >= 0)
             appearance->SetInstanceValue((int)object->GetEngineInstance(), const_cast<char*>("envmapbasic"));
         return envValue;
     }
@@ -1394,13 +1382,11 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, bool fixedSh
     Microsoft::WRL::ComPtr<IFLAppearance> const appearance = QueryAppearance();
     if (appearance == nullptr)
         return;
-    unsigned long pair[2] = {instance, BitCast<unsigned long>(height)};
+    ShadowInstance const shadow = {(InstanceIndex)instance, height};
     if (fixedShadow)
-        appearance->DrawFixedShadows(m_Camera, pair, reinterpret_cast<void*>(1),
-                           reinterpret_cast<void*>((intptr_t)(-1)));
+        appearance->DrawFixedShadows(m_Camera, &shadow, 1);
     else
-        appearance->DrawFadingShadows(m_Camera, pair, reinterpret_cast<void*>(1),
-                           reinterpret_cast<void*>((intptr_t)(-1)));
+        appearance->DrawFadingShadows(m_Camera, &shadow, 1);
 }
 
 // Retail: 0x0044ae80

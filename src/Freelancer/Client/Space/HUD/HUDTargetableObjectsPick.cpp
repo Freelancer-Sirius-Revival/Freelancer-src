@@ -165,13 +165,8 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     m_PickSubObjID = SUBOBJ_ID_NONE;
     m_PickID = NO_OBJECT_ID;
 
-    IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr)
-        return false;
-    CObject const* const playerShip = CObjectOfObjRW(player);
+    CShip const* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
     if (playerShip == nullptr)
-        return false;
-    if (!IsObjectClass(playerShip, CObject::CLASS_SHIP))
         return false;
 
     switch (m_HoveredArrow)
@@ -217,6 +212,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     {
         IObjRW const* const nearObject = nearGameobj;
         m_PickID = nearObject->GetID();
+        m_PickSubObjID = SUBOBJ_ID_NONE;
         hostileLimitSq = (float)LengthSquaredX87(nearObject->GetPosition() - *camera->GetPosition());
     }
 
@@ -227,6 +223,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     if (LengthSquaredX87(hostile->GetPosition() - *camera->GetPosition()) < hostileLimitSq)
     {
         m_PickID = hostile->GetID();
+        m_PickSubObjID = SUBOBJ_ID_NONE;
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
               __FILE__, __LINE__,
               "Used Hostile Pick Assistance!");
@@ -242,17 +239,13 @@ bool CHUDTargetableObjects::PickHotContact()
         return false;
     m_PickID = hot->GetID();
     m_PickSubObjID = SUBOBJ_ID_NONE;
-    CObject const* const hotObject = hot->Cobject();
-    if (hotObject != nullptr && IsObjectClass(hotObject, CObject::CLASS_SOLAR))
-    {
-        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(hotObject));
-        if (parent != nullptr)
-            m_PickID = static_cast<IObjRW*>(parent)->GetID();
-    }
+    CClientGameobj const* const station = ParentSolarObject(hot->Cobject());
+    if (station != nullptr)
+        m_PickID = station->GetID();
     return true;
 }
 
-// A part of a station gives the id of the station and the part that was hit.
+// A part of a station counts as the station. Of any other object, also the part that was hit.
 // Retail: 0x004edeb0
 void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, WorldObjectID* outID,
                                          unsigned short* outSubObjID)
@@ -263,18 +256,13 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, WorldObjectID
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
-    CObject const* const playerShip = CObjectOfObjRW(player);
+    CShip const* const playerShip = HUDShipOfObjRw(player);
     if (playerShip == nullptr)
         return;
-    if (!IsObjectClass(playerShip, CObject::CLASS_SHIP))
-        return;
 
-    CObject const* const object = hit->Object;
+    CSimple const* const object = ObjectCast<CSimple>(hit->Object, CObject::CLASS_SIMPLE);
     if (object == nullptr)
         return;
-    if (!IsObjectClass(object, CObject::CLASS_SIMPLE))
-        return;
-    CSimple const* const simple = static_cast<CSimple const*>(object);
 
     float range = g_DefaultRadarRange;
     if (m_Scanner != nullptr)
@@ -291,43 +279,37 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, WorldObjectID
     // Moons, planets and suns can be picked at any distance.
     if (!outOfRange)
     {
-        unsigned const type = simple->GetType();
+        unsigned const type = object->GetType();
         if ((type & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) == 0)
         {
             if ((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
             {
-                *outID = simple->GetID();
+                *outID = object->GetID();
             }
             else
             {
                 Vector center;
                 float const radius = object->GetPhysicalRadiusR(center);
                 if (LengthX87(center - playerShip->GetPosition()) / radius < RAY_PICK_MAX_RADII)
-                    *outID = simple->GetID();
+                    *outID = object->GetID();
             }
         }
     }
 
-    CObject const* const equipped = hit->Object;
-    if (equipped == nullptr)
-        return;
-    if (!IsObjectClass(equipped, CObject::CLASS_EQ_OBJ))
-        return;
-    if (outOfRange)
+    CEqObj const* const equipped = ObjectCast<CEqObj>(object, CObject::CLASS_EQ_OBJ);
+    if (equipped == nullptr || outOfRange)
         return;
 
-    if (IsObjectClass(equipped, CObject::CLASS_SOLAR))
+    CClientGameobj const* const station = ParentSolarObject(equipped);
+    if (station != nullptr)
     {
-        CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(equipped));
-        if (parent != nullptr)
-        {
-            *outID = static_cast<IObjRW*>(parent)->GetID();
-            *outSubObjID = SUBOBJ_ID_NONE;
-        }
+        *outID = station->GetID();
+        *outSubObjID = SUBOBJ_ID_NONE;
+        return;
     }
 
     // Hits on the hull have no part.
-    *outSubObjID = static_cast<CEqObj const*>(equipped)->InstToSubobjID(hit->Instance);
+    *outSubObjID = equipped->InstToSubobjID(hit->Instance);
     if (*outSubObjID == SUBOBJ_ID_ROOT)
         *outSubObjID = SUBOBJ_ID_NONE;
 }

@@ -55,50 +55,50 @@ struct PlayerData
         unsigned int DescripStrID;                   // `descrip_strid`
         unsigned int TimestampLow;                   // `tstamp`, second value
         unsigned int TimestampHigh;                  // `tstamp`, first value
-        GameArchetypeID ShipArchetype;               // `ShipArchetype`
-        int Money;                                   // `money`
+        GameArchetypeID ShipArchetype;               // `ship_archetype`
+        int Cash;                                    // `money`
         int NumKills;
         int NumMissionSuccesses;
         int NumMissionFailures;
-        float HullStatus;
+        float RelativeHealth;
         EquipDescList Equipment;                     // `equip` + `cargo`
         std::list<CollisionGroupDesc> CollisionGroups;
         float BaseHullStatus;
         EquipDescList BaseEquipment;                 // `base_equip` + `base_cargo`
         std::list<CollisionGroupDesc> BaseCollisionGroups;
-        UniverseBaseID BaseID;
+        UniverseBaseID CurrentBase;
         UniverseBaseID LastBaseID;
-        BaseRoomID LocationID;
+        BaseRoomID CurrentLocation;
         StarSystemID SystemID;
-        Vector Position;
-        Matrix Orientation;
+        Vector InitialPos;
+        Matrix InitialOrnt;
         unsigned int StartingRing;                   // nickname id of the ring where a new character starts
-        unsigned int Rank;
+        unsigned int RankLevel;
         std::vector< ::Reputation::Relation> Relations; // `house` / `group` / `initial_rep`
         ReputationGroupID RepGroup;                  // NO_AFFILIATION for none
         Costume ComCostume;                          // the `com_*` keys
         FixedString<32> Voice;
         Costume BaseCostume;                         // the bare costume keys
         SubObjectID::EquipIDMaker EquipIDGenerator;
-        std::string WeaponGroups;                    // `wg`, the lines unchanged
+        std::string WeaponGroupLines;                // `wg`, the lines unchanged
         std::list<FmtStr> MissionLog;                // `log`
-        unsigned int InterfaceValue;
-        std::map<unsigned int, unsigned char> Visits; // `visit`
+        unsigned int InterfaceState;
+        std::map<unsigned int, unsigned char> VisitMap; // `visit`
 
         SavedCharacter()
             : Name(), Description(), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
-              ShipArchetype(NO_ARCHETYPE_ID), Money(0), NumKills(0), NumMissionSuccesses(0),
-              NumMissionFailures(0), HullStatus(1.0f), Equipment(), CollisionGroups(),
-              BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), BaseID(NO_BASE_ID),
-              LastBaseID(NO_BASE_ID), LocationID(NO_ROOM_ID), SystemID(NO_SYSTEM_ID), StartingRing(0), Rank(0),
-              Relations(), RepGroup(NO_AFFILIATION), EquipIDGenerator(), WeaponGroups(),
-              MissionLog(), InterfaceValue(0), Visits()
+              ShipArchetype(NO_ARCHETYPE_ID), Cash(0), NumKills(0), NumMissionSuccesses(0),
+              NumMissionFailures(0), RelativeHealth(1.0f), Equipment(), CollisionGroups(),
+              BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), CurrentBase(NO_BASE_ID),
+              LastBaseID(NO_BASE_ID), CurrentLocation(NO_ROOM_ID), SystemID(NO_SYSTEM_ID), StartingRing(0), RankLevel(0),
+              Relations(), RepGroup(NO_AFFILIATION), EquipIDGenerator(), WeaponGroupLines(),
+              MissionLog(), InterfaceState(0), VisitMap()
         {
             FileName[0] = '\0';
-            Position = {0.0f, 0.0f, 0.0f};
+            InitialPos = {0.0f, 0.0f, 0.0f};
             for (int row = 0; row < 3; ++row)
                 for (int col = 0; col < 3; ++col)
-                    Orientation.e[row][col] = 0.0f;
+                    InitialOrnt.e[row][col] = 0.0f;
             ComCostume = Costume();
             BaseCostume = Costume();
             Voice.Length = 0;
@@ -200,13 +200,14 @@ struct PlayerData
                            unsigned int descripStrID);
 
     // Reads a character file. true when it has a [Player] section.
-    bool LoadSaveRecord(char const* path, SavedCharacter& record);
+    bool ReadCharacterFile(char const* path, SavedCharacter& record);
 
-    // Reads dir\fileName into SavedCharacters. An entry that cannot be read is removed.
-    bool LoadSavedCharacter(char const* dir, char const* fileName);
+    // Reads dir\fileName into SavedCharacters and replaces the entry of an earlier reading. An entry
+    // that cannot be read is removed.
+    bool ReadCharacterOfAccount(char const* dir, char const* fileName);
 
     // Reads a file again that has just been written.
-    void ReloadSavedCharacter(char const* fileName);
+    void RereadCharacter(char const* fileName);
 
     // An empty name takes a free "Save%04x".
     bool SaveGame(char const* name, wchar_t const* description, unsigned int descripStrID);
@@ -228,8 +229,9 @@ struct PlayerData
 
     void SendMissionLog(GameClientID sessionID);
 
-    // The second part of SelectCharacter: loads the file and sends its contents to the client.
-    bool LoadSelectedCharacter(SavedCharacter const& record, GameClientID sessionID);
+    // The second part of SelectCharacter: takes the values of record, sends the client what it needs
+    // and lets the controllers read the other sections of the file.
+    void StartSelectedCharacter(SavedCharacter const& record, GameClientID sessionID);
 
     // Writes a new character file from NewCharacter.fl or MPNewCharacter.fl, encodes it and loads
     // it.
@@ -249,19 +251,16 @@ struct PlayerData
 
     // Deletes the file and the entry of a character. A selected one is deselected first;
     // Restart.fl is refused.
-    bool DestroyCharacter(CharacterID const& id, GameClientID sessionID);
+    bool DestroyCharacter(CharacterID const& charID, GameClientID sessionID);
 
     // Multiplayer: disconnects the client.
-    void SendClientNullPacket();
+    void DisconnectForCheat();
 
     // ">>>BAD   NAME<<<" without a name.
     const wchar_t* GetCharacterName() const;
 
     // Always true in single player.
     bool HasSelectedCharacter() const;
-
-    // Single player, or a character is selected.
-    bool EquipGateOpen() const;
 
     LoginStatus LoginAccount(const char* accountDir, const LoginInfo& info,
                                 GameClientID sessionID);
@@ -290,7 +289,7 @@ struct PlayerData
 
     void SetGroupMission(ContentControllerID missionID, GameClientID setBy);
 
-    void SetWeaponGroupName(char const* text) { WeaponGroupName = text; }
+    void SetWeaponGroupLines(char const* text) { WeaponGroupLines = text; }
     void SetInterfaceState(unsigned int value) { InterfaceState = value; }
 
 private:
@@ -387,7 +386,7 @@ public:
 
     CharacterID SelectedCharacter;   // "" for none
 
-    std::string WeaponGroupName;     // the `wg` lines
+    std::string WeaponGroupLines;    // the `wg` lines
 
     unsigned int InterfaceState;      // the value that the client stores with SetInterfaceState
 
@@ -413,7 +412,7 @@ public:
 
     UniverseBaseID LastBaseID;       // `last_base` of the save file, the base where the player landed last
 
-    CAccount* Account;
+    CAccount* Account;               // belongs to g_Players; null after the logout
 
     wchar_t AccountName[40];
 
@@ -432,13 +431,5 @@ public:
 // Another name for PlayerData. The exported names need PlayerData as the name of the type.
 typedef PlayerData PlayerSlot;
 
-#ifdef COMMON_EXPORTS
-#define PLAYERDB_API __declspec(dllexport)
-#else
-#define PLAYERDB_API __declspec(dllimport)
-#endif
-
-// Short forms for g_Players.
+// null for an unused slot.
 PlayerSlot* __cdecl PlayerDB_GetPlayer(GameClientID sessionID);
-
-unsigned int __cdecl PlayerDB_GetMaxPlayers();

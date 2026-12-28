@@ -223,7 +223,7 @@ The server simulates missiles and torpedoes of all shooters; for a player shot, 
 [[CSrvGuided::OnCollision]] reports direct hits on objects without an owner player and skips hits on player-owned objects. For these, the owner's client reports the hit through [[CClientGuidedGameobj::ReportCollisionToServer]], which in multiplayer reports only hits on objects of the local player. [[AntiCheat::AcceptMunitionCollision]] accepts such a report and logs it as observed when the attacker carries no launcher of the munition; the launcher can have been destroyed while the missile flew.
 
 :::excerpt CSrvGuided::OnCollision
-from: GetOwnerPlayer\(\) != NO_CLIENT_ID
+from: OwnerPlayer\(\) != NO_CLIENT_ID
 to: return;
 caption: The server skips missile hits on player-owned objects; the owner's client reports them.
 :::
@@ -310,6 +310,8 @@ A player asks for a trade with `RequestTrade`, and the other player accepts with
 ## Equipment, missions, chat and groups
 
 While docked, the client sets the equipment list through [[Server::IServerImpl::ReqEquipment]] and [[Server::IServerImpl::ReqAddItem]]. In multiplayer the server accepts these requests only after the player entered a base, stores the list, and checks it in [[PlayerData::CheckForCheats]] when it saves the character.
+
+The decomp server refuses a negative count of a commodity. In Freelancer 1.1 a changed client can use it to hide other goods from this check.
 
 On the server, `Content.dll` manages mission offers, objectives, confirmed kills and rewards through [mission triggers](#/trail/a-mission-trigger-fires). The client reports acceptance, cancellation and the end of cutscenes and dialogue.
 

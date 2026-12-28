@@ -41,7 +41,7 @@
 #include "Interface/LoadingScreen.h"
 #include "Interface/KeyMap.h"
 #include "Common/Audio/ClientSoundArch.h"
-#include "NeuroNet/Dialogs/NNExit.h"
+#include "NeuroNet/Missions/NNStoryStar.h"
 #include "NeuroNet/NNModal.h"
 #include "PlayerBehavior.h"
 #include "PlayerSpawn.h"
@@ -264,16 +264,7 @@ void CSpaceApp::RestoreViewAfterRear()
 {
     if (m_ActiveCamera == &m_RearView)
     {
-        CHUD_Status const* const status = GetHUDStatus();
-        if (status->TurretView)
-        {
-            if (m_CameraReady)
-                SwitchCameraMode(SPACE_CAMERA_TURRET, nullptr);
-        }
-        else if (m_CameraReady)
-        {
-            SwitchCameraMode(SPACE_CAMERA_PLAYER, nullptr);
-        }
+        RequestCameraMode(GetHUDStatus()->TurretView ? SPACE_CAMERA_TURRET : SPACE_CAMERA_PLAYER);
     }
     GetHUDStatus()->UpdateSpecialModeCaptions();
 }
@@ -293,16 +284,14 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         if (m_PlayerPreference == SPACE_CAMERA_FIRST_PERSON)
         {
             m_PlayerPreference = SPACE_CAMERA_THIRD_PERSON;
-            if (m_CameraReady)
-                SwitchCameraMode(SPACE_CAMERA_THIRD_PERSON, nullptr);
+            RequestCameraMode(SPACE_CAMERA_THIRD_PERSON);
             SetGameSessionFlags(SESSION_FIRST_PERSON, false);
             return true;
         }
         if (m_PlayerPreference == SPACE_CAMERA_THIRD_PERSON)
         {
             m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
-            if (m_CameraReady)
-                SwitchCameraMode(SPACE_CAMERA_FIRST_PERSON, nullptr);
+            RequestCameraMode(SPACE_CAMERA_FIRST_PERSON);
             SetGameSessionFlags(SESSION_FIRST_PERSON, true);
             return true;
         }
@@ -321,16 +310,14 @@ bool CSpaceApp::OnEvent(unsigned msgID)
                 manager->ResetCurrentBehaviorDirection();
             if (s_TurretViewSuspendsAutoLevel)
                 SetPlayerAutoLevel(false);
-            if (m_CameraReady)
-                SwitchCameraMode(SPACE_CAMERA_TURRET, nullptr);
+            RequestCameraMode(SPACE_CAMERA_TURRET);
         }
         else
         {
             if (s_TurretViewSuspendsAutoLevel)
                 SetPlayerAutoLevel(PlayerStart::g_AutoLevel);
             HUDPostCommand(USER_LOOK_ROTATE_CAMERA_RESET, false);
-            if (m_CameraReady)
-                SwitchCameraMode(SPACE_CAMERA_PLAYER, nullptr);
+            RequestCameraMode(SPACE_CAMERA_PLAYER);
         }
         GetHUDStatus()->UpdateSpecialModeCaptions();
         return true;
@@ -343,8 +330,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         GetHUDStatus()->RearView = HUDCommandRecord()->KeyDown;
         if (GetHUDStatus()->RearView)
         {
-            if (m_CameraReady)
-                SwitchCameraMode(SPACE_CAMERA_REARVIEW, nullptr);
+            RequestCameraMode(SPACE_CAMERA_REARVIEW);
             GetHUDStatus()->UpdateSpecialModeCaptions();
             return true;
         }
@@ -483,8 +469,7 @@ void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
     // Stored also without a running space client.
     g_SpaceApp.m_Static.SetView(*csys);
 
-    if (g_SpaceApp.m_CameraReady)
-        SwitchCameraMode(SPACE_CAMERA_STATIC, nullptr);
+    RequestCameraMode(SPACE_CAMERA_STATIC);
 }
 
 // Retail: 0x00548ef0
@@ -494,9 +479,9 @@ void SetPendingLandBase(UniverseBaseID const* baseID)
 }
 
 // Retail: 0x0054bc60
-void EnterBaseFromDock(UniverseBaseID const* baseID)
+void SetDockedBase(UniverseBaseID baseID)
 {
-    SetPlayerBaseID(*baseID);
+    SetPlayerBaseID(baseID);
     SetPlayerLocationID(NO_ROOM_ID);
     s_SpaceNextState = CLIENT_STATE_DOCKED;
 }
@@ -524,10 +509,7 @@ namespace
                       "%s(%d) : *** ERROR: jump to system %u, which this client does not have; "
                       "leaving space\n",
                       __FILE__, __LINE__, (unsigned)s_PendingJumpSystem);
-                if (SinglePlayer())
-                    SetClientQuitRequested(true);
-                else
-                    g_ServerDisconnected = true;
+                QuitOrDisconnect();
                 s_PendingJumpSystem = NO_SYSTEM_ID;
                 return;
             }
@@ -643,20 +625,11 @@ namespace
         bool* Flag;
     };
 
-    // The server did not answer: single player quits, multiplayer disconnects.
-    void QuitOrDisconnect()
-    {
-        if (SinglePlayer())
-            SetClientQuitRequested(true);
-        else
-            g_ServerDisconnected = true;
-    }
-
     // False when the server has not answered or names a ship or a system that this client does not
     // have. A base of universe.ini can name a wrong system.
     bool CanEnterSpace()
     {
-        if (!*GetPlayerCreateShipAnsweredByte())
+        if (!*GetPlayerCreateShipAnswered())
             return false;
         if (Archetype::GetShip(GetPlayerShipArchetypeID()) == nullptr)
             return false;
@@ -690,7 +663,7 @@ bool CSpaceApp::Init(int)
     GetLocalServerInterface()->RequestCreateShip(GetPlayerConnectionID());
 
     ClearPlayerCreateShipResponse();
-    WaitForServerResponse(GetPlayerCreateShipAnsweredByte(), 5.0f, 60.0f);
+    WaitForServerResponse(GetPlayerCreateShipAnswered());
 
     if (!CanEnterSpace())
     {
@@ -712,7 +685,7 @@ bool CSpaceApp::Init(int)
     GetLocalServerInterface()->Update();
     RefreshLoadingProgress();
 
-    InitPlayerCockpitSlice();
+    LoadPlayerCockpit();
 
     m_DockingPending = false;
     RefreshLoadingProgress();
@@ -744,8 +717,8 @@ bool CSpaceApp::Init(int)
     if (m_ActiveCamera == nullptr)
         SwitchCameraMode(SPACE_CAMERA_PLAYER, nullptr);
 
-    WaitForServerResponse(GetPlayerLaunchAcknowledgedByte(), 5.0f, 60.0f);
-    if (!*GetPlayerLaunchAcknowledgedByte())
+    WaitForServerResponse(GetPlayerLaunchAcknowledged());
+    if (!*GetPlayerLaunchAcknowledged())
         QuitOrDisconnect();
 
     // Single player shows the chat only when it is allowed there.
@@ -827,7 +800,7 @@ void CSpaceApp::HandleFinishedCamera()
     }
     else if (!m_PlayerLostHandled)
     {
-        NNExitPostShipLostMessage();
+        StoryStarPostShipLost();
         m_PlayerLostHandled = true;
     }
 }

@@ -143,7 +143,8 @@ bool CGcsConversationManager::Add(CRmConversationBase* conversation)
     if (!clone->IsValid())
         return false;
     clone->Start();
-    m_Conversations.push_back(std::move(clone));
+    if (!clone->GetLines().empty())
+        m_Conversations.push_back(std::move(clone));
     return true;
 }
 
@@ -270,6 +271,9 @@ float CGcsConversationManager::QueueConversation(CGcsEvent const* event)
     if (!conversation->IsValid())
         return 0.0f;
     conversation->Start();
+    // Without a line nothing would ever finish it.
+    if (conversation->GetLines().empty())
+        return 1.0f;
     m_Conversations.push_back(std::move(conversation));
     if (type == GCS_EVENT_KILLED)
         return m_Conversations.back()->GetLines().front()->GetDuration();
@@ -301,8 +305,7 @@ CGcsHandler* __cdecl GetGcsHandler(GcsHandlerType type)
         handler = new CGcsCombatHandler();
     else
         handler = new CGcsDockHailHandler();
-    s_GcsHandlerMap.insert(std::make_pair(type, static_cast<CGcsHandler*>(nullptr)))
-        .first->second = handler;
+    s_GcsHandlerMap[type] = handler;
     return handler;
 }
 
@@ -367,10 +370,8 @@ GcsHandlerType CGcsDockHailHandler::GetType() const
 void CGcsDockHailHandler::SuppressHail(WorldObjectID shipID, void* phantom, int delay)
 {
     m_RecentHails.push_back(std::make_pair(phantom, shipID));
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = GCS_DOCK_HAIL_TIMER_ID;
-    timer.UserData = (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back());
-    pub::SetTimer(g_SpaceSupportControllerID, timer, (float)delay);
+    StartContentTimer(g_SpaceSupportControllerID, GCS_DOCK_HAIL_TIMER_ID, (float)delay,
+                      (unsigned int)reinterpret_cast<std::uintptr_t>(&m_RecentHails.back()));
 }
 
 // Retail: 0x06ee9c10
@@ -463,7 +464,7 @@ void CGcsDockHailHandler::OnSystemLoaded(StarSystemID systemID)
         pub::Phantom::Create(systemID, DOCK_HAIL_RANGE, position, OBJ_SHIP_MASK, phantom);
         pub::Phantom::SetActive(phantom, true);
 
-        m_Phantoms[systemID].insert(std::make_pair(phantom, NO_OBJECT_ID)).first->second = objects[index];
+        m_Phantoms[systemID][phantom] = objects[index];
     }
 }
 
@@ -471,31 +472,13 @@ void CGcsDockHailHandler::OnSystemLoaded(StarSystemID systemID)
 // Retail: 0x06eea080
 void CGcsDockHailHandler::OnSystemUnloaded(StarSystemID systemID)
 {
-    if (systemID != NO_SYSTEM_ID)
+    for (auto& [phantomSystemID, phantoms] : m_Phantoms)
     {
-        std::map<StarSystemID, std::map<void*, WorldObjectID>>::iterator systemIt =
-            m_Phantoms.find(systemID);
-        if (systemIt == m_Phantoms.end())
-            return;
-        std::map<void*, WorldObjectID>::iterator it = systemIt->second.begin();
-        while (it != systemIt->second.end())
-        {
-            pub::Phantom::Destroy(it->first);
-            it = systemIt->second.erase(it);
-        }
-        return;
-    }
-
-    std::map<StarSystemID, std::map<void*, WorldObjectID>>::iterator systemIt = m_Phantoms.begin();
-    while (systemIt != m_Phantoms.end())
-    {
-        std::map<void*, WorldObjectID>::iterator it = systemIt->second.begin();
-        while (it != systemIt->second.end())
-        {
-            pub::Phantom::Destroy(it->first);
-            it = systemIt->second.erase(it);
-        }
-        systemIt = m_Phantoms.erase(systemIt);
+        if (systemID != NO_SYSTEM_ID && phantomSystemID != systemID)
+            continue;
+        for (auto const& [phantom, objectID] : phantoms)
+            pub::Phantom::Destroy(phantom);
+        phantoms.clear();
     }
 }
 
@@ -508,15 +491,17 @@ namespace
     {
         if (!IsGcsCommAllowed(GCS_EVENT_KILLED, system, allowA, allowB))
             return;
-        CGcsCombatEvent event;
-        event.System = system;
-        event.ObjectA = eventA;
-        event.ObjectB = eventB;
-        event.Type = GCS_EVENT_KILLED;
+        CGcsCombatEvent event(GCS_EVENT_KILLED, system, eventA, eventB);
         float const duration = g_GcsConversations.QueueConversation(&event);
         if (outDuration != nullptr)
             *outDuration = duration;
         RecordGcsComm(GCS_EVENT_KILLED, system, allowA, allowB);
+    }
+
+    void RecordAndQueue(CGcsCombatEvent const& event)
+    {
+        RecordGcsComm(event.Type, event.System, event.ObjectA, event.ObjectB);
+        g_GcsConversations.QueueConversation(&event);
     }
 
     // Returns without a comm when IsGcsCommAllowed refuses it.
@@ -525,13 +510,8 @@ namespace
     {
         if (!IsGcsCommAllowed(type, system, objectA, objectB))
             return;
-        RecordGcsComm(type, system, objectA, objectB);
-        CGcsCombatEvent event;
-        event.System = system;
-        event.ObjectA = objectA;
-        event.ObjectB = objectB;
-        event.Type = type;
-        g_GcsConversations.QueueConversation(&event);
+        CGcsCombatEvent event(type, system, objectA, objectB);
+        RecordAndQueue(event);
     }
 
     // A ship is dying: its side speaks, and the explosion waits for the first line.
@@ -562,14 +542,9 @@ namespace
         pub::SpaceObj::GetRelativeHealth(damaged.ObjID, health);
         if (health >= 1.0f)
             return;
-        RecordGcsComm(GCS_EVENT_DAMAGED, system, damaged.InflictorID, damaged.ObjID);
-        CGcsCombatDamageEvent event;
-        event.System = system;
-        event.ObjectA = damaged.InflictorID;
-        event.ObjectB = damaged.ObjID;
-        event.Type = GCS_EVENT_DAMAGED;
+        CGcsCombatDamageEvent event(GCS_EVENT_DAMAGED, system, damaged.InflictorID, damaged.ObjID);
         event.Health = health;
-        g_GcsConversations.QueueConversation(&event);
+        RecordAndQueue(event);
     }
 
     // Whether the killer is a player and the victim an NPC ship of a faction that is not hostile
@@ -608,14 +583,9 @@ namespace
         CSystemInfo* const system = FindSystemInfo(flee.SystemID);
         if (!IsGcsCommAllowed(GCS_EVENT_FLEE, system, flee.ShipID, NO_OBJECT_ID))
             return;
-        RecordGcsComm(GCS_EVENT_FLEE, system, flee.ShipID, NO_OBJECT_ID);
-        CGcsCombatFleeEvent event;
-        event.System = system;
-        event.ObjectA = flee.ShipID;
-        event.ObjectB = NO_OBJECT_ID;
-        event.Type = GCS_EVENT_FLEE;
+        CGcsCombatFleeEvent event(GCS_EVENT_FLEE, system, flee.ShipID, NO_OBJECT_ID);
         event.Reason = flee.Reason;
-        g_GcsConversations.QueueConversation(&event);
+        RecordAndQueue(event);
     }
 
     // Only for the unprovoked attacks.
@@ -657,28 +627,18 @@ namespace
             pub::SpaceObj::GetType(msg.ObjectID, type);
             if ((type & OBJ_SHIP_MASK) == 0)
                 return;
-            RecordGcsComm(GCS_EVENT_NO_ENGAGE, system, msg.ObjectID, msg.TargetID);
-            CGcsCombatNoEngageEvent event;
-            event.System = system;
-            event.ObjectA = msg.ObjectID;
-            event.ObjectB = msg.TargetID;
-            event.Type = GCS_EVENT_NO_ENGAGE;
+            CGcsCombatNoEngageEvent event(GCS_EVENT_NO_ENGAGE, system, msg.ObjectID, msg.TargetID);
             event.Reason = msg.Type;
-            g_GcsConversations.QueueConversation(&event);
+            RecordAndQueue(event);
             return;
         }
         case pub::AI::CContentCallback::CSN_COMBAT_OVER:
         {
             if (!IsGcsCommAllowed(GCS_EVENT_COMBAT_OVER, system, msg.ObjectID, msg.TargetID))
                 return;
-            RecordGcsComm(GCS_EVENT_COMBAT_OVER, system, msg.ObjectID, msg.TargetID);
-            CGcsCombatOverEvent event;
-            event.System = system;
-            event.ObjectA = msg.ObjectID;
-            event.ObjectB = msg.TargetID;
-            event.Type = GCS_EVENT_COMBAT_OVER;
+            CGcsCombatOverEvent event(GCS_EVENT_COMBAT_OVER, system, msg.ObjectID, msg.TargetID);
             event.Reason = msg.Type;
-            g_GcsConversations.QueueConversation(&event);
+            RecordAndQueue(event);
             return;
         }
         default:
@@ -754,8 +714,7 @@ namespace
 
     bool IsRandBelow(float chance)
     {
-        double const roll = (double)rand() * (1.0 / 32768.0);
-        return roll < (double)chance;
+        return RandomUnit() < chance;
     }
 
     bool IsFormationInCombat(ShipFormationID formationID)
@@ -944,7 +903,7 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, WorldO
 
     // Dock comms need a ship or solar as speaker: a solar that is not in combat, or a ship that
     // is no NPC. A player who listens then always hears them.
-    if (category > GCS_EVENT_NONE && category <= GCS_EVENT_UNUSED_4)
+    if (category > GCS_EVENT_NONE && category <= GCS_EVENT_LAUNCH)
     {
         CContentSpaceObj* const speakerObject = system->FindShipOrSolar(speaker);
         if (speakerObject == nullptr)
@@ -1008,8 +967,7 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, WorldO
     std::map<GcsEventType, float>::iterator chanceIt = s_GcsCategoryChances.find(category);
     if (chanceIt != s_GcsCategoryChances.end())
         chance = chanceIt->second;
-    double const roll = (double)rand() * (double)(1.0f / 32768.0f);
-    return roll < (double)chance;
+    return RandomUnit() < chance;
 }
 
 // Without a speaker the listener's position counts.

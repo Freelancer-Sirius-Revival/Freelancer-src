@@ -8,7 +8,6 @@
 #include "Core/RenderMgr.h"
 #include "GameFlow/RoomCamera.h"
 #include "Space/Cameras/SpaceCamera.h"
-#include "Core/Widescreen.h"
 
 #include "Common/DecompExtended.h"
 #include "Common/RichText.h"
@@ -37,9 +36,6 @@ namespace
     };
 
     DecompExtended::Registration s_LetterboxKeysRegistration(LETTERBOX_KEYS);
-
-    const float PI_OVER360 = 0.008726646192371845f;
-    const double RAD_TO_DEG = 57.29577791868205;
 
     void GetSurfaceSize(int* outWidth, int* outHeight)
     {
@@ -168,43 +164,9 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
     cam->SetViewport(&view.Left);
 }
 
-// Keeps the horizontal angle.
 // Retail: 0x0041a140
 void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
 {
-    if (!StepLetterbox(cam, deltaSeconds))
-        return;
-
-    const Rect bounds = GetLetterboxBounds();
-    const ViewRect view = RectToViewRect(bounds);
-
-    const float halfFovXDeg = cam->GetHalfFovXDeg();
-
-    cam->m_Viewport[0] = view.Left;
-    cam->m_Viewport[1] = view.Top;
-    cam->m_Viewport[2] = view.Right;
-    cam->m_Viewport[3] = view.Bottom;
-
-    cam->m_HalfWidth = (float)(cam->m_Viewport[2] - cam->m_Viewport[0]) * 0.5f;
-    cam->m_HalfHeight = (float)(cam->m_Viewport[3] - cam->m_Viewport[1]) * 0.5f;
-
-    const double tanX = tan(halfFovXDeg * 2.0 * PI_OVER360);
-    // m_HalfFovXDeg is the angle of a 4:3 picture. A wider picture shows more at the sides, and
-    // the bars only take away height.
-    const double tanXWide = tanX * WidescreenHorPlusScale(bounds.RectWidth);
-    cam->m_TanHalfFovX = (float)tanXWide;
-    cam->m_HalfFovXDeg = (float)(atan2(tanX, 1.0) * RAD_TO_DEG);
-    cam->m_PlaneX = Normalize({1.0f, 0.0f, (float)tanXWide});
-
-    cam->m_XScale = cam->m_HalfWidth / cam->m_TanHalfFovX;
-
-    const double aspect = (double)bounds.RectWidth / bounds.RectHeight;
-    cam->m_Aspect = (float)aspect;
-
-    const double tanY = cam->m_TanHalfFovX / aspect;
-    cam->m_TanHalfFovY = (float)tanY;
-    cam->m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);
-    cam->m_PlaneY = Normalize({0.0f, 1.0f, (float)tanY});
-
-    cam->m_YScale = -(cam->m_HalfHeight / cam->m_TanHalfFovY);
+    if (StepLetterbox(cam, deltaSeconds))
+        cam->SetViewport(GetLetterboxBounds());
 }

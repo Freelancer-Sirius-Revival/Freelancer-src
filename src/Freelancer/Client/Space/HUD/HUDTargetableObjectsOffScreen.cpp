@@ -94,28 +94,6 @@ bool IsCursorOverEdgeArrow(Vector const& arrowPos, float scale)
     return pickRadius >= cursorDistance;
 }
 
-// Helpers local to this file.
-namespace
-{
-    // With fill only the left part of the bar.
-    void EmitBarQuad(HUDMeshRect const& rect, float fraction, bool fill)
-    {
-        float const right = rect.Left + (fill ? fraction * rect.Width : rect.Width);
-        Win3DVertex3f(rect.Left, 0.0f, rect.Bottom);
-        Win3DVertex3f(right, 0.0f, rect.Bottom);
-        Win3DVertex3f(right, 0.0f, rect.Top);
-        Win3DVertex3f(rect.Left, 0.0f, rect.Top);
-    }
-
-    void SetDimmedPaletteColor(ColorRGBA8 const& colour)
-    {
-        Win3DColor3Ub((unsigned char)(((int)colour.r * 3) / 4),
-                      (unsigned char)(((int)colour.g * 3) / 4),
-                      (unsigned char)(((int)colour.b * 3) / 4));
-    }
-
-} // namespace
-
 // Through the side when the direction is flatter than the view, otherwise through the top or
 // bottom.
 Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction)
@@ -291,47 +269,5 @@ void CHUDTargetableObjects::DrawOffScreenTarget(IObjRW const* object, HUDContact
             record->PlayerShip ? m_PlayerArrow : m_CurrentTargetArrowOutline;
         DrawEdgeArrowTiles(filled, outline, arrowPos, color, TARGET_ARROW_TILE_SIZE, angle);
     }
-    DrawOffScreenTargetBars(object, arrowXform);
-}
-
-void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW const* object, Transform const& arrowXform)
-{
-    HUDTargetBars const bars = GetTargetBars(object->Cobject());
-
-    Transform const barXform = MultiplyTransforms(arrowXform, Win3DGetCamera()->WorldXform);
-    Win3DBindModelview(nullptr, &barXform);
-    Win3DBegin(WIN3D_QUADS);
-    Win3DColor3Ub(0, 0, 0);
-
-    if (bars.HasHealth)
-        EmitBarQuad(m_HealthBarRect, 0.0f, false);
-    if (bars.HasShield)
-        EmitBarQuad(m_ShieldBarRect, 0.0f, false);
-
-    if (bars.HasHealth && bars.Health > 0.0f)
-    {
-        Win3DColor3Ub(NN_PALETTE_RED.r, NN_PALETTE_RED.g, NN_PALETTE_RED.b);
-        EmitBarQuad(m_HealthBarRect, bars.Health, true);
-    }
-    if (bars.HasShield && bars.Shield > 0.0f)
-    {
-        Win3DColor3Ub(NN_PALETTE_BLUE.r, NN_PALETTE_BLUE.g, NN_PALETTE_BLUE.b);
-        EmitBarQuad(m_ShieldBarRect, bars.Shield, true);
-    }
-    Win3DEnd();
-
-    if (bars.HasHealth)
-    {
-        Win3DBegin(WIN3D_LINE_LOOP);
-        SetDimmedPaletteColor(NN_PALETTE_RED);
-        EmitBarQuad(m_HealthBarRect, 0.0f, false);
-        Win3DEnd();
-    }
-    if (!bars.HasShield)
-        return;
-
-    Win3DBegin(WIN3D_LINE_LOOP);
-    SetDimmedPaletteColor(NN_PALETTE_BLUE);
-    EmitBarQuad(m_ShieldBarRect, 0.0f, false);
-    Win3DEnd();
+    DrawTargetBars(GetTargetBars(object->Cobject()), m_HealthBarRect, m_ShieldBarRect, arrowXform, BarPlane::XZ);
 }

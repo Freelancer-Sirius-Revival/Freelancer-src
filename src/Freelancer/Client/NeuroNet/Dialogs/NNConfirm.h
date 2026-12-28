@@ -6,9 +6,7 @@
 #pragma once
 
 #include "Interface/EventHandler.h"
-#include "Interface/WinControl.h"
-
-#include <stddef.h>
+#include "ModalDialog.h"
 
 class CNNTextControl;
 
@@ -19,14 +17,12 @@ struct NNConfirmPayload
     char const* Style;   // a text style, as in "ConfirmText"
 };
 
-class CNNConfirm : public CWinControl, public CEventHandler
+class CNNConfirm : public CModalDialog, public CEventHandler
 {
 public:
-    CNNConfirm();
     ~CNNConfirm() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    void Draw() override;
     bool ProcessMessage(unsigned msg, unsigned value, unsigned extra) override;
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
@@ -40,9 +36,9 @@ public:
 
 private:
     Win3DModalScope m_ModalScope;
-    CNNTextControl* m_Text;
-    CWinControl* m_YesBox;
-    CWinControl* m_NoBox;
+    CNNTextControl* m_Text = nullptr;
+    CWinControl* m_YesBox = nullptr;
+    CWinControl* m_NoBox = nullptr;
 
 private:
     // Sends the answer to the parent and deletes the dialog.

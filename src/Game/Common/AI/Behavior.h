@@ -39,7 +39,7 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
                                     ThrustEquipType type);
 
 // The distance until the ship is 1 m/s below its top speed.
-float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType);
+float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, ThrustEquipType type);
 
 // The distance until the ship stops without throttle.
 float Behavior_GetCoastDistance(IObjInspect const* obj, float speed);
@@ -88,12 +88,12 @@ public:
     virtual void OnEngage();
     // An override calls this one last.
     virtual void OnDisengage();
-    virtual int OnEvaluateReadiness(float elapsedTime) = 0;
-    virtual EvaluateResult Evaluate(unsigned int context) { (void)context; return EVAL_UNAVAILABLE; }
+    virtual BehaviorReadiness OnEvaluateReadiness() = 0;
+    virtual EvaluateResult Evaluate() { return EVAL_UNAVAILABLE; }
     // The work of one update. Callers use Run.
-    virtual int OnUpdate() = 0;
+    virtual BehaviorUpdateResult OnUpdate() = 0;
     virtual void PostUpdate() {}
-    virtual int GetStatus() const;
+    virtual BehaviorUpdateResult GetStatus() const;
     // The type behind directiveOp depends on the behavior. False if the behavior refuses it.
     virtual bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) { (void)directiveOp; return true; }
     virtual bool AllowUserSteering() { return false; }
@@ -116,7 +116,7 @@ public:
     CBehavior();
 
     // Calls OnUpdate and keeps its result for GetStatus.
-    int Run() { return m_UpdateResult = OnUpdate(); }
+    BehaviorUpdateResult Run() { return m_UpdateResult = OnUpdate(); }
 
     CBehavior(CBehavior const&) = delete;
     CBehavior& operator=(CBehavior const&) = delete;
@@ -125,12 +125,18 @@ public:
 
     void SetAvoidanceAllowed(bool allowed);
 
+    // The steering input of the player as an input around the axes of the ship. x and y are divided
+    // by the turn sensitivity and limited to -1 to 1. z, the roll, stays as it is.
+    Vector SteeringInputToAxes(Vector const& input) const;
+
+    // Asks for the exit from the trade lane. Does nothing if the owner is no ship.
+    void LeaveTradeLane();
+
     void SetDeltaTime(float value) { m_DeltaTime = value; }
 
 private:
-    // The result of the last OnUpdate, a BehaviorUpdateResult. OnEngage sets it to
-    // BEHAVIOR_UPDATE_RUNNING.
-    int m_UpdateResult;
+    // The result of the last OnUpdate. OnEngage sets it to BEHAVIOR_UPDATE_RUNNING.
+    BehaviorUpdateResult m_UpdateResult;
 
 protected:
     IObjRW* m_OwnerContext;           // the ship

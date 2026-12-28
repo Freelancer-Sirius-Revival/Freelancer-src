@@ -4,6 +4,7 @@
 
 #include "ALELib.h"
 
+#include "Common/DataFile.h"
 #include "Alchemy/Alchemy.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
@@ -58,16 +59,11 @@ int ALELibLoad(char const* aleName)
     if (DALib::g_Alchemy == nullptr)
         return handle;
 
-    FileSystemDesc desc;
-    desc.Init(aleName, "FileSystem");
-
-    IFileSystem* fsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
-            ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
+    Microsoft::WRL::ComPtr<IFileSystem> const file = OpenDataFile(aleName);
+    if (file != nullptr)
     {
-        IFileSystem* const filesys = fsOut;
-        DALib::g_Alchemy->LoadNodeLibrary(filesys);
-        DALib::g_FxEffectLibrary->LoadALE(filesys);
+        DALib::g_Alchemy->LoadNodeLibrary(file.Get());
+        DALib::g_FxEffectLibrary->LoadALE(file.Get());
 
         handle = s_ALELibNextHandle;
         s_ALELibNextHandle += 1;
@@ -81,9 +77,6 @@ int ALELibLoad(char const* aleName)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to load %s.",
               __FILE__, __LINE__, aleName);
     }
-
-    if (fsOut != nullptr)
-        fsOut->Release();
     return handle;
 }
 

@@ -2,37 +2,10 @@
 //
 // Retail: Common.dll, classes CELightEquip, CEAttachedFX and CEInternalFX.
 
-#include "Common/Equip.h"
-#include "X86Math/X86Math.h"
-
+#include "Common/UtilityEquip.h"
 #include "Common/AnimDB.h"
-
-#include "Common/Object.h"
-#include "Common/Hierarchy.h"
-#include "Common/Csys.h"
-#include "Common/Fuse.h"
-#include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"
-#include "Common/CmnMisc.h"
-#include "Common/PhySys.h"
-#include "Common/Spatial.h"
-#include "Common/Timing.h"
-#include "Common/Universe.h"
-#include "DALib/DALib.h"
-#include "DACOM/DACOM.h"
-#include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"
-
-#include <cstdarg>
-#include <cstdint>
-#include <math.h>
-#include <new>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "EquipInternal.h"
-
-using namespace CmnCequip;
+#include "Common/EqObj.h"
+#include "EngBase/EngBase.h"
 
 // Retail: 0x0629f180
 CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::CLightArchetype const* archObj,
@@ -50,18 +23,6 @@ CELightEquip::~CELightEquip()
     Disconnect();
 }
 
-CELightEquip* __cdecl CELightEquip::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_LIGHT)
-        return nullptr;
-    return static_cast<CELightEquip*>(equip);
-}
-
-CELightEquip const* __cdecl CELightEquip::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
-}
-
 CEAttachedFX::CEAttachedFX(CEqObj* ownerObj, unsigned short equipID,
                            Archetype::CAttachedFXEquipArchetype const* archObj,
                            bool missionFlag)
@@ -74,22 +35,6 @@ CEAttachedFX::~CEAttachedFX()
 {
     CEquip::Destroy();
     Disconnect();
-}
-
-// Retail: 0x0629f160
-CEAttachedFX* __cdecl CEAttachedFX::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_ATTACHED_FX)
-        return nullptr;
-    return static_cast<CEAttachedFX*>(equip);
-}
-
-// Retail: 0x0629f160
-CEAttachedFX const* __cdecl CEAttachedFX::Cast(CEquip const* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_ATTACHED_FX)
-        return nullptr;
-    return static_cast<CEAttachedFX const*>(equip);
 }
 
 // Retail: 0x0629fcc0
@@ -122,18 +67,6 @@ void CEInternalFX::Destroy()
     CEquip::Destroy();
 }
 
-CEInternalFX* __cdecl CEInternalFX::Cast(CEquip* equip)
-{
-    if (equip == nullptr || equip->GetType() != EQUIP_TYPE_INTERNAL_FX)
-        return nullptr;
-    return static_cast<CEInternalFX*>(equip);
-}
-
-CEInternalFX const* __cdecl CEInternalFX::Cast(CEquip const* equip)
-{
-    return Cast(const_cast<CEquip*>(equip));
-}
-
 Archetype::CLightArchetype const* CELightEquip::LightArch() const
 {
     return static_cast<Archetype::CLightArchetype const*>(m_Arch);
@@ -149,30 +82,12 @@ Archetype::CInternalFXEquipArchetype const* CEInternalFX::InternalFXArch() const
     return static_cast<Archetype::CInternalFXEquipArchetype const*>(m_Arch);
 }
 
-// Retail: 0x0629f110
 void CELightEquip::NotifyArchGroupDestroyed(unsigned short subObjID)
 {
-    if (!IsConnected())
-        return;
-    long const groupInst = m_Owner->SubObjIDToInst(subObjID);
-    if (groupInst == INVALID_INSTANCE_INDEX)
-        return;
-    if (!IsDescendant(groupInst, GetConnectionIndex()))
-        return;
-    Disconnect();
-    Notify(INotify::EQUIP_DESTROYING, (void*)(uintptr_t)m_ID);
+    DisconnectFromGroup(subObjID);
 }
 
-// Retail: 0x0629f110
 void CEAttachedFX::NotifyArchGroupDestroyed(unsigned short subObjID)
 {
-    if (!IsConnected())
-        return;
-    long const groupInst = m_Owner->SubObjIDToInst(subObjID);
-    if (groupInst == INVALID_INSTANCE_INDEX)
-        return;
-    if (!IsDescendant(groupInst, GetConnectionIndex()))
-        return;
-    Disconnect();
-    Notify(INotify::EQUIP_DESTROYING, (void*)(uintptr_t)m_ID);
+    DisconnectFromGroup(subObjID);
 }

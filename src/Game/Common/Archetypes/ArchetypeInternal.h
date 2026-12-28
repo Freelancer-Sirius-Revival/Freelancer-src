@@ -41,8 +41,17 @@ namespace Archetype
 
         CEquipmentArchetype* LookupLootAppearance(char const* name);
 
-        // False for an unknown name, which leaves outValue as it is.
-        bool TryLookupHPType(char const* name, unsigned* outValue);
+        // The name of the INI section that defines archetypes of this class.
+        char const* SectionNameOf(AClassType classType);
+
+        // Reads a hardpoint type of the current line. An unknown name leaves outValue as it is and is
+        // logged with its section and with effect, which says what happens instead.
+        bool ReadHPType(INIReader& reader, unsigned index, IDString const& nickname, char const* effect,
+                        unsigned* outValue);
+        // Adds the hardpoint types of the line to out. Unknown names are left out and logged.
+        void ReadHPTypes(INIReader& reader, IDString const& nickname, std::vector<unsigned>& out);
+        // "fuse, start offset, hit point threshold"
+        GroupFuse ReadGroupFuse(INIReader& reader);
 
         // Reads the "loot_appearance" key. False for any other key.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);

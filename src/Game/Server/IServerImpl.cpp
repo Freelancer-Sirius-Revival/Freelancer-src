@@ -33,6 +33,7 @@
 #include <windows.h>
 #include <mmsystem.h>
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstdio>
 #include <cstdarg>
@@ -97,7 +98,7 @@ void Server_SaveSinglePlayerState(ISave* writer)
 namespace
 {
     // Reads [Time] and the feelings, then the controllers read their sections.
-    void Server_LoadState(INIReader& reader)
+    void LoadServerState(INIReader& reader)
     {
         INIReader::State saved;
         reader.GetState(saved);
@@ -122,7 +123,7 @@ namespace
 // Retail: 0x06d44810
 void Server_LoadSinglePlayerState(INIReader& reader)
 {
-    Server_LoadState(reader);
+    LoadServerState(reader);
 }
 
 // Counted since the start of the server.
@@ -131,8 +132,8 @@ ServerStats g_ServerStats = {};
 // Helpers local to this file.
 namespace
 {
-    void Server_ReadWorldINI(const char* configPath);
-    void Server_LoadWorldState();
+    void ReadWorldINI(const char* configPath);
+    void LoadWorldState();
 } // namespace
 
 // The client interface starts even when the configuration has failed.
@@ -159,11 +160,11 @@ bool IServerImpl::Startup(const StartupInfo& info)
     {
         // Decomp-only: needs decomp_extended.ini.
         ServerPluginsAttach();
-        Server_ReadWorldINI(info.INIPath);
+        ReadWorldINI(info.INIPath);
         Server_LoadInitialDlls(info.INIPath);
         RefreshLoadingProgress();
         if (!SinglePlayer())
-            Server_LoadWorldState();
+            LoadWorldState();
         RefreshLoadingProgress();
         Server_InitBases();
         RefreshLoadingProgress();
@@ -388,12 +389,32 @@ namespace
         return std::all_of(items.begin(), items.end(),
                            [](auto const& item) { return std::isfinite(item.Health); });
     }
+
+    // A negative count takes away hold space and worth, so it would hide other goods.
+    bool HasNegativeCount(EquipDescList const& items)
+    {
+        return std::any_of(items.begin(), items.end(), [](EquipDesc const& item) { return item.Count < 0; });
+    }
+
+    // Whether the player would have more units of an item than an int can count.
+    bool ExceedsCountLimit(EquipDescList const& items, GameArchetypeID archID, int added)
+    {
+        long long total = added;
+        for (EquipDesc const& item : items)
+        {
+            if (item.ArchID == archID)
+                total += item.Count;
+        }
+        return total > INT_MAX;
+    }
 } // namespace
 
+// Only for the purchase of a ship, so the id must be that of a ship. A mission can take the ship
+// away with pub::Player::SetShipAndLoadout.
 // Retail: 0x06d17300
 void IServerImpl::ReqShipArch(GameArchetypeID archID, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID)) return;
+    if (!CanChangeShip(sessionID) || Archetype::GetShip(archID) == nullptr) return;
     g_Players[sessionID].SetShipArch(archID);
 }
 // Negative values become 0.
@@ -416,7 +437,7 @@ void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups
 // Retail: 0x06d17420
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID) || !HasFiniteHealth(equipment)) return;
+    if (!CanChangeShip(sessionID) || !HasFiniteHealth(equipment) || HasNegativeCount(equipment)) return;
     g_Players[sessionID].LoadEquipment(equipment);
 }
 
@@ -432,18 +453,20 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, GameClientID sessionID)
 void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int count, float health,
                     bool mounted, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
+    if (!CanChangeShip(sessionID) || !std::isfinite(health) || count <= 0) return;
+    if (ExceedsCountLimit(g_Players[sessionID].Equipment, archID, count)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
                                                                      /*mission*/false, /*notify*/true);
     AntiCheat::OnAddItem(archID, equipID != 0 ? count : 0, sessionID);
 }
-// The client has removed the item already, so it is not told. A sale is paid before.
+// The client has removed the item already, so it is not told. A sale is paid before. A negative count
+// other than REMOVE_WHOLE_STACK would add units.
 // Retail: 0x06d174e0
 void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID)) return;
+    if (!CanChangeShip(sessionID) || count < REMOVE_WHOLE_STACK) return;
     AntiCheat::OnRemoveItem(equipID, count, sessionID);
     g_Players[sessionID].RemoveEquipment(equipID, count, /*notify*/false);
 }
@@ -451,7 +474,7 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, GameClientID 
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
                        bool mounted, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
+    if (!CanChangeShip(sessionID) || !std::isfinite(health) || count < 0) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);
@@ -530,14 +553,9 @@ void IServerImpl::BaseEnter(UniverseBaseID baseID, GameClientID sessionID)
 void IServerImpl::BaseExit(UniverseBaseID baseID, GameClientID sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    if (!IsSetID(g_Players[sessionID].EnteredBaseID))
+    if (!IsSetID(g_Players[sessionID].EnteredBaseID) || baseID != g_Players[sessionID].EnteredBaseID)
     {
-        g_Players[sessionID].SendClientNullPacket();
-        return;
-    }
-    if (baseID != g_Players[sessionID].EnteredBaseID)
-    {
-        g_Players[sessionID].SendClientNullPacket();
+        g_Players[sessionID].DisconnectForCheat();
         return;
     }
     AntiCheat::OnBaseExit(sessionID);
@@ -583,7 +601,7 @@ void IServerImpl::LocationExit(BaseRoomID locationID, GameClientID sessionID)
         !IsSetID(g_Players[sessionID].CurrentLocation) ||
         g_Players[sessionID].CurrentLocation != locationID)
     {
-        g_Players[sessionID].SendClientNullPacket();
+        g_Players[sessionID].DisconnectForCheat();
         return;
     }
     pub::Controller::LocationMessage roomEvent = { locationID, sessionID };
@@ -737,21 +755,16 @@ void IServerImpl::PushToServer(CDAPacket* /*packet*/) {}
 void IServerImpl::GetServerStats(ServerStats& outStats)
 {
     outStats = g_ServerStats;
-    unsigned int playerCount = 0;
-    PlayerData* slot = g_Players.TraverseActive(nullptr);
-    while (slot != nullptr)
-    {
-        ++playerCount;
-        slot = g_Players.TraverseActive(slot);
-    }
-    outStats.PlayerCount = playerCount;
+    outStats.PlayerCount = 0;
+    for ([[maybe_unused]] PlayerData const& player : g_Players.ActivePlayers())
+        ++outStats.PlayerCount;
 }
 
 // Helpers local to this file.
 namespace
 {
     // Retail: 0x06d448d0
-    void Server_ReadWorldINI(const char* configPath)
+    void ReadWorldINI(const char* configPath)
     {
         INIReader reader;
         if (!reader.Open(configPath, false)) return;
@@ -772,12 +785,12 @@ namespace
 
     // Reads the time and the feelings from initial_world. Multiplayer only.
     // Retail: 0x06d44ca0
-    void Server_LoadWorldState()
+    void LoadWorldState()
     {
         INIReader reader;
         reader.Open(Server_InitialWorldPath().c_str(), false);
 
-        Server_LoadState(reader);
+        LoadServerState(reader);
     }
 } // namespace
 

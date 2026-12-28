@@ -581,7 +581,11 @@ void IMEUI_UpdateCandidateList(HWND window)
     if (!context) return;
     CANDIDATELIST* list;
     g_ShowReading = false;
-    if (!AllocateCandidates(context, 0, &list)) return;
+    if (!AllocateCandidates(context, 0, &list))
+    {
+        ImmReleaseContext(window, context);
+        return;
+    }
     g_CandidateSelection = (int)list->dwSelection;
     g_CandidateCount = (int)list->dwCount;
     DWORD start = 0;
@@ -1508,31 +1512,33 @@ namespace
         }
     }
 } // namespace
-// The argument is true on deactivation, when the floating language bar is restored.
-void IMEUI_SetActive(bool inactive)
+
+// Hides the floating language bar while the window is active. A repeated deactivation runs again, a
+// repeated activation does not.
+void IMEUI_OnActivate(bool active)
 {
-    static bool previousInactive = true;
-    static DWORD savedFloatingFlags = 0;
-    bool transition = previousInactive || inactive;
-    previousInactive = inactive;
-    if (!transition) return;
+    static bool s_WasActive = false;
+    static DWORD s_FloatingFlags = 0;
+    bool const alreadyActive = s_WasActive && active;
+    s_WasActive = active;
+    if (alreadyActive) return;
     HWND imeWindow = ImmGetDefaultIMEWnd(g_Window);
-    if (imeWindow && inactive) SendMessageA(imeWindow, WM_IME_CONTROL, IMC_OPENSTATUSWINDOW, 0);
+    if (imeWindow && !active) SendMessageA(imeWindow, WM_IME_CONTROL, IMC_OPENSTATUSWINDOW, 0);
     if (SUCCEEDED(CoInitialize(NULL)))
     {
         ITfLangBarMgr* manager = NULL;
         if (SUCCEEDED(CoCreateInstance(CLSID_TF_LangBarMgr, NULL, CLSCTX_INPROC_SERVER, __uuidof(ITfLangBarMgr), reinterpret_cast<void**>(&manager))) && manager)
         {
-            if (!inactive)
+            if (active)
             {
                 DWORD flags;
-                if (SUCCEEDED(manager->GetShowFloatingStatus(&flags))) savedFloatingFlags = flags;
-                if (!(savedFloatingFlags & TF_SFT_DESKBAND)) manager->ShowFloating(TF_SFT_HIDDEN);
+                if (SUCCEEDED(manager->GetShowFloatingStatus(&flags))) s_FloatingFlags = flags;
+                if (!(s_FloatingFlags & TF_SFT_DESKBAND)) manager->ShowFloating(TF_SFT_HIDDEN);
             }
-            else if (savedFloatingFlags) manager->ShowFloating(savedFloatingFlags);
+            else if (s_FloatingFlags) manager->ShowFloating(s_FloatingFlags);
             manager->Release();
         }
         CoUninitialize();
     }
-    if (imeWindow && !inactive) SendMessageA(imeWindow, WM_IME_CONTROL, IMC_CLOSESTATUSWINDOW, 0);
+    if (imeWindow && active) SendMessageA(imeWindow, WM_IME_CONTROL, IMC_CLOSESTATUSWINDOW, 0);
 }

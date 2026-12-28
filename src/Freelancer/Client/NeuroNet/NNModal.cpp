@@ -14,7 +14,6 @@
 #include "GameFlow/LocationController.h"
 #include "NeuroNet/Economy/InfocardMap.h"
 #include "NeuroNet/Missions/KnowledgeMap.h"
-#include "Interface/Controls/CargoBarControl.h"
 #include "Common/Fonts/FontString.h"
 #include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
@@ -53,7 +52,7 @@ namespace
 } // namespace
 
 // Retail: 0x0045a460
-void NNMainButtonOnModalOpen()
+void NNMainButtonClosePanel()
 {
     if (g_NNMainButton == nullptr)
         return;
@@ -62,7 +61,7 @@ void NNMainButtonOnModalOpen()
 
 void NNCloseOpenPanels()
 {
-    NNMainButtonOnModalOpen();
+    NNMainButtonClosePanel();
     CNavBar::CloseBarService(true);
 }
 
@@ -122,7 +121,7 @@ void NNSystemShutdown()
 }
 
 // Retail: 0x0045a270
-void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned, unsigned)
+void NNMainButtonOnUnclaimedMouse(unsigned msg)
 {
     if (!GetClientMouseCursorDrawFlag())
         return;

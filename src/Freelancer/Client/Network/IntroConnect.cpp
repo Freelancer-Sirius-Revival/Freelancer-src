@@ -39,11 +39,11 @@ ClientState ComputeInitialEnvironment()
     ClientState result = CLIENT_STATE_MENU;
     // The [Login] auto-login: CLoginMgr::LoadConfig fills both names from [Login].
     bool const autoLogin =
-        !g_LoginMgr.GetLoginNameRef().empty() && g_LoginMgr.GetSelectCharacterName()[0] != 0;
+        !g_LoginMgr.GetLoginName().empty() && g_LoginMgr.GetSelectCharacterName()[0] != 0;
     if (!autoLogin)
         return result;
 
-    if (SinglePlayer() || MenuMPSessionIsReady(&g_LoginMgr.GetCurrentServerRef()))
+    if (SinglePlayer() || MenuMPSessionIsReady(&g_LoginMgr.GetCurrentServer()))
     {
         result = CLIENT_STATE_QUIT;
         if (ConnectAndLogin(g_Display.INIPath.Text) &&

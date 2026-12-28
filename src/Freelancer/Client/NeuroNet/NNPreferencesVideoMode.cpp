@@ -29,7 +29,9 @@
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <stdio.h>
+#include <vector>
 #include <wchar.h>
 #include <windows.h>
 
@@ -41,8 +43,7 @@ namespace
     // More than SMALL_VIDEO_MEMORY_MB offers the 32-bit modes.
     constexpr int MEGABYTE_SHIFT = 20;
     constexpr unsigned long SMALL_VIDEO_MEMORY_MB = 16;
-    // m_CycleIndex of a mode that the resolution control does not list.
-    constexpr int NOT_IN_CYCLE = -1;
+    constexpr int NOT_IN_LIST = -1;
     // FindVideoMode takes the colour depth of the mode passed in.
     constexpr int OUT_MODE_BPP = -1;
     // A new video mode is reverted after this time without an answer.
@@ -74,7 +75,11 @@ void CNNPreferences::CountDownVideoConfirmation(double dt)
     m_ConfirmCountdown -= dt;
     if (m_ConfirmCountdown <= 0.0)
     {
-        CancelChanges();
+        // The question of a page change is about all changes of the page.
+        if (m_ConfirmMode)
+            CancelChanges();
+        else
+            RestoreVideoMode();
         return;
     }
     wchar_t seconds[0x40];
@@ -85,22 +90,31 @@ void CNNPreferences::CountDownVideoConfirmation(double dt)
 void CNNPreferences::HandleVideoConfirmation(CWin3D const* source)
 {
     if (source == m_OverwriteButton)
-    {
-        m_VideoConfirm = false;
-        HideVideoConfirmDialog();
-        m_CurrentMode = m_SelectedMode;
-    }
+        KeepVideoMode();
     else if (source == m_DialogCancelButton)
-    {
-        TryApplyVideoMode(m_CurrentMode);
-        m_VideoConfirm = false;
-        HideVideoConfirmDialog();
-        m_SelectedMode = m_CurrentMode;
-    }
-    else
-    {
-        return;
-    }
+        RestoreVideoMode();
+}
+
+void CNNPreferences::KeepVideoMode()
+{
+    m_CurrentMode = m_SelectedMode;
+    CloseVideoConfirmation();
+}
+
+void CNNPreferences::RestoreVideoMode()
+{
+    TryApplyVideoMode(m_CurrentMode);
+    m_SelectedMode = m_CurrentMode;
+    CloseVideoConfirmation();
+}
+
+void CNNPreferences::CloseVideoConfirmation()
+{
+    m_VideoConfirm = false;
+    HideDialogControls();
+    SetRowsHidden(false);
+    for (OptionRowControls& controls : m_OptionRows)
+        controls.Caption->SetClickable(true);
     RefreshRows(IDS_RESOLUTION);
     UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
 }
@@ -143,38 +157,27 @@ void CNNPreferences::SelectDefaultResolution()
 
     // Without the preset, the first 800x600 mode of any depth is chosen, then the first listed
     // mode.
-    int cycleValue = NOT_IN_CYCLE;
-    for (int pass = 0; pass < 2 && cycleValue == NOT_IN_CYCLE; ++pass)
+    int position = NOT_IN_LIST;
+    for (int index = 0; index < (int)m_AvailableModes.size() && position == NOT_IN_LIST; ++index)
     {
-        int const lookWidth = pass == 0 ? width : FALLBACK_MODE_WIDTH;
-        int const lookHeight = pass == 0 ? height : FALLBACK_MODE_HEIGHT;
-        for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
-        {
-            if (m_ModeAvail[mode] && m_Modes[mode].Width == lookWidth &&
-                m_Modes[mode].Height == lookHeight && (pass != 0 || m_Modes[mode].Bpp == bpp))
-            {
-                cycleValue = m_CycleIndex[mode] == NOT_IN_CYCLE ? 0 : m_CycleIndex[mode];
-                break;
-            }
-        }
+        if (IsSameMode(m_AvailableModes[index], {width, height, bpp}))
+            position = index;
     }
-    if (cycleValue == NOT_IN_CYCLE)
-        cycleValue = 0;
+    for (int index = 0; index < (int)m_AvailableModes.size() && position == NOT_IN_LIST; ++index)
+    {
+        PrefVideoMode const& mode = m_AvailableModes[index];
+        if (mode.Width == FALLBACK_MODE_WIDTH && mode.Height == FALLBACK_MODE_HEIGHT)
+            position = index;
+    }
+    if (position == NOT_IN_LIST)
+        position = 0;
     int const row = ResolutionRow();
     if (row >= 0)
     {
-        m_VideoModeCycle->SetScrollRange(0, m_ModeCount - 1);
-        m_VideoModeCycle->SetScrollValue(cycleValue);
-        SetSliderOption(IDS_RESOLUTION, cycleValue, row);
+        m_VideoModeCycle->SetScrollRange(0, (int)m_AvailableModes.size() - 1);
+        m_VideoModeCycle->SetScrollValue(position);
+        SetSliderOption(IDS_RESOLUTION, position, row);
     }
-}
-
-void CNNPreferences::HideVideoConfirmDialog()
-{
-    HideDialogControls();
-    SetRowsHidden(false);
-    for (OptionRowControls& controls : m_OptionRows)
-        controls.Caption->SetClickable(true);
 }
 
 // A width or height of 0 accepts any size. A bpp of 0 or less uses out->ColorBpp.
@@ -208,13 +211,9 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
 
 void CNNPreferences::SelectVideoMode(int value, int row)
 {
-    int match = 0;
-    for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
-    {
-        if (m_CycleIndex[mode] == value)
-            match = mode;
-    }
-    PrefVideoMode const found = m_Modes[match];
+    if (value < 0 || value >= (int)m_AvailableModes.size())
+        return;
+    PrefVideoMode const found = m_AvailableModes[value];
     m_SelectedMode.Width = found.Width;
     m_SelectedMode.Height = found.Height;
     wchar_t text[0x40];
@@ -239,10 +238,11 @@ bool CNNPreferences::TryApplyVideoMode(PrefVideoMode wanted)
     mode.Width = 0;
     mode.Height = 0;
     mode.ColorBpp = wanted.Bpp;
-    for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
+    bool const listed =
+        std::any_of(m_AvailableModes.begin(), m_AvailableModes.end(),
+                    [&wanted](PrefVideoMode const& entry) { return IsSameMode(entry, wanted); });
+    if (listed)
     {
-        if (!m_ModeAvail[index] || !IsSameMode(m_Modes[index], wanted))
-            continue;
         FindVideoMode(&mode, wanted.Width, wanted.Height, OUT_MODE_BPP);
         if (!m_InGame)
             ResetGameflowRoomLetterbox();
@@ -254,13 +254,48 @@ bool CNNPreferences::TryApplyVideoMode(PrefVideoMode wanted)
     return true;
 }
 
+namespace
+{
+    std::vector<PrefVideoMode> ReadDeviceModes()
+    {
+        std::vector<PrefVideoMode> modes;
+        unsigned int count = 0;
+        DALib::g_Pipeline->GetDisplayModeCount(&count);
+        for (unsigned int index = 0; index < count; ++index)
+        {
+            PipelineDisplayMode mode;
+            if (ReadDisplayMode(index, mode))
+                modes.push_back({mode.Width, mode.Height, (int)PixelFormatGetDesc(mode.Format)->Bpp});
+        }
+        return modes;
+    }
+} // namespace
+
+// Retail: 0x004b2440
 void CNNPreferences::BuildModeList()
 {
     m_ListedDisplay = DisplayedMode();
     m_ListedOptions = RenderMgrGetModeOptions();
     m_DisplayListed = true;
-    BuildWidescreenModeTable(m_Modes);
-    ProbeModes();
+
+    unsigned long videoMemory = 0;
+    DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
+    videoMemory >>= MEGABYTE_SHIFT;
+    m_BigVram = videoMemory > SMALL_VIDEO_MEMORY_MB;
+
+    // The control keeps the order of the table, not that of the driver.
+    PrefVideoMode table[PREF_VIDEO_MODE_COUNT];
+    BuildWidescreenModeTable(table);
+    std::vector<PrefVideoMode> const deviceModes = ReadDeviceModes();
+    m_AvailableModes.clear();
+    for (PrefVideoMode const& entry : table)
+    {
+        bool const available =
+            std::any_of(deviceModes.begin(), deviceModes.end(),
+                        [&entry](PrefVideoMode const& mode) { return IsSameMode(mode, entry); });
+        if (available && (m_BigVram || entry.Bpp == 16))
+            m_AvailableModes.push_back(entry);
+    }
 }
 
 void CNNPreferences::FollowDisplayChange()
@@ -282,61 +317,17 @@ void CNNPreferences::FollowDisplayChange()
     UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
 }
 
-// Gives each available mode its position in the resolution control.
-// Retail: 0x004b2440
-void CNNPreferences::ProbeModes()
-{
-    unsigned long videoMemory = 0;
-    DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
-    videoMemory >>= MEGABYTE_SHIFT;
-    m_BigVram = videoMemory >= SMALL_VIDEO_MEMORY_MB + 1;
-
-    for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
-        m_ModeAvail[index] = false;
-    unsigned int count = 0;
-    DALib::g_Pipeline->GetDisplayModeCount(&count);
-    for (unsigned int index = 0; index < count; ++index)
-    {
-        PipelineDisplayMode mode;
-        if (!ReadDisplayMode(index, mode))
-            continue;
-        int const bpp = (int)PixelFormatGetDesc(mode.Format)->Bpp;
-        for (int slot = 0; slot < PREF_VIDEO_MODE_COUNT; ++slot)
-        {
-            PrefVideoMode const& entry = m_Modes[slot];
-            if (entry.Width == mode.Width && entry.Height == mode.Height && entry.Bpp == bpp)
-                m_ModeAvail[slot] = true;
-        }
-    }
-
-    // The control keeps the order of m_Modes, not that of the driver.
-    m_ModeCount = 0;
-    for (int index = 0; index < PREF_VIDEO_MODE_COUNT; ++index)
-    {
-        m_CycleIndex[index] = NOT_IN_CYCLE;
-        if (!m_ModeAvail[index])
-            continue;
-        if (!m_BigVram && m_Modes[index].Bpp != 16)
-        {
-            m_ModeAvail[index] = false;
-            continue;
-        }
-        m_CycleIndex[index] = m_ModeCount;
-        ++m_ModeCount;
-    }
-}
-
 void CNNPreferences::RevertVideoMode(int row)
 {
     if (IsSameMode(m_CurrentMode, m_SelectedMode))
         return;
-    for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
+    for (int position = 0; position < (int)m_AvailableModes.size(); ++position)
     {
-        if (!m_ModeAvail[mode] || !IsSameMode(m_Modes[mode], m_CurrentMode))
+        if (!IsSameMode(m_AvailableModes[position], m_CurrentMode))
             continue;
         if (row >= 0)
-            m_VideoModeCycle->SetScrollValue(m_CycleIndex[mode]);
-        SetSliderOption(IDS_RESOLUTION, m_CycleIndex[mode], row);
+            m_VideoModeCycle->SetScrollValue(position);
+        SetSliderOption(IDS_RESOLUTION, position, row);
     }
 }
 
@@ -348,16 +339,16 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
     SetPosition3(m_VideoTextFrame, 0.0f, y2, 0.0f);
     SetPosition3(m_VideoCycleFrame, 0.0f, y2, 0.0f);
     SetPosition3(m_VideoModeText, 0.0f, y, 0.0f);
-    m_VideoModeCycle->SetScrollRange(0, m_ModeCount - 1);
+    m_VideoModeCycle->SetScrollRange(0, (int)m_AvailableModes.size() - 1);
 
     // The last match wins. A mode that the list does not have shows the first position.
-    int cycleValue = 0;
-    for (int mode = 0; mode < PREF_VIDEO_MODE_COUNT; ++mode)
+    int shown = 0;
+    for (int position = 0; position < (int)m_AvailableModes.size(); ++position)
     {
-        if (m_ModeAvail[mode] && IsSameMode(m_Modes[mode], DisplayedMode()))
-            cycleValue = m_CycleIndex[mode];
+        if (IsSameMode(m_AvailableModes[position], DisplayedMode()))
+            shown = position;
     }
-    m_VideoModeCycle->SetScrollValue(cycleValue);
+    m_VideoModeCycle->SetScrollValue(shown);
 
     m_SelectedMode = DisplayedMode();
     m_CurrentMode = m_SelectedMode;
@@ -375,23 +366,11 @@ void CNNPreferences::MoveVideoModeCycleToRow(int index)
 // The button is enabled while another mode is selected.
 void CNNPreferences::ShowApplyResolutionButton(OptionRowControls& controls)
 {
-    wchar_t text[0x40];
     controls.Button->ShowAndActivate();
     controls.ButtonText->ShowAndActivate();
-    GetIDsStringWWithRawFallback(IDS_APPLY, text, (int)_countof(text));
-    controls.ButtonText->SetText(text);
-    if (IsSameMode(m_SelectedMode, m_CurrentMode))
-    {
-        controls.ButtonText->SetTextColour(g_NNPaletteGrey);
-        controls.Button->SetUseColour(true);
-        controls.Button->Clickable = false;
-    }
-    else
-    {
-        controls.ButtonText->SetTextColour(g_NNPaletteCyan);
-        controls.Button->SetUseColour(false);
-        controls.Button->Clickable = true;
-    }
+    controls.ButtonText->SetTextIDs(IDS_APPLY);
+    SetButtonEnabled(controls.Button, controls.ButtonText,
+                     !IsSameMode(m_SelectedMode, m_CurrentMode));
 }
 
 void CNNPreferences::CreateResolutionControl()

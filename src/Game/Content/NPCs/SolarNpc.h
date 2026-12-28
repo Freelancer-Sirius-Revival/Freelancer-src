@@ -6,7 +6,7 @@
 #pragma once
 
 #include "ContentSpaceObj.h"
-#include "Core/ContentPlayerState.h"
+#include "Core/ContentRef.h"
 #include "Common/Watchable.h"
 #include "Common/PubAI.h"
 
@@ -24,7 +24,7 @@ struct CSolarNpcDesc : public CCommReferrable, public ContentSpaceObjParams
 // False for a key that solar NPCs do not use.
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc);
 
-struct CSolarNpcReputation : public CContentPlayerStateBase
+struct CSolarNpcReputation : public CContentReputation
 {
     CSolarNpcReputation(char const* nickname, ReputationGroupID const& group);
     ~CSolarNpcReputation() override = default;

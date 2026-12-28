@@ -7,7 +7,7 @@
 #include "LootBehavior.h"
 #include "Common/Loot.h"
 
-#include "Decomp/BitCast.h"
+#include "AI/AISteerInternal.h"
 #include "Common/AISteer.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
@@ -46,18 +46,10 @@ namespace
         return fraction > MIN_FREE_HOLD_FRACTION;
     }
 
-    // An estimate, less than 0.2% too low.
-    double FastDistance(Vector const& a, Vector const& b)
+    // Like FastDistance with another order of the additions.
+    double EstimateDistance(Vector const& a, Vector const& b)
     {
-        double const dx = (double)a.x - b.x;
-        double const dy = (double)a.y - b.y;
-        double const dz = (double)a.z - b.z;
-        double const distSq = (dz * dz + dx * dx) + dy * dy;
-        float const distSqF = (float)distSq;
-        int const bits = BitCast<int>(distSqF);
-        int const seedBits = FAST_INV_SQRT_SEED - (bits >> 1);
-        float const seed = BitCast<float>(seedBits);
-        return ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq;
+        return FastLength(DistanceSquaredXzy(a, b));
     }
 
     // Retail: 0x062ecd90
@@ -207,9 +199,8 @@ void CLootBehavior::OnDisengage()
 
 // Not during a fight.
 // Retail: 0x062ce6b0
-int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CLootBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     if (m_HasTractor && m_SysMgr->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_COMBAT_OVER)
     {
         if (WatchedObject(m_TargetWatcher) == nullptr)
@@ -235,10 +226,11 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW const* loot) const
     if (list == nullptr)
         return false;
 
-    for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
+    for (int index = 0; index < list->GetCount(); ++index)
     {
         IObjRW const* const other = WatchedObject(list->GetEntries()[index]);
-        if (other == m_SysMgr->OwnerObject())
+        // An object of the list can be gone.
+        if (other == nullptr || other == m_SysMgr->OwnerObject())
             continue;
         unsigned otherType = 0;
         other->GetType(otherType);
@@ -282,9 +274,11 @@ bool CLootBehavior::AcquireLootTarget()
 
     bool const skipUnwanted = s_FixNpcLootScanSkipsUnwanted;
     bool const fliesToLoot = FliesToLoot(m_SysMgr);
-    for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
+    for (int index = 0; index < list->GetCount(); ++index)
     {
         IObjRW const* const candidate = WatchedObject(list->GetEntries()[index]);
+        if (candidate == nullptr)
+            continue;
         unsigned candidateType = 0;
         candidate->GetType(candidateType);
         if ((candidateType & OBJ_LOOT) == 0)
@@ -304,7 +298,7 @@ bool CLootBehavior::AcquireLootTarget()
             continue;
 
         Vector const& lootPos = candidate->GetTransform().translation;
-        double const distance = FastDistance(lootPos, ownPos);
+        double const distance = EstimateDistance(lootPos, ownPos);
         if (!fliesToLoot && distance >= m_TractorReach)
             continue;
         if (distance < bestDistance)
@@ -319,7 +313,7 @@ bool CLootBehavior::AcquireLootTarget()
 }
 
 // Retail: 0x062ceb50
-int CLootBehavior::OnUpdate()
+BehaviorUpdateResult CLootBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
         return BEHAVIOR_UPDATE_ABORTED;
@@ -337,7 +331,7 @@ int CLootBehavior::OnUpdate()
     if (!FliesToLoot(sys))
     {
         IObjRW const* const ship = sys->OwnerObject();
-        double const distance = FastDistance(ship->GetPosition(), loot->GetPosition());
+        double const distance = EstimateDistance(ship->GetPosition(), loot->GetPosition());
         if (distance < m_TractorReach)
         {
             m_Move.Commit();

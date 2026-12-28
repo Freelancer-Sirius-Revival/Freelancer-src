@@ -27,15 +27,10 @@ struct ScreenQuadRecord
     unsigned ColorBits;
 };
 
-// Results of ScreenQuadClip1D.
-const int SCREEN_QUAD_CLIP_REJECTED = 0;
-const int SCREEN_QUAD_CLIP_UNCHANGED = 1;
-const int SCREEN_QUAD_CLIP_CLIPPED = -1;
-
-// Clips the interval edge0..edge1 to lo..hi and moves the texture coordinates attr0 and attr1 with
-// it. span is the length before clipping.
-int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
-                     float span);
+// Cut quad and its texture coordinates to left..right or top..bottom. span is the width or height that
+// the texture coordinates cover. False when nothing is left.
+bool ClipQuadX(ScreenQuadRecord& quad, float left, float right, float span);
+bool ClipQuadY(ScreenQuadRecord& quad, float top, float bottom, float span);
 
 // Selects the list that new quads go to. The queued quads of the other lists stay.
 void ScreenQuadSetMaterialKey(unsigned long key);

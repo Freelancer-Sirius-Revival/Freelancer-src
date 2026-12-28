@@ -9,6 +9,7 @@
 #include "Server/Controller.h"
 #include "Common/FmtStr.h"
 #include "Common/Reputation.h"
+#include "Server/Pub.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdio>
@@ -71,7 +72,7 @@ public:
     // Seconds during which the players' system flags are kept up to date; not saved.
     float FlagTime = 360.0f;
     float Difficulty = 0.0f;
-    int JumpPref = 0;
+    ConnectionType JumpPref = CONN_TYPE_ALL;
 
     CRmMissionDataBase() = default;
     ~CRmMissionDataBase() override;
@@ -129,9 +130,9 @@ private:
 public:
     ~CRandomMissionLoader() override;
 
-    // Returns an RmCreateResult. outMission gets no reference of its own.
-    virtual int CreateMission(RmMissionRequest const* request,
-                              CRandomMissionData** outMission);
+    // outMission gets no reference of its own.
+    virtual RmCreateResult CreateMission(RmMissionRequest const* request,
+                                         CRandomMissionData** outMission);
     // Reads [RandomMission] of a saved game.
     virtual bool Load(INIReader* reader, CRandomMissionData** outMission,
                       GameClientID playerID);
@@ -145,7 +146,7 @@ public:
 
 private:
     // Builds the offer from the seed. Returns RM_CREATE_OK or RM_CREATE_NO_OFFER.
-    int FinalizeMission();
+    RmCreateResult FinalizeMission();
     // True when there is no way, or a gate on it is locked for the player.
     bool IsRouteBlocked(StarSystemID fromSystem, StarSystemID toSystem, GameClientID playerID) const;
     // 0 when there is none.

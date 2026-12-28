@@ -161,7 +161,7 @@ namespace
             else if (reader->IsValue("pilot"))
             {
                 unsigned int pilotID = CreateID(reader->GetValueString(0));
-                if (GetPilotPersonality(&pilotID, &solar->PilotPersonality))
+                if (GetPilotPersonality(pilotID, &solar->PilotPersonality))
                     solar->Pilot = true;
             }
             else if (reader->IsValue("archetype"))
@@ -431,11 +431,7 @@ MissionSolar::MissionSolar()
     Nickname.Clear();
     MatrixSetIdentity(Orientation);
     Position = {0.0f, 0.0f, 0.0f};
-    SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-    SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-    SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-    SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    SpaceCostume.AccessoryCount = 0;
+    SpaceCostume.Clear();
 }
 
 CMissionShip::CMissionShip()

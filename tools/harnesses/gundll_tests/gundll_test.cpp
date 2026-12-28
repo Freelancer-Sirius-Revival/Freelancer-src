@@ -18,7 +18,10 @@
 #include <string.h>
 
 #include <functional>
+#include <initializer_list>
+#include <memory>
 #include <string>
+#include <utility>
 
 // The watch over blocks, keys and CryptoAPI calls.
 namespace
@@ -171,6 +174,7 @@ namespace
 #undef CryptDestroyKey
 
 #include "GunConnection.h"
+#include "GunMessageFields.h"
 #include "GunMessages.h"
 #include "MessageFactory.h"
 #include "NetGlue.h"
@@ -333,7 +337,7 @@ namespace
         wchar_t* const buffer = static_cast<wchar_t*>(GunAlloc(size));
         memcpy(buffer, text.c_str(), size);
         s_Watch.Active = true;
-        CXmlDocument* document = nullptr;
+        std::unique_ptr<CXMLDocument> document;
         int line = 0;
         int column = 0;
         HRESULT const result = GunXMLParse(buffer, (int)text.size() + 1, takeText, &document, &line, &column);
@@ -345,7 +349,7 @@ namespace
             document->Serialize(out);
             shown += " " + Narrow(out);
         }
-        GunXMLRelease(document);
+        document.reset();
         // The document owns the text only after a success with takeText.
         if (result < 0 || !takeText)
             GunFree(buffer);
@@ -467,6 +471,88 @@ namespace
         static unsigned char s_Random[] = {4, 5, 6, 7};
         Run("ConInfo Init", [] { return InitConInfo(s_Key, L"{g}", s_Random); });
         Run("ConInfo Init, nothing", [] { return InitConInfo(nullptr, nullptr, nullptr); });
+    }
+
+    // Host data
+
+    // The properties of the dedicated server, then changes, then the answer that repeats the
+    // connect. The server list gets these messages, so their bytes must stay the same.
+    void RunHostSession()
+    {
+        CGunConnection* const connection = new CGunConnection;
+        GUID const application = {1, 2, 3, {4, 5, 6, 7, 8, 9, 10, 11}};
+        connection->Initialize(&application, L"11", 0, L"key name");
+        connection->Connect("127.0.0.1", 1);
+        s_SendResult = S_OK;
+        auto const connect = [connection]
+        {
+            CGunConInfoResMsg message;
+            message.Init(5, S_OK, 6);
+            connection->OnConInfoRes(&message);
+        };
+        auto const show = [connection](char const* const name)
+        {
+            connection->DispatchQueue(nullptr);
+            printf("host session, %s\n    %s\n", name, s_Sent.c_str());
+            s_Sent.clear();
+        };
+        s_Sent.clear();
+        connect();
+        connection->CreateSession(L"First <Server> & \"co\"");
+        connection->SetProperty(0, "GameOpts", L"2302:16:0:1:1:signature:12345");
+        connection->SetProperty(0, "GameDesc", L"A description");
+        show("registration");
+        connection->SetProperty(0, "GameOpts", L"2302:32:0:1:1:signature:12345");
+        connection->SetProperty(0, "GameDesc", L"Another description");
+        connection->SetProperty(0, "Extra", L"1");
+        connection->SetProperty(0, "GName", L"Second");
+        show("changes");
+        connect();
+        show("no changes");
+        connection->RequestPage(7, 1, 2, L"a & b", 5);
+        show("page request");
+        connection->Disconnect();
+        connection->Connect("127.0.0.1", 1);
+        connect();
+        show("registration again");
+        connection->Release();
+    }
+
+    std::unique_ptr<GunItemList> MakeItems(std::initializer_list<unsigned long> const ids, wchar_t const* const value)
+    {
+        std::unique_ptr<GunItemList> items(GunItemList::Create());
+        for (unsigned long const id : ids)
+        {
+            std::unique_ptr<GunAttributeTable> item(GunAttributeTable::Create(id));
+            item->SetAttribute("GName", L"same");
+            item->SetAttribute("GameV", value);
+            item->SetAttribute("NumP", value);
+            item->SetAttribute(id < 8 ? "Low" : "High", value);
+            items->Insert(std::move(item));
+        }
+        return items;
+    }
+
+    // Items 1 and 9 are in one bucket.
+    std::string CompareItems()
+    {
+        s_Watch.Active = false;
+        std::unique_ptr<GunItemList> const old = MakeItems({0, 1, 9, 2, 10}, L"old");
+        std::unique_ptr<GunItemList> const current = MakeItems({0, 1, 9, 3, 11}, L"new");
+        current->Find(0)->RemoveAttribute("NumP");
+        s_Watch.Active = true;
+        GunHostData data;
+        HRESULT const result = data.Compute(old.get(), current.get());
+        s_Watch.Active = false;
+        std::wstring out;
+        GunWriteHostData(out, "HostData", data);
+        return ResultText(result) + " " + Narrow(out);
+    }
+
+    void RunHostDataCases()
+    {
+        RunHostSession();
+        Run("host data, difference", CompareItems);
     }
 
     // Key exchange
@@ -594,6 +680,7 @@ int main()
     RunXMLCases();
     RunMessageCases();
     RunInitCases();
+    RunHostDataCases();
     RunExchangeCases();
     RunEndCases();
     delete list;

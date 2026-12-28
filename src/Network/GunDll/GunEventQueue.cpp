@@ -86,7 +86,7 @@ CGunQueue::~CGunQueue()
     }
     while (m_Head.Next != &m_Head)
     {
-        FLink* const link = m_Head.Next;
+        Link* const link = m_Head.Next;
         m_Head.Next = link->Next;
         link->Next->Prev = &m_Head;
         Gun2::GUNQueueMessage* const item = link->Item;
@@ -157,7 +157,7 @@ HRESULT __stdcall CGunQueue::Post(const Gun2::GUNQueueMessage* item)
     }
     else
     {
-        FLink* const link = static_cast<FLink*>(GunQueueLinkPool::s_Pool->Alloc());
+        Link* const link = static_cast<Link*>(GunQueueLinkPool::s_Pool->Alloc());
         if (link == nullptr)
         {
             result = E_OUTOFMEMORY;
@@ -202,7 +202,7 @@ HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* handler)
     Gun2::GUNQueueMessage* item = nullptr;
     if (m_Head.Next != &m_Head)
     {
-        FLink* const link = m_Head.Next;
+        Link* const link = m_Head.Next;
         m_Head.Next = link->Next;
         link->Next->Prev = &m_Head;
         item = link->Item;

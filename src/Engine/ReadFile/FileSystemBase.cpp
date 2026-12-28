@@ -113,7 +113,7 @@ bool JoinRoot(const char* root, const char* rel, char* out, long outChars)
     return true;
 }
 
-CFileSystemBase::CFileSystemBase() : m_NestedChild(nullptr), m_PathPrefix(0)
+CFileSystemBase::CFileSystemBase() : m_PathPrefix(0)
 {
     std::memset(m_RootPath, 0, sizeof(m_RootPath));
     m_FileHandle = INVALID_HANDLE_VALUE;
@@ -129,35 +129,19 @@ CFileSystemBase::CFileSystemBase() : m_NestedChild(nullptr), m_PathPrefix(0)
 
 CFileSystemBase::~CFileSystemBase()
 {
-    CloseMappedFile();
+    if (static_cast<const void*>(this) == static_cast<const void*>(g_DosFactory))
+    {
+        g_DosRootLock = nullptr;
+        g_DosFactory = nullptr;
+    }
+    CloseAllOpenFiles();
     DeleteCriticalSection(&Lock);
 }
 
-void CFileSystemBase::AttachNestedChild(IFileSystem* child)
-{
-    if (m_NestedChild == child)
-        return;
-    if (m_NestedChild != nullptr)
-        m_NestedChild->Release();
-    m_NestedChild = child;
-    if (m_NestedChild != nullptr)
-        m_NestedChild->AddRef();
-}
-
 // Handle 0 is the instance's own file.
-unsigned long CFileSystemBase::NestedHandle(unsigned long handle) const
+HANDLE CFileSystemBase::FileHandle(unsigned long handle) const
 {
-    if (handle != 0)
-        return handle;
-    return (unsigned long)m_FileHandle;
-}
-
-void CFileSystemBase::CopyNestedLastError()
-{
-    if (m_NestedChild != nullptr)
-        m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
-    else
-        m_LastError = GetLastError();
+    return handle != 0 ? (HANDLE)handle : m_FileHandle;
 }
 
 IDAComponent* CFileSystemBase::FindInterface(const char* iid)
@@ -173,13 +157,6 @@ int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
     {
         m_LastError = ERROR_INVALID_HANDLE;
         return 0;
-    }
-    if (m_NestedChild != nullptr)
-    {
-        const int result = m_NestedChild->CloseFile(handle);
-        if (result == 0)
-            m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
-        return result;
     }
     const std::list<DosMapToken>::iterator token = FindMapToken(handle);
     if (token != m_MapTokens.end())
@@ -200,16 +177,8 @@ int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
 // A short read copies what is there and fails. An unknown handle returns size and does not write
 // bytesRead.
 int DACOM_API CFileSystemBase::Read(unsigned long handle, void* buffer, unsigned long size,
-                   unsigned long* bytesRead, const OVERLAPPED* overlapped)
+                   unsigned long* bytesRead, const OVERLAPPED* /*overlapped*/)
 {
-    if (m_NestedChild != nullptr)
-    {
-        const int result =
-            m_NestedChild->Read(NestedHandle(handle), buffer, size, bytesRead, overlapped);
-        if (result == 0)
-            m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
-        return result;
-    }
     DosOpenFile* open = FindOpenFile(handle);
     if (open == nullptr)
         return (int)size;
@@ -251,13 +220,6 @@ int DACOM_API CFileSystemBase::Write(unsigned long, const void*, unsigned long, 
 int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                      unsigned long origin)
 {
-    if (m_NestedChild != nullptr)
-    {
-        const int result = m_NestedChild->SeekFile(NestedHandle(handle), offLow, offHighOut, origin);
-        if (result == -1)
-            m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
-        return result;
-    }
     unsigned long* highPtr = offHighOut;
     unsigned long high = 0;
     if (highPtr != nullptr)
@@ -307,44 +269,25 @@ int DACOM_API CFileSystemBase::SetEndOfFile(unsigned long)
 
 unsigned long DACOM_API CFileSystemBase::GetSize(unsigned long handle, unsigned long* highOut)
 {
-    unsigned long result = 0;
-    if (m_NestedChild != nullptr)
-        result = m_NestedChild->GetSize(NestedHandle(handle), highOut);
-    else
-        result = GetFileSize((HANDLE)(NestedHandle(handle)),
-                             highOut);
+    const unsigned long result = GetFileSize(FileHandle(handle), highOut);
     if (result == INVALID_FILE_SIZE)
-        CopyNestedLastError();
+        m_LastError = GetLastError();
     return result;
 }
 
 int DACOM_API CFileSystemBase::GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
                      FILETIME* writeOut)
 {
-    int result = 0;
-    if (m_NestedChild != nullptr)
-        result = m_NestedChild->GetFileTimes(NestedHandle(handle), creationOut, accessOut, writeOut);
-    else
-        result = GetFileTime((HANDLE)(NestedHandle(handle)),
-                             creationOut,
-                             accessOut,
-                             writeOut);
+    const int result = GetFileTime(FileHandle(handle), creationOut, accessOut, writeOut);
     if (result == 0)
-        CopyNestedLastError();
+        m_LastError = GetLastError();
     return result;
 }
 
 // The token is closed with CloseFile.
-int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned long security, unsigned long protect, unsigned long maxSizeHigh,
-                     unsigned long maxSizeLow, unsigned long name)
+int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned long, unsigned long,
+                                             unsigned long, unsigned long, unsigned long)
 {
-    if (m_NestedChild != nullptr)
-    {
-        const int result = m_NestedChild->CreateMapping(NestedHandle(fileKey), security, protect, maxSizeHigh, maxSizeLow, name);
-        if (result == 0)
-            m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
-        return result;
-    }
     if ((m_AccessFlags & GENERIC_WRITE) != 0)
     {
         m_LastError = ERROR_ACCESS_DENIED;
@@ -361,16 +304,9 @@ int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned lon
 }
 
 // A pointer into the view of the whole file; offHigh is ignored.
-void* DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
+void* DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long access, unsigned long /*offHigh*/,
                                             unsigned long offLow, unsigned long byteCount)
 {
-    if (m_NestedChild != nullptr)
-    {
-        void* const result = m_NestedChild->MapFileView(token, access, offHigh, offLow, byteCount);
-        if (result == nullptr)
-            CopyNestedLastError();
-        return result;
-    }
     if (access != FILE_MAP_READ)
     {
         m_LastError = ERROR_ACCESS_DENIED;
@@ -411,15 +347,9 @@ int DACOM_API CFileSystemBase::GetCurrentPath(unsigned long maxChars, char* out)
         return 0;
     }
     const int copied = CopyClampedPathSuffix(out, maxChars, m_RootPath + m_PathPrefix);
-    if (copied != 0)
-        return copied;
-    if (m_NestedChild != nullptr)
-    {
-        m_LastError = (unsigned long)(m_NestedChild->GetFileSystemError());
-        return 0;
-    }
-    m_LastError = GetLastError();
-    return 0;
+    if (copied == 0)
+        m_LastError = GetLastError();
+    return copied;
 }
 
 int DACOM_API CFileSystemBase::OpenNode(const char* name)
@@ -453,21 +383,20 @@ int DACOM_API CFileSystemBase::OpenNode(const char* name)
 
 int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
 {
-    const char* name = relPath;
-    if (m_FileInstance != 0 || name == nullptr)
+    if (m_FileInstance != 0 || relPath == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
         return 0;
     }
     char resolved[0x105];
-    if (!JoinRoot(m_RootPath, name, resolved, MAX_PATH))
+    if (!JoinRoot(m_RootPath, relPath, resolved, MAX_PATH))
     {
         m_LastError = ERROR_BAD_PATHNAME;
         return 0;
     }
     const DWORD attr = GetFileAttributesA(resolved);
     if (attr == INVALID_FILE_ATTRIBUTES)
-        CopyNestedLastError();
+        m_LastError = GetLastError();
     return (int)attr;
 }
 
@@ -505,8 +434,6 @@ int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc const* desc)
 
 int DACOM_API CFileSystemBase::GetFilePosition(unsigned long handle, unsigned long* highOut)
 {
-    if (m_NestedChild != nullptr)
-        return m_NestedChild->GetFilePosition(NestedHandle(handle), highOut);
     if (highOut != nullptr)
         *highOut = 0;
     DosOpenFile const* open = FindOpenFile(handle);
@@ -537,19 +464,14 @@ void DACOM_API CFileSystemBase::GetFileSysPath(char* out, unsigned long maxChars
 
 int DACOM_API CFileSystemBase::GetParentFileSystem(IFileSystem** out) const
 {
-    *out = m_NestedChild;
-    if (m_NestedChild != nullptr)
-        m_NestedChild->AddRef();
+    *out = nullptr;
     return 0;
 }
 
-// Uses the lock of the outermost file system.
 int DACOM_API CFileSystemBase::InvokeLockedCallback(unsigned long firstArgument,
                                                     unsigned long callback,
                                                     unsigned long secondArgument)
 {
-    if (m_NestedChild != nullptr)
-        return m_NestedChild->InvokeLockedCallback(firstArgument, callback, secondArgument);
     typedef int(__stdcall* FLockedCallFn)(unsigned long, unsigned long);
     EnterCriticalSection(&Lock);
     const int result = ((FLockedCallFn)(callback))(firstArgument, secondArgument);
@@ -560,26 +482,6 @@ int DACOM_API CFileSystemBase::InvokeLockedCallback(unsigned long firstArgument,
 int DACOM_API CFileSystemBase::ResolvePath(char* dest, const char* src, unsigned long destChars)
 {
     return JoinRoot(m_RootPath + m_PathPrefix, src, dest, (long)destChars) ? 1 : 0;
-}
-
-// An instance in another file system closes its file there and releases both references to it.
-void CFileSystemBase::CloseMappedFile()
-{
-    if (m_NestedChild != nullptr)
-    {
-        m_NestedChild->CloseFile(NestedHandle(0));
-        m_NestedChild->Release();
-        m_NestedChild->Release();
-    }
-    else
-    {
-        if (static_cast<const void*>(this) == static_cast<const void*>(g_DosFactory))
-        {
-            g_DosRootLock = nullptr;
-            g_DosFactory = nullptr;
-        }
-        CloseAllOpenFiles();
-    }
 }
 
 // A file that cannot be mapped stays open for normal reads.
@@ -682,10 +584,7 @@ void CFileSystemBase::CloseAllOpenFiles()
 {
     m_MapTokens.clear();
 
-    std::map<unsigned long, DosOpenFile*>::iterator it = m_OpenFiles.begin();
-    while (it != m_OpenFiles.end())
-    {
-        ReleaseOpenFile(it->second);
-        it = m_OpenFiles.erase(it);
-    }
+    for (std::pair<const unsigned long, DosOpenFile*> const& entry : m_OpenFiles)
+        ReleaseOpenFile(entry.second);
+    m_OpenFiles.clear();
 }

@@ -33,7 +33,7 @@ struct COMMON_API EquipDesc
     unsigned short GetID() const;  // retail: get_id
     CacheString const& GetHardpoint() const;  // retail: get_hardpoint
     GameArchetypeID GetArchID() const;  // retail: get_arch_id
-    unsigned char IsEquipped() const;  // retail: is_equipped
+    bool IsEquipped() const;  // retail: is_equipped
     int GetCount() const;  // retail: get_count
     void SetTemporary(bool on);  // retail: set_temporary
     int GetOwner() const;  // retail: get_owner
@@ -42,7 +42,7 @@ struct COMMON_API EquipDesc
     void SetArchID(GameArchetypeID arch);  // retail: set_arch_id
     void SetCount(int newCount);  // retail: set_count
     void SetHardpoint(CacheString const& hp);  // retail: set_hardpoint
-    void SetEquipped(unsigned char on);  // retail: set_equipped
+    void SetEquipped(bool on);  // retail: set_equipped
     float GetStatus() const;  // retail: get_status
     void SetStatus(float healthValue);  // retail: set_status
     void MakeInternal();  // retail: make_internal
@@ -58,11 +58,11 @@ struct COMMON_API EquipDesc
     void AddToStack(EquipDesc const& added);
 
     // The selection mark of the client's trade screens.
-    unsigned char Cached;
+    bool Selected;
     unsigned short ID;
     GameArchetypeID ArchID;
     CacheString Hardpoint;
-    unsigned char Equipped;
+    bool Equipped;
     float Health;                   // 0 to 1
     int Count;
     bool Mission;

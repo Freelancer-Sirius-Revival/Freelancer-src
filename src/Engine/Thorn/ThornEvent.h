@@ -23,8 +23,8 @@ public:
 
     // Valid for the lifetime of the event.
     virtual ThornEventDesc* GetDesc() = 0;
-    // The type of the event does not change. A desc of another type sets the type's own fields to
-    // their defaults.
+    // desc must be the descriptor of this event type. The event copies the texts and keeps a
+    // reference to the curve.
     virtual void ApplyDesc(const ThornEventDesc* desc) = 0;
     // True when the event joins the scene's active list. An event without a duration does its work
     // here and returns false.
@@ -46,16 +46,12 @@ public:
 protected:
     explicit CThornEvent(int type);
 
-    // The old curve is released, the new one gets a reference.
-    void ApplyCommonDesc(const ThornEventDesc* desc);
-    // Copies the start time and the entities from the descriptor and calculates the end time.
+    // Copies the start time and the entities from the descriptor, calculates the end time and
+    // adds a reference to the curve.
     void FinalizeDesc();
     // The end time at the start: -1 (none) with THORN_FLAG_USE_SCRIPT_DURATION, otherwise the
     // start time plus the duration.
     void ApplyEndTime();
-    // Called by the destructors of most event types. The other types keep their reference to the
-    // curve, which is then never freed.
-    void ReleaseCurve();
     // Reads a hardpoint of the secondary entity, relative to the scene. False, with xform
     // unchanged, for the root or without a compound control.
     bool ReadTargetHardpoint(const char* targetPart, int targetType, CThornEntity* secondary,
@@ -70,6 +66,9 @@ protected:
     int m_PrimaryIndex;
     int m_SecondaryIndex;
     int m_EndTimeMs;
+
+private:
+    ScopedComponent<IParamCurve> m_Curve;
 };
 
 // The start values are read from the entity at Start. Each tick interpolates from them to the
@@ -135,7 +134,6 @@ class CThornLightPropEvent final : public CThornPropertyAnimEvent
 {
 public:
     CThornLightPropEvent() : CThornPropertyAnimEvent(THORN_TYPE_LIGHT_PROP_ANIM), m_Desc{}, m_Capture{} {}
-    ~CThornLightPropEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     void Update(int timeMs, ThornScene& scene) override;
@@ -152,7 +150,6 @@ class CThornCameraPropEvent final : public CThornPropertyAnimEvent
 {
 public:
     CThornCameraPropEvent() : CThornPropertyAnimEvent(THORN_TYPE_CAMERA_PROP_ANIM), m_Desc{}, m_Capture{} {}
-    ~CThornCameraPropEvent() override;
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     void Update(int timeMs, ThornScene& scene) override;
@@ -170,7 +167,6 @@ class CThornPathEvent final : public CThornEvent
 {
 public:
     CThornPathEvent();
-    ~CThornPathEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override;
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool Start(ThornScene& scene, int timeMs) override;
@@ -181,7 +177,7 @@ public:
 
 private:
     // The position on the path at timeMs.
-    float EvaluateControlBackedCurve(float scale, int timeMs);
+    float PositionOnPath(float scale, int timeMs);
 
     ThornPathEventDesc m_Desc;
 };
@@ -192,7 +188,6 @@ class CThornSpatialPropEvent final : public CThornPropertyAnimEvent
 {
 public:
     CThornSpatialPropEvent();
-    ~CThornSpatialPropEvent() override;
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     void Update(int timeMs, ThornScene& scene) override;
@@ -206,9 +201,6 @@ protected:
 private:
     ThornSpatialEventDesc m_Desc;
     std::string m_TargetPart;
-    // The current pose of the primary, read at Start and on each tick.
-    Vector m_CapturePos;
-    Quaternion m_CaptureQuat;
     float m_AxisRotApplied;
 };
 
@@ -217,7 +209,6 @@ class CThornAttachEvent final : public CThornEvent
 {
 public:
     CThornAttachEvent();
-    ~CThornAttachEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool Start(ThornScene& scene, int timeMs) override;
@@ -325,7 +316,6 @@ class CThornPsysPropEvent final : public CThornPropertyAnimEvent
 {
 public:
     CThornPsysPropEvent() : CThornPropertyAnimEvent(THORN_TYPE_PSYS_PROP_ANIM), m_Desc{} {}
-    ~CThornPsysPropEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     void Update(int timeMs, ThornScene& scene) override;
@@ -342,7 +332,6 @@ class CThornAudioPropEvent final : public CThornPropertyAnimEvent
 {
 public:
     CThornAudioPropEvent();
-    ~CThornAudioPropEvent() override;
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     void Update(int timeMs, ThornScene& scene) override;
@@ -362,7 +351,6 @@ class CThornFogPropEvent final : public CThornPropertyAnimEvent
 {
 public:
     CThornFogPropEvent() : CThornPropertyAnimEvent(THORN_TYPE_FOG_PROP_ANIM), m_Desc{}, m_Capture{} {}
-    ~CThornFogPropEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     void Update(int timeMs, ThornScene& scene) override;
@@ -379,7 +367,6 @@ class CThornReverbPropEvent final : public CThornPropertyAnimEvent
 {
 public:
     CThornReverbPropEvent() : CThornPropertyAnimEvent(THORN_TYPE_REVERB_PROP_ANIM), m_Desc{}, m_Capture{} {}
-    ~CThornReverbPropEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     void Update(int timeMs, ThornScene& scene) override;
@@ -396,7 +383,6 @@ class CThornFloorHeightEvent final : public CThornPropertyAnimEvent
 {
 public:
     CThornFloorHeightEvent() : CThornPropertyAnimEvent(THORN_TYPE_FLOOR_HEIGHT_ANIM), m_Desc{} {}
-    ~CThornFloorHeightEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     void Update(int timeMs, ThornScene& scene) override;
@@ -414,7 +400,6 @@ class CThornSubtitleEvent final : public CThornEvent
 {
 public:
     CThornSubtitleEvent() : CThornEvent(THORN_TYPE_SUBTITLE), m_Desc{} {}
-    ~CThornSubtitleEvent() override { ReleaseCurve(); }
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool Start(ThornScene& scene, int timeMs) override;

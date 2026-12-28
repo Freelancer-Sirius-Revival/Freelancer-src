@@ -31,6 +31,22 @@ namespace
     DecompExtended::Registration s_MineKeysRegistration(MINE_KEYS);
 } // namespace
 
+// Helpers local to this file.
+namespace
+{
+    // The body starts in the collision group of the owner, so that the two do not hit each other.
+    void BuildBody(CProjectile* object, float mass, float linearDrag, Vector const& velocity)
+    {
+        PhySys::CreateParms phy;
+        PhySys::SetCollisionGroupName(phy.Name, object->GetOwner());
+        phy.Mass = mass;
+        phy.LinearDamping = linearDrag / mass;
+        phy.SystemID = GetObjectDBSystemID(object->GetObjectDatabase());
+        PhySys::BuildIVPReal(object, phy);
+        PhySys::AddToVelocity(object, velocity);
+    }
+} // namespace
+
 CMine::CMine(Class objectClass)
     : CProjectile(objectClass)
 {
@@ -40,19 +56,11 @@ CMine::~CMine()
 {
 }
 
-// First in the collision group of the owner, so that the two do not hit each other.
 // Retail: 0x062aca30
 void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    PhySys::CreateParms phy;
-    _itoa((int)GetOwner(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
-
     Archetype::CMineArchetype const* const arch = Minearch();
-    phy.Mass = arch->Mass;
-    phy.LinearDamping = arch->LinearDrag / arch->Mass;
-    phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
-    PhySys::BuildIVPReal(this, phy);
-    PhySys::AddToVelocity(this, velocity);
+    BuildBody(this, arch->Mass, arch->LinearDrag, velocity);
     if (s_MineInheritsAngularVelocity)
         PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
@@ -83,15 +91,8 @@ CCounterMeasure::~CCounterMeasure()
 // Retail: 0x062a85a0
 void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    PhySys::CreateParms phy;
-    _itoa((int)GetOwner(), phy.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
-
     Archetype::CCounterMeasureArchetype const* const arch = CountermeasureArch();
-    phy.Mass = arch->Mass;
-    phy.LinearDamping = arch->LinearDrag / arch->Mass;
-    phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
-    PhySys::BuildIVPReal(this, phy);
-    PhySys::AddToVelocity(this, velocity);
+    BuildBody(this, arch->Mass, arch->LinearDrag, velocity);
     PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 

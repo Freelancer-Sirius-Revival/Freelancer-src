@@ -372,8 +372,8 @@ namespace
     {
         AppendText(card, DOUBLE_LINE_BREAK);
         LoadIDsIntoRdl((unsigned)idsInfo, card);
-        InfocardMapEntry const* entry = nullptr;
-        if (!InfocardMapFind((unsigned)idsInfo, &entry))
+        InfocardMapEntry const* const entry = InfocardMapFind((unsigned)idsInfo);
+        if (entry == nullptr)
             return;
 
         // A list needs its visit flag and its value in InfocardMap.ini.
@@ -399,7 +399,7 @@ namespace
             return;
 
         AppendText(card, GetIDsText((unsigned)systemName) + GetIDsText(IDS_SYSTEM_COMMA) +
-                             NavMapSectorName(&player->GetPosition()));
+                             NavMapSectorName(system, player->GetPosition()));
 
         Universe::IZone const* const zone = NavMapZoneAt(
             system, &player->GetPosition(), true, false, false);
@@ -455,7 +455,7 @@ namespace
         if (group == 0)
             return 0;
         wchar_t groupName[0x80];
-        IDsIntoOrEmpty(group, groupName, (int)(sizeof(groupName) / sizeof(groupName[0])));
+        IDsIntoOrEmpty(group, groupName, (int)_countof(groupName));
         text += GetIDsText(IDS_FACTION) + groupName + LINE_BREAK;
 
         int const vibe = (int)ship->GetVibe();
@@ -494,8 +494,8 @@ namespace
         LoadIDsIntoRdl(infocard, card);
         AppendText(card, LINE_BREAK);
         UniverseBaseID const dockBase = eqObj->GetBase();
-        InfocardMapEntry const* entry = nullptr;
-        if (!InfocardMapFind(infocard, &entry) || dockBase == NO_BASE_ID)
+        InfocardMapEntry const* const entry = InfocardMapFind(infocard);
+        if (entry == nullptr || dockBase == NO_BASE_ID)
             return;
 
         // Only the visit flags choose the lists here.
@@ -664,7 +664,7 @@ intptr_t CNNHelp::OnControlNotify(WinControlNotify event, CWinControl* sender,
                                   uintptr_t /*value*/)
 {
     if (event == WIN_NOTIFY_CLICK && sender == m_CloseButton)
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     return 0;
 }
 
@@ -691,7 +691,7 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
 
     if ((visit & VISIT_SHOWN) == 0)
     {
-        IDsIntoOrEmpty(HUDObjectTypeIDs(simple), name, (int)(sizeof(name) / sizeof(name[0])));
+        IDsIntoOrEmpty(HUDObjectTypeIDs(simple), name, (int)_countof(name));
         CharUpperW(name);
         m_Title->SetText(name);
         AppendText(card, GetIDsText(IDS_UNKNOWN_NO_FURTHER_DATA_AVAILABLE));
@@ -699,7 +699,7 @@ void CNNHelp::ShowObjectInfo(IObjRW const* object)
     else
     {
         IDsIntoOrEmpty(HUDWaypointNameIDs(target, GetObjectIDsName(target)), name,
-                       (int)(sizeof(name) / sizeof(name[0])));
+                       (int)_countof(name));
         CharUpperW(name);
         m_Title->SetText(name);
 

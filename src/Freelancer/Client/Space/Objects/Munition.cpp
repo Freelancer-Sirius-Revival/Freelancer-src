@@ -89,7 +89,8 @@ CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
 void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long engineIndex,
                                                 Transform const& xform)
 {
-    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(effect, this, engineIndex, &xform, &m_OneShotCompanion);
+    CLI_EFFECT_FACTORY_STANDARD.CreateEffectFromID(*effect, this, (int)engineIndex, xform,
+                                                   &m_OneShotCompanion);
 }
 
 // Without a delay the effect starts at once.
@@ -135,8 +136,8 @@ void CClientProjectileGameobj::Update(float dt)
 
 // Retail: 0x0053d4f0
 void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const*,
-                                                     void const*, CClientGameobj const*,
-                                                     void const*)
+                                                     unsigned short, CClientGameobj const*,
+                                                     unsigned short)
 {
 }
 
@@ -165,8 +166,8 @@ CClientMunitionGameobj::~CClientMunitionGameobj()
 }
 
 // Retail: 0x0053ed80
-void CClientMunitionGameobj::OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
-                                         CClientGameobj* other, void const* otherSubObjID)
+void CClientMunitionGameobj::OnCollision(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                         CClientGameobj* other, unsigned short otherSubObjID)
 {
     other->OnMunitionHit(contact, otherSubObjID, this);
     ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
@@ -215,8 +216,8 @@ void CClientBeamGameobj::Update(float dt)
 
 // The hit is reported before the beam stops and explodes at the contact point.
 // Retail: 0x0053f690
-void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
-                                     CClientGameobj* other, void const* otherSubObjID)
+void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, unsigned short subObjID,
+                                     CClientGameobj* other, unsigned short otherSubObjID)
 {
     if (IsExploding())
         return;
@@ -235,7 +236,7 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void 
 }
 
 // Retail: 0x0053f780
-void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const*, void const*,
+void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const*, unsigned short,
                                        CClientGameobj const*)
 {
 }
@@ -244,8 +245,8 @@ void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const*, void const*
 // character id.
 // Retail: 0x0053f790
 void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
-                                                 void const*, CClientGameobj const* other,
-                                                 void const* otherSubObjID)
+                                                 unsigned short, CClientGameobj const* other,
+                                                 unsigned short otherSubObjID)
 {
     if (!SinglePlayer())
     {
@@ -258,7 +259,7 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* co
     info.ProjectileArchID = obj->GetArchetype()->GetID();
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.ObjectID = other->GetID();
-    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
+    info.SubObjID = otherSubObjID;
     BitCopy(info.HitPos, contact->Point);
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
@@ -367,10 +368,7 @@ namespace
     // server.
     void GameobjOwnerUpdate(CClientGameobj const* self, CObject::Class mask, float dt)
     {
-        CObject const* const owned = ObjectCast<CObject>(self->GetObject(), CObject::CLASS_SIMPLE);
-        GameClientID const owner = (owned != nullptr) ? static_cast<CSimple const*>(owned)->GetOwnerPlayer()
-                                                      : GetPlayerConnectionID();
-        if (owner == GetPlayerConnectionID())
+        if (self->BelongsToThisClient())
         {
             ObjectCast<CObject>(self->GetObject(), mask)->Update(dt, CObject::UPDATE_DEFAULT);
             return;
@@ -441,7 +439,7 @@ void CClientMineGameobj::Update(float dt)
 }
 
 // Retail: 0x0053eaa0
-void CClientMineGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+void CClientMineGameobj::OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                                        CClientGameobj const* munition)
 {
     if (!IsBeamMunition(munition))
@@ -487,7 +485,7 @@ void CClientCounterMeasureGameobj::Update(float dt)
 
 // Retail: 0x0053f780
 void CClientCounterMeasureGameobj::OnMunitionHit(ClientCollisionRecord const*,
-                                                 void const*, CClientGameobj const*)
+                                                 unsigned short, CClientGameobj const*)
 {
 }
 
@@ -528,7 +526,7 @@ void CClientGuidedGameobj::Update(float dt)
 }
 
 // Retail: 0x0053eaa0
-void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* contact, unsigned short subObjID,
                                          CClientGameobj const* munition)
 {
     if (!IsBeamMunition(munition))
@@ -539,24 +537,17 @@ void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* contact, v
 // In multiplayer the client that owns the hit object reports the hit.
 // Retail: 0x0053ee00
 void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
-                                                   void const*, CClientGameobj const* other,
-                                                   void const* otherSubObjID)
+                                                   unsigned short, CClientGameobj const* other,
+                                                   unsigned short otherSubObjID)
 {
-    if (!SinglePlayer())
-    {
-        CObject const* const otherObj = ObjectCast<CObject>(other->GetObject(), CObject::CLASS_SIMPLE);
-        GameClientID const owner = (otherObj != nullptr)
-                                       ? static_cast<CSimple const*>(otherObj)->GetOwnerPlayer()
-                                       : GetPlayerConnectionID();
-        if (owner != GetPlayerConnectionID())
-            return;
-    }
+    if (!SinglePlayer() && !other->BelongsToThisClient())
+        return;
     CObject const* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE);
     SPMunitionCollisionInfo info;
     info.AttackerID = static_cast<CProjectile const*>(obj)->GetOwner();
     info.ProjectileArchID = obj->GetArchetype()->GetID();
     info.ObjectID = other->GetID();
-    info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(otherSubObjID);
+    info.SubObjID = otherSubObjID;
     BitCopy(info.HitPos, contact->Point);
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
@@ -590,9 +581,6 @@ unsigned CClientGuidedGameobj::GetTypeBits() const
 // Retail: 0x0053f030
 void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
 {
-    Transform local;
-    TransformSetIdentity(local);
-
     char const* const trailParent =
         Archetype::CliMunitionHPTrailParent(ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion);
     if (trailParent[0] != '\0')
@@ -601,9 +589,7 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
         HardpointInfo hp;
         if (FindHardpointPS(GetIndex(), trailParent, handle, hp))
         {
-            local.translation = hp.Position;
-            local.rotation = hp.Orient;
-            *out = local;
+            *out = hp.GetTransform();
             return;
         }
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s: Missing HP_trail_parent(%s).",
@@ -620,12 +606,11 @@ void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
         Vector center;
         if (DALib::g_Renderer->GetCentroid(meshID, 1.0f, &center) != 0)
         {
-            local.translation.x = center.x;
-            local.translation.y = center.y;
-            local.translation.z = extents[4];
+            *out = TranslationTransform({center.x, center.y, extents[4]});
+            return;
         }
     }
-    *out = local;
+    *out = IdentityTransform();
 }
 
 // Only a change by this client goes to the server.
@@ -653,12 +638,7 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, Ga
     if (!local)
         return 0;
 
-    SetTargetInfo info;
-    info.ObjectID = GetID();
-    info.SubObjID = SUBOBJ_ID_NONE;
-    info.TargetObjectID = (target != nullptr) ? target->GetID() : NO_OBJECT_ID;
-    info.TargetSubObjID = subTarget;
-    GetLocalServerInterface()->SetTarget(GetPlayerConnectionID(), info);
+    SendTargetToServer(SUBOBJ_ID_NONE, target, subTarget);
     return 0;
 }
 
