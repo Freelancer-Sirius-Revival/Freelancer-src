@@ -5,8 +5,17 @@
 
 #include "CommonPacketCodecs.h"
 #include "Common/CmnMisc.h" // SinglePlayer selects one of the two FIREWEAPON formats
+#include "Common/EquipDesc.h"
 
 #include <cmath>
+
+void CPlayerTradePacket::SetEquip(const EquipDesc& item)
+{
+    EquipArchID = item.ArchID;
+    EquipCount = item.Count;
+    EquipHealth = item.Health;
+    EquipID = item.ID;
+}
 
 // Action and direction decide whether the target counts in the reported length.
 // Retail: 0x06bfff80

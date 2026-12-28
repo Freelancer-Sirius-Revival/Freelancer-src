@@ -12,9 +12,30 @@
 #include "RPC/Packet.h"
 #include "DALib/Net.h"
 #include "../RemoteCommon/CommonPacketCodecs.h"
-#include "Decomp/BitCast.h"
 
 CClientImpl g_Client;
+
+// Helpers local to this file.
+namespace
+{
+// The packet neither copies nor frees data: PushToClient encodes it at once.
+template<typename PacketType>
+void SendBytes(CClientImpl* self, GameClientID clientID, const unsigned char* data, unsigned int size)
+{
+    PacketType* packet = new PacketType;
+    packet->BorrowData(const_cast<unsigned char*>(data), size);
+    self->PushToClient(clientID, packet);
+}
+
+// The packet takes data over and frees it.
+template<typename PacketType>
+void SendOwnedBytes(CClientImpl* self, GameClientID clientID, unsigned char* data, unsigned int size)
+{
+    PacketType* packet = new PacketType;
+    packet->AdoptData(data, size);
+    self->PushToClient(clientID, packet);
+}
+} // namespace
 
 CClientImpl::CClientImpl()
     : m_PacketFactory(nullptr), m_Host(nullptr), m_ClientProxies{}, m_NumClients(0), m_DelayedLogouts{} {}
@@ -80,39 +101,29 @@ void CClientImpl::SendCommonUpdateObject(GameClientID clientID, const CommonUpda
     packet->ObjectID = info.ObjectID;
     packet->Position = info.Position;
     packet->Orientation = info.Orientation;
-    BitCopy(packet->UpdateTime, info.Timestamp);
-    BitCopy(packet->Throttle, info.Throttle);
+    packet->UpdateTime = info.Timestamp;
+    packet->Throttle = info.Throttle;
     PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonSetWeaponGroup(GameClientID clientID, const unsigned char* data, unsigned int size)
 {
-    CSetWeaponGroupPacket* packet = new CSetWeaponGroupPacket;
-    // The packet neither changes nor frees data.
-    packet->BorrowData(const_cast<unsigned char*>(data), size);
-    PushToClient(clientID, packet);
+    SendBytes<CSetWeaponGroupPacket>(this, clientID, data, size);
 }
 
-// The packet takes data over.
 void CClientImpl::SendCommonSetVisitedState(GameClientID clientID, unsigned char* data, unsigned int size)
 {
-    CSetVisitedStatePacket* packet = new CSetVisitedStatePacket;
-    packet->AdoptData(data, size);
-    PushToClient(clientID, packet);
+    SendOwnedBytes<CSetVisitedStatePacket>(this, clientID, data, size);
 }
 
 void CClientImpl::SendCommonRequestBestPath(GameClientID clientID, const unsigned char* data, unsigned int size)
 {
-    CRequestBestPathPacket* packet = new CRequestBestPathPacket;
-    packet->CopyData(data, size);
-    PushToClient(clientID, packet);
+    SendBytes<CRequestBestPathPacket>(this, clientID, data, size);
 }
 
 void CClientImpl::SendCommonRequestPlayerStats(GameClientID clientID, const unsigned char* data, unsigned int size)
 {
-    CRequestPlayerStatsPacket* packet = new CRequestPlayerStatsPacket;
-    packet->CopyData(data, size);
-    PushToClient(clientID, packet);
+    SendBytes<CRequestPlayerStatsPacket>(this, clientID, data, size);
 }
 
 void CClientImpl::SendCommonPopUpDialog(GameClientID clientID, const FmtStr& title, const FmtStr& text,
@@ -129,55 +140,43 @@ void CClientImpl::SendCommonPopUpDialog(GameClientID clientID, const FmtStr& tit
     PushToClient(clientID, packet);
 }
 
-// The packets of the next four methods take data over.
 void CClientImpl::SendCommonRequestGroupPositions(GameClientID clientID, unsigned char* data, unsigned int size)
 {
-    CRequestGroupPositionsPacket* packet = new CRequestGroupPositionsPacket;
-    packet->AdoptData(data, size);
-    PushToClient(clientID, packet);
+    SendOwnedBytes<CRequestGroupPositionsPacket>(this, clientID, data, size);
 }
 
 void CClientImpl::SendCommonSetMissionLog(GameClientID clientID, unsigned char* data, unsigned int size)
 {
-    CSetMissionLogPacket* packet = new CSetMissionLogPacket;
-    packet->AdoptData(data, size);
-    PushToClient(clientID, packet);
+    SendOwnedBytes<CSetMissionLogPacket>(this, clientID, data, size);
 }
 
 void CClientImpl::SendCommonSetInterfaceState(GameClientID clientID, unsigned char* data, unsigned int size)
 {
-    CSetInterfaceStatePacket* packet = new CSetInterfaceStatePacket;
-    packet->AdoptData(data, size);
-    PushToClient(clientID, packet);
+    SendOwnedBytes<CSetInterfaceStatePacket>(this, clientID, data, size);
 }
 
 void CClientImpl::SendCommonRequestRankLevel(GameClientID clientID, unsigned char* data, unsigned int size)
 {
-    CRequestRankLevelPacket* packet = new CRequestRankLevelPacket;
-    packet->AdoptData(data, size);
-    PushToClient(clientID, packet);
+    SendOwnedBytes<CRequestRankLevelPacket>(this, clientID, data, size);
 }
 
 void CClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID clientID, WorldObjectID shipID)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_INITIATE_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_INITIATE_TRADE);
     packet->TargetPlayer = (unsigned int)shipID;
     PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeTerminateTrade(GameClientID clientID, int reason)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_TERMINATE_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_TERMINATE_TRADE);
     packet->Reason = reason;
     PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID clientID, WorldObjectID shipID, bool accepted)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_ACCEPT_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_ACCEPT_TRADE);
     packet->TargetPlayer = (unsigned int)shipID;
     packet->Accepted = (unsigned char)accepted;
     PushToClient(clientID, packet);
@@ -185,8 +184,7 @@ void CClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID clientID, WorldO
 
 void CClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, WorldObjectID shipID, unsigned long money)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_SET_TRADE_MONEY;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_SET_TRADE_MONEY);
     packet->Money = (int)money;
     packet->TargetPlayer = (unsigned int)shipID;
     PushToClient(clientID, packet);
@@ -194,39 +192,30 @@ void CClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID clientID, Worl
 
 void CClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID clientID, WorldObjectID shipID, const EquipDesc& item)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
-    packet->EquipArchID = item.ArchID;
-    packet->EquipCount = item.Count;
-    packet->EquipHealth = item.Health;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_ADD_TRADE_EQUIP);
     packet->TargetPlayer = (unsigned int)shipID;
-    packet->EquipID = item.ID;
+    packet->SetEquip(item);
     PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID clientID, WorldObjectID shipID, const EquipDesc& item)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
-    packet->EquipArchID = item.ArchID;
-    packet->EquipCount = item.Count;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_DEL_TRADE_EQUIP);
     packet->TargetPlayer = (unsigned int)shipID;
-    packet->EquipID = item.ID;
+    packet->SetEquip(item);
     PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeRequestTrade(GameClientID clientID, WorldObjectID shipID)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_REQUEST_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_REQUEST_TRADE);
     packet->TargetPlayer = (unsigned int)shipID;
     PushToClient(clientID, packet);
 }
 
 void CClientImpl::SendCommonPlayerTradeStopTradeRequest(GameClientID clientID, WorldObjectID shipID)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_STOP_TRADE_REQUEST);
     packet->TargetPlayer = (unsigned int)shipID;
     PushToClient(clientID, packet);
 }

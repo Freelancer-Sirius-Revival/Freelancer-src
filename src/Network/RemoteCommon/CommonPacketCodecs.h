@@ -12,6 +12,8 @@
 #include <cfloat>
 #include <vector>
 
+struct EquipDesc;
+
 // A length followed by raw bytes. The destructor frees the buffer only when OwnsData is set.
 class CCommonBufferPacketBase : public CDAPacket
 {
@@ -73,14 +75,19 @@ public:
 class CPlayerTradePacket : public CDAPacket
 {
 public:
-    CPlayerTradePacket() : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE) {}
+    explicit CPlayerTradePacket(unsigned int action = 0)
+        : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE), Action(action) {}
+    // For ADD_TRADE_EQUIP and DEL_TRADE_EQUIP; the health is sent only with ADD_TRADE_EQUIP.
+    void SetEquip(const EquipDesc& item);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // Decode writes only the fields of the received action.
-    unsigned int Action = 0;
+    unsigned int Action; // PLAYER_TRADE_*
     int Reason = 0;
+    // To the client: the ship of the other player. To the server: the client id of the other player,
+    // for STOP_TRADE_REQUEST that of the player whose request ends.
     unsigned int TargetPlayer = 0;
     int Money = 0;
     unsigned char Accepted = 0;
