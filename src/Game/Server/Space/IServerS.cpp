@@ -55,7 +55,7 @@ constexpr unsigned int MP_RANK_UNAVAILABLE = 0xffffffff;
 // them as NavMapGroupMember.
 struct GroupPositionEntry
 {
-    Vector Position;         // zero without a ship; not set for a member on a base
+    Vector Position;         // zero without a ship
     UniverseBaseID BaseID;   // 0 when the member has a ship
     StarSystemID SystemID;
     unsigned int RepVibe;
@@ -877,7 +877,7 @@ void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* d
         }
         else
         {
-            // Position is not set.
+            entry->Position = {0.0f, 0.0f, 0.0f};
             entry->BaseID = member->CurrentBase;
         }
         ++entry;
