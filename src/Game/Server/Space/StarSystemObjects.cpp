@@ -396,13 +396,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     CSolar::CreateParms parms;
     parms.DockingBaseID = NO_BASE_ID;
     parms.VibeID = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
-        parms.SpaceCostume.AccessoryIDs[index] = 0;
-    parms.SpaceCostume.AccessoryCount = 0;
+    parms.SpaceCostume = {};
     parms.VoiceID = NO_VOICE_ID;
     parms.NicknameSrc.ID = 0;
     parms.VisitValue = 0;
@@ -472,17 +466,8 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.DockingBaseID = req.DockingBaseID;
     parms.DockWithBaseID = req.DockingBaseID;
     parms.VibeID = (unsigned int)req.VibeHandle;
-    parms.SpaceCostume.PartIDs[COSTUME_HEAD] = req.CostumeHead;
+    parms.SpaceCostume.CopyFrom(&req.SpaceCostume);
     parms.VoiceID = req.VoiceID;
-    parms.SpaceCostume.PartIDs[COSTUME_BODY] = req.CostumeBody;
-    parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = req.CostumeLeftHand;
-    parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = req.CostumeRightHand;
-    // Too many accessories are cut.
-    if (req.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-        req.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
-    parms.SpaceCostume.AccessoryCount = req.CostumeAccessoryCount;
-    for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
-        parms.SpaceCostume.AccessoryIDs[index] = req.CostumeAccessory[index];
 
     CopyLoadout(parms.Equipment, req.LoadoutID, req.ObjID);
     parms.Equipment.Append(req.Equipment);
@@ -541,9 +526,6 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     ::CSrvShip* const wrapper = new ::CSrvShip();
 
     CShipCreateInfo copy(static_cast<CShipCreateInfo const&>(req));
-    // Too many accessories are cut.
-    if (copy.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-        copy.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
 
     CShip* cs = nullptr;
     if (copy.OwnerPlayer != NO_CLIENT_ID && SinglePlayer())
@@ -574,15 +556,9 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         parms.AngularVelocity = copy.AngularVelocity;
         parms.VibeID = (unsigned int)copy.VibeHandle;
         parms.UsingTradelane = copy.UsingTradelane;
-        parms.SpaceCostume.PartIDs[COSTUME_HEAD] = copy.CostumeHead;
+        parms.SpaceCostume.CopyFrom(&copy.SpaceCostume);
         parms.VoiceID = copy.VoiceID;
-        parms.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = copy.CostumeRightHand;
         parms.Rank = copy.ReputationRank;
-        parms.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = copy.CostumeLeftHand;
-        parms.SpaceCostume.PartIDs[COSTUME_BODY] = copy.CostumeBody;
-        parms.SpaceCostume.AccessoryCount = copy.CostumeAccessoryCount;
-        for (int index = 0; index < (int)parms.SpaceCostume.AccessoryCount; ++index)
-            parms.SpaceCostume.AccessoryIDs[index] = copy.CostumeAccessory[index];
 
         CopyLoadout(parms.Equipment, copy.LoadoutID, copy.ObjID);
         parms.Equipment.Append(copy.Equipment);

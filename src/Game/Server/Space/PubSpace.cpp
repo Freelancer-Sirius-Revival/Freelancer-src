@@ -65,6 +65,19 @@ namespace
     };
 
     DecompExtended::Registration s_PubSpaceKeysRegistration(PUB_SPACE_KEYS);
+
+    // ShipInfo and SolarInfo have the same fields. Too many accessories are cut.
+    template <typename T>
+    void CopyCostume(Costume& out, T const& info)
+    {
+        out.PartIDs[COSTUME_HEAD] = info.CostumeHead;
+        out.PartIDs[COSTUME_BODY] = info.CostumeBody;
+        out.PartIDs[COSTUME_LEFT_HAND] = info.CostumeLeftHand;
+        out.PartIDs[COSTUME_RIGHT_HAND] = info.CostumeRightHand;
+        out.AccessoryCount = 0;
+        for (int index = 0; index < info.CostumeAccessoryCount; ++index)
+            out.AddAccessory(info.CostumeAccessory[index]);
+    }
 } // namespace
 
 namespace pub
@@ -89,16 +102,7 @@ SERVER_API int __cdecl Create(WorldObjectID& outID, const SpaceObj::ShipInfo& in
     if (system == nullptr) return result;
 
     CShipCreateRequest request;
-    request.CostumeBody = info.CostumeBody;
-    request.CostumeHead = info.CostumeHead;
-    request.CostumeRightHand = info.CostumeRightHand;
-    request.CostumeLeftHand = info.CostumeLeftHand;
-    // Too many accessories are cut.
-    request.CostumeAccessoryCount = info.CostumeAccessoryCount;
-    if (request.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-        request.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
-    for (int index = 0; index < request.CostumeAccessoryCount; ++index)
-        request.CostumeAccessory[index] = info.CostumeAccessory[index];
+    CopyCostume(request.SpaceCostume, info);
     request.ReputationRank = info.ReputationRank;
     request.VoiceID = info.VoiceID;
     request.VibeHandle = info.VibeHandle;
@@ -184,16 +188,7 @@ SERVER_API int __cdecl CreateSolar(WorldObjectID& outID, const SpaceObj::SolarIn
         request.HitPts = solarInfo.HitPts;
         request.DockingBaseID = solarInfo.DockingBaseID;
         request.ArchetypeNickname = solarInfo.SolarArchID;
-        request.CostumeBody = solarInfo.CostumeBody;
-        request.CostumeHead = solarInfo.CostumeHead;
-        request.CostumeRightHand = solarInfo.CostumeRightHand;
-        request.CostumeLeftHand = solarInfo.CostumeLeftHand;
-        // Too many accessories are cut.
-        request.CostumeAccessoryCount = solarInfo.CostumeAccessoryCount;
-        if (request.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-            request.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
-        for (int index = 0; index < request.CostumeAccessoryCount; ++index)
-            request.CostumeAccessory[index] = solarInfo.CostumeAccessory[index];
+        CopyCostume(request.SpaceCostume, solarInfo);
         request.VoiceID = solarInfo.VoiceID;
         request.VibeHandle = solarInfo.VibeHandle;
         request.Position = solarInfo.Position;

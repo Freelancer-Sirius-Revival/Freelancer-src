@@ -49,7 +49,7 @@ struct RPCServerCreateObjectFields
     GameArchetypeID ArchetypeID;        // CEqObjCreateInfo::ArchetypeNickname
     UniverseBaseID DockingBaseID;
     int VibeHandle;
-    RPCServerCostume Costume;           // CostumeHead to CostumeAccessory
+    RPCServerCostume Costume;           // SpaceCostume
     VoiceProfileID VoiceID;
     Vector Position;
     Quaternion Orientation;

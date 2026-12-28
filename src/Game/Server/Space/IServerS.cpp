@@ -373,17 +373,8 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     req.ObjID = shipID;
     req.OwnerPlayer = sessionID;
 
-    // Too many accessories are cut.
     req.VibeHandle = player->RepVibe;
-    req.CostumeHead = player->ComCostume.PartIDs[COSTUME_HEAD];
-    req.CostumeBody = player->ComCostume.PartIDs[COSTUME_BODY];
-    req.CostumeLeftHand = player->ComCostume.PartIDs[COSTUME_LEFT_HAND];
-    req.CostumeRightHand = player->ComCostume.PartIDs[COSTUME_RIGHT_HAND];
-    req.CostumeAccessoryCount = (int)player->ComCostume.AccessoryCount;
-    if (req.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-        req.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
-    for (int index = 0; index < req.CostumeAccessoryCount; ++index)
-        req.CostumeAccessory[index] = player->ComCostume.AccessoryIDs[index];
+    req.SpaceCostume.CopyFrom(&player->ComCostume);
 
     req.VoiceID = (VoiceProfileID)CreateID(player->Voice);
     req.HitPts = (int)((double)player->GetRelativeHealth() *

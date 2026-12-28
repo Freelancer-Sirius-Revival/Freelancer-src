@@ -256,7 +256,7 @@ void CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     fields.Costume.LeftHand = 0;
     fields.Costume.RightHand = 0;
     const unsigned char idCount = stream.Read<unsigned char>();
-    // CEqObjCreateInfo::CostumeAccessory has eight slots; a larger count is refused.
+    // A costume has eight accessories; a larger count is refused.
     if (idCount > COSTUME_ACCESSORY_CAPACITY)
     {
         stream.Fail(PACKET_DECODE_OVERRUN);
@@ -303,20 +303,17 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     fields->VoiceID = info->VoiceID;
     fields->HitPts = info->HitPts;
     fields->LoadoutID = info->LoadoutID;
-    fields->Costume.Head = info->CostumeHead;
-    fields->Costume.Body = info->CostumeBody;
-    fields->Costume.LeftHand = info->CostumeLeftHand;
-    fields->Costume.RightHand = info->CostumeRightHand;
-    // A count outside the eight slots is limited, a negative one to 0.
-    fields->Costume.Count = info->CostumeAccessoryCount;
-    if (fields->Costume.Count < 0)
-        fields->Costume.Count = 0;
-    else if (fields->Costume.Count > (int)COSTUME_ACCESSORY_CAPACITY)
-        fields->Costume.Count = (int)COSTUME_ACCESSORY_CAPACITY;
-    const unsigned int* accessories = &info->CostumeAccessory[0];
+    // At most eight accessories.
+    Costume costume;
+    costume.CopyFrom(&info->SpaceCostume);
+    fields->Costume.Head = costume.PartIDs[COSTUME_HEAD];
+    fields->Costume.Body = costume.PartIDs[COSTUME_BODY];
+    fields->Costume.LeftHand = costume.PartIDs[COSTUME_LEFT_HAND];
+    fields->Costume.RightHand = costume.PartIDs[COSTUME_RIGHT_HAND];
+    fields->Costume.Count = (int)costume.AccessoryCount;
     for (int index = 0; index < fields->Costume.Count; ++index)
     {
-        fields->Costume.IDs[index] = accessories[index];
+        fields->Costume.IDs[index] = costume.AccessoryIDs[index];
     }
     BitCopy(fields->Position, info->Position);
     BitCopy(fields->Orientation, info->Orientation);
@@ -334,21 +331,15 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->ObjID = fields->ObjID;
     info->ArchetypeNickname = fields->ArchetypeID;
     info->DockingBaseID = fields->DockingBaseID;
-    info->CostumeBody = fields->Costume.Body;
-    info->CostumeHead = fields->Costume.Head;
-    info->CostumeRightHand = fields->Costume.RightHand;
-    info->CostumeLeftHand = fields->Costume.LeftHand;
-    info->CostumeAccessoryCount = fields->Costume.Count;
+    Costume& costume = info->SpaceCostume;
+    costume.PartIDs[COSTUME_BODY] = fields->Costume.Body;
+    costume.PartIDs[COSTUME_HEAD] = fields->Costume.Head;
+    costume.PartIDs[COSTUME_RIGHT_HAND] = fields->Costume.RightHand;
+    costume.PartIDs[COSTUME_LEFT_HAND] = fields->Costume.LeftHand;
     // The decoder admits at most eight.
-    if (fields->Costume.Count > 0)
-    {
-        unsigned int* accessories = &info->CostumeAccessory[0];
-        for (unsigned int index = 0; index < (unsigned int)fields->Costume.Count;
-             ++index)
-        {
-            accessories[index] = fields->Costume.IDs[index];
-        }
-    }
+    costume.AccessoryCount = (unsigned int)fields->Costume.Count;
+    for (int index = 0; index < fields->Costume.Count; ++index)
+        costume.AccessoryIDs[index] = fields->Costume.IDs[index];
     info->VibeHandle = fields->VibeHandle;
     info->VoiceID = fields->VoiceID;
     info->HitPts = fields->HitPts;
