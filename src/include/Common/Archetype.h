@@ -452,6 +452,7 @@ namespace Archetype
     COMMON_API GameArchetypeID __cdecl SmallIDToLargeID(unsigned short smallID);
 
     void ArchDBDumpNoNickname(char const* kindName);
+    // Once for each id.
     void ArchDBDumpMiss(GameArchetypeID nicknameID);
     void ArchDBDumpMiss(IDString const& name);
     void RegisterLargeID(GameArchetypeID largeID);

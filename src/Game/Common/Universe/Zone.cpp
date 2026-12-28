@@ -11,6 +11,9 @@
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 
+#include <mutex>
+#include <set>
+
 // Constants local to this file.
 namespace
 {
@@ -456,6 +459,19 @@ double CZone::GetImmersion(Vector const& point) const
     return (1.0 - valueF) / m_EdgeFraction;
 }
 
+void ReportZoneShape(SpaceZoneID zoneID)
+{
+    // The systems are also loaded by another thread.
+    static std::mutex s_Lock;
+    static std::set<SpaceZoneID> s_ReportedZones;
+    std::lock_guard<std::mutex> guard(s_Lock);
+    if (!s_ReportedZones.insert(zoneID).second)
+        return;
+    g_Fdump(FDUMP_WARNING,
+            "%s(%d) : *** WARNING: PCI - zone type not supported! [Zone] %s has no valid shape\n",
+            __FILE__, __LINE__, FormatLogID((unsigned int)zoneID, true));
+}
+
 // Retail: 0x062d1ad0
 SpaceZoneID CZone::GetID() const
 {
@@ -578,7 +594,7 @@ float CZone::GetRadius() const
         break;
 
     default:
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         m_CachedRadius = 0.0f;
         break;
     }
@@ -664,7 +680,7 @@ bool CZone::InZone(Vector const& point, float margin) const
         return false;
 
     default:
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         return false;
     }
 }
@@ -733,7 +749,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
         return false;
 
     default:
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         return false;
     }
 }
@@ -850,7 +866,7 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     }
 
     default:
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         return GetRadius();
     }
 }
@@ -1005,7 +1021,7 @@ bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) co
 
     default:
         // Counts as a sphere.
-        ZoneTypeNotSupported(__FILE__, __LINE__);
+        ReportZoneShape(m_NicknameID);
         break;
     }
 

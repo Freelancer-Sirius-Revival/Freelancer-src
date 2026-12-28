@@ -184,6 +184,7 @@ namespace Archetype
         // The archetypes that an error line has named. The lock is there because rooms and systems
         // are loaded by other threads, too.
         std::mutex s_ReportLock;
+        std::set<unsigned> s_ReportedMisses;
         std::set<unsigned> s_ReportedModels;
 
         // True the first time that id is added to reported.
@@ -215,12 +216,16 @@ namespace Archetype
 
     void ArchDBDumpMiss(GameArchetypeID nicknameID)
     {
+        if (!IsFirstReport(s_ReportedMisses, (unsigned)nicknameID))
+            return;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed",
               __FILE__, __LINE__, FormatLogID((unsigned int)nicknameID));
     }
 
     void ArchDBDumpMiss(IDString const& name)
     {
+        if (!IsFirstReport(s_ReportedMisses, name.ID))
+            return;
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: ArchDB::Get(%s) failed. ID=%d",
               __FILE__, __LINE__, name.GetLogString(), name.ID);
     }
