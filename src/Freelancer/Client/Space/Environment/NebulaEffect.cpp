@@ -122,10 +122,10 @@ namespace
 struct NebulaZoneShell
 {
     CMeshHolder Handle;
-    MaterialInstanceColor UserData;
-    float ShellScalar;
-    float MaxAlpha;
-    ColorRGB Tint;
+    MaterialInstanceColor UserData = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
+    float ShellScalar = 1.0f;
+    float MaxAlpha = 1.0f;
+    ColorRGB Tint = {1.0f, 1.0f, 1.0f}; // white: the texture keeps its colours
 
     ~NebulaZoneShell();
 };
@@ -432,22 +432,11 @@ namespace
     // Null when the mesh does not load.
     std::unique_ptr<NebulaZoneShell> LoadZoneShell(char const* name)
     {
-        std::unique_ptr<NebulaZoneShell> newShell(new NebulaZoneShell);
-        newShell->UserData = {{1.0f, 1.0f, 1.0f, 1.0f}, 1.0f};
-        newShell->ShellScalar = 1.0f;
-        newShell->MaxAlpha = 1.0f;
-        // White: without exclusion_tint the texture keeps its colours.
-        newShell->Tint.r = 1.0f;
-        newShell->Tint.g = 1.0f;
-        newShell->Tint.b = 1.0f;
-
+        std::unique_ptr<NebulaZoneShell> newShell = std::make_unique<NebulaZoneShell>();
         if (!newShell->Handle.Load(name, nullptr))
             return nullptr;
 
         DALib::g_Engine->SetInstanceUserData(newShell->Handle.EngineInstance, &newShell->UserData);
-        newShell->UserData.Ambient.r = 1.0f;
-        newShell->UserData.Ambient.g = 1.0f;
-        newShell->UserData.Ambient.b = 1.0f;
         return newShell;
     }
 } // namespace
@@ -573,11 +562,8 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
         Shutdown();
     m_ReachPending = true;
 
+    // The caller has tested that the zone exists.
     m_Zone = const_cast<Universe::IZone*>(Universe::GetZone(zoneName));
-    if (m_Zone == nullptr)
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Nebula linked to missing Zone (%s)",
-              __FILE__, __LINE__, zoneName);
-    (void)m_Zone->GetShape();
 
     m_BitAlpha = 0.75f;
     m_Opacity = 0.75f;
@@ -671,22 +657,17 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         return;
     ICamera const* const cam = camera;
 
-    float const* const fadePtr = &m_InsideFade;
-    bool drawOverlay = true;
     // In full fog the overlay is drawn only once.
-    if (*fadePtr < 1.0f)
+    float const fade = m_InsideFade;
+    if (fade < 1.0f)
         m_FullOverlayDrawn = false;
-    if (*fadePtr >= 1.0f && m_FullOverlayDrawn)
-        drawOverlay = false;
-    else if (*fadePtr <= 0.0f)
-        drawOverlay = false;
+    bool const drawOverlay = fade > 0.0f && !m_FullOverlayDrawn;
 
     if (drawOverlay)
     {
-        if (*fadePtr >= 1.0f)
+        if (fade >= 1.0f)
             m_FullOverlayDrawn = true;
 
-        float const alpha = *fadePtr;
         Win3DSetOrtho2DForCamera(camera);
         Win3DDisable(WIN3D_LIGHTING_CAP);
         Win3DSetDepthWrite(false);
@@ -697,7 +678,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
         Win3DBegin(WIN3D_QUADS);
         ColorRGB const* rgb = &m_FogColor;
-        Win3DColor4f(rgb->r, rgb->g, rgb->b, alpha);
+        Win3DColor4f(rgb->r, rgb->g, rgb->b, fade);
         int const* const vp = cam->GetViewport();
         Win3DVertex3f(0.0f, 0.0f, 0.0f);
         Win3DVertex3f((float)(vp[2] - vp[0]), 0.0f, 0.0f);
@@ -712,7 +693,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         Win3DApplyCameraPerspective(cam);
     }
 
-    if (*fadePtr > 0.0f)
+    if (fade > 0.0f)
         m_Lightning.Draw(camera);
 }
 
@@ -980,9 +961,6 @@ CNebulaEffect::CNebulaEffect()
     : m_ActiveExclusionZone(nullptr), m_ExclusionImmersion(0), m_HasExclusionShell(false),
       m_ActiveExclusionShell(nullptr)
 {
-    // Load sets the others.
-    m_Lightning.Active = false;
-
     m_Zone = nullptr;
     m_FlagLoaded = false;
     m_HasAmbient = false;

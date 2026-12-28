@@ -55,18 +55,18 @@ constexpr int LIGHTNING_SEGMENT_COUNT = 8;
 // A cloud picture of [Clouds]. The lightning is used only with a positive lightning_duration.
 struct NebulaCloudPuff
 {
-    Vector Position;
-    ColorRGB Color;           // between puff_colora and puff_colorb
-    float Size;               // metres
-    int ShapeIndex;           // in m_PuffShapes
+    Vector Position = {};
+    ColorRGB Color = {};      // between puff_colora and puff_colorb
+    float Size = 0.0f;        // metres
+    int ShapeIndex = 0;       // in m_PuffShapes
     Vector LightningAnchor = {}; // where the lightning started
     Vector LightningDir = {};    // from the puff to the light, 5 metres
-    float LightningTimer;     // seconds; negative until the next flash
+    float LightningTimer = -1.0f; // seconds; negative until the next flash
     float LightningFlash = 0.0f; // brightness in this frame
-    Vector Velocity;          // metres per second
+    Vector Velocity = {};     // metres per second
     bool Active = false;
     bool Hidden = false;
-    float ViewDepth;          // the distance along the view at the last draw, for the sorting
+    float ViewDepth = 0.0f;   // the distance along the view at the last draw, for the sorting
 
     void Fill(Vector const& sample, float scale, ColorRGB const& colorA,
               ColorRGB const& colorB, NebulaShapes const& shapes);
@@ -79,39 +79,39 @@ private:
     std::vector<NebulaCloudPuff> m_Puffs;        // the farthest first
     int m_PuffCountINI = 0;                      // puff_count
     float m_DetailCountScale = 1.0f;
-    int m_PuffBudget;                            // this many are visible
+    int m_PuffBudget = 0;                        // this many are visible
     int m_ActiveCount = 0;
     NebulaShapes m_PuffShapes;                    // puff_shape
-    Vector m_Up;                                 // kept from frame to frame, so that the puffs do
-                                                 // not roll with the camera
+    // Kept from frame to frame, so that the puffs do not roll with the camera.
+    Vector m_Up = Normalize({1.0f, 1.0f, 0.0f});
     ColorRGB m_PuffColorA = {1.0f, 1.0f, 1.0f};  // puff_colora
     ColorRGB m_PuffColorB = {1.0f, 1.0f, 1.0f};  // puff_colorb
     ColorRGB m_LightningColor = {1.0f, 1.0f, 1.0f}; // lightning_color
     float m_LightningGap = 0.0f;                 // lightning_gap
-    float m_LightningDuration;                   // lightning_duration
-    float m_PuffRadius;                          // puff_radius
+    float m_LightningDuration = 0.0f;            // lightning_duration
+    float m_PuffRadius = 50.0f;                  // puff_radius
     float m_DetailRadiusScale = 1.0f;            // from the detail level (SetDetail)
-    float m_PuffDrift;                           // puff_drift
-    float m_PuffMaxAlpha;                        // puff_max_alpha
+    float m_PuffDrift = 0.0f;                    // puff_drift
+    float m_PuffMaxAlpha = 0.75f;                // puff_max_alpha
     float m_CentreAhead = 0.0f;                  // metres from the camera to the centre of the
                                                  // cloud sphere
-    float m_NearFadeReach;
-    float m_MaxDistance;                         // max_distance
+    float m_NearFadeReach = 0.0f;
+    float m_MaxDistance = 1500.0f;               // max_distance
     Universe::IZoneImmersion const* m_Owner = nullptr; // the zone of the nebula or the planetary
                                                        // ring
-    float m_LightningIntensity;                  // lightning_intensity
+    float m_LightningIntensity = 1.0f;           // lightning_intensity
     float m_Fade = 0.0f;                         // 0 to 1
-    float m_NearFadeStart;                       // near_fade_distance
-    float m_NearFadeEnd;
+    float m_NearFadeStart = 50.0f;               // near_fade_distance
+    float m_NearFadeEnd = 100.0f;
     bool m_Loaded = false;                      // the section is read
     Vector m_Centre = {};                        // ahead of the camera
-    float m_CloudRadius;                         // metres, from max_distance and puff_radius
-    float m_FullVisibility;                      // from this visibility on the clouds are fully
+    float m_CloudRadius = 0.0f;                  // metres, from max_distance and puff_radius
+    float m_FullVisibility = 0.1f;               // from this visibility on the clouds are fully
                                                  // drawn
-    float m_BudgetVisibility;                    // from this visibility on all puffs are used
-    float m_AcceptVisibility;                    // from this visibility on a puff may lie outside
+    float m_BudgetVisibility = 0.3f;             // from this visibility on all puffs are used
+    float m_AcceptVisibility = 0.3f;             // from this visibility on a puff may lie outside
                                                  // the zone
-    bool m_DisableLightningFlash;                // disable_lightning_flash
+    bool m_DisableLightningFlash = false;        // disable_lightning_flash
 
 public:
     float GetPuffRadius() const { return m_PuffRadius; }
@@ -121,8 +121,7 @@ public:
     void SetBudgetVisibility(float budgetVisibility) { m_BudgetVisibility = budgetVisibility; }
     void SetAcceptVisibility(float acceptVisibility) { m_AcceptVisibility = acceptVisibility; }
 
-    NebulaClouds();
-    // shapes: the shapes of the owner.
+    // [Clouds]. Once. shapes: the shapes of the owner.
     void ParseINI(class INIReader& reader, ShapeDB* shapes);
     // 0 to 1. Without new puffs.
     void SetDetail(float detail);
@@ -202,17 +201,18 @@ struct NebulaLightningSegment
 // [Lightning]
 struct NebulaLightning
 {
-    float Timer;                           // seconds; negative until the flash, and never advanced
-    float Intensity;
-    ColorRGB Color;
-    float Gap;
-    float Size;
-    float Duration;
-    TextureRef const* Texture;            // never set
-    NebulaLightningSegment Segments[LIGHTNING_SEGMENT_COUNT];
-    int SegmentAge[LIGHTNING_SEGMENT_COUNT]; // a segment is drawn up to LIGHTNING_SEGMENT_MAX_AGE
-    Universe::IZone* Zone;
-    bool Active;
+    float Timer = 0.0f;                    // seconds; negative until the flash, and never advanced
+    float Intensity = 0.0f;
+    ColorRGB Color = {};
+    float Gap = 0.0f;
+    float Size = 0.0f;
+    float Duration = 0.0f;
+    TextureRef const* Texture = nullptr;  // never set
+    NebulaLightningSegment Segments[LIGHTNING_SEGMENT_COUNT] = {};
+    int SegmentAge[LIGHTNING_SEGMENT_COUNT] = {}; // a segment is drawn up to
+                                                  // LIGHTNING_SEGMENT_MAX_AGE
+    Universe::IZone* Zone = nullptr;
+    bool Active = false;
 
     void LoadINI(class INIReader& reader);
     // Before the shapes are released.
@@ -257,7 +257,7 @@ private:
     NebulaZoneShell* m_ActiveExclusionShell;
     std::unique_ptr<Exclusion::CNebulaExclusionZoneMgr> m_ExclusionMgr;
     NebulaZoneShellMap m_ZoneShells;
-    bool m_ReachPending;                              // the exclusion zones do not know the reach
+    bool m_ReachPending = true;                       // the exclusion zones do not know the reach
                                                       // of the clouds yet
     float m_ExclusionSortTimer;
     float m_ExteriorSortTimer;
@@ -266,9 +266,9 @@ private:
     NebulaShapes m_ExteriorShapes;                    // [Exterior] shape
     float m_BitRadius;                                 // [Exterior] bit_radius
     ColorRGB m_ExteriorColor;                          // [Exterior] color
-    float m_Opacity;                                   // [Exterior] opacity
-    float m_BitAlpha;                                  // m_Opacity for the current detail
-    int m_PlaneSlices;                                 // [Exterior] plane_slices
+    float m_Opacity = 0.75f;                           // [Exterior] opacity
+    float m_BitAlpha = 0.75f;                          // m_Opacity for the current detail
+    int m_PlaneSlices = 1;                             // [Exterior] plane_slices
     int m_MinBits;                                     // [Exterior] min_bits
     int m_MaxBits;                                     // [Exterior] max_bits
     float m_BitRadiusMin;                              // factors for m_BitRadius
@@ -295,20 +295,20 @@ private:
     float m_DynIntensityIncrease;                      // [DynamicLightning] intensity_increase
     float m_InsideFade;                                // 0 outside, 1 when the camera is the fog
                                                        // distance inside the zone
-    float m_FogDistance;                                // [Fog] distance
-    float m_FogNear;                                    // [Fog] near
+    float m_FogDistance = 10000.0f;                     // [Fog] distance
+    float m_FogNear = 0.0f;                             // [Fog] near
     ColorRGB m_FogColor;                               // [Fog] color
-    float m_FogStart;                                  // metres from the camera
-    float m_FogEnd;
+    float m_FogStart = 0.0f;                           // metres from the camera
+    float m_FogEnd = 0.0f;
     float m_MaxCloudsReach;                            // metres
-    bool m_FullOverlayDrawn;                          // for the full fog
+    bool m_FullOverlayDrawn = false;                  // for the full fog
     float m_FogFarMin;                                 // the draw distance does not get smaller, in
                                                        // metres
     bool m_FlagLoaded;
     float m_SunBurnthroughIntensity;                   // [NebulaLight] sun_burnthrough_intensity
     float m_SunBurnthroughScaler;                      // [NebulaLight] sun_burnthrough_scaler
     bool m_HasAmbient;
-    unsigned char m_Ambient[3];                        // [NebulaLight] ambient
+    unsigned char m_Ambient[3] = {};                   // [NebulaLight] ambient
 
 public:
     void Rebuild();

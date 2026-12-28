@@ -96,9 +96,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x00550180
-NebulaClouds::NebulaClouds() = default;
-
 // Retail: 0x00552530
 void NebulaClouds::SetDetail(float detail)
 {
@@ -365,29 +362,6 @@ void NebulaClouds::ComputeNearFadeReach()
 // Retail: 0x00550240
 void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
-    if (m_Loaded)
-    {
-        m_Puffs.clear();
-        m_PuffCountINI = 0;
-        m_Loaded = false;
-    }
-
-    // puff_colora, puff_colorb and puff_shape have no default.
-    m_DisableLightningFlash = false;
-    m_Up = Normalize({1.0f, 1.0f, 0.0f});
-    m_LightningIntensity = 1.0f;
-    m_PuffRadius = 50.0f;
-    m_PuffMaxAlpha = 0.75f;
-    m_LightningDuration = 0.0f;
-    m_PuffDrift = 0.0f;
-    m_MaxDistance = 1500.0f;
-    m_PuffShapes.Clear();
-    m_NearFadeStart = 50.0f;
-    m_NearFadeEnd = 100.0f;
-    m_FullVisibility = 0.1f;
-    m_BudgetVisibility = 0.3f;
-    m_AcceptVisibility = 0.3f;
-
     int colorCount = 0;
     while (reader.ReadValue())
     {
