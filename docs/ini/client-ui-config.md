@@ -153,9 +153,10 @@ On the Key page, *Defaults* reads the base file as a user map. *Cancel* reloads 
 
 The Key page does not bind virtual-key codes `0x10` Shift, `0x11` Ctrl, `0x12` Alt, `0x1B` Esc, `0x70` F1, `0x5B`/`0x5C` Windows keys and `-1` (mouse button index 0). The loader does not check these codes, so a hand-edited file can bind them.
 
-> **Original bug, fixed in the decomp:** [CB-X1](../retail_bugs_fixed.md#cb-x1)
+> **Original bugs, fixed in the decomp:** [CB-313](../retail_bugs_fixed.md#cb-313), [CB-314](../retail_bugs_fixed.md#cb-314)
 >
-> After the player cancels the question whether to replace a key that is already in use, the next *Clear* gives the selected command that key instead of removing its own.
+> - **CB-313.** After the player cancels the question whether to replace a key that is already in use, the next *Clear* gives the selected command that key instead of removing its own.
+> - **CB-314.** A command loses its key when the player presses the same key again and confirms the question.
 
 ---
 

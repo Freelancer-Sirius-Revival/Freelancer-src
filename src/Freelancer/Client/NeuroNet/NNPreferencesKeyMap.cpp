@@ -6,14 +6,11 @@
 #include "Decomp/MsvcrtCompat.h"
 
 #include "Common/ClientFileNames.h"
-#include "Network/LoginMgr.h"
-#include "Interface/EventHandler.h"
 #include "Interface/KeyMap.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Common/Fonts/FontString.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Render/PixelFormat.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Decomp/TextBuffer.h"
@@ -21,7 +18,6 @@
 #include "Interface/Controls/WireControls.h"
 
 #include "Common/INIReader.h"
-#include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
@@ -173,10 +169,17 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
         if (vk == forbidden)
             return false;
     }
+
+    KeyBindingLookup const& capKey = m_CaptureAlt ? m_CaptureRow.Alt : m_CaptureRow.Primary;
+    if (vk == capKey.VirtualKey && mods == capKey.Modifiers)
+    {
+        EndKeyCapture();
+        return true;
+    }
+
     FindKeyConflict(vk, mods);
     if (m_ConflictRow == NO_ROW)
     {
-        KeyBindingLookup const& capKey = m_CaptureAlt ? m_CaptureRow.Alt : m_CaptureRow.Primary;
         UpdateKeyCmdBinding(m_CaptureRow.CommandID, vk, mods, capKey.VirtualKey, capKey.Modifiers);
         MarkKeyMapDirtyAndReload();
         EndKeyCapture();
