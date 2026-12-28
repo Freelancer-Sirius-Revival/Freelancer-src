@@ -780,7 +780,6 @@ void CHUD_ContactList::ColourRow(int row, ColorRGBA8 colour, bool target)
 }
 
 // True when the list was built again.
-// True when the list was built again.
 bool CHUD_ContactList::RebuildWhenDue()
 {
     double const timer = GetClientFrameTimeCapped() + m_RebuildTimer;

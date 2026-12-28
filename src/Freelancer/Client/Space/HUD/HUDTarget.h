@@ -110,7 +110,6 @@ private:
     void StepSubTarget(int step);
     // Returns the number of entries.
     int RebuildSubTargets(std::map<unsigned short, long>* map);
-    // out has room for 0x80 characters.
     std::wstring GetSubTargetName() const;
     // Goes on with the first hardpoint after the last one.
     void NextHardpointScreenPos(Vector* outScreen);

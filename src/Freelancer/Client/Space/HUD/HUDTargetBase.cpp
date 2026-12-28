@@ -1314,6 +1314,8 @@ namespace
         // Guns show whether they are active and not their damage.
         if (IsPlayerGun(equip))
             return equip->IsActive() ? g_NNPaletteAmber : g_HUDChromeColorRGBA;
+        if (destroyed && s_ZeroHealthPartColour == ZERO_HEALTH_PART_BLUE)
+            return NN_PALETTE_BLUE;
         return damage > 0.0f ? HUDDamageColor(damage) : NN_PALETTE_BLUE;
     }
 } // namespace

@@ -11,7 +11,7 @@
 
 class CEqObj;
 class CNNTextControl;
-class CShip;
+struct CShip;
 class INIReader;
 
 // Shield hit points above the point where the shield goes offline, and their maximum, for all

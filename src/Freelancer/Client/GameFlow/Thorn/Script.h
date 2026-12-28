@@ -131,8 +131,8 @@ struct GFScript
     // Creates the objects and starts the script.
     void Start(IScriptEngine* engine, char const* scriptFile, char const* name,
                GFScriptSettings const& settings);
-    // Returns true when the script has ended.
     void StartFadeAtEnd(unsigned remainingMs);
+    // Returns true when the script has ended.
     bool Update(int ms);
     void Restart();
     void DrawEffects(ICamera* camera);
