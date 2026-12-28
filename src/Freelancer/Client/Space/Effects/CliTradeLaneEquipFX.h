@@ -8,7 +8,12 @@
 #include "Common/AnimDB.h"
 #include "EngBase/EngBase.h"
 
+namespace Archetype
+{
+    class CCliTradeLaneArchetype;
+}
 struct CCliTradeLaneEquipFX;
+struct IDString;
 
 // Turns one ring of a trade lane ring.
 struct CTradeLaneRingChannel : AnimDB::CVChannel
@@ -30,20 +35,30 @@ struct CCliTradeLaneEquipFX : CClientEquip
 
     float GetSpinAngle() const { return m_SpinAngle; }
     int GetDisruptionCount() const { return m_DisruptionCount; }
-    void AddDisruption() { ++m_DisruptionCount; }
-    void RemoveDisruption() { --m_DisruptionCount; }
+    // The effects of the lane and of the shield end with the first disruption and start again after
+    // the last one.
+    void AddDisruption();
+    void RemoveDisruption();
 
 private:
+    // The joints TLR_Left and TLR_Right.
+    void FindTlrHardpoints();
+    // The effects of the lane and of the shield.
+    void AttachLaneEffects();
+    void RemoveLaneEffects();
+    // outEffect stays empty without the effect or the hardpoint.
+    void AttachAtHardpoint(IDString const& effectID, char const* hardpoint,
+                           EffectCompanion& outEffect);
+
+    Archetype::CCliTradeLaneArchetype* const m_LaneArch;
     CTradeLaneRingChannel m_TlrLeft;
     CTradeLaneRingChannel m_TlrRight;
     float m_SpinAngle;                        // degrees
     float m_SpinSpeed;                        // degrees per second
     // How many shields of the ring are offline. The rings turn only at 0.
     int m_DisruptionCount;
-
-public:
-    // The joints TLR_Left and TLR_Right.
-    void FindTlrHardpoints();
-    // The effects of the lane and of the shield.
-    void AttachLaneEffects();
+    // tl_ring_tube on both sides, tl_ring_shield in the middle. Also in the effect list of the host.
+    OwnedEffectCompanion m_RightTube;
+    OwnedEffectCompanion m_LeftTube;
+    OwnedEffectCompanion m_RingShield;
 };
