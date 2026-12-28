@@ -194,12 +194,13 @@ The state of missions exists only in single-player saves.
 - **`Act_Save`.** The save holds the trigger of the action as the only active trigger and no mission ships. The mission continues from this trigger.
 - **Random mission.** `[RandomMission]` holds the offer: system, place, enemies, reward and the seed of the random numbers. The mission starts again from its beginning. A mission that has ended is not written. [The section](../ini/random-missions.md#randommission-save-section) lists the keys.
 
-> **Original bugs, fixed in the decomp:** [GA-016](../retail_bugs_fixed.md#ga-016), [GA-014](../retail_bugs_fixed.md#ga-014)
+> **Original bugs, fixed in the decomp:** [GA-016](../retail_bugs_fixed.md#ga-016), [GA-014](../retail_bugs_fixed.md#ga-014), [GA-281](../retail_bugs_fixed.md#ga-281)
 >
-> Two bugs damage the save of a modded mission:
+> Three bugs damage the save of a mission:
 >
 > - **GA-016.** After loading a mission with meta behaviours for several ships, each ship has the behaviour of the first one.
 > - **GA-014.** A `%` in an `MB_GotoGuide` or `MB_DockGuide` line is taken as a format, so the save is damaged or the game crashes.
+> - **GA-281.** After a save in space, a formation with a new leader flies with the order of the mission file, not with the present one.
 
 ## State that is not saved
 
