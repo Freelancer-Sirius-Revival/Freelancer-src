@@ -90,7 +90,7 @@ public:
     // Marks the object as destroyed and disconnects it from the system.
     virtual void DestroyNotify();
 
-    virtual bool IsDestroyed() const;
+    bool IsDestroyed() const;
 
     // Creates the CObject and its engine instance.
     virtual bool Create(Archetype::CRootArchetype* arch) = 0;
@@ -105,10 +105,10 @@ public:
     virtual void EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms);
 
     // outParms (can be null) receives the physics state for EnterSystem.
-    virtual void LeaveSystem(PhySys::CreateParms* outParms);
+    void LeaveSystem(PhySys::CreateParms* outParms);
 
     // Another object has left the system.
-    virtual void OnObjectLeftSystem(WorldObjectID objID);
+    void OnObjectLeftSystem(WorldObjectID objID);
 
     // The three hit functions only add to the damage list; ApplyDamageList applies it.
     virtual void DamageSubObj(SubObjDamage const& hit, DamageList& damage);
@@ -120,17 +120,17 @@ public:
     // Applies the list, tells the clients, and destroys the object when the list says so.
     virtual void ApplyDamageList(DamageList& damage);
 
-    virtual bool IsInDamageCallback() const;
+    bool IsInDamageCallback() const;
 
     // false applies the damage that was queued inside the callback.
-    virtual void SetInDamageCallback(bool in);
+    void SetInDamageCallback(bool in);
 
     // Replaces the command of the same type.
-    virtual void SetInvincible(Invincibility const& cmd);
+    void SetInvincible(Invincibility const& cmd);
 
-    virtual bool IsInvincibleToPlayers() const;
-    virtual bool IsInvincible() const;
-    virtual float GetMaxHPLoss() const;
+    bool IsInvincibleToPlayers() const;
+    bool IsInvincible() const;
+    float GetMaxHPLoss() const;
 
     // Damages hit.Other, not this object.
     virtual void OnCollision(CollisionEvent const& hit);
@@ -139,15 +139,15 @@ public:
     virtual void GetDamageList(DamageList& out, float statusCeiling) const;
 
     // 0 destroys the object. Inside a damage callback the change waits for its end.
-    virtual void SetRelativeHealth(float relative);
+    void SetRelativeHealth(float relative);
 
     // true when the hull is destroyed.
     virtual bool DamageHull(float amount, DamageList& damage);
 
-    virtual void ApplyRootDamage(DamageEntry const& entry);
+    void ApplyRootDamage(DamageEntry const& entry);
 
     // Causes from DAMAGE_CAUSE_WORLD_END up are never blocked.
-    virtual bool IsDamageBlocked(DamageList const& damage) const;
+    bool IsDamageBlocked(DamageList const& damage) const;
 
     // null when the object is no CSimple.
     CObject* Cobj() const;
@@ -247,7 +247,7 @@ public:
     CSrvEqObj();
     virtual ~CSrvEqObj();
 
-    virtual void GetDamageList(DamageList& out, float statusCeiling) const;
+    void GetDamageList(DamageList& out, float statusCeiling) const override;
 
     // Also runs docking, equipment, fuses, the repair of offline weapons and the decay of cargo.
     bool Update(float dt) override;
@@ -278,68 +278,68 @@ public:
     bool DamageHull(float amount, DamageList& damage) override;
 
     // Creates the server equipment and lights the fuses for the present damage.
-    virtual void CheckFuses();
+    void CheckFuses();
     // Without canKill, a hit that would destroy the hull does nothing.
-    virtual void InflictHullDamage(float damage, bool canKill, DamageList& out);
+    void InflictHullDamage(float damage, bool canKill, DamageList& out);
     // false when there is no such group.
-    virtual bool InflictGroupDamage(char const* groupName, float damage, bool canKill,
-                                      DamageList& out);
-    virtual bool DestroyGroupByName(char const* groupName, DamageEntry::SubObjFate fate,
-                                       DamageList& out);
+    bool InflictGroupDamage(char const* groupName, float damage, bool canKill,
+                              DamageList& out);
+    bool DestroyGroupByName(char const* groupName, DamageEntry::SubObjFate fate,
+                               DamageList& out);
     // false when nothing is mounted there.
-    virtual bool InflictEquipDamage(char const* hardpoint, float damage, bool canKill,
-                                      DamageList& out);
-    virtual bool DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubObjFate fate,
-                                            DamageList& out);
+    bool InflictEquipDamage(char const* hardpoint, float damage, bool canKill,
+                              DamageList& out);
+    bool DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubObjFate fate,
+                                    DamageList& out);
     // hardpoint (can be null) is the place where the loot appears.
-    virtual bool DumpCargo(char const* hardpoint, DamageList& out);
-    virtual bool DrainShields(DamageList& out);
+    bool DumpCargo(char const* hardpoint, DamageList& out);
+    bool DrainShields(DamageList& out);
     // One CServerEquip for each item that needs one.
-    virtual void RebuildServerEquip();
-    virtual void ClearServerEquip();
+    void RebuildServerEquip();
+    void ClearServerEquip();
     // false for an unknown fuse. lifetime can be FUSE_KEEP_LIFETIME.
     virtual bool LightFuse(WorldObjectID sourceID, IDString const& fuseID,
                             unsigned short subObjID, float atT, float lifetime);
     // false when the fuse does not burn on this object.
-    virtual bool UnlightFuse(IDString const& fuseID, unsigned short subObjID, float atT);
-    virtual bool IsDeathFuseBurning() const;
-    virtual void Explode();
+    bool UnlightFuse(IDString const& fuseID, unsigned short subObjID, float atT);
+    bool IsDeathFuseBurning() const;
+    void Explode();
     virtual void CollectDroppableEquip(std::vector<EquipDesc>& out);
     // Stops after about LOOT_DROP_LIMIT objects.
-    virtual void DropLoot(std::vector<EquipDesc> const& descs);
+    void DropLoot(std::vector<EquipDesc> const& descs);
     // The steps of ExplosionHit. When ExplosionHitShield returns true, the others are left out.
     virtual void ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out);
-    virtual void ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageList& out);
-    virtual bool ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList& out);
-    virtual void ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList& out);
-    virtual void MunitionHitShield(CEShield const* shield, Archetype::CMunitionArchetype const* munition,
-                                     DamageList& out);
+    void ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageList& out);
+    bool ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList& out);
+    void ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList& out);
+    void MunitionHitShield(CEShield const* shield, Archetype::CMunitionArchetype const* munition,
+                             DamageList& out);
     // true when the equipment is destroyed. Not for shields.
-    virtual bool DamageEquip(CEquip* equip, float damage, DamageList& out);
+    bool DamageEquip(CEquip* equip, float damage, DamageList& out);
     // true when the shield goes offline or comes back. Negative damage empties it.
-    virtual bool DamageShield(CEShield const* shield, float damage, DamageList& out);
+    bool DamageShield(CEShield const* shield, float damage, DamageList& out);
     // true when the group or the hull is destroyed.
-    virtual bool DamageGroup(ArchGroup const* group, float damage, DamageList& out);
+    bool DamageGroup(ArchGroup const* group, float damage, DamageList& out);
     // true when no power is left.
-    virtual bool DamagePower(float damage, DamageList& out);
-    virtual void DestroyGroup(ArchGroup const* group, DamageEntry::SubObjFate fate, DamageList& out,
-                               bool withChildren);
+    bool DamagePower(float damage, DamageList& out);
+    void DestroyGroup(ArchGroup const* group, DamageEntry::SubObjFate fate, DamageList& out,
+                       bool withChildren);
     // fate decides whether the equipment becomes loot.
-    virtual void DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
-    virtual void DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
-    virtual void DamageLinkedEquipment(ArchGroup const* group, DamageList& out);
+    void DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
+    void DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
+    void DamageLinkedEquipment(ArchGroup const* group, DamageList& out);
     // Destroys the equipment and the child groups on the group.
-    virtual void DestroyGroupContents(ArchGroup const* group, DamageList& out);
-    virtual void ApplyRootEntry(DamageList const& damage, DamageEntry const& entry);
-    virtual void ApplyEquipEntry(DamageList const& damage, DamageEntry const& entry);
-    virtual void ApplyPowerEntry(DamageList const& damage, DamageEntry const& entry);
+    void DestroyGroupContents(ArchGroup const* group, DamageList& out);
+    void ApplyRootEntry(DamageList const& damage, DamageEntry const& entry);
+    void ApplyEquipEntry(DamageList const& damage, DamageEntry const& entry);
+    void ApplyPowerEntry(DamageList const& damage, DamageEntry const& entry);
     // Clears the fate when a burning death fuse keeps the group attached.
-    virtual void ApplyGroupEntry(DamageList const& damage, DamageEntry& entry);
+    void ApplyGroupEntry(DamageList const& damage, DamageEntry& entry);
     // Returns the number of records added.
-    virtual int BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out);
-    virtual bool BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out);
+    int BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out);
+    bool BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out);
     // elapsed is in seconds.
-    virtual void DecayCargo(float elapsed);
+    void DecayCargo(float elapsed);
 
     void CreateServerEquip(unsigned short equipID);
     void ProcessDockQueue();
@@ -677,7 +677,7 @@ public:
     void ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out) override;
 
     // Where a ship appears that comes through this gate. arriving is not used.
-    virtual void ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient);
+    void ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient);
 
     CSolar* Csolar() const;
 
@@ -781,7 +781,7 @@ public:
     void OnCollision(CollisionEvent const& hit) override;
 
     // Creates the volume that notices objects.
-    virtual void Arm();
+    void Arm();
 
     int SetTarget(IObjRW* target, unsigned short subTarget, GameClientID sourceClient) override;
 
