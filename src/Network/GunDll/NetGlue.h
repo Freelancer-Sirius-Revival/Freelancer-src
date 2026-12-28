@@ -116,9 +116,6 @@ private:
     bool m_ComInitialized;
 };
 
-// The session instance of every connect: GUID_NULL, which means any.
-extern GUID g_GunInstanceGUID;
-
 // The glue between a sink and its DirectPlay client. Its own Close or Pump deletes it.
 //
 // Only Pump and Close empty the transport queue. A Close while Pump runs only marks the glue;

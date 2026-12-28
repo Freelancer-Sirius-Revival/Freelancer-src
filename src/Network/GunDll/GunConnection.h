@@ -121,7 +121,7 @@ private:
     CGunAllocator* m_Allocator;                    // of the event queue
     CGunEventQueue* m_EventQueue;
     Gun2::IGUNQueueRead* m_Reader;                 // set only during DispatchQueue
-    GunComInit* m_ComInit;
+    std::unique_ptr<GunComInit> m_ComInit;
     // The current connection. Kept when Connect fails.
     CNetSinkBase* m_Sink;
     IGunConnection::ConnectStatus m_Status;
@@ -131,13 +131,14 @@ private:
     wchar_t* m_AppGUIDText;                        // "{...}", sent in ConInfo
     unsigned long m_Locale;                        // sent in ConInfo
     wchar_t* m_KeyName;                            // a copy, sent encrypted in ConInfo
-    CryptContext* m_CryptContext;                 // created by the first ConnectRes
-    CryptKey* m_SessionKey;                       // the RC4 key of the last key exchange
+    // The key is destroyed after its context; that fails without harm.
+    std::unique_ptr<CryptKey> m_SessionKey;        // the RC4 key of the last key exchange
+    std::unique_ptr<CryptContext> m_CryptContext;  // created by the first ConnectRes
     CRITICAL_SECTION m_Lock;
     bool m_HostDataDirty;
     bool m_FlushPosted;
-    GunAttributeTable* m_ConnectionAttributes;    // GameV and Locale
-    GunItemList* m_SessionItems;                  // the host session; null without one
+    std::unique_ptr<GunAttributeTable> m_ConnectionAttributes;  // GameV and Locale
+    std::unique_ptr<GunItemList> m_SessionItems;   // the host session; null without one
     // The items as last sent.
     std::unique_ptr<GunItemList> m_LastSentItems;
 };

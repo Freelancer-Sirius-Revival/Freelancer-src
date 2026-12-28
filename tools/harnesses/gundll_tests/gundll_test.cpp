@@ -185,8 +185,6 @@ namespace
     std::string s_Sent;
 } // namespace
 
-GUID g_GunInstanceGUID = {};
-
 CNetSinkBase::CNetSinkBase()
 {
     m_Glue = nullptr;
