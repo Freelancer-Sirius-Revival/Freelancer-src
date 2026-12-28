@@ -63,9 +63,9 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
-| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection` | mission scripts, NPCs and Content |
+| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
-| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
+| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
 | `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
@@ -711,7 +711,9 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |
 | `rm_*.ini`, `pop_sphere_system.ini` | Random mission offers and their zones, population exclusion spheres (GA-054, GA-055). |
 | `rm_save_load.ini` | A mission of a person in a bar: launch, load of the autosave, the mission starts again and is finished. |
-| `bar_*.ini` | Persons in a bar: a mission is accepted and flown to its first objective; a bribe changes money and reputation. |
+| `bar_*.ini` | Persons in a bar: a mission is accepted and flown to its first objective; a bribe changes money and reputation; a rumour is told and information is bought. |
+| `mission_save.ini`, `mission_load.ini` | A mission with a wing, a ship, a depot and a random encounter in space is saved on a base and loaded; all of them are in space again after the launch. |
+| `player_weapons.ini` | The keys for the tractor beam, mines, countermeasures, missiles, torpedoes, cruise disruptors, nanobots and shield batteries. |
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
@@ -719,6 +721,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `options_alt_enter.ini` | The open Options screen shows the resolution after Alt+Enter. |
 | `options_display_mode.ini` | WINDOWED and BORDERLESS FULL SCREEN in Options: read from `PerfOptions.ini`, changed, with Alt+Enter, Cancel. |
 | `options_key_map.ini` | The last command of each group of the key map can be reached and keeps its place after a key capture. |
+| `menu_load_game.ini` | LOAD GAME of the main menu: the page shows the selected save and loads it. |
 | `ui_*.ini` | One window or menu each, used with clicks, keys and the mouse wheel; the checks read the texts of the controls, the credits, the cargo and the stored files. Lists are scrolled to their last row. The saves are in `scenarios/ui/`. The scenarios for one player draw nothing; `--set render_device=auto` draws them and writes their pictures. |
 | `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini` | The menus of a multiplayer session, three of them with a second player. |
 | `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
