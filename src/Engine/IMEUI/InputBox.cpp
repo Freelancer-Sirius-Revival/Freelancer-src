@@ -39,44 +39,9 @@ CInputBox::CInputBox()
     SetInputBufferSize(DEFAULT_INPUT_BUFFER_SIZE);
 }
 
-// A copy shares the buffer, and both destructors delete it: only one of the two may be destroyed.
-CInputBox::CInputBox(const CInputBox& other)
-    : m_Caret(other.m_Caret)
-{
-    m_Bounding = other.m_Bounding;
-    m_CaretPosX = other.m_CaretPosX;
-    m_CaretPosY = other.m_CaretPosY;
-    memcpy(m_Title, other.m_Title, sizeof(m_Title));
-    m_MarginX = other.m_MarginX;
-    m_MarginY = other.m_MarginY;
-    m_HasFocus = other.m_HasFocus;
-    m_BufferSize = other.m_BufferSize;
-    m_Buffer = other.m_Buffer;
-    m_CaretPos = other.m_CaretPos;
-    m_InsertMode = other.m_InsertMode;
-}
-
 CInputBox::~CInputBox()
 {
     delete[] m_Buffer;
-}
-
-CInputBox& CInputBox::operator=(const CInputBox& other)
-{
-    m_Caret = other.m_Caret;
-    m_Bounding = other.m_Bounding;
-    m_CaretPosX = other.m_CaretPosX;
-    m_CaretPosY = other.m_CaretPosY;
-    for (unsigned index = 0; index < sizeof(m_Title) / sizeof(m_Title[0]); ++index)
-        m_Title[index] = other.m_Title[index];
-    m_MarginX = other.m_MarginX;
-    m_MarginY = other.m_MarginY;
-    m_HasFocus = other.m_HasFocus;
-    m_BufferSize = other.m_BufferSize;
-    m_Buffer = other.m_Buffer;
-    m_CaretPos = other.m_CaretPos;
-    m_InsertMode = other.m_InsertMode;
-    return *this;
 }
 
 void CInputBox::OnSetFocus()

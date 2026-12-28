@@ -20,24 +20,11 @@ IMEInputBox::IMEInputBox(const LOGFONTA* font)
     if (font) SetFont(const_cast<LOGFONTA*>(font));
 }
 
-// A copy shares the font, and both destructors delete it: only one of the two may be destroyed.
-IMEInputBox::IMEInputBox(const IMEInputBox& other)
-    : CInputBox(other), m_Font(other.m_Font)
-{
-}
-
 IMEInputBox::~IMEInputBox()
 {
     IMEFocus* focus = IMEFocus::GetSingleton();
     if (focus) focus->RemoveInputBox(this);
     delete m_Font;
-}
-
-IMEInputBox& IMEInputBox::operator=(const IMEInputBox& other)
-{
-    CInputBox::operator=(other);
-    m_Font = other.m_Font;
-    return *this;
 }
 
 void IMEInputBox::OnSetFocus()
