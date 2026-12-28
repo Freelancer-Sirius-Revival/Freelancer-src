@@ -2,6 +2,7 @@
 
 #include "FXMeshAppearance.h"
 #include "AlDrawContext.h"
+#include "FXRuntime.h"
 
 #include "Shared.h"
 #include "X86Math/X86Math.h"
@@ -160,13 +161,14 @@ namespace AlchemyImpl
 
     void CFXMeshAppearance::EvictOldestParticle()
     {
-        PooledParticle* const oldest = ParticleFromUsedLink(&g_PoolMesh, g_PoolMesh.UsedHead);
+        AppearancePool& pool = g_ParticlePools[POOL_MESH];
+        PooledParticle* const oldest = ParticleFromUsedLink(&pool, pool.UsedHead);
         CFXMeshAppearance* const owner = static_cast<CFXMeshAppearance*>(
             oldest->Appearance);
         UnlinkNode(&owner->m_InstanceListHead, &owner->m_InstanceListTail, oldest);
         if (owner->m_LiveInstanceCount != 0)
             --owner->m_LiveInstanceCount;
-        ReleaseAppearancePoolItem(&g_PoolMesh, oldest);
+        ReleaseAppearancePoolItem(&pool, oldest);
     }
 
     // phase is the share of the particle's life that is over.
@@ -188,14 +190,14 @@ namespace AlchemyImpl
                                                   float duration)
     {
         // The poolSize in the INI file can be 0.
-        if (g_PoolMesh.Capacity == 0)
+        AppearancePool& pool = g_ParticlePools[POOL_MESH];
+        if (pool.Capacity == 0)
             return GR_OK;
-        if (g_PoolMesh.FreeCount == 0)
+        if (pool.FreeCount == 0)
             EvictOldestParticle();
 
-        IFxMesh* mesh = nullptr;
-
-        if (g_FXMeshFactory == nullptr)
+        IFxMeshFactory* const factory = CFXRuntime::GetBoundMeshFactory();
+        if (factory == nullptr)
             return GR_OK;
 
         Transform* world = nullptr;
@@ -207,7 +209,7 @@ namespace AlchemyImpl
         CFXMeshAppearancePropertySet const* const set = MeshProps();
         void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->MeshID);
         void const* const meshNameArg = set->MeshName.Buffer;
-        IFxMeshFactory* const factory = g_FXMeshFactory;
+        IFxMesh* mesh = nullptr;
         // The factory also reports success when the mesh file does not load.
         if (factory->CreateMesh(meshIDArg, meshNameArg, &worldPosition, &mesh) != 0 ||
             mesh == nullptr)
@@ -220,7 +222,7 @@ namespace AlchemyImpl
         if (set->UseParticleTransform != 0)
             SetParticleTransform(mesh, *world, spawn->Pos, age / duration);
 
-        PooledParticle* const particle = static_cast<PooledParticle*>(g_PoolMesh.AllocItem());
+        PooledParticle* const particle = static_cast<PooledParticle*>(pool.AllocItem());
         if (particle != nullptr)
         {
             particle->Pos = spawn->Pos;
@@ -264,7 +266,7 @@ namespace AlchemyImpl
                 PooledParticle* const next = particle->Next;
                 UnlinkNode(&m_InstanceListHead, &m_InstanceListTail, particle);
                 --m_LiveInstanceCount;
-                ReleaseAppearancePoolItem(&g_PoolMesh, particle);
+                ReleaseAppearancePoolItem(&g_ParticlePools[POOL_MESH], particle);
                 particle = next;
             }
         }
@@ -310,7 +312,7 @@ namespace AlchemyImpl
         while (item != nullptr)
         {
             IFxMesh* const mesh = static_cast<PooledMeshParticle*>(item)->Mesh;
-            mesh->Render(g_DrawCookie);
+            mesh->Render(g_DrawState.Camera);
             item = item->Next;
         }
         return GR_OK;

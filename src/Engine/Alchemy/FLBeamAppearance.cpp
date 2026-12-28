@@ -29,11 +29,6 @@ namespace AlchemyImpl
             return Dot(segment, segment) > MIN_SEGMENT_LENGTH_SQUARED;
         }
 
-        unsigned short SubmitBeamVertex(const Vector& pos, unsigned long diffuse, float u, float v)
-        {
-            return g_BeamDrawContext.SubmitVertex(pos.x, pos.y, pos.z, diffuse, u, v);
-        }
-
         unsigned long PackRingColor(const float* rgb, float alpha)
         {
             const int a = (int)((double)alpha * 255.0);
@@ -57,7 +52,7 @@ namespace AlchemyImpl
     // Retail: 0x0620e430
     Genresult DACOM_API CFLBeamAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        PooledParticle* const particle = CreateListParticle(&g_PoolBeam, spawn, age, duration);
+        PooledParticle* const particle = CreateListParticle(&g_ParticlePools[POOL_BEAM], spawn, age, duration);
         if (particle == nullptr)
             return GR_OK;
         PrependParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
@@ -100,8 +95,8 @@ namespace AlchemyImpl
     // Retail: 0x06206850
     void CFLBeamAppearance::ApplyDrawState()
     {
-        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
-        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
 
         int fillMode = 0;
         RpTextureHandle* texture = nullptr;
@@ -114,13 +109,13 @@ namespace AlchemyImpl
             texture = m_Texture.GetFrame().Handle;
             fillMode = D3DFILL_SOLID;
         }
-        g_RenderPipeline->SetTextureStageTexture(0, texture);
+        g_DrawState.Pipeline->SetTextureStageTexture(0, texture);
 
-        const SavedRenderState savedFillMode(g_RenderPipeline, D3DRS_FILLMODE, fillMode);
+        const SavedRenderState savedFillMode(g_DrawState.Pipeline, D3DRS_FILLMODE, fillMode);
 
-        ICamera* const camera = g_DrawCookie;
+        ICamera* const camera = g_DrawState.Camera;
         Transform viewWorld = MultiplyTransforms(*camera->GetViewTransform(), m_NodeWorldXform);
-        g_RenderPipeline->SetModelview(&viewWorld);
+        g_DrawState.Pipeline->SetModelview(&viewWorld);
     }
 
     // The position of the first beam field. False when there is none or when it is closer than 0.1
@@ -148,7 +143,7 @@ namespace AlchemyImpl
     // Retail: 0x06205720
     void CFLBeamAppearance::FillGeometry()
     {
-        ++g_DrawCounters[DRAW_COUNTER_BEAM];
+        ++g_DrawState.Counters[DRAW_COUNTER_BEAM];
 
         const PooledParticle* const head = m_InstanceListHead;
         const unsigned long flags = m_Descriptor->Flags;
@@ -169,7 +164,7 @@ namespace AlchemyImpl
             }
         }
 
-        const Transform cameraXform = g_DrawCookie->GetTransform();
+        const Transform cameraXform = g_DrawState.Camera->GetTransform();
         Transform const basis = MultiplyTransforms(cameraXform, m_NodeWorldXform);
         BeamRingState state;
         state.Axes = basis.rotation;
@@ -205,6 +200,11 @@ namespace AlchemyImpl
         outV = oddRing == m_RibbonParity ? m_Texture.GetFrame().V0 : m_Texture.GetFrame().V1;
     }
 
+    unsigned short CFLBeamAppearance::SubmitBeamVertex(const Vector& pos, unsigned long diffuse, float u, float v)
+    {
+        return s_DrawContext.SubmitVertex(pos.x, pos.y, pos.z, diffuse, u, v);
+    }
+
     // Retail: 0x06206020
     void CFLBeamAppearance::EmitRing(BeamRingState& state, const PooledParticle* p, const Vector& pos)
     {
@@ -236,22 +236,21 @@ namespace AlchemyImpl
     void CFLBeamAppearance::JoinRing(const BeamRingState& state, const Vector& pos,
                                      unsigned long diffuse, const unsigned short* newIdx)
     {
-        AlDrawContext& context = g_BeamDrawContext;
         const unsigned short* const oldIdx = state.Idx;
         if ((m_Descriptor->Flags & APP_FLAG_QUAD_TEXTURE) == 0)
         {
-            context.SubmitQuadIndices(oldIdx[0], oldIdx[1], newIdx[0], newIdx[1]);
-            context.SubmitQuadIndices(oldIdx[2], oldIdx[3], newIdx[2], newIdx[3]);
+            s_DrawContext.SubmitQuadIndices(oldIdx[0], oldIdx[1], newIdx[0], newIdx[1]);
+            s_DrawContext.SubmitQuadIndices(oldIdx[2], oldIdx[3], newIdx[2], newIdx[3]);
             return;
         }
 
         const unsigned short middle = SubmitBeamVertex((pos + state.PrevPos) * 0.5f, diffuse, 0.5f, 0.5f);
         for (int corner = 0; corner < RING_CORNER_COUNT; corner += 2)
         {
-            context.SubmitTriangleIndices(oldIdx[corner], oldIdx[corner + 1], middle);
-            context.SubmitTriangleIndices(oldIdx[corner + 1], newIdx[corner + 1], middle);
-            context.SubmitTriangleIndices(newIdx[corner + 1], newIdx[corner], middle);
-            context.SubmitTriangleIndices(newIdx[corner], oldIdx[corner], middle);
+            s_DrawContext.SubmitTriangleIndices(oldIdx[corner], oldIdx[corner + 1], middle);
+            s_DrawContext.SubmitTriangleIndices(oldIdx[corner + 1], newIdx[corner + 1], middle);
+            s_DrawContext.SubmitTriangleIndices(newIdx[corner + 1], newIdx[corner], middle);
+            s_DrawContext.SubmitTriangleIndices(newIdx[corner], oldIdx[corner], middle);
         }
     }
 

@@ -44,6 +44,7 @@ namespace AlchemyImpl
         // texture edges.
         void EvalRingParams(const PooledParticle* p, long ringIndex, float& outHalfWidth,
                             unsigned long& outDiffuse, float& outV) const;
+        static unsigned short SubmitBeamVertex(const Vector& pos, unsigned long diffuse, float u, float v);
         // Adds a ring around pos and joins it to the previous one.
         void EmitRing(BeamRingState& state, const PooledParticle* p, const Vector& pos);
         void JoinRing(const BeamRingState& state, const Vector& pos, unsigned long diffuse,

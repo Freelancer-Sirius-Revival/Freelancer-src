@@ -42,8 +42,15 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
+        // What BindAlchemy got, for the effects of all libraries. Without a reference.
+        static IAlchemy* GetBoundAlchemy() { return s_Alchemy; }
+        static IFxNodeLibrary* GetBoundNodeLibrary() { return s_NodeLibrary; }
+
     private:
         IFxEffectArchetype* Find(unsigned long hash) const;
+
+        static IAlchemy* s_Alchemy;
+        static IFxNodeLibrary* s_NodeLibrary;
 
         // By the hash of the name.
         std::map<unsigned long, ComReference<IFxEffectArchetype>> m_Archetypes;

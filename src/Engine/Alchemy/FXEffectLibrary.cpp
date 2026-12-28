@@ -13,6 +13,9 @@
 
 namespace AlchemyImpl
 {
+    IAlchemy* CFXEffectLibrary::s_Alchemy = nullptr;
+    IFxNodeLibrary* CFXEffectLibrary::s_NodeLibrary = nullptr;
+
     // The folder of the effects in a .ale file.
     static const char ALE_NODE_NAME[] = "ALEffectLib";
 
@@ -27,8 +30,8 @@ namespace AlchemyImpl
     // Retail: 0x0621fd30
     Genresult DACOM_API CFXEffectLibrary::BindAlchemy(IAlchemy* alchemy, IFxNodeLibrary* nodeLibrary)
     {
-        g_EffectAlchemy = alchemy;
-        g_EffectNodeLibrary = nodeLibrary;
+        s_Alchemy = alchemy;
+        s_NodeLibrary = nodeLibrary;
         return GR_OK;
     }
 
@@ -36,7 +39,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXEffectLibrary::InsertArchetype(IFxEffectArchetype* archetype,
                                                           unsigned long* outHash)
     {
-        const unsigned long hash = g_EffectAlchemy->HashNodeName(archetype->GetName());
+        const unsigned long hash = s_Alchemy->HashNodeName(archetype->GetName());
         IFxEffectArchetype const* const existing = Find(hash);
         if (existing != nullptr)
         {

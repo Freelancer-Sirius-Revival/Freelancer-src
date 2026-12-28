@@ -59,7 +59,7 @@ namespace AlchemyImpl
     // Retail: 0x06212700
     Genresult DACOM_API CFLDustAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        PooledParticle* const particle = SpawnListParticle(&g_PoolDust, spawn, age, duration);
+        PooledParticle* const particle = SpawnListParticle(&g_ParticlePools[POOL_DUST], spawn, age, duration);
         if (particle != nullptr)
             static_cast<PooledDustParticle*>(particle)->LastViewPos = TransformPoint(m_ViewXform, spawn->Pos);
         return GR_OK;
@@ -111,7 +111,7 @@ namespace AlchemyImpl
         const Vector side = {-direction.y * halfSize, direction.x * halfSize, 0.0f};
         const Vector corners[] = {viewPos - reach * HEAD_SCALE, viewPos + side, viewPos - side,
                                   viewPos + reach * TAIL_SCALE};
-        SubmitQuad(g_DustDrawContext, corners, ParticleDiffuse(lifeShare, alpha), frame,
+        SubmitQuad(s_DrawContext, corners, ParticleDiffuse(lifeShare, alpha), frame,
                    QuadTextureOrder::V_CHANGES_FIRST);
     }
 
@@ -119,14 +119,14 @@ namespace AlchemyImpl
     // Retail: 0x0620fcb0
     Genresult DACOM_API CFLDustAppearance::DrawOrEnqueue()
     {
-        ++g_DrawCounters[DRAW_COUNTER_DUST];
+        ++g_DrawState.Counters[DRAW_COUNTER_DUST];
         if (m_InstanceListHead == nullptr)
             return GR_OK;
 
-        const Transform* const cameraView = g_DrawCookie->GetViewTransform();
+        const Transform* const cameraView = g_DrawState.Camera->GetViewTransform();
         m_ViewXform = MultiplyTransforms(*cameraView, m_NodeWorldXform);
 
-        const Vector cameraPos = *g_DrawCookie->GetPosition();
+        const Vector cameraPos = *g_DrawState.Camera->GetPosition();
         Vector const step = RotateVector(cameraView->rotation, cameraPos - m_LastCameraPos);
         const float stepLength = Length(step);
         m_Fade = ComputeFade(stepLength);

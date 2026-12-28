@@ -3,6 +3,7 @@
 #include "FXParticleAppearance.h"
 #include "FXBillboardAppearance.h"
 #include "FXEffectObject.h"
+#include "FXRuntime.h"
 
 #include "Shared.h"
 #include "X86Math/X86Math.h"
@@ -236,7 +237,7 @@ namespace AlchemyImpl
     {
         PooledParticle* const next = record->Next;
         UnlinkNode(&m_InstanceListHead, &m_InstanceListTail, record);
-        ReleaseAppearancePoolItem(&g_PoolParticle, record);
+        ReleaseAppearancePoolItem(&g_ParticlePools[POOL_PARTICLE], record);
         return next;
     }
 
@@ -245,12 +246,12 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXParticleAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         // The poolSize in the INI file can be 0.
-        if (g_PoolParticle.Capacity == 0)
+        AppearancePool& pool = g_ParticlePools[POOL_PARTICLE];
+        if (pool.Capacity == 0)
             return GR_OK;
-        if (g_PoolParticle.FreeCount == 0)
+        if (pool.FreeCount == 0)
         {
-            PooledParticle* const oldest =
-                ParticleFromUsedLink(&g_PoolParticle, g_PoolParticle.UsedHead);
+            PooledParticle* const oldest = ParticleFromUsedLink(&pool, pool.UsedHead);
             CFXParticleAppearance* const owner = static_cast<CFXParticleAppearance*>(
                 oldest->Appearance);
             owner->EraseRecord(oldest);
@@ -261,11 +262,10 @@ namespace AlchemyImpl
             return GR_OK;
         const char* const lifeName = lifeNameString.Buffer;
 
-        if (g_RuntimeAlchemy == nullptr)
+        IAlchemy* const alchemy = CFXRuntime::GetBoundAlchemy();
+        if (alchemy == nullptr)
             return GR_OK;
-
-        IAlchemy* const alchemy = g_RuntimeAlchemy;
-        IFxEffectLibrary* const library = g_RuntimeEffectLibrary;
+        IFxEffectLibrary* const library = CFXRuntime::GetBoundEffectLibrary();
         const unsigned long key = alchemy->HashNodeName(lifeName);
         ComReference<IFxEffect> child;
         if (library->CreateEffect(static_cast<IGenericFx*>(this),
@@ -274,8 +274,7 @@ namespace AlchemyImpl
         {
             const ParticleSpawn captured = *spawn;
 
-            ParticleAppRecord* const record =
-                static_cast<ParticleAppRecord*>(g_PoolParticle.AllocItem());
+            ParticleAppRecord* const record = static_cast<ParticleAppRecord*>(pool.AllocItem());
             if (record == nullptr)
                 return GR_OK;
             record->Appearance = this;
@@ -352,18 +351,16 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXParticleAppearance::ComposeNodeTransform(float dt,
                                                                    const Transform* parent)
     {
-        if (ParticleProps()->GetDeathName().Length != 0)
+        IAlchemy* const alchemy = CFXRuntime::GetBoundAlchemy();
+        IFxEffectLibrary* const library = CFXRuntime::GetBoundEffectLibrary();
+        if (ParticleProps()->GetDeathName().Length != 0 && alchemy != nullptr && library != nullptr)
         {
             PooledParticle* record = m_InstanceListHead;
             while (record != nullptr)
             {
                 ParticleAppRecord* const r = AsParticleRecord(record);
-                if (r->DeathEffect == nullptr && record->Age > record->Duration &&
-                    g_RuntimeEffectLibrary != nullptr && g_RuntimeAlchemy != nullptr)
+                if (r->DeathEffect == nullptr && record->Age > record->Duration)
                 {
-                    IAlchemy* const alchemy = g_RuntimeAlchemy;
-                    IFxEffectLibrary* const library =
-                        g_RuntimeEffectLibrary;
                     const unsigned long key = alchemy->HashNodeName(ParticleProps()->GetDeathName().Buffer);
                     if (library->CreateEffect(
                             static_cast<IGenericFx*>(this),

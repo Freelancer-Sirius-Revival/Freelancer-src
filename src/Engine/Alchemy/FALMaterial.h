@@ -99,6 +99,4 @@ namespace AlchemyImpl
         CFALBatchedMaterialFacet m_Facet;
     };
 
-    extern CFALMaterial g_DefaultALMaterial;
-
 } // namespace AlchemyImpl

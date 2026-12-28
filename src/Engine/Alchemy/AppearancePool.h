@@ -12,19 +12,6 @@
 
 namespace AlchemyImpl
 {
-    struct AlchemyDefaults
-    {
-        unsigned long BasicPoolSize;
-        unsigned long ParticlePoolSize;
-        unsigned long RectPoolSize;
-        unsigned long PerpPoolSize;
-        unsigned long MeshPoolSize;
-        unsigned long OrientedPoolSize;
-        unsigned long DustPoolSize;
-        unsigned long BeamPoolSize;
-        bool UseMaterialBatcher;
-    };
-
     // A pool of items of one size. Every item has a link, which is in the chain of used or of free
     // items.
     struct PoolLink
@@ -35,16 +22,17 @@ namespace AlchemyImpl
 
     struct AppearancePool
     {
-        void* Items;
-        PoolLink* FreeNodes;
-        unsigned long Stride;
-        unsigned long Capacity;
-        unsigned long FreeCount;
-        PoolLink* UsedHead;
-        PoolLink* UsedTail;
-        PoolLink* FreeHead;
-        PoolLink* FreeTail;
+        void* Items = nullptr;
+        PoolLink* FreeNodes = nullptr;
+        unsigned long Stride = 0;
+        unsigned long Capacity = 0;
+        unsigned long FreeCount = 0;
+        PoolLink* UsedHead = nullptr;
+        PoolLink* UsedTail = nullptr;
+        PoolLink* FreeHead = nullptr;
+        PoolLink* FreeTail = nullptr;
 
+        void Allocate(unsigned long count, unsigned long stride);
         // Null when the pool is full.
         void* AllocItem();
         void FreeItem(void* item);
@@ -85,33 +73,20 @@ namespace AlchemyImpl
         IFxMesh* Mesh;
     };
 
-    extern const char ALCHEMY_SECTION[];
-    extern const unsigned long ALCHEMY_VERTEX_STRIDE;
-    // The number of particles in a pool when dacom.ini does not set it.
-    extern const unsigned long DEFAULT_POOL_SIZE;
+    enum PoolID : unsigned long
+    {
+        POOL_BASIC,
+        POOL_PARTICLE,
+        POOL_RECT,
+        POOL_PERP,
+        POOL_MESH,
+        POOL_ORIENTED,
+        POOL_DUST,
+        POOL_BEAM,
+        POOL_COUNT
+    };
 
-    // The size of a particle in each pool, in bytes.
-    extern const unsigned long STRIDE_BASIC;
-    extern const unsigned long STRIDE_PARTICLE;
-    extern const unsigned long STRIDE_RECT;
-    extern const unsigned long STRIDE_PERP;
-    extern const unsigned long STRIDE_MESH;
-    extern const unsigned long STRIDE_ORIENTED;
-    extern const unsigned long STRIDE_DUST;
-    extern const unsigned long STRIDE_BEAM;
-
-    extern AlchemyDefaults g_Defaults;
-    extern AppearancePool g_PoolBasic;
-    extern AppearancePool g_PoolParticle;
-    extern AppearancePool g_PoolRect;
-    extern AppearancePool g_PoolPerp;
-    extern AppearancePool g_PoolMesh;
-    extern AppearancePool g_PoolOriented;
-    extern AppearancePool g_PoolDust;
-    extern AppearancePool g_PoolBeam;
-
-    extern unsigned long g_AlchemyRandState;
-    extern unsigned long g_AlchemyRandCounter;
+    extern AppearancePool g_ParticlePools[POOL_COUNT];
 
     // The lists of the pools and the particle lists of the nodes.
     template <typename NodeType>
@@ -164,9 +139,9 @@ namespace AlchemyImpl
     void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, float dt);
 
     void ReleaseAppearancePoolItem(AppearancePool* pool, PooledParticle* item);
-    void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride);
     void FreeAllAppearancePools();
-    void ApplyAlchemyINIAndPools();
+    // Makes the pools with the sizes in dacom.ini and sets the size of the largest draw.
+    void CreateParticlePools();
 
     // Removes the dead fields of owner and applies the others to its particles. With liveItemsOnly,
     // particles whose life is over are left out.

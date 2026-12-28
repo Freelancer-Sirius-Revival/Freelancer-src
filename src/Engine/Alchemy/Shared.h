@@ -34,19 +34,6 @@ namespace AlchemyImpl
     // The red, green and blue of a new colour ramp.
     constexpr float DEFAULT_COLOR_KEY_GREY = 0.8f;
 
-    // ---- Shared globals -------------------------------------------------
-    extern char g_ResolvedName[0x100];
-
-    extern IAlchemy* g_EffectAlchemy;
-    extern IFxNodeLibrary* g_EffectNodeLibrary;
-    extern IAlchemy* g_InitializedAlchemy;
-    // Borrowed from the client. GetMeshFactory returns a counted reference.
-    extern IFxMeshFactory* g_FXMeshFactory;
-    // What the client bound through IFxRuntime. Borrowed.
-    extern IAlchemy* g_RuntimeAlchemy;
-    extern void* g_RuntimeUnknown;
-    extern IFxEffectLibrary* g_RuntimeEffectLibrary;
-    extern IDAComponent* g_RootNode;
     // ---- CRC / hash / string helpers ------------------------------------
     unsigned long HashNameCRC(const char* name);
     void CopyCString(char* dest, unsigned long destChars, const char* src);

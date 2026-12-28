@@ -27,9 +27,14 @@ namespace AlchemyImpl
     static const char MSG_END_WITHOUT_BEGIN[] =
         "You must call begin_draw method before call end_draw method.\n";
 
-    CAlchemy::UpdateCallbackFn g_UpdateCallback = nullptr;
-    CAlchemy::FilterCallbackFn g_FilterCallback = nullptr;
-    IAlchemy* g_InitializedAlchemy = nullptr;
+    // Variables local to this file.
+    namespace
+    {
+        CAlchemy::UpdateCallbackFn s_UpdateCallback = nullptr;
+        CAlchemy::FilterCallbackFn s_FilterCallback = nullptr;
+        // The first node of the tree. It belongs to the Alchemy component that made it.
+        IDAComponent* s_RootNode = nullptr;
+    } // namespace
 
     // Helpers local to this file.
     namespace
@@ -131,24 +136,24 @@ namespace AlchemyImpl
     // Retail: 0x0623f450
     void ApplyParticleDrawRenderState()
     {
-        g_RenderPipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
-        g_RenderPipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-        g_RenderPipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-        g_RenderPipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 
-        g_RenderPipeline->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-        g_RenderPipeline->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-        g_RenderPipeline->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
-        g_RenderPipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-        g_RenderPipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
-        g_RenderPipeline->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-        g_RenderPipeline->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        g_DrawState.Pipeline->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        g_DrawState.Pipeline->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        g_DrawState.Pipeline->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+        g_DrawState.Pipeline->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+        g_DrawState.Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+        g_DrawState.Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+        g_DrawState.Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+        g_DrawState.Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+        g_DrawState.Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+        g_DrawState.Pipeline->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        g_DrawState.Pipeline->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 
-        g_RenderPipeline->SetTextureStageTexture(1, nullptr);
+        g_DrawState.Pipeline->SetTextureStageTexture(1, nullptr);
     }
 
     // Retail: 0x06201190
@@ -230,16 +235,17 @@ namespace AlchemyImpl
     {
         void DropVertexBuffer()
         {
-            if (g_VBHandle != nullptr)
-                g_RpVertexBuffer->DestroyVB(&g_VBHandle);
-            g_VBHandle = nullptr;
+            if (g_DrawState.VBHandle != nullptr)
+                g_DrawState.VertexBuffer->DestroyVB(&g_DrawState.VBHandle);
+            g_DrawState.VBHandle = nullptr;
         }
 
         // Logs a failure.
         bool RecreateVertexBuffer()
         {
             DropVertexBuffer();
-            if (g_RpVertexBuffer->CreateVB(ALCHEMY_VB_FVF, g_MaxVertices, &g_VBHandle, RP_BUFFER_DYNAMIC) >= 0)
+            if (g_DrawState.VertexBuffer->CreateVB(ALCHEMY_VB_FVF, g_DrawState.MaxVertices, &g_DrawState.VBHandle,
+                                                   RP_BUFFER_DYNAMIC) >= 0)
                 return true;
             FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_CREATE_VB);
             DropVertexBuffer();
@@ -251,19 +257,19 @@ namespace AlchemyImpl
     // Retail: 0x06201330
     Genresult DACOM_API CAlchemy::CreateVertexBuffer()
     {
-        if (g_RpVertexBuffer != nullptr)
+        if (g_DrawState.VertexBuffer != nullptr)
             RecreateVertexBuffer();
         else
-            g_VBHandle = nullptr;
+            g_DrawState.VBHandle = nullptr;
         return GR_OK;
     }
 
     Genresult DACOM_API CAlchemy::ReleaseVertexBuffer()
     {
-        IRPVertexBuffer* const vertexBuffer = g_RpVertexBuffer;
+        IRPVertexBuffer* const vertexBuffer = g_DrawState.VertexBuffer;
         if (vertexBuffer != nullptr)
-            vertexBuffer->DestroyVB(&g_VBHandle);
-        g_VBHandle = nullptr;
+            vertexBuffer->DestroyVB(&g_DrawState.VBHandle);
+        g_DrawState.VBHandle = nullptr;
         return GR_OK;
     }
 
@@ -273,7 +279,7 @@ namespace AlchemyImpl
         // s_NodeWalkXform keeps the transform of the start node afterwards.
         IDAComponent* start = startNode;
         if (start == nullptr)
-            start = g_RootNode;
+            start = s_RootNode;
         TransformSetIdentity(s_NodeWalkXform);
         IGenericFx* const startFX = AsFXNode(start);
         startFX->ComposeNodeTransform(dt, &s_NodeWalkXform);
@@ -289,7 +295,7 @@ namespace AlchemyImpl
     {
         IDAComponent* start = startNode;
         if (start == nullptr)
-            start = g_RootNode;
+            start = s_RootNode;
         if (start == nullptr)
             return GR_OK;
 
@@ -310,15 +316,15 @@ namespace AlchemyImpl
     // Retail: 0x06201910
     Genresult DACOM_API CAlchemy::DrawNodes(ICamera* camera, IDAComponent* startNode)
     {
-        if (!g_InDraw)
+        if (!g_DrawState.InDraw)
         {
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, MSG_DRAW_WITHOUT_BEGIN);
             return GR_GENERIC;
         }
-        g_DrawCookie = camera;
+        g_DrawState.Camera = camera;
         IDAComponent* start = startNode;
         if (start == nullptr)
-            start = g_RootNode;
+            start = s_RootNode;
         WalkNodePreOrder(start, [](IDAComponent* node) {
             AsFXNode(node)->DrawOrEnqueue();
             return true;
@@ -356,8 +362,8 @@ namespace AlchemyImpl
     {
         // The filter gives the node that becomes the parent.
         IDAComponent* filterResult = nullptr;
-        if (g_FilterCallback != nullptr)
-            filterResult = g_FilterCallback(filterArgument, child);
+        if (s_FilterCallback != nullptr)
+            filterResult = s_FilterCallback(filterArgument, child);
         // A filter without a result attaches nothing.
         if (filterResult == nullptr)
             return GR_GENERIC;
@@ -390,7 +396,7 @@ namespace AlchemyImpl
                 AsFXNode(parentAgain)->SetFirstChild(AsFXNode(child)->GetNextSibling());
         }
         else
-            g_RootNode = AsFXNode(child)->GetNextSibling();
+            s_RootNode = AsFXNode(child)->GetNextSibling();
         AsFXNode(child)->SetParent(nullptr);
         AsFXNode(child)->SetNextSibling(nullptr);
         AsFXNode(child)->SetPrevSibling(nullptr);
@@ -410,8 +416,8 @@ namespace AlchemyImpl
         AsFXNode(nodePtr)->GetNodeFlags(&flag);
         flag |= NODE_FLAG_DEAD;
         AsFXNode(nodePtr)->SetNodeFlags(flag);
-        if (g_UpdateCallback != nullptr)
-            g_UpdateCallback(0, nodePtr, 0);
+        if (s_UpdateCallback != nullptr)
+            s_UpdateCallback(0, nodePtr, 0);
         DetachNode(nodePtr);
         return GR_OK;
     }
@@ -430,10 +436,10 @@ namespace AlchemyImpl
     {
         if (out == nullptr)
             return GR_GENERIC;
-        *out = g_RootNode;
-        if (g_RootNode == nullptr)
+        *out = s_RootNode;
+        if (s_RootNode == nullptr)
             return GR_OK;
-        g_RootNode->AddRef();
+        s_RootNode->AddRef();
         return GR_OK;
     }
 
@@ -444,7 +450,7 @@ namespace AlchemyImpl
         IDAComponent** outPtr = out;
         IDAComponent* start = startNode;
         if (start == nullptr)
-            start = g_RootNode;
+            start = s_RootNode;
         if (start == nullptr)
             return GR_NODE_NOT_FOUND;
 
@@ -467,79 +473,78 @@ namespace AlchemyImpl
     // Retail: 0x062024c0
     Genresult DACOM_API CAlchemy::SetUpdateCallback(void* fn)
     {
-        g_UpdateCallback = reinterpret_cast<UpdateCallbackFn>(fn);
+        s_UpdateCallback = reinterpret_cast<UpdateCallbackFn>(fn);
         return GR_OK;
     }
 
     // Retail: 0x062024d0
     Genresult DACOM_API CAlchemy::SetFilterCallback(void* fn)
     {
-        g_FilterCallback = reinterpret_cast<FilterCallbackFn>(fn);
+        s_FilterCallback = reinterpret_cast<FilterCallbackFn>(fn);
         return GR_OK;
     }
 
     // When the vertex buffer cannot be made, the draw pass counts as begun nevertheless.
     Genresult DACOM_API CAlchemy::BeginDraw()
     {
-        if (g_InDraw)
+        if (g_DrawState.InDraw)
         {
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, MSG_BEGIN_WITHOUT_END);
             return GR_GENERIC;
         }
-        g_InDraw = true;
-        if (g_RpVertexBuffer->SelectVB(g_VBHandle) < 0 && !RecreateVertexBuffer())
+        g_DrawState.InDraw = true;
+        if (g_DrawState.VertexBuffer->SelectVB(g_DrawState.VBHandle) < 0 && !RecreateVertexBuffer())
             return GR_GENERIC;
-        if (g_Defaults.UseMaterialBatcher)
+        if (g_DrawState.UseMaterialBatcher)
             ClearBatchLists();
-        g_RenderPipeline->GetRenderState(D3DRS_CULLMODE, &m_SavedRsCullMode);
-        g_RenderPipeline->GetRenderState(D3DRS_LIGHTING, &m_SavedRsLighting);
-        g_RenderPipeline->GetRenderState(D3DRS_ZWRITEENABLE, &m_SavedRsZWriteEnable);
-        g_RenderPipeline->GetRenderState(D3DRS_ALPHABLENDENABLE, &m_SavedRsAlphaBlend);
-        g_RenderPipeline->GetRenderState(D3DRS_SRCBLEND, &m_SavedRsSrcBlend);
-        g_RenderPipeline->GetRenderState(D3DRS_DESTBLEND, &m_SavedRsDestBlend);
+        g_DrawState.Pipeline->GetRenderState(D3DRS_CULLMODE, &m_SavedRsCullMode);
+        g_DrawState.Pipeline->GetRenderState(D3DRS_LIGHTING, &m_SavedRsLighting);
+        g_DrawState.Pipeline->GetRenderState(D3DRS_ZWRITEENABLE, &m_SavedRsZWriteEnable);
+        g_DrawState.Pipeline->GetRenderState(D3DRS_ALPHABLENDENABLE, &m_SavedRsAlphaBlend);
+        g_DrawState.Pipeline->GetRenderState(D3DRS_SRCBLEND, &m_SavedRsSrcBlend);
+        g_DrawState.Pipeline->GetRenderState(D3DRS_DESTBLEND, &m_SavedRsDestBlend);
         ApplyParticleDrawRenderState();
-        for (unsigned long& counter : g_DrawCounters)
+        for (unsigned long& counter : g_DrawState.Counters)
             counter = 0;
         return GR_OK;
     }
 
     Genresult DACOM_API CAlchemy::EndDraw()
     {
-        if (!g_InDraw)
+        if (!g_DrawState.InDraw)
         {
             FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_END_WITHOUT_BEGIN);
             return GR_GENERIC;
         }
-        const bool useMaterialBatcher = g_Defaults.UseMaterialBatcher;
-        g_InDraw = false;
+        const bool useMaterialBatcher = g_DrawState.UseMaterialBatcher;
+        g_DrawState.InDraw = false;
         if (useMaterialBatcher)
             FlushAppearanceBatches();
-        g_RenderPipeline->SetRenderState(D3DRS_CULLMODE, m_SavedRsCullMode);
-        g_RenderPipeline->SetRenderState(D3DRS_LIGHTING, m_SavedRsLighting);
-        g_RenderPipeline->SetRenderState(D3DRS_ZWRITEENABLE, m_SavedRsZWriteEnable);
-        g_RenderPipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, m_SavedRsAlphaBlend);
-        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, m_SavedRsSrcBlend);
-        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, m_SavedRsDestBlend);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_CULLMODE, m_SavedRsCullMode);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_LIGHTING, m_SavedRsLighting);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, m_SavedRsZWriteEnable);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, m_SavedRsAlphaBlend);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_SRCBLEND, m_SavedRsSrcBlend);
+        g_DrawState.Pipeline->SetRenderState(D3DRS_DESTBLEND, m_SavedRsDestBlend);
         return GR_OK;
     }
 
     Genresult DACOM_API CAlchemy::EnqueueAppearance(void const* listIndexRaw, IDAComponent* appearanceRaw)
     {
-        const unsigned long listIndex =
-            (unsigned long)reinterpret_cast<unsigned int>(listIndexRaw);
-        return EnqueueAppearanceToList(listIndex, appearanceRaw);
+        return EnqueueAppearanceToList((AppearanceBatchList)reinterpret_cast<std::uintptr_t>(listIndexRaw),
+                                       appearanceRaw);
     }
 
     Genresult DACOM_API CAlchemy::SetDrawFlags(const AlchemyDrawFlags* flags)
     {
-        g_UseDynamicVB = flags->UseDynamicVB;
-        g_CopyToDynamicVB = flags->CopyToDynamicVB;
+        m_UseDynamicVB = flags->UseDynamicVB;
+        m_CopyToDynamicVB = flags->CopyToDynamicVB;
         return GR_OK;
     }
 
     Genresult DACOM_API CAlchemy::CopyCounters(unsigned long* out)
     {
-        std::copy(g_DrawCounters, g_DrawCounters + DRAW_COUNTER_COUNT, out);
+        std::copy(g_DrawState.Counters, g_DrawState.Counters + DRAW_COUNTER_COUNT, out);
         return GR_OK;
     }
 
@@ -555,52 +560,51 @@ namespace AlchemyImpl
     // The interfaces are borrowed from the outer component.
     Genresult CAlchemy::AcquirePipelineInterfaces(ComponentDesc* desc)
     {
-        g_PipelineOuter = static_cast<AggregatedComponentDesc*>(desc)->Outer;
-        g_InitializedAlchemy = this;
-        Genresult result = g_PipelineOuter->QueryInterface(
-            IID_IRenderPipeline8B, reinterpret_cast<void**>(&g_RenderPipeline));
+        IDAComponent* const outer = static_cast<AggregatedComponentDesc*>(desc)->Outer;
+        Genresult result = outer->QueryInterface(
+            IID_IRenderPipeline8B, reinterpret_cast<void**>(&g_DrawState.Pipeline));
         if (result < 0)
         {
             FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_ACQUIRE_PIPELINE);
             return GR_GENERIC;
         }
-        g_RenderPipeline->Release();
+        g_DrawState.Pipeline->Release();
 
-        result = g_PipelineOuter->QueryInterface(
-            IID_ITextureLibraryA, reinterpret_cast<void**>(&g_TextureLibrary));
+        result = outer->QueryInterface(
+            IID_ITextureLibraryA, reinterpret_cast<void**>(&g_DrawState.TextureLibrary));
         if (result < 0)
         {
             FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_ACQUIRE_TEX_LIB);
             return GR_GENERIC;
         }
-        g_TextureLibrary->Release();
+        g_DrawState.TextureLibrary->Release();
 
-        result = g_PipelineOuter->QueryInterface(
-            IID_IRPVertexBuffer, reinterpret_cast<void**>(&g_RpVertexBuffer));
+        result = outer->QueryInterface(
+            IID_IRPVertexBuffer, reinterpret_cast<void**>(&g_DrawState.VertexBuffer));
         if (result < 0)
         {
             FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_ACQUIRE_VB);
             return GR_GENERIC;
         }
-        g_RpVertexBuffer->Release();
+        g_DrawState.VertexBuffer->Release();
 
-        result = g_PipelineOuter->QueryInterface(
-            IID_IRPIndexBuffer, reinterpret_cast<void**>(&g_RpIndexBuffer));
+        result = outer->QueryInterface(
+            IID_IRPIndexBuffer, reinterpret_cast<void**>(&g_DrawState.IndexBuffer));
         if (result < 0)
         {
             FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_ACQUIRE_IB);
             return GR_GENERIC;
         }
-        g_RpIndexBuffer->Release();
+        g_DrawState.IndexBuffer->Release();
 
-        result = g_PipelineOuter->QueryInterface(
-            IID_IRPDraw, reinterpret_cast<void**>(&g_RpDraw));
+        result = outer->QueryInterface(
+            IID_IRPDraw, reinterpret_cast<void**>(&g_DrawState.Draw));
         if (result < 0)
         {
             FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, MSG_ACQUIRE_DRAW);
             return GR_GENERIC;
         }
-        g_RpDraw->Release();
+        g_DrawState.Draw->Release();
         return GR_OK;
     }
 
@@ -616,22 +620,22 @@ namespace AlchemyImpl
         desc.InterfaceName = FX_NODE_FACTORY;
         DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&m_InitNode));
         AsFXNode(m_InitNode)->SetNodeDuration(FLT_MAX);
-        if (g_RootNode == nullptr)
+        if (s_RootNode == nullptr)
         {
-            g_RootNode = m_InitNode;
+            s_RootNode = m_InitNode;
             AsFXNode(m_InitNode)->SetParent(nullptr);
             AsFXNode(m_InitNode)->SetPrevSibling(nullptr);
             AsFXNode(m_InitNode)->SetNextSibling(nullptr);
             return;
         }
         // Added at the end, not ordered by sort key as LinkNodeTree does, and without references.
-        AsFXNode(m_InitNode)->SetParent(g_RootNode);
-        if (AsFXNode(g_RootNode)->GetFirstChild() == nullptr)
+        AsFXNode(m_InitNode)->SetParent(s_RootNode);
+        if (AsFXNode(s_RootNode)->GetFirstChild() == nullptr)
         {
-            AsFXNode(g_RootNode)->SetFirstChild(m_InitNode);
+            AsFXNode(s_RootNode)->SetFirstChild(m_InitNode);
             return;
         }
-        IDAComponent* last = AsFXNode(g_RootNode)->GetFirstChild();
+        IDAComponent* last = AsFXNode(s_RootNode)->GetFirstChild();
         while (AsFXNode(last)->GetNextSibling() != nullptr)
         {
             last = AsFXNode(last)->GetNextSibling();
@@ -656,8 +660,8 @@ namespace AlchemyImpl
             AsFXNode(node)->GetNodeFlags(&flag);
             flag |= NODE_FLAG_DEAD;
             AsFXNode(node)->SetNodeFlags(flag);
-            if (g_UpdateCallback != nullptr)
-                g_UpdateCallback(0, node, 0);
+            if (s_UpdateCallback != nullptr)
+                s_UpdateCallback(0, node, 0);
             DetachNode(node);
             node = next;
         }

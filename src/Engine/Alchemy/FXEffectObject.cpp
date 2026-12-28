@@ -1,6 +1,7 @@
 // Retail: alchemy.dll, Src\Alchemy\FxEffect.cpp.
 
 #include "FXEffectObject.h"
+#include "FXEffectLibrary.h"
 
 #include "Shared.h"
 
@@ -196,7 +197,7 @@ namespace AlchemyImpl
             IGenericFx* const node = m_Nodes[index].Node.Pointer;
             if ((unsigned char)node->IsNodeDead() != 0)
                 continue;
-            result = (g_EffectAlchemy->*method)(value, node);
+            result = (CFXEffectLibrary::GetBoundAlchemy()->*method)(value, node);
         }
         return result;
     }
@@ -244,7 +245,7 @@ namespace AlchemyImpl
             {
                 IGenericFx* const node = m_Nodes[index].Node.Pointer;
                 if ((unsigned char)node->IsNodeDead() == 0)
-                    g_EffectAlchemy->SubmitNode(node);
+                    CFXEffectLibrary::GetBoundAlchemy()->SubmitNode(node);
             }
             ClearNodes();
             return GR_OK;
@@ -253,7 +254,7 @@ namespace AlchemyImpl
         {
             IGenericFx* const node = record.Node.Pointer;
             if ((unsigned char)node->IsNodeDead() == 0 && MatchesNodeClass(node, nodeClasses))
-                g_EffectAlchemy->SubmitNode(node);
+                CFXEffectLibrary::GetBoundAlchemy()->SubmitNode(node);
         }
         return GR_OK;
     }
@@ -330,7 +331,7 @@ namespace AlchemyImpl
             ComReference<IGenericFx> node;
             if (rec.Kind == ALE_REC_KIND_PROTOTYPE)
             {
-                if (g_EffectNodeLibrary->CreateNodeByHash(rec.NameHash, &created) < 0)
+                if (CFXEffectLibrary::GetBoundNodeLibrary()->CreateNodeByHash(rec.NameHash, &created) < 0)
                 {
                     FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, "couldn't create instace of node\n");
                     return node;
@@ -451,7 +452,7 @@ namespace AlchemyImpl
             {
                 ++m_RootNodeCount;
             }
-            g_EffectAlchemy->AttachNode(parent, record.Node.Pointer);
+            CFXEffectLibrary::GetBoundAlchemy()->AttachNode(parent, record.Node.Pointer);
         }
     }
 

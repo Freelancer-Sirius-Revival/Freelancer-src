@@ -68,7 +68,7 @@ namespace AlchemyImpl
     // Retail: 0x06235db0
     Genresult DACOM_API CFXPerpAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        PooledParticle* const particle = SpawnListParticle(&g_PoolPerp, spawn, age, duration);
+        PooledParticle* const particle = SpawnListParticle(&g_ParticlePools[POOL_PERP], spawn, age, duration);
         if (particle == nullptr)
             return GR_OK;
         const Vector offset = spawn->Vel - Vector{1.0f, 0.0f, 0.0f};
@@ -84,7 +84,7 @@ namespace AlchemyImpl
     // Retail: 0x06233330
     void CFXPerpAppearance::FillGeometry()
     {
-        ++g_DrawCounters[DRAW_COUNTER_PERP];
+        ++g_DrawState.Counters[DRAW_COUNTER_PERP];
         const bool frameLookup = UsesParticleFrames();
         const bool cameraFade = (m_Descriptor->Flags & APP_FLAG_VIEWING_ANGLE_FADE) != 0;
         const Vector camera = GetCameraInNodeSpace();
@@ -119,7 +119,7 @@ namespace AlchemyImpl
             const Vector sum = (axis + normal) * halfSize;
             const Vector difference = (axis - normal) * halfSize;
             const Vector corners[] = {position + difference, position - sum, position + sum, position - difference};
-            SubmitQuad(g_PerpDrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
+            SubmitQuad(s_DrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
         }
     }
 

@@ -48,7 +48,7 @@ namespace AlchemyImpl
         RegisterFactory<CAlchemy, IAlchemy, AggregatedComponentDesc>("Alchemy");
         RegisterFactory<CFXRuntime, IFxRuntime, AggregatedComponentDesc>("FxRuntime");
 
-        ApplyAlchemyINIAndPools();
+        CreateParticlePools();
 
         RegisterFactory<CFXNodeLibrary, IFxNodeLibrary>("FxNodeLibrary");
         RegisterFactory<CFXAnimatedTransform, IAnimatedTransform>("FxAnimatedTransform");

@@ -16,8 +16,6 @@ namespace AlchemyImpl
     static const char COLLIDE_FIXED[] = "FxCollideField";
     const char ALE_LEAVE_NODE[] = "..";
 
-    char g_ResolvedName[0x100];
-
     // Case-sensitive. The effect_crc of a VisEffect is this hash of the effect's name.
     // Retail: 0x0623ef70
     unsigned long HashNameCRC(const char* name)
@@ -86,13 +84,6 @@ namespace AlchemyImpl
         CopyCString(name, ALE_NAME_MAX, COLLIDE_FIXED);
     }
 
-    IAlchemy* g_EffectAlchemy = nullptr;
-    IFxNodeLibrary* g_EffectNodeLibrary = nullptr;
-    IFxMeshFactory* g_FXMeshFactory = nullptr;
-    IAlchemy* g_RuntimeAlchemy = nullptr;
-    void* g_RuntimeUnknown = nullptr;
-    IFxEffectLibrary* g_RuntimeEffectLibrary = nullptr;
-    IDAComponent* g_RootNode = nullptr;
     // Retail: 0x06206c70
     void FillIdentity3X3(Matrix* out)
     {
