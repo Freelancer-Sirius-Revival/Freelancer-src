@@ -62,7 +62,7 @@ inline void Fill(CLocalPacket<ID, ArgumentType>& packet, const ArgumentType& arg
     packet.Wire = argument;
 }
 
-// The packets of channel 1 with one byte block. OwnsBuffer says whether the packet frees it.
+// The packets of channel 1 with one byte block, which the packet frees.
 template<FLPacket ID>
 class CLocalBufferPacket : public CDAPacket
 {
@@ -70,10 +70,7 @@ public:
     CLocalBufferPacket() : CDAPacket(ID) {}
     ~CLocalBufferPacket() override
     {
-        if (Wire.OwnsBuffer && Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
+        ::operator delete(Wire.Buffer);
     }
     PayloadCommonBuffer Wire{};
 };

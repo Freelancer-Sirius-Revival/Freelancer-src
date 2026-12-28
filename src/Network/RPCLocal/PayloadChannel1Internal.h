@@ -16,18 +16,10 @@ struct ClientBound {};  // sent by the local client proxy
 struct ServerBound {};  // sent by IServerImpl
 
 // How the packet holds the bytes of a block.
-struct BufferBorrowed {};   // the caller's block; the packet does not free it
 struct BufferTakenOver {};  // the caller's block; the packet frees it
 struct BufferCopied {};     // a copy that the packet owns
-
-template<FLPacket ID>
-inline void Fill(CLocalBufferPacket<ID>& packet, BufferBorrowed, const unsigned char* data,
-                 unsigned int size)
-{
-    packet.Wire.Buffer = const_cast<unsigned char*>(data);
-    packet.Wire.Size = size;
-    packet.Wire.OwnsBuffer = false;
-}
+struct TextCopied {};       // the same with a 0 behind the bytes that Size does not count
+using BufferBorrowed = TextCopied; // the name in IServerImpl.cpp
 
 template<FLPacket ID>
 inline void Fill(CLocalBufferPacket<ID>& packet, BufferTakenOver, unsigned char* data,
@@ -35,7 +27,6 @@ inline void Fill(CLocalBufferPacket<ID>& packet, BufferTakenOver, unsigned char*
 {
     packet.Wire.Buffer = data;
     packet.Wire.Size = size;
-    packet.Wire.OwnsBuffer = true;
 }
 
 template<FLPacket ID>
@@ -44,7 +35,19 @@ inline void Fill(CLocalBufferPacket<ID>& packet, BufferCopied, const unsigned ch
 {
     packet.Wire.Buffer = RPCCopyBlock(data, size);
     packet.Wire.Size = size;
-    packet.Wire.OwnsBuffer = true;
+}
+
+// The receivers read the text up to its 0.
+template<FLPacket ID>
+inline void Fill(CLocalBufferPacket<ID>& packet, TextCopied, const unsigned char* data,
+                 unsigned int size)
+{
+    char* const text = static_cast<char*>(::operator new(size + 1));
+    if (size != 0)
+        std::memcpy(text, data, size);
+    text[size] = '\0';
+    packet.Wire.Buffer = text;
+    packet.Wire.Size = size;
 }
 
 // The messages of PLAYER_TRADE.

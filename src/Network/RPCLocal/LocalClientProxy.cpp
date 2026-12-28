@@ -687,11 +687,11 @@ public:
         SendToClient<CServerSetStoryCuePacket>(clientID, cueID);
     }
 
-    // The packet borrows data; the caller must keep it until the client has processed the packet.
+    // The packet copies the text.
     // Retail: 0x06d8b4f0
     void SendCommonSetWeaponGroup(GameClientID clientID, const unsigned char* data, unsigned int size) override
     {
-        SendToClient<CCommonSetWeaponGroupPacket>(clientID, BufferBorrowed{}, data, size);
+        SendToClient<CCommonSetWeaponGroupPacket>(clientID, TextCopied{}, data, size);
     }
 
     // The packet takes data over and frees it. The same holds for REQUEST_GROUP_POSITIONS,

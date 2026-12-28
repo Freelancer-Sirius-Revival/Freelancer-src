@@ -32,15 +32,13 @@ struct PayloadCommonStopTradelane
     WorldObjectID TradelaneRing2;
 };
 
-// The packets with one byte block. The block of SET_WEAPON_GROUP belongs to the caller, who must
-// keep it until the packet is delivered (OwnsBuffer false). REQUEST_BEST_PATH and
-// REQUEST_PLAYER_STATS copy the caller's bytes. The other packets for the client take the
-// caller's block over; those for the server copy it.
+// The packets with one byte block. SET_WEAPON_GROUP, REQUEST_BEST_PATH and REQUEST_PLAYER_STATS
+// copy the caller's bytes. The other packets for the client take the caller's block over; those for
+// the server copy it.
 struct PayloadCommonBuffer
 {
     void* Buffer;
     unsigned int Size;
-    bool OwnsBuffer; // the packet frees Buffer
 };
 
 // COMMON_PLAYER_TRADE. A field that the sub-type does not use keeps its default; EquipArchID is
