@@ -813,7 +813,8 @@ namespace
     }
 } // namespace
 
-// SetAttitude(A, B) sets the attitude of A towards B.
+// SetAttitude(A, B) sets the attitude of A towards B. With formations nothing changes when one
+// of the ships has left the system.
 // Retail: 0x06f67d80
 void __cdecl SetFormationAttitudes(CSystemInfo* system, WorldObjectID shipID, WorldObjectID otherID,
                                    bool formations, bool mutual, float attitude)
@@ -834,8 +835,11 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, WorldObjectID shipID, Wo
         return;
     }
 
+    CContentShipBase* const ship = system->FindShip(shipID);
+    if (ship == nullptr)
+        return;
     std::vector<CContentShipBase*> shipMembers;
-    CollectAttitudeMembers(&shipMembers, system->FindShip(shipID));
+    CollectAttitudeMembers(&shipMembers, ship);
 
     unsigned int otherType = 0;
     pub::SpaceObj::GetType(otherID, otherType);
@@ -856,8 +860,11 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, WorldObjectID shipID, Wo
         return;
     }
 
+    CContentShipBase* const other = system->FindShip(otherID);
+    if (other == nullptr)
+        return;
     std::vector<CContentShipBase*> otherMembers;
-    CollectAttitudeMembers(&otherMembers, system->FindShip(otherID));
+    CollectAttitudeMembers(&otherMembers, other);
     for (CContentShipBase const* member : shipMembers)
     {
         for (CContentShipBase const* target : otherMembers)
