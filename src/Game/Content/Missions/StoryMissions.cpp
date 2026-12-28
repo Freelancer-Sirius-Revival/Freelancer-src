@@ -36,7 +36,6 @@ namespace
     constexpr int MISSION01B_START_STATE = 4;
 
     UniverseBaseID s_Li0101BaseID = NO_BASE_ID;
-    UniverseBaseID s_Li0102BaseID = NO_BASE_ID;
 
     // A script mission whose ini path comes from the save.
     class CGenericMission : public CMissionScript
@@ -77,7 +76,6 @@ namespace
         m_MissionState = MISSION01A_START_STATE;
         LoadMissionINI("Missions\\M01a\\m01a.ini");
         pub::GetBaseID(s_Li0101BaseID, "Li01_01_Base");
-        pub::GetBaseID(s_Li0102BaseID, "Li01_02_Base");
     }
 
     // The first entry to Li01_01_Base applies the pending state.
@@ -183,8 +181,6 @@ namespace
                 return;
             if (m_BaseEnterHandled)
                 return;
-            UniverseBaseID baseID = NO_BASE_ID;
-            pub::GetBaseID(baseID, "Li01_02_base");
             IDString vnpc;
             vnpc.Clear();
             PlayerState->JoinMissionAsGroup(ControllerID, NO_BASE_ID, &vnpc, false, 0);
@@ -256,24 +252,24 @@ namespace
     // The data of one chapter mission.
     struct StoryChapterRow
     {
+        char const* ControllerName;
         StoryChapter JoinedChapter;
         unsigned int JoinSaveStringID;
         char const* INIPath;
     };
 
-    // Mission_02 .. Mission_12 in this order.
-    StoryChapterRow const STORY_CHAPTER_ROWS[11] = {
-        {STORY_CHAPTER_MISSION02_ACCEPTED, 0x7dc8, "Missions\\M02\\m02.ini"},
-        {STORY_CHAPTER_MISSION03_ACCEPTED, 0x7e2c, "Missions\\M03\\m03.ini"},
-        {STORY_CHAPTER_MISSION04_ACCEPTED, 0x7e90, "Missions\\M04\\m04.ini"},
-        {STORY_CHAPTER_MISSION05_ACCEPTED, 0x7ef4, "Missions\\M05\\m05.ini"},
-        {STORY_CHAPTER_MISSION06_ACCEPTED, 0x7f58, "Missions\\M06\\m06.ini"},
-        {STORY_CHAPTER_MISSION07_ACCEPTED, 0x7fbc, "Missions\\M07\\m07.ini"},
-        {STORY_CHAPTER_MISSION08_ACCEPTED, 0x8020, "Missions\\M08\\m08.ini"},
-        {STORY_CHAPTER_MISSION09_ACCEPTED, 0x8084, "Missions\\M09\\m09.ini"},
-        {STORY_CHAPTER_MISSION10_ACCEPTED, 0x80e8, "Missions\\M10\\m10.ini"},
-        {STORY_CHAPTER_MISSION11_ACCEPTED, 0x814c, "Missions\\M11\\m11.ini"},
-        {STORY_CHAPTER_MISSION12_ACCEPTED, 0x81b0, "Missions\\M12\\m12.ini"},
+    StoryChapterRow const STORY_CHAPTER_ROWS[] = {
+        {"Mission_02", STORY_CHAPTER_MISSION02_ACCEPTED, 0x7dc8, "Missions\\M02\\m02.ini"},
+        {"Mission_03", STORY_CHAPTER_MISSION03_ACCEPTED, 0x7e2c, "Missions\\M03\\m03.ini"},
+        {"Mission_04", STORY_CHAPTER_MISSION04_ACCEPTED, 0x7e90, "Missions\\M04\\m04.ini"},
+        {"Mission_05", STORY_CHAPTER_MISSION05_ACCEPTED, 0x7ef4, "Missions\\M05\\m05.ini"},
+        {"Mission_06", STORY_CHAPTER_MISSION06_ACCEPTED, 0x7f58, "Missions\\M06\\m06.ini"},
+        {"Mission_07", STORY_CHAPTER_MISSION07_ACCEPTED, 0x7fbc, "Missions\\M07\\m07.ini"},
+        {"Mission_08", STORY_CHAPTER_MISSION08_ACCEPTED, 0x8020, "Missions\\M08\\m08.ini"},
+        {"Mission_09", STORY_CHAPTER_MISSION09_ACCEPTED, 0x8084, "Missions\\M09\\m09.ini"},
+        {"Mission_10", STORY_CHAPTER_MISSION10_ACCEPTED, 0x80e8, "Missions\\M10\\m10.ini"},
+        {"Mission_11", STORY_CHAPTER_MISSION11_ACCEPTED, 0x814c, "Missions\\M11\\m11.ini"},
+        {"Mission_12", STORY_CHAPTER_MISSION12_ACCEPTED, 0x81b0, "Missions\\M12\\m12.ini"},
     };
 
     class CChapterMission : public CMissionScript
@@ -318,12 +314,6 @@ namespace
         return new (std::nothrow)
             MissionType(controllerID, static_cast<CStoryMissionCreateParms const*>(parms));
     }
-
-    IDLL* NewChapterMission(ContentControllerID controllerID, void const* parms, StoryChapterRow const& row)
-    {
-        return new (std::nothrow) CChapterMission(
-            controllerID, static_cast<CStoryMissionCreateParms const*>(parms), row);
-    }
 } // namespace
 
 IDLL* CreateGenericMission(char const*, ContentControllerID controllerID, void const* parms)
@@ -341,59 +331,17 @@ IDLL* CreateMission01b(char const*, ContentControllerID controllerID, void const
     return NewMission<CMission01b>(controllerID, parms);
 }
 
-IDLL* CreateMission02(char const*, ContentControllerID controllerID, void const* parms)
+IDLL* CreateChapterMission(char const* name, ContentControllerID controllerID, void const* parms)
 {
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[0]);
-}
-
-IDLL* CreateMission03(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[1]);
-}
-
-IDLL* CreateMission04(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[2]);
-}
-
-IDLL* CreateMission05(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[3]);
-}
-
-IDLL* CreateMission06(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[4]);
-}
-
-IDLL* CreateMission07(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[5]);
-}
-
-IDLL* CreateMission08(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[6]);
-}
-
-IDLL* CreateMission09(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[7]);
-}
-
-IDLL* CreateMission10(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[8]);
-}
-
-IDLL* CreateMission11(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[9]);
-}
-
-IDLL* CreateMission12(char const*, ContentControllerID controllerID, void const* parms)
-{
-    return NewChapterMission(controllerID, parms, STORY_CHAPTER_ROWS[10]);
+    for (StoryChapterRow const& row : STORY_CHAPTER_ROWS)
+    {
+        if (std::strcmp(row.ControllerName, name) == 0)
+        {
+            return new (std::nothrow)
+                CChapterMission(controllerID, static_cast<CStoryMissionCreateParms const*>(parms), row);
+        }
+    }
+    return nullptr;
 }
 
 IDLL* CreateMission13(char const*, ContentControllerID controllerID, void const* parms)

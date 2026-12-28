@@ -141,10 +141,10 @@ void CMissionNag::Say(char const* name)
     pub::SpaceObj::GetSystem(SpeakerID, speakerSystem);
     if (IsSetID(speakerSystem) && speakerSystem == state->GetSystemID())
     {
-        system->SendComm(SpeakerID, state->GetShipID(), LineID, NO_VOICE_ID, 0, nullptr, 0.5f);
+        system->SendComm(SpeakerID, state->GetShipID(), LineID, NO_VOICE_ID, 0, nullptr, COMM_DURATION);
         return;
     }
-    system->SendComm(NO_OBJECT_ID, state->GetShipID(), LineID, VoiceID, SpeakerNameID, SpeakerCostume, 0.5f);
+    system->SendComm(NO_OBJECT_ID, state->GetShipID(), LineID, VoiceID, SpeakerNameID, SpeakerCostume, COMM_DURATION);
 }
 
 CMissionNagGreet::CMissionNagGreet()
@@ -153,28 +153,25 @@ CMissionNagGreet::CMissionNagGreet()
 }
 
 // Retail: 0x06ecf310
-bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, void const* messageParms)
+void CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, void const* messageParms)
 {
     pub::Controller::LaunchCompleteMessage const& launch =
         ReadMessage<Message::LAUNCH_COMPLETE>(messageParms);
     CSystemInfo* const system = FindSystemInfo(SystemID);
     CContentPlayerState const* const state = FindContentPlayerState(PlayerID);
     if (!IsSetID(SpeakerID) || system == nullptr || state == nullptr)
-        return true;
+        return;
     if (state->GetShipID() != launch.ShipID)
-        return true;
+        return;
     if (!IsSetID(state->GetShipID()))
-        return true;
+        return;
     CContentShipBase const* const speaker = system->FindSpaceObj(SpeakerID);
     if (speaker == nullptr)
-        return true;
+        return;
     if (speaker->IsInCombat())
-    {
         Say("nag_greet_combat");
-        return true;
-    }
-    Say("nag_greet_normal");
-    return true;
+    else
+        Say("nag_greet_normal");
 }
 
 // Retail: 0x06ecf3a0
@@ -203,13 +200,11 @@ CMissionNagDist::CMissionNagDist()
 }
 
 // Retail: 0x06ecf5b0
-bool CMissionNagDist::CountDown()
+void CMissionNagDist::CountDown()
 {
     --NagsLeft;
-    if (NagsLeft != 0)
-        return true;
-    Mission->SetDesiredMissionState(MISSION_STATE_FAIL, FailMadLibID);
-    return false;
+    if (NagsLeft == 0)
+        Mission->SetDesiredMissionState(MISSION_STATE_FAIL, FailMadLibID);
 }
 
 // A speaker in the player's formation says nothing. Without a speaker every line counts as a
@@ -239,48 +234,45 @@ void CMissionNagDist::StartTimer()
     constexpr float NAG_PROGRESS_DISTANCE = 900.0f;
     constexpr float NAG_TIMER_SECONDS = 20.0f;
     Threshold = NAG_PROGRESS_DISTANCE;
-    unsigned int const id = NextContentTimerID();
-    TimerID = id;
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = id;
-    timer.UserData = 0;
-    pub::SetTimer(Mission->ControllerID, timer, NAG_TIMER_SECONDS);
+    TimerID = NextContentTimerID();
+    StartContentTimer(Mission->ControllerID, TimerID, NAG_TIMER_SECONDS);
 }
 
 // Without a system or a ship of the player every message is ignored.
 // Retail: 0x06ecf5d0
-bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
+void CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
     CSystemInfo* const system = FindSystemInfo(SystemID);
     if (system == nullptr)
-        return true;
+        return;
     CContentPlayerState const* const player = FindContentPlayerState(PlayerID);
     if (player == nullptr)
-        return true;
+        return;
     if (!IsSetID(player->GetShipID()))
-        return true;
+        return;
 
     switch (messageID)
     {
     case Message::HEARTBEAT:
         OnHeartbeat(player);
-        return true;
+        break;
     case Message::COMM_COMPLETE:
-        return OnCommComplete(ReadMessage<Message::COMM_COMPLETE>(messageParms));
+        OnCommComplete(ReadMessage<Message::COMM_COMPLETE>(messageParms));
+        break;
     case Message::TIMER_EXPIRED:
         OnTimerExpired(ReadMessage<Message::TIMER_EXPIRED>(messageParms), system, player);
-        return true;
+        break;
     case Message::DOCK_COMPLETE:
         OnDockComplete(ReadMessage<Message::DOCK_COMPLETE>(messageParms), player->GetShipID());
-        return true;
+        break;
     case Message::TRADELANE_ENTER:
         OnTradelaneEnter(ReadMessage<Message::TRADELANE_ENTER>(messageParms), player->GetShipID());
-        return true;
+        break;
     case Message::DOCK_EVENT:
         OnDockEvent(ReadMessage<Message::DOCK_EVENT>(messageParms), player->GetShipID());
-        return true;
+        break;
     default:
-        return true;
+        break;
     }
 }
 
@@ -308,15 +300,15 @@ void CMissionNagDist::OnHeartbeat(CContentPlayerState const* player)
 }
 
 // A nag counts when its comm has ended.
-bool CMissionNagDist::OnCommComplete(pub::Controller::CommCompleteMessage const& done)
+void CMissionNagDist::OnCommComplete(pub::Controller::CommCompleteMessage const& done)
 {
     if (SpeakerID != done.SpeakerID && IsSetID(done.SpeakerID))
-        return true;
+        return;
     if (LineID != done.LastTextID)
-        return true;
+        return;
     if (done.Result != CommResult::SUCCESS)
-        return true;
-    return CountDown();
+        return;
+    CountDown();
 }
 
 // Nag when the player came less than Threshold closer since the last check. A player within
@@ -386,7 +378,7 @@ void CMissionNagDist::SayTargetLine(CSystemInfo* system)
     {
         Say("nag_dst_hole");
     }
-    else if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
+    else if ((type & OBJ_JUMP_MASK) != 0)
     {
         Say("nag_dst_gate");
     }
@@ -403,7 +395,7 @@ void CMissionNagDist::OnDockComplete(pub::Controller::DockCompleteMessage const&
     unsigned int type = 0;
     if (pub::SpaceObj::GetType(TargetID, type) != 0)
         return;
-    if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+    if ((type & OBJ_JUMP_MASK) == 0)
         return;
     if (TargetID == docked.DockID && playerShipID == docked.ShipID)
         Done = true;

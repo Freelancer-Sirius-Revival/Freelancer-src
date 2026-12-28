@@ -96,6 +96,9 @@ protected:
     // NPC ship: the AI reports a fight. Player ship: hostile objects are near.
     bool m_InCombat = false;
 
+    // Ends what the AI does. The list of directives stays.
+    void SubmitCancelOp();
+
 private:
     // A patrol has chosen the ship for a cargo scan.
     bool m_ScanTarget = false;

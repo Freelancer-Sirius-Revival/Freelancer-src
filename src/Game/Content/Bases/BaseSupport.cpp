@@ -225,10 +225,7 @@ namespace
             if (it->Offer.Kind != BAR_OFFER_RUMOR || it->Offer.Rumor->IDs[0] != rumorID)
                 continue;
             if (it != teller)
-            {
-                BarOffer noOffer;
-                it->SetOffer(&noOffer);
-            }
+                it->Offer = BarOffer();
             StartBarCharacterScript(it);
         }
     }
@@ -372,8 +369,7 @@ namespace
                 !character.Offer.Accept(state, &character))
                 continue;
             character.SetBehavior(NO_BASE_DB_HANDLE);
-            BarOffer noOffer;
-            character.SetOffer(&noOffer);
+            character.Offer = BarOffer();
         }
         return true;
     }

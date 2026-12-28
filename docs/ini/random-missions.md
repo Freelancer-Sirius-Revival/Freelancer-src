@@ -139,6 +139,18 @@ A name selects its part of the mission only when the path continues with the fir
 * Below `destroy_solars_mission`: `big_solar`, `pk_big_solar`, `defensive_solars`, `pk_defensive_solars`, `cavalry`, `hostile_ships`, `pk_hostile_ships`, `hostile_ships_at_installation`, `hostile_ships_after_30_s`, `hostile_waves`, `friendly_ships`, `friendly_ships_at_installation`, `friendly_ships_after_30_s`, `friendly_waves`.
 * Below `assassinate_mission`: `assassinate_ship`, `assassinate_solar`, `target_drops_critical_loot`, `bring_back_loot`, `tractor_in_loot`, `destroy_loot`, `target_spawns_with_wave`, `pre_battle`, `target_spawns_at_pre_battle`, `pre_battle_non_target_wave`, `pre_battle_wave_runs`, `pk_pre_battle_wave`, `target_runs_to_main_battle`, `main_battle`, `defensive_solars_at_main_battle`, `target_spawns_at_main_battle`, `main_battle_non_target_wave`, `wave_just_after_main_battle_starts`, `continuous_reenforcements`, `pk_all_ships`, `pre_battle_wave_1`, `pre_battle_wave_2`, `main_battle_wave_1`, `main_battle_wave_2`, `friendly_ships_at_main_battle`, `friendly_ships_after_30_s`, `friendly_ships_come_in_to_whoop_up`.
 
+### From the tree to an offer
+
+[`CRandomMissionLoader::CreateMission`](../../src/Game/Content/RandomMissions/RandomMission.cpp) picks the zone and the hostile faction. `PickRmMissionDifficulty` draws the difficulty from the range of the offering base. The story stage narrows this range in single player; in multiplayer its upper end can be raised. `CRandomMissionGenerator::BuildOffer` then builds the offer in these steps:
+
+1. **Leaf.** `PickOfferNode` collects the leaves with the offering faction in `offer_group`, the hostile faction in `hostile_group` and a path whose difficulty range contains the difficulty of the mission. It draws one by `weight`.
+2. **Path.** `CollectTreePaths` finds all ways from this leaf to the root that fit the difficulty and the `offer_group` of each node on the way. `PickTreePath` draws one of them. The weight of a path is the product of the probabilities of its decisions.
+3. **Mission parts.** `BuildOfferFromPath` follows the path from the root. A node whose `allowable_zone_types` lacks the kind of the zone ends the attempt without an offer; the last node is not tested. Each [node name](#node-names) sets a flag in a filter. After `destroy_solars_mission` or `assassinate_mission`, `CRmDestroySolarsFilter` or `CRmAssassinateFilter` takes over and knows the names below that node.
+4. **Ships and solars.** `CreateOffer` of the filter reads the flags, splits the difficulty between the groups of ships and solars and chooses their formations and ship types. There is no offer when a group cannot be built, for example because the faction has no ship of the needed level.
+5. **Texts.** `BuildOfferTexts` and `BuildCommSequences` collect the texts and the radio messages of all nodes on the path.
+
+The save has the seed of the random numbers, and the offer is built again from it when the game is loaded. A change of `VignetteParams.ini` can therefore change a saved mission.
+
 ### Text parameters
 
 After the string ID, supply [parameter names](../../src/Game/Content/RandomMissions/RandomMissionRuntime.cpp) in the order of the `%s` and `%d` slots. Names ignore case.

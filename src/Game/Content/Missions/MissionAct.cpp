@@ -40,26 +40,107 @@ namespace
 {
     // The mission message Act_Save shows before it saves.
     constexpr unsigned int SAVE_MESSAGE_STRID = 0x762;
+
+    template <class Value>
+    struct Keyword
+    {
+        char const* Name;
+        Value Result;
+    };
+
+    // *value stays as it is when text is none of the keywords.
+    template <class Value, size_t COUNT>
+    void FindKeyword(Keyword<Value> const (&keywords)[COUNT], char const* text, Value* value)
+    {
+        for (Keyword<Value> const& keyword : keywords)
+        {
+            if (_stricmp(keyword.Name, text) == 0)
+            {
+                *value = keyword.Result;
+                return;
+            }
+        }
+    }
+
+    Keyword<float> const ATTITUDE_NAMES[] = {
+        {"REP_HOSTILE_MAXIMUM", REP_HOSTILE_MAXIMUM},
+        {"REP_HOSTILE_THRESHOLD", REP_HOSTILE_THRESHOLD},
+        {"REP_NEUTRAL_HOSTILE", REP_NEUTRAL_HOSTILE},
+        {"REP_NEUTRAL", REP_NEUTRAL},
+        {"REP_NEUTRAL_FRIENDLY", REP_NEUTRAL_FRIENDLY},
+        {"REP_FRIEND_THRESHOLD", REP_FRIEND_THRESHOLD},
+        {"REP_FRIEND_MAXIMUM", REP_FRIEND_MAXIMUM},
+    };
+
+    Keyword<RandomPopSphereMode> const RANDOM_POP_SPHERE_NAMES[] = {
+        {"on", RANDOM_POP_SPHERE_ON},
+        {"off", RANDOM_POP_SPHERE_OFF},
+    };
+
+    Keyword<int> const NN_OBJ_STATE_NAMES[] = {
+        {"HISTORY", NN_OBJ_STATE_HISTORY},
+        {"OBJECTIVE", NN_OBJ_STATE_OBJECTIVE},
+        {"OBJECTIVE_HISTORY", NN_OBJ_STATE_OBJECTIVE_HISTORY},
+    };
+
+    Keyword<NNObjectiveState> const NN_OBJECTIVE_NAMES[] = {
+        {"ACTIVE", NN_OBJECTIVE_ACTIVE},
+        {"INACTIVE", NN_OBJECTIVE_INACTIVE},
+        {"COMPLETE", NN_OBJECTIVE_COMPLETE},
+        {"FAILED", NN_OBJECTIVE_FAILED},
+    };
+
+    Keyword<MissionMessageType> const MISSION_MESSAGE_NAMES[] = {
+        {"OBJECTIVE", MISSION_MSG_OBJECTIVE},
+        {"HISTORY", MISSION_MSG_HISTORY},
+        {"OBJECTIVE_HISTORY", MISSION_MSG_OBJECTIVE_HISTORY},
+    };
+
+    Keyword<LockDockMode> const LOCK_DOCK_NAMES[] = {
+        {"lock", LOCK_DOCK_LOCK},
+        {"unlock", LOCK_DOCK_UNLOCK},
+    };
+
+    Keyword<DestroyType> const DESTROY_NAMES[] = {
+        {"EXPLODE", DESTROY_FUSE},
+        {"SILENT", DESTROY_VANISH},
+    };
+
+    Keyword<unsigned int> const POP_UP_BUTTON_NAMES[] = {
+        {"YES_NO", POP_UP_BUTTON_YES | POP_UP_BUTTON_NO},
+        {"YES_NO_LATER", POP_UP_BUTTON_YES | POP_UP_BUTTON_NO | POP_UP_BUTTON_LATER},
+        {"CLOSE", POP_UP_BUTTON_CLOSE},
+    };
+
+    Keyword<ScriptPriority> const PRIORITY_NAMES[] = {
+        {"NORMAL", SCRIPT_PRIORITY_NORMAL},
+        {"ALWAYS_EXECUTE", SCRIPT_PRIORITY_ALWAYS_EXECUTE},
+    };
+
+    Keyword<SetFleeMode> const SET_FLEE_NAMES[] = {
+        {"CLEAR", SET_FLEE_CLEAR},
+        {"SET_POS", SET_FLEE_POSITION},
+        {"SET_OBJ", SET_FLEE_OBJECT},
+    };
+
+    Keyword<SpawnRelMode> const SPAWN_REL_NAMES[] = {
+        {"DIRECTIONAL", SPAWN_REL_DIRECTIONAL},
+        {"POINT", SPAWN_REL_POINT},
+        {"RELATIVE", SPAWN_REL_RELATIVE},
+    };
+
+    Keyword<PilotFleeMode> const FLEE_MODE_NAMES[] = {
+        {"no_flee", PILOT_NO_FLEE},
+        {"normal_flee", PILOT_NORMAL_FLEE},
+    };
 } // namespace
 
 // Retail: 0x06ec9530
 float GetRepValueFromName(FixedString<0x40> name)
 {
-    if (_stricmp(name.Data, "REP_HOSTILE_MAXIMUM") == 0)
-        return REP_HOSTILE_MAXIMUM;
-    if (_stricmp(name.Data, "REP_HOSTILE_THRESHOLD") == 0)
-        return REP_HOSTILE_THRESHOLD;
-    if (_stricmp(name.Data, "REP_NEUTRAL_HOSTILE") == 0)
-        return REP_NEUTRAL_HOSTILE;
-    if (_stricmp(name.Data, "REP_NEUTRAL") == 0)
-        return REP_NEUTRAL;
-    if (_stricmp(name.Data, "REP_NEUTRAL_FRIENDLY") == 0)
-        return REP_NEUTRAL_FRIENDLY;
-    if (_stricmp(name.Data, "REP_FRIEND_THRESHOLD") == 0)
-        return REP_FRIEND_THRESHOLD;
-    if (_stricmp(name.Data, "REP_FRIEND_MAXIMUM") == 0)
-        return REP_FRIEND_MAXIMUM;
-    return NO_ATTITUDE;
+    float attitude = NO_ATTITUDE;
+    FindKeyword(ATTITUDE_NAMES, name.Data, &attitude);
+    return attitude;
 }
 
 float ParseRepValue(INIReader& reader, unsigned int index)
@@ -163,7 +244,7 @@ void CActGcsClamp::Parse(INIReader& reader)
 // Retail: 0x06ec8b30
 void CActGcsClamp::Execute()
 {
-    SpacePopSetGcsClampEnabled(m_Clamp);
+    ContentSetGcsClampEnabled(m_Clamp);
 }
 
 // Retail: 0x06ecdb10
@@ -199,15 +280,7 @@ void CActRandomPopSphere::Parse(INIReader& reader)
 {
     m_Center = reader.GetVector();
     m_Radius = reader.GetValueFloat(3);
-    FixedString<0x40> modeName;
-    modeName = reader.GetValueString(4);
-    if (_stricmp(modeName.Data, "on") == 0)
-    {
-        m_Mode = RANDOM_POP_SPHERE_ON;
-        return;
-    }
-    if (_stricmp(modeName.Data, "off") == 0)
-        m_Mode = RANDOM_POP_SPHERE_OFF;
+    FindKeyword(RANDOM_POP_SPHERE_NAMES, reader.GetValueString(4), &m_Mode);
 }
 
 // Retail: 0x06ecdc80
@@ -517,7 +590,7 @@ void CActRevertCam::Parse(INIReader& /*Reader*/)
 void CActRevertCam::Execute()
 {
     if (pub::Player::RevertCamera(m_Mission->PlayerID) == 0)
-        m_Mission->RevertStaticCam();
+        m_Mission->EndCutscene();
 }
 
 // Retail: 0x06ec7a80
@@ -830,12 +903,7 @@ void CActSetNNObj::Parse(INIReader& reader)
     m_ObjectiveID = CreateID(reader.GetValueString(0));
     if (reader.IsValueEmpty(1))
         return;
-    if (_stricmp(reader.GetValueString(1), "HISTORY") == 0)
-        m_State = NN_OBJ_STATE_HISTORY;
-    if (_stricmp(reader.GetValueString(1), "OBJECTIVE") == 0)
-        m_State = NN_OBJ_STATE_OBJECTIVE;
-    if (_stricmp(reader.GetValueString(1), "OBJECTIVE_HISTORY") == 0)
-        m_State = NN_OBJ_STATE_OBJECTIVE_HISTORY;
+    FindKeyword(NN_OBJ_STATE_NAMES, reader.GetValueString(1), &m_State);
 }
 
 // Retail: 0x06ec9150
@@ -861,23 +929,7 @@ CActSetNNState::CActSetNNState(CMissionScript* mission)
 void CActSetNNState::Parse(INIReader& reader)
 {
     m_ObjectiveID = CreateID(reader.GetValueString(0));
-    if (_stricmp("ACTIVE", reader.GetValueString(1)) == 0)
-    {
-        m_State = NN_OBJECTIVE_ACTIVE;
-        return;
-    }
-    if (_stricmp("INACTIVE", reader.GetValueString(1)) == 0)
-    {
-        m_State = NN_OBJECTIVE_INACTIVE;
-        return;
-    }
-    if (_stricmp("COMPLETE", reader.GetValueString(1)) == 0)
-    {
-        m_State = NN_OBJECTIVE_COMPLETE;
-        return;
-    }
-    if (_stricmp("FAILED", reader.GetValueString(1)) == 0)
-        m_State = NN_OBJECTIVE_FAILED;
+    FindKeyword(NN_OBJECTIVE_NAMES, reader.GetValueString(1), &m_State);
 }
 
 // Retail: 0x06ec92e0
@@ -900,18 +952,7 @@ void CActNNIDs::Parse(INIReader& reader)
     m_TextID = reader.GetValueInt(0);
     if (reader.IsValueEmpty(1))
         return;
-    if (_stricmp(reader.GetValueString(1), "OBJECTIVE") == 0)
-    {
-        m_MessageType = MISSION_MSG_OBJECTIVE;
-        return;
-    }
-    if (_stricmp(reader.GetValueString(1), "HISTORY") == 0)
-    {
-        m_MessageType = MISSION_MSG_HISTORY;
-        return;
-    }
-    if (_stricmp(reader.GetValueString(1), "OBJECTIVE_HISTORY") == 0)
-        m_MessageType = MISSION_MSG_OBJECTIVE_HISTORY;
+    FindKeyword(MISSION_MESSAGE_NAMES, reader.GetValueString(1), &m_MessageType);
 }
 
 // Retail: 0x06ecc7f0
@@ -1139,7 +1180,6 @@ void CActCallThorn::Parse(INIReader& reader)
     m_Mode = REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY;
 }
 
-// The cutscene makes the player's ship invincible and mutes the nags, the NPCs and GCS.
 // Retail: 0x06ec54b0
 void CActCallThorn::Execute()
 {
@@ -1148,16 +1188,7 @@ void CActCallThorn::Execute()
         return;
     pub::SpaceObj::RequestSpaceScript(targetID, m_Position, m_Mode, m_Mission->PlayerID,
                                       m_Script.Data);
-    CContentPlayerState const* const player = m_Mission->GetPlayerState();
-    if (player == nullptr)
-        return;
-    WorldObjectID const shipID = player->GetShipID();
-    if (IsSetID(shipID))
-        pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
-    m_Mission->SetNagClamp(true);
-    for (auto const& [npcID, npc] : m_Mission->NpcObjects)
-        npc->SetCommMuted(true);
-    SpacePopSetGcsClampEnabled(true);
+    m_Mission->BeginCutscene();
 }
 
 // Retail: 0x06ec5660
@@ -1211,13 +1242,7 @@ void CActLockDock::Parse(INIReader& reader)
 {
     m_Target = reader.GetValueString(0);
     m_Gate = reader.GetValueString(1);
-    if (_stricmp(reader.GetValueString(2), "lock") == 0)
-    {
-        m_Mode = LOCK_DOCK_LOCK;
-        return;
-    }
-    if (_stricmp(reader.GetValueString(2), "unlock") == 0)
-        m_Mode = LOCK_DOCK_UNLOCK;
+    FindKeyword(LOCK_DOCK_NAMES, reader.GetValueString(2), &m_Mode);
 }
 
 // "Everyone" locks the gate for the mission player and for the NPCs.
@@ -1273,13 +1298,7 @@ void CActDestroy::Parse(INIReader& reader)
     m_Label = reader.GetValueString(0);
     if (reader.IsValueEmpty(1))
         return;
-    if (_stricmp(reader.GetValueString(1), "EXPLODE") == 0)
-    {
-        m_DestroyMode = DESTROY_FUSE;
-        return;
-    }
-    if (_stricmp(reader.GetValueString(1), "SILENT") == 0)
-        m_DestroyMode = DESTROY_VANISH;
+    FindKeyword(DESTROY_NAMES, reader.GetValueString(1), &m_DestroyMode);
 }
 
 // Retail: 0x06ec8050
@@ -1374,8 +1393,7 @@ void CActRemoveAmbient::Execute()
     {
         if (_stricmp(it->Path.Data, m_Path.Data) != 0)
             continue;
-        unsigned long sceneHandle = (unsigned long)it->Handle;
-        pub::GF::AmbientScriptDestroy(&sceneHandle);
+        StopAmbientScene(*it);
         m_Mission->AmbientScenes.erase(it);
         return;
     }
@@ -1407,20 +1425,6 @@ void CActAddRTC::Execute()
     m_Mission->AddRTCScript(std::move(record));
 }
 
-// Types and helpers local to this file.
-namespace
-{
-    struct FleeModeName
-    {
-        char const* Name;
-        PilotFleeMode Value;
-    };
-    FleeModeName const FLEE_MODE_NAMES[] = {
-        {"no_flee", PILOT_NO_FLEE},
-        {"normal_flee", PILOT_NORMAL_FLEE},
-    };
-} // namespace
-
 // Retail: 0x06ecd3e0
 CActPilotParams::CActPilotParams(CMissionScript* mission)
     : CAct(mission)
@@ -1433,15 +1437,7 @@ CActPilotParams::CActPilotParams(CMissionScript* mission)
 void CActPilotParams::Parse(INIReader& reader)
 {
     m_Label = reader.GetValueString(0);
-    char const* const mode = reader.GetValueString(1);
-    for (FleeModeName const& entry : FLEE_MODE_NAMES)
-    {
-        if (_stricmp(mode, entry.Name) == 0)
-        {
-            m_FleeMode = entry.Value;
-            return;
-        }
-    }
+    FindKeyword(FLEE_MODE_NAMES, reader.GetValueString(1), &m_FleeMode);
 }
 
 // Retail: 0x06ecd4c0
@@ -1468,20 +1464,7 @@ void CActPopUpDialog::Parse(INIReader& reader)
     m_TextID = (unsigned int)reader.GetValueInt(1);
     if (reader.IsValueEmpty(2))
         return;
-    FixedString<0x40> kind;
-    kind = reader.GetValueString(2);
-    if (_stricmp(kind.Data, "YES_NO") == 0)
-    {
-        m_Buttons = POP_UP_BUTTON_YES | POP_UP_BUTTON_NO;
-        return;
-    }
-    if (_stricmp(kind.Data, "YES_NO_LATER") == 0)
-    {
-        m_Buttons = POP_UP_BUTTON_YES | POP_UP_BUTTON_NO | POP_UP_BUTTON_LATER;
-        return;
-    }
-    if (_stricmp(kind.Data, "CLOSE") == 0)
-        m_Buttons = POP_UP_BUTTON_CLOSE;
+    FindKeyword(POP_UP_BUTTON_NAMES, reader.GetValueString(2), &m_Buttons);
 }
 
 // Retail: 0x06ecd6a0
@@ -1506,13 +1489,7 @@ CActSetPriority::CActSetPriority(CMissionScript* mission)
 void CActSetPriority::Parse(INIReader& reader)
 {
     m_LabelID = CreateID(reader.GetValueString(0));
-    if (_stricmp(reader.GetValueString(1), "NORMAL") == 0)
-    {
-        m_Priority = SCRIPT_PRIORITY_NORMAL;
-        return;
-    }
-    if (_stricmp(reader.GetValueString(1), "ALWAYS_EXECUTE") == 0)
-        m_Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
+    FindKeyword(PRIORITY_NAMES, reader.GetValueString(1), &m_Priority);
 }
 
 // Retail: 0x06ecd8b0
@@ -1543,12 +1520,7 @@ CActSetFlee::CActSetFlee(CMissionScript* mission)
 // Retail: 0x06ec8b90
 void CActSetFlee::Parse(INIReader& reader)
 {
-    if (_stricmp(reader.GetValueString(0), "CLEAR") == 0)
-        m_Mode = SET_FLEE_CLEAR;
-    else if (_stricmp(reader.GetValueString(0), "SET_POS") == 0)
-        m_Mode = SET_FLEE_POSITION;
-    else if (_stricmp(reader.GetValueString(0), "SET_OBJ") == 0)
-        m_Mode = SET_FLEE_OBJECT;
+    FindKeyword(SET_FLEE_NAMES, reader.GetValueString(0), &m_Mode);
     m_Npc = reader.GetValueString(1);
     if (m_Mode == SET_FLEE_POSITION)
     {
@@ -1971,7 +1943,7 @@ void CActSendComm::Execute()
     if (system == nullptr)
         return;
 
-    float commDuration = 0.5f;
+    float commDuration = COMM_DURATION;
     if (m_Duration != -1)
         commDuration = (float)m_Duration;
     else if (receiverID == player->GetShipID() && !IsSetID(receiverID))
@@ -2013,7 +1985,7 @@ void CActEtherComm::Parse(INIReader& reader)
 void CActEtherComm::Execute()
 {
     WorldObjectID const receiverID = m_Mission->GetLabelShipID(m_Receiver);
-    float commDuration = 0.5f;
+    float commDuration = COMM_DURATION;
     if (m_Duration != -1)
     {
         commDuration = (float)m_Duration;
@@ -2286,22 +2258,12 @@ void CActStaticCam::Parse(INIReader& reader)
         m_Aspect = reader.GetValueFloat(8);
 }
 
-// The same cutscene clamps as Act_CallThorn.
 // Retail: 0x06eceae0
 void CActStaticCam::Execute()
 {
     if (pub::Player::SetCamera(m_Mission->PlayerID, m_Camera, m_Fov, m_Aspect) != 0)
         return;
-    CContentPlayerState const* const player = m_Mission->GetPlayerState();
-    if (player == nullptr)
-        return;
-    WorldObjectID const shipID = player->GetShipID();
-    if (IsSetID(shipID))
-        pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
-    m_Mission->SetNagClamp(true);
-    for (auto const& [npcID, npc] : m_Mission->NpcObjects)
-        npc->SetCommMuted(true);
-    SpacePopSetGcsClampEnabled(true);
+    m_Mission->BeginCutscene();
 }
 
 // Types and helpers local to this file.
@@ -2783,15 +2745,29 @@ namespace
     }
 } // namespace
 
+ScriptPlacement::ScriptPlacement()
+{
+    TransformSetIdentity(Placement);
+}
+
+void ScriptPlacement::Parse(INIReader& reader, unsigned int firstValue)
+{
+    if (reader.IsValueEmpty(firstValue))
+        return;
+    HasPosition = true;
+    Placement.translation = reader.GetVector(firstValue);
+    if (reader.IsValueEmpty(firstValue + 3))
+        return;
+    HasOrientation = true;
+    Placement.rotation = ReadOrientation(reader, firstValue + 3);
+}
+
 // Retail: 0x06ec62b0
 CActSpawnShip::CActSpawnShip(CMissionScript* mission)
     : CAct(mission)
-    , m_Position(false)
-    , m_Orientation(false)
     , m_ObjList(0)
 {
     m_Name.Clear();
-    TransformSetIdentity(m_Placement);
 }
 
 // Retail: 0x06ec63f0
@@ -2801,14 +2777,7 @@ void CActSpawnShip::Parse(INIReader& reader)
     if (reader.IsValueEmpty(1))
         return;
     m_ObjList = CreateID(reader.GetValueString(1));
-    if (reader.IsValueEmpty(2))
-        return;
-    m_Position = true;
-    m_Placement.translation = reader.GetVector(2);
-    if (reader.IsValueEmpty(5))
-        return;
-    m_Orientation = true;
-    m_Placement.rotation = ReadOrientation(reader, 5);
+    m_Placement.Parse(reader, 2);
 }
 
 // "no_ol" keeps the record's objectives; an empty name also keeps its placement.
@@ -2825,13 +2794,13 @@ void CActSpawnShip::Execute()
     {
         if (m_ObjList != CreateID("no_ol"))
             group.Ships.front().InitObjectives.ID = m_ObjList;
-        if (m_Position)
+        if (m_Placement.HasPosition)
         {
             group.RelPos = false;
-            group.Position = m_Placement.translation;
+            group.Position = m_Placement.Placement.translation;
         }
-        if (m_Orientation)
-            group.Orientation = m_Placement.rotation;
+        if (m_Placement.HasOrientation)
+            group.Orientation = m_Placement.Placement.rotation;
     }
     m_Mission->SpawnMissionShipGroup(&group);
 }
@@ -2856,12 +2825,7 @@ void CActSpawnShipRel::Parse(INIReader& reader)
     m_Name = reader.GetValueString(0);
     m_ObjList = CreateID(reader.GetValueString(1));
     m_RelObj = reader.GetValueString(2);
-    if (_stricmp(reader.GetValueString(3), "DIRECTIONAL") == 0)
-        m_Mode = SPAWN_REL_DIRECTIONAL;
-    else if (_stricmp(reader.GetValueString(3), "POINT") == 0)
-        m_Mode = SPAWN_REL_POINT;
-    else if (_stricmp(reader.GetValueString(3), "RELATIVE") == 0)
-        m_Mode = SPAWN_REL_RELATIVE;
+    FindKeyword(SPAWN_REL_NAMES, reader.GetValueString(3), &m_Mode);
     m_Offset.translation = reader.GetVector(4);
     if (reader.IsValueEmpty(7))
         return;
@@ -2906,38 +2870,18 @@ void CActSpawnShipRel::Execute()
     }
 }
 
-// Helpers local to this file.
-namespace
-{
-    void ParseSpawnRecord(INIReader& reader, FixedString<0x30>* name, Transform* placement,
-                          bool* position, bool* orientation)
-    {
-        *name = reader.GetValueString(0);
-        if (reader.IsValueEmpty(1))
-            return;
-        *position = true;
-        placement->translation = reader.GetVector(1);
-        if (reader.IsValueEmpty(4))
-            return;
-        *orientation = true;
-        placement->rotation = ReadOrientation(reader, 4);
-    }
-} // namespace
-
 // Retail: 0x06ec6fc0
 CActSpawnSolar::CActSpawnSolar(CMissionScript* mission)
     : CAct(mission)
-    , m_Position(false)
-    , m_Orientation(false)
 {
-    TransformSetIdentity(m_Placement);
     m_Name.Clear();
 }
 
 // Retail: 0x06ec7450
 void CActSpawnSolar::Parse(INIReader& reader)
 {
-    ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
+    m_Name = reader.GetValueString(0);
+    m_Placement.Parse(reader, 1);
 }
 
 // Retail: 0x06ec7060
@@ -2951,30 +2895,29 @@ void CActSpawnSolar::Execute()
     }
     if (it == m_Mission->MissionSolars.end())
         return;
-    if (m_Position)
+    if (!m_Placement.HasPosition)
     {
-        if (!m_Orientation)
-            m_Placement.rotation = it->Orientation;
-        m_Mission->SpawnMissionSolar(m_Name, &m_Placement);
+        m_Mission->SpawnMissionSolar(m_Name, nullptr);
         return;
     }
-    m_Mission->SpawnMissionSolar(m_Name, nullptr);
+    Transform placement = m_Placement.Placement;
+    if (!m_Placement.HasOrientation)
+        placement.rotation = it->Orientation;
+    m_Mission->SpawnMissionSolar(m_Name, &placement);
 }
 
 // Retail: 0x06ec7130
 CActSpawnFormation::CActSpawnFormation(CMissionScript* mission)
     : CAct(mission)
-    , m_Position(false)
-    , m_Orientation(false)
 {
-    TransformSetIdentity(m_Placement);
     m_Name.Clear();
 }
 
 // Retail: 0x06ec7450
 void CActSpawnFormation::Parse(INIReader& reader)
 {
-    ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
+    m_Name = reader.GetValueString(0);
+    m_Placement.Parse(reader, 1);
 }
 
 // Retail: 0x06ec71d0
@@ -2985,32 +2928,30 @@ void CActSpawnFormation::Execute()
         return;
     for (CMissionShip& ship : it->Ships)
         ship.HitPoints = ship.OriginalHitPoints;
-    if (!m_Position)
+    if (!m_Placement.HasPosition)
     {
         m_Mission->SpawnMissionShipGroup(&*it);
         return;
     }
     MissionShipGroup group = *it;
-    group.Position = m_Placement.translation;
-    if (m_Orientation)
-        group.Orientation = m_Placement.rotation;
+    group.Position = m_Placement.Placement.translation;
+    if (m_Placement.HasOrientation)
+        group.Orientation = m_Placement.Placement.rotation;
     m_Mission->SpawnMissionShipGroup(&group);
 }
 
 // Retail: 0x06ec73f0
 CActSpawnLoot::CActSpawnLoot(CMissionScript* mission)
     : CAct(mission)
-    , m_Position(false)
-    , m_Orientation(false)
 {
     m_Name.Clear();
-    TransformSetIdentity(m_Placement);
 }
 
 // Retail: 0x06ec7450
 void CActSpawnLoot::Parse(INIReader& reader)
 {
-    ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
+    m_Name = reader.GetValueString(0);
+    m_Placement.Parse(reader, 1);
 }
 
 // Only a spawn in place stores the loot's id in the record.
@@ -3025,15 +2966,15 @@ void CActSpawnLoot::Execute()
     }
     if (it == m_Mission->MissionLoots.end())
         return;
-    if (!m_Position)
+    if (!m_Placement.HasPosition)
     {
         m_Mission->SpawnMissionLoot(&*it);
         return;
     }
     MissionLoot loot = *it;
-    loot.Info.Position = m_Placement.translation;
-    if (m_Orientation)
-        loot.Info.Orientation = m_Placement.rotation;
+    loot.Info.Position = m_Placement.Placement.translation;
+    if (m_Placement.HasOrientation)
+        loot.Info.Orientation = m_Placement.Placement.rotation;
     m_Mission->SpawnMissionLoot(&loot);
 }
 

@@ -13,7 +13,6 @@
 #include "NPCs/PilotPersonalities.h"
 #include "SpaceSupport/SpacePaths.h"
 #include "SpaceSupport/DockQueues.h"
-#include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"
 #include "NPCs/NpcNames.h"
 #include "Encounters/RandomEncounters.h"
@@ -105,46 +104,6 @@ namespace
     }
 } // namespace
 
-void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, StarSystemID& systemID,
-                                   FmtStr::NavMarker& marker)
-{
-    IDs = reader->GetValueInt(1);
-    systemID = (StarSystemID)reader->GetValueInt(2);
-    repInstance = reader->GetValueInt(3);
-    marker.TextIDs = reader->GetValueInt(4);
-    marker.SystemID = (StarSystemID)reader->GetValueInt(5);
-    marker.Position.x = reader->GetValueFloat(8);
-    marker.Position.y = reader->GetValueFloat(7);
-    marker.Position.z = reader->GetValueFloat(6);
-}
-
-void CMissionObjective::SaveType56(FILE* file, int repInstance, StarSystemID systemID,
-                                   FmtStr::NavMarker const& marker) const
-{
-    fprintf(file, "%d, ", IDs);
-    fprintf(file, "%u, ", (unsigned int)systemID);
-    fprintf(file, "%u, ", (unsigned int)repInstance);
-    fprintf(file, "%d, ", marker.TextIDs);
-    fprintf(file, "%u, ", (unsigned int)marker.SystemID);
-    // In the order in which ParseType56 reads them.
-    fprintf(file, "%f, %f, %f ", (double)marker.Position.z,
-            (double)marker.Position.y, (double)marker.Position.x);
-    fprintf(file, "END");
-}
-
-void CMissionObjective::BuildType56(int const& repInstance, StarSystemID const& systemID,
-                                    FmtStr::NavMarker const& marker)
-{
-    FmtStr& text = Objective.Description;
-    text.Reset();
-    text.BeginMadLib((unsigned int)IDs);
-    text.AppendSystem(systemID);
-    if (Mission->GetPlayerState() != nullptr &&
-        PlayerState->GetShipObject() != nullptr && repInstance != -1)
-        text.AppendRepInstance(repInstance);
-    text.AppendNavMarker(marker);
-}
-
 CNNObjectiveBase::CNNObjectiveBase(CMissionObject* mission)
     : CMissionObjective(mission)
 {
@@ -171,13 +130,12 @@ void CNNObjectiveBase::Save(FILE* file)
 }
 
 // Retail: 0x06f1aab0
-bool CNNObjectiveBase::BuildDescription()
+void CNNObjectiveBase::BuildDescription()
 {
     FmtStr& text = Objective.Description;
     text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendBase(m_BaseID);
-    return true;
 }
 
 // Retail: 0x06ee9e10
@@ -210,13 +168,12 @@ void CNNObjectiveNavMarker::Save(FILE* file)
 }
 
 // Retail: 0x06f1ac50
-bool CNNObjectiveNavMarker::BuildDescription()
+void CNNObjectiveNavMarker::BuildDescription()
 {
     FmtStr& text = Objective.Description;
     text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendNavMarker(m_Marker);
-    return true;
 }
 
 // Retail: 0x06ee9660
@@ -244,13 +201,12 @@ void CNNObjectiveIDs::Save(FILE* file)
 
 // Use the same string id for the template and its argument.
 // Retail: 0x06f1ace0
-bool CNNObjectiveIDs::BuildDescription()
+void CNNObjectiveIDs::BuildDescription()
 {
     FmtStr& text = Objective.Description;
     text.Reset();
     text.BeginMadLib((unsigned int)IDs);
     text.AppendString((unsigned int)IDs);
-    return true;
 }
 
 // Retail: 0x06f5e540
@@ -285,7 +241,7 @@ void CNNObjectiveRepInst::Save(FILE* file)
 }
 
 // Retail: 0x06f1aee0
-bool CNNObjectiveRepInst::BuildDescription()
+void CNNObjectiveRepInst::BuildDescription()
 {
     WorldObjectID objID = Mission->GetLabelObjectID(m_Label);
     int rep = -1;
@@ -296,7 +252,6 @@ bool CNNObjectiveRepInst::BuildDescription()
     text.BeginMadLib((unsigned int)IDs);
     text.AppendRepInstance(rep);
     text.AppendNavMarker(m_Marker);
-    return true;
 }
 
 // Retail: 0x06f25080
@@ -310,30 +265,61 @@ CNNObjectivePath::CNNObjectivePath(CMissionObject* mission)
 {
 }
 
+// The position is stored in the order z, y, x.
 // Retail: 0x06f1b030
-void CNNObjectivePath::Parse(INIReader* reader) { ParseType56(reader, m_RepInstance, m_SystemID, m_Marker); }
+void CNNObjectivePath::Parse(INIReader* reader)
+{
+    IDs = reader->GetValueInt(1);
+    m_SystemID = (StarSystemID)reader->GetValueInt(2);
+    m_RepInstance = reader->GetValueInt(3);
+    m_Marker.TextIDs = reader->GetValueInt(4);
+    m_Marker.SystemID = (StarSystemID)reader->GetValueInt(5);
+    m_Marker.Position.x = reader->GetValueFloat(8);
+    m_Marker.Position.y = reader->GetValueFloat(7);
+    m_Marker.Position.z = reader->GetValueFloat(6);
+}
+
 // Retail: 0x06f1b0d0
-void CNNObjectivePath::Save(FILE* file) { SaveType56(file, m_RepInstance, m_SystemID, m_Marker); }
+void CNNObjectivePath::Save(FILE* file)
+{
+    fprintf(file, "%d, ", IDs);
+    fprintf(file, "%u, ", (unsigned int)m_SystemID);
+    fprintf(file, "%u, ", (unsigned int)m_RepInstance);
+    fprintf(file, "%d, ", m_Marker.TextIDs);
+    fprintf(file, "%u, ", (unsigned int)m_Marker.SystemID);
+    // In the order in which Parse reads them.
+    fprintf(file, "%f, %f, %f ", (double)m_Marker.Position.z,
+            (double)m_Marker.Position.y, (double)m_Marker.Position.x);
+    fprintf(file, "END");
+}
+
 // Retail: 0x06f1b150
-bool CNNObjectivePath::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
+void CNNObjectivePath::BuildDescription()
+{
+    FmtStr& text = Objective.Description;
+    text.Reset();
+    text.BeginMadLib((unsigned int)IDs);
+    text.AppendSystem(m_SystemID);
+    if (Mission->GetPlayerState() != nullptr &&
+        PlayerState->GetShipObject() != nullptr && m_RepInstance != -1)
+        text.AppendRepInstance(m_RepInstance);
+    text.AppendNavMarker(m_Marker);
+}
+
 // Retail: 0x06ee99a0
 MissionObjectiveType CNNObjectivePath::GetType() const { return NNOBJ_PATH; }
+
 // Retail: 0x06f1a280
 CMissionObjective* CNNObjectivePath::Clone() { return new CNNObjectivePath(*this); }
 
 CNNObjectiveType6::CNNObjectiveType6(CMissionObject* mission)
-    : CMissionObjective(mission)
+    : CNNObjectivePath(mission)
 {
 }
 
-// Retail: 0x06f1b030
-void CNNObjectiveType6::Parse(INIReader* reader) { ParseType56(reader, m_RepInstance, m_SystemID, m_Marker); }
-// Retail: 0x06f1b0d0
-void CNNObjectiveType6::Save(FILE* file) { SaveType56(file, m_RepInstance, m_SystemID, m_Marker); }
-// Retail: 0x06f1b150
-bool CNNObjectiveType6::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
 // Retail: 0x06f250c0
 MissionObjectiveType CNNObjectiveType6::GetType() const { return NNOBJ_TYPE6; }
+
 // Retail: 0x06f1a330
 CMissionObjective* CNNObjectiveType6::Clone() { return new CNNObjectiveType6(*this); }
 
@@ -353,11 +339,10 @@ void CNNObjectiveText::Parse(INIReader* reader) { (void)reader; }
 void CNNObjectiveText::Save(FILE* file) { (void)file; }
 
 // Retail: 0x06f1b1e0
-bool CNNObjectiveText::BuildDescription()
+void CNNObjectiveText::BuildDescription()
 {
     Objective.Description.Reset();
     Objective.Description = m_Text;
-    return true;
 }
 
 // Retail: 0x06f250d0
@@ -377,13 +362,12 @@ void CNNObjectiveCount::Parse(INIReader* reader) { (void)reader; }
 void CNNObjectiveCount::Save(FILE* file) { (void)file; }
 
 // Retail: 0x06f1b210
-bool CNNObjectiveCount::BuildDescription()
+void CNNObjectiveCount::BuildDescription()
 {
     FmtStr& description = Objective.Description;
     description.Reset();
     description.BeginMadLib((unsigned int)IDs);
     description.AppendInt(Count);
-    return true;
 }
 
 // Retail: 0x06f1a480

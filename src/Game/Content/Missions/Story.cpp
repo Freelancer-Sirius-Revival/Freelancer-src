@@ -23,6 +23,58 @@ using pub::Controller::SendTo;
 // Types and helpers local to this file.
 namespace
 {
+    struct CampaignStep
+    {
+        StoryChapter Completed;      // the mission that has succeeded
+        StoryChapter FreeTime;       // the stage after it
+        StoryChapter NextMission;
+        char const* NextController;
+        bool WaitsForWorth;          // false starts the next mission at once
+    };
+
+    // The mission of a save without a mission controller.
+    constexpr char const* NO_MISSION_NAME = "No_Mission";
+
+    // Mission 01A leads to 01B without a stage between them, and nothing follows mission 13:
+    // CStory::OnMissionEvent.
+    CampaignStep const CAMPAIGN[] = {
+        {STORY_CHAPTER_MISSION01B_ACCEPTED, STORY_CHAPTER_FREETIME_01_02, STORY_CHAPTER_MISSION02,
+         "Mission_02", true},
+        {STORY_CHAPTER_MISSION02_ACCEPTED, STORY_CHAPTER_FREETIME_02_03, STORY_CHAPTER_MISSION03,
+         "Mission_03", true},
+        {STORY_CHAPTER_MISSION03_ACCEPTED, STORY_CHAPTER_FREETIME_03_04, STORY_CHAPTER_MISSION04,
+         "Mission_04", true},
+        {STORY_CHAPTER_MISSION04_ACCEPTED, STORY_CHAPTER_FREETIME_04_05, STORY_CHAPTER_MISSION05,
+         "Mission_05", true},
+        {STORY_CHAPTER_MISSION05_ACCEPTED, STORY_CHAPTER_FREETIME_05_06, STORY_CHAPTER_MISSION06,
+         "Mission_06", true},
+        {STORY_CHAPTER_MISSION06_ACCEPTED, STORY_CHAPTER_FREETIME_06_07, STORY_CHAPTER_MISSION07,
+         "Mission_07", false},
+        {STORY_CHAPTER_MISSION07_ACCEPTED, STORY_CHAPTER_FREETIME_07_08, STORY_CHAPTER_MISSION08,
+         "Mission_08", true},
+        {STORY_CHAPTER_MISSION08_ACCEPTED, STORY_CHAPTER_FREETIME_08_09, STORY_CHAPTER_MISSION09,
+         "Mission_09", true},
+        {STORY_CHAPTER_MISSION09_ACCEPTED, STORY_CHAPTER_FREETIME_09_10, STORY_CHAPTER_MISSION10,
+         "Mission_10", false},
+        {STORY_CHAPTER_MISSION10_ACCEPTED, STORY_CHAPTER_FREETIME_10_11, STORY_CHAPTER_MISSION11,
+         "Mission_11", false},
+        {STORY_CHAPTER_MISSION11_ACCEPTED, STORY_CHAPTER_FREETIME_11_12, STORY_CHAPTER_MISSION12,
+         "Mission_12", false},
+        {STORY_CHAPTER_MISSION12_ACCEPTED, STORY_CHAPTER_FREETIME_12_13, STORY_CHAPTER_MISSION13,
+         "Mission_13", false},
+    };
+
+    // Null for a stage outside the campaign.
+    CampaignStep const* FindCampaignStep(StoryChapter CampaignStep::*stage, int chapter)
+    {
+        for (CampaignStep const& step : CAMPAIGN)
+        {
+            if (step.*stage == chapter)
+                return &step;
+        }
+        return nullptr;
+    }
+
     // next_mission_worth has one entry per mission. Saves use the intervening
     // story stage as MissionNum. The last entry marks the end of the campaign.
     constexpr int STORY_WORTH_CHAPTER_COUNT = 13;
@@ -127,7 +179,7 @@ namespace
 
         m_RequiredWorth = NO_WORTH_TARGET;
         m_ShipBought = false;
-        CopyToBuffer(m_MissionName, "No_Mission");
+        CopyToBuffer(m_MissionName, NO_MISSION_NAME);
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, 0);
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 5.0f);
     }
@@ -144,23 +196,12 @@ namespace
             playerState->SetMissionNumber(chapter, true);
     }
 
-    // Only these chapters normally wait for the player to earn money. The other
-    // transitions start their own mission directly in OnMissionEvent.
+    // Starts the next mission when the player has nothing to earn first.
     bool CStory::TrySkipFreeTime()
     {
-        switch (m_Chapter)
-        {
-        case STORY_CHAPTER_FREETIME_01_02:
-        case STORY_CHAPTER_FREETIME_02_03:
-        case STORY_CHAPTER_FREETIME_03_04:
-        case STORY_CHAPTER_FREETIME_04_05:
-        case STORY_CHAPTER_FREETIME_05_06:
-        case STORY_CHAPTER_FREETIME_07_08:
-        case STORY_CHAPTER_FREETIME_08_09:
-            break;
-        default:
+        CampaignStep const* const step = FindCampaignStep(&CampaignStep::FreeTime, m_Chapter);
+        if (step == nullptr || !step->WaitsForWorth)
             return false;
-        }
         if (s_WorthGainByChapter[m_Chapter] != 0.0f)
             return false;
 
@@ -226,7 +267,7 @@ namespace
     // Retail: 0x06ea6c70
     void CStory::FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter)
     {
-        CopyToBuffer(m_MissionName, "No_Mission");
+        CopyToBuffer(m_MissionName, NO_MISSION_NAME);
         pub::Controller::Destroy(controllerToDestroy);
         SetMissionChapter(nextChapter);
 
@@ -255,50 +296,11 @@ namespace
         if (IsSetID(playerState->GetLiveMission()))
             return;
 
-        switch (m_Chapter)
-        {
-        case STORY_CHAPTER_FREETIME_01_02:
-            StartMission(STORY_CHAPTER_MISSION02, "Mission_02");
-            break;
-        case STORY_CHAPTER_FREETIME_02_03:
-            StartMission(STORY_CHAPTER_MISSION03, "Mission_03");
-            break;
-        case STORY_CHAPTER_FREETIME_03_04:
-            StartMission(STORY_CHAPTER_MISSION04, "Mission_04");
-            break;
-        case STORY_CHAPTER_FREETIME_04_05:
-            StartMission(STORY_CHAPTER_MISSION05, "Mission_05");
-            break;
-        case STORY_CHAPTER_FREETIME_05_06:
-            StartMission(STORY_CHAPTER_MISSION06, "Mission_06");
-            break;
-        case STORY_CHAPTER_FREETIME_06_07:
-            StartMission(STORY_CHAPTER_MISSION07, "Mission_07");
-            break;
-        case STORY_CHAPTER_FREETIME_07_08:
-            StartMission(STORY_CHAPTER_MISSION08, "Mission_08");
-            break;
-        case STORY_CHAPTER_FREETIME_08_09:
-            StartMission(STORY_CHAPTER_MISSION09, "Mission_09");
-            break;
-        case STORY_CHAPTER_FREETIME_09_10:
-            StartMission(STORY_CHAPTER_MISSION10, "Mission_10");
-            break;
-        case STORY_CHAPTER_FREETIME_10_11:
-            StartMission(STORY_CHAPTER_MISSION11, "Mission_11");
-            break;
-        case STORY_CHAPTER_FREETIME_11_12:
-            StartMission(STORY_CHAPTER_MISSION12, "Mission_12");
-            break;
-        case STORY_CHAPTER_FREETIME_12_13:
-            StartMission(STORY_CHAPTER_MISSION13, "Mission_13");
-            break;
-        default:
-            break;
-        }
+        CampaignStep const* const step = FindCampaignStep(&CampaignStep::FreeTime, m_Chapter);
+        if (step != nullptr)
+            StartMission(step->NextMission, step->NextController);
     }
 
-    // Some chapters start the next mission immediately, without waiting for a worth change.
     // Retail: 0x06ea6280
     void CStory::OnMissionEvent(StoryMissionEventKind eventKind, StoryChapter chapter,
                                 ContentControllerID controllerToDestroy)
@@ -313,63 +315,28 @@ namespace
         if (eventKind != STORY_MISSION_EVENT_SUCCEEDED)
             return;
 
-        switch (chapter)
+        if (chapter == STORY_CHAPTER_MISSION01A_ACCEPTED)
         {
-        case STORY_CHAPTER_MISSION01A_ACCEPTED:
             // Advance through the loaded stage for rank, then accept 01b immediately.
             pub::Controller::Destroy(controllerToDestroy);
             SetMissionChapter(STORY_CHAPTER_MISSION01B);
             SetMissionChapter(STORY_CHAPTER_MISSION01B_ACCEPTED);
             CopyToBuffer(m_MissionName, "Mission_01b");
             StartMissionController();
-            break;
-        case STORY_CHAPTER_MISSION01B_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_01_02);
-            break;
-        case STORY_CHAPTER_MISSION02_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_02_03);
-            break;
-        case STORY_CHAPTER_MISSION03_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_03_04);
-            break;
-        case STORY_CHAPTER_MISSION04_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_04_05);
-            break;
-        case STORY_CHAPTER_MISSION05_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_05_06);
-            break;
-        case STORY_CHAPTER_MISSION06_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_06_07);
-            StartMission(STORY_CHAPTER_MISSION07, "Mission_07");
-            break;
-        case STORY_CHAPTER_MISSION07_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_07_08);
-            break;
-        case STORY_CHAPTER_MISSION08_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_08_09);
-            break;
-        case STORY_CHAPTER_MISSION09_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_09_10);
-            StartMission(STORY_CHAPTER_MISSION10, "Mission_10");
-            break;
-        case STORY_CHAPTER_MISSION10_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_10_11);
-            StartMission(STORY_CHAPTER_MISSION11, "Mission_11");
-            break;
-        case STORY_CHAPTER_MISSION11_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_11_12);
-            StartMission(STORY_CHAPTER_MISSION12, "Mission_12");
-            break;
-        case STORY_CHAPTER_MISSION12_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_FREETIME_12_13);
-            StartMission(STORY_CHAPTER_MISSION13, "Mission_13");
-            break;
-        case STORY_CHAPTER_MISSION13_ACCEPTED:
-            FinishMission(controllerToDestroy, STORY_CHAPTER_COMPLETE);
-            break;
-        default:
-            break;
+            return;
         }
+        if (chapter == STORY_CHAPTER_MISSION13_ACCEPTED)
+        {
+            FinishMission(controllerToDestroy, STORY_CHAPTER_COMPLETE);
+            return;
+        }
+
+        CampaignStep const* const step = FindCampaignStep(&CampaignStep::Completed, chapter);
+        if (step == nullptr)
+            return;
+        FinishMission(controllerToDestroy, step->FreeTime);
+        if (!step->WaitsForWorth)
+            StartMission(step->NextMission, step->NextController);
     }
 
     // Write Mission before MissionNum so OnLoad creates the controller before sending PLAYER_LOAD.
@@ -378,7 +345,7 @@ namespace
     {
         fprintf(file, "[%s]\n", "StoryInfo");
         fprintf(file, "%s = %s\n", "ship_bought", m_ShipBought ? "true" : "false");
-        if (m_Chapter != STORY_CHAPTER_BASE_RANK || _stricmp(m_MissionName, "No_Mission") != 0)
+        if (m_Chapter != STORY_CHAPTER_BASE_RANK || _stricmp(m_MissionName, NO_MISSION_NAME) != 0)
         {
             fprintf(file, "%s = %s\n", "Mission", m_MissionName);
             fprintf(file, "%s = %d\n", "MissionNum", m_Chapter);
@@ -391,7 +358,7 @@ namespace
     void CStory::LoadMission(INIReader* reader)
     {
         CopyToBuffer(m_MissionName, reader->GetValueString(0));
-        if (_stricmp(m_MissionName, "No_Mission") == 0)
+        if (_stricmp(m_MissionName, NO_MISSION_NAME) == 0)
             return;
 
         CStoryOnLoadCreateParms createParms;
@@ -465,7 +432,7 @@ namespace
         reader->SetState(savedState);
 
         // Older saves can still hold an absolute target for a zero-gain chapter.
-        if (m_RequiredWorth != NO_WORTH_TARGET && _stricmp(m_MissionName, "No_Mission") == 0)
+        if (m_RequiredWorth != NO_WORTH_TARGET && _stricmp(m_MissionName, NO_MISSION_NAME) == 0)
             TrySkipFreeTime();
     }
 

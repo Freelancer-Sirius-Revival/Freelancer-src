@@ -243,22 +243,22 @@ public:
     void SendPlaceholderObjective();
 
     GameClientID GetPlayerID() const { return m_PlayerID; }
-    MissionOwnedObjectiveList const& GetObjectives() const { return m_Objectives; }
-    MissionOwnedObjectiveList& GetObjectives() { return m_Objectives; }
+    MissionObjectiveList const& GetObjectives() const { return m_Objectives; }
+    MissionObjectiveList& GetObjectives() { return m_Objectives; }
     bool IsTradelanePathChecked() const { return m_TradelanePathChecked; }
     void MarkTradelanePathChecked() { m_TradelanePathChecked = true; }
     void ClearTradelanePathChecked() { m_TradelanePathChecked = false; }
 
 private:
     GameClientID m_PlayerID;
-    MissionOwnedObjectiveList m_Objectives;
+    MissionObjectiveList m_Objectives;
     CMissionObject* m_Mission;
 public:
     CContentPlayerState* PlayerState;
 private:
     bool m_TradelanePathChecked;                           // checked once per trade lane ride
     bool m_ForceResendObjectives;                          // m_SentObjectives is not used
-    MissionOwnedObjectiveList m_SentObjectives;            // clones of what was sent
+    MissionObjectiveList m_SentObjectives;            // clones of what was sent
 };
 
 // One [Invulnerables] row. MaxHPLoss is a fraction of the hit points.
@@ -314,7 +314,7 @@ public:
     virtual CMissionPlayer* GetFirstPlayer() const;
 
     virtual StarSystemID GetTargetSystemID();
-    virtual int GetJumpPreference() const;
+    virtual ConnectionType GetJumpPreference() const;
     // Replaces the path objectives of list by those of legs, inserted before *where, or at the
     // start of the list when where is null. False when the path starts within 1.0 of the old
     // one, which leaves the list as it is.
@@ -347,6 +347,7 @@ public:
     WorldObjectID GetLabelShipID(FixedString<0x30> const& label);
     // The NPC with this nickname, else as FindFormationNpc.
     CContentNpcShip* FindNpcByName(FixedString<0x30> const& label);
+    CContentNpcShip* FindNpcByNickname(FixedString<0x30> const& nickname);
     // The first live NPC of the [MsnShip] or [MsnFormation] with this name, else of the random
     // encounter formation.
     CContentNpcShip* FindFormationNpc(FixedString<0x30> const& label);
@@ -414,8 +415,12 @@ public:
     void AttachRandEncNpc(CContentNpcShip* npc);
     // Also applies the [Invulnerables] and [Decloaked] rows.
     void RegisterNpc(CContentNpcShip* npc);
-    // labelID.
+    // Makes the object invulnerable when an [Invulnerables] row has the nickname.
+    void ApplyInvulnerability(WorldObjectID objectID, FixedString<0x30> const& nickname);
+    // Switches the cloak off when a [Decloaked] row has the nickname.
+    void ApplyDecloak(WorldObjectID objectID, FixedString<0x30> const& nickname);
     bool HasObjectLabel(WorldObjectID objID, unsigned int labelID);
+    void RemoveObjectLabels(WorldObjectID objID);
     // The objects with this label, in the order of their creation.
     std::vector<WorldObjectID> GetLabelledObjects(unsigned int labelID) const;
 

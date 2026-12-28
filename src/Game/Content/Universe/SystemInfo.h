@@ -25,9 +25,13 @@
 class INIReader;
 class CContentNpcShip;
 class CContentPlayerShip;
+struct CContentPlayerState;
 struct ContentNpcShipParams;
 struct SpawnRequest;
 struct CSystemInfo;
+
+// The duration of an ordinary comm, for SendComm.
+constexpr float COMM_DURATION = 0.5f;
 struct SystemZone;
 struct ZonePathLabel;
 
@@ -48,7 +52,6 @@ private:
     std::vector<PatrolPath> m_Paths;
     std::vector<SystemZone> m_Zones;
     std::map<SpaceZoneID, SystemZone*> m_ZoneByID;
-    ReputationGroupID m_LocalFaction = (ReputationGroupID)0;  // [System] local_faction
     // Only while the system is fully loaded.
     std::vector<CSolarNpc> m_SolarNpcs;
     // The objects that missions have created.
@@ -102,7 +105,7 @@ public:
     // Also frees the reputation of a mission object. Does not destroy the object.
     void RemoveMissionObject(WorldObjectID spaceObjID);
     // Marks the object to be destroyed when no player is near, or removes the mark.
-    void SetObjectFlag(WorldObjectID spaceObjID, bool flag);
+    void SetDestroyWhenAway(WorldObjectID spaceObjID, bool flag);
     std::vector<WorldObjectID>* GetMissionObjects();
     void DestroyMissionObjects();
     void AddSpaceObj(CContentNpcShip* ship);
@@ -147,7 +150,6 @@ public:
     // Switches the radio of all NPC ships off while a player is in combat.
     void SetNpcShipsCommEnabled(bool enabled);
     // Seconds of lifetime used per second; negative to give the ship its whole lifetime back.
-
     double GetNpcShipLifeRate(CContentNpcShip const* ship);
     void DestroyFlaggedObjectsAwayFromPlayers();
     // Destroys the NPC ships whose lifetime is over.

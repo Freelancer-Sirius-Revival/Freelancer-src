@@ -29,12 +29,9 @@ inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
 }
 
 inline bool IsRmMessage(CStateMachine const* machine, CSMEventData const* event,
-                        unsigned int const& type)
+                        unsigned int type)
 {
-    if (event->GetEventType() != SMET_MESSAGE)
-        return false;
-    CStateMachineMessage const* message = static_cast<CSMMessage const*>(event)->Message;
-    return RmIsForCurrentState(machine, message) && message->MessageType == type;
+    return RmMessageOf(machine, event, type) != nullptr;
 }
 
 // The fired message of the trigger with this cookie, else null.
@@ -70,4 +67,9 @@ typename pub::Controller::MessageRecord<MESSAGE>::Type const* RmRecordOf(CSMEven
 inline bool RmIsEnterEvent(CSMEventData const* event)
 {
     return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER;
+}
+
+inline bool RmIsExitEvent(CSMEventData const* event)
+{
+    return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_EXIT;
 }

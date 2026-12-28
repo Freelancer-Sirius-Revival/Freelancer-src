@@ -67,27 +67,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x06eb6be0
-CContentPlayerStateBase::CContentPlayerStateBase()
-    : m_Reputation(-1)
-{
-}
-
-// Retail: 0x06eb6bb0
-ReputationGroupID CContentPlayerStateBase::GetAffiliation() const
-{
-    int handle = m_Reputation;
-    ReputationGroupID affiliation;
-    pub::Reputation::GetAffiliation(handle, affiliation);
-    return affiliation;
-}
-
-// Retail: 0x06f33f80
-int CContentPlayerStateBase::GetReputation() const
-{
-    return m_Reputation;
-}
-
 // The map of the player states owns the object.
 // Retail: 0x06f479a0
 unsigned int CContentPlayerState::Release()
@@ -378,7 +357,7 @@ void CContentPlayerState::CopyShipTypesKilled(PlayerStatsShipKills* out) const
 }
 
 // Retail: 0x06f48d80
-unsigned int CContentPlayerState::FindRumor(unsigned int id) const
+unsigned int CContentPlayerState::CountRumor(unsigned int id) const
 {
     for (RumorRecord const& rumor : m_Rumors)
     {

@@ -1,4 +1,4 @@
-// Declares the one function of the BasePop controller (BasePop.cpp) that BaseSupport uses.
+// The function of the BasePop controller (BasePop.cpp) for other controllers.
 //
 // Retail: Content.dll.
 

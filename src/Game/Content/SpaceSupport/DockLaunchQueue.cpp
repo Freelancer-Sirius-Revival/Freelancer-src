@@ -4,8 +4,8 @@
 
 #include "DockLaunchQueue.h"
 
-#include "Comms/Gcs.h"
 #include "Core/ContentInternal.h"
+#include "Core/RandomIndex.h"
 #include "Missions/MissionObjList.h"
 #include "NPCs/ContentNpcShip.h"
 #include "DockQueues.h"
@@ -30,7 +30,6 @@ namespace
     // The ships that wait to launch, by dock target.
     std::map<WorldObjectID, std::list<ContentNpcShipParams>> s_DockLaunchQueues;
 
-    unsigned int const JUMP_TARGETS = OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE;
     unsigned int const LAUNCH_TERMINALS = OBJ_DOCKING_RING | OBJ_TRADELANE_RING | OBJ_STATION |
                                           OBJ_CAPITAL | OBJ_MINING;
     float const JUMP_IN_DELAY = 2.0f;
@@ -54,8 +53,8 @@ namespace
         {
             constexpr double RING_LAUNCH_HEIGHT_MIN = 10000.0;
             constexpr double RING_LAUNCH_HEIGHT_RANGE = 10000.0;
-            double const fraction = (double)rand() / (RAND_MAX + 1.0);
-            float const height = (float)(RING_LAUNCH_HEIGHT_MIN + fraction * RING_LAUNCH_HEIGHT_RANGE);
+            float const height =
+                (float)(RING_LAUNCH_HEIGHT_MIN + (double)RandomUnit() * RING_LAUNCH_HEIGHT_RANGE);
             params->Position = hardpointPosition;
             params->Position.y += height;
             return;
@@ -128,21 +127,8 @@ namespace
         WorldObjectID shipID = ship->SpaceObjID;
         AddLeavingShip(system->GetSystemID(), shipID, dockTargetID, dockIndex);
 
-        if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
-        {
-            // For all dock targets.
-            static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
-                ->SuppressHail(shipID, nullptr, CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
-        }
-
-        CGcsLaunchEvent event;
-        event.System = system;
         pub::SpaceObj::GetTerminalInfo(dockTargetID, dockIndex, *info);
-        event.DockType = info->Type;
-        event.Speaker = dockTargetID;
-        event.DockIndex = dockIndex;
-        event.Listener = shipID;
-        g_GcsConversations.QueueConversation(&event);
+        AnnounceLaunch(system, shipID, dockTargetID, targetType, dockIndex, info->Type);
 
         if ((targetType & OBJ_STATION) == 0)
             pub::SpaceObj::Launch(shipID, dockTargetID, 0);
@@ -270,7 +256,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             terminal.DockIndex = params.DockIndex;
 
             LaunchDecision decision = LAUNCH_NOW;
-            bool const jumpArrival = (targetType & JUMP_TARGETS) != 0;
+            bool const jumpArrival = (targetType & OBJ_JUMP_MASK) != 0;
             if (jumpArrival)
                 DelayJumpIn(&params);
             else if ((targetType & LAUNCH_TERMINALS) != 0)

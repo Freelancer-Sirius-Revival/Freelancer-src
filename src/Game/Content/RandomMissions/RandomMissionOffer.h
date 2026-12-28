@@ -147,9 +147,9 @@ private:
     RmCommTrigger m_Trigger = RM_COMM_NONE;
 };
 
-// A part of an offer with its conversations and objectives.
 struct CContentPlayerState;
 
+// A part of an offer with its conversations and objectives.
 class CRmOfferComponent : public CMessageHandler
 {
 public:
@@ -344,6 +344,6 @@ private:
     bool AppendBigSolar(FmtStr* out) const;
     bool AppendOtherSolar(FmtStr* out) const;
     bool AppendCriticalLoot(FmtStr* out) const;
-    bool AppendTargetFullName(FmtStr* out) const;
+    void AppendTargetFullName(FmtStr* out) const;
     void AppendTargetZone(FmtStr* out) const;
 };

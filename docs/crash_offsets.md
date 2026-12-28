@@ -113,7 +113,7 @@ parentheses.
 | eb4b5 | `CRmRuntimeMachine::UpdatePlayerObjectives` | A member of a random mission goes to the character selection and is in no system. | The member is skipped. | |
 | 150ce | `CBaseSupport::OnMissionResponse` | A player answers a mission offer after leaving the base. | The answer has no effect. | |
 | c608d | `PlaceCruising` in `PlaceSpawnFormation` | FLHook catches a fault in this call. The original does not test the zone, its patrol path or the guide of the leader. | A patrol without a zone or a usable path is not placed. | |
-| 16bb3 | `CContentPlayerStateBase::GetAffiliation` | The object is missing or freed. The caller is unknown. | No change. | |
+| 16bb3 | `CContentReputation::GetAffiliation` | The object is missing or freed. The caller is unknown. | No change. | |
 | 13bb3 | none | The offset lies inside an instruction in both versions. | No change. The offset is unresolved. | |
 
 ## server.dll

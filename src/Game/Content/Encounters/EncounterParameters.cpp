@@ -6,6 +6,8 @@
 #include "EncounterParameters.h"
 
 #include "NPCs/Cargo.h"
+#include "NPCs/FactionFeelings.h"
+#include "NPCs/FactionShips.h"
 #include "Core/StaticIDs.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
@@ -48,7 +50,7 @@ namespace
     // times_to_create = infinite
     constexpr int TIMES_TO_CREATE_INFINITE = -1;
     // Before the first Refresh.
-    constexpr float NEVER_REROLLED = -1.0f;
+    constexpr float NEVER_REFRESHED = -1.0f;
     constexpr int DIFFICULTY_UNSET = -1;
     // The start of the calm of a player who has not fought.
     constexpr double NEVER_IN_COMBAT = -1.0;
@@ -301,7 +303,7 @@ EncounterParameters::EncounterParameters()
     : m_SystemID(NO_SYSTEM_ID)
     , m_ZoneID(NO_ZONE_ID)
     , m_RerollInterval(0.0f)
-    , m_LastRerollTime(0.0f)
+    , m_LastRefreshTime(0.0f)
     , m_Difficulty(0)
     , m_CurrentPermutation(nullptr)
 {
@@ -313,7 +315,7 @@ EncounterParameters::EncounterParameters(INIReader* reader, unsigned int id, Sta
     : m_SystemID(systemID)
     , m_ZoneID(NO_ZONE_ID)
     , m_RerollInterval(0.0f)
-    , m_LastRerollTime(NEVER_REROLLED)
+    , m_LastRefreshTime(NEVER_REFRESHED)
     , m_Difficulty(DIFFICULTY_UNSET)
     , m_CurrentPermutation(nullptr)
 {
@@ -615,8 +617,8 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
 // Retail: 0x06ef52d0
 bool EncounterParameters::Refresh(float time)
 {
-    bool const first = m_LastRerollTime == NEVER_REROLLED;
-    bool const reroll = first || time - m_LastRerollTime >= m_RerollInterval;
+    bool const first = m_LastRefreshTime == NEVER_REFRESHED;
+    bool const reroll = first || time - m_LastRefreshTime >= m_RerollInterval;
     if (first)
     {
         for (EncounterFormation& formation : m_Formations)
@@ -653,7 +655,7 @@ bool EncounterParameters::Refresh(float time)
         m_CurrentPermutation = picked != m_Permutations.end() ? &*picked : nullptr;
     }
 
-    m_LastRerollTime = time;
+    m_LastRefreshTime = time;
     return true;
 }
 
@@ -959,7 +961,7 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
         params.Longevity = (float)formation->Longevity;
         params.InitialLifeTime = (float)((double)formation->Longevity * 2.0);
 
-        int const count = RandomIndex(line->MaxCount - line->MinCount + 1) + line->MinCount;
+        int const count = RandomBetween(line->MinCount, line->MaxCount);
         for (int shipIndex = 0; shipIndex < count; ++shipIndex)
         {
             ApplyNpcShipArch(&params, arch, nullptr,
@@ -989,15 +991,13 @@ void __cdecl NameFormationBlocks(std::list<ContentNpcShipParams>* blocks,
         request.ShipArchID = block->ShipArchID;
         NpcNameParams name;
         PickNpcNameGender(formation->Faction, &name);
-        if (BuildNpcName(formation->Faction, &request, &name, true))
-        {
-            ApplyNpcShipFaction(formation->Faction, name.Gender, &*block);
-            CreateNpcNameReputation(&name, block->ReputationHandle.GetAddress());
-        }
+        BuildNpcName(formation->Faction, &request, &name, true);
+        ApplyNpcShipFaction(formation->Faction, name.Gender, &*block);
+        CreateNpcNameReputation(&name, block->ReputationHandle.GetAddress());
         if (block == blocks->begin())
         {
-            GetFirstNameValue(&name.First, &name.Second, &request.Desig);
-            GetFirstNameLastValue(&name.First, &name.Second, &request.DesigNumber);
+            ReadFormationDesig(&name.First, &request.Desig);
+            ReadFormationNumber(&name.First, &request.DesigNumber);
         }
         ++request.EscortNumber;
     }

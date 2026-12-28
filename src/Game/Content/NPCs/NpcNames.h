@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "Core/ContentPlayerState.h"
+#include "Core/ContentRef.h"
 #include "Common/Costume.h"
 #include "Common/Reputation.h"
 
@@ -38,7 +38,7 @@ struct NpcNameParams
 };
 
 // The reputation of an NPC. It carries the name.
-class CNpcNameReputation : public CContentPlayerStateBase
+class CNpcNameReputation : public CContentReputation
 {
 public:
     explicit CNpcNameReputation(NpcNameParams const* params);
@@ -52,14 +52,24 @@ public:
     bool RollNameValue(int* out) const;
 };
 
+// These read the ids from the two parts of a name that BuildNpcName has built. When the name has
+// no such id they return false and set the output to 1, the number to -1.
+bool __cdecl ReadPilotNameIDs(FmtStr const* second, int* outFirst, int* outLast);
+bool __cdecl ReadLargeShipNameID(FmtStr const* second, int* out);
+bool __cdecl ReadFormationDesig(FmtStr const* first, int* out);
+bool __cdecl ReadFormationNumber(FmtStr const* first, int* out);
+
+// Draws 1 to 5 and returns false.
+bool __cdecl RollNpcNameValue(int* out);
+
 // The faction must have [FactionProps].
 bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* params);
 
-// The faction must have [FactionProps]. Always true.
-bool __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
+// The faction must have [FactionProps].
+void __cdecl BuildNpcName(ReputationGroupID affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader);
 
-bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayerStateBase** out);
+void __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentReputation** out);
 
 // The name is the individual_name of the NPC.
-bool __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentPlayerStateBase** out);
+void __cdecl CreateMsnNpcReputation(MsnNpc const* npc, CContentReputation** out);

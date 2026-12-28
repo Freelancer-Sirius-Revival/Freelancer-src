@@ -586,32 +586,41 @@ private:
     bool m_Cancelled;
 };
 
+// Between a dock target and a ship. Both must be in the system.
+class CGcsStationConversation : public CGcsEventConversation
+{
+public:
+    bool IsValid() const override;
+
+protected:
+    CGcsStationConversation(CSystemInfo* system, WorldObjectID speaker, WorldObjectID listener)
+        : CGcsEventConversation(system)
+        , m_Speaker(speaker)
+        , m_Listener(listener)
+    {
+    }
+
+    WorldObjectID const m_Speaker;        // the dock target
+    WorldObjectID const m_Listener;       // the ship
+};
+
 // A station hails a SpacePop ship. A ship it is not hostile to identifies itself and says what
 // it is doing.
-class CGcsDockHailConversation : public CGcsEventConversation
+class CGcsDockHailConversation : public CGcsStationConversation
 {
 public:
     explicit CGcsDockHailConversation(CGcsObjectEvent const* event);
-    bool IsValid() const override;
-
-private:
-    WorldObjectID m_Speaker;              // the station
-    WorldObjectID m_Listener;             // the ship
 };
 
 // A ship asks a dock for a terminal and gets the answer. At a jump gate, jump hole or trade
 // lane ring the leader of a formation speaks to its wingmen instead; an airlock gate says
 // nothing.
-class CGcsDockConversation : public CGcsEventConversation
+class CGcsDockConversation : public CGcsStationConversation
 {
 public:
     explicit CGcsDockConversation(CGcsDockGrantedEvent const* event);
-    // Also needs the ship and the dock target in the system.
-    bool IsValid() const override;
 
 private:
-    WorldObjectID m_Speaker;              // the dock target
-    WorldObjectID m_Listener;             // the ship
     int m_DockIndex;
     TerminalType m_DockType;
     // Access denied and the higher values have no line.

@@ -34,8 +34,8 @@ public:
 
     void Reset() override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, WorldObjectID& outParam,
-                                float& outFloat) override;
+                                Vector& outPosition, WorldObjectID& outObjectID,
+                                float& outArrivalRange) override;
     // The base pointers can be null; outDestinationBase is filled only together with
     // outOriginBase.
     void GetTargets(WorldObjectID* outOriginID, WorldObjectID* outDestinationID,
@@ -43,10 +43,10 @@ public:
 
     virtual void SwapTargets();
     // Gives the ship a delay of 20 to 30 seconds as its only directive.
-    virtual void IssueDelayDirective();
-    virtual void IssueLaunchDirective();
+    void IssueDelayDirective();
+    void IssueLaunchDirective();
     // Docks at m_DestinationID.
-    virtual void IssueDockDirective();
+    void IssueDockDirective();
 
 private:
     WorldObjectID m_OriginID = NO_OBJECT_ID;
@@ -67,17 +67,9 @@ public:
 
     CContentGuide* Clone() override;
     void Start() override;
-    void OnDirectivesDone() override;
 
 private:
     RefHandle<CObjListDirective> m_DelayDirective;
-};
-
-enum GuideRouteType
-{
-    GUIDE_ROUTE_TRADE = 1,
-    GUIDE_ROUTE_PATROL = 2,
-    GUIDE_ROUTE_CARGO_SCAN = 3
 };
 
 // The state of a route or of the cargo scanner.
@@ -87,29 +79,6 @@ enum GuideRouteStatus
     GUIDE_ROUTE_BUSY = 1,
     GUIDE_ROUTE_INACTIVE = 2,     // the scanner is off, or the patrol is not under way
     GUIDE_ROUTE_FINISHED = 3
-};
-
-// The base of the routes has no virtual destructor, so a guide deletes its route through the
-// derived class.
-class CGuideRoute
-{
-public:
-    virtual CGuideRoute* Clone() = 0;
-    virtual GuideRouteType GetType() const = 0;
-    virtual GuideRouteStatus GetStatus() const = 0;
-    // Only the cargo scanner uses the message.
-    virtual GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms);
-    // Appends the next directives to *out.
-    virtual GuideRouteStatus Update(MissionDirectiveList* out) = 0;
-    virtual void SetShip(CContentNpcShip* ship);
-
-protected:
-    CContentNpcShip* m_Ship = nullptr;
-
-protected:
-    CGuideRoute() = default;
-    CGuideRoute(CGuideRoute const& other) = default;
-    ~CGuideRoute() = default;
 };
 
 // The steps of CTradeRoute::Update.
@@ -123,27 +92,29 @@ enum TradeRouteState
 };
 
 // The way to within m_Range of m_Center.
-class CTradeRoute final : public CGuideRoute
+class CTradeRoute final
 {
 public:
-    CTradeRoute() = default;
-    CTradeRoute(CTradeRoute const& other) = default;
-    ~CTradeRoute() = default;
+    explicit CTradeRoute(CContentNpcShip* ship)
+        : m_Ship(ship)
+    {
+    }
 
-    CGuideRoute* Clone() override;
-    GuideRouteType GetType() const override;
-    GuideRouteStatus GetStatus() const override;
-    GuideRouteStatus Update(MissionDirectiveList* out) override;
+    void SetShip(CContentNpcShip* ship) { m_Ship = ship; }
+    // The route starts again, from the ship's position.
+    void SetTarget(Vector const& center, float range);
+    GuideRouteStatus GetStatus() const;
+    // Appends the next directives to *out.
+    GuideRouteStatus Update(MissionDirectiveList* out);
 
     // Adds a delay of one second while another ship of the formation is in a trade lane.
     bool AddFormationWaitDirective(MissionDirectiveList* out);
 
 private:
-    friend class CTradeGuide;
-
     // The next part of the way from start to the target. Without one the route is done.
     void AddPathDirectives(Vector const& start, MissionDirectiveList* out);
 
+    CContentNpcShip* m_Ship;
     TradeRouteState m_State = TRADE_ROUTE_START;
     Vector m_Center = {};
     float m_Range = 0.0f;                          // radius of the target + 3000
@@ -163,25 +134,24 @@ class CTradeGuide final : public CTargetGuide
 {
 public:
     explicit CTradeGuide(CGuideDesc const* desc);
-    CTradeGuide(CTradeGuide const& other);
+    CTradeGuide(CTradeGuide const& other) = default;
     ~CTradeGuide() override;
 
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
-    void OnDirectivesDone() override;
     void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, WorldObjectID& outParam,
-                                float& outFloat) override;
+                                Vector& outPosition, WorldObjectID& outObjectID,
+                                float& outArrivalRange) override;
     void SwapTargets() override;
 
-    virtual TradeGoodID GetTradeGood() const;
-    virtual TradeGoodID GetReturnGood() const;
+    TradeGoodID GetTradeGood() const;
+    TradeGoodID GetReturnGood() const;
 
 private:
     TradeGuideState m_State = TRADE_GUIDE_ROUTE;
-    CTradeRoute* m_Route = nullptr;
+    CTradeRoute m_Route;
     TradeGoodID m_TradeGood = NO_GOOD_ID;          // goes to the destination
     TradeGoodID m_ReturnGood = NO_GOOD_ID;         // comes back from it
 };
@@ -196,20 +166,19 @@ enum PatrolRouteState
 };
 
 // The way of a patrol along its zone path.
-class CPatrolRoute final : public CGuideRoute
+class CPatrolRoute final
 {
 public:
-    CPatrolRoute() = default;
-    CPatrolRoute(CPatrolRoute const& other) = default;
-    ~CPatrolRoute() = default;
+    explicit CPatrolRoute(CGuideDesc const* desc);
 
-    CGuideRoute* Clone() override;
-    GuideRouteType GetType() const override;
-    GuideRouteStatus GetStatus() const override;
-    GuideRouteStatus Update(MissionDirectiveList* out) override;
-    virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                        Vector& outPosition, WorldObjectID& outParam,
-                                        float& outFloat);
+    void SetShip(CContentNpcShip* ship) { m_Ship = ship; }
+    GuideRouteStatus GetStatus() const;
+    // Appends the next directives to *out.
+    GuideRouteStatus Update(MissionDirectiveList* out);
+    bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
+                                Vector& outPosition, WorldObjectID& outObjectID, float& outArrivalRange);
+    // The way back to a random point near the target. An open path changes its direction.
+    void TurnBack(WorldObjectID targetID);
 
     // An open path is flown back at its ends.
     void AdvancePoint();
@@ -217,15 +186,14 @@ public:
     int GetPointsToGo() const;
 
 private:
-    friend class CPatrolGuide;
-
     void AddPointDirective(MissionDirectiveList* out);
     bool IsPointReached() const;
 
-    PatrolPath* m_Path = nullptr;
-    int m_Direction = 0;                           // 1 or -1
-    int m_NextPoint = -1;                          // index into Points
-    int m_EndPoint = -1;                           // index into Points
+    CContentNpcShip* m_Ship;
+    PatrolPath* m_Path;
+    int m_Direction;                               // 1 or -1
+    int m_NextPoint;                               // index into Points
+    int m_EndPoint;                                // index into Points
     PatrolRouteState m_State = PATROL_ROUTE_START;
 };
 
@@ -249,26 +217,24 @@ enum CargoScanState
     SCAN_HOSTILE = 0xd,
 };
 
-class CCargoScanRoute final : public CGuideRoute
+class CCargoScanRoute final
 {
 public:
     explicit CCargoScanRoute(CContentNpcShip* ship);
     CCargoScanRoute(CCargoScanRoute const& other);
-    virtual ~CCargoScanRoute();
+    ~CCargoScanRoute();
 
-    CGuideRoute* Clone() override;
-    GuideRouteType GetType() const override;
-    GuideRouteStatus GetStatus() const override;
-    GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms) override;
+    GuideRouteStatus GetStatus() const;
+    GuideRouteStatus HandleEvent(pub::Controller::Message msgID, void const* parms);
     // Replaces the directives in out by the scanner's own.
-    GuideRouteStatus Update(MissionDirectiveList* out) override;
-    void SetShip(CContentNpcShip* ship) override;
+    GuideRouteStatus Update(MissionDirectiveList* out);
+    void SetShip(CContentNpcShip* ship);
 
-    virtual void SetScanEnabled(bool enabled);
-    virtual void Reset();
-    virtual void AddTractorBeamDirective(WorldObjectID targetID, MissionDirectiveList* list);
+    void SetScanEnabled(bool enabled);
+    void Reset();
+    void AddTractorBeamDirective(WorldObjectID targetID, MissionDirectiveList* list);
     // Also makes the target the ship's forced target.
-    virtual void AddGotoShipDirective(WorldObjectID targetID, MissionDirectiveList* list);
+    void AddGotoShipDirective(WorldObjectID targetID, MissionDirectiveList* list);
 
     // Also true while a target is set.
     bool FindScanTarget();
@@ -299,6 +265,7 @@ private:
     bool ScanTarget();
     bool AskNpcForCargo();
 
+    CContentNpcShip* m_Ship;
     MissionDirectiveList m_Directives;            // for the next Update
     CargoScanState m_State = SCAN_OFF;
     // The range at which the ship can scan; s_CargoScanRange once scanning is possible.
@@ -334,28 +301,28 @@ class CPatrolGuide final : public CTargetGuide
 {
 public:
     explicit CPatrolGuide(CGuideDesc const* desc);
-    CPatrolGuide(CPatrolGuide const& other);
+    // The copy is not registered for the messages of the ship.
+    CPatrolGuide(CPatrolGuide const& other) = default;
     ~CPatrolGuide() override;
 
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
-    void OnDirectivesDone() override;
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     void SetShip(CContentNpcShip* ship) override;
     void OnScanStateChange(bool scanning) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, WorldObjectID& outParam,
-                                float& outFloat) override;
+                                Vector& outPosition, WorldObjectID& outObjectID,
+                                float& outArrivalRange) override;
 
-    virtual int GetPathPointsToGo() const;
+    int GetPathPointsToGo() const;
 
 private:
     bool m_Undocked = true;                       // false from docking to the launch
-    bool m_ScanState = true;                      // what the ship last asked for
+    bool m_ScanRequested = true;                  // what the ship last asked for
     PatrolGuideState m_State = PATROL_GUIDE_BEGIN;
-    CPatrolRoute* m_Route = nullptr;
-    CCargoScanRoute* m_Scanner = nullptr;
+    CPatrolRoute m_Route;
+    CCargoScanRoute m_Scanner;
 };
 
 // Flies to random points inside a zone.
@@ -368,7 +335,6 @@ public:
 
     CContentGuide* Clone() override;
     void Start() override;
-    void OnDirectivesDone() override;
 
 private:
     // These replace m_Directive.
@@ -433,8 +399,8 @@ public:
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, WorldObjectID& outParam,
-                                float& outFloat) override;
+                                Vector& outPosition, WorldObjectID& outObjectID,
+                                float& outArrivalRange) override;
     void RefreshTarget() override;
 
     // Asks for a restart when the state changes.

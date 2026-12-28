@@ -51,7 +51,7 @@ namespace
 } // namespace
 
 // Retail: 0x06fa7ff0
-bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
+void SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
 {
     Vector size;
     pub::Zone::GetSize(ZoneID, size);
@@ -61,11 +61,7 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
 
     // The ends of the zone along its y axis.
     Transform placement;
-    for (int row = 0; row < 3; ++row)
-    {
-        for (int column = 0; column < 3; ++column)
-            placement.rotation.e[row][column] = orientation.e[row][column];
-    }
+    placement.rotation = orientation;
     placement.translation = position;
 
     Vector offset;
@@ -80,7 +76,6 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
     offset.z = 0.0f;
     transformed = TransformPoint(placement, offset);
     *outSecond = transformed;
-    return true;
 }
 
 void SystemZone::SetPath(PatrolPath* path)

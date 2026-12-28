@@ -2,14 +2,11 @@
 //
 // Retail: Content.dll.
 
-#include "Bases/BaseSupport.h"
-#include "Bases/BaseDB.h"
-#include "Bases/GenericScripts.h"
-#include "Comms/Voices.h"
-#include "Bases/LootProps.h"
+#include "ZonePopulation.h"
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "SpaceSupport/DockQueues.h"
 #include "NPCs/FactionProps.h"
 #include "NPCs/PilotPersonalities.h"
@@ -171,7 +168,6 @@ namespace
 {
     // In meters.
     constexpr float DEFAULT_DENSITY_RADIUS_SP = 3750.0f;
-    constexpr unsigned int ZONE_OWN_DENSITY = 0xffffffff;
 } // namespace
 
 float g_EncounterDensityRadiusSP = DEFAULT_DENSITY_RADIUS_SP;
@@ -206,30 +202,6 @@ namespace
         {
             pool->push_back(std::pair<unsigned int, float>((unsigned int)index, population->Encounters[index].Chance));
         }
-    }
-
-    // Draws an encounter by its chance. The size of pool when none is drawn; *empty when all
-    // chances are 0.
-    EncounterPool::size_type PickFromPool(EncounterPool const* pool, bool* empty)
-    {
-        double sum = 0.0;
-        for (EncounterPool::value_type const& entry : *pool)
-            sum += (double)entry.second;
-        float const sumStored = (float)sum;
-        *empty = sum == 0.0;
-        if (*empty)
-            return pool->size();
-        float const roll = (float)((double)rand() *
-                                              (double)(1.0f / 32768.0f) *
-                                              (double)sumStored);
-        double running = 0.0;
-        for (EncounterPool::size_type index = 0; index < pool->size(); ++index)
-        {
-            running += (double)(*pool)[index].second;
-            if ((double)roll <= running)
-                return index;
-        }
-        return pool->size();
     }
 } // namespace
 
@@ -271,13 +243,12 @@ int ZonePopulation::Populate(SpawnRequest const* request, float time,
     BuildEncounterPool(this, &pool);
     for (;;)
     {
-        bool empty;
-        EncounterPool::size_type const picked = PickFromPool(&pool, &empty);
-        if (empty || picked == pool.size() || drawnCount != 0)
+        EncounterPool::iterator const picked = PickByWeight(pool, &EncounterPool::value_type::second);
+        if (picked == pool.end() || drawnCount != 0)
             break;
         bool const starred = false;
-        drawnCount = Encounters[pool[picked].first].Spawn(request, starred, DensityRestrictions);
-        pool.erase(pool.begin() + picked);
+        drawnCount = Encounters[picked->first].Spawn(request, starred, DensityRestrictions);
+        pool.erase(picked);
     }
     return starredCount + drawnCount;
 }
@@ -309,8 +280,7 @@ bool ZonePopulation::RollSpawnChance(SpaceObjPlacement const* placement,
     {
         chance = 0.0f;
     }
-    return (double)rand() * (double)(1.0f / 32768.0f) <
-           (double)chance;
+    return RandomUnit() < chance;
 }
 
 // The last formation can exceed maxCount.
@@ -326,13 +296,12 @@ int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float time, unsign
     BuildEncounterPool(this, &pool);
     for (;;)
     {
-        bool empty;
-        EncounterPool::size_type const picked = PickFromPool(&pool, &empty);
-        if (empty || picked == pool.size())
+        EncounterPool::iterator const picked = PickByWeight(pool, &EncounterPool::value_type::second);
+        if (picked == pool.end())
             break;
         if ((unsigned int)(drawnCount + starredCount) >= maxCount)
             break;
-        ZoneEncounter& encounter = Encounters[pool[picked].first];
+        ZoneEncounter& encounter = Encounters[picked->first];
         encounter.Refresh(time);
         bool const starred = false;
         int const created = encounter.Spawn(request, starred, DensityRestrictions);
@@ -342,7 +311,7 @@ int ZonePopulation::PopulateUpTo(SpawnRequest const* request, float time, unsign
             drawnCount += created;
             continue;
         }
-        pool.erase(pool.begin() + picked);
+        pool.erase(picked);
     }
     return starredCount + drawnCount;
 }

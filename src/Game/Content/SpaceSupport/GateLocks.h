@@ -12,6 +12,9 @@
 
 class INIReader;
 
+// A lock for every player.
+constexpr GameClientID EVERY_PLAYER = NO_CLIENT_ID;
+
 void RegisterContentGateLock(GameClientID playerID, WorldObjectID gateID);
 // The gates locked for this player or for every player.
 void CollectContentGateLocks(GameClientID playerID, std::vector<WorldObjectID>& outGates);

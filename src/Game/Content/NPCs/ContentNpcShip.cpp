@@ -55,11 +55,7 @@ ContentNpcShipParams::ContentNpcShipParams()
 {
     Pilot.Clear();
     Position = {0.0f, 0.0f, 0.0f};
-    CommCostume.PartIDs[COSTUME_HEAD] = 0;
-    CommCostume.PartIDs[COSTUME_BODY] = 0;
-    CommCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-    CommCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    CommCostume.AccessoryCount = 0;
+    CommCostume.Clear();
     MatrixSetIdentity(Orientation);
 }
 
@@ -93,7 +89,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
     if (!arch->Pilot.IsEmpty())
     {
         params->Pilot = arch->Pilot;
-        GetPilotPersonalityWithJob(&params->Pilot.ID, &jobID, &params->PilotPersonality);
+        GetPilotPersonalityWithJob(params->Pilot.ID, &jobID, &params->PilotPersonality);
     }
 
     params->Level = arch->Level;
@@ -101,7 +97,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
     if (pilot != nullptr && !pilot->IsEmpty())
     {
         params->Pilot = *pilot;
-        GetPilotPersonalityWithJob(&pilot->ID, &jobID, &params->PilotPersonality);
+        GetPilotPersonalityWithJob(pilot->ID, &jobID, &params->PilotPersonality);
     }
 }
 
@@ -125,6 +121,20 @@ bool __cdecl ApplyNpcShipFaction(ReputationGroupID factionID, CostumeGender gend
                             &params->Voice);
     return true;
 }
+
+// Helpers local to this file.
+namespace
+{
+    // A guide with a target object starts only when the target leads out of the system.
+    bool CanStartGuide(WorldObjectID targetID)
+    {
+        if (targetID == NO_OBJECT_ID)
+            return true;
+        unsigned int targetType = 0;
+        pub::SpaceObj::GetType(targetID, targetType);
+        return (targetType & OBJ_JUMP_MASK) != 0;
+    }
+} // namespace
 
 // The server ship must exist before the AI gets its callbacks. Directives come before the guide.
 // Retail: 0x06f336a0
@@ -190,36 +200,10 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     SetDirectives(&params->Directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 
     CGuideDescBase* desc = params->GuideDesc;
-    if (desc != nullptr)
+    if (desc != nullptr && desc->Type != GUIDE_TYPE_NONE)
     {
-        if (desc->Type == GUIDE_TYPE_NONE)
-        {
-            m_Guide.Reset();
-        }
-        else
-        {
-            desc->Ship = this;
-            bool start = true;
-            if (params->GuideTargetID != NO_OBJECT_ID)
-            {
-                unsigned int targetType = 0;
-                pub::SpaceObj::GetType(params->GuideTargetID, targetType);
-                if ((targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
-                    start = false;
-            }
-            if (m_Guide != nullptr)
-            {
-                pub::AI::CDirectiveCancelOp cancel;
-                SubmitDirective(&cancel);
-                m_Guide.Reset();
-            }
-            if (desc->Type != GUIDE_TYPE_NONE)
-            {
-                CreateGuide(desc, m_Guide.GetAddress());
-                if (start && GetDirectives().empty())
-                    m_Guide->Start();
-            }
-        }
+        desc->Ship = this;
+        SetGuideFromDesc(desc, CanStartGuide(params->GuideTargetID));
     }
 
     ClearFlee();
@@ -228,6 +212,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
 // Retail: 0x06f34680
 CContentNpcShip::~CContentNpcShip()
 {
+    g_NpcShipEvents.RemoveShip(this);
     // The reputation goes before the guide and the directives.
     ReputationHandle.Reset();
 }
@@ -307,7 +292,7 @@ void CContentNpcShip::TetherObjectEvent(WorldObjectID objectID1, WorldObjectID o
     }
 
     if (IsSetID(lineID))
-        sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, 0.5f);
+        sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, COMM_DURATION);
 
     pub::Controller::TetherObjectMessage msg;
     msg.ShipID = objectID1;
@@ -378,7 +363,7 @@ void CContentNpcShip::LeadObjectEvent(WorldObjectID objectID1, WorldObjectID obj
     {
         VoiceLineID const lineID = StartLeadLine(objectID2, progress, value, position);
         if (IsSetID(lineID))
-            sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, 0.5f);
+            sys->SendComm(SpaceObjID, objectID2, lineID, NO_VOICE_ID, 0, nullptr, COMM_DURATION);
     }
 
     pub::Controller::LeadObjectMessage msg;
@@ -620,8 +605,7 @@ void CContentNpcShip::SetGuideFromDesc(CGuideDescBase const* desc, bool start)
 {
     if (m_Guide != nullptr)
     {
-        pub::AI::CDirectiveCancelOp cancel;
-        SubmitDirective(&cancel);
+        SubmitCancelOp();
         m_Guide.Reset();
     }
     if (desc->Type == GUIDE_TYPE_NONE)
@@ -646,10 +630,7 @@ void CContentNpcShip::SetGuide(CContentGuide* newGuide, bool start, bool reset)
     }
 
     if (m_Guide != nullptr)
-    {
-        pub::AI::CDirectiveCancelOp cancel;
-        SubmitDirective(&cancel);
-    }
+        SubmitCancelOp();
     m_Guide.Reset();
 }
 

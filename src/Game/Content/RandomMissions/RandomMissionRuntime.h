@@ -99,16 +99,16 @@ extern unsigned int const RM_MSG_SOLAR_DESTROYED;         // CRmSolarMessage
 // CRmLootMessage.
 extern unsigned int const RM_MSG_CRITICAL_LOOT_SPAWNED;
 extern unsigned int const RM_MSG_LOOT_DESTROYED;          // shot
-extern unsigned int const RM_MSG_LOOT_PICKED_UP;           // Value is the ship
+extern unsigned int const RM_MSG_LOOT_PICKED_UP;           // ShipID is the ship of the new holder
 extern unsigned int const RM_MSG_CRITICAL_LOOT_GONE;       // no critical loot is left in space
 extern unsigned int const RM_MSG_LOOT_HOLDER_DOCKED;       // CRmLootPlayerMessage
-extern unsigned int const RM_MSG_LOOT_DROPPED;            // Value is the ship of the old holder
+extern unsigned int const RM_MSG_LOOT_DROPPED;            // ShipID is the ship of the old holder
 extern unsigned int const RM_MSG_LOOT_LOST;               // vanished
 extern unsigned int const RM_MSG_COUNTDOWN_TICK;          // updates the return-to-battle countdown
-extern unsigned int const RM_MSG_SPAWN_GROUP;             // CRmCookieMessage, serial of the group
+extern unsigned int const RM_MSG_SPAWN_GROUP;             // CRmSpawnGroupMessage
 extern unsigned int const RM_MSG_CONVERSATION;           // CRmConversationMessage
 extern unsigned int const RM_MSG_PLAYER_LEFT;             // CRmPlayerLeftMessage
-extern unsigned int const RM_MSG_DROP_LOOT;               // Value is the ship of the holder
+extern unsigned int const RM_MSG_DROP_LOOT;               // ShipID is the ship of the holder
 
 struct CContentPlayerState;
 
@@ -210,7 +210,7 @@ private:
 };
 
 // A state machine group with two kinds of machines: m_Machines stay until they are removed,
-// m_StateMachines only until the next state change.
+// m_MachinesOfState only until the next state change.
 class CRmMachineGroup : public CStateMachineGroup
 {
 public:
@@ -218,17 +218,17 @@ public:
     ~CRmMachineGroup() override;
 
     // The machine is removed at the next state change.
-    void AddAndRecordStateMachine(CStateMachineMessageHandler* machine);
+    void AddMachineForState(CStateMachineMessageHandler* machine);
     // The machine stays until it is removed.
     void AddMachine(CStateMachineMessageHandler* machine);
     void RemoveMachine(unsigned int id);
 
 protected:
-    // Removes the m_StateMachines between the exit and the enter event.
+    // Removes the m_MachinesOfState between the exit and the enter event.
     void HandleStateChange() override;
 
     std::vector<unsigned int> m_Machines;
-    std::vector<unsigned int> m_StateMachines;
+    std::vector<unsigned int> m_MachinesOfState;
 };
 
 class CRmMachineFailedMessage : public CStateMachineMessage
@@ -250,9 +250,9 @@ public:
     GameClientID PlayerID;
 };
 
-// A text with parameters: a string id and the values that Build puts into it.
 class IRmTextParamSource;
 
+// A text with parameters: a string id and the values that Build puts into it.
 struct CRmParamText
 {
 protected:
@@ -273,11 +273,11 @@ public:
     std::vector<RmTextParam> const& GetParams() const { return m_Params; }
 };
 
-// An objective of a random mission. The runtime machine makes a mission objective from it.
 class CMissionObject;
 class CMissionObjective;
 class CRmRuntimeMachine;
 
+// An objective of a random mission. The runtime machine makes a mission objective from it.
 // The names are those of objective_text in VignetteParams.ini. BuildObjectives turns the pb_
 // and mb_ keys into the kill objectives without that prefix, in the target or the ship
 // component.
@@ -365,8 +365,6 @@ class CRmObjectiveTargets : public CRmObjectiveNavMarker
 {
 public:
     explicit CRmObjectiveTargets(CRmParamText const* source);
-    // Removes the remaining marks.
-    ~CRmObjectiveTargets() override;
 
     // Without a nav marker.
     FmtStr* Build(IRmTextParamSource* source) override
@@ -383,6 +381,10 @@ public:
     virtual void SetTargetRecords(CRmRecordList const* records,
                                   std::vector<CContentPlayerState*>* players,
                                   unsigned int mask, StarSystemID systemID, Vector position);
+
+    // Removes the remaining marks. The mission calls it at its end, because the objective can
+    // outlive the player list.
+    void ClearTargets();
 
     std::vector<WorldObjectID> const& GetIDs() const { return m_IDs; }
 

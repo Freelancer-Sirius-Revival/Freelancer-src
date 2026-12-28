@@ -260,6 +260,7 @@ Events that scenarios check most. `wait_event` can wait for the events marked wi
 | `npc_goto`* | A goto order for the ship of a marker `npc_route`. Counted only. |
 | `send_comm`* | `sender`, `target`, `voice`, `line_count`, `first_line`, `line_ids`, `duration` |
 | `submit_directive`* | `ship_id`, `kind` (the name of the order), `op_type`, `priority`, `result`; for a goto `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far`; also counted as `submit_directive.<kind>` |
+| `after_launch`* | The first order of an NPC ship after a launch: `ship_id`, `kind`, `launch_frames` since the launch order (0: the launch was replaced at once) |
 | `instant_tradelane`* | `ship_id`, `lane_id`, `exit_ring` (the next ring), `lane_speed_bits`, `lane_speed_hex` (the spawn offset in metres as float bits), `result` |
 | `set_timer`* | `controller`, `timer_id`, `user_data`, `timeout` |
 | `story_mission`*, `story_mission_end`*, `trigger`*, `player_shoot_done`* | [Story missions](#story-missions) |
@@ -739,7 +740,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 |---|---|
 | `quick_space.ini` | The game starts, loads a save into Li01 space, draws and exits clean. |
 | `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. `crash_unknown_names*.ini` have misspelt sections and keys, which the log must name. `crash_misspelt_names.ini` has the misspelt keys of the original that count (CB-291, CB-292). |
-| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script. |
+| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script, help for friends, a trader that launches, arrivals out of a trade lane, a guide of a mission. |
 | `story_m<mission>.ini` | The original missions from their start to their success, with the scripts of the `DATA` folder ([Story missions](#story-missions)). |
 | `story_m<mission>_fail_*.ini`, `_load_*.ini`, `_refuse.ini` and others | Failures of these missions, starts from their saves, refused offers, reminders and limits. |
 | `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). It also takes a crate whose good has another nickname than its item (GA-249). |

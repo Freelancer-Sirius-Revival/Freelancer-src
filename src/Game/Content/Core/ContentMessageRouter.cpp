@@ -52,10 +52,7 @@ void CContentMessageRouter::RouteMessage(CStateMachineMessage* msg, float delay,
     copy->SetDeliveryOptions(deliveryTime, sender, target, scope);
     m_PendingMessages.insert(where, std::move(copy));
 
-    pub::Controller::TimerExpired timer;
-    timer.TimerID = m_TimerID;
-    timer.UserData = 0;
-    pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
+    StartContentTimer(g_SpaceSupportControllerID, m_TimerID, delay);
 }
 
 // Retail: 0x06f05c00

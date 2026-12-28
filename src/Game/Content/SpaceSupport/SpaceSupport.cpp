@@ -9,6 +9,7 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "GateLocks.h"
 #include "Decomp/Vc6Sort.h"
 #include "DockQueues.h"
@@ -65,19 +66,12 @@ namespace
     // MakeID("fc_n_grp").
     ReputationGroupID const NOMAD_GROUP_ID = (ReputationGroupID)0x62e8;
     bool s_PhantomLootExcludesNomads = true;
-    // While false, every point is outside every sphere.
-    bool s_ExclusionSpheresActive = true;
 
     const DecompExtended::Key SPACE_SUPPORT_KEYS[] = {
         DecompExtended::Bool("Loot", "phantom_loot_excludes_nomads", &s_PhantomLootExcludesNomads,
                            true, DecompExtended::SIDE_SERVER,
                            "NPC ships of the Nomads (fc_n_grp) drop no phantom loot; false gives "
                            "them phantom loot like every other NPC ship."),
-        DecompExtended::Bool("NpcSpawn", "exclusion_spheres", &s_ExclusionSpheresActive, true,
-                           DecompExtended::SIDE_SERVER,
-                           "NPC spawns keep out of the exclusion spheres around players, "
-                           "spawn points, missions and random-mission vignettes; false lets "
-                           "them appear inside every such sphere."),
     };
 
     DecompExtended::Registration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);
@@ -230,13 +224,7 @@ namespace
         if (npcWingmen.empty())
         {
             for (CContentShipBase* playerWingman : playerWingmen)
-            {
-                CContentShipBase* wingman = playerWingman->GetSystem()->FindShip(playerWingman->SpaceObjID);
-                if (wingman == nullptr || wingman->GetFormationID() == NO_FORMATION_ID)
-                    continue;
-                CancelDockingBehindLeader(wingman, wingman->GetFormationID());
-                wingman->SetFormation(NO_FORMATION_ID, 0, nullptr);
-            }
+                LeaveFormation(playerWingman);
             return false;
         }
 
@@ -272,12 +260,12 @@ namespace
 
         SetGcsCategoryInterval(GCS_EVENT_DOCK_GRANTED, 12.0f);
         SetGcsCategoryInterval(GCS_EVENT_FIDGET, 30.0f);
-        SetGcsDefaultInterval((double)15.0f);
+        SetGcsDefaultInterval(15.0);
         SetGcsCategoryChance(GCS_EVENT_KILLED, 0.4f);
         SetGcsCategoryChance(GCS_EVENT_DAMAGED, 0.05f);
-        SetGcsCategoryInterval(GCS_EVENT_DAMAGED, 3.0f + 3.0f);
+        SetGcsCategoryInterval(GCS_EVENT_DAMAGED, 6.0f);
         SetGcsCategoryInterval(GCS_EVENT_KILLED, 0.0f);
-        SetGcsCategoryInterval(GCS_EVENT_IN_SIGHTS, 3.0f + 3.0f);
+        SetGcsCategoryInterval(GCS_EVENT_IN_SIGHTS, 6.0f);
         SetGcsCategoryInterval(GCS_EVENT_ENGAGE, 3.0f);
         SetGcsCategoryInterval(GCS_EVENT_COMBAT_OVER, 3.0f);
         SetGcsCategoryInterval(GCS_EVENT_NO_ENGAGE, 3.0f);
@@ -354,7 +342,7 @@ namespace
         float const expected = (float)((double)candidates * (double)props.DropChance);
         int drops = (int)floor((double)expected);
         float const fraction = (float)((double)expected - floor((double)expected));
-        if ((double)rand() * (double)(1.0f / 32768.0f) < (double)fraction)
+        if (RandomUnit() < fraction)
             ++drops;
         return (std::min)(drops, props.MaxDrops);
     }
@@ -365,12 +353,11 @@ namespace
         CollectPhantomLoot(rank, &phantoms);
         for (PhantomLoot const* loot : phantoms)
         {
-            if ((double)rand() * (double)(1.0f / 32768.0f) >= (double)loot->PercentChance)
+            if (RandomUnit() >= loot->PercentChance)
                 continue;
             EquipDesc desc;
             desc.SetArchID((GameArchetypeID)loot->Nickname.ID);
-            int const range = loot->NumToDropMax - loot->NumToDropMin + 1;
-            desc.SetCount(rand() * range / 32768 + loot->NumToDropMin);
+            desc.SetCount(RandomBetween(loot->NumToDropMin, loot->NumToDropMax));
             items->push_back(desc);
         }
     }
@@ -404,10 +391,8 @@ namespace
             int newCount = 0;
             if (props != nullptr && worthValue >= props->MinWorth)
                 newCount = DrawLootCount(*props, item.Count, worthValue);
-            float const status = (float)(
-                (double)rand() * (double)(1.0f / 32768.0f) *
-                    (double)LOOT_HEALTH_RANGE +
-                LOOT_HEALTH_MIN);
+            float const status =
+                (float)((double)RandomUnit() * (double)LOOT_HEALTH_RANGE + LOOT_HEALTH_MIN);
             item.SetStatus(status);
             item.SetCount(newCount);
         }
@@ -565,7 +550,7 @@ namespace
 
     void CSpaceSupport::OnObjectDamaged(ObjectDamagedMessage const& damaged)
     {
-        OnDamageReputation(&damaged);
+        HandleDamageReputation(damaged);
         CSystemInfo* system = FindSystemInfo(damaged.SystemID);
         CContentShipBase* ship = system->FindShip(damaged.ObjID);
         if (ship != nullptr)
@@ -629,11 +614,7 @@ namespace
         // The ship can be gone already.
         if (ship != nullptr)
         {
-            if (ship->GetFormationID() != NO_FORMATION_ID)
-            {
-                CancelDockingBehindLeader(ship, ship->GetFormationID());
-                ship->SetFormation(NO_FORMATION_ID, 0, nullptr);
-            }
+            LeaveFormation(ship);
             ResetFormationState(ship);
         }
         if (!pub::SinglePlayer())
@@ -662,7 +643,7 @@ namespace
         }
         UpdateDockQueues();
         LaunchQueuedShips();
-        OnHeartbeatReputation(s_SpaceSupportHeartbeat);
+        UpdateNpcReputations();
         std::map<GameClientID, std::unique_ptr<CContentPlayerState>> const& players =
             GetContentPlayerStates();
         for (auto const& [playerID, player] : players)
@@ -738,22 +719,9 @@ namespace
         pub::Player::GetShip(spaceEnter.PlayerID, shipID);
         AddLeavingShip(spaceEnter.SystemID, shipID, spaceEnter.LaunchObjID,
                        spaceEnter.LaunchIndex);
-        if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
-        {
-            // For all dock targets.
-            static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
-                ->SuppressHail(shipID, nullptr,
-                               CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
-        }
-        CGcsLaunchEvent event;
-        event.System = FindSystemInfo(spaceEnter.SystemID);
-        pub::SpaceObj::TerminalInfo info;
-        pub::SpaceObj::GetTerminalInfo(spaceEnter.LaunchObjID, spaceEnter.LaunchIndex, info);
-        event.Speaker = spaceEnter.LaunchObjID;
-        event.DockType = info.Type;
-        event.Listener = shipID;
-        event.DockIndex = spaceEnter.LaunchIndex;
-        g_GcsConversations.QueueConversation(&event);
+        AnnounceLaunch(FindSystemInfo(spaceEnter.SystemID), shipID, spaceEnter.LaunchObjID, targetType,
+                       spaceEnter.LaunchIndex,
+                       GetDockTerminalType(spaceEnter.LaunchObjID, spaceEnter.LaunchIndex));
     }
 
     // Without a player in the system, all launch queues are emptied, also those of other
@@ -941,56 +909,6 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
             return;
         }
     }
-}
-
-// Retail: 0x06f616e0
-bool __cdecl TestExclusionSpheres(Vector const& position,
-                                  std::vector<SpacePopExclusionSphere> const* spheres,
-                                  bool all, bool insideFlag)
-{
-    if (spheres == nullptr)
-        return true;
-
-    int inside = 0;
-    int outside = 0;
-    for (SpacePopExclusionSphere const& sphere : *spheres)
-    {
-        double dx = (double)position.x - sphere.x;
-        double dy = (double)position.y - sphere.y;
-        double dz = (double)position.z - sphere.z;
-        double square = dz * dz + dy * dy + dx * dx;
-        double distance = FastLength(square);
-        if (s_ExclusionSpheresActive && distance < sphere.Radius)
-            ++inside;
-        else
-            ++outside;
-    }
-
-    int count = (int)spheres->size();
-    if (all)
-        return insideFlag ? inside == count : outside == count;
-    return insideFlag ? inside > 0 : outside > 0;
-}
-
-// Without a path legs gets one direct flight.
-// Retail: 0x06f5e910
-bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const& from, Vector const& to,
-                               std::list<NNPathLeg>* legs, float range)
-{
-    bool const path = BuildNNPath(system, from, to, legs, range);
-    if (path)
-        return path;
-
-    legs->clear();
-
-    NNPathLeg leg;
-    leg.Kind = NN_PATH_LEG_FLIGHT;
-    leg.PointA = from;
-    leg.PointB = to;
-    leg.ObjectA = NO_OBJECT_ID;
-    leg.ObjectB = NO_OBJECT_ID;
-    legs->push_back(leg);
-    return path;
 }
 
 IDLL* CreateSpaceSupport(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)

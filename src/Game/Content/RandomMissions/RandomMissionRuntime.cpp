@@ -410,23 +410,13 @@ void CRmVignetteOffer::ReleaseTargetName()
     FactionNames* const names = GetFactionNames(TargetName.Affiliation);
     int pilotFirst = 0;
     int pilotLast = 0;
-    GetSecondNameValues(&TargetName.First, &TargetName.Second, &pilotFirst, &pilotLast);
-    if (pilotFirst != 0 && pilotLast != 0)
-    {
-        names->ReleasePilotName(pilotFirst, pilotLast, true);
-    }
-    else
-    {
-        int largeShipName = 0;
-        GetSecondNameThirdValue(&TargetName.First, &TargetName.Second, &largeShipName);
-        if (largeShipName != 0)
-            names->ReleaseLargeShipName(largeShipName, true);
-    }
+    ReadPilotNameIDs(&TargetName.Second, &pilotFirst, &pilotLast);
+    names->ReleasePilotName(pilotFirst, pilotLast, true);
 
     int desig = 0;
-    GetFirstNameValue(&TargetName.First, &TargetName.Second, &desig);
+    ReadFormationDesig(&TargetName.First, &desig);
     int desigNumber = -1;
-    GetFirstNameLastValue(&TargetName.First, &TargetName.Second, &desigNumber);
+    ReadFormationNumber(&TargetName.First, &desigNumber);
     names->ReleaseFormationDesig(desig, desigNumber, true);
 }
 
@@ -518,25 +508,14 @@ bool CRmVignetteOffer::AppendCriticalLoot(FmtStr* out) const
     return true;
 }
 
-bool CRmVignetteOffer::AppendTargetFullName(FmtStr* out) const
+// The target is always a pilot. Without a target both ids are 1, a blank.
+void CRmVignetteOffer::AppendTargetFullName(FmtStr* out) const
 {
     int first = 0;
-    int second = 0;
-    GetSecondNameValues(&TargetName.First, &TargetName.Second, &first, &second);
-    if (first != 0 && second != 0)
-    {
-        out->AppendString((unsigned int)first);
-        out->AppendString((unsigned int)second);
-        return true;
-    }
-    int largeShipName = 0;
-    GetSecondNameThirdValue(&TargetName.First, &TargetName.Second, &largeShipName);
-    if (largeShipName == 0)
-        return false;
-    FactionNames const* const names = GetFactionNames(TargetName.Affiliation);
-    out->AppendString((unsigned int)names->GetLargeShipDesig());
-    out->AppendString((unsigned int)second);
-    return true;
+    int last = 0;
+    ReadPilotNameIDs(&TargetName.Second, &first, &last);
+    out->AppendString((unsigned int)first);
+    out->AppendString((unsigned int)last);
 }
 
 void CRmVignetteOffer::AppendTargetZone(FmtStr* out) const
@@ -566,7 +545,8 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
     case RM_TEXT_PARAM_CRITICAL_LOOT:
         return AppendCriticalLoot(out);
     case RM_TEXT_PARAM_TARGET_FULL_NAME:
-        return AppendTargetFullName(out);
+        AppendTargetFullName(out);
+        return true;
     case RM_TEXT_PARAM_TARGET_ZONE:
         AppendTargetZone(out);
         return true;

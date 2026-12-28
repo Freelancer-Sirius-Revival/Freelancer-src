@@ -81,7 +81,7 @@ struct SpawnPlan
     // SPAWN_PLAN_CRUISE of a patrol: the path, the point the ships fly to first, and the
     // direction along the path (1 or -1).
     PatrolPath* Path = nullptr;
-    int PathPoint = -1;                 // the point where the patrol ends
+    int PathEndPoint = -1;              // the point where the patrol ends
     int PathTargetPoint = -1;
     int PathDirection = 0;
 };
@@ -220,7 +220,10 @@ public:
     virtual void Start() = 0;
     virtual void Reset() = 0;
     // The ship has finished its directives.
-    virtual void OnDirectivesDone() = 0;
+    virtual void OnDirectivesDone()
+    {
+        Start();
+    }
     // A message of SpaceSupport.
     virtual void HandleEvent(pub::Controller::Message msgID, void const* parms)
     {
@@ -231,11 +234,11 @@ public:
     {
         m_Ship = ship;
     }
-    virtual bool IsDone() const
+    bool IsDone() const
     {
         return m_Done;
     }
-    virtual GuideType GetType() const
+    GuideType GetType() const
     {
         return m_Type;
     }
@@ -244,13 +247,13 @@ public:
         (void)scanning;
     }
     virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                        Vector& outPosition, WorldObjectID& outParam,
-                                        float& outFloat)
+                                        Vector& outPosition, WorldObjectID& outObjectID,
+                                        float& outArrivalRange)
     {
         (void)outType;
         (void)outPosition;
-        (void)outParam;
-        (void)outFloat;
+        (void)outObjectID;
+        (void)outArrivalRange;
         return false;
     }
     virtual void GetTargets(WorldObjectID* outOriginID, WorldObjectID* outDestinationID,

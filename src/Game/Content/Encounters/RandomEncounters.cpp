@@ -5,7 +5,8 @@
 
 #include "RandomEncounters.h"
 
-#include "NPCs/Cargo.h"
+#include "NPCs/FactionFeelings.h"
+#include "NPCs/FactionShips.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/StaticIDs.h"
@@ -173,8 +174,7 @@ void CRandEncParams::Spawn(bool forced)
         target.rotation = targetRotation;
         target.translation = targetPosition;
         Transform around;
-        SetMatrixIdentity(&around.rotation);
-        around.translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(around);
         PlaceFacingAnchor(target, SpawnAngle, SpawnDistance, &around);
 
         CSystemInfo const* const spawnSystem = Player->GetSystemRecord();
@@ -225,7 +225,7 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
     if (!HasFormationLayout(formation))
         return false;
     if (count == -1)
-        count = RandomIndex(formation.MaxCount - formation.MinCount + 1) + formation.MinCount;
+        count = RandomBetween(formation.MinCount, formation.MaxCount);
     formation.Count = count;
 
     std::list<ContentNpcShipParams> blocks;
@@ -262,13 +262,10 @@ bool CRandEncParams::SpawnFormation(Transform const& placement, int count,
             NpcNameParams name;
             PickNpcNameGender(AttackerRep, &name);
             NpcNameRequest request;
-            if (BuildNpcName(AttackerRep, &request, &name, true))
-            {
-                ApplyNpcShipFaction(AttackerRep, name.Gender,
-                                    &params);
-                ApplyNpcShipArch(&params, arch, nullptr, nullptr);
-                CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
-            }
+            BuildNpcName(AttackerRep, &request, &name, true);
+            ApplyNpcShipFaction(AttackerRep, name.Gender, &params);
+            ApplyNpcShipArch(&params, arch, nullptr, nullptr);
+            CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
             params.Level = arch->Level;
         }
 
@@ -415,15 +412,6 @@ namespace
         }
     }
 
-    // Does not call rand for a single element.
-    int RandomIndexUnlessSingle(int count)
-    {
-        int index = 0;
-        if (count - 1 != 0)
-            index = RandomIndex(count);
-        return index;
-    }
-
     // The factions of the zone that are in classFactions.
     void CollectPopulatedPairs(WeightedVector<ReputationGroupID> const* population,
                                std::vector<ReputationGroupID> const& classFactions,
@@ -443,7 +431,7 @@ namespace
     void PickAttacker(CRandEncParams* params, std::list<std::pair<ReputationGroupID, float>>* allowed)
     {
         int const count = (int)allowed->size();
-        int const index = RandomIndexUnlessSingle(count);
+        int const index = PickIndex(count);
         std::list<std::pair<ReputationGroupID, float>>::iterator picked = allowed->begin();
         for (unsigned int step = (unsigned int)index; step != 0; --step)
             ++picked;
@@ -471,9 +459,7 @@ namespace
             params->NumFormsMin = DEFAULT_FORMATIONS_MIN;
         if (params->NumFormsMax == 0)
             params->NumFormsMax = DEFAULT_FORMATIONS_MAX;
-        int const maximum = params->NumFormsMax;
-        int const minimum = params->NumFormsMin;
-        params->FormationsToSpawn = RandomIndex(maximum - minimum + 1) + minimum;
+        params->FormationsToSpawn = RandomBetween(params->NumFormsMin, params->NumFormsMax);
     }
 
     // The attacker is a faction of the zone around the ring that is hostile to the player and has
@@ -593,7 +579,7 @@ namespace
 
             if (rings.empty())
                 return false;
-            lane->TargetTradelane = rings[RandomIndexUnlessSingle((int)rings.size())].ObjectID;
+            lane->TargetTradelane = rings[PickIndex((int)rings.size())].ObjectID;
             lane->TargetObjectID = lane->TargetTradelane;
         }
         else
@@ -665,7 +651,7 @@ namespace
     {
         int const high = (int)space->ActivationTime[0];
         int const low = (int)space->ActivationTime[1];
-        int const picked = RandomIndex(high - low + 1) + low;
+        int const picked = RandomBetween(low, high);
         return (float)(long long)(unsigned int)picked;
     }
 
@@ -703,7 +689,7 @@ namespace
         plan->DockTarget = NO_OBJECT_ID;
         plan->Path = path;
 
-        plan->PathDirection = ((std::rand() * 2 / 32768) != 0) ? 1 : -1;
+        plan->PathDirection = (RandomIndex(2) != 0) ? 1 : -1;
         if (plan->PathDirection == 1)
             plan->PathTargetPoint = segment.SecondPoint;
         else
@@ -813,8 +799,7 @@ void CRandEncTLParams::Spawn(bool forced)
     turn.e[2][2] = turnCos;
 
     Transform placement;
-    SetMatrixIdentity(&placement.rotation);
-    placement.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(placement);
 
     MissionDirectiveList leaderDirectives;
     RefHandle<CObjListDelay> const delay = MakeRef<CObjListDelay>();
@@ -878,7 +863,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
         return true;
 
     if (count == -1)
-        count = RandomIndex(formation.MaxCount - formation.MinCount + 1) + formation.MinCount;
+        count = RandomBetween(formation.MinCount, formation.MaxCount);
     formation.Count = count;
 
     std::list<ContentNpcShipParams> blocks;
@@ -906,13 +891,11 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const& placement, int count,
             NpcNameParams name;
             PickNpcNameGender(AttackerRep, &name);
             NpcNameRequest request;
-            if (BuildNpcName(AttackerRep, &request, &name, true))
-            {
-                ApplyNpcShipFaction(AttackerRep, name.Gender, &params);
-                ApplyNpcShipArch(&params, arch, &PilotID, nullptr);
-                params.PilotPersonality.JobParams.ScanChance = 1.0f;
-                CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
-            }
+            BuildNpcName(AttackerRep, &request, &name, true);
+            ApplyNpcShipFaction(AttackerRep, name.Gender, &params);
+            ApplyNpcShipArch(&params, arch, &PilotID, nullptr);
+            params.PilotPersonality.JobParams.ScanChance = 1.0f;
+            CreateNpcNameReputation(&name, params.ReputationHandle.GetAddress());
             params.Level = arch->Level;
         }
 
@@ -1118,9 +1101,7 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
             {
                 lane->NumFormsMin = reader->GetValueInt(0);
                 lane->NumFormsMax = reader->GetValueInt(1);
-                lane->FormationsToSpawn =
-                    RandomIndex(lane->NumFormsMax - lane->NumFormsMin + 1) +
-                    lane->NumFormsMin;
+                lane->FormationsToSpawn = RandomBetween(lane->NumFormsMin, lane->NumFormsMax);
             }
         }
     }
@@ -1297,9 +1278,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             {
                 space->NumFormsMin = reader->GetValueInt(0);
                 space->NumFormsMax = reader->GetValueInt(1);
-                space->FormationsToSpawn =
-                    RandomIndex(space->NumFormsMax - space->NumFormsMin + 1) +
-                    space->NumFormsMin;
+                space->FormationsToSpawn = RandomBetween(space->NumFormsMin, space->NumFormsMax);
             }
             else if (reader->IsValue("arrival_obj"))
             {

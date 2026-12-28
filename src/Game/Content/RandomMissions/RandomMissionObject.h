@@ -33,8 +33,9 @@ public:
 
     virtual std::vector<CContentPlayerState*>* GetPlayerStates();
     virtual std::map<GameClientID, CContentPlayerState*>* GetPlayerStateMap();
+    // The three Update functions return true when an objective has changed.
     // The number of lives left.
-    virtual bool UpdatePlayerCountObjective(CMissionPlayer* player, bool* changed);
+    virtual bool UpdatePlayerCountObjective(CMissionPlayer* player);
     virtual int DecrementPlayerCount();
     virtual int IncrementPlayerCount();
     virtual int GetPlayerCount() const;
@@ -45,9 +46,9 @@ public:
     // Sends the objectives only when one has changed.
     virtual void RefreshObjectives(GameClientID playerID);
     // The "launch to space" objective of a docked player.
-    virtual bool UpdateDockedObjective(CMissionPlayer* player, bool* changed);
+    virtual bool UpdateDockedObjective(CMissionPlayer* player);
     // The path to the mission's system.
-    virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
+    virtual bool UpdatePathObjectives(CMissionPlayer* player);
     // Each player name and faction counts once unless force is set.
     virtual void ChangePlayerReputation(GameClientID playerID, ReputationGroupID group, float delta,
                                         bool force, bool empathy);
@@ -106,7 +107,7 @@ public:
 
     // The system of the first running machine, else the destination system.
     StarSystemID GetTargetSystemID() override;
-    int GetJumpPreference() const override;
+    ConnectionType GetJumpPreference() const override;
     // A mission goes on when a player dies.
     bool FailOnPlayerDeath() override;
     void EndMission() override;
@@ -134,7 +135,7 @@ protected:
     void StartNextMachine();
 
     CSystemInfo* m_DestSystem = nullptr;
-    MissionOwnedObjectiveList m_Objectives;
+    MissionObjectiveList m_Objectives;
     std::vector<unsigned int> m_PendingMachines;          // not started yet
     std::vector<unsigned int> m_StartingMachines;         // told to start
     std::vector<unsigned int> m_RunningMachines;

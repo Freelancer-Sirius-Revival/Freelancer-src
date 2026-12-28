@@ -8,6 +8,7 @@
 #include "RandomMissionEvents.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
+#include "Core/RandomIndex.h"
 #include "Comms/Gcs.h"
 #include "Missions/MissionObject.h"
 #include "NPCs/ContentSpaceObj.h"
@@ -97,16 +98,16 @@ CStateMachineMessage* CRmShipMessage::Clone() const
 }
 
 // Retail: 0x06f87d10
-CRmCookieMessage::CRmCookieMessage(unsigned int cookie)
+CRmSpawnGroupMessage::CRmSpawnGroupMessage(unsigned int groupSerial)
     : CStateMachineMessage(RM_MSG_SPAWN_GROUP)
-    , Cookie(cookie)
+    , GroupSerial(groupSerial)
 {
 }
 
 // Retail: 0x06f87d40
-CStateMachineMessage* CRmCookieMessage::Clone() const
+CStateMachineMessage* CRmSpawnGroupMessage::Clone() const
 {
-    return new CRmCookieMessage(*this);
+    return new CRmSpawnGroupMessage(*this);
 }
 
 // Retail: 0x06f866a0
@@ -360,10 +361,8 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
     info.Velocity = Vector{linear.x, linear.y + DROP_RISE_SPEED, linear.z};
     info.AngularVelocity = angular;
     info.Units = 1;
-    int const roll = std::rand();
-    float const scaled = (float)roll * 3.0517578125e-05f;
     info.HitPtsScale =
-        (float)((double)scaled * DROP_HIT_POINTS_SCALE_SPREAD + MIN_DROP_HIT_POINTS_SCALE);
+        (float)((double)RandomUnit() * DROP_HIT_POINTS_SCALE_SPREAD + MIN_DROP_HIT_POINTS_SCALE);
     info.CanAITractor = false;
     info.Mission = true;
     pub::SpaceObj::CreateLoot(record->ObjectID, info);
@@ -443,7 +442,7 @@ void CRmLootMachine::OnDockEvent(pub::Controller::DockEventMessage const& dock)
     }
 }
 
-// Destroys critical loot that is left in the unloaded system.
+// Destroys the critical loot that is left when the first piece is in the unloaded system.
 void CRmLootMachine::OnSystemUnloaded(StarSystemID systemID)
 {
     CRmRecordList alive = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID);

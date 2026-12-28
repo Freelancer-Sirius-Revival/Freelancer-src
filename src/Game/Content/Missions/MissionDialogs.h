@@ -18,7 +18,7 @@
 class INIReader;
 struct CSystemInfo;
 
-// The duration of a mission comm to a player's ship; other comms take 0.5f.
+// The duration of a mission comm to a player's ship; other comms take COMM_DURATION.
 constexpr float PLAYER_TARGET_COMM_DURATION = 1.0f;
 
 // One "line = speaker, target, line nickname" value of a [Dialog] section.
