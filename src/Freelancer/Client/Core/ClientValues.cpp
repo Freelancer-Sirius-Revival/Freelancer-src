@@ -39,7 +39,7 @@ namespace
     // by reputation.
     ClientValue const VALUES[] = {
         {"collisions_off", VALUE_SWITCH, nullptr, nullptr, GAME_OPT_DISABLE_COLLIDE},
-        {"no_damage", VALUE_SWITCH, &g_CommandLineG, nullptr, NO_OPTION},
+        {"no_damage", VALUE_SWITCH, &g_NoPlayerDamage, nullptr, NO_OPTION},
         {"cruise_speed", VALUE_FLOAT, nullptr, &g_EngineEquipConsts.CruisingSpeed, NO_OPTION},
         {"cruise_accel_time", VALUE_FLOAT, nullptr, &g_EngineEquipConsts.CruiseAccelTime, NO_OPTION},
         {"anomaly_max_velocity", VALUE_FLOAT, nullptr, &g_PhySysConsts.AnomLimitsMaxVelocity, NO_OPTION},

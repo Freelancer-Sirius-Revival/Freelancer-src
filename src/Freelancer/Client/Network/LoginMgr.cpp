@@ -39,6 +39,7 @@ CLoginMgr g_LoginMgr;
 
 bool g_ServerDisconnected = false;
 bool g_ServerConnected = false;
+bool g_NoPlayerDamage = false;
 
 // Constants local to this file.
 namespace
@@ -815,8 +816,7 @@ ServerWaitResult CLoginMgr::Login()
         return result;
     }
 
-    // ReqDifficultyScale: 0 under "+G", else PERF_SLOT_DIFFICULTY_SCALE.
-    float const scale = g_CommandLineG ? 0.0f : GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE);
+    float const scale = g_NoPlayerDamage ? 0.0f : GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE);
     g_Server->ReqDifficultyScale(scale, GetPlayerConnectionID());
     return result;
 }

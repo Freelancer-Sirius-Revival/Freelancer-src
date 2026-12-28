@@ -298,7 +298,7 @@ extern CLoginMgr g_LoginMgr;
 // Connect-state globals.
 extern bool g_ServerDisconnected;
 extern bool g_ServerConnected;
-extern bool g_CommandLineG;         // "+G" on the command line (Main.cpp)
+extern bool g_NoPlayerDamage; // "+G" or "-G" of the command line; for the next login
 extern IServer* g_Server;
 extern IChatServer* g_ChatServer;
 

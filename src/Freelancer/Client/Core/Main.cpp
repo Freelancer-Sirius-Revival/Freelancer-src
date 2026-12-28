@@ -67,9 +67,6 @@
 #include <wchar.h>
 #include <windows.h>
 
-// "+G" or "-G" of the command line.
-bool g_CommandLineG = false;
-
 namespace
 {
     constexpr DWORD CRASH_REPORTER_WAIT_MILLISECONDS = 20000;
@@ -467,7 +464,7 @@ namespace
 
             if (letter == 'G' || letter == 'g')
             {
-                g_CommandLineG = true;
+                g_NoPlayerDamage = true;
             }
             else if (letter == 'P' || letter == 'p')
             {
