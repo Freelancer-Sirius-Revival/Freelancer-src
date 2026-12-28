@@ -790,7 +790,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini`, `mp_formation_list.ini` | The menus of a multiplayer session, four of them with a second player. |
 | `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade, equipment of the other ship and a duel in space. |
 | `mp_trade_request.ini` | Three players: only the two players of a trade request can end it. |
-| `mp_affiliation.ini` | Three players in two systems: the new affiliation of a player reaches him and the player beside him (GA-284). |
+| `mp_affiliation.ini` | Three players in two systems: the new affiliation of a player reaches this player and the player beside him (GA-284). |
 | `mp_false_sale.ini` | The server refuses a sale that differs from its announcement and pays the next one (GA-285). |
 | `mp_sales.ini` | Mounted, damaged and new equipment and parts of a stack are sold, and the server pays each sale (GA-285). |
 | `mp_foreign_ids.ini` | Three players: the server refuses persons, a room and a ship that are not the sender's, and a negative count in a trade. |
