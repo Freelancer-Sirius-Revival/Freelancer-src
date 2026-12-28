@@ -584,10 +584,11 @@ void CTradeGuide::Start()
             continue;
         }
         case TRADE_GUIDE_LAUNCH:
+            // The route starts when the ship has launched.
             IssueLaunchDirective();
             SwapTargets();
             m_State = TRADE_GUIDE_ROUTE;
-            continue;
+            return;
         default:
             continue;
         }
