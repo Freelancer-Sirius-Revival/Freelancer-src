@@ -22,13 +22,14 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from . import local_packets, mission_script, probe_lock, probe_mute, server_socket
+    from . import local_packets, mission_script, probe_lock, probe_mute, server_socket, trace_checks
 except ImportError:  # runner.py run as a script
     import local_packets
     import mission_script
     import probe_lock
     import probe_mute
     import server_socket
+    import trace_checks
 
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -3287,9 +3288,13 @@ def _run_scenario(
                          "folder in the staging folder")
     for key, value in user_file_checks:
         parse_user_file_check(key, value)
+    trace_check_lines = [(k, v) for k, v in checks if k in trace_checks.TRACE_KEYS]
+    for key, value in trace_check_lines:
+        trace_checks.parse_trace_check(key, value)
     checks = [(k, v) for k, v in checks
               if k not in SPEW_KEYS + ("exit_code",) and not k.startswith("story.")
-              and k not in SAVE_KEYS and k not in USER_FILE_KEYS and k not in AUTOSAVE_KEYS]
+              and k not in SAVE_KEYS and k not in USER_FILE_KEYS and k not in AUTOSAVE_KEYS
+              and k not in trace_checks.TRACE_KEYS]
     expected_exit = _parse_number(exit_checks[-1]) if exit_checks else 0
 
     if bin_dir is None:
@@ -3824,6 +3829,7 @@ def _run_scenario(
         expect_results.append({"key": "save_from", "expected": save_from,
                                "observed": "passed" if first_run["passed"] else "failed", "ok": first_run["passed"]})
     expect_results += check_spew(spew_out, spew_checks)
+    expect_results += trace_checks.check_trace(trace_path, trace_check_lines)
     for key, pattern in autosave_checks:
         line = f"trigger = {mission_script.nickname_id(pattern)}" if key == "autosave.trigger" else pattern
         found = check_spew(autosave_out, [(AUTOSAVE_KEYS[key], line)])[0]
