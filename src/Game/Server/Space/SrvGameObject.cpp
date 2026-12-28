@@ -419,7 +419,6 @@ bool CSrvGameObject::IsInDamageCallback() const
 }
 
 // pending is emptied before its entries are applied, so that new ones can arrive.
-// pending.Destroyed stays set.
 void CSrvGameObject::FlushPendingDamage(DamageList& pending)
 {
     DamageList local;
@@ -431,6 +430,7 @@ void CSrvGameObject::FlushPendingDamage(DamageList& pending)
     local.InflictorOwner = pending.InflictorOwner;
     pending.Entries.clear();
     pending.Count = 0;
+    pending.Destroyed = false;
     ApplyDamageList(local);
 }
 
