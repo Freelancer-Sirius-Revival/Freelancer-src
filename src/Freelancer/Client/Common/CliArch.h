@@ -31,16 +31,16 @@ namespace Archetype
     // Keeps the old value while the archetype is not loaded.
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource);
 
-    // One line of surface_hit_effects or shield_hit_effects: the effects from this distance on.
+    // One line of surface_hit_effects or shield_hit_effects: the effects from this damage on.
     // LiveEffects has a reference on each effect, but a copy of the record does not have its own.
-    struct CliDistanceRecord
+    struct HitEffectRecord
     {
-        float DistanceThreshold = 0.0f;
+        float MinDamage = 0.0f;
         std::vector<unsigned> EffectIDs;
         std::vector<EffectArch*> LiveEffects;
 
         // Null when there is none.
-        EffectArch* Activate();
+        EffectArch* Pick();
         void ClearLiveEffects();
         void Apply();
     };
@@ -73,7 +73,7 @@ namespace Archetype
         bool PreloadMaterials(bool applyNow) { return BuildMaterialCache(applyNow); }
 
         // An effect for a hit at this distance, or null.
-        EffectArch* PickDistanceRecord(float distance);
+        EffectArch* PickSurfaceHitEffect(float damage);
 
         // Keeps the old value while the archetype is not loaded.
         void RecomputeLODPick(float const* blendSource);
@@ -100,7 +100,7 @@ namespace Archetype
     private:
         std::vector<CliMaterialPathPair> m_MaterialPaths;
         std::vector<CliMaterialEntry*> m_ResolvedEntries;
-        std::vector<CliDistanceRecord> m_DistanceRecords;
+        std::vector<HitEffectRecord> m_SurfaceHitEffects;
 
     protected:
         bool m_CacheBuilt;
@@ -374,7 +374,7 @@ namespace Archetype
         void ReleaseHitEffects() override;
 
         // An effect of shield_hit_effects for a hit at this distance, or null.
-        EffectArch* PickShieldHitEffect(float distance);
+        EffectArch* PickShieldHitEffect(float damage);
 
         IDString const& GetCollapseParticle() const { return m_CollapseParticle; }
         IDString const& GetCollapseSound() const { return m_CollapseSound; }
@@ -384,7 +384,7 @@ namespace Archetype
         IDString m_CollapseParticle;                       // "shield_collapse_particle"
         IDString m_CollapseSound;                           // "shield_collapse_sound"
         IDString m_RebuiltSound;                            // "shield_rebuilt_sound"
-        std::vector<CliDistanceRecord> m_ShieldHitEffects;  // "shield_hit_effects"
+        std::vector<HitEffectRecord> m_ShieldHitEffects;  // "shield_hit_effects"
     };
 
     // Mine and countermeasure droppers use this class itself.
@@ -526,9 +526,9 @@ namespace Archetype
     int CliTradeLaneReleaseEffectRef(ICliObj* companion);
 
     // An effect of surface_hit_effects for a hit at this distance, or null.
-    EffectArch* CliObjPickDistanceRecord(ICliObj* companion, float distance);
+    EffectArch* CliObjPickSurfaceHitEffect(ICliObj* companion, float damage);
     // An effect of shield_hit_effects for a hit at this distance, or null.
-    EffectArch* CliShieldGeneratorPickHitEffect(ICliObj* companion, float distance);
+    EffectArch* CliShieldGeneratorPickHitEffect(ICliObj* companion, float damage);
     // An effect of munition_hit_effect, or null.
     EffectArch* CliMunitionPickLiveEffect(ICliObj* companion);
     // companion must belong to a ship.

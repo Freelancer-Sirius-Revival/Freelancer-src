@@ -130,11 +130,11 @@ namespace Archetype
             }
         }
 
-        // A distance, then the names of the effects.
-        void ReadHitEffects(INIReader* reader, std::vector<CliDistanceRecord>& records)
+        // The least damage, then the names of the effects.
+        void ReadHitEffects(INIReader* reader, std::vector<HitEffectRecord>& records)
         {
-            CliDistanceRecord record;
-            record.DistanceThreshold = reader->GetValueFloat(0);
+            HitEffectRecord record;
+            record.MinDamage = reader->GetValueFloat(0);
             for (unsigned valueIndex = 1; !reader->IsValueEmpty(valueIndex); ++valueIndex)
                 record.EffectIDs.push_back(CreateID(reader->GetValueString(valueIndex)));
             records.push_back(record);
@@ -142,19 +142,19 @@ namespace Archetype
     } // namespace
 
     // Retail: 0x00555810
-    EffectArch* CliDistanceRecord::Activate()
+    EffectArch* HitEffectRecord::Pick()
     {
         return PickRandomEffect(LiveEffects);
     }
 
     // Retail: 0x005559c0
-    void CliDistanceRecord::ClearLiveEffects()
+    void HitEffectRecord::ClearLiveEffects()
     {
         ReleaseEffects(LiveEffects);
     }
 
     // Retail: 0x00555860
-    void CliDistanceRecord::Apply()
+    void HitEffectRecord::Apply()
     {
         ResolveEffects(EffectIDs, LiveEffects);
     }
@@ -225,7 +225,7 @@ namespace Archetype
         if (!reader->IsValue("surface_hit_effects"))
             return false;
 
-        ReadHitEffects(reader, m_DistanceRecords);
+        ReadHitEffects(reader, m_SurfaceHitEffects);
         return true;
     }
 
@@ -270,7 +270,7 @@ namespace Archetype
 
         m_MaterialPaths = other.m_MaterialPaths;
         m_ResolvedEntries = other.m_ResolvedEntries;
-        m_DistanceRecords = other.m_DistanceRecords;
+        m_SurfaceHitEffects = other.m_SurfaceHitEffects;
 
         m_CacheBuilt = other.m_CacheBuilt;
         m_MaterialsRealized = other.m_MaterialsRealized;
@@ -391,7 +391,7 @@ namespace Archetype
     void CCliObjArchetype::LoadHitEffects()
     {
         m_HitEffectsLoaded = true;
-        for (CliDistanceRecord& record : m_DistanceRecords)
+        for (HitEffectRecord& record : m_SurfaceHitEffects)
             record.Apply();
     }
 
@@ -401,7 +401,7 @@ namespace Archetype
         if (!m_HitEffectsLoaded)
             return;
 
-        for (CliDistanceRecord& record : m_DistanceRecords)
+        for (HitEffectRecord& record : m_SurfaceHitEffects)
             record.ClearLiveEffects();
         m_HitEffectsLoaded = false;
     }
@@ -410,29 +410,29 @@ namespace Archetype
     namespace
     {
         // Uses the last record whose threshold is not above distance. Null when there is none.
-        EffectArch* PickRecordByDistance(std::vector<CliDistanceRecord>& records, float distance)
+        EffectArch* PickByDamage(std::vector<HitEffectRecord>& records, float damage)
         {
-            CliDistanceRecord* band = nullptr;
-            for (CliDistanceRecord& record : records)
+            HitEffectRecord* band = nullptr;
+            for (HitEffectRecord& record : records)
             {
-                if (distance < record.DistanceThreshold)
+                if (damage < record.MinDamage)
                     break;
                 band = &record;
             }
-            return band != nullptr ? band->Activate() : nullptr;
+            return band != nullptr ? band->Pick() : nullptr;
         }
     } // namespace
 
     // Retail: 0x00407450
-    EffectArch* CCliObjArchetype::PickDistanceRecord(float distance)
+    EffectArch* CCliObjArchetype::PickSurfaceHitEffect(float damage)
     {
-        return PickRecordByDistance(m_DistanceRecords, distance);
+        return PickByDamage(m_SurfaceHitEffects, damage);
     }
 
     // Retail: 0x00409f10
-    EffectArch* CCliShieldGeneratorArchetype::PickShieldHitEffect(float distance)
+    EffectArch* CCliShieldGeneratorArchetype::PickShieldHitEffect(float damage)
     {
-        return PickRecordByDistance(m_ShieldHitEffects, distance);
+        return PickByDamage(m_ShieldHitEffects, damage);
     }
 
     // Retail: 0x00407380
@@ -1267,7 +1267,7 @@ namespace Archetype
     void CCliShieldGeneratorArchetype::LoadHitEffects()
     {
         CCliObjArchetype::LoadHitEffects();
-        for (CliDistanceRecord& record : m_ShieldHitEffects)
+        for (HitEffectRecord& record : m_ShieldHitEffects)
             record.Apply();
     }
 
@@ -1275,7 +1275,7 @@ namespace Archetype
     void CCliShieldGeneratorArchetype::ReleaseHitEffects()
     {
         CCliObjArchetype::ReleaseHitEffects();
-        for (CliDistanceRecord& record : m_ShieldHitEffects)
+        for (HitEffectRecord& record : m_ShieldHitEffects)
             record.ClearLiveEffects();
     }
 
@@ -1929,15 +1929,15 @@ namespace Archetype
         return static_cast<CCliTradeLaneArchetype*>(companion)->ReleaseEffectRef();
     }
 
-    EffectArch* CliObjPickDistanceRecord(ICliObj* companion, float distance)
+    EffectArch* CliObjPickSurfaceHitEffect(ICliObj* companion, float damage)
     {
-        return static_cast<CCliObjArchetype*>(companion)->PickDistanceRecord(distance);
+        return static_cast<CCliObjArchetype*>(companion)->PickSurfaceHitEffect(damage);
     }
 
-    EffectArch* CliShieldGeneratorPickHitEffect(ICliObj* companion, float distance)
+    EffectArch* CliShieldGeneratorPickHitEffect(ICliObj* companion, float damage)
     {
         return static_cast<CCliShieldGeneratorArchetype*>(companion)
-            ->PickShieldHitEffect(distance);
+            ->PickShieldHitEffect(damage);
     }
 
     EffectArch* CliMunitionPickLiveEffect(ICliObj* companion)
