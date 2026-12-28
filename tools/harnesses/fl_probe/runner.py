@@ -285,20 +285,26 @@ def build_guard_test(force: bool = False) -> Path:
 TEST_PLUGIN_DIR = PACKAGE_DIR / "test_plugins"
 
 
-def build_test_plugin(name: str, force: bool = False) -> Path:
+def uses_debug_runtime(game_bin: Path) -> bool:
+    """Whether the build (Debug, DebugASan) links the debug runtime. Its containers have another layout."""
+    server = game_bin / "server.dll"
+    return server.is_file() and b"vcruntime140d.dll" in server.read_bytes().lower()
+
+
+def build_test_plugin(name: str, force: bool = False, debug: bool = False) -> Path:
     """fl_probe_<name>.dll from test_plugins/<name>.cpp: a DLL of the probe's tests (a plugin of
     the plugin interface, or a DLL a plugin loader must refuse). Every test_plugins/<lib>.def
     becomes the import library <lib>.lib the source may link with (#pragma comment(lib)).
     A source that includes FLHook.hpp is a plugin of FLHook: it is built with FLHook's settings
     against the Release build of plugins/flhook. A source that includes a header of Missions/ reads
     the objects of Content.dll: it is built with the include folders and the container layout of
-    src/Game/Content."""
+    src/Game/Content. debug: for a build with the debug runtime; not for plugins of FLHook."""
     if not re.fullmatch(r"[A-Za-z0-9_]+", name):
         raise ValueError(f"test_plugin name must be letters, digits and _: {name!r}")
     cpp_path = TEST_PLUGIN_DIR / f"{name}.cpp"
     if not cpp_path.is_file():
         raise FileNotFoundError(f"test_plugin source not found: {cpp_path}")
-    out_dir = BUILD_DIR / "test_plugins"
+    out_dir = BUILD_DIR / ("test_plugins_debug" if debug else "test_plugins")
     out_dir.mkdir(parents=True, exist_ok=True)
     dll_path = out_dir / f"fl_probe_{name}.dll"
     defs = sorted(TEST_PLUGIN_DIR.glob("*.def"))
@@ -333,14 +339,14 @@ def build_test_plugin(name: str, force: bool = False) -> Path:
         libraries = (REPO_ROOT / "bin", vcpkg / "lib", flhook_dir / "obj" / "lib" / "Release")
         lib_paths = " ".join(f'/LIBPATH:"{path}"' for path in libraries)
     elif content:
-        options = (f'/std:c++17 /EHsc /W4 /D_ITERATOR_DEBUG_LEVEL=1 /DNOMINMAX /I"{REPO_ROOT / "src/include"}" '
+        options = (f'/std:c++17 /EHsc /W4 /D_ITERATOR_DEBUG_LEVEL={2 if debug else 1} /DNOMINMAX /I"{REPO_ROOT / "src/include"}" '
                    f'/I"{content_dir}"')
         lib_paths = f'/LIBPATH:"{REPO_ROOT / "bin"}"'
     else:
         options = f'/std:c++17 /EHsc /W4 /I"{REPO_ROOT / "src/include"}"'
         lib_paths = ""
     lines.append(
-        f"cl /nologo /LD {options} /arch:IA32 /MD /O2 /DWIN32 /D_CRT_SECURE_NO_WARNINGS "
+        f"cl /nologo /LD {options} /arch:IA32 {'/MDd' if debug else '/MD'} /O2 /DWIN32 /D_CRT_SECURE_NO_WARNINGS "
         f'/Fo"{out_dir / (name + ".obj")}" "{cpp_path}" '
         f'/Fe"{dll_path}" /link /LIBPATH:"{out_dir}" {lib_paths}')
     build_cmd = out_dir / f"_build_{name}.cmd"
@@ -352,7 +358,7 @@ def build_test_plugin(name: str, force: bool = False) -> Path:
     return dll_path
 
 
-def resolve_test_plugins(entries: list[str], force: bool = False) -> list[tuple[Path, Path]]:
+def resolve_test_plugins(entries: list[str], force: bool = False, debug: bool = False) -> list[tuple[Path, Path]]:
     """`test_plugin = <name>` (fl_probe_<name>.dll beside the staged EXE) or `test_plugin =
     <name> -> <path>` (a path below the staged bin folder, such as plugins/x.dll): builds the
     DLL (build_test_plugin) and returns (built file, staged place)."""
@@ -360,7 +366,7 @@ def resolve_test_plugins(entries: list[str], force: bool = False) -> list[tuple[
     staging_bin = (STAGING_DIR / "bin").resolve()
     for entry in entries:
         name, _, dst_raw = (p.strip() for p in entry.partition("->"))
-        dll = build_test_plugin(name, force)
+        dll = build_test_plugin(name, force, debug)
         dst_rel = Path((dst_raw or dll.name).replace("\\", "/"))
         parts = [p.lower() for p in dst_rel.parts]
         if dst_rel.is_absolute() or not parts or ".." in parts or not parts[-1].endswith(".dll") or \
@@ -3273,7 +3279,6 @@ def _run_scenario(
         raise ValueError("account_file and server_socket need multiplayer = true")
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
-    stage_files += resolve_test_plugins(parsed["test_plugins"], force_build)
     # --set data_files=off: the run with the game's own data (no data_file / data_append /
     # data_prepend / data_insert / data_replace / data_remove of the scenario), for a comparison
     # with the stock data.
@@ -3350,6 +3355,7 @@ def _run_scenario(
         repo_bin = REPO_ROOT / "bin"
     else:
         repo_bin = (bin_dir if bin_dir.is_absolute() else (Path.cwd() / bin_dir)).resolve()
+    stage_files += resolve_test_plugins(parsed["test_plugins"], force_build, uses_debug_runtime(repo_bin))
     stage_files += resolve_resource_dlls(scenario_path, parsed["resource_dlls"], repo_bin)
 
     if out_dir is None:
