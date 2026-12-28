@@ -400,7 +400,7 @@ CGunQueue* CGunDP8Client::GetQueue() const
     return m_Queue;
 }
 
-// The host is a name of at most 64 characters or an IPv4 address. The local port is a free one
+// The host is a name of at most 63 characters or an IPv4 address. A longer name fails. The local port is a free one
 // that is found by binding a socket for a moment. DirectPlay is initialised a second time here;
 // the result does not matter.
 // A failure closes the transport, which posts a TERMINATE_SESSION.
@@ -417,7 +417,7 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest const* request)
     desc.dwSize = sizeof(DPN_APPLICATION_DESC);
     desc.dwFlags = DPNSESSION_CLIENT_SERVER;
     desc.pwszPassword = nullptr;
-    DPNHANDLE handle;
+    DPNHANDLE handle = 0;
     wchar_t hostText[HOST_NAME_CHARS];
     HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_ADDRESS, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_ADDRESS,
                                       reinterpret_cast<void**>(&deviceAddress));
@@ -430,13 +430,14 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest const* request)
         result = hostAddress->SetSP(&GUN_CLSID_TCP_IP_PROVIDER);
     if (result >= 0)
     {
-        if (request->Host != nullptr)
-            MultiByteToWideChar(CP_ACP, 0, request->Host, -1, hostText, HOST_NAME_CHARS);
-        else
+        if (request->Host == nullptr)
             wsprintfW(hostText, GUN_DOTTED_FORMAT, request->HostPort.Address[0], request->HostPort.Address[1],
                       request->HostPort.Address[2], request->HostPort.Address[3]);
-        result = hostAddress->AddComponent(DPNA_KEY_HOSTNAME, hostText,
-                                           ((DWORD)wcslen(hostText) + 1) * sizeof(wchar_t), DPNA_DATATYPE_STRING);
+        else if (MultiByteToWideChar(CP_ACP, 0, request->Host, -1, hostText, HOST_NAME_CHARS) == 0)
+            result = E_INVALIDARG;
+        if (result >= 0)
+            result = hostAddress->AddComponent(DPNA_KEY_HOSTNAME, hostText,
+                                               ((DWORD)wcslen(hostText) + 1) * sizeof(wchar_t), DPNA_DATATYPE_STRING);
         if (result >= 0)
         {
             port = request->HostPort.Port;
