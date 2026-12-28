@@ -1785,7 +1785,7 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
 
     shutil.copy2(probe_dll, staging_bin / "fl_probe.dll")
 
-    dacom_src = (repo_bin / "DACOM.INI").read_text(encoding="latin1")
+    dacom_src = (repo_bin / "dacom.ini").read_text(encoding="latin1")
     (staging_bin / "DACOM.INI").write_text(patch_dacom_ini(dacom_src, lockable), encoding="latin1")
 
     fl_ini_src = (repo_bin / "freelancer.ini").read_text(encoding="latin1")

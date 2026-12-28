@@ -380,7 +380,7 @@ The repository omits `FL_Dev.ini`, so DACOM skips the include. The original serv
 
 ## 14. Dev `bin\DACOM.INI` against the code
 
-[The development configuration](../../bin/DACOM.INI) uses the defaults in this reference for omitted keys.
+[The development configuration](../../bin/dacom.ini) uses the defaults in this reference for omitted keys.
 
 * `[RenderPipeline]` sets `HANDLE_SWAPLOSS = false`, overriding the default of 1. `USE_SYSLOCK = false` and `HARDWARE_VERTEXPROCESSING = true` have the same effect as the defaults.
 * `[Alchemy]` changes seven of the eight default pool sizes. `FxBasicAppearance.poolSize` stays at 1000 and `FxOrientedAppearance.poolSize = 0` disables its pool.
