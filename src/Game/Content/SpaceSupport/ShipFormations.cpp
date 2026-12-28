@@ -236,7 +236,7 @@ float __cdecl SetObjectAttitude(WorldObjectID objA, WorldObjectID objB, float lo
         return result;
     result = lo;
     if (lo != hi)
-        result = (float)((double)RandomUnit() * ((double)hi - lo) + lo);
+        result = (float)(RandomUnit() * ((double)hi - lo) + lo);
     pub::Reputation::SetAttitude(repA, repB, result);
     return result;
 }

@@ -169,7 +169,7 @@ namespace
     // The cosine makes easy missions more likely.
     float DrawRmDifficulty(float low, float high)
     {
-        double const spread = cos((double)RandomUnit() * HALF_PI_FLOAT);
+        double const spread = cos(RandomUnit() * HALF_PI_FLOAT);
         return (float)((double)high - spread * ((double)high - low));
     }
 } // namespace

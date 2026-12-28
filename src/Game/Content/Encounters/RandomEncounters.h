@@ -215,7 +215,7 @@ typename std::list<ElementType>::iterator RandEncPickWeighted(std::list<ElementT
         sum = sum + element.*weight;
     if (sum == 0.0f)
         return elements->end();
-    float const pick = (float)((double)sum * (double)RandomUnit());
+    float const pick = (float)((double)sum * RandomUnit());
     sum = 0.0f;
     for (typename std::list<ElementType>::iterator it = elements->begin(); it != elements->end();
          ++it)

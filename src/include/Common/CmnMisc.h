@@ -88,7 +88,7 @@ COMMON_API extern unsigned short const SUBOBJ_ID_POWER;
 COMMON_API extern unsigned const SMM_TIMEOUT;
 COMMON_API extern unsigned const SMM_CHANGE_STATE;
 
-// From 0 to below 1.
+// 0 to just below 1, with one call of rand. The value is exact, also as a float.
 inline double RandomUnit()
 {
     return (double)std::rand() / (RAND_MAX + 1.0);

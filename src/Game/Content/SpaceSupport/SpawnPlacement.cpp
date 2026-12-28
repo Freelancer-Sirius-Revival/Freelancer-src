@@ -406,7 +406,7 @@ namespace
         while (!candidates.empty())
         {
             double const scaled = std::floor(
-                (double)RandomUnit() * (double)(long long)(candidates.size() - 1) + 0.5);
+                RandomUnit() * (double)(long long)(candidates.size() - 1) + 0.5);
             size_t const pick = (size_t)(int)scaled;
             *outPosition = candidates[pick];
             candidates.erase(candidates.begin() + (std::ptrdiff_t)pick);
@@ -844,7 +844,7 @@ namespace
         float minDistance;
         if (request->Arrival)
         {
-            radius = (float)((double)RandomUnit() * s_ArrivalRadiusSpan +
+            radius = (float)(RandomUnit() * s_ArrivalRadiusSpan +
                              s_ArrivalRadiusMin);
             center = requestPosition;
             lookFrom = requestPosition;
@@ -852,7 +852,7 @@ namespace
         }
         else
         {
-            radius = (float)((double)RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+            radius = (float)(RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
             center = requestPosition + request->Velocity * CRUISE_CENTER_LEAD_SECONDS;
             lookFrom = requestPosition + request->Velocity * CRUISE_LOOK_LEAD_SECONDS;
             minDistance = (float)s_SpawnRadius;
@@ -965,7 +965,7 @@ namespace
         {
             center = requestPosition;
             lookFrom = requestPosition;
-            radius = (float)((double)RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+            radius = (float)(RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
         }
         else
         {
@@ -980,7 +980,7 @@ namespace
             {
                 // A vertical path has no right axis.
                 center = requestPosition;
-                radius = (float)((double)RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+                radius = (float)(RandomUnit() * SPAWN_RADIUS_JITTER + s_SpawnRadius);
             }
             else
             {

@@ -561,7 +561,7 @@ void __cdecl PickPointsAround(Vector const& center, float minRange, float maxRan
     for (int index = 0; index < WANDER_POINT_COUNT; ++index)
     {
         float const low = minRange;
-        double const range = (double)RandomUnit() * ((double)maxRange - low) + low;
+        double const range = RandomUnit() * ((double)maxRange - low) + low;
         Vector direction = s_RingDirections[index];
         if (s_WanderRandomDirections)
             direction = RandomLevelDirection();

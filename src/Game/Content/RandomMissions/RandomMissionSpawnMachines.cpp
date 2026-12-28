@@ -362,7 +362,7 @@ void CRmLootMachine::DropLoot(CRmLootMessage const& drop)
     info.AngularVelocity = angular;
     info.Units = 1;
     info.HitPtsScale =
-        (float)((double)RandomUnit() * DROP_HIT_POINTS_SCALE_SPREAD + MIN_DROP_HIT_POINTS_SCALE);
+        (float)(RandomUnit() * DROP_HIT_POINTS_SCALE_SPREAD + MIN_DROP_HIT_POINTS_SCALE);
     info.CanAITractor = false;
     info.Mission = true;
     pub::SpaceObj::CreateLoot(record->ObjectID, info);

@@ -131,7 +131,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, VoiceProfileID v
         {
             float const countFloat = (float)count;
             double const countDouble = (double)count;
-            double const spread = cos((double)RandomUnit() * (double)HALF_PI_FLOAT);
+            double const spread = cos(RandomUnit() * (double)HALF_PI_FLOAT);
             double const pick = floor(countDouble -
                                       spread * (double)(countFloat - 1.0f) + 0.5);
             FormatTString64(out, "%s_%02d%s", name, (int)pick, suffix);

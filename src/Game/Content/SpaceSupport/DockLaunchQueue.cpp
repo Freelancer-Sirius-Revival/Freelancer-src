@@ -54,7 +54,7 @@ namespace
             constexpr double RING_LAUNCH_HEIGHT_MIN = 10000.0;
             constexpr double RING_LAUNCH_HEIGHT_RANGE = 10000.0;
             float const height =
-                (float)(RING_LAUNCH_HEIGHT_MIN + (double)RandomUnit() * RING_LAUNCH_HEIGHT_RANGE);
+                (float)(RING_LAUNCH_HEIGHT_MIN + RandomUnit() * RING_LAUNCH_HEIGHT_RANGE);
             params->Position = hardpointPosition;
             params->Position.y += height;
             return;

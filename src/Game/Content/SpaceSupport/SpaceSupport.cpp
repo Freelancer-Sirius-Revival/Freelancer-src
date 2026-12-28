@@ -392,7 +392,7 @@ namespace
             if (props != nullptr && worthValue >= props->MinWorth)
                 newCount = DrawLootCount(*props, item.Count, worthValue);
             float const status =
-                (float)((double)RandomUnit() * (double)LOOT_HEALTH_RANGE + LOOT_HEALTH_MIN);
+                (float)(RandomUnit() * (double)LOOT_HEALTH_RANGE + LOOT_HEALTH_MIN);
             item.SetStatus(status);
             item.SetCount(newCount);
         }

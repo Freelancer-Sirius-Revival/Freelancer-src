@@ -777,7 +777,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
         loot.Info.SystemID = query->DestSys;
         loot.RelPosOffset = {0.0f, 0.0f, 0.0f};
         loot.Info.HitPtsScale = (float)(
-            (double)RandomUnit() * (double)LOOT_HIT_POINTS_SCALE_SPREAD +
+            RandomUnit() * (double)LOOT_HIT_POINTS_SCALE_SPREAD +
             (double)MIN_LOOT_HIT_POINTS_SCALE);
     }
 

@@ -2202,7 +2202,7 @@ void CCndTimer::Parse(INIReader& reader)
     {
         float const upper = reader.GetValueFloat(1);
         float const lower = m_Duration;
-        m_Duration = (upper - lower) * RandomUnit() + lower;
+        m_Duration = (upper - lower) * (float)RandomUnit() + lower;
     }
     if (reader.IsValueEmpty(2))
         return;
