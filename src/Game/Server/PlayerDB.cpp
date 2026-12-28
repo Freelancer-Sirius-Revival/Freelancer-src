@@ -1364,6 +1364,7 @@ void PlayerDB::Logout(GameClientID sessionID)
     {
         slot.Group->HandleClientLogout(sessionID);
     }
+    CPlayerGroup::DelAllInvites(sessionID);
 
     // In multiplayer only a player with a character is in the player lists of the others.
     if (!IsMPServer() || slot.SelectedCharacter.IsValid())

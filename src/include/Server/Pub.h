@@ -477,6 +477,8 @@ public:
     bool IsFull() const;
     // Removes the player and the invitation. A group without members deletes itself.
     void HandleClientLogout(GameClientID playerID);
+    // Removes the invitations of a player who leaves: the next player gets the same id.
+    static void DelAllInvites(GameClientID playerID);
     void SendGroup(BaseGroupMessage::Type msgType, unsigned int param);
     void SendChat(int style, const wchar_t* msg, ...);
     void DeliverChat(unsigned long msgType, const void* msgData);

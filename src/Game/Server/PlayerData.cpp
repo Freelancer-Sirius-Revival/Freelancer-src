@@ -564,6 +564,7 @@ namespace
         SendToAll<Message::PLAYER_LOGOUT>(sessionID);
         if (owner.Group != nullptr)
             owner.Group->HandleClientLogout(sessionID);
+        CPlayerGroup::DelAllInvites(sessionID);
         PlayerDB_RemoveFromPlayerLists(sessionID);
         SendToAll<Message::PLAYER_LOGIN>(sessionID);
     }

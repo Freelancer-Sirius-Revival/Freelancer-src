@@ -260,12 +260,14 @@ void CPlayerGroup::RemoveMember(GameClientID playerID)
 // Retail: 0x06d5bd60
 void CPlayerGroup::HandleClientLogout(GameClientID playerID)
 {
-    std::set<GameClientID>::iterator it = m_Invites.find(playerID);
-    if (it != m_Invites.end())
-    {
-        m_Invites.erase(it);
-    }
+    DelInvite(playerID);
     RemoveMember(playerID);
+}
+
+void CPlayerGroup::DelAllInvites(GameClientID playerID)
+{
+    for (auto const& [groupID, group] : s_GroupIDToGroupPtrMap)
+        group->DelInvite(playerID);
 }
 
 // Sends a control message of 8 bytes to every member.
