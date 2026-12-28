@@ -70,11 +70,14 @@ inline bool HasClientApplied(GameClientID client)
 constexpr float RAND_SCALE_FLOAT = 1.0f / (RAND_MAX + 1.0f);
 constexpr double RAND_SCALE_DOUBLE = 1.0 / (RAND_MAX + 1.0);
 
-// Spin and speed of loot
-constexpr double LOOT_SPIN_RANGE = (double)0.8f;
-constexpr double LOOT_SPIN_OFFSET = (double)0.4f;
+// A factor between 0.75 and 1.25 for the speed of loot
 constexpr double LOOT_JITTER_MIN = 0.75;
 constexpr double LOOT_JITTER_RANGE = 0.5;
+
+// A speed of up to 2 * scale m/s in a random direction.
+Vector RandomLootPush(float scale);
+// A spin of up to 0.4 rad/s around the X axis and around the Z axis of orientation.
+Vector RandomLootSpin(Matrix const& orientation);
 
 // Equipment types for EquipTraverser
 enum ServerEquipMask

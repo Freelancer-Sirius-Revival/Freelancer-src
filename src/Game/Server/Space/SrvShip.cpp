@@ -309,7 +309,7 @@ void CSrvShip::TickJettison(float dt)
     if (static_cast<CShip*>(m_Object)->GetBayState() != BAY_OPEN)
         return;
 
-    EquipDesc& desc = m_Jettison.Front();
+    EquipDesc const& desc = m_Jettison.Front();
 
     FLootRecord record;
     record.ID = FLIDMaker::GetInstance()->AllocateObjectID();
@@ -324,33 +324,15 @@ void CSrvShip::TickJettison(float dt)
     else
         record.HitPts = lootArch->HitPts;
 
-    int const count = desc.Count;
-    record.Count = count;
+    record.Count = desc.Count;
 
     ComputeJettisonLaunch(&record.Position, &record.Orientation, &record.Velocity);
-
-    // Spins it around the X and Z axes.
-    Matrix const& m = record.Orientation;
-    float const a = (float)(
-        (double)((float)rand() * RAND_SCALE_FLOAT) *
-        LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
-    float const ax = m.e[0][0] * a;
-    float const ay = m.e[1][0] * a;
-    float const az = m.e[2][0] * a;
-    float const b = (float)(
-        (double)((float)rand() * RAND_SCALE_FLOAT) *
-        LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
-    record.AngularVelocity = {m.e[0][2] * b + ax, m.e[1][2] * b + ay, m.e[2][2] * b + az};
+    record.AngularVelocity = RandomLootSpin(record.Orientation);
 
     GetOwnerSystem()->CreateLoot(GetID(), LOOT_CREATE_JETTISONED, &record, 1);
 
-    desc.SetCount(count - record.Count);
-
-    if (desc.Count == 0)
-    {
-        ++m_PendingBayCloses;
-        m_Jettison.Erase(m_Jettison.begin());
-    }
+    ++m_PendingBayCloses;
+    m_Jettison.Erase(m_Jettison.begin());
 
     m_JettisonTimer = CShip::JETTISON_CLEARANCE_TIME;
 }

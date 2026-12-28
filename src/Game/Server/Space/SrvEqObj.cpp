@@ -1045,34 +1045,8 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
                            ? perContainer
                            : remaining;
 
-        record.Velocity = GetVelocity();
-
-        // Pushes it in a random direction.
-        double const scale = (double)rand() * RAND_SCALE_DOUBLE;
-        Vector const direction = RandomOnUnitSphere();
-        Vector const push = { (float)((scale + scale) * direction.x),
-                              (float)((scale + scale) * direction.y),
-                              (float)((scale + scale) * direction.z) };
-        Vector const kick = { push.x * LOOT_KICK_SCALE, push.y * LOOT_KICK_SCALE,
-                              push.z * LOOT_KICK_SCALE };
-        record.Velocity.x = kick.x + record.Velocity.x;
-        record.Velocity.y = record.Velocity.y + kick.y;
-        record.Velocity.z = record.Velocity.z + kick.z;
-
-        // Spins it around the X and Z axes.
-        float const spinA =
-            (float)((double)rand() * RAND_SCALE_DOUBLE * LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
-        float const col0X = record.Orientation.e[0][0] * spinA;
-        float const col0Y = record.Orientation.e[1][0] * spinA;
-        float const col0Z = record.Orientation.e[2][0] * spinA;
-        float const spinB =
-            (float)((double)rand() * RAND_SCALE_DOUBLE * LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
-        float const col2Z = record.Orientation.e[2][2] * spinB;
-        record.AngularVelocity.x =
-            (float)((double)record.Orientation.e[0][2] * spinB + col0X);
-        record.AngularVelocity.y =
-            (float)((double)record.Orientation.e[1][2] * spinB + col0Y);
-        record.AngularVelocity.z = col2Z + col0Z;
+        record.Velocity = GetVelocity() + RandomLootPush(LOOT_KICK_SCALE);
+        record.AngularVelocity = RandomLootSpin(record.Orientation);
 
         out.push_back(record);
 
