@@ -52,7 +52,7 @@ public:
     void UseReadBuffer(const unsigned char* data, int size);  // retail: use_read_buffer
     void UseWriteBuffer(unsigned char* data, int size);  // retail: use_write_buffer
 
-    // The size of the buffer is not checked.
+    // A value that does not fit, and all values after it, are left out.
     void PutVoid(const void* src, int count);  // retail: put_void
     // When fewer than count bytes are left, dst and the position stay as they are.
     void GetVoid(void* dst, int count);  // retail: get_void
@@ -128,4 +128,5 @@ private:
     unsigned char* m_Cursor;
     int            m_Remaining;
     int            m_NumWritten;
+    bool           m_Cut = false;  // a value did not fit
 };

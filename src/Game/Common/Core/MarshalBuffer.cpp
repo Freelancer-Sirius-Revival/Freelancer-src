@@ -22,6 +22,8 @@ constexpr unsigned MARSHAL_DEFAULT_BUFFER_SIZE = 0x4000;
 namespace
 {
     constexpr unsigned int NULL_STRING_LENGTH = 0xFFFFFFFF;
+    // One item of PutGoodDescList: four values.
+    constexpr int GOOD_DESC_BYTES = 4 * sizeof(unsigned int);
 } // namespace
 
 // Retail: 0x063127d0
@@ -42,6 +44,7 @@ void MarshalBuffer::Clear()
     m_Cursor = nullptr;
     m_Remaining = 0;
     m_NumWritten = 0;
+    m_Cut = false;
 }
 
 // Retail: 0x06312810
@@ -53,6 +56,7 @@ void MarshalBuffer::UseDefault()
     m_Cursor = s_DefaultBuffer;
     m_Remaining = MARSHAL_DEFAULT_BUFFER_SIZE;
     m_NumWritten = 0;
+    m_Cut = false;
 }
 
 // Retail: 0x06312840
@@ -63,6 +67,7 @@ void MarshalBuffer::UseReadBuffer(const unsigned char* data, int size)
     m_Cursor = const_cast<unsigned char*>(data);
     m_Remaining = size;
     m_NumWritten = 0;
+    m_Cut = false;
 }
 
 // Retail: 0x06312870
@@ -73,6 +78,7 @@ void MarshalBuffer::UseWriteBuffer(unsigned char* data, int size)
     m_Cursor = data;
     m_Remaining = size;
     m_NumWritten = 0;
+    m_Cut = false;
 }
 
 // After the first value that does not fit, nothing more is written.
@@ -83,8 +89,10 @@ void MarshalBuffer::PutVoid(const void* src, int count)
         return;
     if (count > m_Remaining)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: A message is longer than %d bytes and is cut\n",
-                __FILE__, __LINE__, m_BufferSize);
+        if (!m_Cut)
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: A message is longer than %d bytes and is cut\n",
+                    __FILE__, __LINE__, m_BufferSize);
+        m_Cut = true;
         m_Remaining = 0;
         return;
     }
@@ -416,8 +424,8 @@ CGoodDescList MarshalBuffer::GetGoodDescList()
 {
     CGoodDescList result;
     int itemCount = GetInt();
-    // The count comes from the network.
-    for (int index = 0; index < itemCount && m_Remaining > 0; ++index)
+    // The count comes from the network, so only items that are completely in the data are read.
+    for (int index = 0; index < itemCount && m_Remaining >= GOOD_DESC_BYTES; ++index)
     {
         GoodDesc* item = new GoodDesc;
         item->GoodID = (TradeGoodID)GetU32();
