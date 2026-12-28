@@ -32,6 +32,7 @@
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
+#include "Decomp/TextBuffer.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
 #include "Resources/StringIDs.h"
@@ -325,8 +326,6 @@ namespace
 
     char const NAV_MAP_SPACE_OBJECTS_DIR[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
-    char const NAV_MAP_SPACE_OBJECTS_MAT[] =
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
 
     char const* const NAV_MAP_TERRAIN_SHAPE_NAMES[CNNNavMap::TERRAIN_SHAPES] = {
         "asteroidtest",         "nav_terrain_debris", "dustcloud",
@@ -410,97 +409,21 @@ namespace
     }
 } // namespace
 
-NavMapItem::NavMapItem()
-    : System(nullptr)
-    , Label(nullptr)
-    , LabelStarred(false)
-    , LabelCrowded(false)
-{
-}
-
 // Retail: 0x0048dd40
 NavMapItem::~NavMapItem()
 {
-    if (Label != nullptr)
-    {
-        delete Label;
-    }
+    delete Label;
 }
 
 // Retail: 0x0048de20
 CNNNavMap::CNNNavMap()
 {
-    m_ShipMarkerSize = 5000.0f;
-    m_WaypointMarkerSize = 4500.0f;
-
-    m_MapLabelOrigin = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(m_MapRotation);
 
-    m_CachedBaseID = NO_CACHED_BASE;
-    m_HoveredObjective = NO_HOVERED_OBJECTIVE;
-
-    m_ZoomScale = 1.0f;
-    m_InitialShowDone = false;
-    m_PlayerItem = nullptr;
-    m_ViewMode = NAV_MAP_VIEW_SYSTEM;
-    m_MouseDown = false;
-    m_Dragging = false;
-    m_TeleportArmed = false;
-    m_Transition = false;
-    m_PendingSystem = nullptr;
-    m_SystemViewPending = false;
-    m_ZoomOnRequestedPos = false;
-    m_RequestedPos = {0.0f, 0.0f, 0.0f};
-    m_DrawnOnce = false;
-    m_CurrentSystem = nullptr;
-    m_ObjectToolsShown = false;
-    m_ObjectiveFirstRow = 0;
-    for (int row = 0; row < OBJECTIVE_ROWS; ++row)
-        m_ObjectiveWaypoints[row] = 0;
-
-    for (int index = 0; index < WAYPOINT_SLOTS; ++index)
-    {
-        m_WaypointItems[index] = nullptr;
-        m_BestPathItems[index] = nullptr;
-    }
-
-    m_MeshPosition = {0.0f, 0.0f, -0.71f};
-    m_ZoomedMeshPosition = {0.0f, 0.0f, -0.55f};
-    m_CachedWaypointHash = 0;
-
-    m_ScreenRectSize = {1.0f, 1.0f, 0.0f};
-    m_ScreenRectMin = {0.0f, 0.0f, 0.0f};
-    m_MapOrigin = {-0.234f, -0.234f, 0.0f};
-    m_MapSize = {0.468f, 0.468f, 0.0f};
-
-    m_MapExtentX = 112000.0f;
-    m_MapExtentZ = 112000.0f;
-    m_BlinkTimer = 0.0f;
-    m_Blink = false;
     m_SolarTypeMask = NAV_MAP_SOLAR_TYPES;
-    m_ResourcesLoaded = false;
-    m_DebugShowAll = false;
     m_DrawZoneOutlines = g_DevNavMapZoneOutlines;
-    m_ViewSwitch = false;
-    m_SidePanelsOpen = false;
-    m_PulseTimer = 0;
-    m_PulseIndex = -1;
-    m_ZoomDistance = 1.0f;
-    m_BestPathObjectives = true;
-    m_ItemClamped = false;
 
     g_NavMapEvents = NavMapEvents();
-
-    m_NoBestPathTimer = 0.0f;
-    m_GroupPollTimer = 0.0f;
-    m_TradeLaneFrame = 0;
-    m_TradeLaneFrameTimer = 0.0f;
-    m_LastWaypointCount = -1;
-    m_TradeLaneSegmentCount = 0;
-    m_ShadeCacheZoneFilter = -1;
-    m_ShadeCacheFilterMode = -1;
-    m_ShadeCacheReputation = 0;
-    m_Briefing = false;
 
     if (!SinglePlayer())
     {
@@ -509,16 +432,6 @@ CNNNavMap::CNNNavMap()
                                         reinterpret_cast<unsigned char*>(&zero), sizeof(zero));
     }
 
-    m_TerrainZoneCount = 0;
-    m_ShadeZoneCount = 0;
-    m_TerrainRecheckTimer = ZONE_RECHECK_SECONDS;
-    m_ShadeRecheckTimer = ZONE_RECHECK_SECONDS;
-
-    m_VertexBuffer = nullptr;
-    m_IndexBuffer = nullptr;
-    m_Draw = nullptr;
-    for (void*& handle : m_BufferHandles)
-        handle = nullptr;
     DALib::g_Pipeline->QueryInterface(IID_IRPVertexBuffer,
                                       reinterpret_cast<void**>(&m_VertexBuffer));
     DALib::g_Pipeline->QueryInterface(IID_IRPIndexBuffer,
@@ -529,12 +442,6 @@ CNNNavMap::CNNNavMap()
     m_SkipSystemIDs[1] = Universe::GetSystemID("St03");
     m_SkipSystemIDs[2] = Universe::GetSystemID("St03b");
     m_SkipSystemIDs[3] = Universe::GetSystemID("St02c");
-
-    m_FilterModeBeforeInfoCard = NAV_MAP_FILTER_PHYSICAL;
-    m_SystemScale = 1.0f;
-    m_BaseListBuilt = false;
-    m_BaseListFirstRow = 0;
-    m_BaseListByBase = true;
 }
 
 // Retail: 0x0048e650
@@ -939,7 +846,7 @@ void CNNNavMap::CreateGridLabels()
     char name[0x40];
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        sprintf(name, "NavMapGridLetter%c", 'A' + index);
+        FormatToBuffer(name, "NavMapGridLetter%c", 'A' + index);
         Vector const position = {(float)index * settings.GridSpacing + settings.GridLetterStartX,
                                  settings.GridLetterY, 0.0f};
         m_GridLetters[index] = CreateLine(this, name, "Normal", position, 0.08f,
@@ -948,7 +855,7 @@ void CNNNavMap::CreateGridLabels()
     }
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        sprintf(name, "NavMapGridNumber%d", index + 1);
+        FormatToBuffer(name, "NavMapGridNumber%d", index + 1);
         Vector const position = {
             settings.GridNumberX,
             settings.GridNumberStartY - (float)index * settings.GridSpacing, 0.0f};
@@ -999,10 +906,10 @@ void CNNNavMap::CreateBaseList()
     for (int index = 0; index < BASE_LIST_ROWS; ++index)
     {
         float const y = 0.171f - (float)index * 0.03f;
-        sprintf(name, "NavMapBaseText%d", index);
+        FormatToBuffer(name, "NavMapBaseText%d", index);
         m_BaseTexts[index] = CreateLine(this, name, "ItemName", {-0.259f, y, 0.0f}, 0.39f, NO_TEXT,
                                         FONT_ALIGN_START);
-        sprintf(name, "NavMapBaseSystemText%d", index);
+        FormatToBuffer(name, "NavMapBaseSystemText%d", index);
         m_BaseSystemTexts[index] = CreateLine(this, name, "ItemName", {0.019f, y, 0.0f}, 0.21f,
                                               NO_TEXT, FONT_ALIGN_START);
     }
@@ -1140,7 +1047,7 @@ void CNNNavMap::LoadMapResources()
     char name[0x20];
     for (int index = 1; index < TRADE_LANE_FRAMES + 1; ++index)
     {
-        sprintf(name, "TLRanimated_%.2d", index);
+        FormatToBuffer(name, "TLRanimated_%.2d", index);
         m_TradeLaneShapes[index - 1] = m_Shapes.Find(name);
     }
 }
@@ -1254,13 +1161,29 @@ void CNNNavMap::RefreshItemVisit(NavMapItem* item)
         item->Shown = true;
 }
 
+std::string NavMapMarkerMeshPath(char const* meshName)
+{
+    char path[MAX_PATH];
+    FormatToBuffer(path, "%s%s.3db", NAV_MAP_SPACE_OBJECTS_DIR, meshName);
+
+    // GetFileSysPath puts the DATA folder before the path and has no limit of its own.
+    char fullPath[2 * MAX_PATH];
+    GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
+    if (_access(fullPath, ACCESS_EXISTS) == -1)
+        return std::string();
+    return path;
+}
+
 // Retail: 0x00491f90
 NavMapItem* CNNNavMap::AddItem(NavMapItemKind kind, int type, float x, float y, float z, float size,
                                      char const* meshName, int stridName, int idsInfo,
                                      float heading, unsigned id, unsigned char visit)
 {
-    NavMapItem* const item = new NavMapItem();
+    std::string const meshPath = NavMapMarkerMeshPath(meshName);
+    if (meshPath.empty())
+        return nullptr;
 
+    NavMapItem* const item = new NavMapItem();
     item->Position = {x, y, z};
     item->Type = type;
     item->Size = size;
@@ -1275,21 +1198,8 @@ NavMapItem* CNNNavMap::AddItem(NavMapItemKind kind, int type, float x, float y, 
     item->RestSize = size;
     item->Visit = visit;
 
-    char path[MAX_PATH];
-    strcpy(path, NAV_MAP_SPACE_OBJECTS_DIR);
-    strcat(path, meshName);
-    strcat(path, ".3db");
-
-    char fullPath[MAX_PATH];
-    GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
-    if (_access(fullPath, ACCESS_EXISTS) == -1)
-    {
-        delete item;
-        return nullptr;
-    }
-
     // The material file is loaded only when the engine does not know the mesh yet.
-    item->Mesh.LoadFromPath(path, NAV_MAP_SPACE_OBJECTS_MAT, true);
+    item->Mesh.LoadFromPath(meshPath.c_str(), NAV_MAP_MARKER_MATERIALS, true);
 
     m_Items.push_back(item);
     return item;

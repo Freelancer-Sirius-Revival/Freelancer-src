@@ -9,6 +9,7 @@
 #include "Common/Archetype.h"
 #include "Common/EquipDesc.h"
 
+#include <memory>
 #include <stddef.h>
 #include <string>
 #include <vector>
@@ -51,16 +52,16 @@ public:
 
     bool IsInUse() const { return InUse; }
 
-    CTradeEquipList* Owner;
-    CNNButtonControl* IconFrame;
-    CNNButtonControl* InfoFrame;
-    CNNButtonControl* InfoCard;    // null when the list has no info card
-    CWinControl* IconMesh;
-    CWinControl* ItemName;
-    CWinControl* ItemCount;
-    CCargoBarControl* HealthBar;
-    EquipDesc* Item;
-    bool InUse;
+    CTradeEquipList* Owner = nullptr;
+    CNNButtonControl* IconFrame = nullptr;
+    CNNButtonControl* InfoFrame = nullptr;
+    CNNButtonControl* InfoCard = nullptr;   // null when the list has no info card
+    CWinControl* IconMesh = nullptr;
+    CWinControl* ItemName = nullptr;
+    CWinControl* ItemCount = nullptr;
+    CCargoBarControl* HealthBar = nullptr;
+    EquipDesc* Item = nullptr;
+    bool InUse = false;
 
 private:
     CTradeEquipListLine(CTradeEquipListLine const&) = delete;
@@ -94,7 +95,7 @@ public:
 
     CWinControl* ScrollBar;
     CWinControl* Parent;
-    std::vector<CTradeEquipListLine*> Lines;
+    std::vector<std::unique_ptr<CTradeEquipListLine>> Lines;
     EquipDescList Items;
     int TopIndex;                 // the entry in the first row
     int VisibleRows;

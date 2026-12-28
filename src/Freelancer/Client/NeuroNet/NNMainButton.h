@@ -70,28 +70,28 @@ public:
     CWinControl* GetClosingButton() const { return m_ClosingButton; }
 
 private:
-    CWinControl* m_OpenButton;
-    int m_OpenPanelID;
-    int m_SavedToolTipIDs;
+    CWinControl* m_OpenButton = nullptr;
+    int m_OpenPanelID = 0;
+    int m_SavedToolTipIDs = 0;
     // By NNPanelIndex. Null for the panels of multiplayer in single player.
-    CWinControl* m_Buttons[NN_PANEL_COUNT];
-    CWinControl* m_Roots[NN_PANEL_COUNT];
-    Vector m_PanelOrigin[NN_PANEL_COUNT];
-    CWinControl* m_ScaledBackground;
-    CWinControl* m_ClosingButton;
-    int m_ClosingToolTipIDs;
-    Vector m_ClosingStart;
-    CWinControl* m_QueuedButton;
-    int m_QueuedPanelID;
+    CWinControl* m_Buttons[NN_PANEL_COUNT] = {};
+    CWinControl* m_Roots[NN_PANEL_COUNT] = {};
+    Vector m_PanelOrigin[NN_PANEL_COUNT] = {};
+    CWinControl* m_ScaledBackground = nullptr;
+    CWinControl* m_ClosingButton = nullptr;
+    int m_ClosingToolTipIDs = 0;
+    Vector m_ClosingStart = {0.0f, 0.0f, 0.0f};
+    CWinControl* m_QueuedButton = nullptr;
+    int m_QueuedPanelID = 0;
     // The next animation uses the info card layout of the inventory.
-    bool m_InfoCardLayout;
+    bool m_InfoCardLayout = false;
     // Update opens the inventory when the dealer window is gone.
-    bool m_InventoryAfterDealer;
+    bool m_InventoryAfterDealer = false;
     // Update opens the inventory beside the dealer window when the animation is over.
-    bool m_InventoryWithDealer;
+    bool m_InventoryWithDealer = false;
     // Set by the story star: in multiplayer Update opens the mission log, and the bar is also drawn
     // under the letterbox.
-    bool m_ForceMissionLog;
+    bool m_ForceMissionLog = false;
 
 private:
     void CreatePanelButtons(NNPanelIndex slot);

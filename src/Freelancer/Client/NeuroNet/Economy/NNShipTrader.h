@@ -27,15 +27,15 @@ enum ShipOfferStatus
 
 struct ShipOffer
 {
-    TradeGoodID GoodID;
-    CGoodInfo const* Package;   // null when the ship is unknown
-    int Price;                  // with the addons
-    int NameIDs;
-    int ShipClass;
-    char const* MeshPath;       // "" without an icon
-    int RequiredLevel;
-    ShipOfferStatus Status;
-    int MarketIndex;            // the position in the list of ships that the base sells
+    TradeGoodID GoodID = NO_GOOD_ID;
+    CGoodInfo const* Package = nullptr; // null when the ship is unknown
+    int Price = 0;                      // with the addons
+    int NameIDs = 0;
+    int ShipClass = 0;
+    char const* MeshPath = "";          // "" without an icon
+    int RequiredLevel = 0;
+    ShipOfferStatus Status = SHIP_OFFER_BUYABLE;
+    int MarketIndex = 0;                // the position in the list of ships that the base sells
 };
 
 struct ShipRow : ListRow
@@ -74,31 +74,31 @@ private:
     static int const CURRENT_SHIP_ROW = -2;
     static int const NO_ROW = -1;
 
-    CWinControl* m_CancelButton;
+    CWinControl* m_CancelButton = nullptr;
     ShipRow m_Rows[MAX_SHIP_ROWS];      // one for each entry of m_Offers
-    CShipViewControl* m_ShipView;
-    CRichTextWin* m_InfoFacts;
-    CRichTextWin* m_InfoStats;
-    CRichTextWin* m_InfoValues;
-    CWinControl* m_BuyButton;
-    CWinControl* m_ViewName;
-    CWinControl* m_ViewClass;
-    CWinControl* m_BuyText;
-    CWinControl* m_PlayerCash;
-    CWinControl* m_WelcomeText;
-    CWinControl* m_WelcomeLine;
-    CWinControl* m_WelcomeHelp;
-    CWinControl* m_ErrorHelp;
-    int m_PlayerWorth;                  // credits and the value of ship and loadout
+    CShipViewControl* m_ShipView = nullptr;
+    CRichTextWin* m_InfoFacts = nullptr;
+    CRichTextWin* m_InfoStats = nullptr;
+    CRichTextWin* m_InfoValues = nullptr;
+    CWinControl* m_BuyButton = nullptr;
+    CWinControl* m_ViewName = nullptr;
+    CWinControl* m_ViewClass = nullptr;
+    CWinControl* m_BuyText = nullptr;
+    CWinControl* m_PlayerCash = nullptr;
+    CWinControl* m_WelcomeText = nullptr;
+    CWinControl* m_WelcomeLine = nullptr;
+    CWinControl* m_WelcomeHelp = nullptr;
+    CWinControl* m_ErrorHelp = nullptr;
+    int m_PlayerWorth = 0;              // credits and the value of ship and loadout
     std::vector<ShipOffer> m_Offers;    // at most MAX_SHIP_ROWS
-    int m_Selected;                     // can be CURRENT_SHIP_ROW
-    int m_HoveredRow;
+    int m_Selected = NO_ROW;            // can be CURRENT_SHIP_ROW
+    int m_HoveredRow = NO_ROW;
     ListRow m_CurrentShipRow;           // without controls when the player has no ship
-    CWinControl* m_CurrentShipMesh;
-    bool m_DragStart;
-    int m_CurrentShipClass;
-    int m_RankLevel;                    // at the latest RefreshRows
-    unsigned m_ReputationRevision;      // at the latest RefreshRows
+    CWinControl* m_CurrentShipMesh = nullptr;
+    bool m_DragStart = false;
+    int m_CurrentShipClass = 0;
+    int m_RankLevel = 0;                // at the latest RefreshRows
+    unsigned m_ReputationRevision = 0;  // at the latest RefreshRows
 
 private:
     void CreateShipRow(int index, ShipOffer const& offer);

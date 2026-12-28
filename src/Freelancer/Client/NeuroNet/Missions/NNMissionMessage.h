@@ -37,21 +37,24 @@ public:
     intptr_t OnControlNotify(WinControlNotify event, CWinControl* sender, uintptr_t value) override;
 
 private:
-    bool m_SavedCursorDrawFlag;
-    CWinControl* m_CloseButton;
-    CWinControl* m_Title;
-    CRichTextWin* m_Text;
-    CWinControl* m_DropCargoButton;    // scan notice only
-    CWinControl* m_CancelButton;       // scan notice only
-    CWinControl* m_YesButton;          // the answer buttons of a pop-up
-    CWinControl* m_NoButton;
-    CWinControl* m_LaterButton;
-    CWinControl* m_OkButton;
-    MissionMessageKind m_Kind;
-    float m_Elapsed;                  // seconds since the scan notice opened
-    bool m_PausedGame;
+    bool m_SavedCursorDrawFlag = false;
+    CWinControl* m_CloseButton = nullptr;
+    CWinControl* m_Title = nullptr;
+    CRichTextWin* m_Text = nullptr;
+    CWinControl* m_DropCargoButton = nullptr;   // scan notice only
+    CWinControl* m_CancelButton = nullptr;      // scan notice only
+    CWinControl* m_YesButton = nullptr;         // the answer buttons of a pop-up
+    CWinControl* m_NoButton = nullptr;
+    CWinControl* m_LaterButton = nullptr;
+    CWinControl* m_OkButton = nullptr;
+    MissionMessageKind m_Kind = MISSION_MESSAGE_NONE;
+    float m_Elapsed = 0.0f;                     // seconds since the scan notice opened
+    bool m_PausedGame = false;
 
 private:
+    void CreateCloseButton();
+    void CreateAnswerButtons();
+    void CreateScanNoticeButtons();
     void ShowScannerName();
 
     CNNMissionMessage(CNNMissionMessage const&) = delete;

@@ -80,6 +80,9 @@ private:
     CWinControl* m_BtnCCClose;
 
 private:
+    void CreateHistoryDisplay();
+    void CreateBroadcastList();
+    void CreatePrivateList();
     void RefreshAll();
     CRichTextWin* CreatePaneTitle(char const* name, float x, float paneY, RenderDisplayList& text);
     void RenderBroadcastRow(unsigned row, ChatControlEntry const& entry, ChatID const& current);

@@ -28,8 +28,8 @@ public:
 private:
     Win3DModalScope m_ModalScope;
     // Whether the cursor was drawn before the notice opened.
-    bool m_CursorDrawFlag;
-    CNNTextControl* m_WaitText;
+    bool m_CursorDrawFlag = false;
+    CNNTextControl* m_WaitText = nullptr;
 
     // Resumes the game and deletes the notice.
 public:

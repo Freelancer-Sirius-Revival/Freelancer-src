@@ -16,9 +16,10 @@ class CRichTextWireButtonControl;
 
 struct NNGroupRequest
 {
-    int TimestampMs;    // clock() in milliseconds, cut to whole seconds
-    ChatID From;
-    WorldObjectID ShipID;  // 0 for a group invitation, else the id of the trading ship
+    int TimestampMs = 0;    // clock() in milliseconds, cut to whole seconds
+    ChatID From = CHAT_ID_NONE;
+    // NO_OBJECT_ID for a group invitation, else the id of the trading ship.
+    WorldObjectID ShipID = NO_OBJECT_ID;
 };
 
 enum NNGroupText
@@ -76,24 +77,24 @@ public:
     void RemoveTradeRequest(WorldObjectID shipID);
 
 private:
-    ChatChannelTable* m_ChannelTable;
+    ChatChannelTable* m_ChannelTable = nullptr;
     // The generation that is shown.
-    int m_ChannelTableGeneration;
+    int m_ChannelTableGeneration = 0;
     // CHAT_ID_NONE without a request.
-    ChatID m_ShownFrom;
+    ChatID m_ShownFrom = CHAT_ID_NONE;
     // 0 for a group invitation.
-    WorldObjectID m_ShownShipID;
+    WorldObjectID m_ShownShipID = NO_OBJECT_ID;
     // ChatID::ID of each group member.
     std::set<GameClientID> m_GroupMembers;
     // The oldest first.
     std::list<NNGroupRequest> m_Requests;
     RenderDisplayList m_Texts[NN_GROUP_TEXT_COUNT];
-    CWinControl* m_BtnClose;
-    CWinControl* m_BtnLeave;
-    CRichTextWireButtonControl* m_BtnAccept;
-    CRichTextWireButtonControl* m_BtnDecline;
-    CRichTextWin* m_RequestDisplay;
-    CRichTextWin* m_AttentionTitle;
+    CWinControl* m_BtnClose = nullptr;
+    CWinControl* m_BtnLeave = nullptr;
+    CRichTextWireButtonControl* m_BtnAccept = nullptr;
+    CRichTextWireButtonControl* m_BtnDecline = nullptr;
+    CRichTextWin* m_RequestDisplay = nullptr;
+    CRichTextWin* m_AttentionTitle = nullptr;
 
     void ReceiveInvitation(ChatMessageEntry* entry, GameClientID playerID);
     void RemoveAllInvitations();

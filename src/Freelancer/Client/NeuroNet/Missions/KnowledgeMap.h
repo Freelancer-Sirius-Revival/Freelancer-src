@@ -15,15 +15,15 @@ struct FmtStr;
 
 struct KnowledgeMapLink
 {
-    unsigned ID;
-    unsigned char Flags;
+    unsigned ID = 0;
+    unsigned char Flags = 0;
 };
 
 // The first line of a string id and the others.
 struct KnowledgeMapEntry
 {
-    unsigned ID;
-    unsigned char Flags;
+    unsigned ID = 0;
+    unsigned char Flags = 0;
     std::forward_list<KnowledgeMapLink> More; // in reverse order of the file
 };
 

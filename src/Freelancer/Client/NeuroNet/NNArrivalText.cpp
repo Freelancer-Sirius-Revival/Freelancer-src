@@ -147,7 +147,7 @@ namespace
     struct TerritoryCaption
     {
         std::wstring Format;
-        unsigned HouseIDs;    // 0 for a [Systems] caption
+        unsigned HouseIDs = 0; // 0 for a [Systems] caption
     };
 
     bool s_TerritoryLoaded = false;
@@ -217,16 +217,18 @@ namespace
         size_t digits = first.size();
         while (digits > 0 && isdigit((unsigned char)first[digits - 1]))
             --digits;
-        int const width = (int)(first.size() - digits);
+        size_t const width = first.size() - digits;
         if (width == 0)
             return;
         int const start = atoi(first.c_str() + digits);
         int const last = atoi(text.c_str() + dash + 1);
+        std::string const prefix = first.substr(0, digits);
         for (int number = start; number <= last && number - start < TERRITORY_RANGE_MAX_SYSTEMS; ++number)
         {
-            char name[0x40];
-            sprintf(name, "%s%0*d", first.substr(0, digits).c_str(), width, number);
-            s_TerritoryCaptions[name] = caption;
+            std::string numberText = std::to_string(number);
+            if (numberText.size() < width)
+                numberText.insert(0, width - numberText.size(), '0');
+            s_TerritoryCaptions[prefix + numberText] = caption;
         }
     }
 
@@ -254,7 +256,7 @@ namespace
             if (!settings && !systems && !houses)
                 continue;
 
-            TerritoryCaption current = {std::wstring(), 0};
+            TerritoryCaption current;
             // The format of a house can follow its systems.
             std::map<std::string, unsigned> houseSystems;
             while (reader.ReadValue())
@@ -350,7 +352,6 @@ std::wstring FormatTwoNames(unsigned formatIDs, unsigned firstIDs, unsigned seco
 CNNArrivalText::CNNArrivalText()
 {
     s_NNArrivalText = this;
-    m_WaitForLetterbox = false;
 }
 
 // Retail: 0x0045abb0

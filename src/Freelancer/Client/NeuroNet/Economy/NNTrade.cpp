@@ -282,49 +282,7 @@ bool NNTradeIsOpen()
 
 // Retail: 0x004bfb60
 CNNTrade::CNNTrade()
-    : m_TargetList(nullptr)
-    , m_CenterList(nullptr)
-    , m_PlayerList(nullptr)
-    , m_QuantityLine(nullptr)
-    , m_TradeClose(nullptr)
-    , m_QuantityTitle(nullptr)
-    , m_QuantityBar(nullptr)
-    , m_QuantityFrame(nullptr)
-    , m_QuantityAccept(nullptr)
-    , m_QuantityReject(nullptr)
-    , m_QuantityText(nullptr)
-    , m_QuantityTyped(false)
-    , m_Quantity(0)
-    , m_Mode(TRADE_PANEL_NONE)
-    , m_PlayerName(nullptr)
-    , m_TargetName(nullptr)
-    , m_TitleFrame(nullptr)
-    , m_TitleArrow(nullptr)
-    , m_TitleText(nullptr)
-    , m_PlayerCargoFull(nullptr)
-    , m_PlayerCargoUsed(0.0)
-    , m_PlayerNanobotLimit(0)
-    , m_PlayerBatteryLimit(0)
-    , m_TargetCargoFull(nullptr)
-    , m_TargetCargoUsed(0.0)
-    , m_TargetHoldSize(0.0)
-    , m_TargetNanobots(0)
-    , m_TargetNanobotLimit(0)
-    , m_TargetBatteries(0)
-    , m_TargetBatteryLimit(0)
-    , m_NanobotsOffered(0)
-    , m_BatteriesOffered(0)
-    , m_PlayerAcceptedText(nullptr)
-    , m_TargetAcceptedText(nullptr)
-    , m_AcceptTradeFrame(nullptr)
-    , m_AcceptTradeText(nullptr)
-    , m_SelectedLine(nullptr)
-    , m_SelectedItem(nullptr)
-    , m_TargetObjectID(NO_TARGET_OBJECT_ID)
-    , m_HUDTargetWasExpanded(false)
-    , m_HUDStatusWasExpanded(false)
-    , m_PlayerShip(nullptr)
-    , m_TargetShip(nullptr)
+    : m_TargetObjectID(NO_TARGET_OBJECT_ID)
 {
     g_NNTrade = this;
 }
@@ -332,21 +290,6 @@ CNNTrade::CNNTrade()
 // Retail: 0x004bfd40
 CNNTrade::~CNNTrade()
 {
-    if (m_TargetList != nullptr)
-    {
-        delete m_TargetList;
-        m_TargetList = nullptr;
-    }
-    if (m_CenterList != nullptr)
-    {
-        delete m_CenterList;
-        m_CenterList = nullptr;
-    }
-    if (m_PlayerList != nullptr)
-    {
-        delete m_PlayerList;
-        m_PlayerList = nullptr;
-    }
     g_NNTrade = nullptr;
 }
 
@@ -481,7 +424,7 @@ void CNNTrade::CreateQuantityPanel()
     rowAt.x = centre.translation.x + 0.015f;
     rowAt.y = centre.translation.y - 0.032f;
     rowAt.z = centre.translation.z;
-    m_QuantityLine = new CTradeEquipListLine(nullptr);
+    m_QuantityLine = std::make_unique<CTradeEquipListLine>(nullptr);
     m_QuantityLine->Init(this, &rowAt);
 
     m_QuantityTitle = CreateTextAt(this, "QuantTitTxt", "ItemName", "hp_quantity_title", 0.415f,
@@ -509,19 +452,19 @@ void CNNTrade::CreateQuantityPanel()
 
 void CNNTrade::CreateLists()
 {
-    m_TargetList = new CTradeEquipList(this, "hp_target_inventory_list", "hp_target_scroll_bar",
-                                     "hp_target_scroll_up", "hp_target_scroll_down",
-                                     "hp_target_thumb_top", "hp_target_thumb_bottom",
-                                     TRADE_LIST_ROWS, true, false);
-    m_PlayerList = new CTradeEquipList(this, "hp_player_inventory_list", "hp_player_scroll_bar",
-                                     "hp_player_scroll_up", "hp_player_scroll_down",
-                                     "hp_player_scroll_thumb_top", "hp_player_scroll_thumb_bottom",
-                                     TRADE_LIST_ROWS, true, true);
+    m_TargetList = std::make_unique<CTradeEquipList>(
+        this, "hp_target_inventory_list", "hp_target_scroll_bar", "hp_target_scroll_up",
+        "hp_target_scroll_down", "hp_target_thumb_top", "hp_target_thumb_bottom",
+        TRADE_LIST_ROWS, true, false);
+    m_PlayerList = std::make_unique<CTradeEquipList>(
+        this, "hp_player_inventory_list", "hp_player_scroll_bar", "hp_player_scroll_up",
+        "hp_player_scroll_down", "hp_player_scroll_thumb_top", "hp_player_scroll_thumb_bottom",
+        TRADE_LIST_ROWS, true, true);
     m_PlayerList->Rebuild();
-    m_CenterList = new CTradeEquipList(this, "hp_center_inventory_list", "hp_center_scroll_bar",
-                                     "hp_center_scroll_up", "hp_center_scroll_down",
-                                     "hp_center_thumb_top", "hp_center_thumb_down",
-                                     TRADE_LIST_ROWS, false, true);
+    m_CenterList = std::make_unique<CTradeEquipList>(
+        this, "hp_center_inventory_list", "hp_center_scroll_bar", "hp_center_scroll_up",
+        "hp_center_scroll_down", "hp_center_thumb_top", "hp_center_thumb_down",
+        TRADE_LIST_ROWS, false, true);
 }
 
 // Until the window closes.
@@ -712,7 +655,7 @@ void CNNTrade::CreateItemCard(TradeItemCard& card, TradeCardLayout const& layout
 
 void CNNTrade::HideOfferList()
 {
-    for (CTradeEquipListLine* const line : m_CenterList->Lines)
+    for (std::unique_ptr<CTradeEquipListLine> const& line : m_CenterList->Lines)
         line->Hide();
     m_CenterList->ScrollBar->Hide();
     m_AcceptTradeFrame->Hide();
@@ -735,7 +678,7 @@ int CNNTrade::FindQuantityLimit()
 {
     EquipDesc unit = *m_SelectedItem;
     unit.SetCount(1);
-    bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList;
+    bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList.get();
     double const unitVolume = unit.GetCargoSpaceOccupied();
     double free;
     if (m_TargetHoldSize != 0.0)
@@ -824,7 +767,7 @@ void CNNTrade::SetMode(NNTradePanel newMode)
         m_TitleArrow->Show();
         m_TitleText->Show();
         HideQuantityPanel();
-        for (CTradeEquipListLine* const line : m_CenterList->Lines)
+        for (std::unique_ptr<CTradeEquipListLine> const& line : m_CenterList->Lines)
             line->Show();
         m_CenterList->ScrollBar->Show();
         m_CenterList->Refresh();
@@ -856,7 +799,7 @@ void CNNTrade::ApplyQuantityLimit()
 {
     int const most = FindQuantityLimit();
 
-    bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList;
+    bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList.get();
     m_QuantityBar->MinRange = 0;
     m_QuantityBar->MaxRange = (m_SelectedItem->Count < most) ? m_SelectedItem->Count : most;
     if (fromPlayer && m_SelectedItem->Count == 1)
@@ -936,7 +879,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         EquipDesc const* const selected = m_TargetList->SelectedItem;
         if (kept == selected || before == selected)
         {
-            ShowInfoCard(m_TargetList, false);
+            ShowInfoCard(m_TargetList.get(), false);
             if (m_TargetList->SelectedItem != nullptr)
             {
                 if (after == before)
@@ -1028,7 +971,7 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
     list->SelectMode = show;
     list->Refresh();
 
-    TradeItemCard const& card = list == m_PlayerList ? m_PlayerCard : m_TargetCard;
+    TradeItemCard const& card = list == m_PlayerList.get() ? m_PlayerCard : m_TargetCard;
     card.Frame->SetVisible(show);
     card.Close->SetVisible(show);
     card.Model->SetVisible(show);
@@ -1062,7 +1005,7 @@ EquipDesc* CNNTrade::MoveCredits()
     GameClientID const session = GetPlayerConnectionID();
     int const value = m_QuantityBar->GetValue();
 
-    if (m_SelectedLine->Owner == m_CenterList)
+    if (m_SelectedLine->Owner == m_CenterList.get())
     {
         if (value >= item->Count)
             return item;
@@ -1135,7 +1078,7 @@ void CNNTrade::AcceptQuantity()
     EquipDesc* unmark;
     if (m_SelectedItem->ArchID == CREDITS_ARCH_ID)
         unmark = MoveCredits();
-    else if (m_SelectedLine->Owner == m_CenterList)
+    else if (m_SelectedLine->Owner == m_CenterList.get())
         unmark = TakeBackItem();
     else
         unmark = OfferItem();
@@ -1151,7 +1094,7 @@ void CNNTrade::ClickRow(CTradeEquipListLine* line, CWinControl const* control)
             return;
         if (!list->SelectMode)
         {
-            if (list == m_TargetList)
+            if (list == m_TargetList.get())
                 return;
 
             if (line->Item == m_SelectedItem)
@@ -1268,11 +1211,11 @@ void CNNTrade::OnClick(CWinControl const* sender)
     }
     else if (sender == m_PlayerCard.Close)
     {
-        CloseItemCard(m_PlayerList);
+        CloseItemCard(m_PlayerList.get());
     }
     else if (sender == m_TargetCard.Close)
     {
-        CloseItemCard(m_TargetList);
+        CloseItemCard(m_TargetList.get());
     }
     else if (sender == m_QuantityAccept)
     {

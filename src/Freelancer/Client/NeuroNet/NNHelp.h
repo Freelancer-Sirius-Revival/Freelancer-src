@@ -32,9 +32,9 @@ public:
     void ShowObjectInfo(IObjRW const* object);
 
 private:
-    CWinControl* m_CloseButton;
-    CRichTextWin* m_Text;
-    CWinControl* m_Title;
+    CWinControl* m_CloseButton = nullptr;
+    CRichTextWin* m_Text = nullptr;
+    CWinControl* m_Title = nullptr;
 
 private:
     CNNHelp(CNNHelp const&) = delete;

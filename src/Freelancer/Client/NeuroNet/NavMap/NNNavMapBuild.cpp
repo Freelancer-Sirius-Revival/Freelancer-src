@@ -11,6 +11,7 @@
 #include "Common/Archetype.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
+#include "Decomp/TextBuffer.h"
 #include "Resources/StringIDs.h"
 
 #include <algorithm>
@@ -138,7 +139,7 @@ void CNNNavMap::AddPlayerMarker()
     for (int index = 0; index < DIGIT_MESHES; ++index)
     {
         char path[0x200];
-        sprintf(path, "Interface\\NeuroNet\\NavMap\\NewNavMap\\waypoint%d.3db", index);
+        FormatToBuffer(path, "Interface\\NeuroNet\\NavMap\\NewNavMap\\waypoint%d.3db", index);
         CClientMeshHolder* const holder = &m_DigitMeshes[index];
         holder->LoadFromPath(path, 0, true);
         holder->SetColor(g_NNPaletteAmber);

@@ -16,6 +16,7 @@
 #include "GameFlow/LocationController.h"
 #include "NeuroNet/Dialogs/NNConfirm.h"
 #include "Core/Player.h"
+#include "Decomp/TextBuffer.h"
 #include "NNModal.h"
 #include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -185,7 +186,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         float const rowY = rowOrigin - (float)index * rowStep;
         char name[0x100];
 
-        sprintf(name, "PauseButtonBox%d", index);
+        FormatToBuffer(name, "PauseButtonBox%d", index);
         Vector const boxPosition = {0.0f, rowY, -1.0f};
         Vector const boxExtents = {0.175f, 0.028f, 0.0f};
         m_ButtonBox[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &boxPosition,
@@ -198,7 +199,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
             wire->FlushLines = true;
         }
 
-        sprintf(name, "PauseButtonText%d", index);
+        FormatToBuffer(name, "PauseButtonText%d", index);
         float const textY = rowY + 0.005f;
         Vector const textPosition = {0.000000010244548f, textY, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr, 0.27f,
