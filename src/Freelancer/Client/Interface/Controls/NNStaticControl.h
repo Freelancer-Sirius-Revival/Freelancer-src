@@ -67,6 +67,8 @@ private:
     float m_RotationSpeed;         // of the yaw, in radians per second
 
 private:
+    // Turns the mesh by m_RotationSpeed, or back to its start angles.
+    void UpdateRotation();
     // The pixel rectangle (left, top, right, bottom) of the box HalfExtents around centre. False
     // when a corner is outside the screen.
     bool ProjectWindowRect(Vector const& centre, int (&outRect)[4]) const;

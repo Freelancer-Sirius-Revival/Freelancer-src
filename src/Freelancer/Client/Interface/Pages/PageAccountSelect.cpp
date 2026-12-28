@@ -197,6 +197,8 @@ void CPageAccountSelect::Update()
 // Retail: 0x00573010
 bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*extra*/)
 {
+    if (m_Leaving)
+        return true;
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
@@ -244,6 +246,8 @@ bool CPageAccountSelect::OnEvent(unsigned msgID)
 {
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
+    if (m_Leaving)
+        return true;
     BeginLeave(ACCOUNT_SELECT_LEAVE_BACK);
     return true;
 }

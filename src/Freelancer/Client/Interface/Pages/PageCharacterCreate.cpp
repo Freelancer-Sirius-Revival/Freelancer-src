@@ -347,6 +347,8 @@ void CPageCharacterCreate::Confirm()
 // Retail: 0x00561630
 bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned command, unsigned /*extra*/)
 {
+    if (m_Leaving)
+        return true;
     bool back = false;
     bool confirm = false;
     if (msg == WIN_MSG_COMMAND)
@@ -380,6 +382,8 @@ bool CPageCharacterCreate::OnEvent(unsigned msgID)
 {
     if (msgID == USER_CANCEL)
     {
+        if (m_Leaving)
+            return true;
         BeginLeave(CHAR_CREATE_LEAVE_BACK);
         return true;
     }

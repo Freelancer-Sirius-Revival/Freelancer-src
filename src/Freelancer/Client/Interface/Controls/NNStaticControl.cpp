@@ -269,19 +269,18 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
 // Retail: 0x00588e80
 void CNNStaticControl::Update()
 {
+    if (m_MeshHolder.HasInstance() && m_RotationSpeed != 0.0f)
+        UpdateRotation();
     CWin3D::Update();
-    if (!HasInstance(this) || m_RotationSpeed == 0.0f)
-    {
-        CWin3D::Update();
-        return;
-    }
+}
 
+void CNNStaticControl::UpdateRotation()
+{
     Matrix const identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
     if (m_EnableRotation)
     {
         m_CurYaw += (float)GetClientFrameTimeCapped() * m_RotationSpeed;
         SetOrientation(&identity);
-        CWin3D::Update();
         return;
     }
 
@@ -295,7 +294,6 @@ void CNNStaticControl::Update()
         m_CurRoll = m_StartYpr.z;
         SetOrientation(&identity);
     }
-    CWin3D::Update();
 }
 
 // With m_RenderToWindow the mesh is moved in front of a separate camera while it is drawn.

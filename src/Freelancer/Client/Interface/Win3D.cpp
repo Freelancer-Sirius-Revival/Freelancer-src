@@ -622,6 +622,8 @@ bool CWin3D::Unregister(CWin3D* object)
     // All windows lose the mouse.
     if (s_CaptureHead == object)
         s_CaptureHead = nullptr;
+    else
+        RemoveCapture(object);
     if (s_Hover == object)
         s_Hover = nullptr;
 

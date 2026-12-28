@@ -359,7 +359,9 @@ void CNNTextControl::EndTyping()
     --s_TextControlTypingCount;
     if (s_TextControlTypingCount <= 0)
         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-    StoreText(m_PendingText.c_str());
+    // Without a pending text the font string already has a new one.
+    if (!m_PendingText.empty())
+        StoreText(m_PendingText.c_str());
 }
 
 void CNNTextControl::UpdateBlink()
