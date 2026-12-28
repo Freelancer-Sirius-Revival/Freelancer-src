@@ -5,11 +5,9 @@
 #pragma once
 
 bool PumpMessages(int* exitCode);
+// Waits for the frame-rate cap and measures the frame time. Also runs during a pause.
 void UpdateClientTiming();
-void TickClientFrameTimer();
-void SeedClientAccumulatedTime(double seconds); // from the server's answer to the character selection
 double GetClientFrameTimeCapped();      // 0 while paused
-double GetClientFrameTimeRaw();         // 0 while paused
 double GetClientElapsedTime();          // also runs during a pause
 unsigned GetClientFrameCount();
 unsigned long GetClientFrameTimestampMs();

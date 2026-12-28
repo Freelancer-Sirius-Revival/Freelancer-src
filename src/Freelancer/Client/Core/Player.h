@@ -45,7 +45,6 @@ BaseRoomID GetPlayerLocationID();
 void SetPlayerShipArchetypeID(GameArchetypeID shipArchID);
 void SyncPlayerEquipDescList(EquipDescList const& source);
 void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source);
-void SetPlayerBaseCostume(Costume const& source);
 void SetPlayerComCostume(Costume const& source);
 void SetPlayerVoiceID(VoiceProfileID voiceID);
 void SetPlayerRepVibe(int vibe);

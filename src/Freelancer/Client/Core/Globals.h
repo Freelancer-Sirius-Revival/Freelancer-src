@@ -59,6 +59,16 @@ struct ClientCommandLine
     void Parse(const char* commandLine);
 };
 
+// A word such as "+M800" or "-F". Letter is in upper case, and 0 for a word without a sign.
+struct CommandLineSwitch
+{
+    char Letter;
+    bool Plus;
+    const char* Value;
+};
+
+CommandLineSwitch ParseSwitch(const char* token);
+
 struct IEnvironment;
 
 struct ClientGlobals

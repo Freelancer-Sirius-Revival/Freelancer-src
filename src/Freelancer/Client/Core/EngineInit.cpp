@@ -472,7 +472,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     RefreshLoadingProgress();
 
     // The first tick starts the timer.
-    TickClientFrameTimer();
+    UpdateClientTiming();
     CLoadingScreen::Reset();
 
     return true;

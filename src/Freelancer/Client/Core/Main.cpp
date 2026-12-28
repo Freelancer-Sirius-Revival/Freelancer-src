@@ -454,27 +454,20 @@ namespace
     {
         for (unsigned index = 0; index < commandLine->Count; ++index)
         {
-            const char* token = commandLine->Argv[index];
-            char letter = 0;
-            if (token[0] == '+' || token[0] == '-')
-            {
-                letter = (char)toupper(token[1]);
-                token += 2;
-            }
-
-            if (letter == 'G' || letter == 'g')
+            CommandLineSwitch const word = ParseSwitch(commandLine->Argv[index]);
+            if (word.Letter == 'G')
             {
                 g_NoPlayerDamage = true;
             }
-            else if (letter == 'P' || letter == 'p')
+            else if (word.Letter == 'P')
             {
-                const int port = MsvcrtAtoi(token);
+                const int port = MsvcrtAtoi(word.Value);
                 if (port != 0)
                     CDPClient::SetSourcePort((unsigned long)port);
             }
-            else if (letter == 'S' || letter == 's')
+            else if (word.Letter == 'S')
             {
-                g_LoginMgr.AddDirectServer(token);
+                g_LoginMgr.AddDirectServer(word.Value);
             }
         }
     }

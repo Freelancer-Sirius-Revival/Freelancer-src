@@ -124,13 +124,12 @@ symbols: [WinMain, TickLocalServer, CSpaceApp::Update, CPhysicalSystem::Update, 
 
 | Time value | Consumer | Value after a 1.4 s stall |
 |---|---|---|
-| [[GetClientFrameTimeRaw]] | Multiplayer client clock | 1.4 s, or 0 while paused |
-| [[GetClientFrameTimeCapped]] | Single-player client clock, and the frame time that [[TickClientFrame]] receives in both modes | 1 s, or 0 while paused |
+| [[GetClientFrameTimeCapped]] | The frame time that [[TickClientFrame]] receives | 1 s, or 0 while paused |
 | [[GetClientElapsedTime]] | Elapsed time since the timer started | Adds 1 s, also while paused |
 
 The client has two pauses:
 
-- [[PushClientTimingPause]] makes both frame-time getters return 0.
+- [[PushClientTimingPause]] makes [[GetClientFrameTimeCapped]] return 0.
 - [[SetClientServerTickPause]] sets the server tick pause. In single player, [[ShouldSkipLocalServerTick]] then returns true, and the client skips the global game clock update, the local server and the simulation part of the flight frame. The sound mixer and drawing still run, so the pause menu responds over a stationary scene.
 
 The frame cap wait of the original sleeps 1 ms per check, and one `Sleep(1)` can last a full timer tick of about 15.6 ms. The decomp's wait polls the clock and keeps one CPU core busy. With `[Graphics] frame_cap_sleep = true` it sleeps 1 ms per check and raises the Windows timer resolution to 1 ms before the first sleep.

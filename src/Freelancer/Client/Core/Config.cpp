@@ -43,21 +43,6 @@ namespace
         }
     }
 
-    // A word such as "+M800" or "-F". Letter is in upper case, and 0 for a word without a sign.
-    struct CommandLineSwitch
-    {
-        char Letter;
-        bool Plus;
-        const char* Value;
-    };
-
-    CommandLineSwitch ParseSwitch(const char* token)
-    {
-        if (token[0] != '+' && token[0] != '-')
-            return {0, false, token};
-        return {(char)toupper(token[1]), token[0] == '+', token + 2};
-    }
-
     // An unknown width gives 640 x 480.
     void SetSizeByWidth(DisplaySettings& settings, int width)
     {
@@ -75,6 +60,13 @@ namespace
         }
     }
 } // namespace
+
+CommandLineSwitch ParseSwitch(const char* token)
+{
+    if (token[0] != '+' && token[0] != '-')
+        return {0, false, token};
+    return {(char)toupper(token[1]), token[0] == '+', token + 2};
+}
 
 // Retail: 0x005621a0
 void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)

@@ -99,7 +99,6 @@ struct GameOptionDesc
     int         Index;
     char const* Name;
     int         DefaultValue;
-    int         Selectable;    // 0 for a heading
 };
 
 extern const GameOptionDesc GAME_OPTION_DESCS[];
