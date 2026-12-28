@@ -15,12 +15,10 @@ namespace PlayerStart
 
     inline const DecompExtended::Key KEYS[] = {
         DecompExtended::Bool("Player", "auto_level", &g_AutoLevel, true, DecompExtended::SIDE_CLIENT,
-                           "The player's ship starts with auto-level on, and the HUD's "
-                           "auto-level toggle with it."),
+                           "Auto-level is on when the game starts."),
         DecompExtended::Bool("Player", "level_camera", &g_LevelCamera, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The player's ship and the chase camera start with the level camera "
-                           "on."),
+                           "Level camera is on when the game starts."),
     };
 
     inline DecompExtended::Registration s_KeysRegistration(KEYS);

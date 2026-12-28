@@ -33,31 +33,31 @@ namespace
     const DecompExtended::Key FORMATION_KEYS[] = {
         DecompExtended::Float("Formation", "join_range", &s_FormationJoinRangeSq, 5000.0f,
                             DecompExtended::SIDE_BOTH, "m",
-                            "Distance within which a ship accepts its target as the leader of "
-                            "its formation.")
+                            "Maximum distance at which a ship can join the formation of its "
+                            "target.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Float("Formation", "look_ahead", &s_FormationLookAhead, 200.0f,
                             DecompExtended::SIDE_BOTH, "m",
-                            "Distance beyond its own radius at which an escort that has passed "
-                            "its formation slot aims, outside cruise and in trade lanes.")
+                            "Escorts steer towards a point this far ahead of their place in the "
+                            "formation. Their own radius is added. Applies outside cruise and in "
+                            "trade lanes.")
             .AtLeast(0.0),
         DecompExtended::Float("Formation", "cruise_look_ahead", &s_FormationCruiseLookAhead,
                             500.0f, DecompExtended::SIDE_BOTH, "m",
-                            "Distance beyond its own radius at which an escort that has passed "
-                            "its formation slot aims while it cruises outside a trade lane.")
+                            "Same as look_ahead, for escorts that cruise outside a trade lane.")
             .AtLeast(0.0),
         DecompExtended::Float("NPC", "hostile_attitude", &s_HostileAttitude, -0.6f,
                             DecompExtended::SIDE_BOTH, "attitude (-1 to 1)",
-                            "Attitude at or below which a ship counts as hostile when a ship "
-                            "picks a formation leader and when a capital ship gathers the "
-                            "positions of hostile ships. The other hostility tests keep -0.6.")
+                            "Ships with this attitude or a lower one count as hostile when a ship "
+                            "chooses a formation leader. This also applies when a capital ship "
+                            "looks for hostile ships nearby. All other checks use -0.6.")
             .Range(-1.0, 1.0),
         DecompExtended::Bool("Group", "formation_with_hostile_members",
                            &s_FormationWithHostileGroupMembers, true, DecompExtended::SIDE_CLIENT,
-                           "Allow players to join a group member's formation "
-                           "even if faction reputation makes the leader "
-                           "hostile. The original game refuses these requests."),
+                           "Players can join the formation of a group member even if the "
+                           "reputation makes this member hostile. false: they cannot, as in the "
+                           "original."),
     };
 
     DecompExtended::Registration s_FormationKeysRegistration(FORMATION_KEYS);

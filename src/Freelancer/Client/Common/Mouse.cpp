@@ -73,20 +73,20 @@ namespace
     const DecompExtended::Key MOUSE_KEYS[] = {
         DecompExtended::Float("Mouse", "speed_min", &s_MouseSpeedMin, 0.25f,
                             DecompExtended::SIDE_CLIENT, "factor",
-                            "Mouse speed multiplier with the mouse speed slider of the options at "
-                            "its lowest setting.")
+                            "Mouse speed at the lowest position of the mouse speed slider in "
+                            "Options.")
             .AtLeast(0.0),
         DecompExtended::Float("Mouse", "speed_span", &s_MouseSpeedSpan, 1.75f,
                             DecompExtended::SIDE_CLIENT, "factor",
-                            "How much the mouse speed multiplier rises from the lowest to the "
-                            "highest setting of the mouse speed slider (speed_min + speed_span at "
-                            "the top).")
+                            "How much the mouse speed rises from the lowest to the highest "
+                            "position of the mouse speed slider. Highest speed: speed_min + "
+                            "speed_span.")
             .AtLeast(0.0),
         DecompExtended::Double("Mouse", "cursor_speed", &s_MouseAxisScale, 0.00125,
                              DecompExtended::SIDE_CLIENT, "surface widths per count",
-                             "Cursor movement per mouse count as a fraction of the screen width, "
-                             "multiplied by the mouse speed option (0.00125 moves 1 pixel per "
-                             "count at 800 pixels).")
+                             "Cursor movement for each step that the mouse reports, as a part of "
+                             "the screen width. Mouse speed from Options multiplies it. 0.00125: "
+                             "1 pixel at a width of 800 pixels.")
             .AtLeast(0.0),
     };
 
@@ -99,10 +99,10 @@ namespace
     const DecompExtended::Key MOUSE_WINDOW_KEYS[] = {
         DecompExtended::Bool("Mouse", "hide_cursor_outside_window", &s_HideCursorOutsideWindow,
                            true, DecompExtended::SIDE_CLIENT,
-                           "In a window the game's cursor is not drawn while it is outside the "
-                           "window, and the Windows cursor is shown only outside it, which stops "
-                           "it flickering at the window's edges. Off, as in the original, the "
-                           "game's cursor is drawn there too."),
+                           "In window mode only one cursor is visible: game cursor inside the "
+                           "window, Windows cursor outside. This stops flickering at the edges "
+                           "of the window. false: game cursor is also drawn outside, as in the "
+                           "original."),
     };
 
     DecompExtended::Registration s_MouseWindowKeysRegistration(MOUSE_WINDOW_KEYS);
@@ -118,14 +118,13 @@ namespace
     const DecompExtended::Key MOUSE_WHEEL_KEYS[] = {
         DecompExtended::Bool("Mouse", "touchpad_scrolling", &s_TouchpadScrolling, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Use Windows wheel events to support "
-                           "touchpads that DirectInput misses. "
-                           "Mouse wheel scrolling still works."),
+                           "true: scrolling also works with touchpads that the game does not "
+                           "detect otherwise. Mouse wheel works in both cases."),
         DecompExtended::Bool("Mouse", "confine_cursor", &s_ConfineCursor, false,
                            DecompExtended::SIDE_CLIENT,
-                           "In a framed or borderless window, false keeps the cursor inside only "
-                           "during mouse flight. Set true to keep it inside whenever the game has "
-                           "focus. Exclusive full screen always keeps it inside."),
+                           "true: cursor stays inside the window while the game has focus. "
+                           "false: only in mouse flight. In exclusive full screen it always "
+                           "stays inside."),
     };
 
     DecompExtended::Registration s_MouseWheelKeysRegistration(MOUSE_WHEEL_KEYS);

@@ -75,10 +75,10 @@ namespace
     const DecompExtended::Key PLAYER_DB_KEYS[] = {
         DecompExtended::Bool("Accounts", "character_name_index", &s_UseCharacterNameIndex, true,
                              DecompExtended::SIDE_SERVER,
-                             "A server keeps the names of all characters in the file "
-                             "character_names.txt beside the account folders and opens only the "
-                             "character files that are new or have changed since its last start. "
-                             "Off, as in the original, it opens all of them at every start."),
+                             "Server starts faster: it stores character names in "
+                             "character_names.txt and opens only new or changed character files. "
+                             "false: it opens every character file at each start, as in the "
+                             "original."),
     };
 
     DecompExtended::Registration s_PlayerDBKeysRegistration(PLAYER_DB_KEYS);

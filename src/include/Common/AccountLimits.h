@@ -18,9 +18,9 @@ namespace Accounts
     inline const DecompExtended::Key KEYS[] = {
         DecompExtended::Int("Accounts", "max_characters", &g_MaxCharacters, 5,
                           DecompExtended::SIDE_MUST_MATCH, "characters",
-                          "Maximum characters per multiplayer account. The server sends the list "
-                          "in one packet; 15 characters with the longest names and 255 items "
-                          "each fit the default [Network] max_server_packet_size.")
+                          "Maximum number of characters per multiplayer account. Server sends all "
+                          "characters of an account in one packet. With 15 characters it still "
+                          "fits the default [Network] max_server_packet_size.")
             .Range(1.0, 15.0),
     };
 

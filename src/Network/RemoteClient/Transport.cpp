@@ -48,8 +48,9 @@ namespace
     const DecompExtended::Key PACKET_KEYS[] = {
         DecompExtended::Int("Network", "max_server_packet_size", &s_MaxServerPacketSize, 102400,
                           DecompExtended::SIDE_SERVER, "bytes",
-                          "Maximum size of an outgoing server packet. The server skips larger packets, "
-                          "for example character records with extensive cargo or visit lists.")
+                          "Maximum size of a packet that the server sends. Larger packets are not "
+                          "sent, for example for characters with very much cargo or very long "
+                          "visit lists.")
             .Range(10240.0, 16777216.0),
     };
 
@@ -71,50 +72,49 @@ namespace
 
     const DecompExtended::Key CONNECTION_KEYS[] = {
         DecompExtended::Int("Connections", "login_seconds", &s_LoginSeconds, 15, DecompExtended::SIDE_SERVER, "s",
-                          "Login deadline after the server answers a connection request; 0 for "
-                          "none. The original client logs in once the server list closes. For "
-                          "LAN-only games, keep 15 and disable the other limits of this section.")
+                          "Time a client has to log in after it has connected. 0: no limit. "
+                          "Original client logs in only after the player closes the server list. "
+                          "For LAN games keep 15 and set the other limits of this section to 0.")
             .Range(0.0, 600.0),
         DecompExtended::Int("Connections", "max_pending_per_address", &s_MaxPendingPerAddress, 3,
                           DecompExtended::SIDE_SERVER, "connections",
-                          "Maximum pending logins per IPv4 address or IPv6 "
-                          "/64 prefix. The server rejects additional "
-                          "connections. Use 8 for a LAN party sharing one "
-                          "public IP. Set to 0 to disable the limit on a LAN.")
+                          "Maximum number of pending logins from one address (IPv4 address or "
+                          "IPv6 /64 prefix). Server refuses more. For a LAN party behind one "
+                          "public address, use 8. 0: no limit (LAN).")
             .Range(0.0, 128.0),
         DecompExtended::Int("Connections", "max_connections_per_address", &s_MaxConnectionsPerAddress, 16,
                           DecompExtended::SIDE_SERVER, "connections",
-                          "Maximum connections per address, including pending logins; the server "
-                          "rejects more. For players who share a public address, use the player "
-                          "count plus 4. 0 for no limit on a LAN.")
+                          "Maximum number of connections from one address, including pending "
+                          "logins. Server refuses more. If several players share a public "
+                          "address, use their number plus 4. 0: no limit (LAN).")
             .Range(0.0, 128.0),
         DecompExtended::Int("Connections", "max_pending", &s_MaxPending, 16, DecompExtended::SIDE_SERVER,
                           "connections",
-                          "Maximum pending logins of all addresses. At the limit a new "
-                          "connection closes the oldest pending login of the address that has "
-                          "the most. 0 for no limit on a LAN.")
+                          "Maximum number of pending logins from all addresses together. At the "
+                          "limit, a new connection closes the oldest pending login of the address "
+                          "that has the most. 0: no limit (LAN).")
             .Range(0.0, 128.0),
         DecompExtended::Int("Connections", "block_after_timeouts", &s_BlockAfterTimeouts, 3,
                           DecompExtended::SIDE_SERVER, "connections",
-                          "Number of login timeouts from one address in 60 seconds that "
-                          "triggers a block lasting block_seconds. Use 0 to disable "
-                          "blocks for LAN-only games or players sharing a public address.")
+                          "After this many login timeouts within 60 seconds an address is blocked "
+                          "for block_seconds. 0: no blocks (LAN, or players who share a public "
+                          "address).")
             .Range(0.0, 100.0),
         DecompExtended::Int("Connections", "block_seconds", &s_BlockSeconds, 60, DecompExtended::SIDE_SERVER, "s",
-                          "How long the server rejects new connections from a "
-                          "blocked address. Restarting the server clears all blocks.")
+                          "Time for which the server refuses new connections from a blocked "
+                          "address. Server restart clears all blocks.")
             .Range(10.0, 86400.0),
         DecompExtended::Bool("Connections", "signed_session", &s_SignedSession, true, DecompExtended::SIDE_SERVER,
-                           "Use DirectPlay's fast-signed session, so forged source addresses "
-                           "cannot connect and the per-address limits hold. Clients need DirectX "
-                           "9 or later. Not tested with Wine's DirectPlay; turn off if clients "
-                           "cannot connect."),
+                           "Server refuses connections with forged sender addresses, so the "
+                           "limits per address work. It uses the signed session of DirectPlay. "
+                           "Clients need DirectX 9 or later. Not tested with Wine. If clients "
+                           "cannot connect, use false."),
         DecompExtended::Int("Connections", "max_messages_per_second", &s_MaxMessagesPerSecond, 1000,
                           DecompExtended::SIDE_SERVER, "messages",
-                          "A client that sends more, on average over 10 s, is disconnected; 0 for no "
-                          "limit. A ship that fires eight of the fastest guns of the original sends "
-                          "about 130, one per shot and one per hit. The server's log names the most "
-                          "that each client has sent.")
+                          "Clients that send more messages per second (average over 10 s) are "
+                          "disconnected. 0: no limit. For comparison, a ship that fires eight of "
+                          "the fastest original guns sends about 130. Server log names the "
+                          "highest value of each client.")
             .Range(0.0, 100000.0),
     };
 

@@ -54,29 +54,28 @@ namespace
     const DecompExtended::Key RANDOM_MISSION_VIGNETTE_KEYS[] = {
         DecompExtended::Float("RandomMission", "ship_spawn_range", &s_RmShipSpawnRange, 2500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Spawn mission ships when the player comes within this "
+                            "Ships of a random mission appear when the player comes within this "
                             "distance of a preliminary encounter or the main battle.")
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "solar_spawn_range", &s_RmSolarSpawnRange, 7500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Spawn mission structures when the player comes "
-                            "within this distance of the main battle.")
+                            "Structures of a random mission appear when the player comes within "
+                            "this distance of the main battle.")
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "combat_area_radius", &s_RmCombatAreaRadius, 3500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Radius of a random mission's combat area up to the main battle; from "
-                            "the main battle on the area is 6000 m wider. Keep it above "
-                            "combat_area_margin.")
+                            "Radius of the combat area of a random mission. On the way to the "
+                            "main battle it is 6,000 m larger. Keep it above combat_area_margin.")
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "combat_area_margin", &s_RmCombatAreaMargin, 250.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance the player must travel beyond the combat "
-                            "boundary to leave the area or back inside it to return.")
+                            "Player has left the combat area when this far outside its edge, and "
+                            "has returned when this far inside it.")
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "return_to_battle_tick", &s_RmReturnToBattleTick,
                             5.0f, DecompExtended::SIDE_SERVER, "s",
-                            "Interval at which the return-to-battle countdown of a random mission "
-                            "updates its remaining time.")
+                            "Time between two updates of the countdown for returning to the "
+                            "combat area of a random mission.")
             .AtLeast(0.1),
     };
 

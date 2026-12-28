@@ -168,34 +168,31 @@ namespace
     const DecompExtended::Key NPC_TARGET_KEYS[] = {
         DecompExtended::Float("NPC", "target_scan_range", &s_TargetScanRange, TARGET_SCAN_RANGE,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Radius within which an NPC looks for hostile ships to attack; "
-                            "attack_preference ranges apply only to ships inside it. A pilot's "
-                            "range threshold uses two thirds or one third of it.")
+                            "Radius in which an NPC looks for hostile ships to attack. Ranges in "
+                            "attack_preference only have an effect inside it.")
             .AtLeast(0.0),
         DecompExtended::Int("NPC", "player_enemy_clamp_min", &s_TargetManagerEnemyClampMin,
                           DEFAULT_PLAYER_ENEMY_CLAMP_MIN,
                           DecompExtended::SIDE_SERVER, "ships",
-                          "An NPC attacks a player before its other candidates when fewer than "
-                          "this many enemies target the player. Act_PlayerEnemyClamp of a "
-                          "mission replaces the value for the rest of the session.")
+                          "If fewer enemies than this target a player, an NPC chooses this player "
+                          "before other targets. Act_PlayerEnemyClamp in a mission replaces the "
+                          "value until the end of the session.")
             .AtLeast(0.0),
         DecompExtended::Int("NPC", "player_enemy_clamp_max", &s_TargetManagerEnemyClampMax,
                           DEFAULT_PLAYER_ENEMY_CLAMP_MAX,
                           DecompExtended::SIDE_SERVER, "ships",
-                          "An NPC passes over a player that more than this many enemies target "
-                          "while it has other candidates. Act_PlayerEnemyClamp of a mission "
-                          "replaces the value for the rest of the session.")
+                          "If more enemies than this target a player, an NPC chooses another "
+                          "target if there is one. Act_PlayerEnemyClamp in a mission replaces the "
+                          "value until the end of the session.")
             .AtLeast(0.0),
         DecompExtended::Bool("NPC", "player_enemy_clamp", &s_PlayerEnemyClamp, true,
                            DecompExtended::SIDE_SERVER,
-                           "NPCs apply player_enemy_clamp_min and player_enemy_clamp_max when "
-                           "they choose a player to attack; false picks among the candidates "
-                           "at random."),
+                           "NPCs use player_enemy_clamp_min and player_enemy_clamp_max when they "
+                           "choose a target. false: they choose among possible targets at random."),
         DecompExtended::Bool("NPC", "player_matches_as_fighter_freighter",
                            &s_PlayerMatchesAsFighterFreighter, true, DecompExtended::SIDE_SERVER,
-                           "A player's ship matches an NPC's attack_preference entries as a "
-                           "fighter or freighter whatever it is; false matches it by its own "
-                           "ship type."),
+                           "In attack_preference a player ship always counts as fighter or "
+                           "freighter. false: its real ship type counts."),
     };
 
     DecompExtended::Registration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,

@@ -55,8 +55,8 @@ namespace
     const DecompExtended::Key LAUNCHER_KEYS[] = {
         DecompExtended::Bool("Weapons", "fire_in_trade_lane", &s_FireInTradeLane, false,
                            DecompExtended::SIDE_MUST_MATCH,
-                           "On: guns, missile launchers, mine and countermeasure droppers fire "
-                           "while the ship travels in a trade lane."),
+                           "true: guns, missile launchers, mines and countermeasures can be used "
+                           "in a trade lane."),
     };
 
     DecompExtended::Registration s_LauncherKeysRegistration(LAUNCHER_KEYS);

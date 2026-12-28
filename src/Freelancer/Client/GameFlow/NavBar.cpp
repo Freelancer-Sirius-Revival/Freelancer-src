@@ -123,8 +123,8 @@ namespace
     const DecompExtended::Key NAV_BAR_KEYS[] = {
         DecompExtended::Float("Interface", "base_bar_animation_time", &s_AnimSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Time the navigation bar on a base takes to slide and scale its "
-                            "buttons and service tabs in and out.")
+                            "Duration of the animation in which buttons and service windows of "
+                            "the navigation bar on a base open and close.")
             .Range(0.001, 60.0),
     };
 

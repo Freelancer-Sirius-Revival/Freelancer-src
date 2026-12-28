@@ -692,30 +692,31 @@ namespace
     const DecompExtended::Key PATH_KEYS[] = {
         DecompExtended::Text("Paths", "user_folder", s_UserFolder, "Freelancer",
                            DecompExtended::SIDE_BOTH,
-                           "Folder of the game in the user's local application data (FLSpew.txt) "
-                           "and in documents_folder (saves, accounts, PerfOptions.ini, the key "
-                           "map); it is created when missing.")
+                           "Name of the folder for files of the game. It is created in the local "
+                           "application data (FLSpew.txt) and in documents_folder (saves, "
+                           "accounts, PerfOptions.ini, key map).")
             .FileName(),
         DecompExtended::Text("Paths", "documents_folder", s_DocumentsFolder, "My Games",
                            DecompExtended::SIDE_BOTH,
-                           "Folder in the user's Documents folder that holds user_folder; it is "
-                           "created when missing.")
+                           "Folder in Documents that contains user_folder. It is created if "
+                           "missing.")
             .FileName(),
         DecompExtended::Text("Paths", "screenshot_folder", s_ScreenshotFolder, "FreelancerShots",
                            DecompExtended::SIDE_CLIENT,
-                           "Screenshot subfolder under screenshot_root. Created when missing.")
+                           "Folder for screenshots below screenshot_root. It is created if "
+                           "missing.")
             .FileName(),
         DecompExtended::Enum("Paths", "screenshot_root", &s_ScreenshotRoot, SCREENSHOT_ROOT_AUTO,
                            SCREENSHOT_ROOT_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Folder that holds screenshot_folder. auto: as folders_beside_game "
-                           "says. pictures: the user's Pictures folder. game: the folder above "
-                           "EXE. Saves and settings are not affected."),
+                           "Where screenshot_folder is. auto: decided by folders_beside_game. "
+                           "pictures: Pictures folder of the user. game: folder above EXE. Saves "
+                           "and settings are not affected."),
         DecompExtended::Bool("Paths", "folders_beside_game", &s_FoldersBesideGame, false,
                            DecompExtended::SIDE_BOTH,
-                           "Put saves, accounts, settings and, with screenshot_root = auto, "
-                           "screenshots into the folder above EXE instead of Documents and "
-                           "Pictures. It must be writable. FLSpew.txt stays in the local "
-                           "application data."),
+                           "true: saves, accounts, settings and screenshots (with "
+                           "screenshot_root = auto) go into the folder above EXE instead of "
+                           "Documents and Pictures. This folder must be writable. FLSpew.txt "
+                           "stays in the local application data."),
     };
 
     DecompExtended::Registration s_PathKeysRegistration(PATH_KEYS);

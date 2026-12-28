@@ -94,15 +94,14 @@ namespace
     const DecompExtended::Key LOOT_KEYS[] = {
         DecompExtended::Bool("Fixes", "npc_loot_scan_skips_unwanted",
                              &s_FixNpcLootScanSkipsUnwanted, true, DecompExtended::SIDE_SERVER,
-                             "An NPC looking for loot skips crates it does not want or cannot "
-                             "take, so it collects all wanted crates in range and the player "
-                             "loses more loot. Off, as in the original, it stops at the first "
-                             "such crate."),
+                             "NPCs skip loot that they do not want or cannot take and collect "
+                             "all other loot in range. Players lose more loot this way. false: "
+                             "they stop searching at the first such loot, as in the original."),
         DecompExtended::Bool("Fixes", "npc_loot_scan_skips_oversized",
                              &s_FixNpcLootScanSkipsOversized, true, DecompExtended::SIDE_SERVER,
-                             "An NPC looking for loot skips crates of which not a single unit "
-                             "fits into its free hold. Off, as in the original, it can choose "
-                             "such a crate, cannot pull it in and stays beside it."),
+                             "NPCs skip loot if not even one unit of it fits into their cargo "
+                             "hold. false: they can choose such loot, cannot pull it in and stay "
+                             "beside it, as in the original."),
     };
 
     DecompExtended::Registration s_LootKeysRegistration(LOOT_KEYS);

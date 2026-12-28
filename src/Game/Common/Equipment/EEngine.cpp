@@ -128,13 +128,13 @@ namespace
     const DecompExtended::Key ENGINE_KEYS[] = {
         DecompExtended::Bool("Cruise", "enabled", &s_CruiseEnabled, true,
                            DecompExtended::SIDE_MUST_MATCH,
-                           "On: ships cruise. Off: no ship, player or NPC, can engage its "
-                           "cruise engine."),
+                           "Ships can use their cruise engines. false: no ship can, neither "
+                           "player nor NPC."),
         DecompExtended::Bool("Cruise", "drop_on_empty_power", &s_DropCruiseOnEmptyPower, false,
                            DecompExtended::SIDE_MUST_MATCH,
-                           "A ship, player or NPC, whose power runs out while it charges or "
-                           "flies cruise drops out of cruise. Off: it stays in cruise without "
-                           "thrust until the power is back."),
+                           "true: ships leave cruise when their power runs out, also while the "
+                           "cruise engine charges. false: they stay in cruise without thrust "
+                           "until they have power again."),
     };
 
     DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS);

@@ -547,10 +547,11 @@ namespace
     const DecompExtended::Key HUD_HIDE_KEYS[] = {
         DecompExtended::Int("Hud", "hide_key", &s_HudHideKey, 0, DecompExtended::SIDE_CLIENT,
                           "virtual-key code",
-                          "Virtual-key code (123: F12; 0: none) of the key that hides the HUD, "
-                          "or on a base the whole interface. The second press hides the cursor, "
-                          "the third shows both. Press it without Shift, Ctrl or Alt. It loses "
-                          "any keymap.ini binding.")
+                          "Key that hides the HUD, or the whole interface on a base, as a Windows "
+                          "virtual-key code (123: F12). 0: no key. Second press also hides the "
+                          "cursor, third press shows everything again. Press it without Shift, "
+                          "Ctrl or Alt. If keymap.ini binds the same key, that binding has no "
+                          "effect.")
             .Range(0.0, 254.0),
     };
 

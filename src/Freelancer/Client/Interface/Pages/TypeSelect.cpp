@@ -49,13 +49,13 @@ namespace
     const DecompExtended::Key TYPE_SELECT_KEYS[] = {
         DecompExtended::Bool("MainMenu", "show_online_notice", &s_ShowOnlineNotice, false,
                            DecompExtended::SIDE_CLIENT,
-                           "MULTIPLAYER in the main menu shows the online-play notice until it "
-                           "has been accepted once per run, as in the original; false skips the "
-                           "notice."),
+                           "true: MULTIPLAYER shows a notice about online play until the player "
+                           "has accepted it once since the start of the game, as in the "
+                           "original. false: no notice."),
         DecompExtended::Enum("MainMenu", "multiplayer_server_list", &s_ServerList, SERVER_LIST_ASK,
                            SERVER_LIST_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Server list MULTIPLAYER opens: ask (the LAN or INTERNET prompt), lan "
-                           "or internet (without the prompt)."),
+                           "Server list that MULTIPLAYER opens. ask: player chooses LAN or "
+                           "INTERNET. lan or internet: this list opens without a question."),
     };
 
     DecompExtended::Registration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);

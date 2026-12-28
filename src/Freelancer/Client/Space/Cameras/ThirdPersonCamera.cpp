@@ -58,12 +58,11 @@ namespace
     const DecompExtended::Key THIRD_PERSON_KEYS[] = {
         DecompExtended::Bool("Controls", "level_camera_toggle", &s_LevelCameraToggle, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The level-camera key switches the level camera on and off; "
-                           "otherwise it keeps the current state."),
+                           "Level camera key switches level camera on and off. false: key does "
+                           "not change it."),
         DecompExtended::Float("Camera", "chase_look_ahead_time", &s_ChaseLookAheadTime, 0.05f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "The chase camera looks ahead by the "
-                            "ship's speed multiplied by this time."),
+                            "Chase camera looks ahead of the ship by its speed times this time."),
     };
 
     DecompExtended::Registration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);

@@ -172,8 +172,8 @@ namespace
     const DecompExtended::Key NUDGE_KEYS[] = {
         DecompExtended::Float("Steering", "nudge_change_threshold", &s_NudgeChangeThreshold,
                             0.0001f, DecompExtended::SIDE_BOTH, "fraction of the full nudge",
-                            "Change on every axis below which a ship's nudge engine keeps its "
-                            "current nudge vector.")
+                            "Small steering engines (nudge engines) of a ship change their thrust "
+                            "only if the change is larger than this on at least one axis.")
             .AtLeast(0.0),
     };
 

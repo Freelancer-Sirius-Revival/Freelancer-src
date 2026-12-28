@@ -39,9 +39,9 @@ namespace
     const DecompExtended::Key GATE_KEYS[] = {
         DecompExtended::Bool("Gates", "player_gate_locks", &s_PlayerGateLocks, true,
                            DecompExtended::SIDE_SERVER,
-                           "A gate locked for one player (by a mission or the player's saved "
-                           "game) refuses that player's ship; false lets the ship through (gates "
-                           "locked for every player stay locked)."),
+                           "Gates that are locked for one player (by a mission or the saved "
+                           "game) refuse the ship of this player. false: they let the ship "
+                           "through. Gates that are locked for all players stay locked."),
     };
 
     DecompExtended::Registration s_GateKeysRegistration(GATE_KEYS);

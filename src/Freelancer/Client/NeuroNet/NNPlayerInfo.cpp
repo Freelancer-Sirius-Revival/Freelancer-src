@@ -67,9 +67,9 @@ namespace
     const DecompExtended::Key PLAYER_INFO_KEYS[] = {
         DecompExtended::Text("PlayerInfo", "always_listed_factions", s_AlwaysListedFactions,
                            "li_p_grp", DecompExtended::SIDE_CLIENT,
-                           "Groups the reputation screen lists from the start, by nickname of "
-                           "at most 15 characters: the client marks them visited and tells the "
-                           "server, which keeps the mark in the save.")
+                           "Factions that the reputation screen lists from the start (nicknames "
+                           "of at most 15 characters, separated by commas). They are stored in "
+                           "the save as visited.")
             .List(),
     };
 

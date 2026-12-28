@@ -91,17 +91,17 @@ namespace
     const DecompExtended::Key COMMODITY_BY_BASE_KEYS[] = {
         DecompExtended::Bool("Market", "base_price_list", &s_BasePriceList, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A commodity's infocard and trade route window list every visited "
-                           "base with a market for it, with its price and whether it sells the "
-                           "commodity; false leaves both lists empty."),
+                           "Infocard and trade route window of a commodity list every visited "
+                           "base with its price and whether the base sells the commodity. false: "
+                           "both lists are empty."),
         DecompExtended::IntList("Market", "hidden_base_name_ids", s_HiddenBaseNameIDs,
                               &s_HiddenBaseNameCount,
                               "261159, 261166, 261160, 60225, 60223, 196842, 196690, 196764, "
                               "196765, 196799",
                               DecompExtended::SIDE_CLIENT, "string id",
-                              "Bases, by the string ID of their name, that a commodity's infocard "
-                              "and trade route window leave out; bases without a name are always "
-                              "left out. Up to 64 values.")
+                              "Bases that are left out of the lists in the infocard and the trade "
+                              "route window of a commodity, by the string ID of their name. Up to "
+                              "64 values. Bases without a name are always left out.")
             .Range(0.0, 1048575.0),
     };
 

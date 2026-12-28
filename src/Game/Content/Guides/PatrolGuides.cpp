@@ -49,18 +49,18 @@ namespace
     const DecompExtended::Key CARGO_SCAN_KEYS[] = {
         DecompExtended::Int("CargoScan", "scan_range", &s_CargoScanRange, 500,
                           DecompExtended::SIDE_SERVER, "m",
-                          "Range at which NPCs scan a ship's cargo; an NPC scans only when the "
-                          "cargo scan range of its scanner is above it.")
+                          "Distance at which NPCs scan the cargo of a ship. They scan only if the "
+                          "cargo scan range of their scanner is larger than this value.")
             .AtLeast(0.0),
         DecompExtended::Float("CargoScan", "search_range", &s_CargoScanSearchRange, 2500.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance within which a cargo-scanning NPC picks a ship to scan "
-                            "(at most 16 ships count).")
+                            "Radius in which an NPC looks for ships to scan. It checks at most 16 "
+                            "ships.")
             .AtLeast(0.0),
         DecompExtended::Float("CargoScan", "jettison_time", &s_CargoScanAnswerTime, 20.0f,
                             DecompExtended::SIDE_SERVER, "s",
                             "Time a scanned ship has to jettison the demanded cargo before the "
-                            "scanning NPC turns hostile (counted in whole seconds).")
+                            "scanning NPC turns hostile. Counted in whole seconds.")
             .AtLeast(0.0),
     };
 

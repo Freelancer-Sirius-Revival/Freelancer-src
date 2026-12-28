@@ -68,22 +68,22 @@ namespace
     const DecompExtended::Key STEERING_ARROW_KEYS[] = {
         DecompExtended::Bool("SteeringArrows", "clamp_length", &s_ClampArrowLength, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The mouse-flight steering arrows end at max_length; false lets them "
-                           "reach the cursor, with more arrows the farther it is."),
+                           "Steering arrows of mouse flight end at max_length. false: they reach "
+                           "up to the cursor, with more arrows the farther away it is."),
         DecompExtended::Float("SteeringArrows", "max_length", &s_MaxArrowLength, 1.0f,
                             DecompExtended::SIDE_CLIENT, "steering ranges",
-                            "Longest row of mouse-flight steering arrows, in units of the "
-                            "steering circle's range.")
+                            "Largest length of the row of steering arrows in mouse flight. 1 is "
+                            "the range of the steering circle.")
             .Range(0.0, 100.0),
         DecompExtended::Float("SteeringArrows", "spacing", &s_ArrowSpacing, 0.15f,
                             DecompExtended::SIDE_CLIENT, "steering ranges",
-                            "Distance of the first steering arrow from the centre and between "
-                            "two arrows.")
+                            "Distance from the centre to the first steering arrow, and from one "
+                            "arrow to the next.")
             .Range(0.01, 10.0),
         DecompExtended::Float("SteeringArrows", "size_per_length", &s_ArrowSizePerLength, 0.5f,
                             DecompExtended::SIDE_CLIENT, "scale per steering range",
-                            "Growth of a steering arrow's size with its distance from the centre "
-                            "(size = distance x this + 0.1).")
+                            "How much larger steering arrows get with their distance from the "
+                            "centre. Size is distance times this value plus 0.1.")
             .Range(0.0, 100.0),
     };
 

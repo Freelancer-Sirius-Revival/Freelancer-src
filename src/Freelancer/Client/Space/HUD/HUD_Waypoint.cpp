@@ -55,14 +55,14 @@ namespace
     const DecompExtended::Key WAYPOINT_KEYS[] = {
         DecompExtended::Float("Waypoint", "reached_distance", &s_ReachedDistance, 150.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "The waypoint the player flies to counts as reached within this "
-                            "distance: the voice plays and the next waypoint follows.")
+                            "Waypoints count as reached within this distance. Then the voice "
+                            "plays and the next waypoint follows.")
             .AtLeast(0.0),
         DecompExtended::Float("Waypoint", "inactive_reached_distance", &s_InactiveReachedDistance,
                             300.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "While no waypoint object is shown, the first player waypoint "
-                            "within this distance counts as reached and is removed with every "
-                            "waypoint before it.")
+                            "Used while no waypoint is shown in space. First player waypoint "
+                            "within this distance counts as reached and is removed together with "
+                            "all waypoints before it.")
             .AtLeast(0.0),
     };
 

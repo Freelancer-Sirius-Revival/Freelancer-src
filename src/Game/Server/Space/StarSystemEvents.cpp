@@ -370,8 +370,7 @@ namespace
     const DecompExtended::Key COMM_KEYS[] = {
         DecompExtended::Float("Comm", "broadcast_distance", &s_CommBroadcastRangeSq, DEFAULT_COMM_DISTANCE,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance from the sender within which players hear a broadcast "
-                            "comm.")
+                            "Players hear a broadcast up to this distance from its sender.")
             .AtLeast(0.0)
             .Squared(),
     };

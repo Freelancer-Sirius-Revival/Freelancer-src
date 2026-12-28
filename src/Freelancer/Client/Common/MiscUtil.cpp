@@ -76,9 +76,8 @@ namespace
     const DecompExtended::Key SECTOR_KEYS[] = {
         DecompExtended::Bool("Interface", "sector_letter_first", &s_SectorLetterFirst, true,
                              DecompExtended::SIDE_CLIENT,
-                             "Sector names put the column letter before the row number ('Sector "
-                             "C4'); false, as in the original, writes the number first ('Sector "
-                             "4C')."),
+                             "Sectors are written with the letter first ('Sector C4'). false: "
+                             "number first ('Sector 4C'), as in the original."),
     };
 
     DecompExtended::Registration s_SectorKeysRegistration(SECTOR_KEYS);

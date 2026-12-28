@@ -83,17 +83,17 @@ namespace
     const DecompExtended::Key DOCKING_KEYS[] = {
         DecompExtended::Float("Docking", "hostile_attitude", &s_DockHostileAttitude, -0.6f,
                             DecompExtended::SIDE_SERVER, "attitude",
-                            "Refuse docking when the target's attitude towards the approaching "
-                            "ship is at or below this value. Applies to players and NPCs.")
+                            "Docking is refused if the attitude of the target towards the ship is "
+                            "at or below this value. Applies to players and NPCs.")
             .Range(-1.0, 1.0),
         DecompExtended::Bool("Docking", "jump_gates_ignore_reputation", &s_JumpGatesIgnoreReputation,
                            true, DecompExtended::SIDE_SERVER,
-                           "Jump gates accept every ship. Off, they refuse ships they are "
-                           "hostile to, as bases do."),
+                           "Jump gates let every ship through. false: a gate refuses ships that "
+                           "its faction is hostile to, like a base."),
         DecompExtended::Bool("Docking", "jump_holes_ignore_reputation", &s_JumpHolesIgnoreReputation,
                            true, DecompExtended::SIDE_SERVER,
-                           "Jump holes accept every ship. Off, they refuse ships they are "
-                           "hostile to, as bases do."),
+                           "Jump holes let every ship through. false: a jump hole refuses ships "
+                           "that its faction is hostile to, like a base."),
     };
 
     DecompExtended::Registration s_DockingKeysRegistration(DOCKING_KEYS);

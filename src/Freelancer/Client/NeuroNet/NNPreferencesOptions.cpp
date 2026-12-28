@@ -69,21 +69,21 @@ namespace
     const DecompExtended::Key SOUND_KEYS[] = {
         DecompExtended::Bool("Sound", "interface_volume_follows_sfx", &s_InterfaceVolumeFollowsSfx,
                            true, DecompExtended::SIDE_CLIENT,
-                           "The sound effects volume slider also sets the interface volume; "
-                           "off, the interface volume keeps its value from PerfOptions.ini."),
+                           "Slider for sound effects also changes interface volume. false: "
+                           "interface volume stays as set in PerfOptions.ini."),
         DecompExtended::Bool("Sound", "ambience_volume_follows_music", &s_AmbienceVolumeFollowsMusic,
                            true, DecompExtended::SIDE_CLIENT,
-                           "The music volume slider also sets the ambience volume; off, the "
-                           "ambience volume keeps its value from PerfOptions.ini."),
+                           "Slider for music also changes ambience volume. false: ambience "
+                           "volume stays as set in PerfOptions.ini."),
         DecompExtended::Int("Sound", "sound_elements_min", &s_SoundElementsMin, 32,
                           DecompExtended::SIDE_CLIENT, "sounds",
-                          "Lowest setting of the total sound elements slider. The mixer plays at "
-                          "least 8 and at most 128 sounds. Original: 8.")
+                          "Lowest value of the slider for total sound elements. At least 8 and at "
+                          "most 128 sounds can play at once. Original: 8.")
             .Range(8.0, 128.0),
         DecompExtended::Int("Sound", "sound_elements_max", &s_SoundElementsMax, 120,
                           DecompExtended::SIDE_CLIENT, "sounds",
-                          "Highest setting of the total sound elements slider. The mixer plays at "
-                          "least 8 and at most 128 sounds. Original: 32.")
+                          "Highest value of the slider for total sound elements. At least 8 and "
+                          "at most 128 sounds can play at once. Original: 32.")
             .Range(8.0, 128.0),
     };
 

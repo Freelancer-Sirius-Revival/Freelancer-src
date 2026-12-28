@@ -16,12 +16,12 @@ namespace
     const DecompExtended::Key DROPPER_KEYS[] = {
         DecompExtended::Bool("Weapons", "mines_drop_in_cruise", &s_MinesDropInCruise, false,
                            DecompExtended::SIDE_MUST_MATCH,
-                           "On: mine droppers drop mines while the ship cruises."),
+                           "true: mines can be dropped in cruise."),
         DecompExtended::Bool("Countermeasure", "watch_when_inactive",
                            &s_CountermeasureWatchWhenInactive, false, DecompExtended::SIDE_BOTH,
-                           "On: a countermeasure dropper that is switched off still drops a "
-                           "countermeasure by itself when a missile comes at its ship within "
-                           "the dropper's AI range; a disabled or destroyed dropper does not."),
+                           "true: countermeasure droppers that are switched off still drop "
+                           "countermeasures by themselves when a missile comes within their AI "
+                           "range. Disabled or destroyed droppers do not."),
     };
 
     DecompExtended::Registration s_DropperKeysRegistration(DROPPER_KEYS);

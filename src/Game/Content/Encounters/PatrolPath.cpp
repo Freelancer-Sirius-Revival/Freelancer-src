@@ -32,9 +32,9 @@ namespace
     const DecompExtended::Key PATROL_PATH_KEYS[] = {
         DecompExtended::Float("PatrolPath", "dock_object_distance", &s_PatrolPathObjectDistanceSq,
                             DEFAULT_OBJECT_DISTANCE, DecompExtended::SIDE_SERVER, "m",
-                            "Distance from a patrol path point within which a ring, gate, "
-                            "station, jump hole or other dockable object becomes a dock target "
-                            "of the NPCs on that path.")
+                            "NPCs on a patrol path can dock at rings, gates, stations, jump holes "
+                            "and other dockable objects within this distance of a point of the "
+                            "path.")
             .AtLeast(0.0)
             .Squared(),
     };

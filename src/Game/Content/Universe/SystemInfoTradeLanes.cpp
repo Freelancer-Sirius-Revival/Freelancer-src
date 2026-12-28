@@ -345,9 +345,8 @@ namespace
     const DecompExtended::Key TRADE_LANE_ATTACK_KEYS[] = {
         DecompExtended::Int("TradeLaneAttack", "attacker_distance", &s_LaneAttackerDistance, 1400,
                           DecompExtended::SIDE_SERVER, "m",
-                          "Distance from the disrupted trade lane ring along its axis (the side "
-                          "follows the player's travel direction) at which the lane attackers "
-                          "appear.")
+                          "Attackers in a trade lane appear at this distance from the disrupted "
+                          "ring, on the side the player comes from.")
             .AtLeast(0.0),
     };
 

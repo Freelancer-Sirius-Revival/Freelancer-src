@@ -116,36 +116,36 @@ namespace
         DecompExtended::Enum("LeadMarks", "selected_target", &s_TargetLeadMark,
                            TARGET_LEAD_MARK_NOT_SOLARS, TARGET_LEAD_MARK_NAMES,
                            DecompExtended::SIDE_CLIENT,
-                           "Lead mark of the selected target: always (solars too), not_solars "
-                           "(ships, loot, missiles, mines and other objects that are no solar), "
-                           "never."),
+                           "When the selected target gets a lead mark. always: every target. "
+                           "not_solars: ships, loot, missiles and mines, but not stations, "
+                           "planets and other solars. never: no target."),
         DecompExtended::Float("ContactMarkers", "player_name_distance", &s_PlayerNameDistance,
                             3000.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Distance within which another player's ship shows its name above "
-                            "its bracket. Multiplayer advantage: names at a longer range.")
+                            "Ships of other players show their name above the bracket within this "
+                            "distance. Multiplayer advantage: names at a longer distance.")
             .AtLeast(0.0),
         DecompExtended::Float("TargetBracket", "select_pulse_time", &s_SelectPulseSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",
-                            "Length of the target bracket's expansion after a target change; 0 "
-                            "shows the bracket at once, without the lock sound.")
+                            "Duration of the target bracket animation after a target change. 0: "
+                            "bracket appears at once and without its sound.")
             .Range(0.0, 10.0),
         DecompExtended::Int("TargetBracket", "range_metres_limit", &s_RangeMetresLimit, 2000,
                           DecompExtended::SIDE_CLIENT, "m",
-                          "The range under the target bracket is shown in metres up to this "
-                          "distance and in kilometres above it.")
+                          "Range under the target bracket is shown in metres up to this distance, "
+                          "and in kilometres above it.")
             .AtLeast(0.0),
         DecompExtended::Bool("TargetBracket", "show_top_right_corner", &s_ShowTopRightCorner, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The target bracket draws its top right corner."),
+                           "Top right corner of the target bracket is shown."),
         DecompExtended::Bool("TargetBracket", "show_bottom_left_corner", &s_ShowBottomLeftCorner,
                            true, DecompExtended::SIDE_CLIENT,
-                           "The target bracket draws its bottom left corner."),
+                           "Bottom left corner of the target bracket is shown."),
         DecompExtended::Bool("TargetBracket", "show_top_left_corner", &s_ShowTopLeftCorner, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The target bracket draws its top left corner."),
+                           "Top left corner of the target bracket is shown."),
         DecompExtended::Bool("TargetBracket", "show_bottom_right_corner", &s_ShowBottomRightCorner,
                            true, DecompExtended::SIDE_CLIENT,
-                           "The target bracket draws its bottom right corner."),
+                           "Bottom right corner of the target bracket is shown."),
     };
 
     DecompExtended::Registration s_ReticleKeysRegistration(RETICLE_KEYS);

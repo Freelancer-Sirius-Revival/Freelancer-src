@@ -50,9 +50,8 @@ namespace
     const DecompExtended::Key SERVER_LIST_KEYS[] = {
         DecompExtended::Bool("ServerList", "version_filter_starts_on", &s_VersionFilterStartsOn,
                            false, DecompExtended::SIDE_CLIENT,
-                           "Initially show only servers matching "
-                           "the client's version. Players can "
-                           "change this in the filter dialog."),
+                           "true: server list first shows only servers with the version of the "
+                           "client. Players can change this in the filter dialog."),
     };
 
     DecompExtended::Registration s_ServerListKeysRegistration(SERVER_LIST_KEYS);

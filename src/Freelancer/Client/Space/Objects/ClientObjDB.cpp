@@ -333,9 +333,9 @@ namespace
     const DecompExtended::Key CLIENT_OBJ_DB_KEYS[] = {
         DecompExtended::Float("ContactList", "large_solar_radius", &s_LargeSolarRadius, 200.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Solars with a larger radius, except lane rings, are listed at any "
-                            "range and updated every frame wherever the camera is. Multiplayer "
-                            "advantage: more solars listed at any range."),
+                            "Solars (stations, planets and similar objects) with a larger radius "
+                            "are listed at any distance, except trade lane rings. Multiplayer "
+                            "advantage: more solars listed at any distance."),
     };
 
     DecompExtended::Registration s_ClientObjDbKeysRegistration(CLIENT_OBJ_DB_KEYS);

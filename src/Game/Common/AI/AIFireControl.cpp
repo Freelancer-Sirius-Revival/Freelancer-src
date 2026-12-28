@@ -43,13 +43,12 @@ namespace
     const DecompExtended::Key FIRE_CONTROL_KEYS[] = {
         DecompExtended::Bool("NPC", "gun_burst_pauses", &s_GunBurstPauses, true,
                            DecompExtended::SIDE_SERVER,
-                           "NPC guns pause between bursts for the pilot's "
-                           "gun_fire_no_burst_interval_time; false lets them fire on every "
-                           "refire tick."),
+                           "NPC guns pause between bursts (gun_fire_no_burst_interval_time of "
+                           "the pilot). false: they fire without pauses."),
         DecompExtended::Float("NPC", "gun_fire_cone_angle", &s_GunFireConeDegrees,
                             GUN_FIRE_CONE_DEGREES, DecompExtended::SIDE_SERVER, "degrees",
-                            "Half-angle of the cone around a gun's direction in which an NPC "
-                            "gun or auto turret counts as pointing at its target and fires.")
+                            "NPC guns and automatic turrets fire when their target is within this "
+                            "angle of the direction in which they point.")
             .Range(0.001, 180.0),
     };
 

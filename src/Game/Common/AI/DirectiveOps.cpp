@@ -26,9 +26,10 @@ namespace
         DecompExtended::Float("Goto", "default_tether_near_range", &s_GotoTetherNearRange,
                             DEFAULT_GOTO_TETHER_NEAR_RANGE,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Near range of the tether of a goto order that names a tether "
-                            "object but no ranges of its own; a guide also keeps its escort "
-                            "within it. At most the far range, 500.")
+                            "Near distance for Go To orders that name an object to stay near "
+                            "(tether) but no distances. Farther away from this object the ship "
+                            "slows down, and at 500 m it stops. Orders in mission files give "
+                            "their own distances.")
             .Range(0.0, 500.0),
     };
 

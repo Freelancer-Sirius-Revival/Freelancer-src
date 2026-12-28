@@ -77,7 +77,7 @@ namespace
                               "393287, 393288",
                               DecompExtended::SIDE_CLIENT, "string id",
                               "Texts of the credits page in the options menu, shown one after "
-                              "another; up to 64.")
+                              "another. At most 64.")
             .Range(0.0, 1048575.0),
     };
 

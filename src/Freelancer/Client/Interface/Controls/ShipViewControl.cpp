@@ -49,30 +49,30 @@ namespace
     const DecompExtended::Key SHIP_PREVIEW_KEYS[] = {
         DecompExtended::Bool("ShipPreview", "fixed_camera_distance", &s_UseFixedCameraDistance,
                            true, DecompExtended::SIDE_CLIENT,
-                           "The ship previews of the ship dealer, the ship trader and the "
-                           "inventory frame every ship at camera_distance; false frames each "
-                           "ship to its own size."),
+                           "Ship previews (ship dealer, ship trader, inventory) show all ships "
+                           "from the same distance, so their sizes can be compared. false: each "
+                           "ship fills the preview."),
         DecompExtended::Float("ShipPreview", "camera_distance", &s_FixedCameraDistance, 14.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Radius those ship previews frame while fixed_camera_distance is "
-                            "on; a larger value moves the camera further out.")
+                            "Ship size that fills the preview with fixed_camera_distance, as a "
+                            "radius. Larger values move the camera away, so ships look smaller.")
             .AtLeast(0.0),
         DecompExtended::Float("ShipPreview", "zoom_speed", &s_PreviewZoomSpeed, 3.0f,
                             DecompExtended::SIDE_CLIENT, "m per wheel notch",
-                            "Distance the mouse wheel moves the camera per notch in the ship "
-                            "previews of dealers and inventory. At 0, as in the original, the "
-                            "wheel does not move it.")
+                            "Distance that the camera of ship previews (dealers, inventory) moves "
+                            "for each step of the mouse wheel. 0: mouse wheel has no effect, as "
+                            "in the original.")
             .AtLeast(0.0),
         DecompExtended::Bool("ShipPreview", "zoom_inverse", &s_PreviewZoomInverse, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Reverse the mouse wheel direction in ship previews."),
+                           "true: mouse wheel works in the opposite direction in ship previews."),
         DecompExtended::Float("ShipPreview", "zoom_min_distance", &s_PreviewZoomMinDistance,
                             0.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Minimum zoom distance from the ship's centre. "
-                            "Negative values let the camera pass through the ship."),
+                            "Smallest zoom distance from the centre of the ship in ship "
+                            "previews. With negative values the camera can pass through the ship."),
         DecompExtended::Float("ShipPreview", "zoom_max_distance", &s_PreviewZoomMaxDistance,
                             100.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Maximum zoom distance from the ship's centre."),
+                            "Largest zoom distance from the centre of the ship in ship previews."),
     };
 
     DecompExtended::Registration s_ShipPreviewKeysRegistration(SHIP_PREVIEW_KEYS);

@@ -59,10 +59,9 @@ namespace
     const DecompExtended::Key LAUNCHER_FX_KEYS[] = {
         DecompExtended::Bool("Effects", "gun_light_every_camera", &s_MuzzleLightInEveryCamera, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The muzzle light of a gun's light_anim on the player's own ship "
-                           "shows in every camera, together with the gun's flash particle. "
-                           "Off: the light only from the cockpit camera, in place of the "
-                           "particle."),
+                           "true: muzzle light of guns (light_anim) on the player ship is "
+                           "visible in every camera, together with the flash particle. false: "
+                           "only in the cockpit camera, where it replaces the particle."),
     };
 
     DecompExtended::Registration s_LauncherFxKeysRegistration(LAUNCHER_FX_KEYS);

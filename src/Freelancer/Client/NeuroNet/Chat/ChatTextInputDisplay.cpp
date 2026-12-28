@@ -60,7 +60,7 @@ namespace
     const DecompExtended::Key CHAT_INPUT_KEYS[] = {
         DecompExtended::Float("Chat", "input_width", &s_ChatInputWidth, 0.46f,
                             DecompExtended::SIDE_CLIENT, "screen units",
-                            "Width of the chat input line; the line stays centred.")
+                            "Width of the chat input line. It stays centred.")
             .AtLeast(0.0),
         DecompExtended::Float("Chat", "input_height", &s_ChatInputHeight, 0.065f,
                             DecompExtended::SIDE_CLIENT, "screen units",
@@ -68,10 +68,10 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Bool("Chat", "input_history_keys", &s_InputHistoryKeys, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Ctrl+Up and Ctrl+Down in the chat input line step through this "
-                           "session's sent lines of two or more characters that start with the "
-                           "text left of the cursor. Off, as in the original, they switch the "
-                           "chat target like Up and Down."),
+                           "Ctrl+Up and Ctrl+Down in the chat input line show lines sent earlier "
+                           "in this session. If there is text left of the cursor, only lines "
+                           "that start with it are shown. false: both keys switch the chat "
+                           "target like Up and Down, as in the original."),
     };
 
     DecompExtended::Registration s_ChatInputKeysRegistration(CHAT_INPUT_KEYS);

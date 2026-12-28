@@ -85,29 +85,33 @@ namespace
     const DecompExtended::Key TARGET_BASE_KEYS[] = {
         DecompExtended::Float("NavMap", "sector_row_offset", &s_SectorRowOffset, 2700.0f,
                             DecompExtended::SIDE_CLIENT, "nav map units",
-                            "Added to a position's scaled z before its sector row is looked up "
-                            "for the sector text (target info, nav map); the drawn grid stays.")
+                            "Correction for the sector number in texts (target info, nav map). It "
+                            "is added to the north-south position (z) of an object before its row "
+                            "is chosen. Drawn grid does not change.")
             .Range(-1.0e7, 1.0e7),
         DecompExtended::Float("NavMap", "sector_start", &s_SectorStart, -99999.0f,
                             DecompExtended::SIDE_CLIENT, "nav map units",
-                            "Lower edge of the first sector row and column of the sector text.")
+                            "Position at which the first row and column end and the second ones "
+                            "start, for sector names in texts (target info, nav map). Drawn grid "
+                            "does not change.")
             .Range(-1.0e7, 1.0e7),
         DecompExtended::Float("NavMap", "sector_size", &s_SectorSize, 33333.0f,
                             DecompExtended::SIDE_CLIENT, "nav map units",
-                            "Width of a sector row and column of the sector text; eight bands "
-                            "follow sector_start, positions past them name the last.")
+                            "Width of a row and column for sector names in texts (target info, "
+                            "nav map). Rows and columns after the first start at sector_start, "
+                            "each this far from the last.")
             .Range(1.0, 1.0e7),
         DecompExtended::Bool("TargetPanel", "catch_mouse", &s_PanelCatchesMouse, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The expanded target panel catches the mouse over its view; false "
-                           "lets clicks there through to the flight view and stops sub-target "
-                           "picking in the panel."),
+                           "Mouse clicks on the expanded target panel act on the panel, for "
+                           "example to select a sub-target. false: they act on the space view "
+                           "behind it."),
         DecompExtended::Enum("TargetPanel", "zero_health_part_colour", &s_ZeroHealthPartColour,
                            ZERO_HEALTH_PART_FLASHING, ZERO_HEALTH_PART_COLOUR_NAMES,
                            DecompExtended::SIDE_CLIENT,
-                           "Colour of a piece of equipment at zero health (destroyed or with "
-                           "hit_pts = 0) in the target view: flashing (the damage colour), blue "
-                           "(the undamaged colour), amber or chrome (the HUD colour)."),
+                           "Colour of equipment with zero health (destroyed or with hit_pts = 0) "
+                           "in the target view. flashing: damage colour. blue: colour of "
+                           "undamaged equipment. amber: amber. chrome: HUD colour."),
     };
 
     DecompExtended::Registration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);

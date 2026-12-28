@@ -44,7 +44,7 @@ namespace
     const DecompExtended::Key WIRE_KEYS[] = {
         DecompExtended::Float("Interface", "wire_line_width", &s_WireLineWidth, 0.003f,
                             DecompExtended::SIDE_CLIENT, "screen units",
-                            "Width of the lines that frame the NeuroNet panels (the wire boxes).")
+                            "Width of the lines around the windows of the interface.")
             .AtLeast(0.0),
     };
 

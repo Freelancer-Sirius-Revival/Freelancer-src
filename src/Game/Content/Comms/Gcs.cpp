@@ -70,7 +70,7 @@ namespace
 
     const DecompExtended::Key GCS_KEYS[] = {
         DecompExtended::Bool("Comm", "npc_chatter", &s_NpcChatter, true, DecompExtended::SIDE_SERVER,
-                           "Enable NPC radio traffic in space, including combat, docking and "
+                           "NPCs talk over the radio in space, including combat, docking and "
                            "mission calls."),
     };
 

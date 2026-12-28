@@ -23,10 +23,10 @@ namespace
     const DecompExtended::Key FPS_KEYS[] = {
         DecompExtended::Float("Graphics", "max_fps", &s_DefaultFpsCap, 200.0f,
                             DecompExtended::SIDE_CLIENT, "frames per second",
-                            "Frame-rate limit of the client, in space, in bases and in cutscenes. "
-                            "The original limits bases and cutscenes to 20 or 30 fps (fps_20_cap "
-                            "and fps_30_cap in rtcslider.ini); the decomp ignores these two "
-                            "settings.")
+                            "Frame-rate limit in space, in bases and in cutscenes. In the "
+                            "original, bases and cutscenes are limited to 20 or 30 frames per "
+                            "second (fps_20_cap and fps_30_cap in rtcslider.ini). These two "
+                            "settings have no effect in the decomp.")
             .AtLeast(1.0),
     };
 

@@ -109,21 +109,21 @@ namespace
         DecompExtended::Bool("Camera", "screen_shake", &s_ScreenShake, true,
                            DecompExtended::SIDE_CLIENT,
                            "Hull hits, shield hits and jumps shake the camera. Multiplayer "
-                           "advantage when off: a steady camera under fire."),
+                           "advantage (false): steady camera under fire."),
         DecompExtended::Float("Camera", "hull_hit_shake", &s_HullHitShake, 0.02f,
                             DecompExtended::SIDE_CLIENT, "radians",
-                            "Initial camera shake after a hull hit. "
-                            "The amplitude drops by 0.001 per frame.")
+                            "Strength of camera shake after a hull hit. It drops by 0.001 per "
+                            "frame.")
             .AtLeast(0.0),
         DecompExtended::Float("Camera", "shield_hit_shake", &s_ShieldHitShake, 0.005f,
                             DecompExtended::SIDE_CLIENT, "radians",
-                            "Minimum camera shake amplitude after a shield hit.")
+                            "Minimum strength of camera shake after a shield hit.")
             .AtLeast(0.0),
         DecompExtended::Bool("Controls", "held_fire_launches_missiles", &s_HeldFireLaunchesMissiles,
                            false, DecompExtended::SIDE_CLIENT,
-                           "Holding the fire key also fires the active missile launchers every "
-                           "frame; off, only the guns. Multiplayer advantage: missiles fired "
-                           "every frame."),
+                           "true: active missile launchers keep firing while the fire key is "
+                           "held. false: only guns do. Multiplayer advantage (true): missiles "
+                           "fired without pause."),
     };
 
     DecompExtended::Registration s_GameCameraKeysRegistration(GAME_CAMERA_KEYS);
@@ -428,13 +428,13 @@ namespace
     const DecompExtended::Key ZONE_NAME_KEYS[] = {
         DecompExtended::Bool("ArrivalText", "show_zone_names", &s_ShowZoneNames, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Show 'Entering <zone>' or 'Leaving <zone>' for named zones such as "
-                           "nebulae and asteroid fields. The client checks once per second. The "
-                           "original has no such captions."),
+                           "Named zones such as nebulae and asteroid fields show 'Entering "
+                           "<zone>' and 'Leaving <zone>'. Client checks once per second. There "
+                           "are no such captions in the original."),
         DecompExtended::Bool("ArrivalText", "zone_names_caps", &s_ZoneNamesCaps, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The show_zone_names captions are in capitals, as the system arrival "
-                           "caption is."),
+                           "Zone captions (show_zone_names) are in capitals, like the system "
+                           "arrival caption."),
     };
 
     DecompExtended::Registration s_ZoneNameKeysRegistration(ZONE_NAME_KEYS);

@@ -48,13 +48,13 @@ namespace
     const DecompExtended::Key TEXT_CONTROL_KEYS[] = {
         DecompExtended::Bool("Interface", "typing_sound", &s_TypingSound, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Loop the typing sound while arrival captions "
-                           "and target names appear letter by letter."),
+                           "Typing sound plays while arrival captions and target names appear "
+                           "letter by letter."),
         DecompExtended::Bool("Interface", "smooth_text_blink", &s_SmoothTextBlink, true,
                            DecompExtended::SIDE_CLIENT,
-                           "A blinking text (such as the highlighted buttons of the menus) pulses "
-                           "smoothly like the other highlighted controls. Off, as in the "
-                           "original, it switches between two colours every second."),
+                           "Blinking text (such as highlighted menu buttons) changes its colour "
+                           "smoothly, like other highlighted controls. false: it switches "
+                           "between two colours every second, as in the original."),
     };
 
     DecompExtended::Registration s_TextControlKeysRegistration(TEXT_CONTROL_KEYS);

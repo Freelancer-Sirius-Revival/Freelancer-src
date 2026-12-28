@@ -33,9 +33,9 @@ namespace
     const DecompExtended::Key GUIDED_KEYS[] = {
         DecompExtended::Bool("Missiles", "seeker_fov_check", &s_SeekerFovCheck, true,
                            DecompExtended::SIDE_SERVER,
-                           "On: a guided missile keeps its target only while the target is "
-                           "inside its seeker cone (seeker_fov_deg) and range. Off: the range "
-                           "alone counts, so a missile turns back for a target behind it."),
+                           "Guided missiles lose their target when it leaves their seeker cone "
+                           "(seeker_fov_deg) or their range. false: only the range counts, so a "
+                           "missile turns back for a target behind it."),
     };
 
     DecompExtended::Registration s_GuidedKeysRegistration(GUIDED_KEYS);

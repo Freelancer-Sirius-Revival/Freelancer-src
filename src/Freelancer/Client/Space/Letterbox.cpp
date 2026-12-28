@@ -32,17 +32,17 @@ namespace
     const DecompExtended::Key LETTERBOX_KEYS[] = {
         DecompExtended::Float("Cinematics", "letterbox_aspect", &s_CinemaAspect, 1.85f,
                             DecompExtended::SIDE_CLIENT, "width / height",
-                            "Aspect ratio of the picture between the letterbox bars of a "
-                            "cutscene. A wider screen gets bars at the sides, or none with "
-                            "original_picture off. 1.333 shows the whole 4:3 picture.")
+                            "Aspect ratio of a cutscene picture. Narrower screens get bars at top "
+                            "and bottom. Wider screens get bars at the sides, but only with "
+                            "original_picture. 1.333: whole 4:3 picture.")
             .AtLeast(0.1),
         DecompExtended::Bool("Cinematics", "original_picture", &s_OriginalPicture, true,
                            DecompExtended::SIDE_CLIENT,
-                           "On a wide screen a cutscene shows the same part of the scene as on 4:3, "
-                           "with bars at the sides when the screen is wider than letterbox_aspect. "
-                           "Off, it shows more at both sides. The scenes are made for 4:3, so "
-                           "people can then appear, vanish or wait at the edges, and near objects "
-                           "can be cut open."),
+                           "Cutscenes on a wide screen show the same part of the scene as on "
+                           "4:3, with bars at the sides if the screen is wider than "
+                           "letterbox_aspect. false: they show more at both sides. Scenes are "
+                           "made for 4:3, so people can then appear, vanish or wait at the "
+                           "edges, and near objects can be cut open."),
     };
 
     DecompExtended::Registration s_LetterboxKeysRegistration(LETTERBOX_KEYS);

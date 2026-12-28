@@ -52,16 +52,15 @@ namespace
     const DecompExtended::Key SHIP_KEYS[] = {
         DecompExtended::Float("Follow", "ring_radius", &s_FollowRingRadius, 50.0f,
                             DecompExtended::SIDE_BOTH, "m per ring",
-                            "Radial spacing between rings of followers around "
-                            "the leader's axis. Each ring holds four ships. "
-                            "Ring n has a radius of n times this value.")
+                            "Distance between rings of followers around the leader. Each ring has "
+                            "four ships. Radius of ring n is n times this value.")
             .AtLeast(0.0),
         DecompExtended::Bool("Cargo", "external_equipment_uses_hold",
                            &CmnCobject::g_ExternalEquipmentUsesHold, false,
                            DecompExtended::SIDE_MUST_MATCH,
-                           "On: mounted external equipment (guns, shields, thrusters, lights, "
-                           "...) takes its volume from the cargo hold. Loadouts that already "
-                           "fill the hold can then exceed it."),
+                           "true: mounted external equipment (guns, shields, thrusters, lights "
+                           "and so on) also uses cargo space. Loadouts that already fill the "
+                           "hold can then exceed it."),
     };
 
     DecompExtended::Registration s_ShipKeysRegistration(SHIP_KEYS);

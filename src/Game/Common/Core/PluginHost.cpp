@@ -34,15 +34,15 @@ namespace PluginHost
             DecompExtended::Text("Plugins", "game", s_GamePlugins, "console",
                                  DecompExtended::SIDE_BOTH,
                                  "Plugins of the game and its single player server, in load "
-                                 "order; empty (as the original) for none. Plugin N is "
-                                 "N_client.dll, N_server.dll or both, beside freelancer.exe. "
-                                 "console is the single player console.")
+                                 "order. Empty: none, as in the original. Plugin N consists of "
+                                 "N_client.dll, N_server.dll or both in the folder of "
+                                 "freelancer.exe. console is the single player console.")
                 .List(),
             DecompExtended::Text("Plugins", "server", s_ServerPlugins, "flhook",
                                  DecompExtended::SIDE_SERVER,
-                                 "The plugins of FLServer, separated by commas, loaded in this "
-                                 "order; empty (as the original) for none. Plugin N is "
-                                 "N_server.dll beside FLServer.exe. flhook is FLHook.")
+                                 "Plugins of FLServer, separated by commas, in load order. Empty: "
+                                 "none, as in the original. Plugin N is the file N_server.dll in "
+                                 "the folder of FLServer.exe. flhook is FLHook.")
                 .List(),
         };
 

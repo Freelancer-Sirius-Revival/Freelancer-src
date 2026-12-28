@@ -47,22 +47,22 @@ namespace
     const DecompExtended::Key LANE_KEYS[] = {
         DecompExtended::Float("TradeLane", "travel_speed", &s_LaneTopSpeed, LANE_TOP_SPEED,
                             DecompExtended::SIDE_BOTH, "m/s",
-                            "Speed of a ship in a trade lane once it has spun up.")
+                            "Speed of a ship in a trade lane after it has accelerated.")
             .AtLeast(1.0),
         DecompExtended::Double("TradeLane", "spin_up_rate", &s_LaneSpinUpRate, LANE_SPIN_UP_RATE,
                              DecompExtended::SIDE_BOTH, "1/s",
-                             "Part of the travel speed a ship gains per second after it entered "
-                             "the lane.")
+                             "How fast a ship accelerates in a trade lane: part of travel_speed "
+                             "gained per second. With 0.125 it reaches full speed after 8 seconds.")
             .AtLeast(0.001),
         DecompExtended::Float("TradeLane", "last_leg_end_speed", &s_LaneLastLegEndSpeed,
                             LANE_LAST_LEG_END_SPEED, DecompExtended::SIDE_BOTH, "m/s",
-                            "Speed a ship slows to over the last leg before the exit ring.")
+                            "Speed to which a ship slows down on the last section before the exit "
+                            "ring of a trade lane.")
             .AtLeast(0.0),
         DecompExtended::Double("TradeLane", "exit_ramp_factor", &s_LaneExitRampFactor, 0.4,
                              DecompExtended::SIDE_BOTH, "factor",
-                             "Braking after leaving the lane. Each second the speed falls by the "
-                             "speed at the start of braking minus this factor times the target "
-                             "speed, so higher values slow the ship more gradually.")
+                             "How gently a ship brakes after a trade lane. Higher values make it "
+                             "brake more slowly.")
             .Range(0.0, 1.0),
     };
 

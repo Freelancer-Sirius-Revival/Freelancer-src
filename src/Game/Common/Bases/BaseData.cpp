@@ -32,9 +32,8 @@ namespace
     const DecompExtended::Key BASE_KEYS[] = {
         DecompExtended::Float("Bases", "default_ship_repair_cost", &s_DefaultShipRepairCost, 0.33f,
                             DecompExtended::SIDE_CLIENT, "credits per hit point",
-                            "ship_repair_cost of a base whose [BaseInfo] section does not give "
-                            "one: the price of one missing hit point of hull or ship part at the "
-                            "repair dealer.")
+                            "Repair price per missing hit point of hull and ship parts on a base "
+                            "whose [BaseInfo] has no ship_repair_cost.")
             .AtLeast(0.0),
     };
 

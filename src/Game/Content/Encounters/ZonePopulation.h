@@ -66,4 +66,4 @@ constexpr unsigned int ZONE_OWN_DENSITY = 0xffffffff;
 
 extern float g_EncounterDensityRadiusSP;     // meters, single player
 extern float g_EncounterDensityRadiusMP;     // meters, multiplayer
-constexpr float ENCOUNTER_RESTRICTION_CONE = 3750.0f;     // meters, for density_restriction
+constexpr float ENCOUNTER_RESTRICTION_CONE = 3750.0f;     // meters, ahead of the player

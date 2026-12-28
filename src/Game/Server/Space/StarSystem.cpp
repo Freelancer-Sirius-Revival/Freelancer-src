@@ -68,17 +68,18 @@ namespace
     const DecompExtended::Key STAR_SYSTEM_KEYS[] = {
         DecompExtended::Float("Server", "object_update_radius", &s_ObjectUpdateRadius, DEFAULT_OBJECT_UPDATE_RADIUS,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance from a player ship within which the server updates solars "
-                            "(guns, fuses, timers). Docking solars and, while a player is in the "
-                            "system, NPC ships are updated at any distance. One scan holds 2048 "
-                            "solars; a larger radius in a crowded system can drop some.")
+                            "Server updates stations and other solars (guns, fuses, timers) "
+                            "within this distance of a player. Solars with docking and NPC ships "
+                            "are updated at any distance. At most 2,048 solars per system are "
+                            "updated, so a very large radius in a crowded system can leave some "
+                            "out.")
             .AtLeast(0.0),
         DecompExtended::Bool("Server", "preload_systems", &s_PreloadSystems, true,
                              DecompExtended::SIDE_SERVER,
-                             "Load all systems at the start of a multiplayer server, so that the errors in "
-                             "their files are logged then and the server does not pause when the first "
-                             "player enters a system. false loads a system when its first player "
-                             "arrives, as in the original."),
+                             "Server loads all systems when it starts. Errors in their files are "
+                             "then logged at once, and there is no pause when the first player "
+                             "enters a system. false: systems are loaded when their first player "
+                             "enters, as in the original."),
     };
 
     DecompExtended::Registration s_StarSystemKeysRegistration(STAR_SYSTEM_KEYS);

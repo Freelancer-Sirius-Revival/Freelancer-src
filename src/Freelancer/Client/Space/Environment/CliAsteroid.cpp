@@ -97,10 +97,10 @@ namespace
     const DecompExtended::Key ASTEROID_DISTANCE_KEYS[] = {
         DecompExtended::Float("Asteroids", "distance_scale", &s_AsteroidDistanceScale, 1.0f,
                               DecompExtended::SIDE_CLIENT, "factor",
-                              "Factor on the fill_dist of every asteroid field, on top of the "
-                              "asteroid detail option. Above 1 static asteroids and billboards "
-                              "reach farther and cost frame rate. Multiplayer advantage: "
-                              "asteroids drawn farther away.")
+                              "Factor on fill_dist of every asteroid field, multiplied with the "
+                              "asteroid detail option. Above 1, static asteroids and billboards "
+                              "are visible from farther away and cost frame rate. Multiplayer "
+                              "advantage: asteroids drawn farther away.")
             .AtLeast(0.0),
     };
 
@@ -807,9 +807,9 @@ namespace
     const DecompExtended::Key ASTEROID_KEYS[] = {
         DecompExtended::Bool("Asteroids", "draw_near_field", &s_DrawNearFieldAsteroids, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Draw the static asteroids around the camera. Off, a field shows only "
-                           "its dynamic asteroids, billboards and bands. Multiplayer advantage "
-                           "when off: a clear view through asteroid fields."),
+                           "Static asteroids are drawn around the camera. false: fields show "
+                           "only their dynamic asteroids, billboards and bands. Multiplayer "
+                           "advantage (false): clear view through asteroid fields."),
     };
 
     DecompExtended::Registration s_AsteroidKeysRegistration(ASTEROID_KEYS);

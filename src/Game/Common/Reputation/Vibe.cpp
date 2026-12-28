@@ -49,9 +49,11 @@ namespace
     const DecompExtended::Key AFFILIATION_KEYS[] = {
         DecompExtended::Float("Reputation", "affiliation_join_feeling", &s_AffiliationJoinFeeling,
                             0.9f, DecompExtended::SIDE_BOTH, "feeling (-1 to 1)",
-                            "Feeling towards a faction (not a story faction) above which it "
-                            "becomes the player's affiliation, once the player's feeling towards "
-                            "the current one is 0.65 or less. Keep it above 0.65.")
+                            "Factions with a reputation above this value can become the "
+                            "affiliation of the player, if the reputation with the current "
+                            "affiliation is 0.65 or lower. Of several factions, the one with the "
+                            "highest reputation is chosen. Story factions are excluded. Keep the "
+                            "value above 0.65.")
             .Range(-1.0, 1.0),
     };
 

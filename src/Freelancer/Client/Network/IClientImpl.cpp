@@ -49,9 +49,8 @@ namespace
     const DecompExtended::Key INCOMING_CHAT_KEYS[] = {
         DecompExtended::Bool("Chat", "show_incoming_chat", &s_ShowIncomingChat, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Display incoming chat. Disabling this "
-                           "also hides server and console messages. "
-                           "Group invitations still arrive."),
+                           "Incoming chat is shown. false: chat, server messages and console "
+                           "messages are hidden. Group invitations still arrive."),
     };
 
     DecompExtended::Registration s_IncomingChatKeysRegistration(INCOMING_CHAT_KEYS);

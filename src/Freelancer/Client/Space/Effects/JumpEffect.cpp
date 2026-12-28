@@ -39,9 +39,9 @@ namespace
     const DecompExtended::Key JUMP_EFFECT_KEYS[] = {
         DecompExtended::Float("Camera", "jump_shake", &s_JumpShakeAmplitude, DEFAULT_JUMP_SHAKE_AMPLITUDE,
                             DecompExtended::SIDE_CLIENT, "radians",
-                            "Camera shake amplitude in a jump: it grows to this while the ship "
-                            "jumps out, holds it in the tunnel and falls to 0 while the ship "
-                            "jumps in.")
+                            "Strength of camera shake during a jump. It rises to this value while "
+                            "the ship jumps out, stays there in the tunnel and drops to 0 while "
+                            "the ship jumps in.")
             .AtLeast(0.0),
     };
 

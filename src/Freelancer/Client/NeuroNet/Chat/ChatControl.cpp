@@ -62,8 +62,8 @@ namespace
     const DecompExtended::Key CHAT_PANEL_KEYS[] = {
         DecompExtended::Float("Chat", "history_y", &s_ChatHistoryY, 0.215f,
                             DecompExtended::SIDE_CLIENT, "screen units",
-                            "Vertical position of the chat history pane in the Chat window; its "
-                            "title moves with it."),
+                            "Vertical position of the chat history in the Chat window. Its title "
+                            "moves with it."),
     };
 
     DecompExtended::Registration s_ChatPanelKeysRegistration(CHAT_PANEL_KEYS);

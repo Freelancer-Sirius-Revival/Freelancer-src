@@ -36,10 +36,10 @@ namespace
     const DecompExtended::Key FUSE_KEYS[] = {
         DecompExtended::Float("Effects", "fuse_impulse_scale", &s_FuseImpulseScale, 0.1f,
                               DecompExtended::SIDE_CLIENT, "factor",
-                              "Factor on the force of the [impulse] blasts in the fuse files, which "
-                              "push debris away from exploding large ships and stations. 0: no "
-                              "blasts, as in the original. 1: the full force of the files, which "
-                              "throws light parts out of view at once.")
+                              "Strength of the blasts that push debris away from exploding large "
+                              "ships and stations ([impulse] in the fuse files). 0: no blasts, as "
+                              "in the original. 1: full strength of the files, which throws light "
+                              "parts out of view at once.")
             .AtLeast(0.0),
     };
 

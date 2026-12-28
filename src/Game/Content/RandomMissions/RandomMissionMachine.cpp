@@ -200,29 +200,30 @@ namespace
     const DecompExtended::Key RANDOM_MISSION_KEYS[] = {
         DecompExtended::Float("RandomMission", "return_to_battle_time_sp", &s_RmReturnToBattleTimeSp,
                             30.0f, DecompExtended::SIDE_SERVER, "s",
-                            "Time the player has in single player to return to the combat area "
-                            "of a random mission before it fails.")
+                            "Single player: time to return to the combat area of a random mission "
+                            "before it fails.")
             .AtLeast(2.0),
         DecompExtended::Float("RandomMission", "return_to_battle_time_mp", &s_RmReturnToBattleTimeMp,
                             45.0f, DecompExtended::SIDE_SERVER, "s",
-                            "Time the players have in multiplayer to return to the combat area of "
-                            "a random mission before it fails.")
+                            "Multiplayer: time to return to the combat area of a random mission "
+                            "before it fails.")
             .AtLeast(2.0),
         DecompExtended::Float("RandomMission", "wave_spawn_distance", &s_RmWaveSpawnDistance,
                             2625.0f, DecompExtended::SIDE_SERVER, "m",
-                            "Initial search radius for a clear spawn "
-                            "location for each wave after the first.")
+                            "Each wave after the first appears at a free place. Search for this "
+                            "place starts at this distance from the planned position of the wave.")
             .AtLeast(0.0),
         DecompExtended::Float("RandomMission", "npc_leash_range", &s_RmNpcLeashRange, 2000.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance random mission NPCs stay within around their group's spawn "
-                            "point or the main battle; they attack ships within twice this.")
+                            "NPCs of a random mission stay within this distance of the place "
+                            "where their group appears or of the main battle. They attack ships "
+                            "within twice this distance.")
             .AtLeast(0.0),
         DecompExtended::Flags("RandomMission", "npc_weapons_vs_fighters", &s_RmNpcWeaponsVsFighters,
                             pub::AI::Personality::JobStruct::ATTACK_WEAPON_GUNS,
                             RM_NPC_WEAPON_NAMES, DecompExtended::SIDE_SERVER,
-                            "Weapons random mission NPCs use against fighters; against weapons "
-                            "platforms, solars and anything else they use all four."),
+                            "Weapons that NPCs of a random mission use against fighters. Against "
+                            "all other targets they use every type."),
     };
 
     DecompExtended::Registration s_RandomMissionKeysRegistration(RANDOM_MISSION_KEYS);

@@ -58,22 +58,22 @@ namespace
         DecompExtended::Colour("Chat", "notice_colour", &s_ChatStyleAttrsNotice.Packed,
                              DecompExtended::Rgb(191, 29, 29), DecompExtended::COLOUR_XRGB,
                              DecompExtended::SIDE_CLIENT,
-                             "Colour of the chat notices, such as the joining and departing "
-                             "player messages."),
+                             "Colour of chat notices, such as messages about joining and "
+                             "departing players."),
         DecompExtended::Int("Chat", "history_lines", &s_ChatHistoryLines, 127,
                           DecompExtended::SIDE_CLIENT, "messages",
-                          "Number of messages in the chat history; a new message replaces the "
+                          "Number of messages in the chat history. New message replaces the "
                           "oldest. Original: 32.")
             .Range(1.0, 1024.0),
         DecompExtended::Int("Chat", "recent_lines", &s_ChatRecentLines, 33,
                           DecompExtended::SIDE_CLIENT, "messages",
-                          "Maximum messages visible in recent chat, capped "
-                          "at history_lines. Set to 0 to hide recent chat.")
+                          "Maximum number of messages in the recent chat on screen, at most "
+                          "history_lines. 0: no recent chat.")
             .Range(0.0, 1024.0),
         DecompExtended::Int("Chat", "display_time", &s_ChatDisplayTimeMs, 10000,
                           DecompExtended::SIDE_CLIENT, "ms",
-                          "Time a message stays in the recent chat on screen; message times "
-                          "count in whole seconds.")
+                          "Time a message stays in the recent chat on screen. Message times are "
+                          "rounded to whole seconds.")
             .Range(0.0, 86400000.0),
         DecompExtended::Bool("Chat", "show_new_player_messages", &s_ShowNewPlayerMessages, true,
                            DecompExtended::SIDE_CLIENT,
@@ -83,10 +83,10 @@ namespace
                            "A chat notice names each player who leaves the server."),
         DecompExtended::Float("Chat", "input_y", &s_ChatInputY, -0.265f,
                             DecompExtended::SIDE_CLIENT, "screen units",
-                            "Vertical position of the chat input line on the screen."),
+                            "Vertical position of the chat input line on screen."),
         DecompExtended::Int("Chat", "input_max_chars", &s_ChatInputMaxChars, 127,
                           DecompExtended::SIDE_CLIENT, "characters",
-                          "Maximum characters per chat message. Original: 80.")
+                          "Maximum number of characters per chat message. Original: 80.")
             .Range(1.0, 400.0),
     };
 

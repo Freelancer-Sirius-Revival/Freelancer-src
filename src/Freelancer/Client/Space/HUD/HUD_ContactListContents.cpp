@@ -49,23 +49,28 @@ namespace
     const DecompExtended::Key CONTENTS_KEYS[] = {
         DecompExtended::Float("ContactList", "solar_range", &s_SolarQueryRadius, 14000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Range of stations, planets, jump gates and other solars that are "
-                            "not large. Lane rings, platforms, depots and nomads keep 14000 m. "
-                            "Multiplayer advantage: solars listed at a longer range.")
+                            "Distance up to which stations, planets, jump gates and similar "
+                            "objects (solars) are listed. Solars above large_solar_radius are "
+                            "listed at any distance. Trade lane rings, platforms, depots and "
+                            "Nomad objects are listed up to 14,000 m at most. Multiplayer "
+                            "advantage: solars listed at a longer distance.")
             .AtLeast(0.0),
         DecompExtended::Bool("ContactList", "important_shows_ships", &s_ImportantShowsShips, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The Important filter lists hostile ships and other players."),
+                           "Filter Important lists hostile ships and other players."),
         DecompExtended::Bool("ContactList", "important_shows_solars", &s_ImportantShowsSolars,
                            true, DecompExtended::SIDE_CLIENT,
-                           "The Important filter lists near hostile solars and nomads."),
+                           "Filter Important lists hostile solars within 14,000 m, including "
+                           "Nomad ones."),
         DecompExtended::Bool("ContactList", "important_shows_hostile_freighters",
                            &s_ImportantShowsHostileFreighters, true, DecompExtended::SIDE_CLIENT,
-                           "The Important filter lists hostile freighters and miners."),
+                           "Filter Important lists hostile freighters and miners. Needs "
+                           "important_shows_ships."),
         DecompExtended::Bool("ContactList", "important_shows_hostile_fighters",
                            &s_ImportantShowsHostileFighters, true, DecompExtended::SIDE_CLIENT,
-                           "The Important filter lists hostile fighters (ships that are not "
-                           "freighters, miners, transports, capital ships or nomads)."),
+                           "Filter Important lists hostile fighters: ships that are not "
+                           "freighters, miners, transports, capital ships or Nomads. Needs "
+                           "important_shows_ships."),
     };
 
     DecompExtended::Registration s_ContentsKeysRegistration(CONTENTS_KEYS);

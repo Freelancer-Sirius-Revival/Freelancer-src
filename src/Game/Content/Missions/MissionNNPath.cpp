@@ -29,8 +29,8 @@ namespace
     const DecompExtended::Key NN_PATH_KEYS[] = {
         DecompExtended::Float("Missions", "nav_path_target_margin", &s_NavPathTargetMargin, 200.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Distance added to the target radius of a story mission's path "
-                            "objective; a player nearer the target than the sum gets no path.")
+                            "Story missions show no path to their target when the player is "
+                            "closer to it than the target radius plus this distance.")
             .AtLeast(0.0),
     };
 

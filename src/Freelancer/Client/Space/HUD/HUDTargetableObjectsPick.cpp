@@ -50,8 +50,8 @@ namespace
     const DecompExtended::Key PICK_KEYS[] = {
         DecompExtended::Float("Targeting", "mouse_pick_distance", &s_PickRayLength, 1.0e7f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Range of the mouse cursor for picking an object in space. "
-                            "Multiplayer advantage: objects picked at a longer range.")
+                            "Distance up to which the mouse cursor can select an object in space. "
+                            "Multiplayer advantage: objects can be selected at a longer range.")
             .Range(1.0, 1.0e9),
     };
 

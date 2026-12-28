@@ -57,14 +57,15 @@ namespace
     const DecompExtended::Key RANDOM_MISSION_ZONE_KEYS[] = {
         DecompExtended::Float("RandomMission", "zone_range_scale", &s_RmZoneRangeScale, 300.0f,
                             DecompExtended::SIDE_SERVER, "m per range unit",
-                            "Metres per unit of the range (90, plus 30 per other player in "
-                            "multiplayer, at most 300) within which a random mission looks for "
-                            "objective zones near the base, along trade lanes and through jumps.")
+                            "Length of one range unit in the search for target zones of a random "
+                            "mission. Search starts at the base and follows trade lanes and "
+                            "jumps. Its range is 90 units, in multiplayer plus 30 for each other "
+                            "player in the system, at most 300.")
             .AtLeast(1.0),
         DecompExtended::Text("RandomMission", "excluded_enemy_groups", s_RmExcludedEnemyGroups,
                            "fc_n_grp", DecompExtended::SIDE_SERVER,
-                           "Groups, by nickname, that a random mission never picks as the enemy "
-                           "from the zone populations.")
+                           "Factions that are never the enemy of a random mission (nicknames "
+                           "separated by commas).")
             .List(),
     };
 

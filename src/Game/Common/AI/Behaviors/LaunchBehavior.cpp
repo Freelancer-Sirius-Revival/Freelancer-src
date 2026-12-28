@@ -44,13 +44,13 @@ namespace
     const DecompExtended::Key LAUNCH_KEYS[] = {
         DecompExtended::Float("Launch", "exit_bay_throttle_scale", &s_LaunchExitBaySpeed,
                             15.0f, DecompExtended::SIDE_BOTH, "m/s",
-                            "Speed of a ship flying out of a bay on a launch path that is not "
+                            "Speed of a ship that flies out of a bay, if its launch path is not "
                             "straight.")
             .AtLeast(0.01),
         DecompExtended::Float("Launch", "berth_exit_throttle", &s_LaunchBerthExitThrottle, 0.5f,
                             DecompExtended::SIDE_BOTH, "fraction of full throttle",
-                            "Engine throttle a ship launched from a station berth sets as it "
-                            "leaves the fly-out point.")
+                            "Throttle of a ship at the end of its launch from a berth of a "
+                            "station.")
             .Range(0.0, 1.0),
     };
 

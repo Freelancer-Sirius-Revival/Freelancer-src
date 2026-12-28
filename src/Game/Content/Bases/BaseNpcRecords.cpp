@@ -24,26 +24,29 @@ namespace
     const DecompExtended::Key BAR_NPC_KEYS[] = {
         DecompExtended::Float("Bar", "rumor_reputation_level_0", &s_BaseNpcRepThresholds[0], 0.0f,
                             DecompExtended::SIDE_SERVER, "reputation",
-                            "Reputation with a bar character's faction that its rumours and know "
-                            "lines of level 0 (mbases.ini) need.")
+                            "Reputation with the faction of a bar character from which the "
+                            "character offers rumours and know lines of level 0 (mbases.ini).")
             .Range(-1.0, 1.0),
         DecompExtended::Float("Bar", "rumor_reputation_level_1", &s_BaseNpcRepThresholds[1], 0.2f,
                             DecompExtended::SIDE_SERVER, "reputation",
-                            "Reputation that rumours and know lines of level 1 need.")
+                            "Reputation from which a bar character offers rumours and know lines "
+                            "of level 1.")
             .Range(-1.0, 1.0),
         DecompExtended::Float("Bar", "rumor_reputation_level_2", &s_BaseNpcRepThresholds[2], 0.4f,
                             DecompExtended::SIDE_SERVER, "reputation",
-                            "Reputation that rumours and know lines of level 2 need.")
+                            "Reputation from which a bar character offers rumours and know lines "
+                            "of level 2.")
             .Range(-1.0, 1.0),
         DecompExtended::Float("Bar", "rumor_reputation_level_3", &s_BaseNpcRepThresholds[3], 0.6f,
                             DecompExtended::SIDE_SERVER, "reputation",
-                            "Reputation that rumours and know lines of level 3 need.")
+                            "Reputation from which a bar character offers rumours and know lines "
+                            "of level 3.")
             .Range(-1.0, 1.0),
         DecompExtended::Float("Bar", "bribe_target_reputation", &s_BarBribeTargetReputation, 0.6f,
                             DecompExtended::SIDE_SERVER, "reputation",
-                            "A bribe raises the reputation with the faction to this value. It is "
-                            "offered only below this value and costs ten times the reputation "
-                            "gain times the price in the bribe line of mbases.ini.")
+                            "Bribe raises reputation with the faction to this value. It is "
+                            "offered only below this value. Price: reputation gain times 10 times "
+                            "the price in the bribe line of mbases.ini.")
             .Range(-1.0, 1.0),
     };
 

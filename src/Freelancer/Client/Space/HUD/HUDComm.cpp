@@ -82,18 +82,19 @@ namespace
     const DecompExtended::Key COMM_WINDOW_KEYS[] = {
         DecompExtended::Bool("Comm", "show_window_on_nav_map", &s_ShowWindowOnNavMap, false,
                            DecompExtended::SIDE_CLIENT,
-                           "The comm window stays visible while the nav map is open; false hides "
-                           "it there."),
+                           "true: comm window stays visible while nav map is open. false: it is "
+                           "hidden."),
         DecompExtended::Bool("Comm", "report_complete_in_multiplayer",
                            &s_ReportCompleteInMultiplayer, false, DecompExtended::SIDE_CLIENT,
-                           "The client tells a multiplayer server when a comm line finishes or "
-                           "is cancelled, as it always does in single player; mission scripts "
-                           "that wait for Cnd_CommComplete need it in multiplayer."),
+                           "true: client also tells a multiplayer server when a comm line "
+                           "finishes or is cancelled. Mission scripts that wait for "
+                           "Cnd_CommComplete need this in multiplayer. In single player it "
+                           "always happens."),
         DecompExtended::Float("Comm", "static_noise_step", &s_StaticUvStep, 0.00390625f,
                             DecompExtended::SIDE_CLIENT, "texture coordinates",
-                            "Step of the random offset of the static noise texture in the comm "
-                            "window; each frame shifts the texture by 0 to 255 steps "
-                            "horizontally and 0 to 252 vertically.")
+                            "Step of the random movement of static noise in the comm window. Each "
+                            "frame moves the texture by 0 to 255 steps horizontally and 0 to 252 "
+                            "steps vertically.")
             .AtLeast(0.0),
     };
 

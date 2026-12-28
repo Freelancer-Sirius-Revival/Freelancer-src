@@ -32,21 +32,21 @@ namespace
     const DecompExtended::Key MARKET_KEYS[] = {
         DecompExtended::Float("Market", "max_good_price", &s_MaxGoodPrice, 9999999.0f,
                             DecompExtended::SIDE_CLIENT, "credits",
-                            "Highest unit price of a good at a base; higher prices are cut to it, "
-                            "but not in the player's worth. Keep the default in multiplayer: the "
-                            "server checks purchases with the default.")
+                            "Highest price of a good at a base. Higher prices are lowered to it, "
+                            "but not when the worth of the player is calculated. Keep the default "
+                            "in multiplayer, because the server checks purchases with the default "
+                            "value.")
             .AtLeast(0.0),
         DecompExtended::Int("Market", "default_stock", &s_DefaultStock, MARKET_DEFAULT_STOCK,
                           DecompExtended::SIDE_CLIENT, "units",
-                          "Stock the client gives a good whose market entry has a minimum stock "
-                          "other than 0 and a maximum stock above 0; buying lowers it until the "
-                          "next docking. 0 hides such goods.")
+                          "Stock of each good that a base sells. Buying lowers it until the "
+                          "player docks again. 0: bases sell none of these goods.")
             .AtLeast(0.0),
         DecompExtended::Bool("Market", "stock_from_market_file", &s_StockFromMarketFile, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Use the maximum stock in each market entry "
-                           "instead of default_stock. The client restocks "
-                           "on docking. The server does not track stock."),
+                           "true: stock is the maximum stock in the market files. false: stock "
+                           "is default_stock. In both cases it is full again at each docking, "
+                           "and the server does not track it."),
     };
 
     DecompExtended::Registration s_MarketKeysRegistration(MARKET_KEYS);

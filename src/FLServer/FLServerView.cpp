@@ -49,8 +49,8 @@ namespace
     const DecompExtended::Key SERVER_LOG_KEYS[] = {
         DecompExtended::Bool("FLServer", "log_timestamps", &s_LogTimestamps, true,
                            DecompExtended::SIDE_SERVER,
-                           "Prefix each line of FLServer's console and of its log file with the "
-                           "local date and time. The original writes no time."),
+                           "Each line of the FLServer console and log file starts with the local "
+                           "date and time. In the original, lines have neither."),
     };
 
     DecompExtended::Registration s_ServerLogKeysRegistration(SERVER_LOG_KEYS);

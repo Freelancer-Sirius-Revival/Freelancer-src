@@ -17,14 +17,16 @@ namespace Resale
     inline const DecompExtended::Key KEYS[] = {
         DecompExtended::Float("Economy", "ship_resale_fraction", &g_ShipFraction, 0.8f,
                             DecompExtended::SIDE_MUST_MATCH, "fraction of the price",
-                            "Part of a ship's price the dealer pays for it, scaled by the ship's "
-                            "condition.")
+                            "Part of the ship price that a dealer pays for the ship of a player. "
+                            "Damage lowers it further.")
             .AtLeast(0.0),
         DecompExtended::Float("Economy", "used_equipment_resale_fraction",
                             &g_UsedEquipmentFraction, 0.3f, DecompExtended::SIDE_MUST_MATCH,
                             "fraction of the price",
-                            "Part of the market price a used item of equipment (not a commodity, "
-                            "not stackable) sells for, scaled by its health.")
+                            "Part of the market price that a dealer pays for used equipment. Used "
+                            "is what the player had before the dealer window opened. Damage "
+                            "lowers the price further. Commodities and stackable items sell at "
+                            "full price.")
             .AtLeast(0.0),
     };
 

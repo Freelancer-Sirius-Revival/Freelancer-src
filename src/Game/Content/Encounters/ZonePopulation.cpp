@@ -36,9 +36,9 @@ namespace
     const DecompExtended::Key ZONE_POPULATION_KEYS[] = {
         DecompExtended::Bool("SpacePop", "random_encounters", &s_RandomEncounters, true,
                            DecompExtended::SIDE_SERVER,
-                           "Zones spawn the encounters that they draw by chance around a player. "
-                           "Off: only formations whose count has a star in the encounter file spawn; "
-                           "ships that exist stay."),
+                           "Random encounters appear in the zones around a player. false: only "
+                           "formations whose number has a star in the encounter file appear. "
+                           "Existing ships stay."),
     };
 
     DecompExtended::Registration s_ZonePopulationKeysRegistration(ZONE_POPULATION_KEYS);
@@ -201,14 +201,16 @@ namespace
     const DecompExtended::Key ENCOUNTER_DENSITY_KEYS[] = {
         DecompExtended::Float("SpacePop", "density_radius_sp", &g_EncounterDensityRadiusSP, DEFAULT_DENSITY_RADIUS_SP,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Single player: distance from the spawn point within which NPC ships "
-                            "count against a zone's density; also the reach of the "
-                            "density_restriction counts in single player and multiplayer.")
+                            "Single player: NPC ships within this distance of the player count "
+                            "for the density of a zone. Ships ahead of the player count up to "
+                            "3,750 m even with a smaller value. Limits of density_restriction use "
+                            "the same distance, also in multiplayer.")
             .AtLeast(0.0),
         DecompExtended::Float("SpacePop", "density_radius_mp", &g_EncounterDensityRadiusMP, 9200.0f,
                             DecompExtended::SIDE_SERVER, "m",
-                            "Multiplayer: distance from the spawn point within which NPC ships "
-                            "count against a zone's density and the population budget.")
+                            "Multiplayer: NPC ships within this distance of a player count for "
+                            "the density of a zone. When a player arrives, they also reduce the "
+                            "number of new NPCs.")
             .AtLeast(0.0),
     };
 

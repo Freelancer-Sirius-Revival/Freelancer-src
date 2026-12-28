@@ -76,21 +76,21 @@ namespace
     const DecompExtended::Key INFO_CARD_KEYS[] = {
         DecompExtended::Int("Waypoint", "player_waypoint_label_ids", &s_PlayerWaypointLabelIDs,
                           IDS_PLAYER_WAYPOINT, DecompExtended::SIDE_CLIENT, "string id",
-                          "Label of a player waypoint's information text, followed by the "
-                          "waypoint's number.")
+                          "String ID of the text before the number of a player waypoint in its "
+                          "information text.")
             .Range(0.0, 1048575.0),
         DecompExtended::Bool("InfoCard", "base_commodities", &s_InfoCardBaseCommodities, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The information window and the nav map's infocard list the "
-                           "commodities a visited base sells and buys."),
+                           "Infocards in the information window and on the nav map list the "
+                           "commodities that a visited base sells and buys."),
         DecompExtended::Bool("InfoCard", "base_equipment", &s_InfoCardBaseEquipment, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The information window and the nav map's infocard list the "
-                           "equipment a visited base sells."),
+                           "Infocards in the information window and on the nav map list the "
+                           "equipment that a visited base sells."),
         DecompExtended::Bool("InfoCard", "base_ships", &s_InfoCardBaseShips, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The information window and the nav map's infocard list the ships "
-                           "a visited base sells."),
+                           "Infocards in the information window and on the nav map list the "
+                           "ships that a visited base sells."),
     };
 
     DecompExtended::Registration s_InfoCardKeysRegistration(INFO_CARD_KEYS);
