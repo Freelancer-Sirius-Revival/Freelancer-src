@@ -206,7 +206,7 @@ The lines are without the time and the source file at their start.
 | No `msg_id_prefix` in `[System]` | None, as long as your mod has no voice line for the system | `System "mod_sys01" has no msg_id_prefix information, which it will need to be referred to by space GCS - See TAYBRO` |
 | Wrong path of the system file | The ship stays in the jump tunnel | `missing System file '..\DATA\universe\Systems\MOD_SYS01\mod_sys1.ini'` |
 | Wrong system in `goto` | The gate refuses the ship ("cannot dock") | `Jumpgate has invalid destination: Li1` |
-| Wrong gate in `goto` | The ship arrives at the origin of the system | `names arrival object 0x8a820747 in system 0x83a78e4f (Li01), which does not exist; the ship arrives at the system's origin` |
+| Wrong gate in `goto` | The ship arrives at another gate of the system | `names arrival object 0x8a820747 in system 0x83a78e4f (Li01), which does not exist; the ship arrives at another gate` |
 | Wrong `archetype` | The object is missing | `Archetype "0xb7da5706 (planet_watblucld_2001)" not found while reading Solar object "0xb1e1ee00 (mod_sys01_planet)"` |
 | Wrong `loadout` | The gate has no turrets and lights | `0xbc7efe09 (mod_sys01_to_Li01): Unable to find [Loadout] 0xbe6e16cc (jumpgate_li_1).` |
 | `atmosphere_range` below the radius | Ships on autopilot keep only the radius as distance | `Solar with Archetype(0x97da4306 (planet_watblucld_2000)) is larger than atmosphere 220f in INI File(..\DATA\universe\Systems\MOD_SYS01\mod_sys01.ini)!` |

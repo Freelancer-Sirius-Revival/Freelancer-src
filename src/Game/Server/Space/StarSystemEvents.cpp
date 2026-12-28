@@ -23,6 +23,7 @@
 #include <set>
 #include "Server/Controller.h"
 #include "Common/Loot.h"
+#include "Common/Solar.h"
 #include "Common/FLIDMaker.h"
 #include "Common/DecompExtended.h"
 #include "X86Math/X86Math.h"
@@ -212,6 +213,22 @@ CSrvGameObject const* CStarSystem::FindBaseSolar(UniverseBaseID baseID) const
             return obj;
     }
     return nullptr;
+}
+
+CSrvGameObject* CStarSystem::FindGateForArrival(StarSystemID destination) const
+{
+    CSrvGameObject* first = nullptr;
+    for (CSrvGameObject* const obj : m_Solars)
+    {
+        CSolar const* const solar = ObjectCast<CSolar>(obj->GetCObject(), CObject::CLASS_SOLAR);
+        if (solar == nullptr || (obj->GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) == 0)
+            continue;
+        if (solar->GetDestSystem() == destination)
+            return obj;
+        if (first == nullptr)
+            first = obj;
+    }
+    return first;
 }
 
 // Only for AI ships. The ship is protected until LaunchComplete.

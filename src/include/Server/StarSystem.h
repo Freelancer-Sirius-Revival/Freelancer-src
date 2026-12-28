@@ -465,6 +465,10 @@ public:
     // The first solar with this `base`, null without one. The solar need not have a dock.
     CSrvGameObject const* FindBaseSolar(UniverseBaseID baseID) const;
 
+    // A jump gate or jump hole that leads to destination, otherwise the first one of the system. null
+    // for a system without any.
+    CSrvGameObject* FindGateForArrival(StarSystemID destination) const;
+
     // Sends a comm message to the receiver and, with broadcast, to the players within
     // [Comm] broadcast_distance of the sender.
     void SendComm(WorldObjectID senderID, WorldObjectID receiverID, VoiceProfileID voiceID,

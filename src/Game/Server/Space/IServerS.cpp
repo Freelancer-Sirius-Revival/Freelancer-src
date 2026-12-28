@@ -232,25 +232,25 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClient
     PhySys::CreateParms parms;
     SwitchShipOut(sessionID, obj, sys, dockedShip->DockedObjID, destSys, parms);
 
-    // Without an arrival object the ship arrives at the origin.
-    Vector pos;
-    Matrix orient;
-    WorldObjectID const destGateID = (WorldObjectID)destGate.ID;
-    CSrvGameObject* const arrival = destSys->FindSolar(destGateID);
-    if (arrival != nullptr)
+    // Without the arrival object the ship comes out of another gate: most systems have a star at the
+    // origin, which would destroy it.
+    CSrvGameObject* arrival = destSys->FindSolar((WorldObjectID)destGate.ID);
+    if (arrival == nullptr)
     {
-        static_cast<CSrvSolar*>(arrival)->ChooseSystemArrivalLocation(obj, pos, orient);
-    }
-    else
-    {
+        arrival = destSys->FindGateForArrival(sys->GetSystemInfo()->NicknameID);
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Gate %s names arrival object %s in system %s, which "
-              "does not exist; the ship arrives at the system's origin\n",
+              "does not exist; the ship arrives at %s\n",
               __FILE__, __LINE__, gateName.GetLogString(),
-              destGate.GetLogString(), FormatLogID((unsigned int)destSystemID, true));
-        pos = {0.0f, 0.0f, 0.0f};
-        MatrixSetIdentity(orient);
+              destGate.GetLogString(), FormatLogID((unsigned int)destSystemID, true),
+              arrival != nullptr ? "another gate" : "the system's origin");
     }
+
+    Vector pos = {0.0f, 0.0f, 0.0f};
+    Matrix orient;
+    MatrixSetIdentity(orient);
+    if (arrival != nullptr)
+        static_cast<CSrvSolar*>(arrival)->ChooseSystemArrivalLocation(obj, pos, orient);
 
     SwitchShipIn(player, sessionID, obj, sys, destSys, parms, gateTypeBits, arrival, pos, orient);
 
