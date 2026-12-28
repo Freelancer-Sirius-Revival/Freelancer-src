@@ -587,10 +587,11 @@ void CObserver::OnObjectLeftSystem(WorldObjectID const* objID, WorldObjectID con
 {
     bool const wasCreatedOnClient = Untrack(*objID);
 
-    m_PendingDamageIDs.clear();
-
     if (*objID == g_Players[m_PlayerID].ShipObjectID)
+    {
+        m_PendingDamageIDs.clear();
         m_ShipGone = true;
+    }
 
     if (!wasCreatedOnClient && !m_ShipGone)
         return;

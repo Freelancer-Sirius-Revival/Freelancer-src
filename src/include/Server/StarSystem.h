@@ -210,9 +210,9 @@ public:
     // Observer.cpp).
     void Update(double dt);
 
-    // Stops following the object, forgets the damage that waits and sends
-    // FLPACKET_SERVER_SYSTEM_SWITCH_OUT when the client knows the object or it is the player's
-    // ship.
+    // Stops following the object and sends FLPACKET_SERVER_SYSTEM_SWITCH_OUT when the client knows
+    // the object or it is the player's ship. The damage that waits is forgotten when it is the
+    // player's ship.
     void OnObjectLeftSystem(WorldObjectID const* objID, WorldObjectID const* destination);
 
     // Stops following the object and sends FLPACKET_SERVER_LAND when the client knows the object
