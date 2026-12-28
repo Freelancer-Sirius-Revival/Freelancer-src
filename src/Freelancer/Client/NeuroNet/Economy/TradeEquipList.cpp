@@ -426,6 +426,7 @@ int CTradeEquipList::SetMoney(int count)
     }
 
     CreditsTemplate.SetCount(count);
+    UpdateScrollRange();
     Refresh();
     return count;
 }

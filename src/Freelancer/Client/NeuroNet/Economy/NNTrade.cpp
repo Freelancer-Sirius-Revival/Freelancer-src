@@ -557,9 +557,9 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char const* modifiers)
         {
             if (!m_QuantityTyped)
                 m_Quantity = 0;
-            int const typed = code + m_Quantity * 10 - '0';
+            long long const typed = (long long)m_Quantity * 10 + (code - '0');
             if (typed >= m_QuantityBar->MinRange && typed <= m_QuantityBar->MaxRange)
-                m_Quantity = typed;
+                m_Quantity = (int)typed;
         }
     }
 
