@@ -172,7 +172,7 @@ The event has no `param_curve`, so the path parameter rises linearly from `start
 The `MOTION_PATH` entity `Path_shot1` has `path_type = "CV_CROrientationSplinePath"`. Its `pathprops.path_data` string starts with `OPEN` and alternates four positions with four orientation quaternions. The positions are in the coordinates of the path entity. [[CThornPathEvent::Update]] rotates a path point by `spatialprops.orient` of `Path_shot1` and adds its `pos`, so the first point `{-236.642, -60.018, 365.302}` (rounded to three decimals) becomes `{2721.359, 1357.490, -21798.830}` in system coordinates. Changing `spatialprops` of the path entity moves all four points together; changing a triple in `path_data` moves one point.
 
 :::excerpt CThornPathEvent::Update
-from: const float percent = EvaluateControlBackedCurve
+from: const float percent = PositionOnPath
 to: position = TransformPoint
 caption: Update converts a point on Path_shot1 from path coordinates to system coordinates.
 :::

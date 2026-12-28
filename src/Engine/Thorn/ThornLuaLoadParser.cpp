@@ -930,12 +930,10 @@ namespace
     }
 
     // AddEvent copies the record and takes its own reference to the curve.
-    void AddParsedEvent(ThornEventDesc const* desc, const ThornEventDesc& common)
+    void AddParsedEvent(ThornEventDesc const* desc)
     {
         int resultID;
         s_Load.Engine->AddEvent(desc, &resultID);
-        if (common.ParamCurve != nullptr)
-            common.ParamCurve->Release();
     }
 
     // The event is added only when it has a string and the engine has a context for it.
@@ -954,8 +952,6 @@ namespace
                 s_Load.ComContext->SetUserEventString(&desc, string);
             }
         }
-        if (common.ParamCurve != nullptr)
-            common.ParamCurve->Release();
     }
 
     void ParsePsysPropEvent(lua_Object props, const ThornEventDesc& common)
@@ -964,7 +960,7 @@ namespace
         const lua_Object psysProps = GetFieldOrNil(props, "psysprops");
         if (lua_istable(psysProps) != 0)
             ReadMaskedFloat(psysProps, "sparam", &desc.Sparam, &desc.Mask, THORN_PSYS_BIT_SPARAM);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseAudioPropEvent(lua_Object props, const ThornEventDesc& common)
@@ -985,7 +981,7 @@ namespace
             ReadMaskedFloat(audio, "atout", &target.Atout, mask, THORN_AUDIO_BIT_ATOUT);
             ReadMaskedFloat(audio, "rmix", &target.Rmix, mask, THORN_AUDIO_BIT_RMIX);
         }
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseFogPropEvent(lua_Object props, const ThornEventDesc& common)
@@ -994,7 +990,7 @@ namespace
         const lua_Object fog = GetFieldOrNil(props, "fogprops");
         if (lua_istable(fog) != 0)
             LoadFogKeys(fog, &desc.Target, &desc.Mask);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseLightPropEvent(lua_Object props, const ThornEventDesc& common)
@@ -1006,13 +1002,13 @@ namespace
             LoadLightProps(light, &desc.Target, &desc.Mask);
             ApplyLightEventPost(&desc.Target, &desc.Mask);
         }
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseSetCameraEvent(const ThornEventDesc& common)
     {
         ThornEventDesc desc = NewEventDesc<ThornEventDesc>(THORN_TYPE_SET_CAMERA, common);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseCameraPropEvent(lua_Object props, const ThornEventDesc& common)
@@ -1025,7 +1021,7 @@ namespace
             for (int index = 0; index < 4; ++index)
                 ReadMaskedFloat(camera, keys[index], &desc.Target[index], &desc.Mask, 1 << index);
         }
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseFloorHeightEvent(lua_Object props, const ThornEventDesc& common)
@@ -1039,7 +1035,7 @@ namespace
         const lua_Object targetType = GetFieldOrNil(props, "target_type");
         if (lua_isnil(targetType) == 0)
             desc.TargetType = LuaNumberToInt(targetType);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseReverbPropEvent(lua_Object props, const ThornEventDesc& common)
@@ -1048,7 +1044,7 @@ namespace
         const lua_Object reverb = GetFieldOrNil(props, "reverbprops");
         if (lua_istable(reverb) != 0)
             LoadReverbProps(reverb, &desc.Target, &desc.Mask);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     // An event at time 0 starts one millisecond later.
@@ -1060,7 +1056,7 @@ namespace
         CThornIKEvent::SetPayloadDefaults(desc);
         if (lua_istable(props) != 0)
             LoadIkProps(props, &desc);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseMotionEvent(lua_Object props, const ThornEventDesc& common,
@@ -1088,7 +1084,7 @@ namespace
             else
                 ReadFloatField(props, "heading", &desc.Heading);
         }
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     // The key start_time is in milliseconds, unlike the start of the event.
@@ -1097,7 +1093,7 @@ namespace
         ThornSoundEventDesc desc = NewEventDesc<ThornSoundEventDesc>(THORN_TYPE_START_SOUND, common);
         if (lua_istable(props) != 0)
             ReadIntField(props, "start_time", &desc.SoundStartTime);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseSubtitleEvent(lua_Object props, const ThornEventDesc& common)
@@ -1109,7 +1105,7 @@ namespace
             if (lua_isnil(strid) == 0)
                 desc.Strid = (unsigned int)LuaNumberToInt(strid);
         }
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParsePathEvent(lua_Object props, const ThornEventDesc& common)
@@ -1129,7 +1125,7 @@ namespace
             if (lua_isnil(offset) == 0)
                 desc.Offset = ReadLuaVector(offset);
         }
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseAttachEvent(lua_Object props, const ThornEventDesc& common)
@@ -1148,7 +1144,7 @@ namespace
             ReadIntField(props, "up", &desc.UpAxis);
             ReadIntField(props, "front", &desc.FrontAxis);
         }
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseConnectEvent(lua_Object props, const ThornEventDesc& common)
@@ -1163,7 +1159,7 @@ namespace
             if (lua_isnil(parentHardpoint) == 0)
                 desc.ParentHardpoint = lua_getstring(parentHardpoint);
         }
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseSpatialEvent(lua_Object props, const ThornEventDesc& common)
@@ -1172,7 +1168,7 @@ namespace
         CThornSpatialPropEvent::SetPayloadDefaults(desc);
         if (lua_istable(props) != 0)
             LoadSpatialPropAnim(props, &desc);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseSubSceneEvent(lua_Object props, const ThornEventDesc& common)
@@ -1180,13 +1176,13 @@ namespace
         ThornSubSceneEventDesc desc = NewEventDesc<ThornSubSceneEventDesc>(THORN_TYPE_START_SUB_SCENE, common);
         if (lua_istable(props) != 0)
             ReadFloatField(props, "start_time", &desc.StartTime);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ParseStartPsysEvent(const ThornEventDesc& common)
     {
         ThornEventDesc desc = NewEventDesc<ThornEventDesc>(THORN_TYPE_START_PSYS, common);
-        AddParsedEvent(&desc, common);
+        AddParsedEvent(&desc);
     }
 
     void ReportMissingPrimaryEntity(int type, lua_Object primaryName)
@@ -1243,10 +1239,7 @@ namespace
         case THORN_TYPE_REVERB_PROP_ANIM: ParseReverbPropEvent(props, common); break;
         case THORN_TYPE_FLOOR_HEIGHT_ANIM: ParseFloorHeightEvent(props, common); break;
         case THORN_TYPE_SUBTITLE: ParseSubtitleEvent(props, common); break;
-        default:
-            if (common.ParamCurve != nullptr)
-                common.ParamCurve->Release();
-            break;
+        default: break;
         }
     }
 
@@ -1287,14 +1280,13 @@ namespace
         }
 
         const lua_Object props = ParseEventCommon(table, common);
+        const ScopedComponent<IParamCurve> curve(common.ParamCurve);
         type = ResolveEventType(type, primary, secondary);
         if (type == THORN_TYPE_START_SOUND && (common.Flags & THORN_FLAG_POSITION) != 0)
         {
             if (primary == nullptr)
             {
                 ReportMissingPrimaryEntity(type, primaryName);
-                if (common.ParamCurve != nullptr)
-                    common.ParamCurve->Release();
                 return;
             }
             ThornEntitySnap spatialSnap = *primary;

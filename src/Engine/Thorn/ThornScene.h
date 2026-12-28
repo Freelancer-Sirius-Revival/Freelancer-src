@@ -20,7 +20,6 @@
 constexpr int THORN_NO_ENTITY = -1;
 constexpr int THORN_NO_EVENT_ID = -1;
 constexpr int THORN_UNBOUNDED_END_MS = -1;
-constexpr unsigned int THORN_FLOAT_ONE_BITS = 0x3f800000u;
 
 constexpr int THORN_SCENE_ALL_PROPS = 0xFF;
 
@@ -74,6 +73,13 @@ public:
 
     CThornEntity* EntityAt(int index);
     const CThornEntity* EntityAt(int index) const;
+    // Null for an entity of another ThornEntityType. Some classes stand for two types.
+    template <class Entity>
+    Entity* EntityOfType(int index, int type)
+    {
+        CThornEntity* const entity = EntityAt(index);
+        return entity != nullptr && entity->GetType() == type ? dynamic_cast<Entity*>(entity) : nullptr;
+    }
 
     unsigned long EntityCount() const;
     unsigned long LiveEntityCount() const;

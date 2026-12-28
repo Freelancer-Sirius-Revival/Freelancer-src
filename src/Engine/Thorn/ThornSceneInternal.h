@@ -20,21 +20,15 @@
 #include <vector>
 #include <windows.h>
 
-// Result can be source.
-void NegateVector3(Vector* result, const Vector* source);
-
-// Out9 can be in9.
-void Transpose9(Matrix* out9, const Matrix* in9);
-
 // For a frame whose rotation has no scale.
 Transform InvertTransform(const Transform& csys);
 
 // Replaces xform12 by its pose relative to csys.
 void MulXformByInverseCsys(const ThornCsys* csys, Transform* xform12);
-// The axes are ThornAxis values.
+// The axes are ThornAxis values. A column whose axis is unset keeps its value, so out9 must be
+// initialized.
 void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, unsigned upAxis,
                     const unsigned int* sceneFrontAxis, const unsigned int* sceneUpAxis);
-void CopyLightProps(ThornLightProps* dst, const ThornLightProps* src);
 // Out holds the current properties and receives the ones selected by the mask.
 void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
                     const ThornLightProps* target, int mask, float u);
@@ -50,8 +44,4 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target);
 
 void ConvertCompactLight(ThornLightProps* blob);
 
-
 int LightColorToInteger(const float* value);
-
-
-
