@@ -357,25 +357,15 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     Parent->GetHardpointTransform(rowsHP, &xform);
     Vector rowAt = xform.translation;
 
-    CTradeEquipListLine* line = new CTradeEquipListLine(this);
-    line->Init(Parent, &rowAt);
-    Lines.insert(Lines.end(), line);
-
-    float rowHeight;
-    if (line->InfoFrame != nullptr)
-        rowHeight = line->InfoFrame->HalfExtents.y + line->InfoFrame->HalfExtents.y;
-    else
-        rowHeight = 0.0f;
-
-    if (VisibleRows > 1)
+    float rowHeight = 0.0f;
+    for (int row = 0; row < VisibleRows; ++row)
     {
-        for (int row = VisibleRows - 1; row != 0; --row)
-        {
-            rowAt.y = rowAt.y - rowHeight;
-            line = new CTradeEquipListLine(this);
-            line->Init(Parent, &rowAt);
-            Lines.insert(Lines.end(), line);
-        }
+        Lines.push_back(std::make_unique<CTradeEquipListLine>(this));
+        CTradeEquipListLine& line = *Lines.back();
+        line.Init(Parent, &rowAt);
+        if (row == 0 && line.InfoFrame != nullptr)
+            rowHeight = 2.0f * line.InfoFrame->HalfExtents.y;
+        rowAt.y -= rowHeight;
     }
 
     char const* const backMesh = (VisibleRows == TRANSFER_LIST_ROWS) ? TRANSFER_SCROLL_BAR_MESH : INVENTORY_SCROLL_BAR_MESH;
@@ -402,9 +392,6 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
 // Retail: 0x004bf540
 CTradeEquipList::~CTradeEquipList()
 {
-    for (CTradeEquipListLine* const line : Lines)
-        delete line;
-    Lines.clear();
 }
 
 // Retail: 0x004bf620
@@ -507,7 +494,7 @@ void CTradeEquipList::Refresh()
         return;
     while (node != Items.end())
     {
-        CTradeEquipListLine* const line = Lines[row];
+        CTradeEquipListLine* const line = Lines[row].get();
         line->SetItem(&*node);
         if (SelectMode)
         {
@@ -535,7 +522,7 @@ void CTradeEquipList::Refresh()
 
     for (; row < Lines.size(); ++row)
     {
-        CTradeEquipListLine* const line = Lines[row];
+        CTradeEquipListLine* const line = Lines[row].get();
         line->IconMesh->SetMesh(ITEM_VIEW_MESH, nullptr);
         line->ItemName->SetTextIDs(NO_TEXT);
         line->ItemCount->SetTextIDs(NO_TEXT);

@@ -8,6 +8,7 @@
 #include "TradeEquipList.h"
 #include "Interface/WinControl.h"
 
+#include <memory>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -74,10 +75,10 @@ public:
     void ShowInfoCard(CTradeEquipList* list, bool show);
 
 private:
-    CTradeEquipList* m_TargetList;      // what the other player offers
-    CTradeEquipList* m_CenterList;       // what the player offers
-    CTradeEquipList* m_PlayerList;       // the player's cargo
-    CTradeEquipListLine* m_QuantityLine;
+    std::unique_ptr<CTradeEquipList> m_TargetList;  // what the other player offers
+    std::unique_ptr<CTradeEquipList> m_CenterList;  // what the player offers
+    std::unique_ptr<CTradeEquipList> m_PlayerList;  // the player's cargo
+    std::unique_ptr<CTradeEquipListLine> m_QuantityLine;
     CWinControl* m_TradeClose;
     CWinControl* m_QuantityTitle;
     CScrollControl* m_QuantityBar;

@@ -9,6 +9,7 @@
 #include "Common/Archetype.h"
 #include "Common/EquipDesc.h"
 
+#include <memory>
 #include <stddef.h>
 #include <string>
 #include <vector>
@@ -94,7 +95,7 @@ public:
 
     CWinControl* ScrollBar;
     CWinControl* Parent;
-    std::vector<CTradeEquipListLine*> Lines;
+    std::vector<std::unique_ptr<CTradeEquipListLine>> Lines;
     EquipDescList Items;
     int TopIndex;                 // the entry in the first row
     int VisibleRows;
