@@ -261,6 +261,12 @@ void PatchGameModule(HMODULE mod, const std::string& nameLower) {
     if (nameLower == "rpclocal.dll") {
         InstallLocalPacketHooks();
     }
+    if (g_OriginalClient) {
+        if (mod == GetModuleHandleA(nullptr)) {
+            PatchOriginalClientImports(mod);
+        }
+        CheckGuardedImports(mod, nameLower);
+    }
 }
 
 // Content.dll can be loaded and receive its first messages (the story mission start of a
@@ -271,6 +277,9 @@ HMODULE WINAPI HookLoadLibraryA(LPCSTR name) {
     const HMODULE mod = g_OrigLoadLibraryA(name);
     ForgetReusedModule(mod);
     PatchGameModules();
+    if (g_OriginalClient) {
+        RegisterProbePipeline();
+    }
     InstallContentHooks();
     return mod;
 }
@@ -279,6 +288,9 @@ HMODULE WINAPI HookLoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags) {
     const HMODULE mod = g_OrigLoadLibraryExA(name, file, flags);
     ForgetReusedModule(mod);
     PatchGameModules();
+    if (g_OriginalClient) {
+        RegisterProbePipeline();
+    }
     InstallContentHooks();
     return mod;
 }

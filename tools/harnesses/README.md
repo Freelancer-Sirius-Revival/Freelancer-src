@@ -37,7 +37,7 @@ Options of `run`:
 | Option | Meaning |
 |---|---|
 | `--bin <folder>` | EXE, DLL and PDB files and configuration templates of this folder instead of `bin/`. |
-| `--set key=value` | Replaces a `[probe]` key for this run (can repeat; also `pass`, `suite`, `repeat`, `compare`). `--set virtual_clock=0 --set seed=off` runs with the game's own clocks. |
+| `--set key=value` | Replaces a `[probe]` key for this run (can repeat; also `pass`, `suite`, `repeat`, `compare`). `--set virtual_clock=0 --set seed=off` runs with the game's own clocks. `--set "test_plugin=<name>"` adds a test plugin to those of the scenario. |
 | `--setting '[Section] key = value'` | A line of the `decomp_extended.ini` beside the staged EXE (can repeat). |
 | `--expect <name>` | Also checks `[expect.<name>]`. |
 | `--out-dir <folder>` | Folder of the pictures and clips. |
@@ -88,7 +88,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `story` | `story_m<mission>` | after changes to the missions in `Content.dll`, to the AI or to the scenes; not part of `full` |
 | `story_paths` | `story_m<mission>_*`: failed missions, refused offers, reminders, limits and starts from the saves of a mission | after the same changes as `story`; not part of `full` |
 | `flhook` | `mp_flhook_*` | after changes to `plugins/flhook` or to the server's part of the plugin interface; needs the build of `plugins/flhook/FLHook.sln`; never part of the other passes |
-| `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
+| `compat` | `compat_original_server`, `compat_original_client`, `compat_original_two_players` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot`, `modding_*` | the pictures and clips of the guides; `modding_*` checks the example mods of the guides for modders (files in `scenarios/modding/<example>/`) |
 | `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`), whose checks run in `mp_lane_ride` and `mp_session`; `intro_movies` after changes to `movie.dll` |
 
@@ -109,7 +109,7 @@ Approximate times, without the waits for locks:
 | `story` | 14 minutes |
 | `story_paths` | 80 minutes |
 | `flhook` | 32 minutes |
-| `compat` | 1 minute; the first run also copies the original installation |
+| `compat` | 3 minutes; the first run also copies the original installation |
 
 ## Source files of the probe
 
@@ -131,6 +131,7 @@ Approximate times, without the waits for locks:
 | `probe/overlay.cpp` | Run overlay, installation of the pipeline hooks |
 | `probe/net_guard.cpp` | Network guard |
 | `probe/multiplayer.cpp` | User folders, registry, packet trace, wrong client reports |
+| `probe/original_client.cpp` | Checks and addresses for the original game's client |
 | `probe/story.cpp` | Steps for the original missions ([Story missions](#story-missions)) |
 | `probe/server_tests.cpp`, `probe/server_log.cpp` | Missile and solar tests; server settings, server log lines, watched objects, FLServer's window |
 | `channel_probe.cpp`, `joint_probe.cpp` | Animation channel test, dump of the joint blocks |
@@ -219,6 +220,26 @@ With `multiplayer = true` the runner starts the staged FLServer, waits until it 
 - `idle_connect.exe` (`idle_connections`) opens connections that never log in. They can take the lowest client ids; the server's tests follow the first client with a character (`game_player`).
 - `second_player.exe` (`[second_step_N]`, `[third_step_N]`) is a second or third player beside the game's client ([Second player](#second-player)).
 - `original_server` runs a copy of an original installation's server in `.staging/original/`. The copy takes about 900 MB. Keys that need the PDBs of the server (`random_population`, `read_value`) and `freelancer_ini_client` / `freelancer_ini_server` do not work there.
+- `original_client` runs a copy of the original game's client in the same folder ([Original client](#original-client)).
+
+### Original client
+
+With `original_client = references/Freelancer_original` the `freelancer.exe` of an original installation joins the decomp's server. The runner copies the installation to `.staging/original/` and adds `fl_probe.dll` to the import table of the copied EXE, so that Windows loads the probe before the game runs any code. The EXE must be version 1.1; the probe ends the process when it does not know the build.
+
+The original client writes saves and settings to the user's documents folder and its account to the registry. Two layers keep it away from yours:
+
+- The probe answers these calls with the folders of the run and a registry in memory. Before the game starts, it checks the imports of every module of the game for calls that do not lead into the probe (event `original_module`), and ends the process when it finds one.
+- The process has the low integrity level of Windows. Windows refuses it every write to your files and registry keys. Only the folders of the run are marked as writable for it (`original_client.py`).
+
+Clicks, keys, `wait_state`, screenshots, the packet trace and the events of the client work as with the decomp's client. Keys that need the PDB of the EXE (`read_value`), `render_device`, `frame_dissect` and the settings of `decomp_extended.ini` for the client do not. The client draws with Direct3D 8 in a window, so the run needs a desktop. The scenarios run FLHook, so they need the Release build of `plugins/flhook/FLHook.sln` against the same headers.
+
+To see that a scenario notices a packet that the server refuses wrongly, let a plugin ignore one kind of packet. The run must fail:
+
+```
+python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/compat_original_two_players.ini --set "test_plugin=refuse_call_server -> fl_probe_refuse_fire_server.dll" --setting "[Plugins] server = flhook, fl_probe_refuse_fire"
+```
+
+`fl_probe/test_plugins/refuse_call_server.cpp` lists the kinds.
 
 ### Logged events
 
@@ -392,6 +413,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `server_socket` | TCP port of the server that the runner connects to at `127.0.0.1` once the server runs (none). |
 | `server_socket_line` | `<line>`: a line the runner sends to that port. `<line> -> <pattern>`: sends it once per second until a line of the answer matches. Can repeat, at most 32. |
 | `original_server`, `original_server_libraries_off` | Folder of an original installation whose server runs; libraries to leave out of it. |
+| `original_client` | Folder of an original installation whose client joins the decomp's server ([Original client](#original-client)). |
 | `server_window` | `shown` starts FLServer's window visible (minimised). |
 | `server_window_capture` | Real seconds between pictures of FLServer's window and its status bar, at most 40 (0, off). |
 | `idle_connections` | Connections that never log in, 1 to 16 (0). |
@@ -647,6 +669,7 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `group` | A group message: `kind` `invite_sent`, `invite_received`, `joined_group`, `member_joined`, `member_left`, `not_invited` and others; `player` |
 | `player_joined`, `player_left` | `player`. The player list of the server. |
 | `ship_created`, `ship_destroyed` | `kind` `own` or `other`, `player`, `ship`. The ships of players. |
+| `ship_action` | What the server tells about the ship of another player. `kind` `fire` (`value`: the number of guns), `target` (the target's id), `equip`, `cruise`, `thrusters` (1 on, 0 off); `player` |
 | `money` | `amount` |
 | `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
 | `sound` | `sound`: the id of a sound effect the server plays. |
@@ -754,6 +777,8 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `mp_flhook_mark.ini`, `mp_flhook_message.ini`, `mp_flhook_sound_stats.ini` | FLHook's plugins of these names. `fl_probe/test_plugins/flhook_stats` copies the file that stats writes to the log. |
 | `mp_flhook_kill_tracker.ini`, `mp_flhook_bountyhunt.ini`, `mp_flhook_betting.ini` | FLHook's plugins of these names with two players: kills and messages; bounties; a duel and a Free-For-All, with the money of both players. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |
+| `compat_original_client.ini` | The original game's client on the decomp's server with FLHook: new character, trade with a dealer, flight, guns, dock, chat, second login. |
+| `compat_original_two_players.ini` | The original game's client and `second_player.exe` on the decomp's server: group, chat, the actions of the ship, a trade. |
 | `scene_*.ini`, `space_flight_video.ini`, `space_frame_dissect.ini`, `space_save_pilot.ini`, `menu_rp9_wireframe.ini` | Pictures and clips of the guides. |
 | `space_light_count.ini` | Lights per object above the original's limit of four. |
 | `intro_movies.ini` | The first intro movie plays to its end. |

@@ -24,6 +24,10 @@ void ResolveWin3DAccess() {
         return;
     }
     g_Win3D.resolved = true;
+    if (g_OriginalClient) {
+        ResolveOriginalWin3D();
+        return;
+    }
     HMODULE exe = GetModuleHandleA(nullptr);
     HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F3F));
     if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
@@ -208,6 +212,15 @@ constexpr int kListProxyWords = static_cast<int>((sizeof(std::list<void*>) - 8) 
 bool ReadRegistryObjects(void** out, int& count) {
     count = 0;
     __try {
+        if (g_OriginalClient) {
+            // The first entry is at +4 of the registry; an entry has the next one at +4, 0 at the end.
+            const uint8_t* entry = *reinterpret_cast<const uint8_t* const*>(g_Win3D.registry + 4);
+            while (entry != nullptr && count < kRegistryMaxObjects) {
+                out[count++] = *reinterpret_cast<void* const*>(entry + 8);
+                entry = *reinterpret_cast<const uint8_t* const*>(entry + 4);
+            }
+            return true;
+        }
         const auto* list = *reinterpret_cast<const uint8_t* const* const*>(g_Win3D.registry);
         const uint8_t* const head = list[kListProxyWords];
         const uint8_t* node = *reinterpret_cast<const uint8_t* const*>(head);
