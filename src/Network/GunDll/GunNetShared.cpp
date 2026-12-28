@@ -1,4 +1,4 @@
-// Shared parts of the transport: the records, the clock, the copy of a DirectPlay message, the
+// Shared parts of the transport: the records, the copy of a DirectPlay message, the
 // list of endpoints and the event log.
 //
 // Retail: gundll.dll.
@@ -12,8 +12,6 @@
 #include "GunEventQueue.h"
 #include "SDK/DPlay8Min.h"
 #include "GunDll/GunDll.h"
-
-#include <mmsystem.h>
 
 #include <cstdio>
 #include <cstring>
@@ -31,19 +29,21 @@ namespace
     constexpr int EVENT_SEVERITY_SHIFT = 30;
 } // namespace
 
+bool GunIsTransportRecord(const unsigned char* record)
+{
+    return *reinterpret_cast<const unsigned short*>(record) <= GUN_LAST_TRANSPORT_RECORD;
+}
+
 // Retail: 0x10033230
-unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CGunDP8Client* client,
-                                                 GunRecordContext* context, unsigned long time)
+unsigned long GunGetTransportRecordLength(const unsigned char* record)
 {
     switch (*reinterpret_cast<const unsigned short*>(record))
     {
     case GUN_RECORD_LATENCY:
-        GunOnLatencyRecord(record, client, context, time);
         return sizeof(GunLatencyRecord);
     case GUN_RECORD_CLOCK:
     {
         const GunClockRecord* const clock = reinterpret_cast<const GunClockRecord*>(record);
-        GunOnClockRecord(clock, client, context, time);
         return (unsigned short)(clock->Length + clock->Offset) + sizeof(GunClockRecord);
     }
     default:
@@ -199,8 +199,7 @@ void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
 
 // Stops at the first record of the application.
 // Retail: 0x100337b0
-void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
-                                        GunRecordContext* context, unsigned long time)
+void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size)
 {
     unsigned long offset = 0;
     bool all = false;
@@ -210,9 +209,9 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
         do
         {
             const unsigned char* const record = *data + low;
-            if (*reinterpret_cast<const unsigned short*>(record) > GUN_LAST_TRANSPORT_RECORD)
+            if (!GunIsTransportRecord(record))
                 break;
-            const unsigned long next = offset + GunHandleTransportRecord(record, client, context, time);
+            const unsigned long next = offset + GunGetTransportRecordLength(record);
             // A record can have the length 0, or a length that wraps the 16-bit offset. The rest
             // of the data is then skipped.
             if (!GunIsProgress(offset, next))
@@ -232,28 +231,6 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
     *size -= taken;
 }
 
-// Adds the time that the packet waited in the queue, in ms.
-// Retail: 0x10033810
-void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunRecordContext* context,
-                        unsigned long time)
-{
-    (void)client;
-    const DWORD now = timeGetTime();
-    const unsigned long value = reinterpret_cast<const GunLatencyRecord*>(record)->Probe - time + now;
-    if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
-        context->Client->OnLatencyProbe(value);
-}
-
-// Retail: 0x10033860
-void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRecordContext* context,
-                      unsigned long time)
-{
-    (void)client;
-    (void)time;
-    if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
-        context->Client->OnClockRecord(record);
-}
-
 // Retail: 0x10033890
 void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* first, const char* second)
 {
@@ -267,36 +244,27 @@ void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* fi
 }
 
 // Retail: 0x10034340
-CGunRecordReader::CGunRecordReader(const unsigned char* newData, unsigned long newSize, GunRecordContext* newContext,
-                                   CGunDP8Client* newClient)
+CGunRecordReader::CGunRecordReader(const unsigned char* newData, unsigned long newSize)
 {
     m_Data = newData;
     m_Size = newSize;
-    m_Context = newContext;
-    m_Client = newClient;
 }
 
 // Retail: 0x10034370
-void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* sink, unsigned long time)
+void CGunRecordReader::Dispatch(CGunRecordSink* sink) const
 {
-    unsigned long offset = 0;
-    if (m_Size == 0)
-        return;
-    unsigned long low = 0;
-    do
+    unsigned short offset = 0;
+    while (offset < m_Size)
     {
-        const unsigned char* const record = m_Data + low;
+        const unsigned char* const record = m_Data + offset;
         unsigned long taken;
-        if (*reinterpret_cast<const unsigned short*>(record) <= GUN_LAST_TRANSPORT_RECORD)
-            taken = GunHandleTransportRecord(record, m_Client, m_Context, time);
+        if (GunIsTransportRecord(record))
+            taken = GunGetTransportRecordLength(record);
         else
-            taken = sink->OnRecord(record, m_Client, m_Context,
-                                   (unsigned short)((unsigned short)m_Size - (unsigned short)offset),
-                                   time);
+            taken = sink->OnRecord(record, (unsigned short)(m_Size - offset));
         // Stops at a record without a length or with one that wraps the offset.
         if (!GunIsProgress(offset, offset + taken))
             break;
-        offset += taken;
-        low = (unsigned short)offset;
-    } while (low < m_Size);
+        offset = (unsigned short)(offset + taken);
+    }
 }

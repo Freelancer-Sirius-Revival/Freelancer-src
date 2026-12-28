@@ -42,8 +42,7 @@ HRESULT __stdcall CNetSinkBase::Send(const char* bytes, unsigned long length)
 {
     if (m_Endpoint == nullptr)
         return GUN_E_NOTCONNECTED;
-    void const* out = this;
-    HRESULT result = m_Endpoint->Append(&out, bytes, length);
+    HRESULT result = m_Endpoint->Append(nullptr, bytes, length);
     if (result >= 0)
     {
         result = m_Endpoint->Flush();
@@ -57,17 +56,12 @@ HRESULT __stdcall CNetSinkBase::Send(const char* bytes, unsigned long length)
 HRESULT __stdcall CNetSinkBase::Close()
 {
     if (m_Glue != nullptr)
-        return static_cast<CNetClientGlue*>(m_Glue)->Close(false);
-    HRESULT result = S_OK;
-    CGunDP8Transport* const client = static_cast<CGunDP8Transport*>(m_Transport);
+        return m_Glue->Close(false);
+    CGunDP8Transport* const client = m_Transport;
     if (client == nullptr)
-        return result;
-
-    m_Glue = nullptr;
-    m_Endpoint = nullptr;
-    m_Transport = nullptr;
-    result = client->Close(0);
-    return result;
+        return S_OK;
+    ClearTransport();
+    return client->Close(0);
 }
 
 // Retail: 0x100089c0
@@ -75,7 +69,7 @@ HRESULT __stdcall CNetSinkBase::Pump()
 {
     if (m_Glue == nullptr)
         return GUN_E_NOTINITIALIZED;
-    static_cast<CNetClientGlue*>(m_Glue)->Pump();
+    m_Glue->Pump();
     return S_OK;
 }
 
@@ -96,7 +90,6 @@ HRESULT __stdcall CNetSink::OnConnectResult(HRESULT result)
 {
     return GunPostTransportEvent(m_Queue, result < 0 ? GUN_TRANSPORT_CONNECT_FAILED : GUN_TRANSPORT_CONNECTED, this, result);
 }
-
 
 // OnMessage deletes the message later.
 // Retail: 0x1000cb20
@@ -120,7 +113,6 @@ HRESULT __stdcall CNetSink::OnDisconnected(HRESULT reason)
 {
     return GunPostTransportEvent(m_Queue, GUN_TRANSPORT_DISCONNECTED, this, reason);
 }
-
 
 // Retail: 0x100080d0
 HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* host, unsigned long port,
@@ -167,7 +159,7 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
             glue->m_Sink = sink;
             sink->SetGlue(glue);
             CGunEndpoint* const endpoint = client->GetServerEndpoint();
-            sink->AttachTransport(endpoint, static_cast<CGunDP8Transport*>(client));
+            sink->AttachTransport(endpoint, client);
             if (endpoint != nullptr)
             {
                 endpoint->SetNoGuarantee(0);
@@ -188,9 +180,6 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
     return GUN_E_CONNECTFAILED;
 }
 
-// Closes the client at once; a running connect is cancelled. While Pump runs the rest waits until
-// it is done. Otherwise the transport queue is emptied, which reports the end to the sink and
-// returns the received buffers, and the glue deletes itself.
 void CNetClientGlue::Destroy()
 {
     m_Closed = true;
@@ -247,14 +236,8 @@ HRESULT CNetClientGlue::Pump()
 
 // The low 16 bits of the result count.
 // Retail: 0x10008d10
-unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned char* data, CGunDP8Client* client,
-                                                              GunRecordContext* recordContext, unsigned long length,
-                                                              unsigned long context, unsigned long time)
+unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned char* data, unsigned long length)
 {
-    (void)client;
-    (void)recordContext;
-    (void)context;
-    (void)time;
     const unsigned short count = (unsigned short)length;
     CNetSinkBase* const sink = m_Glue->m_Sink;
     if (sink != nullptr)
@@ -265,14 +248,11 @@ unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned cha
 // Handles the reply data first, then tells the sink the result: S_OK, GUN_E_CONNECTFAILED or
 // E_ACCESSDENIED (refused by the host). After a failure the glue closes itself.
 // Retail: 0x10008c00
-void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long asyncHandle, unsigned long result,
-                                                             CGunRecordReader* replyData, unsigned long context)
+void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(GunConnectResult result, CGunRecordReader* replyData)
 {
-    (void)asyncHandle;
-    (void)context;
     CNetClientGlue* const self = m_Glue;
     if (replyData != nullptr)
-        replyData->Dispatch(&self->m_ReplySink, 0);
+        replyData->Dispatch(&self->m_ReplySink);
     if (self->m_Closed)
         return;
     HRESULT error = S_OK;
@@ -291,58 +271,12 @@ void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long async
         self->Close(true);
 }
 
-
-// Retail: 0x100082d0
-void __stdcall CNetClientGlue::CCallbacks::OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,
-                                                        unsigned long* size, unsigned long capacity, CGunDP8Client* client)
-{
-    (void)endpoint;
-    (void)handleOut;
-    (void)data;
-    (void)size;
-    (void)capacity;
-    (void)client;
-}
-
-// Retail: 0x100082e0
-bool __stdcall CNetClientGlue::CCallbacks::OnReceiveFilter(unsigned char** data, unsigned long* size,
-                                                           unsigned long context)
-{
-    (void)data;
-    (void)size;
-    (void)context;
-    return true;
-}
-
-// Retail: 0x100082f0
-void __stdcall CNetClientGlue::CCallbacks::Slot5(unsigned long unusedA, unsigned long unusedB,
-                                                     unsigned long unusedC, unsigned long unusedD)
-{
-    (void)unusedA;
-    (void)unusedB;
-    (void)unusedC;
-    (void)unusedD;
-}
-
-// Retail: 0x10008300
-void __stdcall CNetClientGlue::CCallbacks::OnSendComplete(unsigned long result, unsigned long asyncHandle,
-                                                          unsigned long sendTime, unsigned long headerWord,
-                                                          unsigned long context)
-{
-    (void)result;
-    (void)asyncHandle;
-    (void)sendTime;
-    (void)headerWord;
-    (void)context;
-}
-
 // Tells the sink why the session ended and closes the glue.
 // Retail: 0x10008c90
-void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,
-                                                              unsigned long context)
+void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(GunTerminateReason reason,
+                                                              CGunRecordReader* terminateData)
 {
     (void)terminateData;
-    (void)context;
     HRESULT error = S_OK;
     switch (reason)
     {
@@ -372,21 +306,6 @@ void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(unsigned long reas
     self->Close(true);
 }
 
-// Retail: 0x10008320
-void __stdcall CNetClientGlue::CCallbacks::OnClockRecord(unsigned long state, const unsigned char* record,
-                                                         CGunRecordReader* data)
-{
-    (void)state;
-    (void)record;
-    (void)data;
-}
-
-// Retail: 0x10008330
-void __stdcall CNetClientGlue::CCallbacks::OnLatency(unsigned long value)
-{
-    (void)value;
-}
-
 // An error does not stop the queue.
 // Retail: 0x10008d90
 HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessage const* item)
@@ -395,20 +314,15 @@ HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessa
     {
         CGunDP8Client* const client = m_Glue->m_Client;
         if (client != nullptr)
-            client->HandleEvent(item, 0);
+            client->HandleEvent(item);
     }
     return S_OK;
 }
 
 // Hands the rest of the reply data to the sink as one message.
 // Retail: 0x10008d50
-unsigned long __stdcall CNetClientGlue::CReplySink::OnRecord(const unsigned char* record, CGunDP8Client* client,
-                                                             GunRecordContext* context, unsigned long length,
-                                                             unsigned long time)
+unsigned long __stdcall CNetClientGlue::CReplySink::OnRecord(const unsigned char* record, unsigned long length)
 {
-    (void)client;
-    (void)context;
-    (void)time;
     const unsigned short count = (unsigned short)length;
     CNetSinkBase* const sink = m_Glue->m_Sink;
     if (sink != nullptr)

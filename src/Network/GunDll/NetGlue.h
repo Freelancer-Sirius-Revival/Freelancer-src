@@ -18,6 +18,7 @@
 
 class CGunEndpoint;
 class CGunEventQueue;
+class CNetClientGlue;
 class CNetSinkBase;
 
 enum GunTransportEventType : unsigned long
@@ -61,8 +62,8 @@ public:
     // Handles the messages of the transport. GUN_E_NOTINITIALIZED without a glue.
     HRESULT __stdcall Pump();
 
-    void SetGlue(void* glue) { m_Glue = glue; }
-    void AttachTransport(CGunEndpoint* endpoint, void* client)
+    void SetGlue(CNetClientGlue* glue) { m_Glue = glue; }
+    void AttachTransport(CGunEndpoint* endpoint, CGunDP8Transport* client)
     {
         m_Endpoint = endpoint;
         m_Transport = client;
@@ -75,9 +76,9 @@ public:
     }
 
 private:
-    void* m_Glue;                    // CNetClientGlue; freed by the destructor
+    CNetClientGlue* m_Glue;          // freed by the destructor
     CGunEndpoint* m_Endpoint;        // null when the transport is closed
-    void* m_Transport;               // CGunDP8Transport
+    CGunDP8Transport* m_Transport;
 };
 
 // Posts every report into the event queue of the connection.
@@ -127,23 +128,9 @@ public:
     {
     public:
         explicit CCallbacks(CNetClientGlue* glue) : m_Glue(glue) {}
-        unsigned long __stdcall OnReceive(const unsigned char* data, CGunDP8Client* client,
-                                          GunRecordContext* recordContext, unsigned long length,
-                                          unsigned long context, unsigned long time) override;
-        void __stdcall OnConnectComplete(unsigned long asyncHandle, unsigned long result, CGunRecordReader* replyData,
-                                         unsigned long context) override;
-
-        void __stdcall OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,
-                                    unsigned long* size, unsigned long capacity, CGunDP8Client* client) override;
-        bool __stdcall OnReceiveFilter(unsigned char** data, unsigned long* size, unsigned long context) override;
-        void __stdcall Slot5(unsigned long unusedA, unsigned long unusedB, unsigned long unusedC,
-                                 unsigned long unusedD) override;
-        void __stdcall OnSendComplete(unsigned long result, unsigned long asyncHandle, unsigned long sendTime,
-                                      unsigned long headerWord, unsigned long context) override;
-        void __stdcall OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,
-                                          unsigned long context) override;
-        void __stdcall OnClockRecord(unsigned long state, const unsigned char* record, CGunRecordReader* data) override;
-        void __stdcall OnLatency(unsigned long value) override;
+        unsigned long __stdcall OnReceive(const unsigned char* data, unsigned long length) override;
+        void __stdcall OnConnectComplete(GunConnectResult result, CGunRecordReader* replyData) override;
+        void __stdcall OnTerminateSession(GunTerminateReason reason, CGunRecordReader* terminateData) override;
 
     private:
         CNetClientGlue* m_Glue;
@@ -164,9 +151,7 @@ public:
     {
     public:
         explicit CReplySink(CNetClientGlue* glue) : m_Glue(glue) {}
-        unsigned long __stdcall OnRecord(const unsigned char* record, CGunDP8Client* client,
-                                         GunRecordContext* context, unsigned long length,
-                                         unsigned long time) override;
+        unsigned long __stdcall OnRecord(const unsigned char* record, unsigned long length) override;
 
     private:
         CNetClientGlue* m_Glue;
@@ -180,12 +165,15 @@ public:
     static HRESULT __stdcall Create(const GunComInit* comInit, const char* host, unsigned long port, GUID application,
                                     CNetSinkBase* sink);
 
+    // Closes the client at once, unless the transport has ended the session itself; a running
+    // connect is cancelled. While Pump runs the rest waits until it is done.
     virtual HRESULT Close(bool fromTransport);
     // Handles all items of the transport queue. GUN_E_NOTINITIALIZED without a queue.
     virtual HRESULT Pump();
 
 private:
-    // Empties the queue and deletes the client and this object.
+    // Empties the queue, which reports the end to the sink and returns the received buffers, and
+    // deletes the client and this object.
     void Destroy();
 
     CNetSinkBase* m_Sink;
