@@ -187,7 +187,7 @@ The [dealer package](#/guide/engine-and-light-upgrades) `le_package` has the sam
 
 :::excerpt CAttachedEquip::Connect
 from: unsigned long const hpCRC
-to: m_Attachment = new CPhysAttachment\(\);
+to: m_Attachment = std::make_unique<CPhysAttachment>\(\);
 caption: If the parent surface lists the hardpoint, the attached item shares the parent's collision body.
 :::
 

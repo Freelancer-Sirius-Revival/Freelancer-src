@@ -47,7 +47,6 @@ CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
                                Archetype::CEquipmentArchetype const* archObj, bool missionFlag)
     : CExternalEquip(typeBits, ownerObj, equipID, archObj, missionFlag)
 {
-    m_Attachment = nullptr;
     m_Debris = nullptr;
     m_HitPts = 0.0f;
     m_Fate = FATE_STAY;
@@ -68,7 +67,7 @@ CAttachedEquip::~CAttachedEquip()
         m_Debris->Release();
         m_Debris = nullptr;
     }
-    delete m_Attachment;
+    m_Attachment.reset();
     m_Arch->Release();
 }
 
@@ -128,11 +127,11 @@ bool CAttachedEquip::Connect(char const* hpName)
         std::find(part->HardpointIDs.begin(), part->HardpointIDs.end(), hpCRC) !=
             part->HardpointIDs.end())
     {
-        m_Attachment = new CNonPhysAttachment();
+        m_Attachment = std::make_unique<CNonPhysAttachment>();
     }
     else
     {
-        m_Attachment = new CPhysAttachment();
+        m_Attachment = std::make_unique<CPhysAttachment>();
     }
     return m_Attachment->Connect(this);
 }
@@ -172,8 +171,7 @@ void CAttachedEquip::Disconnect()
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "Disconnecting equipment with FATE_UNKNOWN, using FATE_DISAPPEAR");
         }
-        delete m_Attachment;
-        m_Attachment = nullptr;
+        m_Attachment.reset();
     }
     CExternalEquip::Disconnect();
 }
