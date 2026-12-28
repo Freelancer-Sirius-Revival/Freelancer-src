@@ -15,6 +15,7 @@
 
 #include <ctime>
 #include <map>
+#include <string>
 
 namespace
 {
@@ -84,6 +85,15 @@ void ChatPlaceMsgWinForTrade(bool tradeLayout)
 namespace
 {
     CWinfactory<CMsgWin> s_MsgWinFactory("MsgWin");
+
+    // Empty without a text.
+    std::wstring AffiliationName(ReputationGroupID group)
+    {
+        wchar_t name[0x80];
+        if (GetIDsStringWWithRawFallback(Reputation::GetName(group), name, (int)_countof(name)) == 0)
+            return std::wstring();
+        return name;
+    }
 } // namespace
 
 CMsgWin::CMsgWin()
@@ -122,18 +132,10 @@ void CMsgWin::Update()
             Reputation::Vibe::GetAffiliation(playerVibe, current, false);
             if (lost != NO_AFFILIATION)
             {
-                wchar_t name[0x80];
-                if (GetIDsStringWWithRawFallback(Reputation::GetName(lost), name, (int)_countof(name)) == 0)
-                    name[0] = 0;
-                ChatPostLostAffiliation(name);
+                ChatPostLostAffiliation(AffiliationName(lost).c_str());
             }
-            if (current == NO_AFFILIATION)
-                continue;
-
-            wchar_t name[0x80];
-            if (GetIDsStringWWithRawFallback(Reputation::GetName(current), name, (int)_countof(name)) == 0)
-                name[0] = 0;
-            ChatPostNewAffiliation(name);
+            if (current != NO_AFFILIATION)
+                ChatPostNewAffiliation(AffiliationName(current).c_str());
         }
         changed->clear();
     }
