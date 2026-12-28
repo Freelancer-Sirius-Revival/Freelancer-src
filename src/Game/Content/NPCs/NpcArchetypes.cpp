@@ -181,9 +181,7 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
          !reader->IsValueEmpty(index) && outCostume->AccessoryCount < COSTUME_ACCESSORY_CAPACITY;
          ++index)
     {
-        outCostume->AccessoryIDs[outCostume->AccessoryCount] =
-            pub::GF::GetAccessory(reader->GetValueString(index));
-        ++outCostume->AccessoryCount;
+        outCostume->AddAccessory(pub::GF::GetAccessory(reader->GetValueString(index)));
     }
     return outCostume->PartIDs[COSTUME_HEAD] != 0 && outCostume->PartIDs[COSTUME_BODY] != 0;
 }
@@ -191,11 +189,7 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
 // Retail: 0x06f32920
 NpcCharacterDesc::NpcCharacterDesc()
 {
-    Appearance.PartIDs[COSTUME_HEAD] = 0;
-    Appearance.PartIDs[COSTUME_BODY] = 0;
-    Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
-    Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    Appearance.AccessoryCount = 0;
+    Appearance.Clear();
     Voice = NO_VOICE_ID;
     IndividualName = 0;
     Affiliation = NO_AFFILIATION;
@@ -238,11 +232,7 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
     }
     if (reader->IsValue("accessory"))
     {
-        // More accessories than a costume can have are skipped.
-        if (Appearance.AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
-            return true;
-        Appearance.AccessoryIDs[Appearance.AccessoryCount] = pub::GF::GetAccessory(reader->GetValueString());
-        ++Appearance.AccessoryCount;
+        Appearance.AddAccessory(pub::GF::GetAccessory(reader->GetValueString()));
         return true;
     }
     if (reader->IsValue("nickname"))
@@ -291,11 +281,7 @@ MsnNpc::MsnNpc()
     Affiliation = NO_AFFILIATION;
     IndividualName = 0;
     NpcShipArch.Clear();
-    Appearance.PartIDs[COSTUME_HEAD] = 0;
-    Appearance.PartIDs[COSTUME_BODY] = 0;
-    Appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
-    Appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    Appearance.AccessoryCount = 0;
+    Appearance.Clear();
     Voice = NO_VOICE_ID;
     Nickname.Clear();
 }
@@ -316,17 +302,7 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
         }
         else if (reader->IsValue("space_costume"))
         {
-            npc->Appearance.PartIDs[COSTUME_HEAD] =
-                pub::GF::GetBodyPart(reader->GetValueString(0), BODYPART_HEAD);
-            npc->Appearance.PartIDs[COSTUME_BODY] =
-                pub::GF::GetBodyPart(reader->GetValueString(1), BODYPART_BODY);
-            for (unsigned int index = 2; !reader->IsValueEmpty(index) &&
-                 npc->Appearance.AccessoryCount < COSTUME_ACCESSORY_CAPACITY; ++index)
-            {
-                npc->Appearance.AccessoryIDs[npc->Appearance.AccessoryCount] =
-                    pub::GF::GetAccessory(reader->GetValueString(index));
-                ++npc->Appearance.AccessoryCount;
-            }
+            ParseSpaceCostume(&npc->Appearance, reader);
         }
         else if (reader->IsValue("voice"))
         {

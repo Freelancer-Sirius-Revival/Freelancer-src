@@ -146,6 +146,16 @@ struct Costume
     unsigned AccessoryIDs[COSTUME_ACCESSORY_CAPACITY];
     unsigned AccessoryCount;
 
+    // AccessoryIDs stays as it is.
+    void Clear()
+    {
+        PartIDs[COSTUME_HEAD] = 0;
+        PartIDs[COSTUME_BODY] = 0;
+        PartIDs[COSTUME_LEFT_HAND] = 0;
+        PartIDs[COSTUME_RIGHT_HAND] = 0;
+        AccessoryCount = 0;
+    }
+
     void AddAccessory(unsigned accessoryID)
     {
         if (AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)

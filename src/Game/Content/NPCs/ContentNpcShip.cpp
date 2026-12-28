@@ -55,11 +55,7 @@ ContentNpcShipParams::ContentNpcShipParams()
 {
     Pilot.Clear();
     Position = {0.0f, 0.0f, 0.0f};
-    CommCostume.PartIDs[COSTUME_HEAD] = 0;
-    CommCostume.PartIDs[COSTUME_BODY] = 0;
-    CommCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-    CommCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-    CommCostume.AccessoryCount = 0;
+    CommCostume.Clear();
     MatrixSetIdentity(Orientation);
 }
 

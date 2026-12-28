@@ -747,11 +747,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             else if (reader->IsValue("space_costume"))
             {
                 Costume appearance;
-                appearance.PartIDs[COSTUME_HEAD] = 0;
-                appearance.PartIDs[COSTUME_BODY] = 0;
-                appearance.PartIDs[COSTUME_LEFT_HAND] = 0;
-                appearance.PartIDs[COSTUME_RIGHT_HAND] = 0;
-                appearance.AccessoryCount = 0;
+                appearance.Clear();
                 ParseSpaceCostume(&appearance, reader);
                 props.SpaceCostumes.push_back(appearance);
             }
