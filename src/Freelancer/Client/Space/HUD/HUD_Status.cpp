@@ -1310,26 +1310,18 @@ bool CHUD_Status::IsLootInReach()
         return false;
     }
 
-    CClientGameobj* loot = ClientObjDB_GetKindHead(ClientGameobjKind::LOOT);
-    while (loot != nullptr)
+    for (CClientGameobj const* gameobj = ClientObjDB_GetKindHead(ClientGameobjKind::LOOT); gameobj != nullptr;
+         gameobj = gameobj->GetListNext())
     {
-        Vector const offset = static_cast<IObjRW*>(loot)->GetPosition() - player->GetPosition();
-        if (LengthSquaredX87(offset) < s_TractorAllRangeSquared)
+        CLoot const* const loot = ObjectCast<CLoot>(gameobj->Cobject(), CObject::CLASS_LOOT);
+        if (loot == nullptr)
+            continue;
+        Vector const offset = gameobj->GetPosition() - player->GetPosition();
+        if (LengthSquaredX87(offset) < s_TractorAllRangeSquared &&
+            ship->GetSpaceForCargoType(loot->ContentsArch()) > 0)
         {
-            CBase const* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(loot));
-            CObject* lootObject = nullptr;
-            if (base != nullptr && base->Cobject() != nullptr &&
-                IsObjectClass(base->Cobject(), CObject::CLASS_LOOT))
-            {
-                lootObject = base->Cobject();
-            }
-            CLoot const* const container = static_cast<CLoot*>(lootObject);
-            if (ship->GetSpaceForCargoType(container->ContentsArch()) > 0)
-            {
-                return true;
-            }
+            return true;
         }
-        loot = loot->GetListNext();
     }
     return false;
 }
