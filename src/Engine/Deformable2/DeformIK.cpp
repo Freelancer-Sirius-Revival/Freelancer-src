@@ -609,7 +609,7 @@ namespace
     {
         float values[7];
         std::memcpy(values, &rotation, sizeof(rotation));
-        g_Engine->GetJointParams(instance, 0, values);
+        g_Services.Engine->GetJointParams(instance, 0, values);
         std::memcpy(&rotation, values, sizeof(rotation));
     }
 } // namespace
@@ -628,8 +628,8 @@ void CIkEvent::CreateChannels(float blendDuration, int rootInstance)
     for (IkJoint& joint : m_Joints)
     {
         binding.Instance = joint.Instance;
-        joint.ChannelKey = g_Channel->CreateTyped(this, TYPED_TYPE_QUAT, &binding, rootInstance);
-        g_Channel->Play(joint.ChannelKey, &playHeader);
+        joint.ChannelKey = g_Services.Channel->CreateTyped(this, TYPED_TYPE_QUAT, &binding, rootInstance);
+        g_Services.Channel->Play(joint.ChannelKey, &playHeader);
 
         Quaternion rotation = {1.0f, 0.0f, 0.0f, 0.0f};
         ReadJointRotation(joint.Instance, rotation);
@@ -640,14 +640,14 @@ void CIkEvent::CreateChannels(float blendDuration, int rootInstance)
 void CIkEvent::Stop()
 {
     m_StateFlags = (unsigned char)(m_StateFlags | IK_STATE_STOPPED);
-    if (g_Animation == nullptr)
+    if (g_Services.Animation == nullptr)
         return;
     int cursor = m_EndJoint;
     while (cursor != m_StartJoint)
     {
-        g_Animation->UnregisterHandle((unsigned long)cursor);
+        g_Services.Animation->UnregisterHandle((unsigned long)cursor);
         cursor = (int)((ptrdiff_t)(
-            g_Engine->GetInstanceParent(cursor)));
+            g_Services.Engine->GetInstanceParent(cursor)));
     }
 }
 
@@ -657,7 +657,7 @@ bool CIkEvent::HasLeftMixer() const
         return false;
     if (m_Joints.empty())
         return true;
-    return g_Channel->InMixer(m_Joints[0].ChannelKey) == 0;
+    return g_Services.Channel->InMixer(m_Joints[0].ChannelKey) == 0;
 }
 
 // Retail: 0x065fb030
@@ -787,7 +787,7 @@ namespace
 
 void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bone)
 {
-    const Matrix* parentRot = g_Engine->GetInstanceOrientation(g_Engine->GetInstanceParent(joint));
+    const Matrix* parentRot = g_Services.Engine->GetInstanceOrientation(g_Services.Engine->GetInstanceParent(joint));
     Matrix local = *parentRot;
     Matrix trans;
     if ((m_AimFlags & IK_AIM_ORIENTATION_TARGET) != 0)
@@ -797,7 +797,7 @@ void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bon
     }
     else
     {
-        const Vector p = *g_Engine->GetInstancePosition(joint);
+        const Vector p = *g_Services.Engine->GetInstancePosition(joint);
         const Vector* target = m_TargetPosition;
         Vector diff;
         const Vector* src = target;
@@ -850,7 +850,7 @@ bool CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBind
     m_ApplyTick = oldTick + 1;
     if (oldTick == 0 && binding->Kind == BIND_KIND_JOINT)
     {
-        const EngineJointBlock* bone = g_Engine->GetInstanceRelative(binding->Instance);
+        const EngineJointBlock* bone = g_Services.Engine->GetInstanceRelative(binding->Instance);
         if (m_Joints.size() == 1)
             SolveSingleJoint(binding->Instance, bone);
         else
@@ -1051,7 +1051,7 @@ namespace
 CIkEvent::~CIkEvent()
 {
     for (const IkJoint& joint : m_Joints)
-        g_Channel->Destroy(joint.ChannelKey);
+        g_Services.Channel->Destroy(joint.ChannelKey);
 }
 
 // Helpers local to this file.
@@ -1118,10 +1118,10 @@ void CIkEvent::WriteQuats(const IkDlsFrame* frame)
 
 void CIkEvent::ReadStart(IkDlsFrame* frame)
 {
-    const Vector* startPos = g_Engine->GetInstancePosition(m_StartJoint);
+    const Vector* startPos = g_Services.Engine->GetInstancePosition(m_StartJoint);
     frame->NewPos[0] = *startPos;
     frame->CurPos[0] = *startPos;
-    frame->NewRot[0] = *g_Engine->GetInstanceOrientation(m_StartJoint);
+    frame->NewRot[0] = *g_Services.Engine->GetInstanceOrientation(m_StartJoint);
     frame->CurRot[0] = frame->NewRot[0];
 }
 
@@ -1229,7 +1229,7 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
     int joint = 0;
     while (joint < jointIters)
     {
-        const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_Joints[joint].Instance);
+        const EngineJointBlock* bone = g_Services.Engine->GetInstanceRelative(m_Joints[joint].Instance);
         if (!m_Joints[joint].Locked)
         {
             *jointStep = {cursor[-2], cursor[-1], cursor[0]};
@@ -1253,7 +1253,7 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
     // The end of the chain is needed also when the last joint does not turn.
     if (jointIters < (int)m_Joints.size())
     {
-        const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_Joints[jointIters].Instance);
+        const EngineJointBlock* bone = g_Services.Engine->GetInstanceRelative(m_Joints[jointIters].Instance);
         Vector const arm = RotateVector(frame->NewRot[jointIters], bone->ParentPos);
         frame->NewPos[jointIters + 1].x = (float)((double)arm.x + (double)frame->NewPos[jointIters].x);
         frame->NewPos[jointIters + 1].y = (float)((double)arm.y + (double)frame->NewPos[jointIters].y);
@@ -1403,7 +1403,7 @@ void CIkEvent::FillJacobian(IkDlsFrame* frame)
             }
             else
             {
-                const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_Joints[link].Instance);
+                const EngineJointBlock* bone = g_Services.Engine->GetInstanceRelative(m_Joints[link].Instance);
                 arm = RotateVector(frame->CurRot[link], bone->ParentPos);
             }
             if (m_Joints[link - 1].Locked)
@@ -1442,8 +1442,8 @@ void CIkEvent::SolveChain()
     {
         IkJoint& joint = m_Joints[index];
         ReadJointRotation(joint.Instance, joint.Rotation);
-        frame.CurPos[index + 1] = *g_Engine->GetInstancePosition(joint.Instance);
-        frame.CurRot[index + 1] = *g_Engine->GetInstanceOrientation(joint.Instance);
+        frame.CurPos[index + 1] = *g_Services.Engine->GetInstancePosition(joint.Instance);
+        frame.CurRot[index + 1] = *g_Services.Engine->GetInstanceOrientation(joint.Instance);
     }
 
     frame.EndIndex = jointCount;

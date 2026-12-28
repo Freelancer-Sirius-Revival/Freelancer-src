@@ -27,7 +27,7 @@
 CVmeshWrapper::~CVmeshWrapper()
 {
     if (m_EngineHandle != INVALID_ARCHETYPE_INDEX)
-        g_Engine->ReleaseHandle(m_EngineHandle);
+        g_Services.Engine->ReleaseHandle(m_EngineHandle);
     if (m_VMeshPart != nullptr)
     {
         m_VMeshPart->Release();
@@ -65,7 +65,7 @@ bool CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
     FLODHolder const* const holder = part->LOD;
     const Transform* const view = camera->GetViewTransform();
     int viewSpaceLights = 1;
-    g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
+    g_Services.Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
     if (m_VMeshPart == nullptr)
         return true;
     if (holder->GetBindCursor() > 0)
@@ -77,17 +77,17 @@ bool CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
             if (viewSpaceLights != 0)
             {
                 Transform copy = MultiplyTransforms(*view, bone->WorldMatrix);
-                g_Pipeline->SetWorldN(worldIndex, &copy);
+                g_Services.Pipeline->SetWorldN(worldIndex, &copy);
             }
             else
-                g_Pipeline->SetWorldN(worldIndex, &bone->WorldMatrix);
+                g_Services.Pipeline->SetWorldN(worldIndex, &bone->WorldMatrix);
             worldIndex += 1;
         } while (worldIndex - 1 < holder->GetBindCursor());
     }
 
-    const SavedRenderState softwareVertexProcessing(g_Pipeline, D3DRS_SOFTWAREVERTEXPROCESSING, TRUE);
-    const SavedRenderState indexedVertexBlend(g_Pipeline, D3DRS_INDEXEDVERTEXBLENDENABLE, TRUE);
-    const SavedRenderState vertexBlend(g_Pipeline, D3DRS_VERTEXBLEND, D3DVBF_3WEIGHTS);
+    const SavedRenderState softwareVertexProcessing(g_Services.Pipeline, D3DRS_SOFTWAREVERTEXPROCESSING, TRUE);
+    const SavedRenderState indexedVertexBlend(g_Services.Pipeline, D3DRS_INDEXEDVERTEXBLENDENABLE, TRUE);
+    const SavedRenderState vertexBlend(g_Services.Pipeline, D3DRS_VERTEXBLEND, D3DVBF_3WEIGHTS);
     m_VMeshPart->Draw(camera, holder->GetBoneSlots()[0].Instance, 0, nullptr, nullptr);
     return true;
 }

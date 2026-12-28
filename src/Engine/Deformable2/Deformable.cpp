@@ -53,14 +53,7 @@ namespace
 
 } // namespace
 
-IEngine* g_Engine = nullptr;
-IMaterialLibrary* g_MaterialLibrary = nullptr;
-IRenderPipeline* g_Pipeline = nullptr;
-IRPVertexBuffer* g_VertexBuffer = nullptr;
-IRPIndexBuffer* g_IndexBuffer = nullptr;
-IAnimation2* g_Animation = nullptr;
-IChannel* g_Channel = nullptr;
-IRenderer2* g_Renderer = nullptr;
+DeformServices g_Services;
 
 // Variables local to this file.
 namespace
@@ -69,26 +62,11 @@ namespace
     IDAComponent* s_System = nullptr;
 } // namespace
 
-// Helpers local to this file.
-namespace
-{
-    void ZeroModuleInterfaceCaches()
-    {
-        s_System = nullptr;
-        g_MaterialLibrary = nullptr;
-        g_Pipeline = nullptr;
-        g_Engine = nullptr;
-        g_Animation = nullptr;
-        g_Channel = nullptr;
-        g_Renderer = nullptr;
-    }
-} // namespace
-
-
 // Retail: 0x065f1810
 CDeformable::CDeformable()
 {
-    ZeroModuleInterfaceCaches();
+    s_System = nullptr;
+    g_Services = DeformServices();
 }
 
 // Retail: 0x065f1e50
@@ -133,8 +111,6 @@ CDeformable::~CDeformable()
     ReleaseComponentCaches();
 }
 
-float g_DeformRate = 0.0f;
-
 // Helpers local to this file.
 namespace
 {
@@ -152,15 +128,15 @@ Genresult CDeformable::InitializeFromDescriptor(EngineComponentDesc* desc)
         return GR_GENERIC;
 
     s_System->AddRef();
-    g_DeformRate = DeformInterval(ReadProfileUnsigned(DEFORMABLE_SECTION, DEFORM_RATE_KEY, 0));
+    CDeformInstance::SetSkinInterval(DeformInterval(ReadProfileUnsigned(DEFORMABLE_SECTION, DEFORM_RATE_KEY, 0)));
 
-    if (QueryInterface(IID_IEngine, (void**)(&g_Engine)) < 0)
+    if (QueryInterface(IID_IEngine, (void**)(&g_Services.Engine)) < 0)
     {
         LogDeformError(__LINE__, "Deform: Initialize: Unable to acquire IID_IEngine, unable to continue.");
         ReleaseInterface(s_System);
         return GR_GENERIC;
     }
-    g_Engine->Release();
+    g_Services.Engine->Release();
     return GR_OK;
 }
 
@@ -186,35 +162,35 @@ int DACOM_API CDeformable::Initialize()
 {
     ReleaseRenderCaches();
 
-    if (!QueryRequired(s_System, IID_IRenderPipeline8B, (void**)(&g_Pipeline), __LINE__,
+    if (!QueryRequired(s_System, IID_IRenderPipeline8B, (void**)(&g_Services.Pipeline), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(s_System, IID_IMaterialLibrary, (void**)(&g_MaterialLibrary),
+    if (!QueryRequired(s_System, IID_IMaterialLibrary, (void**)(&g_Services.MaterialLibrary),
                        __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(s_System, IID_IRPVertexBuffer, (void**)(&g_VertexBuffer),
+    if (!QueryRequired(s_System, IID_IRPVertexBuffer, (void**)(&g_Services.VertexBuffer),
                        __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue."))
         return GR_GENERIC;
-    if (!QueryRequired(s_System, IID_IRPIndexBuffer, (void**)(&g_IndexBuffer), __LINE__,
+    if (!QueryRequired(s_System, IID_IRPIndexBuffer, (void**)(&g_Services.IndexBuffer), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IIndexBufferManager, unable to continue."))
         return GR_GENERIC;
 
-    if (!QueryRequired(g_Engine, IID_IAnimation2, (void**)(&g_Animation), __LINE__,
+    if (!QueryRequired(g_Services.Engine, IID_IAnimation2, (void**)(&g_Services.Animation), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IAnimation2, unable to continue"))
         return GR_GENERIC;
-    g_Animation->Release();
-    if (!QueryRequired(g_Engine, IID_IChannel, (void**)(&g_Channel), __LINE__,
+    g_Services.Animation->Release();
+    if (!QueryRequired(g_Services.Engine, IID_IChannel, (void**)(&g_Services.Channel), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IChannel, unable to continue"))
         return GR_GENERIC;
-    g_Channel->Release();
-    if (!QueryRequired(g_Engine, IID_IRenderer, (void**)(&g_Renderer), __LINE__,
+    g_Services.Channel->Release();
+    if (!QueryRequired(g_Services.Engine, IID_IRenderer, (void**)(&g_Services.Renderer), __LINE__,
                        "Deform: Initialize: Unable to acquire IID_IRenderer, unable to continue"))
         return GR_GENERIC;
-    g_Renderer->Release();
+    g_Services.Renderer->Release();
 
-    BindEyeMaterials(g_MaterialLibrary);
+    BindEyeMaterials(g_Services.MaterialLibrary);
     return GR_OK;
 }
 
@@ -222,9 +198,10 @@ int DACOM_API CDeformable::Initialize()
 // Retail: 0x065f1dc0
 int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
-    if (g_BoneLinkHolder == nullptr)
+    FLODHolder* const holder = FLODHolder::GetBoneLinkTarget();
+    if (holder == nullptr)
         return GR_OK;
-    return g_BoneLinkHolder->LinkBoneByArchetype(instance, archetype);
+    return holder->LinkBoneByArchetype(instance, archetype);
 }
 
 // Helpers local to this file.
@@ -233,10 +210,10 @@ namespace
     // Retail: 0x065f1df0
     void ReleaseRenderCaches()
     {
-        ReleaseInterface(g_Pipeline);
-        ReleaseInterface(g_MaterialLibrary);
-        ReleaseInterface(g_IndexBuffer);
-        ReleaseInterface(g_VertexBuffer);
+        ReleaseInterface(g_Services.Pipeline);
+        ReleaseInterface(g_Services.MaterialLibrary);
+        ReleaseInterface(g_Services.IndexBuffer);
+        ReleaseInterface(g_Services.VertexBuffer);
     }
 } // namespace
 

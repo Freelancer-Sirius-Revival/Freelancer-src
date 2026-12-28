@@ -84,7 +84,7 @@ namespace
         if (materialName == nullptr)
             return;
         NameKey const query = MakeNameKey(materialName);
-        if (g_MaterialLibrary->FindMaterialByCRC(&query, &group->Material) < 0)
+        if (g_Services.MaterialLibrary->FindMaterialByCRC(&query, &group->Material) < 0)
         {
             char message[0x2000];
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
@@ -678,7 +678,7 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
 
     DeformBufferVertex* locked = nullptr;
     const int capacity = GetVertexCapacity();
-    IRPVertexBuffer* const vertexBuffer = g_VertexBuffer;
+    IRPVertexBuffer* const vertexBuffer = g_Services.VertexBuffer;
     if (!EnsurePartVertexBuffer(vb, vertexBuffer, DEFORM_VERTEX_FORMAT, capacity))
         return false;
     vb->Listing.BaseVertex = 0;
@@ -692,12 +692,12 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
     {
         RpVertexSrcDesc streamDesc;
         FillStreamDesc(&streamDesc);
-        if (g_VertexBuffer->CopyVertices(
+        if (g_Services.VertexBuffer->CopyVertices(
                 vb->Listing.VertexBuffer, (unsigned int*)&vb->Listing.BaseVertex, &streamDesc, 0,
                 (unsigned int)m_PointIndices.size()) < 0)
         {
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, "failed to copy deformable verts during update_verts");
-            g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
+            g_Services.VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
             return false;
         }
     }
@@ -713,7 +713,7 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
         for (const unsigned int slot : m_Remap[vertex])
             std::memcpy(&locked[slot], &skinned, sizeof(skinned));
     }
-    g_VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
+    g_Services.VertexBuffer->UnlockVB(vb->Listing.VertexBuffer);
     return true;
 }
 
@@ -758,7 +758,7 @@ namespace
 bool CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
 {
     const int indexCount = GetIndexCount();
-    IRPIndexBuffer* const indexBuffer = g_IndexBuffer;
+    IRPIndexBuffer* const indexBuffer = g_Services.IndexBuffer;
     unsigned short* locked = nullptr;
     if (indexBuffer->IsIBValid(ib->Scratch.IndexBuffer) == 0)
     {
@@ -779,7 +779,7 @@ bool CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
         for (const unsigned short index : group.Indices)
             *locked++ = (unsigned short)(index + group.IndexMin);
     }
-    g_IndexBuffer->UnlockIB(ib->Scratch.IndexBuffer);
+    g_Services.IndexBuffer->UnlockIB(ib->Scratch.IndexBuffer);
     return true;
 }
 
@@ -811,17 +811,17 @@ bool CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
         &boneSlots[0].LocalTransform;
     const Transform* const view = camera->GetViewTransform();
     int viewSpaceLights = 1;
-    g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
+    g_Services.Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
     if (viewSpaceLights != 0)
     {
         Transform modelview = MultiplyTransforms(*view, *root);
-        g_Pipeline->SetModelview(&modelview);
+        g_Services.Pipeline->SetModelview(&modelview);
     }
     else
     {
         Transform identity;
         TransformSetIdentity(identity);
-        g_Pipeline->SetWorld(&identity);
+        g_Services.Pipeline->SetWorld(&identity);
     }
 
     MaterialSubmitContext context;
