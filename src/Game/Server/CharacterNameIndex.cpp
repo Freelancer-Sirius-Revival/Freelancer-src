@@ -4,8 +4,8 @@
 
 #include "CharacterNameIndex.h"
 
-#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/HexText.h"
 
 #include <windows.h>
 #include <fstream>
@@ -39,9 +39,7 @@ CharacterNameIndex::CharacterNameIndex(std::string const& accountsRoot)
         if (hexName.size() % HEX_DIGITS_PER_CHAR != 0 ||
             hexName.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos)
             continue;
-        std::vector<wchar_t> name(hexName.size() / HEX_DIGITS_PER_CHAR + 1);
-        HexToWide(hexName.c_str(), name.data());
-        entry.Name = name.data();
+        entry.Name = TextFromHex(hexName.c_str());
         m_Previous[save] = entry;
     }
 }
@@ -78,9 +76,7 @@ void CharacterNameIndex::Write() const
     file << INDEX_HEADER << '\n';
     for (auto const& [save, entry] : m_Current)
     {
-        std::vector<char> hexName(entry.Name.size() * HEX_DIGITS_PER_CHAR + 1);
-        WideToHex(entry.Name.c_str(), hexName.data());
-        file << entry.Time << ' ' << entry.Size << ' ' << hexName.data() << ' ' << save << '\n';
+        file << entry.Time << ' ' << entry.Size << ' ' << HexFromText(entry.Name.c_str()) << ' ' << save << '\n';
     }
     file.close();
     if (!file || !MoveFileExA(newPath.c_str(), m_Path.c_str(), MOVEFILE_REPLACE_EXISTING))

@@ -47,6 +47,8 @@
 #include "Server/SpaceObjInfo.h"
 #include "Server/Controller.h"
 #include "Common/RenderDisplayList.h"
+#include "Decomp/HexText.h"
+#include "Decomp/TextBuffer.h"
 #include <cstddef>
 
 using pub::Controller::Message;
@@ -179,7 +181,7 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 }
 
 // Retail: 0x06d46370
-void Server_AccountDirName(char* out, wchar_t const* accountName)
+std::string Server_AccountDirName(wchar_t const* accountName)
 {
     unsigned int const length = (unsigned int)wcslen(accountName);
 
@@ -191,7 +193,9 @@ void Server_AccountDirName(char* out, wchar_t const* accountName)
     unsigned int const folded = Server_AccountCRC(
         reinterpret_cast<unsigned char const*>(lowered.c_str()), length * sizeof(wchar_t));
 
-    sprintf(out, "%02x-%08x", length, folded);
+    char name[0x20];
+    FormatToBuffer(name, "%02x-%08x", length, folded);
+    return name;
 }
 
 // Retail: 0x06d464f0
@@ -199,7 +203,7 @@ void Server_BuildAccountDir(char* out, wchar_t const* accountName)
 {
     char folderName[MAX_PATH] = "";
     if (IsMPServer())
-        Server_AccountDirName(folderName, accountName);
+        CopyToBuffer(folderName, Server_AccountDirName(accountName).c_str());
     else
         wcstombs(folderName, accountName, MAX_PATH);
     _makepath(out, nullptr, Server_GetAccountsRoot(), folderName, nullptr);
@@ -672,9 +676,8 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
             // Two folders have the same account name, for example because one is a copy. The ban and
             // the admin rights come from the folder that the login uses. Its account gets the
             // characters of the other one after the last folder.
-            char loginDir[MAX_PATH];
-            Server_AccountDirName(loginDir, replaced->Name.c_str());
-            if (_stricmp(directory.c_str(), loginDir) != 0)
+            std::string const loginDir = Server_AccountDirName(replaced->Name.c_str());
+            if (_stricmp(directory.c_str(), loginDir.c_str()) != 0)
                 std::swap(m_AccountNameMap[replaced->Name], replaced);
             replacedAccounts.push_back(replaced);
         }
@@ -705,13 +708,10 @@ void PlayerDB::BuildLocalUserDir()
     BuildDirectory(Server_GetAccountsRoot());
 }
 
-// Always returns true.
 // Retail: 0x06d51960
-bool PlayerDB::MakeLocalUserPath(char* outPath, const char* fileName)
+std::string PlayerDB::GetLocalUserPath(const char* fileName) const
 {
-    char const* const accountsRoot = Server_GetAccountsRoot();
-    sprintf(outPath, "%s\\%s", accountsRoot, fileName);
-    return true;
+    return std::string(Server_GetAccountsRoot()) + "\\" + fileName;
 }
 
 // Helpers local to this file.
@@ -734,14 +734,11 @@ namespace
             fclose(file);
     }
 
-    void XorEncodeWString(unsigned short* out, const wchar_t* in, unsigned short key)
+    std::wstring XorEncodeText(std::wstring text, unsigned short key)
     {
-        while (*in != L'\0')
-        {
-            *out = (unsigned short)(*in ^ key);
-            ++in;
-            ++out;
-        }
+        for (wchar_t& character : text)
+            character = (wchar_t)(character ^ key);
+        return text;
     }
 } // namespace
 
@@ -774,9 +771,8 @@ bool PlayerDB::SetAccountPassword(CaseInsensitiveWString const& accountName,
         reinterpret_cast<const unsigned char*>(passPtr),
         (unsigned int)(passLen * sizeof(wchar_t)));
 
-    unsigned short encoded[1024];
-    XorEncodeWString(encoded, passPtr, xorKey);
-    fwrite(encoded, sizeof(encoded[0]), passLen, file);
+    std::wstring const encoded = XorEncodeText(passPtr, xorKey);
+    fwrite(encoded.data(), sizeof(wchar_t), encoded.size(), file);
     fclose(file);
     return true;
 }
@@ -913,11 +909,8 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString const& accountName)
         return false;
     }
 
-    size_t nameLen = wcslen(namePtr);
-    unsigned short xorKey = AccountNameFileXorKey();
-    unsigned short encoded[ACCOUNT_NAME_FILE_CHARS];
-    XorEncodeWString(encoded, namePtr, xorKey);
-    fwrite(encoded, sizeof(encoded[0]), nameLen, nameFile);
+    std::wstring const encoded = XorEncodeText(namePtr, AccountNameFileXorKey());
+    fwrite(encoded.data(), sizeof(wchar_t), encoded.size(), nameFile);
     fclose(nameFile);
 
     if (!SinglePlayer())
@@ -978,9 +971,7 @@ namespace
     // The name of a save file without its extension, made like that of an account folder.
     std::string ComputeHashedCharacterID(const std::wstring& charName)
     {
-        char name[MAX_PATH];
-        Server_AccountDirName(name, charName.c_str());
-        return name;
+        return Server_AccountDirName(charName.c_str());
     }
 
     std::string ComputeHashedCharacterID(const CaseInsensitiveWString& charName)
@@ -1099,9 +1090,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
                     --commentDepth;
                 if (commentDepth > 0 || !reader.IsValue("name"))
                     continue;
-                wchar_t wideBuf[0x400];
-                HexToWide(reader.GetValueString(), wideBuf);
-                outName.assign(wideBuf, wcslen(wideBuf));
+                outName = TextFromHex(reader.GetValueString()).c_str();
                 return;
             }
         }

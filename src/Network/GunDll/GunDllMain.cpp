@@ -8,6 +8,7 @@
 #include "GunClassFactory.h"
 #include "GunMemory.h"
 #include "Text.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 
@@ -47,8 +48,7 @@ namespace
             if (key == nullptr)
                 return E_FAIL;
             char subKey[80];
-            strcpy(subKey, classText);
-            strcat(subKey, "\\InprocServer32");
+            FormatToBuffer(subKey, "%s\\InprocServer32", classText);
             RegDeleteKeyA(key, subKey);
             if (RegDeleteKeyA(key, classText) == ERROR_SUCCESS)
                 result = S_OK;

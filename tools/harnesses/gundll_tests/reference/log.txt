@@ -620,3 +620,6 @@ exchange, second send fails
     crypto 3: 80090020 status=1 error=00000000 sent= left=0 : k+1 +1 k! -1 | k-1
     crypto 4: 80090020 status=1 error=00000000 sent= left=0 : k+1 +1 k+2 k! k-2 -1 | k-1
     crypto 5: 80090020 status=1 error=00000000 sent= left=0 : k+1 +1 k+2 +2 k! k-2 -1 -2 | k-1
+end with a message in the queue
+    00000000 left=0 : +1 | -1
+    block 1: 8007000e left=0 : ! |

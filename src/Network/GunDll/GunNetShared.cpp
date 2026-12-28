@@ -20,11 +20,22 @@
 #include <malloc.h>
 #include <new>
 
-GunTransportClock g_GunTransportClock;
-
-// Types and helpers local to this file.
+// Types, variables and helpers local to this file.
 namespace
 {
+    // The clock of the transport: QueryPerformanceCounter, corrected with timeGetTime when they
+    // differ by more than half a second.
+    struct GunTransportClock
+    {
+        LARGE_INTEGER Frequency;
+        LARGE_INTEGER Base;
+        double Offset;
+        DWORD LastTick;            // timeGetTime at the last comparison
+        double Last;               // the clock at the last comparison
+    };
+
+    GunTransportClock s_GunTransportClock;
+
     // Starts the clock when the library is loaded.
     // Retail: 0x10033290
     struct GunClockInitializer
@@ -73,11 +84,11 @@ unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CG
 // Retail: 0x100332a0
 void GunClockInit()
 {
-    g_GunTransportClock.Offset = 0.0;
-    g_GunTransportClock.LastTick = timeGetTime();
-    g_GunTransportClock.Last = 0.0;
-    QueryPerformanceFrequency(&g_GunTransportClock.Frequency);
-    QueryPerformanceCounter(&g_GunTransportClock.Base);
+    s_GunTransportClock.Offset = 0.0;
+    s_GunTransportClock.LastTick = timeGetTime();
+    s_GunTransportClock.Last = 0.0;
+    QueryPerformanceFrequency(&s_GunTransportClock.Frequency);
+    QueryPerformanceCounter(&s_GunTransportClock.Base);
 }
 
 // In seconds. Once per second it is compared with timeGetTime.
@@ -85,24 +96,24 @@ double GunClockNow()
 {
     LARGE_INTEGER counter;
     QueryPerformanceCounter(&counter);
-    double now = (double)(counter.QuadPart - g_GunTransportClock.Base.QuadPart) /
-                     (double)g_GunTransportClock.Frequency.QuadPart +
-                 g_GunTransportClock.Offset;
-    if (now - g_GunTransportClock.Last <= CLOCK_CHECK_INTERVAL)
+    double now = (double)(counter.QuadPart - s_GunTransportClock.Base.QuadPart) /
+                     (double)s_GunTransportClock.Frequency.QuadPart +
+                 s_GunTransportClock.Offset;
+    if (now - s_GunTransportClock.Last <= CLOCK_CHECK_INTERVAL)
         return now;
 
     const DWORD tick = timeGetTime();
-    const double drift = (now - g_GunTransportClock.Last) -
-                         (double)(unsigned long long)(tick - g_GunTransportClock.LastTick) * 0.001;
+    const double drift = (now - s_GunTransportClock.Last) -
+                         (double)(unsigned long long)(tick - s_GunTransportClock.LastTick) * 0.001;
     if (drift > CLOCK_MAX_DRIFT || drift < -CLOCK_MAX_DRIFT)
     {
-        g_GunTransportClock.Offset = g_GunTransportClock.Offset - drift;
+        s_GunTransportClock.Offset = s_GunTransportClock.Offset - drift;
         now = now - drift;
-        QueryPerformanceFrequency(&g_GunTransportClock.Frequency);
-        QueryPerformanceCounter(&g_GunTransportClock.Base);
+        QueryPerformanceFrequency(&s_GunTransportClock.Frequency);
+        QueryPerformanceCounter(&s_GunTransportClock.Base);
     }
-    g_GunTransportClock.LastTick = tick;
-    g_GunTransportClock.Last = now;
+    s_GunTransportClock.LastTick = tick;
+    s_GunTransportClock.Last = now;
     return now;
 }
 
@@ -250,8 +261,7 @@ void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
         node = node->Next;
     }
     list->Unlink(node);
-    if (endpoint != nullptr)
-        delete static_cast<CGunClientEndpoint*>(endpoint);
+    delete static_cast<CGunClientEndpoint*>(endpoint);
 }
 
 // Stops at the first record of the application.

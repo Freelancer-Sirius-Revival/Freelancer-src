@@ -12,6 +12,7 @@
 #include "Common/FLIDMaker.h"
 #include "RPC/IClient.h"
 #include "DACOM/DACOM.h"
+#include "../AntiCheat.h"
 #include "../HandlePool.h"
 #include "../ServerInternal.h"
 #include <cstring>
@@ -75,6 +76,7 @@ void CBehaviorRecord::SendUpdate(GameClientID sessionID)
     buf.UseDefault();
     Props.Marshal(&buf);
     g_ClientInterface->SendServerGFScriptBehavior(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
+    AntiCheat::OnRoomSent(sessionID, Props.RelocateLocationID);
 }
 
 // Retail: 0x06d119a0
@@ -491,6 +493,16 @@ void BaseDB::LocationInfo(GameClientID sessionID, BaseRoomID id, bool full)
     g_ClientInterface->SendServerGFCompleteScriptBehaviorList(sessionID, room->RoomID);
     room->AmbientScripts.SendAll(sessionID);
     g_ClientInterface->SendServerGFCompleteAmbientScriptList(sessionID, room->RoomID);
+}
+
+void BaseDB::RemoveSession(GameClientID sessionID)
+{
+    for (BaseEntry& base : m_Bases)
+    {
+        base.Sessions.remove(sessionID);
+        for (RoomEntry& room : base.Rooms)
+            room.Sessions.remove(sessionID);
+    }
 }
 
 // NO_BASE_DB_HANDLE for an unknown room or when there is no free handle.

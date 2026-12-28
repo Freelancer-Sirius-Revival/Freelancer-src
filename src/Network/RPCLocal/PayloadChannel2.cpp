@@ -332,17 +332,16 @@ namespace
     {
         const PayloadServerLoadHint& wire = packet.Wire;
 
-        CCostumeHint* hint = nullptr;
-        if (wire.Kind == LOAD_HINT_KIND_COSTUME)
+        if (wire.Kind != LOAD_HINT_KIND_COSTUME)
         {
-            hint = new CRPCLocalCostumeHint;
-            // UnSerialize takes a pointer that is not const, but only reads.
-            hint->UnSerialize(const_cast<unsigned char*>(wire.Data.data()), (unsigned int)wire.Data.size());
+            client->SendServerLoadHint(LOCAL_CLIENT_ID, nullptr);
+            return;
         }
 
-        client->SendServerLoadHint(LOCAL_CLIENT_ID, hint);
-
-        delete hint;
+        CRPCLocalCostumeHint hint;
+        // UnSerialize takes a pointer that is not const, but only reads.
+        hint.UnSerialize(const_cast<unsigned char*>(wire.Data.data()), (unsigned int)wire.Data.size());
+        client->SendServerLoadHint(LOCAL_CLIENT_ID, &hint);
     }
 
     // The hardpoint and the mounted state are not sent: the item arrives internal and not equipped.

@@ -285,6 +285,8 @@ public:
     // full starts the updates and sends the lists; otherwise the updates stop.
     void BaseInfo(GameClientID sessionID, UniverseBaseID id, bool full);
     void LocationInfo(GameClientID sessionID, BaseRoomID id, bool full);
+    // Decomp-only: the updates of all bases and rooms stop.
+    void RemoveSession(GameClientID sessionID);
 
     int CreateCharacter(CharacterProperties const& props, GameClientID recordFilter);
     void DestroyCharacter(unsigned int handle);

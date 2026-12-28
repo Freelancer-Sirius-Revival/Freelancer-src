@@ -29,6 +29,8 @@
 #include "SaveGame.h"
 #include "Common/AsteroidSystem.h"
 #include "ServerInternal.h"
+#include "Decomp/TextBuffer.h"
+#include "Decomp/TextOrEmpty.h"
 #include <windows.h>
 #include <cstdint>
 #include <new>
@@ -56,6 +58,25 @@ unsigned int Server_VibeID_Alloc()
     return s_VibeIDs.Allocate();
 }
 
+void Server_SendReputationToAll(int vibeHandle)
+{
+    ServerSetReputationInfo info;
+    info.VibeHandle = vibeHandle;
+    std::vector<GlobalReputation::Relation> relations(VIBE_RELATION_CAPACITY);
+    info.Relations = relations.data();
+    wchar_t const* vibeName = nullptr;
+    GlobalReputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
+                                info.RelationCount, info.Relations, info.NameA,
+                                info.NameB, vibeName);
+    CopyToBuffer(info.DisplayName, TextOrEmpty(vibeName));
+
+    for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
+         active = g_Players.TraverseActive(active))
+    {
+        g_ClientInterface->SendServerSetReputation(active->ClientID, info);
+    }
+}
+
 namespace pub
 {
 
@@ -66,31 +87,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, GameClientID sessionID
 {
     if (SinglePlayer())
     {
-        ServerSetReputationInfo info;
-        info.Attitude = 0.0f;
-        info.Affiliation = (ReputationGroupID)0;
-        info.Rank = 0;
-        info.RelationCount = 0;
-        info.VibeHandle = *vibeHandle;
-        std::vector<GlobalReputation::Relation> relations(VIBE_RELATION_CAPACITY);
-        info.Relations = relations.data();
-        wchar_t const* vibeName = nullptr;
-        GlobalReputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
-                                    info.RelationCount, info.Relations, info.NameA,
-                                    info.NameB, vibeName);
-        if (vibeName != nullptr)
-        {
-            wcscpy(info.DisplayName, vibeName);  // a reputation keeps at most 23 characters of a name
-        }
-        else
-        {
-            info.DisplayName[0] = L'\0';
-        }
-        for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
-             active = g_Players.TraverseActive(active))
-        {
-            g_ClientInterface->SendServerSetReputation(active->ClientID, info);
-        }
+        Server_SendReputationToAll(*vibeHandle);
         return;
     }
 
@@ -98,14 +95,8 @@ static void Server_NotifyRepChange(int const* vibeHandle, GameClientID sessionID
     if (g_Players[sessionID].ClientID == NO_CLIENT_ID) return;
 
     ServerSetReputationInfo info;
-    info.Affiliation = (ReputationGroupID)0;
-    info.Rank = 0;
-    info.Relations = nullptr;
-    info.RelationCount = 0;
-    info.DisplayName[0] = L'\0';
     info.VibeHandle = *vibeHandle;
     int const playerVibe = g_Players[sessionID].RepVibe;
-    info.Attitude = 0.0f;
     GlobalReputation::Vibe::AttitudeTowards(info.VibeHandle, playerVibe,
                                             info.Attitude);
     g_ClientInterface->SendServerSetReputation(sessionID, info);
@@ -370,14 +361,13 @@ SERVER_API int __cdecl EnumerateGroups(CEnumerator& enumerator)
     struct CRepGroupAdapter : GlobalReputation::CRepGroupCB
     {
     private:
-        CEnumerator* m_Sink;
+        CEnumerator& m_Sink;
 
     public:
-        void SetSink(CEnumerator* value) { m_Sink = value; }
-        virtual char Execute(ReputationGroupID const* groupID) { return m_Sink->Execute(*groupID); }
+        explicit CRepGroupAdapter(CEnumerator& sink) : m_Sink(sink) {}
+        virtual char Execute(ReputationGroupID const* groupID) { return m_Sink.Execute(*groupID); }
     };
-    CRepGroupAdapter adapter;
-    adapter.SetSink(&enumerator);
+    CRepGroupAdapter adapter(enumerator);
     GlobalReputation::Enumerate(&adapter);
     return 0;
 }

@@ -55,7 +55,7 @@ struct TradeResponseMessage
 {
     CGoodDescList OfferedGoods;
     CGoodDescList RequestedGoods;
-    GameClientID SessionID;
+    GameClientID SessionID = NO_CLIENT_ID;
 };
 
 // Constants and variables local to this file.
@@ -223,22 +223,32 @@ void IServerImpl::ElapseTime(float dt)
 
 void IServerImpl::Connect(const char* serverName, const wchar_t* password) {}
 
+// Helpers local to this file.
+namespace
+{
+    // The player leaves the room, and the base if he has entered it. A changed client can enter a room
+    // and get the lists without a report that it enters the base. The next client gets the same
+    // session id, so the id must not stay in any list.
+    void LeaveRoomAndBase(GameClientID sessionID)
+    {
+        GetBaseDB()->RemoveSession(sessionID);
+        BaseRoomID const roomID = g_Players[sessionID].CurrentLocation;
+        if (IsSetID(roomID))
+            g_Server.LocationExit(roomID, sessionID);
+        // BaseExit disconnects a client that has not entered a base.
+        UniverseBaseID const baseID = g_Players[sessionID].EnteredBaseID;
+        if (IsSetID(baseID))
+            g_Server.BaseExit(baseID, sessionID);
+    }
+} // namespace
+
 // The player leaves the room and the base before the logout.
 // Retail: 0x06d44fd0
 void IServerImpl::DisConnect(GameClientID sessionID, FLConnection type)
 {
     (void)type;
     if (!g_Players.IsValid(sessionID)) return;
-    if (IsSetID(g_Players[sessionID].CurrentLocation))
-    {
-        g_Server.LocationInfoRequest(g_Players[sessionID].CurrentLocation, sessionID, false);
-        g_Server.LocationExit(g_Players[sessionID].CurrentLocation, sessionID);
-    }
-    if (IsSetID(g_Players[sessionID].CurrentBase))
-    {
-        g_Server.BaseInfoRequest(g_Players[sessionID].CurrentBase, sessionID, false);
-        g_Server.BaseExit(g_Players[sessionID].CurrentBase, sessionID);
-    }
+    LeaveRoomAndBase(sessionID);
     g_Players.Logout(sessionID);
 }
 
@@ -274,9 +284,12 @@ void IServerImpl::Login(const LoginInfo& info, GameClientID sessionID)
     }
 }
 
+// In multiplayer the play of the current character ends. A client that does not report the exit
+// from the base must not stay there for the controllers.
 void IServerImpl::CharacterInfoReq(GameClientID sessionID, bool sendEmpty)
 {
     if (!g_Players.IsValid(sessionID)) return;
+    if (!SinglePlayer() && !sendEmpty) LeaveRoomAndBase(sessionID);
 
     CharacterSet set;
 
@@ -292,37 +305,14 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, GameClientID sessio
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
+    if (!SinglePlayer()) LeaveRoomAndBase(sessionID);
 
     if (!slot.SelectCharacter(charID, sessionID)) return;
     // Also when the character is selected again without a login.
     AntiCheat::ResetSession(sessionID);
+    AntiCheat::ExpectBase(sessionID, slot.CurrentBase);
 
-    ServerSetReputationInfo info;
-    info.Attitude = 0.0f;
-    info.Affiliation = (ReputationGroupID)0;
-    info.Rank = 0;
-    info.RelationCount = 0;
-    info.VibeHandle = slot.RepVibe;
-    std::vector< ::Reputation::Relation> relations(VIBE_RELATION_CAPACITY);
-    info.Relations = relations.data();
-    wchar_t const* vibeName = nullptr;
-    ::Reputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
-                            info.RelationCount, info.Relations, info.NameA,
-                            info.NameB, vibeName);
-    if (vibeName == nullptr)
-    {
-        info.DisplayName[0] = L'\0';
-    }
-    else
-    {
-        wcscpy(info.DisplayName, vibeName);  // a reputation keeps at most 23 characters of a name
-    }
-
-    for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
-         active = g_Players.TraverseActive(active))
-    {
-        g_ClientInterface->SendServerSetReputation(active->ClientID, info);
-    }
+    Server_SendReputationToAll(slot.RepVibe);
 
     // ArrivalObjID and Position stay 0.
     pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
@@ -332,7 +322,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, GameClientID sessio
     SendToAll<Message::SYSTEM_ENTER>(enterEvent);
 
     ServerCharSelectVerifiedInfo verified;
-    verified.VibeHandle = info.VibeHandle;
+    verified.VibeHandle = slot.RepVibe;
     verified.ServerTime = Server_GetTime();
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
@@ -798,23 +788,6 @@ std::string Server_InitialWorldPath()
     char worldPath[MAX_PATH];
     _makepath(worldPath, nullptr, dataPath, s_InitialWorldFile, nullptr);
     return worldPath;
-}
-
-// The text must be shorter than 256 characters; this is not tested.
-// Retail: 0x06d5f040
-void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...)
-{
-    char local[sizeof(out->Data)];
-    va_list args;
-    va_start(args, fmt);
-    vsprintf(local, fmt, args);
-    va_end(args);
-    unsigned int len = (unsigned int)strlen(local);
-    if (len >= sizeof(local))
-        len = sizeof(local) - 1;
-    memcpy(out->Data, local, len);
-    out->Data[len] = '\0';
-    out->Length = len;
 }
 
 // Exported for FLServer.exe and RemoteClient.dll.

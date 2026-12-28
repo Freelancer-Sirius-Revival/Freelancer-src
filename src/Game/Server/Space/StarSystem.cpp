@@ -28,6 +28,7 @@
 #include "RPC/IClientArgs.h"
 #include "Decomp/BitCast.h"
 #include "../ServerInternal.h"
+#include "../AntiCheat.h"
 #include <windows.h>
 #include <cstdlib>
 #include <cstring>
@@ -258,12 +259,7 @@ void CStarSystem::AddPlayer(GameClientID sessionID)
     if (!IsSetID(sessionID))
         return;
 
-    {
-        CObserver temp(sessionID);
-        m_Players.push_back(temp);
-    }
-
-    CObserver* const view = &m_Players.back();
+    CObserver* const view = &m_Players.emplace_back(sessionID);
 
     bool const single = SinglePlayer();
 
@@ -320,10 +316,6 @@ void CStarSystem::SyncSolarsToPlayer(GameClientID sessionID)
                 continue;
 
             ServerSetReputationInfo rep;
-            rep.Rank = 0;
-            rep.Relations = nullptr;
-            rep.RelationCount = 0;
-            rep.DisplayName[0] = L'\0';
             rep.VibeHandle = (int)solar->GetVibe();
             ::Reputation::Vibe::AttitudeTowards(rep.VibeHandle, playerRep,
                                                 rep.Attitude);
@@ -754,9 +746,14 @@ void CStarSystem::ProcessDockQueue()
             continue;
         GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
         if (owner == NO_CLIENT_ID)
+        {
             obj->Destroy(DESTROY_VANISH, NO_OBJECT_ID);
+        }
         else
+        {
+            AntiCheat::ExpectBase(owner, entry.BaseID);
             landed.push_back(owner);
+        }
     }
 
     for (GameClientID playerID : landed)
@@ -891,10 +888,7 @@ void SysDB_Initialize()
     while (sys != nullptr)
     {
         StarSystemID const sysID = sys->NicknameID;
-        CStarSystem temp;
-        std::pair<SysDB::SysMapType::iterator, bool> const inserted =
-            SysDB::g_SysMap.insert(SysDB::SysMapType::value_type(sysID, temp));
-        inserted.first->second.Init(sys->NicknameID);
+        SysDB::g_SysMap.try_emplace(sysID).first->second.Init(sysID);
 
         sys = Universe::GetNextSystem();
     }

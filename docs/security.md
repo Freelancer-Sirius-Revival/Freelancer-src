@@ -44,7 +44,7 @@ The original server accepts most of these reports without a check. The decomp ch
 
 | Category | Meaning | Server response |
 |---|---|---|
-| Impossible | A report the stock client cannot send: it contradicts known IDs, ownership, equipment, system data or loot tables, or contains an invalid number. | Rejects and logs the report. A rejected report changes nothing on the server. |
+| Impossible | A report the stock client cannot send: it contradicts known IDs, ownership, equipment, system data or loot tables, or contains an invalid number. | Rejects and logs the report, or logs it and uses the server's own value. A rejected report changes nothing on the server. |
 | Measured | A rate, speed or distance exceeds the calculated limit plus a tolerance ([Settings](#settings)). | Accepts the report and logs it if `log_measured` is enabled. |
 | Observed | The report could be legitimate, or the server calculated a different transaction amount. | Logs the discrepancy and accepts the report or substitutes the calculated amount. |
 
@@ -61,10 +61,13 @@ some reports.
 | Ship position | `obj_update`, `speed`, `teleport` | The sender does not own the ship or reports an invalid position, time or orientation. | The server compares average speed over two seconds and movement between reports with cruise speed. |
 | Landing | `dock` | The ship is not in a docking queue inside the assigned port's docking sphere. The server lands the ship at that port's base and ignores the base ID in the report. Missions can still force a landing. | |
 | Hail | `hail` | The hailing ship is not the sender's ship. | |
-| End of a launch or jump | `launch_complete`, `jump_in_complete` | The object is not in the sender's system. A client also reports the other ships of its system, so the owner is not checked. | |
+| End of a launch or jump | `launch_complete`, `jump_in_complete` | The object is not in the sender's system. The server uses only the first report about the sender's own ship. The original client also reports the other ships that it sees; the server ignores these reports without a log line. After 120 seconds without a report the server ends the launch or arrival and its invincibility itself. The way out through a jump gate or hole has no time limit: until the client reports the switch of the system, the ship stays invincible, and the other players do not see it. | |
+| Entering a base | `base_enter` | The player's ship is in space. After a landing or a character selection the server enters the base that it knows and ignores the base ID in the report. After a base exit without a launch, the player can return to the same base or enter one to which a script behavior of the server leads. | |
+| Launch | `launch` | The player has not left the base. Unless it refuses the launch, the server leaves the base itself and then launches the ship, so base transactions are not possible in space. | |
+| Invincibility during a camera scene | `invincibility` | The server has not started a camera scene on this client since the character selection. | |
 | End of a comm | `comm_complete` | | Neither ship of the comm is the sender's ship (observed). |
 | Hull health | `repair` | | Hull health increased without a cash request in the preceding five seconds (observed). |
-| Player trade | `trade_item`, `trade_distance` | The count of an item that the sender offers or takes back is 0 or negative. | The server compares the distance between ships at the end of the trade with 1,500 m (measured). |
+| Player trade | `trade_item`, `trade_health`, `trade_distance` | The count of an item that the sender offers or takes back is 0 or negative. The trade fails when the sender does not have an offered item, or it is mounted or a mission item. | Both players see the health of the item in the sender's hold. The server logs a higher reported health (observed). The server compares the distance between ships at the end of the trade with 1,500 m (measured). |
 | Transactions at a base | `cash_buy`, `cash_sale`, `cash_no_sale`, `set_cash` | See [cash](#cash). | |
 
 The original client uses the server's docking queue in multiplayer and sends a landing report

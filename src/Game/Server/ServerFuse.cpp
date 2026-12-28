@@ -16,6 +16,8 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <memory>
+#include <vector>
 
 // Constants and helpers local to this file.
 namespace
@@ -54,6 +56,34 @@ bool ReadCanKill(INIReader& reader)
     damageType = reader.GetValueString();
     return !(damageType == "absolute");
 }
+
+// The action for the header that the reader stands at. null for any other header.
+std::unique_ptr<CServerFuseAction> CreateFuseAction(INIReader& reader)
+{
+    if (reader.IsHeader("ignite_fuse"))
+        return std::make_unique<CIgniteFuseAction>();
+    if (reader.IsHeader("destroy_root"))
+        return std::make_unique<CDestroyRootAction>();
+    if (reader.IsHeader("damage_root"))
+        return std::make_unique<CDamageRootAction>();
+    if (reader.IsHeader("destroy_group"))
+        return std::make_unique<CDestroyGroupAction>();
+    if (reader.IsHeader("damage_group"))
+        return std::make_unique<CDamageGroupAction>();
+    if (reader.IsHeader("destroy_hp_attachment"))
+        return std::make_unique<CDestroyHardpointAttachmentAction>();
+    if (reader.IsHeader("damage_hp_attachment"))
+        return std::make_unique<CDamageHardpointAttachmentAction>();
+    if (reader.IsHeader("impulse"))
+        return std::make_unique<CImpulseAction>();
+    if (reader.IsHeader("tumble"))
+        return std::make_unique<CTumbleAction>();
+    if (reader.IsHeader("make_invincible"))
+        return std::make_unique<CMakeInvincibleAction>();
+    if (reader.IsHeader("dump_cargo"))
+        return std::make_unique<CDumpCargoAction>();
+    return nullptr;
+}
 } // namespace
 
 CServerFuse::CServerFuse(IDString const& nickname, float lifetime)
@@ -75,78 +105,25 @@ bool CServerFuse::Read(INIReader& reader)
     if (!reader.ReadHeader())
         return true;
 
-    for (;;)
+    do
     {
-        CServerFuseAction* action = nullptr;
-        if (reader.IsHeader("ignite_fuse"))
-        {
-            action = new CIgniteFuseAction();
-        }
-        else if (reader.IsHeader("destroy_root"))
-        {
+        if (reader.IsHeader("fuse"))
+            return true;
+
+        if (reader.IsHeader("destroy_root"))
             m_HasDestroyRoot = true;
-            action = new CDestroyRootAction();
-        }
-        else if (reader.IsHeader("damage_root"))
-        {
-            action = new CDamageRootAction();
-        }
-        else if (reader.IsHeader("destroy_group"))
-        {
-            action = new CDestroyGroupAction();
-        }
-        else if (reader.IsHeader("damage_group"))
-        {
-            action = new CDamageGroupAction();
-        }
-        else if (reader.IsHeader("destroy_hp_attachment"))
-        {
-            action = new CDestroyHardpointAttachmentAction();
-        }
-        else if (reader.IsHeader("damage_hp_attachment"))
-        {
-            action = new CDamageHardpointAttachmentAction();
-        }
-        else if (reader.IsHeader("impulse"))
-        {
-            action = new CImpulseAction();
-        }
-        else if (reader.IsHeader("tumble"))
-        {
-            action = new CTumbleAction();
-        }
-        else if (reader.IsHeader("make_invincible"))
-        {
-            action = new CMakeInvincibleAction();
-        }
-        else if (reader.IsHeader("dump_cargo"))
-        {
-            action = new CDumpCargoAction();
-        }
-        else if (reader.IsHeader("fuse"))
-        {
-            return true;
-        }
 
-        if (action != nullptr)
+        // An action that cannot be read is left out; the client ends the fuse instead.
+        std::unique_ptr<CServerFuseAction> action = CreateFuseAction(reader);
+        if (action != nullptr && action->Read(reader))
         {
-            // An action that cannot be read is left out; the client ends the fuse instead.
-            if (action->Read(reader))
-            {
-                m_Actions.insert(std::multimap<float, CFuseAction*>::value_type(
-                    action->GetTriggerTime(), action));
-                if (action->ShouldRandomize())
-                    m_NeedsRandomize = true;
-            }
-            else
-            {
-                delete action;
-            }
+            if (action->ShouldRandomize())
+                m_NeedsRandomize = true;
+            float const triggerTime = action->GetTriggerTime();
+            m_Actions.insert(std::multimap<float, CFuseAction*>::value_type(triggerTime, action.release()));
         }
-
-        if (!reader.ReadHeader())
-            return true;
-    }
+    } while (reader.ReadHeader());
+    return true;
 }
 
 // Retail: 0x06cfd1e0
@@ -464,6 +441,23 @@ bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
     return true;
 }
 
+void CDestroyHardpointAttachmentAction::PickIntactItem()
+{
+    std::vector<CExternalEquip const*> intact;
+    EquipTraverser walk(EQUIP_MASK_ATTACHED);
+    while (CEquip const* const equip = GetOwner()->Ceqobj()->GetEquipManager().Traverse(walk))
+    {
+        // These are all external equipment.
+        if (!equip->IsDestroyed())
+            intact.push_back(static_cast<CExternalEquip const*>(equip));
+    }
+
+    if (intact.empty())
+        m_Hardpoint.Clear();
+    else
+        m_Hardpoint = intact[(rand() * (int)intact.size()) / (RAND_MAX + 1)]->GetParentHPName();
+}
+
 // "random" is replaced by the hardpoint of an intact item for good.
 // Retail: 0x06cfeae0
 void CDestroyHardpointAttachmentAction::Trigger(WorldObjectID sourceID, unsigned short subObjID)
@@ -471,39 +465,7 @@ void CDestroyHardpointAttachmentAction::Trigger(WorldObjectID sourceID, unsigned
     if (!IsTriggered())
     {
         if (_stricmp(m_Hardpoint.Value, RANDOM_NAME) == 0)
-        {
-            EquipManager& equips = GetOwner()->Ceqobj()->GetEquipManager();
-            int count = 0;
-            EquipTraverser walk(EQUIP_MASK_ATTACHED);
-            while (CEquip const* const equip = equips.Traverse(walk))
-            {
-                if (!equip->IsDestroyed())
-                    ++count;
-            }
-
-            if (count != 0)
-            {
-                int const target = (rand() * count) / (RAND_MAX + 1);
-                int index = 0;
-                walk.Restart();
-                while (CEquip* const equip = equips.Traverse(walk))
-                {
-                    if (equip->IsDestroyed())
-                        continue;
-                    if (index == target)
-                    {
-                        // these are all external equipment
-                        m_Hardpoint = static_cast<CExternalEquip*>(equip)->GetParentHPName();
-                        break;
-                    }
-                    ++index;
-                }
-            }
-            else
-            {
-                m_Hardpoint.Clear();
-            }
-        }
+            PickIntactItem();
 
         if (m_Hardpoint.Value[0] != '\0')
         {
@@ -928,25 +890,23 @@ void ServerFuseDB::LoadFile(char const* path)
     reader.ReadHeader();
     while (!reader.IsEnd())
     {
-        if (reader.IsHeader("fuse"))
-        {
-            CServerFuse* newFuse = new CServerFuse();
-            if (!newFuse->Read(reader))
-            {
-                delete newFuse;
-            }
-            else if (!s_Fuses.insert(std::map<unsigned, CServerFuse*>::value_type(newFuse->Name().ID, newFuse)).second)
-            {
-                g_Fdump(FDUMP_WARNING,
-                      "%s(%d) : *** WARNING: %s: fuse 0x%08x is defined a second time; the first "
-                      "definition is used\n",
-                      __FILE__, __LINE__, path, newFuse->Name().ID);
-                delete newFuse;
-            }
-        }
-        else
+        if (!reader.IsHeader("fuse"))
         {
             reader.ReadHeader();
+            continue;
         }
+
+        std::unique_ptr<CServerFuse> newFuse = std::make_unique<CServerFuse>();
+        if (!newFuse->Read(reader))
+            continue;
+        if (s_Fuses.insert(std::map<unsigned, CServerFuse*>::value_type(newFuse->Name().ID, newFuse.get())).second)
+        {
+            newFuse.release();
+            continue;
+        }
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: %s: fuse 0x%08x is defined a second time; the first "
+              "definition is used\n",
+              __FILE__, __LINE__, path, newFuse->Name().ID);
     }
 }

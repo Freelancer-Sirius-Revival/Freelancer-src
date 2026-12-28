@@ -168,7 +168,6 @@ void CFLSummaryForm::Refresh()
     }
 
     int load = document->GetAverageLoad();
-    char text[0x50];
     if ((int)::SendMessageA(m_LoadBar.m_hWnd, PBM_GETPOS, 0, 0) != load)
     {
         ::SendMessageA(m_LoadBar.m_hWnd, PBM_SETPOS, load, 0);
@@ -189,7 +188,8 @@ void CFLSummaryForm::Refresh()
         ::SendMessageA(m_LoadBar.m_hWnd, PBM_SETBARCOLOR, 0, color);
         CString format;
         LoadStringChecked(format, IDS_LOAD_MSEC_FORMAT);
-        sprintf(text, (LPCTSTR)format, load);
+        CString text;
+        text.Format(format, load);
         m_LoadText.SetWindowText(text);
     }
 
@@ -210,8 +210,8 @@ void CFLSummaryForm::UpdateStatRow(int row, unsigned int value, unsigned int sho
     {
         return;
     }
-    char text[0x50];
-    sprintf(text, "%d", value);
+    CString text;
+    text.Format("%d", value);
     m_StatsList.SetItem(row, VALUE_COLUMN, LVIF_TEXT, text, 0, 0, 0, 0);
 }
 

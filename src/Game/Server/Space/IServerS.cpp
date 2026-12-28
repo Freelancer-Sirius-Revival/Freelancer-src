@@ -249,6 +249,11 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipID, GameClientID ses
 
     SwitchShipIn(player, sessionID, obj, sys, destSys, parms, arrival, pos, orient);
 
+    // The protection of the jump also ends without a gate at the arrival; the client then sends no
+    // JumpInComplete.
+    if (!SinglePlayer() && (gate->GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
+        dockedShip->BeginJumpIn();
+
     player->AutoSave();
 }
 
@@ -277,7 +282,7 @@ void IServerImpl::RequestCreateShip(GameClientID sessionID)
     g_ClientInterface->SendServerRequestCreateShipResp(sessionID, created, flid);
 }
 
-// The sender is tested before (AntiCheat::AcceptCompletion).
+// The sender is tested before (AntiCheat::AcceptLaunchComplete).
 // Retail: 0x06cefaa0
 void IServerImpl::LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID)
 {
@@ -288,7 +293,7 @@ void IServerImpl::LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID
     static_cast<IObjAffect*>(obj)->LaunchComplete(baseObjID);
 }
 
-// The sender is tested before (AntiCheat::AcceptCompletion).
+// The sender is tested before (AntiCheat::AcceptJumpInComplete).
 // Retail: 0x06cefae0
 void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID objectID)
 {
@@ -299,20 +304,25 @@ void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID objectID)
     static_cast<IObjAffect*>(obj)->JumpInComplete(systemID);
 }
 
+bool Server_CanLaunch(WorldObjectID shipID, GameClientID sessionID)
+{
+    PlayerSlot const* const player = PlayerDB_GetPlayer(sessionID);
+    if (player == nullptr) return false;
+    if (IsSetID(player->ShipObjectID)) return false; // is in a ship already
+    if (!IsSetID(player->CreatedShipID)) return false; // has not called RequestCreateShip
+    if (shipID != player->CreatedShipID) return false;
+    if (SysDB_LookupSystem(player->SystemID) == nullptr) return false;
+    // ReqShipArch accepts 0. Freelancer 1.1 crashes here.
+    return Archetype::GetShip(player->GetShipArchetype()) != nullptr;
+}
+
 // The client is told the launch point before the ship is created.
 // Retail: 0x06cefb20
 void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
 {
-    PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
-    if (!player) return;
-    if (IsSetID(player->ShipObjectID)) return; // is in a ship already
-    if (!IsSetID(player->CreatedShipID)) return; // has not called RequestCreateShip
-    if (shipID != player->CreatedShipID) return;
-
+    if (!Server_CanLaunch(shipID, sessionID)) return;
+    PlayerSlot* const player = PlayerDB_GetPlayer(sessionID);
     CStarSystem* const sys = SysDB_LookupSystem(player->SystemID);
-    if (sys == nullptr) return;
-    // ReqShipArch accepts 0. Freelancer 1.1 crashes here.
-    if (Archetype::GetShip(player->GetShipArchetype()) == nullptr) return;
 
     sys->AddPlayer(sessionID);
 
@@ -320,8 +330,6 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     SendToAll<Message::PLAYER_LAUNCH>(playerLaunch);
 
     CShipCreateRequest req;
-    req.EquipStateData = nullptr;
-
     req.ArchetypeNickname = player->GetShipArchetype();
     req.GroupID = g_Players.GetGroupID(sessionID);
 
@@ -331,21 +339,19 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     Vector hpPos = {0.0f, 0.0f, 0.0f};
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
-    WorldObjectID launchObjID;
-    int launchKind;
-    Server_GetLaunchPosition(sessionID, &launchObjID, &launchKind, &req.Position,
-                             &req.Orientation);
+    LaunchPoint const launchPoint = Server_GetLaunchPosition(sessionID);
+    req.Orientation = launchPoint.Orientation;
 
     Matrix launchOrient = QuaternionToMatrix(req.Orientation);
     Vector const hpOffset = RotateVector(launchOrient, hpPos);
 
     // The hardpoint HpMount is at the launch point.
-    req.Position = req.Position - hpOffset;
+    req.Position = launchPoint.Position - hpOffset;
 
     ServerLaunchInfo launch;
     launch.ShipID = shipID;
-    launch.LaunchObjID = launchObjID;
-    launch.LaunchPosIndex = (unsigned int)launchKind;
+    launch.LaunchObjID = launchPoint.ObjectID;
+    launch.LaunchPosIndex = (unsigned int)launchPoint.Port;
     launch.Orientation = req.Orientation;
     launch.Position = req.Position;
     g_ClientInterface->SendServerLaunch(sessionID, launch);
@@ -362,7 +368,7 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     // In multiplayer the ship on the server starts where the client starts its own, so that the
     // first position from the client continues from there (GA-211).
     if (!SinglePlayer())
-        req.Position = ClientLaunchStart(sys, launchObjID, req.Position, launchOrient);
+        req.Position = ClientLaunchStart(sys, launchPoint.ObjectID, req.Position, launchOrient);
 
     req.ObjID = shipID;
     req.OwnerPlayer = sessionID;
@@ -388,35 +394,30 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
 
     ::Reputation::Vibe::GetRank(req.VibeHandle, req.ReputationRank);
     req.Throttle = PLAYER_LAUNCH_THROTTLE;
-    req.MarkPlayerID = NO_CLIENT_ID;
 
     ::CSrvShip* const newShip = sys->CreateShip(req);
     shipArch->Release();
 
-    if (launchObjID != NO_OBJECT_ID)
-        newShip->ApplyLaunchInvincibility();
+    if (launchPoint.ObjectID != NO_OBJECT_ID)
+        newShip->ApplyLaunchInvincibility(launchPoint.ObjectID);
 
     if (SinglePlayer())
     {
         launchOrient = QuaternionToMatrix(req.Orientation);
-        CObject* raw = nullptr;
-        if (newShip != nullptr)
-        {
-            CObject* const obj = newShip->GetCObject();
-            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_OBJECT))
-                raw = obj;
-        }
-        raw->BeamObject(req.Position, launchOrient, false);
+        newShip->GetCObject()->BeamObject(req.Position, launchOrient, false);
     }
 
     player->ShipObjectID = req.ObjID;
+    // A save between the base exit and the launch sets it again. Without this the ship cannot
+    // leave through a jump gate.
+    player->CurrentBase = NO_BASE_ID;
     AntiCheat::OnLaunch(sessionID, newShip);
 
     pub::Controller::SpaceEnterMessage spaceEnter;
     spaceEnter.SystemID = sys->GetSystemInfo()->NicknameID;
     spaceEnter.PlayerID = sessionID;
-    spaceEnter.LaunchObjID = launchObjID;
-    spaceEnter.LaunchIndex = launchKind;
+    spaceEnter.LaunchObjID = launchPoint.ObjectID;
+    spaceEnter.LaunchIndex = launchPoint.Port;
     SendToAll<Message::SPACE_ENTER>(spaceEnter);
 }
 
@@ -888,6 +889,8 @@ void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* d
 // Helpers local to this file.
 namespace
 {
+// Size of the longest line of a save, which is also the longest entry of the mission log.
+constexpr unsigned int LOG_LINE_SIZE = 0x1000;
 // The greatest length of the text that Server_FormatMissionLogEntry writes for a header and for a
 // node.
 const unsigned int LOG_ENTRY_HEADER_TEXT = 10 + 2 + 5;
@@ -1060,7 +1063,7 @@ void IServerImpl::SPRequestInvincibility(WorldObjectID shipID, bool invincible,
             if (!queued)
                 return;
         }
-        else if (reason != INVINCIBILITY_CAMERA)
+        else if (reason != INVINCIBILITY_CAMERA || !AntiCheat::AcceptCameraScene(sessionID))
         {
             return;
         }
@@ -1236,8 +1239,23 @@ namespace
         return offer.GetMoneyOffered() <= (unsigned long)player.GetCash();
     }
 
-    // Whether the player still has everything in the offer.
-    bool HasOfferedItems(PlayerSlot const& player, std::list<EquipDesc> const& items)
+    // The item of the list with the id and the archetype of wanted. Without one an item of the same
+    // archetype. null when the count is too small, or for mission items and mounted equipment.
+    EquipDesc const* FindTradeItem(EquipDescList const& list, EquipDesc const& wanted)
+    {
+        EquipDesc const* found = list.FindEquipmentItem(wanted.ID);
+        bool const fits = found != nullptr && found->ArchID == wanted.ArchID && !found->Mission &&
+                          (!found->Equipped || ArchIsCombinable(found->ArchID)) && found->Count >= wanted.Count;
+        if (!fits)
+            found = list.FindMatchingCargo(wanted.ArchID, wanted.Count, wanted.Health);
+        // FindMatchingCargo compares the count only for goods that can be stacked.
+        return found != nullptr && found->Count >= wanted.Count ? found : nullptr;
+    }
+
+    // Finds the items of the offer among those of the player. false when one of them is gone.
+    // outItems gets the ids and healths of the player's items and the counts of the offer.
+    bool FindOfferedItems(PlayerSlot const& player, std::list<EquipDesc> const& items,
+                          std::vector<EquipDesc>& outItems)
     {
         EquipDescList cargo(player.GetEquipment());
         for (EquipDesc const& item : items)
@@ -1245,11 +1263,15 @@ namespace
             // The sum of the offered counts can overflow.
             if (item.Count <= 0)
                 return false;
-            // FindMatchingCargo compares the count only for goods that can be stacked.
-            EquipDesc const* const hit = cargo.FindMatchingCargo(item.ArchID, item.Count, item.Health);
-            if (hit == nullptr || hit->Count < item.Count)
+            EquipDesc const* const found = FindTradeItem(cargo, item);
+            if (found == nullptr)
                 return false;
-            cargo.RemoveEquipmentItem(hit->ID, item.Count);
+            // Another gun of the same type can have another health than the partner has seen.
+            if (found->ID != item.ID && !ArchIsCombinable(item.ArchID))
+                return false;
+            outItems.push_back(*found);
+            outItems.back().Count = item.Count;
+            cargo.RemoveEquipmentItem(found->ID, item.Count);
         }
         return true;
     }
@@ -1267,11 +1289,12 @@ namespace
         return true;
     }
 
-    void MoveOfferedItems(PlayerSlot& from, PlayerSlot& to, std::list<EquipDesc> const& items)
+    // items is the result of FindOfferedItems for from.
+    void MoveOfferedItems(PlayerSlot& from, PlayerSlot& to, std::vector<EquipDesc> const& items)
     {
         for (EquipDesc const& item : items)
         {
-            from.RemoveCargo(item.ArchID, item.Count, item.Health, true);
+            from.RemoveEquipment(item.ID, item.Count, true);
             to.AddEquipment(item.ArchID, EquipDesc::CARGO_BAY_HP_NAME, item.Count, item.Health,
                             /*equipped*/false, /*bMission*/false, /*bNotify*/true);
         }
@@ -1309,9 +1332,10 @@ void IServerImpl::AcceptTrade(GameClientID sessionID, bool accepted)
     CSrvGameObject* const partnerObj = Server_LookupGameObject(partner.ShipObjectID);
     AntiCheat::MeasureTradeDistance(sessionID, ownObj, partnerObj);
 
-    std::list<EquipDesc> const& ownItems = offer->GetList().GetItems();
-    std::list<EquipDesc> const& partnerItems = partnerOffer->GetList().GetItems();
-    if (!HasOfferedItems(own, ownItems) || !HasOfferedItems(partner, partnerItems))
+    std::vector<EquipDesc> ownItems;
+    std::vector<EquipDesc> partnerItems;
+    if (!FindOfferedItems(own, offer->GetList().GetItems(), ownItems) ||
+        !FindOfferedItems(partner, partnerOffer->GetList().GetItems(), partnerItems))
     {
         TerminateTrade(sessionID, TRADE_END_VALIDATION_FAILED);
         return;
@@ -1385,6 +1409,25 @@ namespace
         offer->SetAccepted(false);
         return offer;
     }
+
+    // The item with the id and the health of the player's own one. Items that are in the offer
+    // already do not count. An item that the player does not have stays as it is, and the trade
+    // fails at the end.
+    EquipDesc WithKnownHealth(EquipDesc const& item, CPlayerTradeOffer& offer, GameClientID sessionID)
+    {
+        EquipDescList cargo(g_Players[sessionID].GetEquipment());
+        for (EquipDesc const& offered : offer.GetList().GetItems())
+            cargo.RemoveEquipmentItem(offered.ID, offered.Count);
+
+        EquipDesc result = item;
+        EquipDesc const* const known = FindTradeItem(cargo, item);
+        if (known == nullptr)
+            return result;
+        result.ID = known->ID;
+        result.Health = known->Health;
+        AntiCheat::ObserveTradeHealth(sessionID, item, known->Health);
+        return result;
+    }
 } // namespace
 
 // Takes back both acceptances.
@@ -1400,18 +1443,19 @@ void IServerImpl::SetTradeMoney(GameClientID sessionID, unsigned long money)
         offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, money);
 }
 
-// Takes back both acceptances.
+// Takes back both acceptances. The health in the offer is that of the player's own item.
 // Retail: 0x06cf20e0
 void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
     if (!AntiCheat::AcceptTradeItem(equip, sessionID)) return;
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
-    offer->GetList().AddEquipmentItem(equip, ArchIsCombinable(equip.ArchID));
+    EquipDesc const item = WithKnownHealth(equip, *offer, sessionID);
+    offer->GetList().AddEquipmentItem(item, ArchIsCombinable(item.ArchID));
     g_ClientInterface->SendCommonPlayerTradeAddTradeEquip(
-        sessionID, g_Players[sessionID].ShipObjectID, equip);
+        sessionID, g_Players[sessionID].ShipObjectID, item);
     g_ClientInterface->SendCommonPlayerTradeAddTradeEquip(
-        offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, equip);
+        offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, item);
 }
 
 // Takes back both acceptances, also when the item is not in the offer.
@@ -1422,7 +1466,7 @@ void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
     CPlayerTradeOffer* const offer = OpenOfferForChange(sessionID);
     if (offer == nullptr) return;
     EquipDescList& list = offer->GetList();
-    EquipDesc const* const hit = list.FindMatchingCargo(equip.ArchID, equip.Count, equip.Health);
+    EquipDesc const* const hit = FindTradeItem(list, equip);
     if (hit != nullptr)
         list.RemoveEquipmentItem(hit->ID, equip.Count);
     g_ClientInterface->SendCommonPlayerTradeDelTradeEquip(

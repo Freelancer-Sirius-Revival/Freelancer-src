@@ -4,28 +4,18 @@
 
 #include "StdAfx.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <mbstring.h>
 
 #include "ServerControl.h"
+#include "Decomp/TextBuffer.h"
 
 unsigned int g_ServerVersion = 0;
-
-// Helpers local to this file.
-namespace
-{
-    const char* s_LocalServerPrefix = "SrvLocal-";
-
-    const wchar_t EMPTY_WIDE[1] = { 0 };
-} // namespace
 
 // Constants local to this file.
 namespace
 {
-    constexpr unsigned int MAX_CONSOLE_LINES = 100000;
-    constexpr int DEFAULT_LIST_SERVER_PORT = 0x9988;
+    constexpr char INI_FILE_NAME[] = "freelancer.ini";
+    constexpr char LOCAL_SERVER_INI_FILE_NAME[] = "SrvLocal-freelancer.ini";
     // In hertz.
     constexpr double MIN_UPDATE_RATE = 1.0;
     constexpr double MAX_UPDATE_RATE = 60.0;
@@ -44,103 +34,39 @@ bool LoadStringChecked(CString& out, UINT id)
 
 // Retail: 0x00401440
 ServerControl::ServerControl()
-    : ServerPassword()
-    , MaxConsoleLines(MAX_CONSOLE_LINES)
-    , ConsoleTrimLines(200)
-    , ListServerHost()
-    , ServerName()
-    , ServerDescription()
-    , LogFile(nullptr)
-    , LogCategories()
-    , LogLevel(LOG_LEVEL_TRACE1)
-    , LogOpen(false)
-    , UnmaskFpuExceptions(false)
-    , AutoAcceptConfig(false)
 {
-    memset(INIFileName, 0, sizeof(INIFileName));
-    memset(INIPath, 0, sizeof(INIPath));
-    memset(&StartupParams, 0, sizeof(StartupParams));
-    StartupParams.AllowPvp = false;
     StartupParams.Port = DEFAULT_GAME_SERVER_PORT;
     StartupParams.AllowNewPlayers = true;
-    memset(INIDir, 0, sizeof(INIDir));
-    memset(INIDrive, 0, sizeof(INIDrive));
-
-    strcpy(INIFileName, "freelancer.ini");
-    strcpy(INIPath, "freelancer.ini");
-
-    memset(Title, 0, sizeof(Title));
-
-    ListServerHost.assign("localhost");
-    ListServerPort = DEFAULT_LIST_SERVER_PORT;
-    ServerName.assign(EMPTY_WIDE);
-    ServerDescription.assign(EMPTY_WIDE);
-
-    memset(BandwidthLogPath, 0, sizeof(BandwidthLogPath));
-    memset(LocalServerINIPath, 0, sizeof(LocalServerINIPath));
-
-    LogCategories.push_back(LOG_CATEGORY_GENERAL);
-
-    memset(&AppGUID, 0, sizeof(AppGUID));
-}
-
-// Retail: 0x00401730
-ServerControl::~ServerControl()
-{
-    if (!LogOpen)
-        return;
-
-    delete LogFile;
-    LogFile = nullptr;
-    LogOpen = false;
 }
 
 // Retail: 0x004018b0
-bool ServerControl::SetAppGUID(const GUID* guid)
+void ServerControl::SetAppGUID(GUID const& guid)
 {
-    AppGUID = *guid;
-    return true;
+    AppGUID = guid;
 }
 
 // Both files are beside the executable. Only the main path goes into StartupParams.
 // Retail: 0x004018e0
 bool ServerControl::SetINIPath(const char* path)
 {
-    if (*path == '\0')
-    {
-        strcpy(INIPath, INIFileName);
-        strcpy(LocalServerINIPath, s_LocalServerPrefix);
-        strcat(LocalServerINIPath, INIFileName);
-    }
-    else
-    {
-        _splitpath(path, INIDrive, INIDir, nullptr, nullptr);
-        _makepath(INIPath, INIDrive, INIDir, INIFileName, nullptr);
+    std::string directory(path);
+    directory.erase(directory.find_last_of("\\/:") + 1);
 
-        char localName[MAX_PATH];
-        strcpy(localName, s_LocalServerPrefix);
-        strcat(localName, INIFileName);
-        _makepath(LocalServerINIPath, INIDrive, INIDir, localName, nullptr);
-    }
-    strcpy(StartupParams.INIPath, INIPath);
+    INIPath = directory + INI_FILE_NAME;
+    LocalServerINIPath = directory + LOCAL_SERVER_INI_FILE_NAME;
+    CopyToBuffer(StartupParams.INIPath, INIPath.c_str());
     return true;
 }
 
-// A path of 0x104 characters passes the length test; its terminator then clears
-// StartupParams.INIPath.
+// False when the path is empty or does not fit.
 // Retail: 0x00401a20
 bool ServerControl::SetClientModulePath(const char* modulePath)
 {
-    if (*modulePath == '\0')
+    if (*modulePath == '\0' || strlen(modulePath) >= sizeof(StartupParams.ModulePath))
     {
         return false;
     }
-    const size_t length = strlen(modulePath);
-    if (length > sizeof(StartupParams.ModulePath))
-    {
-        return false;
-    }
-    memcpy((char*)&StartupParams, modulePath, length + 1);
+    CopyToBuffer(StartupParams.ModulePath, modulePath);
     return true;
 }
 
@@ -155,22 +81,13 @@ bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
     return true;
 }
 
-// LogOpen is true even when the file could not be opened.
+// false when the file cannot be opened.
 // Retail: 0x00401a90
 bool ServerControl::OpenLog(const char* fileName)
 {
-    if (LogOpen)
-    {
-        delete LogFile;
-        LogFile = nullptr;
-        LogOpen = false;
-    }
-    LogOpen = false;
-    LogFile = new std::ofstream(fileName, std::ios::out);
-    if (LogFile != nullptr)
-    {
-        LogOpen = true;
-    }
+    CloseLog();
+    LogFile.open(fileName, std::ios::out);
+    LogOpen = LogFile.is_open();
     return LogOpen;
 }
 
@@ -181,22 +98,21 @@ bool ServerControl::CloseLog()
     {
         return false;
     }
-    delete LogFile;
-    LogFile = nullptr;
+    LogFile.close();
     LogOpen = false;
     return true;
 }
 
-// False without a stream; a failed write is not reported.
+// False without a log; a failed write is not reported.
 // Retail: 0x00401cb0
 bool ServerControl::WriteLog(const char* data, int count)
 {
-    if (!LogOpen || LogFile == nullptr)
+    if (!LogOpen)
     {
         return false;
     }
-    LogFile->write(data, count);
-    LogFile->flush();
+    LogFile.write(data, count);
+    LogFile.flush();
     return true;
 }
 
@@ -265,17 +181,8 @@ bool ServerControl::SetTitle(const char* prefix)
     CString format;
     LoadStringChecked(format, IDS_SERVER_VERSION_FORMAT);
 
-    char buffer[0x100];
     const unsigned int high = g_ServerVersion >> 16;
-    sprintf(buffer, (const char*)format, prefix, (high >> 8) & 0xff, high & 0xff, g_ServerVersion & 0xffff);
-    if (strlen(buffer) < sizeof(buffer))
-    {
-        strcpy(Title, buffer);
-    }
-    else
-    {
-        _mbsnbcpy((unsigned char*)Title, (const unsigned char*)buffer, sizeof(Title) - 1);
-    }
+    Title.Format(format, prefix, (high >> 8) & 0xff, high & 0xff, g_ServerVersion & 0xffff);
     return true;
 }
 
@@ -317,8 +224,7 @@ bool ServerControl::SetServerPort(unsigned int port)
 // Retail: 0x00402340
 void ServerControl::SetBandwidthLogPath(const char* path)
 {
-    strncpy(BandwidthLogPath, path, MAX_PATH);
-    BandwidthLogPath[MAX_PATH - 1] = '\0';
+    BandwidthLogPath = path;
 }
 
 // Retail: 0x00402370

@@ -421,14 +421,10 @@ void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
     // Startup had no memory for the host.
     if (g_Client.GetHost() == nullptr)
         return;
-    char buffer[0x400];
-    sprintf(buffer, "%d:%d:%d:%d:%s:", (unsigned int)allowPvp,
-        (unsigned int)allowNewPlayers, serverVersion, serverID, serverSignature);
-    unsigned int prefixLength = (unsigned int)strlen(buffer);
-    wcscpy(reinterpret_cast<wchar_t*>(buffer + prefixLength), description);
-    unsigned int descriptionLength = (unsigned int)wcslen(description);
-    g_Client.GetHost()->SetEnumResponse(buffer,
-        prefixLength + descriptionLength * sizeof(wchar_t) + sizeof(wchar_t));
+    std::string response = std::string(allowPvp ? "1" : "0") + (allowNewPlayers ? ":1:" : ":0:") +
+        std::to_string(serverVersion) + ":" + std::to_string((int)serverID) + ":" + serverSignature + ":";
+    response.append(reinterpret_cast<const char*>(description), (std::wcslen(description) + 1) * sizeof(wchar_t));
+    g_Client.GetHost()->SetEnumResponse(response.data(), (unsigned long)response.size());
 }
 
 void SetServerLogFunction(RemoteClientLogFunction function)

@@ -5,8 +5,14 @@
 #include "ResourceStrings.h"
 
 #include <cwchar>
+#include <vector>
 
-std::vector<HMODULE> g_ResourceDlls;
+// Variables local to this file.
+namespace
+{
+    // In load order.
+    std::vector<HMODULE> s_ResourceDlls;
+} // namespace
 
 // Constants local to this file.
 namespace
@@ -22,8 +28,8 @@ namespace
 // Retail: 0x00417480
 unsigned int AddResourceDll(HMODULE module)
 {
-    const unsigned int idsBase = (unsigned int)g_ResourceDlls.size() << IDS_DLL_SHIFT;
-    g_ResourceDlls.push_back(module);
+    const unsigned int idsBase = (unsigned int)s_ResourceDlls.size() << IDS_DLL_SHIFT;
+    s_ResourceDlls.push_back(module);
     return idsBase;
 }
 
@@ -84,9 +90,9 @@ int LoadIDsString(unsigned int ids, wchar_t* buf, int bufChars)
     const unsigned int dllIndex = ids >> IDS_DLL_SHIFT;
     HMODULE module;
     unsigned int id;
-    if (dllIndex < g_ResourceDlls.size())
+    if (dllIndex < s_ResourceDlls.size())
     {
-        module = g_ResourceDlls[dllIndex];
+        module = s_ResourceDlls[dllIndex];
         id = ids & IDS_STRING_MASK;
     }
     else

@@ -46,6 +46,7 @@ namespace
     constexpr double NO_PAYMENT_TIME = -1.0e9;
     constexpr int REPORT_HIT_INTERVAL = 100;
     constexpr float REPAIR_HEALTH_TOLERANCE = 0.001f;
+    constexpr float REPORTED_HEALTH_TOLERANCE = 0.01f;
     constexpr int MAX_REPORTED_ITEM_CHARS = 400;
     constexpr double RATE_GRACE_SECONDS = 1.0;
 
@@ -234,6 +235,13 @@ namespace
         double LastPaymentAt = NO_PAYMENT_TIME;
         // The ship packages bought since the landing, with their number.
         std::map<TradeGoodID, unsigned int> VisitPackages;
+
+        // The base that the player enters next, 0 for none.
+        UniverseBaseID ExpectedBaseID = NO_BASE_ID;
+        // The rooms to which script behaviors can take the player.
+        std::set<BaseRoomID> SentRooms;
+        // The server has started a camera scene on the client.
+        bool CameraSceneSent = false;
     };
 
     std::map<GameClientID, SessionState> s_Sessions;
@@ -613,6 +621,40 @@ namespace
             return NO_CLIENT_ID;
         return sender;
     }
+
+    // Whether a script behavior can take the player to a room of the base.
+    bool HasSentRoomOf(SessionState const& state, UniverseBaseID baseID)
+    {
+        for (BaseRoomID const roomID : state.SentRooms)
+        {
+            RoomEntry const* const room = GetBaseDB()->FindLocation(roomID);
+            if (room != nullptr && room->BaseID == baseID)
+                return true;
+        }
+        return false;
+    }
+
+    // The ship of the sender when objectID is that ship, otherwise null. The client also reports
+    // the launches and jumps of the other ships in its system. For the ships of NPCs the server
+    // runs them itself, and another player reports his own.
+    CSrvShip const* FindReportedShip(char const* check, GameClientID sender, WorldObjectID objectID)
+    {
+        CSrvGameObject* obj = nullptr;
+        CStarSystem* system = nullptr;
+        if (!Server_FindObject(objectID, obj, system) || system == nullptr)
+            return nullptr;
+        PlayerData const& player = g_Players[sender];
+        if (objectID == player.ShipObjectID)
+            return static_cast<CSrvShip const*>(obj);
+        StarSystemID const systemID = system->GetSystemInfo()->NicknameID;
+        if (LocationSettled(s_Sessions[sender], player) && systemID != player.SystemID)
+        {
+            ReportImpossible(sender, check, "object %s in system %s, the sender is in system %s",
+                             FormatLogID((unsigned int)objectID), FormatLogID((unsigned int)systemID),
+                             FormatLogID((unsigned int)player.SystemID));
+        }
+        return nullptr;
+    }
 } // namespace
 
 namespace AntiCheat
@@ -638,8 +680,68 @@ void OnLaunch(GameClientID sessionID, CSrvGameObject const* ship)
     state->PreviousShipID = state->KnownShipID;
     state->KnownShipID = g_Players[sessionID].ShipObjectID;
     state->ShipChangedAt = Now();
+    state->ExpectedBaseID = NO_BASE_ID;
     if (ship != nullptr)
         ScanLaunchers(ship, state->Munitions);
+}
+
+void ExpectBase(GameClientID sessionID, UniverseBaseID baseID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return;
+    state->ExpectedBaseID = baseID;
+}
+
+void OnRoomSent(GameClientID sessionID, BaseRoomID roomID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr || roomID == NO_ROOM_ID || roomID == SPACEFLIGHT_LOCATION_ID)
+        return;
+    state->SentRooms.insert(roomID);
+}
+
+UniverseBaseID BaseToEnter(UniverseBaseID baseID, GameClientID sessionID)
+{
+    SessionState const* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return baseID;
+    PlayerData const& player = g_Players[sessionID];
+    if (!player.HasSelectedCharacter() || IsSetID(player.EnteredBaseID))
+        return baseID;
+
+    if (IsSetID(state->ExpectedBaseID))
+    {
+        if (baseID != state->ExpectedBaseID)
+        {
+            ReportImpossible(sessionID, "base_enter", "base %s, the player is expected at base %s",
+                             FormatLogID((unsigned int)baseID), FormatLogID((unsigned int)state->ExpectedBaseID));
+        }
+        return state->ExpectedBaseID;
+    }
+
+    // Between the base exit and the launch.
+    bool const leftBase = IsSetID(player.ExitedBaseID) && !IsSetID(player.ShipObjectID);
+    if (leftBase && (baseID == player.ExitedBaseID || HasSentRoomOf(*state, baseID)))
+        return baseID;
+
+    ReportImpossible(sessionID, "base_enter", "base %s without a landing, the last base is %s, the ship %u",
+                     FormatLogID((unsigned int)baseID), FormatLogID((unsigned int)player.LastBaseID),
+                     (unsigned int)player.ShipObjectID);
+    return NO_BASE_ID;
+}
+
+UniverseBaseID BaseToLeave(GameClientID sessionID)
+{
+    SessionState const* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return NO_BASE_ID;
+    UniverseBaseID const enteredBaseID = g_Players[sessionID].EnteredBaseID;
+    UniverseBaseID const baseID = IsSetID(enteredBaseID) ? enteredBaseID : state->ExpectedBaseID;
+    if (Universe::GetBase(baseID) == nullptr)
+        return NO_BASE_ID;
+    ReportImpossible(sessionID, "launch", "launch without leaving base %s", FormatLogID((unsigned int)baseID));
+    return baseID;
 }
 
 void OnBaseEnter(GameClientID sessionID)
@@ -648,6 +750,7 @@ void OnBaseEnter(GameClientID sessionID)
     if (state == nullptr)
         return;
     state->VisitPackages.clear();
+    state->ExpectedBaseID = NO_BASE_ID;
 }
 
 void OnBaseExit(GameClientID sessionID)
@@ -914,7 +1017,10 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject const* obj, Gam
         }
     }
 
-    if (state->InLane || now < state->MotionQuietUntil || !settled)
+    // The client moves the ship through the tunnel of a jump gate or hole at more than 1,400 m/s.
+    bool const leaving = static_cast<CSrvShip const*>(obj)->DockedObjID != NO_OBJECT_ID;
+
+    if (state->InLane || leaving || now < state->MotionQuietUntil || !settled)
     {
         state->Motion.clear();
         return true;
@@ -1008,6 +1114,14 @@ bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID)
     return false;
 }
 
+void ObserveTradeHealth(GameClientID sessionID, EquipDesc const& item, float knownHealth)
+{
+    if (item.Health <= knownHealth + REPORTED_HEALTH_TOLERANCE)
+        return;
+    ReportObserved(sessionID, "trade_health", "item %s with health %.3f, the server has %.3f",
+                   FormatLogID((unsigned int)item.ArchID), (double)item.Health, (double)knownHealth);
+}
+
 bool AcceptHail(WorldObjectID shipID)
 {
     GameClientID const sender = Sender();
@@ -1020,27 +1134,44 @@ bool AcceptHail(WorldObjectID shipID)
     return false;
 }
 
-bool AcceptCompletion(char const* check, WorldObjectID objectID)
+bool AcceptLaunchComplete(WorldObjectID& baseObjID, WorldObjectID objectID)
 {
     GameClientID const sender = Sender();
     if (sender == NO_CLIENT_ID)
         return true;
-    PlayerData const& player = g_Players[sender];
-    if (objectID == player.ShipObjectID)
+    CSrvShip const* const ship = FindReportedShip("launch_complete", sender, objectID);
+    if (ship == nullptr || !ship->IsLaunching())
+        return false;
+    baseObjID = ship->GetLaunchObjectID();
+    return true;
+}
+
+bool AcceptJumpInComplete(StarSystemID& systemID, WorldObjectID objectID)
+{
+    GameClientID const sender = Sender();
+    if (sender == NO_CLIENT_ID)
         return true;
-    // The client reports the launches and jumps of all ships in its system.
-    if (!LocationSettled(s_Sessions[sender], player))
+    CSrvShip const* const ship = FindReportedShip("jump_in_complete", sender, objectID);
+    if (ship == nullptr || !ship->IsJumpingIn())
+        return false;
+    systemID = g_Players[sender].SystemID;
+    return true;
+}
+
+void OnCameraScene(GameClientID sessionID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return;
+    state->CameraSceneSent = true;
+}
+
+bool AcceptCameraScene(GameClientID sessionID)
+{
+    SessionState const* const state = MultiplayerState(sessionID);
+    if (state == nullptr || state->CameraSceneSent)
         return true;
-    CSrvGameObject* obj = nullptr;
-    CStarSystem* system = nullptr;
-    if (!Server_FindObject(objectID, obj, system) || system == nullptr)
-        return true;
-    StarSystemID const systemID = system->GetSystemInfo()->NicknameID;
-    if (systemID == player.SystemID)
-        return true;
-    ReportImpossible(sender, check, "object %s in system %s, the sender is in system %s",
-                     FormatLogID((unsigned int)objectID), FormatLogID((unsigned int)systemID),
-                     FormatLogID((unsigned int)player.SystemID));
+    ReportImpossible(sessionID, "invincibility", "camera scene that the server has not started");
     return false;
 }
 

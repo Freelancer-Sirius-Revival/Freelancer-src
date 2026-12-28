@@ -144,14 +144,14 @@ struct CShipCreateInfo : CEqObjCreateInfo
 struct CShipCreateRequest : CShipCreateInfo
 {
     SubObjectID::EquipIDMaker EquipIDs;
-    void const* EquipStateData;
-    GameClientID MarkPlayerID;
+    void const* EquipStateData = nullptr;
+    GameClientID MarkPlayerID = NO_CLIENT_ID;
 };
 
 // The record of FLPACKET_SERVER_CREATESOLAR.
 //
 // The last three members are passed from pub::SpaceObj::CreateSolar to CStarSystem::CreateSolar
-// and are not sent. The constructor does not set them.
+// and are not sent.
 struct CSolarCreateInfo : CEqObjCreateInfo
 {
     CSolarCreateInfo()
@@ -165,9 +165,9 @@ struct CSolarCreateInfo : CEqObjCreateInfo
     bool Destructible;
     // The vibe of the receiving player, as in CShipCreateInfo.
     int PlayerVibeHandle;
-    unsigned char VisitValue;
-    IDString NicknameSrc;
-    GameClientID MarkPlayerID;
+    unsigned char VisitValue = 0;
+    IDString NicknameSrc = {};
+    GameClientID MarkPlayerID = NO_CLIENT_ID;
 };
 
 // Flat records for loot, mines, countermeasures and guided munitions.

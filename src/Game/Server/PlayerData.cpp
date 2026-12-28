@@ -33,6 +33,7 @@
 #include "Server/Controller.h"
 #include "Common/DecompExtended.h"
 #include "Common/ResaleFractions.h"
+#include "Decomp/TextBuffer.h"
 #include <cstddef>
 
 using pub::Controller::Message;
@@ -138,7 +139,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
     ClientID = sessionID;
     if (account != nullptr)
         account->ClientID = sessionID;
-    wcscpy(AccountName, info.AccountName);
+    CopyToBuffer(AccountName, info.AccountName);
 
     LoginStatus result = LOGIN_NO_CHARACTER;
     if (_access(accountDir, ACCESS_READ_WRITE) == 0)
@@ -376,8 +377,6 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
     }
 
     std::string const restartName = Server_RestartFileName();
-    char autoSaveName[MAX_PATH];
-    sprintf(autoSaveName, "%s.fl", "AutoSave");
 
     for (auto const& [characterID, saved] : SavedCharacters)
     {
@@ -385,7 +384,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
 
         info->ID = characterID;
         info->IsRestart = _stricmp(restartName.c_str(), saved.FileName) == 0;
-        info->IsAutoSave = _stricmp(autoSaveName, saved.FileName) == 0;
+        info->IsAutoSave = _stricmp("AutoSave.fl", saved.FileName) == 0;
         info->Name = saved.Name;
         info->Description = saved.Description;
         info->DescripStrID = saved.DescripStrID;

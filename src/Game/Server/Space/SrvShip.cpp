@@ -30,6 +30,9 @@ namespace
 {
     constexpr float ZONE_DAMAGE_DELAY_SECONDS = 1.0f;
     constexpr float ZONE_DAMAGE_MIN_RATIO = 0.01f;
+    // The time a multiplayer client has to report the end of a launch or of an arrival. The client
+    // itself waits at most 60 seconds for the server.
+    constexpr float COMPLETION_REPORT_SECONDS = 120.0f;
 } // namespace
 
 namespace
@@ -59,6 +62,9 @@ CSrvShip::CSrvShip()
     m_PendingBayCloses = 0;
     m_EquipStateData = nullptr;
     m_LaunchInvincible = false;
+    m_LaunchObjID = NO_OBJECT_ID;
+    m_JumpingIn = false;
+    m_ReportTimeout = 0.0f;
     m_AccumulatedDamage = 0.0f;
     m_AccumulatedDamageTime = 0.0f;
 }
@@ -103,17 +109,40 @@ void CSrvShip::SetEquipState(EquipState const& state)
 
 // Further calls do nothing until LaunchComplete.
 // Retail: 0x06d01110
-void CSrvShip::ApplyLaunchInvincibility()
+void CSrvShip::ApplyLaunchInvincibility(WorldObjectID launchObjID)
 {
     if (m_LaunchInvincible)
         return;
     m_LaunchInvincible = true;
+    m_LaunchObjID = launchObjID;
+    m_ReportTimeout = COMPLETION_REPORT_SECONDS;
     Invincibility cmd = {};
     cmd.Type = INVINCIBILITY_LAUNCH;
     cmd.Protect = true;
     cmd.FromPlayers = true;
     cmd.MaxHPLoss = 0.0f;
     SetInvincible(cmd);
+}
+
+// The time of a report that is still missing goes on.
+void CSrvShip::BeginJumpIn()
+{
+    if (!m_LaunchInvincible && !m_JumpingIn)
+        m_ReportTimeout = COMPLETION_REPORT_SECONDS;
+    m_JumpingIn = true;
+}
+
+void CSrvShip::TickReportTimeout(float dt)
+{
+    if (!m_LaunchInvincible && !m_JumpingIn)
+        return;
+    m_ReportTimeout -= dt;
+    if (m_ReportTimeout > 0.0f)
+        return;
+    if (m_LaunchInvincible)
+        LaunchComplete(m_LaunchObjID);
+    if (m_JumpingIn)
+        JumpInComplete(GetOwnerSystem()->GetSystemInfo()->NicknameID);
 }
 
 // Applies the damage of the zone when it is more than 1% of all hit points, but not in the first
@@ -220,6 +249,7 @@ bool CSrvShip::Update(float dt)
         else if (!SinglePlayer())
         {
             m_Object->Update(dt, CObject::UPDATE_DUMB);
+            TickReportTimeout(dt);
         }
         // In single player the client updates the ship of the player.
 
@@ -523,6 +553,7 @@ int CSrvShip::LaunchComplete(WorldObjectID baseObjID)
 // Retail: 0x06d02070
 int CSrvShip::JumpInComplete(StarSystemID systemID)
 {
+    m_JumpingIn = false;
     pub::Controller::JumpInCompleteMessage msg;
     msg.SystemID = systemID;
     msg.ShipID = GetID();

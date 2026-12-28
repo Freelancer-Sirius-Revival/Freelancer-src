@@ -103,9 +103,7 @@ BOOL CServerConfigDlg::OnInitDialog()
     config.InternetAccessible = true;
     config.MaxPlayers = DEFAULT_MAX_PLAYERS;
 
-    char path[0x400] = "";
-    g_Players.MakeLocalUserPath(path, CONFIG_FILE_NAME);
-    FILE* file = fopen(path, "rb");
+    FILE* file = fopen(g_Players.GetLocalUserPath(CONFIG_FILE_NAME).c_str(), "rb");
     if (file != nullptr)
     {
         fread(&config.Version, sizeof(config.Version), 1, file);
@@ -190,9 +188,7 @@ void CServerConfigDlg::OnOK()
     control.SetAllowPvp(config.AllowPvp);
 
     g_Players.BuildLocalUserDir();
-    char path[0x400] = "";
-    g_Players.MakeLocalUserPath(path, CONFIG_FILE_NAME);
-    FILE* file = fopen(path, "wb");
+    FILE* file = fopen(g_Players.GetLocalUserPath(CONFIG_FILE_NAME).c_str(), "wb");
     if (file != nullptr)
     {
         fwrite(&config.Version, sizeof(config.Version), 1, file);
