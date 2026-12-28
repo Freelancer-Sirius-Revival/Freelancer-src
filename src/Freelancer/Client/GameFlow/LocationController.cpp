@@ -309,8 +309,7 @@ namespace
     {
         for (bool* const complete : completeFlags)
         {
-            if (WaitForServerResponse(complete, SERVER_WAIT_DIALOG_SECONDS,
-                                      SERVER_WAIT_LIMIT_SECONDS) != SERVER_WAIT_ANSWERED)
+            if (WaitForServerResponse(complete) != SERVER_WAIT_ANSWERED)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "Synchronization failed\n");
@@ -319,10 +318,7 @@ namespace
             if (*complete)
                 continue;
 
-            if (SinglePlayer())
-                SetClientQuitRequested(true);
-            else
-                g_ServerDisconnected = true;
+            QuitOrDisconnect();
             return false;
         }
         return true;

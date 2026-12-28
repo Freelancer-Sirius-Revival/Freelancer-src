@@ -18,6 +18,7 @@
 #include "DACOM/DACOM.h"
 #include "Decomp/TextBuffer.h"
 #include "Core/FrameTimer.h"
+#include "Core/MainCommandHandler.h"
 #include "LoginMgr.h"
 #include "Interface/Pages/MenuNavState.h"
 #include "Space/PlayerSpawn.h"
@@ -154,6 +155,14 @@ bool StartServer(char const* iniPath)
     // Decomp-only: the plugins learn of the new session (ClientPlugins.h).
     ClientPluginsSessionStart();
     return true;
+}
+
+void QuitOrDisconnect()
+{
+    if (SinglePlayer())
+        SetClientQuitRequested(true);
+    else
+        g_ServerDisconnected = true;
 }
 
 IServer* GetLocalServerInterface()

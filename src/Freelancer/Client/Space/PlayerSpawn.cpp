@@ -216,12 +216,12 @@ void ClearPlayerCreateShipResponse()
     s_PlayerCreateShipResult = false;
 }
 
-bool* GetPlayerCreateShipAnsweredByte()
+bool* GetPlayerCreateShipAnswered()
 {
     return &s_PlayerCreateShipAnswered;
 }
 
-bool* GetPlayerLaunchAcknowledgedByte()
+bool* GetPlayerLaunchAcknowledged()
 {
     return &s_PlayerLaunchAcknowledged;
 }

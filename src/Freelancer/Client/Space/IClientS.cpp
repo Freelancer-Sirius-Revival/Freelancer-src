@@ -1008,13 +1008,14 @@ void IClientImpl::SendServerLand(GameClientID /*clientID*/, const ServerLandInfo
         }
     }
 
-    // The player enters the base at once. Other ships land under the control of this client.
+    // The base of the player is known from here on. The room follows at the end of CAction_Land.
+    // Other ships land under the control of this client.
     if (dock != nullptr)
     {
         if (IsPlayerGameobj(ship))
         {
             CEqObj const* const dockEq = ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR);
-            EnterBaseFromDock(&dockEq->GetDockTarget());
+            SetDockedBase(dockEq->GetDockTarget());
         }
         else
         {

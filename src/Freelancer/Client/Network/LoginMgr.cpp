@@ -716,7 +716,7 @@ ServerWaitResult CLoginMgr::Connect(bool disconnectFirst)
     }
     g_Server->Connect(address, password);
 
-    return WaitForServerResponse(&m_ConnectedFlag, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    return WaitForServerResponse(&m_ConnectedFlag);
 }
 
 // Called by IClientImpl::OnConnect after it sets g_ServerConnected.
@@ -785,7 +785,7 @@ ServerWaitResult CLoginMgr::Login()
     CopyToBuffer(info.Password, m_LoginPassword.c_str());
     g_Server->Login(info, GetPlayerConnectionID());
 
-    ServerWaitResult const result = WaitForServerResponse(&m_LoginResponse, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    ServerWaitResult const result = WaitForServerResponse(&m_LoginResponse);
     if (result == SERVER_WAIT_CANCELLED)
         return SERVER_WAIT_CANCELLED;
     if (result != SERVER_WAIT_ANSWERED || m_LoginStatus != LOGIN_ACCEPTED)
@@ -827,7 +827,7 @@ ServerWaitResult CLoginMgr::RequestCharacterInfo()
     m_CharacterInfoArrived = false;
     Characters.Free();
     g_Server->CharacterInfoReq(GetPlayerConnectionID(), false);
-    return WaitForServerResponse(&m_CharacterInfoArrived, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    return WaitForServerResponse(&m_CharacterInfoArrived);
 }
 
 // Retail: 0x005aa8f0
@@ -841,7 +841,7 @@ ServerWaitResult CLoginMgr::DestroyCharacter(CharacterID const& charID)
     m_CharacterInfoArrived = false;
     Characters.Free();
     g_Server->DestroyCharacter(charID, GetPlayerConnectionID());
-    return WaitForServerResponse(&m_CharacterInfoArrived, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    return WaitForServerResponse(&m_CharacterInfoArrived);
 }
 
 // An empty reply triggers a fresh character list request to distinguish a refused name.
@@ -856,7 +856,7 @@ ServerWaitResult CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
     m_CharacterInfoArrived = false;
     Characters.Free();
     g_Server->CreateNewCharacter(info, GetPlayerConnectionID());
-    ServerWaitResult result = WaitForServerResponse(&m_CharacterInfoArrived, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    ServerWaitResult result = WaitForServerResponse(&m_CharacterInfoArrived);
 
     // No answer, or an answer that brought characters -> the wait's result.
     if (!m_CharacterInfoArrived || Characters.GetHead() != nullptr)
@@ -1409,7 +1409,7 @@ bool CLoginMgr::SelectCharacter(CharacterSet::CharacterInfo* info)
     }
     m_CharacterSelectResponse = false;
     g_Server->CharacterSelect(info->ID, GetPlayerConnectionID());
-    WaitForServerResponse(&m_CharacterSelectResponse, SERVER_WAIT_DIALOG_SECONDS, SERVER_WAIT_LIMIT_SECONDS);
+    WaitForServerResponse(&m_CharacterSelectResponse);
     if (!m_CharacterSelectResponse)
     {
         return false;

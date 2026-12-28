@@ -298,11 +298,6 @@ extern bool g_NoPlayerDamage; // "+G" or "-G" of the command line; for the next 
 extern IServer* g_Server;
 extern IChatServer* g_ChatServer;
 
-// Pump the server for up to spTimeout seconds. In multiplayer, show a cancellable dialog
-// after mpTimeout seconds. Both timeouts count from the start of the request.
-// The WaitForServerResponse timeouts of every request: the multiplayer dialog opens after the
-// first, the wait ends after the second.
-constexpr float SERVER_WAIT_DIALOG_SECONDS = 5.0f;
-constexpr float SERVER_WAIT_LIMIT_SECONDS = 60.0f;
-
-ServerWaitResult WaitForServerResponse(bool const* response, float mpTimeout, float spTimeout);
+// Pumps the server for up to 60 seconds. In multiplayer a dialog that the player can cancel opens
+// after 5 seconds.
+ServerWaitResult WaitForServerResponse(bool const* response);
