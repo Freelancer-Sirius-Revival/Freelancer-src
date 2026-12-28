@@ -481,7 +481,7 @@ void IClientImpl::SendServerSetMissionFailures(GameClientID /*clientID*/, int /*
 // Retail: 0x005a5fc0
 void IClientImpl::SendCommonPlayerTradeInitiateTrade(GameClientID /*clientID*/, WorldObjectID shipID)
 {
-    NNMainButtonOnModalOpen();
+    NNMainButtonClosePanel();
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
     Vector const tradeWindowPosition = {0.0f, 0.35f, -1.4f};
     g_NNTrade->SetPosition(&tradeWindowPosition);

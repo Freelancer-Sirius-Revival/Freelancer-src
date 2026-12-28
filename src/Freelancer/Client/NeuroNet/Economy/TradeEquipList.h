@@ -10,7 +10,6 @@
 #include "Common/EquipDesc.h"
 
 #include <memory>
-#include <stddef.h>
 #include <string>
 #include <vector>
 
@@ -93,18 +92,18 @@ public:
 
     bool HasInfoCard() const { return InfoCard; }
 
-    CWinControl* ScrollBar;
+    CWinControl* ScrollBar = nullptr;
     CWinControl* Parent;
     std::vector<std::unique_ptr<CTradeEquipListLine>> Lines;
     EquipDescList Items;
-    int TopIndex;                 // the entry in the first row
+    int TopIndex = 0;             // the entry in the first row
     int VisibleRows;
     EquipDesc CreditsTemplate;
-    EquipDesc* SelectedItem;      // the entry on the info card, can be null
+    EquipDesc* SelectedItem = nullptr; // the entry on the info card, can be null
     bool InfoCard;
-    bool SelectMode;             // a click selects the item for the info card
+    bool SelectMode = false;      // a click selects the item for the info card
     bool Highlight;
-    double CargoVolume;           // of all entries
+    double CargoVolume = 0.0;     // of all entries
 
 private:
     void UpdateScrollRange();

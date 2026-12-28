@@ -80,11 +80,6 @@ namespace
         return number == maxID || number == minID;
     }
 
-    bool IsSystemMarker(NavMapItemKind kind)
-    {
-        return kind == NAV_MAP_ITEM_SOLAR || kind == NAV_MAP_ITEM_UNUSED;
-    }
-
     // The server of the decomp runs the command for an admin. Another server sends the line back to
     // the player as chat. %.9g keeps every bit of a float.
     void SendTeleportCommand(Vector const& pos)
@@ -93,7 +88,7 @@ namespace
         if (chatServer == nullptr)
             return;
         wchar_t line[128];
-        swprintf(line, sizeof(line) / sizeof(line[0]), L"/teleport %.9g %.9g %.9g", pos.x, pos.y,
+        swprintf(line, _countof(line), L"/teleport %.9g %.9g %.9g", pos.x, pos.y,
                  pos.z);
         RenderDisplayList rdl;
         CTextNode text(line, -1);
@@ -118,7 +113,7 @@ void CNNNavMap::SetTeleportArmed(bool armed)
 void CNNNavMap::RefreshTeleportButton()
 {
     bool show = g_DevNavMapTeleport;
-    if (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
+    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         show = false;
     if (m_CurrentSystem == nullptr || m_CurrentSystem->GetID() != GetPlayerStarSystemID())
         show = false;
@@ -157,11 +152,8 @@ bool CNNNavMap::ShowZoneInfoCard()
         NavMapZoneAt(m_CurrentSystem, &pos, false, true, m_DebugShowAll);
     if (zone == nullptr)
         return false;
-    unsigned char visit = GetPlayerVisitFlags((unsigned)zone->GetID());
-    visit = (unsigned char)(visit | zone->GetVisit());
-    int const idsInfo = zone->GetIDsInfo();
-    int const idsName = zone->GetName();
-    ShowInfoCard(idsName, idsInfo, visit, NO_BASE_ID);
+    ShowInfoCard(zone->GetName(), zone->GetIDsInfo(),
+                 NavMapKnownVisit((unsigned)zone->GetID(), zone->GetVisit()), NO_BASE_ID);
     return true;
 }
 
@@ -169,11 +161,8 @@ bool CNNNavMap::ShowZoneInfoCard()
 void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
 {
     RefreshItemVisit(item);
-    int const idsName = item->StridName;
-    int const idsInfo = item->IDsInfo;
-    unsigned char visit = GetPlayerVisitFlags(item->ID);
-    visit = (unsigned char)(visit | item->Visit);
-    ShowInfoCard(idsName, idsInfo, visit, ObjectBaseID((WorldObjectID)item->ID));
+    ShowInfoCard(item->StridName, item->IDsInfo, NavMapKnownVisit(item->ID, item->Visit),
+                 ObjectBaseID((WorldObjectID)item->ID));
 }
 
 void CNNNavMap::RefreshWaypointButtons()
@@ -189,8 +178,7 @@ void CNNNavMap::RefreshWaypointButtons()
 WorldObjectID CNNNavMap::SnapToWaypointTarget()
 {
     NavMapItem const* const item = ItemAt(&m_ClickMapPos, false);
-    if (item == nullptr || item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH ||
-        item->Kind == NAV_MAP_ITEM_PLAYER)
+    if (item == nullptr || IsRouteMarker(item->Kind) || item->Kind == NAV_MAP_ITEM_PLAYER)
         return NO_OBJECT_ID;
 
     m_ClickMapPos = item->Position;
@@ -273,7 +261,7 @@ NavMapItem* CNNNavMap::FindWaypointObject(NavMapItem const* marker) const
 NavMapItem* CNNNavMap::ClickedSystemItem()
 {
     HideObjectTools();
-    if (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
+    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         return nullptr;
     return ItemAt(&m_ClickMapPos, false);
 }
@@ -337,7 +325,7 @@ void CNNNavMap::ZoomAtSelection()
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
     {
         NavMapItem const* const item = ItemAt(&m_ClickMapPos, false);
-        if (item == nullptr || !IsSystemMarker(item->Kind))
+        if (item == nullptr || item->Kind != NAV_MAP_ITEM_SOLAR)
             return;
         m_CurrentSystem = item->System;
         BeginViewFade(NAV_MAP_VIEW_SYSTEM);
@@ -387,44 +375,33 @@ void CNNNavMap::OpenBaseListRow(int row)
 
 void CNNNavMap::RefreshZoneFilters()
 {
-    m_NeutralFilter->SetLit(g_NavMapChoices.ZoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL);
-    m_HostileFilter->SetLit(g_NavMapChoices.ZoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE);
-    m_FriendlyFilter->SetLit(g_NavMapChoices.ZoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY);
+    for (int filter = 0; filter < NAV_MAP_ZONE_FILTERS; ++filter)
+        m_ZoneFilterButtons[filter]->SetLit(filter == g_NavMapChoices.ZoneFilter);
 }
 
 bool CNNNavMap::HandleFilterClick(CWinControl const* source)
 {
-    if (source == m_BaseListFilter)
+    for (int filter = 0; filter < NAV_MAP_FILTERS; ++filter)
     {
-        BuildBaseList();
-        RefreshBaseList();
-        SetFilterMode(NAV_MAP_FILTER_BASE_LIST);
+        if (source != m_FilterButtons[filter])
+            continue;
+        if (filter == NAV_MAP_FILTER_BASE_LIST)
+        {
+            BuildBaseList();
+            RefreshBaseList();
+        }
+        SetFilterMode((NavMapFilterMode)filter);
+        return true;
     }
-    else if (source == m_LegendFilter)
-        SetFilterMode(NAV_MAP_FILTER_LEGEND);
-    else if (source == m_PhysicalFilter)
-        SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
-    else if (source == m_PoliticalFilter)
-        SetFilterMode(NAV_MAP_FILTER_POLITICAL);
-    else if (source == m_PatrolFilter)
-        SetFilterMode(NAV_MAP_FILTER_PATROL);
-    else if (source == m_MissionFilter)
-        SetFilterMode(NAV_MAP_FILTER_MISSION);
-    else if (source == m_NeutralFilter || source == m_HostileFilter || source == m_FriendlyFilter)
+    for (int filter = 0; filter < NAV_MAP_ZONE_FILTERS; ++filter)
     {
-        if (source == m_NeutralFilter)
-            g_NavMapChoices.ZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
-        else if (source == m_HostileFilter)
-            g_NavMapChoices.ZoneFilter = NAV_MAP_ZONE_FILTER_HOSTILE;
-        else
-            g_NavMapChoices.ZoneFilter = NAV_MAP_ZONE_FILTER_FRIENDLY;
+        if (source != m_ZoneFilterButtons[filter])
+            continue;
+        g_NavMapChoices.ZoneFilter = (NavMapZoneFilter)filter;
         RefreshZoneFilters();
+        return true;
     }
-    else if (source == m_MineableFilter)
-        SetFilterMode(NAV_MAP_FILTER_MINEABLE);
-    else
-        return false;
-    return true;
+    return false;
 }
 
 // Clicks do nothing while the side panels slide; the other messages are handled.
@@ -497,7 +474,7 @@ intptr_t CNNNavMap::HandleClick(CWinControl const* source)
     }
     if (source == m_CloseButton)
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         return 1;
     }
     if (source == m_ContinueButton)
@@ -667,7 +644,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
     }
     if (event->Action != WIN3D_MOUSE_RELEASE || m_Dragging)
         return true;
-    if (!m_TeleportArmed || (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED))
+    if (!m_TeleportArmed || m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
     {
         ShowObjectTools();
         return true;
@@ -752,13 +729,13 @@ CNNNavMap::ObjectTools CNNNavMap::FindObjectTools(NavMapItem const* item, Vector
             tools.Jump = true;
         }
     }
-    else if (IsSystemMarker(item->Kind))
+    else if (item->Kind == NAV_MAP_ITEM_SOLAR)
     {
         tools.Info = true;
         tools.Jump = m_ViewMode != NAV_MAP_VIEW_UNIVERSE && item->System != nullptr;
     }
 
-    if (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH)
+    if (IsRouteMarker(item->Kind))
     {
         NavMapItem const* const under = ItemAt(&mapPos, true);
         if (under != nullptr && under->Kind == NAV_MAP_ITEM_SOLAR)
@@ -879,8 +856,8 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, Univ
     if (idsInfo != 0)
     {
         LoadIDsIntoRdl((unsigned)idsInfo, card);
-        InfocardMapEntry const* entry = nullptr;
-        if (InfocardMapFind((unsigned)idsInfo, &entry))
+        InfocardMapEntry const* const entry = InfocardMapFind((unsigned)idsInfo);
+        if (entry != nullptr)
         {
             if (baseID != NO_BASE_ID)
             {
@@ -960,7 +937,7 @@ void CNNNavMap::ConfirmAbortMission()
     }
     else
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     }
 }
 
@@ -976,9 +953,7 @@ void CNNNavMap::BuildBaseList()
     for (Universe::ISystem const* system = Universe::GetFirstSystem(); system != nullptr;
          system = Universe::GetNextSystem())
     {
-        unsigned char systemVisit = GetPlayerVisitFlags((unsigned)system->GetID());
-        systemVisit = (unsigned char)(systemVisit | system->GetVisit());
-        if ((systemVisit & VISIT_SHOWN) == 0)
+        if ((NavMapKnownVisit((unsigned)system->GetID(), system->GetVisit()) & VISIT_SHOWN) == 0)
             continue;
 
         std::wstring const systemName = GetIDsText((unsigned)system->GetStridName());
@@ -989,9 +964,8 @@ void CNNNavMap::BuildBaseList()
         {
             if (!system->GetSystemObject(index, &object) || object.BaseID == NO_BASE_ID)
                 continue;
-            unsigned char objectVisit = GetPlayerVisitFlags(CreateID(object.Nickname.Data));
-            objectVisit = (unsigned char)(objectVisit | object.Visit);
-            if ((objectVisit & VISIT_SHOWN) == 0)
+            unsigned const objectID = CreateID(object.Nickname.Data);
+            if ((NavMapKnownVisit(objectID, object.Visit) & VISIT_SHOWN) == 0)
                 continue;
             if (!IsCommodityByBaseListedName(object.IDsName))
                 continue;

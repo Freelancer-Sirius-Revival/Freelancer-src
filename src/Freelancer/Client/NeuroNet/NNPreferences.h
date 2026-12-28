@@ -9,7 +9,6 @@
 #include "Interface/KeyMap.h"
 #include "Interface/WinControl.h"
 
-#include <stddef.h>
 #include <vector>
 
 class CNNButtonControl;
@@ -111,7 +110,6 @@ struct OptionRowControls
     void SetGreyed(bool greyed);
 };
 
-// m_Modes holds the resolutions with 16 bits, then those with 32 bits.
 struct PrefVideoMode
 {
     int Width;
@@ -152,7 +150,7 @@ private:
     // The mode of the resolution control, and the one that Cancel restores.
     PrefVideoMode m_SelectedMode = {};
     PrefVideoMode m_CurrentMode = {};
-    // What the display had when m_Modes was filled.
+    // What the display had when m_AvailableModes was filled.
     PrefVideoMode m_ListedDisplay = {};
     DisplayModeOptions m_ListedOptions = {};
     bool m_DisplayListed = false;   // else the next Update lists the modes again
@@ -212,10 +210,8 @@ private:
     double m_CreditsScroll = 0.0;
     double m_ConfirmCountdown = 0.0;
     bool m_ApplyingPreset = false;
-    PrefVideoMode m_Modes[PREF_VIDEO_MODE_COUNT] = {};
-    bool m_ModeAvail[PREF_VIDEO_MODE_COUNT] = {};
-    int m_ModeCount = 0;
-    int m_CycleIndex[PREF_VIDEO_MODE_COUNT] = {};
+    // In the order of the resolution control. With little video memory only modes with 16 bits.
+    std::vector<PrefVideoMode> m_AvailableModes;
     bool m_BigVram = false;
 
 private:
@@ -226,11 +222,13 @@ private:
     void CountDownVideoConfirmation(double dt);
     void HideDialogControls();
     void EndKeyCapture();
-    void ClearDirty();
     void FinishPageConfirmation();
     void ShowControlTip(CWin3D const* source);
     void HandlePageConfirmation(CWin3D const* source);
     void HandleVideoConfirmation(CWin3D const* source);
+    void KeepVideoMode();
+    void RestoreVideoMode();
+    void CloseVideoConfirmation();
     void HandleKeyConfirmation(CWin3D const* source);
 
     // Null when the current page shows no options.
@@ -259,10 +257,11 @@ private:
     void CreateConfirmationDialog();
 
     void SetRowsHidden(bool hide);
+    // The title, Cancel and Default.
+    void SetPageButtonsShown(bool shown);
     void ShowKeyDialog();
     void FindKeyConflict(int vk, unsigned mods);
     bool TryBindKey(int vk, unsigned mods);
-    void HideVideoConfirmDialog();
     std::vector<KeyRow> const& CurrentKeyGroup() const;
     void SelectGroup(int group);
     void StartPageChange(PrefPage page);
@@ -304,10 +303,10 @@ private:
     bool TryApplyVideoMode(PrefVideoMode wanted);
     void SetToggleOption(int id, int value, int row);
     void SetModeOption(int id, bool on);
+    void SetDirty(bool dirty);
     void UpdateDirty(int id, float value);
     void ShowRowTip(int row);
     void BuildModeList();
-    void ProbeModes();
     // Lists the resolutions again after another program part has changed the display, for example
     // Alt+Enter.
     void FollowDisplayChange();

@@ -15,7 +15,7 @@
 #include "NNDealer.h"
 #include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNMessaging.h"
-#include "NeuroNet/NNModal.h"              // NNMainButtonSetPanelOrigin, NNMainButtonOnModalOpen
+#include "NeuroNet/NNModal.h"              // NNMainButtonSetPanelOrigin, NNMainButtonClosePanel
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/ShipViewControl.h"
 #include "Interface/Win3D.h"
@@ -463,7 +463,7 @@ int CNNInventory::GetMarketPackagePrice(TradeGoodID goodID)
 
 // The dealer is bound first, because the inventory uses its transfer panel.
 // Retail: 0x00477ab0
-void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void const* resultArg,
+void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void* resultArg,
                            TradeGoodID shipPackage)
 {
     if (Win3DFindByName("NN_Dealer") != nullptr)
@@ -494,23 +494,21 @@ void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, 
     {
         dealerWindow->HideAndDeactivate();
         inventory->Dealer = static_cast<CNNDealer*>(dealerWindow->AsWinControl());
-        inventory->SetTradeMode(tradeMode);
+        inventory->Dealer->TradeMode = tradeMode;
         inventory->Dealer->BindControls();
         if (created)
             inventory->BindControls();
-        if (inventory->Dealer != nullptr)
-        {
-            inventory->Dealer->Inventory = inventory;
-            inventory->Dealer->HideAndDeactivate();
-        }
+        inventory->Dealer->Inventory = inventory;
+        inventory->Dealer->HideAndDeactivate();
     }
 
-    inventory->OpenWindow(resultArg, resultFn);
-    inventory->OfferShipPackage(shipPackage);
+    inventory->Open(resultArg, resultFn);
+    if (inventory->Dealer != nullptr)
+        inventory->Dealer->ShowShipPackage(shipPackage);
 }
 
 // Retail: 0x00477bf0
-void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void const* resultArg)
+void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* resultArg)
 {
     // index counts the ships that the base sells; an invalid one opens the first ship.
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());

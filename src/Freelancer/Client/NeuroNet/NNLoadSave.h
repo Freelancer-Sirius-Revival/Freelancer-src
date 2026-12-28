@@ -7,12 +7,10 @@
 
 #include "Interface/EventHandler.h"
 #include "Interface/Controls/UIListBoxBase.h"
-#include "Interface/WinControl.h"
+#include "NeuroNet/Dialogs/ModalDialog.h"
 
 #include "Server/IServerTypes.h"
 #include "Server/CharacterSet.h"
-
-#include <stddef.h>
 
 #include <string>
 #include <vector>
@@ -50,12 +48,9 @@ enum LoadSaveConfirm : int
     LOAD_SAVE_CONFIRM_OVERWRITE = 4
 };
 
-class CNNLoadSave : public CWinControl, public CEventHandler
+class CNNLoadSave : public CModalDialog, public CEventHandler
 {
 public:
-    CNNLoadSave();
-    ~CNNLoadSave() override;
-
     // data is an NNLoadSaveMode*.
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
@@ -95,8 +90,6 @@ private:
         INFO_COUNT
     };
 
-    // The cursor flag before the window opened.
-    bool m_CursorDrawFlag = false;
     NNLoadSaveMode m_Mode = NN_LOAD_SAVE_MODE_NONE;
     LoadSaveConfirm m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
     // Update posts USER_EXIT_GAME and closes the window.
@@ -118,9 +111,9 @@ private:
     CNNTextControl* m_ButtonTexts[BUTTON_COUNT] = {};
     bool m_ButtonEnabled[BUTTON_COUNT] = {};
     CUIListBoxBase m_NameList;
-    float m_NameListOffset[3] = {};
+    Vector m_NameListOffset = {0.0f, 0.0f, 0.0f};
     CUIListBoxBase m_TimeList;
-    float m_TimeListOffset[3] = {};
+    Vector m_TimeListOffset = {0.0f, 0.0f, 0.0f};
     int m_VisibleRows = 0;
     CUIScroll* m_Scroll = nullptr;
     // These three exist only in save mode.
@@ -142,15 +135,16 @@ private:
     void ShowControlsOfMode();
     void HidePageButton(ButtonSlot button);
 
-    // Restores the cursor flag, releases the mouse and deletes this object.
-    void ResumeAndDelete();
+    void ResumeAndDelete() override;
     void ClearListsAndSelection();
     // Selects row in both lists and shows it. Returns the row that is selected then.
     int SelectListRow(int row);
-    void HandleConfirmAnswer(bool yes);
+    // Disables the description and the lists until the answer.
+    void LockForQuestion(LoadSaveConfirm question);
+    void HandleConfirmAnswer(LoadSaveConfirm question, bool yes);
     // Overwrites m_OverwriteID or makes a new save, then fills the list again.
     void StoreSave();
-    void SetButtonEnabled(int button, bool enabled);
+    void SetButtonEnabled(ButtonSlot button, bool enabled);
     void HandleButtonClick(CWinControl const* button);
     // Null when button is another control.
     CWinControl* ButtonTextFor(CWinControl const* button) const;

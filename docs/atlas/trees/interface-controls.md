@@ -35,6 +35,8 @@ NeuroNet windows, HUD panels and menu widgets derive from [[CWinControl]]. Each 
 - [[CLoadingProgressBar]] (ui): the progress bar of the loading screen.
 - [[CMissionLogMoveToNNWindow]] (mission): the story-star icon sliding to the mission log button.
 - [[CMissionLogMoveFromNNWindow]] (mission): the same icon sliding back out.
+- [[CModalDialog]] (ui): base class of the dialogs with a frame: pause, cursor and closing.
+- [[CBarBoard]] (mission): base class of the job board and the news: frames, video screen and list.
 - [[CMissionObjectiveWindow]] (mission): the fading banner with the current objective.
 - [[CNNArrivalText]] (ui): displays the base and system names one letter at a time on arrival.
 - [[CNNButtonControl]] (ui): the button: states, sounds, tooltip and input.

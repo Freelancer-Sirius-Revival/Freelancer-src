@@ -40,6 +40,7 @@
 #include <algorithm>
 #include <memory>
 #include <stdio.h>
+#include <string>
 #include <wchar.h>
 #include <windows.h>
 
@@ -89,13 +90,57 @@ namespace
     DecompExtended::Registration s_SoundKeysRegistration(SOUND_KEYS);
 } // namespace
 
+namespace
+{
+    struct PreviewSound
+    {
+        int ID;   // of the volume option
+        UISoundSlot Slot;
+    };
+
+    PreviewSound const PREVIEW_SOUNDS[] = {
+        {IDS_DIALOGUE_VOLUME, UI_SOUND_VOICE_TEST},
+        {IDS_SOUND_EFFECTS_VOLUME, UI_SOUND_EFFECTS_TEST},
+        {IDS_MUSIC_VOLUME, UI_SOUND_MUSIC_TEST},
+        {IDS_INTERFACE_VOLUME, UI_SOUND_INTERFACE_TEST},
+        {IDS_AMBIANCE_VOLUME, UI_SOUND_AMBIANCE_TEST},
+    };
+
+    // Null for an option without a sound.
+    PreviewSound const* FindPreviewSound(int id)
+    {
+        for (PreviewSound const& sound : PREVIEW_SOUNDS)
+        {
+            if (sound.ID == id)
+                return &sound;
+        }
+        return nullptr;
+    }
+
+    void PlayPreviewSound(int id)
+    {
+        PreviewSound const* const sound = FindPreviewSound(id);
+        if (sound == nullptr)
+            return;
+        // The preview plays only while no background music plays.
+        if (id == IDS_MUSIC_VOLUME && IsClientBackgroundMusicPlaying())
+            return;
+        PlayUISoundSlotLooped(sound->Slot);
+    }
+
+    // Empty for a level that does not exist.
+    std::wstring DifficultyText(int level)
+    {
+        if (level < 0 || level > (int)MAX_DIFFICULTY_LEVEL)
+            return std::wstring();
+        return GetIDsText(IDS_DIFFICULTY_GOD_MODE + (unsigned)level);
+    }
+} // namespace
+
 void StopPreviewSounds()
 {
-    StopUISoundSlot(UI_SOUND_VOICE_TEST);
-    StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
-    StopUISoundSlot(UI_SOUND_MUSIC_TEST);
-    StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
-    StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
+    for (PreviewSound const& sound : PREVIEW_SOUNDS)
+        StopUISoundSlot(sound.Slot);
 }
 
 namespace
@@ -152,13 +197,10 @@ namespace
         return id == OPTION_WINDOWED ? options.Windowed : options.Borderless;
     }
 
-    void GetOptionCaption(int id, wchar_t (&text)[0x40])
+    std::wstring OptionCaption(int id)
     {
         ModeOptionTexts const* const texts = FindModeOptionTexts(id);
-        if (texts != nullptr)
-            swprintf(text, _countof(text), L"%ls", DecompStrings::Get(texts->Caption));
-        else
-            GetIDsStringWWithRawFallback((unsigned)id, text, (int)_countof(text));
+        return texts != nullptr ? DecompStrings::Get(texts->Caption) : GetIDsText((unsigned)id);
     }
 } // namespace
 
@@ -181,11 +223,9 @@ void OptionRowControls::Hide()
 // The first state of the button is on.
 void OptionRowControls::ShowToggle(bool on)
 {
-    wchar_t text[0x40];
-    GetIDsStringWWithRawFallback(on ? IDS_TIP_ENABLED : IDS_TIP_DISABLED, text, (int)_countof(text));
     Toggle->SetSecondState(!on);
     Toggle->ShowAndActivate();
-    ToggleText->SetText(text);
+    ToggleText->SetTextIDs(on ? IDS_TIP_ENABLED : IDS_TIP_DISABLED);
     ToggleText->ShowAndActivate();
 }
 
@@ -237,7 +277,7 @@ void CNNPreferences::HandleOptionClick(CWin3D const* source, std::vector<PrefOpt
     if (source == m_CancelButton)
     {
         Revert(true);
-        ClearDirty();
+        SetDirty(false);
     }
     else if (source == m_DefaultsButton)
     {
@@ -273,16 +313,9 @@ void CNNPreferences::StopTestSound(CWin3D const* slider)
     {
         if (slider != m_OptionRows[index].Slider)
             continue;
-        if (m_AudioOptions[index].ID == IDS_DIALOGUE_VOLUME)
-            StopUISoundSlot(UI_SOUND_VOICE_TEST);
-        if (m_AudioOptions[index].ID == IDS_SOUND_EFFECTS_VOLUME)
-            StopUISoundSlot(UI_SOUND_EFFECTS_TEST);
-        if (m_AudioOptions[index].ID == IDS_MUSIC_VOLUME)
-            StopUISoundSlot(UI_SOUND_MUSIC_TEST);
-        if (m_AudioOptions[index].ID == IDS_INTERFACE_VOLUME)
-            StopUISoundSlot(UI_SOUND_INTERFACE_TEST);
-        if (m_AudioOptions[index].ID == IDS_AMBIANCE_VOLUME)
-            StopUISoundSlot(UI_SOUND_AMBIANCE_TEST);
+        PreviewSound const* const sound = FindPreviewSound(m_AudioOptions[index].ID);
+        if (sound != nullptr)
+            StopUISoundSlot(sound->Slot);
     }
 }
 
@@ -292,12 +325,8 @@ void CNNPreferences::ShowOptionPage(unsigned titleIDs)
 {
     RefreshRows(REFRESH_ALL_ROWS);
     TakeSnapshot();
-    ClearDirty();
-    m_CancelButton->ShowAndActivate();
-    m_CancelText->ShowAndActivate();
-    m_DefaultsButton->ShowAndActivate();
-    m_DefaultsText->ShowAndActivate();
-    m_Title->ShowAndActivate();
+    SetDirty(false);
+    SetPageButtonsShown(true);
     if (m_CurPage == PREF_PAGE_VIDEO)
         m_StaticBar->ShowAndActivate();
     m_Title->SetTextIDs(titleIDs);
@@ -325,11 +354,7 @@ void CNNPreferences::LeaveOptionPage(PrefPage page)
     }
     if (page == PREF_PAGE_VIDEO)
         m_StaticBar->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
-    m_CancelButton->HideAndDeactivate();
-    m_CancelText->HideAndDeactivate();
-    m_DefaultsButton->HideAndDeactivate();
-    m_DefaultsText->HideAndDeactivate();
+    SetPageButtonsShown(false);
     m_PageTexts[page]->SetTextColour(g_NNPaletteCyan);
 }
 
@@ -644,27 +669,6 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     case IDS_DETAIL:
         ApplyDetailPreset(value);
         break;
-    case IDS_DIALOGUE_VOLUME:
-        if (row >= 0)
-            PlayUISoundSlotLooped(UI_SOUND_VOICE_TEST);
-        break;
-    case IDS_SOUND_EFFECTS_VOLUME:
-        if (row >= 0)
-            PlayUISoundSlotLooped(UI_SOUND_EFFECTS_TEST);
-        break;
-    case IDS_INTERFACE_VOLUME:
-        if (row >= 0)
-            PlayUISoundSlotLooped(UI_SOUND_INTERFACE_TEST);
-        break;
-    case IDS_AMBIANCE_VOLUME:
-        if (row >= 0)
-            PlayUISoundSlotLooped(UI_SOUND_AMBIANCE_TEST);
-        break;
-    case IDS_MUSIC_VOLUME:
-        // The preview plays only while no background music plays.
-        if (row >= 0 && !IsClientBackgroundMusicPlaying())
-            PlayUISoundSlotLooped(UI_SOUND_MUSIC_TEST);
-        break;
     case IDS_DIFFICULTY:
     {
         // The server is told about a changed difficulty.
@@ -679,17 +683,15 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         if (row < 0)
             break;
 
-        // Another value shows no text.
-        text[0] = 0;
-        if ((unsigned)value <= MAX_DIFFICULTY_LEVEL)
-            GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)value, text, (int)_countof(text));
-        m_OptionRows[row].Value->SetText(text);
+        m_OptionRows[row].Value->SetText(DifficultyText(value).c_str());
         break;
     }
     default:
         break;
     }
 
+    if (row >= 0)
+        PlayPreviewSound(id);
     UpdateDirty(NO_CHANGED_OPTION, NO_CHANGED_VALUE);
 }
 
@@ -706,27 +708,21 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
     {
         SetPerfOptionValue(option, (float)on);
         if (row >= 0)
-        {
-            wchar_t text[0x40];
-            GetIDsStringWWithRawFallback(on ? IDS_TIP_ENABLED : IDS_TIP_DISABLED, text, (int)_countof(text));
-            m_OptionRows[row].ToggleText->SetText(text);
-        }
+            m_OptionRows[row].ToggleText->SetTextIDs(on ? IDS_TIP_ENABLED : IDS_TIP_DISABLED);
     }
     else if (IsModeOption(id))
     {
         SetModeOption(id, on);
     }
 
-    if (id == IDS_APPLY_RESOLUTION_CHANGE)
+    // A default value for the button does not press it.
+    if (id == IDS_APPLY_RESOLUTION_CHANGE && row >= 0)
     {
         if (TryApplyVideoMode(m_SelectedMode))
         {
             m_VideoConfirm = true;
-            wchar_t text[0x40];
-            GetIDsStringWWithRawFallback(IDS_CONFIRM_KEEP_SETTINGS, text, (int)_countof(text));
-            m_DialogText[0]->SetText(text);
-            GetIDsStringWWithRawFallback(IDS_REVERTING_IN, text, (int)_countof(text));
-            m_DialogText[1]->SetText(text);
+            m_DialogText[0]->SetTextIDs(IDS_CONFIRM_KEEP_SETTINGS);
+            m_DialogText[1]->SetTextIDs(IDS_REVERTING_IN);
             ShowKeyDialog();
             for (OptionRowControls& controls : m_OptionRows)
                 controls.Caption->SetClickable(false);
@@ -775,10 +771,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
             found = true;
     }
 
-    m_Dirty = found;
-    m_CancelText->SetTextColour(found ? g_NNPaletteCyan : g_NNPaletteGrey);
-    m_CancelButton->SetUseColour(!found);
-    m_CancelButton->Clickable = found;
+    SetDirty(found);
 }
 
 // The next Update shows the new state in the rows, or the old one after a failure.
@@ -835,14 +828,10 @@ void CNNPreferences::ShowDifficultyRow(OptionRowControls& controls, PerfOption c
 {
     float const applied = option->Applied;
     controls.Slider->SetScrollRange(0, MAX_DIFFICULTY_LEVEL);
-    int const level = (int)(applied * 2.0);
+    int const level = (int)(applied / DIFFICULTY_SCALE_PER_LEVEL);
     controls.Slider->SetScrollValue(level);
     controls.Slider->ShowAndActivate();
-    wchar_t levelText[0x40];
-    levelText[0] = 0;
-    if ((unsigned)level <= MAX_DIFFICULTY_LEVEL)
-        GetIDsStringWWithRawFallback(IDS_DIFFICULTY_GOD_MODE + (unsigned)level, levelText, (int)_countof(levelText));
-    controls.Value->SetText(levelText);
+    controls.Value->SetText(DifficultyText(level).c_str());
     controls.Value->ShowAndActivate();
 }
 
@@ -877,12 +866,10 @@ void CNNPreferences::RefreshRow(int index, PrefOption const& row)
 {
     OptionRowControls& controls = m_OptionRows[index];
     int const rowID = row.ID;
-    wchar_t text[0x40];
     if (row.Header)
     {
         controls.Caption->HideAndDeactivate();
-        GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
-        controls.Title->SetText(text);
+        controls.Title->SetTextIDs((unsigned)rowID);
         controls.Title->ShowAndActivate();
         return;
     }
@@ -891,8 +878,7 @@ void CNNPreferences::RefreshRow(int index, PrefOption const& row)
 
     controls.SetGreyed(row.DisabledInGame && m_InGame);
     controls.Caption->ShowAndActivate();
-    GetOptionCaption(rowID, text);
-    controls.Caption->SetText(text);
+    controls.Caption->SetText(OptionCaption(rowID).c_str());
     if (IsModeOption(rowID))
     {
         controls.ShowToggle(GetModeOption(rowID));
@@ -943,16 +929,7 @@ void CNNPreferences::RefreshRow(int index, PrefOption const& row)
         ShowDetailPresetRow(controls);
         break;
     default:
-    {
-        // Only the caption.
-        if (option != nullptr)
-            break;
-        controls.Caption->HideAndDeactivate();
-        GetIDsStringWWithRawFallback((unsigned)rowID, text, (int)_countof(text));
-        controls.Caption->SetText(text);
-        controls.Caption->ShowAndActivate();
         break;
-    }
     }
 }
 

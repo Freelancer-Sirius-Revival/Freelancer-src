@@ -168,6 +168,9 @@
     <ClCompile Include="Client\NeuroNet\Dialogs\NNPrompt.cpp">
       <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\CaptionButton.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
     <ClCompile Include="Client\NeuroNet\NNModal.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
@@ -209,6 +212,9 @@
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\NNPause.cpp">
       <Filter>NeuroNet</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Dialogs\ModalDialog.cpp">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
     <ClCompile Include="Client\NeuroNet\Dialogs\NNConfirm.cpp">
       <Filter>NeuroNet\Dialogs</Filter>
@@ -798,6 +804,9 @@
     <ClCompile Include="Client\Common\Graphics\SwappedMaterial.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\BarBoard.cpp">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClCompile>
     <ClCompile Include="Client\NeuroNet\Missions\NNMissionVendor.cpp">
       <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
@@ -1061,6 +1070,9 @@
     <ClInclude Include="Client\NeuroNet\Dialogs\NNPrompt.h">
       <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
+    <ClInclude Include="Client\NeuroNet\CaptionButton.h">
+      <Filter>NeuroNet</Filter>
+    </ClInclude>
     <ClInclude Include="Client\NeuroNet\NNModal.h">
       <Filter>NeuroNet</Filter>
     </ClInclude>
@@ -1105,6 +1117,9 @@
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\NNPause.h">
       <Filter>NeuroNet</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Dialogs\ModalDialog.h">
+      <Filter>NeuroNet\Dialogs</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Dialogs\NNConfirm.h">
       <Filter>NeuroNet\Dialogs</Filter>
@@ -1369,6 +1384,9 @@
     </ClInclude>
     <ClInclude Include="Client\GameFlow\MirrorPropertyBucket.h">
       <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\BarBoard.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h">
       <Filter>NeuroNet\Missions</Filter>

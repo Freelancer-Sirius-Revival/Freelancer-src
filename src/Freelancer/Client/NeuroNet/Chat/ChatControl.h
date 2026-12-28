@@ -59,25 +59,25 @@ public:
     void RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled);
 
 private:
-    int m_TableGeneration;               // ChatChannelTable::Generation at the last refresh
+    int m_TableGeneration = 0;               // ChatChannelTable::Generation at the last refresh
     RenderDisplayList m_HistoryTitleText;
     RenderDisplayList m_BroadcastTitleText;
     RenderDisplayList m_PrivateTitleText;
     RenderDisplayList m_NoneText;
     RenderDisplayList m_Headers[PRIVATE_COLUMNS];
-    CTextRenderContext::CTextImage* m_GroupColorImage;
-    CTextRenderContext::CTextImage* m_SystemColorImage;
-    CTextRenderContext::CTextImage* m_InactiveColorImage;
-    CTextRenderContext::CTextImage* m_UpPipImage;
-    CTextRenderContext::CTextImage* m_DownPipImage;
-    unsigned m_SortColumn;
-    bool m_SortAscending[PRIVATE_COLUMNS]; // separate for each column
-    ChatChannelTable* m_Table;
-    CMsgWin* m_HistoryDisplay;
-    CRichTextWin* m_PrivateTitle;
-    CUIScrollTable* m_BroadcastList;
-    CUIScrollTable* m_PrivateList;
-    CWinControl* m_BtnCCClose;
+    CTextRenderContext::CTextImage* m_GroupColorImage = nullptr;
+    CTextRenderContext::CTextImage* m_SystemColorImage = nullptr;
+    CTextRenderContext::CTextImage* m_InactiveColorImage = nullptr;
+    CTextRenderContext::CTextImage* m_UpPipImage = nullptr;
+    CTextRenderContext::CTextImage* m_DownPipImage = nullptr;
+    unsigned m_SortColumn = PRIVATE_COLUMN_GROUP;
+    bool m_SortAscending[PRIVATE_COLUMNS] = {}; // separate for each column
+    ChatChannelTable* m_Table = nullptr;
+    CMsgWin* m_HistoryDisplay = nullptr;
+    CRichTextWin* m_PrivateTitle = nullptr;
+    CUIScrollTable* m_BroadcastList = nullptr;
+    CUIScrollTable* m_PrivateList = nullptr;
+    CWinControl* m_BtnCCClose = nullptr;
 
 private:
     void CreateHistoryDisplay();
@@ -87,6 +87,8 @@ private:
     CRichTextWin* CreatePaneTitle(char const* name, float x, float paneY, RenderDisplayList& text);
     void RenderBroadcastRow(unsigned row, ChatControlEntry const& entry, ChatID const& current);
     void RenderPrivateHeader();
+    // The text of one of the columns below the name of a player.
+    void AppendPrivateDetail(RenderDisplayList& text, unsigned column, ChatPlayerInfo const& info);
 
     CChatControl(CChatControl const&) = delete;
     CChatControl& operator=(CChatControl const&) = delete;

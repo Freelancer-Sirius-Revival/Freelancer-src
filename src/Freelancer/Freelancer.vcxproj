@@ -103,6 +103,7 @@
     <ClInclude Include="Client\Interface\Controls\NNTextControl.h" />
     <ClInclude Include="Client\Interface\Controls\WireControls.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNPrompt.h" />
+    <ClInclude Include="Client\NeuroNet\CaptionButton.h" />
     <ClInclude Include="Client\NeuroNet\NNModal.h" />
     <ClInclude Include="Client\NeuroNet\NNMainButton.h" />
     <ClInclude Include="Client\GameFlow\NavBar.h" />
@@ -118,6 +119,7 @@
     <ClInclude Include="Client\NeuroNet\NNPlayerInfo.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNOfferDialog.h" />
     <ClInclude Include="Client\NeuroNet\NNPause.h" />
+    <ClInclude Include="Client\NeuroNet\Dialogs\ModalDialog.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNConfirm.h" />
     <ClInclude Include="Client\NeuroNet\NNLoadSave.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNNetworkOperation.h" />
@@ -206,6 +208,7 @@
     <ClInclude Include="Client\NeuroNet\Economy\BaseMarket.h" />
     <ClInclude Include="Client\Common\Graphics\SwappedMaterial.h" />
     <ClInclude Include="Client\GameFlow\MirrorPropertyBucket.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\BarBoard.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNNews.h" />
     <ClInclude Include="Client\NeuroNet\NavMap\NNNavMap.h" />
@@ -368,6 +371,7 @@
     <ClCompile Include="Client\Interface\Controls\NNTextControl.cpp" />
     <ClCompile Include="Client\Interface\Controls\WireControls.cpp" />
     <ClCompile Include="Client\NeuroNet\Dialogs\NNPrompt.cpp" />
+    <ClCompile Include="Client\NeuroNet\CaptionButton.cpp" />
     <ClCompile Include="Client\NeuroNet\NNModal.cpp" />
     <ClCompile Include="Client\NeuroNet\NNArrivalText.cpp" />
     <ClCompile Include="Client\NeuroNet\NNMainButton.cpp" />
@@ -382,6 +386,7 @@
     <ClCompile Include="Client\NeuroNet\NNPlayerInfo.cpp" />
     <ClCompile Include="Client\NeuroNet\Dialogs\NNOfferDialog.cpp" />
     <ClCompile Include="Client\NeuroNet\NNPause.cpp" />
+    <ClCompile Include="Client\NeuroNet\Dialogs\ModalDialog.cpp" />
     <ClCompile Include="Client\NeuroNet\Dialogs\NNConfirm.cpp" />
     <ClCompile Include="Client\NeuroNet\NNLoadSave.cpp" />
     <ClCompile Include="Client\NeuroNet\Dialogs\NNNetworkOperation.cpp" />
@@ -579,6 +584,7 @@
     <ClCompile Include="Client\NeuroNet\Economy\NNCommodityByBase.cpp" />
     <ClCompile Include="Client\NeuroNet\Economy\BaseMarket.cpp" />
     <ClCompile Include="Client\Common\Graphics\SwappedMaterial.cpp" />
+    <ClCompile Include="Client\NeuroNet\Missions\BarBoard.cpp" />
     <ClCompile Include="Client\NeuroNet\Missions\NNMissionVendor.cpp" />
     <ClCompile Include="Client\NeuroNet\Missions\NNNews.cpp" />
     <ClCompile Include="Client\NeuroNet\NavMap\NNNavMap.cpp" />

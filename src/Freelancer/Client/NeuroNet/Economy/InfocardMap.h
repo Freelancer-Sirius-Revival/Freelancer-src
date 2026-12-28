@@ -13,13 +13,13 @@
 struct InfocardMapEntry
 {
     // Shown with visit flag 2.
-    int ExtraIDs;
+    int ExtraIDs = 0;
     // Needs visit flag 8.
-    bool ShowEquipment;
+    bool ShowEquipment = true;
     // Needs visit flag 4.
-    bool ShowCommodities;
+    bool ShowCommodities = true;
     // Needs visit flag 0x10.
-    bool ShowShips;
+    bool ShowShips = true;
 };
 
 struct InfocardMap
@@ -31,5 +31,5 @@ struct InfocardMap
 
 void InfocardMapCreate();
 void InfocardMapDestroy();
-// *outEntry stays valid until InfocardMapDestroy. False without an entry.
-bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry);
+// Null without an entry. The entry stays valid until InfocardMapDestroy.
+InfocardMapEntry const* InfocardMapFind(unsigned key);

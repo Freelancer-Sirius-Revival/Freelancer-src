@@ -371,7 +371,7 @@ void CNNPlayerInfo::OnClick(CWinControl const* sender)
 {
     if (sender == m_CloseButton)
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         return;
     }
     if (sender == m_CloseInfocardButton)

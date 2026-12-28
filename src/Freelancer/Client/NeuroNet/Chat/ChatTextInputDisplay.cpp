@@ -27,27 +27,24 @@
 #include "Common/DecompExtended.h"
 
 #include <string.h>
+#include <string>
 #include <vector>
 
 namespace
 {
     CWinfactory<CChatTextInputDisplay> s_ChatTextInputDisplayFactory("ChatTextInputDisplay");
 
-    // The frame shows the target by its colour.
-    ColorRGBA8 const COLOR_UNIVERSE = {0xff, 0xff, 0xff, 0xff};
-    ColorRGBA8 const COLOR_SYSTEM = {0x87, 0xc3, 0xe0, 0xff};
-    ColorRGBA8 const COLOR_LOCAL = {0x3b, 0xbf, 0x1d, 0xff};
-    ColorRGBA8 const COLOR_PLAYER = {0x3b, 0xbf, 0x1d, 0xff};
-    ColorRGBA8 const COLOR_GROUP = {0xff, 0x7e, 0xfd, 0xff};
-    ColorRGBA8 const COLOR_CONSOLE = {0x3b, 0xbf, 0x1d, 0xff};
+    constexpr unsigned IDS_TIP_SYSTEM_CHAT_CHANNEL = 0x1b76;     // "System chat channel"
+    constexpr unsigned IDS_TIP_LOCAL_CHAT_CHANNEL = 0x1b77;      // "Local area chat channel"
+    constexpr unsigned IDS_TIP_GROUP_CHAT_CHANNEL = 0x1b78;      // "Group chat channel"
+    constexpr unsigned IDS_TIP_CONSOLE_CHAT_CHANNEL = 0x1b8c;    // "Console chat channel"
 
     char const CHAT_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\Chat\\chat.txm";
+    char const CHAT_TEXTURE[] = "ChatBackground";
 
     wchar_t const TARGET_SPACE[] = L" ";
     wchar_t const TARGET_UNKNOWN[] = L" ????";
     wchar_t const TARGET_ARROW[] = L"->";
-
-    char s_ChatSendBuffer[0x400];
 
     bool ChatGroupIsEmpty()
     {
@@ -122,13 +119,41 @@ namespace
     }
 } // namespace
 
-ChatBackground::ChatBackground()
-    : Loaded(false)
-    , LibraryHandle(-1)
-    , TextureID(nullptr)
-    , TileWidth(0.0f)
-    , TileHeight(0.0f)
+ChatChannelLook const& FindChatChannelLook(unsigned channel)
 {
+    static ChatChannelLook const looks[] = {
+        {CHAT_ID_SYSTEM.ID, TEXT_STYLE_CHAT_SYSTEM, TEXT_STYLE_CHAT_SYSTEM,
+         {0x87, 0xc3, 0xe0, 0xff}, IDS_CHAT_SYSTEM, L"DEBUG - system", IDS_TIP_SYSTEM_CHAT_CHANNEL},
+        {CHAT_ID_LOCAL.ID, TEXT_STYLE_CHAT_LOCAL, TEXT_STYLE_CHAT_LOCAL,
+         {0x3b, 0xbf, 0x1d, 0xff}, IDS_CHAT_LOCAL, L"DEBUG - local", IDS_TIP_LOCAL_CHAT_CHANNEL},
+        {CHAT_ID_GROUP.ID, TEXT_STYLE_CHAT_GROUP, TEXT_STYLE_CHAT_SYSTEM,
+         {0xff, 0x7e, 0xfd, 0xff}, IDS_CHAT_GROUP, L"DEBUG - group", IDS_TIP_GROUP_CHAT_CHANNEL},
+        {CHAT_ID_UNIVERSE.ID, TEXT_STYLE_CHAT_UNIVERSE, TEXT_STYLE_CHAT_UNIVERSE,
+         {0xff, 0xff, 0xff, 0xff}, IDS_CHAT_UNIVERSE, L"DEBUG - universe", 0},
+        {CHAT_ID_NONE.ID, TEXT_STYLE_CHAT_CONSOLE, TEXT_STYLE_CHAT_CONSOLE,
+         {0x3b, 0xbf, 0x1d, 0xff}, IDS_CHAT_CONSOLE, L"DEBUG - console",
+         IDS_TIP_CONSOLE_CHAT_CHANNEL},
+        // A player; stays last.
+        {0, TEXT_STYLE_CHAT_PLAYER, TEXT_STYLE_CHAT_PLAYER, {0x3b, 0xbf, 0x1d, 0xff}, 0, L"", 0},
+    };
+    for (ChatChannelLook const& look : looks)
+    {
+        if (look.NameIDs == 0 || look.Channel == channel)
+            return look;
+    }
+    return looks[0];
+}
+
+void ChatBackground::Load()
+{
+    if (Loaded || LoadFailed)
+        return;
+    LibraryHandle = MiscUtilLoadTextureLibrary(CHAT_TEXTURE_LIBRARY);
+    NameKey const query = MakeNameKey(CHAT_TEXTURE);
+    Loaded = DALib::g_TextureLib->FindTextureByCRC(&query, &TextureID) == 0;
+    LoadFailed = !Loaded;
+    if (LoadFailed)
+        MiscUtilReleaseTextureLibrary(LibraryHandle);
 }
 
 // Retail: 0x0045e3e0
@@ -152,12 +177,10 @@ namespace
     };
     ChatBgStageState const CHAT_BG_STAGE0[] = {{D3DTSS_COLOROP, D3DTOP_MODULATE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
                                                  {D3DTSS_COLORARG2, D3DTA_DIFFUSE}, {D3DTSS_ALPHAOP, D3DTOP_MODULATE},
-                                                 {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_DIFFUSE},
-                                                 {0, 0}};
+                                                 {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_DIFFUSE}};
     ChatBgStageState const CHAT_BG_STAGE1[] = {{D3DTSS_COLOROP, D3DTOP_DISABLE}, {D3DTSS_COLORARG1, D3DTA_TEXTURE},
                                                  {D3DTSS_COLORARG2, D3DTA_CURRENT}, {D3DTSS_ALPHAOP, D3DTOP_DISABLE},
-                                                 {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_CURRENT},
-                                                 {0, 0}};
+                                                 {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_CURRENT}};
 
     unsigned char const CHAT_BG_COLOR[4] = {0x00, 0x00, 0x80, 0xb0};
 } // namespace
@@ -165,10 +188,6 @@ namespace
 // Retail: 0x0045e470
 bool ChatBackground::Draw(Transform const* placement, float width, float height)
 {
-    if (TileWidth == 0.0f)
-        return false;
-    if (TileHeight == 0.0f)
-        return false;
     if (!Loaded)
         return false;
 
@@ -180,32 +199,10 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
 
-    {
-        IRenderPipeline* const pipe = DALib::g_Pipeline;
-        ChatBgStageState const* entry = CHAT_BG_STAGE0;
-        int type = D3DTSS_COLOROP;
-        for (;;)
-        {
-            pipe->SetTextureStageState(0, type, entry->Value);
-            type = entry[1].Type;
-            ++entry;
-            if (type == 0)
-                break;
-        }
-    }
-    {
-        IRenderPipeline* const pipe = DALib::g_Pipeline;
-        ChatBgStageState const* entry = CHAT_BG_STAGE1;
-        int type = D3DTSS_COLOROP;
-        for (;;)
-        {
-            pipe->SetTextureStageState(1, type, entry->Value);
-            type = entry[1].Type;
-            ++entry;
-            if (type == 0)
-                break;
-        }
-    }
+    for (ChatBgStageState const& state : CHAT_BG_STAGE0)
+        DALib::g_Pipeline->SetTextureStageState(0, state.Type, state.Value);
+    for (ChatBgStageState const& state : CHAT_BG_STAGE1)
+        DALib::g_Pipeline->SetTextureStageState(1, state.Type, state.Value);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 
@@ -244,15 +241,6 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
     return true;
 }
 
-CChatTextInputDisplay::CChatTextInputDisplay()
-    : m_Table(nullptr)
-    , m_TableGeneration(0)
-    , m_DrawBackground(false)
-    , m_CloseAfterSend(false)
-    , m_Target(0)
-{
-}
-
 // Retail: 0x0046c640
 CChatTextInputDisplay::~CChatTextInputDisplay()
 {
@@ -264,20 +252,9 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     bool const result = CRichTextWin::Create(newParent, nullptr);
 
     m_DrawFrame = true;
-    m_DrawBackground = true;
-    m_CloseAfterSend = false;
-    m_Background.TileWidth = 0.08f;
-    m_Background.TileHeight = 0.0533f;
-    m_Background.Name.assign("ChatBackground");
 
     m_NormWidth = s_ChatInputWidth;
     m_NormHeight = s_ChatInputHeight;
-
-    LoadIDsTextIntoRdl(IDS_CHAT_SYSTEM, m_PrefixSystem, L"DEBUG - system");
-    LoadIDsTextIntoRdl(IDS_CHAT_LOCAL, m_PrefixLocal, L"DEBUG - local");
-    LoadIDsTextIntoRdl(IDS_CHAT_GROUP, m_PrefixGroup, L"DEBUG - group");
-    LoadIDsTextIntoRdl(IDS_CHAT_CONSOLE, m_PrefixConsole, L"DEBUG - console");
-    LoadIDsTextIntoRdl(IDS_CHAT_UNIVERSE, m_PrefixUniverse, L"DEBUG - universe");
 
     if (g_Chat != nullptr)
         m_Table = &g_Chat->Channels;
@@ -297,55 +274,22 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
 // Retail: 0x0045eaf0
 void CChatTextInputDisplay::SetTarget(ChatID const& id)
 {
+    ChatChannelLook const& look = FindChatChannelLook(id.ID);
+    RenderDisplayList channelName;
+    RenderDisplayList const* name = &channelName;
     wchar_t const* text = TARGET_SPACE;
-    unsigned short style = 0;
-    RenderDisplayList const* name = nullptr;
-    ColorRGBA8 const* color = nullptr;
-    if (id.ID == CHAT_ID_SYSTEM.ID)
-    {
-        style = TEXT_STYLE_CHAT_SYSTEM;
-        name = &m_PrefixSystem;
-        color = &COLOR_SYSTEM;
-    }
-    else if (id.ID == CHAT_ID_LOCAL.ID)
-    {
-        style = TEXT_STYLE_CHAT_LOCAL;
-        name = &m_PrefixLocal;
-        color = &COLOR_LOCAL;
-    }
-    else if (id.ID == CHAT_ID_GROUP.ID)
-    {
-        style = TEXT_STYLE_CHAT_GROUP;
-        name = &m_PrefixGroup;
-        color = &COLOR_GROUP;
-    }
-    else if (id.ID == CHAT_ID_UNIVERSE.ID)
-    {
-        style = TEXT_STYLE_CHAT_UNIVERSE;
-        name = &m_PrefixUniverse;
-        color = &COLOR_UNIVERSE;
-    }
-    else if (id.ID == CHAT_ID_NONE.ID)
-    {
-        style = TEXT_STYLE_CHAT_CONSOLE;
-        name = &m_PrefixConsole;
-        color = &COLOR_CONSOLE;
-    }
+    if (look.NameIDs != 0)
+        LoadIDsTextIntoRdl(look.NameIDs, channelName, look.DebugName);
+    else if (m_Table != nullptr)
+        name = m_Table->FindName(id);
     else
-    {
-        style = TEXT_STYLE_CHAT_PLAYER;
-        if (m_Table != nullptr)
-            name = m_Table->FindName(id);
-        else
-            text = TARGET_UNKNOWN;
-        color = &COLOR_PLAYER;
-    }
+        text = TARGET_UNKNOWN;
 
-    SetFrameColor(*color);
+    SetFrameColor(look.FrameColor);
     m_Target = id;
 
     m_Prefix.Clear();
-    m_Prefix.Append(CStyleNode(style));
+    m_Prefix.Append(CStyleNode(look.InputStyle));
     {
         CTextNode const node(text, -1);
         m_Prefix.Append(node);
@@ -360,7 +304,7 @@ void CChatTextInputDisplay::SetTarget(ChatID const& id)
     }
 
     m_FixedStyle.Clear();
-    m_FixedStyle.Append(CStyleNode(style));
+    m_FixedStyle.Append(CStyleNode(look.InputStyle));
 }
 
 // The order is that of ChatChannelTable::NameMap. The player is skipped.
@@ -372,7 +316,7 @@ void CChatTextInputDisplay::NextTarget()
 
     if (m_Target.ID == CHAT_ID_SYSTEM.ID)
     {
-        // The first other player.
+        // The first other player, or the console before them.
         result = CHAT_ID_SYSTEM;
         for (auto& [key, name] : m_Table->Names)
         {
@@ -427,42 +371,24 @@ void CChatTextInputDisplay::PrevTarget()
     {
         result = CHAT_ID_GROUP;
     }
-    else if (m_Target.ID == CHAT_ID_GROUP.ID || m_Target.ID == CHAT_ID_SYSTEM.ID)
-    {
-        // The last other player.
-        result = CHAT_ID_SYSTEM;
-        ChatChannelTable::NameMap::iterator it = m_Table->Names.end();
-        while (it != m_Table->Names.begin())
-        {
-            --it;
-            unsigned const key = it->first;
-            if (ChatIsChannel(key))
-                break;
-            if (key != own.ID)
-            {
-                result = ChatID(key);
-                break;
-            }
-        }
-    }
     else
     {
-        // The other player before this one.
+        // The player before this one, or the last one when the target is a channel. The console is
+        // met before a channel.
+        bool const fromEnd = m_Target.ID == CHAT_ID_GROUP.ID || m_Target.ID == CHAT_ID_SYSTEM.ID;
+        ChatChannelTable::NameMap const& names = m_Table->Names;
+        ChatChannelTable::NameMap::const_iterator it =
+            fromEnd ? names.end() : names.find(m_Target.ID);
         result = CHAT_ID_SYSTEM;
-        ChatChannelTable::NameMap::iterator it = m_Table->Names.find(m_Target.ID);
-        if (it != m_Table->Names.end())
+        while ((fromEnd || it != names.end()) && it != names.begin())
         {
-            while (it != m_Table->Names.begin())
+            --it;
+            if (ChatIsChannel(it->first))
+                break;
+            if (it->first != own.ID)
             {
-                --it;
-                unsigned const key = it->first;
-                if (ChatIsChannel(key))
-                    break;
-                if (key != own.ID)
-                {
-                    result = ChatID(key);
-                    break;
-                }
+                result = ChatID(it->first);
+                break;
             }
         }
     }
@@ -493,17 +419,8 @@ void CChatTextInputDisplay::Update()
 void CChatTextInputDisplay::Draw()
 {
     Win3DFlushBeforeOverlayDraw();
-    if (m_DrawBackground)
-    {
-        if (!m_Background.Loaded)
-        {
-            m_Background.LibraryHandle = MiscUtilLoadTextureLibrary(CHAT_TEXTURE_LIBRARY);
-            NameKey const query = MakeNameKey(m_Background.Name.c_str());
-            if (DALib::g_TextureLib->FindTextureByCRC(&query, &m_Background.TextureID) == 0)
-                m_Background.Loaded = true;
-        }
-        m_Background.Draw(&Placement, m_NormWidth, m_NormHeight);
-    }
+    m_Background.Load();
+    m_Background.Draw(&Placement, m_NormWidth, m_NormHeight);
     CRichTextEditWin::Draw();
 }
 
@@ -515,7 +432,7 @@ void CChatTextInputDisplay::SubmitLine()
         if (s_InputHistoryKeys)
         {
             wchar_t sent[0x200];
-            GetText(sent, (int)(sizeof(sent) / sizeof(sent[0])));
+            GetText(sent, (int)_countof(sent));
             RememberSentLine(sent);
         }
         // Not in Freelancer 1.1: a plugin can take the line or change its target (ClientPlugins.h).
@@ -524,20 +441,21 @@ void CChatTextInputDisplay::SubmitLine()
         if (ClientPluginsHaveHook(DECOMP_CLIENT_CHAT_SUBMIT, DECOMP_HOOK_BEFORE))
         {
             wchar_t line[0x200];
-            GetText(line, (int)(sizeof(line) / sizeof(line[0])));
+            GetText(line, (int)_countof(line));
             DecompChatSubmitArgs args = {sizeof(args), line, target.ID};
             send = !ClientPluginsRun(DECOMP_CLIENT_CHAT_SUBMIT, DECOMP_HOOK_BEFORE, &args);
             target = ChatID(args.Target);
         }
+        char buffer[0x400];
         unsigned outSize = 0;
         if (send &&
-            m_Writer.WriteBuffer(m_TextDisplay, s_ChatSendBuffer, sizeof(s_ChatSendBuffer), outSize))
+            m_Writer.WriteBuffer(m_TextDisplay, buffer, sizeof(buffer), outSize))
         {
             IChatServer* const chatServer = g_ChatServer;
             if (chatServer != nullptr)
             {
                 chatServer->SubmitChat(ChatIDForPlayer(GetPlayerConnectionID()), outSize,
-                                       s_ChatSendBuffer, target, NO_CHAT_SYSTEM_ID);
+                                       buffer, target, NO_CHAT_SYSTEM_ID);
             }
         }
     }
@@ -586,7 +504,7 @@ bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
 void CChatTextInputDisplay::RecallHistoryLine(bool back)
 {
     wchar_t text[0x200];
-    GetText(text, (int)(sizeof(text) / sizeof(text[0])));
+    GetText(text, (int)_countof(text));
     int caret = m_Caret;
     if (caret < 0)
         caret = 0;

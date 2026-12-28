@@ -339,15 +339,10 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
                                  char const* scrollDownHP, char const* thumbTopHP,
                                  char const* thumbBottomHP, int newVisibleRows,
                                  bool newInfoCard, bool newHighlight)
-    : ScrollBar(nullptr)
-    , Parent(newParent)
-    , TopIndex(0)
+    : Parent(newParent)
     , VisibleRows(newVisibleRows)
-    , SelectedItem(nullptr)
     , InfoCard(newInfoCard)
-    , SelectMode(false)
     , Highlight(newHighlight)
-    , CargoVolume(0.0)
 {
     CreditsTemplate.SetCount(0);
 
@@ -421,6 +416,7 @@ int CTradeEquipList::SetMoney(int count)
     }
 
     CreditsTemplate.SetCount(count);
+    UpdateScrollRange();
     Refresh();
     return count;
 }

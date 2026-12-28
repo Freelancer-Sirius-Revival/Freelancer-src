@@ -131,6 +131,15 @@ namespace
         return button;
     }
 
+    // The text that follows is centred and has the style.
+    void AppendStyledLine(CRichTextWin* window, unsigned short textStyle)
+    {
+        CJustifyNode justify(TEXT_JUSTIFY_CENTER);
+        window->AppendNode(justify);
+        CStyleNode style(textStyle);
+        window->AppendNode(style);
+    }
+
     void SetButtonCaption(CRichTextWireButtonControl* button, RenderDisplayList& caption)
     {
         CRichTextWin* const textWin = *button->GetTextWinRef();
@@ -163,19 +172,6 @@ CNNGroupControl::~CNNGroupControl()
 {
     if (g_Chat != nullptr && g_Chat->GroupControl == this)
         g_Chat->GroupControl = nullptr;
-}
-
-// Retail: 0x00460520
-void CNNGroupControl::SetChannelTable(ChatChannelTable* table)
-{
-    m_ChannelTable = table;
-    RefreshRequestDisplay();
-}
-
-// Retail: 0x00462a30
-void CNNGroupControl::ShowControl(CWin3D* control)
-{
-    control->ShowAndActivate();
 }
 
 // Retail: 0x00460550
@@ -274,14 +270,11 @@ bool CNNGroupControl::Create(CWin3D* newParent, void*)
 
     m_BtnLeave->ShowAndActivate();
     m_BtnAccept->ShowAndActivate();
-    ShowControl(m_BtnDecline);
+    m_BtnDecline->ShowAndActivate();
 
     if (g_Chat != nullptr)
-        SetChannelTable(&g_Chat->Channels);
-
+        m_ChannelTable = &g_Chat->Channels;
     RefreshRequestDisplay();
-    m_ShownFrom = CHAT_ID_NONE;
-    m_ShownShipID = NO_OBJECT_ID;
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
     return true;
 }
@@ -356,9 +349,9 @@ intptr_t CNNGroupControl::OnControlNotify(WinControlNotify event, CWinControl* s
     else if (sender == m_BtnDecline)
         DeclineShownRequest();
     else if (sender == m_BtnLeave)
-        LeaveGroup();
+        NNGroupSendWireMessage(BaseGroupMessage::LEAVE, ChatIDForPlayer(GetPlayerConnectionID()));
     else if (sender == m_BtnClose)
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     return 0;
 }
 
@@ -399,21 +392,7 @@ void CNNGroupControl::RemoveShownRequest()
     m_Requests.erase(m_Requests.begin());
     RefreshRequestDisplay();
     if (m_Requests.empty())
-        NNMainButtonOnModalOpen();
-}
-
-void CNNGroupControl::LeaveGroup()
-{
-    IChatServer* const chatServer = g_ChatServer;
-    if (chatServer == nullptr)
-        return;
-
-    ChatID const own = ChatIDForPlayer(GetPlayerConnectionID());
-    NNGroupWireMessage message;
-    message.Opcode = BaseGroupMessage::LEAVE;
-    message.Payload = own.ID;
-    chatServer->SubmitChat(own, sizeof(message), &message,
-                           CHAT_ID_GROUP_INVITE, NO_CHAT_SYSTEM_ID);
+        NNMainButtonClosePanel();
 }
 
 // Shows the oldest request. While the window is hidden, the main button shows that there is one.
@@ -428,78 +407,44 @@ void CNNGroupControl::RefreshRequestDisplay()
         m_ShownShipID = m_Requests.front().ShipID;
     }
 
-    if (m_ShownFrom.ID == CHAT_ID_NONE.ID)
-    {
-        m_BtnAccept->Flags &= ~WIN3D_ACTIVE;
-        m_BtnDecline->Flags &= ~WIN3D_ACTIVE;
-        m_RequestDisplay->ClearContent();
-        CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-        m_RequestDisplay->AppendNode(justify);
-        CStyleNode style(TEXT_STYLE_BODY);
-        m_RequestDisplay->AppendNode(style);
-        CRDLRefNode ref(m_Texts[NN_GROUP_TEXT_NO_INVITATIONS]);
-        m_RequestDisplay->AppendNode(ref);
+    bool const hasRequest = m_ShownFrom.ID != CHAT_ID_NONE.ID;
+    bool const isTrade = m_ShownShipID != NO_OBJECT_ID;
+    m_BtnAccept->AssignFlag(WIN3D_ACTIVE, hasRequest);
+    m_BtnDecline->AssignFlag(WIN3D_ACTIVE, hasRequest);
+    m_BtnLeave->AssignFlag(WIN3D_ACTIVE, !m_GroupMembers.empty());
 
-        if (g_NNMainButton != nullptr && !HasFlag(WIN3D_VISIBLE))
-        {
-            g_NNMainButton->SetGroupButtonAlert(false);
-            g_NNMainButton->SetGroupButtonMesh(GROUP_BUTTON_MESH_REQUEST);
-        }
+    m_RequestDisplay->ClearContent();
+    AppendStyledLine(m_RequestDisplay, TEXT_STYLE_BODY);
+    if (hasRequest)
+    {
+        CRDLRefNode what(m_Texts[isTrade ? NN_GROUP_TEXT_TRADE_FROM : NN_GROUP_TEXT_INVITE_FROM]);
+        m_RequestDisplay->AppendNode(what);
+        SetButtonCaption(m_BtnAccept,
+                         m_Texts[isTrade ? NN_GROUP_TEXT_ACCEPT_TRADE : NN_GROUP_TEXT_ACCEPT]);
+        SetButtonCaption(m_BtnDecline,
+                         m_Texts[isTrade ? NN_GROUP_TEXT_DECLINE_TRADE : NN_GROUP_TEXT_DECLINE]);
+
+        CParagraphNode para;
+        m_RequestDisplay->AppendNode(para);
+        AppendStyledLine(m_RequestDisplay, TEXT_STYLE_PLAYER_NAME);
+        RenderDisplayList const* const name =
+            m_ChannelTable != nullptr ? m_ChannelTable->FindName(m_ShownFrom) : nullptr;
+        if (name != nullptr)
+            m_RequestDisplay->AppendContent(*name);
     }
     else
     {
-        m_BtnAccept->Flags |= WIN3D_ACTIVE;
-        m_BtnDecline->Flags |= WIN3D_ACTIVE;
-        m_RequestDisplay->ClearContent();
-        {
-            CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            m_RequestDisplay->AppendNode(justify);
-            CStyleNode style(TEXT_STYLE_BODY);
-            m_RequestDisplay->AppendNode(style);
-        }
-
-        if (m_ShownShipID == NO_OBJECT_ID)
-        {
-            CRDLRefNode what(m_Texts[NN_GROUP_TEXT_INVITE_FROM]);
-            m_RequestDisplay->AppendNode(what);
-            SetButtonCaption(m_BtnAccept, m_Texts[NN_GROUP_TEXT_ACCEPT]);
-            SetButtonCaption(m_BtnDecline, m_Texts[NN_GROUP_TEXT_DECLINE]);
-        }
-        else
-        {
-            CRDLRefNode what(m_Texts[NN_GROUP_TEXT_TRADE_FROM]);
-            m_RequestDisplay->AppendNode(what);
-            SetButtonCaption(m_BtnAccept, m_Texts[NN_GROUP_TEXT_ACCEPT_TRADE]);
-            SetButtonCaption(m_BtnDecline, m_Texts[NN_GROUP_TEXT_DECLINE_TRADE]);
-        }
-
-        {
-            CParagraphNode para;
-            m_RequestDisplay->AppendNode(para);
-            CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            m_RequestDisplay->AppendNode(justify);
-            CStyleNode style(TEXT_STYLE_PLAYER_NAME);
-            m_RequestDisplay->AppendNode(style);
-        }
-
-        if (m_ChannelTable != nullptr)
-        {
-            RenderDisplayList const* const name = m_ChannelTable->FindName(m_ShownFrom);
-            if (name != nullptr)
-                m_RequestDisplay->AppendContent(*name);
-        }
-
-        if (g_NNMainButton != nullptr && !HasFlag(WIN3D_VISIBLE))
-        {
-            g_NNMainButton->SetGroupButtonAlert(true);
-            g_NNMainButton->SetGroupButtonMesh(m_ShownShipID == NO_OBJECT_ID ? GROUP_BUTTON_MESH_GROUP_REQUEST : GROUP_BUTTON_MESH_TRADE_REQUEST);
-        }
+        CRDLRefNode none(m_Texts[NN_GROUP_TEXT_NO_INVITATIONS]);
+        m_RequestDisplay->AppendNode(none);
     }
 
-    if (!m_GroupMembers.empty())
-        m_BtnLeave->Flags |= WIN3D_ACTIVE;
-    else
-        m_BtnLeave->Flags &= ~WIN3D_ACTIVE;
+    if (g_NNMainButton != nullptr && !HasFlag(WIN3D_VISIBLE))
+    {
+        g_NNMainButton->SetGroupButtonAlert(hasRequest);
+        g_NNMainButton->SetGroupButtonMesh(!hasRequest ? GROUP_BUTTON_MESH_REQUEST
+                                           : isTrade   ? GROUP_BUTTON_MESH_TRADE_REQUEST
+                                                       : GROUP_BUTTON_MESH_GROUP_REQUEST);
+    }
 }
 
 // A sender without a name gets its request, but no line in the chat.
@@ -512,21 +457,20 @@ void CNNGroupControl::AddTradeRequest(WorldObjectID shipID)
             return;
     }
 
+    // Without the ship there is no sender, so the request could not be answered.
+    CClientGameobj const* const ship = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
+    if (ship == nullptr)
+        return;
+
     // The player who owns the ship; for any other object the local player.
+    CObject* const obj = ship->GetObject();
+    GameClientID owner = GetPlayerConnectionID();
+    if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
+        owner = static_cast<CSimple*>(obj)->GetOwnerPlayer();
+
     NNGroupRequest request;
-    request.From = CHAT_ID_NONE;
+    request.From = ChatIDForPlayer(owner);
     request.ShipID = shipID;
-    CClientGameobj const* const go = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
-    if (go != nullptr)
-    {
-        CObject* const obj = go->GetObject();
-        GameClientID owner;
-        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SIMPLE))
-            owner = static_cast<CSimple*>(obj)->GetOwnerPlayer();
-        else
-            owner = GetPlayerConnectionID();
-        request.From = ChatIDForPlayer(owner);
-    }
 
     request.TimestampMs = GroupNowMsRounded();
     m_Requests.push_back(request);

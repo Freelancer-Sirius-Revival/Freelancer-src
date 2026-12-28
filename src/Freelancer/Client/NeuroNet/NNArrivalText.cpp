@@ -179,7 +179,7 @@ namespace
     {
         wchar_t buffer[0x100] = {};
         MultiByteToWideChar(codePage, 0, text.c_str(), -1, buffer,
-                            (int)(sizeof(buffer) / sizeof(buffer[0])) - 1);
+                            (int)_countof(buffer) - 1);
         return buffer;
     }
 
@@ -334,7 +334,7 @@ namespace
         wchar_t house[0x80] = L"";
         if (caption.HouseIDs != 0)
             GetIDsStringWWithRawFallback(caption.HouseIDs, house,
-                                         (int)(sizeof(house) / sizeof(house[0])));
+                                         (int)_countof(house));
         out = FormatText(caption.Format.c_str(), systemName.c_str(), house);
         if (s_TerritoryCaps)
             CharUpperW(out.data());

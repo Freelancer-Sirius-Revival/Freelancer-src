@@ -45,11 +45,9 @@
 #include "Server/IServer.h"
 #include "Resources/StringIDs.h"
 
-#include <stdio.h>
-#include <string.h>
-#include <wchar.h>
-
+#include <algorithm>
 #include <string>
+#include <wchar.h>
 
 CNNTrade* g_NNTrade = nullptr;
 
@@ -57,14 +55,11 @@ namespace
 {
     CWinfactory<CNNTrade> s_NNTradeFactory("NN_Trade");
 
-    constexpr WorldObjectID NO_TARGET_OBJECT_ID = (WorldObjectID)0xffffffff;
     constexpr float CARET_BLINK_SECONDS = 0.5f;
     constexpr double EMPTY_HOLD_VOLUME = 1e-5;
     // Of each list.
     constexpr int TRADE_LIST_ROWS = 5;
     constexpr unsigned TRADE_WINDOW_DRAW_LAYER = 1;
-    // SetQuantity needs the digits and the grouped text.
-    constexpr int QUANTITY_DIGITS_LENGTH = 32;
     constexpr int DIGITS_PER_GROUP = 3;
     // Used while the hold size of the other ship is unknown.
     constexpr double UNKNOWN_HOLD_FREE_SPACE = 1000.0;
@@ -94,18 +89,10 @@ namespace
     char const ACCEPT_TRADE_MESH[] = "interface\\multiplayer\\trade\\TRADE_accepttradebox.3db";
     char const INFO_FRAME_MESH[] = "Interface\\multiplayer\\trade\\TRADE_infoframe.3db";
 
-    wchar_t const QUANTITY_FORMAT[] = L"%d";
     wchar_t const TARGET_NAME_PLACEHOLDER[] = L"Target Name";
 
     // Stands for an unlimited number of nanobots or shield batteries.
     int const UNLIMITED_CONSUMABLES = 50000000;
-
-    // Retail: 0x004a1ad0
-    ColorRGBA8 TradeColour(unsigned char red, unsigned char green, unsigned char blue,
-                           unsigned char alpha)
-    {
-        return {red, green, blue, alpha};
-    }
 
     void SetCargoBarColours(CNNStaticControl* bar)
     {
@@ -227,10 +214,20 @@ namespace
         Win3DDisable(WIN3D_BLEND);
     }
 
-    // ratio is the used part, 0 to 1.
-    float CargoFillX(CWinControl const* bar, float ratio)
+    void DrawCargoBar(CNNStaticControl* bar, double used, double holdSize)
     {
-        return bar->HalfExtents.x * (2.0f * ratio - 1.0f);
+        // Without a hold any cargo fills the bar.
+        double const ratio = used > EMPTY_HOLD_VOLUME ? std::min<double>(used / holdSize, 1.0) : 0.0;
+        bar->SetUseColours(true);
+        DrawCargoFill(bar, bar->HalfExtents.x * (2.0f * (float)ratio - 1.0f));
+    }
+
+    void ShowAccepted(CNNTextControl* text, bool accepted)
+    {
+        ColorRGBA8 const green = {0, 0xff, 0, 0xc0};
+        ColorRGBA8 const red = {0xff, 0, 0, 0xc0};
+        text->SetTextIDs(accepted ? IDS_TRADE_ACCEPTED : IDS_TRADE_NOT_ACCEPTED);
+        text->SetTextColour(accepted ? green : red);
     }
 
     // Null when the ship is gone.
@@ -282,7 +279,6 @@ bool NNTradeIsOpen()
 
 // Retail: 0x004bfb60
 CNNTrade::CNNTrade()
-    : m_TargetObjectID(NO_TARGET_OBJECT_ID)
 {
     g_NNTrade = this;
 }
@@ -408,10 +404,8 @@ void CNNTrade::CreatePlayerTexts()
                                         "hp_player_accepted", 0.415f, 0.029f, NO_TEXT);
     m_TargetAcceptedText = CreateTextAt(this, "TargetAcceptedText", "SubHeader",
                                         "hp_target_accepted", 0.415f, 0.029f, NO_TEXT);
-    m_PlayerAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
-    m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
-    m_TargetAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
-    m_TargetAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
+    SetPlayerAccepted(false);
+    SetTargetAccepted(false);
 }
 
 // Asks how many units of an item are offered.
@@ -498,39 +492,9 @@ void CNNTrade::Draw()
     CWinControl::Draw();
 
     if (m_PlayerCargoFull != nullptr)
-    {
-        double const hold = GetPlayerShipHoldSize();
-        double ratio;
-        if (m_PlayerCargoUsed > EMPTY_HOLD_VOLUME)
-        {
-            ratio = m_PlayerCargoUsed / hold;
-            if (ratio > 1.0)
-                ratio = 1.0;
-        }
-        else
-        {
-            ratio = 0.0;
-        }
-        m_PlayerCargoFull->SetUseColours(true);
-        DrawCargoFill(m_PlayerCargoFull, CargoFillX(m_PlayerCargoFull, (float)ratio));
-    }
-
-    if (m_TargetCargoFull == nullptr)
-        return;
-
-    double ratio;
-    if (m_TargetCargoUsed > EMPTY_HOLD_VOLUME)
-    {
-        ratio = m_TargetCargoUsed / m_TargetHoldSize;
-        if (ratio > 1.0)
-            ratio = 1.0;
-    }
-    else
-    {
-        ratio = 0.0;
-    }
-    m_TargetCargoFull->SetUseColours(true);
-    DrawCargoFill(m_TargetCargoFull, CargoFillX(m_TargetCargoFull, (float)ratio));
+        DrawCargoBar(m_PlayerCargoFull, m_PlayerCargoUsed, GetPlayerShipHoldSize());
+    if (m_TargetCargoFull != nullptr)
+        DrawCargoBar(m_TargetCargoFull, m_TargetCargoUsed, m_TargetHoldSize);
 }
 
 // The quantity changes when a key is released.
@@ -560,9 +524,9 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char const* modifiers)
         {
             if (!m_QuantityTyped)
                 m_Quantity = 0;
-            int const typed = code + m_Quantity * 10 - '0';
+            long long const typed = (long long)m_Quantity * 10 + (code - '0');
             if (typed >= m_QuantityBar->MinRange && typed <= m_QuantityBar->MaxRange)
-                m_Quantity = typed;
+                m_Quantity = (int)typed;
         }
     }
 
@@ -586,33 +550,11 @@ void CNNTrade::SetQuantity(int newQuantity)
             newQuantity = m_QuantityBar->MinRange;
     }
 
-    // Writes the digits from the right into the second half, with a comma after every three.
-    wchar_t buffer[2 * QUANTITY_DIGITS_LENGTH];
-    swprintf(buffer, QUANTITY_DIGITS_LENGTH, QUANTITY_FORMAT, newQuantity);
-    int remaining = (int)wcslen(buffer);
-    wchar_t* out = &buffer[QUANTITY_DIGITS_LENGTH + remaining + remaining / DIGITS_PER_GROUP];
-    *out = L'\0';
-    wchar_t const* in = &buffer[remaining - 1];
-    int group = 0;
-    while (remaining != 0)
-    {
-        wchar_t const digit = *in;
-        --out;
-        --remaining;
-        ++group;
-        --in;
-        *out = digit;
-        if (group != DIGITS_PER_GROUP)
-            continue;
-
-        if (remaining == 0)
-            break;
-        --out;
-        *out = L',';
-        group = 0;
-    }
-
-    m_QuantityText->SetText(out);
+    // With a comma before every three digits.
+    std::wstring text = std::to_wstring(newQuantity);
+    for (int position = (int)text.size() - DIGITS_PER_GROUP; position > 0; position -= DIGITS_PER_GROUP)
+        text.insert((size_t)position, L",");
+    m_QuantityText->SetText(text.c_str());
     m_Quantity = newQuantity;
 }
 
@@ -925,31 +867,13 @@ void CNNTrade::SetTarget(WorldObjectID objectID)
 // Retail: 0x004c2620
 void CNNTrade::SetTargetAccepted(bool accepted)
 {
-    if (accepted)
-    {
-        m_TargetAcceptedText->SetTextIDs(IDS_TRADE_ACCEPTED);
-        m_TargetAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
-    }
-    else
-    {
-        m_TargetAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
-        m_TargetAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
-    }
+    ShowAccepted(m_TargetAcceptedText, accepted);
 }
 
 // Retail: 0x004c2690
 void CNNTrade::SetPlayerAccepted(bool accepted)
 {
-    if (accepted)
-    {
-        m_PlayerAcceptedText->SetTextIDs(IDS_TRADE_ACCEPTED);
-        m_PlayerAcceptedText->SetTextColour(TradeColour(0, 0xff, 0, 0xc0));
-    }
-    else
-    {
-        m_PlayerAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
-        m_PlayerAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
-    }
+    ShowAccepted(m_PlayerAcceptedText, accepted);
 }
 
 // Retail: 0x004c2700

@@ -36,6 +36,9 @@ ModeOptionTexts const* FindModeOptionTexts(int id);
 
 void StopPreviewSounds();
 
+// A disabled button is grey.
+void SetButtonEnabled(CWireButtonControl* button, CNNTextControl* text, bool enabled);
+
 // The size and colour depth that the display has now.
 PrefVideoMode DisplayedMode();
 

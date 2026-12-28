@@ -237,10 +237,8 @@ The trade-in value of the player's ship ([[NNShipResaleValue]]) is calculated in
 | `addon` item of the package on the player's side | Bought at the market price |
 | `addon` item of the package on the dealer's side | Not bought |
 
-:::excerpt CNNDealer::BuyShip
-from: The price of the hull, less the old ship
-to: int const cost =
-caption: ownResale is the value of the old ship's items on the dealer's side, partnerResale the value of the package items on the player's side.
+:::excerpt CNNDealer::ShipPriceWithEquipment
+caption: ownResale is the value of the old ship's items on the dealer's side, partnerResale the value of the package items on the player's side. [[CNNDealer::BuyShip]] subtracts the trade-in value of the old ship.
 :::
 
 **Ship Price** in the window does not contain the trade-in value. A negative cost raises the player's credits. The new ship starts without damage.

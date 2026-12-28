@@ -36,6 +36,30 @@ namespace
         unsigned char const known = GetPlayerVisitFlags(id);
         SetPlayerVisitFlags(id, (unsigned char)(known | flags), true);
     }
+
+    // The string id of a name in a text, 0 for another token.
+    unsigned NameIDsOfToken(FmtStr::Val const& val)
+    {
+        switch (val.TypeTag)
+        {
+        case FmtStr::TAG_STRING:
+            return val.Value;
+        case FmtStr::TAG_SYSTEM:
+        {
+            Universe::ISystem const* const system = Universe::GetSystem((StarSystemID)val.Value);
+            return system != nullptr ? (unsigned)system->GetStridName() : 0;
+        }
+        case FmtStr::TAG_BASE:
+        {
+            Universe::IBase const* const base = Universe::GetBase((UniverseBaseID)val.Value);
+            return base != nullptr ? (unsigned)base->StridName : 0;
+        }
+        case FmtStr::TAG_REP_GROUP:
+            return Reputation::GetName((ReputationGroupID)val.Value);
+        default:
+            return 0;
+        }
+    }
 } // namespace
 
 // Retail: 0x00459470
@@ -68,14 +92,8 @@ void KnowledgeMap::Load()
             if ((flags & VISIT_FACTION) != 0)
             {
                 // With VISIT_FACTION the second value names a faction.
-                char const* const nickname = reader.GetValueString(1);
                 FixedString<16> name;
-                name.Length = 0;
-                name.Data[0] = '\0';
-                if (nickname != nullptr)
-                {
-                    name.Length = CopyBoundedString(name.Data, sizeof(name.Data), nickname);
-                }
+                name = reader.GetValueString(1);
                 id = (unsigned)Reputation::GetID(name);
             }
 
@@ -122,25 +140,11 @@ bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* o
     {
         for (FmtStr::Val const* val = text->GetHead(); val != nullptr; val = val->Next)
         {
-            unsigned key = 0;
-            switch (val->TypeTag)
-            {
-            case FmtStr::TAG_STRING:
-                key = val->Value;
-                MarkKnown(key);
-                break;
-            case FmtStr::TAG_SYSTEM:
-                key = (unsigned)Universe::GetSystem((StarSystemID)val->Value)->GetStridName();
-                break;
-            case FmtStr::TAG_BASE:
-                key = (unsigned)Universe::GetBase((UniverseBaseID)val->Value)->StridName;
-                break;
-            case FmtStr::TAG_REP_GROUP:
-                key = Reputation::GetName((ReputationGroupID)val->Value);
-                break;
-            default:
+            unsigned const key = NameIDsOfToken(*val);
+            if (key == 0)
                 continue;
-            }
+            if (val->TypeTag == FmtStr::TAG_STRING)
+                MarkKnown(key);
             entry = KnowledgeFind(this, key);
             if (entry != nullptr)
             {
@@ -203,29 +207,6 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
     {
         switch (val->TypeTag)
         {
-        case FmtStr::TAG_STRING:
-            s_KnowledgeMap->MarkKnown(val->Value);
-            break;
-        case FmtStr::TAG_SYSTEM:
-        {
-            unsigned const key =
-                (unsigned)Universe::GetSystem((StarSystemID)val->Value)->GetStridName();
-            s_KnowledgeMap->MarkKnown(key);
-            break;
-        }
-        case FmtStr::TAG_BASE:
-        {
-            unsigned const key =
-                (unsigned)Universe::GetBase((UniverseBaseID)val->Value)->StridName;
-            s_KnowledgeMap->MarkKnown(key);
-            break;
-        }
-        case FmtStr::TAG_REP_GROUP:
-        {
-            unsigned const key = Reputation::GetName((ReputationGroupID)val->Value);
-            s_KnowledgeMap->MarkKnown(key);
-            break;
-        }
         case FmtStr::TAG_ZONE_ID:
         {
             Universe::IZone const* const zone = Universe::GetZone((SpaceZoneID)val->Value);
@@ -239,7 +220,12 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
             KnowledgeMapRevealFmtStr(val->Subtree);
             break;
         default:
+        {
+            unsigned const key = NameIDsOfToken(*val);
+            if (key != 0)
+                s_KnowledgeMap->MarkKnown(key);
             break;
+        }
         }
     }
 }

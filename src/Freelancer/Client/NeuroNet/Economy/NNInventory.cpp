@@ -21,7 +21,7 @@
 #include "NNDealer.h"
 #include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNMessaging.h"
-#include "NeuroNet/NNModal.h"              // NNMainButtonSetPanelOrigin, NNMainButtonOnModalOpen
+#include "NeuroNet/NNModal.h"              // NNMainButtonSetPanelOrigin, NNMainButtonClosePanel
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
@@ -816,35 +816,6 @@ intptr_t CNNInventory::OnControlNotify(WinControlNotify event, CWinControl* send
     default:
         break;
     }
-
-    MarkSelectionOnDealerShip();
-    return 0;
-}
-
-intptr_t CNNInventory::SetProperty(int msg, uintptr_t value, uintptr_t extra)
-{
-    switch (msg)
-    {
-    case INV_PROP_SHOW_SHIP_PACKAGE:
-        if (Dealer != nullptr)
-            Dealer->ShowShipPackage((TradeGoodID)value);
-        break;
-
-    case INV_PROP_SET_TRADE_MODE:
-        if (Dealer != nullptr)
-            Dealer->TradeMode = (NNTradeMode)value;
-        break;
-
-    case INV_PROP_OPEN:
-        // extra is the callback, value its argument.
-        Open(reinterpret_cast<void*>(value), reinterpret_cast<NNInventoryResultFn>(extra));
-        break;
-
-    default:
-        break;
-    }
-
-    MarkSelectionOnDealerShip();
     return 0;
 }
 
@@ -908,7 +879,7 @@ void CNNInventory::SetJettisonQuantity(int quantity)
 bool CNNInventory::HandleWindowButton(CWinControl const* control)
 {
     if (control == m_CloseButton)
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
     else if (control == m_TradeRouteButton)
         OpenTradeRoutes();
     else if (control == m_QuantityControl[JETTISON_CANCEL_BUTTON])
@@ -930,7 +901,7 @@ void CNNInventory::OpenTradeRoutes()
         return;
 
     GameArchetypeID const archID = item->ArchID;
-    NNMainButtonOnModalOpen();
+    NNMainButtonClosePanel();
     WinFactoryCreate("NN_CommodityByBase", "NN_CommodityByBase", nullptr,
                      reinterpret_cast<void*>((uintptr_t)archID));
 }
@@ -980,19 +951,6 @@ void CNNInventory::HandleToolClick(CWinControl const* control)
         SelectRow(NO_ROW);
         m_ShowShipInfoCard = true;
     }
-}
-
-// A ship dealer marks the selected item on its own ship too.
-void CNNInventory::MarkSelectionOnDealerShip()
-{
-    if (Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_SHIP || Dealer->m_Ship.ShipView == nullptr ||
-        GetSelectedItem() == nullptr)
-        return;
-
-    EquipDesc const* const item = GetSelectedItem();
-    Dealer->ClearSelection();
-    Dealer->m_Ship.ShipView->SelectEquipDesc(item, true);
-    Dealer->m_Ship.ShipView->SelectInstance(m_Ship.ShipView->GetSelInstance(), false);
 }
 
 // The quantity starts with the whole stack.

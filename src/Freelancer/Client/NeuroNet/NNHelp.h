@@ -10,7 +10,6 @@
 #include "NeuroNet/Economy/BaseMarket.h"
 
 #include <list>
-#include <stddef.h>
 #include <stdint.h>
 
 class RenderDisplayList;

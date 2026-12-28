@@ -5,40 +5,27 @@
 #include "NNMissionVendor.h"
 
 #include "Core/Player.h"
-#include "Core/FrameTimer.h"
-#include "Interface/EventHandler.h"
-#include "Common/Fonts/IDsRdl.h"
 #include "KnowledgeMap.h"
 #include "Network/LoginMgr.h"
 #include "GameFlow/LocationController.h"
 #include "GameFlow/MirrorPropertyBucket.h"
-#include "GameFlow/NavBar.h"
 #include "Common/MiscUtil.h"
 #include "Decomp/TextBuffer.h"
 #include "Space/PlayerSpawn.h"
-#include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 #include "NeuroNet/TextPane.h"
-#include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
 
 #include "Common/BaseProperties.h"
-#include "DALib/DALib.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
-#include "DACOM/DACOM.h"
-#include "Shading/Shading.h"
 #include "Resources/StringIDs.h"
 
-#include <new>
-#include <stdio.h>
-#include <string.h>
 #include <wchar.h>
-#include <windows.h>
 
 namespace
 {
@@ -46,31 +33,8 @@ namespace
 
     // Why the board is empty. Kept while the board is closed.
     MVEmptyReason s_NoMissionsReason = MV_EMPTY_REASON_NONE;
-} // namespace
 
-namespace
-{
-    char const NO_MATERIAL_IN_VENDOR[] = "%s(%d) : *** ERROR: Cannot find material %s in vendor\n";
-    char const VIDEO_MATERIAL_NAME[] = "MV_vidmaterial";
     char const VIDEO_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\MissionVendor\\MissionVendor.txm";
-    char const VIDEO_SCREEN_MESH[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
-    char const HEADLINE_ICON_MESH[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
-
-    // Indexed by MissionVendorProperties::MissionClass, as are the meshes. Class 0 has no tool tip.
-    int const MISSION_VENDOR_ICON_IDS[MISSION_VENDOR_ICON_COUNT] = {
-        0, IDS_MISSION_TYPE_KILL_SHIPS, IDS_MISSION_TYPE_DESTROY_INSTALLATION,
-        IDS_MISSION_TYPE_ASSASSINATE, IDS_MISSION_TYPE_DESTROY_CONTRABAND,
-        IDS_MISSION_TYPE_CAPTURE_PRISONER, IDS_MISSION_TYPE_TRACTOR_LOOT};
-
-    char const* const MISSION_ICON_MESHES[MISSION_VENDOR_ICON_COUNT] = {
-        HEADLINE_ICON_MESH,
-        "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroy.3db",
-        "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroyinstall.3db",
-        "Interface\\NeuroNet\\MissionVendor\\MV_missionassassinate.3db",
-        "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroycontra.3db",
-        "Interface\\NeuroNet\\MissionVendor\\MV_missionbounty.3db",
-        "Interface\\NeuroNet\\MissionVendor\\MV_missionretrieve.3db",
-    };
 
     constexpr int TEXT_BUFFER_CHARS = 0x400;
 
@@ -119,43 +83,35 @@ namespace
 CNNMissionVendor::CNNMissionVendor()
 {
     m_StatusText.Reset();
-    m_VideoMaterial.Reset();
 }
 
 // Retail: 0x0048b510
 CNNMissionVendor::~CNNMissionVendor()
 {
     m_StatusText.Destroy();
-    ResetVideo();
-    DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
 }
 
-int CNNMissionVendor::FindRow(CWinControl const* control) const
+CBarBoard::RowIcon CNNMissionVendor::GetOfferIcon(MissionVendorProperties const& offer)
 {
-    for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
-    {
-        if (m_Rows[row].HasFrame(control))
-            return row;
-    }
-    return -1;
+    // Indexed by MissionVendorProperties::MissionClass.
+    static RowIcon const icons[] = {
+        {HEADLINE_ICON_MESH, 0},
+        {"Interface\\NeuroNet\\MissionVendor\\MV_missiondestroy.3db", IDS_MISSION_TYPE_KILL_SHIPS},
+        {"Interface\\NeuroNet\\MissionVendor\\MV_missiondestroyinstall.3db",
+         IDS_MISSION_TYPE_DESTROY_INSTALLATION},
+        {"Interface\\NeuroNet\\MissionVendor\\MV_missionassassinate.3db",
+         IDS_MISSION_TYPE_ASSASSINATE},
+        {"Interface\\NeuroNet\\MissionVendor\\MV_missiondestroycontra.3db",
+         IDS_MISSION_TYPE_DESTROY_CONTRABAND},
+        {"Interface\\NeuroNet\\MissionVendor\\MV_missionbounty.3db",
+         IDS_MISSION_TYPE_CAPTURE_PRISONER},
+        {"Interface\\NeuroNet\\MissionVendor\\MV_missionretrieve.3db",
+         IDS_MISSION_TYPE_TRACTOR_LOOT},
+    };
+    return offer.MissionClass < _countof(icons) ? icons[offer.MissionClass] : icons[0];
 }
 
-void CNNMissionVendor::SetSelectedDrawLayer(unsigned layer)
-{
-    int const row = m_Selected - m_ScrollOffset;
-    if (row >= 0 && row < MISSION_VENDOR_ROWS)
-        m_Rows[row].SetDrawLayer(layer);
-}
-
-void CNNMissionVendor::ResetVideo()
-{
-    m_VideoTexture.clear();
-    m_VideoMaterial.Release();
-    m_VideoMaterial.Reset();
-}
-
-// A place named in one of the three texts becomes known.
-void CNNMissionVendor::RevealSelectedOffer()
+void CNNMissionVendor::RevealSelected()
 {
     MissionVendorProperties const& offer = m_Offers[m_Selected];
     KnowledgeMapRevealFmtStr(&offer.Title);
@@ -163,38 +119,8 @@ void CNNMissionVendor::RevealSelectedOffer()
     KnowledgeMapRevealFmtStr(&offer.Briefing);
 }
 
-void CNNMissionVendor::CreateBoardFrames()
+void CNNMissionVendor::CreateAcceptButton()
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    {
-        Vector const position = m_BasePosition + Vector{-0.215f, 0.217f, 0.0f};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "MissionVendorHeadlinesFrame",
-            "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineframe.3db", &position, nullptr, &zero,
-            &zero);
-    }
-    {
-        Vector const position = m_BasePosition + Vector{-0.006f, -0.149f, 0.0f};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "MissionVendorStoryFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_textframe.3db",
-            &position, nullptr, &zero, &zero);
-    }
-    {
-        Vector const position = m_BasePosition + Vector{0.364f, 0.288f, 0.0f};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "MissionVendorVideoFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_videowindow.3db",
-            &position, nullptr, &zero, &zero);
-    }
-    m_MaterialGroup = MiscUtilLoadMaterialLibrary(VIDEO_SCREEN_MESH);
-    {
-        Vector const position = m_BasePosition + Vector{0.364f, 0.288f, 0.0f};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "MissionVendorVideoScreen", VIDEO_SCREEN_MESH, &position, nullptr, &zero, &zero);
-    }
     {
         Vector const position = m_BasePosition + Vector{0.237f, 0.105f, 0.0f};
         CreateTextControl("MissionVendorAcceptText", "ButtonText", &position, nullptr, 0.277f,
@@ -212,35 +138,18 @@ void CNNMissionVendor::CreateBoardFrames()
 
 void CNNMissionVendor::CreateRow(int row)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
     MissionVendorRow& controls = m_Rows[row];
-    Vector const top = m_BasePosition + Vector{-0.39f, 0.36f, 0.0f};
-    Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
+    Vector const rowPos = GetRowPosition(row);
 
-    char name[0x100];
+    char name[NAME_CHARS];
     FormatToBuffer(name, "MissionVendorSummaryIcon%d", row);
-    {
-        Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
-        controls.Icon = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
-            &position, nullptr, &zero, &zero);
-    }
+    controls.Icon = CreateRowIcon(name, row);
+
+    char boxName[NAME_CHARS];
     FormatToBuffer(name, "MissionVendorIconFrame%d", row);
-    {
-        Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
-        Vector const half = {0.03f, 0.03f, 0.0f};
-        controls.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
-                                                    &position, &half, IDS_TIP_SELECT_MISSION,
-                                                    NO_COMMAND, WIRE_EDGE_DEFAULT);
-    }
-    FormatToBuffer(name, "MissionVendorSummaryBox%d", row);
-    {
-        Vector const position = rowPos + Vector{0.185f, 0.0f, 0.0f};
-        Vector const half = {0.245f, 0.031f, 0.0f};
-        controls.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &position,
-                                               &half, IDS_TIP_SELECT_MISSION, NO_COMMAND,
-                                               WIRE_EDGE_DEFAULT);
-    }
+    FormatToBuffer(boxName, "MissionVendorSummaryBox%d", row);
+    CreateRowFrames(controls, row, name, boxName, 0.185f, IDS_TIP_SELECT_MISSION);
+
     FormatToBuffer(name, "MissionVendorSummaryDest%d", row);
     {
         Vector const position = rowPos + Vector{0.195f, 0.017f, 0.0f};
@@ -266,12 +175,7 @@ void CNNMissionVendor::CreateRow(int row)
 
 void CNNMissionVendor::CreateOfferDetails()
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-    {
-        Vector const position = m_BasePosition + Vector{0.09f, 0.397f, 0.0f};
-        m_SummaryScroll = CreateUIScroll("MissionVendorSummaryScroll", &position, 0.019f, 0.317f, 0,
-                                         5, MISSION_VENDOR_ROWS, WIN_VERTICAL);
-    }
+    CreateList("MissionVendorSummaryScroll");
     {
         Vector const position = m_BasePosition + Vector{-0.493f, 0.0085f, 0.0f};
         m_MissionReject = CreateTextControl("MissionVendorMissionReject", "Normal", &position,
@@ -296,43 +200,15 @@ void CNNMissionVendor::CreateOfferDetails()
                                             nullptr, 0.2f, 0.03f, NO_TEXT, FONT_ALIGN_END,
                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
     }
-    {
-        Vector const position = m_BasePosition + Vector{-0.556f, -0.051f, 0.0f};
-        m_FullText = CreateRichTextWin("MissionVendorMissionFullText", 1.08f, 0.27f, &position,
-                                       RICH_TEXT_AUTO_SCROLLBAR);
-    }
-    {
-        Vector const position = {-0.535f, -0.111f, m_BasePosition.z};
-        Vector const half = {0.03f, 0.03f, 0.0f};
-        m_MissionIcon = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, "MissionVendorIcon",
-            HEADLINE_ICON_MESH, &position, nullptr, &half, &zero);
-    }
+    CreateStory("MissionVendorIcon", "MissionVendorMissionFullText");
 }
 
 // Retail: 0x0048b6e0
 bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
 {
-    HalfExtents = {0.43f, 0.3f, 0.0f};
-    m_HitOffset = {0.0f, 0.033f, -1.0f};
-    m_BasePosition = {0.0f, -0.1f, -1.498f};
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-
-    {
-        Vector const position = m_BasePosition;
-        m_Background = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "MissionVendorBackground", "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp",
-            &position, nullptr, &zero, &zero);
-    }
-    {
-        Vector const position = m_BasePosition + Vector{0.584f, 0.455f, 0.0f};
-        Vector const half = {0.025f, 0.025f, 0.0f};
-        m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "MissionVendorCloseButton",
-                                            "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
-                                            "ui_select_item", nullptr, &position, nullptr, &half,
-                                            IDS_TIP_CLOSE_JOB_BOARD, NO_TOOL_TIP, NO_COMMAND);
-    }
+    CreateBackground("MissionVendorBackground");
+    CreateCloseButton("MissionVendorCloseButton", {0.584f, 0.455f, 0.0f}, {0.025f, 0.025f, 0.0f},
+                      IDS_TIP_CLOSE_JOB_BOARD);
     {
         Vector const position = m_BasePosition + Vector{-0.6f, 0.486f, 0.0f};
         CreateTextControl("MissionVendorTitle", "PageHeader", &position, nullptr, 1.2f, 0.03f,
@@ -352,8 +228,10 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         return CWin3D::Create(newParent, data);
     }
 
-    CreateBoardFrames();
-    for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
+    CreateFrames("MissionVendorHeadlinesFrame", "MissionVendorStoryFrame");
+    CreateVideoScreen("MissionVendorVideoFrame", "MissionVendorVideoScreen", 0.288f);
+    CreateAcceptButton();
+    for (int row = 0; row < ROWS; ++row)
         CreateRow(row);
     CreateOfferDetails();
 
@@ -362,7 +240,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     LoadOffers();
     RefreshRows();
     ShowSelected();
-    RevealSelectedOffer();
+    RevealSelected();
 
     PushCancelHandler(0);
     return CWin3D::Create(newParent, data);
@@ -381,13 +259,13 @@ void CNNMissionVendor::LoadOffers()
 
     m_ScrollOffset = 0;
     m_Selected = 0;
-    m_SummaryScroll->SetScrollRange(0, (int)m_Offers.size() - 1);
+    m_Scroll->SetScrollRange(0, (int)m_Offers.size() - 1);
 }
 
 // Retail: 0x0048c8a0
 void CNNMissionVendor::RefreshRows()
 {
-    for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
+    for (int row = 0; row < ROWS; ++row)
     {
         int const index = m_ScrollOffset + row;
         if (index < (int)m_Offers.size())
@@ -404,23 +282,12 @@ void CNNMissionVendor::RefreshRows()
 
 void CNNMissionVendor::ShowOffer(MissionVendorRow& row, MissionVendorProperties const& offer)
 {
-    for (CWinControl* const control :
-         {row.Icon, row.IconFrame, row.Box, row.Title, row.Description, row.Reward})
-    {
-        control->Enable();
-        control->Show();
-    }
+    EnableRow({row.Icon, row.IconFrame, row.Box, row.Title, row.Description, row.Reward}, true);
 
-    char const* path = MISSION_ICON_MESHES[0];
-    int ids = 0;
-    if (offer.MissionClass < (unsigned)MISSION_VENDOR_ICON_COUNT)
-    {
-        path = MISSION_ICON_MESHES[offer.MissionClass];
-        ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
-    }
-    row.Icon->SetMesh(path, nullptr);
-    row.IconFrame->SetToolTipIDs(ids);
-    row.Box->SetToolTipIDs(ids);
+    RowIcon const icon = GetOfferIcon(offer);
+    row.Icon->SetMesh(icon.Mesh, nullptr);
+    row.IconFrame->SetToolTipIDs(icon.ToolTipIDs);
+    row.Box->SetToolTipIDs(icon.ToolTipIDs);
 
     wchar_t buffer[TEXT_BUFFER_CHARS];
     offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
@@ -433,13 +300,8 @@ void CNNMissionVendor::ShowOffer(MissionVendorRow& row, MissionVendorProperties 
 
 void CNNMissionVendor::ClearRow(MissionVendorRow& row)
 {
-    for (CWinControl* const control :
-         {row.Icon, row.IconFrame, row.Box, row.Title, row.Description, row.Reward})
-    {
-        control->Disable();
-        control->Hide();
-    }
-    row.Icon->SetMesh(MISSION_ICON_MESHES[0], nullptr);
+    EnableRow({row.Icon, row.IconFrame, row.Box, row.Title, row.Description, row.Reward}, false);
+    row.Icon->SetMesh(HEADLINE_ICON_MESH, nullptr);
     for (CWinControl* const text : {row.Box, row.Title, row.Description, row.Reward})
         text->SetTextIDs(NO_TEXT);
 }
@@ -456,7 +318,7 @@ void CNNMissionVendor::ShowSelected()
         m_MissionTitle->SetTextIDs(NO_TEXT);
         m_MissionReward->SetTextIDs(NO_TEXT);
         m_StatusText.Sprintf(buffer, TEXT_BUFFER_CHARS);
-        SetPaneText(m_FullText, buffer);
+        SetPaneText(m_StoryText, buffer);
         return;
     }
 
@@ -469,38 +331,9 @@ void CNNMissionVendor::ShowSelected()
     m_MissionReward->SetText(buffer);
     m_MissionReject->SetTextIDs(NO_TEXT);
     offer.Briefing.Sprintf(buffer, TEXT_BUFFER_CHARS);
-    SetPaneText(m_FullText, buffer);
-    UpdateVideo();
-}
-
-// Retail: 0x0048d140
-void CNNMissionVendor::UpdateVideo()
-{
-    if (m_Selected < 0)
-    {
-        m_MissionIcon->Hide();
-        return;
-    }
-
-    MissionVendorProperties const& offer = m_Offers[m_Selected];
-    char const* const texture = offer.GetIconTexture();
-    ResetVideo();
-    m_VideoTexture.assign(texture, strlen(texture));
-
-    if (!m_VideoMaterial.Init(VIDEO_MATERIAL_NAME))
-        g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_VENDOR, __FILE__, __LINE__, VIDEO_MATERIAL_NAME);
-    m_VideoMaterial.Swap(m_VideoTexture.c_str(), VIDEO_TEXTURE_LIBRARY);
-
-    char const* path = MISSION_ICON_MESHES[0];
-    int ids = 0;
-    if (offer.MissionClass < (unsigned)MISSION_VENDOR_ICON_COUNT)
-    {
-        path = MISSION_ICON_MESHES[offer.MissionClass];
-        ids = MISSION_VENDOR_ICON_IDS[offer.MissionClass];
-    }
-    m_MissionIcon->SetMesh(path, nullptr);
-    m_MissionIcon->SetToolTipIDs(ids);
-    m_MissionIcon->Show();
+    SetPaneText(m_StoryText, buffer);
+    ShowPicture(offer.GetIconTexture(), VIDEO_TEXTURE_LIBRARY);
+    ShowStoryIcon(GetOfferIcon(offer));
 }
 
 // Retail: 0x0048d360
@@ -508,18 +341,9 @@ void CNNMissionVendor::Draw()
 {
     if (!m_NoMissions)
     {
-        for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-            child->DrawLayer = NN_LAYER_PANEL;
-        // A row that is clicked is drawn over the one under the cursor.
-        if (m_HoveredRow >= 0)
-            m_Rows[m_HoveredRow].SetDrawLayer(NN_LAYER_HOVERED_ROW);
-        if (m_Clicked >= 0)
-            SetSelectedDrawLayer(NN_LAYER_CLICKED_ROW);
-
-        CWireStaticControl::JoinColumn(m_Rows, MISSION_VENDOR_ROWS, &MissionVendorRow::IconFrame);
-        CWireStaticControl::JoinColumn(m_Rows, MISSION_VENDOR_ROWS, &MissionVendorRow::Box);
-        m_Background->DrawLayer = NN_LAYER_BACKGROUND;
-        m_FullText->DrawLayer = NN_LAYER_DETAIL_TEXT;
+        SetDrawLayers();
+        CWireStaticControl::JoinColumn(m_Rows, ROWS, &MissionVendorRow::IconFrame);
+        CWireStaticControl::JoinColumn(m_Rows, ROWS, &MissionVendorRow::Box);
     }
     CWinControl::Draw();
 }
@@ -532,56 +356,8 @@ void CNNMissionVendor::Update()
         CloseWindow();
 }
 
-// Retail: 0x0048c460
-intptr_t CNNMissionVendor::OnControlNotify(WinControlNotify event, CWinControl* sender,
-                                           uintptr_t value)
-{
-    switch (event)
-    {
-    case WIN_NOTIFY_SCROLL_VALUE:
-        if (sender == m_SummaryScroll && (int)value != m_ScrollOffset)
-        {
-            m_ScrollOffset = (int)value;
-            RefreshRows();
-        }
-        break;
-    case WIN_NOTIFY_HIGHLIGHT:
-    case WIN_NOTIFY_UNHIGHLIGHT:
-        HighlightRowOf(sender, event == WIN_NOTIFY_HIGHLIGHT);
-        break;
-    case WIN_NOTIFY_CLICK:
-        OnClick(sender);
-        break;
-    default:
-        break;
-    }
-    return 0;
-}
-
-void CNNMissionVendor::CloseFromOutside()
-{
-    CWin3D::DeleteTree(this);
-}
-
-void CNNMissionVendor::HighlightRowOf(CWinControl const* sender, bool highlighted)
-{
-    int const row = FindRow(sender);
-    if (row < 0)
-        return;
-    if (highlighted)
-        m_HoveredRow = row;
-    else if (m_HoveredRow == row)
-        m_HoveredRow = -1;
-    m_Rows[row].HighlightOther(sender, highlighted);
-}
-
 void CNNMissionVendor::OnClick(CWinControl const* sender)
 {
-    if (sender == m_CloseButton)
-    {
-        CloseWindow();
-        return;
-    }
     if (sender == m_AcceptButton)
     {
         // The board stays open until the server has answered.
@@ -593,29 +369,7 @@ void CNNMissionVendor::OnClick(CWinControl const* sender)
         return;
     }
 
-    // A click on another control selects the row above the first visible one.
-    m_Clicked = FindRow(sender);
-    m_Selected = m_ScrollOffset + m_Clicked;
-    RefreshRows();
-    ShowSelected();
-    if (m_Selected != -1)
-        RevealSelectedOffer();
-}
-
-// Retail: 0x0048d540
-bool CNNMissionVendor::OnEvent(unsigned msgID)
-{
-    if (msgID != USER_STACKABLE_CANCEL)
-        return false;
-    CloseWindow();
-    return true;
-}
-
-// Retail: 0x0048c720
-void CNNMissionVendor::CloseWindow()
-{
-    CNavBar::CloseBarService(false);
-    CWin3D::DeleteTree(this);
+    CBarBoard::OnClick(sender);
 }
 
 void CNNMissionVendor::OnNoMissions(MVEmptyReason reason)

@@ -5,7 +5,6 @@
 #include "LocationController.h"
 
 #include "NeuroNet/Economy/BaseMarket.h"
-#include "NeuroNet/Economy/NNInventory.h"
 #include "MirrorPropertyBucket.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Audio/SoundConfig.h"
@@ -699,16 +698,6 @@ ICamera* GetClientRoomCamera()
 
 namespace
 {
-    // The inventory window resets its ship dealer.
-    // Retail: 0x00439220
-    void NotifyInventoryLocationLeft()
-    {
-        CWin3D* const inventory = Win3DFindByName("NN_Inventory");
-        if (inventory == nullptr)
-            return;
-        static_cast<CNNInventory*>(inventory)->LocationLeft();
-    }
-
     // Leaves the current room, if there is one. The last user unloads it.
     // Retail: 0x0043b970
     void LeaveCurrentRoom()
@@ -726,7 +715,6 @@ namespace
             server->LocationExit(location, GetPlayerConnectionID());
         s_LocationCurrentRoom = NO_ROOM_ID;
         s_LocationCurrentRoomEntry = nullptr;
-        NotifyInventoryLocationLeft();
     }
 
     // The last user unloads the base.

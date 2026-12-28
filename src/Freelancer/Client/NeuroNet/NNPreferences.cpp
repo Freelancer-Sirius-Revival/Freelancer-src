@@ -89,10 +89,10 @@ CNNPreferences::~CNNPreferences()
 {
 }
 
+// No message reaches CWinControl::ProcessMessage.
 // Retail: 0x004ada30
 bool CNNPreferences::ProcessMessage(unsigned, unsigned, unsigned)
 {
-    OutputDebugStringA("OnMessage\n");
     return false;
 }
 
@@ -311,17 +311,31 @@ void CNNPreferences::HideDialogControls()
     m_SetKeyFrame->HideAndDeactivate();
 }
 
-void CNNPreferences::ClearDirty()
+void SetButtonEnabled(CWireButtonControl* button, CNNTextControl* text, bool enabled)
 {
-    m_Dirty = false;
-    m_CancelText->SetTextColour(g_NNPaletteGrey);
-    m_CancelButton->SetUseColour(true);
-    m_CancelButton->Clickable = false;
+    text->SetTextColour(enabled ? g_NNPaletteCyan : g_NNPaletteGrey);
+    button->SetUseColour(!enabled);
+    button->Clickable = enabled;
+}
+
+void CNNPreferences::SetDirty(bool dirty)
+{
+    m_Dirty = dirty;
+    SetButtonEnabled(m_CancelButton, m_CancelText, dirty);
+}
+
+void CNNPreferences::SetPageButtonsShown(bool shown)
+{
+    m_CancelButton->SetShown(shown);
+    m_CancelText->SetShown(shown);
+    m_DefaultsButton->SetShown(shown);
+    m_DefaultsText->SetShown(shown);
+    m_Title->SetShown(shown);
 }
 
 void CNNPreferences::FinishPageConfirmation()
 {
-    ClearDirty();
+    SetDirty(false);
     ShowConfirmDialog(false);
     LeaveCurrentPage();
     if (!m_Dirty)
@@ -564,13 +578,8 @@ void CNNPreferences::GotoRequestedPage()
         {
             m_ClosingAnim = true;
             m_Anim = 0.0;
-            int const slide[] = {PREF_PAGE_KEY_MAP, PREF_PAGE_INTERFACE, PREF_PAGE_VIDEO,
-                                 PREF_PAGE_AUDIO, PREF_PAGE_CLOSE};
-            for (int index = 0; index < (int)_countof(slide); ++index)
-            {
-                CNNButtonControl* const button = m_PageButtons[slide[index]];
+            for (CNNButtonControl* const button : m_PageButtons)
                 button->Clickable = false;
-            }
             LeaveCurrentPage();
             SavePerfOptions(PERF_OPTIONS_FILE);
             return;
@@ -612,9 +621,7 @@ void CNNPreferences::ShowConfirmDialog(bool show)
         if (TryApplyVideoMode(m_SelectedMode))
         {
             m_VideoConfirm = true;
-            wchar_t text[0x40];
-            GetIDsStringWWithRawFallback(IDS_REVERTING_IN, text, (int)_countof(text));
-            m_DialogText[1]->SetText(text);
+            m_DialogText[1]->SetTextIDs(IDS_REVERTING_IN);
             m_CreditsText->HideAndDeactivate();
         }
         else
@@ -622,9 +629,7 @@ void CNNPreferences::ShowConfirmDialog(bool show)
             RefreshRows(IDS_RESOLUTION);
         }
     }
-    wchar_t question[0x40];
-    GetIDsStringWWithRawFallback(IDS_CONFIRM_KEEP_SETTINGS, question, (int)_countof(question));
-    m_DialogText[0]->SetText(question);
+    m_DialogText[0]->SetTextIDs(IDS_CONFIRM_KEEP_SETTINGS);
     ShowKeyDialog();
     m_DialogButtonText[0]->SetTextIDs(IDS_YES);
     m_DialogButtonText[1]->SetTextIDs(IDS_NO);
@@ -888,7 +893,7 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     CreateOptionRows();
     CreateOptionButtons();
     CreateResolutionControl();
-    ClearDirty();
+    SetDirty(false);
     LeaveOptionPage(PREF_PAGE_AUDIO);
     LeaveOptionPage(PREF_PAGE_VIDEO);
     CreateKeyMapControls();

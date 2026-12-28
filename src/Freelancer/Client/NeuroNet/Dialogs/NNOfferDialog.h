@@ -9,9 +9,6 @@
 #include "Interface/WinControl.h"
 #include "Common/FmtStr.h"
 
-#include <stddef.h>
-
-struct FmtStr;
 class CRichTextWin;
 
 enum OfferAnswer : int
@@ -48,16 +45,16 @@ public:
               NNOfferDialogCallback callback, void* context);
 
 private:
-    NNOfferDialogCallback m_Callback;
-    void* m_Context;
-    bool m_SingleButton;
-    CWinControl* m_AcceptButton;
-    CWinControl* m_AcceptText;
-    CWinControl* m_CornerCloseButton;
-    CWinControl* m_Title;
-    CRichTextWin* m_OfferText;
-    CWinControl* m_DeclineButton;
-    CWinControl* m_DeclineText;
-    CWinControl* m_CloseButton;
-    CWinControl* m_CloseText;
+    NNOfferDialogCallback m_Callback = nullptr;
+    void* m_Context = nullptr;
+    bool m_SingleButton = false;
+    CWinControl* m_AcceptButton = nullptr;
+    CWinControl* m_AcceptText = nullptr;
+    CWinControl* m_CornerCloseButton = nullptr;
+    CWinControl* m_Title = nullptr;
+    CRichTextWin* m_OfferText = nullptr;
+    CWinControl* m_DeclineButton = nullptr;
+    CWinControl* m_DeclineText = nullptr;
+    CWinControl* m_CloseButton = nullptr;
+    CWinControl* m_CloseText = nullptr;
 };

@@ -64,7 +64,7 @@ struct NavMapSettings
     // unit of m_MapExtentX and the scale of the zoomed background per unit of zoom.
     float ZoomedScale = 8.6f;
     double ZoomedDistance = 0.11627906976744186;
-    float ZoomedMeshScale = 0.11627906560897827f;
+    float ZoomedMeshScale = 0.116279066f;
     // Computed: the scale of the player marker per unit of [system] pos, universe_pos_scale *
     // universe_map_span.
     float UniverseMarkerScale = 13333.333f;
@@ -97,10 +97,19 @@ extern std::vector<NavMapGroupMember> g_NavMapGroupPositions;
 
 float const NAV_MAP_COLOR_BYTE_SCALE = 255.0f;
 // The depth of the zone shading, terrain, trade lanes and group markers.
-float const NAV_MAP_ZONE_DEPTH = -0.5499999523162842f;
+float const NAV_MAP_ZONE_DEPTH = -0.54999995f;
 // The depth of the map in front of the camera, for the point under the cursor.
 double const NAV_MAP_PLANE_DEPTH = -0.55;
-float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
+float const NAV_MAP_RAD_TO_DEG = 57.295776f;
+
+// A waypoint or a stop of the best path.
+inline bool IsRouteMarker(NavMapItemKind kind)
+{
+    return kind == NAV_MAP_ITEM_WAYPOINT || kind == NAV_MAP_ITEM_BEST_PATH;
+}
+
+// The visit flags of the player together with those of the game data (own).
+unsigned char NavMapKnownVisit(unsigned id, unsigned char own);
 
 // The position of the first object of the system that docks with the base; false without one.
 bool NavMapFindDockingObject(Universe::ISystem const& system, UniverseBaseID baseID, Vector* outPos);

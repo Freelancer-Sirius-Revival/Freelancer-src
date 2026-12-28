@@ -70,13 +70,13 @@ namespace
     // The system view leaves out smaller items (Size * m_SystemScale).
     float const NAV_MAP_MIN_DRAW_SIZE = 550.0f;
     // The zoomed view leaves out items farther from the pan than this (squared).
-    float const NAV_MAP_ZOOM_DRAW_DIST2 = 0.30000001192092896f;
+    float const NAV_MAP_ZOOM_DRAW_DIST2 = 0.3f;
     // Half the distance between the digits of a number with two digits.
-    float const NAV_MAP_DIGIT_HALF_GAP = 0.00800000037997961f;
+    float const NAV_MAP_DIGIT_HALF_GAP = 0.008f;
     // The scale of a waypoint marker without a number.
-    float const NAV_MAP_PLAIN_MARKER_SCALE = 0.4000000059604645f;
+    float const NAV_MAP_PLAIN_MARKER_SCALE = 0.4f;
     // The depth of the background of the info card, legend and base list.
-    float const NAV_MAP_FLAT_DEPTH = -0.7099999785423279f;
+    float const NAV_MAP_FLAT_DEPTH = -0.71f;
     // A jump link at its centre line and at its edges ([NavMap] jump_link_colour,
     // jump_link_edge_colour).
     ColorRGBA8 s_JumpLinkColour = {0x00, 0x40, 0x80, 0xff};
@@ -99,25 +99,25 @@ namespace
 
     // Half the width of the links and routes. Jump links off the route use
     // NavMapSettings::JumpLinkWidth.
-    float const NAV_MAP_LINK_WIDTH = 0.004999999888241291f;
-    float const NAV_MAP_ROUTE_WIDTH = 0.003500000108033419f;
+    float const NAV_MAP_LINK_WIDTH = 0.005f;
+    float const NAV_MAP_ROUTE_WIDTH = 0.0035f;
     float const NAV_MAP_GROUP_MARKER_FACTOR = 60.0f;
     // The two factors turn the height of the font into the height of a label.
-    float const NAV_MAP_LABEL_HEIGHT_SCALE = 33.333335876464844f;
-    float const NAV_MAP_LABEL_HEIGHT_FACTOR = 0.017999999225139618f;
+    float const NAV_MAP_LABEL_HEIGHT_SCALE = 33.333336f;
+    float const NAV_MAP_LABEL_HEIGHT_FACTOR = 0.018f;
     // Half the size of the part of the window that takes labels.
-    float const NAV_MAP_LABEL_FRAME_X = 0.20000000298023224f;
-    float const NAV_MAP_LABEL_FRAME_Y = 0.18000000715255737f;
-    float const NAV_MAP_LABEL_LIFT = 0.05000000074505806f;
-    float const NAV_MAP_LABEL_BACK = 0.10000000149011612f;
-    float const NAV_MAP_LABEL_BOX_H = 0.029999999329447746f;
+    float const NAV_MAP_LABEL_FRAME_X = 0.2f;
+    float const NAV_MAP_LABEL_FRAME_Y = 0.18f;
+    float const NAV_MAP_LABEL_LIFT = 0.05f;
+    float const NAV_MAP_LABEL_BACK = 0.1f;
+    float const NAV_MAP_LABEL_BOX_H = 0.03f;
     // LabelRectFits moves a label towards the centre and widens it by these factors.
     double const NAV_MAP_LABEL_RECT_X = 0.9;
     double const NAV_MAP_LABEL_RECT_W = 1.2;
     // The space that a placed label keeps free, as a multiple of its size.
-    float const NAV_MAP_LABEL_RESERVE = 1.399999976158142f;
-    float const NAV_MAP_LABEL_MAX_RIGHT = 0.20999999344348907f;
-    float const NAV_MAP_LABEL_MIN_LEFT = -0.20999999344348907f;
+    float const NAV_MAP_LABEL_RESERVE = 1.4f;
+    float const NAV_MAP_LABEL_MAX_RIGHT = 0.21f;
+    float const NAV_MAP_LABEL_MIN_LEFT = -0.21f;
 
     void BandColor(ColorRGBA8 const& colour)
     {
@@ -339,8 +339,7 @@ void CNNNavMap::DrawMapItems(WorldObjectID targetID)
         if (m_DrawnOnce && item->Kind == NAV_MAP_ITEM_BEST_PATH &&
             item->Variant == NavMapItem::UNLISTED_STOP)
             continue;
-        if (m_DrawnOnce &&
-            (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH))
+        if (m_DrawnOnce && IsRouteMarker(item->Kind))
         {
             DrawRouteMarker(item);
             continue;
@@ -528,14 +527,21 @@ void CNNNavMap::Draw()
     m_DrawnOnce = true;
 
     DrawVisible({m_UniverseButton, m_LabelButton, m_ShipButton, m_CloseButton, m_DebugText,
-                 m_TeleportButton, m_TeleportText, m_NoBestPathText, m_PhysicalFilter,
-                 m_LegendFilter, m_BaseListFilter, m_PoliticalFilter, m_FactionLabels[0],
-                 m_FactionLabels[1], m_FactionLabels[2], m_FactionLabels[3], m_PatrolFilter,
-                 m_MissionFilter, m_MineableFilter, m_FilterTitle, m_NeutralFilter,
-                 m_HostileFilter, m_FriendlyFilter, m_InZoomButton, m_OutZoomButton, m_InfoButton,
-                 m_ClearWaypointButton, m_OptionBridge, m_SetWaypointButton, m_BestPathButton,
-                 m_JumpGateButton, m_SelectObjectButton, m_InfoCard, m_CloseInfocardButton,
-                 m_CloseInfocardText});
+                 m_TeleportButton, m_TeleportText, m_NoBestPathText});
+    // The missions filter lies over its neighbours.
+    for (CWinControl* const button : m_FilterButtons)
+    {
+        if (button != nullptr && button != m_FilterButtons[NAV_MAP_FILTER_MISSION])
+            DrawIfVisible(button);
+    }
+    for (CWinControl* const label : m_FactionLabels)
+        DrawIfVisible(label);
+    DrawVisible({m_FilterButtons[NAV_MAP_FILTER_MISSION], m_FilterTitle});
+    for (CWinControl* const button : m_ZoneFilterButtons)
+        DrawIfVisible(button);
+    DrawVisible({m_InZoomButton, m_OutZoomButton, m_InfoButton, m_ClearWaypointButton,
+                 m_OptionBridge, m_SetWaypointButton, m_BestPathButton, m_JumpGateButton,
+                 m_SelectObjectButton, m_InfoCard, m_CloseInfocardButton, m_CloseInfocardText});
     for (CWinControl* const letter : m_GridLetters)
         DrawIfVisible(letter);
     for (CWinControl* const number : m_GridNumbers)
@@ -621,14 +627,14 @@ void CNNNavMap::DrawRouteLines()
     Win3DBegin(WIN3D_TRIANGLES);
 
     int const waypointCount = GetPlayerWaypointCount();
-    if (waypointCount > 0 && IsShownItem(m_WaypointItems[0]) &&
+    if (m_PlayerItem != nullptr && waypointCount > 0 && IsShownItem(m_WaypointItems[0]) &&
         m_CurrentSystem->GetID() == GetPlayerStarSystemID())
         DrawRouteLeg(m_PlayerItem, m_WaypointItems[0], NAV_MAP_ROUTE_WIDTH);
     DrawRouteLegs(m_WaypointItems, waypointCount, NAV_MAP_ROUTE_WIDTH);
 
     // The first leg of the best path has no test of the system.
     int const bestPathCount = BestPathGetWaypointCount();
-    if (bestPathCount > 0 && IsShownItem(m_BestPathItems[0]))
+    if (m_PlayerItem != nullptr && bestPathCount > 0 && IsShownItem(m_BestPathItems[0]))
         DrawRouteLeg(m_PlayerItem, m_BestPathItems[0], NAV_MAP_LINK_WIDTH);
     DrawRouteLegs(m_BestPathItems, bestPathCount, NAV_MAP_LINK_WIDTH);
 
@@ -666,7 +672,7 @@ void CNNNavMap::DrawLabels()
     }
     FontAtlasSetDrawColor((unsigned)PackRGBA(colour));
 
-    if ((m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) || (m_Transition && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED))
+    if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED || (m_Transition && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED))
     {
         for (NavMapItem* const item : m_Items)
             item->LabelCrowded = false;
@@ -797,7 +803,7 @@ void CNNNavMap::DrawItemLabel(IFont const* font, NavMapItem* item)
     float const width = (float)widthExt;
     float const depth = m_MapLabelOrigin.z;
 
-    bool const zoomed = (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) ||
+    bool const zoomed = m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED ||
                          (m_Transition && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED);
     float x = 0.0f;
     float y = 0.0f;

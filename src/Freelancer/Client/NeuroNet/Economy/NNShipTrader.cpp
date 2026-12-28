@@ -102,12 +102,6 @@ namespace
 
     DecompExtended::Registration s_ShipDealerKeysRegistration(SHIP_DEALER_KEYS);
 
-    void MakeMultiLine(CWinControl* control)
-    {
-        FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
-        text->EnableMultiLine();
-    }
-
     // The hull with its first list of addons, in whole credits.
     int PackagePrice(ClientMarket const* market, CGoodInfo const& hull, CGoodInfo const& package)
     {
@@ -362,7 +356,7 @@ void CNNShipTrader::CreateWelcomeControls()
     m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &welcomePosition, nullptr, 0.37f,
                                       0.06f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                       TEXT_ANCHOR_CENTER);
-    MakeMultiLine(m_WelcomeText);
+    EnableMultiLineText(m_WelcomeText);
 
     Vector const linePosition = {0.0f, 0.159f, -1.288f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -374,24 +368,9 @@ void CNNShipTrader::CreateWelcomeControls()
     m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &helpPosition, nullptr, 0.35f, 0.06f,
                                       IDS_SHIP_DEALER_BROWSE_HELP, FONT_ALIGN_START, NO_TOOL_TIP,
                                       TEXT_ANCHOR_CENTER);
-    MakeMultiLine(m_WelcomeHelp);
+    EnableMultiLineText(m_WelcomeHelp);
 
-    int const baseNameIDs = GetClientCurrentBaseStridName();
-    if (baseNameIDs == 0)
-        return;
-
-    wchar_t dealer[0x40];
-    wchar_t baseName[0x40];
-    wchar_t format[0x40] = {};
-    wchar_t title[0x100];
-    if (GetIDsStringWWithRawFallback(IDS_SHIP_DEALER, dealer, (int)_countof(dealer)) == 0)
-        dealer[0] = 0;
-    if (GetIDsStringWWithRawFallback((unsigned)baseNameIDs, baseName, (int)_countof(baseName)) == 0)
-        baseName[0] = 0;
-    GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, (int)_countof(format) - 1);
-    swprintf(title, _countof(title), format, baseName, dealer);
-    CharUpperW(title);
-    m_WelcomeText->SetText(title);
+    m_WelcomeText->SetText(DealerWelcomeTitle(GetIDsText(IDS_SHIP_DEALER).c_str()).c_str());
 }
 
 // At most three ships are shown. The player can pay with the old ship and its loadout too.
@@ -454,7 +433,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                                     IDS_ERR_TRADE_IN_VALUE_TOO_LOW, FONT_ALIGN_START, NO_TOOL_TIP,
                                     TEXT_ANCHOR_CENTER);
     m_ErrorHelp->Hide();
-    MakeMultiLine(m_ErrorHelp);
+    EnableMultiLineText(m_ErrorHelp);
     ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
     m_ErrorHelp->SetColourOverride(white, true);
 
@@ -480,8 +459,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 // Retail: 0x004b93f0
 void CNNShipTrader::RefreshRows()
 {
-    int const level = GetPlayerRankLevel();
-    m_RankLevel = level;
+    m_RankLevel = GetPlayerRankLevel();
     m_ReputationRevision = GetPlayerReputationRevision();
     float const baseFeeling = CNNDealer::GetBaseFactionFeeling();
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
@@ -493,7 +471,7 @@ void CNNShipTrader::RefreshRows()
         float const minRep = ClientMarketGetMinRep(market, offer.GoodID);
         offer.RequiredLevel = (int)minLevel;
 
-        if (DealerRankRequirementApplies() && level >= 0 && level < 999 && level < minLevel)
+        if (IsPlayerRankTooLow(minLevel))
             offer.Status = SHIP_OFFER_RANK_TOO_LOW;
         else if (minRep > baseFeeling)
             offer.Status = SHIP_OFFER_REPUTATION_TOO_LOW;

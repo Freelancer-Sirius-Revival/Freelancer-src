@@ -307,7 +307,7 @@ bool CHUD_Core::OnEvent(unsigned msgID)
     {
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
         static_cast<CEventHandler*>(g_HUDTargetPanel)->OnEvent(USER_MINIMIZE_HUD);
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         return true;
     }
 
@@ -320,7 +320,7 @@ bool CHUD_Core::OnEvent(unsigned msgID)
     {
         static_cast<CEventHandler*>(target)->OnEvent(USER_MINIMIZE_HUD);
     }
-    NNMainButtonOnModalOpen();
+    NNMainButtonClosePanel();
     return true;
 }
 

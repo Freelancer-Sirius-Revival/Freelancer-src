@@ -202,11 +202,13 @@ bool DealerClassStaysOnOldShip(int classType)
     return (s_ClassesLeftOnOldShip & DealerClassBitOf(classType)) != 0;
 }
 
-bool DealerRankRequirementApplies()
+bool IsPlayerRankTooLow(float rankRequired)
 {
-    if (!s_DealerRankRequirement)
+    if (!s_DealerRankRequirement || (!SinglePlayer() && !g_DealerRankRequirementInMultiplayer))
         return false;
-    return SinglePlayer() || g_DealerRankRequirementInMultiplayer;
+    // Another rank than 0 to 998 is not tested.
+    int const rank = GetPlayerRankLevel();
+    return rank >= 0 && rank < 999 && rank < rankRequired;
 }
 
 void SetReputationTooLowText(CWinControl* text, float feelingRequired)
@@ -220,6 +222,22 @@ void SetReputationTooLowText(CWinControl* text, float feelingRequired)
         FormatText(DecompStrings::Get(DecompStrings::DEALER_REPUTATION_TOO_LOW),
                    (int)(feelingRequired * 100.0f));
     text->SetText(problem.c_str());
+}
+
+std::wstring DealerWelcomeTitle(wchar_t const* dealerName)
+{
+    int const baseIDs = GetClientCurrentBaseStridName();
+    if (baseIDs == 0)
+        return std::wstring();
+    std::wstring title = FormatText(GetIDsText(IDS_WELCOME_TO_THE_BASE).c_str(),
+                                    GetIDsText((unsigned)baseIDs).c_str(), dealerName);
+    CharUpperW(&title[0]);
+    return title;
+}
+
+void EnableMultiLineText(CWinControl* textControl)
+{
+    static_cast<CNNTextControl*>(textControl)->GetFontString()->EnableMultiLine();
 }
 
 // Retail: 0x0047fbe0
@@ -239,12 +257,6 @@ CNNDealer::CNNDealer()
 
 namespace
 {
-    void NNDealerMakeMultiLine(CWinControl* control)
-    {
-        FontString* const text = static_cast<CNNTextControl*>(control)->GetFontString();
-        text->EnableMultiLine();
-    }
-
     // The texts around the quantity have the same size.
     CNNTextControl* CreateQuantityText(CNNDealer* dealer, char const* name, float x, float y,
                                        unsigned ids, int justification)
@@ -329,24 +341,10 @@ void CNNDealer::CreateItemRow(int row, float priceX)
 // The ship dealer shows only title, the others also the name of the base.
 void CNNDealer::ShowWelcomeText(wchar_t const* title)
 {
-    int const baseIDs = GetClientCurrentBaseStridName();
-    if (baseIDs == 0)
-        return;
-
-    wchar_t const* welcomeString = title;
-    wchar_t baseName[0x40];
-    wchar_t format[0x3f];
-    wchar_t welcome[0x100];
-    if (TradeMode != TRADE_MODE_SHIP)
-    {
-        if (GetIDsStringWWithRawFallback((unsigned)baseIDs, baseName, (int)_countof(baseName)) == 0)
-            baseName[0] = 0;
-        GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, (int)_countof(format));
-        FormatToBuffer(welcome, format, baseName, title);
-        CharUpperW(welcome);
-        welcomeString = welcome;
-    }
-    m_WelcomeText->SetText(welcomeString);
+    if (TradeMode == TRADE_MODE_SHIP)
+        m_WelcomeText->SetText(GetClientCurrentBaseStridName() != 0 ? title : L"");
+    else
+        m_WelcomeText->SetText(DealerWelcomeTitle(title).c_str());
 }
 
 // The panel of the item that is bought or sold.
@@ -441,7 +439,7 @@ void CNNDealer::CreateControls()
 
     CreateWelcomeControls();
     CreateBuySellButton();
-    // CNNInventory also gives these controls to the partner (INV_PROP_OPEN).
+    // CNNInventory also gives these controls to the partner (Open).
     CreateTransferPanel(priceColumn);
     CreateQuantityControls();
 
@@ -474,7 +472,7 @@ void CNNDealer::CreateWelcomeControls()
     m_WelcomeText = CreateTextControl("WelcomeText", "SubHeader", &welcomePosition, nullptr, 0.37f,
                                       0.06f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                       TEXT_ANCHOR_CENTER);
-    NNDealerMakeMultiLine(m_WelcomeText);
+    EnableMultiLineText(m_WelcomeText);
 
     // The ship dealer shows the line and the help higher up.
     bool const shipDealer = TradeMode == TRADE_MODE_SHIP;
@@ -512,7 +510,7 @@ void CNNDealer::CreateWelcomeControls()
     Vector const helpPosition = {0.657f, shipDealer ? -0.131f : -0.2f, 0.0f};
     m_WelcomeHelp = CreateTextControl("WelcomeHelp", "Normal", &helpPosition, nullptr, 0.35f, 0.06f,
                                       helpIDs, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    NNDealerMakeMultiLine(m_WelcomeHelp);
+    EnableMultiLineText(m_WelcomeHelp);
 
     ShowWelcomeText(title);
 }
@@ -584,7 +582,7 @@ void CNNDealer::CreateQuantityControls()
     Vector const errorPosition = {0.645f, -0.072f, 0.0f};
     m_ErrorHelp = CreateTextControl("ErrorHelp", "Normal", &errorPosition, nullptr, 0.352f, 0.06f,
                                     NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-    NNDealerMakeMultiLine(m_ErrorHelp);
+    EnableMultiLineText(m_ErrorHelp);
     m_ErrorHelp->SetColourOverride(WHITE, true);
 
     Vector const plusMinusPosition = {0.677f, totalY, 0.0f};
@@ -633,7 +631,7 @@ void CNNDealer::CreateShipDealerControls()
     m_ShipBuyProblem = CreateTextControl("ShipBuyProblem", "SubHeader", &problemPosition, nullptr,
                                          0.36f, 0.06f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                          TEXT_ANCHOR_TOP_LEFT);
-    NNDealerMakeMultiLine(m_ShipBuyProblem);
+    EnableMultiLineText(m_ShipBuyProblem);
     m_ShipBuyProblem->SetColourOverride(WHITE, true);
 }
 
@@ -719,6 +717,16 @@ void CNNDealer::ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float 
     }
 }
 
+// The hull, less what stays in this window, plus what moves to the new ship. Can be negative.
+int CNNDealer::ShipPriceWithEquipment() const
+{
+    int const ownResale = NNLoadoutResaleValue(&m_Ship.Loadout, &m_Ship,
+                                               &Inventory->GetSavedLoadout());
+    int const partnerResale = NNLoadoutResaleValue(&Inventory->GetShip().Loadout, &Inventory->GetShip(),
+                                                   &Inventory->GetSavedLoadout());
+    return m_ShipHullPrice - ownResale + partnerResale;
+}
+
 // Without a ship to trade in, the window has no price line and no problem line.
 void CNNDealer::UpdateShipDealerPrice()
 {
@@ -727,18 +735,12 @@ void CNNDealer::UpdateShipDealerPrice()
     else
         m_WelcomeHelp->HideAndDeactivate();
 
-    int const ownResale = NNLoadoutResaleValue(&m_Ship.Loadout, &m_Ship,
-                                               &Inventory->GetSavedLoadout());
-    int const partnerResale = NNLoadoutResaleValue(&Inventory->GetShip().Loadout, &Inventory->GetShip(),
-                                                   &Inventory->GetSavedLoadout());
-    int shipPrice = m_ShipHullPrice - ownResale + partnerResale;
-    if (shipPrice < 0)
-        shipPrice = 0;
-    FormatGroupedNumber(m_TextScratch, shipPrice, IDS_SHIP_PRICE);
+    int const shipPrice = ShipPriceWithEquipment();
+    FormatGroupedNumber(m_TextScratch, shipPrice < 0 ? 0 : shipPrice, IDS_SHIP_PRICE);
     if (m_ShipDealerShipPrice != nullptr)
         m_ShipDealerShipPrice->SetText(m_TextScratch);
 
-    int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
+    int const cost = shipPrice - m_PlayerShipTradeInValue;
     if (m_ShipBuyProblem != nullptr && cost > (int)GetPlayerCredits())
     {
         m_ContinueButton->Hide();
@@ -826,13 +828,10 @@ BuyLimitReason CNNDealer::FindMarketRefusal(TradeGoodID goodID, int maxCount, fl
         return BUY_REASON_NONE;
 
     *outRankRequired = ClientMarketGetMinLevel(market, goodID);
-    int const rank = GetPlayerRankLevel();
     *outFeelingRequired = ClientMarketGetMinRep(market, goodID);
 
-    // Only a rank from 0 to 998 is tested.
     BuyLimitReason refusal = BUY_REASON_NONE;
-    if (DealerRankRequirementApplies() && rank >= 0 && rank < 999 &&
-        rank < *outRankRequired)
+    if (IsPlayerRankTooLow(*outRankRequired))
         refusal = BUY_REASON_RANK_TOO_LOW;
     else if (m_BaseFeeling < *outFeelingRequired)
         refusal = BUY_REASON_FEELING_TOO_LOW;
@@ -1186,19 +1185,19 @@ void CNNDealer::OnClick(CWinControl const* sender)
 {
     if (sender == m_CloseButton)
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         return;
     }
     if (sender == m_BackToShipDealer)
     {
-        NNMainButtonOnModalOpen();
+        NNMainButtonClosePanel();
         CNavBar::OpenButton(HOTSPOT_START_SHIP_DEALER);
         return;
     }
     if (sender == m_ContinueButton && Inventory != nullptr)
     {
         if (GetPlayerShipArchetypeID() == NO_ARCHETYPE_ID)
-            NNMainButtonOnModalOpen();
+            NNMainButtonClosePanel();
         else if (!m_PreviewingShip)
             BuyShip();
         return;
@@ -1217,30 +1216,6 @@ void CNNDealer::OnClick(CWinControl const* sender)
         m_ShowShipInfoCard = false;
         if (Inventory != nullptr)
             Inventory->ClearSelection();
-    }
-
-    NNItemFilter newMode = NN_FILTER_NONE;
-    if (sender == m_FilterCargoBay)
-        newMode = NN_FILTER_CARGO_BAY;
-    else if (sender == m_FilterWeapons)
-        newMode = NN_FILTER_WEAPONS;
-    else if (sender == m_FilterEquipment)
-        newMode = NN_FILTER_EQUIPMENT;
-    else if (sender == m_FilterCommodity)
-        newMode = NN_FILTER_COMMODITY;
-    else if (sender == m_FilterAmmo)
-        newMode = NN_FILTER_AMMO;
-    if (newMode != NN_FILTER_NONE)
-    {
-        SetMode(newMode, true);
-        if (Inventory != nullptr)
-            Inventory->SetMode(m_Mode, true);
-        return;
-    }
-    if (sender == m_Ship.InfoText)
-    {
-        SelectDealerRow(NO_ROW);
-        m_ShowShipInfoCard = true;
     }
 }
 
@@ -1281,18 +1256,12 @@ void CNNDealer::SelectDealerRow(int row)
 
     SetQuantity(1);
 
-    bool const flag = TradeMode == TRADE_MODE_SHIP || TradeMode == TRADE_MODE_EQUIPMENT;
-    EquipDesc const* const item = GetSelectedItem();
-    m_Ship.ShowItem(item, flag, item != nullptr ? NNItemFilterMode(item->ArchID) : NN_FILTER_NONE);
-
-    if (Inventory != nullptr && TradeMode == TRADE_MODE_COMMODITY && Inventory->GetMode() != NN_FILTER_COMMODITY)
+    if (Inventory == nullptr)
+        return;
+    if (TradeMode == TRADE_MODE_COMMODITY && Inventory->GetMode() != NN_FILTER_COMMODITY)
         Inventory->SetMode(NN_FILTER_COMMODITY, false);
-
-    if (Inventory != nullptr)
-        RefreshPartnerMountHardpoint();
-
-    if (Inventory != nullptr)
-        Inventory->ClearSelection();
+    RefreshPartnerMountHardpoint();
+    Inventory->ClearSelection();
 }
 
 // The purchase is sent before the loadout and the state of the new ship.
@@ -1302,13 +1271,7 @@ void CNNDealer::BuyShip()
     if (Inventory == nullptr)
         return;
 
-    // The price of the hull, less the old ship, less what stays in this window, plus the value of
-    // what moves to the new ship.
-    int const ownResale = NNLoadoutResaleValue(&m_Ship.Loadout, &m_Ship,
-                                               &Inventory->GetSavedLoadout());
-    int const partnerResale = NNLoadoutResaleValue(&Inventory->GetShip().Loadout, &Inventory->GetShip(),
-                                                   &Inventory->GetSavedLoadout());
-    int const cost = m_ShipHullPrice - m_PlayerShipTradeInValue - ownResale + partnerResale;
+    int const cost = ShipPriceWithEquipment() - m_PlayerShipTradeInValue;
     if ((int)GetPlayerCredits() < cost)
     {
         NNVoiceEnqueue(NN_VOICE_NOT_ENOUGH_MONEY_ID, false);
@@ -1361,40 +1324,37 @@ NNItemFilter CNNDealer::MarketGoodFilter(GameArchetypeID archID) const
     return NN_FILTER_COMMODITY;
 }
 
+std::list<ClientMarketGood const*> CNNDealer::SortedMarketGoods()
+{
+    bool const equipment = TradeMode == TRADE_MODE_EQUIPMENT;
+    std::list<ClientMarketGood const*> goods;
+    ClientMarketCollectCategory(GetClientLocationBaseMarket(GetClientLocationCurrentBase()), &goods,
+                                equipment ? GOOD_CATEGORY_EQUIPMENT : GOOD_CATEGORY_COMMODITY);
+    if (equipment)
+        SortEquipmentMarketGoods(&goods);
+    else
+        SortMarketGoodsByName(&goods);
+    return goods;
+}
+
 // Runs again when the number of rows has changed.
 // Retail: 0x00482a90
 void CNNDealer::RefreshMarketList()
 {
     ++m_MarketRefreshDepth;
 
-    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-
-    unsigned category = GOOD_CATEGORY_COMMODITY;
     if (TradeMode == TRADE_MODE_COMMODITY)
         m_Mode = NN_FILTER_COMMODITY;
-    else if (TradeMode == TRADE_MODE_EQUIPMENT)
-        category = GOOD_CATEGORY_EQUIPMENT;
-
-    std::list<ClientMarketGood const*> goods;
-    ClientMarketCollectCategory(market, &goods, category);
-    if (TradeMode == TRADE_MODE_EQUIPMENT)
-        SortEquipmentMarketGoods(&goods);
-    else
-        SortMarketGoodsByName(&goods);
 
     int counter = 0;
     ClientMarketGood const* selected = nullptr;
-    for (ClientMarketGood const* const entry : goods)
+    for (ClientMarketGood const* const entry : SortedMarketGoods())
     {
-        if (entry->Stock <= 0)
-            continue;
-        int const stock = entry->Stock;
-
         GameArchetypeID const archID = Good2Arch(entry->Info.GoodID);
         ItemRow row;
         row.ArchID = archID;
         row.Filter = MarketGoodFilter(archID);
-        row.Count = stock;
+        row.Count = entry->Stock;
         row.Price = GetMarketPackagePrice(entry->Info.GoodID);
         row.Usable = entry->CanBuy;
         bool const rowSelected = FillItemRow(&counter, row);
@@ -1449,15 +1409,8 @@ bool CNNDealer::CanBuyGood(TradeGoodID goodID) const
     if (market == nullptr)
         return false;
 
-    float const rankRequired = ClientMarketGetMinLevel(market, goodID);
-    int const rank = GetPlayerRankLevel();
-    float const feelingRequired = ClientMarketGetMinRep(market, goodID);
-    if (feelingRequired > m_BaseFeeling)
-        return false;
-
-    // Only ranks from 0 to 998 are tested.
-    if (rank >= 0 && rank < 999 &&
-        rank < rankRequired && DealerRankRequirementApplies())
+    if (ClientMarketGetMinRep(market, goodID) > m_BaseFeeling ||
+        IsPlayerRankTooLow(ClientMarketGetMinLevel(market, goodID)))
         return false;
 
     NNItemFilter const filter = (Inventory != nullptr) ? Inventory->GetMode() : NN_FILTER_NONE;
@@ -1770,7 +1723,6 @@ void CNNDealer::ShowShipPackage(TradeGoodID goodID)
         m_ShipHullPrice = (int)ClientMarketGetPrice(market, hull->ID);
 }
 
-// The list is sorted as in RefreshMarketList, so that the row matches.
 // Retail: 0x00483580
 TradeGoodID CNNDealer::GetSelectedMarketGood()
 {
@@ -1782,20 +1734,9 @@ TradeGoodID CNNDealer::GetSelectedMarketGood()
     if (GetClientLocationCurrentRoom() == NO_ROOM_ID)
         return NO_GOOD_ID;
 
-    ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-    std::list<ClientMarketGood const*> goods;
-    ClientMarketCollectCategory(market, &goods, TradeMode == TRADE_MODE_EQUIPMENT
-                                                   ? GOOD_CATEGORY_EQUIPMENT : GOOD_CATEGORY_COMMODITY);
-    if (TradeMode == TRADE_MODE_EQUIPMENT)
-        SortEquipmentMarketGoods(&goods);
-    else
-        SortMarketGoodsByName(&goods);
-
     int row = 0;
-    for (ClientMarketGood const* const entry : goods)
+    for (ClientMarketGood const* const entry : SortedMarketGoods())
     {
-        if (entry->Stock <= 0)
-            continue;
         if (MarketGoodFilter(Good2Arch(entry->Info.GoodID)) != m_Mode)
             continue;
         if (row == m_SelectedIndex)
