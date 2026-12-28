@@ -6,13 +6,14 @@
 
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
+#include "Common/EquipDesc.h"
 #include "Space/Effects/EquipVisualSet.h"
 #include "Space/Effects/LightsCameraParticles.h"
 #include "RoomControl.h"
 
+#include <string>
 #include <deque>
 
-class EquipDescList;
 class CHardpointSummary;
 struct CacheString;
 struct ICamera;
@@ -26,13 +27,11 @@ namespace Archetype
 struct ObjectShipDesc
 {
     ObjectShipDesc();
-    ~ObjectShipDesc();
 
     Archetype::CShipArchetype* Ship;
     Vector Pos;
     Matrix Orient;
-    // malloc'd. From launching_script of the pad.
-    char* LaunchScript;
+    std::string LaunchScript;          // launching_script of the pad, empty for none
     bool Shadow;
     float FloorHeight;
     EquipDescList const* Equipment;    // copied by the ship
@@ -139,9 +138,9 @@ private:
     Archetype::CShipArchetype* m_Ship;
     Vector m_Pos;
     Matrix m_Orient;
-    char* m_LaunchScript;                 // malloc'd
+    std::string m_LaunchScript;           // empty for none
     bool m_Shadow;
-    EquipDescList* m_Equipment;           // owned
+    EquipDescList m_Equipment;
     InstanceIndex m_Instance;             // -1 = none
     EquipVisualSet m_Visuals;
     // By hardpoint index of m_Visuals.

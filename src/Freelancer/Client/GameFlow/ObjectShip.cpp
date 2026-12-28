@@ -64,16 +64,10 @@ namespace
 
 // Retail: 0x00446bf0
 ObjectShipDesc::ObjectShipDesc()
-    : Ship(nullptr), LaunchScript(nullptr), Shadow(false), FloorHeight(0.0f), Equipment(nullptr)
+    : Ship(nullptr), Shadow(false), FloorHeight(0.0f), Equipment(nullptr)
 {
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
-}
-
-// Retail: 0x00446c50
-ObjectShipDesc::~ObjectShipDesc()
-{
-    MallocStrfree(&LaunchScript);
 }
 
 // Retail: 0x00446c60
@@ -191,9 +185,7 @@ CObjectShip* GFObjectShip()
 CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
     : CRoomObject(owner),
       m_Ship(nullptr),
-      m_LaunchScript(nullptr),
       m_Shadow(false),
-      m_Equipment(nullptr),
       m_Instance(ROOM_OBJECT_NO_INSTANCE),
       m_ScriptState(SHIP_SCRIPT_NONE)
 {
@@ -203,8 +195,6 @@ CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
 // Retail: 0x00446fb0
 CObjectShip::~CObjectShip()
 {
-    delete m_Equipment;
-    MallocStrfree(&m_LaunchScript);
     for (int index = 0; index < m_Visuals.GetCount(); ++index)
         m_Visuals.Detach(index);
     m_EngineFX.clear();
@@ -228,11 +218,10 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
     m_Ship = desc.Ship;
     m_Pos = desc.Pos;
     m_Orient = desc.Orient;
-    MallocStrcpy(&m_LaunchScript, desc.LaunchScript);
+    m_LaunchScript = desc.LaunchScript;
     m_Shadow = desc.Shadow;
     SetFloorHeight(desc.FloorHeight);
-    m_Equipment = new EquipDescList();
-    *m_Equipment = *desc.Equipment;
+    m_Equipment = *desc.Equipment;
     m_ScriptState = SHIP_SCRIPT_NONE;
     RebuildModel();
     RenderMode = ROOM_RENDER_MESH;
@@ -277,8 +266,8 @@ void CObjectShip::RebuildModel()
         m_Visuals.Populate(m_Instance);
         if (RtcSlider::IsEnabled("ship_loadouts"))
         {
-            m_Visuals.AttachAll(m_Equipment);
-            m_Visuals.AddFlashLights(m_Equipment);
+            m_Visuals.AttachAll(&m_Equipment);
+            m_Visuals.AddFlashLights(&m_Equipment);
         }
         BuildHardpointArrays();
     }
@@ -525,9 +514,7 @@ void CObjectShip::SetEngineSoundAttenuation(float attenuation)
 // Retail: 0x00448540
 void CObjectShip::SetEquipment(EquipDescList const* list)
 {
-    delete m_Equipment;
-    m_Equipment = new EquipDescList();
-    *m_Equipment = *list;
+    m_Equipment = *list;
 }
 
 // Retail: 0x00448680
@@ -574,7 +561,7 @@ void CObjectShip::UnmountEquipment(int removeResult, GameArchetypeID /*ArchId*/,
 // Retail: 0x00447cd0
 void CObjectShip::PlayLaunchScript()
 {
-    if (m_LaunchScript == nullptr)
+    if (m_LaunchScript.empty())
     {
         RequestGameflowMissionBriefing();
         return;
@@ -589,7 +576,7 @@ void CObjectShip::PlayLaunchScript()
     GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, settings);
     Csys frame;
     frame.SetIdentity();
-    sequence->AddScript(m_LaunchScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
+    sequence->AddScript(m_LaunchScript.c_str(), SCRIPT_ENTRY_PLAIN, &frame, nullptr);
     sequence->Play();
     m_ScriptState = SHIP_SCRIPT_LAUNCHING;
     RequestGameflowLaunch();

@@ -180,7 +180,7 @@ struct GFScript
     float GetPlayerFloorHeight() const { return m_PlayerFloorHeight; }
     void* GetPlayerDeformInstance() const { return m_PlayerDeformInstance; }
     CCharacterObject* GetPlayerCharacter() const { return m_PlayerCharacter; }
-    char* GetScriptFile() const { return m_ScriptFile; }
+    char const* GetScriptFile() const { return m_ScriptFile.c_str(); }
 
 private:
     Csys m_Frame;                       // identity unless SetFrame was called
@@ -200,8 +200,8 @@ private:
     float m_PlayerFloorHeight;
     void* m_PlayerDeformInstance;
     CCharacterObject* m_PlayerCharacter;
-    char* m_Name;                       // malloc'd
-    char* m_ScriptFile;                 // malloc'd
+    std::string m_Name;                 // of the sequence, empty for none
+    std::string m_ScriptFile;
     std::list<GFScriptSoundEvent> m_SoundEvents;
 };
 

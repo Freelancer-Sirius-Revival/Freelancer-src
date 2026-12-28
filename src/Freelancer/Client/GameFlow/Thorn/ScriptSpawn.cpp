@@ -233,18 +233,18 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
     char const* const segment = entityName + prefixLength;
 
     SetpointProperties props;
-    props.ExtractFromName(m_Name);
+    props.ExtractFromName(m_Name.c_str());
     props.SetSegment(segment);
     char const* const mapped = props.CombineToName();
     // Null if the name of the script is no setpoint name.
     SetpointInfo const* const info =
-        mapped != nullptr ? m_Room->GetRoom()->FindSetpointGeneric(mapped, m_ScriptFile) : nullptr;
+        mapped != nullptr ? m_Room->GetRoom()->FindSetpointGeneric(mapped, m_ScriptFile.c_str()) : nullptr;
     if (info == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Generic script %s applied on trigger %s uses special marker %s "
               "mapping to %s which not exist in setpoint layer\n",
-              __FILE__, __LINE__, m_ScriptFile, m_Name, entityName, TextOrEmpty(mapped));
+              __FILE__, __LINE__, m_ScriptFile.c_str(), m_Name.c_str(), entityName, TextOrEmpty(mapped));
         return;
     }
 
@@ -279,7 +279,7 @@ CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
 
     CThornMarker* const marker = new CThornMarker(m_Frame, this, snap);
     SetpointInfo const* const info =
-        m_Room->GetRoom()->FindSetpoint(snap->Name, m_ScriptFile);
+        m_Room->GetRoom()->FindSetpoint(snap->Name, m_ScriptFile.c_str());
     if (info != nullptr)
     {
         Csys const local = m_Frame.TransToFrame(info->Frame);
@@ -316,18 +316,18 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
     char const* const segment = entityName + prefixLength;
 
     SetpointProperties props;
-    props.ExtractFromName(m_Name);
+    props.ExtractFromName(m_Name.c_str());
     props.SetSegment(segment);
     char const* const mapped = props.CombineToName();
     // Null if the name of the script is no setpoint name.
     RoomCameraInfo const* const info =
-        mapped != nullptr ? m_Room->GetRoom()->FindCameraGeneric(mapped, m_ScriptFile) : nullptr;
+        mapped != nullptr ? m_Room->GetRoom()->FindCameraGeneric(mapped, m_ScriptFile.c_str()) : nullptr;
     if (info == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot find remapped special camera %s implied by special "
               "camera name %s and character hardpoint name %s\n",
-              __FILE__, __LINE__, TextOrEmpty(mapped), entityName, m_Name);
+              __FILE__, __LINE__, TextOrEmpty(mapped), entityName, m_Name.c_str());
         return;
     }
 
@@ -361,7 +361,7 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
     }
 
     RoomCameraInfo const* const info =
-        m_Room->GetRoom()->FindCamera(snap->Name, m_ScriptFile);
+        m_Room->GetRoom()->FindCamera(snap->Name, m_ScriptFile.c_str());
     if (info == nullptr)
     {
         CThornCameraReference* const reference = new CThornCameraReference(m_Frame, this, snap);
@@ -475,7 +475,7 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: template %s of sound %s in script %s has no voice line\n",
-                    __FILE__, __LINE__, snap->TemplateName, snap->Name, m_ScriptFile);
+                    __FILE__, __LINE__, snap->TemplateName, snap->Name, m_ScriptFile.c_str());
         }
     }
     sound->BindTemplate(templateObject, voice);
@@ -486,7 +486,7 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Voice profile sound %s in script %s needs a speaker property",
-                  __FILE__, __LINE__, snap->TemplateName, m_ScriptFile);
+                  __FILE__, __LINE__, snap->TemplateName, m_ScriptFile.c_str());
         }
         sound->SetSpeaker(speaker);
     }

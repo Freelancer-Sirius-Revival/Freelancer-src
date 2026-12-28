@@ -60,7 +60,6 @@ CObjectProp::CObjectProp(CRoomRuntime* owner, PropData const& data)
     , m_Type(PETAL_CATEGORY_ROOM)
     , m_Detached(false)
     , RoomMain(false)
-    , m_Hardpoints(nullptr)
 {
     Load(data);
 }
@@ -74,7 +73,6 @@ CObjectProp::~CObjectProp()
             DALib::g_Engine->DestroyInstance(instance);
         DALib::g_Engine->DestroyInstance(m_Instance);
     }
-    delete m_Hardpoints;
 }
 
 // Retail: 0x00446a60
@@ -82,7 +80,7 @@ void CObjectProp::Update(double deltaSeconds)
 {
     float const delta = (float)deltaSeconds;
     if (RunningLights)
-        m_Flashlights.Update(m_Hardpoints, delta);
+        m_Flashlights.Update(m_Hardpoints.get(), delta);
     DALib::g_Anim->MixerWalk((unsigned long)m_Instance, delta);
     DALib::g_Engine->UpdateInstance(m_Instance, INSTANCE_UPDATE_COMPONENTS, delta);
 }
@@ -258,7 +256,7 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
         return;
     }
 
-    m_Hardpoints = new CObjectPropHardpoints();
+    m_Hardpoints = std::make_unique<CObjectPropHardpoints>();
     m_Hardpoints->AnalyzeInstance(reinterpret_cast<long>(m_Instance));
 
     // Unknown equipment is left out.
@@ -272,7 +270,7 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
                   __FILE__, __LINE__, loadoutName, (unsigned)item.GetArchID());
             continue;
         }
-        AttachEquipment(&item, m_Hardpoints);
+        AttachEquipment(&item, m_Hardpoints.get());
     }
 }
 

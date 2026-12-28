@@ -13,6 +13,7 @@
 #include "Hotspot.h"
 #include "RoomControl.h"
 
+#include <memory>
 #include <string>
 
 class DetailSwitchTable;
@@ -160,9 +161,9 @@ private:
     long m_AccessoryInstances[MAX_ACCESSORIES];      // -1 = none
     CHardpointSummary m_AccessoryHardpoints[MAX_ACCESSORIES];
     int m_AccessoryCount;
-    CCharacterHotspot* m_Hotspot;
+    std::unique_ptr<CCharacterHotspot> m_Hotspot;
     bool m_Hovered;                     // the mouse is over the hotspot
-    wchar_t* m_DisplayName;              // shown as tooltip
+    std::wstring m_DisplayName;          // shown as tooltip
     CharacterRole m_Role;
     CHardpointSummary m_Hardpoints;       // of the body
     PartCacheEntry m_Parts[PART_CACHE_ENTRIES];

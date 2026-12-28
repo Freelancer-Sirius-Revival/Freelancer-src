@@ -80,8 +80,6 @@ void GFScript::Init()
     m_PlayerFloorHeight = 0.0f;
     m_PlayerDeformInstance = nullptr;
     m_FadeStarted = false;
-    m_Name = nullptr;
-    m_ScriptFile = nullptr;
 }
 
 // Retail: 0x0044ece0
@@ -109,8 +107,8 @@ void GFScript::Teardown()
     m_Engine = nullptr;
     m_Sequence->ClearProps();
     m_Mirror = nullptr;
-    MallocStrfree(&m_Name);
-    MallocStrfree(&m_ScriptFile);
+    m_Name.clear();
+    m_ScriptFile.clear();
     m_TornDown = true;
 }
 
@@ -289,9 +287,8 @@ void GFScript::Start(IScriptEngine* engine, char const* scriptFile, char const* 
     m_Engine = engine;
     m_Settings = settings;
     m_FadeStarted = false;
-    MallocStrcpy(&m_Name, name);
-    MallocStrfree(&m_ScriptFile);
-    MallocStrcpy(&m_ScriptFile, scriptFile);
+    m_Name = name;
+    m_ScriptFile = scriptFile;
     if (m_Engine == nullptr)
         return;
     m_Duration = m_Engine->GetScriptDuration();

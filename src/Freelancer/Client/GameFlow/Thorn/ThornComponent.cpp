@@ -8,6 +8,7 @@
 #include "EngBase/EngBase.h"
 #include "Common/Hardpoint.h"
 #include "Common/CmnMisc.h"
+#include "Decomp/TextOrEmpty.h"
 #include "Script.h"
 
 #include <cstring>
@@ -19,16 +20,15 @@ CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* owner,
     : m_RefCount(1),
       m_Frame(scriptFrame),
       m_Owner(owner),
-      m_Type(desc->Type)
+      m_Type(desc->Type),
+      m_Name(TextOrEmpty(desc->Name))
 {
-    MallocStrcpy(&m_Name, desc->Name);
     m_Reference = (desc->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0;
 }
 
 // Retail: 0x0044fd80
 CThornComponent::~CThornComponent()
 {
-    MallocStrfree(&m_Name);
 }
 
 // Retail: 0x004500d0
@@ -266,7 +266,7 @@ bool CThornComponent::MatchesEntity(ThornEntityType type, char const* name) cons
         return false;
     if (m_Type != type)
         return false;
-    return std::strcmp(m_Name, name) == 0;
+    return m_Name == name;
 }
 
 // The engine takes B first.
@@ -295,7 +295,7 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot connect hardpoint %s on entity %s to hardpoint %s on "
               "entity %s",
-              __FILE__, __LINE__, hpB, entityB->m_Name, hpA, entityA->m_Name);
+              __FILE__, __LINE__, hpB, entityB->GetName(), hpA, entityA->GetName());
     }
 
 }
@@ -321,7 +321,7 @@ void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, in
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Cannot disconnect hardpoint %s on entity %s from hardpoint %s "
               "on entity %s",
-              __FILE__, __LINE__, hpB, entityB->m_Name, hpA, entityA->m_Name);
+              __FILE__, __LINE__, hpB, entityB->GetName(), hpA, entityA->GetName());
     }
 
 }

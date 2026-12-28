@@ -7,6 +7,9 @@
 #include "EngBase/IEngineInstance.h"
 #include "ThornComponent.h"
 #include "Common/CmnMisc.h"
+#include "Decomp/TextOrEmpty.h"
+
+#include <string>
 
 struct CCharacterObject;
 
@@ -75,11 +78,11 @@ struct CThornDeformable : CThornComponent
 
     void SetCharacter(CCharacterObject* value) { m_Character = value; }
     // Copies name.
-    void SetActorName(char const* name) { MallocStrcpy(&m_ActorName, name); }
+    void SetActorName(char const* name) { m_ActorName = TextOrEmpty(name); }
 
 private:
     CCharacterObject* m_Character;       // never null after the script created the object
-    char* m_ActorName;                   // malloc'd
+    std::string m_ActorName;
     float m_FloorHeight;
     MotionSlot m_Motions[MOTION_SLOTS];
     AimSlot m_Aims[AIM_SLOTS];

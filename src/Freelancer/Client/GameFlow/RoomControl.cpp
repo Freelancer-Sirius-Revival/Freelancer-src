@@ -279,14 +279,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x0044d1c0
-void CRoomRuntime::DeleteButtons()
-{
-    for (CRoomButton* const button : m_Controllers)
-        delete button;
-    m_Controllers.clear();
-}
-
 // Retail: 0x00449260
 CRoomRuntime::CRoomRuntime()
     : CRoomObject(nullptr)
@@ -310,8 +302,6 @@ CRoomRuntime::CRoomRuntime()
     m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = false;
     m_SceneFlags[ROOM_START_SCRIPT_REQUESTED] = false;
     m_SceneFlags[ROOM_START_SCRIPT_RAN] = false;
-    for (unsigned index = 0; index < CHARACTER_SLOTS; ++index)
-        m_Characters[index] = nullptr;
     m_CameraMoving = false;
     m_TrackCameraIndex = 0;
     m_CameraMoveSkippable = false;
@@ -323,18 +313,18 @@ CRoomRuntime::~CRoomRuntime()
 {
     // Also ends the scripts of other rooms.
     g_GFScriptManager.DestroyAll();
-    DeleteButtons();
+    m_Controllers.clear();
 
     for (FlashLight* const light : m_Flashlights)
         delete light;
 
     // The main prop closes its own script, so m_Scripts must not close it too.
-    for (CObjectProp* const prop : m_Props)
+    for (std::unique_ptr<CObjectProp> const& prop : m_Props)
     {
         if (prop->RoomMain)
             m_Scripts.Script = ANIM_SCRIPT_NONE;
-        delete prop;
     }
+    m_Props.clear();
 
     for (int characterSlot = 0; characterSlot < CHARACTER_SLOTS; ++characterSlot)
         DeleteCharacter(characterSlot);
@@ -371,8 +361,7 @@ void CRoomRuntime::LoadProps()
         data.Orient = record->Frame.Orient;
         data.Loadout = record->Loadout;
 
-        CObjectProp* prop = new CObjectProp(this, data);
-        m_Props.push_back(prop);
+        CObjectProp* const prop = m_Props.emplace_back(std::make_unique<CObjectProp>(this, data)).get();
         prop->LitAmbient = record->LitAmbient;
         prop->LitDynamic = record->LitDynamic;
         prop->Fog = record->Fog;
@@ -392,10 +381,10 @@ void CRoomRuntime::LoadProps()
 // Retail: 0x0044a2f0
 CObjectProp* CRoomRuntime::FindProp(char const* name)
 {
-    for (CObjectProp* const prop : m_Props)
+    for (std::unique_ptr<CObjectProp> const& prop : m_Props)
     {
         if (strcmp(prop->GetName(), name) == 0)
-            return prop;
+            return prop.get();
     }
     return nullptr;
 }
@@ -403,7 +392,7 @@ CObjectProp* CRoomRuntime::FindProp(char const* name)
 // Retail: 0x0044a380
 void CRoomRuntime::AddProp(CObjectProp* prop)
 {
-    m_Props.push_back(prop);
+    m_Props.emplace_back(prop);
 }
 
 // Retail: 0x0044c4a0
@@ -424,7 +413,7 @@ void CRoomRuntime::NotifyControllers(int buttonType)
 {
     if (buttonType == -1)
         return;
-    for (CRoomButton* const button : m_Controllers)
+    for (std::unique_ptr<CRoomButton> const& button : m_Controllers)
     {
         if ((int)button->GetLocation() == buttonType || button->GetBehavior() == buttonType)
             button->Activate();
@@ -631,7 +620,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
 {
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
-        CCharacterObject* const character = m_Characters[slot];
+        CCharacterObject* const character = m_Characters[slot].get();
         if (character != nullptr && character->GetProps().GetKey() == key)
             return character;
     }
@@ -643,7 +632,7 @@ CCharacterObject* CRoomRuntime::PlayerCharacter()
 {
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
-        CCharacterObject* const character = m_Characters[slot];
+        CCharacterObject* const character = m_Characters[slot].get();
         if (character == nullptr)
             continue;
         CharPlaceInfo const* const placement = character->GetPlacement();
@@ -658,7 +647,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByRole(CharacterRole role)
 {
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
-        CCharacterObject* const character = m_Characters[slot];
+        CCharacterObject* const character = m_Characters[slot].get();
         if (character != nullptr && character->GetRole() == role)
             return character;
     }
@@ -670,7 +659,7 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
 {
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
-        CCharacterObject* const character = m_Characters[slot];
+        CCharacterObject* const character = m_Characters[slot].get();
         if (character == nullptr)
             continue;
         CharPlaceInfo const* const placement = character->GetPlacement();
@@ -687,13 +676,12 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
 // Retail: 0x00449e10
 void CRoomRuntime::DeleteCharacter(int slot)
 {
-    CCharacterObject const* const character = m_Characters[slot];
+    CCharacterObject const* const character = m_Characters[slot].get();
     if (character == nullptr)
         return;
     if (character->GetPlacementIndex() != -1)
         m_Placements[character->GetPlacementIndex()].Character = nullptr;
-    delete m_Characters[slot];
-    m_Characters[slot] = nullptr;
+    m_Characters[slot].reset();
 }
 
 // Retail: 0x00449e60
@@ -707,13 +695,13 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
     int slot = 0;
     for (slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
-        CCharacterObject const* const character = m_Characters[slot];
+        CCharacterObject const* const character = m_Characters[slot].get();
         if (character != nullptr && character->GetProps().GetKey() == props.GetKey())
             break;
     }
     if (slot < CHARACTER_SLOTS)
     {
-        CCharacterObject* const character = m_Characters[slot];
+        CCharacterObject* const character = m_Characters[slot].get();
         character->ReplaceProps(props);
         character->UpdateHotspotEnabled();
         m_Characters[slot]->SetOwnScript(props.Script, 0);
@@ -733,7 +721,7 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
     if (freeSlot == -1)
         return;
     CCharacterObject* const character = CreatePlacedCharacter(m_Placements, props, this);
-    m_Characters[freeSlot] = character;
+    m_Characters[freeSlot].reset(character);
 }
 
 namespace
@@ -828,7 +816,7 @@ void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
     CCharacterObject* character = nullptr;
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
-        CCharacterObject* const candidate = m_Characters[slot];
+        CCharacterObject* const candidate = m_Characters[slot].get();
         if (candidate != nullptr && candidate->GetProps().GetKey() == (unsigned)characterKey)
         {
             character = candidate;
@@ -918,7 +906,7 @@ void CRoomRuntime::StartScenes()
 
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
-        CCharacterObject* const character = m_Characters[slot];
+        CCharacterObject* const character = m_Characters[slot].get();
         if (character == nullptr)
             continue;
         if (character->GetPlacementIndex() == -1)
@@ -945,7 +933,7 @@ void CRoomRuntime::PlayScenes()
 // Retail: 0x0044d200
 void CRoomRuntime::UpdateButtons(float delta)
 {
-    for (CRoomButton* const button : m_Controllers)
+    for (std::unique_ptr<CRoomButton> const& button : m_Controllers)
         button->Update(delta);
 }
 
@@ -982,21 +970,6 @@ void RoomControlSetLandingPending(bool value)
     s_RoomControlLandingPending = value;
 }
 
-// Retail: 0x004486d0
-void RoomShipPad::Clear()
-{
-    if (Ship != nullptr)
-    {
-        delete Ship;
-        Ship = nullptr;
-    }
-    if (ForSale != nullptr)
-    {
-        delete ForSale;
-        ForSale = nullptr;
-    }
-}
-
 // Retail: 0x004487f0
 void RoomShipPad::CreatePlayerShip()
 {
@@ -1005,8 +978,7 @@ void RoomShipPad::CreatePlayerShip()
     desc.Orient = Place->Frame.Orient;
     desc.Shadow = true;
     desc.FloorHeight = Place->Frame.Pos.y;
-    if (!Place->LaunchingScript.empty())
-        MallocStrcpy(&desc.LaunchScript, Place->LaunchingScript.c_str());
+    desc.LaunchScript = Place->LaunchingScript;
     desc.Ship = Archetype::GetShip(GetPlayerShipArchetypeID());
     if (desc.Ship == nullptr)
     {
@@ -1016,7 +988,7 @@ void RoomShipPad::CreatePlayerShip()
         return;
     }
     desc.Equipment = &GetPlayerEquipDescList();
-    Ship = new CObjectShip(Room, desc);
+    Ship = std::make_unique<CObjectShip>(Room, desc);
 }
 
 // Retail: 0x00448700
@@ -1043,7 +1015,7 @@ void RoomShipPad::CreateForSaleShip(TradeGoodID goodID)
     EquipDescList addons;
     addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
     desc.Loadout = &addons;
-    ForSale = new CDealerShipObject(Room, desc);
+    ForSale = std::make_unique<CDealerShipObject>(Room, desc);
 }
 
 RoomShipPadTable::RoomShipPadTable()
@@ -1061,8 +1033,6 @@ void RoomShipPadTable::Init()
 // Retail: 0x004488f0
 RoomShipPadTable::~RoomShipPadTable()
 {
-    for (RoomShipPad& pad : Pads)
-        pad.Clear();
 }
 
 // Retail: 0x00448a60
@@ -1071,8 +1041,7 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket const* market)
     std::vector<ShipPlaceInfo*> const& placements = runtime->GetRoom()->ShipPlacements;
     Count = (int)placements.size();
 
-    RoomShipPad blank = {};
-    Pads.resize((size_t)Count, blank);
+    Pads.resize((size_t)Count);
 
     int index = 0;
     for (index = 0; index < Count; ++index)

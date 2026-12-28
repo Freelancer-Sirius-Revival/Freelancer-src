@@ -18,6 +18,7 @@
 #include "Interface/Win3D.h"
 #include "X86Math/X86Math.h"
 
+#include <memory>
 #include <stddef.h>
 #include <vector>
 
@@ -287,7 +288,7 @@ private:
     Vector m_MaleOffset;
     Vector m_FemaleOffset;
     CGameCamera m_Camera;               // video_fovx
-    CEngineLight* m_Light;
+    std::unique_ptr<CEngineLight> m_Light;
     CWin3D* m_LowEndCommButton;
 
 private:

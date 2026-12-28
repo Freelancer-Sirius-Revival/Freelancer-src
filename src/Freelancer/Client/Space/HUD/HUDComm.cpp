@@ -260,9 +260,9 @@ namespace
     }
 
     // Null when the light cannot be enabled.
-    CEngineLight* CreatePortraitLight()
+    std::unique_ptr<CEngineLight> CreatePortraitLight()
     {
-        CEngineLight* const newLight = new CEngineLight(LIGHT_NONE);
+        std::unique_ptr<CEngineLight> newLight = std::make_unique<CEngineLight>(LIGHT_NONE);
         newLight->SetType(LIGHT_POINT, false);
         Vector const lightPos = {0.23f, 0.31f, -0.92f};
         newLight->SetPosition(&lightPos);
@@ -270,10 +270,7 @@ namespace
         newLight->SetColorBytes(lightColour);
         newLight->SetRadius(RECEIVER_LIGHT_RADIUS);
         if (!newLight->Enable())
-        {
-            delete newLight;
             return nullptr;
-        }
         return newLight;
     }
 
@@ -1270,7 +1267,7 @@ void CommDrawStatic(int const* rect)
 }
 
 // Retail: 0x004cd350
-CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndCommButton(nullptr)
+CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_LowEndCommButton(nullptr)
 {
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
@@ -1352,10 +1349,7 @@ CHUD_Receiver::~CHUD_Receiver()
         DALib::g_TextureLib->ReleaseTextureRecord(m_Backdrop.Texture);
         m_Backdrop.Texture = nullptr;
     }
-    if (m_Light != nullptr)
-    {
-        delete m_Light;
-    }
+    m_Light.reset();
     s_HeadCache.DeleteAll();
     SetHUDCommInstance(nullptr);
     m_Camera.ClearWatched();
@@ -1415,7 +1409,7 @@ void CHUD_Receiver::Draw()
         return;
     }
     RpTextureHandle* const backdropTexture = m_Backdrop.GetGPUHandle(0);
-    CEngineLight* const portraitLight = m_Light;
+    CEngineLight* const portraitLight = m_Light.get();
     if (m_PlayerChannel.m_Window.IsDrawn())
     {
         m_PlayerChannel.DrawFrame();

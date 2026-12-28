@@ -346,7 +346,6 @@ CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& des
         m_LOD.Counts[index] = 0;
         m_LOD.Tables[index] = nullptr;
     }
-    m_Hotspot = nullptr;
     m_Role = CHARACTER_ROLE_NONE;
     m_Placement = nullptr;
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
@@ -357,7 +356,6 @@ CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& des
     }
     m_AccessoryCount = 0;
     m_Hovered = false;
-    m_DisplayName = nullptr;
     m_OwnScript = nullptr;
     m_OwnScriptPlaying = false;
     m_ScriptState = CHARACTER_SCRIPT_OWN;
@@ -382,12 +380,10 @@ CCharacterObject::~CCharacterObject()
             DALib::g_Engine->DestroyInstance(m_AccessoryInstances[index]);
         m_AccessoryHardpoints[index].Clear();
     }
-    MallocWstrfree(&m_DisplayName);
     m_Hardpoints.Clear();
     m_Props.Destroy();
     if (!m_SharedDeform && m_LOD.Instance != nullptr)
         DALib::g_Deform->Destroy(m_LOD.Instance);
-    delete m_Hotspot;
 }
 
 void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
@@ -495,7 +491,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_AccessoryCount = (int)m_Props.Cost.AccessoryCount;
     RefreshLoadingProgress();
 
-    m_Hotspot = new CCharacterHotspot();
+    m_Hotspot = std::make_unique<CCharacterHotspot>();
     m_Hotspot->SetCharacter(this);
     m_Hotspot->Enabled = true;
     m_Hotspot->Owner = this;
@@ -503,9 +499,9 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     UpdateHotspotEnabled();
 
     if (m_Props.NameIDs != 0)
-        MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.NameIDs);
-    else
-        MallocWstrcpy(&m_DisplayName, m_Props.NameWide);
+        m_DisplayName = GetIDsText(m_Props.NameIDs);
+    else if (m_Props.NameWide != nullptr)
+        m_DisplayName = m_Props.NameWide;
 
     NoUpdate = true;
     StartOwnScript(m_Props.Script, desc.ScriptSpatial);
@@ -582,12 +578,12 @@ void CCharacterObject::Update(double deltaSeconds)
     // Shows the name as a tooltip above the top left corner of the hotspot.
     if (!m_Hovered)
         return;
-    if (m_DisplayName == nullptr)
+    if (m_DisplayName.empty())
         return;
 
     ToolTipHoverInfo info;
     ToolTipHoverInit(&info);
-    ToolTipHoverSetCaption(&info, m_DisplayName);
+    ToolTipHoverSetCaption(&info, m_DisplayName.c_str());
     info.IDs = (int)reinterpret_cast<intptr_t>(this);
 
     // Direction from the camera to that corner.

@@ -54,24 +54,24 @@ void CRoomRuntime::BuildButtons()
     {
         int const behavior = info->Behavior;
 
-        CRoomButton* button = nullptr;
+        std::unique_ptr<CRoomButton> button;
         switch (behavior)
         {
         case HOTSPOT_EXIT_DOOR:
-            button = new CExitDoorButton();
+            button = std::make_unique<CExitDoorButton>();
             break;
         case HOTSPOT_NEWS_VENDOR:
-            button = new CNewsVendorButton();
+            button = std::make_unique<CNewsVendorButton>();
             break;
         case HOTSPOT_MISSION_VENDOR:
-            button = new CMissionVendorButton();
+            button = std::make_unique<CMissionVendorButton>();
             break;
         case HOTSPOT_LAUNCH:
-            button = new CLaunchButton();
+            button = std::make_unique<CLaunchButton>();
             break;
         case HOTSPOT_START_DEALER:
         case HOTSPOT_FRONT_DESK:
-            button = new CRoomButton();
+            button = std::make_unique<CRoomButton>();
             break;
         case HOTSPOT_START_SHIP_DEALER:
         case HOTSPOT_START_EQUIP_DEALER:
@@ -86,12 +86,11 @@ void CRoomRuntime::BuildButtons()
                   __FILE__, __LINE__, behavior);
             continue;
         }
-        m_Controllers.push_back(button);
-
         BaseRoomID location = NO_ROOM_ID;
         if (!info->RoomSwitch.empty())
             location = MakeLocationID(m_BaseID, info->RoomSwitch.c_str());
         button->Set(location, behavior);
+        m_Controllers.push_back(std::move(button));
     }
 }
 

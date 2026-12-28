@@ -13,6 +13,8 @@
 #include "Thorn/Controls.h"
 #include "Thorn/Thorn.h"
 
+#include <string>
+
 struct CCharacterObject;
 struct CThornScene;
 struct GFScript;
@@ -153,14 +155,14 @@ struct CThornComponent : ICompoundControl,
 
     Csys const& GetFrame() const { return m_Frame; }
     GFScript* GetOwner() const { return m_Owner; }
-    char* GetName() const { return m_Name; }
+    char const* GetName() const { return m_Name.c_str(); }
 
 private:
     unsigned long m_RefCount;
     Csys m_Frame;               // of the script
     GFScript* m_Owner;
     int m_Type;                 // THORN_ENTITY_*
-    char* m_Name;               // malloc'd
+    std::string m_Name;
     bool m_Reference;          // names an entity of another script
 };
 

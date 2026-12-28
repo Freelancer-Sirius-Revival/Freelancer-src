@@ -11,6 +11,7 @@
 #include "Common/ScriptBehavior.h"
 #include "Server/Controller.h"
 
+#include <string>
 #include <deque>
 #include <memory>
 
@@ -27,9 +28,9 @@ struct GFScriptEntry
     // Creates the script object. A second call loads the file again.
     GFScript* Create(CRoomRuntime* room, GFScriptSequence* seq);
 
-    GFScript* Script;
+    std::unique_ptr<GFScript> Script;
     IScriptEngine* Engine;
-    char* ScriptFile;        // malloc'd
+    std::string ScriptFile;
     Csys Frame;
     ScriptEntryKind Kind;
 };
@@ -91,7 +92,7 @@ private:
 
     bool OfferHasOnlyAcceptBranch() const;
     void ShowOfferDialog(bool singleButton);
-    void CloseDialog(CNNOfferDialog*& dialog, bool& shown);
+    void CloseDialog(std::unique_ptr<CNNOfferDialog>& dialog, bool& shown);
     int FindNextBranchEntry(ScriptEntryKind branch) const;
     // The entry after the current one. The current one again while the player or the server has not
     // answered.
@@ -121,12 +122,12 @@ private:
     bool m_OfferShown;              // the dialog is open
     bool m_OfferAnswered;           // by this player
     bool m_OfferAccepted;
-    CNNOfferDialog* m_OfferDialog;
+    std::unique_ptr<CNNOfferDialog> m_OfferDialog;
     bool m_InfoShown;               // the dialog is open
     bool m_InfoClosed;
-    CNNOfferDialog* m_InfoDialog;
+    std::unique_ptr<CNNOfferDialog> m_InfoDialog;
     GFMirrorDatabase m_Mirror;
-    char* m_Name;
+    std::string m_Name;             // of the setpoint where it plays, empty for none
     std::list<Character> m_Characters;
     std::list<Prop> m_Props;
 
