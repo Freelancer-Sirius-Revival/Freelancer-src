@@ -347,19 +347,6 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     arch->Companion->Load(0);
 
     CSolar::CreateParms parms;
-    parms.SetEqObjDefaults();
-    parms.NicknameSrc.Clear();
-    parms.VisitValue = 0;
-    parms.ParentNicknameID = 0;
-    parms.Destructible = 0;
-    parms.Dynamic = 0;
-    parms.DestSystem = NO_SYSTEM_ID;
-    parms.DestGateID = NO_OBJECT_ID;
-    parms.PrevRing = NO_OBJECT_ID;
-    parms.NextRing = NO_OBJECT_ID;
-    parms.TradelaneSpaceNameID = 0;
-    parms.AtmosphereRange = 0.0f;
-    parms.DockWithBaseID = NO_BASE_ID;
 
     // Each object has a nickname of its own.
     char nickname[0x80];

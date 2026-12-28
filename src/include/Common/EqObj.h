@@ -53,19 +53,6 @@ struct COMMON_API CEqObj : public CSimple
         unsigned TradelaneSpaceNameID = 0;           // tradelane_space_name
         float AtmosphereRange = 0.0f;                // atmosphere_range
         UniverseBaseID DockWithBaseID = NO_BASE_ID;  // dock_with
-
-        // Sets only the docking base, voice, vibe and costume without its accessory ids.
-        void SetEqObjDefaults()
-        {
-            DockingBaseID = NO_BASE_ID;
-            VibeID = (unsigned)NO_VIBE_ID;
-            SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
-            SpaceCostume.PartIDs[COSTUME_BODY] = 0;
-            SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
-            SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
-            SpaceCostume.AccessoryCount = 0;
-            VoiceID = NO_VOICE_ID;
-        }
     };
 
 protected:
