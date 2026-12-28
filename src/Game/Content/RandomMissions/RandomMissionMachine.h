@@ -293,6 +293,8 @@ public:
     virtual bool ResolveLine(bool speaker, CRmLine* line, CContentPlayerState const* player);
     // A mission that has ended is not saved.
     virtual bool CanSave() const;
+    // From the last goal on. The success is reported 5 seconds later.
+    bool IsWon() const { return m_Won; }
     virtual bool OnIdle(CSMEventData const* event, int const& state);
     virtual bool OnWaitStart(CSMEventData const* event, int const& state);
     virtual bool OnStarted(CSMEventData const* event, int const& state);
@@ -368,6 +370,7 @@ protected:
     bool m_FriendlySpawnSent = false;
     // From here on docking fails the mission in single player.
     bool m_AreaReached = false;
+    bool m_Won = false;
     RmFailReason m_FailReason = RM_FAIL_UNKNOWN_0;
 };
 

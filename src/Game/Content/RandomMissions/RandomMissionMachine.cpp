@@ -1386,6 +1386,9 @@ void CRmVignetteMachine::OnSucceeded()
             player->SetFlags(0);
         }
     }
+    // All players have left since the last goal.
+    if (players->empty())
+        return;
     GameClientID const firstPlayer = (*players->begin())->GetPlayerID();
     pub::Player::DisplayMissionMessage(firstPlayer, *text, MISSION_MSG_RANDOM_SUCCESS,
                                        true);
