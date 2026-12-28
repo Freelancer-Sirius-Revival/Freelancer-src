@@ -13,19 +13,6 @@
 #include <memory>
 #include <string>
 
-class CNullNode;
-class CTRANode;
-class CTextNode;
-class CTextPtrNode;
-class CAttribStackNode;
-class CImageNode;
-class CPositionNode;
-class CParagraphNode;
-class CJustifyNode;
-class CClipNode;
-class CStyleNode;
-class CRDLRefNode;
-
 // A length that stands for the whole text up to the terminator.
 constexpr int TEXT_TO_TERMINATOR = -1;
 
@@ -53,34 +40,6 @@ public:
     // parts.
     virtual bool SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsigned int splitFlags,
                              CRDLNode*& outLeft, CRDLNode*& outRight) const;
-
-    // The type query: a node returns itself for its own class and null for every other.
-    virtual operator CTextNode*();
-    virtual operator const CTextNode*() const;
-    virtual operator CTRANode*();
-    virtual operator const CTRANode*() const;
-    virtual operator CPositionNode*();
-    virtual operator const CPositionNode*() const;
-    virtual operator CParagraphNode*();
-    virtual operator const CParagraphNode*() const;
-    virtual operator CJustifyNode*();
-    virtual operator const CJustifyNode*() const;
-    virtual operator CClipNode*();
-    virtual operator const CClipNode*() const;
-    virtual operator CStyleNode*();
-    virtual operator const CStyleNode*() const;
-    virtual operator CNullNode*();
-    virtual operator const CNullNode*() const;
-    virtual operator CRDLRefNode*();
-    virtual operator const CRDLRefNode*() const;
-    virtual operator CTextPtrNode*();
-    virtual operator const CTextPtrNode*() const;
-    virtual operator CImageNode*();
-    virtual operator const CImageNode*() const;
-    virtual operator CAttribStackNode*();
-    virtual operator const CAttribStackNode*() const;
-
-protected:
 };
 
 // Draws nothing.
@@ -91,8 +50,6 @@ public:
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
-    virtual operator CNullNode*() override;
-    virtual operator const CNullNode*() const override;
 };
 
 // Changes the text attributes. mask selects the bits that the node sets, defaultMask those of them
@@ -117,9 +74,6 @@ public:
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
-    virtual operator CTRANode*() override;
-    virtual operator const CTRANode*() const override;
-    friend class CBinaryRDLWriter;
 
 private:
     TextRenderAttributes m_Attrs;
@@ -150,9 +104,6 @@ public:
     virtual void GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const override;
     virtual bool SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsigned int splitFlags,
                              CRDLNode*& outLeft, CRDLNode*& outRight) const override;
-    virtual operator CTextNode*() override;
-    virtual operator const CTextNode*() const override;
-    friend class CBinaryRDLWriter;
 
 private:
     std::wstring m_Text;
@@ -176,9 +127,6 @@ public:
     virtual void GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const override;
     virtual bool SplitAtSize(const CTextRenderContext& ctx, int maxSize, unsigned int splitFlags,
                              CRDLNode*& outLeft, CRDLNode*& outRight) const override;
-    virtual operator CTextPtrNode*() override;
-    virtual operator const CTextPtrNode*() const override;
-    friend class CBinaryRDLWriter;
 
 private:
     const wchar_t* m_TextPtr;
@@ -199,8 +147,6 @@ public:
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
-    virtual operator CAttribStackNode*() override;
-    virtual operator const CAttribStackNode*() const override;
 
 private:
     Op m_Operation;
@@ -223,8 +169,6 @@ public:
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
     virtual void GetVisualSize(const CTextRenderContext& ctx, VisualSize& size) const override;
     virtual void GetElementSize(int& outSize) const override;
-    virtual operator CImageNode*() override;
-    virtual operator const CImageNode*() const override;
 
 private:
     CTextRenderContext::CTextImage const* m_Img;
@@ -249,10 +193,6 @@ public:
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
     virtual void GetVisualSize(const CTextRenderContext& ctx, VisualSize& size) const override;
-    virtual operator CPositionNode*() override;
-    virtual operator const CPositionNode*() const override;
-    friend class CBinaryRDLWriter;
-    friend class CBinaryRDLReader;
 
 private:
     bool m_RelH;
@@ -269,8 +209,6 @@ public:
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
     virtual void GetVisualSize(const CTextRenderContext& ctx, VisualSize& size) const override;
-    virtual operator CParagraphNode*() override;
-    virtual operator const CParagraphNode*() const override;
 };
 
 // The alignment of the line it stands in and of the lines after it.
@@ -284,8 +222,6 @@ public:
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
-    virtual operator CJustifyNode*() override;
-    virtual operator const CJustifyNode*() const override;
 
 private:
     TextJustify m_JustifyMode;
@@ -302,8 +238,6 @@ public:
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
-    virtual operator CClipNode*() override;
-    virtual operator const CClipNode*() const override;
 
 private:
     tagRECT m_ClipRect;
@@ -321,8 +255,6 @@ public:
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
-    virtual operator CStyleNode*() override;
-    virtual operator const CStyleNode*() const override;
 
 private:
     unsigned short m_StyleID;
@@ -334,7 +266,7 @@ class COMMON_API CRDLRefNode : public CRDLNode  // retail: RDLRefNode
 public:
     CRDLRefNode(RenderDisplayList& ref);
 
-    const RenderDisplayList& GetList();  // retail: get_list
+    const RenderDisplayList& GetList() const;  // retail: get_list
 
     virtual void Update(float dt) override;
 
@@ -343,9 +275,6 @@ public:
     virtual void GetVisualSize(const CTextRenderContext& ctx, VisualSize& size) const override;
     virtual void GetElementSize(int& outSize) const override;
     virtual void GetElementPos(int index, CTextRenderContext& ctx, int& outPos) const override;
-    virtual operator CRDLRefNode*() override;
-    virtual operator const CRDLRefNode*() const override;
-    friend class CBinaryRDLWriter;
 
 private:
     RenderDisplayList& m_List;
