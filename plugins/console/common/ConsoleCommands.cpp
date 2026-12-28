@@ -234,7 +234,7 @@ namespace Console
             if (length + needed + 1 > capacity)
                 break;
             if (replacement != nullptr)
-                wcscpy(out + length, replacement);
+                wmemcpy(out + length, replacement, needed);
             else
                 out[length] = *text;
             length += needed;

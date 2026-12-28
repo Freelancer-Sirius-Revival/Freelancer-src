@@ -36,14 +36,14 @@ public:
     void SetWaitForLetterbox(bool value) { m_WaitForLetterbox = value; }
 
 private:
-    CNNTextControl* m_Caption;
+    CNNTextControl* m_Caption = nullptr;
     // In seconds, after the text is complete.
-    float m_HoldTime;
+    float m_HoldTime = 0.0f;
 public:
     // In seconds, until the caption is shown.
-    float Delay;
+    float Delay = 0.0f;
 private:
-    bool m_WaitForLetterbox;
+    bool m_WaitForLetterbox = false;
 
     // Deletes this object.
 public:

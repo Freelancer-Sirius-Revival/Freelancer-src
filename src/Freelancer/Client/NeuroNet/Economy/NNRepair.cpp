@@ -14,6 +14,7 @@
 #include "Interface/UISounds.h"
 #include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
+#include "Decomp/TextBuffer.h"
 #include "GameFlow/NavBar.h"
 #include "NeuroNet/NNMessaging.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -44,9 +45,6 @@ namespace
 {
     CWinfactory<CNNRepair> s_NNRepairFactory("NN_Repair");
 
-    // Differ from every revision and health, so that the first Update builds the list.
-    constexpr unsigned UNKNOWN_REVISION = 0xffffffff;
-    constexpr float UNKNOWN_HEALTH_SCALE = -1.0f;
     constexpr uint32_t FULL_HEALTH_BITS = 0x3f800000;
 } // namespace
 
@@ -125,13 +123,6 @@ void RepairRow::HighlightOthers(CWinControl const* underMouse, bool on)
 }
 
 CNNRepair::CNNRepair()
-    : m_ScrollOffset(0)
-    , m_OkButton(nullptr)
-    , m_CancelButton(nullptr)
-    , m_HoveredRow(NO_ROW)
-    , m_EquipRevision(UNKNOWN_REVISION)
-    , m_CollisionRevision(UNKNOWN_REVISION)
-    , m_HealthScale(UNKNOWN_HEALTH_SCALE)
 {
 }
 
@@ -165,6 +156,81 @@ void CNNRepair::ShowPlayerCash()
     m_PlayerCash->SetText(buffer);
 }
 
+void CNNRepair::CreateRow(int index)
+{
+    RepairRow& row = m_Rows[index];
+    float const step = (float)index * 0.0282f;
+    float const checkY = 0.14f - step;
+    float const rowY = 0.141f - step;
+    float const damageY = 0.13f - step;
+    Vector const smallObject = {0.014f, 0.014f, 0.0f};
+
+    char name[0x100];
+    FormatToBuffer(name, "RepairCheckBox%d", index);
+    {
+        Vector const position = {-0.215f, checkY, 0.0f};
+        row.CheckBox = CreateToggleButtonControl(
+            BUTTON_FLAG_NO_COLOR_CHANGE, name, CHECK_MESH, BLACK_BOX_MESH, SELECT_SOUND,
+            nullptr, &position, nullptr, &smallObject, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR,
+            NO_TOOL_TIP);
+    }
+    FormatToBuffer(name, "RepairCheckBoxFrame%d", index);
+    {
+        Vector const position = {-0.215f, checkY, 0.0f};
+        row.CheckBoxFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
+                                                    &position, &smallObject, NO_TOOL_TIP,
+                                                    NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+    FormatToBuffer(name, "RepairIconFrames%d", index);
+    {
+        Vector const position = {-0.176f, rowY, 0.0f};
+        row.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
+                                                &position, &smallObject, NO_TOOL_TIP,
+                                                NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+    FormatToBuffer(name, "RepairSmallIcons%d", index);
+    {
+        Vector const position = {-0.176f, rowY, -1.1f};
+        Vector const zero = {0.0f, 0.0f, 0.0f};
+        row.Icon = CreateStaticControl(
+            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_RENDER_TO_WINDOW |
+            STATIC_FLAG_NO_CLEAR_RENDER,
+            name, BLACK_BOX_MESH, &position, nullptr, &smallObject, &zero, 0x6e);
+        row.Icon->Flags &= ~WIN3D_PICKABLE;
+    }
+    FormatToBuffer(name, "RepairTextArea%d", index);
+    {
+        Vector const position = {0.02f, rowY, 0.0f};
+        Vector const half = {0.171f, 0.014f, 0.0f};
+        row.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
+                                          &position, &half, NO_TOOL_TIP, NO_COMMAND,
+                                          WIRE_EDGE_DEFAULT);
+    }
+    FormatToBuffer(name, "RepairItemName%d", index);
+    {
+        Vector const position = {-0.01f, rowY, 0.0f};
+        row.Name = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f,
+                                     0.03f, IDS_NEURAL_NET, FONT_ALIGN_START,
+                                     NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
+    FormatToBuffer(name, "RepairItemPrice%d", index);
+    {
+        Vector const position = {0.136f, rowY, 0.0f};
+        row.Price = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f,
+                                      0.03f, IDS_CHANGE_VIEW, FONT_ALIGN_END,
+                                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
+    }
+    FormatToBuffer(name, "RepairItemDamage%d", index);
+    {
+        Vector const position = {-0.176f, damageY, 0.001f};
+        Vector const half = {0.014f, 0.002f, 0.0f};
+        row.Health = CreateCargoBarControl(name, "", &position, nullptr, &half,
+                                           WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH,
+                                           NN_PALETTE_GREEN, NN_PALETTE_GREEN);
+        row.Health->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
+    }
+}
+
 // Retail: 0x004b2c90
 bool CNNRepair::Create(CWin3D* newParent, void* data)
 {
@@ -194,80 +260,8 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
                                              &half, IDS_DIALOG_CANCEL, NO_TOOL_TIP, NO_COMMAND);
     }
 
-    char name[0x100];
     for (int index = 0; index < REPAIR_ROWS; ++index)
-    {
-        RepairRow& row = m_Rows[index];
-        float const step = (float)index * 0.0282f;
-        float const checkY = 0.14f - step;
-        float const rowY = 0.141f - step;
-        float const damageY = 0.13f - step;
-        Vector const smallObject = {0.014f, 0.014f, 0.0f};
-
-        sprintf(name, "RepairCheckBox%d", index);
-        {
-            Vector const position = {-0.215f, checkY, 0.0f};
-            row.CheckBox = CreateToggleButtonControl(
-                BUTTON_FLAG_NO_COLOR_CHANGE, name, CHECK_MESH, BLACK_BOX_MESH, SELECT_SOUND,
-                nullptr, &position, nullptr, &smallObject, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR,
-                NO_TOOL_TIP);
-        }
-        sprintf(name, "RepairCheckBoxFrame%d", index);
-        {
-            Vector const position = {-0.215f, checkY, 0.0f};
-            row.CheckBoxFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
-                                                        &position, &smallObject, NO_TOOL_TIP,
-                                                        NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-        sprintf(name, "RepairIconFrames%d", index);
-        {
-            Vector const position = {-0.176f, rowY, 0.0f};
-            row.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
-                                                    &position, &smallObject, NO_TOOL_TIP,
-                                                    NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-        sprintf(name, "RepairSmallIcons%d", index);
-        {
-            Vector const position = {-0.176f, rowY, -1.1f};
-            Vector const zero = {0.0f, 0.0f, 0.0f};
-            row.Icon = CreateStaticControl(
-                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_RENDER_TO_WINDOW |
-                STATIC_FLAG_NO_CLEAR_RENDER,
-                name, BLACK_BOX_MESH, &position, nullptr, &smallObject, &zero, 0x6e);
-            row.Icon->Flags &= ~WIN3D_PICKABLE;
-        }
-        sprintf(name, "RepairTextArea%d", index);
-        {
-            Vector const position = {0.02f, rowY, 0.0f};
-            Vector const half = {0.171f, 0.014f, 0.0f};
-            row.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
-                                              &position, &half, NO_TOOL_TIP, NO_COMMAND,
-                                              WIRE_EDGE_DEFAULT);
-        }
-        sprintf(name, "RepairItemName%d", index);
-        {
-            Vector const position = {-0.01f, rowY, 0.0f};
-            row.Name = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f,
-                                         0.03f, IDS_NEURAL_NET, FONT_ALIGN_START,
-                                         NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        }
-        sprintf(name, "RepairItemPrice%d", index);
-        {
-            Vector const position = {0.136f, rowY, 0.0f};
-            row.Price = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f,
-                                          0.03f, IDS_CHANGE_VIEW, FONT_ALIGN_END,
-                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
-        }
-        sprintf(name, "RepairItemDamage%d", index);
-        {
-            Vector const position = {-0.176f, damageY, 0.001f};
-            Vector const half = {0.014f, 0.002f, 0.0f};
-            row.Health = CreateCargoBarControl(name, "", &position, nullptr, &half,
-                                               WIN_HORIZONTAL, IDS_TIP_ITEM_HEALTH,
-                                               NN_PALETTE_GREEN, NN_PALETTE_GREEN);
-            row.Health->SetRenderFlags(STATIC_FLAG_NO_WIRE_RENDER);
-        }
-    }
+        CreateRow(index);
 
     {
         Vector const position = {0.19f, 0.14f, -1.0f};

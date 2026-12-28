@@ -50,11 +50,12 @@
 namespace
 {
     float const NAV_MAP_TOOL_SPACING = 0.038f;
-    // The corner of the zone filters, just above the map.
-    float const NAV_MAP_TOOLS_LEGEND_U = 0.81f;
-    float const NAV_MAP_TOOLS_LEGEND_V = -0.0133f;
     // The smallest marker (Size * m_SystemScale) that can be selected.
     float const NAV_MAP_SELECT_MIN_SIZE = 700.0f;
+    // The corner of the map view below the buttons of the political and the patrol filter. U and V
+    // are below 0 or above 1 in the margin around the map.
+    float const NAV_MAP_FILTER_CORNER_U = 0.81f;
+    float const NAV_MAP_FILTER_CORNER_V = -0.0133f;
 
     Vector MapToWorld(Vector const& point, float scale)
     {
@@ -728,6 +729,59 @@ void CNNNavMap::PlaceObjectTools(Vector const& rayPos)
     m_BestPathButton->SetOwnOffset(below);
 }
 
+CNNNavMap::ObjectTools CNNNavMap::FindObjectTools(NavMapItem const* item, Vector const& mapPos)
+{
+    ObjectTools tools;
+    if (item == nullptr)
+        return tools;
+
+    if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
+    {
+        tools.WaypointMarker = true;
+        tools.WaypointEnd = IsRouteEnd(item->Variant);
+        NavMapItem const* const target = FindWaypointObject(item);
+        tools.Jump = target != nullptr && target->System != nullptr;
+    }
+    else if (item->Kind == NAV_MAP_ITEM_BEST_PATH)
+    {
+        // A star has more to offer than the best-path marker over it.
+        NavMapItem const* const under = ItemAt(&mapPos, true);
+        if (under != nullptr && m_ViewMode != NAV_MAP_VIEW_UNIVERSE && under->System != nullptr)
+        {
+            tools.Info = true;
+            tools.Jump = true;
+        }
+    }
+    else if (IsSystemMarker(item->Kind))
+    {
+        tools.Info = true;
+        tools.Jump = m_ViewMode != NAV_MAP_VIEW_UNIVERSE && item->System != nullptr;
+    }
+
+    if (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH)
+    {
+        NavMapItem const* const under = ItemAt(&mapPos, true);
+        if (under != nullptr && under->Kind == NAV_MAP_ITEM_SOLAR)
+            tools.Info = true;
+    }
+    return tools;
+}
+
+// Only objects in the player's own system can be selected in space, small ones only in the zoomed
+// view. Of the ends of the route, only the first waypoint can be selected.
+bool CNNNavMap::CanSelectObject(NavMapItem const* item, ObjectTools const& tools) const
+{
+    if (!tools.Info && !tools.WaypointEnd)
+        return false;
+    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || IsPlayerDocked())
+        return false;
+    if (m_CurrentSystem->GetID() != GetPlayerStarSystemID())
+        return false;
+    if (tools.WaypointEnd)
+        return item->Variant == 1;
+    return m_ViewMode != NAV_MAP_VIEW_SYSTEM || m_SystemScale * item->Size >= NAV_MAP_SELECT_MIN_SIZE;
+}
+
 // Retail: 0x0049ea50
 void CNNNavMap::ShowObjectTools()
 {
@@ -744,66 +798,24 @@ void CNNNavMap::ShowObjectTools()
     if (!CursorMapFraction(&u, &v))
         return;
 
-    // Never true: CursorMapFraction gives a V of at least 0 inside the map.
     if ((g_NavMapChoices.FilterMode == NAV_MAP_FILTER_POLITICAL ||
-         g_NavMapChoices.FilterMode == NAV_MAP_FILTER_PATROL) && u > NAV_MAP_TOOLS_LEGEND_U &&
-        v < NAV_MAP_TOOLS_LEGEND_V)
+         g_NavMapChoices.FilterMode == NAV_MAP_FILTER_PATROL) && u > NAV_MAP_FILTER_CORNER_U &&
+        v < NAV_MAP_FILTER_CORNER_V)
         return;
 
     PlaceObjectTools(rayPos);
 
-    bool info = false;
-    bool jump = false;
-    bool waypointEnd = false;
-    bool waypointMarker = false;
     NavMapItem const* const item = ItemAt(&mapPos, false);
-    if (item != nullptr)
-    {
-        if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
-        {
-            waypointMarker = true;
-            waypointEnd = IsRouteEnd(item->Variant);
-            NavMapItem const* const target = FindWaypointObject(item);
-            if (target != nullptr && target->System != nullptr)
-                jump = true;
-        }
-        else if (item->Kind == NAV_MAP_ITEM_BEST_PATH)
-        {
-            // A star has more to offer than the best-path marker over it.
-            NavMapItem const* const under = ItemAt(&mapPos, true);
-            if (under != nullptr && m_ViewMode != NAV_MAP_VIEW_UNIVERSE && under->System != nullptr)
-            {
-                info = true;
-                jump = true;
-            }
-        }
-        else if (IsSystemMarker(item->Kind))
-        {
-            info = true;
-            if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && item->System != nullptr)
-                jump = true;
-        }
-
-        if (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH)
-        {
-            NavMapItem const* const under = ItemAt(&mapPos, true);
-            if (under != nullptr && under->Kind == NAV_MAP_ITEM_SOLAR)
-                info = true;
-        }
-    }
+    ObjectTools const tools = FindObjectTools(item, mapPos);
 
     // Without an object a zone with an info card is enough, but not in the universe view.
-    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE && !info)
+    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE && !tools.Info)
         return;
     bool zoneHit = false;
-    if (!info)
+    if (!tools.Info)
     {
         Vector const scaled = MapToWorld(mapPos, m_SystemScale);
-        if (NavMapZoneAt(m_CurrentSystem, &scaled, false, true, m_DebugShowAll) != nullptr)
-        {
-            info = true;
-            zoneHit = true;
-        }
+        zoneHit = NavMapZoneAt(m_CurrentSystem, &scaled, false, true, m_DebugShowAll) != nullptr;
     }
 
     m_ClickMapPos = mapPos;
@@ -816,53 +828,20 @@ void CNNNavMap::ShowObjectTools()
     m_OptionBridge->SetOwnOffset(rayPos);
 
     CWinControl* const zoomButton = m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED ? m_OutZoomButton : m_InZoomButton;
-    zoomButton->SetVisible(!jump);
+    zoomButton->SetVisible(!tools.Jump);
 
-    bool const waypointsFull = GetPlayerWaypointMaxID() >= WAYPOINT_SLOTS;
-
-    // Only objects in the player's own system can be selected in space, small ones only in the
-    // zoomed view. The ends of the route can be cleared, and the first waypoint selected.
-    bool select = false;
-    bool clear = false;
-    if (info || waypointEnd)
-    {
-        select = true;
-        if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || IsPlayerDocked())
-            select = false;
-        if (m_CurrentSystem->GetID() != GetPlayerStarSystemID())
-            select = false;
-        if (waypointEnd)
-        {
-            if (item->Variant != 1)
-                select = false;
-            if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
-                clear = true;
-        }
-        else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM && item != nullptr)
-        {
-            if (m_SystemScale * item->Size < NAV_MAP_SELECT_MIN_SIZE)
-                select = false;
-        }
-    }
-    m_ClearWaypointButton->SetVisible(clear);
-    m_InfoButton->SetVisible(info);
+    m_ClearWaypointButton->SetVisible(tools.WaypointEnd && m_ViewMode != NAV_MAP_VIEW_UNIVERSE);
+    m_InfoButton->SetVisible(tools.Info || zoneHit);
 
     // A best path with a text belongs to a mission and stays.
-    bool bestPathLocked = false;
-    if (BestPathGetWaypointCount() > 0 && BestPathHasText())
-        bestPathLocked = true;
-    if (zoneHit)
-    {
-        select = false;
-        info = false;
-    }
-
-    bool const bestPath = !waypointsFull && !waypointEnd && m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
-                          !waypointMarker && !bestPathLocked;
-    m_SetWaypointButton->SetVisible(bestPath && !info);
+    bool const waypointsFull = GetPlayerWaypointMaxID() >= WAYPOINT_SLOTS;
+    bool const bestPathLocked = BestPathGetWaypointCount() > 0 && BestPathHasText();
+    bool const bestPath = !waypointsFull && !tools.WaypointEnd && m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
+                          !tools.WaypointMarker && !bestPathLocked;
+    m_SetWaypointButton->SetVisible(bestPath && !tools.Info);
     m_BestPathButton->SetVisible(bestPath);
-    m_JumpGateButton->SetVisible(jump);
-    m_SelectObjectButton->SetVisible(select);
+    m_JumpGateButton->SetVisible(tools.Jump);
+    m_SelectObjectButton->SetVisible(!zoneHit && CanSelectObject(item, tools));
     PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_SUBMENU);
 }
 

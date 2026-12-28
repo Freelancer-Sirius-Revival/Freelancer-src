@@ -130,17 +130,7 @@ namespace
 // Retail: 0x0045b700
 CNNMainButton::CNNMainButton()
 {
-    m_ClosingStart = {0.0f, 0.0f, 0.0f};
-    m_OpenButton = nullptr;
-    m_ClosingButton = nullptr;
-    m_OpenPanelID = 0;
-    m_ScaledBackground = nullptr;
-    m_QueuedButton = nullptr;
-    m_InfoCardLayout = false;
-    m_InventoryAfterDealer = false;
-    m_InventoryWithDealer = false;
     g_NNMainButton = this;
-    m_ForceMissionLog = false;
 }
 
 // Retail: 0x0045b820

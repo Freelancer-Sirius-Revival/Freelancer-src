@@ -4,6 +4,7 @@
 
 #include "ConsoleOutput.h"
 #include "ConsoleCommands.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 
@@ -56,7 +57,7 @@ namespace Console
         wchar_t xml[capacity];
         swprintf(xml, capacity, L"<RDL><PUSH/>%s<TEXT>", tags);
         AppendXmlEscaped(xml, capacity - sizeof(CLOSE) / sizeof(CLOSE[0]), text);
-        wcscat(xml, CLOSE);
+        AppendToBuffer(xml, CLOSE);
         unsigned char rdl[0x1000];
         unsigned int size = 0;
         if (s_Host->RdlFromXml(xml, rdl, sizeof(rdl), &size) != 0)

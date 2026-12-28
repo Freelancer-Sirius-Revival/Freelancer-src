@@ -144,6 +144,25 @@ def find_libclang_path() -> str:
     )
 
 
+# Headers that only a build writes.
+STUB_HEADER_DIR = Path(__file__).resolve().parent / "stubs"
+
+# Folder name of a Visual Studio installation -> its version, for the names that are years.
+VS_FOLDER_VERSIONS = {"2017": 15, "2019": 16, "2022": 17}
+
+
+def msvc_include_order(path: str, dll_path: str) -> tuple[bool, int, tuple[int, ...]]:
+    """Sort key of an MSVC include folder: the installation of libclang.dll, whose version of Clang
+    fits the headers, then the version of Visual Studio, then of the compiler."""
+    parts = Path(path).parts
+    vs_index = parts.index("Microsoft Visual Studio")
+    folder = parts[vs_index + 1]
+    compiler = parts[parts.index("MSVC") + 1]
+    same_installation = parts[: vs_index + 3] == Path(dll_path).parts[: vs_index + 3]
+    vs_version = VS_FOLDER_VERSIONS.get(folder, int(folder) if folder.isdigit() else 0)
+    return same_installation, vs_version, tuple(int(number) for number in compiler.split(".") if number.isdigit())
+
+
 def find_system_include_dirs(dll_path: str) -> list[str]:
     """Locate Clang builtin, MSVC STL/ATL/MFC, and Windows 10/11 SDK include directories.
 
@@ -168,7 +187,7 @@ def find_system_include_dirs(dll_path: str) -> list[str]:
         for part in env_inc.split(os.pathsep):
             add_if_dir(part.strip())
 
-    # 3. Visual Studio MSVC + ATL/MFC include directories (prefer newest installed)
+    # 3. Visual Studio MSVC + ATL/MFC include directories
     msvc_patterns = [
         r"C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\include",
         r"C:\Program Files (x86)\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\include",
@@ -176,8 +195,7 @@ def find_system_include_dirs(dll_path: str) -> list[str]:
     msvc_hits: list[str] = []
     for pat in msvc_patterns:
         msvc_hits.extend(glob.glob(pat))
-    # Sort descending by VS year and MSVC version
-    msvc_hits.sort(reverse=True)
+    msvc_hits.sort(key=lambda path: msvc_include_order(path, dll_path), reverse=True)
     if msvc_hits:
         best_inc = msvc_hits[0]
         add_if_dir(best_inc)
@@ -191,6 +209,7 @@ def find_system_include_dirs(dll_path: str) -> list[str]:
         for sub in ("ucrt", "shared", "um", "winrt"):
             add_if_dir(os.path.join(best_sdk, sub))
 
+    add_if_dir(str(STUB_HEADER_DIR))
     return dirs
 
 

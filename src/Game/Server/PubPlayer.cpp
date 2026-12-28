@@ -32,6 +32,7 @@
 #include "SaveGame.h"
 #include "Common/AsteroidSystem.h"
 #include "ServerInternal.h"
+#include "AntiCheat.h"
 #include <windows.h>
 #include <cstdint>
 #include <memory>
@@ -513,6 +514,7 @@ SERVER_API int __cdecl SetCamera(GameClientID playerID, const Transform& transfo
     block.Aspect = aspect;
 
     g_ClientInterface->SendServerSetCamera(playerID, block);
+    AntiCheat::OnCameraScene(playerID);
     return 0;
 }
 

@@ -2,9 +2,10 @@
 // docs/security.md). They do nothing in single player.
 //
 // Three kinds of findings are logged: "impossible", a report that a client without changes cannot
-// send and that is ignored; "measured", a rate, distance or speed above that of the server by
-// more than a set percentage; "observed", which is only logged. The first hit of a test in a
-// session is logged and then every 100th, with a limit of lines per second.
+// send and that is ignored or gets the value of the server; "measured", a rate, distance or speed
+// above that of the server by more than a set percentage; "observed", which is only logged. The
+// first hit of a test in a session is logged and then every 100th, with a limit of lines per
+// second.
 //
 // The cash functions compute the amount of a purchase and a sale on the server, hold the payment
 // of a sale until the item is removed, and limit the cash after the purchase of a ship.
@@ -13,6 +14,7 @@
 
 enum class GameArchetypeID : unsigned int;  // Common/IDTypes.h
 enum class UniverseBaseID : unsigned int;  // Common/IDTypes.h
+enum class BaseRoomID : unsigned int;  // Common/IDTypes.h
 enum class StarSystemID : unsigned int;  // Common/IDTypes.h
 enum class GameClientID : unsigned int;
 enum class WorldObjectID : unsigned int;  // Common/IDTypes.h
@@ -33,7 +35,17 @@ namespace AntiCheat
 // For a login and the selection of a character.
 void ResetSession(GameClientID sessionID);
 void OnLaunch(GameClientID sessionID, CSrvGameObject const* ship);
-// Forgets the ship packages bought on the last base.
+// The player enters baseID next: his ship has landed there, or the character was saved there.
+void ExpectBase(GameClientID sessionID, UniverseBaseID baseID);
+// A script behavior sent to the client can take the player to this room.
+void OnRoomSent(GameClientID sessionID, BaseRoomID roomID);
+// The base for a report that the player enters baseID: the one from ExpectBase, or after a base
+// exit the base left or one with a room from OnRoomSent. 0 refuses the report. baseID in single
+// player and for a report that BaseEnter ignores.
+UniverseBaseID BaseToEnter(UniverseBaseID baseID, GameClientID sessionID);
+// The base that a player who launches has not left yet, 0 for none.
+UniverseBaseID BaseToLeave(GameClientID sessionID);
+// Forgets the expected base and the ship packages bought on the last base.
 void OnBaseEnter(GameClientID sessionID);
 // A sale that is not paid yet is dropped. The ship packages stay known for the save that follows.
 void OnBaseExit(GameClientID sessionID);
@@ -65,11 +77,21 @@ UniverseBaseID QueuedDockBase(UniverseBaseID baseID, GameClientID sessionID);
 bool AcceptStopTradeRequest(GameClientID sessionID);
 // An item for the offer of the sender or back from it. Only for a count above 0.
 bool AcceptTradeItem(EquipDesc const& item, GameClientID sessionID);
+// Logged when an offered item is reported with more health than knownHealth, that of the server.
+void ObserveTradeHealth(GameClientID sessionID, EquipDesc const& item, float knownHealth);
 
 // Only for the ship of the sender.
 bool AcceptHail(WorldObjectID shipID);
-// LaunchComplete and JumpInComplete: only for an object in the system of the sender.
-bool AcceptCompletion(char const* check, WorldObjectID objectID);
+// The end of a launch or of an arrival after a jump: only for the ship of the sender, and only
+// once. baseObjID and systemID become the values of the server. A client also reports the other
+// ships of its system; these reports are ignored, and only one about another system is logged.
+bool AcceptLaunchComplete(WorldObjectID& baseObjID, WorldObjectID objectID);
+bool AcceptJumpInComplete(StarSystemID& systemID, WorldObjectID objectID);
+// The server starts a camera scene on the client.
+void OnCameraScene(GameClientID sessionID);
+// The ship becomes invincible for a camera scene: only when the server has started one since the
+// selection of the character.
+bool AcceptCameraScene(GameClientID sessionID);
 // Logged when neither ship is that of the sender.
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID);
 // Logged when the hull is repaired without a cash request.

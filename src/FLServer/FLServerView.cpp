@@ -18,8 +18,12 @@
 #include <cstdarg>
 #include <cstdio>
 
-// Guards the console view pointer, the change of FDUMP and the log buffer.
-HANDLE g_LogMutex = CreateMutexA(NULL, FALSE, NULL);
+// Variables local to this file.
+namespace
+{
+    // Guards the console view pointer, the change of FDUMP and the log buffer.
+    HANDLE const s_LogMutex = CreateMutexA(NULL, FALSE, NULL);
+} // namespace
 
 // Constants local to this file.
 namespace
@@ -89,20 +93,20 @@ END_MESSAGE_MAP()
 CFLServerView::CFLServerView()
 {
     m_LineCount = 0;
-    WaitForSingleObject(g_LogMutex, INFINITE);
+    WaitForSingleObject(s_LogMutex, INFINITE);
     s_LogView = this;
     s_PrevFdump = g_Fdump;
     g_Fdump = (void(__cdecl*)(int, const char*, ...))ServerLogf;
-    ReleaseMutex(g_LogMutex);
+    ReleaseMutex(s_LogMutex);
 }
 
 // Retail: 0x0040df40
 CFLServerView::~CFLServerView()
 {
-    WaitForSingleObject(g_LogMutex, INFINITE);
+    WaitForSingleObject(s_LogMutex, INFINITE);
     g_Fdump = s_PrevFdump;
     s_LogView = NULL;
-    ReleaseMutex(g_LogMutex);
+    ReleaseMutex(s_LogMutex);
 }
 
 // Retail: 0x0040e050
@@ -184,14 +188,14 @@ bool CFLServerView::TrimLines()
 // Retail: 0x0040e330
 int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 {
-    WaitForSingleObject(g_LogMutex, INFINITE);
+    WaitForSingleObject(s_LogMutex, INFINITE);
 
     ServerControl& control = g_App->GetServerControl();
     const ServerLogLevel level =
         (ServerLogLevel)(((int)(code.Value << LOG_LEVEL_SIGN_SHIFT)) >> LOG_LEVEL_SIGN_SHIFT);
     if (level > control.LogLevel)
     {
-        ReleaseMutex(g_LogMutex);
+        ReleaseMutex(s_LogMutex);
         return 0;
     }
     if (level != LOG_LEVEL_FATAL)
@@ -199,7 +203,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
         int category = (int)code.Value >> LOG_LEVEL_BITS;
         if (std::find(control.LogCategories.begin(), control.LogCategories.end(), category) == control.LogCategories.end())
         {
-            ReleaseMutex(g_LogMutex);
+            ReleaseMutex(s_LogMutex);
             return 0;
         }
     }
@@ -221,7 +225,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 
     if (s_LogView == NULL)
     {
-        ReleaseMutex(g_LogMutex);
+        ReleaseMutex(s_LogMutex);
         return 0;
     }
     SetViewTextColor(s_LogView, COLOR_DEFAULT);
@@ -266,7 +270,7 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
         }
         control.WriteLog(s_LogBuffer, (int)length);
     }
-    ReleaseMutex(g_LogMutex);
+    ReleaseMutex(s_LogMutex);
 
     if (level != LOG_LEVEL_FATAL && level != LOG_LEVEL_ERROR)
         return 0;

@@ -1,0 +1,9 @@
+// ModGunText.dll of the guide "Adding a gun": name and infocard.
+
+LANGUAGE 9, 1
+
+STRINGTABLE
+BEGIN
+    1 "Amber Lance"
+    2 "A slow plasma gun with a long range. One hit does nearly the damage of three hits of a Justice Mk II."
+END

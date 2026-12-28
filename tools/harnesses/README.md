@@ -1,6 +1,6 @@
 # In-game testing with `fl_probe`
 
-`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last three sections describe the tests of `Thorn.dll`, `Deformable2.dll`, `RendComp.dll` and `gundll.dll`, which run without the game.
+`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The section "Function coverage" describes how to find code that no scenario runs. The last three sections describe the tests of `Thorn.dll`, `Deformable2.dll`, `RendComp.dll` and `gundll.dll`, which run without the game.
 
 ## Requirements
 
@@ -37,7 +37,7 @@ Options of `run`:
 | Option | Meaning |
 |---|---|
 | `--bin <folder>` | EXE, DLL and PDB files and configuration templates of this folder instead of `bin/`. |
-| `--set key=value` | Replaces a `[probe]` key for this run (can repeat; also `pass`, `suite`, `repeat`, `compare`). `--set virtual_clock=0 --set seed=off` runs with the game's own clocks. |
+| `--set key=value` | Replaces a `[probe]` key for this run (can repeat; also `pass`, `suite`, `repeat`, `compare`). `--set virtual_clock=0 --set seed=off` runs with the game's own clocks. `--set "test_plugin=<name>"` adds a test plugin to those of the scenario. |
 | `--setting '[Section] key = value'` | A line of the `decomp_extended.ini` beside the staged EXE (can repeat). |
 | `--expect <name>` | Also checks `[expect.<name>]`. |
 | `--out-dir <folder>` | Folder of the pictures and clips. |
@@ -54,7 +54,7 @@ The runner lists other `freelancer.exe` and `FLServer.exe` processes (`other_gam
 Every command that builds, stages or starts the game takes a lock, so several working copies can test on one machine:
 
 - The tree lock (`tools/harnesses/.staging/.probe.lock`): one run at a time in a working copy. A pass takes it for each scenario.
-- The machine lock (`%LOCALAPPDATA%\fl_probe\machine.lock`, or the file in `FL_PROBE_MACHINE_LOCK`): one scenario at a time that starts a server or that brings its own settings file (`exe_file`), because the port and your Freelancer folders exist once.
+- The machine lock (`%LOCALAPPDATA%\fl_probe\machine.lock`, or the file in `FL_PROBE_MACHINE_LOCK`): one scenario at a time that starts a server or that brings its own settings file (`exe_file`), because the port and `%LOCALAPPDATA%\Freelancer\FLSpew.txt` exist once.
 - Other single-player runs of different working copies run at the same time. Their saves and `PerfOptions.ini` are in `.staging/My Games/Freelancer`, their log file has its own name in `%LOCALAPPDATA%\Freelancer`.
 
 A run that finds a lock taken names the holder and waits up to 30 minutes (`--lock-wait <minutes>`, `FL_PROBE_LOCK_WAIT`), then fails. A pass does not count the time (`lock_wait_s`). The system frees the lock when its process ends; the next run then ends game processes that a stopped run left.
@@ -78,19 +78,19 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
-| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection` | mission scripts, NPCs and Content |
+| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `rm_critical_loot`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
-| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
+| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
-| `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
+| `full` | every scenario of the areas and of `engine`, and `space_light_count`; without `space_light_count_4` and `options_timing` (`in_full = false`) | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
 | `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
 | `engine` | `client_channels`, `client_joint_dump`, `client_lane_entry`, `client_audio_focus` | after changes to playback, joint blocks, lane entry effects or background audio |
 | `story` | `story_m<mission>` | after changes to the missions in `Content.dll`, to the AI or to the scenes; not part of `full` |
 | `story_paths` | `story_m<mission>_*`: failed missions, refused offers, reminders, limits and starts from the saves of a mission | after the same changes as `story`; not part of `full` |
 | `flhook` | `mp_flhook_*` | after changes to `plugins/flhook` or to the server's part of the plugin interface; needs the build of `plugins/flhook/FLHook.sln`; never part of the other passes |
-| `compat` | `compat_original_server` | on request and before a release; never part of the other passes |
-| `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
-| `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`), whose checks run in `mp_lane_ride` and `mp_session`; `intro_movies` after changes to `movie.dll` |
+| `compat` | `compat_original_server`, `compat_original_client`, `compat_original_two_players` | on request and before a release; never part of the other passes |
+| `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot`, `modding_*` | the pictures and clips of the guides; `modding_*` checks the example mods of the guides for modders (files in `scenarios/modding/<example>/`) |
+| `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies`, `mp_detector_third_ship`, `mp_admin_teleport_accepted` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`), whose checks run in `mp_lane_ride` and `mp_session`; `intro_movies` after changes to `movie.dll`; `mp_detector_third_ship` after changes to ship purchases or to the check of the equipment at a launch; `mp_admin_teleport_accepted` after changes to the teleport of the nav map |
 
 Approximate times, without the waits for locks:
 
@@ -99,17 +99,17 @@ Approximate times, without the waits for locks:
 | `quick` | 10 s |
 | `smoke` | 2 minutes |
 | `crash` | 2 minutes |
-| `missions` | 13 minutes |
+| `missions` | 12 minutes |
 | `settings` | 5.5 minutes |
 | `menus` | 2.5 minutes |
-| `mp` | 20 minutes |
-| `full` | 40 minutes |
+| `mp` | 18 minutes |
+| `full` | 37 minutes |
 | `menus_mp` | 3.5 minutes |
 | `engine` | 20 s |
 | `story` | 14 minutes |
 | `story_paths` | 80 minutes |
 | `flhook` | 32 minutes |
-| `compat` | 1 minute; the first run also copies the original installation |
+| `compat` | 3 minutes; the first run also copies the original installation |
 
 ## Source files of the probe
 
@@ -131,6 +131,7 @@ Approximate times, without the waits for locks:
 | `probe/overlay.cpp` | Run overlay, installation of the pipeline hooks |
 | `probe/net_guard.cpp` | Network guard |
 | `probe/multiplayer.cpp` | User folders, registry, packet trace, wrong client reports |
+| `probe/original_client.cpp` | Checks and addresses for the original game's client |
 | `probe/story.cpp` | Steps for the original missions ([Story missions](#story-missions)) |
 | `probe/server_tests.cpp`, `probe/server_log.cpp` | Missile and solar tests; server settings, server log lines, watched objects, FLServer's window |
 | `channel_probe.cpp`, `joint_probe.cpp` | Animation channel test, dump of the joint blocks |
@@ -219,6 +220,26 @@ With `multiplayer = true` the runner starts the staged FLServer, waits until it 
 - `idle_connect.exe` (`idle_connections`) opens connections that never log in. They can take the lowest client ids; the server's tests follow the first client with a character (`game_player`).
 - `second_player.exe` (`[second_step_N]`, `[third_step_N]`) is a second or third player beside the game's client ([Second player](#second-player)).
 - `original_server` runs a copy of an original installation's server in `.staging/original/`. The copy takes about 900 MB. Keys that need the PDBs of the server (`random_population`, `read_value`) and `freelancer_ini_client` / `freelancer_ini_server` do not work there.
+- `original_client` runs a copy of the original game's client in the same folder ([Original client](#original-client)).
+
+### Original client
+
+With `original_client = references/Freelancer_original` the `freelancer.exe` of an original installation joins the decomp's server. The runner copies the installation to `.staging/original/` and adds `fl_probe.dll` to the import table of the copied EXE, so that Windows loads the probe before the game runs any code. The EXE must be version 1.1; the probe ends the process when it does not know the build.
+
+The original client writes saves and settings to the user's documents folder and its account to the registry. Two layers keep it away from yours:
+
+- The probe answers these calls with the folders of the run and a registry in memory. Before the game starts, it checks the imports of every module of the game for calls that do not lead into the probe (event `original_module`), and ends the process when it finds one.
+- The process has the low integrity level of Windows. Windows refuses it every write to your files and registry keys. Only the folders of the run are marked as writable for it (`original_client.py`).
+
+Clicks, keys, `wait_state`, screenshots, the packet trace and the events of the client work as with the decomp's client. Keys that need the PDB of the EXE (`read_value`), `render_device`, `frame_dissect` and the settings of `decomp_extended.ini` for the client do not. The client draws with Direct3D 8 in a window, so the run needs a desktop. The scenarios run FLHook, so they need the Release build of `plugins/flhook/FLHook.sln` against the same headers.
+
+To see that a scenario notices a packet that the server refuses wrongly, let a plugin ignore one kind of packet. The run must fail:
+
+```
+python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/compat_original_two_players.ini --set "test_plugin=refuse_call_server -> fl_probe_refuse_fire_server.dll" --setting "[Plugins] server = flhook, fl_probe_refuse_fire"
+```
+
+`fl_probe/test_plugins/refuse_call_server.cpp` lists the kinds.
 
 ### Logged events
 
@@ -300,6 +321,7 @@ A value ends at the first `;`. Comment lines above the first section are the hea
 | Key | Meaning (default) |
 |---|---|
 | `tier` | [Test tiers](#test-tiers-pass) of the scenario, comma separated. |
+| `in_full` | `false`: the pass `full` leaves the scenario out; the passes of its tiers run it (`true`). |
 | `pass_expect` | The set `[expect.<name>]` that a pass applies (`after`). |
 | `max_seconds` | Real seconds until the watchdog quits the run (45, at most 900). The runner ends the process 15 s later; without the key 50 s after the start. |
 | `quit_grace` | Seconds after the quit until the probe ends a process that still runs (5, at least 1). |
@@ -341,11 +363,13 @@ The entries of this table can repeat and are undone after the run.
 | `stage_file = <src> -> <dst>` | Copies a file below `.staging/`, not into `DATA`, `bin` or `EXE`. The game reads `fl_probe_msn/x.ini` as `..\fl_probe_msn\x.ini`. |
 | `exe_file = <src> -> <name>` | Copies a file beside the staged EXE, for example a settings file. No EXE, no PDB, a DLL only with the name `fl_probe_*.dll`. `<name>` can be `config/<plugin>.json`, the settings of an FLHook plugin, or `config/restarts/<name>.fl`, a template of the plugin restarts. |
 | `test_plugin = <name>`, `test_plugin = <name> -> <path>` | Builds `fl_probe/test_plugins/<name>.cpp` into `fl_probe_<name>.dll` and puts it beside the staged EXE, or at `<path>` below the staged `bin`. A source that includes `FLHook.hpp` is built as a plugin of FLHook (needs the Release build of `plugins/flhook`); its place is `plugins/fl_probe_<name>.dll`. |
+| `resource_dll = <src>.rc -> <name>.dll` | Builds a DLL with only the resources of `<src>.rc` (strings, infocards) and puts it beside the staged EXE. `<name>.dll` must not exist in `bin`. The game loads it with `freelancer_ini = [Resources] DLL += <name>.dll`. |
 | `decomp_extended = [Section] key = value` | A line of the settings file beside the EXE. State every setting the scenario depends on. `--setting` replaces a line of the same key. Not together with an `exe_file` of that name. |
 | `data_file = <src> -> <dst>` | Adds or replaces a file below `DATA` for this run. |
 | `data_append`, `data_prepend` | The same form: adds the source after or before the game's text. `data_prepend` is for files where the first section of a nickname counts. |
 | `data_insert = <src> -> <dst> @ [Section] key = value` | Adds the lines at the end of the first such section with this line. |
 | `data_replace` | The same form: puts the lines in place of the first such line. |
+| `data_remove = <dst>` | Leaves a file of the game out. A program that writes it again writes into the folder of the run. |
 | `freelancer_ini = [Section] key = value` | Replaces the key in the staged `freelancer.ini`. `key += value` adds a line, `-key` removes the key. |
 | `freelancer_ini_client`, `freelancer_ini_server` | The same for one process of a multiplayer run. |
 
@@ -390,6 +414,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `server_socket` | TCP port of the server that the runner connects to at `127.0.0.1` once the server runs (none). |
 | `server_socket_line` | `<line>`: a line the runner sends to that port. `<line> -> <pattern>`: sends it once per second until a line of the answer matches. Can repeat, at most 32. |
 | `original_server`, `original_server_libraries_off` | Folder of an original installation whose server runs; libraries to leave out of it. |
+| `original_client` | Folder of an original installation whose client joins the decomp's server ([Original client](#original-client)). |
 | `server_window` | `shown` starts FLServer's window visible (minimised). |
 | `server_window_capture` | Real seconds between pictures of FLServer's window and its status bar, at most 40 (0, off). |
 | `idle_connections` | Connections that never log in, 1 to 16 (0). |
@@ -619,18 +644,22 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `select_character` | `name` (`second_name`), `create`: creates the character when the account does not have it (`true`), with `faction`, `base`, `package`, `pilot` of `newcharacter.ini` (`new_player`, `Li01_01_Base`, `ge_fighter`, `trent`). |
 | `enter_base` | `base` (the character's), `room` (the character's, else `Cityscape` or `Deck`). |
 | `enter_room` | Enters `room` of `base` (the character's) after it has left the room `from`. It can name another base than that of the player, as a changed client can. |
+| `request_lists` | Asks for the missions and the news of the character's base and for the persons of its `room`. Without `enter_base` before, it does what only a changed client can. |
 | `count_offers` | Counts the persons in the room that have an offer for the player. |
 | `accept_foreign_offers` | Accepts the offers of the persons that the player does not see, of all ids up to `last` (200). |
-| `launch` | Leaves the base and launches the ship. From then on the program reports the ship's position to the server. |
+| `launch` | Leaves the base and launches the ship. From then on the program reports the ship's position to the server. `leave_base = false` and `complete = false` leave out the reports of the base exit and of the end of the launch. |
 | `fly_to` | In a straight line to `position` = `x, y, z`, or to `distance` metres (200) before the ship of `player`; `speed` in m/s (80). |
 | `set_target` | The ship of `player`, or `object`: a nickname; without both no target. |
 | `hit` | Reports `count` hits (1) on the ship of `player`, one every `interval` seconds (0.2), as the client of the shooter does. `munition` (`li_gun01_mark01_ammo`): the own ship must have a gun for it, or the server refuses the report. Ends when the ship is destroyed. |
 | `jettison` | Asks the server to drop `count` units (1) of the cargo `item`, a nickname, from the own ship. |
 | `chat` | `text`; `to`: `console`, `universe`, `system`, `local`, `group` or the name of a player (`system`, for a text that starts with `/` `console`). |
 | `group_invite`, `group_accept`, `group_leave` | `player`; `group_accept` without it takes the last invitation, and waits for one. |
-| `trade_request`, `trade_start`, `trade_money`, `trade_item`, `trade_accept`, `trade_cancel`, `trade_stop` | A trade, for players in space (`mp_two_players_space.ini` has the clicks of the client's side). `trade_request`: `player`; `trade_start` accepts the last request, and waits for one; `trade_money`: `amount`; `trade_item`: `count` (1) of the cargo `item`, a nickname; `trade_accept`: `accept` (`true`); `trade_stop`: ends the request of `player` (the own one). |
+| `trade_request`, `trade_start`, `trade_money`, `trade_item`, `trade_accept`, `trade_cancel`, `trade_stop` | A trade, for players in space (`mp_two_players_space.ini` has the clicks of the client's side). `trade_request`: `player`; `trade_start` accepts the last request, and waits for one; `trade_money`: `amount`; `trade_item`: `count` (1) of the cargo `item`, a nickname, with `pick` = `damaged` or `intact` the own item with the least or the most health, which is reported as `health` (its own); `trade_accept`: `accept` (`true`); `trade_stop`: ends the request of `player` (the own one). |
 | `hail` | Hails `target`, a nickname, with the ship of `player` (the own one) in `system` (`Li01`). |
-| `launch_complete` | Reports the end of a launch and of a jump-in for `object`, a nickname in `system` (`Li01`). |
+| `launch_complete` | Reports the end of a launch and of a jump-in in `system` (`Li01`) for `object`, a nickname, for the ship of `player` or for the own ship. |
+| `collide` | Reports a collision of the own ship with `damage` hit points (20). |
+| `camera_scene` | Asks for the invincibility of a camera scene. |
+| `add_item` | Asks the server to put `count` (1) of `item`, a nickname, into the hold, as after a purchase. |
 | `character_menu` | Asks for the list of characters, as the game does in the character menu. `select_character` can follow. |
 | `disconnect` | Closes the connection. |
 | `wait_event` | `event`: an event of the second player, `server.<event>` or `client.<event>` for the log of the server or of the game's client, also with `.<kind>`; `kind`, `player`, `text` with `*` and `?`; `count` (1); `since_step`: count from this step on (`false`). |
@@ -645,12 +674,18 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `group` | A group message: `kind` `invite_sent`, `invite_received`, `joined_group`, `member_joined`, `member_left`, `not_invited` and others; `player` |
 | `player_joined`, `player_left` | `player`. The player list of the server. |
 | `ship_created`, `ship_destroyed` | `kind` `own` or `other`, `player`, `ship`. The ships of players. |
+| `ship_action` | What the server tells about the ship of another player. `kind` `fire` (`value`: the number of guns), `target` (the target's id), `equip`, `cruise`, `thrusters` (1 on, 0 off); `player` |
 | `money` | `amount` |
+| `item_added` | `count`, `health`: an item that the server has put on the own ship |
+| `damage` | The server has damaged the own ship. |
 | `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
 | `sound` | `sound`: the id of a sound effect the server plays. |
-| `room_entered` | `room`: the room whose persons the server has sent after `enter_room` |
+| `equipment` | `kind` `mine`, `countermeasure`, `tractor`, `item`; `player`: whose ship has launched or used it; `count`: the units taken or used |
+| `loot_created` | Loot in space. The server creates dropped cargo about a second after the request. |
+| `room_entered` | `room`: the room whose persons the server has sent after `enter_room` or `request_lists` |
+| `base_lists` | `base`: the base whose missions and news the server has sent after `request_lists` |
 | `offers` | From `count_offers`. `value`: the persons with an offer; `lost`: how many fewer than at the count before |
-| `trade` | `kind` `requested`, `started`, `money`, `item`, `item_back`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, the count of the item, or for `ended` the `TradeEndReason` (1: completed) |
+| `trade` | `kind` `requested`, `started`, `money`, `item`, `item_back`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, the count of the item, or for `ended` the `TradeEndReason` (1: completed); `health` of an `item` |
 | `closed` | `kind` `server` (the server ended the connection) or `helper` |
 
 ## Expectations
@@ -679,6 +714,8 @@ guide_not_followed.fail_text_id = 0x44160000
 | `spew.order` | A line has the text, behind the line of the `spew.order` check before it. |
 | `server.spew.contains`, `server.spew.lacks`, `server.spew.once`, `server.spew.order` | The same for the console log of FLServer (`<scenario>.server_console.txt`), which has the lines of its plugins. |
 | `spew.known` | Text of a warning or error that the run may log. With this key every other line with `WARNING` or `ERROR` fails the run. |
+| `trace.formation = <m>, <x y z>, ...` | In one `state` line some NPC ship has another one within `<m>` metres of each place: right, up and back of it in metres, as `pos` of `formations.ini`. Needs `trace`. |
+| `trace.path = <m>, <length>, <x y z>, <x y z>, ...` | Every NPC ship of the trace stays within `<m>` metres of the line through the points, and one flies `<length>` metres. Needs `trace`. |
 | `autosave.contains`, `autosave.lacks` | A line of the `AutoSave.fl` that the run has left has the text; none has it. |
 | `autosave.trigger` | The `AutoSave.fl` starts the mission with this trigger: the last `Act_Save` names it. |
 | `story.script = <mission>` | The run follows the script: every activation, deactivation, objective and message has its cause in a trigger that fired, every trigger that fired has its effects, timers and conditions on lines and triggers fit. |
@@ -705,8 +742,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script. |
 | `story_m<mission>.ini` | The original missions from their start to their success, with the scripts of the `DATA` folder ([Story missions](#story-missions)). |
 | `story_m<mission>_fail_*.ini`, `_load_*.ini`, `_refuse.ini` and others | Failures of these missions, starts from their saves, refused offers, reminders and limits. |
-| `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). |
-| `npc_loot_good_name.ini` | An NPC takes a crate whose good has another nickname than its item (GA-249). |
+| `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). It also takes a crate whose good has another nickname than its item (GA-249). |
 | `npc_loot_scan.ini` | An NPC passes over crates that it does not want or that do not fit into its hold (CO-001, CO-102). |
 | `npc_loot_transport.ini` | An armoured transport leaves a crate outside the range of its tractor beam and takes one within it (CO-076). |
 | `ai_fixes.ini` | The AI expects the real top speed in a zone with damage (CO-073), ships that share an `[ObjList]` keep their priority (GA-213), and the end of a mission unlocks the manoeuvres (GA-011). |
@@ -726,7 +762,10 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |
 | `rm_*.ini`, `pop_sphere_system.ini` | Random mission offers and their zones, population exclusion spheres (GA-054, GA-055). |
 | `rm_save_load.ini` | A mission of a person in a bar: launch, load of the autosave, the mission starts again and is finished. |
-| `bar_*.ini` | Persons in a bar: a mission is accepted and flown to its first objective; a bribe changes money and reputation. |
+| `bar_*.ini` | Persons in a bar: a mission is accepted and flown to its first objective; a bribe changes money and reputation; a rumour is told and information is bought. |
+| `rm_critical_loot.ini` | A mission of a person in a bar: the player leaves the combat area and comes back within the countdown, collects the loot of the target and docks with it. |
+| `mission_save.ini`, `mission_load.ini` | A mission with a wing, a ship, a depot and a random encounter in space is saved on a base and loaded; all of them are in space again after the launch. A trigger that waits for an NPC ship to enter the system (`Cnd_NPCSystemEnter`) goes on after the load. |
+| `player_weapons.ini` | The keys for the tractor beam, mines, countermeasures, missiles, torpedoes, cruise disruptors, nanobots and shield batteries. |
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
@@ -734,14 +773,14 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `options_alt_enter.ini` | The open Options screen shows the resolution after Alt+Enter. |
 | `options_display_mode.ini` | WINDOWED and BORDERLESS FULL SCREEN in Options: read from `PerfOptions.ini`, changed, with Alt+Enter, Cancel. |
 | `options_key_map.ini` | The last command of each group of the key map can be reached and keeps its place after a key capture. |
+| `menu_load_game.ini` | LOAD GAME of the main menu: the page shows the selected save and loads it. |
 | `ui_*.ini` | One window or menu each, used with clicks, keys and the mouse wheel; the checks read the texts of the controls, the credits, the cargo and the stored files. Lists are scrolled to their last row. The saves are in `scenarios/ui/`. The scenarios for one player draw nothing; `--set render_device=auto` draws them and writes their pictures. |
 | `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini` | The menus of a multiplayer session, three of them with a second player. |
-| `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
+| `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade, equipment of the other ship and a duel in space. |
 | `mp_trade_request.ini` | Three players: only the two players of a trade request can end it. |
 | `mp_foreign_ids.ini` | Three players: the server refuses persons, a room and a ship that are not the sender's, and a negative count in a trade. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
-| `mp_wreck_parts.ini` | A player who enters the system after a wreck has lost its parts sees the wreck without them (GA-246). |
-| `mp_wreck_destroyed.ini` | A player who enters the system after a wreck is destroyed does not see it (GA-247). |
+| `mp_wreck_destroyed.ini` | A player who enters the system after two wrecks have lost their parts and one of them is destroyed sees the first without the parts (GA-246) and does not see the other (GA-247). |
 | `mp_unknown_base.ini` | A character whose base the server does not have starts at its `last_base` with its equipment (GA-250). |
 | `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server, of chat and of a client's calls run, an answer from the plugin, a dropped chat line. |
 | `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |
@@ -750,6 +789,8 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `mp_flhook_mark.ini`, `mp_flhook_message.ini`, `mp_flhook_sound_stats.ini` | FLHook's plugins of these names. `fl_probe/test_plugins/flhook_stats` copies the file that stats writes to the log. |
 | `mp_flhook_kill_tracker.ini`, `mp_flhook_bountyhunt.ini`, `mp_flhook_betting.ini` | FLHook's plugins of these names with two players: kills and messages; bounties; a duel and a Free-For-All, with the money of both players. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |
+| `compat_original_client.ini` | The original game's client on the decomp's server with FLHook: new character, trade with a dealer, flight, guns, dock, chat, second login. |
+| `compat_original_two_players.ini` | The original game's client and `second_player.exe` on the decomp's server: group, chat, the actions of the ship, a trade. |
 | `scene_*.ini`, `space_flight_video.ini`, `space_frame_dissect.ini`, `space_save_pilot.ini`, `menu_rp9_wireframe.ini` | Pictures and clips of the guides. |
 | `space_light_count.ini` | Lights per object above the original's limit of four. |
 | `intro_movies.ini` | The first intro movie plays to its end. |
@@ -781,6 +822,39 @@ Many guide scenarios end with a `pair` step that reads the picture of an earlier
 
 1. Run the scenario with the build or setting to compare: `--bin <older-bin> --out-dir <dir>/before`. A fix that is always active needs a build from before the fix.
 2. Run it with the current build: `--out-dir <dir>`.
+
+## Function coverage (`coverage`)
+
+`coverage` shows which functions of `src` and `plugins/console` run in the scenarios. It compiles the solution with the compiler option `/Gh`: every function first calls `_penter` (`coverage/coverage_hook.cpp`), which marks it in a file. `bin/` does not change; everything the tool writes is in `coverage/build/`.
+
+```powershell
+# The coverage build in coverage/build/bin (about 8 minutes); --jobs <n> projects at a time
+python -m tools.harnesses.coverage build
+
+# Passes or single scenarios with this build, with the checks of `pass`
+python -m tools.harnesses.coverage run full menus_mp story
+python -m tools.harnesses.coverage run regress_trade
+
+# Shares per module and folder; --depth <n> folder levels
+python -m tools.harnesses.coverage report
+
+# Functions that no scenario ran, of a folder; functions per scenario; --cached reads the last report again
+python -m tools.harnesses.coverage report --missing src/Game/Content
+python -m tools.harnesses.coverage report --scenarios
+```
+
+- `run` writes the marks of a scenario to `build/hits/<scenario>/`, one file for each process and module. They stay when the process is ended by the probe. A later run of the same scenario replaces them. `report` adds up all folders that are there. `build` deletes them, because the marks belong to one build.
+- `build/coverage.json` has the result of `report`: for each function its file, line, size, modules, the programs that ran it (`freelancer.exe`, `flserver.exe`, `second_player.exe`) and the scenarios.
+- A run takes up to a quarter longer than with `bin/`.
+
+How to read the numbers:
+
+- A function that ran is not a function that was checked. The list shows what no scenario reaches.
+- The build inlines only functions in class bodies and with `inline`, and the linker merges no functions, so every other function has its own mark. In `bin/` many of them are inlined or merged.
+- A function of a header that is inlined at every place, or has no caller, is not in the list. All instances of a template count as one function, and so do the copies of a header's function in several modules.
+- `unused` are functions of `.cpp` files that nothing refers to. A virtual function or an export without a caller is not among them, because a table refers to it.
+- Functions that the compiler writes itself (default constructors, deleting destructors) are left out.
+- The other test programs (`thorn_tests`, `deform_tests`, `trimesh_tests`, `gundll_tests`) are not part of a run.
 
 ## Animation channels and joint blocks
 

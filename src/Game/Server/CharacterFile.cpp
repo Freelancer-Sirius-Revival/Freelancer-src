@@ -30,6 +30,9 @@
 #include "Space/SrvGameObject.h"
 #include "Resources/StringIDs.h"
 #include "Common/RichText.h"
+#include "Decomp/HexText.h"
+#include "Decomp/TextBuffer.h"
+#include "Decomp/TextOrEmpty.h"
 
 #include <windows.h>
 #include <cstdint>
@@ -62,20 +65,6 @@ constexpr int AUTOSAVE_DESCRIPTION_CHARS = 512;
 
 // The file that PlayerData::SaveGame has written last. MissionSave copies it.
 char s_LastSavePath[MAX_PATH];
-
-// Returns the characters copied, without the terminator.
-// Retail: 0x06d03cf0
-unsigned int CopyBoundedString(char* dst, unsigned int size, char const* src)
-{
-    if (src == nullptr)
-        return 0;
-    unsigned int length = (unsigned int)strlen(src);
-    if (length >= size)
-        length = size - 1;
-    memcpy(dst, src, length);
-    dst[length] = '\0';
-    return length;
-}
 
 } // namespace
 
@@ -176,12 +165,15 @@ FmtStr ReadMissionLogEntry(INIReader const& reader, unsigned int& index)
 struct CRepGroupRelationsCB : public ::Reputation::CRepGroupCB
 {
 private:
-    PlayerData::SavedCharacter* m_Record;
+    std::vector< ::Reputation::Relation>& m_Relations;
     ReputationGroupID m_GroupID;
 
 public:
-    void SetRecord(PlayerData::SavedCharacter* value) { m_Record = value; }
-    void SetGroupID(ReputationGroupID value) { m_GroupID = value; }
+    CRepGroupRelationsCB(std::vector< ::Reputation::Relation>& relations, ReputationGroupID groupID)
+        : m_Relations(relations)
+        , m_GroupID(groupID)
+    {
+    }
 
     // Retail: 0x06d46f10
     char Execute(ReputationGroupID const* otherGroupID) override
@@ -193,7 +185,7 @@ public:
         ::Reputation::Relation entry;
         entry.GroupID = *otherGroupID;
         entry.Feeling = feeling;
-        m_Record->Relations.push_back(entry);
+        m_Relations.push_back(entry);
         return 1;
     }
 };
@@ -203,14 +195,6 @@ FixedString<16> MakeGroupName(char const* text)
     FixedString<16> name;
     name = text;
     return name;
-}
-
-// For `name` and `description`.
-std::wstring LoadHexTextKey(INIReader& reader)
-{
-    wchar_t wide[0x400];
-    HexToWide(reader.GetValueString(), wide);
-    return wide;
 }
 
 // For the counters and `money`. Cuts the fraction and keeps the low 32 bits.
@@ -333,9 +317,7 @@ void ReplaceUnknownBase(PlayerData::SavedCharacter& record, char const* unknownB
 // For `group` and `initial_rep`: the relations of a new member of the group.
 void LoadInitialReputationKey(INIReader& reader, PlayerData::SavedCharacter& record)
 {
-    CRepGroupRelationsCB callback;
-    callback.SetRecord(&record);
-    callback.SetGroupID(::Reputation::GetID(MakeGroupName(reader.GetValueString())));
+    CRepGroupRelationsCB callback(record.Relations, ::Reputation::GetID(MakeGroupName(reader.GetValueString())));
     record.Relations.clear();
     ::Reputation::Enumerate(&callback);
 }
@@ -491,11 +473,11 @@ bool LoadPlayerSection(INIReader& reader, PlayerData::SavedCharacter& record, ch
 
         if (reader.IsValue("name"))
         {
-            record.Name = LoadHexTextKey(reader);
+            record.Name = TextFromHex(reader.GetValueString());
         }
         else if (reader.IsValue("description"))
         {
-            record.Description = LoadHexTextKey(reader);
+            record.Description = TextFromHex(reader.GetValueString());
         }
         else if (reader.IsValue("descrip_strid"))
         {
@@ -720,8 +702,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
     {
         // The extension is cut off.
         char copy[0x200];
-        strncpy(copy, name, sizeof(copy) - 1);
-        copy[sizeof(copy) - 1] = '\0';
+        CopyToBuffer(copy, name);
         char* dot = strchr(copy, '.');
         if (dot != nullptr)
             *dot = '\0';
@@ -737,7 +718,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
         for (int attempt = 1; ; ++attempt)
         {
             char candidate[0x20];
-            sprintf(candidate, "Save%04x", (int)(short)seed);
+            FormatToBuffer(candidate, "Save%04x", (int)(short)seed);
             char probe[MAX_PATH];
             _makepath(probe, nullptr, accountDir, candidate, "fl");
             if (GetFileAttributesA(probe) == INVALID_FILE_ATTRIBUTES &&
@@ -874,34 +855,22 @@ namespace
     }
 
     // Writes "id, count" and ", value, tag, flags" for each value. A nested text (TAG_FMT_STR)
-    // follows its value after a "," without a space, as in the files of Freelancer 1.1. out must
-    // have room for the text: the size is not tested here but in IServerImpl::SetMissionLog
-    // (LOG_LINE_SIZE).
+    // follows its value after a "," without a space, as in the files of Freelancer 1.1.
     // Retail: 0x06d4cc20
-    void Server_FormatMissionLogEntry(char* out, FmtStr const& entry)
+    std::string Server_FormatMissionLogEntry(FmtStr const& entry)
     {
-        int count = 0;
+        unsigned int count = 0;
+        std::string values;
         for (FmtStr::Val const* node = entry.GetHead(); node != nullptr; node = node->Next)
-            ++count;
-
-        sprintf(out, "%u, %u", entry.GetMadLibID(), count);
-
-        FmtStr::Val const* node = entry.GetHead();
-        for (int remaining = count; remaining > 0; --remaining)
         {
-            sprintf(out + strlen(out), ", %u, %u, %u",
-                    node->Value,   // the 32 bits as they are, also for a pointer
-                    (unsigned int)node->TypeTag,
-                    (unsigned int)node->Flags);
-
+            ++count;
+            // The 32 bits of the value as they are, also for a pointer.
+            values += ", " + std::to_string(node->Value) + ", " + std::to_string((unsigned int)node->TypeTag) +
+                      ", " + std::to_string((unsigned int)node->Flags);
             if (node->TypeTag == FmtStr::TAG_FMT_STR)
-            {
-                char* const tail = out + strlen(out);
-                *tail = ',';
-                Server_FormatMissionLogEntry(tail + 1, *node->Subtree);
-            }
-            node = node->Next;
+                values += "," + Server_FormatMissionLogEntry(*node->Subtree);
         }
+        return std::to_string(entry.GetMadLibID()) + ", " + std::to_string(count) + values;
     }
 
     // lastBase uses the keys base_equip and base_cargo and leaves out mission items.
@@ -917,24 +886,21 @@ namespace
                 continue;
             unsigned int const nicknameID = equip->Nickname.ID;
 
-            char line[512];
             if (!item.Equipped)
             {
+                char const* const key = lastBase ? "base_cargo" : "cargo";
+                int const mission = item.Mission ? 1 : 0;
                 // No health for undamaged cargo.
                 if (item.Health == 1.0f)
-                    sprintf(line, "%u, %d, , , %d", nicknameID, item.Count, item.Mission ? 1 : 0);
+                    fprintf(out, "%s = %u, %d, , , %d\n", key, nicknameID, item.Count, mission);
                 else
-                    sprintf(line, "%u, %d, , %g, %d", nicknameID, item.Count,
-                            (double)item.Health, item.Mission ? 1 : 0);
-                fprintf(out, "%s = %s\n", lastBase ? "base_cargo" : "cargo", line);
+                    fprintf(out, "%s = %u, %d, , %g, %d\n", key, nicknameID, item.Count, (double)item.Health, mission);
             }
             else
             {
-                if (item.IsInternal())
-                    sprintf(line, "%u, , %g", nicknameID, (double)item.Health);
-                else
-                    sprintf(line, "%u, %s, %g", nicknameID, item.Hardpoint.Value, (double)item.Health);
-                fprintf(out, "%s = %s\n", lastBase ? "base_equip" : "equip", line);
+                char const* const hardpoint = item.IsInternal() ? "" : item.Hardpoint.Value;
+                fprintf(out, "%s = %u, %s, %g\n", lastBase ? "base_equip" : "equip", nicknameID, hardpoint,
+                        (double)item.Health);
             }
         }
         fprintf(out, "\n");
@@ -952,12 +918,8 @@ namespace
             Archetype::CollisionGroup const* group = ship->GetGroupByID(damage.ID);
             if (group == nullptr)
                 continue;
-            char line[256];
-            if (lastBase)
-                sprintf(line, "%s, %g", group->ObjName.Value, (double)damage.Health);
-            else
-                sprintf_s(line, "%s, %g", group->ObjName.Value, (double)damage.Health);
-            fprintf(out, "%s = %s\n", lastBase ? "base_collision_group" : "collision_group", line);
+            fprintf(out, "%s = %s, %g\n", lastBase ? "base_collision_group" : "collision_group",
+                    group->ObjName.Value, (double)damage.Health);
         }
     }
 
@@ -990,9 +952,7 @@ namespace
         double const degreesY = angleY * degPerRad;
         double const degreesZ = (double)angleZ * degPerRad;
 
-        char rotBuf[128];
-        sprintf(rotBuf, "%g,%g,%g", (double)degreesX, degreesY, degreesZ);
-        fprintf(out, "%s = %s\n", "rotate", rotBuf);
+        fprintf(out, "rotate = %g,%g,%g\n", (double)degreesX, degreesY, degreesZ);
         fprintf(out, "\n");
     }
 
@@ -1003,9 +963,7 @@ namespace
         FILETIME fileTime;
         GetLocalTime(&sysTime);
         SystemTimeToFileTime(&sysTime, &fileTime);
-        char tstampBuf[64];
-        sprintf_s(tstampBuf, "%u,%u", fileTime.dwHighDateTime, fileTime.dwLowDateTime);
-        fprintf(out, "%s = %s\n", "tstamp", tstampBuf);
+        fprintf(out, "tstamp = %u,%u\n", fileTime.dwHighDateTime, fileTime.dwLowDateTime);
     }
 } // namespace
 
@@ -1057,10 +1015,8 @@ void PlayerData::WriteSaveLocation(FILE* out, WrittenState& written)
         }
     }
 
-    char posBuf[128];
-    sprintf(posBuf, "%g,%g,%g", (double)written.Position.x, (double)written.Position.y,
+    fprintf(out, "pos = %g,%g,%g\n", (double)written.Position.x, (double)written.Position.y,
             (double)written.Position.z);
-    fprintf(out, "%s = %s\n", "pos", posBuf);
     written.Orientation = liveObj->GetTransform().rotation;
     WriteShipRotation(out, written.Orientation);
 }
@@ -1146,9 +1102,7 @@ void PlayerData::WriteSaveReputation(FILE* out, WrittenState& written) const
         written.Rank = RankLevel;
 
     // Without a reputation the name is empty.
-    char hexBuf[2048];
-    WideToHex((displayName != nullptr) ? displayName : L"", hexBuf);
-    fprintf(out, "%s = %s\n", "name", hexBuf);
+    fprintf(out, "%s = %s\n", "name", HexFromText(TextOrEmpty(displayName)).c_str());
 
     fprintf(out, "%s = %u\n", "rank", written.Rank);
 
@@ -1182,11 +1136,7 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
     fprintf(out, "\n[%s]\n", "Player");
 
     if (description != nullptr)
-    {
-        char hexBuf[2048];
-        WideToHex(description, hexBuf);
-        fprintf(out, "%s = %s\n", "description", hexBuf);
-    }
+        fprintf(out, "%s = %s\n", "description", HexFromText(description).c_str());
 
     if (descripStrID != 0)
         fprintf(out, "%s = %u\n", "descrip_strid", descripStrID);
@@ -1246,11 +1196,7 @@ PlayerData::WrittenState PlayerData::WritePlayerSection(CSaveGameWriter& writer,
     fprintf(out, "\n");
 
     for (FmtStr const& entry : MissionLog)
-    {
-        char logText[LOG_LINE_SIZE];
-        Server_FormatMissionLogEntry(logText, entry);
-        fprintf(out, "%s = %s\n", "log", logText);
-    }
+        fprintf(out, "%s = %s\n", "log", Server_FormatMissionLogEntry(entry).c_str());
 
     fprintf(out, "\n");
 
@@ -1358,7 +1304,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
 
     ComCostume.CopyFrom(&record.ComCostume);
 
-    CopyBoundedString(Voice, sizeof(Voice), record.Voice.Data);
+    CopyToBuffer(Voice, record.Voice.Data);
 
     BaseCostume.CopyFrom(&record.BaseCostume);
 
@@ -1556,11 +1502,7 @@ namespace
     std::string ResolveNewCharacterValue(char const* value, NewCharacterChoices const& choices)
     {
         if (_stricmp(value, "%%Name%%") == 0)
-        {
-            char name[0x400];
-            WideToHex(choices.Info.Name, name);
-            return name;
-        }
+            return HexFromText(choices.Info.Name);
         if (_stricmp(value, "%%Faction%%") == 0)
             return choices.Faction->RepGroup.c_str();
         if (_stricmp(value, "%%Money%%") == 0)
@@ -1624,13 +1566,12 @@ namespace
 bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
 {
     // A hash of the character's name, also in single player.
-    char hashName[MAX_PATH];
-    Server_AccountDirName(hashName, info.Name);
+    std::string const hashName = Server_AccountDirName(info.Name);
 
     char accountDir[MAX_PATH];
     Server_BuildAccountDir(accountDir, AccountName);
     char path[MAX_PATH];
-    _makepath(path, nullptr, accountDir, hashName, "fl");
+    _makepath(path, nullptr, accountDir, hashName.c_str(), "fl");
 
     NewChar::IDatabase const* const database = NewChar::g_TheDB;
     NewCharacterChoices const choices = {

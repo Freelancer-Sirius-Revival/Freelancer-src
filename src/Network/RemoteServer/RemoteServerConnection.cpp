@@ -19,6 +19,7 @@
 #include "../RemoteCommon/PacketRegistry.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 
 #include <list>
 #include <memory>
@@ -93,6 +94,9 @@ struct CRemoteServerImpl final : IServerImpl
     void DecodeReceivedPackets(const unsigned char* data, unsigned int size);
 
 private:
+    // portText starts with the number of the port.
+    void AddConnectAttempt(std::string const& host, const char* portText, const wchar_t* password);
+
     CRemoteServerConnection* m_Connection = nullptr;
     // Null before Startup.
     CPacketFactory* m_PacketFactory = nullptr;
@@ -267,33 +271,32 @@ void CRemoteServerImpl::DisConnect(GameClientID sessionID, FLConnection type)
 // Retail: 0x06bd9b50
 void CRemoteServerImpl::Connect(const char* serverName, const wchar_t* password)
 {
-    const ptrdiff_t URL_PREFIX_LENGTH = 7;
+    const size_t URL_PREFIX_LENGTH = 7;
     GUID applicationGUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
     m_Connection->SetGUID(applicationGUID);
-    std::string copy = serverName;
-    char* host = &copy[0];
-    char* separator = std::strrchr(host, ':');
+    std::string const name = serverName;
+    size_t const separator = name.rfind(':');
     // A name without ':' or without the prefix starts no attempt.
-    if (separator != nullptr && separator - host >= URL_PREFIX_LENGTH)
+    if (separator != std::string::npos && separator >= URL_PREFIX_LENGTH)
     {
-        char* ports = separator + 1;
-        *separator = '\0';
-        host += URL_PREFIX_LENGTH;
-        char* comma = std::strrchr(ports, ',');
-        wchar_t address[1024];
-        while (comma != nullptr)
+        std::string const host = name.substr(URL_PREFIX_LENGTH, separator - URL_PREFIX_LENGTH);
+        std::string ports = name.substr(separator + 1);
+        for (size_t comma = ports.rfind(','); comma != std::string::npos; comma = ports.rfind(','))
         {
-            *comma = '\0';
-            unsigned short port = (unsigned short)MsvcrtAtoi(comma + 1);
-            _swprintf(address, L"x-directplay:/hostname=%S;port=%d", host, (unsigned int)port);
-            m_Connection->AddConnectAttempt(address, password);
-            comma = std::strrchr(ports, ',');
+            AddConnectAttempt(host, ports.c_str() + comma + 1, password);
+            ports.erase(comma);
         }
-        unsigned short port = (unsigned short)MsvcrtAtoi(ports);
-        _swprintf(address, L"x-directplay:/hostname=%S;port=%d", host, (unsigned int)port);
-        m_Connection->AddConnectAttempt(address, password);
+        AddConnectAttempt(host, ports.c_str(), password);
     }
     m_Connection->ProcessConnectAttempt();
+}
+
+void CRemoteServerImpl::AddConnectAttempt(std::string const& host, const char* portText, const wchar_t* password)
+{
+    int const port = (unsigned short)MsvcrtAtoi(portText);
+    wchar_t address[1024];
+    FormatToBuffer(address, L"x-directplay:/hostname=%S;port=%d", host.c_str(), port);
+    m_Connection->AddConnectAttempt(address, password);
 }
 
 extern "C" __declspec(dllexport) IServer* __cdecl GetServerInterface()

@@ -122,8 +122,8 @@ struct SetTargetInfo // retail: XSetTarget
 
 struct TractorObjectsInfo // retail: XTractorObjects
 {
-    WorldObjectID ObjectID;
-    unsigned short TractorEquipID;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    unsigned short TractorEquipID = 0;
     std::vector<WorldObjectID> TargetIDs;
 };
 
@@ -312,7 +312,8 @@ enum LoginStatus : unsigned char
 
 // Why an object is invincible; the server keeps one entry for each reason. It is sent as one
 // byte, and every byte value is accepted. A client can turn it on only for INVINCIBILITY_DOCKING
-// (while the ship is in a dock queue) and INVINCIBILITY_CAMERA.
+// (while the ship is in a dock queue) and INVINCIBILITY_CAMERA (in multiplayer after the server
+// has started a camera scene).
 enum InvincibilityReason : int
 {
     INVINCIBILITY_LAUNCH = 1,    // from the launch until LaunchComplete

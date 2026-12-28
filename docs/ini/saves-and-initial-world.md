@@ -77,6 +77,10 @@ Jump gates and holes that are closed at the start of the game. The keys are thos
 
 Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)). Both loaders rebuild their tables from the universe, then look up only the first `nickname` in the section (of a base in `[DynBaseInfo]`, of a system in `[DynSysInfo]`) and discard the result. The sections restore no state and can be omitted. The save functions of the original and the decomp write neither section.
 
+| Section | Key | Type | Default | Meaning |
+|---|---|---|---|---|
+| `[DynBaseInfo]`, `[DynSysInfo]` | `nickname` | string | none | No effect. |
+
 ## Character save files (`[Player]`)
 
 Every character file needs a `[Player]` section. `PlayerData::LoadSaveRecord` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) reads each `[Player]` section into a record later copied to the live player. It resets defaults for each section, so the last values win. Key names are case-insensitive. Unknown keys are ignored.

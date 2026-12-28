@@ -21,7 +21,7 @@ struct BestPathWaypoint
     // A MissionObjectiveState from the server. The low four bits say whether the objective list
     // shows a number; BestPathObjectivesChanged carries out the OBJECTIVE_REQUEST_* bits and clears
     // them.
-    unsigned ObjectiveState;
+    unsigned ObjectiveState = 0;
 
     // The object of the first base or object token, null when it is not in the player's system.
     IObjRW* ResolveObject() const;
@@ -41,7 +41,7 @@ struct BestPath
     FmtStr Title;
     FmtStr Text;
     // RM_MISSION_TYPE_SCRIPTED and RM_MISSION_TYPE_UNKNOWN_8 cannot be aborted.
-    RmMissionType MissionType;
+    RmMissionType MissionType = RM_MISSION_TYPE_SCRIPTED;
 };
 
 // The BestPath functions use the first mission.

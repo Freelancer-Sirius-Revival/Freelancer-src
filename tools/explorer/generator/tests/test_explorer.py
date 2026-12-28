@@ -245,6 +245,27 @@ caption: Target update
         self.assertIn("src/Game/Common/Objects/Ship.cpp", guide["linkedFiles"])
         self.assertIn(excerpts[0]["file"], guide["linkedFiles"])
 
+    def test_excerpt_of_a_data_file_outside_the_projects(self):
+        guide_p = self.root / "docs/architecture/test-data.md"
+        guide_p.parent.mkdir(parents=True, exist_ok=True)
+        data_p = self.root / "tools/example/equip.ini"
+        data_p.parent.mkdir(parents=True, exist_ok=True)
+        data_p.write_text("; comment\n\n[Gun]\nnickname = mod_gun\nids_name = 1\n\n[Munition]\n", encoding="utf-8")
+        front = "---\ntitle: T\nsummary: S\ntags: [Ships]\naudience: [modders]\nsymbols: [CShip]\n---\n\n"
+        block = ":::excerpt {}\nfrom: ^\\[Gun\\]\nto: ^ids_name\n:::\n"
+        guide_p.write_text(front + block.format("tools/example/equip.ini"), encoding="utf-8")
+        guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+        self.assertEqual(errors, [])
+        assert guide is not None
+        excerpt = guide["blocks"][0]
+        self.assertEqual((excerpt["startLine"], excerpt["endLine"]), (3, 5))
+        self.assertTrue(excerpt["noPage"])
+        self.assertEqual(guide["linkedFiles"], [])
+        for wrong in ("tools/example/missing.ini", "../outside.ini"):
+            with self.subTest(anchor=wrong):
+                guide_p.write_text(front + block.format(wrong), encoding="utf-8")
+                self.assertEqual(len(parse_and_validate_guide(self.root, guide_p, self.resolver)[1]), 1)
+
     def test_bug_note_names_a_listed_bug(self):
         guide_p = self.root / "docs/architecture/test-bug.md"
         guide_p.parent.mkdir(parents=True, exist_ok=True)
@@ -1222,9 +1243,10 @@ class TestShardFormats(unittest.TestCase):
             {"id": "file:src/A/B.cpp", "kind": "file", "name": "B.cpp", "module": "Common", "sub": "src/A/B.cpp", "target": "src/A/B.cpp"},
             {"id": "sym:CShip::Fire", "kind": "method", "name": "CShip::Fire", "shortName": "Fire", "module": "Common", "sub": "src/A/B.cpp:12", "target": "CShip::Fire"},
             {"id": "sym:CShip::Fire#2", "kind": "method", "name": "CShip::Fire(int)", "shortName": "Fire", "module": "Common", "sub": "src/A/B.cpp:14", "target": "CShip::Fire#2", "retail": "0x06261030"},
+            {"id": "ini:key:mass", "kind": "ini_key", "name": "mass", "module": "Common", "sub": "shiparch.ini [Ship]", "target": "key:mass", "iniPage": "shiparch/Ship"},
         ]
         out = compact_search_items(items)
-        self.assertEqual(out["kinds"], ["module", "file", "method"])
+        self.assertEqual(out["kinds"], ["module", "file", "method", "ini_key"])
         self.assertEqual(out["modules"], ["Common"])
         self.assertEqual(out["files"], ["src/A/B.cpp"])
         self.assertEqual(
@@ -1234,6 +1256,7 @@ class TestShardFormats(unittest.TestCase):
                 [1, 0, "B.cpp", "src/A/B.cpp", 0],
                 [2, 0, "CShip::Fire", 0, [0, 12], 0],
                 [2, 0, "CShip::Fire(int)", "CShip::Fire#2", [0, 14], "Fire", "0x06261030"],
+                [3, 0, "mass", "key:mass", "shiparch.ini [Ship]", None, None, "shiparch/Ship"],
             ],
         )
 

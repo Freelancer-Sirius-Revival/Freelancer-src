@@ -1,0 +1,1041 @@
+{
+  "notes": [
+    "The files of the INI browser. The texts of the keys are in docs/ini: `tables` names the headings whose key tables belong to a file.",
+    "A table entry is a heading of docs/ini (the headings below it are included), or {heading, sections} for a table that does not name its section.",
+    "`empty` lists sections without a key of their own, described at `empty_heading`. `aliases` gives a second name of a section. `labels` replaces the heading of a section on the page.",
+    "`named_by` is \"file/section/key\": the key that names the file. `links` leads from a key to the section that defines its value."
+  ],
+  "topics": [
+    {
+      "title": "Settings",
+      "files": [
+        {
+          "id": "freelancer",
+          "name": "freelancer.ini",
+          "path": "EXE\\freelancer.ini",
+          "title": "Start of the game and list of the data files",
+          "decomp_only_sections": ["Developer"],
+          "tables": ["freelancer-ini.md#", { "heading": "../developer_switches.md#keys", "sections": ["Developer"] }]
+        },
+        {
+          "id": "decomp_extended",
+          "name": "decomp_extended.ini",
+          "path": "DATA\\decomp_extended.ini or EXE\\decomp_extended.ini",
+          "title": "Settings of the decomp",
+          "named_by": "freelancer/Data/decomp_extended",
+          "decomp_only": true,
+          "tables": ["decomp_extended.md#"]
+        },
+        {
+          "id": "perfoptions",
+          "name": "PerfOptions.ini",
+          "path": "PerfOptions.ini in the user folder",
+          "title": "Graphics, sound and gameplay options of the player",
+          "tables": [
+            "client-ui-config.md#31-sections",
+            { "heading": "client-ui-config.md#32-performance-option-keys", "sections": ["PerfOptions"] }
+          ]
+        },
+        {
+          "id": "keymap",
+          "name": "KeyMap.ini, UserKeyMap.ini",
+          "path": "DATA\\INTERFACE\\KeyMap.ini, UserKeyMap.ini in the user folder",
+          "title": "Commands and their keys",
+          "tables": ["client-ui-config.md#1-key-map"]
+        },
+        {
+          "id": "keylist",
+          "name": "keylist.ini",
+          "path": "DATA\\INTERFACE\\keylist.ini",
+          "title": "Rows of the page for key bindings",
+          "tables": ["client-ui-config.md#21-keylistini"]
+        },
+        {
+          "id": "optlist",
+          "name": "optlist.ini",
+          "path": "DATA\\INTERFACE\\optlist.ini",
+          "title": "Rows of the option pages",
+          "tables": [{ "heading": "client-ui-config.md#22-optlistini", "sections": ["Interface", "Video", "Audio"] }]
+        },
+        {
+          "id": "dacom",
+          "name": "DACOM.INI, dacomsrv.ini",
+          "path": "EXE\\DACOM.INI (client), EXE\\dacomsrv.ini (server)",
+          "title": "Engine: DLLs, render pipeline, textures and sound device",
+          "empty": ["MaterialMap"],
+          "empty_heading": "engine-dacom.md#123-materialmap",
+          "tables": [
+            "engine-dacom.md#",
+            { "heading": "engine-dacom.md#81-device-creation-and-flags", "sections": ["RenderPipeline"] },
+            {
+              "heading": "engine-dacom.md#82-pipeline-properties-read-for-every-entry-default-applies-when-absent",
+              "sections": ["RenderPipeline"]
+            },
+            {
+              "heading": "engine-dacom.md#83-device-ability-overrides-honoured-only-when-the-key-is-present",
+              "sections": ["RenderPipeline"]
+            },
+            { "heading": "engine-dacom.md#84-direct3d-render-states-default-applies-when-absent", "sections": ["RenderPipeline"] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Universe",
+      "files": [
+        {
+          "id": "universe",
+          "name": "universe.ini",
+          "path": "DATA\\UNIVERSE\\universe.ini",
+          "title": "Systems and bases",
+          "named_by": "freelancer/Data/universe",
+          "tables": ["world-data.md#21-time", "world-data.md#22-system-one-block-per-star-system", "world-data.md#23-base-universe-base-list"]
+        },
+        {
+          "id": "system",
+          "name": "System files",
+          "path": "DATA\\UNIVERSE\\SYSTEMS\\<system>\\<system>.ini",
+          "title": "Objects, zones, encounters, light and music of a system",
+          "named_by": "universe/System/file",
+          "aliases": { "System": "SystemInfo" },
+          "tables": [
+            "systems-and-bases.md#32-system--systeminfo",
+            "client-world-fx.md#11-systeminfo-alias-system",
+            "world-data.md#25-object",
+            "world-data.md#24-system-file-systemsxx01xx01ini-as-read-by-common",
+            {
+              "heading": "systems-and-bases.md#34-zone-sections-systemzoneenumeratorcpp-and-zonepopulationcpp",
+              "sections": ["Zone"]
+            },
+            "systems-and-bases.md#31-encounterparameters",
+            "client-world-fx.md#1-system-file-client-reader-starsysloadini"
+          ],
+          "links": {
+            "Asteroids/file": "asteroid_field",
+            "Nebula/file": "nebula",
+            "TexturePanels/file": "shapes",
+            "EncounterParameters/filename": "encounter",
+            "Object/archetype": "solararch/Solar",
+            "Object/ring": "planet_ring",
+            "Object/star": "stararch/star",
+            "Object/loadout": "loadouts/Loadout",
+            "Object/base": "universe/Base",
+            "Object/dock_with": "universe/Base",
+            "Object/reputation": "initialworld/Group",
+            "Object/pilot": "pilots/Pilot",
+            "Object/jump_effect": "jump_effect/JumpGateEffect",
+            "Zone/encounter": "encounter",
+            "Zone/faction": "initialworld/Group",
+            "Zone/music": "sounds/Sound",
+            "Archetype/ship": "shiparch/Ship",
+            "Archetype/solar": "solararch/Solar",
+            "Archetype/simple": "shiparch/Simple",
+            "Archetype/equipment": "equipment"
+          }
+        },
+        {
+          "id": "asteroid_field",
+          "name": "Asteroid field files",
+          "path": "DATA\\SOLAR\\ASTEROIDS\\*.ini",
+          "title": "Asteroids, billboards, loot and exclusion zones of a field",
+          "named_by": "system/Asteroids/file",
+          "tables": [
+            "client-world-fx.md#3-asteroid-field-files-asteroids-file-",
+            "archetypes-ships-solars-asteroids.md#cube",
+            "archetypes-ships-solars-asteroids.md#exclusion-zones",
+            "archetypes-ships-solars-asteroids.md#lootablezone",
+            { "heading": "server.md#asteroid-fields-on-the-server", "sections": ["Field"] }
+          ],
+          "links": {
+            "TexturePanels/file": "shapes",
+            "Cube/asteroid": "asteroidarch/Asteroid",
+            "DynamicAsteroids/asteroid": "asteroidarch/DynamicAsteroid"
+          }
+        },
+        {
+          "id": "nebula",
+          "name": "Nebula files",
+          "path": "DATA\\SOLAR\\NEBULA\\*.ini",
+          "title": "Fog, clouds and lightning of a nebula",
+          "named_by": "system/Nebula/file",
+          "tables": ["client-world-fx.md#4-nebula-files-nebula-file-"],
+          "links": { "TexturePanels/file": "shapes" }
+        },
+        {
+          "id": "planet_ring",
+          "name": "Planet ring files",
+          "path": "DATA\\SOLAR\\RINGS\\*.ini",
+          "title": "Ring of a planet",
+          "named_by": "system/Object/ring",
+          "tables": [
+            "client-audio-misc.md#10-planet-ring-file-cplanetringload",
+            { "heading": "client-world-fx.md#43-clouds", "sections": ["Clouds"] }
+          ],
+          "links": { "TexturePanels/file": "shapes" }
+        },
+        {
+          "id": "stararch",
+          "name": "stararch.ini",
+          "path": "DATA\\SOLAR\\stararch.ini",
+          "title": "Stars, glows and lens flares",
+          "tables": ["client-world-fx.md#2-star-archetypes-solarstararchini"]
+        },
+        {
+          "id": "base",
+          "name": "Base files",
+          "path": "DATA\\UNIVERSE\\SYSTEMS\\<system>\\BASES\\<base>.ini",
+          "title": "Rooms of a base",
+          "named_by": "universe/Base/file",
+          "aliases": { "Base": "BaseInfo" },
+          "tables": ["world-data.md#3-base-files-basedata"],
+          "links": { "Room/file": "room" }
+        },
+        {
+          "id": "room",
+          "name": "Room files",
+          "path": "DATA\\UNIVERSE\\SYSTEMS\\<system>\\BASES\\ROOMS\\*.ini",
+          "title": "Scene, camera, music, characters and hotspots of a room",
+          "named_by": "base/Room/file",
+          "aliases": { "Room": "Room_Info", "Room_Sound": "Sound" },
+          "tables": ["world-data.md#5-room-files-roomdata"]
+        },
+        {
+          "id": "mbases",
+          "name": "mbases.ini",
+          "path": "DATA\\MISSIONS\\mbases.ini",
+          "title": "Factions, characters and mission offers of the bases",
+          "tables": ["systems-and-bases.md#5-missionsmbasesini"]
+        },
+        {
+          "id": "news",
+          "name": "news.ini",
+          "path": "DATA\\MISSIONS\\news.ini",
+          "title": "News in the bars",
+          "tables": [{ "heading": "systems-and-bases.md#6-missionsnewsini", "sections": ["NewsItem"] }],
+          "links": { "NewsItem/base": "universe/Base" }
+        },
+        {
+          "id": "shortest_path",
+          "name": "Shortest path files",
+          "path": "DATA\\UNIVERSE\\systems_shortest_path.ini, shortest_legal_path.ini, shortest_illegal_path.ini",
+          "title": "Routes between the systems",
+          "tables": [{ "heading": "systems-and-bases.md#4-shortest-path-tables-between-systems", "sections": ["SystemConnections"] }]
+        },
+        {
+          "id": "missioncreatedsolars",
+          "name": "missioncreatedsolars.ini",
+          "path": "DATA\\UNIVERSE\\missioncreatedsolars.ini",
+          "title": "Solar objects that only missions create",
+          "tables": ["client-audio-misc.md#9-mission-created-solars-universemissioncreatedsolarsini"]
+        },
+        {
+          "id": "territory",
+          "name": "territory.ini",
+          "path": "DATA\\UNIVERSE\\territory.ini",
+          "title": "Captions at the arrival in a system",
+          "decomp_only": true,
+          "tables": ["client-audio-misc.md#11-territory-captions-universeterritoryini"]
+        },
+        {
+          "id": "initialworld",
+          "name": "initialworld.ini",
+          "path": "DATA\\initialworld.ini",
+          "title": "Factions, their relations and locked gates at the start",
+          "named_by": "freelancer/Data/Groups",
+          "tables": [
+            "saves-and-initial-world.md#initialworldini",
+            { "heading": "missions-saves.md#locked_gates", "sections": ["locked_gates"] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ships, equipment and trade",
+      "files": [
+        {
+          "id": "equipment",
+          "name": "Equipment files",
+          "path": "DATA\\EQUIPMENT\\weapon_equip.ini, st_equip.ini and others",
+          "title": "Weapons, shields, engines and all other equipment",
+          "named_by": "freelancer/Data/equipment",
+          "tables": [
+            {
+              "heading": "archetypes-weapons.md#launcher-keys-gun-minedropper-countermeasuredropper",
+              "sections": ["Gun", "MineDropper", "CounterMeasureDropper"]
+            },
+            "archetypes-weapons.md#gun",
+            "archetypes-weapons.md#countermeasuredropper",
+            "client-world-fx-archetypes.md#9-gun-minedropper-countermeasuredropper-launchers",
+            {
+              "heading": "archetypes-weapons.md#projectile-keys-munition-mine-countermeasure",
+              "sections": ["Munition", "Mine", "CounterMeasure"]
+            },
+            "archetypes-weapons.md#munition",
+            "archetypes-weapons.md#mine",
+            "archetypes-weapons.md#countermeasure",
+            {
+              "heading": "client-world-fx-archetypes.md#16-munition-mine-countermeasure",
+              "sections": ["Munition"]
+            },
+            "archetypes-and-equipment.md#explosion-equipment-solar-ship-and-explosion-files",
+            "archetypes-and-equipment.md#motor-in-equipment-files",
+            "archetypes-and-equipment.md#equipment-sections",
+            "archetypes-and-equipment.md#commodity",
+            "archetypes-and-equipment.md#power",
+            "archetypes-and-equipment.md#engine",
+            "archetypes-and-equipment.md#armor",
+            "archetypes-and-equipment.md#shieldgenerator",
+            "archetypes-and-equipment.md#thruster",
+            "archetypes-and-equipment.md#scanner",
+            "archetypes-and-equipment.md#light",
+            "archetypes-and-equipment.md#tractor",
+            "archetypes-and-equipment.md#internalfx",
+            "archetypes-and-equipment.md#repairdroid",
+            "archetypes-and-equipment.md#repairkit-and-shieldbattery",
+            "archetypes-and-equipment.md#cloakingdevice",
+            "client-world-fx-archetypes.md#6-engine",
+            "client-world-fx-archetypes.md#7-shieldgenerator",
+            "client-world-fx-archetypes.md#8-thruster",
+            "client-world-fx-archetypes.md#10-light",
+            "client-world-fx-archetypes.md#11-tractor",
+            "client-world-fx-archetypes.md#12-attachedfx",
+            "client-world-fx-archetypes.md#13-internalfx",
+            "client-world-fx-archetypes.md#14-repairdroid",
+            "client-world-fx-archetypes.md#15-tradelane",
+            {
+              "heading": "archetypes-and-equipment.md#attached-equipment-keys-cattachedequipmentarchetyperead",
+              "sections": ["Shield", "ShieldGenerator", "Thruster", "CargoPod", "CloakingDevice", "Gun", "MineDropper", "CounterMeasureDropper"]
+            },
+            {
+              "heading": "archetypes-and-equipment.md#keys-of-every-equipment-record-cequipmentarchetyperead",
+              "sections": [
+                "Gun", "MineDropper", "CounterMeasureDropper", "Munition", "Mine", "CounterMeasure", "Commodity", "Power", "Engine", "Armor", "Shield",
+                "ShieldGenerator", "Thruster", "Scanner", "Light", "Tractor", "InternalFX", "RepairDroid", "RepairKit", "ShieldBattery", "CloakingDevice",
+                "AttachedFX", "TradeLane", "CargoPod", "LootCrate"
+              ]
+            },
+            {
+              "heading": "archetypes-and-equipment.md#keys-of-every-record-crootarchetyperead",
+              "sections": [
+                "Gun", "MineDropper", "CounterMeasureDropper", "Munition", "Mine", "CounterMeasure", "Commodity", "Power", "Engine", "Armor", "Shield",
+                "ShieldGenerator", "Thruster", "Scanner", "Light", "Tractor", "InternalFX", "RepairDroid", "RepairKit", "ShieldBattery", "CloakingDevice",
+                "AttachedFX", "TradeLane", "CargoPod", "LootCrate"
+              ]
+            },
+            {
+              "heading": "client-world-fx-archetypes.md#2-keys-accepted-by-every-record-ccliobjarchetyperead",
+              "sections": [
+                "Gun", "MineDropper", "CounterMeasureDropper", "Munition", "Mine", "CounterMeasure", "Commodity", "Power", "Engine", "Armor", "Shield",
+                "ShieldGenerator", "Thruster", "Scanner", "Light", "Tractor", "InternalFX", "RepairDroid", "RepairKit", "ShieldBattery", "CloakingDevice",
+                "AttachedFX", "TradeLane", "CargoPod", "LootCrate"
+              ]
+            },
+            "client-world-fx-archetypes.md#1-lod-section"
+          ],
+          "links": {
+            "Gun/projectile_archetype": "equipment/Munition",
+            "MineDropper/projectile_archetype": "equipment/Mine",
+            "CounterMeasureDropper/projectile_archetype": "equipment/CounterMeasure",
+            "Munition/motor": "equipment/Motor",
+            "Munition/explosion_arch": "equipment/Explosion",
+            "Mine/explosion_arch": "equipment/Explosion",
+            "Munition/weapon_type": "weaponmoddb/WeaponType",
+            "ShieldGenerator/shield_type": "weaponmoddb/WeaponType",
+            "Gun/light_anim": "lightanim/LightAnim",
+            "Gun/flash_particle_name": "effects/Effect",
+            "Munition/const_effect": "effects/Effect",
+            "Munition/munition_hit_effect": "effects/Effect",
+            "Mine/const_effect": "effects/Effect",
+            "CounterMeasure/const_effect": "effects/Effect",
+            "Explosion/effect": "effects/Effect",
+            "Explosion/debris_type": "explosions/Debris",
+            "Gun/dry_fire_sound": "sounds/Sound",
+            "Commodity/loot_appearance": "equipment/LootCrate",
+            "Commodity/pod_appearance": "equipment/CargoPod"
+          }
+        },
+        {
+          "id": "shiparch",
+          "name": "shiparch.ini, rtc_shiparch.ini",
+          "path": "DATA\\SHIPS\\shiparch.ini, rtc_shiparch.ini",
+          "title": "Ships",
+          "named_by": "freelancer/Data/ships",
+          "tables": [
+            "archetypes-ships-solars-asteroids.md#ship",
+            {
+              "heading": "archetypes-ships-solars-asteroids.md#keys-shared-by-ship-and-solar-ceqobjarchetyperead",
+              "sections": ["Ship"]
+            },
+            "client-world-fx-archetypes.md#3-ship",
+            { "heading": "random-missions.md#shipsshiparchini-second-pass-mission-properties", "sections": ["Ship"] },
+            { "heading": "archetypes-and-equipment.md#keys-of-every-record-crootarchetyperead", "sections": ["Ship", "Simple"] },
+            {
+              "heading": "client-world-fx-archetypes.md#2-keys-accepted-by-every-record-ccliobjarchetyperead",
+              "sections": ["Ship", "Simple"]
+            },
+            "archetypes-ships-solars-asteroids.md#collisiongroup-after-ship-or-solar",
+            "archetypes-and-equipment.md#explosion-equipment-solar-ship-and-explosion-files",
+            "client-world-fx-archetypes.md#1-lod-section"
+          ],
+          "links": {
+            "Ship/cockpit": "cockpit",
+            "Ship/fuse": "fuses/fuse",
+            "Ship/explosion_arch": "explosions/Explosion",
+            "CollisionGroup/fuse": "fuses/fuse",
+            "CollisionGroup/debris_type": "explosions/Debris"
+          }
+        },
+        {
+          "id": "solararch",
+          "name": "solararch.ini",
+          "path": "DATA\\SOLAR\\solararch.ini",
+          "title": "Stations, planets, gates and all other solar objects",
+          "named_by": "freelancer/Data/solar",
+          "tables": [
+            "archetypes-ships-solars-asteroids.md#solar",
+            {
+              "heading": "archetypes-ships-solars-asteroids.md#keys-shared-by-ship-and-solar-ceqobjarchetyperead",
+              "sections": ["Solar"]
+            },
+            "client-world-fx-archetypes.md#4-solar",
+            { "heading": "archetypes-and-equipment.md#keys-of-every-record-crootarchetyperead", "sections": ["Solar"] },
+            { "heading": "client-world-fx-archetypes.md#2-keys-accepted-by-every-record-ccliobjarchetyperead", "sections": ["Solar"] },
+            "archetypes-ships-solars-asteroids.md#collisiongroup-after-ship-or-solar",
+            "archetypes-and-equipment.md#explosion-equipment-solar-ship-and-explosion-files",
+            "client-world-fx-archetypes.md#1-lod-section"
+          ],
+          "links": {
+            "Solar/loadout": "loadouts/Loadout",
+            "Solar/fuse": "fuses/fuse",
+            "Solar/explosion_arch": "explosions/Explosion",
+            "CollisionGroup/fuse": "fuses/fuse",
+            "CollisionGroup/debris_type": "explosions/Debris"
+          }
+        },
+        {
+          "id": "asteroidarch",
+          "name": "asteroidarch.ini",
+          "path": "DATA\\SOLAR\\asteroidarch.ini",
+          "title": "Asteroids and mines",
+          "named_by": "freelancer/Data/asteroids",
+          "tables": [
+            "archetypes-ships-solars-asteroids.md#asteroid-asteroidmine-dynamicasteroid",
+            "client-world-fx-archetypes.md#5-dynamicasteroid",
+            {
+              "heading": "archetypes-and-equipment.md#keys-of-every-record-crootarchetyperead",
+              "sections": ["Asteroid", "AsteroidMine", "DynamicAsteroid"]
+            },
+            {
+              "heading": "client-world-fx-archetypes.md#2-keys-accepted-by-every-record-ccliobjarchetyperead",
+              "sections": ["Asteroid", "AsteroidMine", "DynamicAsteroid"]
+            }
+          ]
+        },
+        {
+          "id": "explosions",
+          "name": "explosions.ini",
+          "path": "DATA\\FX\\explosions.ini",
+          "title": "Explosions and debris",
+          "named_by": "freelancer/Data/explosions",
+          "tables": [
+            "archetypes-and-equipment.md#explosion-equipment-solar-ship-and-explosion-files",
+            "client-audio-misc.md#6-debris-debris",
+            { "heading": "archetypes-and-equipment.md#keys-of-every-record-crootarchetyperead", "sections": ["Simple"] },
+            { "heading": "client-world-fx-archetypes.md#2-keys-accepted-by-every-record-ccliobjarchetyperead", "sections": ["Simple"] }
+          ],
+          "links": { "Explosion/effect": "effects/Effect", "Explosion/debris_type": "explosions/Debris" }
+        },
+        {
+          "id": "loadouts",
+          "name": "Loadout files",
+          "path": "DATA\\SHIPS\\loadouts.ini and others",
+          "title": "Equipment and cargo of ships and solar objects",
+          "named_by": "freelancer/Data/loadouts",
+          "tables": ["goods-loadouts-constants.md#loadout-files-loadout"],
+          "links": { "Loadout/equip": "equipment", "Loadout/cargo": "equipment/Commodity" }
+        },
+        {
+          "id": "goods",
+          "name": "Goods files",
+          "path": "DATA\\EQUIPMENT\\goods.ini and others",
+          "title": "Commodities, equipment and ships for sale, with their prices",
+          "named_by": "freelancer/Data/goods",
+          "tables": ["goods-loadouts-constants.md#goods-files-good"],
+          "links": { "Good/equipment": "equipment", "Good/ship": "shiparch/Ship" }
+        },
+        {
+          "id": "markets",
+          "name": "Market files",
+          "path": "DATA\\EQUIPMENT\\market_misc.ini, market_ships.ini, market_commodities.ini",
+          "title": "Goods that the dealers of a base sell",
+          "named_by": "freelancer/Data/markets",
+          "tables": [{ "heading": "world-data.md#4-market-files-data-markets", "sections": ["BaseGood"] }],
+          "links": { "BaseGood/base": "universe/Base", "BaseGood/MarketGood": "goods/Good" }
+        },
+        {
+          "id": "weaponmoddb",
+          "name": "weaponmoddb.ini",
+          "path": "DATA\\EQUIPMENT\\weaponmoddb.ini",
+          "title": "Damage of the weapon types against the shield types",
+          "named_by": "freelancer/Data/WeaponModDB",
+          "tables": [{ "heading": "world-data.md#11-weapon-modifier-table-data-weaponmoddb", "sections": ["WeaponType"] }]
+        },
+        {
+          "id": "constants",
+          "name": "constants.ini",
+          "path": "DATA\\constants.ini",
+          "title": "Constants of flight, collisions, trade and comms",
+          "named_by": "freelancer/Data/constants",
+          "tables": ["goods-loadouts-constants.md#constantsini"]
+        }
+      ]
+    },
+    {
+      "title": "NPCs",
+      "files": [
+        {
+          "id": "npcships",
+          "name": "npcships.ini",
+          "path": "DATA\\MISSIONS\\npcships.ini, npcships_test.ini, <mission>\\npcships.ini",
+          "title": "NPC ships: ship, loadout, level and pilot",
+          "named_by": "mission/Mission/npc_ship_file",
+          "tables": ["ai-and-encounters.md#61-missionsnpcshipsini-missionsnpcships_testini-and-per-mission-files---npcshiparch"],
+          "links": {
+            "NPCShipArch/ship_archetype": "shiparch/Ship",
+            "NPCShipArch/loadout": "loadouts/Loadout",
+            "NPCShipArch/pilot": "pilots/Pilot"
+          }
+        },
+        {
+          "id": "pilots",
+          "name": "pilots_population.ini, pilots_story.ini",
+          "path": "DATA\\MISSIONS\\pilots_population.ini, pilots_story.ini",
+          "title": "Personalities of the NPC pilots",
+          "tables": [
+            {
+              "heading": "ai-and-encounters.md#1-pilot-personalities-missionspilots_populationini-missionspilots_storyini",
+              "sections": [
+                "EvadeDodgeBlock", "EvadeBreakBlock", "BuzzHeadTowardBlock", "BuzzPassByBlock", "TrailBlock", "StrafeBlock", "EngineKillBlock",
+                "RepairBlock", "GunBlock", "MineBlock", "MissileBlock", "DamageReactionBlock", "MissileReactionBlock", "CountermeasureBlock",
+                "FormationBlock", "JobBlock"
+              ]
+            }
+          ],
+          "links": {
+            "Pilot/gun_id": "pilots/GunBlock",
+            "Pilot/missile_id": "pilots/MissileBlock",
+            "Pilot/mine_id": "pilots/MineBlock",
+            "Pilot/evade_dodge_id": "pilots/EvadeDodgeBlock",
+            "Pilot/evade_break_id": "pilots/EvadeBreakBlock",
+            "Pilot/buzz_head_toward_id": "pilots/BuzzHeadTowardBlock",
+            "Pilot/buzz_pass_by_id": "pilots/BuzzPassByBlock",
+            "Pilot/trail_id": "pilots/TrailBlock",
+            "Pilot/strafe_id": "pilots/StrafeBlock",
+            "Pilot/engine_kill_id": "pilots/EngineKillBlock",
+            "Pilot/repair_id": "pilots/RepairBlock",
+            "Pilot/damage_reaction_id": "pilots/DamageReactionBlock",
+            "Pilot/missile_reaction_id": "pilots/MissileReactionBlock",
+            "Pilot/countermeasure_id": "pilots/CountermeasureBlock",
+            "Pilot/formation_id": "pilots/FormationBlock",
+            "Pilot/job_id": "pilots/JobBlock"
+          }
+        },
+        {
+          "id": "encounter",
+          "name": "Encounter files",
+          "path": "DATA\\MISSIONS\\ENCOUNTERS\\*.ini",
+          "title": "Groups of NPC ships that a zone creates",
+          "named_by": "system/EncounterParameters/filename",
+          "tables": ["ai-and-encounters.md#3-encounter-parameter-files"],
+          "links": { "EncounterFormation/formation_by_class": "formations/Formation" }
+        },
+        {
+          "id": "formations",
+          "name": "formations.ini",
+          "path": "DATA\\MISSIONS\\formations.ini",
+          "title": "Positions of the ships in a formation",
+          "tables": [{ "heading": "ai-and-encounters.md#2-formations-missionsformationsini", "sections": ["Formation"] }]
+        },
+        {
+          "id": "faction_prop",
+          "name": "faction_prop.ini",
+          "path": "DATA\\MISSIONS\\faction_prop.ini",
+          "title": "Ships, voices, names and cargo of the factions",
+          "tables": ["ai-and-encounters.md#51-missionsfaction_propini---factionprops"],
+          "links": {
+            "FactionProps/affiliation": "initialworld/Group",
+            "FactionProps/npc_ship": "npcships/NPCShipArch",
+            "FactionProps/voice": "voices/Voice",
+            "FactionProps/space_costume": "costumes/Costume",
+            "FactionProps/formation": "formations/Formation"
+          }
+        },
+        {
+          "id": "commodities_per_faction",
+          "name": "commodities_per_faction.ini",
+          "path": "DATA\\EQUIPMENT\\commodities_per_faction.ini",
+          "title": "Commodities that the ships of a faction carry",
+          "tables": ["ai-and-encounters.md#52-equipmentcommodities_per_factionini---factiongood"],
+          "links": { "FactionGood/faction": "initialworld/Group" }
+        },
+        {
+          "id": "empathy",
+          "name": "empathy.ini",
+          "path": "DATA\\MISSIONS\\empathy.ini",
+          "title": "Change of reputation by the actions of the player",
+          "tables": ["ai-and-encounters.md#53-missionsempathyini---repchangeeffects"],
+          "links": { "RepChangeEffects/group": "initialworld/Group", "RepChangeEffects/empathy_rate": "initialworld/Group" }
+        },
+        {
+          "id": "lootprops",
+          "name": "lootprops.ini",
+          "path": "DATA\\MISSIONS\\lootprops.ini",
+          "title": "Loot that destroyed ships drop",
+          "tables": ["ai-and-encounters.md#7-loot-missionslootpropsini"]
+        },
+        {
+          "id": "bodyparts",
+          "name": "bodyparts.ini",
+          "path": "DATA\\CHARACTERS\\bodyparts.ini",
+          "title": "Bodies, heads, hands and accessories",
+          "named_by": "freelancer/Data/bodyparts",
+          "tables": [
+            "world-data.md#61-data-bodyparts-costumedescriptionsloadbodyparts",
+            "world-data.md#62-detailswitchtable",
+            "world-data.md#63-accessory-inside-bodyparts",
+            "world-data.md#64-body-head-lefthand-righthand"
+          ]
+        },
+        {
+          "id": "costumes",
+          "name": "costumes.ini",
+          "path": "DATA\\CHARACTERS\\costumes.ini",
+          "title": "Costumes made of body parts",
+          "named_by": "freelancer/Data/costumes",
+          "tables": [{ "heading": "world-data.md#65-data-costumes-costumedescriptionsloadcostumes", "sections": ["Costume"] }],
+          "links": { "Costume/body": "bodyparts/Body", "Costume/head": "bodyparts/Head", "Costume/accessory": "bodyparts/Accessory" }
+        },
+        {
+          "id": "newchardb",
+          "name": "newcharacter.ini",
+          "path": "DATA\\CHARACTERS\\newcharacter.ini",
+          "title": "Factions, packages and pilots for a new multiplayer character",
+          "named_by": "freelancer/Data/NewCharDB",
+          "tables": ["world-data.md#7-new-character-templates-data-newchardb"]
+        },
+        {
+          "id": "petaldb",
+          "name": "petaldb.ini",
+          "path": "DATA\\petaldb.ini",
+          "title": "Models of rooms, carts and props",
+          "named_by": "freelancer/Data/PetalDB",
+          "tables": [{ "heading": "world-data.md#8-petal-database-data-petaldb", "sections": ["ObjectTable"] }]
+        }
+      ]
+    },
+    {
+      "title": "Missions and saves",
+      "files": [
+        {
+          "id": "mission",
+          "name": "Mission files",
+          "path": "DATA\\MISSIONS\\<mission>\\<mission>.ini",
+          "title": "Objects, triggers, conditions, actions and orders of a story mission",
+          "tables": [
+            "missions.md#",
+            { "heading": "missions-conditions.md#conditions", "sections": ["Trigger"] },
+            { "heading": "missions-actions.md#", "sections": ["Trigger"] },
+            { "heading": "missions-objlist.md#section-keys", "sections": ["ObjList"] },
+            { "heading": "missions-objlist.md#directives", "sections": ["ObjList"] },
+            { "heading": "ai-and-encounters.md#4-random-encounters", "sections": ["MsnRandEnc"] }
+          ],
+          "links": {
+            "Mission/npc_ship_file": "npcships/NPCShipArch",
+            "MsnSolar/archetype": "solararch/Solar",
+            "MsnSolar/loadout": "loadouts/Loadout",
+            "MsnSolar/faction": "initialworld/Group",
+            "NPC/npc_ship_arch": "npcships/NPCShipArch",
+            "NPC/affiliation": "initialworld/Group",
+            "NPC/voice": "voices/Voice",
+            "MsnShip/NPC": "mission/NPC",
+            "MsnShip/init_objectives": "mission/ObjList",
+            "Trigger/Act_AddRTC": "rtc_script",
+            "Trigger/Act_RemoveRTC": "rtc_script",
+            "Trigger/Cnd_RTCDone": "rtc_script",
+            "Trigger/Act_GiveObjList": "mission/ObjList",
+            "Trigger/Act_SpawnSolar": "mission/MsnSolar",
+            "Trigger/Act_SpawnShip": "mission/MsnShip",
+            "Trigger/Act_SpawnFormation": "mission/MsnFormation",
+            "Trigger/Act_SpawnLoot": "mission/MsnLoot",
+            "Trigger/Act_StartDialog": "mission/Dialog",
+            "Trigger/Act_SetNNObj": "mission/NNObjective",
+            "Trigger/Act_PlayMusic": "sounds/Sound",
+            "Trigger/Act_PlaySoundEffect": "sounds/Sound"
+          }
+        },
+        {
+          "id": "rtc_script",
+          "name": "Cutscene files",
+          "path": "DATA\\MISSIONS\\<mission>\\*_offer.ini, *_reoffer.ini, *_nrml.ini",
+          "title": "Characters, scripts and mission offer of a scene in a base",
+          "named_by": "mission/Trigger/Act_AddRTC",
+          "tables": ["missions-support.md#rtc-scripts-characterencounter-files"]
+        },
+        {
+          "id": "specific_npc",
+          "name": "specific_npc.ini",
+          "path": "DATA\\MISSIONS\\specific_npc.ini",
+          "title": "Named characters of the story",
+          "tables": [{ "heading": "missions-support.md#specific_npcini", "sections": ["NPC"] }],
+          "links": { "NPC/affiliation": "initialworld/Group", "NPC/voice": "voices/Voice" }
+        },
+        {
+          "id": "genericscripts",
+          "name": "genericscripts.ini",
+          "path": "DATA\\SCRIPTS\\GCS\\genericscripts.ini",
+          "title": "Gestures of the characters in a bar",
+          "tables": [{ "heading": "missions-support.md#generic-bar-scripts-genericscriptsini", "sections": ["GenericScripts"] }]
+        },
+        {
+          "id": "gcsexcl",
+          "name": "gcsexcl.ini",
+          "path": "DATA\\SCRIPTS\\GCS\\gcsexcl.ini",
+          "title": "Gestures that a voice does not use",
+          "tables": [{ "heading": "missions-support.md#gcsexclini", "sections": ["GCS_Exclusions"] }]
+        },
+        {
+          "id": "ptough",
+          "name": "ptough.ini",
+          "path": "DATA\\MISSIONS\\ptough.ini",
+          "title": "Level of the player by net worth",
+          "tables": [{ "heading": "missions-support.md#ptoughini", "sections": ["PlayerToughnessScale"] }]
+        },
+        {
+          "id": "rankdiff",
+          "name": "rankdiff.ini",
+          "path": "DATA\\MISSIONS\\rankdiff.ini",
+          "title": "Net worth for the next level",
+          "tables": ["random-missions.md#rankdiffini"]
+        },
+        {
+          "id": "shipclasses",
+          "name": "shipclasses.ini",
+          "path": "DATA\\MISSIONS\\shipclasses.ini",
+          "title": "Classes of NPC ships",
+          "tables": ["random-missions.md#shipclassesini"],
+          "links": { "ShipClass/member": "npcships/NPCShipArch" }
+        },
+        {
+          "id": "vignetteparams",
+          "name": "vignetteparams.ini",
+          "path": "DATA\\RANDOMMISSIONS\\vignetteparams.ini",
+          "title": "Decision tree of the random missions",
+          "aliases": { "DecisionNode": ["DocumentationNode", "DataNode"] },
+          "tables": [{ "heading": "random-missions.md#node-keys", "sections": ["DecisionNode"] }]
+        },
+        {
+          "id": "npcranktodiff",
+          "name": "npcranktodiff.ini",
+          "path": "DATA\\RANDOMMISSIONS\\npcranktodiff.ini",
+          "title": "Difficulty of a group of NPC ships",
+          "tables": ["random-missions.md#npcranktodiffini"]
+        },
+        {
+          "id": "diff2money",
+          "name": "diff2money.ini",
+          "path": "DATA\\RANDOMMISSIONS\\diff2money.ini",
+          "title": "Reward by difficulty",
+          "tables": ["random-missions.md#diff2moneyini"]
+        },
+        {
+          "id": "rmlootinfo",
+          "name": "rmlootinfo.ini",
+          "path": "DATA\\RANDOMMISSIONS\\rmlootinfo.ini",
+          "title": "Bonus loot of random missions",
+          "tables": ["random-missions.md#rmlootinfoini"]
+        },
+        {
+          "id": "solarformations",
+          "name": "solarformations.ini",
+          "path": "DATA\\RANDOMMISSIONS\\solarformations.ini",
+          "title": "Groups of solar objects at a mission",
+          "tables": [{ "heading": "random-missions.md#solarformationsini", "sections": ["SolarFormation"] }]
+        },
+        {
+          "id": "killablesolars",
+          "name": "killablesolars.ini",
+          "path": "DATA\\RANDOMMISSIONS\\killablesolars.ini",
+          "title": "Solar objects that are targets of a mission",
+          "tables": ["random-missions.md#killablesolarsini"],
+          "links": { "KillableSolar/loadout": "loadouts/Loadout" }
+        },
+        {
+          "id": "vignettecriticalloot",
+          "name": "vignettecriticalloot.ini",
+          "path": "DATA\\RANDOMMISSIONS\\vignettecriticalloot.ini",
+          "title": "Loot that a mission asks for",
+          "tables": ["random-missions.md#vignettecriticallootini"]
+        },
+        {
+          "id": "save",
+          "name": "Saves and character templates (.fl)",
+          "path": "Accts\\<account>\\*.fl in the user folder, EXE\\newplayer.fl, mpnewcharacter.fl",
+          "title": "Player, story and mission in a saved game",
+          "tables": [
+            "saves-and-initial-world.md#character-save-files-player",
+            { "heading": "saves-and-initial-world.md#group-repeated-one-per-faction-group", "sections": ["Group"] },
+            { "heading": "saves-and-initial-world.md#time", "sections": ["Time"] },
+            "missions-saves.md#",
+            "saves-and-initial-world.md#dynbaseinfo-and-dynsysinfo",
+            "random-missions.md#randommission-save-section",
+            { "heading": "missions-objlist.md#section-keys", "sections": ["MObjective"] }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Graphics and sound",
+      "files": [
+        {
+          "id": "effects",
+          "name": "Effect files",
+          "path": "DATA\\FX\\effect_types.ini, beam_effects.ini and others",
+          "title": "Effects, beams and effect types",
+          "named_by": "freelancer/Data/effects",
+          "tables": [
+            "client-world-fx-effects.md#1-effect-archive-files-data-effects",
+            "client-audio-misc.md#4-effect-types-and-lod-effecttype-effectlod"
+          ],
+          "links": {
+            "Effect/vis_effect": "effects/VisEffect",
+            "Effect/vis_beam": "effects/BeamSpear",
+            "Effect/snd_effect": "sounds/Sound",
+            "Effect/effect_type": "effects/EffectType",
+            "Effect/lgt_effect": "lightanim/LightAnim"
+          }
+        },
+        {
+          "id": "shapes",
+          "name": "Shape files",
+          "path": "DATA\\FX\\effect_shapes.ini, DATA\\SOLAR\\ASTEROIDS\\*_shapes.ini and others",
+          "title": "Names for parts of a texture",
+          "named_by": "freelancer/Data/effect_shapes",
+          "tables": ["client-audio-misc.md#5-shape-databases-texture-and-shape"]
+        },
+        {
+          "id": "fuses",
+          "name": "Fuse files",
+          "path": "DATA\\FX\\fuse*.ini",
+          "title": "Timed actions on an object, for example of a dying ship",
+          "named_by": "freelancer/Data/fuses",
+          "tables": ["client-world-fx-effects.md#5-fuses-data-fuses"],
+          "links": {
+            "start_effect/effect": "effects/Effect",
+            "ignite_fuse/fuse": "fuses/fuse",
+            "start_explosion/explosion": "explosions/Explosion"
+          }
+        },
+        {
+          "id": "lightanim",
+          "name": "lightanim.ini",
+          "path": "DATA\\FX\\lightanim.ini",
+          "title": "Animated lights",
+          "tables": [{ "heading": "client-world-fx-effects.md#2-light-animations-fxlightanimini", "sections": ["LightAnim"] }]
+        },
+        {
+          "id": "gate_tunnels",
+          "name": "gate_tunnel.ini",
+          "path": "DATA\\FX\\gate_tunnel.ini",
+          "title": "Tunnels between two jump gates or jump holes",
+          "named_by": "freelancer/Data/gate_tunnels",
+          "tables": ["client-world-fx-effects.md#3-gate-tunnels-data-gate_tunnels"]
+        },
+        {
+          "id": "jump_effect",
+          "name": "jumpeffect.ini",
+          "path": "DATA\\FX\\jumpeffect.ini",
+          "title": "Effects of a jump",
+          "named_by": "freelancer/Data/jump_effect",
+          "tables": ["client-world-fx-effects.md#4-jump-effects-data-jump_effect"]
+        },
+        {
+          "id": "igraph",
+          "name": "igraph.ini",
+          "path": "DATA\\igraph.ini",
+          "title": "Curves for light sources",
+          "named_by": "freelancer/Data/igraph",
+          "tables": ["client-audio-misc.md#8-graph-library-igraph"]
+        },
+        {
+          "id": "sounds",
+          "name": "Sound files",
+          "path": "DATA\\AUDIO\\sounds.ini, music.ini and others",
+          "title": "Sounds, ambience and music",
+          "named_by": "freelancer/Data/sounds",
+          "tables": ["client-audio-misc.md#1-sound-archetypes-sound"]
+        },
+        {
+          "id": "voices",
+          "name": "Voice files",
+          "path": "DATA\\AUDIO\\voices_*.ini",
+          "title": "Voices and their lines",
+          "named_by": "freelancer/Data/voices",
+          "tables": [
+            "client-audio-misc.md#2-voice-profiles-voice-sound",
+            "missions-support.md#voice-line-durations-voices_space_maleini-voices_space_femaleini-voices_recognizableini"
+          ]
+        },
+        {
+          "id": "voice_properties",
+          "name": "voice_properties.ini",
+          "path": "DATA\\MISSIONS\\voice_properties.ini",
+          "title": "Factions and sex of the voices",
+          "tables": ["missions-support.md#voice-properties-mvoiceprop"],
+          "links": { "mVoiceProp/voice": "voices/Voice" }
+        },
+        {
+          "id": "soundcfg",
+          "name": "soundcfg.ini",
+          "path": "DATA\\AUDIO\\soundcfg.ini",
+          "title": "Attenuation and ducking",
+          "tables": [{ "heading": "client-audio-misc.md#3-soundcfgini", "sections": ["CFG"] }]
+        },
+        {
+          "id": "rtcslider",
+          "name": "rtcslider.ini",
+          "path": "DATA\\SCRIPTS\\rtcslider.ini",
+          "title": "Detail of cutscenes by the performance option",
+          "named_by": "freelancer/Data/RtcSlider",
+          "tables": [{ "heading": "world-data.md#12-real-time-cutscene-performance-slider-data-rtcslider", "sections": ["RtcSlider"] }]
+        }
+      ]
+    },
+    {
+      "title": "Interface",
+      "files": [
+        {
+          "id": "hud",
+          "name": "hud.ini",
+          "path": "DATA\\INTERFACE\\hud.ini",
+          "title": "Elements of the HUD",
+          "named_by": "freelancer/Data/HUD",
+          "empty": ["ContactList", "CruiseProgress", "DamageIndicator", "Core", "Status", "Target", "Targetable_Objects", "Waypoint"],
+          "empty_heading": "client-ui-config-windows.md#42-element-sections",
+          "tables": ["client-ui-config-windows.md#4-hudini"],
+          "links": { "HUD/shapes": "shapes" }
+        },
+        {
+          "id": "navbar",
+          "name": "navbar.ini",
+          "path": "DATA\\INTERFACE\\BASESIDE\\navbar.ini",
+          "title": "Navigation bar on a base",
+          "empty": ["NavBar"],
+          "empty_heading": "client-ui-config-windows.md#3-navbar-in-navbarini",
+          "labels": {
+            "ButtonControl": "Section with class_name = ButtonControl, ToggleButtonControl or RichTextButtonControl",
+            "StaticControl": "Section with class_name = StaticControl",
+            "TextControl": "Section with class_name = TextControl or EditControl",
+            "ScrollControl": "Section with class_name = ScrollControl",
+            "CargoBarControl": "Section with class_name = CargoBarControl",
+            "ShipViewControl": "Section with class_name = ShipViewControl"
+          },
+          "tables": [
+            "client-ui-config-windows.md#11-baseframe-keys",
+            {
+              "heading": "client-ui-config-windows.md#21-buttoncontrol-togglebuttoncontrol-richtextbuttoncontrol",
+              "sections": ["ButtonControl"]
+            },
+            { "heading": "client-ui-config-windows.md#22-staticcontrol", "sections": ["StaticControl"] },
+            { "heading": "client-ui-config-windows.md#23-textcontrol-and-editcontrol", "sections": ["TextControl"] },
+            { "heading": "client-ui-config-windows.md#24-scrollcontrol", "sections": ["ScrollControl"] },
+            { "heading": "client-ui-config-windows.md#25-cargobarcontrol", "sections": ["CargoBarControl"] },
+            { "heading": "client-ui-config-windows.md#26-shipviewcontrol", "sections": ["ShipViewControl"] }
+          ]
+        },
+        {
+          "id": "fonts",
+          "name": "fonts.ini",
+          "path": "DATA\\FONTS\\fonts.ini",
+          "title": "Fonts by name",
+          "named_by": "freelancer/Data/fonts",
+          "decomp_only_sections": ["FontFiles"],
+          "tables": ["client-ui-config.md#51-fonts-file-truetype"]
+        },
+        {
+          "id": "rich_fonts",
+          "name": "rich_fonts.ini",
+          "path": "DATA\\FONTS\\rich_fonts.ini",
+          "title": "Text styles",
+          "named_by": "freelancer/Data/rich_fonts",
+          "tables": ["client-ui-config.md#52-rich-fonts-file"]
+        },
+        {
+          "id": "mouse",
+          "name": "mouse.ini",
+          "path": "DATA\\mouse.ini",
+          "title": "Mouse pointers",
+          "tables": [
+            "client-ui-config.md#6-mouse-cursors-mouseini",
+            "client-audio-misc.md#5-shape-databases-texture-and-shape"
+          ]
+        },
+        {
+          "id": "cameras",
+          "name": "cameras.ini",
+          "path": "DATA\\cameras.ini",
+          "title": "Field of view of the cameras",
+          "tables": [
+            {
+              "heading": "client-ui-config.md#71-camerasini",
+              "sections": ["WinCamera", "CockpitCamera", "ThirdPersonCamera", "TurretCamera", "RearViewCamera", "DeathCamera"]
+            }
+          ]
+        },
+        {
+          "id": "cockpit",
+          "name": "Cockpit files",
+          "path": "DATA\\COCKPITS\\<nation>\\*.ini",
+          "title": "Cockpit model and its cameras",
+          "named_by": "shiparch/Ship/cockpit",
+          "tables": ["client-ui-config.md#72-cockpit-files"]
+        },
+        {
+          "id": "intro",
+          "name": "intro.ini",
+          "path": "DATA\\INTERFACE\\intro.ini",
+          "title": "Intro screen",
+          "named_by": "freelancer/Data/intro",
+          "tables": [{ "heading": "client-ui-config.md#8-intro-screen-configuration-data-intro", "sections": ["Images"] }]
+        },
+        {
+          "id": "rollover",
+          "name": "rollover.ini",
+          "path": "DATA\\INTERFACE\\rollover.ini",
+          "title": "Tooltips by name",
+          "tables": ["client-ui-config-windows.md#51-interfacerolloverini-rollovertable"]
+        },
+        {
+          "id": "infocardmap",
+          "name": "infocardmap.ini",
+          "path": "DATA\\INTERFACE\\infocardmap.ini",
+          "title": "Second infocard of an object",
+          "tables": ["client-ui-config-windows.md#52-interfaceinfocardmapini-infocardmaptable"]
+        },
+        {
+          "id": "knowledgemap",
+          "name": "knowledgemap.ini",
+          "path": "DATA\\INTERFACE\\knowledgemap.ini",
+          "title": "Texts that a rumour adds to the map",
+          "tables": ["client-ui-config-windows.md#53-interfaceknowledgemapini-knowledgemaptable"]
+        },
+        {
+          "id": "buttonmontage",
+          "name": "buttonmontage.ini, buttontextures.ini",
+          "path": "DATA\\INTERFACE\\buttonmontage.ini, buttontextures.ini",
+          "title": "Pictures of the buttons",
+          "tables": ["client-ui-config-windows.md#54-interfacebuttonmontageini-montage"]
+        }
+      ]
+    }
+  ]
+}

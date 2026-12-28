@@ -108,7 +108,8 @@ The owner's client is the only source of collision damage, instant-kill asteroid
 | Tractor beam pickup | Server (range, hold space, pickup) | Clients | Ignores requests for another object. |
 | Asteroid mining | The miner's client selects the asteroid, rolls for the drop and sets the quantity. | The server creates the loot. | Checks system, position, loot type, quantity and report rate. |
 | Docking | Server (dock queue, docking sphere) | Client | Ignores landing requests outside the assigned docking sphere. |
-| Launch | Server (launch point, new ship) | Clients | - |
+| Launch | Server (launch point, new ship). The owner's client reports the end. | Clients | Leaves the base when the client has not. Ignores reports about other ships and ends the launch after 120 s. |
+| Base entry | Server (landing, saved base) | Client | Uses the server's base. Refuses the entry for a ship in space. |
 | Trade lane entry | The player's client | The server notifies the other players. | Ignores requests for another object. |
 
 ### Bases, trades, missions and chat
@@ -117,13 +118,13 @@ The owner's client is the only source of collision damage, instant-kill asteroid
 |---|---|---|---|
 | Purchases and sales at a base | The client sets the amount; the server replaces or caps it where it can calculate the price. | The server updates credits and inventory. | [Recalculates or caps amounts](../security.md#cash) and logs differences. |
 | Equipment, cargo and hull health while docked | Client | The server stores the reported values. | [[PlayerData::CheckForCheats]] checks them when the character is saved. Logs hull health increases without a cash request. |
-| Player trade | Server | Both clients | Checks who ends a request, the offered counts, funds, cargo and hold space. Logs the distance between the ships. |
+| Player trade | Server | Both clients | Checks who ends a request, the offered counts, funds, cargo and hold space. Uses the server's health of an offered item. Logs the distance between the ships. |
 | Missions (offers, objectives, rewards) | Server (`Content.dll`) | Clients | - |
 | Chat and groups | Server (routes chat, keeps groups) | Clients | The sender of a chat line is the session of the connection it arrives on. |
 
 ## Report checks in AntiCheat.cpp
 
-The server calls a check in [[src/Game/Server/AntiCheat.cpp]] before it processes a client report: hits ([[AntiCheat::AcceptMunitionCollision]]), collisions ([[AntiCheat::AcceptObjCollision]]), instant-kill asteroids ([[AntiCheat::AcceptBadLandsCollision]]), mining ([[AntiCheat::AcceptMineAsteroid]]), movement ([[AntiCheat::AcceptObjUpdate]]), docking ([[AntiCheat::QueuedDockBase]]), the end of a launch or jump ([[AntiCheat::AcceptCompletion]]), hails ([[AntiCheat::AcceptHail]]), trades ([[AntiCheat::AcceptStopTradeRequest]], [[AntiCheat::AcceptTradeItem]]) and transactions ([[AntiCheat::CashChange]], [[AntiCheat::AcceptSetCash]]). Each check classifies a finding as impossible, measured or observed. [Player reports](../security.md#player-reports) defines the three categories and the server's response, and lists the check names of the log.
+The server calls a check in [[src/Game/Server/AntiCheat.cpp]] before it processes a client report: hits ([[AntiCheat::AcceptMunitionCollision]]), collisions ([[AntiCheat::AcceptObjCollision]]), instant-kill asteroids ([[AntiCheat::AcceptBadLandsCollision]]), mining ([[AntiCheat::AcceptMineAsteroid]]), movement ([[AntiCheat::AcceptObjUpdate]]), docking ([[AntiCheat::QueuedDockBase]]), the end of a launch or jump ([[AntiCheat::AcceptLaunchComplete]], [[AntiCheat::AcceptJumpInComplete]]), base entry and launch ([[AntiCheat::BaseToEnter]], [[AntiCheat::BaseToLeave]]), camera scenes ([[AntiCheat::AcceptCameraScene]]), hails ([[AntiCheat::AcceptHail]]), trades ([[AntiCheat::AcceptStopTradeRequest]], [[AntiCheat::AcceptTradeItem]], [[AntiCheat::ObserveTradeHealth]]) and transactions ([[AntiCheat::CashChange]], [[AntiCheat::AcceptSetCash]]). Each check classifies a finding as impossible, measured or observed. [Player reports](../security.md#player-reports) defines the three categories and the server's response, and lists the check names of the log.
 
 [[AntiCheat::AcceptMunitionCollision]] rejects a hit when the sender owns neither the attacking ship nor the hit object. For a hit by the sender's own ship, it rejects a munition that no launcher the ship carried since launch fires, and it counts valid hits for the rate and range measurements.
 

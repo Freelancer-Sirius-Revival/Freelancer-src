@@ -603,8 +603,9 @@ namespace ConsoleServer
 
         // Finds an object of the system by its nickname id (ExactID not 0), by part of its name
         // (case kept) or, after ~, by part of its nickname (case ignored); skip counts matches
-        // to pass over. The system's file is searched, so the system need not be loaded.
-        struct ObjectSearch : pub::System::CSysObjEnumerator
+        // to pass over. The universe has the objects of every system, so the system need not be
+        // loaded.
+        struct ObjectSearch
         {
             WorldObjectID ExactID;
             wchar_t const* Text;
@@ -612,22 +613,33 @@ namespace ConsoleServer
             unsigned int Skip;
             WorldObjectID Found;
 
-            bool OnObject(pub::System::SysObj const* object) override
+            void Search(StarSystemID systemID)
+            {
+                Universe::ISystem const* const system = Universe::GetSystem(systemID);
+                if (system == nullptr)
+                    return;
+                unsigned int const count = (unsigned int)system->GetObjectCount();
+                for (unsigned int index = 0; index < count; ++index)
+                {
+                    Universe::SystemObject object = {};
+                    if (system->GetSystemObject(index, &object) && !OnObject(object))
+                        return;
+                }
+            }
+
+            // false ends the search.
+            bool OnObject(Universe::SystemObject const& object)
             {
                 bool match = false;
                 if (ExactID != NO_OBJECT_ID)
                 {
-                    char exact[sizeof(object->Nickname) + 1];
-                    memcpy(exact, object->Nickname, sizeof(object->Nickname));
-                    exact[sizeof(object->Nickname)] = '\0';
-                    match = (WorldObjectID)CreateID(exact) == ExactID;
+                    match = (WorldObjectID)CreateID(object.Nickname.Data) == ExactID;
                 }
                 else if (ByNickname)
                 {
-                    wchar_t nickname[sizeof(object->Nickname) + 1];
-                    MultiByteToWideChar(CP_ACP, 0, object->Nickname, sizeof(object->Nickname),
-                                        nickname, sizeof(object->Nickname));
-                    nickname[sizeof(object->Nickname)] = L'\0';
+                    wchar_t nickname[sizeof(object.Nickname.Data)];
+                    MultiByteToWideChar(CP_ACP, 0, object.Nickname.Data, -1, nickname,
+                                        sizeof(nickname) / sizeof(nickname[0]));
                     for (wchar_t* c = nickname; *c != L'\0'; ++c)
                         *c = (wchar_t)towlower(*c);
                     match = wcsstr(nickname, Text) != nullptr;
@@ -635,7 +647,7 @@ namespace ConsoleServer
                 else
                 {
                     wchar_t name[128];
-                    match = GetResourceText((unsigned int)object->IDsName, name,
+                    match = GetResourceText((unsigned int)object.IDsName, name,
                                             sizeof(name) / sizeof(name[0])) &&
                             wcsstr(name, Text) != nullptr;
                 }
@@ -646,10 +658,7 @@ namespace ConsoleServer
                     --Skip;
                     return true;
                 }
-                char nickname[sizeof(object->Nickname) + 1];
-                memcpy(nickname, object->Nickname, sizeof(object->Nickname));
-                nickname[sizeof(object->Nickname)] = '\0';
-                Found = (WorldObjectID)CreateID(nickname);
+                Found = (WorldObjectID)CreateID(object.Nickname.Data);
                 return false;
             }
         };
@@ -668,7 +677,7 @@ namespace ConsoleServer
             exact.ByNickname = false;
             exact.Skip = 0;
             exact.Found = NO_OBJECT_ID;
-            pub::System::EnumerateObjects(systemID, exact);
+            exact.Search(systemID);
             if (exact.Found != NO_OBJECT_ID)
                 return exact.Found;
 
@@ -687,7 +696,7 @@ namespace ConsoleServer
             search.Text = text;
             search.Found = NO_OBJECT_ID;
             if (text[0] != L'\0')
-                pub::System::EnumerateObjects(systemID, search);
+                search.Search(systemID);
             if (search.Found == NO_OBJECT_ID)
                 Print(COLOUR_ERROR, L"Object not found.");
             return search.Found;

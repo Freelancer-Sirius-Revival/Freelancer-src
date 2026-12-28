@@ -165,9 +165,7 @@ namespace
     {
         if (characterName == nullptr || characterName[0] == L'\0' || fileName == nullptr)
             return 0;
-        char name[MAX_PATH];
-        Server_AccountDirName(name, characterName);
-        return strcpy_s(fileName, size, name) == 0 ? 1 : 0;
+        return strcpy_s(fileName, size, Server_AccountDirName(characterName).c_str()) == 0 ? 1 : 0;
     }
 
     unsigned int __cdecl GetGoodsForSale(unsigned int baseID, unsigned int* goods, unsigned int capacity)

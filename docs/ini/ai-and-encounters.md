@@ -32,11 +32,17 @@ This page documents the `Content.dll` tables for NPC ships: pilot personalities,
 
 [`LoadPilotPersonalities`](../../src/Game/Content/NPCs/PilotPersonalities.cpp) loads `pilots_population.ini` before `pilots_story.ini`. Both files define 16 kinds of behaviour blocks. Each `[Pilot]` selects blocks by nickname, one per behaviour.
 
-The loader starts each block with its `pub::AI::Personality` [constructor defaults](../../src/Game/Common/AI/Personality.cpp), then applies the INI values. Every block needs a `nickname`. For each block type the loader keeps only the first definition of `CreateID(nickname)`. A story block therefore cannot override a population block with the same type and nickname.
+The loader starts each block with its `pub::AI::Personality` [constructor defaults](../../src/Game/Common/AI/Personality.cpp), then applies the INI values. For each block type the loader keeps only the first definition of `CreateID(nickname)`. A story block therefore cannot override a population block with the same type and nickname.
 
 - **deg** marks angles in degrees, including defaults. The loader multiplies file values by pi/180.
 - **weight key** takes `key = NAME, weight`. The loader ignores unknown names, matches listed names case-insensitively and reads the weight as a float.
 - **trueFalse** checks value 0 case-insensitively. Only `FALSE` disables the option. `TRUE` and **all other text** enable it.
+
+Every block has this key:
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `nickname` | id | none | Name of the block, which `[Pilot]` uses. |
 
 ### 1.1 `[EvadeDodgeBlock]`
 
@@ -323,7 +329,7 @@ Define one section per possible formation. `EncounterFormation::ParseSection` pr
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `ship_by_class` | int min, int max, id class, [int offset] | - | Adds a ship line that is filled from a class of NPC ships. Value 0 minimum count, value 1 maximum count (both read unconditionally, a missing one is 0), value 2 class id: the nickname of a `[ShipClass]` in `missions\shipclasses.ini` (an NPC ship archetype fits if one of that class's `member` ids is in its `npc_class` list) or directly an `npc_class` word of an archetype (or a mission property of its ship in `shiparch.ini`); see [`shipclasses.ini`](random-missions.md#shipclassesini). Value 3 optional difficulty offset (0 if absent). Give the first ship line of a formation a minimum of at least 1: its first ship is the leader, and without it the formation does not spawn. When the encounter is bound to a zone with level L the class `diff<N>` is added to the line, with `N = max(1, L + offset)`; an archetype fits a line only if it satisfies **every** class of the line, so the `npc_class` of an archetype needs the matching `diff<N>` word. |
-| `ship_by_npc_arch` | int min, int max, id arch | - | Adds a ship line that names one `[NPCShipArch]` nickname directly (section 6). |
+| `ship_by_npc_arch` | int min, int max, id arch | - | Adds a ship line that names one `[NPCShipArch]` nickname directly (section 6). The formation gets only factions with an [`npc_ship`](#51-missionsfaction_propini---factionprops) line for this ship; when the zone names no such faction, it does not spawn and the log has no message. |
 | `make_class` | list of ids | - | Classes given to the ships of the last ship line in addition to their own. The density restrictions of zones count the ships in these classes too. The key does not affect which archetype is chosen. Ignored if no ship line precedes. |
 | `pilot` | - | - | Not used. |
 | `pilot_job` | id | empty | Job (a `[JobBlock]` nickname) for the last ship line; ignored if no ship line precedes. |
@@ -409,8 +415,8 @@ Read in [FactionProps.cpp](../../src/Game/Content/NPCs/FactionProps.cpp).
 | `scan_chance` | float | 1.0 | Probability (0 to 1) that a patrol of the faction scans the cargo of a ship it may scan. |
 | `scan_for_cargo` | string good nickname, int level | - | Repeatable. Value 0 is a good (hashed to an archetype id), value 1 its priority `0`, `1` or `2` (anything else is stored as 0): a patrol demands the good with the highest priority that it finds, of equal ones the one that takes the most space. A faction without this key scans no cargo. The ships of the faction collect only these commodities ([`loot_preference`](#19-jobblock)). An identical pair is not added twice. A line with an unknown good is left out with an error line. |
 | `formation` | id, id | - | Repeatable. Value 0 is a formation class, named by `formation_by_class` of the encounter files (section 3.1), value 1 the formation of `formations.ini` that the faction flies for it. The first line of a class counts. A line with an unknown formation is left out with an error line. |
-| `npc_ship` | id | - | Repeatable; an `[NPCShipArch]` nickname (section 6) the faction may fly. |
-| `msg_id_prefix` | string | empty | Name of the faction's voice lines. NPC messages that name the faction play the line with this name, and the short form appends `_short` (`[Comm] short_faction_suffix`). |
+| `npc_ship` | id | - | Repeatable; an `[NPCShipArch]` nickname (section 6) the faction may fly, for `ship_by_class` and for `ship_by_npc_arch`. The guide [Adding NPC patrols](../architecture/adding-npc-patrols.md#step-3-the-faction) has an example. |
+| `msg_id_prefix` | string | empty | Name of the faction's voice lines. NPC messages that name the faction play the line with this name, and the short form appends `_short` (`[Comm] short_faction_suffix`). Read by `CCommReferrable::ReadCommINIData` ([Watchable.cpp](../../src/Game/Common/Core/Watchable.cpp)). |
 | `mc_costume` | string | 0 | Costume nickname of the character that the faction shows in the comms of its random missions. |
 | `space_costume` | string head, string body, accessories... | - | Repeatable. Value 0 head body part, value 1 body part, values 2.. accessory nicknames. |
 | `voice` | string | - | Repeatable voice nickname (`GetVoiceID`). |

@@ -1,0 +1,33 @@
+{
+  "notes": [
+    "Differences between the keys that the code reads and docs/ini that stay, each with its reason.",
+    "`not_described`: the code reads the key and the reference has no entry. `source` limits an entry to one file.",
+    "`no_reader`: the reference has the key and the generator finds no line that reads it."
+  ],
+  "not_described": [
+    { "section": "Player", "key": "/*", "reason": "start of a comment in a save or character template" },
+    { "section": "Player", "key": "*/", "reason": "end of a comment in a save or character template" },
+    { "section": "", "key": "tree_path", "source": "src/Game/Content/RandomMissions/RandomMissionGen.cpp", "reason": "no function calls CRmTreePath::Load" },
+    { "section": "Trigger", "key": "State", "reason": "the reader throws the value away" }
+  ],
+  "no_reader": [
+    { "file": "dacom", "section": "System", "key": "Name", "reason": "placeholder: name of a component" },
+    { "file": "dacom", "section": "Engine", "key": "Name", "reason": "placeholder: name of a component" },
+    { "file": "dacom", "section": "RenderManager", "key": "PluginName", "reason": "the lines are names of plug-ins, without a key" },
+    { "file": "dacom", "section": "TextureFormatClasses", "key": "CLASS", "reason": "placeholder: any four characters" },
+    { "file": "dacom", "section": "TextureFormatMaps", "key": "f0:f1:f2:f3:f4:f5", "reason": "placeholder: six numbers" },
+    { "file": "dacom", "section": "Alchemy", "key": "FxBasicAppearance.poolSize", "reason": "read with a name that CreateParticlePools puts together" },
+    { "file": "dacom", "section": "Alchemy", "key": "FxParticleAppearance.poolSize", "reason": "read with a name that CreateParticlePools puts together" },
+    { "file": "dacom", "section": "Alchemy", "key": "FxRectAppearance.poolSize", "reason": "read with a name that CreateParticlePools puts together" },
+    { "file": "dacom", "section": "Alchemy", "key": "FxPerpAppearance.poolSize", "reason": "read with a name that CreateParticlePools puts together" },
+    { "file": "dacom", "section": "Alchemy", "key": "FxMeshAppearance.poolSize", "reason": "read with a name that CreateParticlePools puts together" },
+    { "file": "dacom", "section": "Alchemy", "key": "FxOrientedAppearance.poolSize", "reason": "read with a name that CreateParticlePools puts together" },
+    { "file": "dacom", "section": "Alchemy", "key": "FLDustAppearance.poolSize", "reason": "read with a name that CreateParticlePools puts together" },
+    { "file": "dacom", "section": "Alchemy", "key": "FLBeamAppearance.poolSize", "reason": "read with a name that CreateParticlePools puts together" },
+    { "file": "system", "section": "EncounterParameters", "key": "filename", "reason": "read as the line after nickname, whatever its name" },
+    { "file": "initialworld", "section": "Time", "key": "seconds", "reason": "read as the first line of the section, whatever its name" },
+    { "file": "save", "section": "Time", "key": "seconds", "reason": "read as the first line of the section, whatever its name" },
+    { "file": "save", "section": "Player", "key": "<part>", "reason": "placeholder: name of a body part" },
+    { "file": "save", "section": "Player", "key": "com_<part>", "reason": "placeholder: name of a body part" }
+  ]
+}

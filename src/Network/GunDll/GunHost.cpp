@@ -246,8 +246,8 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
         return result;
     if (!items->Insert(std::move(session)))
         return E_OUTOFMEMORY;
-    m_SessionItems = items.release();
-    m_ConnectionAttributes = connection.release();
+    m_SessionItems = std::move(items);
+    m_ConnectionAttributes = std::move(connection);
     ScheduleHostDataFlush();
     return result;
 }

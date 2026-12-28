@@ -12,6 +12,7 @@
 #include "Common/Fonts/IFont.h"
 #include "Interface/Controls/TextWin.h"
 #include "Common/Mouse.h"
+#include "Decomp/TextBuffer.h"
 #include "Network/LoginMgr.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "NeuroNet/Dialogs/NNConfirm.h"
@@ -103,39 +104,7 @@ namespace
 
 // Retail: 0x00485960
 CNNLoadSave::CNNLoadSave()
-    : m_CursorDrawFlag(false)
-    , m_Mode(NN_LOAD_SAVE_MODE_NONE)
-    , m_ConfirmMode(LOAD_SAVE_CONFIRM_NONE)
-    , m_ExitToMainMenu(false)
-    , m_SaveAllowed(true)
-    , m_ListRefreshed(true)
-    , m_SaveNamePrefixLength(0)
-    , m_NextSaveNumber(0)
-    , m_Title(nullptr)
-    , m_VisibleRows(0)
-    , m_Scroll(nullptr)
-    , m_DescripText(nullptr)
-    , m_DescripButton(nullptr)
-    , m_DescripEdit(nullptr)
-    , m_CloseButton(nullptr)
 {
-    m_SaveName[0] = 0;
-    for (int index = 0; index < BUTTON_COUNT; ++index)
-    {
-        m_Buttons[index] = nullptr;
-        m_ButtonTexts[index] = nullptr;
-        m_ButtonEnabled[index] = false;
-    }
-    for (int index = 0; index < 3; ++index)
-    {
-        m_NameListOffset[index] = 0.0f;
-        m_TimeListOffset[index] = 0.0f;
-    }
-    for (int index = 0; index < INFO_COUNT; ++index)
-    {
-        m_InfoTitles[index] = nullptr;
-        m_InfoValues[index] = nullptr;
-    }
 }
 
 // Retail: 0x00485a60
@@ -608,8 +577,7 @@ void CNNLoadSave::SaveGame()
     // Without a name, one with the next number is made.
     if (m_SaveName[0] == 0)
     {
-        wcscpy(m_SaveName, m_SaveNamePrefix.c_str());
-        _ltow(m_NextSaveNumber, m_SaveName + m_SaveNamePrefixLength, 10);
+        FormatToBuffer(m_SaveName, L"%ls%d", m_SaveNamePrefix.c_str(), m_NextSaveNumber);
     }
 
     if (m_OverwriteID.Buffer[0] != 0)

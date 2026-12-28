@@ -27,6 +27,8 @@
 #include "Common/INIReader.h"
 #include "Server/Controller.h"
 #include "Content/Content.h"
+#include "Decomp/TextBuffer.h"
+#include "Decomp/TextOrEmpty.h"
 #include <cstddef>
 
 using pub::Controller::Message;
@@ -164,7 +166,7 @@ namespace
 
     void DestroyPendingControllers()
     {
-        for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
+        for (std::list<LoadedController>::iterator const& controller : s_DestroyPending)
         {
             DestroyControllerInstance(controller->ModuleHandle, controller->InterfacePtr);
             char moduleName[MAX_PATH];
@@ -267,79 +269,68 @@ ContentControllerID Server_ControllerCreate(const char* dllPath, const char* ins
     return NO_CONTROLLER_ID;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // unknownValue for an unknown name.
+    pub::Controller::Priority FindControllerPriority(char const* name, pub::Controller::Priority unknownValue)
+    {
+        struct PriorityName
+        {
+            char const* Name;
+            pub::Controller::Priority Value;
+        };
+        static PriorityName const PRIORITY_NAMES[] = {
+            { "HIGHEST", pub::Controller::HIGHEST },
+            { "ABOVE_NORMAL", pub::Controller::ABOVE_NORMAL },
+            { "NORMAL", pub::Controller::NORMAL },
+            { "BELOW_NORMAL", pub::Controller::BELOW_NORMAL },
+            { "LOWEST", pub::Controller::LOWEST },
+        };
+        for (PriorityName const& row : PRIORITY_NAMES)
+        {
+            if (_stricmp(row.Name, name) == 0)
+                return row.Value;
+        }
+        return unknownValue;
+    }
+
+    // One section. An unknown priority takes the value of priority, which a known one changes.
+    void LoadInitialDllSection(INIReader& reader, pub::Controller::Priority& priority)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("path"))
+            {
+                CopyToBuffer(s_ControllerDllPath, TextOrEmpty(reader.GetValueString()));
+            }
+            else if (reader.IsValue("DLL"))
+            {
+                std::string const dllName = TextOrEmpty(reader.GetValueString(0));
+                std::string const interfaceName = TextOrEmpty(reader.GetValueString(1));
+                priority = FindControllerPriority(TextOrEmpty(reader.GetValueString(2)), priority);
+                Server_ControllerCreate(dllName.c_str(), interfaceName.c_str(), nullptr, priority);
+            }
+        }
+    }
+} // namespace
+
 // Reads [Initial SP DLLs] or [Initial MP DLLs]. An unknown priority takes that of the row before,
 // or HIGHEST in the first row.
 // Retail: 0x06d43840
 void Server_LoadInitialDlls(const char* iniPath)
 {
-    struct PriorityRow { const char* Name; pub::Controller::Priority Value; };
-    static const PriorityRow priorityTable[] = {
-        { "HIGHEST", pub::Controller::HIGHEST }, { "ABOVE_NORMAL", pub::Controller::ABOVE_NORMAL },
-        { "NORMAL", pub::Controller::NORMAL }, { "BELOW_NORMAL", pub::Controller::BELOW_NORMAL },
-        { "LOWEST", pub::Controller::LOWEST },
-    };
-    // Cuts src to size - 1 characters.
-    struct Bounded
-    {
-        static void Copy(char* dst, unsigned int size, const char* src)
-        {
-            unsigned int len = (unsigned int)strlen(src);
-            if (len >= size) len = size - 1;
-            memcpy(dst, src, len);
-            dst[len] = '\0';
-        }
-    };
-
     INIReader reader;
-    pub::Controller::Priority priority = pub::Controller::HIGHEST;
     if (!reader.Open(iniPath, false) || !reader.ReadHeader())
         return;
+
+    char const* const section = SinglePlayer() ? "Initial SP DLLs" : "Initial MP DLLs";
+    pub::Controller::Priority priority = pub::Controller::HIGHEST;
     do
     {
         RefreshLoadingProgress();
-        if ((reader.IsHeader("Initial SP DLLs") && SinglePlayer()) ||
-            (reader.IsHeader("Initial MP DLLs") && !SinglePlayer()))
-        {
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("path"))
-                {
-                    const char* pathValue = reader.GetValueString();
-                    if (pathValue == nullptr)
-                    {
-                        s_ControllerDllPath[0] = '\0';
-                    }
-                    else
-                    {
-                        Bounded::Copy(s_ControllerDllPath, sizeof(s_ControllerDllPath), pathValue);
-                    }
-                }
-                else if (reader.IsValue("DLL"))
-                {
-                    char dllName[MAX_PATH];
-                    char interfaceName[MAX_PATH];
-                    char priorityName[0x20];
-                    const char* value = reader.GetValueString(0);
-                    dllName[0] = '\0';
-                    if (value != nullptr) Bounded::Copy(dllName, sizeof(dllName), value);
-                    value = reader.GetValueString(1);
-                    interfaceName[0] = '\0';
-                    if (value != nullptr) Bounded::Copy(interfaceName, sizeof(interfaceName), value);
-                    value = reader.GetValueString(2);
-                    priorityName[0] = '\0';
-                    if (value != nullptr) Bounded::Copy(priorityName, sizeof(priorityName), value);
-                    for (unsigned int row = 0; row < sizeof(priorityTable) / sizeof(priorityTable[0]); ++row)
-                    {
-                        if (_stricmp(priorityTable[row].Name, priorityName) == 0)
-                        {
-                            priority = priorityTable[row].Value;
-                            break;
-                        }
-                    }
-                    Server_ControllerCreate(dllName, interfaceName, nullptr, priority);
-                }
-            }
-        }
+        if (reader.IsHeader(section))
+            LoadInitialDllSection(reader, priority);
     } while (reader.ReadHeader());
 }
 
@@ -370,7 +361,7 @@ int Server_ControllerDispatch(ContentControllerID controllerID, Message msgID, c
 // Retail: 0x06d43f70
 void Server_ControllerDestroy(ContentControllerID controllerID)
 {
-    for (std::list<LoadedController>::iterator const controller : s_DestroyPending)
+    for (std::list<LoadedController>::iterator const& controller : s_DestroyPending)
     {
         if (controller->ID == controllerID) return;
     }
@@ -408,7 +399,7 @@ SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath)
     char fullPath[MAX_PATH];
     if (dllPath[0] == '\\' || dllPath[1] == ':')
     {
-        strcpy(fullPath, dllPath);
+        CopyToBuffer(fullPath, dllPath);
     }
     else
     {

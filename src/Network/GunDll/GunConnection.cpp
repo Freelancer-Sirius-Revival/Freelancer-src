@@ -19,6 +19,7 @@
 #include <malloc.h>
 #include <new>
 #include <string.h>
+#include <utility>
 #include <wchar.h>
 
 const wchar_t GUN_PROTOCOL_VERSION[] = L"3.3";
@@ -56,15 +57,22 @@ namespace
     constexpr int ENCRYPT_BYTES_PER_CHARACTER = 4;
     constexpr int ENCRYPT_BUFFER_SLACK = 0xc;
 
-    // Deletes the sinks of the release events that are still in the queue.
-    class CSinkReleaseDrain : public CGunQueueHandler
+    // Deletes the messages and the sinks of the release events that are still in the queue.
+    class CQueueDrain : public CGunQueueHandler
     {
     public:
         HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage const* item) override
         {
-            const GunTransportEvent* const event = reinterpret_cast<const GunTransportEvent*>(item->Body);
-            if (item->Kind == GUN_QUEUE_ITEM_TRANSPORT_EVENT && event->Kind == GUN_TRANSPORT_SINK_RELEASED)
-                delete event->Sink;
+            if (item->Kind == GUN_QUEUE_ITEM_MESSAGE)
+            {
+                delete reinterpret_cast<CGunMessage*>(item->Body);
+            }
+            else if (item->Kind == GUN_QUEUE_ITEM_TRANSPORT_EVENT)
+            {
+                GunTransportEvent const* const event = reinterpret_cast<GunTransportEvent const*>(item->Body);
+                if (event->Kind == GUN_TRANSPORT_SINK_RELEASED)
+                    delete event->Sink;
+            }
             return S_OK;
         }
     };
@@ -94,7 +102,6 @@ CGunConnection::CGunConnection()
     m_Allocator = nullptr;
     m_EventQueue = nullptr;
     m_Reader = nullptr;
-    m_ComInit = nullptr;
     m_Sink = nullptr;
     m_Status = IGunConnection::STATUS_NONE;
     m_LastError = S_OK;
@@ -102,24 +109,19 @@ CGunConnection::CGunConnection()
     m_AppGUIDText = nullptr;
     m_Locale = 0;
     m_KeyName = nullptr;
-    m_CryptContext = nullptr;
-    m_SessionKey = nullptr;
     InitializeCriticalSection(&m_Lock);
     m_HostDataDirty = false;
     m_FlushPosted = false;
-    m_ConnectionAttributes = nullptr;
-    m_SessionItems = nullptr;
 }
 
-// Destroying the session key after its context fails without harm.
 // Retail: 0x100016c0
 CGunConnection::~CGunConnection()
 {
     Disconnect();
     if (m_EventQueue != nullptr)
     {
-        // The queue is freed without handling its items, so their sinks are deleted first.
-        CSinkReleaseDrain drain;
+        // The queue is freed without handling its items, so what they own is deleted first.
+        CQueueDrain drain;
         while (m_EventQueue->Pop(&drain) != E_PENDING)
         {
         }
@@ -127,15 +129,10 @@ CGunConnection::~CGunConnection()
     }
     if (m_Allocator != nullptr)
         m_Allocator->Release();
-    delete m_ComInit;
     delete m_Sink;
     GunFree(m_GameVersion);
     GunFree(m_AppGUIDText);
     GunFree(m_KeyName);
-    delete m_CryptContext;
-    delete m_SessionKey;
-    delete m_SessionItems;
-    delete m_ConnectionAttributes;
     DeleteCriticalSection(&m_Lock);
 }
 
@@ -202,14 +199,12 @@ HRESULT __stdcall CGunConnection::CreateQueue()
 // Retail: 0x10001a70
 HRESULT __stdcall CGunConnection::InitCom()
 {
-    GunComInit* const newComInit = new (std::nothrow) GunComInit;
+    std::unique_ptr<GunComInit> newComInit(new (std::nothrow) GunComInit);
     if (newComInit == nullptr)
         return E_OUTOFMEMORY;
     const HRESULT result = newComInit->Start();
     if (result >= 0)
-        m_ComInit = newComInit;
-    else
-        delete newComInit;
+        m_ComInit = std::move(newComInit);
     return result;
 }
 
@@ -272,7 +267,7 @@ long __stdcall CGunConnection::Connect(const char* host, unsigned short port)
     }
     else
     {
-        result = CNetClientGlue::Create(m_ComInit, host, port, m_AppGUID, newSink);
+        result = CNetClientGlue::Create(m_ComInit.get(), host, port, m_AppGUID, newSink);
         if (result < 0)
         {
             m_Status = IGunConnection::STATUS_FAILED;
@@ -528,7 +523,7 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg const* message)
     }
     if (m_CryptContext == nullptr)
     {
-        m_CryptContext = new (std::nothrow) CryptContext;
+        m_CryptContext.reset(new (std::nothrow) CryptContext);
         if (m_CryptContext == nullptr)
             return E_OUTOFMEMORY;
         result = m_CryptContext->SetContainer(GUN_CRYPT_CONTAINER_NAME, true);
@@ -551,12 +546,11 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg const* message)
     if (result < 0)
         return result;
     // The key of an earlier ConnectRes.
-    delete m_SessionKey;
-    m_SessionKey = nullptr;
+    m_SessionKey.reset();
     result = newKey->ExportSimpleBlob(&wrappedKey);
     if (result < 0)
         return result;
-    m_SessionKey = newKey.release();
+    m_SessionKey = std::move(newKey);
 
     // EncryptString uses the new session key.
     result = EncryptString(&cdKey, m_KeyName);
@@ -565,10 +559,7 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg const* message)
     if (result >= 0)
         result = SendGunMessage(&reply);
     if (result < 0)
-    {
-        delete m_SessionKey;
-        m_SessionKey = nullptr;
-    }
+        m_SessionKey.reset();
     return result;
 }
 

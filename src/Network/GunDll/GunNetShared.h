@@ -118,19 +118,6 @@ void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRe
 void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
                                         GunRecordContext* context, unsigned long time);
 
-// The clock of the transport: QueryPerformanceCounter, corrected with timeGetTime when they
-// differ by more than half a second.
-struct GunTransportClock
-{
-    LARGE_INTEGER Frequency;
-    LARGE_INTEGER Base;
-    double Offset;
-    DWORD LastTick;            // timeGetTime at the last comparison
-    double Last;               // the clock at the last comparison
-};
-
-extern GunTransportClock g_GunTransportClock;
-
 // Starts the clock at 0.
 void GunClockInit();
 // In seconds.

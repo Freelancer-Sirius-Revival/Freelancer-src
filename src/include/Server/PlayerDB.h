@@ -104,7 +104,8 @@ public:
     void SendGroupID(GameClientID playerID, PlayerGroupID groupID);
     void SendSystemID(GameClientID playerID, StarSystemID systemID);
     void BuildLocalUserDir();
-    bool MakeLocalUserPath(char* outPath, const char* fileName);
+    // The path of a file in the folder of the accounts.
+    std::string GetLocalUserPath(const char* fileName) const;
     CAccount* FindAccountFromClientID(GameClientID clientID) const;
     bool CreateRestartFile(const char* fileName);  // retail: create_restart_file
     // retail: create_new_character

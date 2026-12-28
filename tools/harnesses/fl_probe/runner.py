@@ -22,14 +22,19 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from . import local_packets, mission_script, probe_lock, probe_mute, server_socket
+    from . import (local_packets, mission_script, original_client, probe_lock, probe_mute, server_socket,
+                   trace_checks)
 except ImportError:  # runner.py run as a script
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
     import local_packets
     import mission_script
+    import original_client
     import probe_lock
     import probe_mute
     import server_socket
+    import trace_checks
 
+from tools.bini_to_text import bini_to_text
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 HARNESSES_DIR = PACKAGE_DIR.parent
@@ -365,6 +370,44 @@ def resolve_test_plugins(entries: list[str], force: bool = False) -> list[tuple[
     return resolved
 
 
+def build_resource_dll(script: Path) -> Path:
+    """A DLL that has only the resources of a script (.rc), with the commands of the guide
+    docs/architecture/adding-a-gun.md."""
+    out_dir = BUILD_DIR / "resource_dlls" / hashlib.sha1(str(script).lower().encode()).hexdigest()[:8]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dll_path = out_dir / f"{script.stem}.dll"
+    if dll_path.is_file() and dll_path.stat().st_mtime >= script.stat().st_mtime:
+        return dll_path
+    res_path = dll_path.with_suffix(".res")
+    lines = ["@echo off", f'call "{find_vcvars32()}" >nul || exit /b 1',
+             f'rc /nologo /fo "{res_path}" "{script}" || exit /b 1',
+             f'link /nologo /dll /noentry /machine:x86 /out:"{dll_path}" "{res_path}" || exit /b 1']
+    build_cmd = out_dir / "_build.cmd"
+    build_cmd.write_text("\r\n".join(lines) + "\r\n", encoding="ascii")
+    res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(out_dir),
+                         capture_output=True, text=True, check=False, timeout=120)
+    if res.returncode != 0 or not dll_path.is_file():
+        raise RuntimeError(f"Building {dll_path.name} failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
+    return dll_path
+
+
+def resolve_resource_dlls(scenario_path: Path, entries: list[str], repo_bin: Path) -> list[tuple[Path, Path]]:
+    """`resource_dll = <script>.rc -> <name>.dll`: builds the DLL (build_resource_dll) and returns
+    (built file, place beside the staged EXE). The game itself must not have a DLL of this name."""
+    resolved: list[tuple[Path, Path]] = []
+    for entry in entries:
+        src_raw, arrow, name = (p.strip() for p in entry.partition("->"))
+        if not arrow or not re.fullmatch(r"\w+\.dll", name, re.I) or not src_raw.lower().endswith(".rc"):
+            raise ValueError(f"resource_dll needs '<script>.rc -> <name>.dll': {entry!r}")
+        src = (scenario_path.parent / src_raw).resolve()
+        if not src.is_file():
+            raise FileNotFoundError(f"resource_dll source not found: {src}")
+        if (repo_bin / name).exists():
+            raise ValueError(f"resource_dll cannot replace a DLL of the game: {name!r}")
+        resolved.append((build_resource_dll(src), (STAGING_DIR / "bin").resolve() / name))
+    return resolved
+
+
 def build_idle_connect(force: bool = False) -> Path:
     """idle_connect.exe: DirectPlay 8 connections to the run's FLServer that never log in."""
     cpp_path = PACKAGE_DIR / "idle_connect.cpp"
@@ -601,6 +644,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     account_files: list[str] = []
     socket_lines: list[str] = []
     test_plugins: list[str] = []
+    resource_dlls: list[str] = []
     settings_lines: list[str] = []
     data_files: list[tuple[str, str]] = []
     ini_lines: list[tuple[str, str]] = []
@@ -644,9 +688,11 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
                 socket_lines.append(val)
             elif key_l == "test_plugin":
                 test_plugins.append(val)
+            elif key_l == "resource_dll":
+                resource_dlls.append(val)
             elif key_l == "decomp_extended":
                 settings_lines.append(val)
-            elif key_l in ("data_file", "data_append", "data_prepend", "data_insert", "data_replace"):
+            elif key_l in ("data_file", "data_append", "data_prepend", "data_insert", "data_replace", "data_remove"):
                 data_files.append((key_l, val))
             elif key_l in FREELANCER_INI_KEYS:
                 ini_lines.append((key_l, val))
@@ -670,6 +716,7 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         "account_files": account_files,
         "socket_lines": socket_lines,
         "test_plugins": test_plugins,
+        "resource_dlls": resource_dlls,
         "settings_lines": settings_lines,
         "data_files": data_files,
         "ini_lines": ini_lines,
@@ -895,9 +942,9 @@ def probe_settings(multiplayer: bool) -> list[str]:
 
 def run_profile(lines: list[str], multiplayer: bool) -> dict[str, Any]:
     """Where a run's game keeps its files, from the settings lines (later lines win): `user_dir`
-    (None: the owner's documents folder, or the probe's multiplayer folders), `user_folder` and
-    `spew_file` (the log in the local application data folder), `fresh` (the runner's default
-    folder in the staging folder, emptied per run) and `isolated` (nothing shared with a run of
+    (None: the probe's multiplayer folders), `redirect` (the folder that the probe answers in place
+    of the owner's, None without a need for one), `user_folder` and `spew_file` (the log in the local
+    application data folder), `fresh` (emptied per run) and `isolated` (nothing shared with a run of
     another working copy)."""
     values: dict[tuple[str, str], str] = {}
     for spec in lines:
@@ -907,10 +954,17 @@ def run_profile(lines: list[str], multiplayer: bool) -> dict[str, Any]:
     documents = values.get(("paths", "documents_folder")) or "My Games"
     spew_file = values.get(("log", "spew_file")) or "FLSpew.txt"
     beside = values.get(("paths", "folders_beside_game"), "").lower() in ("true", "1", "yes")
-    user_dir = STAGING_DIR / documents / user_folder if beside and not multiplayer else None
-    return {"user_dir": user_dir, "user_folder": user_folder, "spew_file": spew_file,
-            "fresh": user_dir is not None and documents == "My Games" and user_folder == "Freelancer",
-            "isolated": spew_file.lower() != "flspew.txt" and (multiplayer or user_dir is not None)}
+    redirect = None if beside or multiplayer else SP_USER_DIR
+    if multiplayer:
+        user_dir = None
+    elif beside:
+        user_dir = STAGING_DIR / documents / user_folder
+    else:
+        user_dir = SP_USER_DIR / "Documents" / documents / user_folder
+    return {"user_dir": user_dir, "redirect": redirect, "user_folder": user_folder, "spew_file": spew_file,
+            "fresh": redirect is not None
+                     or (user_dir is not None and documents == "My Games" and user_folder == "Freelancer"),
+            "isolated": spew_file.lower() != "flspew.txt"}
 
 
 def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_lines: list[tuple[str, str]],
@@ -939,45 +993,6 @@ def resolve_settings_file(scenario_lines: list[str], cli_lines: list[str], ini_l
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
     src.write_text(text, encoding="latin1", newline="")
     return [(src, dst) for dst in targets]
-
-
-def bini_to_text(data: bytes) -> str:
-    """The text form of a data file: a binary INI file (`BINI` header) decoded, any other file
-    as it is."""
-    if data[:4] != b"BINI":
-        return data.decode("latin1")
-    strings = data[struct.unpack_from("<I", data, 8)[0]:]
-
-    def text(offset: int) -> str:
-        return strings[offset:strings.index(b"\0", offset)].decode("latin1")
-
-    def number(kind: int, raw: bytes) -> str:
-        if kind == 1:
-            return str(struct.unpack("<i", raw)[0])
-        value = struct.unpack("<f", raw)[0]
-        for digits in range(6, 10):
-            out = f"{value:.{digits}g}"
-            if struct.pack("<f", float(out)) == raw:
-                return out
-        return repr(value)
-
-    lines: list[str] = []
-    pos, end = 12, struct.unpack_from("<I", data, 8)[0]
-    while pos < end:
-        name, count = struct.unpack_from("<HH", data, pos)
-        pos += 4
-        lines.append(f"[{text(name)}]")
-        for _ in range(count):
-            key, values = struct.unpack_from("<HB", data, pos)
-            pos += 3
-            parts = []
-            for _ in range(values):
-                kind, raw = data[pos], data[pos + 1:pos + 5]
-                parts.append(text(struct.unpack("<I", raw)[0]) if kind == 3 else number(kind, raw))
-                pos += 5
-            lines.append(f"{text(key)} = {', '.join(parts)}" if parts else text(key))
-        lines.append("")
-    return "\r\n".join(lines) + "\r\n"
 
 
 DataAnchor = tuple[str, str, str]  # (section, key, value) of a data_insert or data_replace, lower case
@@ -1024,17 +1039,33 @@ def insert_into_section(base: str, added: str, anchor: DataAnchor, replace: bool
     raise ValueError(f"data_{'replace' if replace else 'insert'}: no section [{section}] with '{key} = {value}'")
 
 
+def data_destination(text: str) -> tuple[str, ...]:
+    """The parts of a path below DATA in lower case."""
+    path = Path(text.replace("\\", "/"))
+    parts = tuple(p.lower() for p in path.parts)
+    if path.is_absolute() or not parts or ".." in parts or "." in parts:
+        raise ValueError(f"data_file destination must be a plain path below DATA: {text!r}")
+    if parts[0] == "data":
+        parts = parts[1:]
+    if not parts:
+        raise ValueError(f"data_file destination names no file: {text!r}")
+    return parts
+
+
 def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]
-                       ) -> dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]:
+                       ) -> dict[tuple[str, ...], tuple[Path | None, str, DataAnchor | None]]:
     """Resolve `data_file`, `data_append`, `data_prepend = <src> -> <dst>` and
     `data_insert`, `data_replace = <src> -> <dst> @ [Section] key = value` entries: src relative
     to the scenario folder, dst a path below the game's DATA folder (case-insensitive). The staged
     copy reads src instead of the game's file (`data_file`), or the game's file in text form
     followed by src (`data_append`), after src (`data_prepend`), with src at the end of the first
     section that matches the anchor (`data_insert`) or with src in place of the anchor's line in
-    that section (`data_replace`)."""
-    resolved: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]] = {}
+    that section (`data_replace`). `data_remove = <dst>` leaves the game's file out."""
+    resolved: dict[tuple[str, ...], tuple[Path | None, str, DataAnchor | None]] = {}
     for kind, entry in entries:
+        if kind == "data_remove":
+            resolved[data_destination(entry)] = (None, kind, None)
+            continue
         if "->" not in entry:
             raise ValueError(f"{kind} needs '<src> -> <dst>': {entry!r}")
         src_raw, dst_raw = (p.strip() for p in entry.split("->", 1))
@@ -1048,14 +1079,7 @@ def resolve_data_files(scenario_path: Path, entries: list[tuple[str, str]]
         src = src if src.is_absolute() else (scenario_path.parent / src).resolve()
         if not src.is_file():
             raise FileNotFoundError(f"data_file source not found: {src}")
-        dst_rel = Path(dst_raw.replace("\\", "/"))
-        parts = tuple(p.lower() for p in dst_rel.parts)
-        if dst_rel.is_absolute() or not parts or ".." in parts or "." in parts:
-            raise ValueError(f"data_file destination must be a plain path below DATA: {dst_raw!r}")
-        if parts[0] == "data":
-            parts = parts[1:]
-        if not parts:
-            raise ValueError(f"data_file destination names no file: {dst_raw!r}")
+        parts = data_destination(dst_raw)
         if kind == "data_append" and parts in resolved and resolved[parts][1] == "data_append":
             # Several data_append lines of one destination add their sources in order (any other
             # repeated destination: the last line wins).
@@ -1083,7 +1107,7 @@ def remove_data_overlay(staging_data: Path) -> None:
 
 
 def build_data_overlay(staging_data: Path, target_data: Path,
-                       overlay: dict[tuple[str, ...], tuple[Path, str, DataAnchor | None]]) -> None:
+                       overlay: dict[tuple[str, ...], tuple[Path | None, str, DataAnchor | None]]) -> None:
     """Replace the staged DATA junction with a folder that reads as the game's DATA folder except
     for the overlay files: along each overlay path the folders are real, every other entry is a
     junction (folders) or a copy (files) of the game's own."""
@@ -1117,6 +1141,8 @@ def build_data_overlay(staging_data: Path, target_data: Path,
             key = prefix + (entry.name.lower(),)
             seen.add(entry.name.lower())
             dst = real / entry.name
+            if key in overlay and overlay[key][1] == "data_remove":
+                continue
             if key in overlay:
                 write_overlay(dst, entry, key)
             elif key in folders:
@@ -1128,6 +1154,8 @@ def build_data_overlay(staging_data: Path, target_data: Path,
         # Overlay files and folders that the game's DATA folder does not have.
         for key in overlay:
             if key[:-1] == prefix and key[-1] not in seen:
+                if overlay[key][1] == "data_remove":
+                    raise ValueError(f"data_remove: no file {'/'.join(key)}")
                 write_overlay(real / key[-1], None, key)
         for key in folders:
             if key[:-1] == prefix and key[-1] not in seen:
@@ -1836,14 +1864,10 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
 ORIGINAL_STAGING_DIR = STAGING_DIR / "original"
 
 
-def prepare_original_server(probe_dll: Path, source: Path, libraries_off: list[str]) -> Path:
+def copy_original(probe_dll: Path, source: Path) -> Path:
     """Copies the original installation's EXE, DLLS (Content.dll) and DATA folders (`source`) to
-    `.staging/original/` (files that changed since the last copy), stages the probe in the copy's
-    dacomsrv.ini, drops the DACOM libraries named in `libraries_off`, reduces the copy's
-    [ListServer] to 127.0.0.1 and checks the copy's configuration files for outside hosts.
-    Returns the copy's EXE folder."""
-    if not (source / "EXE" / "flserver.exe").is_file() or not (source / "DATA").is_dir():
-        raise FileNotFoundError(f"original_server needs EXE/FLServer.exe and DATA in {source}")
+    `.staging/original/` (files that changed since the last copy), with the probe and a
+    freelancer.ini whose [ListServer] is 127.0.0.1. Returns the copy's EXE folder."""
     target = ORIGINAL_STAGING_DIR
     for folder in ("EXE", "DLLS", "DATA"):
         src_root = source / folder
@@ -1853,6 +1877,36 @@ def prepare_original_server(probe_dll: Path, source: Path, libraries_off: list[s
             copy_if_newer(src, target / folder / src.relative_to(src_root))
     exe = target / "EXE"
     shutil.copy2(probe_dll, exe / "fl_probe.dll")
+    fl_ini = (source / "EXE" / "freelancer.ini").read_text(encoding="latin1")
+    (exe / "freelancer.ini").write_text(patch_freelancer_ini(fl_ini, None), encoding="latin1")
+    return exe
+
+
+def prepare_original_client(probe_dll: Path, source: Path) -> Path:
+    """The staged copy of the original installation (copy_original) with a client that loads the
+    probe before any other DLL. Returns the client's path."""
+    if not (source / "EXE" / "freelancer.exe").is_file() or not (source / "DATA").is_dir():
+        raise FileNotFoundError(f"original_client needs EXE/Freelancer.exe and DATA in {source}")
+    exe = copy_original(probe_dll, source)
+    # The probe is loaded already when DACOM reads its line in [Libraries]; the back buffer that can be
+    # locked is for the screenshots.
+    (exe / "dacom.ini").write_text(patch_dacom_ini((source / "EXE" / "dacom.ini").read_text(encoding="latin1")),
+                                   encoding="latin1")
+    check_staged_hosts(staged_config_files(exe))
+    # The name must stay: RemoteServer.dll imports functions of freelancer.exe.
+    client = exe / "Freelancer.exe"
+    client.write_bytes(original_client.with_first_import((source / "EXE" / "freelancer.exe").read_bytes(),
+                                                         *original_client.PROBE_IMPORT))
+    return client
+
+
+def prepare_original_server(probe_dll: Path, source: Path, libraries_off: list[str]) -> Path:
+    """The staged copy of the original installation (copy_original) with the probe in its
+    dacomsrv.ini and without the DACOM libraries named in `libraries_off`. Returns the copy's EXE
+    folder."""
+    if not (source / "EXE" / "flserver.exe").is_file() or not (source / "DATA").is_dir():
+        raise FileNotFoundError(f"original_server needs EXE/FLServer.exe and DATA in {source}")
+    exe = copy_original(probe_dll, source)
     off = {name.strip().lower() for name in libraries_off if name.strip()}
     dacom_lines = (source / "EXE" / "dacomsrv.ini").read_text(encoding="latin1").splitlines()
     kept = [line for line in dacom_lines if line.split(";", 1)[0].strip().lower() not in off]
@@ -1863,8 +1917,6 @@ def prepare_original_server(probe_dll: Path, source: Path, libraries_off: list[s
         raise ValueError(f"{source / 'EXE' / 'dacomsrv.ini'} has no [Libraries] section")
     kept.insert(libraries + 1, "fl_probe.dll")
     (exe / "dacomsrv.ini").write_text(patch_dacom_ini("\r\n".join(kept)), encoding="latin1")
-    fl_ini = (source / "EXE" / "freelancer.ini").read_text(encoding="latin1")
-    (exe / "freelancer.ini").write_text(patch_freelancer_ini(fl_ini, None), encoding="latin1")
     check_staged_hosts(staged_config_files(exe))
     return exe
 
@@ -2122,6 +2174,8 @@ MP_ACCOUNT_SEED = "fl_probe_mp_account"
 # Per-user folders of the two processes; created before and removed after every run.
 MP_SERVER_USER_DIR = STAGING_DIR / "fl_probe_mp_server"
 MP_CLIENT_USER_DIR = STAGING_DIR / "fl_probe_mp_client"
+# User folders of a single-player run without [Paths] folders_beside_game.
+SP_USER_DIR = STAGING_DIR / "fl_probe_sp_user"
 # Seconds the server gets after the client's max_seconds before its own watchdog closes it.
 MP_SERVER_EXTRA_SECONDS = 120.0
 MP_SERVER_READY_TIMEOUT = 180.0
@@ -3107,6 +3161,27 @@ def wait_for_other_game(pids: list[int], wait_seconds: float) -> float:
     return time.monotonic() - t0
 
 
+def original_folder(value: str) -> Path:
+    """The folder of an original installation (original_server, original_client). A work tree of git
+    without this folder uses the one of the main working copy."""
+    path = Path(value)
+    if path.is_absolute():
+        return path.resolve()
+    git_file = REPO_ROOT / ".git"
+    if not (REPO_ROOT / path).exists() and git_file.is_file():
+        git_dir = Path(git_file.read_text(encoding="utf-8").partition("gitdir:")[2].strip())
+        return (git_dir.parents[2] / path).resolve()
+    return (REPO_ROOT / path).resolve()
+
+
+def start_client(args: list[str], cwd: Path, env: dict[str, str], low_integrity: bool) -> Any:
+    """Starts the client, its window shown without activation; the original client with the low
+    integrity level, so that it can write only to the folders marked for the run."""
+    if low_integrity:
+        return original_client.LowIntegrityProcess(args, str(cwd), env, SW_SHOWNOACTIVATE)
+    return subprocess.Popen(args, cwd=str(cwd), env=env, startupinfo=no_activate_startupinfo(SW_SHOWNOACTIVATE))
+
+
 def _run_scenario(
     scenario_path: Path,
     out_dir: Path | None = None,
@@ -3134,6 +3209,9 @@ def _run_scenario(
         key, sep, value = item.partition("=")
         if not sep or not key.strip() or ";" in item:
             raise ValueError(f"--set needs key=value without ';': {item!r}")
+        if key.strip().lower() == "test_plugin":  # one more plugin; only the runner reads the key
+            parsed["test_plugins"].append(value.strip())
+            continue
         overrides.append((key.strip().lower(), value.strip()))
         probe_meta[key.strip().lower()] = value.strip()
     steps: list[dict[str, str]] = parsed["steps"]
@@ -3197,7 +3275,8 @@ def _run_scenario(
     stage_files += resolve_exe_files(scenario_path, parsed["exe_files"])
     stage_files += resolve_test_plugins(parsed["test_plugins"], force_build)
     # --set data_files=off: the run with the game's own data (no data_file / data_append /
-    # data_prepend / data_insert / data_replace of the scenario), for a comparison with the stock data.
+    # data_prepend / data_insert / data_replace / data_remove of the scenario), for a comparison
+    # with the stock data.
     data_entries = parsed["data_files"]
     if probe_meta.get("data_files", "").strip().lower() == "off":
         data_entries = []
@@ -3230,7 +3309,8 @@ def _run_scenario(
     settings_dst = [(STAGING_DIR / "bin" / name).resolve() for name in settings_file_names(ini_lines)]
     # The runner's settings file isolates the run from other working copies: its own spew file
     # name and, in single player, the user folder in the staging folder (run_profile). A scenario
-    # that brings its own settings file (exe_file) gets neither and runs under the machine lock.
+    # that brings its own settings file (exe_file) gets neither: the probe redirects its user folder,
+    # and it runs under the machine lock, because its log is the FLSpew.txt of all runs.
     own_settings_file = any(dst in settings_dst for _, dst in exe_staged)
     base_lines = [] if own_settings_file else probe_settings(multiplayer)
     stage_files += resolve_settings_file(base_lines + parsed["settings_lines"], list(settings or []), ini_lines,
@@ -3257,15 +3337,20 @@ def _run_scenario(
                          "folder in the staging folder")
     for key, value in user_file_checks:
         parse_user_file_check(key, value)
+    trace_check_lines = [(k, v) for k, v in checks if k in trace_checks.TRACE_KEYS]
+    for key, value in trace_check_lines:
+        trace_checks.parse_trace_check(key, value)
     checks = [(k, v) for k, v in checks
               if k not in SPEW_KEYS + ("exit_code",) and not k.startswith("story.")
-              and k not in SAVE_KEYS and k not in USER_FILE_KEYS and k not in AUTOSAVE_KEYS]
+              and k not in SAVE_KEYS and k not in USER_FILE_KEYS and k not in AUTOSAVE_KEYS
+              and k not in trace_checks.TRACE_KEYS]
     expected_exit = _parse_number(exit_checks[-1]) if exit_checks else 0
 
     if bin_dir is None:
         repo_bin = REPO_ROOT / "bin"
     else:
         repo_bin = (bin_dir if bin_dir.is_absolute() else (Path.cwd() / bin_dir)).resolve()
+    stage_files += resolve_resource_dlls(scenario_path, parsed["resource_dlls"], repo_bin)
 
     if out_dir is None:
         if "out_dir" in probe_meta and probe_meta["out_dir"]:
@@ -3396,6 +3481,17 @@ def _run_scenario(
     env["FL_PROBE_SET"] = ";".join(f"{k}={v}" for k, v in overrides)
     env["FL_PROBE_OUT_DIR"] = str(out_dir)
     # -w: the framed window (the harness's default); without it the game opens in its [Display] mode.
+    # original_client = <folder>: the original installation's freelancer.exe (a copy of it) joins the
+    # decomp's server.
+    use_original_client = bool(probe_meta.get("original_client", "").strip())
+    if use_original_client:
+        if not multiplayer or probe_meta.get("original_server", "").strip():
+            raise ValueError("original_client needs multiplayer = true and the decomp's server")
+        freelancer_exe = prepare_original_client(probe_dll, original_folder(probe_meta["original_client"].strip()))
+        env["FL_PROBE_ORIGINAL_CLIENT"] = "1"
+        # The probe in it writes the log, the pictures and the client's user folder.
+        for folder in {log_dir, out_dir}:
+            original_client.mark_low_integrity(folder)
     client_args = [str(freelancer_exe)] + (["-w"] if window_flag else [])
     server: MultiplayerServer | None = None
     idle: IdleConnections | None = None
@@ -3413,6 +3509,8 @@ def _run_scenario(
             raise ValueError(f"[{role}_step_N] needs a multiplayer scenario (the runner's server).")
         if player_checks[role] and not parsed["player_steps"][role]:
             raise ValueError(f"`{role}.` checks need [{role}_step_N] sections")
+    if profile["redirect"] is not None:
+        env["FL_PROBE_USER_DIR"] = str(profile["redirect"])
     if multiplayer:
         account_name, account_sig = mp_account()
         env["FL_PROBE_ROLE"] = "client"
@@ -3433,9 +3531,8 @@ def _run_scenario(
         if original:
             if server_ini is not None:
                 raise ValueError("freelancer_ini_client / freelancer_ini_server do not apply to original_server")
-            original_path = Path(original) if Path(original).is_absolute() else REPO_ROOT / original
             server_bin = prepare_original_server(
-                probe_dll, original_path.resolve(),
+                probe_dll, original_folder(original),
                 probe_meta.get("original_server_libraries_off", "").split(","))
         server = MultiplayerServer(server_bin, scenario_path, log_dir / f"{file_stem}.server.log.jsonl",
                                    log_dir / f"{file_stem}.server.trace.jsonl", mp_port, max_seconds,
@@ -3508,6 +3605,8 @@ def _run_scenario(
 
         if server is not None:
             prepare_mp_user_dirs()
+            if use_original_client:
+                original_client.mark_low_integrity(MP_CLIENT_USER_DIR)
             if window_size is not None:
                 client_perf = mp_user_data_dir(MP_CLIENT_USER_DIR) / "PerfOptions.ini"
                 write_window_size(client_perf,
@@ -3538,12 +3637,7 @@ def _run_scenario(
                 note_child(player.proc.pid)
 
         client_t0 = time.monotonic()
-        proc = subprocess.Popen(
-            client_args,
-            cwd=str(staging_bin),
-            env=env,
-            startupinfo=no_activate_startupinfo(SW_SHOWNOACTIVATE),
-        )
+        proc = start_client(client_args, freelancer_exe.parent, env, use_original_client)
         note_child(proc.pid)
         if mute:
             muter = probe_mute.GameMuter(proc.pid)
@@ -3642,8 +3736,10 @@ def _run_scenario(
             f"{windows_text}{message_box_report(log_path)} Log: {log_path}"
         )
     if returncode == NET_GUARD_FAILED_EXIT_CODE:
-        raise RuntimeError(f"The network guard could not be installed; the probe ended the game. "
-                           f"Log: {log_path}")
+        cause = ("The network guard could not be installed, or a call of the original client does not lead into the "
+                 "probe (events original_client, original_module)" if use_original_client
+                 else "The network guard could not be installed")
+        raise RuntimeError(f"{cause}; the probe ended the game. Log: {log_path}")
     if (returncode == 1 and expected_exit != 1 and client_seconds is not None
             and client_seconds < OTHER_INSTANCE_SECONDS):
         others = other_game_clients(proc.pid)
@@ -3795,6 +3891,7 @@ def _run_scenario(
         expect_results.append({"key": "save_from", "expected": save_from,
                                "observed": "passed" if first_run["passed"] else "failed", "ok": first_run["passed"]})
     expect_results += check_spew(spew_out, spew_checks)
+    expect_results += trace_checks.check_trace(trace_path, trace_check_lines)
     for key, pattern in autosave_checks:
         line = f"trigger = {mission_script.nickname_id(pattern)}" if key == "autosave.trigger" else pattern
         found = check_spew(autosave_out, [(AUTOSAVE_KEYS[key], line)])[0]
@@ -4403,7 +4500,8 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
 # Test tiers: `[probe] tier = <name>, ...` names the passes a scenario belongs to. An area pass
 # (and `smoke`) runs the quick pass and the scenarios of its area; the full pass runs every
 # scenario with a tier except one whose tiers are all in FULL_EXCLUDED (`smoke` picks scenarios of
-# the areas, so a scenario only in `smoke` repeats checks the full pass has elsewhere); `engine`
+# the areas, so a scenario only in `smoke` repeats checks the full pass has elsewhere) and one with
+# `in_full = false`, which only the passes of its own tiers run; `engine`
 # runs alone or in `full`; `story` (the original missions), `story_paths` (their failures, refused offers,
 # reminders and saves), `menus_mp` (the menus that need a server), `flhook` (needs the build of
 # plugins/flhook), `compat`, `guide` and `measure` run only on their own.
@@ -4425,6 +4523,15 @@ def scenario_tiers(path: Path) -> list[str]:
     return [name.strip().lower() for name in meta.get("tier", "").split(",") if name.strip()]
 
 
+def left_out_of_full(path: Path) -> bool:
+    """True with `in_full = false` in the scenario's [probe] section."""
+    try:
+        meta = parse_scenario(path)["probe"]
+    except ValueError:
+        return False
+    return meta.get("in_full", "").strip().lower() == "false"
+
+
 def select_pass_scenarios(names: list[str]) -> list[Path]:
     """The scenarios of the passes `names`, the quick ones first, then `smoke`, then by area in the
     order of PASS_AREAS (fast areas first), then `full` and the own passes, each sorted by name."""
@@ -4432,6 +4539,7 @@ def select_pass_scenarios(names: list[str]) -> list[Path]:
     if unknown:
         raise ValueError(f"Unknown pass {unknown}; passes: {', '.join(PASS_NAMES)}")
     tiers = {path: scenario_tiers(path) for path in sorted(SCENARIO_DIR.glob("*.ini"))}
+    not_in_full = {path for path in tiers if left_out_of_full(path)}
     wanted: list[str] = []
     for name in names:
         if name in PASS_OWN:
@@ -4448,8 +4556,10 @@ def select_pass_scenarios(names: list[str]) -> list[Path]:
         for path, path_tiers in tiers.items():
             if path in selected:
                 continue
+            if "full" in names and tier not in names and path in not_in_full:
+                continue
             if tier == "full":
-                hit = any(t not in FULL_EXCLUDED for t in path_tiers)
+                hit = path not in not_in_full and any(t not in FULL_EXCLUDED for t in path_tiers)
             else:
                 hit = tier in path_tiers
             if hit:
@@ -4458,9 +4568,10 @@ def select_pass_scenarios(names: list[str]) -> list[Path]:
 
 
 def run_pass(names: list[str], bin_dir: Path | None, expect_set: str, overrides: list[str],
-             force_build: bool = False) -> int:
+             force_build: bool = False, before_scenario: Callable[[Path], None] | None = None) -> int:
     """Runs the scenarios of the passes one after the other; one line per scenario with its
-    result and wall time, then the verdict with the total. Writes `.out/pass_<names>.json`."""
+    result and wall time, then the verdict with the total. Writes `.out/pass_<names>.json`.
+    `before_scenario` is called with each scenario before its run."""
     global LAST_LOCK_WAIT_S
     scenarios = select_pass_scenarios(names)
     if not scenarios:
@@ -4481,6 +4592,8 @@ def run_pass(names: list[str], bin_dir: Path | None, expect_set: str, overrides:
         entry: dict[str, Any] = {"scenario": scenario.stem, "expect": applied}
         LAST_LOCK_WAIT_S = 0.0
         stop = None
+        if before_scenario is not None:
+            before_scenario(scenario)
         try:
             summary = run_scenario(scenario, force_build=force_build, bin_dir=bin_dir,
                                    expect_set=applied, probe_overrides=overrides)

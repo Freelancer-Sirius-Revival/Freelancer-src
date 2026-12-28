@@ -8,10 +8,10 @@
 #include "Server/PlayerDB.h"
 #include "Server/PlayerData.h"
 #include "Common/AccountLimits.h"
-#include "Common/CmnMisc.h"
 #include "Common/INIReader.h"
 #include "SaveGame.h"
 #include "ServerInternal.h"
+#include "Decomp/HexText.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -26,14 +26,12 @@ namespace
 {
     // With the terminator.
     constexpr size_t CHARACTER_NAME_CHARS = _countof(CreateCharacterInfo::Name);
-    constexpr size_t HEX_DIGITS_PER_CHAR = 4;
 
     // fileName is without ".fl".
     std::string CharacterPath(CAccount const& account, char const* fileName)
     {
-        char folder[MAX_PATH];
-        Server_AccountDirName(folder, account.Name.c_str());
-        return std::string(Server_GetAccountsRoot()) + "\\" + folder + "\\" + fileName + ".fl";
+        return std::string(Server_GetAccountsRoot()) + "\\" + Server_AccountDirName(account.Name.c_str()) + "\\" +
+               fileName + ".fl";
     }
 
     CAccount* FindAccount(char const* fileName)
@@ -93,9 +91,7 @@ namespace
             unsigned int const end = reader.Tell();
             if (reader.IsValue("name"))
             {
-                char hex[CHARACTER_NAME_CHARS * HEX_DIGITS_PER_CHAR];
-                WideToHex(name, hex);
-                text.replace(start, end - start, std::string("name = ") + hex + "\n");
+                text.replace(start, end - start, "name = " + HexFromText(name) + "\n");
                 return true;
             }
             start = end;
@@ -180,12 +176,8 @@ int __cdecl ServerPluginMoveCharacter(wchar_t const* name, wchar_t const* newNam
     if (source != target && target->Characters.size() >= (size_t)Accounts::g_MaxCharacters)
         return 0;
 
-    char fileName[MAX_PATH];
-    Server_AccountDirName(fileName, name);
-    char newFileName[MAX_PATH];
-    Server_AccountDirName(newFileName, newName);
-    std::string const path = CharacterPath(*source, fileName);
-    std::string const newPath = CharacterPath(*target, newFileName);
+    std::string const path = CharacterPath(*source, Server_AccountDirName(name).c_str());
+    std::string const newPath = CharacterPath(*target, Server_AccountDirName(newName).c_str());
 
     // The old file goes last, so that a failure leaves the character as it was.
     std::string text;
@@ -222,9 +214,7 @@ int __cdecl ServerPluginCreateCharacter(wchar_t const* accountName, void const* 
     }
 
     // The failed creation below deletes the file.
-    char fileName[MAX_PATH];
-    Server_AccountDirName(fileName, choices.Name);
-    std::string const path = CharacterPath(*account, fileName);
+    std::string const path = CharacterPath(*account, Server_AccountDirName(choices.Name).c_str());
     if (GetFileAttributesA(path.c_str()) != INVALID_FILE_ATTRIBUTES)
         return 0;
 

@@ -13,6 +13,7 @@
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 #include "Common/EquipDesc.h"
 
 // Helpers local to this file.
@@ -109,11 +110,9 @@ namespace
     void HandleLogin(const CClientLoginPacket& packet, IServer* server, GameClientID clientID)
     {
         LoginInfo info = {};
-        wcsncpy(info.AccountName, packet.AccountName, _countof(info.AccountName));
-        wcsncpy(info.Password, packet.Password, _countof(info.Password));
+        CopyToBuffer(info.AccountName, packet.AccountName);
+        CopyToBuffer(info.Password, packet.Password);
         info.CreateFlag = packet.CreateFlag != 0;
-        info.AccountName[_countof(info.AccountName) - 1] = L'\0';
-        info.Password[_countof(info.Password) - 1] = L'\0';
         server->Login(info, clientID);
     }
 
@@ -277,7 +276,7 @@ namespace
                                   IServer* server, GameClientID clientID)
     {
         CreateCharacterInfo info;
-        wcscpy(info.Name, packet.Name);
+        CopyToBuffer(info.Name, packet.Name);
         info.FactionID = packet.FactionID;
         info.BaseID = packet.BaseID;
         info.PackageID = packet.PackageID;

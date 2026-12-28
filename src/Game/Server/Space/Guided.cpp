@@ -16,6 +16,7 @@
 #include "IVP/ivp_controller.h"
 #include "Common/Projectile.h"
 #include "Server/IServerTypes.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cmath>
 #include <cstdio>
@@ -92,7 +93,7 @@ void CSrvGuided::Arm()
 
     parms.SystemID = systemID;
 
-    std::sprintf(parms.Name, PhySys::GetCollisionGroup(m_Object));
+    CopyToBuffer(parms.Name, PhySys::GetCollisionGroup(m_Object));
 
     parms.Position = GetPosition();
     parms.Listener = static_cast<PhySys::CObjectCB*>(this);

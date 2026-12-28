@@ -29,6 +29,7 @@
 #include "SaveGame.h"
 #include "Common/AsteroidSystem.h"
 #include "ServerInternal.h"
+#include "Decomp/TextBuffer.h"
 #include <windows.h>
 #include <cstdint>
 #include <new>
@@ -378,7 +379,7 @@ SERVER_API int __cdecl EnumerateConnections(const StarSystemID& systemID, Connec
     return 0;
 }
 
-// Stops when OnObject returns false. The names in the SysObj can lack the terminator.
+// Stops when OnObject returns false.
 // Retail: 0x06cfb2e0
 SERVER_API int __cdecl EnumerateObjects(const StarSystemID& systemID, CSysObjEnumerator& enumerator)
 {
@@ -390,18 +391,17 @@ SERVER_API int __cdecl EnumerateObjects(const StarSystemID& systemID, CSysObjEnu
     int const count = sys->GetObjectCount();
     for (int index = 0; index < count; ++index)
     {
-        Universe::SystemObject record;
-        record.Nickname.Clear();
-        record.Reputation.Clear();
-        sys->GetSystemObject((unsigned int)index, &record);
+        Universe::SystemObject record = {};
+        if (!sys->GetSystemObject((unsigned int)index, &record))
+            continue;
 
         SysObj object;
-        strncpy(object.Nickname, record.Nickname.Data, sizeof(object.Nickname));
+        CopyToBuffer(object.Nickname, record.Nickname.Data);
         object.Pos = record.Pos;
         object.ArchetypeID = record.ArchetypeID;
         object.IDsName = record.IDsName;
         object.IDsInfo = record.IDsInfo;
-        strncpy(object.Reputation, record.Reputation.Data, sizeof(object.Reputation));
+        CopyToBuffer(object.Reputation, record.Reputation.Data);
         object.DockWith = record.DockWith;
         object.GotoSystemID = record.GotoSystemID;
         object.SystemID = systemID;

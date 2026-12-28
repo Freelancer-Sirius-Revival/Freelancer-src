@@ -5,6 +5,7 @@
 #include "ServerPlugins.h"
 
 #include "AntiCheat.h"
+#include "ServerInternal.h"
 #include "Server/IServerImpl.h"
 #include "Common/PluginHost.h"
 
@@ -84,6 +85,9 @@ namespace
 
         void BaseEnter(UniverseBaseID baseID, GameClientID sessionID) override
         {
+            baseID = AntiCheat::BaseToEnter(baseID, sessionID);
+            if (baseID == NO_BASE_ID)
+                return;
             CClientCall const call(DECOMP_SERVER_BASE_ENTER, sessionID, (unsigned int)baseID, 0, 0, nullptr);
             if (!call.IsRefused())
                 IServerImpl::BaseEnter(baseID, sessionID);
@@ -106,21 +110,33 @@ namespace
         void PlayerLaunch(WorldObjectID shipID, GameClientID sessionID) override
         {
             CClientCall const call(DECOMP_SERVER_PLAYER_LAUNCH, sessionID, (unsigned int)shipID, 0, 0, nullptr);
-            if (!call.IsRefused())
-                IServerImpl::PlayerLaunch(shipID, sessionID);
+            if (call.IsRefused() || !Server_CanLaunch(shipID, sessionID))
+                return;
+            // On a base the player could go on trading and repairing in space.
+            UniverseBaseID const baseID = AntiCheat::BaseToLeave(sessionID);
+            if (baseID != NO_BASE_ID)
+            {
+                IServerImpl::BaseEnter(baseID, sessionID);
+                IServerImpl::BaseExit(baseID, sessionID);
+            }
+            IServerImpl::PlayerLaunch(shipID, sessionID);
         }
 
         void LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID) override
         {
+            if (!AntiCheat::AcceptLaunchComplete(baseObjID, objectID))
+                return;
             CClientCall const call(DECOMP_SERVER_LAUNCH_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)baseObjID, 0, nullptr);
-            if (!call.IsRefused() && AntiCheat::AcceptCompletion("launch_complete", objectID))
+            if (!call.IsRefused())
                 IServerImpl::LaunchComplete(baseObjID, objectID);
         }
 
         void JumpInComplete(StarSystemID systemID, WorldObjectID objectID) override
         {
+            if (!AntiCheat::AcceptJumpInComplete(systemID, objectID))
+                return;
             CClientCall const call(DECOMP_SERVER_JUMP_IN_COMPLETE, NO_CLIENT_ID, (unsigned int)objectID, (unsigned int)systemID, 0, nullptr);
-            if (!call.IsRefused() && AntiCheat::AcceptCompletion("jump_in_complete", objectID))
+            if (!call.IsRefused())
                 IServerImpl::JumpInComplete(systemID, objectID);
         }
 

@@ -6,11 +6,13 @@
 
 #pragma once
 
+#include <memory>
 #include <string>
 
 #include "ServerControl.h"
 #include "ServerLock.h"
 #include "Common/INIReader.h"
+#include "GunDll/GunDll.h"
 #include "ShutdownDlg.h"
 
 class CGunWrapper;
@@ -46,8 +48,6 @@ public:
     // The title made by ServerControl::SetTitle.
     LPCTSTR GetServerTitle() const;
 
-    CGunWrapper* GetGunWrapper() const { return m_GunWrapper; }
-    void SetGunWrapper(CGunWrapper* value) { m_GunWrapper = value; }
     ServerControl const& GetServerControl() const { return m_ServerControl; }
     ServerControl& GetServerControl() { return m_ServerControl; }
     CDocument* GetMainDocument() const { return m_MainDocument; }
@@ -61,6 +61,8 @@ protected:
     // given to DALib::OpenData.
     bool ReadFreelancerINI(const char* path);
 public:
+    // Once a second on the gun thread.
+    void UpdateListServer();
     // Runs on the gun thread.
     bool UpdateGunReport();
 
@@ -85,8 +87,11 @@ protected:
 private:
     void CreateSummaryForm();
     void WaitForServerThread();
+    void OnListServerStatus(IGunConnection::ConnectStatus status);
 
-    CGunWrapper* m_GunWrapper = nullptr;      // connection to the list server
+    std::unique_ptr<CGunWrapper> m_GunWrapper;  // connection to the list server
+    IGunConnection::ConnectStatus m_LastGunStatus = IGunConnection::STATUS_NONE;
+    unsigned int m_GunConnectTime = 0;          // in seconds
     ServerControl m_ServerControl;
 
     RECT m_ConsoleFrameRect = {};             // frame rect of the console while the summary is shown
@@ -101,15 +106,8 @@ private:
     CShutdownDlg m_ShutdownDlg;
 };
 
-extern CFLServerApp g_TheApp;
 // Null before the constructor and after the destructor.
 extern CFLServerApp* g_App;
-
-extern HANDLE g_AppMutex;
-extern HANDLE g_ServerMutex;
-extern HANDLE g_ServerThread;
-extern DWORD g_ServerThreadID;
-extern HANDLE g_GunThread;
 
 void LockApp();
 void UnlockApp();

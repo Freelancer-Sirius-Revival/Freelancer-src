@@ -1,2 +1,0 @@
-5 20 commodity_gold -32900 150 -26400
-25 20 fl_probe_artifacts -32900 150 -26400

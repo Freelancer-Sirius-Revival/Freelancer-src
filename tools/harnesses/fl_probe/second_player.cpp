@@ -35,16 +35,26 @@
 //   group          kind = the name of the BaseGroupMessage in lower case, player
 //   player_joined, player_left     player, client
 //   ship_created, ship_destroyed   the ships of players: kind = own | other, player, ship
+//   ship_action    kind = fire | target | equip | cruise | thrusters, player, value: what the server
+//                  tells about the ship of another player; the number of launchers that fire, the
+//                  target, or 1 (on) and 0 (off)
 //   money          amount
 //   popup          buttons
 //   trade          kind = requested | started | ended | accepted | not_accepted | money | item |
 //                  item_back | request_stopped, player, value (money, the count of an item or the
-//                  TradeEndReason)
-//   room_entered   room: the server has sent the persons of the room that enter_room has named
+//                  TradeEndReason), health (of an item)
+//   item_added     count, health: the server has put an item on the own ship
+//   damage         the server has damaged the own ship
+//   room_entered   room: the server has sent the persons of the room that enter_room or request_lists
+//                  has named
+//   base_lists     base: the server has sent the missions and the news of the base
 //   offers         value: the persons with an offer that this player sees; lost: how many fewer than
 //                  at the count_offers before
 //   mark           kind = set | cleared, player (of a ship), object: a mark on an object in space
 //   sound          sound: the id of a sound effect
+//   equipment      kind = mine | countermeasure | tractor | item, player: the ship that has launched or
+//                  used it, count (tractor: the units taken, item: the units used)
+//   loot_created   loot in space
 //   closed         kind = server | helper
 //   data_loaded    the game data have been read
 //   fatal          text: a fatal error of the game modules, which ends the program
@@ -456,6 +466,23 @@ public:
         }
     }
 
+    // The server sends these five only for a request of the ship's player that it has accepted.
+    void SendCommonFireWeapon(GameClientID, const FireWeaponInfo& info) override {
+        LogShipAction("fire", info.ObjectID, static_cast<unsigned>(info.Hardpoints.size()));
+    }
+    void SendCommonSetTarget(GameClientID, const SetTargetInfo& info) override {
+        LogShipAction("target", info.ObjectID, static_cast<unsigned>(info.TargetObjectID));
+    }
+    void SendCommonActivateEquip(GameClientID, const ActivateEquipInfo& info) override {
+        LogShipAction("equip", info.ObjectID, info.Activate ? 1u : 0u);
+    }
+    void SendCommonActivateCruise(GameClientID, const ActivateCruiseInfo& info) override {
+        LogShipAction("cruise", info.ObjectID, info.Activate ? 1u : 0u);
+    }
+    void SendCommonActivateThrusters(GameClientID, const ActivateThrustersInfo& info) override {
+        LogShipAction("thrusters", info.ObjectID, info.Activate ? 1u : 0u);
+    }
+
     void SendServerDestroyObject(GameClientID, const ServerDestroyObjectInfo& info) override {
         const bool own = g_Ship.active && info.ObjectID == g_Ship.id;
         const GameClientID owner = own ? g_Session.clientID : OwnerOfShip(info.ObjectID);
@@ -488,6 +515,16 @@ public:
         g_Session.players.clear();
     }
 
+    void SendServerSetAddItem(GameClientID, int, const EquipDesc& item) override {
+        Log("item_added", "", "", "", Format(",\"count\":%d,\"health\":%.2f", item.Count, item.Health));
+    }
+
+    void SendServerDamageObject(GameClientID, WorldObjectID objectID, const DamageList&) override {
+        if (g_Ship.active && objectID == g_Ship.id) {
+            Log("damage");
+        }
+    }
+
     void SendServerSetCash(GameClientID, int cash) override {
         Log("money", "", "", "", Format(",\"amount\":%d", cash));
     }
@@ -504,6 +541,22 @@ public:
 
     void SendServerPlaySoundEffect(GameClientID, unsigned int soundID) override {
         Log("sound", "", "", "", Format(",\"sound\":%u", soundID));
+    }
+
+    void SendServerCreateMine(GameClientID, const ServerCreateProjectileInfo& info) override {
+        LogEquipment("mine", info.OwnerID, 1);
+    }
+    void SendServerCreateCounter(GameClientID, const ServerCreateProjectileInfo& info) override {
+        LogEquipment("countermeasure", info.OwnerID, 1);
+    }
+    void SendServerCreateLoot(GameClientID, const ServerCreateLootRequest&) override {
+        Log("loot_created");
+    }
+    void SendServerItemTractored(GameClientID, const PayloadServerItemTractored& info) override {
+        LogEquipment("tractor", info.ShipID, info.UnitsTaken);
+    }
+    void SendServerUseItem(GameClientID, const PayloadServerUseItem& info) override {
+        LogEquipment("item", info.ObjectID, info.Count);
     }
 
     // The trade messages name the ship of the player.
@@ -527,7 +580,7 @@ public:
         LogTrade("request_stopped", ship, 0);
     }
     void SendCommonPlayerTradeAddTradeEquip(GameClientID, WorldObjectID ship, const EquipDesc& item) override {
-        LogTrade("item", ship, item.Count);
+        LogTrade("item", ship, item.Count, Format(",\"health\":%.2f", item.Health));
     }
     void SendCommonPlayerTradeDelTradeEquip(GameClientID, WorldObjectID ship, const EquipDesc& item) override {
         LogTrade("item_back", ship, item.Count);
@@ -535,6 +588,9 @@ public:
 
     void SendServerGFCompleteCharList(GameClientID, BaseRoomID roomID) override {
         Log("room_entered", "", "", "", Format(",\"room\":%u", (unsigned)roomID));
+    }
+    void SendServerGFCompleteNewsBroadcastList(GameClientID, UniverseBaseID baseID) override {
+        Log("base_lists", "", "", "", Format(",\"base\":%u", (unsigned)baseID));
     }
     void SendServerGFScriptBehavior(GameClientID, const unsigned char* data, unsigned int size) override {
         MarshalBuffer buffer;
@@ -569,9 +625,23 @@ public:
     }
 
 private:
-    static void LogTrade(const char* kind, WorldObjectID ship, long value) {
+    // Not for the ships of NPCs.
+    static void LogShipAction(const char* kind, WorldObjectID ship, unsigned value) {
         const GameClientID player = OwnerOfShip(ship);
-        Log("trade", kind, player != NO_CLIENT_ID ? PlayerName(player) : "", "", Format(",\"value\":%ld", value));
+        if (player != NO_CLIENT_ID) {
+            Log("ship_action", kind, PlayerName(player), "", Format(",\"value\":%u", value));
+        }
+    }
+
+    static void LogEquipment(const char* kind, WorldObjectID ship, int count) {
+        const GameClientID player = OwnerOfShip(ship);
+        Log("equipment", kind, player != NO_CLIENT_ID ? PlayerName(player) : "", "", Format(",\"count\":%d", count));
+    }
+
+    static void LogTrade(const char* kind, WorldObjectID ship, long value, const std::string& more = std::string()) {
+        const GameClientID player = OwnerOfShip(ship);
+        Log("trade", kind, player != NO_CLIENT_ID ? PlayerName(player) : "", "",
+            Format(",\"value\":%ld", value) + more);
     }
 };
 
@@ -1090,6 +1160,16 @@ void EnterRoom(const Step& step) {
     g_Server->LocationInfoRequest(room, g_Session.clientID, true);
 }
 
+// Asks for the lists of the character's base and of a room there, as the game's client does after the
+// report that it enters the base. A changed client can leave that report out.
+void RequestLists(const Step& step) {
+    RequireCharacter();
+    const BaseRoomID room = MakeLocationID(g_Session.baseID, Get(step, "room").c_str());
+    g_Server->BaseInfoRequest(g_Session.baseID, g_Session.clientID, true);
+    g_Server->LocationEnter(room, g_Session.clientID);
+    g_Server->LocationInfoRequest(room, g_Session.clientID, true);
+}
+
 void CountOffers(const Step&) {
     RequireCharacter();
     int count = 0;
@@ -1116,14 +1196,17 @@ void AcceptForeignOffers(const Step& step) {
     }
 }
 
-// The server leaves the room of the player in BaseExit.
+// The server leaves the room of the player in BaseExit. A changed client can leave out the report of
+// the base exit (leave_base = false) or of the end of the launch (complete = false).
 void Launch(const Step& step) {
     RequireCharacter();
     if (g_Ship.active) {
         Fail("the player is in space already");
     }
     if (g_Session.baseEntered) {
-        g_Server->BaseExit(g_Session.baseID, g_Session.clientID);
+        if (GetFlag(step, "leave_base", true)) {
+            g_Server->BaseExit(g_Session.baseID, g_Session.clientID);
+        }
         g_Session.baseEntered = false;
         g_Session.baseID = NO_BASE_ID;
     }
@@ -1138,7 +1221,9 @@ void Launch(const Step& step) {
         Fail("the server did not launch the ship");
     }
     const ServerLaunchInfo& launch = g_Session.launch;
-    g_Server->LaunchComplete(launch.LaunchObjID, launch.ShipID);
+    if (GetFlag(step, "complete", true)) {
+        g_Server->LaunchComplete(launch.LaunchObjID, launch.ShipID);
+    }
     g_Ship = Ship();
     g_Ship.id = launch.ShipID;
     g_Ship.position = launch.Position;
@@ -1438,12 +1523,31 @@ void TradeStop(const Step& step) {
     g_Server->StopTradeRequest(player.empty() ? g_Session.clientID : FindPlayer(player, Timeout(step)));
 }
 
+// Without `pick` the item has no id. The game's client sends the id and the health of the own item, as
+// with `pick`; `health` is another health than that of the item.
 void TradeItem(const Step& step) {
     RequireCharacter();
     EquipDesc item;
     item.SetArchID((GameArchetypeID)CreateID(Get(step, "item").c_str()));
-    item.SetCount(static_cast<int>(GetNumber(step, "count", 1)));
     item.SetStatus(1.0f);
+    const std::string pick = Get(step, "pick");
+    if (!pick.empty()) {
+        const EquipDesc* picked = nullptr;
+        for (const EquipDesc& own : g_Session.equipment) {
+            if (own.ArchID != item.ArchID || own.Equipped) {
+                continue;
+            }
+            if (picked == nullptr || (pick == "damaged" ? own.Health < picked->Health : own.Health > picked->Health)) {
+                picked = &own;
+            }
+        }
+        if (picked == nullptr) {
+            Fail("the ship has no " + Get(step, "item"));
+        }
+        item = *picked;
+    }
+    item.SetStatus(static_cast<float>(GetNumber(step, "health", item.Health)));
+    item.SetCount(static_cast<int>(GetNumber(step, "count", 1)));
     g_Server->AddTradeEquip(g_Session.clientID, item);
 }
 
@@ -1471,12 +1575,46 @@ void Hail(const Step& step) {
                    (StarSystemID)CreateID(Get(step, "system", "Li01").c_str()));
 }
 
-// Reports the end of a launch and of a jump for an object.
+// Reports the end of a launch and of a jump for an object, the ship of a player or the own ship.
 void LaunchComplete(const Step& step) {
     RequireCharacter();
-    const WorldObjectID object = (WorldObjectID)CreateID(Get(step, "object").c_str());
+    WorldObjectID object = g_Ship.id;
+    if (!Get(step, "object").empty()) {
+        object = (WorldObjectID)CreateID(Get(step, "object").c_str());
+    } else if (!Get(step, "player").empty()) {
+        object = FindShipOf(Get(step, "player"), Timeout(step)).shipID;
+    }
     g_Server->LaunchComplete(NO_OBJECT_ID, object);
     g_Server->JumpInComplete((StarSystemID)CreateID(Get(step, "system", "Li01").c_str()), object);
+}
+
+// Reports that the own ship has hit something, as the game's client does.
+void Collide(const Step& step) {
+    if (!g_Ship.active) {
+        Fail("the player is not in space");
+    }
+    SPObjCollisionInfo info = {};
+    info.SourceID = g_Ship.id;
+    info.SourceSubObjID = SUBOBJ_ID_ROOT;
+    info.TargetID = g_Ship.id;
+    info.TargetSubObjID = SUBOBJ_ID_ROOT;
+    info.Damage = static_cast<float>(GetNumber(step, "damage", 20.0));
+    g_Server->SPObjCollision(info, g_Session.clientID);
+}
+
+// Asks for the invincibility of a camera scene.
+void CameraScene(const Step&) {
+    if (!g_Ship.active) {
+        Fail("the player is not in space");
+    }
+    g_Server->SPRequestInvincibility(g_Ship.id, true, INVINCIBILITY_CAMERA, g_Session.clientID);
+}
+
+// Puts an item into the hold, as the game's client does after a purchase.
+void AddItem(const Step& step) {
+    RequireCharacter();
+    g_Server->ReqAddItem((GameArchetypeID)CreateID(Get(step, "item").c_str()), "BAY",
+                         static_cast<int>(GetNumber(step, "count", 1)), 1.0f, false, g_Session.clientID);
 }
 
 void RunStep(Program& program, const Step& step) {
@@ -1494,6 +1632,8 @@ void RunStep(Program& program, const Step& step) {
         {"jettison", Jettison},                {"trade_stop", TradeStop},       {"trade_item", TradeItem},
         {"enter_room", EnterRoom},             {"hail", Hail},                  {"launch_complete", LaunchComplete},
         {"count_offers", CountOffers},         {"accept_foreign_offers", AcceptForeignOffers},
+        {"collide", Collide},                  {"camera_scene", CameraScene},   {"add_item", AddItem},
+        {"request_lists", RequestLists},
     };
     if (step.action == "login") {
         Login(program, step);

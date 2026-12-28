@@ -14,6 +14,7 @@
 #include <windows.h>
 
 #include <cstddef>
+#include <memory>
 
 namespace Gun2
 {
@@ -25,6 +26,7 @@ class CGunClientEndpoint;
 class CGunEndpoint;
 class CGunQueue;
 class CGunRecordReader;
+struct IDirectPlay8Address;
 struct IDirectPlay8Client;
 struct _BUFFERDESC;
 
@@ -194,6 +196,10 @@ private:
     void HandleConnectComplete(void* body, unsigned long context);
     void HandleSendComplete(const void* body, unsigned long context);
     void HandleTerminateSession(const void* body, unsigned long context);
+    // null for size 0.
+    std::unique_ptr<CGunRecordReader> CreateReader(const void* data, unsigned long size);
+    HRESULT StartConnect(GunConnectRequest const& request, IDirectPlay8Address* hostAddress,
+                         IDirectPlay8Address* deviceAddress);
 
     IDirectPlay8Client* m_DirectPlay;
     CGunAllocator* m_Allocator;

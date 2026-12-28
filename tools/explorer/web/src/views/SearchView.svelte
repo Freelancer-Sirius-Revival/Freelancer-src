@@ -3,8 +3,8 @@
   import PagedList from '../components/PagedList.svelte';
   import Icon from '../components/Icon.svelte';
   import { searchItemIcon } from '../lib/atlas';
-  import { loadAtlasSymbolIcons, loadIniIndex } from '../lib/data';
-  import { fileHref, moduleHref, navigate, routeToHash, symbolHref } from '../lib/router';
+  import { loadAtlasSymbolIcons, loadIniBrowserIndex, loadIniIndex } from '../lib/data';
+  import { fileHref, iniSearchHref, moduleHref, navigate, routeToHash, symbolHref } from '../lib/router';
   import { isRetailAddressQuery, matchParts, searchEngine, searchItemHref } from '../lib/search';
   import type { AtlasSymbolIcons, IniIndex, IniKeyItem, RetailIndex, RetailMatchResult, SearchItem } from '../lib/types';
 
@@ -26,6 +26,7 @@
   loadAtlasSymbolIcons().then((m) => { symbolIcons = m; });
   let retailResults = $state<RetailMatchResult[]>([]);
   let iniIndex = $state<IniIndex | null>(null);
+  let iniBrowser = $state(false);
   let retailIndex = $state<RetailIndex | null>(null);
   let membersReady = $state(false);
   let coreReady = $state(false);
@@ -82,6 +83,8 @@
       loadIniIndex().then((idx) => {
         iniIndex = idx;
       });
+      // The data of a release without the INI browser has no such index.
+      loadIniBrowserIndex().then(() => { iniBrowser = true; }).catch(() => {});
     }
   });
 
@@ -230,6 +233,14 @@
   </section>
 {/if}
 
+{#if tab === 'ini' && iniBrowser}
+  <p class="ini-link">
+    <a class="btn" href={query.trim() ? iniSearchHref(query.trim()) : '#/ini'}>
+      <Icon name="data" /> {#if query.trim()}Type, default and effect of &ldquo;{query.trim()}&rdquo; in the INI files{:else}INI files with type, default and effect of every key{/if}
+    </a>
+  </p>
+{/if}
+
 {#if selectedIniItem}
   <section class="card" style="margin-bottom: 1.5rem;">
     <div class="card-header">
@@ -374,6 +385,13 @@
   }
   .kind-badge {
     gap: 0.35rem;
+  }
+  .ini-link {
+    margin: 0 0 1.5rem;
+  }
+  .ini-link .btn {
+    padding: 0.4rem 0.85rem;
+    overflow-wrap: anywhere;
   }
   /* The part of a name that matches the query. */
   .data-table mark {

@@ -28,6 +28,7 @@
 #include "RPC/IClientArgs.h"
 #include "Common/AsteroidSystem.h"
 #include "../ServerInternal.h"
+#include "../AntiCheat.h"
 #include "../ServerPluginEvents.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
@@ -88,7 +89,6 @@ SERVER_API int __cdecl Create(WorldObjectID& outID, const SpaceObj::ShipInfo& in
     if (system == nullptr) return result;
 
     CShipCreateRequest request;
-    request.EquipStateData = nullptr;
     request.CostumeBody = info.CostumeBody;
     request.CostumeHead = info.CostumeHead;
     request.CostumeRightHand = info.CostumeRightHand;
@@ -235,7 +235,7 @@ SERVER_API int __cdecl CreateLoot(WorldObjectID& outID, const SpaceObj::LootInfo
         return -1;
     }
 
-    FLootRecord record = {};
+    FLootRecord record;
 
     WorldObjectID const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
     outID = lootID;
@@ -940,6 +940,7 @@ SERVER_API int __cdecl RequestSpaceScript(const WorldObjectID& objIDRef, const V
     payload.CameraMode = cameraMode;
     SafeStrcpy(payload.Name, (int)REQUEST_SPACE_SCRIPT_NAME_SIZE, scriptName);
     g_ClientInterface->SendServerRequestSpaceScript(clientID, payload);
+    AntiCheat::OnCameraScene(clientID);
     return 0;
 }
 

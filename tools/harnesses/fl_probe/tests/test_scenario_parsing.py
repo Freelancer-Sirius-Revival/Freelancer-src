@@ -54,6 +54,7 @@ class ParseScenarioTest(unittest.TestCase):
             "decomp_extended = [Display] a = 1\n"
             "data_file = d1.ini -> DATA/one.ini\n"
             "exe_file = e.txt -> e.txt\n"
+            "resource_dll = t.rc -> Text.dll\n"
             "stage_file = b.ini -> x/b.ini\n"
             "data_insert = i.ini -> two.ini @ [Ship] nickname = li_fighter\n"
             "freelancer_ini = [Developer] run_when_inactive = false\n"
@@ -66,6 +67,7 @@ class ParseScenarioTest(unittest.TestCase):
             "action = quit\n")
         self.assertEqual(parsed["stage_files"], ["a.ini -> x/a.ini", "b.ini -> x/b.ini"])
         self.assertEqual(parsed["exe_files"], ["e.txt -> e.txt"])
+        self.assertEqual(parsed["resource_dlls"], ["t.rc -> Text.dll"])
         self.assertEqual(parsed["settings_lines"], ["[Display] a = 1", "[Display] b = 2"])
         self.assertEqual(parsed["data_files"], [
             ("data_file", "d1.ini -> DATA/one.ini"),
@@ -320,6 +322,29 @@ class StagedPathTest(unittest.TestCase):
                         runner.resolve_exe_files(scenario, [entry])
                 with self.assertRaises(FileNotFoundError):
                     runner.resolve_stage_files(scenario, ["missing.txt -> a.ini"])
+
+
+class ResourceDllTest(unittest.TestCase):
+    def test_place_and_refused_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scenario = write_scenario(folder, "s.ini", "")
+            (folder / "text.rc").write_text("", encoding="utf-8")
+            (folder / "text.txt").write_text("", encoding="utf-8")
+            (folder / "bin").mkdir()
+            (folder / "bin" / "InfoCards.dll").write_bytes(b"")
+            built = folder / "text.dll"
+            with mock.patch.object(runner, "STAGING_DIR", folder / "staging"), \
+                    mock.patch.object(runner, "build_resource_dll", return_value=built):
+                self.assertEqual(
+                    runner.resolve_resource_dlls(scenario, ["text.rc -> ModText.dll"], folder / "bin"),
+                    [(built, (folder / "staging" / "bin").resolve() / "ModText.dll")])
+                for entry in ("text.rc", "text.rc -> sub/a.dll", "text.rc -> a.exe", "text.txt -> a.dll",
+                              "text.rc -> InfoCards.dll"):
+                    with self.subTest(entry=entry), self.assertRaises(ValueError):
+                        runner.resolve_resource_dlls(scenario, [entry], folder / "bin")
+                with self.assertRaises(FileNotFoundError):
+                    runner.resolve_resource_dlls(scenario, ["missing.rc -> a.dll"], folder / "bin")
 
 
 class OutsideHostsTest(unittest.TestCase):

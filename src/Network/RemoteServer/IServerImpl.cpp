@@ -15,6 +15,7 @@
 #include <string.h>
 #include <cwchar>
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 
 // Helpers local to this file.
 namespace
@@ -116,8 +117,8 @@ void IServerImpl::OnConnect(GameClientID sessionID)
 void IServerImpl::Login(const LoginInfo& info, GameClientID sessionID)
 {
     CClientLoginPacket* packet = new CClientLoginPacket;
-    std::wcscpy(packet->AccountName, info.AccountName);
-    std::wcscpy(packet->Password, info.Password);
+    CopyToBuffer(packet->AccountName, info.AccountName);
+    CopyToBuffer(packet->Password, info.Password);
     packet->CreateFlag = info.CreateFlag ? 1 : 0;
     PushToServer(packet);
 }
@@ -143,8 +144,7 @@ void IServerImpl::NewCharacterInfoReq(GameClientID sessionID)
 void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, GameClientID sessionID)
 {
     CCreateNewCharacterPacket* packet = new CCreateNewCharacterPacket;
-    std::wcsncpy(packet->Name, info.Name, _countof(packet->Name));
-    packet->Name[_countof(packet->Name) - 1] = L'\0';
+    CopyToBuffer(packet->Name, info.Name);
     packet->FactionID = info.FactionID;
     packet->BaseID = info.BaseID;
     packet->PackageID = info.PackageID;
