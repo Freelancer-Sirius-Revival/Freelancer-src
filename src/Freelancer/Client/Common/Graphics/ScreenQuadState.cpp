@@ -99,8 +99,8 @@ namespace
     // The entry of s_MaterialListKey in s_BatchMap; null until it is needed.
     ScreenQuadBatchContainer* s_ActiveContainer = nullptr;
 
-    unsigned long s_MaterialListKey = 0;
-    unsigned long s_MaterialListKeyDefault = 0;
+    unsigned long const DEFAULT_LIST_KEY = 0;
+    unsigned long s_MaterialListKey = DEFAULT_LIST_KEY;
 
 
     // Compares the texture only; a batch that is found keeps its blend mode.
@@ -154,22 +154,6 @@ namespace
         return s_ActiveContainer;
     }
 
-    float BatchU0(ScreenQuadBatchContainer const* c)
-    {
-        return c->MatKey.U0;
-    }
-    float BatchV0(ScreenQuadBatchContainer const* c)
-    {
-        return c->MatKey.V0;
-    }
-    float BatchU1(ScreenQuadBatchContainer const* c)
-    {
-        return c->MatKey.U1;
-    }
-    float BatchV1(ScreenQuadBatchContainer const* c)
-    {
-        return c->MatKey.V1;
-    }
 
     void WriteRecordVertex(ScreenQuadGPUVert* out, ScreenQuadRecord const& rec, float x, float y,
                            float u, float v)
@@ -268,29 +252,37 @@ namespace
         c->Current = nullptr;
     }
 
+    // Cuts the interval edge0..edge1 to low..high and moves its texture coordinates with it.
+    // Retail: 0x00404670
+    bool ClipInterval(float& edge0, float& edge1, float& texture0, float& texture1, float low,
+                      float high, float span)
+    {
+        if (edge1 < low || edge0 >= high)
+            return false;
+
+        float const texturePerPixel = (texture1 - texture0) / span;
+        if (edge0 < low)
+        {
+            texture0 += texturePerPixel * (low - edge0);
+            edge0 = low;
+        }
+        if (edge1 > high)
+        {
+            texture1 += texturePerPixel * (high - edge1);
+            edge1 = high;
+        }
+        return true;
+    }
 } // namespace
 
-// Retail: 0x00404670
-int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
-                     float span)
+bool ClipQuadX(ScreenQuadRecord& quad, float left, float right, float span)
 {
-    if (*edge1 < lo || *edge0 >= hi)
-        return SCREEN_QUAD_CLIP_REJECTED;
-    int result = SCREEN_QUAD_CLIP_UNCHANGED;
-    if (*edge0 < lo)
-    {
-        result = SCREEN_QUAD_CLIP_CLIPPED;
-        *attr0 += (*attr1 - *attr0) * (lo - *edge0) / span;
-        *edge0 = lo;
-    }
-    if (*edge1 > hi)
-    {
-        // Uses the attr0 written above.
-        result = SCREEN_QUAD_CLIP_CLIPPED;
-        *attr1 += (*attr1 - *attr0) * (hi - *edge1) / span;
-        *edge1 = hi;
-    }
-    return result;
+    return ClipInterval(quad.x0, quad.x1, quad.u0, quad.u1, left, right, span);
+}
+
+bool ClipQuadY(ScreenQuadRecord& quad, float top, float bottom, float span)
+{
+    return ClipInterval(quad.y0, quad.y1, quad.v0, quad.v1, top, bottom, span);
 }
 
 // Retail: 0x00402d30
@@ -308,7 +300,7 @@ void ScreenQuadSetMaterialKey(unsigned long key)
 void ScreenQuadResetDrawBatchCache()
 {
     s_BatchMap.clear();
-    s_MaterialListKey = s_MaterialListKeyDefault;
+    s_MaterialListKey = DEFAULT_LIST_KEY;
     s_ActiveContainer = nullptr;
 }
 
@@ -329,33 +321,21 @@ namespace
         unsigned int const packed =
             OPAQUE_ALPHA | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
 
-        float x0 = screenX - radiusX;
-        float x1 = screenX + radiusX;
-        float y0 = screenY - radiusY;
-        float y1 = screenY + radiusY;
-        float u0 = BatchU0(c);
-        float v0 = BatchV0(c);
-        float u1 = BatchU1(c);
-        float v1 = BatchV1(c);
-        if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, (float)rect[0],
-                             (float)rect[2], radiusX + radiusX) == SCREEN_QUAD_CLIP_REJECTED)
-            return;
-        if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, (float)rect[1],
-                             (float)rect[3], radiusY + radiusY) == SCREEN_QUAD_CLIP_REJECTED)
-            return;
-
         ScreenQuadRecord rec;
-        rec.x0 = x0;
-        rec.y0 = y0;
-        rec.x1 = x1;
-        rec.y1 = y1;
+        rec.x0 = screenX - radiusX;
+        rec.y0 = screenY - radiusY;
+        rec.x1 = screenX + radiusX;
+        rec.y1 = screenY + radiusY;
         rec.z = depthA;
         rec.rhw = invDepth;
-        rec.u0 = u0;
-        rec.v0 = v0;
-        rec.u1 = u1;
-        rec.v1 = v1;
+        rec.u0 = c->MatKey.U0;
+        rec.v0 = c->MatKey.V0;
+        rec.u1 = c->MatKey.U1;
+        rec.v1 = c->MatKey.V1;
         rec.ColorBits = packed;
+        if (!ClipQuadX(rec, (float)rect[0], (float)rect[2], radiusX + radiusX) ||
+            !ClipQuadY(rec, (float)rect[1], (float)rect[3], radiusY + radiusY))
+            return;
         c->Current->Records.push_back(rec);
     }
 
@@ -477,43 +457,28 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
         return;
     ScreenQuadBatchContainer const* const c = EnsureBatchContainer();
     int const* const rect = cam->GetViewport();
-    float const u0 = BatchU0(c);
-    float const v0 = BatchV0(c);
-    float const u1 = BatchU1(c);
-    float const v1 = BatchV1(c);
+    TextureFrame const& frame = c->MatKey;
+    float const depthA = 1.0f - cam->GetZNear() * invDepth;
 
     if (std::fabs(angle) <= ICON_MIN_ROTATION)
     {
-        float x0 = screenX - halfW + ICON_PIXEL_OFFSET;
-        float x1 = screenX + halfW + ICON_PIXEL_OFFSET;
-        float y0 = screenY - halfH + ICON_PIXEL_OFFSET;
-        float y1 = screenY + halfH + ICON_PIXEL_OFFSET;
-        float clipU0 = u0;
-        float clipV0 = v0;
-        float clipU1 = u1;
-        float clipV1 = v1;
-
-        if (ScreenQuadClip1D(&x0, &x1, &clipU0, &clipU1, (float)rect[0],
-                             (float)rect[2], halfW + halfW) == SCREEN_QUAD_CLIP_REJECTED)
-            return;
-        if (ScreenQuadClip1D(&y0, &y1, &clipV0, &clipV1, (float)rect[1],
-                             (float)rect[3], halfH + halfH) == SCREEN_QUAD_CLIP_REJECTED)
-            return;
-
-        float const depthA = 1.0f - cam->GetZNear() * invDepth;
         ScreenQuadRecord rec;
-        rec.x0 = x0;
-        rec.y0 = y0;
-        rec.x1 = x1;
-        rec.y1 = y1;
+        rec.x0 = screenX - halfW + ICON_PIXEL_OFFSET;
+        rec.y0 = screenY - halfH + ICON_PIXEL_OFFSET;
+        rec.x1 = screenX + halfW + ICON_PIXEL_OFFSET;
+        rec.y1 = screenY + halfH + ICON_PIXEL_OFFSET;
         rec.z = depthA;
         rec.rhw = invDepth;
-        rec.u0 = clipU0;
-        rec.v0 = clipV0;
-        rec.u1 = clipU1;
-        rec.v1 = clipV1;
+        rec.u0 = frame.U0;
+        rec.v0 = frame.V0;
+        rec.u1 = frame.U1;
+        rec.v1 = frame.V1;
         rec.ColorBits = argb;
-        c->Current->Records.push_back(rec);
+        if (ClipQuadX(rec, (float)rect[0], (float)rect[2], halfW + halfW) &&
+            ClipQuadY(rec, (float)rect[1], (float)rect[3], halfH + halfH))
+        {
+            c->Current->Records.push_back(rec);
+        }
         return;
     }
 
@@ -524,7 +489,6 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
     float const sinHalfW = sine * halfW;
     float const cosHalfH = cosine * halfH;
     float const sinHalfH = sine * halfH;
-    float const depthA = 1.0f - cam->GetZNear() * invDepth;
 
     float const cornerX[4] = {screenX - cosHalfW - sinHalfH, screenX - cosHalfW + sinHalfH,
                               screenX + cosHalfW + sinHalfH, screenX + cosHalfW - sinHalfH};
@@ -535,8 +499,8 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
         return;
 
     ScreenQuadGPUVert* const verts = AppendRotatedQuad(c->Current);
-    float const vertU[4] = {u0, u0, u1, u1};
-    float const vertV[4] = {v0, v1, v1, v0};
+    float const vertU[4] = {frame.U0, frame.U0, frame.U1, frame.U1};
+    float const vertV[4] = {frame.V0, frame.V1, frame.V1, frame.V0};
     for (int index = 0; index < 4; ++index)
     {
         ScreenQuadGPUVert& vert = verts[index];
@@ -573,9 +537,9 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
 
     ResetScreenQuadStates(pipe);
 
-    if (s_MaterialListKey != s_MaterialListKeyDefault)
+    if (s_MaterialListKey != DEFAULT_LIST_KEY)
     {
-        s_MaterialListKey = s_MaterialListKeyDefault;
+        s_MaterialListKey = DEFAULT_LIST_KEY;
         s_ActiveContainer = nullptr;
     }
 }
@@ -609,51 +573,33 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
     // The first corner is at the left bottom, the last at the right top.
     TextureFrame frame;
     frame.Handle = textureHandle;
-    BitCopy(frame.U0, uvQuad[0]);
-    BitCopy(frame.V0, uvQuad[7]);
-    BitCopy(frame.U1, uvQuad[6]);
-    BitCopy(frame.V1, uvQuad[1]);
+    frame.U0 = uvQuad[0];
+    frame.V0 = uvQuad[7];
+    frame.U1 = uvQuad[6];
+    frame.V1 = uvQuad[1];
 
     ScreenQuadBatch* const batch =
         EnsureBatchContainer()->BeginBatch(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
 
-    float x0 = destXy[0];
-    float y0 = destXy[1];
-    float x1 = destXy[2];
-    float y1 = destXy[3];
-    float u0;
-    float v0;
-    float u1;
-    float v1;
-    BitCopy(u0, frame.U0);
-    BitCopy(v0, frame.V0);
-    BitCopy(u1, frame.U1);
-    BitCopy(v1, frame.V1);
+    ScreenQuadRecord rec;
+    rec.x0 = destXy[0];
+    rec.y0 = destXy[1];
+    rec.x1 = destXy[2];
+    rec.y1 = destXy[3];
+    rec.z = 1.0f;
+    rec.rhw = 1.0f;
+    rec.u0 = frame.U0;
+    rec.v0 = frame.V0;
+    rec.u1 = frame.U1;
+    rec.v1 = frame.V1;
+    rec.ColorBits = packedColor;
 
-    float const spanX = x1 - x0;
-    float const hiX = (float)(int)(g_RenderSurfaceWidth - 1);
-    if (ScreenQuadClip1D(&x0, &x1, &u0, &u1, 0.0f, hiX, spanX) != SCREEN_QUAD_CLIP_REJECTED)
+    float const right = (float)((int)g_RenderSurfaceWidth - 1);
+    float const bottom = (float)((int)g_RenderSurfaceHeight - 1);
+    if (ClipQuadX(rec, 0.0f, right, rec.x1 - rec.x0) && ClipQuadY(rec, 0.0f, bottom, rec.y1 - rec.y0))
     {
-        float const spanY = y1 - y0;
-        float const hiY = (float)(int)(g_RenderSurfaceHeight - 1);
-        if (ScreenQuadClip1D(&y0, &y1, &v0, &v1, 0.0f, hiY, spanY) != SCREEN_QUAD_CLIP_REJECTED)
-        {
-            ScreenQuadRecord rec;
-            rec.x0 = x0;
-            rec.y0 = y0;
-            rec.x1 = x1;
-            rec.y1 = y1;
-            rec.z = 1.0f;
-            rec.rhw = 1.0f;
-            rec.u0 = u0;
-            rec.v0 = v0;
-            rec.u1 = u1;
-            rec.v1 = v1;
-            rec.ColorBits = packedColor;
-            batch->Records.push_back(rec);
-
-            ScreenQuadFlush(DALib::g_Pipeline, CURRENT_LIST_KEY);
-        }
+        batch->Records.push_back(rec);
+        ScreenQuadFlush(DALib::g_Pipeline, CURRENT_LIST_KEY);
     }
 
     ResetScreenQuadStates(DALib::g_Pipeline);

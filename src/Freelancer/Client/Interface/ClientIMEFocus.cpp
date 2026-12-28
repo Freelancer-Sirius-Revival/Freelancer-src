@@ -136,40 +136,23 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
 
     ScreenQuadSetMaterialKey(s_IMEBackgroundKey);
 
-    float fx0 = (float)left;
-    float fy0 = (float)y1;
-    float fx1 = (float)right;
-    float fy1 = (float)y2;
-    float u0 = 0.0f;
-    float v0 = 0.0f;
-    float u1 = 1.0f;
-    float v1 = 1.0f;
-
-    // Before the clipping.
-    float const spanX = (float)(right - left + 1);
-    float const spanY = (float)(y2 - y1 + 1);
-    if (ScreenQuadClip1D(&fx0, &fx1, &u0, &u1, 0.0f,
-                         (float)((int)g_RenderSurfaceWidth - 1),
-                         spanX) == 0)
-        return;
-    if (ScreenQuadClip1D(&fy0, &fy1, &v0, &v1, 0.0f,
-                         (float)((int)g_RenderSurfaceHeight - 1),
-                         spanY) == 0)
+    ScreenQuadRecord record;
+    record.x0 = (float)left;
+    record.y0 = (float)y1;
+    record.x1 = (float)right;
+    record.y1 = (float)y2;
+    record.z = 1.0f;
+    record.rhw = 1.0f;
+    record.u0 = 0.0f;
+    record.v0 = 0.0f;
+    record.u1 = 1.0f;
+    record.v1 = 1.0f;
+    record.ColorBits = color;
+    if (!ClipQuadX(record, 0.0f, (float)((int)g_RenderSurfaceWidth - 1), (float)(right - left + 1)) ||
+        !ClipQuadY(record, 0.0f, (float)((int)g_RenderSurfaceHeight - 1), (float)(y2 - y1 + 1)))
         return;
 
     ScreenQuadBeginBatchFrame(&SCREEN_QUAD_DEFAULT_FRAME, SCREEN_QUAD_BLEND_OPAQUE, true);
-    ScreenQuadRecord record;
-    record.x0 = fx0;
-    record.y0 = fy0;
-    record.x1 = fx1;
-    record.y1 = fy1;
-    record.z = 1.0f;
-    record.rhw = 1.0f;
-    record.u0 = u0;
-    record.v0 = v0;
-    record.u1 = u1;
-    record.v1 = v1;
-    record.ColorBits = color;
     ScreenQuadAppendRecord(record);
 }
 
