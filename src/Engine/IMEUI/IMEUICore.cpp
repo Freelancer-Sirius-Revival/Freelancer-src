@@ -13,6 +13,7 @@
 #include "Decomp/TextBuffer.h"
 #include <imm.h>
 #include <immdev.h>
+#include <algorithm>
 #include <stdlib.h>
 #include <stdio.h>
 #include <wchar.h>
@@ -601,11 +602,13 @@ void IMEUI_UpdateCandidateList(HWND window)
             }
             else accumulated += length;
         }
-        g_CandidatePageSize = (int)(index - start);
+        g_CandidatePageSize = (int)std::min<DWORD>(index - start, MAX_CANDLIST);
     }
     else
     {
-        g_CandidatePageSize = list->dwPageSize < MAX_CANDLIST ? list->dwPageSize : MAX_CANDLIST;
+        g_CandidatePageSize = MAX_CANDLIST;
+        if (list->dwPageSize > 0 && list->dwPageSize < MAX_CANDLIST)
+            g_CandidatePageSize = (int)list->dwPageSize;
         start = (list->dwSelection / g_CandidatePageSize) * g_CandidatePageSize;
     }
     if (LOWORD(g_Language) == LANG_ID_CHINESE_SIMPLIFIED && !GetIMEID(0))
@@ -992,7 +995,7 @@ namespace
         s_CompositionFont->GetTextExtent(L"0", &digitWidth, &maxHeight);
         s_CompositionFont->GetTextExtent(L" ", &spaceWidth, &maxHeight);
         int padding = (unsigned)(spaceWidth + 1) >> 1;
-        int widths[MAX_CANDLIST];
+        int widths[MAX_CANDLIST] = {};
         int totalWidth = 0;
         if (g_ShowReading && s_HorizontalReading)
             s_CompositionFont->GetTextExtent(g_Reading, &maxWidth, &maxHeight);
