@@ -152,6 +152,7 @@ bool CParticleEffect::CreateAlchemyNodes()
         m_FXNode, reinterpret_cast<void*>(key), &m_FXEffect);
     if (hr != GR_OK)
     {
+        CleanupAlchemy();
         if (hr == GR_NOT_FOUND)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find alchemy effect (%s) in file (%s)",
