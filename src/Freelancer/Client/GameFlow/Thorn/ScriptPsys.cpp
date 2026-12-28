@@ -202,5 +202,5 @@ void CThornPlayerEnginePsys::Stop()
 // Retail: 0x00454140
 InstanceIndex CThornPlayerEnginePsys::GetEngineInstance() const
 {
-    return (intptr_t)THORN_SLOT_NOT_IMPLEMENTED;
+    return INVALID_INSTANCE_INDEX;
 }
