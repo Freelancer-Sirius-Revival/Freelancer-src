@@ -789,6 +789,9 @@
     <ClCompile Include="Client\Common\Graphics\SwappedMaterial.cpp">
       <Filter>Common\Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\Missions\BarBoard.cpp">
+      <Filter>NeuroNet\Missions</Filter>
+    </ClCompile>
     <ClCompile Include="Client\NeuroNet\Missions\NNMissionVendor.cpp">
       <Filter>NeuroNet\Missions</Filter>
     </ClCompile>
@@ -1354,6 +1357,9 @@
     </ClInclude>
     <ClInclude Include="Client\GameFlow\MirrorPropertyBucket.h">
       <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\Missions\BarBoard.h">
+      <Filter>NeuroNet\Missions</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h">
       <Filter>NeuroNet\Missions</Filter>

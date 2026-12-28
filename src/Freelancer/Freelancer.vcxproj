@@ -204,6 +204,7 @@
     <ClInclude Include="Client\NeuroNet\Economy\BaseMarket.h" />
     <ClInclude Include="Client\Common\Graphics\SwappedMaterial.h" />
     <ClInclude Include="Client\GameFlow\MirrorPropertyBucket.h" />
+    <ClInclude Include="Client\NeuroNet\Missions\BarBoard.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionVendor.h" />
     <ClInclude Include="Client\NeuroNet\Missions\NNNews.h" />
     <ClInclude Include="Client\NeuroNet\NavMap\NNNavMap.h" />
@@ -573,6 +574,7 @@
     <ClCompile Include="Client\NeuroNet\Economy\NNCommodityByBase.cpp" />
     <ClCompile Include="Client\NeuroNet\Economy\BaseMarket.cpp" />
     <ClCompile Include="Client\Common\Graphics\SwappedMaterial.cpp" />
+    <ClCompile Include="Client\NeuroNet\Missions\BarBoard.cpp" />
     <ClCompile Include="Client\NeuroNet\Missions\NNMissionVendor.cpp" />
     <ClCompile Include="Client\NeuroNet\Missions\NNNews.cpp" />
     <ClCompile Include="Client\NeuroNet\NavMap\NNNavMap.cpp" />

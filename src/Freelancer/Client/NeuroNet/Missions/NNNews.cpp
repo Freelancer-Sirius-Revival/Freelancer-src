@@ -8,36 +8,27 @@
 #include "Common/Fonts/FontString.h"
 #include "Core/Widescreen.h"
 #include "Core/FrameTimer.h"
-#include "Interface/EventHandler.h"
-#include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "KnowledgeMap.h"
 #include "Common/Fonts/FontImp.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "GameFlow/LocationController.h"
 #include "GameFlow/MirrorPropertyBucket.h"
-#include "GameFlow/NavBar.h"
-#include "Common/MiscUtil.h"
 #include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 #include "NeuroNet/TextPane.h"
-#include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 
-#include "DALib/DALib.h"
 #include "Common/GoodList.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "Common/Fonts/IFont.h"
-#include "Shading/Shading.h"
 #include "Resources/StringIDs.h"
-#include "Decomp/BitCast.h"
 #include "Decomp/TextBuffer.h"
 
 #include <list>
@@ -53,30 +44,10 @@ namespace
 {
     CWinfactory<CNNNews> s_NNNewsFactory("NN_News");
 
-    char const NO_MATERIAL_IN_NEWS_VENDOR[] = "%s(%d) : *** ERROR: Cannot find material %s in News Vendor";
     char const NO_STRING_FOR_GOOD[] = "%s(%d) : *** WARNING: Failed to find string resource %d for good %s\n";
-    char const VIDEO_MATERIAL_NAME[] = "MV_vidmaterial";
     char const VIDEO_TEXTURE_LIBRARY[] = "Interface\\NeuroNet\\NewsVendor\\NewsVendor.txm";
-    char const VIDEO_SCREEN_MESH[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
-    char const HEADLINE_ICON_MESH[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
 
-    char const* s_NewsTickerStyle = "NewsTicker";
-
-    // Indexed by the category of the news, as are the tool tips.
-    char const* const NEWS_ICON_MESHES[NEWS_ICON_COUNT] = {
-        HEADLINE_ICON_MESH,
-        "Interface\\NeuroNet\\NewsVendor\\NEWS_missioncriticalnews.3db",
-        "Interface\\NeuroNet\\NewsVendor\\NEWS_worldnews.3db",
-        "Interface\\NeuroNet\\NewsVendor\\NEWS_missionlead.3db",
-        "Interface\\NeuroNet\\NewsVendor\\NEWS_system.3db",
-        "Interface\\NeuroNet\\NewsVendor\\NEWS_faction.3db",
-        "Interface\\NeuroNet\\NewsVendor\\NEWS_universe.3db",
-    };
-    int const NEWS_ICON_IDS[NEWS_ICON_COUNT] = {
-        IDS_TIP_HEADLINE_NEWS, IDS_TIP_MISSION_CRITICAL_NEWS, IDS_TIP_WORLD_NEWS,
-        IDS_TIP_MISSION_LEAD_NEWS, IDS_TIP_SYSTEM_NEWS, IDS_TIP_FACTION_NEWS,
-        IDS_TIP_UNIVERSE_NEWS};
-    int const NEWS_DEFAULT_ICON_IDS = 0x42b;
+    char const NEWS_TICKER_STYLE[] = "NewsTicker";
 
     // See LoadNews.
     constexpr int SORT_PASS_COUNT = 4;
@@ -86,25 +57,12 @@ namespace
     constexpr std::size_t TICKER_MIN_CHARS = 128;  // the items are repeated up to this length
     constexpr float TICKER_WIDTH_FRACTION = 0.73125f;
     constexpr double TICKER_PIXELS_PER_SECOND = 50.0;
-
-    // An unknown category gets the headline icon.
-    void NewsIconFor(unsigned category, char const** outPath, int* outIDs)
-    {
-        *outPath = NEWS_ICON_MESHES[0];
-        *outIDs = NEWS_DEFAULT_ICON_IDS;
-        if (category < (unsigned)NEWS_ICON_COUNT)
-        {
-            *outPath = NEWS_ICON_MESHES[category];
-            *outIDs = NEWS_ICON_IDS[category];
-        }
-    }
 } // namespace
 
 // Retail: 0x004a3ff0
 CNNNews::CNNNews()
 {
     m_OpenSound.Clear();
-    m_VideoMaterial.Reset();
 }
 
 // Retail: 0x004a4110
@@ -112,29 +70,25 @@ CNNNews::~CNNNews()
 {
     if (m_OpenSoundPlaying)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
-    m_VideoMaterial.Release();
-    m_VideoMaterial.Reset();
-    DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
 }
 
-int CNNNews::FindRow(CWinControl const* control) const
+CBarBoard::RowIcon CNNNews::GetNewsIcon(NewsBroadcastProperties const& item)
 {
-    for (int row = 0; row < NEWS_ROWS; ++row)
-    {
-        if (m_Rows[row].HasFrame(control))
-            return row;
-    }
-    return -1;
+    static RowIcon const icons[] = {
+        {HEADLINE_ICON_MESH, IDS_TIP_HEADLINE_NEWS},
+        {"Interface\\NeuroNet\\NewsVendor\\NEWS_missioncriticalnews.3db",
+         IDS_TIP_MISSION_CRITICAL_NEWS},
+        {"Interface\\NeuroNet\\NewsVendor\\NEWS_worldnews.3db", IDS_TIP_WORLD_NEWS},
+        {"Interface\\NeuroNet\\NewsVendor\\NEWS_missionlead.3db", IDS_TIP_MISSION_LEAD_NEWS},
+        {"Interface\\NeuroNet\\NewsVendor\\NEWS_system.3db", IDS_TIP_SYSTEM_NEWS},
+        {"Interface\\NeuroNet\\NewsVendor\\NEWS_faction.3db", IDS_TIP_FACTION_NEWS},
+        {"Interface\\NeuroNet\\NewsVendor\\NEWS_universe.3db", IDS_TIP_UNIVERSE_NEWS},
+    };
+    if ((unsigned)item.Icon < _countof(icons))
+        return icons[item.Icon];
+    return {HEADLINE_ICON_MESH, IDS_TIP_SELECT_NEWS_STORY};
 }
 
-void CNNNews::SetSelectedDrawLayer(unsigned layer)
-{
-    int const row = m_Selected - m_ScrollOffset;
-    if (row >= 0 && row < NEWS_ROWS)
-        m_Rows[row].SetDrawLayer(layer);
-}
-
-// A place named in the headline or the text becomes known.
 void CNNNews::RevealSelected()
 {
     // The server can remove the news of the base after the news button was shown.
@@ -147,37 +101,19 @@ void CNNNews::RevealSelected()
 
 void CNNNews::CreateRow(int row)
 {
-    Vector const zero = {0.0f, 0.0f, 0.0f};
     NewsRow& controls = m_Rows[row];
-    Vector const top = m_BasePosition + Vector{-0.39f, 0.36f, 0.0f};
-    Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
 
-    char name[0x100];
+    char name[NAME_CHARS];
     FormatToBuffer(name, "NewsHeadlineIcon%d", row);
-    {
-        Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
-        controls.Icon = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
-            &position, nullptr, &zero, &zero);
-    }
+    controls.Icon = CreateRowIcon(name, row);
+
+    char boxName[NAME_CHARS];
     FormatToBuffer(name, "NewsHeadlineIconFrame%d", row);
-    {
-        Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
-        Vector const half = {0.03f, 0.03f, 0.0f};
-        controls.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
-                                                    &position, &half, IDS_TIP_SELECT_NEWS_STORY,
-                                                    NO_COMMAND, WIRE_EDGE_DEFAULT);
-    }
-    FormatToBuffer(name, "NewsHeadlineBox%d", row);
-    {
-        Vector const position = rowPos + Vector{0.19f, 0.0f, 0.0f};
-        Vector const half = {0.245f, 0.031f, 0.0f};
-        controls.Box = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, name, nullptr, &position, &half, IDS_TIP_SELECT_NEWS_STORY,
-            NO_COMMAND, WIRE_EDGE_DEFAULT);
-    }
+    FormatToBuffer(boxName, "NewsHeadlineBox%d", row);
+    CreateRowFrames(controls, row, name, boxName, 0.19f, IDS_TIP_SELECT_NEWS_STORY);
+
     FormatToBuffer(name, "NewsHeadlineHeadline%d", row);
-    controls.HeadlinePosition = rowPos + Vector{-0.045f, 0.036f, 0.0f};
+    controls.HeadlinePosition = GetRowPosition(row) + Vector{-0.045f, 0.036f, 0.0f};
     controls.Headline = CreateTextControl(
         name, "NewsMission", &controls.HeadlinePosition, nullptr, 0.475f, 0.03f, NO_TEXT,
         FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -187,91 +123,33 @@ void CNNNews::CreateRow(int row)
 // Retail: 0x004a4250
 bool CNNNews::Create(CWin3D* newParent, void* data)
 {
-    HalfExtents = {0.43f, 0.3f, 0.0f};
-    m_HitOffset = {0.0f, 0.033f, -1.0f};
-    m_BasePosition = {0.0f, -0.1f, -1.498f};
-    Vector const zero = {0.0f, 0.0f, 0.0f};
-
-    {
-        Vector const position = m_BasePosition;
-        m_Background = CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "NewsBackground", "Interface\\NeuroNet\\NewsVendor\\NEWS_background.cmp", &position,
-            nullptr, &zero, &zero);
-    }
-    {
-        Vector const position = m_BasePosition + Vector{-0.215f, 0.217f, 0.0f};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "NewsHeadlinesFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineframe.3db",
-            &position, nullptr, &zero, &zero);
-    }
-    {
-        Vector const position = m_BasePosition + Vector{-0.006f, -0.149f, 0.0f};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "NewsStoryFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_textframe.3db", &position,
-            nullptr, &zero, &zero);
-    }
-    {
-        Vector const position = m_BasePosition + Vector{0.364f, 0.24f, 0.0f};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "NewsVideoFrame", "Interface\\NeuroNet\\NewsVendor\\NEWS_videowindow.3db", &position,
-            nullptr, &zero, &zero);
-    }
+    CreateBackground("NewsBackground");
+    CreateFrames("NewsHeadlinesFrame", "NewsStoryFrame");
+    CreateVideoScreen("NewsVideoFrame", "NewsVideoScreen", 0.24f);
     {
         Vector const position = m_BasePosition + Vector{-0.003f, 0.471f, 0.0f};
         CreateTextControl("NewsTitle", "PageHeader", &position, nullptr, 1.22f, 0.03f, IDS_NEWS,
                           FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
-    m_MaterialGroup = MiscUtilLoadMaterialLibrary(VIDEO_SCREEN_MESH);
-    {
-        Vector const position = m_BasePosition + Vector{0.364f, 0.24f, 0.0f};
-        CreateStaticControl(
-            STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
-            "NewsVideoScreen", VIDEO_SCREEN_MESH, &position, nullptr, &zero, &zero);
-    }
-    {
-        Vector const position = m_BasePosition + Vector{0.591f, 0.461f, 0.0f};
-        Vector const half = {0.02f, 0.02f, 0.0f};
-        m_CloseButton = CreateButtonControl(BUTTON_FLAGS_NONE, "NewsCloseButton",
-                                            "Interface\\NeuroNet\\Inventory\\x.3db", nullptr,
-                                            "ui_select_item", nullptr, &position, nullptr, &half,
-                                            IDS_TIP_CLOSE_THE_NEWS_WINDOW, NO_TOOL_TIP, NO_COMMAND);
-    }
+    CreateCloseButton("NewsCloseButton", {0.591f, 0.461f, 0.0f}, {0.02f, 0.02f, 0.0f},
+                      IDS_TIP_CLOSE_THE_NEWS_WINDOW);
 
-    for (int row = 0; row < NEWS_ROWS; ++row)
+    for (int row = 0; row < ROWS; ++row)
         CreateRow(row);
+    CreateList("NewsHeadlineScroll");
 
-    {
-        Vector const position = m_BasePosition + Vector{0.09f, 0.397f, 0.0f};
-        m_Scroll = CreateUIScroll("NewsHeadlineScroll", &position, 0.019f, 0.317f, 0, 5, NEWS_ROWS,
-                                  WIN_VERTICAL);
-    }
     {
         Vector const position = m_BasePosition + Vector{0.105f, -0.342f, 0.0f};
-        m_Ticker = CreateTextControl("NewsTicker", s_NewsTickerStyle, &position, nullptr, 1.35f,
+        m_Ticker = CreateTextControl("NewsTicker", NEWS_TICKER_STYLE, &position, nullptr, 1.35f,
                                      0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
     }
-    {
-        Vector const position = {-0.535f, -0.111f, m_BasePosition.z};
-        Vector const half = {0.03f, 0.03f, 0.0f};
-        m_StoryIcon = CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
-                                          "NewsStoryIcon", HEADLINE_ICON_MESH, &position, nullptr,
-                                          &half, &zero);
-    }
+    CreateStory("NewsStoryIcon", "NewsStoryText");
     {
         Vector const position = m_BasePosition + Vector{0.02f, -0.006f, 0.0f};
         m_StoryHeadline = CreateTextControl("NewsStoryHeadline", "Normal", &position, nullptr, 1.18f,
                                             0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                             TEXT_ANCHOR_CENTER);
-    }
-    {
-        Vector const position = m_BasePosition + Vector{-0.556f, -0.051f, 0.0f};
-        m_StoryText = CreateRichTextWin("NewsStoryText", 1.08f, 0.27f, &position,
-                                        RICH_TEXT_AUTO_SCROLLBAR);
     }
 
     DrawLayer = NN_LAYER_PANEL;
@@ -342,7 +220,7 @@ void CNNNews::LoadNews()
 // Retail: 0x004a5270
 void CNNNews::RefreshRows()
 {
-    for (int row = 0; row < NEWS_ROWS; ++row)
+    for (int row = 0; row < ROWS; ++row)
     {
         int const index = m_ScrollOffset + row;
         if (index < (int)m_News.size())
@@ -359,18 +237,11 @@ void CNNNews::RefreshRows()
 
 void CNNNews::ShowHeadline(NewsRow& row, NewsBroadcastProperties const& item)
 {
-    for (CWinControl* const control : {static_cast<CWinControl*>(row.Icon), row.IconFrame, row.Box,
-                                       static_cast<CWinControl*>(row.Headline)})
-    {
-        control->Enable();
-        control->Show();
-    }
+    EnableRow({row.Icon, row.IconFrame, row.Box, row.Headline}, true);
 
-    char const* path = nullptr;
-    int ids = 0;
-    NewsIconFor(item.Icon, &path, &ids);
-    row.Icon->SetMesh(path, nullptr);
-    row.IconFrame->SetToolTipIDs(ids);
+    RowIcon const icon = GetNewsIcon(item);
+    row.Icon->SetMesh(icon.Mesh, nullptr);
+    row.IconFrame->SetToolTipIDs(icon.ToolTipIDs);
 
     wchar_t buffer[0x400];
     item.Headline.Sprintf(buffer, (int)_countof(buffer));
@@ -383,13 +254,8 @@ void CNNNews::ShowHeadline(NewsRow& row, NewsBroadcastProperties const& item)
 
 void CNNNews::ClearRow(NewsRow& row)
 {
-    for (CWinControl* const control : {static_cast<CWinControl*>(row.Icon), row.IconFrame, row.Box,
-                                       static_cast<CWinControl*>(row.Headline)})
-    {
-        control->Disable();
-        control->Hide();
-    }
-    row.Icon->SetMesh(NEWS_ICON_MESHES[0], nullptr);
+    EnableRow({row.Icon, row.IconFrame, row.Box, row.Headline}, false);
+    row.Icon->SetMesh(HEADLINE_ICON_MESH, nullptr);
     row.Box->SetTextIDs(NO_TEXT);
     row.Headline->SetTextIDs(NO_TEXT);
 }
@@ -403,28 +269,14 @@ void CNNNews::ShowSelected()
 
     wchar_t buffer[0x1000];
     NewsBroadcastProperties const& item = m_News[m_Selected];
-    item.Headline.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
+    item.Headline.Sprintf(buffer, (int)_countof(buffer));
     m_StoryHeadline->SetText(buffer);
 
-    item.Text.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
+    item.Text.Sprintf(buffer, (int)_countof(buffer));
     SetPaneText(m_StoryText, buffer);
 
-    char const* const texture = item.GetLogoTexture();
-    if (m_VideoTexture != texture)
-    {
-        m_VideoTexture = texture;
-        m_VideoMaterial.Release();
-        m_VideoMaterial.Reset();
-        if (!m_VideoMaterial.Init(VIDEO_MATERIAL_NAME))
-            g_Fdump(FDUMP_ERROR, NO_MATERIAL_IN_NEWS_VENDOR, __FILE__, __LINE__, VIDEO_MATERIAL_NAME);
-        m_VideoMaterial.Swap(m_VideoTexture.c_str(), VIDEO_TEXTURE_LIBRARY);
-    }
-
-    char const* path = nullptr;
-    int ids = 0;
-    NewsIconFor(item.Icon, &path, &ids);
-    m_StoryIcon->SetMesh(path, nullptr);
-    m_StoryIcon->SetToolTipIDs(ids);
+    ShowPicture(item.GetLogoTexture(), VIDEO_TEXTURE_LIBRARY);
+    ShowStoryIcon(GetNewsIcon(item));
 }
 
 // An entry that does not fit is left out.
@@ -483,7 +335,7 @@ void CNNNews::BuildTicker()
 
     m_TickerWidths.assign(m_TickerText.length(), 0);
     int const width =
-        FindMenuFontImp(s_NewsTickerStyle)
+        FindMenuFontImp(NEWS_TICKER_STYLE)
             ->GetCharWidths(m_TickerText.c_str(), (int)m_TickerText.length(), m_TickerWidths.data());
     // Update would not find the character at the left edge.
     if (width <= 0 && !m_TickerText.empty())
@@ -491,7 +343,7 @@ void CNNNews::BuildTicker()
         g_Fdump(FDUMP_ERROR,
                 "%s(%d) : *** ERROR: the font of the text style %s has no character with a width; the "
                 "news ticker stays empty\n",
-                __FILE__, __LINE__, s_NewsTickerStyle);
+                __FILE__, __LINE__, NEWS_TICKER_STYLE);
         m_TickerText.clear();
     }
 
@@ -530,17 +382,8 @@ void CNNNews::TickerShow(int start, float offset)
 // Retail: 0x004a5d80
 void CNNNews::Draw()
 {
-    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-        child->DrawLayer = NN_LAYER_PANEL;
-    // A row that is clicked is drawn over the one under the cursor.
-    if (m_HoveredRow >= 0)
-        m_Rows[m_HoveredRow].SetDrawLayer(NN_LAYER_HOVERED_ROW);
-    if (m_Clicked >= 0)
-        SetSelectedDrawLayer(NN_LAYER_CLICKED_ROW);
-
-    CWireStaticControl::JoinColumn(m_Rows, NEWS_ROWS, &NewsRow::Box);
-    m_Background->DrawLayer = NN_LAYER_BACKGROUND;
-    m_StoryText->DrawLayer = NN_LAYER_DETAIL_TEXT;
+    SetDrawLayers();
+    CWireStaticControl::JoinColumn(m_Rows, ROWS, &NewsRow::Box);
 
     CWinControl::Draw();
     NNMontageFlushButtons();
@@ -568,74 +411,4 @@ void CNNNews::Update()
         TickerShow(m_TickerIndex, offset);
     }
     CWin3D::Update();
-}
-
-// Retail: 0x004a4d60
-intptr_t CNNNews::OnControlNotify(WinControlNotify event, CWinControl* sender,
-                                  uintptr_t value)
-{
-    switch (event)
-    {
-    case WIN_NOTIFY_SCROLL_VALUE:
-        if (sender == m_Scroll && (int)value != m_ScrollOffset)
-        {
-            m_ScrollOffset = (int)value;
-            RefreshRows();
-        }
-        break;
-    case WIN_NOTIFY_HIGHLIGHT:
-    case WIN_NOTIFY_UNHIGHLIGHT:
-        HighlightRowOf(sender, event == WIN_NOTIFY_HIGHLIGHT);
-        break;
-    case WIN_NOTIFY_CLICK:
-        OnClick(sender);
-        break;
-    default:
-        break;
-    }
-    return 0;
-}
-
-void CNNNews::CloseFromOutside()
-{
-    CWin3D::DeleteTree(this);
-}
-
-void CNNNews::HighlightRowOf(CWinControl const* sender, bool highlighted)
-{
-    int const row = FindRow(sender);
-    if (row < 0)
-        return;
-    if (highlighted)
-        m_HoveredRow = row;
-    else if (m_HoveredRow == row)
-        m_HoveredRow = -1;
-    m_Rows[row].HighlightOther(sender, highlighted);
-}
-
-void CNNNews::OnClick(CWinControl const* sender)
-{
-    if (sender == m_CloseButton)
-    {
-        CNavBar::CloseBarService(false);
-        CWin3D::DeleteTree(this);
-        return;
-    }
-
-    // A click on another control selects the row above the first visible one.
-    m_Clicked = FindRow(sender);
-    m_Selected = m_ScrollOffset + m_Clicked;
-    RefreshRows();
-    ShowSelected();
-    RevealSelected();
-}
-
-// Retail: 0x004a5f40
-bool CNNNews::OnEvent(unsigned msgID)
-{
-    if (msgID != USER_STACKABLE_CANCEL)
-        return false;
-    CNavBar::CloseBarService(false);
-    CWin3D::DeleteTree(this);
-    return true;
 }
