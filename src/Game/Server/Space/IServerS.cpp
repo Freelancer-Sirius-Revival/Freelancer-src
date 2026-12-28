@@ -130,6 +130,7 @@ void SwitchShipIn(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* sh
                   Matrix const& orient)
 {
     destSys->AddShip(ship, &parms, pos, orient);
+    AntiCheat::OnServerMove(sessionID, pos);
     destSys->ArriveShip(ship, gateTypeBits, pos, orient);
 
     player->SystemID = destSys->GetSystemInfo()->NicknameID;
@@ -161,7 +162,6 @@ void CompletePendingSystemMove(PlayerSlot* player, GameClientID sessionID, CSrvG
     SwitchShipOut(sessionID, ship, sys, NO_OBJECT_ID, destSys, parms);
     SwitchShipIn(player, sessionID, ship, sys, destSys, parms, 0, nullptr, move.Position,
                  move.Orientation);
-    AntiCheat::OnAdminTeleport(sessionID, move.Position);
 }
 
 } // namespace
@@ -1552,6 +1552,6 @@ bool Server_MovePlayerShip(GameClientID playerID, Vector const& position, Matrix
     launch.Position = position;
     g_ClientInterface->SendServerLaunch(playerID, launch);
     pub::SpaceObj::Relocate(shipID, player.SystemID, position, rotation);
-    AntiCheat::OnAdminTeleport(playerID, position);
+    AntiCheat::OnServerMove(playerID, position);
     return true;
 }
