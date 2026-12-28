@@ -21,7 +21,6 @@ void InitGameflowData();
 bool ShutdownGameflow();
 
 // locationID 0 is the start room of the base. The text on arrival is shown unless fromIntro is set.
-// Always returns true.
 void EnterGameflowBase(UniverseBaseID baseID, BaseRoomID locationID, bool fromIntro);
 
 // Fades to black at once and lets the next frame of the base change to

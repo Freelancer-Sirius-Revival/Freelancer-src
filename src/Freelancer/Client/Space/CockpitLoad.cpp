@@ -31,7 +31,6 @@ namespace
 
 } // namespace
 
-// Retail: 0x00543350
 void LoadPlayerCockpit()
 {
     // The ship can be missing when a packet of the local server removed it just after the spawn.

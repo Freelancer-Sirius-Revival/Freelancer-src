@@ -39,7 +39,7 @@ ClientState ComputeInitialEnvironment()
     ClientState result = CLIENT_STATE_MENU;
     // The [Login] auto-login: CLoginMgr::LoadConfig fills both names from [Login].
     bool const autoLogin =
-        !g_LoginMgr.GetLoginNameRef().empty() && g_LoginMgr.GetSelectCharacterName()[0] != 0;
+        !g_LoginMgr.GetLoginName().empty() && g_LoginMgr.GetSelectCharacterName()[0] != 0;
     if (!autoLogin)
         return result;
 

@@ -300,7 +300,7 @@ CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
 }
 
 // A camera "camera/<segment>" goes to a camera of the room: the one whose name has the properties
-// of the script's name, with this segment. cameraProps3 is the field of view, near and far plane.
+// of the script's name, with this segment.
 // Retail: 0x0044da40
 void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj)
 {

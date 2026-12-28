@@ -221,12 +221,10 @@ public:
     void SetAppGUID(GUID const& guid);
     void LoadConfig(char const* iniPath);
 
-    // m_CurrentServer itself (GetCurrentServer hands out a copy).
     ServerInfo const& GetCurrentServer() const { return m_CurrentServer; }
     void SetServerPassword(std::wstring const& value) { m_ServerPassword = value; }
     void SetServerPassword(wchar_t const* value) { m_ServerPassword = value; }
-    // m_LoginName itself (GetLoginName hands out a copy).
-    std::wstring const& GetLoginNameRef() const { return m_LoginName; }
+    std::wstring const& GetLoginName() const { return m_LoginName; }
     void SetLoginName(wchar_t const* value) { m_LoginName = value; }
     void SetLoginName(std::wstring&& value) { m_LoginName = std::move(value); }
     void SetLoginPassword(wchar_t const* value) { m_LoginPassword = value; }
