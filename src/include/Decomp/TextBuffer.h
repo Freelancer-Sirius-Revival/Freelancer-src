@@ -44,7 +44,7 @@ void AppendToBuffer(CharType (&text)[SIZE], CharType const* added)
 
 // No argument may point into the array.
 template <std::size_t SIZE>
-void FormatToBuffer(char (&outText)[SIZE], _Printf_format_string_ char const* format, ...)
+void FormatToBuffer(_Post_z_ char (&outText)[SIZE], _Printf_format_string_ char const* format, ...)
 {
     va_list arguments;
     va_start(arguments, format);
@@ -53,7 +53,7 @@ void FormatToBuffer(char (&outText)[SIZE], _Printf_format_string_ char const* fo
 }
 
 template <std::size_t SIZE>
-void FormatToBuffer(wchar_t (&outText)[SIZE], _Printf_format_string_ wchar_t const* format, ...)
+void FormatToBuffer(_Post_z_ wchar_t (&outText)[SIZE], _Printf_format_string_ wchar_t const* format, ...)
 {
     va_list arguments;
     va_start(arguments, format);
