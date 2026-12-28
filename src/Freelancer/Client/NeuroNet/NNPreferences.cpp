@@ -19,7 +19,6 @@
 #include "Interface/UISounds.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "NNModal.h"
-#include "Interface/Controls/CargoBarControl.h"
 #include "Common/Fonts/FontString.h"
 #include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -2252,7 +2251,7 @@ namespace
         record.IDsAlt = infoIDs;
         ModeOptionTexts const* const texts = FindModeOptionTexts(infoIDs);
         if (texts != nullptr)
-            ToolTipHoverSetCaption(&record, DecompStrings::Get(texts->Tip));
+            record.SetCaption(DecompStrings::Get(texts->Tip));
         NNRolloverShowHoverAtGlobal(&record, 0.0f, 0.2f);
     }
 } // namespace

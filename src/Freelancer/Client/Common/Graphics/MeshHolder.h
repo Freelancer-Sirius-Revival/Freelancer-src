@@ -62,6 +62,11 @@ public:
     void SetOrientation(Matrix const* orientation);
 
     void Update();
+
+    // These move the instance and update it at once. They do nothing without an instance.
+    void PlaceAt(Vector const& position);
+    void PlaceAt(Transform const& transform);
+    void TurnTo(Matrix const& orientation);
 };
 
 // A mesh holder with an animation script and an instance colour. The destructor releases both the

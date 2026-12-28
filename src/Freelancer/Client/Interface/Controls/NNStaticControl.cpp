@@ -46,20 +46,13 @@ namespace
     uintptr_t const RENDER_FLAGS_LOW_WORD = 0xffff;
     int const RENDER_FLAGS_HIGH_WORD_SHIFT = 16;
 
-    bool HasInstance(CWinControl const* control)
-    {
-        return control->GetMeshHolder().EngineInstance !=
-               INVALID_INSTANCE_INDEX;
-    }
-
     // At offset + position, without a rotation.
     void PlaceInstanceAtOffset(CNNStaticControl* self)
     {
         Transform transform;
         TransformSetIdentity(transform);
         transform.translation = self->OffsetPosition();
-        DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &transform);
-        DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
+        self->GetMeshHolder().PlaceAt(transform);
     }
 
     // Turns the matrix in the plane of two of its columns.
@@ -128,12 +121,7 @@ void CNNStaticControl::SetPosition(Vector const* newPosition)
     Vector const placed = *newPosition + attach;
     Placement.translation = placed;
 
-    if (HasInstance(this))
-    {
-        Vector const instance = OffsetPosition();
-        DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &instance);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
-    }
+    m_MeshHolder.PlaceAt(OffsetPosition());
 
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->SetPosition(&Placement.translation);
@@ -147,15 +135,14 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     GetAttachOrientation(&attach);
     Matrix const result = MultiplyMatrices(*newOrientation, attach);
     Placement.rotation = result;
-    if (!HasInstance(this))
+    if (!m_MeshHolder.HasInstance())
         return;
 
     Matrix turned = result;
     RotateColumns(&turned, 1, 2, m_CurPitch);
     RotateColumns(&turned, 2, 0, m_CurYaw);
     RotateColumns(&turned, 0, 1, m_CurRoll);
-    DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &turned);
-    DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
+    m_MeshHolder.TurnTo(turned);
 }
 
 // Retail: 0x00587fc0
@@ -181,8 +168,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
             if (ini->IsValue("offset"))
             {
                 Offset = ini->GetVector();
-                if (HasInstance(this))
-                    PlaceInstanceAtOffset(this);
+                PlaceInstanceAtOffset(this);
                 continue;
             }
             if (ini->IsValue("hardpoint"))
@@ -311,7 +297,7 @@ void CNNStaticControl::Draw()
     if (GetGameOption(GAME_OPT_DRAW_STATIC_CONTROLS) == 0)
         return;
     CEngineLight::ClearRegisteredList();
-    if (!HasInstance(this))
+    if (!m_MeshHolder.HasInstance())
     {
         PostDraw();
         return;
@@ -353,8 +339,7 @@ void CNNStaticControl::Draw()
             return;
 
         Vector const behind = {0.0f, 0.0f, WINDOW_DEPTH};
-        m_MeshHolder.SetPosition(&behind);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
+        m_MeshHolder.PlaceAt(behind);
         m_Camera.SetViewport(rect);
         CSpaceCamera const* const sceneCamera = Win3DGetCamera();
         m_Camera.ZNear = sceneCamera->ZNear;
@@ -477,24 +462,7 @@ void CNNStaticControl::ShowToolTip()
     ToolTipHoverInfo info;
     info.IDs = m_ToolTipIDs;
     info.IDsAlt = m_ToolTipIDs;
-    if (HasInstance(this))
-    {
-        Transform xform = *DALib::g_Engine->GetInstanceTransform(m_MeshHolder.EngineInstance);
-        info.WorldPos[0] = xform.translation.x;
-        info.WorldPos[1] = xform.translation.y;
-        info.WorldPos[2] = xform.translation.z;
-    }
-    else
-    {
-        Vector const position = OffsetPosition();
-        info.WorldPos[0] = position.x;
-        info.WorldPos[1] = position.y;
-        info.WorldPos[2] = position.z;
-    }
-    info.HalfExtents[0] = HalfExtents.x;
-    info.HalfExtents[1] = HalfExtents.y;
-    info.HalfExtents[2] = HalfExtents.z;
-    info.Live = true;
+    info.PlaceAt(MeshPosition(), HalfExtents);
     NNToolTipFeedHover(&info);
 }
 
@@ -507,7 +475,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
     case STATIC_PROP_SET_ROLL:
     {
         float const angle = BitCast<float>(value);
-        if (HasInstance(this))
+        if (m_MeshHolder.HasInstance())
             TurnInstanceAngle(this, 0, 1, m_CurRoll, angle);
         m_CurRoll = angle;
         m_StartYpr.z = angle;
@@ -518,7 +486,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
     case STATIC_PROP_SET_PITCH:
     {
         float const angle = BitCast<float>(value);
-        if (HasInstance(this))
+        if (m_MeshHolder.HasInstance())
             TurnInstanceAngle(this, 1, 2, m_CurPitch, angle);
         m_CurPitch = angle;
         m_StartYpr.y = angle;
@@ -529,7 +497,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
     case STATIC_PROP_SET_YAW:
     {
         float const angle = BitCast<float>(value);
-        if (HasInstance(this))
+        if (m_MeshHolder.HasInstance())
             TurnInstanceAngle(this, 2, 0, m_CurYaw, angle);
         m_CurYaw = angle;
         m_StartYpr.x = angle;
@@ -546,8 +514,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t value, uintptr_t extra
         m_CurRoll = 0.0f;
         m_CurPitch = 0.0f;
         m_CurYaw = 0.0f;
-        if (HasInstance(this))
-            PlaceInstanceAtOffset(this);
+        PlaceInstanceAtOffset(this);
         return 0;
     }
     case STATIC_PROP_COLOURS:
@@ -592,8 +559,7 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
         SetMesh(newMeshPath, 0);
     HalfExtents = *newHalfExtents;
     Offset = *newOffset;
-    if (HasInstance(this))
-        PlaceInstanceAtOffset(this);
+    PlaceInstanceAtOffset(this);
 
     if (hardpoint != nullptr)
     {

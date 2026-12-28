@@ -74,8 +74,3 @@ private:
     CCargoBarControl(CCargoBarControl const&) = delete;
     CCargoBarControl& operator=(CCargoBarControl const&) = delete;
 };
-
-// Start values and text of a tool tip record (ToolTipHoverInfo.h).
-struct ToolTipHoverInfo;
-void ToolTipHoverInit(ToolTipHoverInfo* info);
-void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text);

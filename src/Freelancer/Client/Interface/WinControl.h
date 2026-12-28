@@ -446,6 +446,8 @@ public:
 
     // The position plus Offset: there the control is drawn and hit.
     Vector OffsetPosition() const { return Placement.translation + Offset; }
+    // Of the mesh, which can move away from OffsetPosition(). Without a mesh OffsetPosition().
+    Vector MeshPosition() const;
     CClientMeshHolder const& GetMeshHolder() const { return m_MeshHolder; }
     CClientMeshHolder& GetMeshHolder() { return m_MeshHolder; }
     void RestoreHomeOffset() { Offset = m_HomeOffset; }

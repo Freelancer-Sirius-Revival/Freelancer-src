@@ -28,25 +28,6 @@ namespace
     uintptr_t const RENDER_FLAGS_HIGH_WORD = 0xffff0000;
 } // namespace
 
-void ToolTipHoverInit(ToolTipHoverInfo* info)
-{
-    info->IDs = -1;
-    info->IDsAlt = 0;
-    info->AuxField = 0;
-    info->Live = false;
-}
-
-void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
-{
-    info->Caption.Assign(text, (unsigned)wcslen(text));
-}
-
-// Retail: 0x00444ee0
-ToolTipHoverInfo::~ToolTipHoverInfo()
-{
-    Caption.Free();
-}
-
 namespace
 {
 
@@ -333,7 +314,7 @@ void CCargoBarControl::Update()
             wchar_t text[0x100];
             swprintf(text, _countof(text), L"%s %d/%d", name, usedCount, capacityCount);
             ToolTipHoverInfo info;
-            ToolTipHoverSetCaption(&info, text);
+            info.SetCaption(text);
             info.IDs = (int)reinterpret_cast<intptr_t>(this);
             NNToolTipFeedHover(&info);
         }
@@ -351,7 +332,7 @@ void CCargoBarControl::Update()
             wchar_t text[0x100];
             swprintf(text, _countof(text), L"%d/%d", usedCount, capacityCount);
             ToolTipHoverInfo info;
-            ToolTipHoverSetCaption(&info, text);
+            info.SetCaption(text);
             info.IDs = (int)reinterpret_cast<intptr_t>(this);
             NNToolTipFeedHover(&info);
         }

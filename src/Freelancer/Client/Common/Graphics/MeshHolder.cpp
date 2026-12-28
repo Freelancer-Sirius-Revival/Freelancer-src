@@ -222,6 +222,30 @@ void CMeshHolder::Update()
     DALib::g_Engine->UpdateInstance(EngineInstance, 0, 0.0f);
 }
 
+void CMeshHolder::PlaceAt(Vector const& position)
+{
+    if (!HasInstance())
+        return;
+    SetPosition(&position);
+    Update();
+}
+
+void CMeshHolder::PlaceAt(Transform const& transform)
+{
+    if (!HasInstance())
+        return;
+    SetMatrix(&transform);
+    Update();
+}
+
+void CMeshHolder::TurnTo(Matrix const& orientation)
+{
+    if (!HasInstance())
+        return;
+    SetOrientation(&orientation);
+    Update();
+}
+
 // Retail: 0x004a1af0
 void CClientMeshHolder::SetColor(ColorRGBA8 const& colour)
 {

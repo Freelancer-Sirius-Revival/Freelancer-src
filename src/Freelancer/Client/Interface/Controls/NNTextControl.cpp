@@ -236,12 +236,7 @@ bool CNNTextControl::HitTest(Vector const* ray)
         ToolTipHoverInfo info;
         info.IDs = m_TextToolTipIDs;
         info.IDsAlt = m_TextToolTipIDs;
-        info.Live = true;
-        info.WorldPos[0] = xform.translation.x;
-        info.WorldPos[1] = xform.translation.y;
-        info.WorldPos[2] = xform.translation.z;
-        info.HalfExtents[0] = halfWidth;
-        info.HalfExtents[1] = halfHeight;
+        info.PlaceAt(xform.translation, halfExtents);
         NNToolTipFeedHover(&info);
     }
 

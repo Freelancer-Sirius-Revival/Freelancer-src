@@ -67,19 +67,13 @@ namespace
         Win3DImmedDrawWireLine(&from, &to, argb, rgb, s_WireLineWidth);
     }
 
-    void FeedWireToolTip(CWireStaticControl const* self, int aux)
+    void FeedWireToolTip(CWireStaticControl const* self, int commandID)
     {
         ToolTipHoverInfo info;
         info.IDs = self->GetToolTipIDs();
         info.IDsAlt = self->GetToolTipIDs();
-        info.AuxField = aux;
-        info.WorldPos[0] = self->GetWireCenter().x;
-        info.WorldPos[1] = self->GetWireCenter().y;
-        info.WorldPos[2] = self->GetWireCenter().z;
-        info.HalfExtents[0] = self->HalfExtents.x;
-        info.HalfExtents[1] = self->HalfExtents.y;
-        info.HalfExtents[2] = self->HalfExtents.z;
-        info.Live = true;
+        info.CommandID = commandID;
+        info.PlaceAt(self->GetWireCenter(), self->HalfExtents);
         NNToolTipFeedHover(&info);
     }
 } // namespace

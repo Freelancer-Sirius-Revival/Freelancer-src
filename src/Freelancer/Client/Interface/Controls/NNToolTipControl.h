@@ -52,7 +52,7 @@ private:
     // Puts it beside the control or the mouse, inside the screen.
     void RepositionAfterCaption(ToolTipHoverInfo const* info);
 
-    // The caption and AuxField are not used.
+    // The caption and CommandID are not used.
     ToolTipHoverInfo m_Hover;
     bool m_WasVisible;  // in the last TickToolTip
     // After a click the tool tip stays hidden for the same control.

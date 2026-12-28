@@ -225,6 +225,9 @@
     <ClCompile Include="Client\Interface\Controls\NNToolTipControl.cpp">
       <Filter>Interface\Controls</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\ToolTipHoverInfo.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Interface\Controls\NNRolloverControl.cpp">
       <Filter>Interface\Controls</Filter>
     </ClCompile>

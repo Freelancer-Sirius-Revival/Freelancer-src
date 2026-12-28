@@ -20,15 +20,6 @@
 
 #include <string.h>
 
-namespace
-{
-    void SetInstancePositionAndUpdate(InstanceIndex instance, Vector const* position)
-    {
-        DALib::g_Engine->SetInstancePosition(instance, position);
-        DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
-    }
-} // namespace
-
 // Retail: 0x0059f860
 CWinControl::CWinControl()
 {
@@ -118,16 +109,17 @@ bool CWinControl::HitTest(Vector const* ray)
     return hit;
 }
 
+Vector CWinControl::MeshPosition() const
+{
+    return m_MeshHolder.HasInstance() ? *m_MeshHolder.GetPosition() : OffsetPosition();
+}
+
 // The children get the position without the offset.
 // Retail: 0x005a0880
 void CWinControl::SetPosition(Vector const* newPosition)
 {
     Placement.translation = *newPosition;
-    if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
-    {
-        Vector const placed = OffsetPosition();
-        SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
-    }
+    m_MeshHolder.PlaceAt(OffsetPosition());
 
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->SetPosition(&Placement.translation);
@@ -137,12 +129,7 @@ void CWinControl::SetPosition(Vector const* newPosition)
 void CWinControl::SetOrientation(Matrix const* newOrientation)
 {
     Placement.rotation = *newOrientation;
-    if (m_MeshHolder.HasInstance())
-    {
-        DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance,
-                                              const_cast<Matrix*>(newOrientation));
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
-    }
+    m_MeshHolder.TurnTo(*newOrientation);
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->SetOrientation(newOrientation);
 }
@@ -250,11 +237,7 @@ void CWinControl::LoadINI(char const* path)
         if (ini.IsValue("offset"))
         {
             Offset = ini.GetVector();
-            if (!m_MeshHolder.HasInstance())
-                continue;
-
-            Vector const placed = OffsetPosition();
-            SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
+            m_MeshHolder.PlaceAt(OffsetPosition());
             continue;
         }
         if (ini.IsValue("subcontrol"))
@@ -349,8 +332,6 @@ void CWinControl::ShowToolTip()
 {
     // The address of the control identifies the tool tip.
     ToolTipHoverInfo info;
-    info.AuxField = 0;
-    info.Live = false;
     info.IDs = (int)reinterpret_cast<intptr_t>(this);
     info.IDsAlt = m_ToolTipIDs;
     NNToolTipFeedHover(&info);
@@ -432,14 +413,10 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
     m_MeshHolder.ReleaseWithAnim();
     if (path[0] != '\0')
         m_MeshHolder.LoadFromPath(path, materialPath, false);
-    if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
-    {
-        Transform xform;
-        MatrixSetIdentity(xform.rotation);
-        xform.translation = OffsetPosition();
-        DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
-        DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
-    }
+    Transform xform;
+    MatrixSetIdentity(xform.rotation);
+    xform.translation = OffsetPosition();
+    m_MeshHolder.PlaceAt(xform);
     RefreshAttachment();
 }
 
@@ -490,25 +467,17 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t value, uintptr_t /*extra*/)
         m_ToolTipIDs = (int)value;
         return 1;
     case WIN_PROP_OFFSET:
-    {
         Offset = *reinterpret_cast<Vector const*>(value);
-        if (m_MeshHolder.EngineInstance == INVALID_INSTANCE_INDEX)
-            return 0;
-
-        Vector const placed = OffsetPosition();
-        SetInstancePositionAndUpdate(m_MeshHolder.EngineInstance, &placed);
+        m_MeshHolder.PlaceAt(OffsetPosition());
         return 0;
-    }
     case WIN_PROP_ORIENTATION:
-        if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
-        {
-            Transform xform;
-            xform.rotation = *reinterpret_cast<Matrix const*>(value);
-            xform.translation = OffsetPosition();
-            DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
-            DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
-        }
+    {
+        Transform xform;
+        xform.rotation = *reinterpret_cast<Matrix const*>(value);
+        xform.translation = OffsetPosition();
+        m_MeshHolder.PlaceAt(xform);
         return 1;
+    }
     case WIN_PROP_GET_INSTANCE:
         return (intptr_t)m_MeshHolder.EngineInstance;
     default:

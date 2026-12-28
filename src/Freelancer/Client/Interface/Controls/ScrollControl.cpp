@@ -33,29 +33,13 @@ namespace
     // Time between two steps of a held button or back plate.
     constexpr double SCROLL_REPEAT_SECONDS = 0.3;
 
-    void PushInstanceMatrix(CClientMeshHolder* holder, Transform const* xform)
-    {
-        if (!holder->HasInstance())
-            return;
-        DALib::g_Engine->SetInstanceMatrix(holder->EngineInstance, xform);
-        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, 0.0f);
-    }
-
-    void PushInstancePosition(CClientMeshHolder* holder, Vector const* position)
-    {
-        if (!holder->HasInstance())
-            return;
-        DALib::g_Engine->SetInstancePosition(holder->EngineInstance, position);
-        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, 0.0f);
-    }
-
     void LoadPartMesh(CScrollControl* control, CClientMeshHolder* holder, char const* path,
                       Transform const* xform)
     {
         holder->ReleaseWithAnim();
         if (path[0] != '\0')
             holder->LoadFromPath(path, 0, false);
-        PushInstanceMatrix(holder, xform);
+        holder->PlaceAt(*xform);
         control->RefreshAttachment();
     }
 
@@ -200,7 +184,7 @@ void CScrollControl::UpdateThumb()
     m_ThumbXform = m_ThumbStart;
     m_ThumbXform.translation += (m_ThumbEnd.translation - m_ThumbStart.translation) * t;
 
-    PushInstanceMatrix(&m_ThumbHolder, &m_ThumbXform);
+    m_ThumbHolder.PlaceAt(m_ThumbXform);
 }
 
 // Retail: 0x005803d0
@@ -219,9 +203,9 @@ void CScrollControl::UpdateLayout()
         PlaceAtHardpoint(m_ThumbEnd, m_ThumbHP1, m_ThumbOffset1 + position + controlOffset);
     }
 
-    PushInstanceMatrix(&m_Back.Holder, &m_Back.Xform);
-    PushInstanceMatrix(&m_Next.Holder, &m_Next.Xform);
-    PushInstanceMatrix(&m_Prev.Holder, &m_Prev.Xform);
+    m_Back.Holder.PlaceAt(m_Back.Xform);
+    m_Next.Holder.PlaceAt(m_Next.Xform);
+    m_Prev.Holder.PlaceAt(m_Prev.Xform);
     UpdateThumb();
 }
 
@@ -345,7 +329,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             {
                 m_Back.Offset = reader->GetVector();
                 UpdateLayout();
-                PushInstancePosition(&m_Back.Holder, &m_Back.Xform.translation);
+                m_Back.Holder.PlaceAt(m_Back.Xform.translation);
             }
             else if (reader->IsValue("back_hp"))
             {
@@ -369,7 +353,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             {
                 m_Next.Offset = reader->GetVector();
                 UpdateLayout();
-                PushInstancePosition(&m_Next.Holder, &m_Next.Xform.translation);
+                m_Next.Holder.PlaceAt(m_Next.Xform.translation);
             }
             else if (reader->IsValue("nextb_hp"))
             {
@@ -393,7 +377,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             {
                 m_Prev.Offset = reader->GetVector();
                 UpdateLayout();
-                PushInstancePosition(&m_Prev.Holder, &m_Prev.Xform.translation);
+                m_Prev.Holder.PlaceAt(m_Prev.Xform.translation);
             }
             else if (reader->IsValue("prevb_hp"))
             {
@@ -417,13 +401,13 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             {
                 m_ThumbOffset0 = reader->GetVector();
                 UpdateLayout();
-                PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
+                m_ThumbHolder.PlaceAt(m_ThumbXform.translation);
             }
             else if (reader->IsValue("thumb_offset1"))
             {
                 m_ThumbOffset1 = reader->GetVector();
                 UpdateLayout();
-                PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
+                m_ThumbHolder.PlaceAt(m_ThumbXform.translation);
             }
             else if (reader->IsValue("thumb_hp0"))
             {
@@ -491,7 +475,7 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
         LoadPartMesh(this, &m_Back.Holder, backMesh, &m_Back.Xform);
     m_Back.Offset = {backOffset->x, backOffset->y, backOffset->z};
     UpdateLayout();
-    PushInstancePosition(&m_Back.Holder, &m_Back.Xform.translation);
+    m_Back.Holder.PlaceAt(m_Back.Xform.translation);
     if (backHP != nullptr)
     {
         TransformSetIdentity(m_Back.HP);
@@ -505,7 +489,7 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
         LoadPartMesh(this, &m_Next.Holder, nextMesh, &m_Next.Xform);
     m_Next.Offset = {nextOffset->x, nextOffset->y, nextOffset->z};
     UpdateLayout();
-    PushInstancePosition(&m_Next.Holder, &m_Next.Xform.translation);
+    m_Next.Holder.PlaceAt(m_Next.Xform.translation);
     if (nextHP != nullptr)
     {
         TransformSetIdentity(m_Next.HP);
@@ -520,7 +504,7 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
         LoadPartMesh(this, &m_Prev.Holder, prevMesh, &m_Prev.Xform);
         m_Prev.Offset = {prevOffset->x, prevOffset->y, prevOffset->z};
         UpdateLayout();
-        PushInstancePosition(&m_Prev.Holder, &m_Prev.Xform.translation);
+        m_Prev.Holder.PlaceAt(m_Prev.Xform.translation);
         if (prevHP != nullptr)
         {
             TransformSetIdentity(m_Prev.HP);
@@ -535,10 +519,10 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
         LoadPartMesh(this, &m_ThumbHolder, thumbMesh, &m_ThumbXform);
     m_ThumbOffset0 = {newThumbOffset0->x, newThumbOffset0->y, newThumbOffset0->z};
     UpdateLayout();
-    PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
+    m_ThumbHolder.PlaceAt(m_ThumbXform.translation);
     m_ThumbOffset1 = {newThumbOffset1->x, newThumbOffset1->y, newThumbOffset1->z};
     UpdateLayout();
-    PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
+    m_ThumbHolder.PlaceAt(m_ThumbXform.translation);
     if (newThumbHP0 != nullptr)
     {
         TransformSetIdentity(m_ThumbHP0);

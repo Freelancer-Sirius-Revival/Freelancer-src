@@ -14,7 +14,6 @@
 #include "GameFlow/LocationController.h"
 #include "NeuroNet/Economy/InfocardMap.h"
 #include "NeuroNet/Missions/KnowledgeMap.h"
-#include "Interface/Controls/CargoBarControl.h"
 #include "Common/Fonts/FontString.h"
 #include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"

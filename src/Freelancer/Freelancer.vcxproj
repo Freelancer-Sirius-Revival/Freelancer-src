@@ -382,6 +382,7 @@
     <ClCompile Include="Client\Interface\WinControlChildren.cpp" />
     <ClCompile Include="Client\Interface\Controls\UIPulse.cpp" />
     <ClCompile Include="Client\Interface\Controls\NNToolTipControl.cpp" />
+    <ClCompile Include="Client\Interface\Controls\ToolTipHoverInfo.cpp" />
     <ClCompile Include="Client\Interface\Controls\NNRolloverControl.cpp" />
     <ClCompile Include="Client\NeuroNet\NNGroupControl.cpp" />
     <ClCompile Include="Client\Common\Fonts\FontString.cpp" />
