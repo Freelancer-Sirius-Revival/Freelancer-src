@@ -133,7 +133,7 @@ namespace
         }
         else
         {
-            int const code = offer->Loader->CreateMission(&request, &offer->Mission);
+            RmCreateResult const code = offer->Loader->CreateMission(&request, &offer->Mission);
             if (code == RM_CREATE_OK)
                 return true;
             *reason = code == RM_CREATE_NO_OBJECTIVE ? MV_EMPTY_REASON_TOO_MANY_PLAYERS

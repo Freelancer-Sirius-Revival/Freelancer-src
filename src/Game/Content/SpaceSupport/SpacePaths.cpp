@@ -451,19 +451,14 @@ bool __cdecl IsSegmentClear(Vector const& from, Vector const& to, CSystemInfo co
     if (length * 0.5 < SHORT_SEGMENT_HALF_LENGTH)
         scanRadius = SHORT_SEGMENT_SCAN_RADIUS;
 
-    struct ScanCenter
-    {
-        Vector Position;
-        StarSystemID SystemID;
-    } center;
-    center.Position.x = (float)(dx * 0.5 + from.x);
-    center.Position.y = (float)(dy * 0.5f + from.y);
-    center.Position.z = (float)(dz * 0.5f + from.z);
-    center.SystemID = system->GetSystemID();
+    Vector center;
+    center.x = (float)(dx * 0.5 + from.x);
+    center.y = (float)(dy * 0.5f + from.y);
+    center.z = (float)(dz * 0.5f + from.z);
 
     WorldObjectID objects[MAX_SOLAR_OBJECTS];
     unsigned int count = 0;
-    pub::System::ScanObjects(center.SystemID, objects, MAX_SOLAR_OBJECTS, center.Position, scanRadius,
+    pub::System::ScanObjects(system->GetSystemID(), objects, MAX_SOLAR_OBJECTS, center, scanRadius,
                              OBJ_SOLAR_NO_WAYPOINT_MASK, count);
     for (unsigned int index = 0; index < count; ++index)
     {

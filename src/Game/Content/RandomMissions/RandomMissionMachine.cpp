@@ -200,7 +200,7 @@ namespace
         {"TORPEDO", pub::AI::Personality::JobStruct::ATTACK_WEAPON_TORPEDO},
     };
 
-    // The mission fails when one second is left, so the time must be longer than one second.
+    // The test for the end of the time has a tolerance of one second, so the time must be longer.
     const DecompExtended::Key RANDOM_MISSION_KEYS[] = {
         DecompExtended::Float("RandomMission", "return_to_battle_time_sp", &s_RmReturnToBattleTimeSp,
                             30.0f, DecompExtended::SIDE_SERVER, "s",
@@ -610,14 +610,13 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(GameClientID playerID)
     else
     {
         player->ClearTradelanePathChecked();
-        UpdatePathObjectives(player, &pathChanged);
+        pathChanged = UpdatePathObjectives(player);
         if (pathChanged)
             RequestObjectiveAfterPath(list);
     }
 
-    bool countChanged = false;
-    if (!pub::SinglePlayer())
-        m_Mission->UpdatePlayerCountObjective(player, &countChanged);
+    bool const countChanged =
+        !pub::SinglePlayer() && m_Mission->UpdatePlayerCountObjective(player);
     if (replaced || pathChanged || countChanged)
         player->SendObjectives();
 }
@@ -662,18 +661,19 @@ namespace
 // Sets the path to the first objective. Without a position the leading path objectives are
 // removed.
 // Retail: 0x06f8b620
-bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
+bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player)
 {
     MissionObjectiveList* const list = &player->GetObjectives();
     Vector target;
     if (m_ActiveObjectives.empty() || !m_ActiveObjectives[0]->GetPosition(&target))
     {
+        bool removed = false;
         while (list->GetFrontType() == NNOBJ_PATH)
         {
             list->PopFront();
-            *changed = true;
+            removed = true;
         }
-        return *changed;
+        return removed;
     }
 
     CSystemInfo* const system = FindSystemInfo(GetSystemID());
@@ -685,7 +685,7 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
                         (double)from.y * from.y > 1.0 ||
                         (double)from.z * from.z > 1.0;
     if (!placed)
-        return *changed;
+        return false;
 
     std::list<NNPathLeg> legs;
     float const range = 0.1f;
@@ -703,12 +703,11 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
     int const firstType = hasShip ? OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING |
                                         OBJECTIVE_STATE_NUMBERED
                                   : OBJECTIVE_STATE_NUMBERED;
-    *changed = m_Mission->BuildPathObjectives(system, &legs, list, ids, IDS_BLANK, IDS_BLANK,
-                                             targetObjectID, firstType,
-                                             OBJECTIVE_STATE_NO_NUMBER,
-                                             OBJECTIVE_STATE_NUMBERED,
-                                             useDockedInsertPoint ? &where : nullptr);
-    return *changed;
+    return m_Mission->BuildPathObjectives(system, &legs, list, ids, IDS_BLANK, IDS_BLANK,
+                                          targetObjectID, firstType,
+                                          OBJECTIVE_STATE_NO_NUMBER,
+                                          OBJECTIVE_STATE_NUMBERED,
+                                          useDockedInsertPoint ? &where : nullptr);
 }
 
 // Rebuilding an objective puts it back at the same place.
@@ -1332,7 +1331,7 @@ void CRmVignetteMachine::Shutdown()
 
     CRmRecordList solarList = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, 0);
     for (CRmSpawnRecord const* record : solarList.Records)
-        m_VignetteOffer->MissionSystem->SetObjectFlag(record->ObjectID, true);
+        m_VignetteOffer->MissionSystem->SetDestroyWhenAway(record->ObjectID, true);
 
     CRmRecordList lootList =
         m_Loot->Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_NONE, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID);
@@ -1427,11 +1426,9 @@ void CRmVignetteMachine::UnmarkObjects(std::vector<CContentPlayerState*> const& 
 }
 
 // Retail: 0x06f890f0
-bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out)
+CRmRuntimeMachine* __cdecl CreateRmRuntimeMachine(CRmOffer* offer)
 {
-    CRmRuntimeMachine* machine = nullptr;
     if (offer->MachineType > 0 && offer->MachineType <= RM_MACHINE_ASSASSINATE_SOLAR)
-        machine = new CRmVignetteMachine(static_cast<CRmVignetteOffer*>(offer));
-    *out = machine;
-    return machine != nullptr;
+        return new CRmVignetteMachine(static_cast<CRmVignetteOffer*>(offer));
+    return nullptr;
 }

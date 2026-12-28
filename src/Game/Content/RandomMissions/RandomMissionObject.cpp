@@ -203,10 +203,10 @@ std::map<GameClientID, CContentPlayerState*>* CRandomMissionObject::GetPlayerSta
 
 // Shows how many lives the group has left; not for a single player.
 // Retail: 0x06f4b7b0
-bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bool* changed)
+bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player)
 {
     if (m_PlayerNames.size() == 1)
-        return *changed;
+        return false;
     std::list<CMissionObjective*>& list = player->GetObjectives().GetMutableObjectives();
     std::list<CMissionObjective*>::iterator it = list.begin();
     for (; it != list.end(); ++it)
@@ -218,13 +218,12 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
     {
         CNNObjectiveCount* existing = static_cast<CNNObjectiveCount*>(*it);
         if (m_PlayerCount <= 0 || existing->Count == (unsigned int)(m_PlayerCount - 1))
-            return *changed;
+            return false;
 
         existing->Count = (unsigned int)(m_PlayerCount - 1);
         existing->Objective.Type |= OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING;
         existing->BuildDescription();
-        *changed = true;
-        return *changed;
+        return true;
     }
     CNNObjectiveCount* created = static_cast<CNNObjectiveCount*>(
         player->GetObjectives().Add(NNOBJ_COUNT, this));
@@ -234,8 +233,7 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
     created->IDs = IDS_GROUP_LIVES_REMAINING;
     created->Count = (unsigned int)(m_PlayerCount - 1);
     created->BuildDescription();
-    *changed = true;
-    return *changed;
+    return true;
 }
 
 // Retail: 0x06f4bd00
@@ -331,26 +329,21 @@ void CRandomMissionObject::RefreshObjectives(GameClientID playerID)
     CMissionPlayer* record = GetOrCreatePlayer(playerID);
     if (record == nullptr)
         return;
-    bool pathChanged = false;
-    bool dockedChanged = false;
-    bool countChanged = false;
-    UpdatePathObjectives(record, &pathChanged);
-    UpdateDockedObjective(record, &dockedChanged);
-    if (!pub::SinglePlayer())
-        UpdatePlayerCountObjective(record, &countChanged);
+    bool const pathChanged = UpdatePathObjectives(record);
+    bool const dockedChanged = UpdateDockedObjective(record);
+    bool const countChanged = !pub::SinglePlayer() && UpdatePlayerCountObjective(record);
     if (dockedChanged || pathChanged || countChanged)
         record->SendObjectives();
 }
 
 // Retail: 0x06f4b870
-bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* changed)
+bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player)
 {
-    *changed = false;
     CMissionObjective const* front = player->GetObjectives().GetFront();
     if (player->PlayerState->GetShipObject() == nullptr)
     {
         if (front != nullptr && front->IDs == IDS_OBJECTIVE_LAUNCH_TO_SPACE)
-            return *changed;
+            return false;
         CContentPlayerState const* state = FindContentPlayerState(player->GetPlayerID());
         if (state == nullptr)
             return false;
@@ -366,29 +359,24 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
         CNNObjectiveNavMarker* marker = static_cast<CNNObjectiveNavMarker*>(created);
         marker->SetMarker(state->GetSystemID(), 0, position);
         player->GetObjectives().PushFront(created);
-        *changed = true;
-        return *changed;
+        return true;
     }
     if (front != nullptr && front->IDs == IDS_OBJECTIVE_LAUNCH_TO_SPACE)
     {
         player->GetObjectives().PopFront();
-        *changed = true;
+        return true;
     }
-    return *changed;
+    return false;
 }
 
 // The path to the next jump of the route. In a trade lane only a reached first path objective
-// is dropped, once per trip. Without a target system, a player state or a position *changed
-// keeps its value or is false.
+// is dropped, once per trip.
 // Retail: 0x06f4b9e0
-bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
+bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player)
 {
     StarSystemID const targetSystem = GetTargetSystemID();
     if (targetSystem == NO_SYSTEM_ID)
-    {
-        *changed = false;
         return false;
-    }
     CContentPlayerState const* state = FindContentPlayerState(player->GetPlayerID());
     if (state == nullptr)
         return false;
@@ -399,21 +387,18 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     MissionObjectiveList* list = &player->GetObjectives();
     CSystemInfo* system = state->GetSystemRecord();
     if (system == nullptr || system->GetSystemID() == targetSystem)
-    {
-        *changed = false;
         return false;
-    }
     CContentPlayerShip const* ship = state->GetShipObject();
     if (ship != nullptr && ship->IsInTradeLane())
     {
         if (player->IsTradelanePathChecked())
-            return *changed;
+            return false;
         player->MarkTradelanePathChecked();
         if (list->IsEmpty())
-            return *changed;
+            return false;
         CMissionObjective const* front = list->GetFront();
         if (front->GetType() != NNOBJ_PATH)
-            return *changed;
+            return false;
         Vector now;
         state->GetPosition(&now);
         CNNObjectivePath const* leg = static_cast<CNNObjectivePath const*>(front);
@@ -425,9 +410,8 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
                                   (double)deltaZ * deltaZ +
                                   (double)deltaX * deltaX;
         if (distanceSq > RM_PATH_REACH_SQ)
-            return *changed;
+            return false;
         list->PopFront();
-        *changed = true;
         return true;
     }
     player->ClearTradelanePathChecked();
@@ -440,13 +424,12 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     float const noRange = 0.0f;
     BuildNNPath(system, position, jumpPosition, &legs, noRange);
     constexpr int PATH_TEXT_VARIANTS = 5;
-    *changed = BuildPathObjectives(system, &legs, list,
-                                    IDS_OBJECTIVE_LANE_TO_JUMPGATE + RandomIndex(PATH_TEXT_VARIANTS),
-                                    IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE, jumpObject,
-                                    OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED,
-                                    OBJECTIVE_STATE_NO_NUMBER,
-                                    OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED, nullptr);
-    return *changed;
+    return BuildPathObjectives(system, &legs, list,
+                               IDS_OBJECTIVE_LANE_TO_JUMPGATE + RandomIndex(PATH_TEXT_VARIANTS),
+                               IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE, jumpObject,
+                               OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED,
+                               OBJECTIVE_STATE_NO_NUMBER,
+                               OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED, nullptr);
 }
 
 // Each player name and faction counts once unless force is set.

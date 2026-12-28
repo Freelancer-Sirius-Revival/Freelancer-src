@@ -33,14 +33,7 @@ namespace
 // Adds each group once.
 bool CRmAllGroupsEnumerator::Execute(ReputationGroupID groupID)
 {
-    std::vector<ReputationGroupID>::iterator it = m_Groups.begin();
-    for (; it != m_Groups.end(); ++it)
-    {
-        if (*it == groupID)
-            break;
-    }
-    if (it == m_Groups.end())
-        m_Groups.push_back(groupID);
+    AppendUnique(&m_Groups, groupID);
     return true;
 }
 

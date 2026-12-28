@@ -260,12 +260,12 @@ namespace
 
         SetGcsCategoryInterval(GCS_EVENT_DOCK_GRANTED, 12.0f);
         SetGcsCategoryInterval(GCS_EVENT_FIDGET, 30.0f);
-        SetGcsDefaultInterval((double)15.0f);
+        SetGcsDefaultInterval(15.0);
         SetGcsCategoryChance(GCS_EVENT_KILLED, 0.4f);
         SetGcsCategoryChance(GCS_EVENT_DAMAGED, 0.05f);
-        SetGcsCategoryInterval(GCS_EVENT_DAMAGED, 3.0f + 3.0f);
+        SetGcsCategoryInterval(GCS_EVENT_DAMAGED, 6.0f);
         SetGcsCategoryInterval(GCS_EVENT_KILLED, 0.0f);
-        SetGcsCategoryInterval(GCS_EVENT_IN_SIGHTS, 3.0f + 3.0f);
+        SetGcsCategoryInterval(GCS_EVENT_IN_SIGHTS, 6.0f);
         SetGcsCategoryInterval(GCS_EVENT_ENGAGE, 3.0f);
         SetGcsCategoryInterval(GCS_EVENT_COMBAT_OVER, 3.0f);
         SetGcsCategoryInterval(GCS_EVENT_NO_ENGAGE, 3.0f);

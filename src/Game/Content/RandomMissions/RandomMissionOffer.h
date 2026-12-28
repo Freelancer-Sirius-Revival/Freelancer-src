@@ -147,9 +147,9 @@ private:
     RmCommTrigger m_Trigger = RM_COMM_NONE;
 };
 
-// A part of an offer with its conversations and objectives.
 struct CContentPlayerState;
 
+// A part of an offer with its conversations and objectives.
 class CRmOfferComponent : public CMessageHandler
 {
 public:

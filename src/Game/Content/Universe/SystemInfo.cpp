@@ -225,21 +225,13 @@ void CSystemInfo::LoadFromReader(INIReader* reader, bool loadEncounters)
         reader = &systemReader;
     }
 
-    m_LocalFaction = (ReputationGroupID)0;
     // By nickname.
     std::map<WorldObjectID, TradeLaneRingInfo> rings;
 
     while (reader->ReadHeader())
     {
-        if (reader->IsHeader("System") || reader->IsHeader("SystemInfo"))
-        {
-            while (reader->ReadValue())
-            {
-                if (reader->IsValue("local_faction"))
-                    pub::Reputation::GetReputationGroup(m_LocalFaction, reader->GetValueString());
-            }
-        }
-        else if (loadEncounters && reader->IsHeader("EncounterParameters"))
+        // [System] and [SystemInfo] have the key local_faction, which has no effect.
+        if (loadEncounters && reader->IsHeader("EncounterParameters"))
         {
             LoadEncounterParameters(reader);
         }
@@ -424,7 +416,7 @@ void CSystemInfo::RemoveMissionObject(WorldObjectID spaceObjID)
 }
 
 // Retail: 0x06f745a0
-void CSystemInfo::SetObjectFlag(WorldObjectID spaceObjID, bool flag)
+void CSystemInfo::SetDestroyWhenAway(WorldObjectID spaceObjID, bool flag)
 {
     if (flag)
         AppendUnique(&m_DeferredDestroyObjects, spaceObjID);
@@ -1203,9 +1195,7 @@ void __cdecl BuildSystemInfos()
         return;
     do
     {
-        CSystemInfo info(systemID);
-        std::pair<StarSystemID const, CSystemInfo> entry(systemID, info);
-        s_SystemInfos.insert(entry);
+        s_SystemInfos.emplace(systemID, CSystemInfo(systemID));
     } while (pub::NextSystemID(systemID));
 }
 
@@ -1223,17 +1213,6 @@ void __cdecl LoadDynSysInfo(INIReader* reader)
     BuildSystemInfos();
     while (reader->ReadHeader())
     {
-        if (!reader->IsHeader("DynSysInfo"))
-            continue;
-        while (reader->ReadValue())
-        {
-            if (!reader->IsValue("nickname"))
-                continue;
-
-            StarSystemID systemID;
-            pub::GetSystemID(systemID, reader->GetValueString());
-            break;
-        }
     }
 }
 

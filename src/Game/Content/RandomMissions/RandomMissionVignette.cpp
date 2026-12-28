@@ -370,10 +370,10 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
     CRmShipCountTrigger* allDead =
         new CRmShipCountTrigger(cookie, GetID(), &m_Ships->Records, 0);
     allDead->SetActivator(next->Serial);
-    AddAndRecordStateMachine(allDead);
+    AddMachineForState(allDead);
     if (next->SpawnTriggerMode == RM_SPAWN_WAVE_DELAY)
     {
-        CRmCookieMessage delayed(next->Serial);
+        CRmSpawnGroupMessage delayed(next->Serial);
         SendDelayedMessageToMe(&delayed, (float)next->SpawnTriggerParam, SMMS_SELF, 0);
     }
     else if (next->SpawnTriggerMode == RM_SPAWN_SHIPS_LEFT)
@@ -381,7 +381,7 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
         CRmShipCountTrigger* fewLeft =
             new CRmShipCountTrigger(cookie, GetID(), &m_Ships->Records, next->SpawnTriggerParam);
         fewLeft->SetActivator(next->Serial);
-        AddAndRecordStateMachine(fewLeft);
+        AddMachineForState(fewLeft);
     }
 }
 
@@ -536,14 +536,14 @@ CRmTriggerFiredMessage const* CRmVignetteMachine::TakeFiredTrigger(CSMEventData 
 
 void CRmVignetteMachine::WatchApproach(unsigned int cookie, Vector const& center, float radius)
 {
-    AddAndRecordStateMachine(new CRmProximityTrigger(cookie, GetID(),
+    AddMachineForState(new CRmProximityTrigger(cookie, GetID(),
                                                      m_VignetteOffer->MissionSystem->GetSystemID(),
                                                      center, radius, GetMissionPlayers()));
 }
 
 void CRmVignetteMachine::WatchLeave(unsigned int cookie, Vector const& center)
 {
-    AddAndRecordStateMachine(new CRmProximityLeaveTrigger(cookie, GetID(),
+    AddMachineForState(new CRmProximityLeaveTrigger(cookie, GetID(),
                                                           m_VignetteOffer->MissionSystem->GetSystemID(), center,
                                                           m_AreaRadius + s_RmCombatAreaMargin,
                                                           GetMissionPlayers()));
@@ -703,7 +703,7 @@ bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
         return true;
     }
 
-    if (RmMessageOf(this, event, RM_MSG_COUNTDOWN_TICK) != nullptr)
+    if (IsRmMessage(this, event, RM_MSG_COUNTDOWN_TICK))
     {
         OnReturnCountdownTick();
         return true;
@@ -814,7 +814,7 @@ void CRmVignetteMachine::OnReenteredCombatArea(CRmTriggerFiredMessage const* fir
     m_LeftAreaTime = -1.0f;
 }
 
-// Fails with one second left on the countdown.
+// Fails when the time to return is over. The second taken from the limit is a tolerance.
 void CRmVignetteMachine::OnReturnCountdownOver(CRmTriggerFiredMessage const* fired)
 {
     if (m_LeftAreaTime == -1.0f)
@@ -945,7 +945,7 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
             {
                 if (it->SpawnTriggerMode != RM_SPAWN_PHASE_DELAY)
                     continue;
-                CRmCookieMessage delayed(it->Serial);
+                CRmSpawnGroupMessage delayed(it->Serial);
                 SendDelayedMessageToMe(&delayed, (float)it->SpawnTriggerParam,
                                            SMMS_SELF, 0);
             }
@@ -953,18 +953,18 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         RmEndTriggerMode const mode = m_VignetteOffer->TargetShips.EndTriggerMode;
         if (mode == RM_END_TIMER)
         {
-            AddAndRecordStateMachine(new CRmTimerTrigger(
+            AddMachineForState(new CRmTimerTrigger(
                 RM_COOKIE_TARGET_DONE, GetID(),
                 (float)m_VignetteOffer->TargetShips.EndTriggerParam));
         }
         else if (mode == RM_END_SHIP_COUNT)
         {
-            AddAndRecordStateMachine(new CRmShipCountTrigger(RM_COOKIE_TARGET_DONE, GetID(), &m_Ships->Records,
+            AddMachineForState(new CRmShipCountTrigger(RM_COOKIE_TARGET_DONE, GetID(), &m_Ships->Records,
                                                     m_VignetteOffer->TargetShips.EndTriggerParam));
         }
         else if (mode == RM_END_SHIP_HEALTH)
         {
-            AddAndRecordStateMachine(new CRmShipHealthTrigger(RM_COOKIE_TARGET_DONE, GetID(),
+            AddMachineForState(new CRmShipHealthTrigger(RM_COOKIE_TARGET_DONE, GetID(),
                                                      &m_Ships->Records,
                                                      m_VignetteOffer->TargetShips.EndTriggerParam,
                                                      RM_SHIP_KIND_BIG));
@@ -988,12 +988,12 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
 
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SPAWN_GROUP))
     {
-        SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->Cookie,
+        SpawnGroupWithTriggers(static_cast<CRmSpawnGroupMessage const*>(message)->GroupSerial,
                                &m_VignetteOffer->TargetShips, RM_COOKIE_TARGET_NEXT_GROUP);
         return true;
     }
 
-    if (RmMessageOf(this, event, RM_MSG_GROUP_DESTROYED) != nullptr)
+    if (IsRmMessage(this, event, RM_MSG_GROUP_DESTROYED))
         return true;
 
     // When all the target groups are done, the mission goes on to the main battle, or succeeds
@@ -1234,7 +1234,7 @@ void CRmVignetteMachine::StartMainBattle()
     {
         if (group.SpawnTriggerMode != RM_SPAWN_PHASE_DELAY)
             continue;
-        CRmCookieMessage delayed(group.Serial);
+        CRmSpawnGroupMessage delayed(group.Serial);
         SendDelayedMessageToMe(&delayed, (float)group.SpawnTriggerParam, SMMS_SELF, 0);
     }
     WatchLeave(RM_COOKIE_LEAVE_AREA, *RmMainBattleCenter(m_VignetteOffer.Get()));
@@ -1279,7 +1279,7 @@ bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
 
     if (CStateMachineMessage const* message = RmMessageOf(this, event, RM_MSG_SPAWN_GROUP))
     {
-        SpawnGroupWithTriggers(static_cast<CRmCookieMessage const*>(message)->Cookie,
+        SpawnGroupWithTriggers(static_cast<CRmSpawnGroupMessage const*>(message)->GroupSerial,
                                &m_VignetteOffer->Ships, RM_COOKIE_MAIN_NEXT_GROUP);
         return true;
     }
@@ -1521,7 +1521,7 @@ bool CRmVignetteMachine::HandleSucceeded(CSMEventData const* event)
         SendDelayedMessageToMe(&timeout, END_WAIT_SECONDS, SMMS_SELF, 0);
         return true;
     }
-    if (RmMessageOf(this, event, SMM_TIMEOUT) != nullptr)
+    if (IsRmMessage(this, event, SMM_TIMEOUT))
     {
         OnSucceeded();
         CStateMachineMessage done(RM_MSG_MACHINE_SUCCEEDED);
@@ -1542,7 +1542,7 @@ bool CRmVignetteMachine::HandleFailed(CSMEventData const* event)
         SendDelayedMessageToMe(&timeout, END_WAIT_SECONDS, SMMS_SELF, 0);
         return true;
     }
-    if (RmMessageOf(this, event, SMM_TIMEOUT) != nullptr)
+    if (IsRmMessage(this, event, SMM_TIMEOUT))
     {
         CRmMachineFailedMessage failed(m_FailReason);
         SendDelayedMessage(&failed, RESULT_MESSAGE_DELAY, static_cast<CMessageHandler*>(m_Mission)->GetID());

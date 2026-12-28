@@ -65,14 +65,14 @@ public:
     WorldObjectID ObjectID;
 };
 
-// RM_MSG_SPAWN_GROUP; Cookie is the serial of the ship group.
-class CRmCookieMessage : public CStateMachineMessage
+// RM_MSG_SPAWN_GROUP.
+class CRmSpawnGroupMessage : public CStateMachineMessage
 {
 public:
-    explicit CRmCookieMessage(unsigned int cookie);
+    explicit CRmSpawnGroupMessage(unsigned int groupSerial);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int Cookie;
+    unsigned int GroupSerial;
 };
 
 // RM_MSG_CONVERSATION. The message owns its conversation.
@@ -300,8 +300,8 @@ public:
     virtual void RefreshObjectives();
     virtual void SendPlaceholderObjectives();
     virtual void UpdatePlayerObjectives(GameClientID playerID);
-    // The path to the first objective.
-    virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
+    // The path to the first objective. True when an objective has changed.
+    virtual bool UpdatePathObjectives(CMissionPlayer* player);
     // The text of the path objectives, one of three per machine type. 0 for another type.
     int DrawPathTextID() const;
     // The two halves of ResolveLine. False when nobody fits.
@@ -482,5 +482,5 @@ private:
     RefHandle<CRmVignetteOffer> m_VignetteOffer;
 };
 
-// False, with *out null, when the offer has no machine type.
-bool __cdecl CreateRmRuntimeMachine(CRmOffer* offer, CRmRuntimeMachine** out);
+// Null when the offer has no machine type.
+CRmRuntimeMachine* __cdecl CreateRmRuntimeMachine(CRmOffer* offer);

@@ -256,20 +256,20 @@ CRmMachineGroup::~CRmMachineGroup()
         RemoveStateMachine(m_Machines.front());
         m_Machines.erase(m_Machines.begin());
     }
-    while (!m_StateMachines.empty())
+    while (!m_MachinesOfState.empty())
     {
-        RemoveStateMachine(m_StateMachines.front());
-        m_StateMachines.erase(m_StateMachines.begin());
+        RemoveStateMachine(m_MachinesOfState.front());
+        m_MachinesOfState.erase(m_MachinesOfState.begin());
     }
 }
 
 // Removed at the next state change.
 // Retail: 0x06f71bd0
-void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* machine)
+void CRmMachineGroup::AddMachineForState(CStateMachineMessageHandler* machine)
 {
     AddStateMachine(machine);
     unsigned int const id = static_cast<CMessageHandler*>(machine)->GetID();
-    m_StateMachines.push_back(id);
+    m_MachinesOfState.push_back(id);
 }
 
 // Stays until it is removed.
@@ -286,10 +286,10 @@ void CRmMachineGroup::RemoveMachine(unsigned int id)
 {
     RemoveStateMachine(id);
     std::vector<unsigned int>::iterator const newEnd =
-        std::remove(m_StateMachines.begin(), m_StateMachines.end(), id);
-    if (newEnd != m_StateMachines.end())
+        std::remove(m_MachinesOfState.begin(), m_MachinesOfState.end(), id);
+    if (newEnd != m_MachinesOfState.end())
     {
-        m_StateMachines.erase(newEnd, m_StateMachines.end());
+        m_MachinesOfState.erase(newEnd, m_MachinesOfState.end());
         return;
     }
     m_Machines.erase(std::remove(m_Machines.begin(), m_Machines.end(), id), m_Machines.end());
@@ -303,10 +303,10 @@ void CRmMachineGroup::HandleStateChange()
     {
         CSMEventData exit(SMET_EXIT);
         OnStateEvent(&exit, m_CurrentState);
-        while (!m_StateMachines.empty())
+        while (!m_MachinesOfState.empty())
         {
-            RemoveStateMachine(m_StateMachines.front());
-            m_StateMachines.erase(m_StateMachines.begin());
+            RemoveStateMachine(m_MachinesOfState.front());
+            m_MachinesOfState.erase(m_MachinesOfState.begin());
         }
         m_CurrentState = m_PendingState;
         m_PendingChange = 0;

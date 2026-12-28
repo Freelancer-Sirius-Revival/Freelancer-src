@@ -118,12 +118,7 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
     }
 
     for (ReputationGroupID faction : factions)
-    {
-        std::pair<std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::iterator, bool> inserted =
-            s_RmBonusLoot.insert(std::map<ReputationGroupID, std::vector<RmBonusLootEntry>>::value_type(
-                faction, std::vector<RmBonusLootEntry>()));
-        inserted.first->second.push_back(record);
-    }
+        s_RmBonusLoot[faction].push_back(record);
 }
 
 // Retail: 0x06f566a0

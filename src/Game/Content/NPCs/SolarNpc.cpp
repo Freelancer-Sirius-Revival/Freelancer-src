@@ -21,43 +21,41 @@ using pub::Controller::SendToAll;
 // Retail: 0x06ed5590
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
 {
-    bool result = true;
     if (reader->IsValue("nickname"))
     {
         desc->Nickname = reader->GetValueString();
-        return result;
+        return true;
     }
     if (reader->IsValue("base"))
     {
         if (desc->Base != nullptr)
-            return result;
+            return true;
         UniverseBaseID baseID;
         pub::GetBaseID(baseID, reader->GetValueString());
         desc->Base = FindContentBaseInfo(baseID);
-        return result;
+        return true;
     }
     if (reader->IsValue("reputation"))
     {
         pub::Reputation::GetReputationGroup(desc->ReputationGroup, reader->GetValueString());
-        return result;
+        return true;
     }
     if (desc->ReadCommINIData(*reader))
-        return result;
+        return true;
     if (reader->IsValue("pilot"))
     {
         unsigned int pilotID = CreateID(reader->GetValueString());
         if (GetPilotPersonality(pilotID, &desc->PilotPersonality))
             desc->PilotKnown = true;
-        return result;
+        return true;
     }
     if (reader->IsValue("behavior"))
     {
         desc->StateGraph = pub::StateGraph::GetStateGraph(reader->GetValueString(),
                                                             pub::StateGraph::LEADER);
-        return result;
+        return true;
     }
-    result = false;
-    return result;
+    return false;
 }
 
 CSolarNpcReputation::CSolarNpcReputation(char const* nickname, ReputationGroupID const& group)

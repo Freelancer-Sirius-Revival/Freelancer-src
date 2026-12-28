@@ -53,7 +53,7 @@ Repeating an ID replaces its parameters in the same slot. Each zone copies the p
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `local_faction` | string | group 0 | Reputation group nickname of the system's local faction. Read and stored; no code uses it. Both header spellings `[System]` and `[SystemInfo]` are accepted. |
+| `local_faction` | string | group 0 | Reputation group nickname of the system's local faction. No code reads it. Both header spellings `[System]` and `[SystemInfo]` are accepted. |
 | `rpop_solar_detection` | bool | true | Read only from `[SystemInfo]` (by `LoadSolarNpcs`) and applied only in single player (`SpacePopSetSolarDetection`). `false` turns off the clearance checks of random population: the 200 m scan for ships and solars around a spawn point ([SpawnPlacement.cpp](../../src/Game/Content/SpaceSupport/SpawnPlacement.cpp)) and the solar test of path segments in `IsSegmentClear` ([SpacePaths.cpp](../../src/Game/Content/SpaceSupport/SpacePaths.cpp)). |
 
 ### 3.3 `[Object]` sections: solar NPC keys

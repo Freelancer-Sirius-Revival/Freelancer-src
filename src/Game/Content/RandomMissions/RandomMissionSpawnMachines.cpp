@@ -98,16 +98,16 @@ CStateMachineMessage* CRmShipMessage::Clone() const
 }
 
 // Retail: 0x06f87d10
-CRmCookieMessage::CRmCookieMessage(unsigned int cookie)
+CRmSpawnGroupMessage::CRmSpawnGroupMessage(unsigned int groupSerial)
     : CStateMachineMessage(RM_MSG_SPAWN_GROUP)
-    , Cookie(cookie)
+    , GroupSerial(groupSerial)
 {
 }
 
 // Retail: 0x06f87d40
-CStateMachineMessage* CRmCookieMessage::Clone() const
+CStateMachineMessage* CRmSpawnGroupMessage::Clone() const
 {
-    return new CRmCookieMessage(*this);
+    return new CRmSpawnGroupMessage(*this);
 }
 
 // Retail: 0x06f866a0
@@ -442,7 +442,7 @@ void CRmLootMachine::OnDockEvent(pub::Controller::DockEventMessage const& dock)
     }
 }
 
-// Destroys critical loot that is left in the unloaded system.
+// Destroys the critical loot that is left when the first piece is in the unloaded system.
 void CRmLootMachine::OnSystemUnloaded(StarSystemID systemID)
 {
     CRmRecordList alive = Query(RM_CRITICAL_LOOT_NONE, RM_LOOT_CRITICAL, NO_OBJECT_ID, RM_RECORD_ALIVE, NO_CLIENT_ID);

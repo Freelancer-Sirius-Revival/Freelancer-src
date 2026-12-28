@@ -1222,7 +1222,7 @@ namespace
     GuideTargets PickTargetsOnPath(CSystemInfo* system, SpawnPlan* plan,
                                    ContentNpcShipParams const& leader)
     {
-        constexpr float SECOND_TARGET_MIN_DISTANCE_SQ = 5000.0f;
+        constexpr float SECOND_TARGET_MIN_DISTANCE_SQ = 5000.0f;  // about 71 m
         PatrolPath* path = plan->Path;
         ReputationGroupID const affiliation = leader.ReputationHandle->GetAffiliation();
         PathPointRange const range = GetTargetRange(*plan, true);

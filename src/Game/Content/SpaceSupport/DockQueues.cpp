@@ -428,7 +428,7 @@ namespace
             if (pub::SpaceObj::GetType(wait->DockTargetID, targetType) == 0)
             {
                 if ((targetType & OBJ_DOCKING_RING) != 0)
-                    dockIndex = wait->FinishOnClear ? RING_LAUNCH_TERMINAL : RING_DOCK_TERMINAL;
+                    dockIndex = RING_DOCK_TERMINAL;
                 response = TryStartDocking(wait->SystemID, wait->ShipID, wait->DockTargetID,
                                            &dockIndex, wait->NoTimeout);
                 if (response == DOCK_HOST_RESPONSE_PROCEED)
@@ -436,11 +436,9 @@ namespace
                     QueueDockAnswer(wait->SystemID, wait->ShipID, wait->DockTargetID, dockIndex,
                                     DOCK_HOST_RESPONSE_PROCEED, true);
 
-                    unsigned int dockTargetType = 0;
-                    pub::SpaceObj::GetType(wait->DockTargetID, dockTargetType);
                     pub::SpaceObj::Dock(wait->ShipID, wait->DockTargetID, dockIndex,
                                         DOCK_HOST_RESPONSE_PROCEED);
-                    if ((dockTargetType & OBJ_JUMP_MASK) == 0)
+                    if ((targetType & OBJ_JUMP_MASK) == 0)
                         BreakFormationAtDock(wait->SystemID, wait->ShipID, false, true);
                     else
                     {
