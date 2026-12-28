@@ -31,6 +31,7 @@
 #include "Resources/StringIDs.h"
 #include "Common/WeightedVector.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/TextBuffer.h"
 #include "Decomp/TextOrEmpty.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "DACOM/DACOM.h"
@@ -43,6 +44,7 @@
 #include <list>
 #include <memory>
 #include <set>
+#include <string>
 #include <utility>
 #include <stdlib.h>
 #include <string.h>
@@ -1445,7 +1447,6 @@ namespace
 
     // Makes the "Vignette_solar_%X" nicknames unique.
     unsigned int s_RmVignetteSolarCounter = 0;
-    char s_RmVignetteSolarName[0x20];
 
     // From easy to hard; pilot_choices of KillableSolars.ini says how many of them a solar
     // uses.
@@ -1572,7 +1573,6 @@ namespace
 {
     // Makes the "Vignette_ship_%X" nicknames unique.
     unsigned int s_RmVignetteShipCounter = 0;
-    char s_RmVignetteShipName[0x20];
 
     std::set<ReputationGroupID> s_ReportedShipGroupFactions;
 
@@ -1624,12 +1624,8 @@ bool __cdecl BuildRmShips(RmShipGroup* group, ReputationGroupID groupID, RmShipS
     unsigned int classID = CreateID(s_RmNpcShipClass);
     AppendUnique(&classIDs, classID);
 
-    char levelClass[8];
-    if (size.Level == 0)
-        std::strcpy(levelClass, "D1");
-    else
-        std::sprintf(levelClass, "D%d", size.Level);
-    classID = CreateID(levelClass);
+    std::string const levelClass = "D" + std::to_string(size.Level == 0 ? 1 : size.Level);
+    classID = CreateID(levelClass.c_str());
     AppendUnique(&classIDs, classID);
 
     NpcShipArch const* const arch = PickFactionShipLineArch(groupID, &classes, -1);
@@ -1679,9 +1675,10 @@ bool __cdecl BuildRmShips(RmShipGroup* group, ReputationGroupID groupID, RmShipS
             ship.TargetName = nullptr;
         }
 
-        std::sprintf(s_RmVignetteShipName, "Vignette_ship_%X", s_RmVignetteShipCounter);
+        char nickname[0x20];
+        FormatToBuffer(nickname, "Vignette_ship_%X", s_RmVignetteShipCounter);
         ++s_RmVignetteShipCounter;
-        ship.Nickname = s_RmVignetteShipName;
+        ship.Nickname = nickname;
         group->Ships.push_back(ship);
     }
     return true;
@@ -2069,9 +2066,10 @@ namespace
                 {
                     RmSolarSpawn solar;
 
-                    std::sprintf(s_RmVignetteSolarName, "Vignette_solar_%X", s_RmVignetteSolarCounter);
+                    char nickname[0x20];
+                    FormatToBuffer(nickname, "Vignette_solar_%X", s_RmVignetteSolarCounter);
                     ++s_RmVignetteSolarCounter;
-                    solar.Nickname = s_RmVignetteSolarName;
+                    solar.Nickname = nickname;
 
                     solar.Faction = enemyGroup;
                     solar.Orientation = slot->Orientation;

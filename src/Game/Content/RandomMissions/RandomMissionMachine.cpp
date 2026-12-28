@@ -33,6 +33,7 @@
 #include "Common/PubStateGraph.h"
 #include "Common/PubAI.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/TextBuffer.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
@@ -1434,7 +1435,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
     info.VibeHandle = -1;
     Costume solarCostume;
     CSystemInfo* system = FindSystemInfo(solar->DestSys);
-    std::strcpy(info.Nickname, solar->Nickname.Data);
+    CopyToBuffer(info.Nickname, solar->Nickname.Data);
     info.ControllerID = m_Mission->ControllerID;
     info.SolarArchID = solar->ArchetypeID;
     info.SystemID = system != nullptr ? system->GetSystemID() : NO_SYSTEM_ID;

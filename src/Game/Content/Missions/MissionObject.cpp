@@ -23,6 +23,7 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 #include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"
 
@@ -1450,7 +1451,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* npc)
     else
     {
         char formationName[0x40];
-        sprintf(formationName, "%s_frm%d", encIt->Nickname.Data, encIt->FormationIndex);
+        FormatToBuffer(formationName, "%s_frm%u", encIt->Nickname.Data, encIt->FormationIndex);
         IDString armName;
         IDString armLabel;
         MissionRandEncArm arm;

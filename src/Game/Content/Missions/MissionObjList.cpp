@@ -18,6 +18,7 @@
 #include "Common/DirectiveOps.h"
 #include "Common/INIReader.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/TextBuffer.h"
 #include "Server/Pub.h"
 
 #include <cstring>
@@ -1205,8 +1206,7 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
 // Retail: 0x06f27c80
 void CObjListWaitForPlayerManeuver::Parse(INIReader* reader)
 {
-    strncpy(m_BehaviorName, reader->GetValueString(0), sizeof(m_BehaviorName) - 1);
-    m_BehaviorName[sizeof(m_BehaviorName) - 1] = '\0';
+    CopyToBuffer(m_BehaviorName, reader->GetValueString(0));
     m_Op.BehaviorName = m_BehaviorName;
 }
 

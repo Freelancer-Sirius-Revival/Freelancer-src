@@ -20,6 +20,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <string>
 #include <string.h>
 
 using pub::Controller::Message;
@@ -120,9 +121,8 @@ void CMissionNag::Say(char const* name)
         return;
     if (!IsSetID(SpeakerID))
     {
-        char text[0x40];
-        sprintf(text, "%s_0%d-", name, 1);
-        LineID = (VoiceLineID)pub::GetNicknameID(text);
+        std::string const line = std::string(name) + "_01-";
+        LineID = (VoiceLineID)pub::GetNicknameID(line.c_str());
         pub::Player::SendNNMessage(PlayerID, LineID);
         return;
     }

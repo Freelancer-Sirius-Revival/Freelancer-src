@@ -26,6 +26,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/FixedString.h"
+#include "Decomp/TextBuffer.h"
 #include "X86Math/X86Math.h"
 #include "DACOM/DACOM.h"
 
@@ -232,7 +233,7 @@ void EncounterFormation::ParseArrival(INIReader* reader)
     unsigned int index = 0;
     if (reader->IsValueEmpty(0))
         return;
-    char name[0x34];
+    char name[50];
     do
     {
         // A leading '-' clears the flag. A name is cut to 49 characters.
@@ -244,11 +245,7 @@ void EncounterFormation::ParseArrival(INIReader* reader)
             set = false;
             ++value;
         }
-        size_t length = strlen(value);
-        if (length >= 50)
-            length = 49;
-        memcpy(name, value, length);
-        name[length] = '\0';
+        CopyToBuffer(name, value);
 
         if (_stricmp(name, "all") == 0)
         {
@@ -505,11 +502,9 @@ void EncounterParameters::ApplyDifficulty(int level)
             int tag = ship.DifficultyOffset + m_Difficulty;
             if (tag < 1)
                 tag = 1;
-            char buffer[0x20];
-            sprintf_s(buffer, sizeof(buffer), "diff%d", tag);
-            FixedString<0xa> name;
-            name = buffer;
-            AppendUnique(&ship.ShipClasses, CreateID(name.Data));
+            char name[10];
+            FormatToBuffer(name, "diff%d", tag);
+            AppendUnique(&ship.ShipClasses, CreateID(name));
         }
     }
 }

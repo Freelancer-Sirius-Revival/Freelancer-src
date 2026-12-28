@@ -9,6 +9,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/DecompExtended.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdio>
 #include <cstring>
@@ -124,7 +125,7 @@ namespace
 
         m_RequiredWorth = NO_WORTH_TARGET;
         m_ShipBought = false;
-        strncpy(m_MissionName, "No_Mission", sizeof(m_MissionName));
+        CopyToBuffer(m_MissionName, "No_Mission");
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, 0);
         pub::Controller::SetHeartbeatInterval(m_ControllerID, 5.0f);
     }
@@ -202,7 +203,7 @@ namespace
     // Retail: 0x06ea6ba0
     void CStory::StartMission(StoryChapter chapter, char const* newMissionName)
     {
-        strncpy(m_MissionName, newMissionName, sizeof(m_MissionName));
+        CopyToBuffer(m_MissionName, newMissionName);
         m_RequiredWorth = NO_WORTH_TARGET;
         pub::Player::SetMoneyNeededToNextRank(m_PlayerID, 0);
         SetMissionChapter(chapter);
@@ -223,7 +224,7 @@ namespace
     // Retail: 0x06ea6c70
     void CStory::FinishMission(ContentControllerID controllerToDestroy, StoryChapter nextChapter)
     {
-        strcpy(m_MissionName, "No_Mission");
+        CopyToBuffer(m_MissionName, "No_Mission");
         pub::Controller::Destroy(controllerToDestroy);
         SetMissionChapter(nextChapter);
 
@@ -317,7 +318,7 @@ namespace
             pub::Controller::Destroy(controllerToDestroy);
             SetMissionChapter(STORY_CHAPTER_MISSION01B);
             SetMissionChapter(STORY_CHAPTER_MISSION01B_ACCEPTED);
-            strcpy(m_MissionName, "Mission_01b");
+            CopyToBuffer(m_MissionName, "Mission_01b");
             StartMissionController();
             break;
         case STORY_CHAPTER_MISSION01B_ACCEPTED:
@@ -406,16 +407,13 @@ namespace
             {
                 if (reader->IsValue("Mission"))
                 {
-                    strncpy(m_MissionName, reader->GetValueString(0), sizeof(m_MissionName) - 1);
-                    m_MissionName[sizeof(m_MissionName) - 1] = '\0';
+                    CopyToBuffer(m_MissionName, reader->GetValueString(0));
                     if (_stricmp(m_MissionName, "No_Mission") != 0)
                     {
                         CStoryOnLoadCreateParms createParms;
                         if (_stricmp(m_MissionName, "GenericMission") == 0)
                         {
-                            strncpy(createParms.GenericMissionPath, reader->GetValueString(1),
-                                    sizeof(createParms.GenericMissionPath) - 1);
-                            createParms.GenericMissionPath[sizeof(createParms.GenericMissionPath) - 1] = '\0';
+                            CopyToBuffer(createParms.GenericMissionPath, reader->GetValueString(1));
                         }
                         createParms.PlayerID = m_PlayerID;
                         createParms.StoryEvents = this;

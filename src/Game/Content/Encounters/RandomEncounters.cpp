@@ -32,6 +32,7 @@
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
 
@@ -100,8 +101,8 @@ namespace
             names->pop_front();
             return;
         }
-        char nickname[0x60];
-        std::sprintf(nickname, "rand_enc_ship_%d", *counter);
+        char nickname[0x20];
+        FormatToBuffer(nickname, "rand_enc_ship_%d", *counter);
         ++*counter;
         params->Nickname = nickname;
     }

@@ -20,6 +20,7 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -260,7 +261,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     info.HitPts = -1;
 
     // The solar's id is the id of its nickname.
-    std::strcpy(info.Nickname, solar->Nickname.Data);
+    CopyToBuffer(info.Nickname, solar->Nickname.Data);
     solar->SpaceObjID = (WorldObjectID)pub::GetNicknameID(info.Nickname);
     info.ControllerID = ControllerID;
     info.SolarArchID = solar->ArchetypeID;
