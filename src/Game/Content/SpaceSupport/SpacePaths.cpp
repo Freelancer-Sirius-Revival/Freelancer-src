@@ -84,32 +84,29 @@ namespace
         return {(float)std::cos(angle), 0.0f, (float)std::sin(angle)};
     }
 
-    // *out stays as it is when no lane has the ring.
+    // The rings of the lane with this ring, null when no lane has it.
     // Retail: 0x06f62750
-    void GetLaneRingsOf(CSystemInfo* system, WorldObjectID ringID, std::vector<TradeLaneRing>* out)
+    std::vector<TradeLaneRing> const* FindLaneRingsOf(CSystemInfo* system, WorldObjectID ringID)
     {
-        std::vector<TradeLane> const* lanes = system->GetTradeLanes();
-        for (TradeLane const& lane : *lanes)
+        for (TradeLane const& lane : *system->GetTradeLanes())
         {
-            std::vector<TradeLaneRing> rings(lane.Rings);
-            for (TradeLaneRing const& ring : rings)
+            for (TradeLaneRing const& ring : lane.Rings)
             {
                 if (ring.ObjectID == ringID)
-                {
-                    *out = rings;
-                    return;
-                }
+                    return &lane.Rings;
             }
         }
+        return nullptr;
     }
 
     // *out stays as it is when the ring is not found.
     // Retail: 0x06f62880
     void FindRing(CSystemInfo* system, WorldObjectID ringID, TradeLaneRing* out)
     {
-        std::vector<TradeLaneRing> rings;
-        GetLaneRingsOf(system, ringID, &rings);
-        for (TradeLaneRing const& ring : rings)
+        std::vector<TradeLaneRing> const* const rings = FindLaneRingsOf(system, ringID);
+        if (rings == nullptr)
+            return;
+        for (TradeLaneRing const& ring : *rings)
         {
             if (ring.ObjectID == ringID)
             {
@@ -124,7 +121,6 @@ namespace
     void FindNearestLaneEnd(TradeLaneRing* out, CSystemInfo* system, Vector const& position)
     {
         TradeLaneRing bestRing;
-        bestRing.InitEmpty();
         float best = -1.0f;
 
         std::vector<TradeLane> const* lanes = system->GetTradeLanes();
@@ -162,7 +158,6 @@ namespace
     void FindNearestRing(TradeLaneRing* out, CSystemInfo* system, Vector const& position)
     {
         TradeLaneRing bestRing;
-        bestRing.InitEmpty();
         float best = -1.0f;
 
         std::vector<TradeLane> const* lanes = system->GetTradeLanes();
@@ -237,18 +232,15 @@ namespace
     bool NNPathPlanner::FindExitRing(CSystemInfo* system, TradeLaneRing const* startRing,
                                       Vector const& target, TradeLaneRing* out)
     {
-        std::vector<TradeLaneRing> rings;
-        GetLaneRingsOf(system, startRing->ObjectID, &rings);
-        if (rings.empty())
+        std::vector<TradeLaneRing> const* const rings = FindLaneRingsOf(system, startRing->ObjectID);
+        if (rings == nullptr)
         {
-            out->Position = {0.0f, 0.0f, 0.0f};
-            out->Reputation = NO_AFFILIATION;
-            out->ObjectID = NO_OBJECT_ID;
+            *out = TradeLaneRing();
             return false;
         }
 
-        TradeLaneRing const first = rings.front();
-        TradeLaneRing const* chosen = &rings.back();
+        TradeLaneRing const& first = rings->front();
+        TradeLaneRing const* chosen = &rings->back();
         if (first.ObjectID != startRing->ObjectID)
         {
             if (chosen->ObjectID == startRing->ObjectID)
@@ -401,12 +393,11 @@ namespace
         {
             if (leg == legs.begin())
             {
-                std::vector<TradeLaneRing> rings;
-                GetLaneRingsOf(system, leg->ObjectA, &rings);
-                if (!rings.empty())
+                std::vector<TradeLaneRing> const* const rings = FindLaneRingsOf(system, leg->ObjectA);
+                if (rings != nullptr)
                 {
                     TradeLaneRing entry;
-                    FindEntryRing(&entry, Start, rings, &End);
+                    FindEntryRing(&entry, Start, *rings, &End);
                     Vector const toEntry = Start - entry.Position;
                     double const lengthSquared = LengthSquaredZyx(toEntry);
                     total = static_cast<float>(FastLengthOver(lengthSquared, FREE_FLIGHT_SPEED) + total);
@@ -594,10 +585,8 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const& position,
                            std::vector<TradeLaneRing> const& rings, Vector const* target)
 {
     TradeLaneRing nearest;
-    nearest.InitEmpty();
     float nearestDistance = -1.0f;
     TradeLaneRing crossing;
-    crossing.InitEmpty();
     float crossingDistance = -1.0f;
 
     for (TradeLaneRing const& ring : rings)
@@ -692,14 +681,12 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
     TradeLaneRing startRing;
     FindNearestRing(&startRing, system, planner.Start);
     TradeLaneRing exitRing;
-    exitRing.InitEmpty();
     // Without a lane the ship flies straight.
     if (!planner.FindExitRing(system, &startRing, planner.End, &exitRing))
         return BuildDirectPath(from, to, legs, range);
     planner.StartRoutes(exitRing);
 
     TradeLaneRing current;
-    current.InitEmpty();
     planner.PickBestRoute(system, &current);
     planner.RemoveLaneEndingAt(&current);
 
@@ -724,10 +711,10 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
     // The ship joins the first lane at the nearest ring on its way, not at the start of the
     // lane. A lane that it would join at its exit is dropped.
     NNPathLeg& first = legs->front();
-    std::vector<TradeLaneRing> rings;
-    GetLaneRingsOf(system, first.ObjectA, &rings);
+    std::vector<TradeLaneRing> const* const rings = FindLaneRingsOf(system, first.ObjectA);
     TradeLaneRing entry;
-    FindEntryRing(&entry, from, rings, &first.PointB);
+    if (rings != nullptr)
+        FindEntryRing(&entry, from, *rings, &first.PointB);
     first.ObjectA = entry.ObjectID;
     first.PointA = entry.Position;
     if (first.ObjectA == first.ObjectB)

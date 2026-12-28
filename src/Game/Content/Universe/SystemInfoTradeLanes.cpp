@@ -60,8 +60,12 @@ namespace
 
 TradeLane::TradeLane()
 {
-    SetMatrixIdentity(&Placement.rotation);
-    Placement.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(Placement);
+}
+
+TradeLaneRing::TradeLaneRing()
+{
+    TransformSetIdentity(Placement);
 }
 
 // Retail: 0x06f77e00
@@ -97,10 +101,8 @@ namespace
         pub::SpaceObj::GetLocation(ringID, position, orientation);
         TradeLaneRing ring;
         ring.Placement.rotation = orientation;
-        ring.Placement.translation = {0.0f, 0.0f, 0.0f};
         ring.ObjectID = ringID;
         ring.Position = position;
-        ring.Reputation = NO_AFFILIATION;
         return ring;
     }
 
@@ -656,14 +658,4 @@ double CSystemInfo::GetTimeSinceLaneLeave(int direction, WorldObjectID ringID) c
     if (leaveTime == -1.0f)
         return -1.0f;
     return GetContentGameTime() - leaveTime;
-}
-
-// Retail: 0x06f67050
-void TradeLaneRing::InitEmpty()
-{
-    ObjectID = NO_OBJECT_ID;
-    Position = {0.0f, 0.0f, 0.0f};
-    SetMatrixIdentity(&Placement.rotation);
-    Placement.translation = {0.0f, 0.0f, 0.0f};
-    Reputation = NO_AFFILIATION;
 }
