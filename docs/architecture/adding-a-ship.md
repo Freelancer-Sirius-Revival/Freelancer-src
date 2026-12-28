@@ -71,7 +71,7 @@ to: ^LODranges
 
 - `ship_class` is the class that the dealer shows: 0 light fighter, 1 heavy fighter, 2 freighter, 3 very heavy fighter.
 - `ids_name` and the four `ids_info` keys are the numbers of the texts from step 5.
-- `DA_archetype` is the model and `material_library` its textures. The game crashes at the launch when the model does not exist. Without the textures the preview at the dealer is empty, and in space the ship is visible only while another ship uses the same file.
+- `DA_archetype` is the model and `material_library` its textures. Without the model the ship is invisible and does not fly. Without the textures the preview at the dealer is empty, and in space the ship is visible only while another ship uses the same file.
 - `LODranges` are the distances in metres at which the model changes to a simpler level of detail ([model parts](#/guide/ship-anatomy?section=model-parts-and-levels-of-detail)).
 
 ### Hull and hold
@@ -251,29 +251,33 @@ The lines are without the time and the source file at their start.
 | Wrong `ship` in the hull, or no `ships` line in `freelancer.ini` | Not for sale | `[Good] 0x99cd0a40 (mod_ship01_package) has no hull with an existing ship; it is not shown` |
 | Wrong `hull` in the package, or the package above the hull | Not for sale | `[Good] mod_ship01_package names hull mod_ship1_hull, which is no earlier good; the good is left out` |
 | Wrong `addon`, or `goods` above `equipment` | The part is missing. Without engine, power plant or scanner the ship cannot launch. | `[Good] mod_ship01_package names addon mod_ship1_engine, which is no equipment; the addon is left out` |
+| Wrong nickname in `MarketGood` | Not for sale | `..\DATA\equipment\mod_ship_market.ini: [BaseGood] 0xa7303e0d (Li01_01_Base) names MarketGood mod_ship1_package, which does not exist; the line is left out` |
+| The hull in `MarketGood` instead of the package | Not for sale | `..\DATA\equipment\mod_ship_market.ini: [BaseGood] 0xa7303e0d (Li01_01_Base) names MarketGood mod_ship01_hull, which is a hull; only the package of a ship can be sold` |
 | Wrong hardpoint in an `addon` | The part is not visible | `Object (0xb8c49b8c (mod_ship01)) missing hardpoint (HpHeadlght) for item (0x870945cd (LargeWhiteSpecial))` |
-| Wrong model path | The game crashes at the launch | `Could not load file ships\border_world\bw_fighter\bw_fightr.cmp` |
+| Wrong model path | The ship is invisible and does not fly | `[Ship] 0xb8c49b8c (mod_ship01) names DA_archetype ships\border_world\bw_fighter\bw_fightr.cmp, which cannot be loaded; it has no model` |
 | Wrong path of a texture file | No preview at the dealer | `MaterialLib::Load(ships\border_world\bw_shps.mat) couldn't load file.` |
 | Wrong or missing `cockpit` | No cockpit, and wrong cameras | `cockpit file not found '..\DATA\cockpits\corsair\bw_fightr.ini'` |
 | Wrong shield in `shield_link` | No shield bubble | `Failed to create shield(0xb085480c) on hardpoint(HpMount). (Ignorable)` |
+| No `mass` | The ship flies 990 m/s | `..\DATA\ships\mod_ship.ini: [Ship] 0xb8c49b8c (mod_ship01) has no mass; its mass is 1` |
+| Wrong type in `hp_type` | The equipment cannot be mounted | `..\DATA\ships\mod_ship.ini: [Ship] 0xb8c49b8c (mod_ship01) names hp_type hp_gun_special1, which does not exist; the line is ignored` |
+| Wrong `obj` in a `[CollisionGroup]` | The wing does not break off | `[CollisionGroup] of ship 0xb8c49b8c (mod_ship01) names obj bw_port_wing1_lod1, which is no part of ships\border_world\bw_fighter\bw_fighter.cmp; the group has no effect` |
+| Wrong `fuse` | No smoke | `[Ship] 0xb8c49b8c (mod_ship01) names fuse 0x9e4a0c88 (intermed_damage_smallship2), which does not exist; the line has no effect` |
+| Wrong `explosion_arch` | No explosion | `[Ship] 0xb8c49b8c (mod_ship01) names explosion_arch 0x999d8540 (explosion_li_fightr), which does not exist; there is no explosion` |
 | Nickname of an original ship | The original ship stays | `[Ship] nickname = 0x860c7bc0 (bw_fighter) value is not unique. Aborted second version.` |
 
 ### Mistakes without a line in the log
 
 | Mistake | Effect |
 |---|---|
-| Wrong nickname in `MarketGood`, or the hull instead of the package | Not for sale |
 | Four offers at a base | The dealer shows only three |
 | No engine, power plant or scanner in the package | The ship cannot launch. The button of the launch pad shows the reason. |
 | No `material_library` | No preview at the dealer |
-| No `mass`, or `linear_drag` 0 in the engine | The ship flies 990 m/s |
+| `linear_drag` 0 in the engine | The ship flies 990 m/s |
 | No `steering_torque` | The ship does not turn |
-| No `hp_type` lines, or a wrong type in one | The equipment cannot be mounted |
+| No `hp_type` lines | The equipment cannot be mounted |
 | No `ids_name` | No name in the list of the dealer |
 | No `ids_info1`, `ids_info2` or `ids_info3` | "Object Unknown" instead of the text |
 | No `DLL` line, or wrong text numbers | "IDS?" as the name, or the texts of other items |
-| Wrong `obj` in a `[CollisionGroup]` | The wing does not break off |
-| Wrong `fuse` or `explosion_arch` | No smoke or no explosion |
 
 ## Multiplayer
 

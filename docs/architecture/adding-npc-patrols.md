@@ -84,7 +84,7 @@ In `DATA\MISSIONS\faction_prop.ini`, find the section `[FactionProps]` with `aff
 from: ^npc_ship
 :::
 
-A faction flies only the NPC ships of its `npc_ship` lines. Without the line the patrol never appears, and the log has no message about it. The game ignores a second section for the same faction, so the line must be in the original one.
+A faction flies only the NPC ships of its `npc_ship` lines. Without the line the patrol never appears. The game ignores a second section for the same faction, so the line must be in the original one.
 
 The `formation` lines of the same section name the formation of the faction for each class, here `fighters` ([faction reference](../ini/ai-and-encounters.md#51-missionsfaction_propini---factionprops)).
 
@@ -237,31 +237,34 @@ The lines are without the time and the source file at their start.
 | Mistake | Effect | Line in the log |
 |---|---|---|
 | Wrong name in `npc_ship`, or no section in `npcships.ini` | No patrol | `[FactionProps] li_n_grp names npc_ship mod_patrol_ship, which does not exist; the line is left out` |
+| No `npc_ship` line in the faction | No patrol | `[Zone] 0x8a931a8b (mod_Li01_path_norfolk_1): encounter 0x9354a48b (mod_patrol) names ship_by_npc_arch 0xb079768b (mod_patrol_ship), but no faction of the zone has this npc_ship; the encounter is left out` |
 | Wrong `ship_archetype` | No patrol | `Ship archetype 0x80f74a49 does not exist; the ship is not created` |
 | Wrong `loadout`, or no `loadouts` line in `freelancer.ini` | The ships have no equipment and do not fly | `Loadout 0xa0d42ec0 of a ship of archetype 0xb746b147 does not exist; the ship is created without it` |
 | Wrong item in the loadout | The item is missing | `Object(0xb746b147 (li_elite)) missing equipment archetype(0xa27cd6c4 (li_gun1_mark03))` |
 | Wrong hardpoint in the loadout | The item is missing | `Object (0xb746b147 (li_elite)) missing hardpoint (HpWeapn01) for item (0xbfe271c9 (li_gun01_mark03))` |
+| Wrong `pilot` | The pilots have default values | `[NPCShipArch] 0xb079768b (mod_patrol_ship) names pilot 0x88213d42 (pilot_military_mid), which does not exist; the pilot has the default values` |
 | Wrong `state_graph` | The ships do not keep the formation | `IBehaviorManager: state graph not found in database!` |
 | Wrong `filename` | No patrol | `[EncounterParameters] mod_patrol names file missions\encounters\mod_patrl.ini, which cannot be opened; the encounter is left out` |
 | Wrong name in `encounter`, or no `[EncounterParameters]` | No patrol | `[Zone] 0x8a931a8b names encounter mod_patrl, which has no [EncounterParameters] in the system; the encounter is left out` |
+| Wrong name in `faction` below `encounter` | No patrol | `..\DATA\universe\Systems\Li01\Li01.ini line 11347: [Zone] 0x8a931a8b (mod_Li01_path_norfolk_1) names faction li_navy_grp, which does not exist; the faction has no ships` |
+| No weight in `encounter` | No patrol | `..\DATA\universe\Systems\Li01\Li01.ini line 11346: [Zone] 0x8a931a8b (mod_Li01_path_norfolk_1) has no weight for encounter mod_patrol; only its formations with a star spawn` |
 | No `path_label` | No patrol | `System Li01: zone 0x8a931a8b has a patrol_path encounter but no path_label; its formations are not placed on a path` |
+| Gap in the numbers of `path_label` | The later legs are not used, and the ships turn back earlier | `path_label 0x85358788 (mod_norfolk) has 2 numbers, but number 2 is missing; the path leaves out 1 of its zones` |
+| Wrong name in `formation_by_class` | The ships appear at the same point and collide | `[Zone] 0x8a931a8b (mod_Li01_path_norfolk_1): encounter 0x9354a48b (mod_patrol) names formation_by_class 0xa31230cd (fightrs), but a faction of the zone has no formation of this class; its ships have no formation` |
 | Wrong name in `formation` | No patrol | `Encounter 0x9354a48b names formation 0xa8cc7208, which does not exist; the encounter formation is not spawned` |
-| Wrong `shape` | The game does not find the player in the leg, so the patrol appears later or not at all | `invalid ZoneShape 'CYLINDR'` |
+| Wrong `shape` | The game does not find the player in the leg, so the patrol appears later or not at all | `..\DATA\universe\Systems\Li01\Li01.ini line 11338: [Zone] has invalid ZoneShape 'CYLINDR'; no point is inside it` |
 
 ### Mistakes without a line in the log
 
 | Mistake | Effect |
 |---|---|
-| No `npc_ship` line in the faction | No patrol |
-| No or a wrong `faction` line after `encounter` | No patrol |
-| No `density`, or no weight in `encounter` | No patrol |
+| No `faction` line after `encounter` | No patrol |
+| No `density` | No patrol |
 | No engine or power plant in the loadout | The ships do not fly |
-| No or a wrong `formation_by_class` | The ships appear at the same point and collide |
+| No `formation_by_class` | The ships appear at the same point and collide |
 | No `density_restriction`, or no `make_class` | A second patrol follows immediately |
 | No `rotate`, or the two values of `size` in the wrong order | No patrol, or a path in another direction |
-| A gap in the numbers of `path_label` | The later legs are not used, and the ships turn back earlier |
 | No `behavior` | The ships appear but do not follow the path |
-| Wrong `pilot` | The pilots have default values |
 | Path through a mine field | The ships are destroyed |
 
 [Missing encounter data](#/guide/npc-population?section=missing-encounter-data) documents what the game does in some of these cases.
