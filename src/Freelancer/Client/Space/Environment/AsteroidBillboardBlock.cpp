@@ -210,32 +210,15 @@ void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock const& rock, Vector 
     batch.Vertex(apex.x, apex.y, apex.z);
 }
 
-// The opaque rocks first, then the translucent ones.
+// Sets the render states and takes them back.
 // Retail: 0x0054e900
 void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl,
                                    Exclusion::ExcludeObjectType excludeType)
 {
     ICamera* const cam = AsCamera(camera);
-
-    Vector const camPos = *cam->GetPosition();
-    Matrix const& orientation = *cam->GetOrientation();
-    Vector const forward = -GetMatrixColumn(orientation, 2);
-
-    Vector const farCenter = camPos + forward * m_SphereAhead;
-
-    Vector const right = UpdateBillboardAxes(m_Up, orientation);
-
-    AsteroidBillboardColors const colors =
-        GetGameOption(GAME_OPT_LIGHTING) != 0
-            ? ComputeLighting(camPos, forward, right)
-            : AsteroidBillboardColors{m_TintedDiffuse, {m_TintedDiffuse, m_TintedDiffuse,
-                                                        m_TintedDiffuse, m_TintedDiffuse}};
-
+    Vector const right = UpdateBillboardAxes(m_Up, *cam->GetOrientation());
     if (m_Shape == nullptr)
         return;
-
-    // After a cut of the camera every rock gets a new place.
-    bool const scatterAll = camera->Cut;
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     pipe->SetModelview(cam->GetViewTransform());
@@ -250,79 +233,90 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     BillboardApplyRenderStates(pipe, RENDER_STATES_MATERIAL);
     BillboardApplyRenderStates(pipe, RENDER_STATES_OPAQUE);
 
-    AsteroidBillboardBatch& batch = s_AsteroidBillboardBatch;
-    batch.SetInterfaces(DALib::g_Pipeline, DALib::g_VertexBuffer);
+    s_AsteroidBillboardBatch.SetInterfaces(DALib::g_Pipeline, DALib::g_VertexBuffer);
+    DrawRocks(camera, right, excl, excludeType);
+    s_AsteroidBillboardBatch.SetInterfaces(nullptr, nullptr);
 
-    int deferred = 0;
-    if (batch.Begin((int)m_Rocks.size() * 3))
-    {
-        for (AsteroidBillboardRock& rock : m_Rocks)
-        {
-            float distSq = 0.0f;
-
-            if (!PlaceRock(&rock, farCenter, scatterAll, excl, excludeType, distSq))
-                continue;
-
-            if (!rock.Visible)
-                continue;
-
-            if (!FadeRock(&rock, camPos, forward, distSq))
-                continue;
-            if (rock.Alpha < 1.0f)
-            {
-                ++deferred;
-                continue;
-            }
-
-            // The flip comes from the first rock for all of them.
-            int const index =
-                (int)m_Rocks[0].FlipU + (int)rock.FlipV * 2;
-            EmitRock(rock, right, colors.Corner[index], colors.Center);
-        }
-
-        batch.Flush();
-
-        if (deferred > 0)
-        {
-            pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-            pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
-            BillboardApplyRenderStates(pipe, RENDER_STATES_BLEND);
-            if (batch.Begin(deferred * 3))
-            {
-                int drawn = 0;
-                for (AsteroidBillboardRock& rock : m_Rocks)
-                {
-                    if (!rock.Visible)
-                        continue;
-                    if (rock.Alpha >= 1.0f)
-                        continue;
-                    if (rock.Alpha <= ROCK_MIN_ALPHA)
-                        continue;
-                    ++drawn;
-                    if (drawn > deferred)
-                    {
-                        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                              __FILE__, __LINE__,
-                              "asteroid billboard render count mistake");
-                        continue;
-                    }
-                    int const index = (int)m_Rocks[0].FlipU +
-                                      (int)rock.FlipV * 2;
-                    EmitRock(rock, right, colors.Corner[index], colors.Center);
-                }
-
-                batch.Flush();
-            }
-        }
-    }
-
-    batch.SetInterfaces(nullptr, nullptr);
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
     pipe->SetRenderState(D3DRS_ALPHAREF, oldAlphaRef);
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     BillboardApplyRenderStates(pipe, RENDER_STATES_MATERIAL_OFF);
     BillboardApplyRenderStates(pipe, RENDER_STATES_RESTORE);
+}
+
+// Moves the rocks and draws the opaque ones, then the translucent ones.
+void AsteroidBillboardBlock::DrawRocks(CSpaceCamera* camera, Vector const& right,
+                                       Exclusion::CAsteroidExclusionZoneMgr* excl,
+                                       Exclusion::ExcludeObjectType excludeType)
+{
+    ICamera const* const cam = AsCamera(camera);
+    Vector const camPos = *cam->GetPosition();
+    Vector const forward = -GetMatrixColumn(*cam->GetOrientation(), 2);
+    Vector const farCenter = camPos + forward * m_SphereAhead;
+    AsteroidBillboardColors const colors =
+        GetGameOption(GAME_OPT_LIGHTING) != 0
+            ? ComputeLighting(camPos, forward, right)
+            : AsteroidBillboardColors{m_TintedDiffuse, {m_TintedDiffuse, m_TintedDiffuse,
+                                                        m_TintedDiffuse, m_TintedDiffuse}};
+
+    if (!s_AsteroidBillboardBatch.Begin((int)m_Rocks.size() * 3))
+        return;
+
+    // After a cut of the camera every rock gets a new place.
+    bool const scatterAll = camera->Cut;
+    int blendCount = 0;
+    for (AsteroidBillboardRock& rock : m_Rocks)
+    {
+        float distSq = 0.0f;
+        if (!PlaceRock(&rock, farCenter, scatterAll, excl, excludeType, distSq))
+            continue;
+        if (!rock.Visible)
+            continue;
+        if (!FadeRock(&rock, camPos, forward, distSq))
+            continue;
+        if (rock.Alpha < 1.0f)
+        {
+            ++blendCount;
+            continue;
+        }
+
+        // The flip comes from the first rock for all of them.
+        int const index = (int)m_Rocks[0].FlipU + (int)rock.FlipV * 2;
+        EmitRock(rock, right, colors.Corner[index], colors.Center);
+    }
+    s_AsteroidBillboardBatch.Flush();
+
+    if (blendCount > 0)
+        DrawBlendedRocks(right, colors, blendCount);
+}
+
+void AsteroidBillboardBlock::DrawBlendedRocks(Vector const& right, AsteroidBillboardColors const& colors,
+                                              int blendCount)
+{
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
+    pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+    pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
+    BillboardApplyRenderStates(pipe, RENDER_STATES_BLEND);
+    if (!s_AsteroidBillboardBatch.Begin(blendCount * 3))
+        return;
+
+    int drawn = 0;
+    for (AsteroidBillboardRock const& rock : m_Rocks)
+    {
+        if (!rock.Visible || rock.Alpha >= 1.0f || rock.Alpha <= ROCK_MIN_ALPHA)
+            continue;
+        ++drawn;
+        if (drawn > blendCount)
+        {
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
+                    "asteroid billboard render count mistake");
+            continue;
+        }
+        int const index = (int)m_Rocks[0].FlipU + (int)rock.FlipV * 2;
+        EmitRock(rock, right, colors.Corner[index], colors.Center);
+    }
+    s_AsteroidBillboardBatch.Flush();
 }
 
 Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation)
