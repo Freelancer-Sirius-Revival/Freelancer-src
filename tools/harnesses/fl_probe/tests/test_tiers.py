@@ -32,6 +32,7 @@ SCENARIOS = {
     "p_story_paths": "story_paths",
     "p_menus": "menus",
     "q_menus_mp": "menus_mp",
+    "r_not_in_full": "settings\nin_full = false",
 }
 
 
@@ -63,16 +64,21 @@ class SelectPassTest(unittest.TestCase):
 
     def test_area_runs_the_quick_pass_first(self):
         self.assertEqual(self.select("crash"), ["a_quick", "b_crash", "j_guide_crash"])
-        self.assertEqual(self.select("settings"), ["a_quick", "d_settings_mp"])
+        self.assertEqual(self.select("settings"), ["a_quick", "d_settings_mp", "r_not_in_full"])
 
     def test_areas_in_their_order(self):
         self.assertEqual(self.select("mp", "crash"), ["a_quick", "b_crash", "j_guide_crash", "c_mp", "d_settings_mp"])
-        self.assertEqual(self.select("mp", "settings"), ["a_quick", "d_settings_mp", "c_mp"])
+        self.assertEqual(self.select("mp", "settings"), ["a_quick", "d_settings_mp", "r_not_in_full", "c_mp"])
 
     def test_full_runs_engine_and_excludes_scenarios_of_story_menus_mp_compat_guide_measure_and_smoke_only(self):
         self.assertEqual(self.select("full"),
                          ["a_quick", "b_crash", "j_guide_crash", "e_missions", "n_smoke_missions",
                           "d_settings_mp", "p_menus", "c_mp", "f_full", "i_engine"])
+
+    def test_scenario_left_out_of_full(self):
+        self.assertNotIn("r_not_in_full", self.select("full"))
+        self.assertNotIn("r_not_in_full", self.select("full", "crash"))
+        self.assertIn("r_not_in_full", self.select("full", "settings"))
 
     def test_smoke_runs_the_quick_pass_first(self):
         self.assertEqual(self.select("smoke"), ["a_quick", "n_smoke_missions", "o_smoke"])
@@ -95,7 +101,7 @@ class SelectPassTest(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(runner.main(["pass", "settings", "quick", "--list"]), 0)
-        self.assertEqual(out.getvalue().splitlines(), ["a_quick: quick", "d_settings_mp: settings, mp"])
+        self.assertEqual(out.getvalue().splitlines(), ["a_quick: quick", "d_settings_mp: settings, mp", "r_not_in_full: settings"])
 
 
 class RealScenarioFolderTest(unittest.TestCase):
@@ -111,7 +117,8 @@ class RealScenarioFolderTest(unittest.TestCase):
 
         full = runner.select_pass_scenarios(["full"])
         self.assertEqual(full[:len(quick)], quick)
-        expected = {path for path, names in tiers.items() if set(names) - set(runner.FULL_EXCLUDED)}
+        expected = {path for path, names in tiers.items() if set(names) - set(runner.FULL_EXCLUDED)
+                    and not runner.left_out_of_full(path)}
         self.assertEqual(set(full), expected)
         self.assertEqual(len(full), len(expected))
         # Grouped by the first pass of PASS_AREAS order that selects each scenario.

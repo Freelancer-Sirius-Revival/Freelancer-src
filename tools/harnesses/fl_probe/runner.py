@@ -4500,7 +4500,8 @@ def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
 # Test tiers: `[probe] tier = <name>, ...` names the passes a scenario belongs to. An area pass
 # (and `smoke`) runs the quick pass and the scenarios of its area; the full pass runs every
 # scenario with a tier except one whose tiers are all in FULL_EXCLUDED (`smoke` picks scenarios of
-# the areas, so a scenario only in `smoke` repeats checks the full pass has elsewhere); `engine`
+# the areas, so a scenario only in `smoke` repeats checks the full pass has elsewhere) and one with
+# `in_full = false`, which only the passes of its own tiers run; `engine`
 # runs alone or in `full`; `story` (the original missions), `story_paths` (their failures, refused offers,
 # reminders and saves), `menus_mp` (the menus that need a server), `flhook` (needs the build of
 # plugins/flhook), `compat`, `guide` and `measure` run only on their own.
@@ -4522,6 +4523,15 @@ def scenario_tiers(path: Path) -> list[str]:
     return [name.strip().lower() for name in meta.get("tier", "").split(",") if name.strip()]
 
 
+def left_out_of_full(path: Path) -> bool:
+    """True with `in_full = false` in the scenario's [probe] section."""
+    try:
+        meta = parse_scenario(path)["probe"]
+    except ValueError:
+        return False
+    return meta.get("in_full", "").strip().lower() == "false"
+
+
 def select_pass_scenarios(names: list[str]) -> list[Path]:
     """The scenarios of the passes `names`, the quick ones first, then `smoke`, then by area in the
     order of PASS_AREAS (fast areas first), then `full` and the own passes, each sorted by name."""
@@ -4529,6 +4539,7 @@ def select_pass_scenarios(names: list[str]) -> list[Path]:
     if unknown:
         raise ValueError(f"Unknown pass {unknown}; passes: {', '.join(PASS_NAMES)}")
     tiers = {path: scenario_tiers(path) for path in sorted(SCENARIO_DIR.glob("*.ini"))}
+    not_in_full = {path for path in tiers if left_out_of_full(path)}
     wanted: list[str] = []
     for name in names:
         if name in PASS_OWN:
@@ -4545,8 +4556,10 @@ def select_pass_scenarios(names: list[str]) -> list[Path]:
         for path, path_tiers in tiers.items():
             if path in selected:
                 continue
+            if "full" in names and tier not in names and path in not_in_full:
+                continue
             if tier == "full":
-                hit = any(t not in FULL_EXCLUDED for t in path_tiers)
+                hit = path not in not_in_full and any(t not in FULL_EXCLUDED for t in path_tiers)
             else:
                 hit = tier in path_tiers
             if hit:
