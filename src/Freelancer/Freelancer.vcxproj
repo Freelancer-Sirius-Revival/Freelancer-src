@@ -103,6 +103,7 @@
     <ClInclude Include="Client\Interface\Controls\NNTextControl.h" />
     <ClInclude Include="Client\Interface\Controls\WireControls.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNPrompt.h" />
+    <ClInclude Include="Client\NeuroNet\CaptionButton.h" />
     <ClInclude Include="Client\NeuroNet\NNModal.h" />
     <ClInclude Include="Client\NeuroNet\NNMainButton.h" />
     <ClInclude Include="Client\GameFlow\NavBar.h" />
@@ -367,6 +368,7 @@
     <ClCompile Include="Client\Interface\Controls\NNTextControl.cpp" />
     <ClCompile Include="Client\Interface\Controls\WireControls.cpp" />
     <ClCompile Include="Client\NeuroNet\Dialogs\NNPrompt.cpp" />
+    <ClCompile Include="Client\NeuroNet\CaptionButton.cpp" />
     <ClCompile Include="Client\NeuroNet\NNModal.cpp" />
     <ClCompile Include="Client\NeuroNet\NNArrivalText.cpp" />
     <ClCompile Include="Client\NeuroNet\NNMainButton.cpp" />

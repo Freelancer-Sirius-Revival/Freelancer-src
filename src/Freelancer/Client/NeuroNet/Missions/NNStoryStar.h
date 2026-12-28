@@ -92,7 +92,6 @@ private:
 
 private:
     void CreateDeathButtons();
-    void CreateDeathButtonTexts();
     void CreatePageButtons();
 
     CNNStoryStar(CNNStoryStar const&) = delete;

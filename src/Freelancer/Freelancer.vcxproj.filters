@@ -168,6 +168,9 @@
     <ClCompile Include="Client\NeuroNet\Dialogs\NNPrompt.cpp">
       <Filter>NeuroNet\Dialogs</Filter>
     </ClCompile>
+    <ClCompile Include="Client\NeuroNet\CaptionButton.cpp">
+      <Filter>NeuroNet</Filter>
+    </ClCompile>
     <ClCompile Include="Client\NeuroNet\NNModal.cpp">
       <Filter>NeuroNet</Filter>
     </ClCompile>
@@ -1057,6 +1060,9 @@
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\Dialogs\NNPrompt.h">
       <Filter>NeuroNet\Dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\NeuroNet\CaptionButton.h">
+      <Filter>NeuroNet</Filter>
     </ClInclude>
     <ClInclude Include="Client\NeuroNet\NNModal.h">
       <Filter>NeuroNet</Filter>

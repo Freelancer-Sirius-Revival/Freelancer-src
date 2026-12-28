@@ -24,7 +24,7 @@
 #include "Space/Environment/StarSys.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"
+#include "NeuroNet/CaptionButton.h"
 #include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -58,7 +58,6 @@ namespace
     char const FRAME_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     char const SELECT_SOUND[] = "ui_select_item";
-    char const BUTTON_TEXT_STYLE[] = "ButtonText";
 
     // How long the scan notice stays.
     float s_ScanNoticeSeconds = 20.0f;
@@ -189,75 +188,43 @@ void CNNMissionMessage::CreateCloseButton()
 // s_NNMissionMessageButtons selects the answers.
 void CNNMissionMessage::CreateAnswerButtons()
 {
-    Vector const answerExtents = {0.1f, 0.026f, 0.0f};
-    float const captionHeight = 0.03f;
-
     if ((s_NNMissionMessageButtons & POP_UP_BUTTON_YES) != 0)
     {
-        Vector const yesPosition = {-0.23f, -0.209f, 0.0f};
-        m_YesButton = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "MMYesButton", SELECT_SOUND, &yesPosition, &answerExtents,
-            IDS_TIP_MISSION_OFFER_ACCEPT, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const captionPosition = {-0.33f, -0.187f, 0.0f};
-        CreateTextControl("MMYesText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.198f,
-                          captionHeight, IDS_YES, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                          TEXT_ANCHOR_TOP_LEFT);
+        m_YesButton = CreateCaptionButton(
+            this, {"MMYesButton", "MMYesText", {-0.23f, -0.209f, 0.0f}, 0.1f,
+                   {-0.33f, -0.187f, 0.0f}, 0.198f, IDS_YES, IDS_TIP_MISSION_OFFER_ACCEPT}).Button;
     }
     if ((s_NNMissionMessageButtons & POP_UP_BUTTON_NO) != 0)
     {
-        Vector const noPosition = {0.0f, -0.209f, 0.0f};
-        m_NoButton = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "MMNoButton", SELECT_SOUND, &noPosition, &answerExtents,
-            IDS_TIP_MISSION_OFFER_DECLINE, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const captionPosition = {-0.098f, -0.187f, 0.0f};
-        CreateTextControl("MMNoText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.198f,
-                          captionHeight, IDS_NO, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                          TEXT_ANCHOR_TOP_LEFT);
+        m_NoButton = CreateCaptionButton(
+            this, {"MMNoButton", "MMNoText", {0.0f, -0.209f, 0.0f}, 0.1f,
+                   {-0.098f, -0.187f, 0.0f}, 0.198f, IDS_NO, IDS_TIP_MISSION_OFFER_DECLINE}).Button;
     }
     if ((s_NNMissionMessageButtons & POP_UP_BUTTON_LATER) != 0)
     {
-        Vector const laterPosition = {0.23f, -0.209f, 0.0f};
-        m_LaterButton = CreateWireButtonControl(
-            WIRE_FLAGS_NONE, "MMLaterButton", SELECT_SOUND, &laterPosition, &answerExtents,
-            IDS_TIP_MISSION_OFFER_POSTPONE, NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const captionPosition = {0.132f, -0.187f, 0.0f};
-        CreateTextControl("MMLaterText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.198f,
-                          captionHeight, IDS_LATER, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                          TEXT_ANCHOR_TOP_LEFT);
+        m_LaterButton = CreateCaptionButton(
+            this, {"MMLaterButton", "MMLaterText", {0.23f, -0.209f, 0.0f}, 0.1f,
+                   {0.132f, -0.187f, 0.0f}, 0.198f, IDS_LATER,
+                   IDS_TIP_MISSION_OFFER_POSTPONE}).Button;
     }
     if ((s_NNMissionMessageButtons & POP_UP_BUTTON_CLOSE) != 0)
     {
         CreateCloseButton();
-        Vector const okPosition = {-0.012f, -0.209f, 0.0f};
-        m_OkButton = CreateWireButtonControl(WIRE_FLAGS_NONE, "MMOkButton", SELECT_SOUND,
-                                             &okPosition, &answerExtents, NO_TOOL_TIP,
-                                             NO_COMMAND, WIRE_EDGE_DEFAULT);
-        Vector const captionPosition = {-0.109f, -0.187f, 0.0f};
-        CreateTextControl("MMOkText", BUTTON_TEXT_STYLE, &captionPosition, nullptr, 0.195f,
-                          captionHeight, IDS_OK, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                          TEXT_ANCHOR_TOP_LEFT);
+        m_OkButton = CreateCaptionButton(
+            this, {"MMOkButton", "MMOkText", {-0.012f, -0.209f, 0.0f}, 0.1f,
+                   {-0.109f, -0.187f, 0.0f}, 0.195f, IDS_OK, NO_TOOL_TIP}).Button;
     }
 }
 
 void CNNMissionMessage::CreateScanNoticeButtons()
 {
-    Vector const extents = {0.133f, 0.026f, 0.0f};
-    Vector const dropPosition = {-0.184f, -0.209f, 0.0f};
-    m_DropCargoButton = CreateWireButtonControl(
-        WIRE_FLAGS_NONE, "DropCargoButton", SELECT_SOUND, &dropPosition, &extents,
-        IDS_TIP_DROP_THE_REQUESTED_CARGO, NO_COMMAND, WIRE_EDGE_DEFAULT);
-    Vector const dropTextPosition = {-0.313f, -0.187f, 0.0f};
-    CreateTextControl(
-        "DropCargoText", BUTTON_TEXT_STYLE, &dropTextPosition, nullptr, 0.26f, 0.03f,
-        IDS_DROP_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-    Vector const cancelPosition = {0.18f, -0.209f, 0.0f};
-    m_CancelButton = CreateWireButtonControl(
-        WIRE_FLAGS_NONE, "DCCancelButton", SELECT_SOUND, &cancelPosition, &extents,
-        IDS_TIP_DONT_DROP_REQUESTED_CARGO, NO_COMMAND, WIRE_EDGE_DEFAULT);
-    Vector const cancelTextPosition = {0.05f, -0.187f, 0.0f};
-    CreateTextControl("DCCancelText", BUTTON_TEXT_STYLE, &cancelTextPosition, nullptr, 0.26f,
-                      0.03f, IDS_CANCEL, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                      TEXT_ANCHOR_TOP_LEFT);
+    m_DropCargoButton = CreateCaptionButton(
+        this, {"DropCargoButton", "DropCargoText", {-0.184f, -0.209f, 0.0f}, 0.133f,
+               {-0.313f, -0.187f, 0.0f}, 0.26f, IDS_DROP_CARGO,
+               IDS_TIP_DROP_THE_REQUESTED_CARGO}).Button;
+    m_CancelButton = CreateCaptionButton(
+        this, {"DCCancelButton", "DCCancelText", {0.18f, -0.209f, 0.0f}, 0.133f,
+               {0.05f, -0.187f, 0.0f}, 0.26f, IDS_CANCEL, IDS_TIP_DONT_DROP_REQUESTED_CARGO}).Button;
 }
 
 // Retail: 0x0048a4c0
