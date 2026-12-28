@@ -33,8 +33,8 @@ public:
 
     void Release();
 
-    // Loads a .3db with the materials of path and auxPath and replaces the instance. Returns the
-    // result of Archetype::LoadMesh.
+    // Loads a .3db with the materials of path and auxPath and replaces the instance. A missing file
+    // leaves the holder as it is. Returns the result of Archetype::LoadMesh.
     bool Load(char const* path, char const* auxPath);
 
     // Null paths are skipped. The previous entries are not released.

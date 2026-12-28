@@ -411,9 +411,7 @@ void SetPlayerShipArchetypeID(GameArchetypeID shipArchID)
 // Retail: 0x004c4070
 void SyncPlayerEquipDescList(EquipDescList const& source)
 {
-    s_PlayerEquipDescList.Clear();
-    if (&source != &s_PlayerEquipDescList)
-        s_PlayerEquipDescList = source;
+    s_PlayerEquipDescList = source;
     ++s_EquipListGeneration;
 }
 

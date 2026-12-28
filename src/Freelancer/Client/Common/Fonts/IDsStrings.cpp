@@ -33,30 +33,34 @@ namespace
         return s_IDsModules[index];
     }
 
-    // Retail: 0x0057d9c0
-    bool LoadRawTextResource(HMODULE module, unsigned int id, wchar_t const** outData,
-                              unsigned int* outWordCount)
+    // String n is entry (n & STRING_TABLE_ENTRY_MASK) of block (n >> STRING_TABLE_BLOCK_SHIFT) + 1.
+    unsigned int const STRING_TABLE_BLOCK_SHIFT = 4;
+    unsigned int const STRING_TABLE_ENTRY_MASK = 0xf;
+
+    // Can stand at the start of an HTML resource.
+    wchar_t const UTF16_BOM = 0xfeff;
+
+    // Null when the resource is missing.
+    void const* LockIDsResource(HMODULE module, char const* type, unsigned int id,
+                                unsigned int* outBytes)
     {
-        *outData = nullptr;
-        *outWordCount = 0;
-
-        HRSRC resourceInfo = FindResourceExA(module, RT_HTML, MAKEINTRESOURCEA(id),
-                                                IDS_RESOURCE_LANGUAGE);
-        if (resourceInfo == nullptr)
-            return false;
-
-        DWORD sizeBytes = SizeofResource(module, resourceInfo);
-        HGLOBAL resourceData = LoadResource(module, resourceInfo);
-        if (resourceData == nullptr)
-            return false;
-
-        LPVOID data = LockResource(resourceData);
+        HRSRC const info = FindResourceExA(module, type, MAKEINTRESOURCEA(id),
+                                           MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL));
+        if (info == nullptr)
+            return nullptr;
+        HGLOBAL const data = LoadResource(module, info);
         if (data == nullptr)
-            return false;
+            return nullptr;
+        *outBytes = SizeofResource(module, info);
+        return LockResource(data);
+    }
 
-        *outWordCount = sizeBytes / sizeof(wchar_t);
-        *outData = static_cast<wchar_t const*>(data);
-        return true;
+    // destChars is at least 1. Returns the number of characters without the terminator.
+    unsigned int CopyIDsText(std::wstring_view text, wchar_t* dest, int destChars)
+    {
+        size_t const count = text.copy(dest, (size_t)(destChars - 1));
+        dest[count] = L'\0';
+        return (unsigned int)count;
     }
 } // namespace
 
@@ -73,6 +77,35 @@ HMODULE GetIDsResourceModule(unsigned int ids)
     return TakeIDsModule(&ids);
 }
 
+std::wstring_view FindIDsTableText(HMODULE module, unsigned int id)
+{
+    unsigned int bytes = 0;
+    unsigned short const* cursor = static_cast<unsigned short const*>(
+        LockIDsResource(module, RT_STRING, (id >> STRING_TABLE_BLOCK_SHIFT) + 1, &bytes));
+    if (cursor == nullptr)
+        return {};
+
+    // Each entry is its length and then its text.
+    for (unsigned int skip = id & STRING_TABLE_ENTRY_MASK; skip != 0; --skip)
+        cursor += cursor[0] + 1;
+    return {reinterpret_cast<wchar_t const*>(cursor + 1), cursor[0]};
+}
+
+// Retail: 0x0057d9c0
+std::wstring_view FindIDsHtmlText(HMODULE module, unsigned int id)
+{
+    unsigned int bytes = 0;
+    wchar_t const* const data =
+        static_cast<wchar_t const*>(LockIDsResource(module, RT_HTML, id, &bytes));
+    if (data == nullptr)
+        return {};
+
+    std::wstring_view text(data, bytes / sizeof(wchar_t));
+    if (!text.empty() && text.front() == UTF16_BOM)
+        text.remove_prefix(1);
+    return text;
+}
+
 // Retail: 0x00434720
 unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
 {
@@ -81,37 +114,10 @@ unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
     if (dest != nullptr && destChars < 1)
         return 0;
 
-    unsigned short const block = (unsigned short)((ids >> STRING_TABLE_BLOCK_SHIFT) + 1);
-    unsigned int entry = ids & STRING_TABLE_ENTRY_MASK;
-    HRSRC const resourceInfo = FindResourceExA(module, RT_STRING, MAKEINTRESOURCEA(block),
-                                               IDS_RESOURCE_LANGUAGE);
-    unsigned short const* cursor = nullptr;
-    if (resourceInfo != nullptr)
-        cursor = static_cast<unsigned short const*>(
-            LockResource(LoadResource(module, resourceInfo)));
-    if (cursor == nullptr)
-    {
-        if (dest != nullptr)
-            dest[0] = L'\0';
-        return 0;
-    }
-
-    while (entry != 0)
-    {
-        --entry;
-        cursor = cursor + cursor[0] + 1;
-    }
-
-    unsigned int const length = cursor[0];
+    std::wstring_view const text = FindIDsTableText(module, ids & IDS_STRING_MASK);
     if (dest == nullptr)
-        return length;
-
-    unsigned int count = (unsigned int)(destChars - 1);
-    if (count >= length)
-        count = length;
-    wmemcpy(dest, reinterpret_cast<wchar_t const*>(cursor + 1), count);
-    dest[count] = L'\0';
-    return count;
+        return (unsigned int)text.length();
+    return CopyIDsText(text, dest, destChars);
 }
 
 // Retail: 0x004347e0
@@ -125,19 +131,7 @@ unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int d
         return 0;
 
     HMODULE const module = TakeIDsModule(&ids);
-    wchar_t const* rawData = nullptr;
-    unsigned int rawWordCount = 0;
-    if (!LoadRawTextResource(module, ids & IDS_STRING_MASK, &rawData, &rawWordCount))
-        return 0;
-
-    // The text starts after the byte-order mark.
-    unsigned int count = rawWordCount - 1;
-    unsigned int const room = (unsigned int)(destChars - 1);
-    if (count >= room)
-        count = room;
-    memcpy(dest, rawData + 1, count * sizeof(wchar_t));
-    dest[count] = L'\0';
-    return count;
+    return CopyIDsText(FindIDsHtmlText(module, ids & IDS_STRING_MASK), dest, destChars);
 }
 
 std::wstring GetIDsText(unsigned int ids)

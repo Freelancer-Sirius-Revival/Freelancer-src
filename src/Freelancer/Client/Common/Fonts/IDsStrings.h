@@ -8,20 +8,20 @@
 #include <windows.h>
 
 #include <string>
+#include <string_view>
 
 const unsigned int IDS_MODULE_SHIFT = 16;
 const unsigned int IDS_STRING_MASK = 0xffff;
-
-// String n is entry (n & STRING_TABLE_ENTRY_MASK) of block (n >> STRING_TABLE_BLOCK_SHIFT) + 1.
-const unsigned int STRING_TABLE_BLOCK_SHIFT = 4;
-const unsigned int STRING_TABLE_ENTRY_MASK = 0xf;
-
-const WORD IDS_RESOURCE_LANGUAGE = MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL);
 
 // Add a DLL; returns the high word of its ids.
 unsigned int RegisterIDsResourceModule(HMODULE module);
 // Null when there is no such DLL.
 HMODULE GetIDsResourceModule(unsigned int ids);
+
+// The text of a string or of an HTML resource, without its byte-order mark. id is the low word. The
+// text stays in the resource and has no terminator. data() is null when the resource is missing.
+std::wstring_view FindIDsTableText(HMODULE module, unsigned int id);
+std::wstring_view FindIDsHtmlText(HMODULE module, unsigned int id);
 
 // Returns the number of characters without the terminator, cut to destChars - 1. With a null dest
 // it returns the full length.

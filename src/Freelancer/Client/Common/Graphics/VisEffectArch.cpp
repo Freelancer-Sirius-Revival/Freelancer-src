@@ -327,7 +327,7 @@ bool VisEffectArch::LoadTextures()
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: [VisEffect] %s: Failed to load texture library: %s.  "
                   "Removing from txm list.",
-                  __FILE__, __LINE__, "temp",
+                  __FILE__, __LINE__, Nickname,
                   Textures[index].c_str());
             Textures.erase(Textures.begin() + (ptrdiff_t)index);
         }

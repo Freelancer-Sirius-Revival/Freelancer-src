@@ -526,11 +526,14 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
     int const extraCount = Archetype::ResolveMaterialEntryList(
         materialPaths, extraEntries, (int)_countof(extraEntries));
 
-    // The file system and the materials are not freed here.
     long handle = 0;
     if (!Archetype::LoadMesh(filesys, &handle, nullptr))
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: couldnt load archetype (%s) .", __FILE__, __LINE__, file);
+        DAEngineReleaseFilesystem(&filesys);
+        Archetype::ReleaseMaterialEntrySlot(&fileEntry);
+        for (int index = 0; index < extraCount; ++index)
+            Archetype::ReleaseMaterialEntrySlot(&extraEntries[index]);
         return instance;
     }
 

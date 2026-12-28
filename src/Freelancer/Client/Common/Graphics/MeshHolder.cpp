@@ -127,28 +127,15 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
             ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
     {
-        if (path != nullptr)
-            m_MaterialEntry =
-                Archetype::ResolveMaterialEntry(path, true, DEFAULT_TEXTURE_SIZE_LIMIT);
-        if (auxPath != nullptr)
-            m_AuxMaterialEntry =
-                Archetype::ResolveMaterialEntry(auxPath, true, DEFAULT_TEXTURE_SIZE_LIMIT);
+        Release();
+        SetMaterials(path, auxPath);
 
         long handle = INVALID_ARCHETYPE_INDEX;
         ok = Archetype::LoadMesh(fsOut, &handle, nullptr);
         if (ok)
         {
-            // With an instance already bound this also releases the two entries resolved above.
-            if (EngineInstance != INVALID_INSTANCE_INDEX)
-            {
-                DALib::g_Engine->DestroyInstance(EngineInstance);
-                EngineInstance = INVALID_INSTANCE_INDEX;
-                Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
-                Archetype::ReleaseMaterialEntrySlot(&m_AuxMaterialEntry);
-            }
-            const ArchetypeIndex handlePtr = handle;
-            EngineInstance = DALib::g_Engine->CreateInstance(handlePtr, nullptr);
-            DALib::g_Engine->ReleaseHandle(handlePtr);
+            EngineInstance = DALib::g_Engine->CreateInstance(handle, nullptr);
+            DALib::g_Engine->ReleaseHandle(handle);
         }
     }
 
@@ -170,13 +157,8 @@ void CMeshHolder::SetMaterials(char const* path, char const* auxPath)
 // Retail: 0x00420d70
 bool CMeshHolder::BindInstance(ArchetypeIndex archHandle)
 {
-    if (EngineInstance != INVALID_INSTANCE_INDEX)
-    {
-        DALib::g_Engine->DestroyInstance(EngineInstance);
-        EngineInstance = INVALID_INSTANCE_INDEX;
-        Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
-        Archetype::ReleaseMaterialEntrySlot(&m_AuxMaterialEntry);
-    }
+    if (HasInstance())
+        Release();
     EngineInstance = DALib::g_Engine->CreateInstance(archHandle, nullptr);
     return EngineInstance != INVALID_INSTANCE_INDEX;
 }
@@ -269,6 +251,7 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
             ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == GR_OK)
     {
+        ReleaseWithAnim();
         SetMaterials(relPath, materialPath);
 
         long loadedHandle = INVALID_ARCHETYPE_INDEX;

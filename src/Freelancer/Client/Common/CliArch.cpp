@@ -240,22 +240,9 @@ namespace Archetype
     {
         CCliObjArchetype const* src = static_cast<CCliObjArchetype*>(donor);
 
-        m_LODRanges.clear();
+        m_LODRanges = src->m_LODRanges;
         m_DistanceRender = src->m_DistanceRender;
-
-        if (m_LODRanges.empty())
-        {
-            m_LODPick = NO_LOD_DISTANCE;
-            return;
-        }
-
-        // Keeps the old m_LODPick while the archetype is not loaded.
-        if (!m_BoundRoot->IsLoaded())
-            return;
-
-        AClassType classType = m_BoundRoot->GetClassType();
-        bool solarOrShip = (classType == A_CLASS_SHIP || classType == A_CLASS_SOLAR);
-        m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODRanges, nullptr, solarOrShip);
+        RecomputeLODPick(nullptr);
     }
 
     void CCliObjArchetype::Bind(CRootArchetype* record)
