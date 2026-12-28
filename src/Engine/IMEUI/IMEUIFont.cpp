@@ -22,12 +22,18 @@ CImeUiFont::CImeUiFont(IMEInputBox* owner)
 // Retail: 0x06712440
 CImeUiFont::~CImeUiFont()
 {
+    DeleteDeviceFont();
+}
+
+// The device context goes first, because a font cannot be deleted while it is selected.
+void CImeUiFont::DeleteDeviceFont()
+{
     if (m_DeviceContext != nullptr)
-        SelectObject(m_DeviceContext, nullptr);
+        DeleteDC(m_DeviceContext);
     if (m_Font != nullptr)
         DeleteObject(m_Font);
-    if (m_DeviceContext != nullptr)
-        DeleteObject(m_DeviceContext);
+    m_DeviceContext = nullptr;
+    m_Font = nullptr;
 }
 
 void CImeUiFont::UpdateFont()
@@ -35,10 +41,7 @@ void CImeUiFont::UpdateFont()
     if (!m_Dirty)
         return;
 
-    if (m_Font != nullptr)
-        DeleteObject(m_Font);
-    if (m_DeviceContext != nullptr)
-        DeleteObject(m_DeviceContext);
+    DeleteDeviceFont();
     m_DeviceContext = CreateCompatibleDC(nullptr);
     m_Font = CreateFontIndirectA(&m_LogFont);
     SelectObject(m_DeviceContext, m_Font);
