@@ -1,0 +1,10 @@
+// ModShipText.dll of the guide "Adding a ship": name and infocard.
+
+LANGUAGE 9, 1
+
+STRINGTABLE
+BEGIN
+    1 "Kestrel"
+    2 "A light fighter for the border worlds. It is faster and turns more quickly than the other light fighters, but its hull is thin."
+    3 " \n \n4/1\n900\n25\n12/12\n2\n3\nM, CM"
+END

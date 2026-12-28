@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <pattern id="grid_addingpatrols" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#132339" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bg_addingpatrols" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b182c"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </linearGradient>
+    <linearGradient id="glow_addingpatrols" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5cc8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5cc8ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg_addingpatrols)"/>
+  <rect width="640" height="360" fill="url(#grid_addingpatrols)"/>
+  <rect x="0" y="0" width="640" height="3" fill="#5cc8ff" opacity="0.65"/>
+  <!-- HUD corner brackets -->
+  <path d="M18 38 V18 H38 M602 18 H622 V38 M18 322 V342 H38 M602 342 H622 V322" fill="none" stroke="#5cc8ff" stroke-width="2" opacity="0.7"/>
+  <!-- Header row -->
+  <rect x="34" y="30" width="150" height="24" fill="url(#glow_addingpatrols)" stroke="#5cc8ff" stroke-width="1"/>
+  <text x="45" y="46.5" fill="#5cc8ff" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="600" letter-spacing="0.8">ADD NPC PATROLS</text>
+  <text x="604" y="46.5" text-anchor="end" fill="#7f93ad" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="12">Li01.ini · [Zone]</text>
+  <!-- Central schematic -->
+  <rect x="36" y="90" width="130" height="52" fill="#3fbf8a" fill-opacity="0.12" stroke="#3fbf8a" stroke-width="1.8"/><text x="101" y="112" text-anchor="middle" fill="#3fbf8a" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="600">[Zone]</text><text x="101" y="130" text-anchor="middle" fill="#c9d6e8" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="11">Li01.ini</text>
+  <rect x="218" y="90" width="182" height="52" fill="#3fbf8a" fill-opacity="0.12" stroke="#3fbf8a" stroke-width="1.8"/><text x="309" y="112" text-anchor="middle" fill="#3fbf8a" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="600">[EncounterFormation]</text><text x="309" y="130" text-anchor="middle" fill="#c9d6e8" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="11">mod_patrol.ini</text>
+  <rect x="434" y="90" width="170" height="52" fill="#ffb347" fill-opacity="0.12" stroke="#ffb347" stroke-width="1.8"/><text x="519" y="112" text-anchor="middle" fill="#ffb347" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="600">[NPCShipArch]</text><text x="519" y="130" text-anchor="middle" fill="#c9d6e8" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="11">npcships.ini</text>
+  <rect x="36" y="210" width="130" height="52" fill="#5cc8ff" fill-opacity="0.12" stroke="#5cc8ff" stroke-width="1.8"/><text x="101" y="232" text-anchor="middle" fill="#5cc8ff" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="600">[FactionProps]</text><text x="101" y="250" text-anchor="middle" fill="#c9d6e8" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="11">faction_prop.ini</text>
+  <rect x="434" y="210" width="170" height="52" fill="#ffb347" fill-opacity="0.12" stroke="#ffb347" stroke-width="1.8"/><text x="519" y="232" text-anchor="middle" fill="#ffb347" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="600">[Loadout]</text><text x="519" y="250" text-anchor="middle" fill="#c9d6e8" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="11">mod_patrol_loadouts.ini</text>
+  <path d="M166 116 L218 116 M211 111 L218 116 L211 121" fill="none" stroke="#8ea3bd" stroke-width="1.6"/>
+  <path d="M400 116 L434 116 M427 111 L434 116 L427 121" fill="none" stroke="#8ea3bd" stroke-width="1.6"/>
+  <path d="M101 142 L101 210 M96 203 L101 210 L106 203" fill="none" stroke="#8ea3bd" stroke-width="1.6"/>
+  <path d="M166 236 L410 236 L410 176 L468 176 L468 142 M463 149 L468 142 L473 149" fill="none" stroke="#8ea3bd" stroke-width="1.6"/>
+  <path d="M529 142 L529 210 M524 203 L529 210 L534 203" fill="none" stroke="#8ea3bd" stroke-width="1.6"/>
+  <!-- Footer telemetry bar -->
+  <line x1="34" y1="306" x2="606" y2="306" stroke="#1a2d47" stroke-width="1"/>
+  <text x="34" y="328" fill="#8ea3bd" font-family="ui-monospace, 'JetBrains Mono', Consolas, monospace" font-size="10.5">a faction flies only the NPC ships that its npc_ship lines name</text>
+</svg>

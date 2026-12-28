@@ -98,6 +98,11 @@ export function setRepositoryRef(ref: string) {
   repositoryRef = ref;
 }
 
+/** The lines of a repository file on GitHub, for a file without a page in the Explorer. */
+export function repositoryLinesHref(path: string, startLine: number, endLine: number): string {
+  return `${REPOSITORY_FILES}${repositoryRef}/${path}#L${startLine}-L${endLine}`;
+}
+
 const PUBLISHED_EXPLORER = /^https:\/\/chaosgrid\.github\.io\/Freelancer-Decomp\/(?=#\/)/;
 
 /** The address in the Explorer for a link in the Markdown file `sourcePath`. */

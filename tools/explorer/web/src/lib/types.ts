@@ -487,6 +487,8 @@ export interface GuideExcerptBlock {
   endLine: number;
   code: string;
   caption?: string;
+  /** A data file outside the projects: the Explorer has no page for it. */
+  noPage?: boolean;
 }
 
 export interface GuideMermaidAnchor {
