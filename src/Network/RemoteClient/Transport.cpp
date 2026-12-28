@@ -634,11 +634,9 @@ void CRemoteClientProxy::RefuseMessage(std::string const& reason)
     if (TakeRefusalLine())
     {
         wchar_t const* const character = g_Players.GetActiveCharacterName(m_ClientID);
-        wchar_t address[DECOMP_CLIENT_ADDRESS_CHARS] = {};
-        GetAddress(address, DECOMP_CLIENT_ADDRESS_CHARS);
         std::string line = "Client " + std::to_string((unsigned int)m_ClientID) + " (" +
                            (character != nullptr ? ToLogText(character) : "no character") + ", " +
-                           ToLogText(address) + ") is disconnected: " + reason;
+                           GetLogAddress() + ") is disconnected: " + reason;
         if (s_RefusalLinesLeftOut != 0)
             line += " (" + std::to_string(s_RefusalLinesLeftOut) + " more clients before, not logged)";
         s_RefusalLinesLeftOut = 0;

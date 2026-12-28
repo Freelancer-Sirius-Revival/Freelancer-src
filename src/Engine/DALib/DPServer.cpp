@@ -61,8 +61,8 @@ namespace
         return text;
     }
 
-    // The address the limits count a connect under, or "(unknown)" when DirectPlay gives none that
-    // reads as one.
+    // The address the limits count a connect under and the log names, or "(unknown)" when
+    // DirectPlay gives none that reads as one.
     std::string ConnectAddress(IDirectPlay8Address* address)
     {
         std::string const text = RemoteAddressText(address);
@@ -497,6 +497,17 @@ void CDPServer::GetClientAddress(CDPClientProxy const* proxy, wchar_t* address, 
         return;
     std::copy(text.begin(), text.end(), address);
     address[text.size()] = L'\0';
+}
+
+std::string CDPServer::GetClientLogAddress(CDPClientProxy const* proxy)
+{
+    IDirectPlay8Address* remote = nullptr;
+    if (m_Server != nullptr && proxy != nullptr)
+        m_Server->GetClientAddress(proxy->m_PlayerID, &remote, 0);
+    std::string const address = ConnectAddress(remote);
+    if (remote != nullptr)
+        remote->Release();
+    return address;
 }
 
 // Retail: 0x065c5500
