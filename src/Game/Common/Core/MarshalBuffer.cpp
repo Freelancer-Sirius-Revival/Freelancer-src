@@ -5,6 +5,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/GoodList.h"
 #include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
 #include "Decomp/BitCast.h"
 
 #include <cstdint>
@@ -74,11 +75,19 @@ void MarshalBuffer::UseWriteBuffer(unsigned char* data, int size)
     m_NumWritten = 0;
 }
 
+// After the first value that does not fit, nothing more is written.
 // Retail: 0x06312890
 void MarshalBuffer::PutVoid(const void* src, int count)
 {
-    if (count == 0)
+    if (count <= 0)
         return;
+    if (count > m_Remaining)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: A message is longer than %d bytes and is cut\n",
+                __FILE__, __LINE__, m_BufferSize);
+        m_Remaining = 0;
+        return;
+    }
 
     memcpy(m_Cursor, src, count);
     m_Cursor += count;
@@ -188,10 +197,7 @@ float MarshalBuffer::GetFloat()
 // Retail: 0x06312940
 void MarshalBuffer::PutBool(bool value)
 {
-    *m_Cursor = value ? 1 : 0;
-    m_Cursor++;
-    m_Remaining--;
-    m_NumWritten++;
+    PutU8(value ? 1 : 0);
 }
 
 // Retail: 0x06312970
