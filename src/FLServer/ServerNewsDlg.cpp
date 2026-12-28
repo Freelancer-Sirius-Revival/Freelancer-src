@@ -13,7 +13,8 @@
 // Constants local to this file.
 namespace
 {
-    const int NEWS_TEXT_BYTES = 0x1400;
+    // Without the terminator.
+    const int NEWS_TEXT_LENGTH = 0xA00 - 1;
 } // namespace
 
 // Retail: 0x00413560
@@ -36,19 +37,17 @@ BOOL CServerNewsDlg::OnInitDialog()
 {
     CDialog::OnInitDialog();
     LockServer();
-    m_NewsEdit.LimitText(NEWS_TEXT_BYTES);
+    m_NewsEdit.LimitText(NEWS_TEXT_LENGTH);
     SetRichEditText(m_NewsEdit.m_hWnd, g_Motd.c_str());
     UnlockServer();
     return TRUE;
 }
 
-// The box takes NEWS_TEXT_BYTES characters, but only the first NEWS_TEXT_BYTES bytes, half of
-// them, are read.
 // Retail: 0x00413620
 void CServerNewsDlg::OnOK()
 {
-    wchar_t text[NEWS_TEXT_BYTES];
-    GetRichEditText(m_NewsEdit.m_hWnd, text, NEWS_TEXT_BYTES);
+    wchar_t text[NEWS_TEXT_LENGTH + 1];
+    GetRichEditText(m_NewsEdit.m_hWnd, text, sizeof(text));
     LockServer();
     g_Motd = text;
     SaveMotd();

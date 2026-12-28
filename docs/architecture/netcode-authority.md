@@ -297,7 +297,11 @@ sequenceDiagram
   S->>C: SETCASH (the server's balance)
 ```
 
-For a sale, [[AntiCheat::CashChange]] holds the cash gain, and [[AntiCheat::OnRemoveItem]] pays it when the client's `GFGOODSELL` is followed by the removal of the item. [[AntiCheat::AcceptSetCash]] accepts a new balance only directly after the purchase of a ship package and caps it. [Cash](../security.md#cash) gives the amounts and the values the client still controls.
+For a sale, [[AntiCheat::CashChange]] holds the cash gain, and [[AntiCheat::AcceptRemoveItem]] pays it when the client's `GFGOODSELL` is followed by the removal of the same item in the same number. The server refuses any other removal after a `GFGOODSELL` and sends the client its equipment list again. [[AntiCheat::AcceptSetCash]] accepts a new balance only directly after the purchase of a ship package and caps it. [Cash](../security.md#cash) gives the amounts and the values the client still controls.
+
+> **Original bug, fixed in the decomp:** [GA-285](../retail_bugs_fixed.md#ga-285)
+>
+> A changed client can announce the sale of one item and remove another one or a different number of units. The server pays the amount that the client asks for.
 
 A player asks for a trade with `RequestTrade`, and the other player accepts with a `RequestTrade` in return. `StopTradeRequest` ends a request. It names the player whose request ends: the client sends the ID of its own player to withdraw a request and the ID of the other player to refuse one. [[AntiCheat::AcceptStopTradeRequest]] accepts only these two.
 

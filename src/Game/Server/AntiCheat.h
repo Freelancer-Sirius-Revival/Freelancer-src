@@ -107,13 +107,14 @@ int PackageCountThisVisit(GameClientID sessionID, GameArchetypeID archID);
 // The requests of a trade on a base, in the order in which they come.
 void OnGoodBuy(GFGoodBuyInfo const& info, GameClientID sessionID);
 void OnGoodSell(GFGoodSellInfo const& info, GameClientID sessionID);
-// false for the payment of a sale, which OnRemoveItem makes later; otherwise delta is the amount
+// false for the payment of a sale, which AcceptRemoveItem makes later; otherwise delta is the amount
 // to use.
 bool CashChange(int& delta, GameClientID sessionID);
 // false when the request must be ignored. Can lower cash.
 bool AcceptSetCash(int& cash, GameClientID sessionID);
 // After the item was added: charges the ammo of a package.
 void OnAddItem(GameArchetypeID archID, int count, GameClientID sessionID);
-// Before the item is removed: pays the sale.
-void OnRemoveItem(unsigned short equipID, int count, GameClientID sessionID);
+// Before the item is removed: pays the sale. false when the removal does not fit the announced sale:
+// it is not paid and must be ignored.
+bool AcceptRemoveItem(unsigned short equipID, int count, GameClientID sessionID);
 } // namespace AntiCheat
