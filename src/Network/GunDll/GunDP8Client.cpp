@@ -110,7 +110,6 @@ CGunDP8Client::~CGunDP8Client()
         m_Queue->Release();
         m_Queue = nullptr;
     }
-    timeEndPeriod(1);
     m_Endpoints.Destroy();
 }
 
