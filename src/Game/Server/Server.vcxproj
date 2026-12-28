@@ -50,6 +50,7 @@
     <ClInclude Include="..\..\include\Server\Pub.h" />
     <ClInclude Include="..\..\include\Server\IServerTypes.h" />
     <ClInclude Include="SaveGame.h" />
+    <ClInclude Include="AccountFiles.h" />
     <ClInclude Include="..\..\include\Server\ISave.h" />
     <ClInclude Include="ServerFuse.h" />
     <ClInclude Include="ServerFileNames.h" />
@@ -109,6 +110,7 @@
     <ClCompile Include="ServerPluginEvents.cpp" />
     <ClCompile Include="ServerPluginPlayers.cpp" />
     <ClCompile Include="CharacterNameIndex.cpp" />
+    <ClCompile Include="AccountFiles.cpp" />
     <ClCompile Include="ServerPluginCharacters.cpp" />
     <ClCompile Include="Space\PubSpace.cpp" />
     <ClCompile Include="GF\PubGF.cpp" />

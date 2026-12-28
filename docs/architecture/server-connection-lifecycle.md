@@ -140,7 +140,7 @@ caption: Login: the duplicate test, the account checks, the controller event and
 
 ### Account folder
 
-The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the server's user data folder (`My Games\Freelancer`). [[PlayerDB::LoadUserData]] names an account's folder `<length>-<CRC>` from the length and the account CRC of the account name ([[Server_AccountDirName]]). At start, [[PlayerDB::Init]] reads the server's ID and signature from `accounts.cfg` in the same folder and creates the file when it is missing.
+The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the server's user data folder (`My Games\Freelancer`). [[PlayerDB::LoadUserData]] names an account's folder `<length>-<CRC>` from the length and the account CRC of the account name ([[Server_HashedName]]). At start, [[PlayerDB::Init]] reads the server's ID and signature from `accounts.cfg` in the same folder and creates the file when it is missing.
 
 - A missing folder is created when the login contains the create flag and the server allows new players (FLServer's "Allow new players"). Otherwise the status is `LOGIN_NO_ACCOUNT`.
 - The `name` file in the folder holds the account name. A name that does not match gives `LOGIN_NO_ACCOUNT`.

@@ -50,10 +50,8 @@ unsigned int Server_VibeID_Alloc();
 constexpr unsigned int VIBE_RELATION_CAPACITY = 256;
 
 // PlayerDB.cpp
-constexpr int ACCOUNT_NAME_FILE_CHARS = 1024;
 constexpr int ACCESS_READ_WRITE = 6;
 constexpr int INVALID_FIND_HANDLE = -1;
-unsigned short AccountNameFileXorKey();
 // For names in the log: control characters and line separators become '?', also those that appear
 // when the character is narrowed to char. null gives an empty text.
 std::wstring Server_LogName(wchar_t const* name);

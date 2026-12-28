@@ -8,6 +8,7 @@
 #include "Common/RemotePhysics.h"
 #include "Server/Controller.h"
 #include "Server/PlayerData.h"
+#include "AccountFiles.h"
 #include "SaveGame.h"
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
@@ -1561,12 +1562,12 @@ namespace
 bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
 {
     // A hash of the character's name, also in single player.
-    std::string const hashName = Server_AccountDirName(info.Name);
+    std::string const fileName = Server_CharacterFileName(info.Name);
 
     char accountDir[MAX_PATH];
     Server_BuildAccountDir(accountDir, AccountName);
     char path[MAX_PATH];
-    _makepath(path, nullptr, accountDir, hashName.c_str(), "fl");
+    _makepath(path, nullptr, accountDir, fileName.c_str(), nullptr);
 
     NewChar::IDatabase const* const database = NewChar::g_TheDB;
     NewCharacterChoices const choices = {
@@ -1608,7 +1609,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
     if (!writer.Close() || !written)
         return false;
 
-    ReloadSavedCharacter((std::string(hashName) + ".fl").c_str());
+    ReloadSavedCharacter(fileName.c_str());
     if (!SinglePlayer())
     {
         g_Fdump(FDUMP_NOTICE, "LOG: Create character on account %S (\"%s\")\n",

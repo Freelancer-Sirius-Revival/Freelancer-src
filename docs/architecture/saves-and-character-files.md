@@ -33,7 +33,7 @@ This guide documents the `.fl` files in which `Server.dll` stores a saved game o
 
 | Part | Code | Decomp difference |
 |---|---|---|
-| Folders, names, encoding | [[Server_BuildAccountDir]], [[Server_AccountDirName]], [[SaveFileBuffer]], [[CSaveGameWriter]] in `Server.dll` | Plain text by default (`[Saves] encrypt_saves`) |
+| Folders, names, encoding | [[Server_BuildAccountDir]], [[Server_HashedName]], [[SaveFileBuffer]], [[CSaveGameWriter]] in `Server.dll` | Plain text by default (`[Saves] encrypt_saves`) |
 | Writing | [[PlayerData::SerializeToFile]] in `Server.dll`, the `PLAYER_SAVE` handlers in `Content.dll` | [GA-212](../retail_bugs_fixed.md#ga-212): the new file replaces the old one in one step. Plugins can add lines |
 | Reading | [[PlayerData::LoadSaveRecord]], [[PlayerData::LoadSelectedCharacter]] | Unknown entries are left out or reported ([list](#/guide/saves-and-character-files?section=wrong-entries-in-a-file)) |
 | Load and save window | [[CNNLoadSave]] in `freelancer.exe` | none for the files |
@@ -54,9 +54,9 @@ All files are below the user data folder, `My Games\Freelancer` in the user's do
 
 **Single player.** The client logs in with the account name `SinglePlayer`, and the folder has the name of the account. [[PlayerData::SaveGame]] takes a random number for a new save and counts up to a free name. The name that the player types is not part of the file name. It is the `description` in the file. The game loads each `.fl` file of the folder, whatever its name is, so a save can be copied or renamed in the folder.
 
-**Multiplayer.** [[Server_AccountDirName]] makes both names, that of the folder from the account name and that of the file from the character name: the length in hexadecimal, a hyphen and a CRC of the name in lower case. The character `Trent` has the file `05-754e3a0f.fl` on each server. `TRENT` gives the same file name, so the two cannot exist on one server. The other files of an account folder are described in [Account folder](#/guide/server-connection-lifecycle?section=account-folder).
+**Multiplayer.** [[Server_HashedName]] makes both names, that of the folder from the account name and that of the file from the character name: the length in hexadecimal, a hyphen and a CRC of the name in lower case. The character `Trent` has the file `05-754e3a0f.fl` on each server. `TRENT` gives the same file name, so the two cannot exist on one server. The other files of an account folder are described in [Account folder](#/guide/server-connection-lifecycle?section=account-folder).
 
-:::excerpt Server_AccountDirName
+:::excerpt Server_HashedName
 caption: The name of an account folder and of a character file.
 :::
 

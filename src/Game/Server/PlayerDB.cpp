@@ -1,6 +1,5 @@
 // The player database: accounts, login and logout, the creation and deletion of characters, and
-// the message of the day. Also the paths and checksums of the accounts, and
-// PlayerData::ReportCheat.
+// the message of the day. Also PlayerData::ReportCheat.
 //
 // Retail: Server.dll, Server\PlayerDB.cpp (class PlayerDB and two PlayerData members).
 
@@ -12,6 +11,7 @@
 #include "Common/PhySys.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
+#include "AccountFiles.h"
 #include "SaveGame.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -67,8 +67,6 @@ namespace
     constexpr wchar_t LINE_SEPARATOR = L'\x2028';
     constexpr wchar_t PARAGRAPH_SEPARATOR = L'\x2029';
 
-    char s_AccountsRoot[MAX_PATH];
-
     // Replaced by <exe dir>\CheatMessage.txt on a multiplayer server: raw UTF-16, at most
     // CHEAT_MESSAGE_CHARS characters.
     wchar_t s_CheatMessage[CHEAT_MESSAGE_CHARS] = L"Possible cheating detected: ";
@@ -86,128 +84,6 @@ namespace
 
     DecompExtended::Registration s_PlayerDBKeysRegistration(PLAYER_DB_KEYS);
 } // namespace
-
-// The result is a static buffer.
-// Retail: 0x06d460f0
-char const* Server_GetAccountsRoot()
-{
-    char userDataPath[MAX_PATH];
-    GetUserDataPath(userDataPath);
-    _makepath(s_AccountsRoot, nullptr, userDataPath,
-              IsMPServer() ? "Accts\\MultiPlayer" : "Accts", nullptr);
-    return s_AccountsRoot;
-}
-
-// The folder of a multiplayer account is named "%02x-%08x": the length of the account name and
-// the CRC of its lower-case UTF-16 characters.
-//
-// The CRC has width 31, polynomial 0x8005, reflected input, start value and final XOR 0. The
-// result is byte-swapped. CreateID uses the same table but ends differently.
-
-// Helpers local to this file.
-namespace
-{
-
-    const unsigned int ACCOUNT_CRC_WIDTH = 31;
-
-    unsigned int s_AccountCRCTable[UCHAR_MAX + 1];
-
-    unsigned int AccountCRCReflect(unsigned int value, unsigned int bitCount)
-    {
-        unsigned int result = value;
-        unsigned int source = value;
-        for (unsigned int bitIndex = 0; bitIndex < bitCount; ++bitIndex)
-        {
-            unsigned int mask = 1u << ((bitCount - bitIndex) - 1);
-            if ((source & 1) == 0)
-                result &= ~mask;
-            else
-                result |= mask;
-            source >>= 1;
-        }
-        return result;
-    }
-
-    const unsigned int ACCOUNT_CRC_POLY = 0x8005;
-
-    bool s_AccountCRCTableReady = false;
-
-    void AccountCRCBuildTable()
-    {
-        if (s_AccountCRCTableReady)
-            return;
-        unsigned int const topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
-        unsigned int const mask = ((topBit - 1) * 2u + 1u) | 1u;
-        for (unsigned int index = 0; index < UCHAR_MAX + 1; ++index)
-        {
-            unsigned int work = AccountCRCReflect(index, CHAR_BIT) & UCHAR_MAX;
-            work <<= (ACCOUNT_CRC_WIDTH - CHAR_BIT);
-            for (int bit = 0; bit < CHAR_BIT; ++bit)
-            {
-                if ((work & topBit) != 0)
-                    work = (work << 1) ^ ACCOUNT_CRC_POLY;
-                else
-                    work <<= 1;
-            }
-            work = AccountCRCReflect(work, ACCOUNT_CRC_WIDTH);
-            s_AccountCRCTable[index] = work & mask;
-        }
-        s_AccountCRCTableReady = true;
-    }
-
-    const unsigned int ACCOUNT_CRC_REGISTER_WIDTH = 32;
-
-} // namespace
-
-unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount)
-{
-    AccountCRCBuildTable();
-
-    unsigned int crc = 0;
-    for (unsigned int i = 0; i < byteCount; ++i)
-        crc = s_AccountCRCTable[(crc & UCHAR_MAX) ^ bytes[i]] ^ (crc >> CHAR_BIT);
-
-    // Swaps the bytes.
-    unsigned int const topBit = 1u << (ACCOUNT_CRC_WIDTH - 1);
-    unsigned int const mask = ((topBit - 1) * 2u + 1u) | 1u;
-    unsigned int remain = crc & mask;
-    unsigned int folded = 0;
-    for (unsigned int shift = CHAR_BIT; shift <= ACCOUNT_CRC_REGISTER_WIDTH; shift += CHAR_BIT)
-    {
-        folded |= (remain & UCHAR_MAX) << (ACCOUNT_CRC_REGISTER_WIDTH - shift);
-        remain >>= CHAR_BIT;
-    }
-    return folded;
-}
-
-// Retail: 0x06d46370
-std::string Server_AccountDirName(wchar_t const* accountName)
-{
-    unsigned int const length = (unsigned int)wcslen(accountName);
-
-    std::wstring lowered;
-    lowered.reserve(length);
-    for (unsigned int i = 0; i < length; ++i)
-        lowered.push_back((wchar_t)towlower(accountName[i]));
-
-    unsigned int const folded = Server_AccountCRC(
-        reinterpret_cast<unsigned char const*>(lowered.c_str()), length * sizeof(wchar_t));
-
-    char name[0x20];
-    FormatToBuffer(name, "%02x-%08x", length, folded);
-    return name;
-}
-
-// Retail: 0x06d464f0
-void Server_BuildAccountDir(char* out, wchar_t const* accountName)
-{
-    char folderName[MAX_PATH] = "";
-    if (IsMPServer())
-        CopyToBuffer(folderName, Server_AccountDirName(accountName).c_str());
-    else
-        wcstombs(folderName, accountName, MAX_PATH);
-    _makepath(out, nullptr, Server_GetAccountsRoot(), folderName, nullptr);
-}
 
 // Helpers local to this file.
 namespace
@@ -351,15 +227,6 @@ void PlayerData::ReportCheat(CheatReason reason)
     fclose(log);
 }
 
-// Helpers local to this file.
-namespace
-{
-    std::wstring CiToWide(const CaseInsensitiveWString& str)
-    {
-        return std::wstring(str.c_str(), str.size());
-    }
-} // namespace
-
 // Retail: 0x06d50b10
 PlayerDB::PlayerDB()
 {
@@ -487,27 +354,19 @@ PlayerData::~PlayerData()
 // Helpers local to this file.
 namespace
 {
-    char s_AccountRootDir[MAX_PATH] = { 0 };
-
     // The account of the server is in accounts.cfg of a multiplayer server: two random dwords and
     // the hashes of the name and the signature, ACCOUNT_HASH_BYTES each. A missing or invalid
     // file is written anew. The id of the server is the hexadecimal number at the start of the
     // signature; the first dwords are not used.
     void InitServerAccount(CPlayerAccount& serverAccount, unsigned int& outServerID)
     {
-        char userDataPath[MAX_PATH];
-        GetUserDataPath(userDataPath);
-        bool const multiplayer = IsMPServer();
-        const char* subDir = multiplayer ? "Accts\\MultiPlayer" : "Accts";
-        _makepath_s(s_AccountRootDir, sizeof(s_AccountRootDir), nullptr, userDataPath, subDir, nullptr);
-
-        if (!multiplayer)
+        if (!IsMPServer())
             return;
 
-        BuildDirectory(s_AccountRootDir);
+        BuildDirectory(Server_GetAccountsRoot());
 
         char cfgPath[MAX_PATH];
-        _makepath_s(cfgPath, sizeof(cfgPath), nullptr, s_AccountRootDir, "accounts", "cfg");
+        _makepath_s(cfgPath, sizeof(cfgPath), nullptr, Server_GetAccountsRoot(), "accounts", "cfg");
 
         // Freelancer 1.1 tries without a limit.
         for (int attempt = 0; attempt < MAX_ACCOUNT_ATTEMPTS; ++attempt)
@@ -638,10 +497,10 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
     m_AllowNewPlayers = allowNewPlayers;
     m_PlayerSlots = std::vector<PlayerData>(maxPlayers);
     InitServerAccount(m_ServerAccount, m_ServerID);
-    if (IsMPServer() && s_AccountRootDir[0] != 0)
+    if (IsMPServer())
     {
         char searchPath[MAX_PATH];
-        _makepath_s(searchPath, sizeof(searchPath), nullptr, s_AccountRootDir, "*", nullptr);
+        _makepath_s(searchPath, sizeof(searchPath), nullptr, Server_GetAccountsRoot(), "*", nullptr);
 
         std::list<std::string> accountDirs;
         struct _finddata_t dirFind;
@@ -660,13 +519,13 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
         unsigned int const startTime = timeGetTime();
         std::unique_ptr<CharacterNameIndex> names;
         if (s_UseCharacterNameIndex)
-            names = std::make_unique<CharacterNameIndex>(s_AccountRootDir);
+            names = std::make_unique<CharacterNameIndex>(Server_GetAccountsRoot());
 
         std::list<CAccount*> replacedAccounts;
         for (std::string const& directory : accountDirs)
         {
             char accountDir[MAX_PATH];
-            _makepath_s(accountDir, sizeof(accountDir), nullptr, s_AccountRootDir,
+            _makepath_s(accountDir, sizeof(accountDir), nullptr, Server_GetAccountsRoot(),
                         directory.c_str(), nullptr);
 
             CAccount* replaced = RegisterAccountFolder(accountDir, names.get());
@@ -676,7 +535,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
             // Two folders have the same account name, for example because one is a copy. The ban and
             // the admin rights come from the folder that the login uses. Its account gets the
             // characters of the other one after the last folder.
-            std::string const loginDir = Server_AccountDirName(replaced->Name.c_str());
+            std::string const loginDir = Server_HashedName(replaced->Name.c_str());
             if (_stricmp(directory.c_str(), loginDir.c_str()) != 0)
                 std::swap(m_AccountNameMap[replaced->Name], replaced);
             replacedAccounts.push_back(replaced);
@@ -871,20 +730,6 @@ void PlayerDB::DeleteAccount(CaseInsensitiveWString const& accountName)
     delete account;
 }
 
-// Constants local to this file.
-namespace
-{
-    // The source of the key for the "name" file, which can be decoded.
-    const wchar_t* const ACCOUNT_NAME_FILE_KEY_SOURCE = L"AKL!8167fGBA0712";
-} // namespace
-
-unsigned short AccountNameFileXorKey()
-{
-    return (unsigned short)Server_AccountCRC(
-        reinterpret_cast<const unsigned char*>(ACCOUNT_NAME_FILE_KEY_SOURCE),
-        (unsigned int)(wcslen(ACCOUNT_NAME_FILE_KEY_SOURCE) * sizeof(wchar_t)));
-}
-
 // false when the folder exists.
 // Retail: 0x06d523e0
 bool PlayerDB::CreateAccount(CaseInsensitiveWString const& accountName)
@@ -916,7 +761,7 @@ bool PlayerDB::CreateAccount(CaseInsensitiveWString const& accountName)
         return false;
     }
 
-    std::wstring const encoded = XorEncodeText(namePtr, AccountNameFileXorKey());
+    std::wstring const encoded = XorEncodeText(namePtr, Server_AccountNameFileXorKey());
     fwrite(encoded.data(), sizeof(wchar_t), encoded.size(), nameFile);
     fclose(nameFile);
 
@@ -972,21 +817,6 @@ void PlayerDB::UnlockAccountAccess(CaseInsensitiveWString const& accountName)
         account->Locked = false;
 }
 
-// Helpers local to this file.
-namespace
-{
-    // The name of a save file without its extension, made like that of an account folder.
-    std::string ComputeHashedCharacterID(const std::wstring& charName)
-    {
-        return Server_AccountDirName(charName.c_str());
-    }
-
-    std::string ComputeHashedCharacterID(const CaseInsensitiveWString& charName)
-    {
-        return ComputeHashedCharacterID(CiToWide(charName));
-    }
-} // namespace
-
 // Retail: 0x06d52ae0
 CAccount* PlayerDB::FindAccountFromCharacterID(CaseInsensitiveString const& charID)
 {
@@ -1011,16 +841,8 @@ CAccount* PlayerDB::FindAccountFromClientID(GameClientID clientID) const
 // Retail: 0x06d52b60
 CAccount* PlayerDB::FindAccountFromCharacterName(CaseInsensitiveWString const& charName)
 {
-    std::string charID = ComputeHashedCharacterID(charName);
-    char fileName[MAX_PATH];
-    _makepath_s(fileName, sizeof(fileName), nullptr, nullptr, charID.c_str(), "fl");
-    std::map<CaseInsensitiveString, CAccount*>::iterator it =
-        m_CharacterIDMap.find(CaseInsensitiveString(fileName));
-    if (it != m_CharacterIDMap.end())
-    {
-        return it->second;
-    }
-    return nullptr;
+    std::string const fileName = Server_CharacterFileName(charName.c_str());
+    return FindAccountFromCharacterID(CaseInsensitiveString(fileName.c_str()));
 }
 
 // Retail: 0x06d52cd0
@@ -1061,14 +883,8 @@ bool PlayerDB::DeleteCharacterFromName(CaseInsensitiveWString const& charName)
 {
     if (charName.empty()) return true;
 
-    std::string charID = ComputeHashedCharacterID(charName);
-
-    char fileName[MAX_PATH];
-    _makepath_s(fileName, sizeof(fileName), nullptr, nullptr, charID.c_str(), "fl");
-
-    CaseInsensitiveString charKey(fileName);
-    DeleteCharacterFromID(charKey);
-
+    std::string const fileName = Server_CharacterFileName(charName.c_str());
+    DeleteCharacterFromID(CaseInsensitiveString(fileName.c_str()));
     return true;
 }
 
@@ -1156,25 +972,12 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, GameClientID sessionID
 
     if (!SinglePlayer())
     {
-        char namePath[MAX_PATH];
-        _makepath(namePath, nullptr, accountDir, "name", nullptr);
-        FILE* nameFile = fopen(namePath, "rb");
-        if (nameFile == nullptr)
-            return LOGIN_NO_ACCOUNT;
-        unsigned short encoded[ACCOUNT_NAME_FILE_CHARS];
-        size_t const charsRead = fread(encoded, sizeof(encoded[0]), ACCOUNT_NAME_FILE_CHARS, nameFile);
-        fclose(nameFile);
-        unsigned short const xorKey = AccountNameFileXorKey();
-        unsigned short decoded[ACCOUNT_NAME_FILE_CHARS];
-        for (size_t i = 0; i < charsRead; ++i)
-            decoded[i] = (unsigned short)(encoded[i] ^ xorKey);
-        if (charsRead != wcslen(info.AccountName))
-            return LOGIN_NO_ACCOUNT;
-        if (memcmp(info.AccountName, decoded, charsRead * sizeof(decoded[0])) != 0)
+        std::wstring storedName;
+        if (!Server_ReadAccountNameFile(accountDir, storedName) || storedName != info.AccountName)
             return LOGIN_NO_ACCOUNT;
 
         // The folder was added while the server runs.
-        CaseInsensitiveWString accountName(info.AccountName, charsRead);
+        CaseInsensitiveWString const accountName(info.AccountName);
         if (FindAccountFromName(accountName) == nullptr)
             RegisterAccountFolder(accountDir, nullptr);
     }
@@ -1278,18 +1081,9 @@ bool PlayerDB::CreateAccount(const LoginInfo& info)
 // Retail: 0x06d53fd0
 bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, GameClientID sessionID)
 {
-    std::string hashedID = ComputeHashedCharacterID(std::wstring(info.Name));
-    char fileName[MAX_PATH];
-    _makepath(fileName, nullptr, nullptr, hashedID.c_str(), "fl");
-
-    CaseInsensitiveString charKey(fileName);
-    std::map<CaseInsensitiveString, CAccount*>::iterator existingIt =
-        m_CharacterIDMap.find(charKey);
-
-    if (existingIt != m_CharacterIDMap.end())
-    {
+    std::string const fileName = Server_CharacterFileName(info.Name);
+    if (m_CharacterIDMap.count(CaseInsensitiveString(fileName.c_str())) != 0)
         return false;
-    }
 
     // sessionID is not tested.
     PlayerData* player = &m_PlayerSlots[(unsigned int)sessionID - 1];
@@ -1319,7 +1113,7 @@ void PlayerDB::AddCharacter(CAccount* account, const wchar_t* name)
 {
     account->Characters.push_back(CaseInsensitiveWString(name));
 
-    std::string const fileName = ComputeHashedCharacterID(std::wstring(name)) + ".fl";
+    std::string const fileName = Server_CharacterFileName(name);
     m_CharacterIDMap[CaseInsensitiveString(fileName.c_str())] = account;
 }
 

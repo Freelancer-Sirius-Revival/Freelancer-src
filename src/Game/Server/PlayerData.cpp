@@ -9,6 +9,7 @@
 #include "Server/PlayerDB.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
+#include "AccountFiles.h"
 #include "SaveGame.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"

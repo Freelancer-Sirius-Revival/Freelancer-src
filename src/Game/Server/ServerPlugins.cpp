@@ -18,7 +18,7 @@
 #include "ServerInternal.h"
 #include "ServerPluginApi.h"
 #include "GF/BaseDB.h"
-#include "SaveGame.h"
+#include "AccountFiles.h"
 
 #include <cstring>
 #include <cwchar>
@@ -165,7 +165,7 @@ namespace
     {
         if (characterName == nullptr || characterName[0] == L'\0' || fileName == nullptr)
             return 0;
-        return strcpy_s(fileName, size, Server_AccountDirName(characterName).c_str()) == 0 ? 1 : 0;
+        return strcpy_s(fileName, size, Server_HashedName(characterName).c_str()) == 0 ? 1 : 0;
     }
 
     unsigned int __cdecl GetGoodsForSale(unsigned int baseID, unsigned int* goods, unsigned int capacity)
