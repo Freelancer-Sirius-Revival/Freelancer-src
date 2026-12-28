@@ -58,6 +58,7 @@
 {"Chat", "input_history_keys"},
 {"Cinematics", "escape_skips_all"},
 {"Cinematics", "letterbox_aspect"},
+{"Cinematics", "original_picture"},
 {"Cloak", "starts_active"},
 {"Comm", "show_window_on_nav_map"},
 {"Comm", "report_complete_in_multiplayer"},

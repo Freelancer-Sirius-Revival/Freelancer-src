@@ -9,7 +9,7 @@
 #include "Common/RichText.h"
 #include "DACOM/DACOM.h"
 #include "Core/RenderMgr.h"
-#include "Core/Widescreen.h"
+#include "Space/Letterbox.h"
 #include "X86Math/X86Math.h"
 
 #include <math.h>
@@ -40,10 +40,11 @@ namespace
 
     // Decomp-only: m_HalfFovXDeg is the angle of a 4:3 surface; the tangent that is used for
     // drawing is multiplied by this factor.
-    double HorPlusScale(CRoomCamera const* camera)
+    double HorPlusScale(CRoomCamera const* camera, bool originalPicture)
     {
-        return WidescreenHorPlusScale((long long)camera->GetViewportEdge(VIEWPORT_RIGHT) -
-                                      camera->GetViewportEdge(VIEWPORT_LEFT) + 1);
+        return CameraHorPlusScale(camera->GetViewportEdge(VIEWPORT_RIGHT) -
+                                      camera->GetViewportEdge(VIEWPORT_LEFT) + 1,
+                                  originalPicture);
     }
 } // namespace
 
@@ -86,7 +87,7 @@ void CRoomCamera::SetViewport(Rect const& bounds)
 void CRoomCamera::SetProjection(float halfFovXDeg, float aspect)
 {
     m_HalfFovXDeg = halfFovXDeg;
-    m_TanHalfFovX = tanf(halfFovXDeg * DEGREES_TO_RADIANS_FLOAT) * (float)HorPlusScale(this);
+    m_TanHalfFovX = tanf(halfFovXDeg * DEGREES_TO_RADIANS_FLOAT) * (float)HorPlusScale(this, m_OriginalPicture);
     RebuildPlaneX();
 
     m_Aspect = aspect;
@@ -359,6 +360,16 @@ void CRoomCamera::SetZNear(float zNear)
 void CRoomCamera::SetZFar(float zFar)
 {
     m_ZFar = zFar;
+}
+
+void CRoomCamera::SetOriginalPicture(bool originalPicture)
+{
+    if (m_OriginalPicture == originalPicture)
+        return;
+    m_OriginalPicture = originalPicture;
+    SetHalfFovX(m_HalfFovXDeg);
+    // The bars at the sides come or go with the next update.
+    ForgetLetterboxCamera();
 }
 
 RoomCameraView CRoomCamera::GetView() const

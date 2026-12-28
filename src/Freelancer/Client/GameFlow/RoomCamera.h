@@ -57,6 +57,8 @@ public:
     void SetHalfFovX(float halfFovXDeg);
     void SetZNear(float zNear);
     void SetZFar(float zFar);
+    // For cutscenes: on a wide surface only the part of the scene that 4:3 shows (Letterbox.h).
+    void SetOriginalPicture(bool originalPicture);
     RoomCameraView GetView() const;
     void SetView(RoomCameraView const& view);
 
@@ -96,6 +98,7 @@ private:
     float m_HalfHeight;
     float m_XScale;
     float m_YScale;
+    bool m_OriginalPicture = false;
     Vector m_PlaneX;
     Vector m_PlaneY;
     unsigned long m_RefCount;

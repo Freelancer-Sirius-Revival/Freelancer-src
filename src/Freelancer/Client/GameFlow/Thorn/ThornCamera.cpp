@@ -23,6 +23,7 @@ namespace
         float ZFar;
         int Priority;
         bool CanBeActive;
+        bool OriginalPicture; // see CRoomCamera::SetOriginalPicture
         bool Occupied;
     };
 
@@ -62,6 +63,7 @@ namespace
         slot.ZFar = 1000000.0f;
         slot.Priority = 0;
         slot.CanBeActive = false;
+        slot.OriginalPicture = false;
         slot.Occupied = false;
     }
 } // namespace
@@ -112,9 +114,11 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBe
 void GFCameraPool::Free(int slot)
 {
     const bool wasActive = slot == ActiveIndex;
+    CRoomCamera* const camera = Slots[slot].Camera;
     ResetSlot(Slots[slot]);
     if (!wasActive)
         return;
+    camera->SetOriginalPicture(false);
 
     int best = NO_SLOT;
     int bestPriority = EMPTY_PRIORITY;
@@ -135,6 +139,7 @@ void GFCameraPool::Free(int slot)
     GFCameraSlot const& next = Slots[best];
     next.Camera->SetPosition(next.Pos);
     next.Camera->SetOrientation(next.Orient);
+    next.Camera->SetOriginalPicture(next.OriginalPicture);
     next.Camera->SetHalfFovX(next.HalfFovXDeg);
     next.Camera->SetZNear(next.ZNear);
     next.Camera->SetZFar(next.ZFar);
@@ -170,9 +175,14 @@ CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* owner,
 }
 
 // Retail: 0x00450830
-void CThornCamera::Register(CRoomCamera* camera, int priority, bool canBeActive)
+void CThornCamera::Register(CRoomCamera* camera, int priority, bool canBeActive, bool originalPicture)
 {
     m_PoolSlot = s_GFCameraPool.Allocate(priority, camera, canBeActive);
+    if (m_PoolSlot < 0)
+        return;
+    PoolSlotAt(m_PoolSlot).OriginalPicture = originalPicture;
+    if (m_PoolSlot == s_GFCameraPool.ActiveIndex)
+        camera->SetOriginalPicture(originalPicture);
 }
 
 void CThornCamera::StorePosition(Vector const& position)

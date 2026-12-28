@@ -1,4 +1,4 @@
-// The black bars above and below the picture of a cutscene.
+// The black bars around the picture of a cutscene.
 //
 // Retail: freelancer.exe, the letterbox functions.
 
@@ -6,12 +6,14 @@
 
 #include "Common/Graphics/FadeToBlack.h"
 #include "Core/RenderMgr.h"
+#include "Core/Widescreen.h"
 #include "GameFlow/RoomCamera.h"
 #include "Space/Cameras/SpaceCamera.h"
 
 #include "Common/DecompExtended.h"
 #include "Common/RichText.h"
 
+#include <algorithm>
 #include <math.h>
 
 namespace
@@ -25,6 +27,7 @@ namespace
     void const* s_LetterboxLastCamera = nullptr;
 
     float s_CinemaAspect = 1.85f;
+    bool s_OriginalPicture = true;
 
     const DecompExtended::Key LETTERBOX_KEYS[] = {
         DecompExtended::Float("Cinematics", "letterbox_aspect", &s_CinemaAspect, 1.85f,
@@ -32,6 +35,13 @@ namespace
                             "Aspect ratio of the picture between the letterbox bars of a "
                             "cutscene; a screen at least this wide gets no bars.")
             .AtLeast(0.1),
+        DecompExtended::Bool("Cinematics", "original_picture", &s_OriginalPicture, true,
+                           DecompExtended::SIDE_CLIENT,
+                           "On a wide screen a cutscene shows the same part of the scene as on 4:3, "
+                           "with bars at the sides when the screen is wider than letterbox_aspect. "
+                           "Off, it shows more at both sides. The scenes are made for 4:3, so "
+                           "people can then appear, vanish or wait at the edges, and near objects "
+                           "can be cut open."),
     };
 
     DecompExtended::Registration s_LetterboxKeysRegistration(LETTERBOX_KEYS);
@@ -80,18 +90,36 @@ namespace
         return stepped || cameraChanged;
     }
 
+    // The width in which a camera with OriginalPicture shows the horizontal angle of a 4:3 surface.
+    double GetOriginalPictureWidth()
+    {
+        double const width = g_RenderSurfaceWidth;
+        double const height = g_RenderSurfaceHeight;
+        return std::min<double>(width, height * std::max<double>(s_CinemaAspect, 4.0 / 3.0));
+    }
+
+    // In pixels.
+    int GetLetterboxSideBarWidth(bool originalPicture)
+    {
+        if (!originalPicture || !s_OriginalPicture)
+            return 0;
+        double const bars = (g_RenderSurfaceWidth - GetOriginalPictureWidth()) * 0.5;
+        return (int)(bars * s_LetterboxAmount + 0.5);
+    }
+
     // The picture between the bars, in pixels.
-    Rect GetLetterboxBounds()
+    Rect GetLetterboxBounds(bool originalPicture)
     {
         int width = 0;
         int height = 0;
         GetSurfaceSize(&width, &height);
         const int bars = GetLetterboxBarHeight(s_LetterboxAmount);
+        const int sideBars = GetLetterboxSideBarWidth(originalPicture);
 
         Rect bounds;
-        bounds.Left = 0;
+        bounds.Left = sideBars;
         bounds.Top = bars;
-        bounds.RectWidth = width;
+        bounds.RectWidth = width - sideBars * 2;
         bounds.RectHeight = height - bars * 2;
         return bounds;
     }
@@ -152,13 +180,24 @@ int GetLetterboxBarHeight(float amount)
     return barHeight > 0 ? barHeight : 0;
 }
 
+double CameraHorPlusScale(int viewportWidth, bool originalPicture)
+{
+    if (!originalPicture || !s_OriginalPicture)
+        return WidescreenHorPlusScale(viewportWidth);
+    bool const spansSurface = viewportWidth == (int)g_RenderSurfaceWidth;
+    if (!spansSurface && viewportWidth != GetLetterboxBounds(originalPicture).RectWidth)
+        return 1.0;
+    // The bars cover a part of the picture and do not change its size.
+    return viewportWidth / GetOriginalPictureWidth();
+}
+
 // Retail: 0x0041a420
 void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
 {
     if (!StepLetterbox(cam, deltaSeconds))
         return;
 
-    const ViewRect view = RectToViewRect(GetLetterboxBounds());
+    const ViewRect view = RectToViewRect(GetLetterboxBounds(cam->OriginalPicture));
 
     cam->SetViewport(&view.Left);
 }
@@ -167,5 +206,5 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
 void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
 {
     if (StepLetterbox(cam, deltaSeconds))
-        cam->SetViewport(GetLetterboxBounds());
+        cam->SetViewport(GetLetterboxBounds(cam->m_OriginalPicture));
 }

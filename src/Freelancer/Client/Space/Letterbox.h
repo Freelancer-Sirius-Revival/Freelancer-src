@@ -1,11 +1,16 @@
-// The black bars above and below the picture while a Thorn script has the camera.
+// The black bars around the picture while a Thorn script has the camera.
 //
 // Retail: freelancer.exe, the letterbox globals and functions.
 
 #pragma once
 
 // The picture between the bars has the aspect ratio [Cinematics] letterbox_aspect, 1.85 by
-// default. A wider surface gets no bars.
+// default. A wider surface gets no bars, except for a camera with the picture of the original.
+//
+// The scenes of the original are made for the part of a 4:3 surface between its bars. On a wide
+// surface people wait or appear beside this part, and the near plane cuts objects open there. With
+// [Cinematics] original_picture a camera with OriginalPicture shows only this part, as large as
+// possible: over the whole width up to letterbox_aspect, with bars at the sides on a wider surface.
 //
 // The amount runs from 0 (no bars) to 1. The update also sets the viewport when the camera is not
 // the one of the last update, so the bars stay when the camera changes.
@@ -34,3 +39,6 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds);
 
 // In pixels.
 int GetLetterboxBarHeight(float amount);
+
+// How much wider the view of a camera with this viewport is than on 4:3. viewportWidth is in pixels.
+double CameraHorPlusScale(int viewportWidth, bool originalPicture);

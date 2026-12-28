@@ -181,6 +181,7 @@ CScriptCamera::CScriptCamera()
 {
     m_Name[0] = '\0';
     SetIdentity(m_StartTransform.rotation, &m_StartTransform.translation);
+    OriginalPicture = true;
 }
 
 // Retail: 0x0051dfc0

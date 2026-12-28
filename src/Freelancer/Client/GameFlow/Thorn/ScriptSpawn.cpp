@@ -294,8 +294,10 @@ CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
 {
     if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return nullptr;
+    // The scripts on entering a room start with the view of the room, so they keep its width.
+    bool const originalPicture = m_Settings.Letterbox && !m_Settings.Transition;
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
-    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Settings.Priority, true);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Settings.Priority, true, originalPicture);
     return camera;
 }
 

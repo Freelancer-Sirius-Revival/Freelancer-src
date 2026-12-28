@@ -80,6 +80,8 @@ struct CSpaceCamera : ICamera
     int    Viewport[4];
     // The view jumped in this frame. Cleared after the scene is drawn.
     bool Cut;
+    // For cutscenes: on a wide surface only the part of the scene that 4:3 shows (Letterbox.h).
+    bool OriginalPicture = false;
 
     // At the origin, half the horizontal angle 35 degrees, aspect 4:3.
     CSpaceCamera();

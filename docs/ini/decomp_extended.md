@@ -182,6 +182,7 @@ Declared in [ScriptSequence.cpp](../../src/Freelancer/Client/GameFlow/Thorn/Scri
 |---|---|---|---|---|---|---|
 | `escape_skips_all` | bool | true | - | true, false | client | Escape skips any letterboxed cutscene. Off, as in the original, only if the mission allows it. |
 | `letterbox_aspect` | float | 1.85 | width / height | at least 0.1 | client | Aspect ratio of the picture between the letterbox bars of a cutscene; a screen at least this wide gets no bars. |
+| `original_picture` | bool | true | - | true, false | client | On a wide screen a cutscene shows the same part of the scene as on 4:3, with bars at the sides when the screen is wider than letterbox_aspect. Off, it shows more at both sides. The scenes are made for 4:3, so people can then appear, vanish or wait at the edges, and near objects can be cut open. |
 
 ## `[Cloak]`
 

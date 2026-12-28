@@ -23,7 +23,7 @@
 #include "Core/RenderMgr.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/Environment/StarSys.h"
-#include "Core/Widescreen.h"      // Hor+
+#include "Space/Letterbox.h"
 
 #include "DACOM/DACOM.h"
 #include "Common/Csys.h"
@@ -102,8 +102,8 @@ void CSpaceCamera::RebuildProjection()
 double SpaceCameraHorPlusScale(const CSpaceCamera* cam)
 {
     // The edges are inclusive.
-    return WidescreenHorPlusScale((long long)cam->Viewport[VIEW_RECT_RIGHT] -
-                                  cam->Viewport[VIEW_RECT_LEFT] + 1);
+    return CameraHorPlusScale(cam->Viewport[VIEW_RECT_RIGHT] - cam->Viewport[VIEW_RECT_LEFT] + 1,
+                              cam->OriginalPicture);
 }
 
 // Retail: 0x0040f8c0
