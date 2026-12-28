@@ -544,7 +544,7 @@ namespace
                                        [zone](std::vector<TradeLaneRing> const& lane)
                                        {
                                            return pub::Zone::ClassifyPoint(
-                                                      zone->ZoneID, lane.front().Position) <=
+                                                      zone->ZoneID, lane.front().Position) >
                                                   (float)ZONE_CLASSIFY_INSIDE;
                                        }),
                         lanes.end());
