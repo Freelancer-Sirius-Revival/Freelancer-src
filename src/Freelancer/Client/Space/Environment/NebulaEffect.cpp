@@ -105,13 +105,6 @@ namespace
     constexpr float EXTERIOR_SORT_INTERVAL_SECONDS = 1.15f;
     constexpr float EXTERIOR_SORT_MIN_GAP_SQUARED = 10.0f;
     constexpr int EXTERIOR_BIT_ALPHA_REF = 4;
-    // Seen from outside, the pictures at the edge fade in with the length of the fog. The scale is
-    // 1 / (end - start).
-    constexpr float EXTERIOR_EDGE_FADE_START = 7000.0f;
-    constexpr float EXTERIOR_EDGE_FADE_END = 10000.0f;
-    constexpr float EXTERIOR_EDGE_FADE_SCALE = 0.00033333333f;
-    // Pictures at a smaller cosine are at the edge.
-    constexpr float EXTERIOR_EDGE_DOT = 0.1f;
     // Pictures on the far side fade out below this cosine. The scale is 1 / 0.05.
     constexpr float EXTERIOR_BACK_FADE_DOT = 0.05f;
     constexpr float EXTERIOR_BACK_FADE_SCALE = 20.0f;
@@ -133,9 +126,9 @@ struct NebulaZoneShell
 namespace
 {
     float s_NebulaDetail = 1.0f;
-    float s_NebulaDetailEase = 0.707f;
-    float s_NebulaDetailMix = 0.35f;
-    float s_NebulaDetailFog = 0.5f;
+    constexpr float NEBULA_DETAIL_EASE = 0.707f;
+    constexpr float NEBULA_DETAIL_MIX = 0.35f;
+    constexpr float NEBULA_DETAIL_FOG = 0.5f;
 
     NebulaZoneShellMap::iterator NebulaFindZoneShell(NebulaZoneShellMap& map, unsigned key)
     {
@@ -193,10 +186,7 @@ void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
         DALib::g_Pipeline->SetRenderState(D3DRS_RANGEFOGENABLE, FALSE);
     }
 
-    unsigned packed = (unsigned)r | OPAQUE_ALPHA_SEED;
-    packed = (packed << 8) | (unsigned)g;
-    packed = (packed << 8) | (unsigned)b;
-    DALib::g_Pipeline->SetRenderState(D3DRS_FOGCOLOR, (int)packed);
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGCOLOR, (int)D3DCOLOR_XRGB(r, g, b));
 
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGSTART, BitCast<int>(fogStart));
     DALib::g_Pipeline->SetRenderState(D3DRS_FOGEND, BitCast<int>(fogEnd));
@@ -214,7 +204,7 @@ namespace
 
 // The flicker of the dynamic lightning.
 // Retail: 0x005097c0
-void CNebulaEffect::AmbientTick(Vector const* camPos3)
+void CNebulaEffect::UpdateDynamicLightning(Vector const* camPos3)
 {
     CGameLight* const gLight = m_DynamicLight;
     if (gLight == nullptr)
@@ -572,7 +562,6 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     m_FogNear = 0.0f;
     m_ActiveExclusionZone = nullptr;
     m_ExclusionImmersion = 0.0f;
-    m_HasExclusionShell = false;
     m_ActiveExclusionShell = nullptr;
     m_BackLightningTimer = -1.0f;
     m_PlaneSlices = 1;
@@ -758,7 +747,7 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
 {
     if (!m_FlagLoaded)
         return;
-    if (!m_HasExclusionShell)
+    if (m_ActiveExclusionShell == nullptr)
         return;
 
     // The state for the depth test and the culling stays.
@@ -805,12 +794,11 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     Win3DSetDepthWrite(true);
 }
 
-// 0 outside the nebula, rising to 1 at the fog distance inside its surface.
 // Retail: 0x00509340
-float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
+float CNebulaEffect::GetInsideFactor(Vector const& pos) const
 {
-    Universe::IZone const& zone = *this->m_Zone;
-    Vector const fromCentre = *camPos - zone.GetPos();
+    Universe::IZone const& zone = *m_Zone;
+    Vector const fromCentre = pos - zone.GetPos();
     float const radius = zone.GetRadius();
     float const distSq = Dot(fromCentre, fromCentre);
     if (distSq > radius * radius)
@@ -844,24 +832,17 @@ float CNebulaEffect::GetSunBurnthroughScaler() const
     return m_SunBurnthroughScaler;
 }
 
-// Returns outRGB3.
 // Retail: 0x00509480
-float* CNebulaEffect::CopyFogRGB(float* outRGB3)
+ColorRGB const& CNebulaEffect::GetFogColor() const
 {
-    ColorRGB const* src = &m_FogColor;
-    outRGB3[0] = src->r;
-    outRGB3[1] = src->g;
-    outRGB3[2] = src->b;
-    return outRGB3;
+    return m_FogColor;
 }
 
-// With the flashes of the background lightning. Returns outRGB3.
 // Retail: 0x005094b0
-ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
+ColorRGB CNebulaEffect::UpdateFogColor()
 {
-    *outRGB3 = m_FogColor;
     if (m_BackLightningDuration <= 0.0f)
-        return outRGB3;
+        return m_FogColor;
 
     float const previous = m_BackLightningTimer;
     m_BackLightningFlash = false;
@@ -879,12 +860,10 @@ ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
         m_BackLightningFlash = true;
     }
 
-    if (m_BackLightningFlash)
-    {
-        float const flicker = RandomFraction() * RandomFraction() * m_BackLightningIntensity;
-        *outRGB3 = CapAtOne(m_FogColor + m_BackLightningColor * flicker);
-    }
-    return outRGB3;
+    if (!m_BackLightningFlash)
+        return m_FogColor;
+    float const flicker = RandomFraction() * RandomFraction() * m_BackLightningIntensity;
+    return CapAtOne(m_FogColor + m_BackLightningColor * flicker);
 }
 
 // Retail: 0x00509660
@@ -893,20 +872,19 @@ float CNebulaEffect::GetFogStart() const
     return m_FogStart;
 }
 
-// The distance at which the fog is complete.
 // Retail: 0x00509680
-float CNebulaEffect::FogFactor(Vector const* camPos)
+float CNebulaEffect::GetFogEndAt(Vector const& pos) const
 {
     float const farZ = m_FogEnd;
     Exclusion::NebulaExclusionZone const* const excl = m_ActiveExclusionZone;
     if (excl != nullptr)
     {
         // The fog reaches farther in an exclusion zone.
-        float const inside = (float)excl->ZonePtr->GetImmersion(*camPos);
+        float const inside = (float)excl->ZonePtr->GetImmersion(pos);
         return (1.0f - inside) * (m_FogNear + m_FogDistance) + inside * farZ;
     }
 
-    float const factor = ZoneExteriorFactor(camPos);
+    float const factor = GetInsideFactor(pos);
     if (factor >= 1.0f)
         return farZ;
     return farZ / std::max<float>(factor * factor, MIN_FOG_FACTOR_SQUARED);
@@ -918,9 +896,8 @@ float CNebulaEffect::GetFogEnd() const
     return m_FogEnd;
 }
 
-// The draw distance in the fog.
 // Retail: 0x00509710
-float CNebulaEffect::FogFarClamp(float)
+float CNebulaEffect::GetFogDrawDistance() const
 {
     float const fogFar = std::max<float>(GetFogEnd() + FOG_FAR_MARGIN, m_FogFarMin);
     Exclusion::NebulaExclusionZone const* const excl = m_ActiveExclusionZone;
@@ -943,70 +920,6 @@ unsigned char const* CNebulaEffect::GetAmbientBytes() const
 Universe::IZone* CNebulaEffect::GetZone() const
 {
     return m_Zone;
-}
-
-// Returns the radius of the zone and its centre in outPos3.
-// Retail: 0x00509790
-float CNebulaEffect::GetZoneCenterRadius(float* outPos3)
-{
-    Vector const& pos = m_Zone->GetPos();
-    outPos3[0] = pos.x;
-    outPos3[1] = pos.y;
-    outPos3[2] = pos.z;
-    return m_Zone->GetRadius();
-}
-
-// Retail: 0x00504970
-CNebulaEffect::CNebulaEffect()
-    : m_ActiveExclusionZone(nullptr), m_ExclusionImmersion(0), m_HasExclusionShell(false),
-      m_ActiveExclusionShell(nullptr)
-{
-    m_Zone = nullptr;
-    m_FlagLoaded = false;
-    m_HasAmbient = false;
-    m_EquatorBias = 0.0f;
-    m_InsideFade = 0.0f;
-    m_MaxCloudsReach = 0.0f;
-    m_FillShape = nullptr;
-
-    m_BackLightningFlash = false;
-    m_DynamicLight = nullptr;
-    m_FrameDelta = 0.0f;
-
-    m_BitRadius = 0.0f;
-    m_ExteriorColor = {1.0f, 1.0f, 1.0f};
-    m_MinBits = 4;
-    m_MaxBits = 8;
-    m_BitRadiusMin = 1.0f;
-    m_BitRadiusMax = 1.0f;
-    m_MoveBitPercent = 0.75f;
-    m_CullBackBits = true;
-
-    m_ExclusionSortTimer = 0.1f;
-    m_ExteriorSortTimer = 10.0f;
-    m_ExteriorOrientTimer = 0.2f;
-
-    m_BackLightningGap = 10.0f;
-    m_BackLightningDuration = 0.5f;
-    m_BackLightningTimer = -1.0f;
-    m_BackLightningColor.r = 0.25f;
-    m_BackLightningColor.g = 0.25f;
-    m_BackLightningColor.b = 0.25f;
-    m_BackLightningIntensity = 1.0f;
-
-    m_DynLightningGap = 3.0f;
-    m_DynLightningDuration = 0.5f;
-    m_DynLightningTimer = -1.0f;
-    m_DynLightningColor.r = 1.0f;
-    m_DynLightningColor.g = 1.0f;
-    m_DynLightningColor.b = 1.0f;
-    m_DynAmbientIntensity = 0.25f;
-    m_DynIntensityIncrease = 0.75f;
-
-    m_SunBurnthroughIntensity = 0.5f;
-    m_SunBurnthroughScaler = 1.75f;
-    m_FogColor = {0.0f, 0.0f, 0.0f};
-    m_FogFarMin = 5000.0f;
 }
 
 CNebulaEffect* NebulaCreate()
@@ -1116,9 +1029,9 @@ void CNebulaEffect::Rebuild()
 
     float const missingDetail = 1.0f - s_NebulaDetail;
     float const ease = 1.0f - missingDetail * missingDetail;
-    float const scale = (s_NebulaDetailEase * (1.0f - ease) + ease) * m_BitRadius;
-    float const density = missingDetail * s_NebulaDetailMix + s_NebulaDetail;
-    m_BitAlpha = ((1.0f - ease) * s_NebulaDetailFog + ease) * m_Opacity;
+    float const scale = (NEBULA_DETAIL_EASE * (1.0f - ease) + ease) * m_BitRadius;
+    float const density = missingDetail * NEBULA_DETAIL_MIX + s_NebulaDetail;
+    m_BitAlpha = ((1.0f - ease) * NEBULA_DETAIL_FOG + ease) * m_Opacity;
 
     int const midCount = (int)((float)m_MaxBits * density + 0.5f);
     int const endCount = (int)((float)m_MinBits * density + 0.5f);
@@ -1207,7 +1120,6 @@ void CNebulaEffect::UpdateActiveExclusionZone(Vector const& camPos)
         {
             *exclSlot = nullptr;
             m_ExclusionImmersion = 0.0f;
-            m_HasExclusionShell = false;
             m_ActiveExclusionShell = nullptr;
         }
     }
@@ -1223,10 +1135,7 @@ void CNebulaEffect::UpdateActiveExclusionZone(Vector const& camPos)
             NebulaZoneShellMap& shells = m_ZoneShells;
             NebulaZoneShellMap::iterator const found = NebulaFindZoneShell(shells, key);
             if (found != shells.end())
-            {
-                m_HasExclusionShell = true;
                 m_ActiveExclusionShell = found->second.get();
-            }
         }
     }
 }
@@ -1309,7 +1218,7 @@ void CNebulaEffect::Update(CSpaceCamera const* camera, float dt)
 
     // The lightning is visible only fully inside.
     if (m_InsideFade >= 1.0f)
-        AmbientTick(&camPos);
+        UpdateDynamicLightning(&camPos);
 
     m_ExteriorOrientTimer = dt + m_ExteriorOrientTimer;
     m_ExclusionSortTimer = dt + m_ExclusionSortTimer;
@@ -1451,6 +1360,15 @@ namespace
         Win3DTexCoord2f(shape.u0, shape.v1);
         Win3DVertex3f(corners[3].x, corners[3].y, corners[3].z);
     }
+
+    // Pictures on the far side of the zone are not drawn. toCam: from the zone to the camera.
+    float ExteriorFacingFade(NebulaExteriorBit const& bit, Vector const& toCam)
+    {
+        float const dot = Dot(toCam, Normalize(bit.Offset));
+        if (dot < 0.0f)
+            return 0.0f;
+        return dot < EXTERIOR_BACK_FADE_DOT ? dot * EXTERIOR_BACK_FADE_SCALE : 1.0f;
+    }
 } // namespace
 
 // All pictures use the texture of the first shape.
@@ -1501,7 +1419,6 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     float baseAlpha = m_BitAlpha;
     if (m_InsideFade > 0.5f)
         baseAlpha *= 2.0f - 2.0f * m_InsideFade;
-    float const edgeFade = ExteriorEdgeFade();
     Vector const toCam = Normalize(camPos - zonePos);
 
     Win3DBegin(WIN3D_QUADS);
@@ -1514,7 +1431,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         if (depth <= 0.0f)
             continue;
 
-        float alpha = baseAlpha * ExteriorFacingFade(bit, toCam, edgeFade);
+        float alpha = baseAlpha * ExteriorFacingFade(bit, toCam);
         if (depth < bit.Radius)
             alpha *= depth / bit.Radius;
         if (alpha < EXTERIOR_MIN_ALPHA)
@@ -1539,33 +1456,6 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     Win3DSetDepthWrite(true);
     Win3DDisable(WIN3D_BLEND);
     Win3DEnable(WIN3D_CULL_FACE);
-}
-
-// The pictures at the edge are visible only from outside and with a long fog.
-float CNebulaEffect::ExteriorEdgeFade() const
-{
-    float const span = m_FogStart - m_FogNear;
-    if (m_InsideFade > 0.0f || span < EXTERIOR_EDGE_FADE_START)
-        return 0.0f;
-    if (span < EXTERIOR_EDGE_FADE_END)
-        return 1.0f - (EXTERIOR_EDGE_FADE_END - span) * EXTERIOR_EDGE_FADE_SCALE;
-    return 1.0f;
-}
-
-// By the place of the picture on the zone: at the edge, seen from the camera, or on the far side.
-// toCam: from the zone to the camera.
-float CNebulaEffect::ExteriorFacingFade(NebulaExteriorBit const& bit, Vector const& toCam,
-                                        float edgeFade) const
-{
-    if (!m_CullBackBits && edgeFade >= 1.0f)
-        return 1.0f;
-
-    float const dot = Dot(toCam, Normalize(bit.Offset));
-    if (!m_CullBackBits)
-        return dot < EXTERIOR_EDGE_DOT ? edgeFade : 1.0f;
-    if (dot < 0.0f)
-        return 0.0f;
-    return dot < EXTERIOR_BACK_FADE_DOT ? dot * EXTERIOR_BACK_FADE_SCALE : 1.0f;
 }
 
 // The clouds point to the shapes, so they go first.

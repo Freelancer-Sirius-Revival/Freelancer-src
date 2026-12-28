@@ -813,7 +813,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
     {
         if (hint != nullptr)
         {
-            float const factor = hint->ZoneExteriorFactor(pos);
+            float const factor = hint->GetInsideFactor(*pos);
             if (factor > 0.0f)
             {
                 if (outFactor != nullptr)
@@ -823,7 +823,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
         }
         for (CNebulaEffect* const nebula : s_Nebulae)
         {
-            float const factor = nebula->ZoneExteriorFactor(pos);
+            float const factor = nebula->GetInsideFactor(*pos);
             if (factor > 0.0f)
             {
                 if (outFactor != nullptr)
@@ -845,8 +845,7 @@ void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
     CNebulaEffect* const nebula = StarSysFindNebula(pos, &factor, nullptr);
     if (nebula != nullptr && factor >= 1.0f)
     {
-        ColorRGB rgb = {0.0f, 0.0f, 0.0f};
-        nebula->FillFogRGB(&rgb);
+        ColorRGB const rgb = nebula->UpdateFogColor();
         outRGB[0] = FloatToByte(rgb.r * 255.0f);
         outRGB[1] = FloatToByte(rgb.g * 255.0f);
         outRGB[2] = FloatToByte(rgb.b * 255.0f);
