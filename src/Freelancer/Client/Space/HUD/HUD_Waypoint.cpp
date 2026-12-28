@@ -279,7 +279,7 @@ bool CHUD_Waypoint::IsWaypointListed() const
 }
 
 // The voice reports the arrival. A waypoint of the player goes with all before it, and the next one
-// of the list follows.
+// of the list follows when it is in this system.
 void CHUD_Waypoint::OnWaypointReached()
 {
     m_Reached = true;
@@ -291,7 +291,7 @@ void CHUD_Waypoint::OnWaypointReached()
     RemovePlayerWaypointsUpTo(FindPlayerWaypoint(m_ID));
     ReleaseWaypointObject(m_Waypoint);
     PlayerWaypointRecord const* const next = GetPlayerWaypoint(0);
-    if (next != nullptr)
+    if (next != nullptr && next->SystemID == GetPlayerStarSystemID())
         SetWaypoint(&next->Pos, true, 0, next->AutoID);
 }
 
