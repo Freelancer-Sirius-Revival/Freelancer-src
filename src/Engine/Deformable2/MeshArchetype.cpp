@@ -33,7 +33,6 @@ namespace
     std::vector<unsigned short> ExpandTristrip(const unsigned short* strip, int stripCount);
     void RebaseFaceIndices(FaceGroup* group);
     void ReadGroupIndices(FaceGroup* group, IFileSystem* child);
-    void NegateVec3(const Vector* source, Vector* dest);
 
     // LoadDeformMesh logs the name of the mesh after this.
     void ReportBadTable(const char* tableName)
@@ -600,10 +599,9 @@ namespace
             (float)((double)weight * bone.translation.z + (double)out->translation.z);
     }
 
-    bool EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
-                                unsigned long fvf, int /*Count*/)
+    bool EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer)
     {
-        vb->Listing.Fvf = fvf;
+        vb->Listing.Fvf = DEFORM_VERTEX_FORMAT;
         vb->Listing.BaseVertex = 0;
         if (vertexBuffer->IsVBValid(vb->Listing.VertexBuffer) != 0)
             return true;
@@ -658,9 +656,8 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
 {
     const Transform* const root =
         &holder->GetBoneSlots()[0].LocalTransform;
-    Vector rootPos = InverseRotateVector(root->rotation, root->translation);
     Transform inverseRoot;
-    NegateVec3(&rootPos, &inverseRoot.translation);
+    inverseRoot.translation = -InverseRotateVector(root->rotation, root->translation);
     inverseRoot.rotation = Transpose(root->rotation);
 
     m_SkinnedVertexCount = 0;
@@ -670,7 +667,7 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
     DeformBufferVertex* locked = nullptr;
     const int capacity = GetVertexCapacity();
     IRPVertexBuffer* const vertexBuffer = g_Services.VertexBuffer;
-    if (!EnsurePartVertexBuffer(vb, vertexBuffer, DEFORM_VERTEX_FORMAT, capacity))
+    if (!EnsurePartVertexBuffer(vb, vertexBuffer))
         return false;
     vb->Listing.BaseVertex = 0;
     if (vertexBuffer->LockVB(vb->Listing.VertexBuffer,
@@ -734,16 +731,6 @@ void CMeshArchetype::MarkChangedBones(FLODHolder* holder, const Transform& inver
         }
     }
 }
-
-// Helpers local to this file.
-namespace
-{
-    // Retail: 0x065f70b0
-    void NegateVec3(const Vector* source, Vector* dest)
-    {
-        *dest = -*source;
-    }
-} // namespace
 
 // Retail: 0x065f7240
 bool CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)

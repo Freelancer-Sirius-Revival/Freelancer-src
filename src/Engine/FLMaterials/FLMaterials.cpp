@@ -15,13 +15,6 @@
 
 VisibleGeometryCounts g_VisibleGeometry;
 
-void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message)
-{
-    (void)kind;
-    if (g_Fdump != nullptr)
-        FdumpAt(flags, file != nullptr ? file : __FILE__, line, TextOrEmpty(message));
-}
-
 // Helpers local to this file.
 namespace
 {

@@ -24,6 +24,8 @@
 #include <utility>
 #include <vector>
 
+#include <wrl/client.h>
+
 typedef std::map<int, FLODSet> ArchetypeMap;
 
 // Constants and variables local to this file.
@@ -301,12 +303,11 @@ int CRenderManager::LoadPlugins()
 {
     if (m_PluginsLoaded)
         UnloadPlugins();
-    IProfileParser* parser = nullptr;
-    if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
+    Microsoft::WRL::ComPtr<IProfileParser> parser;
+    if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)parser.GetAddressOf()) < 0)
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "RenderMgr: load_engine_components: unable to acquire IID_IProfileParser\n");
-        ReleaseIf(parser);
         return -1;
     }
 
@@ -315,35 +316,27 @@ int CRenderManager::LoadPlugins()
     {
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "RenderMgr: load_engine_components: [RenderManager] section not found!");
-        ReleaseIf(parser);
         return -1;
     }
 
     char line[0x400];
-    int lineIndex = 0;
-    while (parser->ReadLine(section, lineIndex, line, sizeof(line)) != 0)
+    for (int lineIndex = 0; parser->ReadLine(section, lineIndex, line, sizeof(line)) != 0; ++lineIndex)
     {
-        if (line[0] != ';')
-        {
-            char* cut = line;
-            while (*cut != '\0' && *cut != '\t' && *cut != ' ' && *cut != ';')
-                cut += 1;
-            *cut = '\0';
+        if (line[0] == ';')
+            continue;
+        line[std::strcspn(line, "\t ;")] = '\0';
 
-            RenderPluginDesc desc;
-            desc.Size = sizeof(RenderPluginDesc);
-            desc.InterfaceName = line;
-            desc.Parent = m_Parent;
-            desc.Engine = g_Services.Engine;
-            void* child = nullptr;
-            if (DACOM_Acquire()->CreateInstance(&desc, &child) >= 0)
-                m_Plugins.push_back(static_cast<IRenderComponent*>(child));
-        }
-        lineIndex += 1;
+        RenderPluginDesc desc;
+        desc.Size = sizeof(RenderPluginDesc);
+        desc.InterfaceName = line;
+        desc.Parent = m_Parent;
+        desc.Engine = g_Services.Engine;
+        void* child = nullptr;
+        if (DACOM_Acquire()->CreateInstance(&desc, &child) >= 0)
+            m_Plugins.push_back(static_cast<IRenderComponent*>(child));
     }
     parser->CloseSection(section);
     m_PluginsLoaded = true;
-    ReleaseIf(parser);
     return 0;
 }
 

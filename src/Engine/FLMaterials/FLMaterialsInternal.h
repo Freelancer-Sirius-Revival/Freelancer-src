@@ -42,8 +42,6 @@ static const char* const NAME_VISIBLE_COUNTER_MATERIAL = "VisibleCounterMaterial
 static const char* const NAME_PLANET_WATER_MATERIAL = "PlanetWaterMaterial";
 static const char* const NAME_FL_APPEARANCE = "FLAppearance";
 
-void FlmFdump(int flags, const char* file, int line, const char* kind, const char* message);
-
 // Registers the FLAppearance component (FLAppearance.cpp).
 void FlmRegisterAppearance();
 

@@ -142,9 +142,11 @@ void FLODHolder::DestroyBoneInstances()
 CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 {
     CBoneRuntime* slot = &m_BoneSlots[index];
-    unsigned char flags = slot->Flags;
-    flags = (unsigned char)(((index == 0) ^ flags) & BONE_FLAG_TRACK_SETTERS ^ flags);
-    slot->Flags = flags;
+    // Only the root reports its changes from the start.
+    if (index == 0)
+        slot->Flags |= BONE_FLAG_TRACK_SETTERS;
+    else
+        slot->Flags &= ~BONE_FLAG_TRACK_SETTERS;
     slot->Source = &m_Skeleton->Bones[index];
     g_Services.Engine->SetInstanceTransform(boneInst, slot);
     return slot;
@@ -155,21 +157,15 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
 {
     Skeleton const* skel = m_Skeleton;
-    int cursor = m_BindCursor;
-    if (cursor >= skel->BoneCount)
-        return false;
-
-    while (skel->Bones[cursor].Archetype != archetype)
+    for (int bone = m_BindCursor; bone < skel->BoneCount; ++bone)
     {
-        cursor += 1;
-        if (cursor >= skel->BoneCount)
-            return false;
+        if (skel->Bones[bone].Archetype != archetype)
+            continue;
+        BindOneBoneRuntime(bone, boneInst);
+        m_BindCursor = bone + 1;
+        return true;
     }
-
-    m_BindCursor = cursor;
-    CBoneRuntime const* slot = BindOneBoneRuntime(cursor, boneInst);
-    ++m_BindCursor;
-    return slot != nullptr;
+    return false;
 }
 
 CBoneRuntime::CBoneRuntime()
@@ -226,7 +222,7 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
             ArchetypeIndex archHandle = m_Skeleton->Bones[boneIndex].Archetype;
             InstanceIndex boneInst = g_Services.Engine->CreateInstance(archHandle, nullptr);
             CBoneRuntime* slot = BindOneBoneRuntime(boneIndex, boneInst);
-            slot->Flags = (unsigned char)(slot->Flags | (unsigned int)BONE_FLAG_TRACK_SETTERS);
+            slot->Flags |= BONE_FLAG_TRACK_SETTERS;
         }
     }
     return true;

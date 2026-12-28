@@ -426,8 +426,8 @@ namespace
             QueryInterface(IID_IEngine, (void**)(&m_Engine));
         if (engineQi < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IEngine, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IEngine, unable to continue.");
             return GR_GENERIC;
         }
         m_Engine->Release();
@@ -435,8 +435,8 @@ namespace
         m_System = desc->SystemContainer;
         if (m_System == nullptr)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_ISystem, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_ISystem, unable to continue.");
             return GR_GENERIC;
         }
 
@@ -453,16 +453,16 @@ namespace
         Genresult result = m_System->QueryInterface(IID_IMaterialLibrary, (void**)library.GetAddressOf());
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IMaterialLibrary, unable to continue.");
             return GR_GENERIC;
         }
 
         result = m_System->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IRenderPipeline, unable to continue.");
             return GR_GENERIC;
         }
         // The appearance holds no references to these interfaces; the system and the engine own
@@ -473,8 +473,8 @@ namespace
             m_System->QueryInterface(IID_IVertexBufferManager, (void**)&m_VertexBuffers);
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IVertexBufferManager, unable to continue.");
             return GR_GENERIC;
         }
         m_VertexBuffers->Release();
@@ -483,8 +483,8 @@ namespace
             m_System->QueryInterface(IID_ITextureLibraryA, (void**)(&m_TextureLibrary));
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_ITextureLibrary, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_ITextureLibrary, unable to continue.");
             return GR_GENERIC;
         }
         m_TextureLibrary->Release();
@@ -492,8 +492,8 @@ namespace
         result = m_Engine->QueryInterface(IID_IRenderer, (void**)&m_Renderer);
         if (result < 0)
         {
-            FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
-                     "FLAppearance: Initialize: Unable to acquire IID_IRenderer, unable to continue.");
+            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
+                    "FLAppearance: Initialize: Unable to acquire IID_IRenderer, unable to continue.");
             return GR_GENERIC;
         }
         m_Renderer->Release();

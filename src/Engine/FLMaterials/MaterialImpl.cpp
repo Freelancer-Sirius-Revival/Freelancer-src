@@ -316,8 +316,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     Genresult result = outer->QueryInterface(IID_ITextureLibraryA, (void**)(&m_TextureLibrary));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
-                 "IMaterialImpl: intitialize: this material requires IID_ITextureLibrary\n");
+        FdumpAt(FDUMP_TRACE1, __FILE__, __LINE__,
+                "IMaterialImpl: intitialize: this material requires IID_ITextureLibrary\n");
         return GR_GENERIC;
     }
     m_TextureLibrary->Release();
@@ -325,8 +325,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     result = outer->QueryInterface(IID_IRenderPipeline8B, (void**)(&m_Pipeline));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
-                 "IMaterialImpl: intitialize: this material requires IID_IRenderPipeline\n");
+        FdumpAt(FDUMP_TRACE1, __FILE__, __LINE__,
+                "IMaterialImpl: intitialize: this material requires IID_IRenderPipeline\n");
         return GR_GENERIC;
     }
     m_Pipeline->Release();
@@ -334,8 +334,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     result = outer->QueryInterface(IID_IRPDraw, (void**)(&m_RpDraw));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
-                 "IMaterialImpl: intitialize: this material requires IID_IRPDraw\n");
+        FdumpAt(FDUMP_TRACE1, __FILE__, __LINE__,
+                "IMaterialImpl: intitialize: this material requires IID_IRPDraw\n");
         return GR_GENERIC;
     }
     m_RpDraw->Release();
@@ -344,8 +344,8 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
                                    (void**)(&m_VertexBufferManager));
     if (result < 0)
     {
-        FlmFdump(FDUMP_TRACE1, __FILE__, __LINE__, "TRACE_1",
-                 "IMaterialImpl: intitialize: this material requires IID_IVertexBufferManager\n");
+        FdumpAt(FDUMP_TRACE1, __FILE__, __LINE__,
+                "IMaterialImpl: intitialize: this material requires IID_IVertexBufferManager\n");
         return GR_GENERIC;
     }
     m_VertexBufferManager->Release();
@@ -697,7 +697,7 @@ Genresult __thiscall CMaterialImpl::Setup()
         char message[0x2000];
         FormatFdumpText(message, "texture verify failed: %s: %s",
                      m_InstanceName, name);
-        FlmFdump(FDUMP_NOTICE, __FILE__, __LINE__, "NOTICE", message);
+        FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__, message);
     }
     RecomputeOpacityFlags();
     return GR_OK;
