@@ -13,8 +13,6 @@
 #include <string>
 
 class CDAPacket;
-class RPCWireStream;
-struct RPCServerCreateObjectFields;
 
 // The registered packet ids: channel << 16 | opcode. The two names with the id 0x10001 are the
 // same packet.
@@ -317,13 +315,6 @@ public:
     unsigned char* MarshalBuffer() const { return MarshalPtr; }
     void SetMarshalBuffer(unsigned char* buffer) { MarshalPtr = buffer; }
 
-protected:
-    // The block of CREATESHIP and CREATESOLAR after the header (ServerChannelCodecs.cpp). A
-    // failure stays in the stream.
-    void EncodeCreateObject(RPCWireStream& stream, const RPCServerCreateObjectFields& fields);
-    void DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
-
-public:
     unsigned int PacketID;
     // The state of a running Encode or Decode. The constructor leaves MarshalLimit and MarshalPtr
     // uninitialised.

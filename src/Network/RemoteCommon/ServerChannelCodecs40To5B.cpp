@@ -502,7 +502,7 @@ unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    EncodeCreateObject(stream, Object);
+    Object.Encode(stream);
     stream.Put(Destructible);
     stream.Put(MarkedBy);
     if (!SinglePlayer())
@@ -520,7 +520,7 @@ unsigned int CServerCreateSolarPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, buffer, size);
-    DecodeCreateObject(stream, Object);
+    Object.Decode(stream);
     stream.Get(Destructible);
     stream.Get(MarkedBy);
     if (!SinglePlayer())
