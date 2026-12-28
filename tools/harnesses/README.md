@@ -2,6 +2,13 @@
 
 `fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last three sections describe the tests of `Thorn.dll`, `Deformable2.dll`, `RendComp.dll` and `gundll.dll`, which run without the game.
 
+## Requirements
+
+- The [Release build](../../README.md#building) in `bin/`, with the PDB files, and Visual Studio, which compiles the probe and the test programs.
+- `DATA` in the repository root and the eight resource DLLs in `bin/` ([Installing and running](../../README.md#installing-and-running)). Without `resources.dll` every scenario fails. The tests without the game need no resource DLLs.
+- Python 3, without packages.
+- DirectPlay for the multiplayer scenarios.
+
 ## Usage
 
 From the repository root. With `python -I` the form is `python -I tools/harnesses/fl_probe <command> ...`.
@@ -53,6 +60,14 @@ Every command that builds, stages or starts the game takes a lock, so several wo
 A run that finds a lock taken names the holder and waits up to 30 minutes (`--lock-wait <minutes>`, `FL_PROBE_LOCK_WAIT`), then fails. A pass does not count the time (`lock_wait_s`). The system frees the lock when its process ends; the next run then ends game processes that a stopped run left.
 
 While a build writes `bin/`, the staging tries again every 3 s for 60 s, then fails and names the file.
+
+### Unit tests
+
+The unit tests of the Python runner need neither a build nor the game and take less than a minute. Run them after a change to `fl_probe/*.py`.
+
+```powershell
+python -m unittest discover -s tools/harnesses/fl_probe/tests
+```
 
 ## Test tiers (`pass`)
 
