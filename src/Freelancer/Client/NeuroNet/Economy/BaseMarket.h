@@ -14,10 +14,10 @@ class BaseData;
 struct ClientMarketGood
 {
     MarketGoodInfo Info; // a default entry when the base does not list the good
-    int Stock;           // 0 when the base does not sell the good; else [Market] default_stock
-    float PriceScale;    // random, from 1 - variance to 1 + variance
+    int Stock = 0;       // 0 when the base does not sell the good; else [Market] default_stock
+    float PriceScale = 1.0f; // random, from 1 - variance to 1 + variance
     // Set and used only while the dealer sorts its list.
-    bool CanBuy;
+    bool CanBuy = false;
 };
 
 typedef std::map<TradeGoodID, ClientMarketGood> ClientMarket;

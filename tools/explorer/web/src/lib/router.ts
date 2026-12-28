@@ -21,6 +21,7 @@ export type Route =
   | { view: 'guides'; tag?: string; query?: string }
   | { view: 'doc'; slug: string; section?: string }
   | { view: 'guide'; slug: string; section?: string }
+  | { view: 'ini'; file?: string; section?: string; key?: string; query?: string }
   | { view: 'atlas' }
   | { view: 'subject'; slug: string }
   | { view: 'trail'; slug: string; step: number }
@@ -108,6 +109,15 @@ export function parseHash(hash: string): Route {
       section: params.get('section') || undefined,
     };
   }
+  if (path === 'ini' || path.startsWith('ini/')) {
+    return {
+      view: 'ini',
+      file: decodeURIComponent(path.slice('ini/'.length)) || undefined,
+      section: params.get('section') || undefined,
+      key: params.get('key') || undefined,
+      query: params.get('q') || undefined,
+    };
+  }
   if (path.startsWith('guide/')) {
     const slug = decodeURIComponent(path.slice('guide/'.length));
     return {
@@ -190,6 +200,14 @@ export function routeToHash(route: Route): string {
       return route.section
         ? `#/guide/${encodeURIComponent(route.slug)}?section=${encodeURIComponent(route.section)}`
         : `#/guide/${encodeURIComponent(route.slug)}`;
+    case 'ini': {
+      const sp = new URLSearchParams();
+      if (route.section) sp.set('section', route.section);
+      if (route.key) sp.set('key', route.key);
+      if (route.query) sp.set('q', route.query);
+      const base = route.file ? `#/ini/${encodeURIComponent(route.file)}` : '#/ini';
+      return sp.size ? `${base}?${sp}` : base;
+    }
     case 'atlas':
       return '#/atlas';
     case 'subject':
@@ -259,6 +277,16 @@ export function subsystemHref(moduleName: string, path: string): string {
 
 export function docHref(slug: string, section?: string): string {
   return routeToHash({ view: 'doc', slug, section });
+}
+
+/** A data file in the INI browser, one of its sections or a key of the section. */
+export function iniHref(file: string, section?: string, key?: string): string {
+  return routeToHash({ view: 'ini', file, section, key });
+}
+
+/** The INI browser with all keys, sections and files that match the query. */
+export function iniSearchHref(query: string): string {
+  return routeToHash({ view: 'ini', query });
 }
 
 export function guidesHref(tag?: string, query?: string): string {

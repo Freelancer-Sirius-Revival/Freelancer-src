@@ -74,7 +74,7 @@ lgt_radius = 12
 
 ### 1.3 `[BeamSpear]` and `[BeamBolt]`
 
-Both headers use `BeamEffectLoadSection`; the header decides the kind. Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0`.
+Both headers use `BeamEffectLoadSection` ([VisEffectArch.cpp](../../src/Freelancer/Client/Common/Graphics/VisEffectArch.cpp)); the header decides the kind. Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0`.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
@@ -331,7 +331,7 @@ The server lights the named fuse. The client loads it together with this one and
 | | `damage_type` | `absolute` or other | other | See the note below. Case-sensitive. |
 | | `hitpoints` | int | 0 | Damage. |
 | `[tumble]` | `ang_drag_scale` | float | 1.0 | Factor on the angular drag. |
-| | `turn_throttle_x`, `_y`, `_z` | float, float | 0, 1 | Range from which the turn input on the axis is drawn. In the original it is always 0 to 1 ([GA-225](../retail_bugs_fixed.md#ga-225)). |
+| | `turn_throttle_x`, `turn_throttle_y`, `turn_throttle_z` | float, float | 0, 1 | Range from which the turn input on the axis is drawn. In the original it is always 0 to 1 ([GA-225](../retail_bugs_fixed.md#ga-225)). |
 | | `throttle` | float, float | 0, 0 | Range from which the throttle is drawn. |
 | | `engine_kill` | bool | false | Switches the engine off. |
 | `[make_invincible]` | `turn_on` | bool | true | Switches invincibility on or off. |

@@ -1243,9 +1243,10 @@ class TestShardFormats(unittest.TestCase):
             {"id": "file:src/A/B.cpp", "kind": "file", "name": "B.cpp", "module": "Common", "sub": "src/A/B.cpp", "target": "src/A/B.cpp"},
             {"id": "sym:CShip::Fire", "kind": "method", "name": "CShip::Fire", "shortName": "Fire", "module": "Common", "sub": "src/A/B.cpp:12", "target": "CShip::Fire"},
             {"id": "sym:CShip::Fire#2", "kind": "method", "name": "CShip::Fire(int)", "shortName": "Fire", "module": "Common", "sub": "src/A/B.cpp:14", "target": "CShip::Fire#2", "retail": "0x06261030"},
+            {"id": "ini:key:mass", "kind": "ini_key", "name": "mass", "module": "Common", "sub": "shiparch.ini [Ship]", "target": "key:mass", "iniPage": "shiparch/Ship"},
         ]
         out = compact_search_items(items)
-        self.assertEqual(out["kinds"], ["module", "file", "method"])
+        self.assertEqual(out["kinds"], ["module", "file", "method", "ini_key"])
         self.assertEqual(out["modules"], ["Common"])
         self.assertEqual(out["files"], ["src/A/B.cpp"])
         self.assertEqual(
@@ -1255,6 +1256,7 @@ class TestShardFormats(unittest.TestCase):
                 [1, 0, "B.cpp", "src/A/B.cpp", 0],
                 [2, 0, "CShip::Fire", 0, [0, 12], 0],
                 [2, 0, "CShip::Fire(int)", "CShip::Fire#2", [0, 14], "Fire", "0x06261030"],
+                [3, 0, "mass", "key:mass", "shiparch.ini [Ship]", None, None, "shiparch/Ship"],
             ],
         )
 

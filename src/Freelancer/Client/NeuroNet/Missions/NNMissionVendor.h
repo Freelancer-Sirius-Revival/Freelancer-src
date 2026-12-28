@@ -56,32 +56,35 @@ public:
     static void OnNoMissions(MVEmptyReason reason);
 
 private:
-    Vector m_BasePosition;
-    bool m_CloseRequested;
+    Vector m_BasePosition = {0.0f, 0.0f, 0.0f};
+    bool m_CloseRequested = false;
     // The materials of the screen that shows the picture.
-    int m_MaterialGroup = -1; // -1 without the video screen
-    std::string m_VideoTexture;             // the texture in m_VideoMaterial
-    SwappedMaterial m_VideoMaterial;        // the screen that shows the picture of the offer
-    int m_ScrollOffset;                     // the offer in the first row
-    int m_Selected;                         // an index into m_Offers, -1 for none
-    FmtStr m_StatusText;                    // why the server refused the offer
+    int m_MaterialGroup = -1;           // -1 without the video screen
+    std::string m_VideoTexture;         // the texture in m_VideoMaterial
+    SwappedMaterial m_VideoMaterial;    // the screen that shows the picture of the offer
+    int m_ScrollOffset = 0;             // the offer in the first row
+    int m_Selected = 0;                 // an index into m_Offers, -1 for none
+    FmtStr m_StatusText;                // why the server refused the offer
     std::vector<MissionVendorProperties> m_Offers;
-    CWinControl* m_AcceptButton;
-    CWinControl* m_CloseButton;
+    CWinControl* m_AcceptButton = nullptr;
+    CWinControl* m_CloseButton = nullptr;
     MissionVendorRow m_Rows[MISSION_VENDOR_ROWS];
-    CUIScroll* m_SummaryScroll;
-    CWinControl* m_MissionDest;
-    CWinControl* m_MissionTitle;
-    CWinControl* m_MissionReward;
-    CRichTextWin* m_FullText;
-    CWinControl* m_MissionReject;
-    int m_HoveredRow;                       // -1 for none
-    int m_Clicked;                          // a row, -1 for none
-    CWinControl* m_MissionIcon;
-    CWinControl* m_Background;
-    bool m_NoMissions;
+    CUIScroll* m_SummaryScroll = nullptr;
+    CWinControl* m_MissionDest = nullptr;
+    CWinControl* m_MissionTitle = nullptr;
+    CWinControl* m_MissionReward = nullptr;
+    CRichTextWin* m_FullText = nullptr;
+    CWinControl* m_MissionReject = nullptr;
+    int m_HoveredRow = -1;              // -1 for none
+    int m_Clicked = 0;                  // a row, -1 for none
+    CWinControl* m_MissionIcon = nullptr;
+    CWinControl* m_Background = nullptr;
+    bool m_NoMissions = false;
 
 private:
+    void CreateBoardFrames();
+    void CreateRow(int row);
+    void CreateOfferDetails();
     void LoadOffers();
     void RefreshRows();
     // Without a selection it shows m_StatusText.

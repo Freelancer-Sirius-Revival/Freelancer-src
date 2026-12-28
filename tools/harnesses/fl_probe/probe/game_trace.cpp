@@ -443,12 +443,6 @@ void ResolveNpcCommOffsetsFromPdb(HMODULE content) {
     WriteLogLine(msg);
 }
 
-float const* g_GameMouseSpeed = nullptr;
-
-double const* g_GameMouseAxisScale = nullptr;
-
-unsigned const* g_GameSurfaceWidth = nullptr;
-
 bool g_GameCursorResolved = false;
 
 // Reuse the loaded executable symbols for all cursor coordinates and sensitivity inputs.
@@ -739,6 +733,9 @@ long PdbBaseClassOffset(HANDLE symHandle, DWORD64 modBase, ULONG typeIndex, cons
 // the sum of the DirectInput mouse deltas times the mouse speed, so the virtual DirectInput
 // mouse cannot place it at an absolute point. The probe writes the two globals instead; their
 // addresses come from the staged freelancer.pdb.
+float const* g_GameMouseSpeed = nullptr;
+double const* g_GameMouseAxisScale = nullptr;
+unsigned const* g_GameSurfaceWidth = nullptr;
 int* g_GameCursorX = nullptr;
 int* g_GameCursorY = nullptr;
 
@@ -775,6 +772,10 @@ void ResolveGameCursor() {
         return;
     }
     g_GameCursorResolved = true;
+    if (g_OriginalClient) {
+        ResolveOriginalCursor();
+        return;
+    }
     HMODULE exe = GetModuleHandleA(nullptr);
     HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F2F));
     if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {

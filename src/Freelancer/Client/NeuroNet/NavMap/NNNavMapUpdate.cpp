@@ -34,7 +34,6 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 
-#include <io.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -83,11 +82,6 @@ namespace
     float const NAV_MAP_ITEM_DEPTH = -0.54999995231628418f;
     float const NAV_MAP_NO_BEST_PATH_SECONDS = 8.0f;
 
-    char const NAV_MAP_SPACE_OBJECTS_DIR[] =
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
-    char const NAV_MAP_SPACE_OBJECTS_MAT[] =
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
-
     // The colour channels that NavMapStarTint names stay full, the others take level.
     void ApplyStarTint(NavMapItem* item, unsigned char level, unsigned char alpha)
     {
@@ -127,15 +121,9 @@ namespace
     void NavMapReloadItemMesh(NavMapItem* item, char const* name)
     {
         item->Mesh.ReleaseWithAnim();
-        char path[MAX_PATH];
-        strcpy(path, NAV_MAP_SPACE_OBJECTS_DIR);
-        strcat(path, name);
-        strcat(path, ".3db");
-        char fullPath[MAX_PATH];
-        GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
-        if (_access(fullPath, ACCESS_EXISTS) == -1)
-            return;
-        item->Mesh.LoadFromPath(path, NAV_MAP_SPACE_OBJECTS_MAT, true);
+        std::string const meshPath = NavMapMarkerMeshPath(name);
+        if (!meshPath.empty())
+            item->Mesh.LoadFromPath(meshPath.c_str(), NAV_MAP_MARKER_MATERIALS, true);
     }
 
     void NavMapPlaceHoverAtCursor(ToolTipHoverInfo* record)

@@ -1085,6 +1085,9 @@ struct Win3DAccess {
     long textPtrNodeLenOffset = -1;
 };
 extern Win3DAccess g_Win3D;
+extern float const* g_GameMouseSpeed;
+extern double const* g_GameMouseAxisScale;
+extern unsigned const* g_GameSurfaceWidth;
 void ResolveWin3DAccess();
 
 // client_state.cpp
@@ -2586,5 +2589,16 @@ int __cdecl FindOriginalDirectX9Cb(IDAComponent* factory, const char* /*name*/,
 // fl_probe.cpp
 bool ValidateProcessHeaps(const char* where);
 void MaybeCheckHeaps();
+void RegisterProbePipeline();
+
+// original_client.cpp
+extern bool g_OriginalClient;
+bool CheckOriginalClient();
+void CheckGuardedImports(HMODULE mod, const std::string& nameLower);
+void PatchOriginalClientImports(HMODULE exe);
+void DecompClassName(const char* original, char* out, size_t outSize);
+void ResolveOriginalWin3D();
+void ResolveOriginalGameState();
+void ResolveOriginalCursor();
 
 }  // namespace probe

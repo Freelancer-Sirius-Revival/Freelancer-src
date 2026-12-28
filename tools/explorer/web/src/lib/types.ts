@@ -311,10 +311,12 @@ export interface SearchItem {
   target: string;
   section?: string;
   retail?: string;
+  /** Place of an INI key or section in the INI browser as "file/section"; 1: at several places. */
+  iniPage?: string | 1;
 }
 
 /**
- * A search shard as written: rows [kind, module, name, target, sub, shortName, retail] with
+ * A search shard as written: rows [kind, module, name, target, sub, shortName, retail, iniPage] with
  * kind, module and the file of a [file, line] sub as indexes into the tables; 0 marks a value
  * derived from another column (see data.ts, expandSearchItems).
  */
@@ -322,7 +324,78 @@ export interface SearchShard {
   kinds: string[];
   modules: string[];
   files: string[];
-  rows: [number, number, string, string | 0, string | 0 | [number, number], (string | 0 | null)?, string?][];
+  rows: [number, number, string, string | 0, string | 0 | [number, number], (string | 0 | null)?, (string | null)?, (string | 1)?][];
+}
+
+/** The data files of the INI browser with the names of their sections and keys (data/ini/index.json). */
+export interface IniBrowserIndex {
+  keys: number;
+  topics: { title: string; files: IniBrowserEntry[] }[];
+}
+
+export interface IniBrowserEntry {
+  id: string;
+  /** File names, separated by commas. */
+  name: string;
+  path: string;
+  title: string;
+  /** The names of the keys of each table. */
+  groups: string[][];
+  /** Name of a section, its tables as indexes into `groups`, and other names of the section. */
+  sections: [name: string, groups: number[], aliases?: string[]][];
+  /** Pages of the reference that describe the file. */
+  documents: string[];
+  decompOnly?: boolean;
+}
+
+/** One data file of the INI browser (data/ini/<id>.json). */
+export interface IniFile {
+  id: string;
+  name: string;
+  path: string;
+  title: string;
+  decompOnly?: boolean;
+  /** The key that names this file. */
+  namedBy?: [file: string, section: string, key: string];
+  groups: IniGroup[];
+  sections: IniSection[];
+}
+
+/** One key table of the reference. Several sections can share it. */
+export interface IniGroup {
+  title: string;
+  document: string;
+  anchor: string;
+  rows: IniRow[];
+}
+
+export interface IniSection {
+  name: string;
+  groups: number[];
+  aliases?: string[];
+  label?: string;
+  decompOnly?: boolean;
+  /** Heading of the reference for a section without keys. */
+  reference?: [document: string, anchor: string];
+}
+
+export interface IniRow {
+  keys: string[];
+  /** Other spellings that the game accepts. */
+  also?: string[];
+  /** First column of the reference when it says more than the names. */
+  label?: string;
+  type?: string;
+  values?: string;
+  default?: string;
+  meaning?: string;
+  /** Other columns of the reference. */
+  more?: [title: string, text: string][];
+  readers?: [file: string, line: number, functionName: string, functionId: string][];
+  noEffect?: boolean;
+  decompOnly?: boolean;
+  /** The sections, or the files, that the value names. */
+  links?: [file: string, section: string][];
 }
 
 export interface RetailFunctionEntry {

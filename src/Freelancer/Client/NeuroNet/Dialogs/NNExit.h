@@ -33,12 +33,12 @@ public:
 
 private:
     // Quit at the next Update without waiting for an answer.
-    bool m_Immediate;
+    bool m_Immediate = false;
     // Whether the cursor was drawn before the dialog opened.
-    bool m_CursorDrawFlag;
-    CWinControl* m_ExitText;
-    CWinControl* m_ButtonBox[EXIT_BUTTON_COUNT];
-    CWinControl* m_ButtonText[EXIT_BUTTON_COUNT];
+    bool m_CursorDrawFlag = false;
+    CWinControl* m_ExitText = nullptr;
+    CWinControl* m_ButtonBox[EXIT_BUTTON_COUNT] = {};
+    CWinControl* m_ButtonText[EXIT_BUTTON_COUNT] = {};
 
 private:
     // Resumes the game and deletes the dialog.

@@ -103,9 +103,14 @@ export function repositoryLinesHref(path: string, startLine: number, endLine: nu
   return `${REPOSITORY_FILES}${repositoryRef}/${path}#L${startLine}-L${endLine}`;
 }
 
-function repositoryHref(guide: GuideDetail, href: string): string {
+const PUBLISHED_EXPLORER = /^https:\/\/chaosgrid\.github\.io\/Freelancer-Decomp\/(?=#\/)/;
+
+/** The address in the Explorer for a link in the Markdown file `sourcePath`. */
+export function repositoryHref({ sourcePath }: { sourcePath: string }, href: string): string {
+  // A link to a page of the published Explorer stays in this copy and version.
+  href = href.replace(PUBLISHED_EXPLORER, '');
   if (!href || EXPLORER_OR_WEB_HREF.test(href)) return href;
-  const target = new URL(href, new URL(guide.sourcePath, location.origin + '/'));
+  const target = new URL(href, new URL(sourcePath, location.origin + '/'));
   const path = decodeURIComponent(target.pathname.slice(1));
   const section = decodeURIComponent(target.hash.slice(1)) || undefined;
   if (path.startsWith('src/')) {

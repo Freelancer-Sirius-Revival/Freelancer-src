@@ -555,6 +555,9 @@ void InitializeProbe() {
         GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
                            reinterpret_cast<LPCSTR>(&InitializeProbe), &pinned);
     }
+    if (!CheckOriginalClient()) {
+        TerminateProcess(GetCurrentProcess(), kNetGuardFailedExitCode);
+    }
     InstallDirectPlayHostHook();
     g_UserDirRoot = GetEnvString("FL_PROBE_USER_DIR");
     if (g_ProbeRole == "server") {
@@ -591,34 +594,15 @@ void InitializeProbe() {
     g_StepIndex = 0;
     BeginCurrentStep();
 
-    HMODULE dacomMod = GetModuleHandleA("dacom.dll");
-    if (!dacomMod) {
-        WriteLogLine("\"event\":\"error\",\"detail\":\"dacom.dll not loaded\"");
+    if (g_OriginalClient) {
+        // DACOM and RP8.dll have not started yet: HookLoadLibraryA registers the factory.
+        if (!GetEnvString("FL_PROBE_CHECK_ONLY").empty()) {
+            WriteLogLine("\"event\":\"check_only\",\"detail\":\"process ended before the game's code\"");
+            TerminateProcess(GetCurrentProcess(), 0);
+        }
         return;
     }
-    auto pfnAcquire = reinterpret_cast<DacomAcquireFn>(GetProcAddress(dacomMod, "DACOM_Acquire"));
-    if (!pfnAcquire) {
-        WriteLogLine("\"event\":\"error\",\"detail\":\"DACOM_Acquire missing\"");
-        return;
-    }
-    ICOManager* dacom = pfnAcquire();
-    if (!dacom) {
-        WriteLogLine("\"event\":\"error\",\"detail\":\"DACOM_Acquire returned null\"");
-        return;
-    }
-
-    dacom->EnumerateComponents("DirectX9", FindOriginalDirectX9Cb, nullptr);
-    if (!g_OrigDirectX9Factory) {
-        WriteLogLine("\"event\":\"error\",\"detail\":\"DirectX9 factory not registered\"");
-        return;
-    }
-
-    // Sort ahead of RP9.dll's 0x40000000 priority.
-    constexpr unsigned long PROBE_PRIORITY = 0x50000000;
-    const Genresult regGr = dacom->RegisterComponent(&g_ProbeFactory, "DirectX9", PROBE_PRIORITY);
-    char regMsg[128];
-    std::snprintf(regMsg, sizeof(regMsg), "\"event\":\"factory_registered\",\"gr\":%ld", regGr);
-    WriteLogLine(regMsg);
+    RegisterProbePipeline();
 }
 
 void ShutdownProbe(bool processTerminating) {
@@ -700,6 +684,44 @@ void ShutdownProbe(bool processTerminating) {
 
 }  // namespace
 
+// Registers the probe's factory of the render pipeline (once), when the pipeline's DLL is loaded.
+void RegisterProbePipeline() {
+    static bool s_Registered = false;
+    if (s_Registered || (g_OriginalClient && GetModuleHandleA("RP8.dll") == nullptr)) {
+        return;
+    }
+    s_Registered = true;
+    const char* const component = g_OriginalClient ? "DirectX8" : "DirectX9";
+    HMODULE dacomMod = GetModuleHandleA("dacom.dll");
+    if (!dacomMod) {
+        WriteLogLine("\"event\":\"error\",\"detail\":\"dacom.dll not loaded\"");
+        return;
+    }
+    auto pfnAcquire = reinterpret_cast<DacomAcquireFn>(GetProcAddress(dacomMod, "DACOM_Acquire"));
+    if (!pfnAcquire) {
+        WriteLogLine("\"event\":\"error\",\"detail\":\"DACOM_Acquire missing\"");
+        return;
+    }
+    ICOManager* dacom = pfnAcquire();
+    if (!dacom) {
+        WriteLogLine("\"event\":\"error\",\"detail\":\"DACOM_Acquire returned null\"");
+        return;
+    }
+
+    dacom->EnumerateComponents(component, FindOriginalDirectX9Cb, nullptr);
+    if (!g_OrigDirectX9Factory) {
+        WriteLogLine("\"event\":\"error\",\"detail\":\"render pipeline factory not registered\"");
+        return;
+    }
+
+    // Sort ahead of RP9.dll's 0x40000000 priority.
+    constexpr unsigned long PROBE_PRIORITY = 0x50000000;
+    const Genresult regGr = dacom->RegisterComponent(&g_ProbeFactory, component, PROBE_PRIORITY);
+    char regMsg[128];
+    std::snprintf(regMsg, sizeof(regMsg), "\"event\":\"factory_registered\",\"gr\":%ld", regGr);
+    WriteLogLine(regMsg);
+}
+
 // HeapValidate on every heap of the process. Logs the first failure (with the last frame that
 // passed) once; `where` names the check point.
 bool ValidateProcessHeaps(const char* where) {
@@ -737,6 +759,9 @@ void MaybeCheckHeaps() {
 }  // namespace probe
 
 using namespace probe;
+
+// Named by the import table of the original client's copy, which so loads the probe.
+extern "C" __declspec(dllexport) void __cdecl FlProbeImport() {}
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
     if (reason == DLL_PROCESS_ATTACH) {

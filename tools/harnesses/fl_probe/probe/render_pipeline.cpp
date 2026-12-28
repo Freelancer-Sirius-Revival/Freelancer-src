@@ -766,6 +766,9 @@ void SelectRenderDevice() {
         return;
     }
     checked = true;
+    if (g_OriginalClient) {
+        return;
+    }
     HMODULE d3d9 = GetModuleHandleA("d3d9.dll");
     if (!d3d9) {
         d3d9 = LoadLibraryA("d3d9.dll");
@@ -846,7 +849,8 @@ void SelectRenderDevice() {
 //
 // The probe registers a DACOM factory of its own under the name DirectX9, with a higher priority
 // than the one of RP9.dll. When the game creates its pipeline, the wrapper calls RP9's factory and
-// hooks the vtable of the pipeline it gets.
+// hooks the vtable of the pipeline it gets. In the original client the name is
+// DirectX8 and the DLL RP8.dll (InstallOriginalPipelineHooks).
 
 ProbeDirectX9Factory g_ProbeFactory;
 

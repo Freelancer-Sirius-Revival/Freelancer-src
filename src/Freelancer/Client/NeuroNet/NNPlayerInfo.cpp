@@ -22,6 +22,7 @@
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
+#include "Decomp/TextBuffer.h"
 #include "Interface/Controls/WireControls.h"
 #include "NeuroNet/TextPane.h"
 #include "Interface/Controls/NNButtonControl.h"
@@ -194,7 +195,7 @@ void CNNPlayerInfo::CreateFactionRow(int index)
 
     float const rowY = -0.01f - (float)index * 0.068f;
 
-    sprintf(controlName, "PlayerInfoFactionFrame%d", index);
+    FormatToBuffer(controlName, "PlayerInfoFactionFrame%d", index);
     {
         Vector const position = {-0.231f, rowY + 0.149f, 0.0f};
         Vector const half = {0.173f, 0.034f, 0.0f};
@@ -203,7 +204,7 @@ void CNNPlayerInfo::CreateFactionRow(int index)
             NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
 
-    sprintf(controlName, "PlayerInfoFactionName%d", index);
+    FormatToBuffer(controlName, "PlayerInfoFactionName%d", index);
     {
         Vector const position = {-0.22500001f, rowY + 0.16f, 0.0f};
         row.Name = CreateTextControl(controlName, "ItemName", &position, nullptr, 0.358f,
@@ -215,7 +216,7 @@ void CNNPlayerInfo::CreateFactionRow(int index)
     Vector const half = {0.061f, 0.014f, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    sprintf(controlName, "PlayerInfoUnfriendlyBar%d", index);
+    FormatToBuffer(controlName, "PlayerInfoUnfriendlyBar%d", index);
     {
         Vector const position = {-0.292f, barY, 0.0f};
         row.UnfriendlyBar = CreateStaticControl(
@@ -226,7 +227,7 @@ void CNNPlayerInfo::CreateFactionRow(int index)
     colour.a = (unsigned char)(colour.a / 3);
     row.UnfriendlyBar->SetMeshColours(colour, colour);
 
-    sprintf(controlName, "PlayerInfofriendlyBar%d", index);
+    FormatToBuffer(controlName, "PlayerInfofriendlyBar%d", index);
     {
         Vector const position = {-0.17040001f, barY, 0.0f};
         row.FriendlyBar = CreateStaticControl(
@@ -256,14 +257,14 @@ void CNNPlayerInfo::CreateStatRows()
         {
             float const pairY = 0.19f - y - 0.03f;
 
-            sprintf(controlName, "PlayerInfoHeading%d", pair);
+            FormatToBuffer(controlName, "PlayerInfoHeading%d", pair);
             Vector const headingPosition = {0.19f, pairY, 0.0f};
             CWinControl* const heading = CreateTextControl(
                 controlName, "ItemName", &headingPosition, nullptr, 0.358f, 0.04f, ids,
                 FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
             m_StatHeadings[pair] = heading;
 
-            sprintf(controlName, "PlayerInfoStat%d", pair);
+            FormatToBuffer(controlName, "PlayerInfoStat%d", pair);
             Vector const statPosition = {0.38f, pairY, 0.0f};
             m_StatValues[pair] = CreateTextControl(controlName, "ItemName", &statPosition, nullptr,
                                                    0.188f, 0.04f, NO_TEXT, FONT_ALIGN_START,

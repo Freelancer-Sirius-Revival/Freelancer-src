@@ -680,6 +680,10 @@ void StartVirtualRegistry() {
         values["mpaccountname"] = {REG_SZ, std::vector<BYTE>(name.begin(), name.end())};
         values["mpaccountnamesig"] = {REG_SZ, std::vector<BYTE>(signature.begin(), signature.end())};
     }
+    if (g_OriginalClient) {
+        // Without this value the original shows its licence agreement at the start.
+        values["firstrun"] = {REG_DWORD, {1, 0, 0, 0}};
+    }
     WriteLogLine("\"event\":\"virtual_registry\",\"key\":\"" + JsonEscape(key) + "\",\"account\":\"" +
                  JsonEscape(account.substr(0, comma)) + "\"");
 }

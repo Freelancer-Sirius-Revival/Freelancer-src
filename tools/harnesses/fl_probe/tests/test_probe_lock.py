@@ -360,14 +360,19 @@ class RunProfileTest(unittest.TestCase):
         self.assertIsNone(profile["user_dir"])
         self.assertTrue(profile["isolated"])
 
-    def test_scenario_settings_file_shares_the_owner_folders(self):
+    def test_scenario_settings_file_shares_only_the_log(self):
         profile = runner.run_profile([], False)
-        self.assertIsNone(profile["user_dir"])
+        self.assertEqual(profile["redirect"], runner.SP_USER_DIR)
+        self.assertEqual(profile["user_dir"], runner.SP_USER_DIR / "Documents" / "My Games" / "Freelancer")
+        self.assertTrue(profile["fresh"])
         self.assertEqual(profile["spew_file"], "FLSpew.txt")
         self.assertFalse(profile["isolated"])
-        # --setting can switch the folder back to the owner's.
+
+    def test_no_run_uses_the_owner_folders(self):
         lines = runner.probe_settings(False) + ["[Paths] folders_beside_game = false"]
-        self.assertFalse(runner.run_profile(lines, False)["isolated"])
+        profile = runner.run_profile(lines, False)
+        self.assertEqual(profile["redirect"], runner.SP_USER_DIR)
+        self.assertTrue(profile["user_dir"].is_relative_to(runner.STAGING_DIR))
 
     def test_staged_freelancer_ini_allows_a_second_instance(self):
         text = runner.patch_freelancer_ini("[Developer]\r\nrun_when_inactive = false\r\n", None)

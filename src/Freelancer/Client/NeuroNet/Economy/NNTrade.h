@@ -8,6 +8,7 @@
 #include "TradeEquipList.h"
 #include "Interface/WinControl.h"
 
+#include <memory>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -74,51 +75,51 @@ public:
     void ShowInfoCard(CTradeEquipList* list, bool show);
 
 private:
-    CTradeEquipList* m_TargetList;      // what the other player offers
-    CTradeEquipList* m_CenterList;       // what the player offers
-    CTradeEquipList* m_PlayerList;       // the player's cargo
-    CTradeEquipListLine* m_QuantityLine;
-    CWinControl* m_TradeClose;
-    CWinControl* m_QuantityTitle;
-    CScrollControl* m_QuantityBar;
-    CWinControl* m_QuantityFrame;
-    CWinControl* m_QuantityAccept;
-    CWinControl* m_QuantityReject;
-    CNNTextControl* m_QuantityText;
-    bool m_QuantityTyped;               // a key was used since the panel opened
-    int m_Quantity;
+    std::unique_ptr<CTradeEquipList> m_TargetList;  // what the other player offers
+    std::unique_ptr<CTradeEquipList> m_CenterList;  // what the player offers
+    std::unique_ptr<CTradeEquipList> m_PlayerList;  // the player's cargo
+    std::unique_ptr<CTradeEquipListLine> m_QuantityLine;
+    CWinControl* m_TradeClose = nullptr;
+    CWinControl* m_QuantityTitle = nullptr;
+    CScrollControl* m_QuantityBar = nullptr;
+    CWinControl* m_QuantityFrame = nullptr;
+    CWinControl* m_QuantityAccept = nullptr;
+    CWinControl* m_QuantityReject = nullptr;
+    CNNTextControl* m_QuantityText = nullptr;
+    bool m_QuantityTyped = false; // a key was used since the panel opened
+    int m_Quantity = 0;
     TradeItemCard m_PlayerCard;
     TradeItemCard m_TargetCard;
-    NNTradePanel m_Mode;
-    CWinControl* m_PlayerName;
-    CWinControl* m_TargetName;
-    CWinControl* m_TitleFrame;
-    CWinControl* m_TitleArrow;
-    CWinControl* m_TitleText;
-    CNNStaticControl* m_PlayerCargoFull;
-    double m_PlayerCargoUsed;
-    int m_PlayerNanobotLimit;
-    int m_PlayerBatteryLimit;
-    CNNStaticControl* m_TargetCargoFull;
-    double m_TargetCargoUsed;
-    double m_TargetHoldSize;
-    int m_TargetNanobots;
-    int m_TargetNanobotLimit;
-    int m_TargetBatteries;
-    int m_TargetBatteryLimit;
-    int m_NanobotsOffered;
-    int m_BatteriesOffered;
-    CNNTextControl* m_PlayerAcceptedText;
-    CNNTextControl* m_TargetAcceptedText;
-    CWinControl* m_AcceptTradeFrame;
-    CWinControl* m_AcceptTradeText;
-    CTradeEquipListLine* m_SelectedLine; // the row of m_SelectedItem
-    EquipDesc* m_SelectedItem;           // the item of the quantity panel, null without one
+    NNTradePanel m_Mode = TRADE_PANEL_NONE;
+    CWinControl* m_PlayerName = nullptr;
+    CWinControl* m_TargetName = nullptr;
+    CWinControl* m_TitleFrame = nullptr;
+    CWinControl* m_TitleArrow = nullptr;
+    CWinControl* m_TitleText = nullptr;
+    CNNStaticControl* m_PlayerCargoFull = nullptr;
+    double m_PlayerCargoUsed = 0.0;
+    int m_PlayerNanobotLimit = 0;
+    int m_PlayerBatteryLimit = 0;
+    CNNStaticControl* m_TargetCargoFull = nullptr;
+    double m_TargetCargoUsed = 0.0;
+    double m_TargetHoldSize = 0.0;
+    int m_TargetNanobots = 0;
+    int m_TargetNanobotLimit = 0;
+    int m_TargetBatteries = 0;
+    int m_TargetBatteryLimit = 0;
+    int m_NanobotsOffered = 0;
+    int m_BatteriesOffered = 0;
+    CNNTextControl* m_PlayerAcceptedText = nullptr;
+    CNNTextControl* m_TargetAcceptedText = nullptr;
+    CWinControl* m_AcceptTradeFrame = nullptr;
+    CWinControl* m_AcceptTradeText = nullptr;
+    CTradeEquipListLine* m_SelectedLine = nullptr; // the row of m_SelectedItem
+    EquipDesc* m_SelectedItem = nullptr; // the item of the quantity panel, null without one
     WorldObjectID m_TargetObjectID;
-    bool m_HUDTargetWasExpanded;        // restored when the window closes
-    bool m_HUDStatusWasExpanded;        // restored when the window closes
-    CShip* m_PlayerShip;                 // null while the player has no ship
-    CShip* m_TargetShip;                 // null when the ship is gone
+    bool m_HUDTargetWasExpanded = false; // restored when the window closes
+    bool m_HUDStatusWasExpanded = false; // restored when the window closes
+    CShip* m_PlayerShip = nullptr; // null while the player has no ship
+    CShip* m_TargetShip = nullptr; // null when the ship is gone
 
 private:
     // The parts of Create.
