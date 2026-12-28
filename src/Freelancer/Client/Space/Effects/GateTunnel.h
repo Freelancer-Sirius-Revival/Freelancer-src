@@ -165,6 +165,8 @@ private:
     // In the world, with the length 1.
     Vector PathDirection(float from, float to) const;
 
+    void ReleaseLight();
+
     // The steps of Update.
     void MoveShipAlongPath(float dt);
     void FlickerLight();

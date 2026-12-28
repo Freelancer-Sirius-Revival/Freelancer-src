@@ -256,6 +256,11 @@ CGateTunnel::~CGateTunnel()
         }
     }
 
+    ReleaseLight();
+}
+
+void CGateTunnel::ReleaseLight()
+{
     if (m_Light == nullptr)
         return;
 
@@ -281,6 +286,8 @@ void CGateTunnel::EnterJumpOutState()
     m_SpeedClock = 0.0f;
     RebuildCurves();
 
+    // A jump that has ended in the tunnel leaves its light.
+    ReleaseLight();
     m_Light = new CGameLight;
 
     m_Light->SetType(LIGHT_DIRECTIONAL, false);
@@ -315,13 +322,7 @@ void CGateTunnel::EnterInTunnelState()
 // Retail: 0x005012a0
 void CGateTunnel::EnterJumpInState()
 {
-    if (m_Light == nullptr)
-        return;
-
-    if ((m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-        m_Light->Disable();
-    m_Light->Release();
-    m_Light = nullptr;
+    ReleaseLight();
 }
 
 // Retail: 0x004ff360
