@@ -974,9 +974,9 @@ namespace
         const Genresult got = GetOverrideMaterial(8, &visible);
         if (got < 0)
             return GR_OK;
-        FlmVisibleCounterReset();
+        g_VisibleGeometry = {};
         m_Renderer->RenderInstance(camera, instance, 1.0f, DRAW_KEEP_CURRENT, nullptr, visible);
-        FlmVisibleCounterCopy(static_cast<VisibleGeometryCounts*>(outCount));
+        *static_cast<VisibleGeometryCounts*>(outCount) = g_VisibleGeometry;
         return GR_OK;
     }
 } // namespace

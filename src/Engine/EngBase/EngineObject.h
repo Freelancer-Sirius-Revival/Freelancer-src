@@ -181,8 +181,6 @@ extern EngBaseFreeList g_InstancePool;
 extern EngBaseFreeList g_TransformPool;
 extern EngBaseFreeList g_ArchetypeHandlePool;
 
-extern Transform g_IdentityTransform;
-
 // The block of a destroyed instance can be in use again, which these tests do not notice.
 inline bool IsValidInstance(EngineInstance const* instance)
 {
@@ -196,7 +194,7 @@ inline bool IsValidArchetype(ArchetypeHandle const* handle)
 
 inline void InitIdentity3X4(Transform* dest)
 {
-    *dest = g_IdentityTransform;
+    *dest = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
 }
 
 // Engine component lists, archetype map and root-instance cache.

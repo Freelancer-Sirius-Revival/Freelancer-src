@@ -26,7 +26,7 @@
 
 typedef std::map<int, FLODSet> ArchetypeMap;
 
-// Constants local to this file.
+// Constants and variables local to this file.
 namespace
 {
     enum ViewportEdge : int
@@ -41,6 +41,9 @@ namespace
     constexpr double MIN_CULL_RADIUS = 0.001;
     constexpr float FALLBACK_CULL_RADIUS = 1.0f;
     constexpr int LOD_SELECT_ROOT = 1;
+
+    // The distance up to which a model with one level of detail is drawn.
+    float s_SingleLodDistance = 1000000.0f;
 } // namespace
 
 // Helpers local to this file.
@@ -478,11 +481,9 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     return 0;
 }
 
-float g_SingleLodDistance = 1000000.0f;
-
 void __cdecl RendCompSetSingleLodDistance(float distance)
 {
-    g_SingleLodDistance = distance;
+    s_SingleLodDistance = distance;
 }
 
 // A model with one level goes to the first plugin that can read it.
@@ -500,7 +501,7 @@ int CRenderManager::WalkPlugins(int id, IFileSystem* file)
         FLODSet& set = found->second;
         set.Resize(1);
         set.LODRanges[0] = 0.0f;
-        set.LODRanges[1] = g_SingleLodDistance;
+        set.LODRanges[1] = s_SingleLodDistance;
         set.Entries[0].Handle = claimed;
         set.Entries[0].Plugin = plugin;
         return 0;

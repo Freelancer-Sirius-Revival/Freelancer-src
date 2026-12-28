@@ -35,9 +35,6 @@ inline bool IsValidHandle(const void* handle)
     return handle != nullptr;
 }
 
-// The distance up to which a model with one level of detail is drawn.
-extern float g_SingleLodDistance;
-
 // Each registers one component; called by DllMain in this order. RegisterVMesh also registers the VMesh library
 // and the VMesh wire component.
 void RegisterRenderManager();  // RenderManager.cpp
