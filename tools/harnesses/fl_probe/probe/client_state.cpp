@@ -355,6 +355,11 @@ void ResolveGameState() {
         return;
     }
     g_GameState.resolved = true;
+    if (g_OriginalClient) {
+        ResolveOriginalGameState();
+        InstallLoginEnumHook();
+        return;
+    }
     HMODULE exe = GetModuleHandleA(nullptr);
     HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F4F));
     if (!SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
@@ -780,7 +785,8 @@ void TickClientState() {
 // The MSVC x86 RTTI of a polymorphic object: vftable[-1] is the complete object locator
 // (+0x0c type descriptor, +0x10 class hierarchy descriptor); a type descriptor's decorated name
 // is at +8 (".?AVCNNButtonControl@@"). Copies the undecorated class name and tells whether
-// requiredBase is among the bases; false on unreadable memory.
+// requiredBase is among the bases; false on unreadable memory. The names of the original client's
+// classes are given and compared as the decomp's (DecompClassName).
 bool ReadRttiClassName(const void* object, char* out, size_t outSize, const char* requiredBase,
                        bool* hasBase) {
     out[0] = '\0';
@@ -798,12 +804,24 @@ bool ReadRttiClassName(const void* object, char* out, size_t outSize, const char
             ++n;
         }
         out[n] = '\0';
+        char decompName[128];
+        if (g_OriginalClient) {
+            DecompClassName(out, decompName, sizeof(decompName));
+            std::snprintf(out, outSize, "%s", decompName);
+        }
         const auto* hierarchy = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(locator[4]));
         const uint32_t count = hierarchy[2];
         const auto* bases = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(hierarchy[3]));
         for (uint32_t i = 0; i < count && i < 64; ++i) {
             const auto* descriptor = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(bases[i]));
             const char* baseName = reinterpret_cast<const char*>(static_cast<uintptr_t>(descriptor[0]) + 8);
+            if (g_OriginalClient && std::strncmp(baseName, ".?A", 3) == 0 && baseName[3] != '\0') {
+                DecompClassName(baseName + 4, decompName, sizeof(decompName));
+                *hasBase = std::strncmp(requiredBase, ".?AV", 4) == 0 && std::strcmp(decompName, requiredBase + 4) == 0;
+                if (*hasBase) {
+                    break;
+                }
+            }
             if (std::strcmp(baseName, requiredBase) == 0) {
                 *hasBase = true;
                 break;

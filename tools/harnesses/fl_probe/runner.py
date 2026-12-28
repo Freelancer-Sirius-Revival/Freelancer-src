@@ -22,10 +22,11 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from . import local_packets, mission_script, probe_lock, probe_mute, server_socket
+    from . import local_packets, mission_script, original_client, probe_lock, probe_mute, server_socket
 except ImportError:  # runner.py run as a script
     import local_packets
     import mission_script
+    import original_client
     import probe_lock
     import probe_mute
     import server_socket
@@ -1836,14 +1837,10 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
 ORIGINAL_STAGING_DIR = STAGING_DIR / "original"
 
 
-def prepare_original_server(probe_dll: Path, source: Path, libraries_off: list[str]) -> Path:
+def copy_original(probe_dll: Path, source: Path) -> Path:
     """Copies the original installation's EXE, DLLS (Content.dll) and DATA folders (`source`) to
-    `.staging/original/` (files that changed since the last copy), stages the probe in the copy's
-    dacomsrv.ini, drops the DACOM libraries named in `libraries_off`, reduces the copy's
-    [ListServer] to 127.0.0.1 and checks the copy's configuration files for outside hosts.
-    Returns the copy's EXE folder."""
-    if not (source / "EXE" / "flserver.exe").is_file() or not (source / "DATA").is_dir():
-        raise FileNotFoundError(f"original_server needs EXE/FLServer.exe and DATA in {source}")
+    `.staging/original/` (files that changed since the last copy), with the probe and a
+    freelancer.ini whose [ListServer] is 127.0.0.1. Returns the copy's EXE folder."""
     target = ORIGINAL_STAGING_DIR
     for folder in ("EXE", "DLLS", "DATA"):
         src_root = source / folder
@@ -1853,6 +1850,36 @@ def prepare_original_server(probe_dll: Path, source: Path, libraries_off: list[s
             copy_if_newer(src, target / folder / src.relative_to(src_root))
     exe = target / "EXE"
     shutil.copy2(probe_dll, exe / "fl_probe.dll")
+    fl_ini = (source / "EXE" / "freelancer.ini").read_text(encoding="latin1")
+    (exe / "freelancer.ini").write_text(patch_freelancer_ini(fl_ini, None), encoding="latin1")
+    return exe
+
+
+def prepare_original_client(probe_dll: Path, source: Path) -> Path:
+    """The staged copy of the original installation (copy_original) with a client that loads the
+    probe before any other DLL. Returns the client's path."""
+    if not (source / "EXE" / "freelancer.exe").is_file() or not (source / "DATA").is_dir():
+        raise FileNotFoundError(f"original_client needs EXE/Freelancer.exe and DATA in {source}")
+    exe = copy_original(probe_dll, source)
+    # The probe is loaded already when DACOM reads its line in [Libraries]; the back buffer that can be
+    # locked is for the screenshots.
+    (exe / "dacom.ini").write_text(patch_dacom_ini((source / "EXE" / "dacom.ini").read_text(encoding="latin1")),
+                                   encoding="latin1")
+    check_staged_hosts(staged_config_files(exe))
+    # The name must stay: RemoteServer.dll imports functions of freelancer.exe.
+    client = exe / "Freelancer.exe"
+    client.write_bytes(original_client.with_first_import((source / "EXE" / "freelancer.exe").read_bytes(),
+                                                         *original_client.PROBE_IMPORT))
+    return client
+
+
+def prepare_original_server(probe_dll: Path, source: Path, libraries_off: list[str]) -> Path:
+    """The staged copy of the original installation (copy_original) with the probe in its
+    dacomsrv.ini and without the DACOM libraries named in `libraries_off`. Returns the copy's EXE
+    folder."""
+    if not (source / "EXE" / "flserver.exe").is_file() or not (source / "DATA").is_dir():
+        raise FileNotFoundError(f"original_server needs EXE/FLServer.exe and DATA in {source}")
+    exe = copy_original(probe_dll, source)
     off = {name.strip().lower() for name in libraries_off if name.strip()}
     dacom_lines = (source / "EXE" / "dacomsrv.ini").read_text(encoding="latin1").splitlines()
     kept = [line for line in dacom_lines if line.split(";", 1)[0].strip().lower() not in off]
@@ -1863,8 +1890,6 @@ def prepare_original_server(probe_dll: Path, source: Path, libraries_off: list[s
         raise ValueError(f"{source / 'EXE' / 'dacomsrv.ini'} has no [Libraries] section")
     kept.insert(libraries + 1, "fl_probe.dll")
     (exe / "dacomsrv.ini").write_text(patch_dacom_ini("\r\n".join(kept)), encoding="latin1")
-    fl_ini = (source / "EXE" / "freelancer.ini").read_text(encoding="latin1")
-    (exe / "freelancer.ini").write_text(patch_freelancer_ini(fl_ini, None), encoding="latin1")
     check_staged_hosts(staged_config_files(exe))
     return exe
 
@@ -3095,6 +3120,27 @@ def wait_for_other_game(pids: list[int], wait_seconds: float) -> float:
     return time.monotonic() - t0
 
 
+def original_folder(value: str) -> Path:
+    """The folder of an original installation (original_server, original_client). A work tree of git
+    without this folder uses the one of the main working copy."""
+    path = Path(value)
+    if path.is_absolute():
+        return path.resolve()
+    git_file = REPO_ROOT / ".git"
+    if not (REPO_ROOT / path).exists() and git_file.is_file():
+        git_dir = Path(git_file.read_text(encoding="utf-8").partition("gitdir:")[2].strip())
+        return (git_dir.parents[2] / path).resolve()
+    return (REPO_ROOT / path).resolve()
+
+
+def start_client(args: list[str], cwd: Path, env: dict[str, str], low_integrity: bool) -> Any:
+    """Starts the client, its window shown without activation; the original client with the low
+    integrity level, so that it can write only to the folders marked for the run."""
+    if low_integrity:
+        return original_client.LowIntegrityProcess(args, str(cwd), env, SW_SHOWNOACTIVATE)
+    return subprocess.Popen(args, cwd=str(cwd), env=env, startupinfo=no_activate_startupinfo(SW_SHOWNOACTIVATE))
+
+
 def _run_scenario(
     scenario_path: Path,
     out_dir: Path | None = None,
@@ -3384,6 +3430,17 @@ def _run_scenario(
     env["FL_PROBE_SET"] = ";".join(f"{k}={v}" for k, v in overrides)
     env["FL_PROBE_OUT_DIR"] = str(out_dir)
     # -w: the framed window (the harness's default); without it the game opens in its [Display] mode.
+    # original_client = <folder>: the original installation's freelancer.exe (a copy of it) joins the
+    # decomp's server.
+    use_original_client = bool(probe_meta.get("original_client", "").strip())
+    if use_original_client:
+        if not multiplayer or probe_meta.get("original_server", "").strip():
+            raise ValueError("original_client needs multiplayer = true and the decomp's server")
+        freelancer_exe = prepare_original_client(probe_dll, original_folder(probe_meta["original_client"].strip()))
+        env["FL_PROBE_ORIGINAL_CLIENT"] = "1"
+        # The probe in it writes the log, the pictures and the client's user folder.
+        for folder in {log_dir, out_dir}:
+            original_client.mark_low_integrity(folder)
     client_args = [str(freelancer_exe)] + (["-w"] if window_flag else [])
     server: MultiplayerServer | None = None
     idle: IdleConnections | None = None
@@ -3421,9 +3478,8 @@ def _run_scenario(
         if original:
             if server_ini is not None:
                 raise ValueError("freelancer_ini_client / freelancer_ini_server do not apply to original_server")
-            original_path = Path(original) if Path(original).is_absolute() else REPO_ROOT / original
             server_bin = prepare_original_server(
-                probe_dll, original_path.resolve(),
+                probe_dll, original_folder(original),
                 probe_meta.get("original_server_libraries_off", "").split(","))
         server = MultiplayerServer(server_bin, scenario_path, log_dir / f"{file_stem}.server.log.jsonl",
                                    log_dir / f"{file_stem}.server.trace.jsonl", mp_port, max_seconds,
@@ -3496,6 +3552,8 @@ def _run_scenario(
 
         if server is not None:
             prepare_mp_user_dirs()
+            if use_original_client:
+                original_client.mark_low_integrity(MP_CLIENT_USER_DIR)
             if window_size is not None:
                 client_perf = mp_user_data_dir(MP_CLIENT_USER_DIR) / "PerfOptions.ini"
                 write_window_size(client_perf,
@@ -3526,12 +3584,7 @@ def _run_scenario(
                 note_child(player.proc.pid)
 
         client_t0 = time.monotonic()
-        proc = subprocess.Popen(
-            client_args,
-            cwd=str(staging_bin),
-            env=env,
-            startupinfo=no_activate_startupinfo(SW_SHOWNOACTIVATE),
-        )
+        proc = start_client(client_args, freelancer_exe.parent, env, use_original_client)
         note_child(proc.pid)
         if mute:
             muter = probe_mute.GameMuter(proc.pid)
@@ -3630,8 +3683,10 @@ def _run_scenario(
             f"{windows_text}{message_box_report(log_path)} Log: {log_path}"
         )
     if returncode == NET_GUARD_FAILED_EXIT_CODE:
-        raise RuntimeError(f"The network guard could not be installed; the probe ended the game. "
-                           f"Log: {log_path}")
+        cause = ("The network guard could not be installed, or a call of the original client does not lead into the "
+                 "probe (events original_client, original_module)" if use_original_client
+                 else "The network guard could not be installed")
+        raise RuntimeError(f"{cause}; the probe ended the game. Log: {log_path}")
     if (returncode == 1 and expected_exit != 1 and client_seconds is not None
             and client_seconds < OTHER_INSTANCE_SECONDS):
         others = other_game_clients(proc.pid)

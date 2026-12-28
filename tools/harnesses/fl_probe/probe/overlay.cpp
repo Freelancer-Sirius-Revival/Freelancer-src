@@ -788,7 +788,7 @@ void ComposeOverlayInto(uint8_t* bgra, uint32_t width, uint32_t height) {
 }
 
 void InstallSubInterfaceVtableHooks(void* pipelineInstance) {
-    if (g_SubVtablesHooked || !pipelineInstance) {
+    if (g_SubVtablesHooked || !pipelineInstance || g_OriginalClient) {
         return;
     }
     auto* comp = static_cast<IDAComponent*>(pipelineInstance);
@@ -847,9 +847,39 @@ void InstallSubInterfaceVtableHooks(void* pipelineInstance) {
     g_SubVtablesHooked = true;
 }
 
+// The original's RP8.dll has the same functions as RP9.dll in the same order, with two more ahead of
+// SetViewportRect and three more ahead of BeginScene. Only the frame, the scene and the camera are
+// hooked: enough for steps, waits and screenshots, not for frame dissections.
+bool InstallOriginalPipelineHooks(void* pipelineInstance) {
+    constexpr size_t kExtraFromViewport = 2;
+    constexpr size_t kExtraFromScene = 5;
+    g_PipelineSelf = pipelineInstance;
+    void** const vtbl = *reinterpret_cast<void***>(pipelineInstance);
+    g_OrigGetPipelineState = reinterpret_cast<FnGetPipelineState>(vtbl[kSlotGetPipelineState]);
+    g_OrigLockBuffer = reinterpret_cast<FnLockBuffer>(vtbl[kSlotLockBuffer]);
+    g_OrigUnlockBuffer = reinterpret_cast<FnUnlockBuffer>(vtbl[kSlotUnlockBuffer]);
+    ReplaceVtableSlot(pipelineInstance, kSlotCreateBuffers, reinterpret_cast<void*>(&HookCreateBuffers),
+                      reinterpret_cast<void**>(&g_OrigCreateBuffers));
+    ReplaceVtableSlot(pipelineInstance, kSlotSwapBuffers, reinterpret_cast<void*>(&HookSwapBuffers),
+                      reinterpret_cast<void**>(&g_OrigSwapBuffers));
+    ReplaceVtableSlot(pipelineInstance, kSlotSetPerspective + kExtraFromViewport,
+                      reinterpret_cast<void*>(&HookSetPerspective), reinterpret_cast<void**>(&g_OrigSetPerspective));
+    ReplaceVtableSlot(pipelineInstance, kSlotBeginScene + kExtraFromScene, reinterpret_cast<void*>(&HookBeginScene),
+                      reinterpret_cast<void**>(&g_OrigBeginScene));
+    ReplaceVtableSlot(pipelineInstance, kSlotEndScene + kExtraFromScene, reinterpret_cast<void*>(&HookEndScene),
+                      reinterpret_cast<void**>(&g_OrigEndScene));
+    g_VtableHooked = g_OrigCreateBuffers != nullptr && g_OrigSwapBuffers != nullptr;
+    WriteLogLine(std::string("\"event\":\"vtable_hooked\",\"source\":\"original\",\"ok\":") +
+                 (g_VtableHooked ? "true" : "false"));
+    return g_VtableHooked;
+}
+
 bool InstallPipelineVtableHooks(void* pipelineInstance) {
     if (g_VtableHooked || !pipelineInstance) {
         return g_VtableHooked;
+    }
+    if (g_OriginalClient) {
+        return InstallOriginalPipelineHooks(pipelineInstance);
     }
     g_PipelineSelf = pipelineInstance;
     void** vtbl = *reinterpret_cast<void***>(pipelineInstance);
