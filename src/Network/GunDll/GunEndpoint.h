@@ -30,9 +30,9 @@ constexpr unsigned long GUN_BUFFER_BLOCK_LIMIT = 0x10000;
 class CGunEndpoint
 {
 public:
-    // Appends data; a full buffer is sent or made larger first. out may be null; it gets the
+    // Appends data; a full buffer is sent or made larger first. written may be null; it gets the
     // address of the bytes in the buffer.
-    virtual HRESULT __stdcall Append(void* out, const void* data, unsigned long length) = 0;
+    virtual HRESULT __stdcall Append(unsigned char** written, const void* data, unsigned long length) = 0;
     virtual unsigned long __stdcall GetOwner() const = 0;
     virtual unsigned long __stdcall GetCapacity() const = 0;
     virtual unsigned long __stdcall GetUsed() const = 0;
@@ -104,8 +104,7 @@ public:
     // Makes room for length more bytes and at least half of the old capacity.
     HRESULT GrowFor(unsigned long length, unsigned char** data);
 
-
-    HRESULT __stdcall Append(void* out, const void* bytes, unsigned long length) override;
+    HRESULT __stdcall Append(unsigned char** written, const void* bytes, unsigned long length) override;
     unsigned long __stdcall GetOwner() const override;
     unsigned long __stdcall GetCapacity() const override;
     unsigned long __stdcall GetUsed() const override;

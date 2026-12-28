@@ -198,7 +198,7 @@ HRESULT CGunClientEndpoint::SendBuffer()
         flags = DPNSEND_NOCOPY | DPNSEND_PRIORITY_LOW;
     if (m_NoGuarantee == 0)
         flags |= DPNSEND_GUARANTEED;
-    HRESULT result = m_Sender->SendBuffer(this, &buffer, GetCapacity(), m_Timeout, flags, m_HeaderWord);
+    HRESULT result = m_Sender->SendBuffer(this, &buffer, m_Timeout, flags, m_HeaderWord);
     if (result == DPNSUCCESS_PENDING)
         result = S_OK;
     ResetBuffer();
@@ -216,12 +216,10 @@ HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newDat
     return GrowBuffer((unsigned long)((long)GetCapacity() * 3 / 2), newData);
 }
 
-
 // When the bytes do not fit, the buffer is sent or made larger and the append is tried once more.
 // Retail: 0x10033ed0
-HRESULT __stdcall CGunClientEndpoint::Append(void* out, const void* bytes, unsigned long length)
+HRESULT __stdcall CGunClientEndpoint::Append(unsigned char** written, const void* bytes, unsigned long length)
 {
-    unsigned char** const written = static_cast<unsigned char**>(out);
     HRESULT result = AppendBytes(written, bytes, length);
     if (result >= 0)
         return result;

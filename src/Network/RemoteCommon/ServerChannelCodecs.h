@@ -45,6 +45,10 @@ struct RPCServerCreateObjectFields
     RPCServerCreateObjectFields(const RPCServerCreateObjectFields&) = delete;
     RPCServerCreateObjectFields& operator=(const RPCServerCreateObjectFields&) = delete;
 
+    // A failure stays in the stream.
+    void Encode(RPCWireStream& stream) const;
+    void Decode(RPCWireStream& stream);
+
     WorldObjectID ObjID;
     GameArchetypeID ArchetypeID;        // CEqObjCreateInfo::ArchetypeNickname
     UniverseBaseID DockingBaseID;

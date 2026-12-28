@@ -9,7 +9,10 @@
 #include "Common/INIReader.h"
 #include "Common/PhySys.h"
 #include "Server/IServerTypes.h"
+#include <cfloat>
 #include <vector>
+
+struct EquipDesc;
 
 // A length followed by raw bytes. The destructor frees the buffer only when OwnsData is set.
 class CCommonBufferPacketBase : public CDAPacket
@@ -25,12 +28,10 @@ public:
     // The caller keeps the ownership after BorrowData and gives it up with AdoptData.
     void BorrowData(unsigned char* data, unsigned int size);
     void AdoptData(unsigned char* data, unsigned int size);
-    // The packet owns the copy.
-    void CopyData(const void* data, unsigned int size);
 
-    unsigned char* Data;
-    unsigned int DataSize; // not set by the constructor
-    bool OwnsData;
+    unsigned char* Data = nullptr;
+    unsigned int DataSize = 0;
+    bool OwnsData = false;
 private:
     const bool m_NullTerminate;
 };
@@ -54,61 +55,68 @@ using CRequestRankLevelPacket = CCommonBufferPacket<FLPACKET_COMMON_REQUEST_RANK
 class CUpdateObjectPacket : public CDAPacket
 {
 public:
-    CUpdateObjectPacket();
+    CUpdateObjectPacket() : CDAPacket(FLPACKET_COMMON_UPDATEOBJECT) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // SPObjUpdateInfo::State on the way to the server; freelancer.exe stores it as the ship's
     // BehaviorIndex.
-    unsigned char State;
-    WorldObjectID ObjectID;
-    Vector Position;
-    Quaternion Orientation;
-    float UpdateTime;
-    float Throttle;
+    unsigned char State = 0;
+    WorldObjectID ObjectID = NO_OBJECT_ID;
+    Vector Position = {0.0f, 0.0f, 0.0f};
+    Quaternion Orientation = {1.0f, 0.0f, 0.0f, 0.0f};
+    float UpdateTime = 0.0f;
+    float Throttle = 0.0f;
 };
 
 class CPlayerTradePacket : public CDAPacket
 {
 public:
-    CPlayerTradePacket();
+    explicit CPlayerTradePacket(unsigned int action = 0)
+        : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE), Action(action) {}
+    // For ADD_TRADE_EQUIP and DEL_TRADE_EQUIP; the health is sent only with ADD_TRADE_EQUIP.
+    void SetEquip(const EquipDesc& item);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // Decode writes only the fields of the received action.
-    unsigned int Action;
-    int Reason;
-    unsigned int TargetPlayer;
-    int Money;
-    unsigned char Accepted;
-    GameArchetypeID EquipArchID;
-    int EquipCount;
-    float EquipHealth;
-    unsigned short EquipID;
+    unsigned int Action; // PLAYER_TRADE_*
+    int Reason = 0;
+    // To the client: the ship of the player whose request, offer or answer it is, with
+    // INITIATE_TRADE that of the other player. To the server: the client id of the other player, with
+    // STOP_TRADE_REQUEST that of the player whose request ends. 0 with TERMINATE_TRADE and, to the
+    // server, with SET_TRADE_MONEY, ADD_TRADE_EQUIP, DEL_TRADE_EQUIP and ACCEPT_TRADE.
+    unsigned int TargetPlayer = 0;
+    int Money = 0;
+    unsigned char Accepted = 0;
+    GameArchetypeID EquipArchID = (GameArchetypeID)0xffffffff;
+    int EquipCount = 0;
+    float EquipHealth = 0.0f;
+    unsigned short EquipID = 0;
 };
 
 class CChatMsgPacket : public CDAPacket
 {
 public:
-    CChatMsgPacket();
+    CChatMsgPacket() : CDAPacket(FLPACKET_COMMON_CHATMSG) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int TargetID; // the receiving player's chat id on the way to a client
+    unsigned int TargetID = 0; // the receiving player's chat id on the way to a client
     // The other end of the message: the sending player, the target on the copy sent back to the
     // sender, a channel, or a source id such as the console's.
-    unsigned int SenderID;
-    unsigned int DataSize;
+    unsigned int SenderID = 0;
+    unsigned int DataSize = 0;
     std::unique_ptr<unsigned char[]> Data;
 };
 
 class CPopUpDialogPacket : public CDAPacket
 {
 public:
-    CPopUpDialogPacket();
+    CPopUpDialogPacket() : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -117,13 +125,13 @@ public:
     RPCFlatText Text;
     // PopUpButton bits (Server/Pub.h): the buttons to show, and on the way back to the server the
     // button the player pressed.
-    unsigned int Buttons;
+    unsigned int Buttons = 0;
 };
 
 class CFireWeaponPacket : public CDAPacket
 {
 public:
-    CFireWeaponPacket();
+    CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -142,15 +150,15 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    Vector m_TargetPos;
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    Vector m_TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
     std::vector<unsigned short> m_Hardpoints;
 };
 
 class CTractorObjectsPacket : public CDAPacket
 {
 public:
-    CTractorObjectsPacket();
+    CTractorObjectsPacket() : CDAPacket(FLPACKET_COMMON_TRACTOROBJECTS) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -169,19 +177,15 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    unsigned short m_TractorEquipID;
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    unsigned short m_TractorEquipID = 0;
     std::vector<WorldObjectID> m_TargetIDs;
 };
 
-class CGoTradeLanePacket : public CDAPacket
+class CGoTradeLanePacket : public CFieldPacket<CGoTradeLanePacket, FLPACKET_COMMON_GOTRADELANE>
 {
 public:
-    CGoTradeLanePacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(m_ObjectID, m_TradelaneRing1, m_TradelaneRing2, m_MidLane); }
     void Set(const GoTradelaneInfo& info)
     {
         m_ObjectID = info.ObjectID;
@@ -198,20 +202,16 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    WorldObjectID m_TradelaneRing1;
-    WorldObjectID m_TradelaneRing2;
-    unsigned char m_MidLane; // instant entry without the approach
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    WorldObjectID m_TradelaneRing1 = NO_OBJECT_ID;
+    WorldObjectID m_TradelaneRing2 = NO_OBJECT_ID;
+    unsigned char m_MidLane = 0; // instant entry without the approach
 };
 
-class CJettisonCargoPacket : public CDAPacket
+class CJettisonCargoPacket : public CFieldPacket<CJettisonCargoPacket, FLPACKET_COMMON_JETTISONCARGO>
 {
 public:
-    CJettisonCargoPacket();
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override;
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override;
+    auto Fields() { return std::tie(m_ObjectID, m_ItemID, m_Count); }
     void Set(const JettisonCargoInfo& info)
     {
         m_ObjectID = info.ObjectID;
@@ -226,34 +226,15 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    unsigned short m_ItemID;
-    unsigned int m_Count;
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    unsigned short m_ItemID = 0;
+    unsigned int m_Count = 0;
 };
 
-class CActivateEquipPacket : public CDAPacket
+class CActivateEquipPacket : public CFieldPacket<CActivateEquipPacket, FLPACKET_COMMON_ACTIVATEEQUIP>
 {
 public:
-    CActivateEquipPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATEEQUIP), m_EquipID(0) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, bufferHolder, capacity);
-        stream.PutHeader();
-        stream.Put(m_ObjectID);
-        stream.Put(m_EquipID);
-        stream.Put(m_Active);
-        return stream.FinishEncode(outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, buffer, size);
-        stream.Get(m_ObjectID);
-        stream.Get(m_EquipID);
-        stream.Get(m_Active);
-        return stream.FinishDecode(outLength);
-    }
+    auto Fields() { return std::tie(m_ObjectID, m_EquipID, m_Active); }
     void Set(const ActivateEquipInfo& info)
     {
         m_ObjectID = info.ObjectID;
@@ -268,34 +249,15 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    unsigned char m_Active;
-    unsigned short m_EquipID;
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    unsigned char m_Active = 0;
+    unsigned short m_EquipID = 0;
 };
 
-class CActivateCruisePacket : public CDAPacket
+class CActivateCruisePacket : public CFieldPacket<CActivateCruisePacket, FLPACKET_COMMON_ACTIVATECRUISE>
 {
 public:
-    CActivateCruisePacket() : CDAPacket(FLPACKET_COMMON_ACTIVATECRUISE) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, bufferHolder, capacity);
-        stream.PutHeader();
-        stream.Put(m_ObjectID);
-        stream.Put(m_Active);
-        stream.Put(m_DisruptCruise);
-        return stream.FinishEncode(outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, buffer, size);
-        stream.Get(m_ObjectID);
-        stream.Get(m_Active);
-        stream.Get(m_DisruptCruise);
-        return stream.FinishDecode(outLength);
-    }
+    auto Fields() { return std::tie(m_ObjectID, m_Active, m_DisruptCruise); }
     void Set(const ActivateCruiseInfo& info)
     {
         m_ObjectID = info.ObjectID;
@@ -310,33 +272,16 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    unsigned char m_Active;
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    unsigned char m_Active = 0;
     // The instant flag of ToggleCruise and CEEngine::EngageCruise.
-    unsigned char m_DisruptCruise;
+    unsigned char m_DisruptCruise = 0;
 };
 
-class CActivateThrustersPacket : public CDAPacket
+class CActivateThrustersPacket : public CFieldPacket<CActivateThrustersPacket, FLPACKET_COMMON_ACTIVATETHRUSTERS>
 {
 public:
-    CActivateThrustersPacket() : CDAPacket(FLPACKET_COMMON_ACTIVATETHRUSTERS) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, bufferHolder, capacity);
-        stream.PutHeader();
-        stream.Put(m_ObjectID);
-        stream.Put(m_Active);
-        return stream.FinishEncode(outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, buffer, size);
-        stream.Get(m_ObjectID);
-        stream.Get(m_Active);
-        return stream.FinishDecode(outLength);
-    }
+    auto Fields() { return std::tie(m_ObjectID, m_Active); }
     void Set(const ActivateThrustersInfo& info)
     {
         m_ObjectID = info.ObjectID;
@@ -349,35 +294,14 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    unsigned char m_Active;
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    unsigned char m_Active = 0;
 };
 
-class CSetTargetPacket : public CDAPacket
+class CSetTargetPacket : public CFieldPacket<CSetTargetPacket, FLPACKET_COMMON_SETTARGET>
 {
 public:
-    CSetTargetPacket() : CDAPacket(FLPACKET_COMMON_SETTARGET), m_SubObjID(0), m_TargetSubObjID(0) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, bufferHolder, capacity);
-        stream.PutHeader();
-        stream.Put(m_ObjectID);
-        stream.Put(m_TargetID);
-        stream.Put(m_SubObjID);
-        stream.Put(m_TargetSubObjID);
-        return stream.FinishEncode(outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, buffer, size);
-        stream.Get(m_ObjectID);
-        stream.Get(m_TargetID);
-        stream.Get(m_SubObjID);
-        stream.Get(m_TargetSubObjID);
-        return stream.FinishDecode(outLength);
-    }
+    auto Fields() { return std::tie(m_ObjectID, m_TargetID, m_SubObjID, m_TargetSubObjID); }
     void Set(const SetTargetInfo& info)
     {
         m_ObjectID = info.ObjectID;
@@ -394,36 +318,17 @@ public:
     }
 
 private:
-    WorldObjectID m_ObjectID;
-    WorldObjectID m_TargetID;
-    unsigned short m_SubObjID;
-    unsigned short m_TargetSubObjID;
+    WorldObjectID m_ObjectID = NO_OBJECT_ID;
+    WorldObjectID m_TargetID = NO_OBJECT_ID;
+    unsigned short m_SubObjID = 0;
+    unsigned short m_TargetSubObjID = 0;
 };
 
-class CStopTradeLanePacket : public CDAPacket
+class CStopTradeLanePacket : public CFieldPacket<CStopTradeLanePacket, FLPACKET_COMMON_STOPTRADELANE>
 {
 public:
-    CStopTradeLanePacket() : CDAPacket(FLPACKET_COMMON_STOPTRADELANE), ShipID(NO_OBJECT_ID), TradeLaneRing1(NO_OBJECT_ID), TradeLaneRing2(NO_OBJECT_ID) {}
-    unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, bufferHolder, capacity);
-        stream.PutHeader();
-        stream.Put(ShipID);
-        stream.Put(TradeLaneRing1);
-        stream.Put(TradeLaneRing2);
-        return stream.FinishEncode(outLength);
-    }
-    unsigned int Decode(const unsigned char* buffer, unsigned int size,
-        unsigned int* outLength) override
-    {
-        RPCWireStream stream(*this, buffer, size);
-        stream.Get(ShipID);
-        stream.Get(TradeLaneRing1);
-        stream.Get(TradeLaneRing2);
-        return stream.FinishDecode(outLength);
-    }
-    WorldObjectID ShipID;
-    WorldObjectID TradeLaneRing1;
-    WorldObjectID TradeLaneRing2;
+    auto Fields() { return std::tie(ShipID, TradeLaneRing1, TradeLaneRing2); }
+    WorldObjectID ShipID = NO_OBJECT_ID;
+    WorldObjectID TradeLaneRing1 = NO_OBJECT_ID;
+    WorldObjectID TradeLaneRing2 = NO_OBJECT_ID;
 };

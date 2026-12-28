@@ -63,7 +63,21 @@ int CPacketFactory::RegisterType(unsigned int packetID, const char* name, Packet
     return added ? 0 : PACKET_REGISTER_DUPLICATE;
 }
 
-// The packet id is (channel << 16) | opcode.
+// Helpers local to this file.
+namespace
+{
+unsigned int MakePacketID(unsigned int channel, unsigned int opcode)
+{
+    return ((channel & RPC_PACKET_WORD_MASK) << RPC_PACKET_CHANNEL_SHIFT) | (opcode & RPC_PACKET_WORD_MASK);
+}
+} // namespace
+
+const char* CPacketFactory::GetTypeName(unsigned int channel, unsigned int opcode) const
+{
+    const std::map<unsigned int, PacketTypeInfo>::const_iterator it = m_Types.find(MakePacketID(channel, opcode));
+    return it != m_Types.end() ? it->second.Name.c_str() : nullptr;
+}
+
 // Retail: 0x06d96300 (rpclocal), 0x06be1750 (RemoteServer)
 int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket)
 {
@@ -71,9 +85,7 @@ int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacke
     {
         return PACKET_ALLOCATE_NULL_OUT;
     }
-    const unsigned int packetID =
-        ((channel & RPC_PACKET_WORD_MASK) << RPC_PACKET_CHANNEL_SHIFT) | (opcode & RPC_PACKET_WORD_MASK);
-    std::map<unsigned int, PacketTypeInfo>::const_iterator it = m_Types.find(packetID);
+    std::map<unsigned int, PacketTypeInfo>::const_iterator it = m_Types.find(MakePacketID(channel, opcode));
     if (it == m_Types.end())
     {
         return PACKET_ALLOCATE_UNKNOWN_TYPE;

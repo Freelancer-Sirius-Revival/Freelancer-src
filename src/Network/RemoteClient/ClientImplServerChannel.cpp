@@ -1,5 +1,6 @@
 // CClientImpl: the senders of the server packets. Each method fills a packet with its arguments
-// and pushes it to the client.
+// and pushes it to the client. Without memory for a flattened text or a blob nothing is sent. Any
+// other block that cannot be allocated is left out of the packet.
 //
 // Retail: RemoteClient.dll, class CClientImpl.
 
@@ -12,7 +13,6 @@
 #include "Server/CharacterSet.h"
 #include "Server/CreateInfo.h"
 #include "Common/Reputation.h"
-#include "Decomp/BitCast.h"
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
@@ -51,17 +51,13 @@ void CClientImpl::SendServerSetShipArch(GameClientID clientID, GameArchetypeID s
     SendPacket<CSetShipArchPacket>(clientID, shipArchID);
 }
 
-// Without memory for a flattened text or a blob nothing is sent. Any other block that cannot be
-// allocated is left out of the packet.
-
 // A null entry sends the entry before it again; null entries at the start are left out.
 // Retail: 0x06b35350
 void CClientImpl::SendServerCharacterInfo(GameClientID clientID, const CharacterSet& characters)
 {
     CDAPCharacterInfo* packet = new CDAPCharacterInfo;
-    const CharacterSet* source = &characters;
     const CharacterSet::CharacterInfo* previous = nullptr;
-    for (const MetaNode<CharacterSet::CharacterInfo>* node = source->Characters.GetHead();
+    for (const MetaNode<CharacterSet::CharacterInfo>* node = characters.Characters.GetHead();
          node != nullptr; node = node->Next)
     {
         const CharacterSet::CharacterInfo* info = node->Data;
@@ -73,7 +69,7 @@ void CClientImpl::SendServerCharacterInfo(GameClientID clientID, const Character
         packet->Records.emplace_back().FillFromInfo(info);
         previous = info;
     }
-    packet->SaveFailureCount = source->SaveFailureCount;
+    packet->SaveFailureCount = characters.SaveFailureCount;
     PushToClient(clientID, packet);
 }
 
@@ -91,14 +87,14 @@ void CClientImpl::SendServerCharSelectVerified(GameClientID clientID, const Serv
 {
     CServerCharSelectVerifiedPacket* packet = new CServerCharSelectVerifiedPacket;
     packet->RepInstance = (unsigned int)info.VibeHandle;
-    BitCopy(packet->Time, info.ServerTime);
+    packet->Time = info.ServerTime;
     PushToClient(clientID, packet);
 }
 
 // Retail: 0x06b34120
 void CClientImpl::SendServerSetStartRoom(GameClientID clientID, UniverseBaseID baseID, BaseRoomID roomID)
 {
-    SendPacket<CServerSetStartRoomPacket>(clientID, (unsigned int)baseID, (unsigned int)roomID);
+    SendPacket<CServerSetStartRoomPacket>(clientID, baseID, roomID);
 }
 
 // Retail: 0x06b34c00
@@ -123,7 +119,7 @@ void CClientImpl::SendServerActivateObject(GameClientID clientID, const PayloadS
 // Retail: 0x06b36450
 void CClientImpl::SendServerLand(GameClientID clientID, const ServerLandInfo& info)
 {
-    SendPacket<CServerLandPacket>(clientID, (unsigned int)info.ShipID, (unsigned int)info.DockID, (unsigned int)info.BaseID);
+    SendPacket<CServerLandPacket>(clientID, info.ShipID, info.DockID, info.BaseID);
 }
 
 // Retail: 0x06b35b40
@@ -133,15 +129,15 @@ void CClientImpl::SendServerLaunch(GameClientID clientID, const ServerLaunchInfo
     packet->ShipID = info.ShipID;
     packet->LaunchObjID = info.LaunchObjID;
     packet->LaunchPosIndex = info.LaunchPosIndex;
-    BitCopy(packet->Position, info.Position);
-    BitCopy(packet->Orientation, info.Orientation);
+    packet->Position = info.Position;
+    packet->Orientation = info.Orientation;
     PushToClient(clientID, packet);
 }
 
 // Retail: 0x06b34170
 void CClientImpl::SendServerGFDestroyCharacter(GameClientID clientID, BaseRoomID roomID, unsigned int key)
 {
-    SendPacket<CServerGFDestroyCharacterPacket>(clientID, (unsigned int)roomID, key);
+    SendPacket<CServerGFDestroyCharacterPacket>(clientID, roomID, key);
 }
 
 // Retail: 0x06b34210
@@ -159,7 +155,7 @@ void CClientImpl::SendServerGFScriptBehavior(GameClientID clientID, const unsign
 // Retail: 0x06b342a0
 void CClientImpl::SendServerGFDestroyScriptBehavior(GameClientID clientID, BaseRoomID roomID, unsigned int behaviorID)
 {
-    SendPacket<CServerGFDestroyScriptBehaviorPacket>(clientID, (unsigned int)roomID, behaviorID);
+    SendPacket<CServerGFDestroyScriptBehaviorPacket>(clientID, roomID, behaviorID);
 }
 
 // Retail: 0x06b342f0
@@ -177,7 +173,7 @@ void CClientImpl::SendServerGFUpdateAmbientScript(GameClientID clientID, const u
 // Retail: 0x06b34380
 void CClientImpl::SendServerGFDestroyAmbientScript(GameClientID clientID, BaseRoomID roomID, unsigned int key)
 {
-    SendPacket<CServerGFDestroyAmbientScriptPacket>(clientID, (unsigned int)roomID, key);
+    SendPacket<CServerGFDestroyAmbientScriptPacket>(clientID, roomID, key);
 }
 
 // Retail: 0x06b343d0
@@ -189,7 +185,7 @@ void CClientImpl::SendServerGFCompleteAmbientScriptList(GameClientID clientID, B
 // Retail: 0x06b34410
 void CClientImpl::SendServerGFDestroyMissionComputer(GameClientID clientID, UniverseBaseID baseID, unsigned int key)
 {
-    SendPacket<CServerGFDestroyMissionComputerPacket>(clientID, (unsigned int)baseID, key);
+    SendPacket<CServerGFDestroyMissionComputerPacket>(clientID, baseID, key);
 }
 
 // Retail: 0x06b34460
@@ -207,7 +203,7 @@ void CClientImpl::SendServerGFCompleteMissionComputerList(GameClientID clientID,
 // Retail: 0x06b34580
 void CClientImpl::SendServerGFDestroyNewsBroadcast(GameClientID clientID, UniverseBaseID baseID, unsigned int key)
 {
-    SendPacket<CServerGFDestroyNewsBroadcastPacket>(clientID, (unsigned int)baseID, key);
+    SendPacket<CServerGFDestroyNewsBroadcastPacket>(clientID, baseID, key);
 }
 
 // Retail: 0x06b345d0
@@ -242,9 +238,9 @@ void CClientImpl::SendServerCreateShip(GameClientID clientID, const CShipCreateI
     packet->OwnerPlayer = info.OwnerPlayer;
     packet->GroupNameID = (unsigned short)info.GroupNameID;
     packet->ReputationRank = (unsigned char)info.ReputationRank;
-    BitCopy(packet->Throttle, info.Throttle);
-    BitCopy(packet->Velocity, info.Velocity);
-    BitCopy(packet->AngularVelocity, info.AngularVelocity);
+    packet->Throttle = info.Throttle;
+    packet->Velocity = info.Velocity;
+    packet->AngularVelocity = info.AngularVelocity;
     packet->MarkedBy = info.MarkedBy;
     packet->GroupID = (unsigned short)info.GroupID;
     if (!SinglePlayer())
@@ -400,7 +396,7 @@ void CClientImpl::SendServerExplodeAsteroidMine(GameClientID clientID, const Min
 {
     CServerExplodeAsteroidMinePacket* packet = new CServerExplodeAsteroidMinePacket;
     packet->MineID = info.MineID;
-    BitCopy(packet->Position, info.Offset);
+    packet->Position = info.Offset;
     PushToClient(clientID, packet);
 }
 
@@ -410,8 +406,8 @@ void CClientImpl::SendServerSystemSwitchIn(GameClientID clientID, const PayloadS
     CServerSystemSwitchInPacket* packet = new CServerSystemSwitchInPacket;
     packet->ShipID = info.ShipID;
     packet->JumpObjTypeBits = info.JumpObjTypeBits;
-    BitCopy(packet->Position, info.Position);
-    BitCopy(packet->Orientation, info.Orientation);
+    packet->Position = info.Position;
+    packet->Orientation = info.Orientation;
     PushToClient(clientID, packet);
 }
 
@@ -439,7 +435,7 @@ void CClientImpl::SendServerRepairObject(GameClientID clientID, const ServerRepa
 // Retail: 0x06b36320
 void CClientImpl::SendServerSystemSwitchOut(GameClientID clientID, const ServerSystemSwitchOutInfo& info)
 {
-    SendPacket<CServerSystemSwitchOutPacket>(clientID, (unsigned int)info.ShipID, (unsigned int)info.GateID);
+    SendPacket<CServerSystemSwitchOutPacket>(clientID, info.ShipID, info.GateID);
 }
 
 // Retail: 0x06b35bf0
@@ -471,8 +467,8 @@ void CClientImpl::SendServerCreateGuided(GameClientID clientID, const ServerCrea
     packet->TargetID = info.TargetID;
     packet->TargetSubObjID = info.TargetSubObjID;
     packet->ObjID = info.ObjID;
-    BitCopy(packet->Position, info.Position);
-    BitCopy(packet->Orientation, info.Orientation);
+    packet->Position = info.Position;
+    packet->Orientation = info.Orientation;
     PushToClient(clientID, packet);
 }
 
@@ -485,10 +481,10 @@ void CClientImpl::SendServerCreateCounter(GameClientID clientID, const ServerCre
     packet->OwnerPlayer = info.OwnerPlayer;
     packet->OwnerID = info.OwnerID;
     packet->SubObjID = info.SubObjID;
-    BitCopy(packet->Position, info.Position);
-    BitCopy(packet->Orientation, info.Orientation);
-    BitCopy(packet->Velocity, info.Velocity);
-    BitCopy(packet->AngularVelocity, info.AngularVelocity);
+    packet->Position = info.Position;
+    packet->Orientation = info.Orientation;
+    packet->Velocity = info.Velocity;
+    packet->AngularVelocity = info.AngularVelocity;
     PushToClient(clientID, packet);
 }
 
@@ -513,7 +509,7 @@ void CClientImpl::SendServerSetMissionSuccesses(GameClientID clientID, int numSu
 // Retail: 0x06b35ef0
 void CClientImpl::SendServerScanNotify(GameClientID clientID, WorldObjectID scannerID, TradeGoodID goodID)
 {
-    SendPacket<CServerScanNotifyPacket>(clientID, (unsigned int)scannerID, (unsigned int)goodID);
+    SendPacket<CServerScanNotifyPacket>(clientID, scannerID, goodID);
 }
 
 // X and Y of the orientation are exchanged in the packet.
@@ -521,30 +517,27 @@ void CClientImpl::SendServerScanNotify(GameClientID clientID, WorldObjectID scan
 void CClientImpl::SendServerCreateLoot(GameClientID clientID, const ServerCreateLootRequest& info)
 {
     CServerCreateLootPacket* packet = new CServerCreateLootPacket;
-    const ServerCreateLootRequest* request = &info;
-    packet->OwnerID = request->OwnerID;
-    packet->Kind = (unsigned char)request->Kind;
-    const ServerLootDesc* desc = request->Items;
-    RPCServerLootRecord record;
-    std::memset(&record, 0, sizeof(record));
-    record.Orientation.w = 1.0f;
-    for (unsigned int left = request->Count; left != 0; --left, ++desc)
+    packet->OwnerID = info.OwnerID;
+    packet->Kind = (unsigned char)info.Kind;
+    for (unsigned int index = 0; index < info.Count; ++index)
     {
-        record.LootID = desc->LootID;
-        record.ContentsNickname = desc->ContentsNickname;
-        BitCopy(record.ContentsHitPts, desc->ContentsHitPts);
-        record.Units = (unsigned short)desc->Units;
-        record.ContainerNickname = desc->ContainerNickname;
-        BitCopy(record.HitPts, desc->HitPts);
-        record.NameOverride = desc->NameOverride;
-        BitCopy(record.Position, desc->Position);
-        BitCopy(record.Velocity, desc->Velocity);
-        BitCopy(record.Orientation.w, desc->Orientation.w);
-        BitCopy(record.Orientation.x, desc->Orientation.y);
-        BitCopy(record.Orientation.y, desc->Orientation.x);
-        BitCopy(record.Orientation.z, desc->Orientation.z);
-        record.MarkedBy = desc->MarkedBy;
-        record.Temporary = desc->Temporary;
+        const ServerLootDesc& desc = info.Items[index];
+        RPCServerLootRecord record;
+        record.LootID = desc.LootID;
+        record.ContentsNickname = desc.ContentsNickname;
+        record.ContentsHitPts = desc.ContentsHitPts;
+        record.Units = (unsigned short)desc.Units;
+        record.ContainerNickname = desc.ContainerNickname;
+        record.HitPts = desc.HitPts;
+        record.NameOverride = desc.NameOverride;
+        record.Position = desc.Position;
+        record.Velocity = desc.Velocity;
+        record.Orientation.w = desc.Orientation.w;
+        record.Orientation.x = desc.Orientation.y;
+        record.Orientation.y = desc.Orientation.x;
+        record.Orientation.z = desc.Orientation.z;
+        record.MarkedBy = desc.MarkedBy;
+        record.Temporary = desc.Temporary;
         packet->AddLoot(record);
     }
     PushToClient(clientID, packet);
@@ -558,10 +551,10 @@ void CClientImpl::SendServerCreateMine(GameClientID clientID, const ServerCreate
     packet->ArchetypeNickname = info.ArchetypeNickname;
     packet->OwnerID = info.OwnerID;
     packet->SubObjID = info.SubObjID;
-    BitCopy(packet->Position, info.Position);
-    BitCopy(packet->Orientation, info.Orientation);
-    BitCopy(packet->Velocity, info.Velocity);
-    BitCopy(packet->AngularVelocity, info.AngularVelocity);
+    packet->Position = info.Position;
+    packet->Orientation = info.Orientation;
+    packet->Velocity = info.Velocity;
+    packet->AngularVelocity = info.AngularVelocity;
     packet->OwnerPlayer = info.OwnerPlayer;
     PushToClient(clientID, packet);
 }
@@ -581,7 +574,7 @@ void CClientImpl::SendServerSetReputation(GameClientID clientID, const ServerSet
     packet->SetDisplayName(info.DisplayName,
         (unsigned int)std::wcslen(info.DisplayName));
     packet->Relations.assign(info.Relations, info.Relations + info.RelationCount);
-    BitCopy(packet->Attitude, info.Attitude);
+    packet->Attitude = info.Attitude;
     PushToClient(clientID, packet);
 }
 
@@ -713,7 +706,7 @@ void CClientImpl::SendServerObjectCargoUpdate(GameClientID clientID, WorldObject
     packet->EquipID = item.ID;
     packet->ArchID = item.ArchID;
     packet->Count = (unsigned short)item.Count;
-    packet->Status = item.Health;
+    packet->Health = item.Health;
     packet->Mission = item.Mission;
     PushToClient(clientID, packet);
 }
@@ -726,8 +719,8 @@ void CClientImpl::SendServerBurnFuse(GameClientID clientID, const ServerBurnFuse
     packet->ObjectID = info.ObjectID;
     packet->FuseID = info.FuseID;
     packet->SubObjID = info.SubObjID;
-    BitCopy(packet->AtT, info.AtT);
-    BitCopy(packet->Lifetime, info.Lifetime);
+    packet->AtT = info.AtT;
+    packet->Lifetime = info.Lifetime;
     packet->Lit = info.Lit;
     PushToClient(clientID, packet);
 }
@@ -736,10 +729,10 @@ void CClientImpl::SendServerBurnFuse(GameClientID clientID, const ServerBurnFuse
 void CClientImpl::SendServerSetCamera(GameClientID clientID, const PayloadServerSetCamera& info)
 {
     CServerSetCameraPacket* packet = new CServerSetCameraPacket;
-    BitCopy(packet->Position, info.Position);
-    BitCopy(packet->Orientation, info.Orient);
-    BitCopy(packet->Fov, info.Fov);
-    BitCopy(packet->Aspect, info.Aspect);
+    packet->Position = info.Position;
+    packet->Orientation = info.Orient;
+    packet->Fov = info.Fov;
+    packet->Aspect = info.Aspect;
     PushToClient(clientID, packet);
 }
 
@@ -760,7 +753,7 @@ void CClientImpl::SendServerFormationUpdate(GameClientID clientID, WorldObjectID
 {
     CServerFormationUpdatePacket* packet = new CServerFormationUpdatePacket;
     packet->LeaderID = leaderID;
-    BitCopy(packet->Offset, offset);
+    packet->Offset = offset;
     PushToClient(clientID, packet);
 }
 

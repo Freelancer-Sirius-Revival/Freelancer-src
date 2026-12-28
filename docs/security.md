@@ -268,8 +268,11 @@ The `LOG:` entries below count as errors.
 | `Connections: connection from A closed: no login within S s`, `... closed: pending limit, oldest of the address with the most` | A pending connection closed | As above |
 | `Connections: address A blocked for S s after K connections without login`, `address A unblocked` | A block starts or ends | As above |
 | `Client <id> is disconnected: more than <n> messages per second for 10 seconds ([Connections] max_messages_per_second)` | A client sends too many messages | Once; the client is disconnected. |
+| `Client <id> (<character>, A) is disconnected: <packet type> cannot be read: <reason>`, `... <packet type> before the login`, `... no client sends <packet type>`, `... unknown packet type, channel <c>, number <n>`, `... a single byte after the last packet of a message` | A client sends a packet that the server [does not accept](network_hardening.md#server-receive-loop-and-client-connections) | Once per connection; the client is disconnected. Up to 20 lines per second for all clients; the next line counts the clients left out. |
 
-`A` is the IPv4 address or IPv6 /64 prefix used for connection limits.
+`A` is the IPv4 address or IPv6 /64 prefix used for connection limits. A line about a refused
+packet contains the client id, the name of the character (`no character` before one is selected), `A`,
+the packet type and the reason, but nothing of the content of the packet.
 
 A `hit_position` entry records a projectile impact. Ship collisions have a separate check, `obj_collision`. The server uses the target's physical bounds when available and falls back to the model radius otherwise. A large station can extend hundreds of metres from its origin.
 

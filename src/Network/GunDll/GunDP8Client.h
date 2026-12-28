@@ -67,7 +67,6 @@ enum GunTerminateReason : unsigned long
     GUN_TERMINATE_OTHER = 3,
 };
 
-
 // Address is the IPv4 address that is used without a host name.
 struct GunHostPort
 {
@@ -77,35 +76,33 @@ struct GunHostPort
 };
 
 // The transport calls the glue through this interface, on the thread that empties the queue.
-// context is the argument of HandleEvent.
 class CGunNetCallbacks
 {
 public:
     // Application data. The low 16 bits of the result are the number of bytes taken.
-    virtual unsigned long __stdcall OnReceive(const unsigned char* data, CGunDP8Client* client,
-                                              GunRecordContext* recordContext, unsigned long length,
-                                              unsigned long context, unsigned long time) = 0;
-    // result is a GunConnectResult.
-    virtual void __stdcall OnConnectComplete(unsigned long asyncHandle, unsigned long result,
-                                             CGunRecordReader* replyData, unsigned long context) = 0;
+    virtual unsigned long __stdcall OnReceive(const unsigned char* data, unsigned long length) = 0;
+    // replyData is null without a reply of the host.
+    virtual void __stdcall OnConnectComplete(GunConnectResult result, CGunRecordReader* replyData) = 0;
+    // terminateData is null when the host has sent none.
+    virtual void __stdcall OnTerminateSession(GunTerminateReason reason, CGunRecordReader* terminateData) = 0;
 
-    // May replace the data that is about to be sent. The glue does not.
-    virtual void __stdcall OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,
-                                        unsigned long* size, unsigned long capacity, CGunDP8Client* client) = 0;
-    // May replace the data that was received. The glue does not.
-    virtual bool __stdcall OnReceiveFilter(unsigned char** data, unsigned long* size, unsigned long context) = 0;
-    // Never called.
-    virtual void __stdcall Slot5(unsigned long unusedA, unsigned long unusedB,
-                                     unsigned long unusedC, unsigned long unusedD) = 0;
-    // result is a GunSendResult.
-    virtual void __stdcall OnSendComplete(unsigned long result, unsigned long asyncHandle, unsigned long sendTime,
-                                          unsigned long headerWord, unsigned long context) = 0;
-    // reason is a GunTerminateReason.
-    virtual void __stdcall OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,
-                                              unsigned long context) = 0;
-    virtual void __stdcall OnClockRecord(unsigned long state, const unsigned char* record,
-                                         CGunRecordReader* data) = 0;
-    virtual void __stdcall OnLatency(unsigned long value) = 0;
+    // The glue does not need the reports below, so they do nothing without an override.
+
+    // The end of a send whose endpoint has a completion flag. sendTime is in ms.
+    virtual void __stdcall OnSendComplete(GunSendResult result, unsigned long sendTime, unsigned long headerWord)
+    {
+        (void)result;
+        (void)sendTime;
+        (void)headerWord;
+    }
+    // In ms: half of the averaged round trip plus the value of the latency record.
+    virtual void __stdcall OnLatency(unsigned long value) { (void)value; }
+    // record->Offset bytes follow behind the head. data is null without data.
+    virtual void __stdcall OnClockRecord(const GunClockRecord* record, CGunRecordReader* data)
+    {
+        (void)record;
+        (void)data;
+    }
 };
 
 class CGunDP8Transport
@@ -121,7 +118,7 @@ public:
     virtual unsigned long __stdcall GetLocalPlayerID() const = 0;
     virtual HRESULT __stdcall Close(unsigned long unused) = 0;
     virtual HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) = 0;
-    virtual HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item, unsigned long context) = 0;
+    virtual HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item) = 0;
     virtual HRESULT __stdcall CancelEnum(DWORD handle) = 0;
     virtual HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application,
                                       const GUID* instance, DWORD* handleOut) = 0;
@@ -135,8 +132,8 @@ public:
 class CGunDP8Sender
 {
 public:
-    virtual HRESULT __stdcall SendBuffer(CGunClientEndpoint* endpoint, const _BUFFERDESC* buffer, unsigned long capacity,
-                                         unsigned long timeout, unsigned long flags, unsigned long headerWord) = 0;
+    virtual HRESULT __stdcall SendBuffer(CGunClientEndpoint* endpoint, const _BUFFERDESC* buffer, unsigned long timeout,
+                                         unsigned long flags, unsigned long headerWord) = 0;
 };
 
 struct GunConnectRequest
@@ -162,10 +159,11 @@ public:
     ~CGunDP8Client();
 
     HRESULT DoConnect(GunConnectRequest const* request);
+    // The transport records. time is the timeGetTime at which the record has arrived.
     void OnLatencyProbe(unsigned long value);
+    void OnClockRecord(const GunClockRecord* record, unsigned long time);
     // Stores the id of the local player.
     void OnCreatePlayer(const void* message);
-    void OnClockRecord(const GunClockRecord* record);
     CGunQueue* GetQueue() const;
 
     // Called on DirectPlay's threads.
@@ -179,7 +177,7 @@ public:
     unsigned long __stdcall GetLocalPlayerID() const override;
     HRESULT __stdcall Close(unsigned long unused) override;
     HRESULT __stdcall GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority) override;
-    HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item, unsigned long context) override;
+    HRESULT __stdcall HandleEvent(Gun2::GUNQueueMessage const* item) override;
     HRESULT __stdcall CancelEnum(DWORD handle) override;
     HRESULT __stdcall Connect(const char* host, GunHostPort hostPort, const GUID* application, const GUID* instance,
                               DWORD* handleOut) override;
@@ -188,16 +186,16 @@ public:
     HRESULT __stdcall CancelConnect(DWORD handle) override;
     void __stdcall SetGlue(void* glue) override;
     HRESULT __stdcall Init() override;
-    HRESULT __stdcall SendBuffer(CGunClientEndpoint* endpoint, const _BUFFERDESC* buffer, unsigned long capacity,
-                                 unsigned long timeout, unsigned long flags, unsigned long headerWord) override;
+    HRESULT __stdcall SendBuffer(CGunClientEndpoint* endpoint, const _BUFFERDESC* buffer, unsigned long timeout,
+                                 unsigned long flags, unsigned long headerWord) override;
 
 private:
-    void HandleReceive(const void* body, unsigned long context);
-    void HandleConnectComplete(void* body, unsigned long context);
-    void HandleSendComplete(const void* body, unsigned long context);
-    void HandleTerminateSession(const void* body, unsigned long context);
-    // null for size 0.
-    std::unique_ptr<CGunRecordReader> CreateReader(const void* data, unsigned long size);
+    void HandleReceive(const void* body);
+    void HandleConnectComplete(const void* body);
+    void HandleSendComplete(const void* body);
+    void HandleTerminateSession(const void* body);
+    // null for size 0. time is the timeGetTime at which the data has arrived.
+    std::unique_ptr<CGunRecordReader> CreateReader(const void* data, unsigned long size, unsigned long time);
     HRESULT StartConnect(GunConnectRequest const& request, IDirectPlay8Address* hostAddress,
                          IDirectPlay8Address* deviceAddress);
 
@@ -208,6 +206,5 @@ private:
     GunEndpointList m_Endpoints;
     unsigned long m_RoundTrip;               // averaged, in ms
     void* m_Glue;
-    GunRecordContext m_RecordContext;
     unsigned long m_LocalPlayerID;
 };

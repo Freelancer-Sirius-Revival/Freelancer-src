@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "CodecInternal.h"
+#include "PacketDeliveryInternal.h"
 #include "PacketClassesInternal.h"
 #include "RPC/IClient.h"
 
@@ -20,14 +20,6 @@ inline void Fill(CLocalPacket<ID, PayloadServerDwordPair>& packet, unsigned int 
 {
     packet.Wire.First = first;
     packet.Wire.Second = second;
-}
-
-// The packets with one byte block. data and size are not tested.
-template<FLPacket ID>
-inline void Fill(CLocalPacket<ID, std::vector<unsigned char>>& packet, const unsigned char* data,
-                 unsigned int size)
-{
-    packet.Wire.assign(data, data + size);
 }
 
 // The messages of PLAYERLIST and MISCOBJUPDATE.

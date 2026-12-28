@@ -12,9 +12,6 @@
 #include "Server/IServer.h"
 #include "IClient.h"
 
-class CDAPCharacterInfo;
-class CDAPDamageSpaceObj;
-
 // C4275: IServer and IChatServer are not exported.
 #pragma warning(push)
 #pragma warning(disable : 4275)
@@ -121,10 +118,6 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
 
     void SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, StarSystemID systemID) override;
 
-    // Receives CHARACTERINFO.
-    bool HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, GameClientID clientID);
-    // Receives DAMAGEOBJECT.
-    bool HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID);
     // Releases the packet, also when the opcode is unknown.
     void HandlePacket(CDAPacket* packet);
 };

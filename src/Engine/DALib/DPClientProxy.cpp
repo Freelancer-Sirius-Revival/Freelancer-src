@@ -222,3 +222,8 @@ void CDPClientProxy::GetAddress(wchar_t* address, unsigned int capacity)
     if (m_Owner != nullptr)
         m_Owner->GetClientAddress(this, address, capacity);
 }
+
+std::string CDPClientProxy::GetLogAddress() const
+{
+    return m_Owner != nullptr ? m_Owner->GetClientLogAddress(this) : "(unknown)";
+}

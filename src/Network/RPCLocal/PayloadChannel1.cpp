@@ -7,13 +7,12 @@
 // Network\FLServerPacketHandler.cpp.
 
 #include "PayloadChannel1Internal.h"
-#include "CodecInternal.h"
+#include "PacketDeliveryInternal.h"
 #include "PacketClassesInternal.h"
 #include "RPC/IClient.h"
 #include "ContainersInternal.h"
 #include "Common/EquipDesc.h"
 #include "Server/IServer.h"
-#include "Decomp/BitCast.h"
 
 #include <cstring>
 #include <new>
@@ -25,9 +24,9 @@ namespace
 {
     // The packets with one byte block.
     template<typename PacketType, void (IServer::*Method)(GameClientID, unsigned char*, int)>
-    void DeliverBufferToServer(const PacketType& packet, IServer* server, GameClientID sessionID)
+    void DeliverBytesToServer(const PacketType& packet, IServer* server, GameClientID sessionID)
     {
-        (server->*Method)(sessionID, static_cast<unsigned char*>(packet.Wire.Buffer), (int)packet.Wire.Size);
+        (server->*Method)(sessionID, BlockBytes(packet.Wire), (int)packet.Wire.size());
     }
 
     void DeliverUpdateObjectToServer(const CCommonUpdateObjectPacket& packet, IServer* server,
@@ -39,18 +38,18 @@ namespace
         info.Orientation = wire.Orientation;
         info.Position = wire.Position;
         info.Timestamp = (double)wire.Timestamp;
-        BitCopy(info.Throttle, wire.Throttle);
+        info.Throttle = wire.Throttle;
         info.State = wire.State;
         server->SPObjUpdate(info, sessionID);
     }
 
-    // Without a body Size and Buffer stay 0.
+    // data can be null.
     void FillChatBody(PayloadCommonChatMsg& wire, unsigned int size, const void* data)
     {
-        if (data != nullptr && size != 0)
+        if (data != nullptr)
         {
-            wire.Size = size;
-            wire.Buffer = RPCCopyBlock(data, size);
+            const unsigned char* const bytes = static_cast<const unsigned char*>(data);
+            wire.Buffer.assign(bytes, bytes + size);
         }
     }
 
@@ -60,7 +59,7 @@ namespace
     {
         const PayloadCommonChatMsg& wire = packet.Wire;
         chatClient->SendCommonChatMsg(ChatID((unsigned int)LOCAL_CLIENT_ID), ChatID(wire.SenderID),
-                                      wire.Size, wire.Buffer);
+                                      (unsigned long)wire.Buffer.size(), wire.Buffer.data());
     }
 
     void DeliverChatMsgToServer(const CCommonChatMsgPacket& packet, IServer*,
@@ -74,7 +73,8 @@ namespace
         const PayloadCommonChatMsg& wire = packet.Wire;
         const ChatID sender((unsigned short)sessionID);
         const ChatID target(wire.TargetID);
-        chatServer->SubmitChat(sender, wire.Size, wire.Buffer, target, NO_CHAT_SYSTEM_ID);
+        chatServer->SubmitChat(sender, (unsigned long)wire.Buffer.size(), wire.Buffer.data(), target,
+                               NO_CHAT_SYSTEM_ID);
     }
 
     void DeliverStopTradelane(const CCommonStopTradeLanePacket& packet,
@@ -97,9 +97,9 @@ namespace
         EquipDesc desc;
         desc.SetArchID(wire.EquipArchID);
         desc.SetCount((int)wire.EquipCount);
-        if (wire.SubType == PLAYER_TRADE_ADD_TRADE_EQUIP)
+        if (wire.Action == PLAYER_TRADE_ADD_TRADE_EQUIP)
         {
-            desc.SetStatus(wire.EquipStatus);
+            desc.SetStatus(wire.EquipHealth);
         }
         desc.SetID(wire.EquipID);
         return desc;
@@ -109,7 +109,7 @@ namespace
                             IChatClient*)
     {
         const PayloadCommonPlayerTrade& wire = packet.Wire;
-        switch (wire.SubType)
+        switch (wire.Action)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
             client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID);
@@ -136,7 +136,7 @@ namespace
             client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID);
             break;
         default:
-            // Any other sub-type is dropped.
+            // Any other action is dropped.
             break;
         }
     }
@@ -146,7 +146,7 @@ namespace
                                     GameClientID sessionID)
     {
         const PayloadCommonPlayerTrade& wire = packet.Wire;
-        switch (wire.SubType)
+        switch (wire.Action)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
             server->InitiateTrade(sessionID, (GameClientID)wire.ShipID);
@@ -173,7 +173,7 @@ namespace
             server->StopTradeRequest((GameClientID)wire.ShipID);
             break;
         default:
-            // Any other sub-type is dropped.
+            // Any other action is dropped.
             break;
         }
     }
@@ -210,7 +210,7 @@ void Fill(CCommonUpdateObjectPacket& packet, const SPObjUpdateInfo& info)
     wire.Position = info.Position;
     wire.Orientation = info.Orientation;
     wire.Timestamp = (float)info.Timestamp;
-    BitCopy(wire.Throttle, info.Throttle);
+    wire.Throttle = info.Throttle;
 }
 
 void Fill(CCommonChatMsgPacket& packet, ClientBound, ChatID targetID, ChatID senderID,
@@ -246,25 +246,25 @@ void Fill(CCommonStopTradeLanePacket& packet, ServerBound, WorldObjectID shipID,
     packet.Wire.TradelaneRing2 = exitRingID;
 }
 
-// COMMON_PLAYER_TRADE: eight messages, told apart by SubType. Each Fill sets only the fields of
+// COMMON_PLAYER_TRADE: eight messages, told apart by Action. Each Fill sets only the fields of
 // its message; the others keep the defaults (EquipArchID -1, the rest 0). A server method without
 // a target sends the ShipID 0.
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeInitiate, unsigned int shipID)
 {
-    packet.Wire.SubType = PLAYER_TRADE_INITIATE_TRADE;
+    packet.Wire.Action = PLAYER_TRADE_INITIATE_TRADE;
     packet.Wire.ShipID = shipID;
 }
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeTerminate, int reason)
 {
-    packet.Wire.SubType = PLAYER_TRADE_TERMINATE_TRADE;
+    packet.Wire.Action = PLAYER_TRADE_TERMINATE_TRADE;
     packet.Wire.Reason = (unsigned int)reason;
 }
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeSetMoney, unsigned int shipID,
           unsigned int money)
 {
-    packet.Wire.SubType = PLAYER_TRADE_SET_TRADE_MONEY;
+    packet.Wire.Action = PLAYER_TRADE_SET_TRADE_MONEY;
     packet.Wire.ShipID = shipID;
     packet.Wire.Money = money;
 }
@@ -272,19 +272,19 @@ void Fill(CCommonPlayerTradePacket& packet, PlayerTradeSetMoney, unsigned int sh
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeAddEquip, unsigned int shipID,
           const EquipDesc& item)
 {
-    packet.Wire.SubType = PLAYER_TRADE_ADD_TRADE_EQUIP;
+    packet.Wire.Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
     packet.Wire.ShipID = shipID;
     packet.Wire.EquipArchID = item.ArchID;
     packet.Wire.EquipCount = (unsigned int)item.Count;
     packet.Wire.EquipID = item.ID;
-    packet.Wire.EquipStatus = item.Health;
+    packet.Wire.EquipHealth = item.Health;
 }
 
 // The health is not sent.
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeDelEquip, unsigned int shipID,
           const EquipDesc& item)
 {
-    packet.Wire.SubType = PLAYER_TRADE_DEL_TRADE_EQUIP;
+    packet.Wire.Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
     packet.Wire.ShipID = shipID;
     packet.Wire.EquipArchID = item.ArchID;
     packet.Wire.EquipCount = (unsigned int)item.Count;
@@ -293,20 +293,20 @@ void Fill(CCommonPlayerTradePacket& packet, PlayerTradeDelEquip, unsigned int sh
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeRequest, unsigned int shipID)
 {
-    packet.Wire.SubType = PLAYER_TRADE_REQUEST_TRADE;
+    packet.Wire.Action = PLAYER_TRADE_REQUEST_TRADE;
     packet.Wire.ShipID = shipID;
 }
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeAccept, unsigned int shipID, bool accepted)
 {
-    packet.Wire.SubType = PLAYER_TRADE_ACCEPT_TRADE;
+    packet.Wire.Action = PLAYER_TRADE_ACCEPT_TRADE;
     packet.Wire.ShipID = shipID;
     packet.Wire.Accepted = accepted ? 1u : 0u;
 }
 
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeStopRequest, unsigned int shipID)
 {
-    packet.Wire.SubType = PLAYER_TRADE_STOP_TRADE_REQUEST;
+    packet.Wire.Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
     packet.Wire.ShipID = shipID;
 }
 
@@ -325,113 +325,97 @@ void Fill(CCommonPopUpDialogPacket& packet, ServerBound, PopUpButton buttons)
     packet.Wire.Buttons = (unsigned int)buttons;
 }
 
-const RPCClientBoundCodec COMMON_PACKET_CODECS[] = {
-    { FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT),
-      RPCDeliverAs<DeliverRecord<CCommonUpdateObjectPacket, &IClient::SendCommonUpdateObject>> },
-    { FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON),
-      RPCDeliverAs<DeliverRecord<CCommonFireWeaponPacket, &IClient::SendCommonFireWeapon>> },
-    { FLPacketOpcode(FLPACKET_COMMON_SETTARGET),
-      RPCDeliverAs<DeliverRecord<CCommonSetTargetPacket, &IClient::SendCommonSetTarget>> },
-    { FLPacketOpcode(FLPACKET_COMMON_CHATMSG),                 RPCDeliverAs<DeliverChatMsg> },
-    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP),
-      RPCDeliverAs<DeliverRecord<CCommonActivateEquipPacket, &IClient::SendCommonActivateEquip>> },
-    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE),
-      RPCDeliverAs<DeliverRecord<CCommonActivateCruisePacket, &IClient::SendCommonActivateCruise>> },
-    { FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE),
-      RPCDeliverAs<DeliverRecord<CCommonGoTradeLanePacket, &IClient::SendCommonGoTradeLane>> },
-    { FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE),           RPCDeliverAs<DeliverStopTradelane> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP),
-      RPCDeliverAs<DeliverBuffer<CCommonSetWeaponGroupPacket, &IClient::SendCommonSetWeaponGroup>> },
-    { FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE),            RPCDeliverAs<DeliverPlayerTrade> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE),
-      RPCDeliverAs<DeliverBuffer<CCommonSetVisitedStatePacket, &IClient::SendCommonSetVisitedState>> },
-    { FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO),
-      RPCDeliverAs<DeliverRecord<CCommonJettisonCargoPacket, &IClient::SendCommonJettisonCargo>> },
-    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS),
-      RPCDeliverAs<DeliverRecord<CCommonActivateThrustersPacket, &IClient::SendCommonActivateThrusters>> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH),
-      RPCDeliverAs<DeliverBuffer<CCommonRequestBestPathPacket, &IClient::SendCommonRequestBestPath>> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS),
-      RPCDeliverAs<DeliverBuffer<CCommonRequestGroupPositionsPacket, &IClient::SendCommonRequestGroupPositions>> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS),
-      RPCDeliverAs<DeliverBuffer<CCommonRequestPlayerStatsPacket, &IClient::SendCommonRequestPlayerStats>> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG),
-      RPCDeliverAs<DeliverBuffer<CCommonSetMissionLogPacket, &IClient::SendCommonSetMissionLog>> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL),
-      RPCDeliverAs<DeliverBuffer<CCommonRequestRankLevelPacket, &IClient::SendCommonRequestRankLevel>> },
-    { FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG),           RPCDeliverAs<DeliverPopUpDialog> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE),
-      RPCDeliverAs<DeliverBuffer<CCommonSetInterfaceStatePacket, &IClient::SendCommonSetInterfaceState>> },
-    { FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS),
-      RPCDeliverAs<DeliverRecord<CCommonTractorObjectsPacket, &IClient::SendCommonTractorObjects>> },
-};
-
-const unsigned int COMMON_PACKET_CODEC_COUNT =
-    (unsigned int)(sizeof(COMMON_PACKET_CODECS) / sizeof(COMMON_PACKET_CODECS[0]));
-
-const RPCServerBoundCodec COMMON_SERVER_BOUND_CODECS[] = {
-    { FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT),      RPCDeliverToServerAs<DeliverUpdateObjectToServer> },
-    { FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON),
-      RPCDeliverToServerAs<DeliverRecordToServer<CCommonFireWeaponPacket, &IServer::FireWeapon>> },
-    { FLPacketOpcode(FLPACKET_COMMON_SETTARGET),
-      RPCDeliverToServerAs<DeliverRecordToServer<CCommonSetTargetPacket, &IServer::SetTarget>> },
-    { FLPacketOpcode(FLPACKET_COMMON_CHATMSG),           RPCDeliverToServerAs<DeliverChatMsgToServer> },
-    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP),
-      RPCDeliverToServerAs<DeliverRecordToServer<CCommonActivateEquipPacket, &IServer::ActivateEquip>> },
-    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE),
-      RPCDeliverToServerAs<DeliverRecordToServer<CCommonActivateCruisePacket, &IServer::ActivateCruise>> },
-    { FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE),
-      RPCDeliverToServerAs<DeliverRecordToServer<CCommonGoTradeLanePacket, &IServer::GoTradelane>> },
-    { FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE),     RPCDeliverToServerAs<DeliverStopTradelaneToServer> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP),
-      RPCDeliverToServerAs<DeliverBufferToServer<CCommonSetWeaponGroupPacket, &IServer::SetWeaponGroup>> },
-    { FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE),      RPCDeliverToServerAs<DeliverPlayerTradeToServer> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE),
-      RPCDeliverToServerAs<DeliverBufferToServer<CCommonSetVisitedStatePacket, &IServer::SetVisitedState>> },
-    { FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO),
-      RPCDeliverToServerAs<DeliverRecordToServer<CCommonJettisonCargoPacket, &IServer::JettisonCargo>> },
-    { FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS),
-      RPCDeliverToServerAs<DeliverRecordToServer<CCommonActivateThrustersPacket, &IServer::ActivateThrusters>> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH),
-      RPCDeliverToServerAs<DeliverBufferToServer<CCommonRequestBestPathPacket, &IServer::RequestBestPath>> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS),
-      RPCDeliverToServerAs<DeliverBufferToServer<CCommonRequestGroupPositionsPacket, &IServer::RequestGroupPositions>> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS),
-      RPCDeliverToServerAs<DeliverBufferToServer<CCommonRequestPlayerStatsPacket, &IServer::RequestPlayerStats>> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG),
-      RPCDeliverToServerAs<DeliverBufferToServer<CCommonSetMissionLogPacket, &IServer::SetMissionLog>> },
-    { FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL),
-      RPCDeliverToServerAs<DeliverBufferToServer<CCommonRequestRankLevelPacket, &IServer::RequestRankLevel>> },
-    { FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG),     RPCDeliverToServerAs<DeliverPopUpDialogToServer> },
-    { FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE),
-      RPCDeliverToServerAs<DeliverBufferToServer<CCommonSetInterfaceStatePacket, &IServer::SetInterfaceState>> },
-    { FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS),
-      RPCDeliverToServerAs<DeliverRecordToServer<CCommonTractorObjectsPacket, &IServer::TractorObjects>> },
-};
-
-const unsigned int COMMON_SERVER_BOUND_CODEC_COUNT =
-    (unsigned int)(sizeof(COMMON_SERVER_BOUND_CODECS) / sizeof(COMMON_SERVER_BOUND_CODECS[0]));
-
-RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode)
+// In the order of the opcodes, like every table of packets.
+namespace
 {
-    const RPCClientBoundCodec* codecs = nullptr;
-    unsigned int count = 0;
-    if (channel == PACKET_CHANNEL_COMMON)
-    {
-        codecs = COMMON_PACKET_CODECS;
-        count = COMMON_PACKET_CODEC_COUNT;
-    }
-    else if (channel == PACKET_CHANNEL_SERVER)
-    {
-        codecs = SERVER_PACKET_CODECS;
-        count = SERVER_PACKET_CODEC_COUNT;
-    }
-    for (unsigned int i = 0; i < count; ++i)
-    {
-        if (codecs[i].Opcode == (unsigned short)opcode)
-        {
-            return codecs[i].Deliver;
-        }
-    }
-    return nullptr;
+    const PacketHandler<IClient*, IChatClient*> COMMON_TO_CLIENT[] = {
+        { FLPACKET_COMMON_UPDATEOBJECT,
+          HandlePacketAs<DeliverRecord<CCommonUpdateObjectPacket, &IClient::SendCommonUpdateObject>> },
+        { FLPACKET_COMMON_FIREWEAPON,
+          HandlePacketAs<DeliverRecord<CCommonFireWeaponPacket, &IClient::SendCommonFireWeapon>> },
+        { FLPACKET_COMMON_SETTARGET,
+          HandlePacketAs<DeliverRecord<CCommonSetTargetPacket, &IClient::SendCommonSetTarget>> },
+        { FLPACKET_COMMON_CHATMSG,                 HandlePacketAs<DeliverChatMsg> },
+        { FLPACKET_COMMON_ACTIVATEEQUIP,
+          HandlePacketAs<DeliverRecord<CCommonActivateEquipPacket, &IClient::SendCommonActivateEquip>> },
+        { FLPACKET_COMMON_ACTIVATECRUISE,
+          HandlePacketAs<DeliverRecord<CCommonActivateCruisePacket, &IClient::SendCommonActivateCruise>> },
+        { FLPACKET_COMMON_GOTRADELANE,
+          HandlePacketAs<DeliverRecord<CCommonGoTradeLanePacket, &IClient::SendCommonGoTradeLane>> },
+        { FLPACKET_COMMON_STOPTRADELANE,           HandlePacketAs<DeliverStopTradelane> },
+        { FLPACKET_COMMON_SET_WEAPON_GROUP,
+          HandlePacketAs<DeliverBytes<CCommonSetWeaponGroupPacket, &IClient::SendCommonSetWeaponGroup>> },
+        { FLPACKET_COMMON_PLAYER_TRADE,            HandlePacketAs<DeliverPlayerTrade> },
+        { FLPACKET_COMMON_SET_VISITED_STATE,
+          HandlePacketAs<DeliverBytes<CCommonSetVisitedStatePacket, &IClient::SendCommonSetVisitedState>> },
+        { FLPACKET_COMMON_JETTISONCARGO,
+          HandlePacketAs<DeliverRecord<CCommonJettisonCargoPacket, &IClient::SendCommonJettisonCargo>> },
+        { FLPACKET_COMMON_ACTIVATETHRUSTERS,
+          HandlePacketAs<DeliverRecord<CCommonActivateThrustersPacket, &IClient::SendCommonActivateThrusters>> },
+        { FLPACKET_COMMON_REQUEST_BEST_PATH,
+          HandlePacketAs<DeliverBytes<CCommonRequestBestPathPacket, &IClient::SendCommonRequestBestPath>> },
+        { FLPACKET_COMMON_REQUEST_GROUP_POSITIONS,
+          HandlePacketAs<DeliverBytes<CCommonRequestGroupPositionsPacket, &IClient::SendCommonRequestGroupPositions>> },
+        { FLPACKET_COMMON_REQUEST_PLAYER_STATS,
+          HandlePacketAs<DeliverBytes<CCommonRequestPlayerStatsPacket, &IClient::SendCommonRequestPlayerStats>> },
+        { FLPACKET_COMMON_SET_MISSION_LOG,
+          HandlePacketAs<DeliverBytes<CCommonSetMissionLogPacket, &IClient::SendCommonSetMissionLog>> },
+        { FLPACKET_COMMON_REQUEST_RANK_LEVEL,
+          HandlePacketAs<DeliverBytes<CCommonRequestRankLevelPacket, &IClient::SendCommonRequestRankLevel>> },
+        { FLPACKET_COMMON_POP_UP_DIALOG,           HandlePacketAs<DeliverPopUpDialog> },
+        { FLPACKET_COMMON_SET_INTERFACE_STATE,
+          HandlePacketAs<DeliverBytes<CCommonSetInterfaceStatePacket, &IClient::SendCommonSetInterfaceState>> },
+        { FLPACKET_COMMON_TRACTOROBJECTS,
+          HandlePacketAs<DeliverRecord<CCommonTractorObjectsPacket, &IClient::SendCommonTractorObjects>> },
+    };
+
+    const PacketHandler<IServer*, GameClientID> COMMON_TO_SERVER[] = {
+        { FLPACKET_COMMON_UPDATEOBJECT,      HandlePacketAs<DeliverUpdateObjectToServer> },
+        { FLPACKET_COMMON_FIREWEAPON,
+          HandlePacketAs<DeliverRecordToServer<CCommonFireWeaponPacket, &IServer::FireWeapon>> },
+        { FLPACKET_COMMON_SETTARGET,
+          HandlePacketAs<DeliverRecordToServer<CCommonSetTargetPacket, &IServer::SetTarget>> },
+        { FLPACKET_COMMON_CHATMSG,           HandlePacketAs<DeliverChatMsgToServer> },
+        { FLPACKET_COMMON_ACTIVATEEQUIP,
+          HandlePacketAs<DeliverRecordToServer<CCommonActivateEquipPacket, &IServer::ActivateEquip>> },
+        { FLPACKET_COMMON_ACTIVATECRUISE,
+          HandlePacketAs<DeliverRecordToServer<CCommonActivateCruisePacket, &IServer::ActivateCruise>> },
+        { FLPACKET_COMMON_GOTRADELANE,
+          HandlePacketAs<DeliverRecordToServer<CCommonGoTradeLanePacket, &IServer::GoTradelane>> },
+        { FLPACKET_COMMON_STOPTRADELANE,     HandlePacketAs<DeliverStopTradelaneToServer> },
+        { FLPACKET_COMMON_SET_WEAPON_GROUP,
+          HandlePacketAs<DeliverBytesToServer<CCommonSetWeaponGroupPacket, &IServer::SetWeaponGroup>> },
+        { FLPACKET_COMMON_PLAYER_TRADE,      HandlePacketAs<DeliverPlayerTradeToServer> },
+        { FLPACKET_COMMON_SET_VISITED_STATE,
+          HandlePacketAs<DeliverBytesToServer<CCommonSetVisitedStatePacket, &IServer::SetVisitedState>> },
+        { FLPACKET_COMMON_JETTISONCARGO,
+          HandlePacketAs<DeliverRecordToServer<CCommonJettisonCargoPacket, &IServer::JettisonCargo>> },
+        { FLPACKET_COMMON_ACTIVATETHRUSTERS,
+          HandlePacketAs<DeliverRecordToServer<CCommonActivateThrustersPacket, &IServer::ActivateThrusters>> },
+        { FLPACKET_COMMON_REQUEST_BEST_PATH,
+          HandlePacketAs<DeliverBytesToServer<CCommonRequestBestPathPacket, &IServer::RequestBestPath>> },
+        { FLPACKET_COMMON_REQUEST_GROUP_POSITIONS,
+          HandlePacketAs<DeliverBytesToServer<CCommonRequestGroupPositionsPacket, &IServer::RequestGroupPositions>> },
+        { FLPACKET_COMMON_REQUEST_PLAYER_STATS,
+          HandlePacketAs<DeliverBytesToServer<CCommonRequestPlayerStatsPacket, &IServer::RequestPlayerStats>> },
+        { FLPACKET_COMMON_SET_MISSION_LOG,
+          HandlePacketAs<DeliverBytesToServer<CCommonSetMissionLogPacket, &IServer::SetMissionLog>> },
+        { FLPACKET_COMMON_REQUEST_RANK_LEVEL,
+          HandlePacketAs<DeliverBytesToServer<CCommonRequestRankLevelPacket, &IServer::RequestRankLevel>> },
+        { FLPACKET_COMMON_POP_UP_DIALOG,     HandlePacketAs<DeliverPopUpDialogToServer> },
+        { FLPACKET_COMMON_SET_INTERFACE_STATE,
+          HandlePacketAs<DeliverBytesToServer<CCommonSetInterfaceStatePacket, &IServer::SetInterfaceState>> },
+        { FLPACKET_COMMON_TRACTOROBJECTS,
+          HandlePacketAs<DeliverRecordToServer<CCommonTractorObjectsPacket, &IServer::TractorObjects>> },
+    };
+} // namespace
+
+void DispatchCommonToClient(const CDAPacket* packet, IClient* client, IChatClient* chatClient)
+{
+    DispatchPacket(COMMON_TO_CLIENT, packet, client, chatClient);
+}
+
+void DispatchCommonToServer(const CDAPacket* packet, IServer* server, GameClientID sessionID)
+{
+    DispatchPacket(COMMON_TO_SERVER, packet, server, sessionID);
 }

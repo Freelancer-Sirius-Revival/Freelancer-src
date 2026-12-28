@@ -1,6 +1,7 @@
 // Turns received text into message objects and message objects into text.
 //
 // Retail: gundll.dll, the message factory, its name lookup, the parse and the serialisation of a
+// message.
 
 #include "MessageFactory.h"
 
@@ -11,6 +12,7 @@
 #include "XMLDocument.h"
 #include "GunDll/Protocol.h"
 
+#include <memory>
 #include <string.h>
 #include <wchar.h>
 
@@ -34,7 +36,7 @@ unsigned long __stdcall GunMessageCodeFromName(const char* name)
 
 // The message owns the document. On a failure it stays with the caller.
 // Retail: 0x10008f80
-CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* document)
+CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXMLDocument* document)
 {
     switch (type)
     {
@@ -89,7 +91,7 @@ HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMess
     if (converted < size)
         memset(wide + converted, 0, (size - converted) * sizeof(wchar_t));
 
-    CXmlDocument* document = nullptr;
+    std::unique_ptr<CXMLDocument> document;
     result = GunXMLParse(wide, (int)size, true, &document, nullptr, nullptr);
     if (result < 0)
     {
@@ -97,27 +99,14 @@ HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMess
         return result;
     }
 
-    char* name = nullptr;
-    result = document->GetName(nullptr, &name);
-    if (result < 0)
-    {
-        GunXMLRelease(document);
-        return result;
-    }
-
-    const unsigned long type = GunMessageCodeFromName(name);
+    const unsigned long type = GunMessageCodeFromName(document->GetName(ROOT_NODE));
     if (type == 0)
-    {
-        GunXMLRelease(document);
         return GUN_E_MISSINGOBJECT;
-    }
 
-    CGunMessage* const created = GunCreateMessage(type, document);
+    CGunMessage* const created = GunCreateMessage(type, document.get());
     if (created == nullptr)
-    {
-        GunXMLRelease(document);
         return E_OUTOFMEMORY;
-    }
+    document.release();
 
     result = created->Parse();
     if (result < 0)

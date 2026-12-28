@@ -6,11 +6,7 @@
 #pragma once
 
 #include <windows.h>
-#include <cstdio>
 #include <deque>
-#include <iosfwd>
-#include <map>
-#include <string>
 
 class CDAPacket;
 class IClient;

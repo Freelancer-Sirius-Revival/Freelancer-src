@@ -14,7 +14,6 @@
 #include "RPC/EquipWireRecord.h"
 #include <string.h>
 #include <cwchar>
-#include "Decomp/BitCast.h"
 #include "Decomp/TextBuffer.h"
 
 // Helpers local to this file.
@@ -27,6 +26,15 @@ void SendToServer(IServerImpl* self, const ArgType&... args)
 {
     PacketType* packet = new PacketType;
     packet->Set(args...);
+    self->PushToServer(packet);
+}
+
+// The packet borrows data until PushToServer returns, which encodes at once.
+template<typename PacketType>
+void SendBytes(IServerImpl* self, unsigned char* data, int size)
+{
+    PacketType* packet = new PacketType;
+    packet->BorrowData(data, (unsigned int)size);
     self->PushToServer(packet);
 }
 
@@ -315,12 +323,12 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, GameClientI
 
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, GameClientID sessionID)
 {
-    SendToServer<CGFGoodBuyPacket>(this, (unsigned int)info.BaseID, info.UnusedZero, (unsigned int)info.GoodID, info.Count);
+    SendToServer<CGFGoodBuyPacket>(this, info.BaseID, info.UnusedZero, info.GoodID, info.Count);
 }
 
 void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, GameClientID sessionID)
 {
-    SendToServer<CGFGoodSellPacket>(this, (unsigned int)info.BaseID, (unsigned int)info.GoodID, info.Count);
+    SendToServer<CGFGoodSellPacket>(this, info.BaseID, info.GoodID, info.Count);
 }
 
 void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClientID sessionID)
@@ -335,29 +343,28 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
 
 void IServerImpl::LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID)
 {
-    SendToServer<CLaunchCompletePacket>(this, (unsigned int)baseObjID, (unsigned int)objectID);
+    SendToServer<CLaunchCompletePacket>(this, baseObjID, objectID);
 }
 
 void IServerImpl::JumpInComplete(StarSystemID systemID, WorldObjectID objectID)
 {
-    SendToServer<CJumpInCompletePacket>(this, (unsigned int)systemID, (unsigned int)objectID);
+    SendToServer<CJumpInCompletePacket>(this, systemID, objectID);
 }
 
 void IServerImpl::Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID)
 {
-    SendToServer<CHailPacket>(this, (unsigned int)shipID, (unsigned int)targetID, (unsigned int)systemID);
+    SendToServer<CHailPacket>(this, shipID, targetID, systemID);
 }
 
 void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, GameClientID sessionID)
 {
     CUpdateObjectPacket* packet = new CUpdateObjectPacket;
-    const float narrowedTime = (float)info.Timestamp;
     packet->State = info.State;
     packet->ObjectID = info.ObjectID;
     packet->Position = info.Position;
     packet->Orientation = info.Orientation;
-    BitCopy(packet->UpdateTime, narrowedTime);
-    BitCopy(packet->Throttle, info.Throttle);
+    packet->UpdateTime = (float)info.Timestamp;
+    packet->Throttle = info.Throttle;
     PushToServer(packet);
 }
 
@@ -368,7 +375,7 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, GameC
     packet->AttackerID = info.AttackerID;
     packet->ObjectID = info.ObjectID;
     packet->SubObjID = info.SubObjID;
-    BitCopy(packet->HitPosition, info.HitPos);
+    packet->HitPosition = info.HitPos;
     PushToServer(packet);
 }
 
@@ -388,7 +395,7 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, GameClientID se
     packet->SourceSubObjID = info.SourceSubObjID;
     packet->TargetID = info.TargetID;
     packet->TargetSubObjID = info.TargetSubObjID;
-    BitCopy(packet->Damage, info.Damage);
+    packet->Damage = info.Damage;
     PushToServer(packet);
 }
 
@@ -450,7 +457,7 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
 {
     CMineAsteroidPacket* packet = new CMineAsteroidPacket;
     packet->SystemID = systemID;
-    BitCopy(packet->Position, position);
+    packet->Position = position;
     packet->LootID = lootID;
     packet->SecondaryLoot = secondaryLoot;
     packet->Quantity = quantity;
@@ -459,8 +466,7 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
 
 void IServerImpl::CommComplete(WorldObjectID senderID, WorldObjectID receiverID, VoiceLineID msgID, CommResult result)
 {
-    SendToServer<CCommCompletePacket>(this, (unsigned int)senderID, (unsigned int)receiverID,
-                                      (unsigned int)msgID, (unsigned int)result);
+    SendToServer<CCommCompletePacket>(this, senderID, receiverID, msgID, result);
 }
 
 void IServerImpl::RequestCreateShip(GameClientID sessionID)
@@ -470,7 +476,7 @@ void IServerImpl::RequestCreateShip(GameClientID sessionID)
 
 void IServerImpl::SPScanCargo(const WorldObjectID& scannerID, const WorldObjectID& targetID, GameClientID sessionID)
 {
-    SendToServer<CCargoScanPacket>(this, (unsigned int)scannerID, (unsigned int)targetID);
+    SendToServer<CCargoScanPacket>(this, scannerID, targetID);
 }
 
 void IServerImpl::SetManeuver(GameClientID sessionID, const SetManeuverInfo& info)
@@ -497,33 +503,24 @@ void IServerImpl::RTCDone(GameClientID sessionID, unsigned int rtcID)
     SendToServer<CRTCDonePacket>(this, rtcID);
 }
 
-// The packet borrows data until PushToServer returns.
 void IServerImpl::SetWeaponGroup(GameClientID sessionID, unsigned char* data, int size)
 {
-    CSetWeaponGroupPacket* packet = new CSetWeaponGroupPacket;
-    packet->BorrowData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CSetWeaponGroupPacket>(this, data, size);
 }
 
 void IServerImpl::SetVisitedState(GameClientID sessionID, unsigned char* data, int size)
 {
-    CSetVisitedStatePacket* packet = new CSetVisitedStatePacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CSetVisitedStatePacket>(this, data, size);
 }
 
 void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, int size)
 {
-    CRequestBestPathPacket* packet = new CRequestBestPathPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CRequestBestPathPacket>(this, data, size);
 }
 
 void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data, int size)
 {
-    CRequestPlayerStatsPacket* packet = new CRequestPlayerStatsPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CRequestPlayerStatsPacket>(this, data, size);
 }
 
 // The two texts stay empty.
@@ -536,89 +533,69 @@ void IServerImpl::PopUpDialog(GameClientID sessionID, PopUpButton button)
 
 void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* data, int size)
 {
-    CRequestGroupPositionsPacket* packet = new CRequestGroupPositionsPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CRequestGroupPositionsPacket>(this, data, size);
 }
 
 void IServerImpl::SetMissionLog(GameClientID sessionID, unsigned char* data, int size)
 {
-    CSetMissionLogPacket* packet = new CSetMissionLogPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CSetMissionLogPacket>(this, data, size);
 }
 
 void IServerImpl::SetInterfaceState(GameClientID sessionID, unsigned char* data, int size)
 {
-    CSetInterfaceStatePacket* packet = new CSetInterfaceStatePacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CSetInterfaceStatePacket>(this, data, size);
 }
 
 void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, int size)
 {
-    CRequestRankLevelPacket* packet = new CRequestRankLevelPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CRequestRankLevelPacket>(this, data, size);
 }
 
 void IServerImpl::InitiateTrade(GameClientID sessionID, GameClientID targetSessionID)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_INITIATE_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_INITIATE_TRADE);
     packet->TargetPlayer = (unsigned int)targetSessionID;
     PushToServer(packet);
 }
 
 void IServerImpl::TerminateTrade(GameClientID sessionID, TradeEndReason reason)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_TERMINATE_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_TERMINATE_TRADE);
     packet->Reason = reason;
     PushToServer(packet);
 }
 
 void IServerImpl::AcceptTrade(GameClientID sessionID, bool accepted)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_ACCEPT_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_ACCEPT_TRADE);
     packet->Accepted = (unsigned char)accepted;
     PushToServer(packet);
 }
 
 void IServerImpl::SetTradeMoney(GameClientID sessionID, unsigned long money)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_SET_TRADE_MONEY;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_SET_TRADE_MONEY);
     packet->Money = (int)money;
     PushToServer(packet);
 }
 
 void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
-    packet->EquipArchID = equip.GetArchID();
-    packet->EquipCount = equip.GetCount();
-    packet->EquipHealth = equip.Health;
-    packet->EquipID = equip.GetID();
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_ADD_TRADE_EQUIP);
+    packet->SetEquip(equip);
     PushToServer(packet);
 }
 
 void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
-    packet->EquipArchID = equip.GetArchID();
-    packet->EquipCount = equip.GetCount();
-    packet->EquipID = equip.GetID();
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_DEL_TRADE_EQUIP);
+    packet->SetEquip(equip);
     PushToServer(packet);
 }
 
 void IServerImpl::RequestTrade(GameClientID sessionID, GameClientID targetSessionID)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_REQUEST_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_REQUEST_TRADE);
     packet->TargetPlayer = (unsigned int)targetSessionID;
     PushToServer(packet);
 }
@@ -626,8 +603,7 @@ void IServerImpl::RequestTrade(GameClientID sessionID, GameClientID targetSessio
 // The client passes its own id to withdraw a request and the other player's id to refuse one.
 void IServerImpl::StopTradeRequest(GameClientID sessionID)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_STOP_TRADE_REQUEST);
     packet->TargetPlayer = (unsigned int)sessionID;
     PushToServer(packet);
 }

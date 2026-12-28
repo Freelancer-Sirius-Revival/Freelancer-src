@@ -14,6 +14,7 @@
 #include <new>
 #include <stdio.h>
 #include <string.h>
+#include <utility>
 #include <wchar.h>
 
 // Types and helpers local to this file.
@@ -49,48 +50,42 @@ namespace
     };
 
     // Name is the text behind '&'.
-    struct FXMLEntity
+    struct XMLEntity
     {
         wchar_t Name[8];
         unsigned long Length;
         wchar_t Character;
     };
 
-    const FXMLEntity XML_ENTITIES[4] = {
+    const XMLEntity XML_ENTITIES[4] = {
         {L"quot;", 5, L'"'},
         {L"amp;", 4, L'&'},
         {L"lt;", 3, L'<'},
         {L"gt;", 3, L'>'},
     };
-
-    struct GunXMLDeleter
-    {
-        void operator()(CXmlDocument* document) const { GunXMLRelease(document); }
-    };
 } // namespace
 
 // Gets the events of the parser and builds the document.
-class CXmlSaxHandler
+class CXMLSaxHandler
 {
 public:
-    CXmlSaxHandler();
+    explicit CXMLSaxHandler(CXMLDocument* document);
 
     // Converts the names to ANSI and replaces the entities in the values, both in place. count is
     // two per attribute.
-    virtual HRESULT __stdcall StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
-                                           wchar_t** starts, unsigned long* lengths);
+    HRESULT StartElement(wchar_t* name, unsigned long nameLength, unsigned long count, wchar_t** starts,
+                         unsigned long* lengths);
     // For an end tag (nameLength not 0) the name must be exactly that of the open element
     // (GUN_E_XML_TAGMISMATCH).
-    virtual HRESULT __stdcall EndElement(wchar_t* name, unsigned long nameLength);
+    HRESULT EndElement(wchar_t* name, unsigned long nameLength);
     // Replaces the entities in place.
-    virtual HRESULT __stdcall Text(wchar_t* start, unsigned long length);
+    HRESULT Text(wchar_t* start, unsigned long length);
 
-    static HRESULT __stdcall SetDocument(CXmlSaxHandler* handler, CXmlDocument* document);
     // GUN_E_XML_TAGMISMATCH while an element is open.
-    static HRESULT __stdcall Finish(CXmlSaxHandler const* handler);
+    HRESULT Finish() const;
 
 private:
-    CXmlDocument* m_Document;
+    CXMLDocument* m_Document;
     char* m_Stack[XML_MAX_DEPTH];    // the names of the open elements
     unsigned long m_Depth;
 
@@ -139,7 +134,7 @@ class XMLLexer
 public:
     XMLLexer();
     // E_INVALIDARG for null.
-    HRESULT Init(CXmlSaxHandler* handlerIn);
+    HRESULT Init(CXMLSaxHandler* handlerIn);
     // length is in characters.
     HRESULT Parse(wchar_t* text, int length);
     // The position of the last error.
@@ -156,7 +151,7 @@ private:
     int m_ErrorLine;
     int m_ErrorColumn;
     XMLToken m_Token;               // the token that the grammar looks at
-    CXmlSaxHandler* m_Handler;
+    CXMLSaxHandler* m_Handler;
     wchar_t* m_TokenStart;
     int m_TokenLength;
     wchar_t* m_Starts[0x80];        // names and values of the attributes
@@ -183,20 +178,20 @@ private:
     XMLToken NextToken();
 
     HRESULT Document();
-    HRESULT Element(XMLToken tokenIn);
-    HRESULT ElementHead(XMLToken tokenIn);
-    HRESULT ElementTail(XMLToken tokenIn);
-    HRESULT Content(XMLToken tokenIn);
-    HRESULT TextContent(XMLToken tokenIn);
-    HRESULT Children(XMLToken tokenIn);
-    HRESULT ChildElement(XMLToken tokenIn);
-    HRESULT AttrList(XMLToken tokenIn);
-    HRESULT AttrNext(XMLToken tokenIn);
-    HRESULT AttrName(XMLToken tokenIn);
-    HRESULT AttrEquals(XMLToken tokenIn);
-    HRESULT AttrValue(XMLToken tokenIn);
-    HRESULT EndTag(XMLToken tokenIn);
-    HRESULT EndTagClose(XMLToken tokenIn);
+    HRESULT Element();
+    HRESULT ElementHead();
+    HRESULT ElementTail();
+    HRESULT Content();
+    HRESULT TextContent();
+    HRESULT Children();
+    HRESULT ChildElement();
+    HRESULT AttrList();
+    HRESULT AttrNext();
+    HRESULT AttrName();
+    HRESULT AttrEquals();
+    HRESULT AttrValue();
+    HRESULT EndTag();
+    HRESULT EndTagClose();
 };
 
 void GunXMLInitCharClasses();
@@ -204,27 +199,20 @@ void GunXMLInitCharClasses();
 // Handler
 
 // Retail: 0x1001ccc0
-CXmlSaxHandler::CXmlSaxHandler()
+CXMLSaxHandler::CXMLSaxHandler(CXMLDocument* document)
 {
-    m_Document = nullptr;
+    m_Document = document;
     m_Depth = 0;
 }
 
-// Retail: 0x1001cce0
-HRESULT __stdcall CXmlSaxHandler::SetDocument(CXmlSaxHandler* handler, CXmlDocument* documentIn)
-{
-    handler->m_Document = documentIn;
-    return S_OK;
-}
-
 // Retail: 0x1001ccf0
-HRESULT __stdcall CXmlSaxHandler::Finish(CXmlSaxHandler const* handler)
+HRESULT CXMLSaxHandler::Finish() const
 {
-    return handler->m_Depth >= 1 ? GUN_E_XML_TAGMISMATCH : S_OK;
+    return m_Depth >= 1 ? GUN_E_XML_TAGMISMATCH : S_OK;
 }
 
 // Retail: 0x1001d0a0
-HRESULT CXmlSaxHandler::Push(char* name)
+HRESULT CXMLSaxHandler::Push(char* name)
 {
     if (m_Depth >= XML_MAX_DEPTH)
         return GUN_E_XML_NESTING;
@@ -234,7 +222,7 @@ HRESULT CXmlSaxHandler::Push(char* name)
 }
 
 // Retail: 0x1001d0d0
-HRESULT CXmlSaxHandler::Pop(char** name)
+HRESULT CXMLSaxHandler::Pop(char** name)
 {
     if (m_Depth < 1)
         return GUN_E_XML_TAGMISMATCH;
@@ -245,10 +233,10 @@ HRESULT CXmlSaxHandler::Pop(char** name)
 
 // The terminators are written over characters that the lexer has already passed. Only the element
 // name is limited to 0x7e characters here; an attribute name of more than 0x7f characters fails in
-// the conversion to ANSI. The document takes over the two arrays when OpenElement succeeds.
+// the conversion to ANSI.
 // Retail: 0x1001cd10
-HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
-                                               wchar_t** starts, unsigned long* lengths)
+HRESULT CXMLSaxHandler::StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
+                                     wchar_t** starts, unsigned long* lengths)
 {
     unsigned long narrowed = 0;
     GunBlockPtr<wchar_t*[]> values;
@@ -277,7 +265,7 @@ HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long name
             names[index] = reinterpret_cast<char*>(attrName);
             wchar_t* const value = starts[index * 2 + 1];
             value[lengths[index * 2 + 1]] = L'\0';
-            result = GunXMLDecodeEntities(value, lengths[index * 2 + 1], &narrowed);
+            result = GunXMLDecodeEntities(value, lengths[index * 2 + 1]);
             if (result < 0)
                 return result;
             values[index] = value;
@@ -288,54 +276,45 @@ HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long name
     result = Push(reinterpret_cast<char*>(name));
     if (result < 0)
         return result;
-    result = CXmlDocument::OpenElement(m_Document, reinterpret_cast<char*>(name), pairs, names.get(), values.get());
-    if (result < 0)
-        return result;
-    names.release();
-    values.release();
-    return result;
+    return m_Document->OpenElement(reinterpret_cast<char*>(name), pairs, std::move(names), std::move(values));
 }
 
 // nameLength is 0 for an element without an end tag.
 // Retail: 0x1001cec0
-HRESULT __stdcall CXmlSaxHandler::EndElement(wchar_t* name, unsigned long nameLength)
+HRESULT CXMLSaxHandler::EndElement(wchar_t* name, unsigned long nameLength)
 {
     char* open = nullptr;
-    HRESULT result;
-    if (nameLength == 0)
+    HRESULT result = Pop(&open);
+    if (result < 0)
+        return result;
+    if (nameLength != 0)
     {
-        result = Pop(&open);
+        name[nameLength] = L'\0';
+        unsigned long narrowed;
+        result = GunNarrowInPlace(name, nameLength, &narrowed);
         if (result < 0)
             return result;
-        return CXmlDocument::CloseElement(m_Document);
+        if (strcmp(reinterpret_cast<char*>(name), open) != 0)
+            return GUN_E_XML_TAGMISMATCH;
     }
-    result = Pop(&open);
-    if (result < 0)
-        return result;
-    name[nameLength] = L'\0';
-    unsigned long narrowed;
-    result = GunNarrowInPlace(name, nameLength, &narrowed);
-    if (result < 0)
-        return result;
-    if (strcmp(reinterpret_cast<char*>(name), open) != 0)
-        return GUN_E_XML_TAGMISMATCH;
-    return CXmlDocument::CloseElement(m_Document);
+    m_Document->CloseElement();
+    return S_OK;
 }
 
 // Retail: 0x1001cf70
-HRESULT __stdcall CXmlSaxHandler::Text(wchar_t* start, unsigned long length)
+HRESULT CXMLSaxHandler::Text(wchar_t* start, unsigned long length)
 {
-    unsigned long decoded;
     start[length] = L'\0';
-    const HRESULT result = GunXMLDecodeEntities(start, length, &decoded);
+    const HRESULT result = GunXMLDecodeEntities(start, length);
     if (result < 0)
         return result;
-    return CXmlDocument::SetNodeText(m_Document, start);
+    m_Document->SetNodeText(start);
+    return S_OK;
 }
 
 // text[length] must be 0.
 // Retail: 0x1001cfb0
-HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsigned long* outLength)
+HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length)
 {
     if (length == 0)
         return S_OK;
@@ -355,7 +334,7 @@ HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsi
         unsigned long entity = 0;
         for (; entity < _countof(XML_ENTITIES); ++entity)
         {
-            const FXMLEntity& candidate = XML_ENTITIES[entity];
+            const XMLEntity& candidate = XML_ENTITIES[entity];
             if (text[in + 1] == candidate.Name[0] && wcsncmp(&text[in + 1], candidate.Name, candidate.Length) == 0)
                 break;
         }
@@ -365,7 +344,6 @@ HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsi
         in += XML_ENTITIES[entity].Length;
     }
     text[out] = L'\0';
-    *outLength = out;
     return S_OK;
 }
 
@@ -416,7 +394,7 @@ XMLLexer::XMLLexer()
 }
 
 // Retail: 0x1002e2e0
-HRESULT XMLLexer::Init(CXmlSaxHandler* handlerIn)
+HRESULT XMLLexer::Init(CXMLSaxHandler* handlerIn)
 {
     if (handlerIn == nullptr)
         return E_INVALIDARG;
@@ -715,26 +693,22 @@ HRESULT XMLLexer::Document()
     if (m_Token == XML_TOKEN_SPACE)
         m_Token = NextToken();
     if (m_Token == XML_TOKEN_OPEN)
-        return Element(m_Token);
+        return Element();
     return Fail(GUN_E_XML_SYNTAX);
 }
 
 // Retail: 0x1002e940
-HRESULT XMLLexer::Element(XMLToken tokenIn)
+HRESULT XMLLexer::Element()
 {
-    if (tokenIn != XML_TOKEN_OPEN)
-        return Fail(GUN_E_XML_SYNTAX);
-    const HRESULT result = ElementHead(XML_TOKEN_OPEN);
+    const HRESULT result = ElementHead();
     if (result < 0)
         return result;
-    return ElementTail(m_Token);
+    return ElementTail();
 }
 
 // Retail: 0x1002e980
-HRESULT XMLLexer::ElementHead(XMLToken tokenIn)
+HRESULT XMLLexer::ElementHead()
 {
-    if (tokenIn != XML_TOKEN_OPEN)
-        return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     if (m_Token != XML_TOKEN_NAME)
         return Fail(GUN_E_XML_SYNTAX);
@@ -742,15 +716,15 @@ HRESULT XMLLexer::ElementHead(XMLToken tokenIn)
     m_Count = 0;
     m_ElementName = m_TokenStart;
     m_Token = NextToken();
-    return AttrList(m_Token);
+    return AttrList();
 }
 
 // The token behind the tag is read before the handler gets the element, because the handler
 // writes into the text.
 // Retail: 0x1002e9f0
-HRESULT XMLLexer::ElementTail(XMLToken tokenIn)
+HRESULT XMLLexer::ElementTail()
 {
-    if (tokenIn == XML_TOKEN_CLOSE)
+    if (m_Token == XML_TOKEN_CLOSE)
     {
         m_Token = NextToken();
         m_Starts[m_Count] = nullptr;
@@ -758,12 +732,12 @@ HRESULT XMLLexer::ElementTail(XMLToken tokenIn)
         m_Count = 0;
         if (result < 0)
             return result;
-        result = Content(m_Token);
+        result = Content();
         if (result < 0)
             return result;
-        return EndTag(m_Token);
+        return EndTag();
     }
-    if (tokenIn != XML_TOKEN_EMPTY_CLOSE)
+    if (m_Token != XML_TOKEN_EMPTY_CLOSE)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     m_Starts[m_Count] = nullptr;
@@ -776,19 +750,19 @@ HRESULT XMLLexer::ElementTail(XMLToken tokenIn)
 
 // Skips the space in front of a text, a child or the end tag.
 // Retail: 0x1002eae0
-HRESULT XMLLexer::Content(XMLToken tokenIn)
+HRESULT XMLLexer::Content()
 {
-    switch (tokenIn)
+    switch (m_Token)
     {
     case XML_TOKEN_SPACE:
         m_Token = NextToken();
         if (m_Token == XML_TOKEN_OPEN || m_Token == XML_TOKEN_END_OPEN || m_Token == XML_TOKEN_TEXT)
-            return TextContent(m_Token);
+            return TextContent();
         return Fail(GUN_E_XML_SYNTAX);
     case XML_TOKEN_OPEN:
     case XML_TOKEN_END_OPEN:
     case XML_TOKEN_TEXT:
-        return TextContent(tokenIn);
+        return TextContent();
     default:
         return Fail(GUN_E_XML_SYNTAX);
     }
@@ -796,18 +770,18 @@ HRESULT XMLLexer::Content(XMLToken tokenIn)
 
 // An error of the handler for a text is ignored.
 // Retail: 0x1002eb50
-HRESULT XMLLexer::TextContent(XMLToken tokenIn)
+HRESULT XMLLexer::TextContent()
 {
-    if (tokenIn == XML_TOKEN_OPEN)
+    if (m_Token == XML_TOKEN_OPEN)
     {
-        const HRESULT result = Element(XML_TOKEN_OPEN);
+        const HRESULT result = Element();
         if (result < 0)
             return result;
-        return Children(m_Token);
+        return Children();
     }
-    if (tokenIn == XML_TOKEN_END_OPEN)
+    if (m_Token == XML_TOKEN_END_OPEN)
         return S_OK;
-    if (tokenIn != XML_TOKEN_TEXT)
+    if (m_Token != XML_TOKEN_TEXT)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     m_Handler->Text(m_TokenStart, m_TokenLength);
@@ -815,77 +789,69 @@ HRESULT XMLLexer::TextContent(XMLToken tokenIn)
 }
 
 // Retail: 0x1002ebc0
-HRESULT XMLLexer::Children(XMLToken tokenIn)
+HRESULT XMLLexer::Children()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
         m_Token = NextToken();
-        return ChildElement(m_Token);
+        return ChildElement();
     }
-    if (tokenIn == XML_TOKEN_OPEN || tokenIn == XML_TOKEN_END_OPEN)
-        return ChildElement(tokenIn);
+    if (m_Token == XML_TOKEN_OPEN || m_Token == XML_TOKEN_END_OPEN)
+        return ChildElement();
     return Fail(GUN_E_XML_SYNTAX);
 }
 
 // A loop, because a server can send so many siblings that a recursion would use up the stack.
 // Retail: 0x1002ec10
-HRESULT XMLLexer::ChildElement(XMLToken tokenIn)
+HRESULT XMLLexer::ChildElement()
 {
     for (;;)
     {
-        if (tokenIn == XML_TOKEN_END_OPEN)
+        if (m_Token == XML_TOKEN_END_OPEN)
             return S_OK;
-        if (tokenIn != XML_TOKEN_OPEN)
+        if (m_Token != XML_TOKEN_OPEN)
             return Fail(GUN_E_XML_SYNTAX);
-        const HRESULT result = Element(XML_TOKEN_OPEN);
+        const HRESULT result = Element();
         if (result < 0)
             return result;
-        tokenIn = m_Token;
-        if (tokenIn == XML_TOKEN_SPACE)
-        {
+        if (m_Token == XML_TOKEN_SPACE)
             m_Token = NextToken();
-            tokenIn = m_Token;
-        }
-        else if (tokenIn != XML_TOKEN_OPEN && tokenIn != XML_TOKEN_END_OPEN)
-        {
+        else if (m_Token != XML_TOKEN_OPEN && m_Token != XML_TOKEN_END_OPEN)
             return Fail(GUN_E_XML_SYNTAX);
-        }
     }
 }
 
 // Attributes must be separated by space.
 // Retail: 0x1002ec50
-HRESULT XMLLexer::AttrList(XMLToken tokenIn)
+HRESULT XMLLexer::AttrList()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
         m_Token = NextToken();
-        return AttrNext(m_Token);
+        return AttrNext();
     }
-    if (tokenIn == XML_TOKEN_CLOSE || tokenIn == XML_TOKEN_EMPTY_CLOSE)
+    if (m_Token == XML_TOKEN_CLOSE || m_Token == XML_TOKEN_EMPTY_CLOSE)
         return S_OK;
     return Fail(GUN_E_XML_SYNTAX);
 }
 
 // Retail: 0x1002ec90
-HRESULT XMLLexer::AttrNext(XMLToken tokenIn)
+HRESULT XMLLexer::AttrNext()
 {
-    if (tokenIn == XML_TOKEN_CLOSE || tokenIn == XML_TOKEN_EMPTY_CLOSE)
+    if (m_Token == XML_TOKEN_CLOSE || m_Token == XML_TOKEN_EMPTY_CLOSE)
         return S_OK;
-    if (tokenIn != XML_TOKEN_NAME)
+    if (m_Token != XML_TOKEN_NAME)
         return Fail(GUN_E_XML_SYNTAX);
-    const HRESULT result = AttrName(XML_TOKEN_NAME);
+    const HRESULT result = AttrName();
     if (result < 0)
         return result;
-    return AttrList(m_Token);
+    return AttrList();
 }
 
 // The name and the value of an attribute take one entry each.
 // Retail: 0x1002ece0
-HRESULT XMLLexer::AttrName(XMLToken tokenIn)
+HRESULT XMLLexer::AttrName()
 {
-    if (tokenIn != XML_TOKEN_NAME)
-        return Fail(GUN_E_XML_SYNTAX);
     wchar_t* const start = m_TokenStart;
     const int nameLength = m_TokenLength;
     if (m_Count >= 2 * XML_MAX_ATTRIBUTES)
@@ -894,32 +860,30 @@ HRESULT XMLLexer::AttrName(XMLToken tokenIn)
     m_Lengths[m_Count] = nameLength;
     ++m_Count;
     m_Token = NextToken();
-    return AttrEquals(m_Token);
+    return AttrEquals();
 }
 
 // Retail: 0x1002ed60
-HRESULT XMLLexer::AttrEquals(XMLToken tokenIn)
+HRESULT XMLLexer::AttrEquals()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
-        tokenIn = NextToken();
-        m_Token = tokenIn;
+        m_Token = NextToken();
     }
-    if (tokenIn != XML_TOKEN_EQUALS)
+    if (m_Token != XML_TOKEN_EQUALS)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
-    return AttrValue(m_Token);
+    return AttrValue();
 }
 
 // Retail: 0x1002eda0
-HRESULT XMLLexer::AttrValue(XMLToken tokenIn)
+HRESULT XMLLexer::AttrValue()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
-        tokenIn = NextToken();
-        m_Token = tokenIn;
+        m_Token = NextToken();
     }
-    if (tokenIn != XML_TOKEN_QUOTE)
+    if (m_Token != XML_TOKEN_QUOTE)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     if (m_Token != XML_TOKEN_VALUE)
@@ -941,9 +905,9 @@ HRESULT XMLLexer::AttrValue(XMLToken tokenIn)
 // "</" without a name is stored as an error but returns S_OK. The element stays open, so Finish
 // fails.
 // Retail: 0x1002ee70
-HRESULT XMLLexer::EndTag(XMLToken tokenIn)
+HRESULT XMLLexer::EndTag()
 {
-    if (tokenIn != XML_TOKEN_END_OPEN)
+    if (m_Token != XML_TOKEN_END_OPEN)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     if (m_Token != XML_TOKEN_NAME)
@@ -951,8 +915,7 @@ HRESULT XMLLexer::EndTag(XMLToken tokenIn)
         Fail(GUN_E_XML_SYNTAX);
         return S_OK;
     }
-    const XMLToken after = NextToken();
-    m_Token = after;
+    m_Token = NextToken();
     // The token behind the name has been read already. When it is '"' or "/>", m_TokenStart is
     // that of the new token, and the handler would write its terminator behind the text. An end
     // tag for which this would be outside the block is refused.
@@ -961,18 +924,17 @@ HRESULT XMLLexer::EndTag(XMLToken tokenIn)
     const HRESULT result = m_Handler->EndElement(m_TokenStart, m_TokenLength);
     if (result < 0)
         return result;
-    return EndTagClose(after);
+    return EndTagClose();
 }
 
 // Retail: 0x1002eee0
-HRESULT XMLLexer::EndTagClose(XMLToken tokenIn)
+HRESULT XMLLexer::EndTagClose()
 {
-    if (tokenIn == XML_TOKEN_SPACE)
+    if (m_Token == XML_TOKEN_SPACE)
     {
-        tokenIn = NextToken();
-        m_Token = tokenIn;
+        m_Token = NextToken();
     }
-    if (tokenIn != XML_TOKEN_CLOSE)
+    if (m_Token != XML_TOKEN_CLOSE)
         return Fail(GUN_E_XML_SYNTAX);
     m_Token = NextToken();
     return S_OK;
@@ -981,17 +943,16 @@ HRESULT XMLLexer::EndTagClose(XMLToken tokenIn)
 // Driver
 
 // Retail: 0x1001cb50
-HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocument** documentOut,
+HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, std::unique_ptr<CXMLDocument>* documentOut,
                               int* errorLine, int* errorColumn)
 {
-    XMLLexer lexer;
-    CXmlSaxHandler handler;
-    GunBlockPtr<wchar_t> copy;
-    std::unique_ptr<CXmlDocument, GunXMLDeleter> document(new (std::nothrow) CXmlDocument);
+    std::unique_ptr<CXMLDocument> document(new (std::nothrow) CXMLDocument);
     if (document == nullptr)
         return E_OUTOFMEMORY;
-    CXmlSaxHandler::SetDocument(&handler, document.get());
+    XMLLexer lexer;
+    CXMLSaxHandler handler(document.get());
     lexer.Init(&handler);
+    GunBlockPtr<wchar_t> copy;
     if (!takeText)
     {
         copy.reset(GunStrDupW(text));
@@ -1005,12 +966,12 @@ HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocu
         lexer.GetErrorPos(errorLine, errorColumn);
         return result;
     }
-    result = CXmlSaxHandler::Finish(&handler);
+    result = handler.Finish();
     if (result < 0)
         return result;
     // From here on the document owns the text, also a copy.
-    CXmlDocument::SetText(document.get(), text);
+    document->SetText(text);
     copy.release();
-    *documentOut = document.release();
+    *documentOut = std::move(document);
     return result;
 }

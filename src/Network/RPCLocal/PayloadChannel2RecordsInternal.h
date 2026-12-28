@@ -7,6 +7,7 @@
 #pragma once
 
 #include "ContainersInternal.h"
+#include "Server/CharacterSet.h"
 #include "Server/IServerTypes.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
@@ -188,7 +189,7 @@ struct PayloadServerObjectCargoUpdate
     GameArchetypeID ArchID;
     unsigned short EquipID;
     unsigned short Count;           // the low word of the count
-    float Status;
+    float Health;
     bool Mission;
 };
 
@@ -253,5 +254,5 @@ struct PayloadServerCreateShip
 struct PayloadServerCharacterInfo
 {
     unsigned int SaveFailureCount;
-    std::list<RPCCharacterInfoWireRecord> Records;
+    std::vector<CharacterSet::CharacterInfo> Records;
 };

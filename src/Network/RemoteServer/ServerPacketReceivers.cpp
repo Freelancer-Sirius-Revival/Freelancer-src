@@ -29,7 +29,6 @@
 #include <cstring>
 #include <cwchar>
 #include <vector>
-#include "Decomp/BitCast.h"
 
 // Variables local to this file.
 namespace
@@ -45,7 +44,8 @@ struct CRPCLocalCostumeHint final : public CCostumeHint
 // Helpers local to this file.
 namespace
 {
-    void ForwardCharacterInfo(const CDAPCharacterInfo& packet, IClient* client, GameClientID clientID)
+    // Retail: 0x06bd4750
+    void HandleServerCharacterInfo(const CDAPCharacterInfo& packet, IClient* client)
     {
         CharacterSet set;
         for (const RPCServerCharacterRecord& record : packet.Records)
@@ -59,40 +59,18 @@ namespace
             }
         }
         set.SaveFailureCount = packet.SaveFailureCount;
-        client->SendServerCharacterInfo(clientID, set);
+        client->SendServerCharacterInfo(LOCAL_CLIENT_ID, set);
     }
 
-    void ForwardDamageObject(const CDAPDamageSpaceObj& packet, IClient* client, GameClientID clientID)
+    // Retail: 0x06bd5030
+    void HandleServerDamageObject(const CDAPDamageSpaceObj& packet, IClient* client)
     {
-        client->SendServerDamageObject(clientID, packet.ObjectID, packet.Damage);
+        client->SendServerDamageObject(LOCAL_CLIENT_ID, packet.ObjectID, packet.Damage);
     }
-} // namespace
 
-// Retail: 0x06bd4750
-bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, GameClientID clientID)
-{
-    ForwardCharacterInfo(*packet, client, clientID);
-    return true;
-}
-
-// Retail: 0x06bd5030
-bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID)
-{
-    if (packet == nullptr)
-    {
-        return false;
-    }
-    ForwardDamageObject(*packet, client, clientID);
-    return true;
-}
-
-// Helpers local to this file.
-namespace
-{
     void HandleServerCreateShip(const CServerCreateShipPacket& packet, IClient* client)
     {
-        if (!SinglePlayer() && ((packet.NameA.Size != 0 && !packet.NameA.Fits()) ||
-                                (packet.NameB.Size != 0 && !packet.NameB.Fits())))
+        if (!SinglePlayer() && (!packet.NameA.Fits() || !packet.NameB.Fits()))
         {
             return;
         }
@@ -103,7 +81,7 @@ namespace
         createInfo.GroupID = (PlayerGroupID)packet.GroupID;
         createInfo.GroupNameID = (unsigned int)packet.GroupNameID;
         createInfo.ReputationRank = (unsigned int)packet.ReputationRank;
-        BitCopy(createInfo.Throttle, packet.Throttle);
+        createInfo.Throttle = packet.Throttle;
         createInfo.AngularVelocity = packet.AngularVelocity;
         createInfo.Velocity = packet.Velocity;
         createInfo.MarkedBy = packet.MarkedBy != 0;
@@ -145,14 +123,14 @@ namespace
             ++at;
             desc.LootID = record.LootID;
             desc.ContentsNickname = record.ContentsNickname;
-            BitCopy(desc.ContentsHitPts, record.ContentsHitPts);
+            desc.ContentsHitPts = record.ContentsHitPts;
             desc.Units = record.Units;
             desc.ContainerNickname = record.ContainerNickname;
-            BitCopy(desc.HitPts, record.HitPts);
+            desc.HitPts = record.HitPts;
             desc.NameOverride = record.NameOverride;
-            BitCopy(desc.Position, record.Position);
-            BitCopy(desc.Velocity, record.Velocity);
-            BitCopy(desc.Orientation, record.Orientation);
+            desc.Position = record.Position;
+            desc.Velocity = record.Velocity;
+            desc.Orientation = record.Orientation;
             desc.MarkedBy = record.MarkedBy != 0;
             desc.Temporary = record.Temporary != 0;
         }
@@ -164,7 +142,7 @@ namespace
         ServerSetReputationInfo info;
         info.VibeHandle = (int)packet.Target;
         info.Affiliation = packet.Affiliation;
-        BitCopy(info.Attitude, packet.Attitude);
+        info.Attitude = packet.Attitude;
         packet.NameA.Get(info.NameA);
         packet.NameB.Get(info.NameB);
         if (packet.DisplayName != nullptr)
@@ -198,7 +176,7 @@ namespace
         desc.SetCount(packet.Count);
         desc.SetStatus(packet.Health);
         desc.SetEquipped(packet.Equipped);
-        BitCopy(desc.Mission, packet.Mission);
+        desc.Mission = packet.Mission != 0;
         if (packet.HardpointSize != 0)
         {
             CacheString interned;
@@ -384,20 +362,10 @@ namespace
         }
     }
 
-    void HandleServerCharacterInfo(const CDAPCharacterInfo& packet, IClient* client)
-    {
-        ForwardCharacterInfo(packet, client, LOCAL_CLIENT_ID);
-    }
-
     void HandleServerConnectResponse(const CConnectResponsePacket& packet, IClient* client)
     {
         // The id that the server gave to this client.
         client->OnConnect((GameClientID)packet.Value);
-    }
-
-    void HandleServerDamageObject(const CDAPDamageSpaceObj& packet, IClient* client)
-    {
-        ForwardDamageObject(packet, client, LOCAL_CLIENT_ID);
     }
 
     void HandleServerDestroyObject(const CServerDestroyObjectPacket& packet, IClient* client)
@@ -414,8 +382,8 @@ namespace
         info.ShipID = packet.ShipID;
         info.LaunchObjID = packet.LaunchObjID;
         info.LaunchPosIndex = packet.LaunchPosIndex;
-        BitCopy(info.Orientation, packet.Orientation);
-        BitCopy(info.Position, packet.Position);
+        info.Orientation = packet.Orientation;
+        info.Position = packet.Position;
         client->SendServerLaunch(LOCAL_CLIENT_ID, info);
     }
 
@@ -423,7 +391,7 @@ namespace
     {
         ServerCharSelectVerifiedInfo info;
         info.VibeHandle = (int)packet.RepInstance;
-        BitCopy(info.ServerTime, packet.Time);
+        info.ServerTime = packet.Time;
         client->SendServerCharSelectVerified(LOCAL_CLIENT_ID, info);
     }
 
@@ -439,25 +407,25 @@ namespace
     void HandleServerLand(const CServerLandPacket& packet, IClient* client)
     {
         ServerLandInfo info;
-        info.ShipID = (WorldObjectID)packet.First;
-        info.DockID = (WorldObjectID)packet.Second;
-        info.BaseID = (UniverseBaseID)packet.Third;
+        info.ShipID = packet.ShipID;
+        info.DockID = packet.DockID;
+        info.BaseID = packet.BaseID;
         client->SendServerLand(LOCAL_CLIENT_ID, info);
     }
 
     void HandleServerSystemSwitchOut(const CServerSystemSwitchOutPacket& packet, IClient* client)
     {
         ServerSystemSwitchOutInfo info;
-        info.ShipID = (WorldObjectID)packet.First;
-        info.GateID = (WorldObjectID)packet.Second;
+        info.ShipID = packet.ShipID;
+        info.GateID = packet.GateID;
         client->SendServerSystemSwitchOut(LOCAL_CLIENT_ID, info);
     }
 
     void HandleServerSystemSwitchIn(const CServerSystemSwitchInPacket& packet, IClient* client)
     {
         PayloadServerSystemSwitchIn info;
-        BitCopy(info.Position, packet.Position);
-        BitCopy(info.Orientation, packet.Orientation);
+        info.Position = packet.Position;
+        info.Orientation = packet.Orientation;
         info.ShipID = packet.ShipID;
         info.JumpObjTypeBits = packet.JumpObjTypeBits;
         client->SendServerSystemSwitchIn(LOCAL_CLIENT_ID, info);
@@ -500,10 +468,10 @@ namespace
         info.ArchetypeNickname = packet.ArchetypeNickname;
         info.OwnerID = packet.OwnerID;
         info.SubObjID = packet.SubObjID;
-        BitCopy(info.Position, packet.Position);
-        BitCopy(info.Orientation, packet.Orientation);
-        BitCopy(info.Velocity, packet.Velocity);
-        BitCopy(info.AngularVelocity, packet.AngularVelocity);
+        info.Position = packet.Position;
+        info.Orientation = packet.Orientation;
+        info.Velocity = packet.Velocity;
+        info.AngularVelocity = packet.AngularVelocity;
         info.OwnerPlayer = packet.OwnerPlayer;
         return info;
     }
@@ -520,15 +488,15 @@ namespace
 
     void HandleServerSetRemoveItem(const CServerSetRemoveItemPacket& packet, IClient* client)
     {
-        client->SendServerSetRemoveItem(LOCAL_CLIENT_ID, (int)packet.Third,
-            (unsigned short)packet.First, (int)packet.Second);
+        client->SendServerSetRemoveItem(LOCAL_CLIENT_ID, (int)packet.RemoveResult,
+            (unsigned short)packet.ItemID, (int)packet.Count);
     }
 
     void HandleServerExplodeAsteroidMine(const CServerExplodeAsteroidMinePacket& packet, IClient* client)
     {
         MineExplosion info;
         info.MineID = packet.MineID;
-        BitCopy(info.Offset, packet.Position);
+        info.Offset = packet.Position;
         client->SendServerExplodeAsteroidMine(LOCAL_CLIENT_ID, info);
     }
 
@@ -560,8 +528,8 @@ namespace
         // OwnerPlayer is not in the packet; the decoder sets it to 0.
         ServerCreateGuidedInfo info;
         info.ObjID = packet.ObjID;
-        BitCopy(info.Position, packet.Position);
-        BitCopy(info.Orientation, packet.Orientation);
+        info.Position = packet.Position;
+        info.Orientation = packet.Orientation;
         info.TargetID = packet.TargetID;
         info.TargetSubObjID = packet.TargetSubObjID;
         info.ArchetypeNickname = packet.ArchetypeNickname;
@@ -605,8 +573,8 @@ namespace
         info.ObjectID = packet.ObjectID;
         info.FuseID = packet.FuseID;
         info.SubObjID = packet.SubObjID;
-        BitCopy(info.AtT, packet.AtT);
-        BitCopy(info.Lifetime, packet.Lifetime);
+        info.AtT = packet.AtT;
+        info.Lifetime = packet.Lifetime;
         info.Lit = packet.Lit;
         client->SendServerBurnFuse(LOCAL_CLIENT_ID, info);
     }
@@ -667,9 +635,7 @@ namespace
 
     void HandleServerSetDirective(const CServerSetDirectivePacket& packet, IClient* client)
     {
-        PayloadServerSetDirective info;
-        BitCopy(info, packet.Directive);
-        client->SendServerSetDirective(LOCAL_CLIENT_ID, info);
+        client->SendServerSetDirective(LOCAL_CLIENT_ID, packet.Directive);
     }
 
     void HandleServerSendComm(const CServerSendCommPacket& packet, IClient* client)
@@ -699,7 +665,7 @@ namespace
         desc.SetID(packet.EquipID);
         desc.SetArchID(packet.ArchID);
         desc.SetCount((int)packet.Count);
-        desc.SetStatus(packet.Status);
+        desc.SetStatus(packet.Health);
         desc.MakeInternal();
         desc.SetEquipped(0);
         desc.Mission = (packet.Mission != 0);
@@ -809,16 +775,20 @@ namespace
         (client->*method)(LOCAL_CLIENT_ID, packet.Value);
     }
 
-    // The first number is a base or a room.
-    template<typename PacketType, auto method, typename FirstType, typename SecondType = unsigned int>
-    void ForwardPair(const PacketType& packet, IClient* client)
+    void HandleServerSetStartRoom(const CServerSetStartRoomPacket& packet, IClient* client)
     {
-        (client->*method)(LOCAL_CLIENT_ID, (FirstType)packet.First, (SecondType)packet.Second);
+        client->SendServerSetStartRoom(LOCAL_CLIENT_ID, packet.BaseID, packet.RoomID);
+    }
+
+    template<typename PacketType, auto method>
+    void ForwardDestroy(const PacketType& packet, IClient* client)
+    {
+        (client->*method)(LOCAL_CLIENT_ID, packet.PlaceID, packet.Key);
     }
 
     void HandleServerScanNotify(const CServerScanNotifyPacket& packet, IClient* client)
     {
-        client->SendServerScanNotify(LOCAL_CLIENT_ID, (WorldObjectID)packet.First, (TradeGoodID)packet.Second);
+        client->SendServerScanNotify(LOCAL_CLIENT_ID, packet.ScannerID, packet.GoodID);
     }
 
     template<typename PacketType, auto method>
@@ -894,8 +864,7 @@ namespace
         { FLPACKET_SERVER_CHARSELECTVERIFIED, HandlePacketAs<HandleServerCharSelectVerified> },
         { FLPACKET_SERVER_ACTIVATEOBJECT, HandlePacketAs<HandleServerActivateObject> },
         { FLPACKET_SERVER_LAND, HandlePacketAs<HandleServerLand> },
-        { FLPACKET_SERVER_SETSTARTROOM,
-          HandlePacketAs<ForwardPair<CServerSetStartRoomPacket, &IClient::SendServerSetStartRoom, UniverseBaseID, BaseRoomID>> },
+        { FLPACKET_SERVER_SETSTARTROOM, HandlePacketAs<HandleServerSetStartRoom> },
         { FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST,
           HandlePacketAs<ForwardValue<CServerGFCompleteNewsBroadcastListPacket, &IClient::SendServerGFCompleteNewsBroadcastList>> },
         { FLPACKET_SERVER_GFCOMPLETECHARLIST,
@@ -907,15 +876,15 @@ namespace
         { FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST,
           HandlePacketAs<ForwardValue<CServerGFCompleteAmbientScriptListPacket, &IClient::SendServerGFCompleteAmbientScriptList>> },
         { FLPACKET_SERVER_GFDESTROYNEWSBROADCAST,
-          HandlePacketAs<ForwardPair<CServerGFDestroyNewsBroadcastPacket, &IClient::SendServerGFDestroyNewsBroadcast, UniverseBaseID>> },
+          HandlePacketAs<ForwardDestroy<CServerGFDestroyNewsBroadcastPacket, &IClient::SendServerGFDestroyNewsBroadcast>> },
         { FLPACKET_SERVER_GFDESTROYCHARACTER,
-          HandlePacketAs<ForwardPair<CServerGFDestroyCharacterPacket, &IClient::SendServerGFDestroyCharacter, BaseRoomID>> },
+          HandlePacketAs<ForwardDestroy<CServerGFDestroyCharacterPacket, &IClient::SendServerGFDestroyCharacter>> },
         { FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER,
-          HandlePacketAs<ForwardPair<CServerGFDestroyMissionComputerPacket, &IClient::SendServerGFDestroyMissionComputer, UniverseBaseID>> },
+          HandlePacketAs<ForwardDestroy<CServerGFDestroyMissionComputerPacket, &IClient::SendServerGFDestroyMissionComputer>> },
         { FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR,
-          HandlePacketAs<ForwardPair<CServerGFDestroyScriptBehaviorPacket, &IClient::SendServerGFDestroyScriptBehavior, BaseRoomID>> },
+          HandlePacketAs<ForwardDestroy<CServerGFDestroyScriptBehaviorPacket, &IClient::SendServerGFDestroyScriptBehavior>> },
         { FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT,
-          HandlePacketAs<ForwardPair<CServerGFDestroyAmbientScriptPacket, &IClient::SendServerGFDestroyAmbientScript, BaseRoomID>> },
+          HandlePacketAs<ForwardDestroy<CServerGFDestroyAmbientScriptPacket, &IClient::SendServerGFDestroyAmbientScript>> },
         { FLPACKET_SERVER_GFSCRIPTBEHAVIOR,
           HandlePacketAs<ForwardBlock<CServerGFScriptBehaviorPacket, &IClient::SendServerGFScriptBehavior>> },
         { FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER,

@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <new>
 #include <ostream>
+#include <string>
 #include <vector>
 
 // The base of the two packets with a CharacterID.
@@ -62,21 +63,13 @@ inline void Fill(CLocalPacket<ID, ArgumentType>& packet, const ArgumentType& arg
     packet.Wire = argument;
 }
 
-// The packets of channel 1 with one byte block. OwnsBuffer says whether the packet frees it.
+// The packets with one byte block. data and size are not tested.
 template<FLPacket ID>
-class CLocalBufferPacket : public CDAPacket
+inline void Fill(CLocalPacket<ID, std::vector<unsigned char>>& packet, const unsigned char* data,
+                 unsigned int size)
 {
-public:
-    CLocalBufferPacket() : CDAPacket(ID) {}
-    ~CLocalBufferPacket() override
-    {
-        if (Wire.OwnsBuffer && Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadCommonBuffer Wire{};
-};
+    packet.Wire.assign(data, data + size);
+}
 
 // Channel 1.
 
@@ -93,19 +86,7 @@ public:
     CommonUpdateObjectInfo Wire{};
 };
 
-class CCommonChatMsgPacket : public CDAPacket
-{
-public:
-    CCommonChatMsgPacket() : CDAPacket(FLPACKET_COMMON_CHATMSG) {}
-    ~CCommonChatMsgPacket() override
-    {
-        if (Wire.Buffer != nullptr)
-        {
-            ::operator delete(Wire.Buffer);
-        }
-    }
-    PayloadCommonChatMsg Wire{};
-};
+using CCommonChatMsgPacket = CLocalPacket<FLPACKET_COMMON_CHATMSG, PayloadCommonChatMsg>;
 
 using CCommonActivateEquipPacket = CLocalPacket<FLPACKET_COMMON_ACTIVATEEQUIP, ActivateEquipInfo>;
 
@@ -121,7 +102,8 @@ using CCommonGoTradeLanePacket = CLocalPacket<FLPACKET_COMMON_GOTRADELANE, GoTra
 
 using CCommonStopTradeLanePacket = CLocalPacket<FLPACKET_COMMON_STOPTRADELANE, PayloadCommonStopTradelane>;
 
-using CCommonSetWeaponGroupPacket = CLocalBufferPacket<FLPACKET_COMMON_SET_WEAPON_GROUP>;
+// The receivers read the text up to its terminator, which the string has behind its characters.
+using CCommonSetWeaponGroupPacket = CLocalPacket<FLPACKET_COMMON_SET_WEAPON_GROUP, std::string>;
 
 constexpr GameArchetypeID NO_TRADE_EQUIPMENT = (GameArchetypeID)0xffffffff;
 
@@ -135,23 +117,23 @@ public:
     PayloadCommonPlayerTrade Wire{};
 };
 
-using CCommonSetVisitedStatePacket = CLocalBufferPacket<FLPACKET_COMMON_SET_VISITED_STATE>;
+using CCommonSetVisitedStatePacket = CLocalPacket<FLPACKET_COMMON_SET_VISITED_STATE, std::vector<unsigned char>>;
 
 using CCommonJettisonCargoPacket = CLocalPacket<FLPACKET_COMMON_JETTISONCARGO, JettisonCargoInfo>;
 
-using CCommonRequestBestPathPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_BEST_PATH>;
+using CCommonRequestBestPathPacket = CLocalPacket<FLPACKET_COMMON_REQUEST_BEST_PATH, std::vector<unsigned char>>;
 
-using CCommonRequestPlayerStatsPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_PLAYER_STATS>;
+using CCommonRequestPlayerStatsPacket = CLocalPacket<FLPACKET_COMMON_REQUEST_PLAYER_STATS, std::vector<unsigned char>>;
 
 using CCommonPopUpDialogPacket = CLocalPacket<FLPACKET_COMMON_POP_UP_DIALOG, PayloadCommonPopUpDialog>;
 
-using CCommonRequestGroupPositionsPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_GROUP_POSITIONS>;
+using CCommonRequestGroupPositionsPacket = CLocalPacket<FLPACKET_COMMON_REQUEST_GROUP_POSITIONS, std::vector<unsigned char>>;
 
-using CCommonSetMissionLogPacket = CLocalBufferPacket<FLPACKET_COMMON_SET_MISSION_LOG>;
+using CCommonSetMissionLogPacket = CLocalPacket<FLPACKET_COMMON_SET_MISSION_LOG, std::vector<unsigned char>>;
 
-using CCommonRequestRankLevelPacket = CLocalBufferPacket<FLPACKET_COMMON_REQUEST_RANK_LEVEL>;
+using CCommonRequestRankLevelPacket = CLocalPacket<FLPACKET_COMMON_REQUEST_RANK_LEVEL, std::vector<unsigned char>>;
 
-using CCommonSetInterfaceStatePacket = CLocalBufferPacket<FLPACKET_COMMON_SET_INTERFACE_STATE>;
+using CCommonSetInterfaceStatePacket = CLocalPacket<FLPACKET_COMMON_SET_INTERFACE_STATE, std::vector<unsigned char>>;
 
 using CCommonTractorObjectsPacket = CLocalPacket<FLPACKET_COMMON_TRACTOROBJECTS, TractorObjectsInfo>;
 
@@ -277,8 +259,6 @@ using CServerSetDirectivePacket = CLocalPacket<FLPACKET_SERVER_SETDIRECTIVE, Pay
 using CServerCreateGuidedPacket = CLocalPacket<FLPACKET_SERVER_CREATEGUIDED, ServerCreateGuidedInfo>;
 
 using CServerItemTractoredPacket = CLocalPacket<FLPACKET_SERVER_ITEMTRACTORED, PayloadServerItemTractored>;
-
-constexpr unsigned int UNSET_REMOVE_ITEM_COUNT = 0xffffffff;
 
 using CServerSetRemoveItemPacket = CLocalPacket<FLPACKET_SERVER_SETREMOVEITEM, PayloadServerSetRemoveItem>;
 

@@ -23,31 +23,6 @@
 // Types, variables and helpers local to this file.
 namespace
 {
-    // The clock of the transport: QueryPerformanceCounter, corrected with timeGetTime when they
-    // differ by more than half a second.
-    struct GunTransportClock
-    {
-        LARGE_INTEGER Frequency;
-        LARGE_INTEGER Base;
-        double Offset;
-        DWORD LastTick;            // timeGetTime at the last comparison
-        double Last;               // the clock at the last comparison
-    };
-
-    GunTransportClock s_GunTransportClock;
-
-    // Starts the clock when the library is loaded.
-    // Retail: 0x10033290
-    struct GunClockInitializer
-    {
-        GunClockInitializer()
-        {
-            GunClockInit();
-        }
-    };
-
-    GunClockInitializer s_GunClockInitializer;
-
     // Constants local to this file.
 
     // Indexed with the severity, the top two bits of an event id.
@@ -59,64 +34,103 @@ namespace
     constexpr double CLOCK_CHECK_INTERVAL = 1.0;
     // In seconds, against timeGetTime.
     constexpr double CLOCK_MAX_DRIFT = 0.5;
+
+    // QueryPerformanceCounter, corrected with timeGetTime when they differ by more than half a second.
+    class GunTransportClock
+    {
+    public:
+        GunTransportClock() { Start(); }
+        void Start();
+        double Now();
+
+    private:
+        LARGE_INTEGER m_Frequency;
+        LARGE_INTEGER m_Base;
+        double m_Offset;           // the clock at m_Base
+        DWORD m_LastTick;          // timeGetTime at the last comparison
+        double m_Last;             // the clock at the last comparison
+    };
+
+    void GunTransportClock::Start()
+    {
+        m_Offset = 0.0;
+        m_LastTick = timeGetTime();
+        m_Last = 0.0;
+        QueryPerformanceFrequency(&m_Frequency);
+        QueryPerformanceCounter(&m_Base);
+    }
+
+    // Once per second it is compared with timeGetTime.
+    double GunTransportClock::Now()
+    {
+        LARGE_INTEGER counter;
+        QueryPerformanceCounter(&counter);
+        double now = (double)(counter.QuadPart - m_Base.QuadPart) / (double)m_Frequency.QuadPart + m_Offset;
+        if (now - m_Last <= CLOCK_CHECK_INTERVAL)
+            return now;
+
+        const DWORD tick = timeGetTime();
+        const double drift = (now - m_Last) - (double)(tick - m_LastTick) * 0.001;
+        if (drift > CLOCK_MAX_DRIFT || drift < -CLOCK_MAX_DRIFT)
+        {
+            now -= drift;
+            m_Offset = now;
+            m_Base = counter;
+            QueryPerformanceFrequency(&m_Frequency);
+        }
+        m_LastTick = tick;
+        m_Last = now;
+        return now;
+    }
+
+    GunTransportClock s_TransportClock;
 } // namespace
 
+// Retail: 0x100332a0
+void GunClockInit()
+{
+    s_TransportClock.Start();
+}
+
+double GunClockNow()
+{
+    return s_TransportClock.Now();
+}
+
+bool GunIsTransportRecord(const unsigned char* record)
+{
+    return *reinterpret_cast<const unsigned short*>(record) <= GUN_LAST_TRANSPORT_RECORD;
+}
+
 // Retail: 0x10033230
-unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CGunDP8Client* client,
-                                                 GunRecordContext* context, unsigned long time)
+unsigned long GunHandleTransportRecord(const unsigned char* record, unsigned long size, CGunDP8Client* client,
+                                       unsigned long time)
 {
     switch (*reinterpret_cast<const unsigned short*>(record))
     {
     case GUN_RECORD_LATENCY:
-        GunOnLatencyRecord(record, client, context, time);
+        if (size >= sizeof(GunLatencyRecord))
+        {
+            // Adds the time that the record has waited in the queue.
+            const unsigned long waited = timeGetTime() - time;
+            client->OnLatencyProbe(reinterpret_cast<const GunLatencyRecord*>(record)->Probe + waited);
+        }
         return sizeof(GunLatencyRecord);
     case GUN_RECORD_CLOCK:
     {
+        if (size < sizeof(GunClockRecord))
+            return sizeof(GunClockRecord);
         const GunClockRecord* const clock = reinterpret_cast<const GunClockRecord*>(record);
-        GunOnClockRecord(clock, client, context, time);
-        return (unsigned short)(clock->Length + clock->Offset) + sizeof(GunClockRecord);
+        const unsigned long length = (unsigned short)(clock->Length + clock->Offset) + sizeof(GunClockRecord);
+        // The sum of Length and Offset can wrap.
+        if (sizeof(GunClockRecord) + clock->Offset + clock->Length <= size)
+            client->OnClockRecord(clock, time);
+        return length;
     }
     default:
         return 0;
     }
 }
-
-// Retail: 0x100332a0
-void GunClockInit()
-{
-    s_GunTransportClock.Offset = 0.0;
-    s_GunTransportClock.LastTick = timeGetTime();
-    s_GunTransportClock.Last = 0.0;
-    QueryPerformanceFrequency(&s_GunTransportClock.Frequency);
-    QueryPerformanceCounter(&s_GunTransportClock.Base);
-}
-
-// In seconds. Once per second it is compared with timeGetTime.
-double GunClockNow()
-{
-    LARGE_INTEGER counter;
-    QueryPerformanceCounter(&counter);
-    double now = (double)(counter.QuadPart - s_GunTransportClock.Base.QuadPart) /
-                     (double)s_GunTransportClock.Frequency.QuadPart +
-                 s_GunTransportClock.Offset;
-    if (now - s_GunTransportClock.Last <= CLOCK_CHECK_INTERVAL)
-        return now;
-
-    const DWORD tick = timeGetTime();
-    const double drift = (now - s_GunTransportClock.Last) -
-                         (double)(unsigned long long)(tick - s_GunTransportClock.LastTick) * 0.001;
-    if (drift > CLOCK_MAX_DRIFT || drift < -CLOCK_MAX_DRIFT)
-    {
-        s_GunTransportClock.Offset = s_GunTransportClock.Offset - drift;
-        now = now - drift;
-        QueryPerformanceFrequency(&s_GunTransportClock.Frequency);
-        QueryPerformanceCounter(&s_GunTransportClock.Base);
-    }
-    s_GunTransportClock.LastTick = tick;
-    s_GunTransportClock.Last = now;
-    return now;
-}
-
 
 // A null pointer in a field stays null.
 // Retail: 0x10033480
@@ -267,7 +281,7 @@ void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
 // Stops at the first record of the application.
 // Retail: 0x100337b0
 void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
-                                        GunRecordContext* context, unsigned long time)
+                                        unsigned long time)
 {
     unsigned long offset = 0;
     bool all = false;
@@ -277,9 +291,9 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
         do
         {
             const unsigned char* const record = *data + low;
-            if (*reinterpret_cast<const unsigned short*>(record) > GUN_LAST_TRANSPORT_RECORD)
+            if (!GunIsTransportRecord(record))
                 break;
-            const unsigned long next = offset + GunHandleTransportRecord(record, client, context, time);
+            const unsigned long next = offset + GunHandleTransportRecord(record, *size - low, client, time);
             // A record can have the length 0, or a length that wraps the 16-bit offset. The rest
             // of the data is then skipped.
             if (!GunIsProgress(offset, next))
@@ -299,28 +313,6 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
     *size -= taken;
 }
 
-// Adds the time that the packet waited in the queue, in ms.
-// Retail: 0x10033810
-void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunRecordContext* context,
-                        unsigned long time)
-{
-    (void)client;
-    const DWORD now = timeGetTime();
-    const unsigned long value = reinterpret_cast<const GunLatencyRecord*>(record)->Probe - time + now;
-    if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
-        context->Client->OnLatencyProbe(value);
-}
-
-// Retail: 0x10033860
-void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRecordContext* context,
-                      unsigned long time)
-{
-    (void)client;
-    (void)time;
-    if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
-        context->Client->OnClockRecord(record);
-}
-
 // Retail: 0x10033890
 void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* first, const char* second)
 {
@@ -334,36 +326,30 @@ void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* fi
 }
 
 // Retail: 0x10034340
-CGunRecordReader::CGunRecordReader(const unsigned char* newData, unsigned long newSize, GunRecordContext* newContext,
-                                   CGunDP8Client* newClient)
+CGunRecordReader::CGunRecordReader(const unsigned char* newData, unsigned long newSize, CGunDP8Client* newClient,
+                                   unsigned long newTime)
 {
     m_Data = newData;
     m_Size = newSize;
-    m_Context = newContext;
     m_Client = newClient;
+    m_Time = newTime;
 }
 
 // Retail: 0x10034370
-void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* sink, unsigned long time)
+void CGunRecordReader::Dispatch(CGunRecordSink* sink) const
 {
-    unsigned long offset = 0;
-    if (m_Size == 0)
-        return;
-    unsigned long low = 0;
-    do
+    unsigned short offset = 0;
+    while (offset < m_Size)
     {
-        const unsigned char* const record = m_Data + low;
+        const unsigned char* const record = m_Data + offset;
         unsigned long taken;
-        if (*reinterpret_cast<const unsigned short*>(record) <= GUN_LAST_TRANSPORT_RECORD)
-            taken = GunHandleTransportRecord(record, m_Client, m_Context, time);
+        if (GunIsTransportRecord(record))
+            taken = GunHandleTransportRecord(record, m_Size - offset, m_Client, m_Time);
         else
-            taken = sink->OnRecord(record, m_Client, m_Context,
-                                   (unsigned short)((unsigned short)m_Size - (unsigned short)offset),
-                                   time);
+            taken = sink->OnRecord(record, (unsigned short)(m_Size - offset));
         // Stops at a record without a length or with one that wraps the offset.
         if (!GunIsProgress(offset, offset + taken))
             break;
-        offset += taken;
-        low = (unsigned short)offset;
-    } while (low < m_Size);
+        offset = (unsigned short)(offset + taken);
+    }
 }

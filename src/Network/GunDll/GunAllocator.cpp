@@ -94,7 +94,6 @@ SIZE_T __stdcall CGunAllocator::GetSize(void const* block) const
     return HeapSize(m_Heap, 0, block);
 }
 
-
 // Retail: 0x10008dc0
 CGunAllocator* GunCreateGlobalAllocator()
 {
