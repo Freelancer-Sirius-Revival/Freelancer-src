@@ -236,14 +236,12 @@ class CGunHostDataMsg : public CGunMessageCx
 public:
     CGunHostDataMsg();
     explicit CGunHostDataMsg(CXmlDocument* documentIn);
-    ~CGunHostDataMsg() override;
     void __stdcall Serialize(std::wstring& out) override;
     HRESULT __stdcall Parse() override;
-    // Copies data.
-    HRESULT __stdcall Init(unsigned long cxIn, const GunHostData* data);
+    HRESULT __stdcall Init(unsigned long cxIn, GunHostData data);
 
 private:
-    GunHostData* m_HostData = nullptr;
+    GunHostData m_HostData;
 };
 
 // <HostDataRes Cx="0x%x" HR="0x%x" />

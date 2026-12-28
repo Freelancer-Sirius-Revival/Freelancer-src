@@ -11,6 +11,8 @@
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
+#include <utility>
+
 // Constants local to this file.
 namespace
 {
@@ -34,47 +36,28 @@ CGunHostDataMsg::CGunHostDataMsg(CXmlDocument* documentIn)
 {
 }
 
-// Retail: 0x100193e0
-CGunHostDataMsg::~CGunHostDataMsg()
-{
-    GunFreeHostData(m_HostData);
-}
-
 // Retail: 0x100192c0
-HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, const GunHostData* data)
+HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, GunHostData data)
 {
-    GunHostData* copy = nullptr;
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
-    HRESULT result = SetCx(cxIn);
-    if (result >= 0)
-    {
-        result = GunCopyHostData(&copy, data);
-        if (result >= 0)
-        {
-            m_HostData = copy;
-            m_Ready = true;
-            return result;
-        }
-    }
-    if (copy != nullptr)
-        GunFreeHostData(copy);
+    const HRESULT result = SetCx(cxIn);
+    if (result < 0)
+        return result;
+    m_HostData = std::move(data);
+    m_Ready = true;
     return result;
 }
 
 // Retail: 0x10019340
 HRESULT __stdcall CGunHostDataMsg::Parse()
 {
-    GunHostData* value = nullptr;
     if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
-    HRESULT result = CGunMessageCx::Parse();
+    const HRESULT result = CGunMessageCx::Parse();
     if (result < 0)
         return result;
-    result = GunOptional(GunReadHostData(GetDocument(), ROOT_NODE, GUN_ATTR_HOST_DATA, &value));
-    if (result >= 0)
-        m_HostData = value;
-    return result;
+    return GunOptional(GunReadHostData(GetDocument(), ROOT_NODE, GUN_ATTR_HOST_DATA, &m_HostData));
 }
 
 // Retail: 0x10019440

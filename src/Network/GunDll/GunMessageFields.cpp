@@ -14,6 +14,7 @@
 #include <string.h>
 #include <wchar.h>
 
+#include <new>
 #include <utility>
 
 // Types and helpers local to this file.
@@ -23,24 +24,17 @@ namespace
     constexpr unsigned long BLOB_TEXT_SLACK = 4;
     const wchar_t FORMAT_LIST_OPEN[] = L"<%hs >";
 
-    // Name="value"
-    // Retail: 0x1002d890
-    bool __stdcall WriteHostProperty(GunAttribute* attribute, GunAttributeTable::Node* node, void* outIn)
-    {
-        (void)node;
-        GunXMLAppendAttr(*static_cast<std::wstring*>(outIn), attribute->Name, attribute->Value);
-        return true;
-    }
-
     // <Item ItemId="id" properties.../>
     // Retail: 0x1002d790
-    bool __stdcall WriteHostItem(GunAttributeTable* item, GunItemList::Node* node, void* outIn)
+    bool WriteHostItem(std::wstring& out, GunAttributeTable* item)
     {
-        (void)node;
-        std::wstring& out = *static_cast<std::wstring*>(outIn);
         GunXMLAppendOpen(out, GUN_ATTR_ITEM);
         GunXMLAppendAttr(out, GUN_ATTR_ITEM_ID, (int)item->ID);
-        item->ForEach(WriteHostProperty, &out);
+        item->ForEach([&out](GunAttribute const* property)
+        {
+            GunXMLAppendAttr(out, property->Name, property->Value);
+            return true;
+        });
         out += XML_EMPTY_END;
         return true;
     }
@@ -344,36 +338,33 @@ void __stdcall GunWriteRowList(std::wstring& out, const char* childName, GunRow*
 // Number lists
 
 // Retail: 0x1002b470
-void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const int* numbers,
-                               unsigned long count)
+void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const std::vector<int>& numbers)
 {
-    for (unsigned long index = 0; index < count; ++index)
+    for (int const number : numbers)
     {
         GunXMLAppendOpen(out, childName);
-        GunXMLAppendAttr(out, GUN_ATTR_NUM, numbers[index]);
+        GunXMLAppendAttr(out, GUN_ATTR_NUM, number);
         out += XML_EMPTY_END;
     }
 }
 
 // Retail: 0x1002b4f0
-HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode const* parent, const char* childName, int** numbers,
-                                 unsigned long* count)
+HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+                                 std::vector<int>* numbers)
 {
     unsigned long children = 0;
     HRESULT result = document->GetChildCount(parent, &children);
     if (result < 0)
         return result;
-    if (children == 0)
+    std::vector<int> read;
+    try
     {
-        *numbers = nullptr;
-        *count = 0;
-        return result;
+        read.reserve(children);
     }
-    GunBlockPtr<int[]> array(static_cast<int*>(GunAlloc(children * sizeof(int))));
-    if (array == nullptr)
+    catch (std::bad_alloc const&)
+    {
         return E_OUTOFMEMORY;
-    memset(array.get(), 0, children * sizeof(int));
-    unsigned long found = 0;
+    }
     for (unsigned long index = 0; index < children; ++index)
     {
         FXMLNode* child;
@@ -394,88 +385,32 @@ HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode const* parent,
         result = GunParseDecimalW(text, &number);
         if (result < 0)
             return result;
-        array[found++] = number;
+        read.push_back(number);
     }
-    if (found == 0)
-        array.reset();
-    *numbers = array.release();
-    *count = found;
+    *numbers = std::move(read);
     return result;
 }
 
-// Without memory *copy is not written and the result is still S_OK.
-// Retail: 0x1002b670
-HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long count)
-{
-    if (count == 0)
-    {
-        *copy = nullptr;
-        return S_OK;
-    }
-    int* const array = static_cast<int*>(GunAlloc(count * sizeof(int)));
-    if (array != nullptr)
-    {
-        memcpy(array, numbers, count * sizeof(int));
-        *copy = array;
-    }
-    return S_OK;
-}
-
-// Retail: 0x1002b6d0
-HRESULT __stdcall GunFreeNumList(int* numbers)
-{
-    GunFree(numbers);
-    return S_OK;
-}
-
 // Host data
-
-// Does not free anything.
-// Retail: 0x1001b790
-void GunHostData::Clear()
-{
-    NewItems = nullptr;
-    Mod = nullptr;
-    Del = nullptr;
-    DelCount = 0;
-}
-
-// Takes over the lists and the ids.
-// Retail: 0x1001b7a0
-void GunHostData::Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsigned long delCountIn)
-{
-    NewItems = newIn;
-    Mod = modIn;
-    Del = delIn;
-    DelCount = delCountIn;
-}
-
-// Retail: 0x1001b7c0
-void GunHostData::Free()
-{
-    delete NewItems;
-    delete Mod;
-    GunFree(Del);
-}
 
 // Retail: 0x1002c860
 void __stdcall GunWriteHostItemTable(std::wstring& out, const char* childName, GunItemList* items)
 {
     GunXMLAppend(out, FORMAT_LIST_OPEN, childName);
     if (items != nullptr)
-        items->ForEach(WriteHostItem, &out);
+        items->ForEach([&out](GunAttributeTable* item) { return WriteHostItem(out, item); });
     GunXMLAppendClose(out, childName);
 }
 
 // New, Mod and Del are always written, also when they are empty.
 // Retail: 0x1002d0b0
-void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const GunHostData* hostData)
+void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const GunHostData& hostData)
 {
     GunXMLAppend(out, FORMAT_LIST_OPEN, childName);
-    GunWriteHostItemTable(out, GUN_ATTR_NEW, hostData->NewItems);
-    GunWriteHostItemTable(out, GUN_ATTR_MOD, hostData->Mod);
+    GunWriteHostItemTable(out, GUN_ATTR_NEW, hostData.NewItems.get());
+    GunWriteHostItemTable(out, GUN_ATTR_MOD, hostData.Mod.get());
     GunXMLAppend(out, FORMAT_LIST_OPEN, GUN_ATTR_DEL);
-    GunWriteNumList(out, GUN_ATTR_ITEM, hostData->Del, hostData->DelCount);
+    GunWriteNumList(out, GUN_ATTR_ITEM, hostData.Del);
     GunXMLAppendClose(out, GUN_ATTR_DEL);
     GunXMLAppendClose(out, childName);
 }
@@ -532,20 +467,15 @@ HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode const* n
         if (!list->Insert(std::move(item)))
             return E_OUTOFMEMORY;
     }
-    if (list->GetCount() == 0)
-        list.reset();
     *items = std::move(list);
     return result;
 }
 
 // Retail: 0x1002d200
 HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode const* parent, const char* childName,
-                                  GunHostData** hostData)
+                                  GunHostData* hostData)
 {
-    std::unique_ptr<GunItemList> newItems;
-    std::unique_ptr<GunItemList> mod;
-    int* del = nullptr;
-    unsigned long delCount = 0;
+    GunHostData read;
     FXMLNode* data;
     HRESULT result = document->GetChildByName(parent, childName, &data);
     if (result < 0)
@@ -554,87 +484,21 @@ HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode const* parent
     result = document->GetChildByName(data, GUN_ATTR_NEW, &list);
     if (result < 0)
         return result;
-    result = GunReadHostItemTable(document, list, &newItems);
+    result = GunReadHostItemTable(document, list, &read.NewItems);
     if (result < 0)
         return result;
     result = document->GetChildByName(data, GUN_ATTR_MOD, &list);
     if (result < 0)
         return result;
-    result = GunReadHostItemTable(document, list, &mod);
+    result = GunReadHostItemTable(document, list, &read.Mod);
     if (result < 0)
         return result;
     result = document->GetChildByName(data, GUN_ATTR_DEL, &list);
     if (result < 0)
         return result;
-    result = GunReadNumList(document, list, GUN_ATTR_ITEM, &del, &delCount);
+    result = GunReadNumList(document, list, GUN_ATTR_ITEM, &read.Del);
     if (result < 0)
         return result;
-    if (delCount == 0)
-    {
-        GunFree(del);
-        del = nullptr;
-    }
-    GunHostData* const created = static_cast<GunHostData*>(GunAlloc(sizeof(GunHostData)));
-    if (created == nullptr)
-    {
-        GunFree(del);
-        return E_OUTOFMEMORY;
-    }
-    created->Init(newItems.release(), mod.release(), del, delCount);
-    *hostData = created;
+    *hostData = std::move(read);
     return result;
-}
-
-// Without memory the list holds the items that were copied before.
-// Retail: 0x1002ce10
-HRESULT __stdcall GunCopyHostItemTable(std::unique_ptr<GunItemList>* copy, GunItemList* items)
-{
-    if (items == nullptr)
-    {
-        copy->reset();
-        return S_OK;
-    }
-    std::unique_ptr<GunItemList> list(GunItemList::Create());
-    if (list == nullptr)
-        return E_OUTOFMEMORY;
-    items->ForEach(GunItemList::CopyItem, list.get());
-    *copy = std::move(list);
-    return S_OK;
-}
-
-// Retail: 0x1002d510
-HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostData)
-{
-    std::unique_ptr<GunItemList> newItems;
-    std::unique_ptr<GunItemList> mod;
-    int* del = nullptr;
-    HRESULT result = GunCopyHostItemTable(&newItems, hostData->NewItems);
-    if (result < 0)
-        return result;
-    result = GunCopyHostItemTable(&mod, hostData->Mod);
-    if (result < 0)
-        return result;
-    result = GunCopyNumList(&del, hostData->Del, hostData->DelCount);
-    if (result < 0)
-        return result;
-    GunHostData* const created = static_cast<GunHostData*>(GunAlloc(sizeof(GunHostData)));
-    if (created == nullptr)
-    {
-        GunFree(del);
-        return E_OUTOFMEMORY;
-    }
-    created->Init(newItems.release(), mod.release(), del, hostData->DelCount);
-    *copy = created;
-    return result;
-}
-
-// Retail: 0x1002d770
-HRESULT __stdcall GunFreeHostData(GunHostData* hostData)
-{
-    if (hostData != nullptr)
-    {
-        hostData->Free();
-        GunFree(hostData);
-    }
-    return S_OK;
 }

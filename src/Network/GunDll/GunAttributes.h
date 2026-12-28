@@ -15,7 +15,6 @@
 
 // With the terminator.
 constexpr unsigned long GUN_ATTRIBUTE_CHARS = 0x80;
-constexpr unsigned short GUN_TABLE_BUCKETS = 8;
 
 struct GunAttribute
 {
@@ -39,14 +38,12 @@ struct GunAttribute
 unsigned long __stdcall GunHashName(const char* name);
 // Compares without regard to case.
 bool __stdcall GunCompareName(GunAttribute* attribute, const char* name);
-void __stdcall GunDeleteAttribute(GunAttribute* attribute, void* context);
 
-// The attributes of one item; ID is the item's id.
-class GunAttributeTable : public GunTable<GunAttribute, const char*>
+// The attributes of one item.
+class GunAttributeTable : public GunHashTable<GunAttribute, const char*>
 {
 public:
-    GunAttributeTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size);
-    ~GunAttributeTable();
+    explicit GunAttributeTable(unsigned long itemID);
 
     // null without memory.
     static GunAttributeTable* Create(unsigned long itemID);
@@ -66,36 +63,31 @@ public:
     // The value is stored as decimal text.
     HRESULT SetAttributeInt(const char* name, int value);
 
-    // Copies attribute into the table destination and replaces one of the same name. false
-    // without memory.
-    static bool __stdcall CopyAttribute(GunAttribute* attribute, Node* node, void* destination);
-    // Copies every attribute of source. E_FAIL without memory.
-    HRESULT CopyFrom(GunAttributeTable* source);
+    // Adds a copy of attribute, which replaces one of the same name. false without memory.
+    bool InsertCopy(const GunAttribute& attribute);
+    // Adds a copy of every attribute of source. false without memory.
+    bool CopyFrom(GunAttributeTable& source);
 
-    // null without the attribute.
-    GunAttribute* Find(const char* name);
+    const unsigned long ID;
 };
 
 unsigned long __stdcall GunHashItemID(unsigned long id);
 bool __stdcall GunCompareItemID(GunAttributeTable* item, unsigned long id);
-void __stdcall GunDeleteItem(GunAttributeTable* item, void* context);
 
-// The items of a session by id. The list owns them.
-class GunItemList : public GunTable<GunAttributeTable, unsigned long>
+// The items of a session by id.
+class GunItemList : public GunHashTable<GunAttributeTable, unsigned long>
 {
 public:
-    GunItemList(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size);
-    ~GunItemList();
+    GunItemList();
 
     // null without memory.
     static GunItemList* Create();
 
-    // null without the item.
-    GunAttributeTable* Find(unsigned long itemID);
     // false without memory for a node; item is then deleted.
     bool Insert(std::unique_ptr<GunAttributeTable> item);
-
-    // Copies item with its attributes into the list destination and replaces one of the same id.
-    // false without memory.
-    static bool __stdcall CopyItem(GunAttributeTable* item, Node* node, void* destination);
+    // Adds a copy of item with its attributes, which replaces one of the same id. false without
+    // memory.
+    bool InsertCopy(GunAttributeTable& item);
+    // Adds a copy of every item of source. false without memory.
+    bool CopyFrom(GunItemList& source);
 };

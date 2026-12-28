@@ -90,49 +90,15 @@ bool __stdcall GunCompareName(GunAttribute* attribute, const char* name)
     return lstrcmpiA(attribute->Name, name) == 0;
 }
 
-// Retail: 0x10006140
-void __stdcall GunDeleteAttribute(GunAttribute* attribute, void* context)
-{
-    (void)context;
-    delete attribute;
-}
-
 // Retail: 0x100069f0
-GunAttributeTable::GunAttributeTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size)
-    : GunTable<GunAttribute, const char*>(hashIn, compareIn, touchIn, size)
+GunAttributeTable::GunAttributeTable(unsigned long itemID)
+    : GunHashTable<GunAttribute, const char*>(GunHashName, GunCompareName), ID(itemID)
 {
-}
-
-// Retail: 0x10006020
-GunAttributeTable::~GunAttributeTable()
-{
-    RemoveAll(GunDeleteAttribute, nullptr);
 }
 
 GunAttributeTable* GunAttributeTable::Create(unsigned long itemID)
 {
-    GunAttributeTable* const table = new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS);
-    if (table != nullptr)
-        table->ID = itemID;
-    return table;
-}
-
-GunAttribute* GunAttributeTable::Find(const char* name)
-{
-    Node const* const head = &m_Buckets[m_Hash(name) & m_Mask];
-    for (Node const* node = head->Next; node != head; node = node->Next)
-    {
-        if ((node->Bucket & REMOVED_BIT) != 0)
-            continue;
-        GunAttribute* const attribute = node->Value;
-        if (m_Compare(attribute, name))
-        {
-            if (m_Touch != nullptr)
-                m_Touch(attribute);
-            return attribute;
-        }
-    }
-    return nullptr;
+    return new (std::nothrow) GunAttributeTable(itemID);
 }
 
 // Retail: 0x1001b280
@@ -152,7 +118,7 @@ HRESULT GunAttributeTable::SetAttribute(const char* name, const wchar_t* value)
     result = attribute->Set(name, value);
     if (result >= 0)
     {
-        if (LinkFront(attribute, m_Hash(attribute->Name) & m_Mask))
+        if (LinkFront(attribute, attribute->Name))
             return result;
         result = GUN_E_INTERNAL;
     }
@@ -214,16 +180,13 @@ HRESULT GunAttributeTable::SetAttributeInt(const char* name, int value)
 }
 
 // Retail: 0x10006570
-bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* node, void* destinationIn)
+bool GunAttributeTable::InsertCopy(const GunAttribute& attribute)
 {
-    (void)node;
-    GunAttributeTable* const destination = static_cast<GunAttributeTable*>(destinationIn);
-    std::unique_ptr<GunAttribute> copy(new (std::nothrow) GunAttribute(*attribute));
+    std::unique_ptr<GunAttribute> copy(new (std::nothrow) GunAttribute(attribute));
     if (copy == nullptr)
         return false;
-
-    delete destination->Remove(attribute->Name);
-    if (!destination->LinkFront(copy.get(), destination->m_Hash(copy->Name) & destination->m_Mask))
+    delete Remove(attribute.Name);
+    if (!LinkFront(copy.get(), copy->Name))
         return false;
     copy.release();
     return true;
@@ -231,11 +194,9 @@ bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* n
 
 // After a failure the attributes that were copied before stay.
 // Retail: 0x1001bef0
-HRESULT GunAttributeTable::CopyFrom(GunAttributeTable* source)
+bool GunAttributeTable::CopyFrom(GunAttributeTable& source)
 {
-    if (!source->ForEach(GunAttributeTable::CopyAttribute, this))
-        return E_FAIL;
-    return S_OK;
+    return source.ForEach([this](GunAttribute* attribute) { return InsertCopy(*attribute); });
 }
 
 // Retail: 0x10004b10
@@ -250,72 +211,35 @@ bool __stdcall GunCompareItemID(GunAttributeTable* item, unsigned long id)
     return id == item->ID;
 }
 
-// Retail: 0x10006150
-void __stdcall GunDeleteItem(GunAttributeTable* item, void* context)
+GunItemList::GunItemList() : GunHashTable<GunAttributeTable, unsigned long>(GunHashItemID, GunCompareItemID)
 {
-    (void)context;
-    delete item;
-}
-
-GunItemList::GunItemList(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size)
-    : GunTable<GunAttributeTable, unsigned long>(hashIn, compareIn, touchIn, size)
-{
-}
-
-// Retail: 0x10004ba0
-GunItemList::~GunItemList()
-{
-    RemoveAll(GunDeleteItem, nullptr);
 }
 
 GunItemList* GunItemList::Create()
 {
-    GunItemList* const list = new (std::nothrow) GunItemList(GunHashItemID, GunCompareItemID, nullptr, GUN_TABLE_BUCKETS);
-    if (list != nullptr)
-        list->ID = 0;
-    return list;
-}
-
-GunAttributeTable* GunItemList::Find(unsigned long itemID)
-{
-    Node const* const head = &m_Buckets[m_Hash(itemID) & m_Mask];
-    for (Node const* node = head->Next; node != head; node = node->Next)
-    {
-        if ((node->Bucket & REMOVED_BIT) != 0)
-            continue;
-        GunAttributeTable* const item = node->Value;
-        if (m_Compare(item, itemID))
-        {
-            if (m_Touch != nullptr)
-                m_Touch(item);
-            return item;
-        }
-    }
-    return nullptr;
+    return new (std::nothrow) GunItemList;
 }
 
 bool GunItemList::Insert(std::unique_ptr<GunAttributeTable> item)
 {
-    if (!LinkFront(item.get(), m_Hash(item->ID) & m_Mask))
+    if (!LinkFront(item.get(), item->ID))
         return false;
     item.release();
     return true;
 }
 
 // Retail: 0x10006730
-bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* destinationIn)
+bool GunItemList::InsertCopy(GunAttributeTable& item)
 {
-    (void)node;
-    GunItemList* const destination = static_cast<GunItemList*>(destinationIn);
-    std::unique_ptr<GunAttributeTable> copy(
-        new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS));
-    // Out of memory: ends the walk.
-    if (copy == nullptr)
+    std::unique_ptr<GunAttributeTable> copy(GunAttributeTable::Create(item.ID));
+    if (copy == nullptr || !copy->CopyFrom(item))
         return false;
-    if (!item->ForEach(GunAttributeTable::CopyAttribute, copy.get()))
-        return false;
-    copy->ID = item->ID;
-    GunAttributeTable* const old = destination->Remove(item->ID);
-    delete old;
-    return destination->Insert(std::move(copy));
+    delete Remove(item.ID);
+    return Insert(std::move(copy));
+}
+
+// After a failure the items that were copied before stay.
+bool GunItemList::CopyFrom(GunItemList& source)
+{
+    return source.ForEach([this](GunAttributeTable* item) { return InsertCopy(*item); });
 }

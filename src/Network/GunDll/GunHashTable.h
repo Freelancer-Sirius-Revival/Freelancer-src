@@ -9,6 +9,10 @@
 
 #include <cstddef>
 
+// A power of two.
+constexpr unsigned short GUN_TABLE_BUCKETS = 8;
+
+// The table owns its values.
 template <class ValueType, class KeyType>
 class GunHashTable
 {
@@ -19,222 +23,135 @@ public:
         Node* Next;
         Node* Prev;
         ValueType* Value;
-        unsigned long Bucket; // REMOVED_BIT marks the head of a bucket and a removed node
+        bool Removed;
     };
 
-    static constexpr unsigned long REMOVED_BIT = 0x80000000;
-
-    // Only the low 16 bits count.
     typedef unsigned long(__stdcall* HashFn)(KeyType key);
     typedef bool(__stdcall* CompareFn)(ValueType* value, KeyType key);
-    // Called for a value that a lookup finds; null in every table.
-    typedef void(__stdcall* TouchFn)(ValueType* value);
-    // false ends the walk.
-    typedef bool(__stdcall* VisitFn)(ValueType* value, Node* node, void* context);
-    typedef void(__stdcall* DisposeFn)(ValueType* value, void* context);
 
-    // size is rounded up to a power of two. It must be neither 0 nor above 0x8000.
-    GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size);
-    // The values are not deleted.
+    GunHashTable(HashFn hash, CompareFn compare);
+    GunHashTable(const GunHashTable&) = delete;
+    GunHashTable& operator=(const GunHashTable&) = delete;
     ~GunHashTable();
 
-    // Values that are removed during the walk are only marked.
-    bool ForEach(VisitFn visit, void* context);
-    // Calls dispose for every value and frees the nodes, also during a walk.
-    void RemoveAll(DisposeFn dispose, void* context);
-    void MarkRemoved(Node* node, DisposeFn dispose, void* context);
+    // Calls visit(value) for every value. false ends the walk and is the result. Values that are
+    // removed during the walk are only marked.
+    template <class Visit>
+    bool ForEach(Visit visit);
+    // null without one.
+    ValueType* Find(KeyType key) const;
     // Takes the value out of the table without deleting it; null without one.
     ValueType* Remove(KeyType key);
-
-protected:
-    // false without memory for a node.
-    bool LinkFront(ValueType* value, unsigned long index);
-    static void UnlinkAndFree(Node* node);
-
-public:
     long GetCount() const { return m_Count; }
 
 protected:
-    unsigned short m_BucketCount;
-    unsigned short m_Mask;
-    Node* m_Buckets;               // m_InlineBucket for a single bucket
+    // Takes value over. false without memory for a node; the caller then keeps value.
+    bool LinkFront(ValueType* value, KeyType key);
+
+private:
+    Node* Bucket(KeyType key) { return &m_Buckets[m_Hash(key) % GUN_TABLE_BUCKETS]; }
+    const Node* Bucket(KeyType key) const { return &m_Buckets[m_Hash(key) % GUN_TABLE_BUCKETS]; }
+    static void UnlinkAndFree(Node* node);
+
+    Node m_Buckets[GUN_TABLE_BUCKETS];
     CompareFn m_Compare;
     HashFn m_Hash;
-    TouchFn m_Touch;
-    Node m_InlineBucket;
-    long m_Count;
-    long m_IterationDepth;          // running ForEach calls
-};
-
-// A table with the id of the item that it describes.
-template <class ValueType, class KeyType>
-class GunTable : public GunHashTable<ValueType, KeyType>
-{
-public:
-    // ID stays uninitialised.
-    GunTable(typename GunHashTable<ValueType, KeyType>::HashFn hashIn,
-              typename GunHashTable<ValueType, KeyType>::CompareFn compareIn,
-              typename GunHashTable<ValueType, KeyType>::TouchFn touchIn, unsigned short size);
-
-    unsigned long ID;                                           // 0 for a list
+    long m_Count = 0;
+    long m_IterationDepth = 0;          // running ForEach calls
 };
 
 template <class ValueType, class KeyType>
-GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn,
-                                           unsigned short size)
+GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hash, CompareFn compare) : m_Compare(compare), m_Hash(hash)
 {
     GunHashNodePool::Acquire(GUN_SHARED_POOL_ELEMENTS_PER_BLOCK);
-    m_Touch = touchIn;
-    m_Hash = hashIn;
-    m_Compare = compareIn;
-    m_Count = 0;
-    m_IterationDepth = 0;
-    unsigned int count = 1;
-    while (count < size)
-        count *= 2;
-    m_BucketCount = (unsigned short)count;
-    m_Mask = (unsigned short)(count - 1);
-    if (m_BucketCount < 2)
-        m_Buckets = &m_InlineBucket;
-    else
-        m_Buckets = static_cast<Node*>(GunAlloc(m_BucketCount * sizeof(Node)));
-    // Out of memory: the table works with one bucket.
-    if (m_Buckets == nullptr)
-    {
-        m_BucketCount = 1;
-        m_Mask = 0;
-        m_Buckets = &m_InlineBucket;
-    }
-    for (unsigned short index = 0; index < m_BucketCount; ++index)
-    {
-        Node* const head = &m_Buckets[index];
-        head->Next = head;
-        head->Prev = head;
-        head->Value = nullptr;
-        head->Bucket = index | REMOVED_BIT;
-    }
+    for (Node& head : m_Buckets)
+        head = {&head, &head, nullptr, false};
 }
 
 template <class ValueType, class KeyType>
 GunHashTable<ValueType, KeyType>::~GunHashTable()
 {
-    for (unsigned short index = 0; index < m_BucketCount; ++index)
+    for (Node& head : m_Buckets)
     {
-        Node const* const head = &m_Buckets[index];
-        Node* node = head->Next;
-        while (node != head)
+        while (head.Next != &head)
         {
-            Node* const next = node->Next;
-            GunHashNodePool::s_Pool->Free(node);
-            node = next;
+            delete head.Next->Value;
+            UnlinkAndFree(head.Next);
         }
     }
-    if (m_BucketCount > 1)
-        GunFree(m_Buckets);
     GunHashNodePool::Release();
 }
 
 template <class ValueType, class KeyType>
-bool GunHashTable<ValueType, KeyType>::ForEach(VisitFn visit, void* context)
+template <class Visit>
+bool GunHashTable<ValueType, KeyType>::ForEach(Visit visit)
 {
+    bool complete = true;
     ++m_IterationDepth;
-    for (unsigned short index = 0; index < m_BucketCount; ++index)
+    for (Node const& head : m_Buckets)
     {
-        Node const* const head = &m_Buckets[index];
-        for (Node* node = head->Next; node != head; node = node->Next)
+        for (Node const* node = head.Next; node != &head && complete; node = node->Next)
         {
-            if ((node->Bucket & REMOVED_BIT) != 0)
-                continue;
-            if (!visit(node->Value, node, context))
-            {
-                --m_IterationDepth;
-                return false;
-            }
+            if (!node->Removed)
+                complete = visit(node->Value);
         }
     }
     --m_IterationDepth;
-    return true;
+    return complete;
 }
 
 template <class ValueType, class KeyType>
-void GunHashTable<ValueType, KeyType>::RemoveAll(DisposeFn dispose, void* context)
+ValueType* GunHashTable<ValueType, KeyType>::Find(KeyType key) const
 {
-    for (unsigned short index = 0; index < m_BucketCount; ++index)
+    Node const* const head = Bucket(key);
+    for (Node const* node = head->Next; node != head; node = node->Next)
     {
-        Node const* const head = &m_Buckets[index];
-        Node* node = head->Next;
-        while (node != head)
-        {
-            if (dispose != nullptr && node->Value != nullptr)
-                dispose(node->Value, context);
-            Node* const next = node->Next;
-            UnlinkAndFree(node);
-            node = next;
-        }
+        if (!node->Removed && m_Compare(node->Value, key))
+            return node->Value;
     }
-    m_Count = 0;
-}
-
-template <class ValueType, class KeyType>
-void GunHashTable<ValueType, KeyType>::MarkRemoved(Node* node, DisposeFn dispose, void* context)
-{
-    if ((node->Bucket & REMOVED_BIT) != 0)
-        return;
-    node->Bucket |= REMOVED_BIT;
-    if (dispose != nullptr && node->Value != nullptr)
-        dispose(node->Value, context);
-    node->Value = nullptr;
-    --m_Count;
+    return nullptr;
 }
 
 template <class ValueType, class KeyType>
 ValueType* GunHashTable<ValueType, KeyType>::Remove(KeyType key)
 {
-    Node const* const head = &m_Buckets[m_Hash(key) & m_Mask];
+    Node const* const head = Bucket(key);
     Node* node = head->Next;
-    if (node == head)
-        return nullptr;
-    do
+    while (node != head)
     {
         Node* const next = node->Next;
-        if ((node->Bucket & REMOVED_BIT) != 0)
+        if (node->Removed)
         {
             UnlinkAndFree(node);
         }
-        else
+        else if (m_Compare(node->Value, key))
         {
             ValueType* const value = node->Value;
-            if (m_Compare(value, key))
+            --m_Count;
+            if (m_IterationDepth == 0)
             {
-                --m_Count;
-                if (m_IterationDepth == 0)
-                {
-                    UnlinkAndFree(node);
-                }
-                else
-                {
-                    node->Bucket |= REMOVED_BIT;
-                    node->Value = nullptr;
-                }
-                return value;
+                UnlinkAndFree(node);
             }
+            else
+            {
+                node->Removed = true;
+                node->Value = nullptr;
+            }
+            return value;
         }
         node = next;
-    } while (node != head);
+    }
     return nullptr;
 }
 
 template <class ValueType, class KeyType>
-bool GunHashTable<ValueType, KeyType>::LinkFront(ValueType* value, unsigned long index)
+bool GunHashTable<ValueType, KeyType>::LinkFront(ValueType* value, KeyType key)
 {
-    Node* const head = &m_Buckets[index];
+    Node* const head = Bucket(key);
     Node* const node = static_cast<Node*>(GunHashNodePool::s_Pool->Alloc());
     if (node == nullptr)
         return false;
-    node->Value = value;
-    node->Bucket = index;
-    node->Prev = head;
-    node->Next = head->Next;
+    *node = {head->Next, head, value, false};
     head->Next = node;
     node->Next->Prev = node;
     ++m_Count;
@@ -247,13 +164,4 @@ void GunHashTable<ValueType, KeyType>::UnlinkAndFree(Node* node)
     node->Prev->Next = node->Next;
     node->Next->Prev = node->Prev;
     GunHashNodePool::s_Pool->Free(node);
-}
-
-template <class ValueType, class KeyType>
-GunTable<ValueType, KeyType>::GunTable(typename GunHashTable<ValueType, KeyType>::HashFn hashIn,
-                                   typename GunHashTable<ValueType, KeyType>::CompareFn compareIn,
-                                   typename GunHashTable<ValueType, KeyType>::TouchFn touchIn,
-                                   unsigned short size)
-    : GunHashTable<ValueType, KeyType>(hashIn, compareIn, touchIn, size)
-{
 }

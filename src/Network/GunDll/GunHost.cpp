@@ -18,24 +18,11 @@
 #include <memory>
 #include <new>
 #include <utility>
+#include <vector>
 
 // Types and helpers local to this file.
 namespace
 {
-    // The argument of GunMatchAttribute and GunMatchItem.
-    template <class ValueType>
-    struct GunDiffPass
-    {
-        typedef bool(__stdcall* Callback)(ValueType* old, ValueType* current, void* context);
-
-        void* Other;           // the other table; null: no value has a match
-        // false: only values without a match are reported, as (null, value). true: all values, as
-        // (value, match or null).
-        bool Second;
-        Callback DiffCallback;
-        void* Context;
-    };
-
     // Compares without regard to the case of A-Z.
     int GunWideICmp(const wchar_t* left, const wchar_t* right)
     {
@@ -53,170 +40,68 @@ namespace
         return (int)leftChar - (int)rightChar;
     }
 
-    // For a session that is gone: puts the id into Del.
-    // Retail: 0x1001bc00
-    bool __stdcall GunCollectDeletedID(GunAttributeTable* item, GunItemList::Node* node, void* dataIn)
-    {
-        (void)node;
-        GunHostData* const data = static_cast<GunHostData*>(dataIn);
-        data->Del[data->DelCount] = (int)item->ID;
-        ++data->DelCount;
-        return true;
-    }
-
-    // Puts an added, changed or removed property into the Mod table. A removed one gets an empty
-    // value.
-    // Retail: 0x1001be80
-    bool __stdcall GunDiffAttribute(GunAttribute* old, GunAttribute* current, void* modIn)
-    {
-        GunAttributeTable* const mod = static_cast<GunAttributeTable*>(modIn);
-        HRESULT result;
-        if (old == nullptr)
-            result = mod->SetAttribute(current->Name, current->Value);
-        else if (current == nullptr)
-            result = mod->SetAttribute(old->Name, L"");
-        else if (GunWideICmp(old->Value, current->Value) == 0)
-            return true;
-        else
-            result = mod->SetAttribute(current->Name, current->Value);
-        return result >= 0;
-    }
-
-    // Retail: 0x1001c000
-    bool __stdcall GunMatchAttribute(GunAttribute* attribute, GunAttributeTable::Node* node, void* passIn)
-    {
-        (void)node;
-        GunDiffPass<GunAttribute> const* const pass = static_cast<GunDiffPass<GunAttribute>*>(passIn);
-        GunAttributeTable* const other = static_cast<GunAttributeTable*>(pass->Other);
-        GunAttribute* const match = other != nullptr ? other->Find(attribute->Name) : nullptr;
-        if (pass->Second)
-            pass->DiffCallback(attribute, match, pass->Context);
-        else if (match == nullptr)
-            pass->DiffCallback(nullptr, attribute, pass->Context);
-        return true;
-    }
-
-    // Puts a new item into NewItems, a removed one into Del and the changed properties of an item
-    // into Mod. false without memory.
+    // Puts the added, changed and removed properties of an item into mod. A removed one gets an empty
+    // value. false without memory.
     // Retail: 0x1001bc20
-    bool __stdcall GunDiffItem(GunAttributeTable* old, GunAttributeTable* current, void* dataIn)
+    bool AddChangedProperties(GunAttributeTable& old, GunAttributeTable& current, GunItemList& mod)
     {
-        GunHostData* const data = static_cast<GunHostData*>(dataIn);
-        if (old == nullptr)
-        {
-            std::unique_ptr<GunAttributeTable> copy(
-                new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS));
-            if (copy == nullptr || copy->CopyFrom(current) < 0)
-                return false;
-            copy->ID = current->ID;
-            return data->NewItems->Insert(std::move(copy));
-        }
-        if (current == nullptr)
-        {
-            data->Del[data->DelCount] = (int)old->ID;
-            ++data->DelCount;
-            return true;
-        }
-        std::unique_ptr<GunAttributeTable> mod(GunAttributeTable::Create(current->ID));
-        if (mod == nullptr)
+        std::unique_ptr<GunAttributeTable> changes(GunAttributeTable::Create(current.ID));
+        if (changes == nullptr)
             return false;
-        GunDiffPass<GunAttribute> pass;
-        pass.DiffCallback = &GunDiffAttribute;
-        pass.Context = mod.get();
-        pass.Other = old;
-        pass.Second = false;
-        current->ForEach(GunMatchAttribute, &pass);
-        pass.Other = current;
-        pass.Second = true;
-        old->ForEach(GunMatchAttribute, &pass);
-        if (mod->GetCount() == 0)
-            return true;
-        return data->Mod->Insert(std::move(mod));
-    }
-
-    // Retail: 0x1001c0c0
-    bool __stdcall GunMatchItem(GunAttributeTable* item, GunItemList::Node* node, void* passIn)
-    {
-        (void)node;
-        GunDiffPass<GunAttributeTable> const* const pass = static_cast<GunDiffPass<GunAttributeTable>*>(passIn);
-        GunItemList* const other = static_cast<GunItemList*>(pass->Other);
-        GunAttributeTable* const match = other != nullptr ? other->Find(item->ID) : nullptr;
-        if (pass->Second)
-            pass->DiffCallback(item, match, pass->Context);
-        else if (match == nullptr)
-            pass->DiffCallback(nullptr, item, pass->Context);
-        return true;
+        // The properties that old does not have, then those that it has.
+        bool const added = current.ForEach([&](GunAttribute const* property)
+        {
+            return old.Find(property->Name) != nullptr ||
+                   changes->SetAttribute(property->Name, property->Value) >= 0;
+        });
+        bool const changed = old.ForEach([&](GunAttribute const* property)
+        {
+            GunAttribute const* const now = current.Find(property->Name);
+            if (now == nullptr)
+                return changes->SetAttribute(property->Name, L"") >= 0;
+            return GunWideICmp(property->Value, now->Value) == 0 ||
+                   changes->SetAttribute(now->Name, now->Value) >= 0;
+        });
+        if (!added || !changed)
+            return false;
+        return changes->GetCount() == 0 || mod.Insert(std::move(changes));
     }
 } // namespace
 
-// delCapacity must cover every old item. DelCount is not set.
-// Retail: 0x1001b800
-HRESULT GunHostData::Allocate(unsigned long delCapacity)
-{
-    std::unique_ptr<GunItemList> newList(GunItemList::Create());
-    if (newList == nullptr)
-        return E_OUTOFMEMORY;
-    std::unique_ptr<GunItemList> modList(GunItemList::Create());
-    if (modList == nullptr)
-        return E_OUTOFMEMORY;
-    int* const delList = static_cast<int*>(GunAlloc((delCapacity + 1) * sizeof(int)));
-    if (delList == nullptr)
-        return E_OUTOFMEMORY;
-    Del = delList;
-    NewItems = newList.release();
-    Mod = modList.release();
-    return S_OK;
-}
-
-// Lists that stay empty are freed and set to null.
 // Retail: 0x1001ba60
 HRESULT GunHostData::Compute(GunItemList* old, GunItemList* current)
 {
-    HRESULT result = Allocate(old != nullptr ? (unsigned long)old->GetCount() : 0);
-    if (result < 0)
-        return result;
-    if (old == nullptr)
+    std::unique_ptr<GunItemList> newItems(GunItemList::Create());
+    std::unique_ptr<GunItemList> mod(GunItemList::Create());
+    if (newItems == nullptr || mod == nullptr)
+        return E_OUTOFMEMORY;
+    if (current != nullptr)
     {
-        if (current != nullptr)
+        bool const complete = current->ForEach([&](GunAttributeTable* item)
         {
-            if (!current->ForEach(GunItemList::CopyItem, NewItems))
-                return E_FAIL;
-            result = S_OK;
-        }
+            return (old != nullptr && old->Find(item->ID) != nullptr) || newItems->InsertCopy(*item);
+        });
+        if (!complete)
+            return E_FAIL;
     }
-    else if (current == nullptr)
+    std::vector<int> removed;
+    if (old != nullptr)
     {
-        old->ForEach(GunCollectDeletedID, this);
+        bool const complete = old->ForEach([&](GunAttributeTable* item)
+        {
+            GunAttributeTable* const now = current != nullptr ? current->Find(item->ID) : nullptr;
+            if (now != nullptr)
+                return AddChangedProperties(*item, *now, *mod);
+            removed.push_back((int)item->ID);
+            return true;
+        });
+        if (!complete)
+            return E_FAIL;
     }
-    else
-    {
-        GunDiffPass<GunAttributeTable> pass;
-        pass.DiffCallback = &GunDiffItem;
-        pass.Context = this;
-        pass.Other = old;
-        pass.Second = false;
-        current->ForEach(GunMatchItem, &pass);
-        pass.Other = current;
-        pass.Second = true;
-        old->ForEach(GunMatchItem, &pass);
-        result = S_OK;
-    }
-    if (NewItems->GetCount() == 0)
-    {
-        delete NewItems;
-        NewItems = nullptr;
-    }
-    if (Mod->GetCount() == 0)
-    {
-        delete Mod;
-        Mod = nullptr;
-    }
-    if (DelCount == 0)
-    {
-        GunFree(Del);
-        Del = nullptr;
-    }
-    return result;
+    NewItems = std::move(newItems);
+    Mod = std::move(mod);
+    Del = std::move(removed);
+    return S_OK;
 }
 
 // Retail: 0x10004790
@@ -287,46 +172,29 @@ void CGunConnection::FreeLastSentHostData()
 // Retail: 0x10005ac0
 HRESULT __stdcall CGunConnection::SendHostData()
 {
-    CGunHostDataMsg message;
-    GunHostData* data = nullptr;
-    std::unique_ptr<GunItemList> snapshot;
-    HRESULT result = S_OK;
-    if (m_Status == IGunConnection::STATUS_CONNECTED)
-    {
-        result = CopyHostTables(&snapshot);
-        if (result >= 0)
-        {
-            if (m_LastSentItems == nullptr && snapshot == nullptr)
-                return result;
-            data = static_cast<GunHostData*>(GunAlloc(sizeof(GunHostData)));
-            if (data == nullptr)
-            {
-                result = E_OUTOFMEMORY;
-            }
-            else
-            {
-                data->Clear();
-                data->Compute(m_LastSentItems.get(), snapshot.get());
-                result = message.Init(0, data);
-                if (result >= 0)
-                    result = SendGunMessage(&message);
-                if (result >= 0)
-                {
-                    m_LastSentItems = std::move(snapshot);
-                    m_HostDataDirty = false;
-                }
-            }
-        }
-    }
-    else
+    if (m_Status != IGunConnection::STATUS_CONNECTED)
     {
         FreeLastSentHostData();
+        return S_OK;
     }
-    if (data != nullptr)
-    {
-        data->Free();
-        GunFree(data);
-    }
+    std::unique_ptr<GunItemList> snapshot;
+    HRESULT result = CopyHostTables(&snapshot);
+    if (result < 0)
+        return result;
+    if (m_LastSentItems == nullptr && snapshot == nullptr)
+        return result;
+    GunHostData data;
+    result = data.Compute(m_LastSentItems.get(), snapshot.get());
+    if (result < 0)
+        return result;
+    CGunHostDataMsg message;
+    result = message.Init(0, std::move(data));
+    if (result >= 0)
+        result = SendGunMessage(&message);
+    if (result < 0)
+        return result;
+    m_LastSentItems = std::move(snapshot);
+    m_HostDataDirty = false;
     return result;
 }
 
@@ -339,12 +207,12 @@ HRESULT __stdcall CGunConnection::CopyHostTables(std::unique_ptr<GunItemList>* c
     std::unique_ptr<GunItemList> items(GunItemList::Create());
     if (items == nullptr)
         return E_OUTOFMEMORY;
-    if (!m_SessionItems->ForEach(GunItemList::CopyItem, items.get()))
+    if (!items->CopyFrom(*m_SessionItems))
         return E_FAIL;
     GunAttributeTable* const session = items->Find(0);
     if (session == nullptr)
         return GUN_E_INTERNAL;
-    if (!m_ConnectionAttributes->ForEach(GunAttributeTable::CopyAttribute, session))
+    if (!session->CopyFrom(*m_ConnectionAttributes))
         return E_FAIL;
     const HRESULT result = session->SetAttributeInt(GUN_PROP_NUM_P, items->GetCount() - 1);
     if (result < 0)

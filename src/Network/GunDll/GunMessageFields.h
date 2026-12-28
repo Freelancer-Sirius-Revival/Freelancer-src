@@ -15,6 +15,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 class CXmlDocument;
 struct FXMLNode;
@@ -84,54 +85,38 @@ void __stdcall GunWriteRowList(std::wstring& out, const char* childName, GunRow*
 
 // Number lists: <Name Num="%d" />
 
-void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const int* numbers,
-                               unsigned long count);
-// One number per child childName; its attribute Num is required. Without a child *numbers is null
-// and *count 0.
-HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode const* parent, const char* childName, int** numbers,
-                                 unsigned long* count);
-// null for no numbers. Without memory the result is S_OK and *copy is not written.
-HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long count);
-HRESULT __stdcall GunFreeNumList(int* numbers);
+void __stdcall GunWriteNumList(std::wstring& out, const char* childName, const std::vector<int>& numbers);
+// One number per child childName; its attribute Num is required. numbers is written only without an
+// error.
+HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode const* parent, const char* childName,
+                                 std::vector<int>* numbers);
 
 // Host data
 
 // What has changed in the host session since the last report.
 struct GunHostData
 {
-    void Clear();
-    void Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsigned long delCountIn);
-    // Frees the contents, not the object itself.
-    void Free();
-    // Makes empty lists and room for delCapacity ids. DelCount is not set.
-    HRESULT Allocate(unsigned long delCapacity);
     // Computes the difference between the items that were sent last (old) and those of now
-    // (current); each can be null. NewItems gets the new items with all properties, Mod the added
-    // and changed properties and, with an empty value, the removed ones, Del the ids of removed
-    // items. The object must be empty before. A list without entries is null afterwards.
-    // E_OUTOFMEMORY or E_FAIL without memory.
+    // (current); each can be null. E_OUTOFMEMORY or E_FAIL without memory; the object then stays as it
+    // was.
     HRESULT Compute(GunItemList* old, GunItemList* current);
 
-    GunItemList* NewItems;        // null when empty
-    GunItemList* Mod;        // null when empty
-    int* Del;
-    unsigned long DelCount;
+    // The new items with all properties. null like an empty list.
+    std::unique_ptr<GunItemList> NewItems;
+    // The added and changed properties of the other items and, with an empty value, the removed ones.
+    // null like an empty list.
+    std::unique_ptr<GunItemList> Mod;
+    // The ids of the removed items.
+    std::vector<int> Del;
 };
 
-// <childName ><New >items</New> <Mod >items</Mod> <Del >ids</Del> </childName> . hostData must
-// not be null.
-void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const GunHostData* hostData);
+// <childName ><New >items</New> <Mod >items</Mod> <Del >ids</Del> </childName>
+void __stdcall GunWriteHostData(std::wstring& out, const char* childName, const GunHostData& hostData);
 // <childName >items</childName> ; items can be null.
 void __stdcall GunWriteHostItemTable(std::wstring& out, const char* childName, GunItemList* items);
-// The children New, Mod and Del are required.
+// The children New, Mod and Del are required. hostData is written only without an error.
 HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode const* parent, const char* childName,
-                                  GunHostData** hostData);
+                                  GunHostData* hostData);
 // Reads the children Item of node. ItemId is required; every other attribute becomes a property.
-// Without an item *items is null.
 HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode const* node,
                                        std::unique_ptr<GunItemList>* items);
-HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostData);
-// null gives null.
-HRESULT __stdcall GunCopyHostItemTable(std::unique_ptr<GunItemList>* copy, GunItemList* items);
-// hostData can be null.
-HRESULT __stdcall GunFreeHostData(GunHostData* hostData);
