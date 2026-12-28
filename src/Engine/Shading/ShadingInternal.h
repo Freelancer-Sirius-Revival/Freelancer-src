@@ -162,11 +162,6 @@ struct MaterialGroup
     std::vector<unsigned long> Members;
 };
 
-struct CRCSlot : MaterialLibraryRecord
-{
-    unsigned long CRC;
-};
-
 struct BatchRule
 {
     BatchRuleKind Kind = BATCH_RULE_TYPE;
@@ -182,3 +177,36 @@ class CMaterialAnimation;
 
 void RegisterShadingComponents();
 
+// Fields of a line of dacom.ini.
+
+inline char* SkipBlanks(char* text)
+{
+    while (*text == ' ' || *text == '\t')
+        ++text;
+    return text;
+}
+
+// Ends the field from begin before the separators in front of end.
+inline void CutFieldEnd(const char* begin, char* end, const char* separators)
+{
+    while (end > begin && std::strchr(separators, end[-1]) != nullptr)
+        --end;
+    *end = '\0';
+}
+
+// Calls visit(char* line) for each line of a section of dacom.ini. visit can change the line.
+template <class Visitor>
+void ForEachProfileLine(const char* sectionName, Visitor visit)
+{
+    IProfileParser* parser = nullptr;
+    if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)&parser) < 0)
+        return;
+    if (void* const section = parser->OpenSection(sectionName, IProfileParser::OPEN_SECTION_FLAGS))
+    {
+        char line[0x400];
+        for (int lineIndex = 0; parser->ReadLine(section, lineIndex, line, sizeof(line)) != 0; ++lineIndex)
+            visit(line);
+        parser->CloseSection(section);
+    }
+    parser->Release();
+}

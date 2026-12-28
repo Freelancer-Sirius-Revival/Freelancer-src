@@ -65,11 +65,13 @@ public:
 private:
     MaterialLibraryRecord* LoadMaterial(IFileSystem* fileSystem, const char* name, const char* type);
     void ParseMapLine(char* line);
+    template <class Visitor>
+    Genresult ForEachMaterial(int groupID, Visitor visit);
 
     IDAComponent* m_Outer; // the creation descriptor's Outer, null without one
     class CMaterialBatcher* m_OwnerBatcher;
     std::vector<MaterialMapRule> m_MapRules;
-    std::map<unsigned long, CRCSlot> m_CRCMap; // not released by the destructor
+    std::map<unsigned long, MaterialLibraryRecord> m_CRCMap; // not released by the destructor
     std::map<unsigned long, MaterialGroup> m_Groups;
     unsigned long m_NextGroupID;
     char m_RemapScratch[64];
@@ -79,7 +81,7 @@ public:
     Genresult InitializeBase(IDAComponent* outer);
     Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
     Genresult ParseMaterialMap();
-    CRCSlot* FindByCRC(unsigned long crc);
+    MaterialLibraryRecord* FindByCRC(unsigned long crc);
     MaterialGroup* FindGroup(unsigned long id);
     void StoreCRC(unsigned long crc, IMaterial* material);
 };
