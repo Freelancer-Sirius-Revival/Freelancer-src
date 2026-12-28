@@ -1061,7 +1061,7 @@ namespace
                     int const pilotIndex = (int)(
                         (double)arch->PilotChoices * fraction);
                     unsigned int pilotID = CreateID(RM_SOLAR_PILOT_NAMES[pilotIndex]);
-                    GetPilotPersonality(&pilotID, &solar.PilotPersonality);
+                    GetPilotPersonality(pilotID, &solar.PilotPersonality);
 
                     solar.Attitude = RM_ATTITUDE_HOSTILE;
                     solar.Pilot = true;

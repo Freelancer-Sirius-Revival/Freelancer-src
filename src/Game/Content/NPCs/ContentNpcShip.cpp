@@ -93,7 +93,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
     if (!arch->Pilot.IsEmpty())
     {
         params->Pilot = arch->Pilot;
-        GetPilotPersonalityWithJob(&params->Pilot.ID, &jobID, &params->PilotPersonality);
+        GetPilotPersonalityWithJob(params->Pilot.ID, &jobID, &params->PilotPersonality);
     }
 
     params->Level = arch->Level;
@@ -101,7 +101,7 @@ void __cdecl ApplyNpcShipArch(ContentNpcShipParams* params, NpcShipArch const* a
     if (pilot != nullptr && !pilot->IsEmpty())
     {
         params->Pilot = *pilot;
-        GetPilotPersonalityWithJob(&pilot->ID, &jobID, &params->PilotPersonality);
+        GetPilotPersonalityWithJob(pilot->ID, &jobID, &params->PilotPersonality);
     }
 }
 

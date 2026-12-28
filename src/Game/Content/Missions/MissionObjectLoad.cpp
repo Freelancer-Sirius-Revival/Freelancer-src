@@ -161,7 +161,7 @@ namespace
             else if (reader->IsValue("pilot"))
             {
                 unsigned int pilotID = CreateID(reader->GetValueString(0));
-                if (GetPilotPersonality(&pilotID, &solar->PilotPersonality))
+                if (GetPilotPersonality(pilotID, &solar->PilotPersonality))
                     solar->Pilot = true;
             }
             else if (reader->IsValue("archetype"))

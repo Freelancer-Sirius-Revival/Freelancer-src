@@ -46,7 +46,7 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     if (reader->IsValue("pilot"))
     {
         unsigned int pilotID = CreateID(reader->GetValueString());
-        if (GetPilotPersonality(&pilotID, &desc->PilotPersonality))
+        if (GetPilotPersonality(pilotID, &desc->PilotPersonality))
             desc->PilotKnown = true;
         return result;
     }
