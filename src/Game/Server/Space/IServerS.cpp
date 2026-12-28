@@ -1053,7 +1053,7 @@ void IServerImpl::SPRequestInvincibility(WorldObjectID shipID, bool invincible,
             if (!queued)
                 return;
         }
-        else if (reason != INVINCIBILITY_CAMERA)
+        else if (reason != INVINCIBILITY_CAMERA || !AntiCheat::AcceptCameraScene(sessionID))
         {
             return;
         }

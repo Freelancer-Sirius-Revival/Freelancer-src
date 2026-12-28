@@ -87,6 +87,11 @@ bool AcceptHail(WorldObjectID shipID);
 // ships of its system; these reports are ignored, and only one about another system is logged.
 bool AcceptLaunchComplete(WorldObjectID& baseObjID, WorldObjectID objectID);
 bool AcceptJumpInComplete(StarSystemID& systemID, WorldObjectID objectID);
+// The server starts a camera scene on the client.
+void OnCameraScene(GameClientID sessionID);
+// The ship becomes invincible for a camera scene: only when the server has started one since the
+// selection of the character.
+bool AcceptCameraScene(GameClientID sessionID);
 // Logged when neither ship is that of the sender.
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID);
 // Logged when the hull is repaired without a cash request.

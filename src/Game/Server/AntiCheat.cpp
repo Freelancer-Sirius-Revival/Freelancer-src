@@ -240,6 +240,8 @@ namespace
         UniverseBaseID ExpectedBaseID = NO_BASE_ID;
         // The rooms to which script behaviors can take the player.
         std::set<BaseRoomID> SentRooms;
+        // The server has started a camera scene on the client.
+        bool CameraSceneSent = false;
     };
 
     std::map<GameClientID, SessionState> s_Sessions;
@@ -1151,6 +1153,23 @@ bool AcceptJumpInComplete(StarSystemID& systemID, WorldObjectID objectID)
         return false;
     systemID = g_Players[sender].SystemID;
     return true;
+}
+
+void OnCameraScene(GameClientID sessionID)
+{
+    SessionState* const state = MultiplayerState(sessionID);
+    if (state == nullptr)
+        return;
+    state->CameraSceneSent = true;
+}
+
+bool AcceptCameraScene(GameClientID sessionID)
+{
+    SessionState const* const state = MultiplayerState(sessionID);
+    if (state == nullptr || state->CameraSceneSent)
+        return true;
+    ReportImpossible(sessionID, "invincibility", "camera scene that the server has not started");
+    return false;
 }
 
 void ObserveCommComplete(WorldObjectID speakerID, WorldObjectID listenerID)

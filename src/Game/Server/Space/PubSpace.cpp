@@ -28,6 +28,7 @@
 #include "RPC/IClientArgs.h"
 #include "Common/AsteroidSystem.h"
 #include "../ServerInternal.h"
+#include "../AntiCheat.h"
 #include "../ServerPluginEvents.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
@@ -939,6 +940,7 @@ SERVER_API int __cdecl RequestSpaceScript(const WorldObjectID& objIDRef, const V
     payload.CameraMode = cameraMode;
     SafeStrcpy(payload.Name, (int)REQUEST_SPACE_SCRIPT_NAME_SIZE, scriptName);
     g_ClientInterface->SendServerRequestSpaceScript(clientID, payload);
+    AntiCheat::OnCameraScene(clientID);
     return 0;
 }
 
