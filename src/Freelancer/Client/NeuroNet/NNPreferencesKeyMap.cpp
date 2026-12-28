@@ -56,10 +56,7 @@ void KeyRowControls::SetButtonsShown(bool shown)
 
 void CNNPreferences::MarkKeyMapDirtyAndReload()
 {
-    m_Dirty = true;
-    m_CancelText->SetTextColour(g_NNPaletteCyan);
-    m_CancelButton->SetUseColour(false);
-    m_CancelButton->Clickable = true;
+    SetDirty(true);
     LoadKeyList(KEY_LIST_PATH);
     FillKeyRows((int)m_KeyScroll->GetValue());
 }
@@ -121,7 +118,7 @@ void CNNPreferences::HandleKeyMapClick(CWin3D const* source)
     {
         if (!LoadUserKeyMapINI(userPath))
             LoadUserKeyMapINI(defaultPath);
-        ClearDirty();
+        SetDirty(false);
         LoadKeyList(KEY_LIST_PATH);
         FillKeyRows((int)m_KeyScroll->GetValue());
     }
@@ -208,9 +205,6 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
 // Retail: 0x004ada40
 bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
 {
-    char text[0x100];
-    FormatToBuffer(text, "OnButton = %d\n", event->Button);
-    OutputDebugStringA(text);
     if (!m_KeyCapture)
         return false;
     if (event->Button == WIN3D_MOUSE_LEFT)
@@ -224,10 +218,6 @@ bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
 // Retail: 0x004adac0
 bool CNNPreferences::KeyEvent(unsigned key, unsigned char const* modifiers)
 {
-    char text[0x100];
-    FormatToBuffer(text, "OnKey = %d\n", key);
-    OutputDebugStringA(text);
-
     if (m_KeyCapture)
     {
         if ((modifiers[0] & WIN3D_KEY_PRESSED) == 0)
@@ -329,11 +319,7 @@ void CNNPreferences::ShowKeyMapPage()
     }
     m_PrimaryKeyHeading->ShowAndActivate();
     m_SecondaryKeyHeading->ShowAndActivate();
-    m_CancelButton->ShowAndActivate();
-    m_CancelText->ShowAndActivate();
-    m_DefaultsButton->ShowAndActivate();
-    m_DefaultsText->ShowAndActivate();
-    m_Title->ShowAndActivate();
+    SetPageButtonsShown(true);
     m_Title->SetTextIDs(IDS_CONTROL_OPTIONS);
     SetRowsHidden(false);
     m_CreditsText->HideAndDeactivate();
@@ -362,11 +348,7 @@ void CNNPreferences::LeaveKeyMapPage()
     m_PrimaryKeyHeading->HideAndDeactivate();
     m_SecondaryKeyHeading->HideAndDeactivate();
     m_KeyScroll->HideAndDeactivate();
-    m_CancelButton->HideAndDeactivate();
-    m_CancelText->HideAndDeactivate();
-    m_DefaultsButton->HideAndDeactivate();
-    m_DefaultsText->HideAndDeactivate();
-    m_Title->HideAndDeactivate();
+    SetPageButtonsShown(false);
     m_PageTexts[PREF_PAGE_KEY_MAP]->SetTextColour(g_NNPaletteCyan);
 }
 
