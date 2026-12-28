@@ -52,7 +52,7 @@ def symbol_bucket(symbol_id: str, buckets: int = SYMBOL_BUCKETS) -> int:
 def compact_search_items(items: list[dict]) -> dict:
     """Search items as table rows; web/src/lib/data.ts (expandSearchItems) restores them.
 
-    Row: [kind, module, name, target, sub, shortName, retail], kind and module as indexes into
+    Row: [kind, module, name, target, sub, shortName, retail, iniPage], kind and module as indexes into
     their tables. target 0: same as name. sub [file, line]: index into the file table and a
     line; sub 0: same as target. shortName 0: name after its last "::" (all of name without
     one); trailing empty columns are left out. The id is the kind's prefix and the target.
@@ -95,10 +95,10 @@ def compact_search_items(items: list[dict]) -> dict:
             short_val = short
         row = [idx(kinds, 0, kind), idx(modules, 1, it["module"]), name, 0 if target == name else target, sub_val]
         retail = it.get("retail")
-        if short_val is not None or retail:
-            row.append(short_val)
-        if retail:
-            row.append(retail)
+        tail = [short_val, retail or None, it.get("iniPage")]
+        while tail and tail[-1] is None:
+            tail.pop()
+        row.extend(tail)
         rows.append(row)
     return {"kinds": kinds, "modules": modules, "files": files, "rows": rows}
 

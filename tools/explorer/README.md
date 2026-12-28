@@ -47,7 +47,7 @@ the reason from `KNOWN_PARSE_ERRORS` or marks it `NEW` and prints the first diag
 **Server options**
 - `--port 8080`: bind a specific localhost port (default `0` picks a free port).
 - `--no-browser`: start the server without launching a browser tab.
-- `--extract-if-missing`: run `extract` first when `overview.json` is missing or files under `docs/architecture` or `docs/atlas` have changed, and refresh `data/documents/` when repository reference docs have changed.
+- `--extract-if-missing`: run `extract` first when `overview.json` is missing or files under `docs/architecture` or `docs/atlas` have changed, and refresh `data/documents/` and `data/ini/` when repository reference docs have changed.
 
 ## Search, source navigation and visual examples
 
@@ -95,6 +95,22 @@ python -m tools.explorer.generator validate-atlas            # check only
 python -m tools.explorer.generator validate-atlas --write    # check and rewrite data/atlas/
 ```
 
+## INI browser
+
+The page **INI files** (`#/ini`) shows the sections and keys of every data file. Its texts come from the key tables in `docs/ini/` and `docs/developer_switches.md`, its source lines from the INI index of the code. Two files in `tools/explorer/data/` belong to it:
+
+- `ini_files.json`: the data files with their topic, and the headings of the reference whose tables describe them. Every key table of the reference must belong to a file. `links` names the section of another file that a value refers to.
+- `ini_differences.json`: keys that only the code or only the reference has, each with a reason.
+
+`extract` prints keys that the code reads and the reference does not describe, keys that the reference describes and no code reads, and entries of `ini_differences.json` that are no longer needed. An unknown heading, section or key in `ini_files.json` stops it. To check a change of the reference without a new extraction:
+
+```powershell
+python -m tools.explorer.generator validate-ini            # check only
+python -m tools.explorer.generator validate-ini --write    # check and rewrite data/ini/
+```
+
+A key counts as described when a table has a row for its section, or when a shared table names the function that reads it. Rows whose text says that the key has no effect, or that only the decomp has it, get a mark on the page.
+
 ## Running unit tests
 
 ```powershell
@@ -122,6 +138,8 @@ tools/explorer/
     module_descriptions.json   Short module summaries and overview grouping
     processes.json             Client / dedicated server / list server module lists
     retail_bases.json          Original PE ImageBase and load ranges per module
+    ini_files.json             Data files of the INI browser and their tables in docs/ini
+    ini_differences.json       Accepted differences between the INI reference and the code
   generator/                   Python extractor, local server, guide validator, and unit tests
     projects.py                Solution (.sln) and .vcxproj parser
     clang_extract.py           ctypes libclang AST extractor with content-hash TU cache
@@ -133,8 +151,10 @@ tools/explorer/
     guides.py                  Markdown guide parser, excerpt/media/frame resolver, anchor validator
     media_size.py              Pixel size of guide pictures and clips from their file headers
     atlas.py                   Systems content parser and validator (docs/atlas/) and its data/atlas/ output
+    ini_reference.py           Parser of the key tables in docs/ini
+    ini_browser.py             Joins the tables with the extracted keys (`data/ini/`)
     versions.py                Version list of the published site (`data/versions.json`)
-    cli.py                     CLI entry point (`extract`, `validate-guides`, `validate-atlas`, `serve`, `versions`)
+    cli.py                     CLI entry point (`extract`, `validate-guides`, `validate-atlas`, `validate-ini`, `serve`, `versions`)
     tests/                     Unit tests
   web/                         Vite + TypeScript + Svelte 5 frontend source
     src/icons/                 The explorer's own line icons (SVG, drawn for the explorer)
