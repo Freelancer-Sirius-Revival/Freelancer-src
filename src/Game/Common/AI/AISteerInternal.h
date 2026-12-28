@@ -94,7 +94,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                                             Vector* outPoint, bool* outStartsInside);
 
 // Makes dir a unit vector unless alreadyNormalized is set.
-void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized);
+void BuildPerpendicularBasis(Vector* outTangent, Vector* outBitangent, Vector* dir, bool alreadyNormalized);
 
 // The capsule goes from segStart to segStart + segDir. Returns the number of hits.
 int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,

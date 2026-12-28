@@ -20,9 +20,9 @@ namespace
 {
     constexpr double DEFAULT_LEADER_MIN_SPEED_FRACTION = 0.5;
     // In metres behind the place in the formation.
-    constexpr float CRUISE_PROJECTION_DIVISOR = 1000.0f;
-    constexpr float PROJECTION_DIVISOR = 300.0f;
-    constexpr float FOLLOWER_EXTENT_START = -10000.0f;
+    constexpr float CRUISE_LAG_DIVISOR = 1000.0f;
+    constexpr float LAG_DIVISOR = 300.0f;
+    constexpr float MAX_LAG_START = -10000.0f;
     // In metres. Up to this distance the leader does not wait.
     constexpr float MIN_FOLLOWER_LAG = -20.0f;
     // In metres. Below this distance the leader waits less and can start its cruise engine.
@@ -55,6 +55,66 @@ namespace
     };
 
     DecompExtended::Registration s_FormationLeaderKeysRegistration(FORMATION_LEADER_KEYS);
+} // namespace
+
+// Helpers local to this file.
+namespace
+{
+    // How far the follower is behind its place in the formation, in metres along the flight
+    // direction of the leader. Negative ahead of the place.
+    double GetFollowerLag(SystemManager* sys, IObjRW const* follower)
+    {
+        // In the space of the leader.
+        Vector formationOffset = { 0.0f, 0.0f, 0.0f };
+        follower->GetFormationOffset(formationOffset);
+
+        Matrix const& leaderRotation = sys->SelfTarget.Iface->GetTransform().rotation;
+        Vector const rotatedOffset = RotateVector(leaderRotation, formationOffset);
+
+        Vector const& ownPos = sys->SelfTarget.Position();
+        Vector const desiredPos = { rotatedOffset.x + ownPos.x,
+                                    rotatedOffset.y + ownPos.y,
+                                    rotatedOffset.z + ownPos.z };
+
+        Vector followerPos = { 0.0f, 0.0f, 0.0f };
+        GetIfacePositionOrZero(&followerPos, follower);
+        Vector const delta = { desiredPos.x - followerPos.x,
+                               desiredPos.y - followerPos.y,
+                               desiredPos.z - followerPos.z };
+
+        Vector const ownerForward = { -leaderRotation.e[0][2], -leaderRotation.e[1][2],
+                                      -leaderRotation.e[2][2] };
+
+        Vector deltaDir;
+        VecNormalize3(&delta, &deltaDir);
+        double const cosine = ClampedDot3(deltaDir, ownerForward);
+
+        double const distance = std::sqrt(((double)delta.z * delta.z +
+                                           (double)delta.y * delta.y) +
+                                          (double)delta.x * delta.x);
+        return cosine * distance;
+    }
+
+    // The leader flies slower, the farther a follower is behind.
+    float GetWaitingLeaderSpeed(float minFollowerSpeed, float maxLag, float lagDivisor)
+    {
+        double blend = (double)maxLag / lagDivisor;
+        if (maxLag < TIGHT_FOLLOWER_LAG || !s_LeaderWaitsForEscorts)
+        {
+            blend = blend * blend;
+            if (blend < (double)MIN_BLEND)
+                blend = 0.0;
+        }
+
+        float const targetSpeed = (float)((double)minFollowerSpeed -
+                                               blend * minFollowerSpeed);
+        double const speedFloor = s_LeaderWaitsForEscorts
+                                      ? (double)minFollowerSpeed * s_LeaderMinSpeedFraction
+                                      : (double)minFollowerSpeed;
+        if ((double)targetSpeed < speedFloor)
+            return (float)speedFloor;
+        return targetSpeed;
+    }
 } // namespace
 
 // The follow leader comes before the formation leader. Null after SuppressCurrentLeader.
@@ -227,13 +287,10 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
     if (count == 0)
         return false;
 
-    IObjInspect const* const ext = sys->SelfTarget.Iface;
-    Transform const* const ownerTransform = &ext->GetTransform();
-
     Vector ownerFacing = { 0.0f, 0.0f, 0.0f };
     GetNegatedIfaceDirection(&ownerFacing, sys->OwnerObject());
 
-    float maxProjection = FOLLOWER_EXTENT_START;
+    float maxLag = MAX_LAG_START;
     float minAlignCos = 1.0f;
 
     for (unsigned index = 0; index < count; ++index)
@@ -250,38 +307,9 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         if (followerAngularSpeed < minFollowerAngularSpeed)
             minFollowerAngularSpeed = followerAngularSpeed;
 
-        // In the space of the leader.
-        Vector formationOffset = { 0.0f, 0.0f, 0.0f };
-        follower->GetFormationOffset(formationOffset);
-
-        Vector const rotatedOffset = RotateVector(ownerTransform->rotation, formationOffset);
-
-        Vector const& ownPos = sys->SelfTarget.Position();
-        Vector const desiredPos = { rotatedOffset.x + ownPos.x,
-                                    rotatedOffset.y + ownPos.y,
-                                    rotatedOffset.z + ownPos.z };
-
-        Vector followerPos = { 0.0f, 0.0f, 0.0f };
-        GetIfacePositionOrZero(&followerPos, follower);
-        Vector const delta = { desiredPos.x - followerPos.x,
-                               desiredPos.y - followerPos.y,
-                               desiredPos.z - followerPos.z };
-
-        Matrix const& r = ext->GetTransform().rotation;
-        Vector const ownerForward = { -r.e[0][2], -r.e[1][2], -r.e[2][2] };
-
-        Vector deltaDir;
-        VecNormalize3(&delta, &deltaDir);
-        double const cosine = ClampedDot3(deltaDir, ownerForward);
-
-        double const distance = std::sqrt(((double)delta.z * delta.z +
-                                           (double)delta.y * delta.y) +
-                                          (double)delta.x * delta.x);
-        double const projection = cosine * distance;
-
-        // Positive if the follower is behind its place.
-        if (projection > (double)maxProjection)
-            maxProjection = (float)projection;
+        double const lag = GetFollowerLag(sys, follower);
+        if (lag > (double)maxLag)
+            maxLag = (float)lag;
 
         Vector followerFacing;
         GetNegatedIfaceDirection(&followerFacing, follower);
@@ -290,62 +318,18 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
             minAlignCos = (float)alignCos;
     }
 
-    float const projectionDivisor = cruise ? CRUISE_PROJECTION_DIVISOR : PROJECTION_DIVISOR;
+    if (!cruise && s_LeaderWaitsForEscorts)
+        out->CruiseAllowed =
+            (maxLag < TIGHT_FOLLOWER_LAG && (double)minAlignCos > FORMATION_ALIGNED_COSINE) ? 1 : 0;
 
     // Otherwise all followers are ahead of their places.
-    if (maxProjection > MIN_FOLLOWER_LAG)
+    if (maxLag > MIN_FOLLOWER_LAG)
     {
-        double blend = (double)maxProjection / projectionDivisor;
-        if (maxProjection < TIGHT_FOLLOWER_LAG || !s_LeaderWaitsForEscorts)
-        {
-            blend = blend * blend;
-            if (blend < (double)MIN_BLEND)
-                blend = 0.0;
-        }
-
-        float targetSpeed = (float)((double)minFollowerSpeed -
-                                               blend * minFollowerSpeed);
-        double const speedFloor = s_LeaderWaitsForEscorts
-                                      ? (double)minFollowerSpeed * s_LeaderMinSpeedFraction
-                                      : (double)minFollowerSpeed;
-        if ((double)targetSpeed < speedFloor)
-            targetSpeed = (float)speedFloor;
-        out->Speed = targetSpeed;
-
+        float const lagDivisor = cruise ? CRUISE_LAG_DIVISOR : LAG_DIVISOR;
+        out->Speed = GetWaitingLeaderSpeed(minFollowerSpeed, maxLag, lagDivisor);
         out->Throttle =
-            Behavior_GetProjectedThrottle(sys->OwnerObject(), targetSpeed, thrustType);
-
-        double const angleExact = X87Acos((double)minAlignCos);
-        float const angle = (float)angleExact;
-
-        // In radians.
-        float const narrowAngle = m_FormationNarrowAngle;
-        float const wideAngle = m_FormationWideAngle;
-
-        float angularTarget;
-        if (angleExact < (double)narrowAngle)
-        {
-            // The slowest follower limits this below.
-            angularTarget = FLT_MAX;
-        }
-        else if (angle < wideAngle)
-        {
-            // With the default angles and fraction the result is always angularFloor.
-            angularTarget = (float)(
-                ((double)wideAngle - angle) *
-                ((double)minFollowerAngularSpeed / wideAngle));
-            double const angularFloor = (double)minFollowerAngularSpeed * s_LeaderMinSpeedFraction;
-            if ((double)angularTarget < angularFloor)
-                angularTarget = (float)angularFloor;
-        }
-        else
-        {
-            angularTarget = (float)((double)minFollowerAngularSpeed * WIDE_ANGLE_TURN_SCALE);
-        }
-
-        if (angularTarget > minFollowerAngularSpeed)
-            angularTarget = minFollowerAngularSpeed;
-        out->AngularSpeed = angularTarget;
+            Behavior_GetProjectedThrottle(sys->OwnerObject(), out->Speed, thrustType);
+        out->AngularSpeed = GetWaitingLeaderTurnRate(minFollowerAngularSpeed, minAlignCos);
     }
     else
     {
@@ -354,11 +338,42 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         out->AngularSpeed = Behavior_GetAngularSpeedXY(sys->OwnerObject(), 1.0f, 1.0f);
     }
 
-    if (!cruise && s_LeaderWaitsForEscorts)
-        out->CruiseAllowed =
-            (maxProjection < TIGHT_FOLLOWER_LAG && (double)minAlignCos > FORMATION_ALIGNED_COSINE) ? 1 : 0;
-
     return true;
+}
+
+// The leader turns slower while its followers do not look in its direction.
+float FormationLeaderState::GetWaitingLeaderTurnRate(float minFollowerAngularSpeed, float minAlignCos) const
+{
+    double const angleExact = X87Acos((double)minAlignCos);
+    float const angle = (float)angleExact;
+
+    // In radians.
+    float const narrowAngle = m_FormationNarrowAngle;
+    float const wideAngle = m_FormationWideAngle;
+
+    float turnRate;
+    if (angleExact < (double)narrowAngle)
+    {
+        turnRate = minFollowerAngularSpeed;
+    }
+    else if (angle < wideAngle)
+    {
+        // With the default angles and fraction the result is always turnRateFloor.
+        turnRate = (float)(
+            ((double)wideAngle - angle) *
+            ((double)minFollowerAngularSpeed / wideAngle));
+        double const turnRateFloor = (double)minFollowerAngularSpeed * s_LeaderMinSpeedFraction;
+        if ((double)turnRate < turnRateFloor)
+            turnRate = (float)turnRateFloor;
+    }
+    else
+    {
+        turnRate = (float)((double)minFollowerAngularSpeed * WIDE_ANGLE_TURN_SCALE);
+    }
+
+    if (turnRate > minFollowerAngularSpeed)
+        turnRate = minFollowerAngularSpeed;
+    return turnRate;
 }
 
 void FormationLeaderState::ClearLeaderStateBytes()

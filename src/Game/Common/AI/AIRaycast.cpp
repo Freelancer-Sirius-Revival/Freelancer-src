@@ -369,11 +369,45 @@ namespace
         float const y = BitCast<float>(bits);
         return 1.5f * (double)y - (half * y) * ((double)y * y);
     }
+
+    // The coordinate of a ray along the axis of a capsule is Start + t * Rate.
+    struct AxisRay
+    {
+        float Start;
+        float Rate;
+        float InvDirLen;
+    };
+
+    // The hits of the ray on the sphere at one end of a capsule, from t * t + 2 * b * t + c = 0 with
+    // the discriminant disc. Only hits from minAxis to maxAxis count. Returns the new count.
+    int AddCapsuleEndHits(AxisRay const& ray, float b, double disc, double minAxis, double maxAxis,
+                          float* outT, int count)
+    {
+        if (!(disc >= 0.0))
+            return count;
+
+        double const sqrtDisc = std::sqrt(disc);
+        double const tNear = -(double)b - sqrtDisc;
+        double const tFar = sqrtDisc - b;
+
+        double const nearAxis = (double)ray.Rate * tNear + ray.Start;
+        if (disc > 0.0 && nearAxis >= minAxis && nearAxis <= maxAxis)
+        {
+            outT[count++] = (float)(tNear * ray.InvDirLen);
+            if (count == 2)
+                return count;
+        }
+
+        double const farAxis = (double)ray.Rate * tFar + ray.Start;
+        if (farAxis >= minAxis && farAxis <= maxAxis)
+            outT[count++] = (float)(tFar * ray.InvDirLen);
+        return count;
+    }
 } // namespace
 
 // dir and the two results are at right angles to each other.
 // Retail: 0x062e0cf0
-void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized)
+void BuildPerpendicularBasis(Vector* outTangent, Vector* outBitangent, Vector* dir, bool alreadyNormalized)
 {
     if (!alreadyNormalized)
     {
@@ -387,24 +421,24 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
     if (std::fabs(dir->y) > std::fabs(dir->x))
     {
         double const scale = FastInvSqrtX87((float)((double)dir->y * dir->y + (double)dir->z * dir->z));
-        out1->x = 0.0f;
-        out1->y = (float)(scale * dir->z);
-        out1->z = (float)(-(scale * dir->y));
+        outTangent->x = 0.0f;
+        outTangent->y = (float)(scale * dir->z);
+        outTangent->z = (float)(-(scale * dir->y));
     }
     else
     {
         double const scale = FastInvSqrtX87((float)((double)dir->x * dir->x + (double)dir->z * dir->z));
-        out1->y = 0.0f;
-        out1->x = (float)(-(scale * dir->z));
-        out1->z = (float)(scale * dir->x);
+        outTangent->y = 0.0f;
+        outTangent->x = (float)(-(scale * dir->z));
+        outTangent->z = (float)(scale * dir->x);
     }
 
-    float const x = (float)((double)out1->z * dir->y - (double)out1->y * dir->z);
-    float const y = (float)((double)out1->x * dir->z - (double)out1->z * dir->x);
-    float const z = (float)((double)out1->y * dir->x - (double)out1->x * dir->y);
-    out2->x = x;
-    out2->y = y;
-    out2->z = z;
+    float const x = (float)((double)outTangent->z * dir->y - (double)outTangent->y * dir->z);
+    float const y = (float)((double)outTangent->x * dir->z - (double)outTangent->z * dir->x);
+    float const z = (float)((double)outTangent->y * dir->x - (double)outTangent->x * dir->y);
+    outBitangent->x = x;
+    outBitangent->y = y;
+    outBitangent->z = z;
 }
 
 // Hits on the side of the capsule come before those on its ends. Up to two values go to outT.
@@ -418,41 +452,41 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     double const invAxisLen = 1.0 / std::sqrt(axisLenSqExact);
     Vector unitAxis{ (float)(segDir.x * invAxisLen), (float)(segDir.y * invAxisLen), (float)(segDir.z * invAxisLen) };
 
-    Vector basis1, basis2;
-    BuildPerpendicularBasis(&basis1, &basis2, &unitAxis, true);
+    Vector tangent, bitangent;
+    BuildPerpendicularBasis(&tangent, &bitangent, &unitAxis, true);
 
-    float const d1 = (float)(((double)basis1.x * rayDir.x + (double)basis1.z * rayDir.z) + (double)basis1.y * rayDir.y);
-    float const d2 = (float)(((double)basis2.x * rayDir.x + (double)basis2.z * rayDir.z) + (double)basis2.y * rayDir.y);
-    float const d3 = (float)(((double)unitAxis.x * rayDir.x + (double)unitAxis.z * rayDir.z) + (double)unitAxis.y * rayDir.y);
+    float const dirTangent = (float)(((double)tangent.x * rayDir.x + (double)tangent.z * rayDir.z) + (double)tangent.y * rayDir.y);
+    float const dirBitangent = (float)(((double)bitangent.x * rayDir.x + (double)bitangent.z * rayDir.z) + (double)bitangent.y * rayDir.y);
+    float const dirAxis = (float)(((double)unitAxis.x * rayDir.x + (double)unitAxis.z * rayDir.z) + (double)unitAxis.y * rayDir.y);
 
-    float const d2Sq = d2 * d2;
-    float const d1Sq = d1 * d1;
-    double const dirLenSqExact = ((double)d3 * d3 + d2Sq) + d1Sq;
+    float const dirBitangentSq = dirBitangent * dirBitangent;
+    float const dirTangentSq = dirTangent * dirTangent;
+    double const dirLenSqExact = ((double)dirAxis * dirAxis + dirBitangentSq) + dirTangentSq;
     float const invDirLen = (float)(1.0 / InlineFastLength(dirLenSqExact));
 
     double const rx = (double)rayOrigin.x - segStart.x;
     double const ry = (double)rayOrigin.y - segStart.y;
     double const rz = (double)rayOrigin.z - segStart.z;
-    float const o1 = (float)(((double)basis1.z * rz + ry * basis1.y) + rx * basis1.x);
-    float const o2 = (float)(((double)basis2.z * rz + ry * basis2.y) + rx * basis2.x);
-    float const o3 = (float)((rz * unitAxis.z + ry * unitAxis.y) + rx * unitAxis.x);
+    float const originTangent = (float)(((double)tangent.z * rz + ry * tangent.y) + rx * tangent.x);
+    float const originBitangent = (float)(((double)bitangent.z * rz + ry * bitangent.y) + rx * bitangent.x);
+    float const originAxis = (float)((rz * unitAxis.z + ry * unitAxis.y) + rx * unitAxis.x);
 
     double const radiusSqExact = (double)radius * radius;
 
-    if (std::fabs(d3) >= CAPSULE_PARALLEL_COSINE)
+    if (std::fabs(dirAxis) >= CAPSULE_PARALLEL_COSINE)
     {
-        double const disc = (radiusSqExact - (double)o1 * o1) - (double)o2 * o2;
+        double const disc = (radiusSqExact - (double)originTangent * originTangent) - (double)originBitangent * originBitangent;
         if (disc < 0.0)
             return 0;
         double const sqrtDisc = std::sqrt(disc);
-        outT[0] = (float)(-((o3 + sqrtDisc) * invDirLen));
-        outT[1] = (float)((((double)height - o3) + sqrtDisc) * invDirLen);
+        outT[0] = (float)(-((originAxis + sqrtDisc) * invDirLen));
+        outT[1] = (float)((((double)height - originAxis) + sqrtDisc) * invDirLen);
         return 2;
     }
 
-    float const a = d2Sq + d1Sq;
-    float b = (float)((double)d2 * o2 + (double)d1 * o1);
-    float c = (float)(((double)o2 * o2 + (double)o1 * o1) - radiusSqExact);
+    float const a = dirBitangentSq + dirTangentSq;
+    float b = (float)((double)dirBitangent * originBitangent + (double)dirTangent * originTangent);
+    float c = (float)(((double)originBitangent * originBitangent + (double)originTangent * originTangent) - radiusSqExact);
     double const cylDiscExact = (double)b * b - (double)c * a;
     if (cylDiscExact < 0.0)
         return 0;
@@ -465,12 +499,12 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
         double const invA = 1.0f / (double)a;
         double const t0Exact = (-(double)b - sqrtCylDisc) * invA;
         float const t0 = (float)t0Exact;
-        double const axisCoord0 = t0Exact * d3 + o3;
+        double const axisCoord0 = t0Exact * dirAxis + originAxis;
         if (axisCoord0 >= 0.0 && axisCoord0 <= height)
             outT[count++] = t0 * invDirLen;
 
         float const t1 = (float)((sqrtCylDisc - b) * invA);
-        double const axisCoord1 = (double)t1 * d3 + o3;
+        double const axisCoord1 = (double)t1 * dirAxis + originAxis;
         if (axisCoord1 >= 0.0 && axisCoord1 <= height)
             outT[count++] = t1 * invDirLen;
 
@@ -481,7 +515,7 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     {
         double const tExact = -((double)b / a);
         float const t = (float)tExact;
-        double const axisCoord = tExact * d3 + o3;
+        double const axisCoord = tExact * dirAxis + originAxis;
         if (axisCoord >= 0.0 && axisCoord <= height)
         {
             outT[0] = t * invDirLen;
@@ -490,76 +524,20 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     }
 
     // The end at segStart.
-    b = (float)((double)o3 * d3 + b);
-    c = (float)((double)o3 * o3 + c);
-    double const discApex = (double)b * b - c;
-    bool apexRoots = false;
-    double tApexNear = 0.0;
-    double tApexFar = 0.0;
-    if (discApex > 0.0)
-    {
-        double const sqrtDiscApex = std::sqrt(discApex);
-        tApexNear = -(double)b - sqrtDiscApex;
-        tApexFar = sqrtDiscApex - b;
-        apexRoots = true;
-        if ((double)d3 * tApexNear + o3 <= 0.0)
-        {
-            outT[count++] = (float)(tApexNear * invDirLen);
-            if (count == 2)
-                return 2;
-        }
-    }
-    else if (discApex == 0.0)
-    {
-        tApexFar = -(double)b;
-        apexRoots = true;
-    }
-    if (apexRoots)
-    {
-        if ((double)d3 * tApexFar + o3 <= 0.0)
-        {
-            outT[count++] = (float)(tApexFar * invDirLen);
-            if (count == 2)
-                return 2;
-        }
-    }
+    AxisRay const axisRay{ originAxis, dirAxis, invDirLen };
+    b = (float)((double)originAxis * dirAxis + b);
+    c = (float)((double)originAxis * originAxis + c);
+    double const discStart = (double)b * b - c;
+    count = AddCapsuleEndHits(axisRay, b, discStart, -HUGE_VAL, 0.0, outT, count);
+    if (count == 2)
+        return 2;
 
     // The end at segStart + segDir.
-    double const bTopExact = (double)b - (double)d3 * height;
-    b = (float)bTopExact;
-    double const cTop = ((double)height - ((double)o3 + o3)) * height + c;
-    double const discTop = bTopExact * b - cTop;
-    bool topRoots = false;
-    double tTopFar = 0.0;
-    if (discTop > 0.0)
-    {
-        double const sqrtDiscTop = std::sqrt(discTop);
-        double const tTopNear = -(double)b - sqrtDiscTop;
-        tTopFar = sqrtDiscTop - b;
-        topRoots = true;
-        if ((double)d3 * tTopNear + o3 >= height)
-        {
-            outT[count++] = (float)(tTopNear * invDirLen);
-            if (count == 2)
-                return 2;
-        }
-    }
-    else if (discTop == 0.0)
-    {
-        tTopFar = -(double)b;
-        topRoots = true;
-    }
-    if (!topRoots)
-        return count;
-
-    if ((double)d3 * tTopFar + o3 >= height)
-    {
-        outT[count++] = (float)(tTopFar * invDirLen);
-        if (count == 2)
-            return 2;
-    }
-
-    return count;
+    double const bEndExact = (double)b - (double)dirAxis * height;
+    b = (float)bEndExact;
+    double const cEnd = ((double)height - ((double)originAxis + originAxis)) * height + c;
+    double const discEnd = bEndExact * b - cEnd;
+    return AddCapsuleEndHits(axisRay, b, discEnd, height, HUGE_VAL, outT, count);
 }
 
 // The first hit ahead in the order of RaySegmentCapsuleIntersect, even if the other one is nearer.

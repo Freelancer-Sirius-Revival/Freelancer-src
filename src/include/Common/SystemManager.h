@@ -18,6 +18,7 @@
 #include <cstddef>
 
 class SystemManager;
+class CELauncher;
 class IBehaviorManager;
 struct IObjDB;
 struct IObjInspect;
@@ -252,6 +253,10 @@ public:
     bool HasReadyWeaponSlot() const;
 
     bool RunFireControlTick(IObjRW* target);
+
+private:
+    IObjInspect* FindAutoTurretTarget(unsigned short hardpointID, float rangeSq, bool& outAnyHostile);
+    bool IsObjectBeforeTarget(CELauncher const* launcher, IObjRW const* target) const;
 };
 
 #include "RepairManager.h"
@@ -376,6 +381,8 @@ public:
     bool IsLeaderSuppressed() const { return m_LeaderSuppressed != 0; }
 
 private:
+    // The angular speed in rad/s of a leader that waits for its followers.
+    float GetWaitingLeaderTurnRate(float minFollowerAngularSpeed, float minAlignCos) const;
     void ClearLeaderStateBytes();
     // Drops the orders of the old leader, unless the watched one stays.
     void ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW const* newLeader);

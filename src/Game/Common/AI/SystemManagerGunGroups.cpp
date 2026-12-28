@@ -262,6 +262,68 @@ void SystemManagerGunGroupManager::ClearGunTargets()
         m_Owner->OwnerObject()->SetGunTarget(&m_Guns[index].HardpointID, nullptr, SUBOBJ_ID_NONE, NO_SOURCE_CLIENT);
 }
 
+// The nearest hostile object that the turret can point at, or null. Sets outAnyHostile also for a
+// hostile object out of range.
+IObjInspect* SystemManagerGunGroupManager::FindAutoTurretTarget(unsigned short hardpointID, float rangeSq,
+                                                                bool& outAnyHostile)
+{
+    bool const selfMayEngage =
+        (m_Owner->SelfTarget.GetFlags() & (OBJ_DOCKING_RING | OBJ_TRADELANE_RING)) == 0;
+    float bestDistSq = FLT_MAX;
+    IObjInspect* bestIface = nullptr;
+
+    std::vector<AITarget>& list = m_Owner->TargetList.Build();
+    for (AITarget& target : list)
+    {
+        if (!m_Owner->Targeting.MatchesAttackOrder(&target))
+            continue;
+
+        CObject const* const ownerCObj = m_Owner->OwnerObject()->Cobject();
+        CEqObj const* const ownerEq = ObjectCast<CEqObj>(const_cast<CObject*>(ownerCObj), CObject::CLASS_EQ_OBJ);
+        CELauncher const* const launcher = CELauncher::Cast(ownerEq->GetEquipManager().FindByID(hardpointID));
+        if (launcher == nullptr)
+            continue;
+
+        Vector const barrelPos = launcher->GetBarrelPosWS(0);
+        Vector const& elemPos = target.Iface->GetPosition();
+        double const dx = (double)elemPos.x - (double)barrelPos.x;
+        double const dy = (double)elemPos.y - (double)barrelPos.y;
+        double const dz = (double)elemPos.z - (double)barrelPos.z;
+        float const distSq = (float)((dz * dz + dy * dy) + dx * dx);
+
+        // Docking rings and trade lane rings do not fire at ships of missions.
+        CObject const* const elemCObj = target.Iface->Cobject();
+        if (elemCObj != nullptr && IsObjectClass(elemCObj, CObject::CLASS_SHIP))
+        {
+            IBehaviorManager const* const elemMgr = ((CEqObj*)elemCObj)->GetBehaviorInterface();
+            if (elemMgr != nullptr && elemMgr->GetContentCbCreationType() == pub::AI::CContentCallback::CREATION_MISSION && !selfMayEngage)
+                continue;
+        }
+
+        float attitude = 0.0f;
+        float reverse = 0.0f;
+        target.GetCachedAttitudes(&attitude, &reverse);
+        if (attitude > HOSTILE_ATTITUDE)
+            continue;
+
+        outAnyHostile = true;
+        if (distSq > rangeSq)
+            continue;
+
+        bool canPoint = false;
+        m_Owner->OwnerObject()->CanPointAt(canPoint, hardpointID, target.Iface->GetPosition(),
+                                        AUTO_TURRET_JOINT_MARGIN);
+
+        if (canPoint && distSq < bestDistSq)
+        {
+            bestDistSq = distSq;
+            bestIface = target.Iface;
+        }
+    }
+
+    return bestIface;
+}
+
 // Each turret gets the nearest hostile object that it can point at. If the owner is a solar, a
 // hostile object out of range also counts as combat.
 // Retail: 0x062e9c50
@@ -297,7 +359,6 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
     }
 
     AITarget* const selfRecord = &sys->SelfTarget;
-    bool const selfMayEngage = (selfRecord->GetFlags() & (OBJ_DOCKING_RING | OBJ_TRADELANE_RING)) == 0;
     bool anyHostile = false;
 
     for (unsigned slotIndex = 0; slotIndex < (unsigned)m_GunCount; ++slotIndex)
@@ -307,57 +368,7 @@ void SystemManagerGunGroupManager::ScanAutoTurretTargets(float dt)
         if (slot.AutoTurret == 0)
             continue;
 
-        float bestDistSq = FLT_MAX;
-        IObjInspect* bestIface = nullptr;
-
-        std::vector<AITarget>& list = sys->TargetList.Build();
-        for (AITarget& target : list)
-        {
-            if (!sys->Targeting.MatchesAttackOrder(&target))
-                continue;
-
-            CObject const* const ownerCObj = m_Owner->OwnerObject()->Cobject();
-            CEqObj const* const ownerEq = ObjectCast<CEqObj>(const_cast<CObject*>(ownerCObj), CObject::CLASS_EQ_OBJ);
-            CELauncher const* const launcher = CELauncher::Cast(ownerEq->GetEquipManager().FindByID(slot.HardpointID));
-            if (launcher == nullptr)
-                continue;
-
-            Vector const barrelPos = launcher->GetBarrelPosWS(0);
-            Vector const& elemPos = target.Iface->GetPosition();
-            double const dx = (double)elemPos.x - (double)barrelPos.x;
-            double const dy = (double)elemPos.y - (double)barrelPos.y;
-            double const dz = (double)elemPos.z - (double)barrelPos.z;
-            float const distSq = (float)((dz * dz + dy * dy) + dx * dx);
-
-            // Docking rings and trade lane rings do not fire at ships of missions.
-            CObject const* const elemCObj = target.Iface->Cobject();
-            if (elemCObj != nullptr && IsObjectClass(elemCObj, CObject::CLASS_SHIP))
-            {
-                IBehaviorManager const* const elemMgr = ((CEqObj*)elemCObj)->GetBehaviorInterface();
-                if (elemMgr != nullptr && elemMgr->GetContentCbCreationType() == pub::AI::CContentCallback::CREATION_MISSION && !selfMayEngage)
-                    continue;
-            }
-
-            float attitude = 0.0f;
-            float reverse = 0.0f;
-            target.GetCachedAttitudes(&attitude, &reverse);
-            if (attitude > HOSTILE_ATTITUDE)
-                continue;
-
-            anyHostile = true;
-            if (distSq > rangeSq)
-                continue;
-
-            bool canPoint = false;
-            m_Owner->OwnerObject()->CanPointAt(canPoint, slot.HardpointID, target.Iface->GetPosition(),
-                                            AUTO_TURRET_JOINT_MARGIN);
-
-            if (canPoint && distSq < bestDistSq)
-            {
-                bestDistSq = distSq;
-                bestIface = target.Iface;
-            }
-        }
+        IObjInspect* const bestIface = FindAutoTurretTarget(slot.HardpointID, rangeSq, anyHostile);
 
         unsigned short const subTarget = (static_cast<void*>(bestIface) == static_cast<void*>(playerTarget))
             ? playerSubTarget
