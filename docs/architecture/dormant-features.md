@@ -199,7 +199,7 @@ Without a physics collision entry, the ship has no collisions and no local ray h
 
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
 from: char const\* name = static_cast<char const\*>\(meshName\);
-to: FXMeshPathFormat\(path, FX_MESH_PATH_FORMAT, name\);
+to: FormatToBuffer\(path, FX_MESH_PATH_FORMAT, name\);
 caption: The effect mesh factory formats the path with the appearance's mesh name.
 :::
 

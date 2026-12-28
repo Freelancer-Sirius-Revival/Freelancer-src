@@ -236,7 +236,7 @@ The server loads model geometry and hardpoints for the simulation, so `dacomsrv.
 
 :::excerpt WinMain
 from: if \(InitializeEngine
-to: TickClientFrame\(deltaSeconds\)
+to: RunMainLoop\(&exitCode\)
 caption: WinMain startup sequence and client frame loop
 :::
 
