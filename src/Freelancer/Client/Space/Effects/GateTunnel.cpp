@@ -136,13 +136,6 @@ void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* 
     }
 }
 
-// Retail: 0x00501720
-GateTunnelCurve::GateTunnelCurve()
-    : m_Minimum(0.0f)
-    , m_Maximum(1.0f)
-{
-}
-
 // Retail: 0x00501810
 double GateTunnelCurve::Sample(float t) const
 {
@@ -206,41 +199,11 @@ void GateTunnelCurve::SetFromSamples(int count, float const* source, int stride)
     GateTunnelSolveSpline(values, count - 1, &m_Coeffs);
 }
 
-GateTunnelLayer::GateTunnelLayer()
-{
-}
-
 // Retail: 0x004fee30
 CGateTunnel::CGateTunnel()
 {
-    m_ID.Clear();
-
     TransformSetIdentity(m_Frame);
-    m_LightDirection = {0.0f, 1.0f, 0.0f};
-
     m_ID.ID = CreateID("default");
-    m_MaxRadius = 50.0f;
-    m_MinRadius = 50.0f;
-    m_MinRGB = {0.0f, 0.0f, 0.0f};
-    m_MaxRGB = {0.0f, 0.0f, 0.0f};
-    m_WriteDepthBuffer = true;
-    m_NumSplineControlPoints = 11;
-    m_ZRange = 0.0f;
-    m_YRange = 0.0f;
-    m_XRange = 0.0f;
-    m_FarRadiusFactor = 1.0f;
-    m_MinSpeed = 3.0e-5f;
-    m_MaxSpeed = 0.06f;
-    m_TimeToMaxSpeed = 8.0f;
-    m_NumTSteps = 200.0f;
-    m_NumSSteps = 12.0f;
-    m_MinRotation = -PI_FLOAT;
-    m_MaxRotation = PI_FLOAT;
-    m_LayerCount = 0;
-    m_State = GATE_TUNNEL_STATE_IDLE;
-
-    EnterIdleState();
-    m_Light = nullptr;
 }
 
 // Retail: 0x004ff0d0
@@ -728,15 +691,6 @@ void CGateTunnel::ReadLayerSection(INIReader& reader)
 
     GateTunnelLayer* const layer = &m_Layers[m_LayerCount];
     ++m_LayerCount;
-    layer->Color = {0.5f, 0.5f, 0.5f};
-    layer->NearAlpha = 1.0f;
-    layer->RadiusFactor = 1.0f;
-    layer->FarAlpha = 0.0f;
-    layer->UOffset = 0.0f;
-    layer->VOffset = 0.0f;
-    layer->Du = 0.09f;
-    layer->Dv = 0.07f;
-    layer->VScale = 10.0f;
 
     while (reader.ReadValue())
     {

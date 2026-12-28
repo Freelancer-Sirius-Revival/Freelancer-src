@@ -34,9 +34,6 @@ void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* 
 // A curve through random values.
 struct GateTunnelCurve
 {
-    // Empty, with the range 0 to 1.
-    GateTunnelCurve();
-
     // t is 0 to 1 over the whole curve.
     double Sample(float t) const;
 
@@ -62,25 +59,23 @@ struct GateTunnelCurve
 private:
     std::vector<float> m_Samples;
     std::vector<GateTunnelCoeff> m_Coeffs;
-    float m_Minimum;
-    float m_Maximum;
+    float m_Minimum = 0.0f;
+    float m_Maximum = 1.0f;
 };
 
 // [layer]
 struct GateTunnelLayer
 {
     TextureRef Texture;  // texture, a shape of g_EffectShapeDB
-    Vector Color;        // color
-    float NearAlpha;      // near_alpha
-    float FarAlpha;       // far_alpha
-    float RadiusFactor;   // radius_factor
-    float UOffset;        // u_offset
-    float VOffset;        // v_offset
-    float Du;             // du, per second
-    float Dv;             // dv, per second
-    float VScale;         // v_scale
-
-    GateTunnelLayer();
+    Vector Color = {0.5f, 0.5f, 0.5f}; // color
+    float NearAlpha = 1.0f;             // near_alpha
+    float FarAlpha = 0.0f;              // far_alpha
+    float RadiusFactor = 1.0f;          // radius_factor
+    float UOffset = 0.0f;               // u_offset
+    float VOffset = 0.0f;               // v_offset
+    float Du = 0.09f;                   // du, per second
+    float Dv = 0.07f;                   // dv, per second
+    float VScale = 10.0f;               // v_scale
 };
 
 // The part of the jump. Set by JumpShipEffect.
@@ -120,26 +115,26 @@ struct CGateTunnel
 
 private:
     IDString m_ID;                  // nickname
-    int m_LayerCount;
+    int m_LayerCount = 0;
     GateTunnelLayer m_Layers[2];
-    bool m_WriteDepthBuffer;          // write_depth_buffer
-    int m_NumSplineControlPoints;    // num_spline_control_points
-    float m_XRange;                  // x_range, metres
-    float m_YRange;                  // y_range, metres
-    float m_ZRange;                  // z_range, metres
-    float m_MinRadius;               // min_radius, metres
-    float m_MaxRadius;               // max_radius, metres
-    float m_FarRadiusFactor;         // far_radius_factor
-    float m_MinSpeed;                // min_speed, share of the path per second
-    float m_MaxSpeed;                // max_speed, share of the path per second
-    float m_TimeToMaxSpeed;          // time_to_max_speed, seconds
-    float m_NumTSteps;               // num_t_steps, rings along the path; Draw makes it negative
-                                     // for a moment
-    float m_NumSSteps;               // num_s_steps, corners of a ring
-    float m_MinRotation;             // min_rotation, radians
-    float m_MaxRotation;             // max_rotation, radians
-    Vector m_MinRGB;                // min_rgb
-    Vector m_MaxRGB;                // max_rgb
+    bool m_WriteDepthBuffer = true;    // write_depth_buffer
+    int m_NumSplineControlPoints = 11; // num_spline_control_points
+    float m_XRange = 0.0f;             // x_range, metres
+    float m_YRange = 0.0f;             // y_range, metres
+    float m_ZRange = 0.0f;             // z_range, metres
+    float m_MinRadius = 50.0f;         // min_radius, metres
+    float m_MaxRadius = 50.0f;         // max_radius, metres
+    float m_FarRadiusFactor = 1.0f;    // far_radius_factor
+    float m_MinSpeed = 3.0e-5f;        // min_speed, share of the path per second
+    float m_MaxSpeed = 0.06f;          // max_speed, share of the path per second
+    float m_TimeToMaxSpeed = 8.0f;     // time_to_max_speed, seconds
+    float m_NumTSteps = 200.0f;        // num_t_steps, rings along the path; Draw makes it negative
+                                       // for a moment
+    float m_NumSSteps = 12.0f;         // num_s_steps, corners of a ring
+    float m_MinRotation = -PI_FLOAT;   // min_rotation, radians
+    float m_MaxRotation = PI_FLOAT;    // max_rotation, radians
+    Vector m_MinRGB = {0.0f, 0.0f, 0.0f}; // min_rgb
+    Vector m_MaxRGB = {0.0f, 0.0f, 0.0f}; // max_rgb
     GateTunnelCurve m_PathX;
     GateTunnelCurve m_PathY;
     GateTunnelCurve m_PathZ;
@@ -151,14 +146,14 @@ private:
     // See CB-016.
     GateTunnelCurve m_ColorOffsetB;
     Transform m_Frame;               // the gate in the world
-    CClientShipGameobj* m_Ship;
-    float m_SpeedClock;
-    float m_Phase;                   // where the ship is on the path, 0 to 1
-    Vector m_ShipPosition;
-    Matrix m_ShipOrientation;
-    GateTunnelState m_State;
-    CGameLight* m_Light;
-    Vector m_LightDirection;
+    CClientShipGameobj* m_Ship = nullptr;
+    float m_SpeedClock = 0.0f;
+    float m_Phase = 0.0f;            // where the ship is on the path, 0 to 1
+    Vector m_ShipPosition = {0.0f, 0.0f, 0.0f};
+    Matrix m_ShipOrientation = {};
+    GateTunnelState m_State = GATE_TUNNEL_STATE_IDLE;
+    CGameLight* m_Light = nullptr;
+    Vector m_LightDirection = {0.0f, 1.0f, 0.0f};
 
     // In the world.
     Vector PointOnPath(float t) const;
