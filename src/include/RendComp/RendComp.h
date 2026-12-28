@@ -183,7 +183,7 @@ struct VmeshRef
     unsigned short IndexCount;
     unsigned short FacegroupStart;
     unsigned short FacegroupCount;
-    unsigned long Bounds[6];    // bounding box
+    float Bounds[6];            // bounding box
     Vector Center;
     float Radius;
 };

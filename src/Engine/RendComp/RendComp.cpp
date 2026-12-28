@@ -24,12 +24,11 @@ void ReleaseIf(IDAComponent* object)
 }
 
 // The extra transform changes only what is set for lighting in view space.
-void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
+bool PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
                          const Transform** outCameraView, const Transform** outWorld)
 {
-    const Transform* cameraView = (camera->GetViewTransform());
-    const Transform* world =
-        static_cast<const Transform*>(g_Services.Engine->GetInstanceTransform(inst));
+    const Transform* cameraView = camera->GetViewTransform();
+    const Transform* world = g_Services.Engine->GetInstanceTransform(inst);
     *outCameraView = cameraView;
     *outWorld = world;
     int state = 1;
@@ -49,31 +48,11 @@ void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraX
             modelview = MultiplyTransforms(*cameraView, *world);
         }
         g_Services.Pipeline->SetModelview(&modelview);
-        return;
+        return true;
     }
 
     g_Services.Pipeline->SetWorld(world);
-}
-
-// Retail: 0x06c33090
-void VectorNegate3(const Vector* src, Vector* dest)
-{
-    *dest = -*src;
-}
-
-// Retail: 0x06c330b0
-Matrix* TransposeXform3X3(const Transform* src, Matrix* dest)
-{
-    dest->e[0][0] = src->rotation.e[0][0];
-    dest->e[0][1] = src->rotation.e[1][0];
-    dest->e[0][2] = src->rotation.e[2][0];
-    dest->e[1][0] = src->rotation.e[0][1];
-    dest->e[1][1] = src->rotation.e[1][1];
-    dest->e[1][2] = src->rotation.e[2][1];
-    dest->e[2][0] = src->rotation.e[0][2];
-    dest->e[2][1] = src->rotation.e[1][2];
-    dest->e[2][2] = src->rotation.e[2][2];
-    return dest;
+    return false;
 }
 
 // Retail: 0x06c34080
