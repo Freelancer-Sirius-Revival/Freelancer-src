@@ -683,6 +683,8 @@ InstanceIndex CDealerShipObject::GetEngineInstance() const
 // Retail: 0x00443a30
 void CDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
 {
+    if (m_Instance == ROOM_OBJECT_NO_INSTANCE)
+        return;
     if (m_Shadow)
     {
         float const height = GetFloorHeight();
