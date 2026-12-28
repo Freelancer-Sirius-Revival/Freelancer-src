@@ -27,11 +27,11 @@ struct CTypedChannel
     virtual unsigned long GetType() const;
     virtual void CopySampled(float* out);
     virtual bool BindMap(const ChannelBinding* binding, long mixerKey);
-    virtual void SetOverlayPos(const Vector* pos);
-    virtual void SetOverlayExtra(const Matrix* extra);
-    virtual void AddOverlayPos(const Vector* delta);
+    virtual void SetPosition(const Vector* pos);
+    virtual void SetOrientation(const Matrix* extra);
+    virtual void AddPosition(const Vector* delta);
     virtual float* GetSampled();
-    virtual void TouchMapped(Vector* outPos, Vector* outSampledPos);
+    virtual void GetSampledPosition(Vector* outPos, Vector* outSampledPos);
     virtual void Step(Vector* out, float dt);
     virtual ~CTypedChannel();
 
@@ -145,11 +145,11 @@ struct CPosQuatTypedChannel : CTypedChannel
     void InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
     unsigned long GetType() const override;
     void CopySampled(float* out) override;
-    void SetOverlayPos(const Vector* pos) override;
-    void SetOverlayExtra(const Matrix* extra) override;
-    void AddOverlayPos(const Vector* delta) override;
+    void SetPosition(const Vector* pos) override;
+    void SetOrientation(const Matrix* extra) override;
+    void AddPosition(const Vector* delta) override;
     float* GetSampled() override;
-    void TouchMapped(Vector* outPos, Vector* outSampledPos) override;
+    void GetSampledPosition(Vector* outPos, Vector* outSampledPos) override;
     void Step(Vector* out, float dt) override;
 
     const Vector& GetAppliedPos() const { return m_AppliedPos; }

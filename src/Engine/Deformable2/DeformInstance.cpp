@@ -398,7 +398,7 @@ namespace
             node.Event = nullptr;
             return;
         }
-        g_Services.Animation->DestroyScript(node.PlaybackID);
+        g_Services.Animation->DestroyPlayback(node.PlaybackID);
         node.PlaybackID = NO_IK_PLAYBACK;
     }
 } // namespace
@@ -508,7 +508,7 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     const int boneHandle = RootBone().Instance;
     if (sinkContext == nullptr)
         sinkContext = m_DefaultSinkContext;
-    const int handle = (int)(g_Services.Animation->PlayScript(animScript, boneHandle, animName, this,
+    const int handle = (int)(g_Services.Animation->CreatePlayback(animScript, boneHandle, animName, this,
                                                                 sinkContext));
     if (handle == -1)
         return -1;
@@ -520,7 +520,7 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
         IRootData* root = nullptr;
         if (g_Services.Animation->QueryInterface(IID_IRootData, (void**)&root) == 0)
         {
-            const bool touched = root->Eval(
+            const bool touched = root->ApplyPose(
                 (unsigned long)handle, &vec, eventFlags, startTime, speed, blendDuration, weight,
                 1.0f);
             if (touched)
@@ -542,12 +542,12 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     xform.translation.x = bone.translation.x + vec.x;
     xform.translation.y = vec.y + (rootHeight + m_BaseHeight);
     xform.translation.z = bone.translation.z + vec.z;
-    const long applied = (long)(g_Services.Animation->EvalPlayback(
+    const long applied = (long)(g_Services.Animation->StartPlayback(
         (unsigned long)handle, eventFlags, startTime, speed, blendDuration, weight,
         1.0f, &xform));
     if (applied < 0)
     {
-        g_Services.Animation->DestroyScript(handle);
+        g_Services.Animation->DestroyPlayback(handle);
         return -1;
     }
 
@@ -638,7 +638,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, float
     }
 
     const Vector delta = startPos - RootBone().LocalTransform.translation - tail;
-    g_Services.Animation->AddOverlayPos(play, &delta);
+    g_Services.Animation->AddPlaybackPosition(play, &delta);
     return playHandle;
 }
 
@@ -672,7 +672,7 @@ void CDeformInstance::SweepExpiredList()
     std::list<IkListNode>::iterator it = m_Nodes.begin();
     while (it != m_Nodes.end())
     {
-        const bool ended = it->Kind == IK_NODE_ANIMATION ? g_Services.Animation->FilterObjects(it->PlaybackID)
+        const bool ended = it->Kind == IK_NODE_ANIMATION ? g_Services.Animation->IsPlaybackFinished(it->PlaybackID)
                                                          : it->Event->HasLeftMixer();
         if (ended)
         {
@@ -704,11 +704,9 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void const* con
 {
     if (m_ForwardSink == nullptr)
         return;
-    unsigned long cookie = 0;
     const IkListNode* const node = FindAnimationOfChannel(channelKey);
-    if (node != nullptr)
-        g_Services.Animation->GetFirstInstanceField(node->PlaybackID, &cookie);
-    m_ForwardSink->OnKeys(cookie, context, batch);
+    const char* const name = node != nullptr ? g_Services.Animation->GetPlaybackName(node->PlaybackID) : nullptr;
+    m_ForwardSink->OnKeys((unsigned long)reinterpret_cast<size_t>(name), context, batch);
 }
 
 // Retail: 0x065f5290
@@ -905,11 +903,11 @@ void CDeformInstance::SetPosePosition(const Vector& pos)
         Vector sampledPos = {0.0f, 0.0f, 0.0f};
         Vector mappedPos = {0.0f, 0.0f, 0.0f};
         if (g_Services.Animation->GetPlaybackRootHeight(handle, &rootHeight))
-            g_Services.Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+            g_Services.Animation->GetSampledPosition(handle, &mappedPos, &sampledPos);
         else
             rootHeight = m_RootHeightOffset;
         vec.y = rootHeight + sampledPos.y + m_BaseHeight;
-        g_Services.Animation->SetOverlayPos(handle, &vec);
+        g_Services.Animation->SetPlaybackPosition(handle, &vec);
         foundAnimation = true;
     }
     if (!foundAnimation)
@@ -922,7 +920,7 @@ void CDeformInstance::SetPoseOrientation(const Matrix& orientation)
     for (const IkListNode& node : m_Nodes)
     {
         if (node.Kind == IK_NODE_ANIMATION)
-            g_Services.Animation->SetOverlayExtra(node.PlaybackID, &orientation);
+            g_Services.Animation->SetPlaybackOrientation(node.PlaybackID, &orientation);
     }
     g_Services.Engine->SetInstanceOrientation(RootBoneInstance(), &orientation);
 }
@@ -944,7 +942,7 @@ void CDeformInstance::SetHeight(float height)
         {
             Vector mappedPos = {0.0f, 0.0f, 0.0f};
             Vector sampledPos = {0.0f, 0.0f, 0.0f};
-            g_Services.Animation->TouchMapped(handle, &mappedPos, &sampledPos);
+            g_Services.Animation->GetSampledPosition(handle, &mappedPos, &sampledPos);
             base = rootHeight;
             sampledY = sampledPos.y;
             currentY = mappedPos.y;
@@ -960,7 +958,7 @@ void CDeformInstance::SetHeight(float height)
         if (std::fabs(delta) > FLT_EPSILON)
         {
             Vector vec = {0.0f, (float)delta, 0.0f};
-            g_Services.Animation->AddOverlayPos(handle, &vec);
+            g_Services.Animation->AddPlaybackPosition(handle, &vec);
         }
     }
 }

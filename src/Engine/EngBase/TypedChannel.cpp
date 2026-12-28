@@ -283,7 +283,7 @@ void CTypedChannel::CopySampled(float* out)
     (void)out;
 }
 
-void CTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
+void CTypedChannel::GetSampledPosition(Vector* outPos, Vector* outSampledPos)
 {
     (void)outPos;
     (void)outSampledPos;
@@ -605,7 +605,7 @@ unsigned long CTypedChannel::Tick(float dt)
 
 // Moves the reference frame so that the current sample is at the requested position.
 // Retail: 0x0661caf0
-void CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
+void CPosQuatTypedChannel::SetPosition(const Vector* target)
 {
     if (BindOut.Kind != BIND_KIND_OBJECT)
         return;
@@ -754,7 +754,7 @@ void CPosQuatTypedChannel::CopySampled(float* out)
 }
 
 // Retail: 0x0661c6d0
-void CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
+void CPosQuatTypedChannel::AddPosition(const Vector* add)
 {
     m_Delta += *add;
     if ((PlayFlags & CHANNEL_STATE_POSE_APPLIED) != 0)
@@ -769,7 +769,7 @@ float* CPosQuatTypedChannel::GetSampled()
 
 // Returns the unscaled local position and the same point in the object's reference frame.
 // Retail: 0x0661c5c0
-void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
+void CPosQuatTypedChannel::GetSampledPosition(Vector* outPos, Vector* outSampledPos)
 {
     const unsigned char* keyA = nullptr;
     const unsigned char* keyB = nullptr;
@@ -876,7 +876,7 @@ void CPosQuatTypedChannel::Step(Vector* out, float dt)
 
 // Turns the reference frame around the current position.
 // Retail: 0x0661cc40
-void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
+void CPosQuatTypedChannel::SetOrientation(const Matrix* orient)
 {
     if (BindOut.Kind != BIND_KIND_OBJECT)
         return;
@@ -914,9 +914,9 @@ void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     m_AppliedQuat = MatrixToQuaternion(r3);
 }
 
-void CTypedChannel::SetOverlayPos(const Vector* pos) { (void)pos; }
-void CTypedChannel::SetOverlayExtra(const Matrix* extra) { (void)extra; }
-void CTypedChannel::AddOverlayPos(const Vector* delta) { (void)delta; }
+void CTypedChannel::SetPosition(const Vector* pos) { (void)pos; }
+void CTypedChannel::SetOrientation(const Matrix* extra) { (void)extra; }
+void CTypedChannel::AddPosition(const Vector* delta) { (void)delta; }
 float* CTypedChannel::GetSampled() { return nullptr; }
 
 // Retail: 0x0661b880

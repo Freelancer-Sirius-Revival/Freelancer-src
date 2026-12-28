@@ -22,7 +22,7 @@ namespace
     constexpr int SHIP_ANIMATION_FORWARD = 1;
     constexpr int SHIP_ANIMATION_BACKWARD = 2;
 
-    // The answer of IAnimation2::PlayScript.
+    // The answer of IAnimation2::CreatePlayback.
     constexpr unsigned long PLAYBACK_FAILED = 0xffffffff;
 
     // So that the last frame is played too.
@@ -81,7 +81,7 @@ namespace
         {
             if (playback.Running)
                 AnimDB::Rem(playback.ID);
-            DALib::g_Anim->DestroyScript(playback.ID);
+            DALib::g_Anim->DestroyPlayback(playback.ID);
         }
         s_Playbacks.clear();
         s_AnimationShipID = NO_OBJECT_ID;
@@ -132,7 +132,7 @@ int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
     std::map<std::string, ScriptPlayback>::iterator it = s_Playbacks.find(script);
     if (it == s_Playbacks.end())
     {
-        unsigned long const id = DALib::g_Anim->PlayScript(AsOpaqueDword(ship->GetArchetype()->GetScriptIndex()),
+        unsigned long const id = DALib::g_Anim->CreatePlayback(AsOpaqueDword(ship->GetArchetype()->GetScriptIndex()),
                                                          ship->GetIndex(), script, nullptr, nullptr);
         if (id == PLAYBACK_FAILED)
             return SHIP_ANIMATION_NOT_PLAYED;
@@ -142,11 +142,11 @@ int ClientShipAnimation(char const* script, DecompAnimationDirection direction)
     ScriptPlayback& playback = it->second;
     bool const forward = PlaysForward(direction, playback.Forward);
     playback.Forward = forward;
-    DALib::g_Anim->EvalPlayback(playback.ID, forward ? 0 : PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
-                                0.0f, 1.0f, 1.0f, nullptr);
+    DALib::g_Anim->StartPlayback(playback.ID, forward ? 0 : PLAY_FLAG_REVERSE, CHANNEL_TIME_RESUME, 1.0f,
+                                 0.0f, 1.0f, 1.0f, nullptr);
     if (!playback.Running)
         AnimDB::Add(playback.ID);
     playback.Running = true;
-    playback.Remaining = DALib::g_Anim->GetScriptDuration(playback.ID) + SCRIPT_END_MARGIN_SECONDS;
+    playback.Remaining = DALib::g_Anim->GetPlaybackDuration(playback.ID) + SCRIPT_END_MARGIN_SECONDS;
     return forward ? SHIP_ANIMATION_FORWARD : SHIP_ANIMATION_BACKWARD;
 }

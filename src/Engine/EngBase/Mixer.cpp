@@ -497,7 +497,7 @@ namespace
         {
             CTypedChannel* prevTyped = static_cast<CMixerLeaf*>(blend->Prev)->Typed;
             const Vector* position = g_AnimEngine->GetInstancePosition(desc->Instance);
-            prevTyped->SetOverlayPos(position);
+            prevTyped->SetPosition(position);
         }
         if ((blend->Flags & MIXER_FLAG_DROP_OUTGOING) != 0)
             list->DropOutgoing(blend->Prev->Prev);
@@ -794,41 +794,41 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
 
 // Changes the channels and the overlays of the same objects.
 // Retail: 0x06612a70
-void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
+void AnimPlayback::SetPosition(const Vector* pos, MixerDescMap* inner)
 {
     unsigned long index = 0;
     while (index < this->Typed.size())
     {
         CTypedChannel* typed = this->Typed[index];
-        typed->SetOverlayPos(pos);
-        ForEachObjectOverlay(inner, typed, [&](CMixerOverlay* overlay) { overlay->SetOverlayPos(pos); });
+        typed->SetPosition(pos);
+        ForEachObjectOverlay(inner, typed, [&](CMixerOverlay* overlay) { overlay->SetPosition(pos); });
         index += 1;
     }
 }
 
 // Retail: 0x06612b80
-void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
+void AnimPlayback::SetOrientation(const Matrix* mat, MixerDescMap* inner)
 {
     Quaternion const quat = MatrixToQuaternion(*mat);
     unsigned long index = 0;
     while (index < this->Typed.size())
     {
         CTypedChannel* typed = this->Typed[index];
-        typed->SetOverlayExtra(mat);
-        ForEachObjectOverlay(inner, typed, [&](CMixerOverlay* overlay) { overlay->SetOverlayQuat(quat); });
+        typed->SetOrientation(mat);
+        ForEachObjectOverlay(inner, typed, [&](CMixerOverlay* overlay) { overlay->SetOrientation(quat); });
         index += 1;
     }
 }
 
 // Retail: 0x06612c60
-void AnimPlayback::AddOverlayPos(const Vector* delta, MixerDescMap* inner)
+void AnimPlayback::AddPosition(const Vector* delta, MixerDescMap* inner)
 {
     unsigned long index = 0;
     while (index < this->Typed.size())
     {
         CTypedChannel* typed = this->Typed[index];
-        typed->AddOverlayPos(delta);
-        ForEachObjectOverlay(inner, typed, [&](CMixerOverlay* overlay) { overlay->AddOverlayPos(delta); });
+        typed->AddPosition(delta);
+        ForEachObjectOverlay(inner, typed, [&](CMixerOverlay* overlay) { overlay->AddPosition(delta); });
         index += 1;
     }
 }

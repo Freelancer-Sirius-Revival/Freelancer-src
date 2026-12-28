@@ -126,14 +126,14 @@ AnimScriptRef::~AnimScriptRef()
 
 bool AnimScriptRef::Open(CObject const& object, char const* animName)
 {
-    Index = DALib::g_Anim->PlayScript(AsOpaqueDword(object.GetArchetype()->GetScriptIndex()), object.GetIndex(),
-                                      animName, nullptr, nullptr);
+    Index = DALib::g_Anim->CreatePlayback(AsOpaqueDword(object.GetArchetype()->GetScriptIndex()), object.GetIndex(),
+                                          animName, nullptr, nullptr);
     return Index != NO_ANIM_SCRIPT;
 }
 
 void AnimScriptRef::Play(unsigned flags) const
 {
-    DALib::g_Anim->EvalPlayback(Index, flags, CHANNEL_TIME_RESUME, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
+    DALib::g_Anim->StartPlayback(Index, flags, CHANNEL_TIME_RESUME, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
     AnimDB::Add(Index);
 }
 
@@ -149,7 +149,7 @@ void AnimScriptRef::Release()
     if (Index != NO_ANIM_SCRIPT)
     {
         DALib::g_Anim->StopPlayback(Index);
-        DALib::g_Anim->DestroyScript(Index);
+        DALib::g_Anim->DestroyPlayback(Index);
         Index = NO_ANIM_SCRIPT;
     }
 }
@@ -759,7 +759,7 @@ float CShip::CloseBay()
     m_BayDoorCounter -= 1;
     if (m_BayDoorCounter != 0)
     {
-        return DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+        return DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
     }
 
     if (m_BayState != BAY_OPENING && m_BayState != BAY_OPEN)
@@ -772,7 +772,7 @@ float CShip::CloseBay()
 
     m_BayState = BAY_CLOSING;
     m_BayAnim.Play(PLAY_FLAG_REVERSE);
-    float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+    float const result = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
 
     if (GetNotify() != nullptr)
     {
@@ -958,14 +958,14 @@ int CShip::Update(float dt, unsigned flags)
     if (m_BayState == BAY_OPENING)
     {
         float const scriptDuration =
-            DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
-        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+            DALib::g_Anim->GetPlaybackDuration(m_BayAnim.Index);
+        float const storedDuration = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
         if (storedDuration >= scriptDuration)
             m_BayState = BAY_OPEN;
     }
     else if (m_BayState == BAY_CLOSING)
     {
-        float const storedDuration = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
+        float const storedDuration = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
         if (storedDuration <= 0.0f)
             m_BayState = BAY_CLOSED;
     }
@@ -995,8 +995,8 @@ double CShip::OpenBay()
     m_BayDoorCounter = oldCounter + 1;
     if (oldCounter != 0)
     {
-        float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-        float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
+        float const stored = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
+        float const script = DALib::g_Anim->GetPlaybackDuration(m_BayAnim.Index);
         return (double)script - stored;
     }
 
@@ -1010,8 +1010,8 @@ double CShip::OpenBay()
 
     m_BayState = BAY_OPENING;
     m_BayAnim.Play(0);
-    float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
-    float const script = DALib::g_Anim->GetScriptDuration(m_BayAnim.Index);
+    float const stored = DALib::g_Anim->GetPlaybackTime(m_BayAnim.Index);
+    float const script = DALib::g_Anim->GetPlaybackDuration(m_BayAnim.Index);
     float const result = (float)((double)script - stored);
 
     if (GetNotify() != nullptr)

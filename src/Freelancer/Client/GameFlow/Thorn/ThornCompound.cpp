@@ -16,7 +16,7 @@
 
 namespace
 {
-    // Also the answer of PlayScript when it fails.
+    // Also the answer of CreatePlayback when it fails.
     unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
 
     constexpr int NO_MOTION_EVENT = -1;
@@ -111,13 +111,13 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
 
     m_EventID[slot] = desc->UniqueID;
     m_Playing[slot] = true;
-    unsigned long const playbackID = DALib::g_Anim->PlayScript(
+    unsigned long const playbackID = DALib::g_Anim->CreatePlayback(
         m_AnimScript, m_Instance, desc->Animation, nullptr, nullptr);
     m_Playback[slot] = playbackID;
     if (playbackID == COMPOUND_NO_PLAYBACK)
         return GR_OK;
 
-    DALib::g_Anim->EvalPlayback(playbackID, (unsigned long)desc->EventFlags,
+    DALib::g_Anim->StartPlayback(playbackID, (unsigned long)desc->EventFlags,
                               desc->StartTime, desc->TimeScale,
                               desc->TransTime, desc->Weight,
                               desc->TransScale, nullptr);
@@ -145,7 +145,7 @@ Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
         return GR_OK;
 
     DALib::g_Anim->StopPlayback(m_Playback[slot]);
-    DALib::g_Anim->DestroyScript(m_Playback[slot]);
+    DALib::g_Anim->DestroyPlayback(m_Playback[slot]);
     m_Playback[slot] = COMPOUND_NO_PLAYBACK;
     m_EventID[slot] = NO_MOTION_EVENT;
     m_Playing[slot] = false;
@@ -294,7 +294,7 @@ void CThornCompound::Stop()
         if (!m_Playing[slot])
             continue;
         DALib::g_Anim->StopPlayback(m_Playback[slot]);
-        DALib::g_Anim->DestroyScript(m_Playback[slot]);
+        DALib::g_Anim->DestroyPlayback(m_Playback[slot]);
     }
     ResetMotionSlots();
     if (m_Object == nullptr)

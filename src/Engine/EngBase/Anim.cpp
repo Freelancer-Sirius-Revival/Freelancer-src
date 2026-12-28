@@ -342,7 +342,7 @@ void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 }
 
 // Retail: 0x06612250
-bool AnimPlayback::FilterTyped(IChannel* filter)
+bool AnimPlayback::IsFinished(IChannel* filter)
 {
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
     while (cursor != this->Typed.end())
@@ -360,7 +360,7 @@ bool AnimPlayback::FilterTyped(IChannel* filter)
 }
 
 // Retail: 0x066122a0
-bool AnimPlayback::HasTyped(void const* object)
+bool AnimPlayback::HasChannel(void const* object)
 {
     std::vector<CTypedChannel*>::iterator cursor = Typed.begin();
     while (cursor != Typed.end())
@@ -374,7 +374,7 @@ bool AnimPlayback::HasTyped(void const* object)
 
 // Reads the first vector or position-quaternion channel in track order.
 // Retail: 0x066122d0
-bool AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledPos)
+bool AnimPlayback::GetSampledPosition(Vector* outPos, Vector* outSampledPos)
 {
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
     while (cursor != this->Typed.end())
@@ -383,7 +383,7 @@ bool AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledPos)
         const unsigned long type = typed->GetType();
         if ((type & TYPED_TYPE_VECTOR) != 0)
         {
-            typed->TouchMapped(outPos, outSampledPos);
+            typed->GetSampledPosition(outPos, outSampledPos);
             return true;
         }
         ++cursor;
@@ -571,7 +571,7 @@ namespace
 } // namespace
 
 // Retail: 0x066126e0
-unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float speed,
+unsigned long AnimPlayback::Start(unsigned long flags, float start, float speed,
                                        float blendDuration, float scale,
                                        float translationScale, const ::Transform* transform)
 {
@@ -593,7 +593,7 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
 
 // Rebinds every channel with the play state of the longest one, at its current time.
 // Retail: 0x066127e0
-unsigned long AnimPlayback::EvalStoredTyped()
+unsigned long AnimPlayback::Resume()
 {
     if (LongestTyped == nullptr)
     {
@@ -612,9 +612,9 @@ unsigned long AnimPlayback::EvalStoredTyped()
     return PlaybackBindAll(this, &header, 0);
 }
 
-// The play bit is cleared before the pose is applied, unlike in CAnimationChannelFacet::StopGraph.
+// The play bit is cleared before the pose is applied, unlike in CAnimationObject::Stop.
 // Retail: 0x066128f0
-void AnimPlayback::StopTyped()
+void AnimPlayback::Stop()
 {
     unsigned long index = 0;
     while (index < this->Typed.size())
@@ -627,7 +627,7 @@ void AnimPlayback::StopTyped()
 }
 
 // Retail: 0x06612920
-void AnimPlayback::ApplyTyped()
+void AnimPlayback::Apply()
 {
     unsigned long index = 0;
     while (index < Typed.size())
@@ -665,7 +665,7 @@ CTypedChannel* AnimPlayback::FindTypedByBinding(const ChannelBinding* binding)
 }
 
 // Retail: 0x066129c0
-void AnimPlayback::SetTypedTime(float time)
+void AnimPlayback::SetTime(float time)
 {
     unsigned long index = 0;
     while (index < this->Typed.size())
@@ -678,7 +678,7 @@ void AnimPlayback::SetTypedTime(float time)
 
 // The current time of the longest channel, or -1 without one. Not a duration.
 // Retail: 0x066129f0
-float AnimPlayback::StoredDuration()
+float AnimPlayback::CurrentTime()
 {
     if (LongestTyped == nullptr)
     {
@@ -708,7 +708,7 @@ void ClearAnimHandles()
 }
 
 // Retail: 0x06612a00
-void AnimPlayback::FreeTyped()
+void AnimPlayback::FreeChannels()
 {
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
     while (cursor != this->Typed.end())

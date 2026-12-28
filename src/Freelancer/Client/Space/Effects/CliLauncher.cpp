@@ -344,7 +344,7 @@ void CCliLauncherFX::PlayMuzzleFX()
     // use_animation
     if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
     {
-        DALib::g_Anim->EvalPlayback(
+        DALib::g_Anim->StartPlayback(
             (unsigned long)m_AnimJointIndex.Value, 0, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, nullptr);
         AnimDB::Add(m_AnimJointIndex.Value);
     }
@@ -405,7 +405,7 @@ LauncherAnimHandle::~LauncherAnimHandle()
         return;
 
     DALib::g_Anim->StopPlayback((unsigned long)Value);
-    DALib::g_Anim->DestroyScript(Value);
+    DALib::g_Anim->DestroyPlayback(Value);
     Value = LAUNCHER_ANIM_HANDLE_NONE;
 }
 
@@ -460,7 +460,7 @@ CCliLauncherFX::~CCliLauncherFX()
     if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
     {
         DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
-        DALib::g_Anim->DestroyScript(m_AnimJointIndex.Value);
+        DALib::g_Anim->DestroyPlayback(m_AnimJointIndex.Value);
         m_AnimJointIndex.Value = LAUNCHER_ANIM_HANDLE_NONE;
     }
     if (m_DefaultEffectArch != nullptr)
@@ -474,7 +474,7 @@ void CCliLauncherFX::DropOnDestroying()
     if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
     {
         DALib::g_Anim->StopPlayback((unsigned long)m_AnimJointIndex.Value);
-        DALib::g_Anim->DestroyScript(m_AnimJointIndex.Value);
+        DALib::g_Anim->DestroyPlayback(m_AnimJointIndex.Value);
         m_AnimJointIndex.Value = LAUNCHER_ANIM_HANDLE_NONE;
     }
     m_Host->RemoveEffect(&m_Companion);
@@ -728,13 +728,13 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
         if (useAnimation[0] == '_')
         {
             CEqObj const* const owner = launch->GetOwner();
-            m_AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
+            m_AnimJointIndex.Value = (int)DALib::g_Anim->CreatePlayback(
                 AsOpaqueDword(owner->GetArchetype()->GetScriptIndex()), owner->GetIndex(),
                 useAnimation + 1, nullptr, nullptr);
         }
         else
         {
-            m_AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
+            m_AnimJointIndex.Value = (int)DALib::g_Anim->CreatePlayback(
                 AsOpaqueDword(launchArch->AnimIndex), launch->GetRootIndex(),
                 useAnimation, nullptr, nullptr);
         }
