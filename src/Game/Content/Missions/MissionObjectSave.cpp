@@ -304,6 +304,7 @@ void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, ShipF
     MissionShipGroup& dest = RespawnShips.back();
     std::vector<CMissionShip> ships;
     MissionShipGroup* group = nullptr;
+    CContentNpcShip* leader = nullptr;
     auto const range = formationNpcs.equal_range(formationRef);
     for (FormationNpcs::const_iterator it = range.first; it != range.second; ++it)
     {
@@ -331,9 +332,8 @@ void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, ShipF
             dest.Formation = npc->GetFormation()->Nickname;
         CSystemInfo const* npcSystem = npc->GetSystem();
         SaveShipPlacement(dest, npc, npcSystem, playerSystem, ship->Jumper);
-        // The first ship found gets the orders, even when the leader is found later.
         ships.push_back(*ship);
-        SaveShipOrders(ships.front(), npc);
+        leader = npc;
     }
     if (group != nullptr)
         dest.Ships = ships;
@@ -344,6 +344,9 @@ void CMissionObject::SnapshotFormation(FormationNpcs const& formationNpcs, ShipF
               {
                   return IsShipBeforeInFormation(&a, &b);
               });
+    // RespawnMissionObjects gives the orders of the first ship to the formation.
+    if (leader != nullptr)
+        SaveShipOrders(dest.Ships.front(), leader);
 }
 
 // Takes the guides from the live ships.

@@ -78,7 +78,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
-| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `rm_critical_loot`, `rm_won_mission`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
+| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `rm_critical_loot`, `rm_won_mission`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_save_leader`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
 | `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `regress_scroll_arrow`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
@@ -745,7 +745,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 |---|---|
 | `quick_space.ini` | The game starts, loads a save into Li01 space, draws and exits clean. |
 | `crash_*.ini` | Data and save errors of `docs/crash_offsets.md`, one or more per file: the decomp logs the expected message or shows a fatal error. A build without the guards faults. `crash_unknown_names*.ini` have misspelt sections and keys, which the log must name. `crash_misspelt_names.ini` has the misspelt keys of the original that count (CB-291, CB-292). |
-| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, orders of a mission script, help for friends, a trader that launches, arrivals out of a trade lane, a guide of a mission, a collision with an object without a `.sur` file. |
+| `regress_*.ini` | Regression runs in single player: flight, lane traffic, combat, launch, trade, repair, story, hostility between factions, an attack in a trade lane, cargo scans of a patrol, also after it has docked (GA-280), orders of a mission script, a ship that waits for its tether object (GA-282), help for friends, a trader that launches, arrivals out of a trade lane, a guide of a mission, a collision with an object without a `.sur` file. |
 | `story_m<mission>.ini` | The original missions from their start to their success, with the scripts of the `DATA` folder ([Story missions](#story-missions)). |
 | `story_m<mission>_fail_*.ini`, `_load_*.ini`, `_refuse.ini` and others | Failures of these missions, starts from their saves, refused offers, reminders and limits. |
 | `npc_loot.ini` | An NPC takes the crate that its pilot and its faction want and leaves two others (GA-245). It also takes a crate whose good has another nickname than its item (GA-249). |
@@ -773,6 +773,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `rm_critical_loot.ini` | A mission of a person in a bar: the player leaves the combat area and comes back within the countdown, collects the loot of the target and docks with it. |
 | `rm_won_mission.ini` | The player docks in the 5 seconds between the last goal of a random mission and its reward (GA-278). |
 | `mission_save.ini`, `mission_load.ini` | A mission with a wing, a ship, a depot and a random encounter in space is saved on a base and loaded; all of them are in space again after the launch. A trigger that waits for an NPC ship to enter the system (`Cnd_NPCSystemEnter`) goes on after the load. |
+| `mission_save_leader.ini` | A formation with a new leader is saved and loaded in space with the console. The leader has the order it had at the save (GA-281). |
 | `player_weapons.ini` | The keys for the tractor beam, mines, countermeasures, missiles, torpedoes, cruise disruptors, nanobots and shield batteries. |
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |

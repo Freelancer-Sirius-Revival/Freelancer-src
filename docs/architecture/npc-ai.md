@@ -219,12 +219,13 @@ With `NORMAL`, if only `Buzz` and `Goto` are ready, [[IBehaviorManager::DrawWeig
 
 [[CContentShipBase::SetDirectives]] cancels the previous list, so consecutive waypoints belong in one list. [[CContentShipBase::OnDirectiveComplete]] advances the list whether the order succeeded or failed. A mission that depends on arrival checks the distance of the ship in a trigger.
 
-> **Original bugs, fixed in the decomp:** [GA-213](../retail_bugs_fixed.md#ga-213), [CO-100](../retail_bugs_fixed.md#co-100)
+> **Original bugs, fixed in the decomp:** [GA-213](../retail_bugs_fixed.md#ga-213), [CO-100](../retail_bugs_fixed.md#co-100), [GA-282](../retail_bugs_fixed.md#ga-282)
 >
-> Two bugs change what a ship does under a mission order:
+> Three bugs change what a ship does under a mission order:
 >
 > - **GA-213.** When several ships share an `[ObjList]`, its orders keep the priority of the first ship that runs them. A later ship can then leave its orders to fight.
 > - **CO-100.** Value 5 of [`Follow`](../ini/missions-objlist.md) has no effect: a ship more than 400 m from its leader does not fight or evade. In the decomp the value replaces the 400 m, so the escorts of mission 2 fight up to 50 km away from the player.
+> - **GA-282.** A ship with a tether object, for example with the values 7 to 9 of [`GotoVec`](../ini/missions-objlist.md), waits too late: within 50 m of a tether range it keeps the state of the tick before, even after it has passed the object.
 
 ### Priority capture
 

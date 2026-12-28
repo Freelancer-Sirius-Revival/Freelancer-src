@@ -301,7 +301,6 @@ class CPatrolGuide final : public CTargetGuide
 {
 public:
     explicit CPatrolGuide(CGuideDesc const* desc);
-    // The copy is not registered for the messages of the ship.
     CPatrolGuide(CPatrolGuide const& other) = default;
     ~CPatrolGuide() override;
 
