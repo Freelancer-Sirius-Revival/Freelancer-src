@@ -20,6 +20,16 @@ constexpr float HUD_PLANE_DEPTH = -1.0f;
 // Depth of the arrows at the border of the screen.
 constexpr float EDGE_ARROW_DEPTH = -1.3f;
 
+// Width of the labels.
+constexpr float LABEL_WIDTH = 0.171f;
+
+// Largest half size of a bracket, in pixels.
+constexpr float PROJECT_RADIUS_MAX = 100.0f;
+
+// The cached texts are made for no object yet.
+constexpr int NAME_CACHE_NONE = -1;
+constexpr int TOUGHNESS_NONE = -1;
+
 // How close the mouse must be to an arrow of a waypoint, in units at EDGE_ARROW_DEPTH.
 constexpr float WAYPOINT_ARROW_PICK_SCALE = 0.02733f;
 

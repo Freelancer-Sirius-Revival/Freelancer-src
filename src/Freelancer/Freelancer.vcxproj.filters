@@ -597,6 +597,9 @@
     <ClCompile Include="Client\Space\HUD\HUDTargetableObjects.cpp">
       <Filter>Space\HUD</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsReticle.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsPick.cpp">
       <Filter>Space\HUD</Filter>
     </ClCompile>
@@ -631,6 +634,9 @@
       <Filter>Space\HUD</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\HUD\HUD_ContactList.cpp">
+      <Filter>Space\HUD</Filter>
+    </ClCompile>
+    <ClCompile Include="Client\Space\HUD\HUD_ContactListContents.cpp">
       <Filter>Space\HUD</Filter>
     </ClCompile>
     <ClCompile Include="Client\Space\HUD\HUD_DamageIndicator.cpp">

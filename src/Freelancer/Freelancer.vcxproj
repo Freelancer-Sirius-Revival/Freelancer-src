@@ -501,6 +501,7 @@
     <ClCompile Include="Client\Space\HUD\HUDComm.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsAlerts.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDTargetableObjects.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsReticle.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsPick.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDTargetableObjectsOffScreen.cpp" />
     <ClCompile Include="Client\Space\HUD\HUDHazardWarning.cpp" />
@@ -512,6 +513,7 @@
     <ClCompile Include="Client\Space\HUD\WeaponGroups.cpp" />
     <ClCompile Include="Client\Space\HUD\HUD_CruiseProgress.cpp" />
     <ClCompile Include="Client\Space\HUD\HUD_ContactList.cpp" />
+    <ClCompile Include="Client\Space\HUD\HUD_ContactListContents.cpp" />
     <ClCompile Include="Client\Space\HUD\HUD_DamageIndicator.cpp" />
     <ClCompile Include="Client\Space\HUD\HUD_Maneuvers.cpp" />
     <ClCompile Include="Client\Space\HUD\HUD_Waypoint.cpp" />

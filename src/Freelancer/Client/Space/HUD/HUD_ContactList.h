@@ -80,6 +80,9 @@ private:
     HUDContactEntry& operator=(HUDContactEntry const&) = delete;
 };
 
+// Whether the row of the entry shows the target of the player.
+bool IsEntryTarget(HUDContactEntry const* entry, WorldObjectID targetID, bool byObject);
+
 int const CONTACT_LIST_ROWS = 8;
 int const CONTACT_LIST_ICON_COUNT = 16;
 
