@@ -4,7 +4,7 @@
 
 #include "AsteroidBillboardBlock.h"
 
-#include "AsteroidBillboardBatch.h"
+#include "BillboardBatch.h"
 #include "CliAsteroid.h"
 #include "CliAsteroidInternal.h"
 #include "Common/Graphics/EngineLight.h"
@@ -20,6 +20,8 @@
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
+#include "Render/RenderPipeline.h"
+#include "Render/StateTables.h"
 
 #include <algorithm>
 #include <math.h>
@@ -37,45 +39,12 @@ namespace
     // A rock keeps its place up to this much beyond the squared radius of the sphere.
     constexpr float ROCK_KEEP_MARGIN_SQ = 10.0f;
     constexpr int BILLBOARD_ALPHA_REF_OPAQUE = 0x80;
+    constexpr int VERTICES_PER_ROCK = 3;
     // fade_dist_percent without the key.
     constexpr float DEFAULT_FADE_DIST_PERCENT = 0.3f;
     // At detail 0. At detail 1 both scales are 1.
     constexpr float COUNT_SCALE_AT_ZERO_DETAIL = 0.25f;
     constexpr float START_DIST_SCALE_AT_ZERO_DETAIL = 0.75f;
-
-    // Pairs of a state and a value up to a state of 0.
-    unsigned const STAGE0_STATES[] = {D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-                                      D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-                                      D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE,
-                                      0, 0};
-    unsigned const STAGE1_STATES[] = {D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-                                      D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-                                      D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT,
-                                      0, 0};
-    unsigned const RENDER_STATES_MATERIAL[] = {D3DRS_COLORVERTEX, 1, D3DRS_DIFFUSEMATERIALSOURCE,
-                                              D3DMCS_COLOR1, 0, 0};
-    unsigned const RENDER_STATES_OPAQUE[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
-                                            D3DRS_ALPHABLENDENABLE, 0, 0, 0};
-    unsigned const RENDER_STATES_BLEND[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
-                                           D3DRS_ALPHABLENDENABLE, 1, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
-                                           D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-    unsigned const RENDER_STATES_MATERIAL_OFF[] = {D3DRS_COLORVERTEX, 0, 0, 0};
-    unsigned const RENDER_STATES_RESTORE[] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0,
-                                             D3DRS_ALPHABLENDENABLE, 0, 0, 0};
-
-    // The rocks of all fields are drawn through it.
-    AsteroidBillboardBatch s_AsteroidBillboardBatch(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
-
-    void ApplyTextureStageStates(IRenderPipeline* pipeline, int stage, unsigned const* table)
-    {
-        unsigned const* entry = table;
-        while (entry[0] != 0)
-        {
-            pipeline->SetTextureStageState(stage, (int)entry[0],
-                                           (int)entry[1]);
-            entry += 2;
-        }
-    }
 
     // 0 to 1. Light from slightly behind counts too.
     float LightWeight(float dot)
@@ -147,73 +116,27 @@ AsteroidBillboardColors AsteroidBillboardBlock::ComputeLighting(Vector const& po
 
 // A rock is one triangle. The tip has the colour of the centre.
 // Retail: 0x0054f9f0
-void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock const& rock, Vector const& right,
-                                       ColorRGB const& cornerColor, ColorRGB const& centerColor)
+void AsteroidBillboardBlock::EmitRock(BillboardBatch& batch, AsteroidBillboardRock const& rock,
+                                      Vector const& right, AsteroidBillboardColors const& colors) const
 {
-    AsteroidBillboardBatch& batch = s_AsteroidBillboardBatch;
-
-    batch.Color = PackD3DColor(cornerColor, rock.Alpha);
-
-    float u0 = 0.0f;
-    float v0 = 0.0f;
-    float u1 = 0.0f;
-    float v1 = 0.0f;
-    int const corner = (int)rock.FlipU + (int)rock.FlipV * 2;
-    if (corner == 0)
-    {
-        v0 = 0.0f;
-        u1 = 1.0f;
-        u0 = 0.0f;
-        v1 = 0.0f;
-    }
-    else if (corner == 1)
-    {
-        u0 = 1.0f;
-        v0 = 0.0f;
-        u1 = 1.0f;
-        v1 = 1.0f;
-    }
-    else
-    {
-        // Corner 3 falls back to these values.
-        u1 = 0.0f;
-        v0 = 1.0f;
-        if (corner == 2)
-        {
-            u0 = 1.0f;
-            v1 = 1.0f;
-        }
-        else
-        {
-            u0 = 0.0f;
-            v1 = 0.0f;
-        }
-    }
+    // The corners of the texture, in turn.
+    static float const CORNERS[4][2] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+    float const* const uvLow = CORNERS[rock.TextureSide];
+    float const* const uvHigh = CORNERS[(rock.TextureSide + 1) % 4];
 
     float const size = rock.HalfSize * 2.0f;
     Vector const halfBase = (rock.SwapAxes ? right : m_Up) * size;
     Vector const toApex = (rock.SwapAxes ? m_Up : right) * (rock.NegateApex ? -size : size);
-    Vector const baseLow = rock.Pos - halfBase;
-    Vector const baseHigh = rock.Pos + halfBase;
-    Vector const apex = rock.Pos + toApex;
 
-    batch.u = u0;
-    batch.v = v0;
-    batch.Vertex(baseLow.x, baseLow.y, baseLow.z);
-    batch.u = u1;
-    batch.v = v1;
-    batch.Vertex(baseHigh.x, baseHigh.y, baseHigh.z);
-
-    batch.Color = PackD3DColor(centerColor, rock.Alpha);
-    batch.u = 0.5f;
-    batch.v = 0.5f;
-    batch.Vertex(apex.x, apex.y, apex.z);
+    unsigned const baseColor = PackD3DColor(colors.Corner[rock.TextureSide], rock.Alpha);
+    batch.Add(rock.Pos - halfBase, baseColor, uvLow[0], uvLow[1]);
+    batch.Add(rock.Pos + halfBase, baseColor, uvHigh[0], uvHigh[1]);
+    batch.Add(rock.Pos + toApex, PackD3DColor(colors.Center, rock.Alpha), 0.5f, 0.5f);
 }
 
 // Sets the render states and takes them back.
 // Retail: 0x0054e900
-void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl,
-                                   Exclusion::ExcludeObjectType excludeType)
+void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl)
 {
     ICamera* const cam = AsCamera(camera);
     Vector const right = UpdateBillboardAxes(m_Up, *cam->GetOrientation());
@@ -228,27 +151,23 @@ void AsteroidBillboardBlock::Draw(CSpaceCamera* camera, Exclusion::CAsteroidExcl
     pipe->SetRenderState(D3DRS_ALPHAREF, BILLBOARD_ALPHA_REF_OPAQUE);
     pipe->SetTextureStageTexture(0, m_Shape->GetGPUHandle(0));
     pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    ApplyTextureStageStates(pipe, 0, STAGE0_STATES);
-    ApplyTextureStageStates(pipe, 1, STAGE1_STATES);
-    BillboardApplyRenderStates(pipe, RENDER_STATES_MATERIAL);
-    BillboardApplyRenderStates(pipe, RENDER_STATES_OPAQUE);
+    PipelineApplyTssTable(pipe, 0, TSS_TEXTURE_TIMES_DIFFUSE);
+    PipelineApplyTssTable(pipe, 1, TSS_DISABLE);
+    PipelineApplyRsTable(pipe, RS_VERTEX_COLOR);
+    PipelineApplyRsTable(pipe, RS_UNLIT_OPAQUE);
 
-    s_AsteroidBillboardBatch.SetInterfaces(DALib::g_Pipeline, DALib::g_VertexBuffer);
-    DrawRocks(camera, right, excl, excludeType);
-    s_AsteroidBillboardBatch.SetInterfaces(nullptr, nullptr);
+    DrawRocks(camera, right, excl);
 
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
     pipe->SetRenderState(D3DRS_ALPHAREF, oldAlphaRef);
-    pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
-    BillboardApplyRenderStates(pipe, RENDER_STATES_MATERIAL_OFF);
-    BillboardApplyRenderStates(pipe, RENDER_STATES_RESTORE);
+    PipelineApplyRsTable(pipe, RS_NO_VERTEX_COLOR);
+    PipelineApplyRsTable(pipe, RS_LIT_OPAQUE);
 }
 
-// Moves the rocks and draws the opaque ones, then the translucent ones.
+// Moves the rocks and draws the opaque ones, then the transparent ones.
 void AsteroidBillboardBlock::DrawRocks(CSpaceCamera* camera, Vector const& right,
-                                       Exclusion::CAsteroidExclusionZoneMgr* excl,
-                                       Exclusion::ExcludeObjectType excludeType)
+                                       Exclusion::CAsteroidExclusionZoneMgr* excl)
 {
     ICamera const* const cam = AsCamera(camera);
     Vector const camPos = *cam->GetPosition();
@@ -260,62 +179,38 @@ void AsteroidBillboardBlock::DrawRocks(CSpaceCamera* camera, Vector const& right
             : AsteroidBillboardColors{m_TintedDiffuse, {m_TintedDiffuse, m_TintedDiffuse,
                                                         m_TintedDiffuse, m_TintedDiffuse}};
 
-    if (!s_AsteroidBillboardBatch.Begin((int)m_Rocks.size() * 3))
+    BillboardBatch batch;
+    if (!batch.Begin((int)m_Rocks.size() * VERTICES_PER_ROCK))
         return;
 
     // After a cut of the camera every rock gets a new place.
     bool const scatterAll = camera->Cut;
-    int blendCount = 0;
+    std::vector<AsteroidBillboardRock const*> transparent;
     for (AsteroidBillboardRock& rock : m_Rocks)
     {
-        float distSq = 0.0f;
-        if (!PlaceRock(&rock, farCenter, scatterAll, excl, excludeType, distSq))
+        if (!PlaceRock(rock, farCenter, scatterAll, excl) || !rock.Visible)
             continue;
-        if (!rock.Visible)
-            continue;
-        if (!FadeRock(&rock, camPos, forward, distSq))
+        FadeRock(rock, camPos, forward, farCenter);
+        if (rock.Alpha <= ROCK_MIN_ALPHA)
             continue;
         if (rock.Alpha < 1.0f)
-        {
-            ++blendCount;
-            continue;
-        }
-
-        int const index = (int)rock.FlipU + (int)rock.FlipV * 2;
-        EmitRock(rock, right, colors.Corner[index], colors.Center);
+            transparent.push_back(&rock);
+        else
+            EmitRock(batch, rock, right, colors);
     }
-    s_AsteroidBillboardBatch.Flush();
+    batch.Draw();
 
-    if (blendCount > 0)
-        DrawBlendedRocks(right, colors, blendCount);
-}
-
-void AsteroidBillboardBlock::DrawBlendedRocks(Vector const& right, AsteroidBillboardColors const& colors,
-                                              int blendCount)
-{
+    if (transparent.empty())
+        return;
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
     pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
-    BillboardApplyRenderStates(pipe, RENDER_STATES_BLEND);
-    if (!s_AsteroidBillboardBatch.Begin(blendCount * 3))
+    PipelineApplyRsTable(pipe, RS_UNLIT_BLEND);
+    if (!batch.Begin((int)transparent.size() * VERTICES_PER_ROCK))
         return;
-
-    int drawn = 0;
-    for (AsteroidBillboardRock const& rock : m_Rocks)
-    {
-        if (!rock.Visible || rock.Alpha >= 1.0f || rock.Alpha <= ROCK_MIN_ALPHA)
-            continue;
-        ++drawn;
-        if (drawn > blendCount)
-        {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-                    "asteroid billboard render count mistake");
-            continue;
-        }
-        int const index = (int)rock.FlipU + (int)rock.FlipV * 2;
-        EmitRock(rock, right, colors.Corner[index], colors.Center);
-    }
-    s_AsteroidBillboardBatch.Flush();
+    for (AsteroidBillboardRock const* const rock : transparent)
+        EmitRock(batch, *rock, right, colors);
+    batch.Draw();
 }
 
 Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation)
@@ -329,97 +224,49 @@ Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation)
     return right;
 }
 
-// Gives rocks outside the sphere a new place, after a cut all of them. False: not drawn in this
-// frame.
-bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
-                                       Exclusion::CAsteroidExclusionZoneMgr* excl,
-                                       Exclusion::ExcludeObjectType excludeType, float& distSq)
+// Inside the zone of the field, and outside the exclusion zones or among the rocks that such a zone
+// keeps.
+bool AsteroidBillboardBlock::IsPlaceAllowed(AsteroidBillboardRock const& rock,
+                                            Exclusion::CAsteroidExclusionZoneMgr* excl) const
 {
-    Vector const& rockPos = rock->Pos;
-    if (scatterAll)
-    {
-        rock->Pos = farCenter + RandomInsideSphere(m_SphereRadius);
-
-        // Outside the zone.
-        if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
-        {
-            rock->Visible = false;
-            return false;
-        }
-        rock->Visible = true;
-        if (excl != nullptr)
-        {
-            float exclusionDepth = EXCLUSION_DIST_NONE;
-            if (excl->IsExcluded(rockPos,
-                                  excludeType,
-                                  &exclusionDepth))
-            {
-                rock->Visible = false;
-                return false;
-            }
-            if (exclusionDepth > 0.0f)
-            {
-                if (rock->Phase > exclusionDepth)
-                    rock->Visible = false;
-            }
-            else
-            {
-                if (rock->Phase > m_DensityScale)
-                    rock->Visible = false;
-            }
-        }
-
-        Vector const fromCenter = rock->Pos - farCenter;
-        distSq = Dot(fromCenter, fromCenter);
-    }
-    else
-    {
-        Vector const fromCenter = rock->Pos - farCenter;
-        distSq = Dot(fromCenter, fromCenter);
-        if (distSq > m_SphereRadius * m_SphereRadius + ROCK_KEEP_MARGIN_SQ)
-        {
-            // On the surface of the sphere. The rock fades in from the next frame on.
-            rock->Visible = true;
-            rock->Pos = farCenter + RandomOnUnitSphere() * m_SphereRadius;
-            rock->Alpha = 0.0f;
-
-            if (m_ZoneRef != nullptr && m_ZoneRef->GetImmersion(rockPos) == 0.0f)
-            {
-                rock->Visible = false;
-                return false;
-            }
-            // It stays hidden in this frame.
-            if (excl == nullptr)
-                return false;
-            float exclusionDepth = EXCLUSION_DIST_NONE;
-            if (excl->IsExcluded(rockPos,
-                                  excludeType,
-                                  &exclusionDepth))
-            {
-                rock->Visible = false;
-                return false;
-            }
-            if (exclusionDepth > 0.0f)
-            {
-                if (rock->Phase > exclusionDepth)
-                    rock->Visible = false;
-            }
-            else
-            {
-                if (rock->Phase > m_DensityScale)
-                    rock->Visible = false;
-            }
-            return false;
-        }
-    }
-    return true;
+    if (m_Zone != nullptr && m_Zone->GetImmersion(rock.Pos) == 0.0f)
+        return false;
+    if (excl == nullptr)
+        return true;
+    float density = EXCLUSION_DIST_NONE;
+    if (excl->IsExcluded(rock.Pos, Exclusion::EOT_BILLBOARD, &density))
+        return false;
+    return rock.Phase <= (density > 0.0f ? density : m_DensityScale);
 }
 
-// A rock that is already faint is not drawn.
-bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward,
-                                      float distSq)
+// Gives rocks outside the sphere a new place, after a cut all of them. False: not drawn in this
+// frame.
+bool AsteroidBillboardBlock::PlaceRock(AsteroidBillboardRock& rock, Vector const& farCenter, bool scatterAll,
+                                       Exclusion::CAsteroidExclusionZoneMgr* excl) const
 {
-    float const depth = Dot(rock->Pos - camPos, forward);
+    if (scatterAll)
+    {
+        rock.Pos = farCenter + RandomInsideSphere(m_SphereRadius);
+        rock.Visible = IsPlaceAllowed(rock, excl);
+        return true;
+    }
+
+    Vector const fromCenter = rock.Pos - farCenter;
+    if (Dot(fromCenter, fromCenter) <= m_SphereRadius * m_SphereRadius + ROCK_KEEP_MARGIN_SQ)
+        return true;
+
+    // On the surface of the sphere. The rock fades in from the next frame on.
+    rock.Pos = farCenter + RandomOnUnitSphere() * m_SphereRadius;
+    rock.Alpha = 0.0f;
+    rock.Visible = IsPlaceAllowed(rock, excl);
+    return false;
+}
+
+// A rock is faint at the edge of the sphere and close to the camera.
+void AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock& rock, Vector const& camPos,
+                                      Vector const& forward, Vector const& farCenter) const
+{
+    float const depth = Dot(rock.Pos - camPos, forward);
 
     // The width of the shell in which the rocks fade. Behind the centre of the sphere it grows with
     // the depth.
@@ -429,20 +276,16 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
         float const t = std::min<float>(1.0f, (depth - m_SphereAhead) / m_SphereRadius);
         band = ((1.0f - m_FadeDistPercent) * t * 0.5f + m_FadeDistPercent) * m_SphereRadius;
     }
-    rock->Alpha =
+    Vector const fromCenter = rock.Pos - farCenter;
+    float const distSq = Dot(fromCenter, fromCenter);
+    rock.Alpha =
         std::min<float>(1.0f, (m_SphereRadius * m_SphereRadius - distSq) / (band * band));
 
-    if (rock->Alpha < ROCK_MIN_ALPHA)
-        return false;
     // Close rocks fade out before the real asteroids.
-    if (depth < m_NearFadeEnd)
-    {
-        if (depth < m_NearFadeStart)
-            rock->Alpha = 0.0f;
-        else
-            rock->Alpha *= (depth - m_NearFadeStart) / (m_NearFadeEnd - m_NearFadeStart);
-    }
-    return true;
+    if (depth < m_NearFadeStart)
+        rock.Alpha = 0.0f;
+    else if (depth < m_NearFadeEnd)
+        rock.Alpha *= (depth - m_NearFadeStart) / (m_NearFadeEnd - m_NearFadeStart);
 }
 
 namespace
@@ -467,16 +310,19 @@ void AsteroidBillboardBlock::SetQuality(float detail)
 // Retail: 0x0054feb0
 void AsteroidBillboardBlock::SetFadePlanes(float a, float b)
 {
-    if (a < b)
-    {
-        m_NearFadeStart = a;
-        m_NearFadeEnd = b;
-    }
-    else
-    {
-        m_NearFadeEnd = a;
-        m_NearFadeStart = b;
-    }
+    m_NearFadeStart = std::min<float>(a, b);
+    m_NearFadeEnd = std::max<float>(a, b);
+}
+
+void AsteroidBillboardBlock::RaiseCount(Exclusion::CAsteroidExclusionZoneMgr* excl)
+{
+    m_DensityScale = 1.0f;
+    if (excl == nullptr)
+        return;
+    int const fieldCount = m_Count;
+    m_Count = std::max<int>(m_Count, excl->GetMaxBillboardCount());
+    m_DensityScale = (float)fieldCount / (float)m_Count;
+    excl->NormalizeBillboardDensity(m_Count);
 }
 
 // Retail: 0x0054fee0
@@ -500,26 +346,18 @@ void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
     {
         if (reader.IsValue("shape"))
         {
-            char const* name = reader.GetValueString();
-            TexShape const* shape = shapes->Find(name);
-            this->m_Shape = shape;
+            m_Shape = shapes->Find(reader.GetValueString());
         }
         else if (reader.IsValue("count"))
         {
-            m_Count = FloatToIntTrunc(reader.GetValueFloat(0));
+            m_Count = (int)reader.GetValueFloat(0);
         }
         else if (reader.IsValue("size"))
         {
-            float a = reader.GetValueFloat(0);
-            float b = reader.GetValueFloat(1);
-            if (b < a)
-            {
-                float t = a;
-                a = b;
-                b = t;
-            }
-            m_SizeMin = a;
-            m_SizeMax = b;
+            float const a = reader.GetValueFloat(0);
+            float const b = reader.GetValueFloat(1);
+            m_SizeMin = std::min<float>(a, b);
+            m_SizeMax = std::max<float>(a, b);
         }
         else if (reader.IsValue("start_dist"))
         {
@@ -527,12 +365,7 @@ void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("fade_dist_percent"))
         {
-            float v = reader.GetValueFloat(0);
-            if (v > 1.0f)
-                v = 1.0f;
-            else if (v < 0.0f)
-                v = 0.0f;
-            m_FadeDistPercent = v;
+            m_FadeDistPercent = std::clamp<float>(reader.GetValueFloat(0), 0.0f, 1.0f);
         }
         else if (reader.IsValue("ambient_intensity"))
         {
@@ -573,8 +406,8 @@ void AsteroidBillboardBlock::EnsureRocks()
         rock.Alpha = 1.0f;
         rock.Visible = true;
         // The order of the random numbers decides how the rocks look.
-        rock.FlipU = BillboardRandomBool();
-        rock.FlipV = BillboardRandomBool();
+        rock.TextureSide = BillboardRandomBool() ? 1 : 0;
+        rock.TextureSide += BillboardRandomBool() ? 2 : 0;
         rock.SwapAxes = BillboardRandomBool();
         rock.NegateApex = BillboardRandomBool();
         rock.Phase = (float)index / (float)rockCount;
@@ -601,9 +434,9 @@ void AsteroidBillboardBlock::EnsureRocks()
 
 // False when the camera is too far from the zone to see a rock.
 // Retail: 0x0054e040
-bool AsteroidBillboardBlock::NearCamera(Vector const& camPos)
+bool AsteroidBillboardBlock::NearCamera(Vector const& camPos) const
 {
-    Universe::IZone const* zone = m_ZoneRef;
+    Universe::IZone const* const zone = m_Zone;
     if (zone == nullptr)
         return true;
 

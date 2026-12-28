@@ -102,9 +102,12 @@ private:
     void TintBand(AsteroidBand& band);
     void LoadExclusionBandSection(INIReader& reader);
     void LoadDynamicAsteroidsSection(INIReader& reader);
-    void RaiseBillboardCount();
     // Merges the meshes of the asteroids of a cube.
     void MergeCubeMesh(int lod, char const* fieldINIRel);
+
+    // The real asteroids exist up to this distance from the camera, metres.
+    float FillDistance() const;
+    void ApplyFillDistance();
 
     AsteroidBand* FindBand(int pieceIndex);
 

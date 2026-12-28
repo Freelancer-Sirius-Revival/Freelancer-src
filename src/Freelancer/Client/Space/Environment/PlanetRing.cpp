@@ -6,7 +6,6 @@
 #include "NebulaEffectInternal.h"
 
 #include "DALib/DALib.h"
-#include "AsteroidBillboardBatch.h"
 #include "Common/ClientFileNames.h"
 #include "Common/Csys.h"
 #include "Common/INIColor.h"
@@ -18,6 +17,7 @@
 #include "Core/PerfOptions.h"
 #include "Render/PixelFormat.h"
 #include "Render/RenderPipeline.h"
+#include "Render/StateTables.h"
 #include "Shading/Shading.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "StarSys.h"
@@ -31,8 +31,6 @@
 
 namespace
 {
-    float const ZERO = 0.0f;
-
     // [Exterior] num_segments and transition_dist.
     constexpr int DEFAULT_RING_SEGMENTS = 32;
     constexpr float DEFAULT_RING_TRANSITION_DIST = 150.0f;
@@ -40,9 +38,6 @@ namespace
     constexpr int RING_PIECE_COUNT = 8;
     // Against rounding errors when the segments are divided.
     constexpr float PIECE_END_BIAS = 9.99999975e-05f; // float 1e-4
-
-    // No limit: a value above 1 wraps around.
-    constexpr double BYTE_SCALE = 255.0;
 
     // At a lower option for texture detail the ring has no detail_shape.
     constexpr float MIN_DETAIL_TEXTURE_OPTION = 0.4f;
@@ -52,94 +47,20 @@ namespace
     // 0 to 1.
     float s_PlanetRingDetail = 1.0f;
 
-    // Pairs of a state and a value up to a state of 0.
-    unsigned long const RS_PANEL_BOTH[] = {D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE,
-                                          D3DRS_ALPHABLENDENABLE, TRUE,
-                                          D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
-                                          D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    unsigned long const TSS_STAGE0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
-                                        D3DTSS_COLORARG1, D3DTA_TEXTURE,
-                                        D3DTSS_COLORARG2, D3DTA_DIFFUSE,
-                                        D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-                                        D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
-                                        D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    unsigned long const TSS_STAGE1[] = {D3DTSS_COLOROP, D3DTOP_MODULATE2X,
-                                        D3DTSS_COLORARG1, D3DTA_TEXTURE,
-                                        D3DTSS_COLORARG2, D3DTA_CURRENT,
-                                        D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-                                        D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
-                                        D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    unsigned long const TSS_STAGE2[] = {D3DTSS_COLOROP, D3DTOP_DISABLE,
-                                        D3DTSS_COLORARG1, D3DTA_TEXTURE,
-                                        D3DTSS_COLORARG2, D3DTA_CURRENT,
-                                        D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-                                        D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
-                                        D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-
-    // D3DFVF_XYZ
-    // D3DFVF_DIFFUSE
-    // D3DFVF_TEX2
     struct PanelVertex
     {
-        float x, y, z;
-        unsigned char b, g, r, a;
-        float u, v;
-        float u1, v1;
+        Vector Position;
+        unsigned Color; // D3DCOLOR
+        float U;
+        float V;
+        float DetailU;
+        float DetailV;
     };
-    static_assert(sizeof(PanelVertex) == 0x20, "panel batcher vert 0x20");
+    constexpr unsigned PANEL_VERTEX_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2;
+    static_assert(sizeof(PanelVertex) == 0x20, "PanelVertex 0x20");
 
-    struct PanelVertexBatcher
-    {
-        std::vector<PanelVertex> Vertices;
-        // The colour and texture coordinates of the next vertex.
-        unsigned char ColorR = 0xff;
-        unsigned char ColorG = 0xff;
-        unsigned char ColorB = 0xff;
-        unsigned char ColorA = 0xff;
-        float StageU = 0.0f;
-        float StageV = 0.0f;
-        float StageU1 = 0.0f;
-        float StageV1 = 0.0f;
-
-        // Uses the colour and the texture coordinates above.
-        void PushVert(float x, float y, float z);
-    };
-
-    PanelVertexBatcher s_PanelBatcher;
-
-    // Retail: 0x0050bb60
-    void PanelVertexBatcher::PushVert(float x, float y, float z)
-    {
-        PanelVertex vertex;
-        vertex.b = ColorB;
-        vertex.g = ColorG;
-        vertex.r = ColorR;
-        vertex.a = ColorA;
-        vertex.u = StageU;
-        vertex.v = StageV;
-        vertex.u1 = StageU1;
-        vertex.v1 = StageV1;
-        vertex.x = x;
-        vertex.y = y;
-        vertex.z = z;
-        Vertices.push_back(vertex);
-    }
-
-    // table: pairs of a state and a value up to a state of 0.
-    // Retail: 0x0050bb20
-    void PipelineApplyTssPairTable(IRenderPipeline* pipe, unsigned long stage,
-                                   unsigned long const* table)
-    {
-        unsigned long const* cursor = table;
-        unsigned long state = cursor[0];
-        while (state != 0)
-        {
-            pipe->SetTextureStageState((int)stage, (int)state,
-                                       (int)cursor[1]);
-            state = cursor[2];
-            cursor += 2;
-        }
-    }
+    // Of the piece that is drawn; kept for its memory.
+    std::vector<PanelVertex> s_PanelVertices;
 
 } // namespace
 
@@ -147,39 +68,27 @@ namespace
 // Retail: 0x0050b2d0
 bool CPlanetRing::SetupPipeline()
 {
-    IRenderPipeline* const pipe = DALib::g_Pipeline;
-    if (m_DetailShape != nullptr && m_Shape != nullptr)
-    {
-        pipe->SetTextureStageTexture(0, m_Shape->GetGPUHandle(0));
-        pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-        pipe->SetTextureStageTexture(1, m_DetailShape->GetGPUHandle(0));
-        pipe->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
-        PipelineApplyTssTable(pipe, 0, TSS_STAGE0);
-        PipelineApplyTssTable(pipe, 1, TSS_STAGE1);
-        PipelineApplyTssTable(pipe, 2, TSS_STAGE2);
-        PipelineApplyRsTable(pipe, RS_PANEL_BOTH);
-        pipe->VerifyState();
-        return true;
-    }
     if (m_Shape == nullptr)
         return false;
 
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
     pipe->SetTextureStageTexture(0, m_Shape->GetGPUHandle(0));
     pipe->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    PipelineApplyTssTable(pipe, 0, TSS_STAGE0);
-    PipelineApplyTssTable(pipe, 1, TSS_STAGE2);
-    PipelineApplyRsTable(pipe, RS_PANEL_BOTH);
+    PipelineApplyTssTable(pipe, 0, TSS_TEXTURE_TIMES_DIFFUSE);
+    if (m_DetailShape != nullptr)
+    {
+        pipe->SetTextureStageTexture(1, m_DetailShape->GetGPUHandle(0));
+        pipe->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
+        PipelineApplyTssTable(pipe, 1, TSS_TEXTURE_TIMES_CURRENT_2X);
+        PipelineApplyTssTable(pipe, 2, TSS_DISABLE);
+    }
+    else
+    {
+        PipelineApplyTssTable(pipe, 1, TSS_DISABLE);
+    }
+    PipelineApplyRsTable(pipe, RS_UNLIT_BLEND);
     return true;
 }
-
-namespace
-{
-    void CameraReadPos(ICamera const* camera, Vector* out3)
-    {
-        const Vector* const pos = camera->GetPosition();
-        *out3 = *pos;
-    }
-} // namespace
 
 // Retail: 0x0050a040
 CPlanetRing::CPlanetRing()
@@ -300,7 +209,7 @@ float CPlanetRing::GetPieceRadius(int index) const
     if (index < (int)m_Pieces.size())
         return m_Pieces[index].Radius;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, PIECE_OUT_OF_RANGE);
-    return ZERO;
+    return 0.0f;
 }
 
 // Returns the radius.
@@ -365,10 +274,7 @@ void CPlanetRing::Update(ICamera const* camera, float dt)
     if (m_Zone == nullptr)
         return;
 
-    Vector camPos;
-    CameraReadPos(camera, &camPos);
-
-    m_Visibility = (float)GetImmersion(camPos);
+    m_Visibility = (float)GetImmersion(*camera->GetPosition());
 
     for (NebulaClouds& clouds : m_Clouds)
         clouds.Update(camera, dt, m_Visibility, nullptr);
@@ -382,7 +288,7 @@ void CPlanetRing::DrawPiece(ICamera* camera, int pieceIndex)
         return;
     if (pieceIndex < 0)
         return;
-    if (pieceIndex >= (int)m_Pieces.size())
+    if (pieceIndex >= (int)m_Pieces.size() || m_MeshVertices.empty())
         return;
 
     SavedRenderState const cullMode(DALib::g_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
@@ -394,8 +300,7 @@ void CPlanetRing::DrawPiece(ICamera* camera, int pieceIndex)
     Win3DWrapTextureCoordinates();
 
     // The vertices are in the world.
-    Transform world;
-    TransformSetIdentity(world);
+    Transform const world = IdentityTransform();
     Win3DBindModelview(camera, &world);
 
     if (!SetupPipeline())
@@ -405,64 +310,33 @@ void CPlanetRing::DrawPiece(ICamera* camera, int pieceIndex)
     int const first = piece->FirstSegment;
     int const last = piece->LastSegment;
 
-    s_PanelBatcher.Vertices.clear();
-    s_PanelBatcher.ColorR = (unsigned char)(int)(m_Color.r * BYTE_SCALE);
-    s_PanelBatcher.ColorG = (unsigned char)(int)(m_Color.g * BYTE_SCALE);
-    s_PanelBatcher.ColorB = (unsigned char)(int)(m_Color.b * BYTE_SCALE);
-    s_PanelBatcher.ColorA = (unsigned char)(int)(m_Opacity * BYTE_SCALE);
-
+    s_PanelVertices.clear();
+    unsigned const color = PackD3DColor(m_Color, m_Opacity);
     // The ring is closed, so the index wraps around.
-    int twice = first * 2;
-    for (int i = first; i <= last; ++i)
+    int const meshCount = (int)m_MeshVertices.size();
+    for (int segment = first; segment <= last; ++segment)
     {
-        int const meshCount = (int)m_MeshVertices.size();
-        int indexA = twice;
-        if (indexA >= meshCount)
-            indexA -= meshCount;
-        int indexB = twice + 1;
-        if (indexB >= meshCount)
-            indexB -= meshCount;
-        Vector const* const a = &m_MeshVertices[indexA];
-        Vector const* const b = &m_MeshVertices[indexB];
-        float const ax = a->x;
-        float const ay = a->y;
-        float const az = a->z;
-        float const bx = b->x;
-        float const by = b->y;
-        float const bz = b->z;
+        Vector const& outer = m_MeshVertices[segment * 2 % meshCount];
+        Vector const& inner = m_MeshVertices[(segment * 2 + 1) % meshCount];
 
-        // Along the ring the textures alternate between their two edges.
-        TexShape const* const shape = this->m_Shape;
-        float const u = ((i & 1) != 0) ? shape->u1 : shape->u0;
-        int const detailUInt = ((i & 1) != 0) ? m_DetailTileV : 0;
-        float const detailU = (float)detailUInt;
-
-        s_PanelBatcher.StageV = shape->v0;
-        s_PanelBatcher.StageU = u;
-        s_PanelBatcher.StageV1 = 0.0f;
-        s_PanelBatcher.StageU1 = detailU;
-        s_PanelBatcher.PushVert(ax, ay, az);
-
-        // The first value of detail_tile is for the direction across the ring.
-        s_PanelBatcher.StageV = shape->v1;
-        s_PanelBatcher.StageU = u;
-        s_PanelBatcher.StageV1 = m_DetailTileU;
-        s_PanelBatcher.StageU1 = detailU;
-        s_PanelBatcher.PushVert(bx, by, bz);
-
-        twice += 2;
+        // Along the ring the textures alternate between their two edges. The first value of
+        // detail_tile is for the direction across the ring.
+        bool const odd = (segment & 1) != 0;
+        float const u = odd ? m_Shape->u1 : m_Shape->u0;
+        float const detailU = odd ? (float)m_DetailTileV : 0.0f;
+        s_PanelVertices.push_back({outer, color, u, m_Shape->v0, detailU, 0.0f});
+        s_PanelVertices.push_back({inner, color, u, m_Shape->v1, detailU, m_DetailTileU});
     }
 
-    if (!s_PanelBatcher.Vertices.empty())
+    if (!s_PanelVertices.empty())
     {
-        DALib::g_Pipeline->DrawPrimitive(D3DPT_TRIANGLESTRIP, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2,
-                                         s_PanelBatcher.Vertices.data(),
-                                         (unsigned int)s_PanelBatcher.Vertices.size(), nullptr);
+        DALib::g_Pipeline->DrawPrimitive(D3DPT_TRIANGLESTRIP, PANEL_VERTEX_FVF, s_PanelVertices.data(),
+                                         (unsigned int)s_PanelVertices.size(), nullptr);
     }
 
     // The second texture is switched off again.
     if (m_DetailShape != nullptr)
-        PipelineApplyTssPairTable(DALib::g_Pipeline, 1, TSS_STAGE2);
+        PipelineApplyTssTable(DALib::g_Pipeline, 1, TSS_DISABLE);
 
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
 }
@@ -473,7 +347,7 @@ void CPlanetRing::DrawClouds(CSpaceCamera const* camera)
 {
     if (!m_Loaded)
         return;
-    if (m_Visibility <= ZERO)
+    if (m_Visibility <= 0.0f)
         return;
     for (NebulaClouds& clouds : m_Clouds)
         clouds.DrawClouds(camera, nullptr);

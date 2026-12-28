@@ -48,9 +48,6 @@ struct CliAsteroidCube
     // An active cube creates the asteroid, an inactive one removes it.
     void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);
 
-    unsigned long CubeID = 0;
-    Matrix Orient = {};
-    Vector Pos = {};
     // By asteroid id.
     std::map<unsigned long, CCliMedAsteroidGameobj*> Asteroids;
 };

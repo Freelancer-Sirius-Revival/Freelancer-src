@@ -102,10 +102,7 @@ namespace
 
 void EffectVertexBatch::SetColorScaled(float scale, float r, float g, float b)
 {
-    m_ColorR = ColorByte(r, scale);
-    m_ColorG = ColorByte(g, scale);
-    m_ColorB = ColorByte(b, scale);
-    m_ColorA = 0xff;
+    m_Color = D3DCOLOR_XRGB(ColorByte(r, scale), ColorByte(g, scale), ColorByte(b, scale));
 }
 
 // Retail: 0x004f9540

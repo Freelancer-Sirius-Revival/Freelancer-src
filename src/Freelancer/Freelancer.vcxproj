@@ -151,6 +151,7 @@
     <ClInclude Include="Client\Space\PlayerSpawn.h" />
     <ClInclude Include="Client\Space\Environment\StarSphere.h" />
     <ClInclude Include="Client\Space\Environment\StarSys.h" />
+    <ClInclude Include="Client\Space\Effects\EffectVertex.h" />
     <ClInclude Include="Client\Space\Effects\EffectVertexBatch.h" />
     <ClInclude Include="Client\Space\Effects\EffectBase.h" />
     <ClInclude Include="Client\Space\Effects\EffectCompanion.h" />
@@ -173,7 +174,7 @@
     <ClInclude Include="Client\Space\Environment\CliAsteroidInternal.h" />
     <ClInclude Include="Client\Space\Environment\CliDynamicAsteroidGameobj.h" />
     <ClInclude Include="Client\Space\Environment\CliAsteroidMed.h" />
-    <ClInclude Include="Client\Space\Environment\AsteroidBillboardBatch.h" />
+    <ClInclude Include="Client\Space\Environment\BillboardBatch.h" />
     <ClInclude Include="Client\Common\Graphics\PartCache.h" />
     <ClInclude Include="Client\Interface\KeyMap.h" />
     <ClInclude Include="Client\Common\Graphics\ScreenQuadState.h" />
@@ -452,7 +453,7 @@
     <ClCompile Include="Client\Space\Environment\CliDynamicAsteroid.cpp" />
     <ClCompile Include="Client\Space\Environment\CliDynamicAsteroidGameobj.cpp" />
     <ClCompile Include="Client\Space\Environment\CliAsteroidMed.cpp" />
-    <ClCompile Include="Client\Space\Environment\AsteroidBillboardBatch.cpp" />
+    <ClCompile Include="Client\Space\Environment\BillboardBatch.cpp" />
     <ClCompile Include="Client\Space\Environment\AsteroidBillboardBlock.cpp" />
     <ClCompile Include="Client\Space\Environment\NebulaEffect.cpp" />
     <ClCompile Include="Client\Space\Environment\NebulaClouds.cpp" />

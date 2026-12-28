@@ -10,6 +10,7 @@
 
 #include <vector>
 
+class BillboardBatch;
 class INIReader;
 struct CSpaceCamera;
 class ShapeDB;
@@ -22,16 +23,14 @@ struct AsteroidBillboardRock
     float HalfSize;
     float Alpha;
     bool Visible;
-    bool FlipU;                      // swaps the u coordinates, and selects the colour of the
-                                     // corner
-    bool FlipV;                      // swaps the v coordinates, and selects the colour of the
-                                     // corner
+    int TextureSide;                 // 0 to 3: the side of the texture at the base, and the
+                                     // colour of the corners
     bool SwapAxes;                   // the base lies along up instead of right
     bool NegateApex;                 // the tip is on the other side
     float Phase;                      // 0 to 1; hidden when above m_DensityScale
 };
 
-// Corner: FlipU + 2 * FlipV.
+// Corner: by the TextureSide of the rock.
 struct AsteroidBillboardColors
 {
     ColorRGB Center;
@@ -42,15 +41,12 @@ struct AsteroidBillboardColors
 struct AsteroidBillboardBlock
 {
 private:
-    // The field fills the block.
-    friend struct CliAsteroid;
-
     float m_SphereRadius = 2500.0f;    // metres, from start_dist and the detail
     float m_SphereAhead = 4000.0f;     // metres from the camera to the centre of the sphere
     float m_StartDist = 1500.0f;       // start_dist
     std::vector<AsteroidBillboardRock> m_Rocks;
     int m_Count = 100;                 // count
-    Universe::IZone* m_ZoneRef = nullptr;
+    Universe::IZone const* m_Zone = nullptr;
     float m_DensityScale = 1.0f;       // 0 to 1; hides rocks with a higher Phase
     TexShape const* m_Shape = nullptr; // shape
     float m_SizeMin = 500.0f;
@@ -75,32 +71,35 @@ public:
     AsteroidBillboardColors ComputeLighting(Vector const& pos, Vector const& forward,
                                             Vector const& right) const;
 
-    void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType);
-    // The steps of Draw.
-    void DrawRocks(CSpaceCamera* camera, Vector const& right, Exclusion::CAsteroidExclusionZoneMgr* excl,
-                   Exclusion::ExcludeObjectType excludeType);
-    // blendCount: the number of rocks for the batch.
-    void DrawBlendedRocks(Vector const& right, AsteroidBillboardColors const& colors, int blendCount);
-    bool PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
-                   Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType,
-                   float& distSq);
-    bool FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward, float distSq);
+    void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl);
 
+    void SetZone(Universe::IZone const* zone) { m_Zone = zone; }
+    // The exclusion zones can ask for more rocks than the field. m_DensityScale hides the surplus
+    // outside of them.
+    void RaiseCount(Exclusion::CAsteroidExclusionZoneMgr* excl);
     // shapes: the shapes of the field.
     void ParseINI(INIReader& reader, ShapeDB* shapes);
     // For the current detail.
     void EnsureRocks();
     // False when the camera is too far from the zone to see a rock.
-    bool NearCamera(Vector const& camPos);
-    // One triangle.
-    void EmitRock(AsteroidBillboardRock const& rock, Vector const& right, ColorRGB const& cornerColor,
-                  ColorRGB const& centerColor);
+    bool NearCamera(Vector const& camPos) const;
     // A rock at the farther depth is drawn fully, one before the nearer depth not at all.
     void SetFadePlanes(float a, float b);
     // From the colours of the field.
     void ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient);
     // 0 to 1. Builds the rocks again.
     void SetQuality(float detail);
+
+private:
+    // The steps of Draw.
+    void DrawRocks(CSpaceCamera* camera, Vector const& right, Exclusion::CAsteroidExclusionZoneMgr* excl);
+    bool PlaceRock(AsteroidBillboardRock& rock, Vector const& farCenter, bool scatterAll,
+                   Exclusion::CAsteroidExclusionZoneMgr* excl) const;
+    bool IsPlaceAllowed(AsteroidBillboardRock const& rock, Exclusion::CAsteroidExclusionZoneMgr* excl) const;
+    void FadeRock(AsteroidBillboardRock& rock, Vector const& camPos, Vector const& forward,
+                  Vector const& farCenter) const;
+    void EmitRock(BillboardBatch& batch, AsteroidBillboardRock const& rock, Vector const& right,
+                  AsteroidBillboardColors const& colors) const;
 };
 
 // Turn up, the up axis the billboards of one block keep from frame to frame, square to the view

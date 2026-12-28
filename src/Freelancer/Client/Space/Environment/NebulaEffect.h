@@ -59,8 +59,6 @@ struct NebulaCloudPuff
     ColorRGB Color = {};      // between puff_colora and puff_colorb
     float Size = 0.0f;        // metres
     int ShapeIndex = 0;       // in m_PuffShapes
-    Vector LightningAnchor = {}; // where the lightning started
-    Vector LightningDir = {};    // from the puff to the light, 5 metres
     float LightningTimer = -1.0f; // seconds; negative until the next flash
     float LightningFlash = 0.0f; // brightness in this frame
     Vector Velocity = {};     // metres per second
@@ -143,7 +141,7 @@ private:
     void SortPuffsByDepth();
     bool RespawnPuff(NebulaCloudPuff* puff, float visibility,
                      Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
-    void UpdatePuffLightning(NebulaCloudPuff* puff, ICamera const* camera, float dt);
+    void UpdatePuffLightning(NebulaCloudPuff* puff, float dt);
     float PuffAlpha(Vector const& centre) const;
     // The colour of the vertices of a puff.
     unsigned PuffDiffuse(NebulaCloudPuff const& puff, float alpha, bool hasAlpha) const;

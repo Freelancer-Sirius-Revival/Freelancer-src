@@ -4,7 +4,6 @@
 
 #include "CliAsteroid.h"
 #include "CliAsteroidInternal.h"
-#include "AsteroidBillboardBatch.h"
 #include "CliDynamicAsteroidGameobj.h"
 #include "CliAsteroidMed.h"
 #include "NebulaEffect.h"
@@ -123,21 +122,15 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("vert_increase"))
         {
-            int v = FloatToIntTrunc(reader.GetValueFloat(0));
-            if (v < 1)
-                v = 1;
-            m_VertIncrease = v;
+            m_VertIncrease = std::max<int>(1, (int)reader.GetValueFloat(0));
         }
         else if (reader.IsValue("render_parts"))
         {
-            int v = FloatToIntTrunc(reader.GetValueFloat(0));
-            if (v < 1)
-                v = 1;
-            m_RenderParts = v;
+            m_RenderParts = std::max<int>(1, (int)reader.GetValueFloat(0));
         }
         else if (reader.IsValue("cull_mode"))
         {
-            m_CullMode = (AsteroidBandCull)FloatToIntTrunc(reader.GetValueFloat(0));
+            m_CullMode = (AsteroidBandCull)(int)reader.GetValueFloat(0);
         }
         else if (reader.IsValue("ambient_intensity"))
         {
@@ -432,7 +425,7 @@ void AsteroidBand::BuildPieces()
     {
         acc += step;
         piece.FirstParticle = start;
-        start = AsteroidFtol(acc + 0.0001f);
+        start = (int)(acc + 0.0001f);
         piece.EndParticle = start;
     }
 
@@ -492,7 +485,7 @@ void AsteroidBand::BuildExclusionRings()
 
     double const countD =
         ((double)size.x + size.z) * PI_FLOAT / ((double)m_TextureAspect * m_Height) + 0.5f;
-    int const pointCount = AsteroidFtol(countD) * m_VertIncrease;
+    int const pointCount = (int)countD * m_VertIncrease;
     // Broken values give such a count; the band has no ring.
     if (pointCount <= 0 || pointCount > MAX_BAND_PARTICLES)
     {

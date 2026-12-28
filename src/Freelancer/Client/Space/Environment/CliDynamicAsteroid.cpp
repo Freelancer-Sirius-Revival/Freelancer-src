@@ -4,7 +4,6 @@
 
 #include "CliDynamicAsteroid.h"
 
-#include "AsteroidBillboardBatch.h"
 #include "CliAsteroid.h"
 #include "CliDynamicAsteroidGameobj.h"
 #include "Common/Asteroid.h"
@@ -35,7 +34,9 @@
 #include "Render/IRenderPipeline.h"
 #include "Render/IMesh.h"
 #include "RendComp/RendComp.h"
+#include "Render/RenderPipeline.h"
 #include "Render/Slots.h"
+#include "Render/StateTables.h"
 #include "Network/ServerConnect.h"
 #include "SoundManager/SoundManager.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -366,7 +367,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
         return;
     }
     IRenderPipeline* const pipe = DALib::g_Pipeline;
-    BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
+    PipelineApplyRsTable(pipe, RS_LIT_OPAQUE);
     int savedAlphaRef = 0;
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
@@ -405,7 +406,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
     }
 
     pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
-    BillboardApplyRenderStates(pipe, RS_ASTEROID_OPAQUE);
+    PipelineApplyRsTable(pipe, RS_LIT_OPAQUE);
 }
 
 // From the colours of the field.
