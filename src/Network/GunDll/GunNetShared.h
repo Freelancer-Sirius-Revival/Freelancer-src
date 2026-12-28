@@ -118,11 +118,6 @@ void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRe
 void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
                                         GunRecordContext* context, unsigned long time);
 
-// Starts the clock at 0.
-void GunClockInit();
-// In seconds.
-double GunClockNow();
-
 // Copies message and the blocks that its pointer fields point to into one block. The pointers in
 // message itself are changed to the copies too. null without memory.
 struct GunMessagePiece

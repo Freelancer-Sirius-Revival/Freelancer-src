@@ -19,7 +19,6 @@ struct ServerBound {};  // sent by IServerImpl
 struct BufferTakenOver {};  // the caller's block; the packet frees it
 struct BufferCopied {};     // a copy that the packet owns
 struct TextCopied {};       // the same with a 0 behind the bytes that Size does not count
-using BufferBorrowed = TextCopied; // the name in IServerImpl.cpp
 
 template<FLPacket ID>
 inline void Fill(CLocalBufferPacket<ID>& packet, BufferTakenOver, unsigned char* data,

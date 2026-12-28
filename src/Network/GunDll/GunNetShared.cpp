@@ -23,42 +23,12 @@
 // Types, variables and helpers local to this file.
 namespace
 {
-    // The clock of the transport: QueryPerformanceCounter, corrected with timeGetTime when they
-    // differ by more than half a second.
-    struct GunTransportClock
-    {
-        LARGE_INTEGER Frequency;
-        LARGE_INTEGER Base;
-        double Offset;
-        DWORD LastTick;            // timeGetTime at the last comparison
-        double Last;               // the clock at the last comparison
-    };
-
-    GunTransportClock s_GunTransportClock;
-
-    // Starts the clock when the library is loaded.
-    // Retail: 0x10033290
-    struct GunClockInitializer
-    {
-        GunClockInitializer()
-        {
-            GunClockInit();
-        }
-    };
-
-    GunClockInitializer s_GunClockInitializer;
-
     // Constants local to this file.
 
     // Indexed with the severity, the top two bits of an event id.
     const WORD GUN_EVENT_TYPES[4] = {EVENTLOG_SUCCESS, EVENTLOG_INFORMATION_TYPE, EVENTLOG_WARNING_TYPE,
                                    EVENTLOG_ERROR_TYPE};
     constexpr int EVENT_SEVERITY_SHIFT = 30;
-
-    // In seconds.
-    constexpr double CLOCK_CHECK_INTERVAL = 1.0;
-    // In seconds, against timeGetTime.
-    constexpr double CLOCK_MAX_DRIFT = 0.5;
 } // namespace
 
 // Retail: 0x10033230
@@ -80,43 +50,6 @@ unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CG
         return 0;
     }
 }
-
-// Retail: 0x100332a0
-void GunClockInit()
-{
-    s_GunTransportClock.Offset = 0.0;
-    s_GunTransportClock.LastTick = timeGetTime();
-    s_GunTransportClock.Last = 0.0;
-    QueryPerformanceFrequency(&s_GunTransportClock.Frequency);
-    QueryPerformanceCounter(&s_GunTransportClock.Base);
-}
-
-// In seconds. Once per second it is compared with timeGetTime.
-double GunClockNow()
-{
-    LARGE_INTEGER counter;
-    QueryPerformanceCounter(&counter);
-    double now = (double)(counter.QuadPart - s_GunTransportClock.Base.QuadPart) /
-                     (double)s_GunTransportClock.Frequency.QuadPart +
-                 s_GunTransportClock.Offset;
-    if (now - s_GunTransportClock.Last <= CLOCK_CHECK_INTERVAL)
-        return now;
-
-    const DWORD tick = timeGetTime();
-    const double drift = (now - s_GunTransportClock.Last) -
-                         (double)(unsigned long long)(tick - s_GunTransportClock.LastTick) * 0.001;
-    if (drift > CLOCK_MAX_DRIFT || drift < -CLOCK_MAX_DRIFT)
-    {
-        s_GunTransportClock.Offset = s_GunTransportClock.Offset - drift;
-        now = now - drift;
-        QueryPerformanceFrequency(&s_GunTransportClock.Frequency);
-        QueryPerformanceCounter(&s_GunTransportClock.Base);
-    }
-    s_GunTransportClock.LastTick = tick;
-    s_GunTransportClock.Last = now;
-    return now;
-}
-
 
 // A null pointer in a field stays null.
 // Retail: 0x10033480

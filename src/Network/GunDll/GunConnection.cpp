@@ -402,6 +402,9 @@ HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
 {
     char* bytes = nullptr;
     unsigned long length = 0;
+    // Disconnect was called between the event and its handling.
+    if (m_Sink == nullptr)
+        return GUN_E_CLOSED;
     HRESULT result = GunSerializeMessage(message, &bytes, &length);
     if (result >= 0)
         result = m_Sink->Send(bytes, length);

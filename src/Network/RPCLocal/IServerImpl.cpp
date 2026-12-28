@@ -496,11 +496,12 @@ void IServerImpl::RTCDone(GameClientID sessionID, unsigned int rtcID)
 {
     SendToServer<CClientRTCDonePacket>(this, rtcID);
 }
-// The caller must keep the bytes until the server has processed the packet.
+
+// The packet copies the text.
 // Retail: 0x06d8dfb0
 void IServerImpl::SetWeaponGroup(GameClientID sessionID, unsigned char* data, int size)
 {
-    SendToServer<CCommonSetWeaponGroupPacket>(this, BufferBorrowed{}, data, (unsigned int)size);
+    SendToServer<CCommonSetWeaponGroupPacket>(this, TextCopied{}, data, (unsigned int)size);
 }
 
 // The packets of the next seven methods with a block copy its bytes.
