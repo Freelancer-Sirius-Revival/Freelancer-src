@@ -133,7 +133,8 @@ void CNNNavMap::AddPlayerMarker()
     PlayerMapPosition(&pos, &heading, m_SystemScale);
     m_PlayerItem = AddItem(NAV_MAP_ITEM_PLAYER, 0, pos.x, pos.y, pos.z, m_ShipMarkerSize, "NNM_SM_INFO_POSITION",
                          IDS_NAV_MAP_PLAYER_SHIP, 0, heading, 0, 0);
-    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemID())
+    if (m_PlayerItem != nullptr && m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
+        m_CurrentSystem->GetID() != GetPlayerStarSystemID())
         m_PlayerItem->Shown = false;
 
     for (int index = 0; index < DIGIT_MESHES; ++index)

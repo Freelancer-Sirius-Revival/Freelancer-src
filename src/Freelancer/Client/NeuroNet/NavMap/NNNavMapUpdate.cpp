@@ -439,10 +439,10 @@ int CNNNavMap::GroupMemberAt(Vector const* mapPos)
         NavMapGroupMember const& member = g_NavMapGroupPositions[(size_t)index];
         if (member.SystemID != m_CurrentSystem->GetID())
             continue;
-        double const dx = (double)mapPos->x - member.Pos.x;
-        double const dy = (double)mapPos->y - member.Pos.y;
-        double const dz = (double)mapPos->z - member.Pos.z;
-        if (dx * dx + dz * dz + dy * dy <= radius2)
+        // The map shows the member without its height.
+        double const dx = (double)mapPos->x - member.Pos.x * m_SystemScale;
+        double const dz = (double)mapPos->z - member.Pos.z * m_SystemScale;
+        if (dx * dx + dz * dz <= radius2)
             return member.RepID;
     }
     return NO_GROUP_MEMBER;
@@ -676,6 +676,16 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, StarSystemID*
     return false;
 }
 
+NavMapItem* CNNNavMap::AddRouteMarker(NavMapItemKind kind)
+{
+    NavMapItem* const item =
+        AddItem(kind, 0, 0.0f, 0.0f, 0.0f, 2.0f * m_WaypointMarkerSize, "NAV_waypointdiamond",
+                IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
+    if (item != nullptr)
+        item->Mesh.SetColor(NN_PALETTE_VIOLET);
+    return item;
+}
+
 bool CNNNavMap::RefreshPlayerWaypointItems()
 {
     bool moved = false;
@@ -684,15 +694,12 @@ bool CNNNavMap::RefreshPlayerWaypointItems()
     {
         if (m_WaypointItems[index] == nullptr)
         {
-            NavMapItem* const item =
-                AddItem(NAV_MAP_ITEM_WAYPOINT, 0, 0.0f, 0.0f, 0.0f,
-                        2.0f * m_WaypointMarkerSize,
-                        "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
+            NavMapItem* const item = AddRouteMarker(NAV_MAP_ITEM_WAYPOINT);
+            if (item == nullptr)
+                break;
             m_WaypointItems[index] = item;
             item->Variant = index + 1;
             item->Ordinal = index + 1;
-            item->Shown = true;
-            item->Mesh.SetColor(NN_PALETTE_VIOLET);
         }
 
         NavMapItem* const item = m_WaypointItems[index];
@@ -737,14 +744,12 @@ bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
     {
         if (m_BestPathItems[index] == nullptr)
         {
-            NavMapItem* const item =
-                AddItem(NAV_MAP_ITEM_BEST_PATH, 0, 0.0f, 0.0f, 0.0f,
-                        2.0f * m_WaypointMarkerSize,
-                        "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
+            NavMapItem* const item = AddRouteMarker(NAV_MAP_ITEM_BEST_PATH);
+            if (item == nullptr)
+                break;
             m_BestPathItems[index] = item;
             item->Shown = false;
             outPathChanged = true;
-            item->Mesh.SetColor(NN_PALETTE_VIOLET);
         }
 
         NavMapItem* const item = m_BestPathItems[index];

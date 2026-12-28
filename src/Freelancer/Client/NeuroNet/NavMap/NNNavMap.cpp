@@ -1127,11 +1127,8 @@ void CNNNavMap::BuildUniverseItems()
         NavMapItem* const item = AddItem(NAV_MAP_ITEM_SOLAR, OBJ_SUN, x, 0.0f, z, randomRadius, "NAV_star", stridName,
                                           idsInfo, 0, id, visit);
 
-        item->System = system;
         // rand() is called in every case, so that the other random values stay the same.
         int const randomTint = rand() * NAV_MAP_STAR_TINTS / (RAND_MAX + 1);
-        item->Variant = s_UniverseStarTint == NAV_MAP_STAR_TINT_RANDOM ? randomTint
-                                                                       : s_UniverseStarTint;
         int twinkle = rand() * NAV_MAP_STAR_PHASE_SPREAD / (RAND_MAX + 1) + NAV_MAP_STAR_PHASE_MIN;
         int pulse = rand() * NAV_MAP_STAR_PULSE_STEPS / (RAND_MAX + 1) + 1;
         if (!settings.StarPulse)
@@ -1139,6 +1136,11 @@ void CNNNavMap::BuildUniverseItems()
             twinkle = NAV_MAP_STAR_PHASE_MIN;
             pulse = 0;
         }
+        if (item == nullptr)
+            continue;
+        item->System = system;
+        item->Variant = s_UniverseStarTint == NAV_MAP_STAR_TINT_RANDOM ? randomTint
+                                                                       : s_UniverseStarTint;
         item->PulsePhase = (float)twinkle * 0.001f;
         item->RestSize = randomRadius;
         item->PulseRate = (float)pulse * settings.StarPulseRate;

@@ -621,14 +621,14 @@ void CNNNavMap::DrawRouteLines()
     Win3DBegin(WIN3D_TRIANGLES);
 
     int const waypointCount = GetPlayerWaypointCount();
-    if (waypointCount > 0 && IsShownItem(m_WaypointItems[0]) &&
+    if (m_PlayerItem != nullptr && waypointCount > 0 && IsShownItem(m_WaypointItems[0]) &&
         m_CurrentSystem->GetID() == GetPlayerStarSystemID())
         DrawRouteLeg(m_PlayerItem, m_WaypointItems[0], NAV_MAP_ROUTE_WIDTH);
     DrawRouteLegs(m_WaypointItems, waypointCount, NAV_MAP_ROUTE_WIDTH);
 
     // The first leg of the best path has no test of the system.
     int const bestPathCount = BestPathGetWaypointCount();
-    if (bestPathCount > 0 && IsShownItem(m_BestPathItems[0]))
+    if (m_PlayerItem != nullptr && bestPathCount > 0 && IsShownItem(m_BestPathItems[0]))
         DrawRouteLeg(m_PlayerItem, m_BestPathItems[0], NAV_MAP_LINK_WIDTH);
     DrawRouteLegs(m_BestPathItems, bestPathCount, NAV_MAP_LINK_WIDTH);
 

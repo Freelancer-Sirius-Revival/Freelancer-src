@@ -343,7 +343,7 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         {
             for (int index = 0; index < FACTION_LABELS; ++index)
-                m_FactionLabels[index]->Show();
+                m_FactionLabels[index]->SetVisible(g_NavMapPluginSwitches.HouseLabels);
         }
         else
         {
@@ -368,7 +368,8 @@ void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
     m_BaseListFilter->SetLit(mode == NAV_MAP_FILTER_BASE_LIST);
     m_MineableFilter->SetLit(mode == NAV_MAP_FILTER_MINEABLE);
 
-    if (mode == NAV_MAP_FILTER_POLITICAL || mode == NAV_MAP_FILTER_PATROL)
+    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE &&
+        (mode == NAV_MAP_FILTER_POLITICAL || mode == NAV_MAP_FILTER_PATROL))
     {
         m_NeutralFilter->Show();
         m_HostileFilter->Show();

@@ -197,6 +197,7 @@ void CNNNavMap::ClearItems()
     for (NavMapItem* const item : m_Items)
         delete item;
     m_Items.clear();
+    m_PlayerItem = nullptr;
     for (int index = 0; index < WAYPOINT_SLOTS; ++index)
     {
         m_WaypointItems[index] = nullptr;
@@ -275,9 +276,8 @@ void CNNNavMap::EnterUniverseView()
     StarSystemID const playerSystem = GetPlayerStarSystemID();
     for (NavMapItem const* const item : m_Items)
     {
-        if (item->Kind != NAV_MAP_ITEM_SOLAR)
-            continue;
-        if (item->System->GetID() != playerSystem)
+        if (m_PlayerItem == nullptr || item->Kind != NAV_MAP_ITEM_SOLAR ||
+            item->System->GetID() != playerSystem)
             continue;
         m_PlayerItem->Position = item->Position;
         break;

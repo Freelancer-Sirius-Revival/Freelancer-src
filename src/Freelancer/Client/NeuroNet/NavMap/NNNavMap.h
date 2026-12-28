@@ -271,6 +271,8 @@ public:
     NavMapItem* AddItem(NavMapItemKind kind, int type, float x, float y, float z, float size,
                          char const* meshName, int stridName, int idsInfo, float heading,
                          unsigned id, unsigned char visit);
+    // A marker of a waypoint or of a stop of the best path. Null when the mesh file does not exist.
+    NavMapItem* AddRouteMarker(NavMapItemKind kind);
     void BuildJumpLinks();
     // Adds the link unless the pair is linked already, in either direction.
     void AddJumpLink(NavMapItem* from, NavMapItem* to);
@@ -408,7 +410,7 @@ private:
     float m_MapExtentX = 112000.0f;         // half the width of the map in map units
     float m_MapExtentZ = 112000.0f;         // half the height
     unsigned m_SolarTypeMask = 0;           // the object types that the system view shows
-    NavMapItem* m_PlayerItem = nullptr;
+    NavMapItem* m_PlayerItem = nullptr;     // null when its mesh file does not exist
     // The markers of the waypoints and of the best path, one slot per waypoint. m_Items owns them.
     static constexpr int WAYPOINT_SLOTS = 99;
     NavMapItem* m_WaypointItems[WAYPOINT_SLOTS] = {};
