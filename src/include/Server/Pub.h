@@ -597,8 +597,8 @@ namespace Audio
 
 namespace Phantom
 {
-    SERVER_API int __cdecl Create(StarSystemID systemID, const Vector& minPos, const Vector& maxPos, const Matrix& orient, unsigned int flags, void*& outHandle);
-    SERVER_API int __cdecl Create(StarSystemID systemID, float radius, const Vector& center, unsigned int flags, void*& outHandle);
+    SERVER_API int __cdecl Create(StarSystemID systemID, const Vector& size, const Vector& pos, const Matrix& orient, unsigned int typeMask, void*& outHandle);
+    SERVER_API int __cdecl Create(StarSystemID systemID, float radius, const Vector& center, unsigned int typeMask, void*& outHandle);
     SERVER_API int __cdecl Destroy(void* handle);
     SERVER_API int __cdecl SetActive(void* handle, bool active);
     SERVER_API int __cdecl Attach(const WorldObjectID& objID, void* handle);
@@ -622,11 +622,11 @@ namespace AI
     // retail: get_scan_response
     SERVER_API ScanResponse __cdecl GetScanResponse(WorldObjectID scannerFlid, WorldObjectID targetFlid, TradeGoodID goodID);
     // retail: submit_forced_target
-    SERVER_API bool __cdecl SubmitForcedTarget(WorldObjectID flid, WorldObjectID targetFlid);
+    SERVER_API bool __cdecl SubmitForcedTarget(WorldObjectID shipID, WorldObjectID targetID);
     // retail: remove_forced_target
-    SERVER_API bool __cdecl RemoveForcedTarget(WorldObjectID flid, WorldObjectID targetFlid);
+    SERVER_API bool __cdecl RemoveForcedTarget(WorldObjectID shipID, WorldObjectID targetID);
     // retail: set_player_enemy_clamp
-    SERVER_API bool __cdecl SetPlayerEnemyClamp(WorldObjectID shipID, int minClamp, int maxClamp);
+    SERVER_API bool __cdecl SetPlayerEnemyClamp(WorldObjectID shipID, int minRep, int maxRep);
     // shipFlid gets a new leader and offset.
     // retail: update_formation_state
     SERVER_API FormationRtype __cdecl UpdateFormationState(WorldObjectID shipFlid, WorldObjectID leaderFlid, const Vector& offset);
@@ -647,7 +647,7 @@ namespace Player
     SERVER_API int __cdecl SendNNMessage(GameClientID playerID, VoiceLineID messageID);
     SERVER_API int __cdecl ForceLand(GameClientID playerID, UniverseBaseID baseID);
     SERVER_API int __cdecl RevertCamera(GameClientID playerID);
-    SERVER_API int __cdecl SetCamera(GameClientID playerID, const Transform& camera, float fov,
+    SERVER_API int __cdecl SetCamera(GameClientID playerID, const Transform& transform, float fov,
                                      float aspect);
     SERVER_API int __cdecl EnumerateCargo(const GameClientID& playerID,
                                           CCargoEnumerator& enumerator);

@@ -251,7 +251,7 @@ struct PlayerData
 
     // Deletes the file and the entry of a character. A selected one is deselected first;
     // Restart.fl is refused.
-    bool DestroyCharacter(CharacterID const& id, GameClientID sessionID);
+    bool DestroyCharacter(CharacterID const& charID, GameClientID sessionID);
 
     // Multiplayer: disconnects the client.
     void SendClientNullPacket();

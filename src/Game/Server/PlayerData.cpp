@@ -438,13 +438,13 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
 
 // false for Restart.fl, which cannot be deleted. The selected character is deselected first.
 // Retail: 0x06d49f60
-bool PlayerData::DestroyCharacter(CharacterID const& id, GameClientID sessionID)
+bool PlayerData::DestroyCharacter(CharacterID const& charID, GameClientID sessionID)
 {
-    if (SelectedCharacter == id)
+    if (SelectedCharacter == charID)
         DeselectCharacter(sessionID);
 
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
-        SavedCharacters.find(id);
+        SavedCharacters.find(charID);
     if (it == SavedCharacters.end())
         return false;
     PlayerData::SavedCharacter& record = it->second;

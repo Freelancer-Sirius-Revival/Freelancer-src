@@ -48,14 +48,6 @@ namespace pub
 namespace AI
 {
 
-// Results:
-// 0 SubmitState: the personality is set
-// 1 SubmitDirective: accepted
-// 2 SubmitDirective: the AI still has a directive
-// 4 bad id; SubmitState also returns it after every other state
-// 5 invalid directive, no such object, or not supported for it
-// SetDirectivePriority also returns 3.
-
 static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned int priority,
                                                unsigned int behaviorID)
 {
@@ -83,9 +75,9 @@ static SystemManager* FindSystemManager(WorldObjectID flid)
 // Retail: 0x06d5c8d0
 SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
 {
-    if (!IsSetID(flid)) return (OpRtype)4;
+    if (!IsSetID(flid)) return OP_R_TYPE_BAD_ID;
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
-    if (obj == nullptr) return (OpRtype)4;
+    if (obj == nullptr) return OP_R_TYPE_BAD_ID;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return OP_R_TYPE_INVALID;
 
@@ -159,11 +151,11 @@ SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
         }
         // Also an unknown kind.
         pathfind->SubmitUserZone(zone);
-        return (OpRtype)4;
+        return OP_R_TYPE_BAD_ID;
     }
 
     if (op->OperationType != OP_TYPE_SET_FLAG_PARAMS)
-        return (OpRtype)4;
+        return OP_R_TYPE_BAD_ID;
     CSetFlagParams const* params = static_cast<CSetFlagParams*>(op);
     if (params->FlagID == SET_FLAG_OBSTACLE_AVOIDANCE)
     {
@@ -173,7 +165,7 @@ SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
     {
         behavior->GetSys()->GunGroups.SetEnabled(params->Enabled);
     }
-    return (OpRtype)4;
+    return OP_R_TYPE_BAD_ID;
 
 }
 
@@ -312,7 +304,7 @@ static OpRtype GiveDirectiveToAI(IBehaviorManager* behavior, CBaseOp* op)
 // Retail: 0x06d5cbb0
 SERVER_API OpRtype __cdecl SubmitDirective(WorldObjectID flid, CBaseOp* op)
 {
-    if (!IsSetID(flid)) return (OpRtype)4;
+    if (!IsSetID(flid)) return OP_R_TYPE_BAD_ID;
     if (!op->Validate()) return OP_R_TYPE_INVALID;
 
     CSrvGameObject* obj = Server_LookupLiveObject(flid);

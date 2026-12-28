@@ -31,11 +31,11 @@ to: return behavior->SetCurrentDirective\(info, &op\);
 
 ## Server controller message
 
-[[Server::IServerImpl::RequestEvent]] accepts only the sender's own ship. [[CSrvShip::RequestEvent]] ignores the request while an earlier one is open. Otherwise it dispatches a `DOCK_REQUEST` message to the controllers of Content.dll.
+[[Server::IServerImpl::RequestEvent]] accepts only the sender's own ship. [[CSrvShip::RequestEvent]] ignores the request while an earlier one is open, and refuses a player at a gate to a system that does not exist. Otherwise it dispatches a `DOCK_REQUEST` message to the controllers of Content.dll.
 
 :::excerpt CSrvShip::RequestEvent
 from: if \(requestType == REQUEST_EVENT_DOCK\)
-to: return 0;
+to: SendToAll<Message::DOCK_REQUEST>
 :::
 
 ## Docking authorisation

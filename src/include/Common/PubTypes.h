@@ -87,11 +87,13 @@ enum OpType  // retail: OP_TYPE
     OP_TYPE_DIRECTIVE_CANCEL_OP              = 21,
 };
 
-// The answers of SubmitState and SubmitDirective. The value 4 has several meanings: a wrong id, or
-// a SubmitState that is not known.
+// The answers of SubmitState and SubmitDirective.
+// - OP_R_TYPE_SUCCESS: SubmitState has set the personality
 // - OP_R_TYPE_ACCEPTED: the directive or its priority was set
 // - OP_R_TYPE_DIRECTIVE_BUSY: the object already has a directive
 // - OP_R_TYPE_NO_DIRECTIVE: there is no directive to change
+// - OP_R_TYPE_BAD_ID: the id is 0. SubmitState also returns it for an unknown object and after every
+//   state except the personality
 // - OP_R_TYPE_INVALID: wrong values, or an object that cannot follow the directive
 enum OpRtype  // retail: OP_RTYPE
 {
@@ -99,6 +101,7 @@ enum OpRtype  // retail: OP_RTYPE
     OP_R_TYPE_ACCEPTED = 1,
     OP_R_TYPE_DIRECTIVE_BUSY = 2,
     OP_R_TYPE_NO_DIRECTIVE = 3,
+    OP_R_TYPE_BAD_ID = 4,
     OP_R_TYPE_INVALID = 5,
 };
 

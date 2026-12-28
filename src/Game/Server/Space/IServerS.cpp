@@ -168,18 +168,18 @@ void CompletePendingSystemMove(PlayerSlot* player, GameClientID sessionID, CSrvG
 
 // The jump animation at the gate has ended on the client. The ship goes to the other system.
 // Retail: 0x06cef600
-void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipID, GameClientID sessionID)
+void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClientID sessionID)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     if (IsSetID(player->CurrentBase)) return;
     if (!IsSetID(player->ShipObjectID)) return;
     // Freelancer 1.1 also accepts mines, missiles and countermeasures of the session.
-    if (shipID != player->ShipObjectID) return;
+    if (shipObjectID != player->ShipObjectID) return;
 
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
-    if (!Server_FindObject(shipID, obj, sys)) return;
+    if (!Server_FindObject(shipObjectID, obj, sys)) return;
     if (sys == nullptr) return;
 
     CObject const* const shipRaw = obj->GetCObject();
@@ -769,17 +769,17 @@ void IServerImpl::SetWeaponGroup(GameClientID sessionID, unsigned char* data, in
 
 // Sets flags in the visit map; none can be cleared. data is a VisitedStateHeader and its entries.
 // Retail: 0x06cf0e90
-void IServerImpl::SetVisitedState(GameClientID sessionID, unsigned char* data, int dataLen)
+void IServerImpl::SetVisitedState(GameClientID sessionID, unsigned char* data, int size)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
 
     // Freelancer 1.1 reads behind the end of a short block.
-    if (dataLen < (int)sizeof(VisitedStateHeader)) return;
+    if (size < (int)sizeof(VisitedStateHeader)) return;
     const VisitedStateHeader* const header = reinterpret_cast<const VisitedStateHeader*>(data);
     int count = header->Count;
     if (count < 0 ||
-        count > (dataLen - (int)sizeof(VisitedStateHeader)) / (int)sizeof(VisitedStateEntry))
+        count > (size - (int)sizeof(VisitedStateHeader)) / (int)sizeof(VisitedStateEntry))
         return;
     const VisitedStateEntry* entry = reinterpret_cast<const VisitedStateEntry*>(header + 1);
     for (int i = 0; i < count; i++, ++entry)
@@ -790,12 +790,12 @@ void IServerImpl::SetVisitedState(GameClientID sessionID, unsigned char* data, i
 
 // The controllers compute the path.
 // Retail: 0x06cf0f00
-void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, int dataLen)
+void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, int size)
 {
     PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     // Freelancer 1.1 does not test the length.
-    if (dataLen < (int)sizeof(BestPathRequest)) return;
+    if (size < (int)sizeof(BestPathRequest)) return;
 
     const BestPathRequest* const request = reinterpret_cast<const BestPathRequest*>(data);
     pub::Controller::BestPathRequestMessage msgData;
@@ -809,9 +809,9 @@ void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, i
 }
 
 // Retail: 0x06cf0fa0
-void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data, int dataLen)
+void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data, int size)
 {
-    (void)data; (void)dataLen;
+    (void)data; (void)size;
     PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     SendToAll<Message::REQUEST_PLAYER_STATS>(sessionID);
@@ -948,18 +948,18 @@ unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int 
 
 // Operation 0 clears the log, 1 adds entries in front.
 // Retail: 0x06cf11c0
-void IServerImpl::SetMissionLog(GameClientID sessionID, unsigned char* data, int dataLen)
+void IServerImpl::SetMissionLog(GameClientID sessionID, unsigned char* data, int size)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
 
     // The entries come from the client and must be tested before they are used. Freelancer 1.1
     // does not test them.
-    if (dataLen < (int)sizeof(MissionLogDataHeader)) return;
+    if (size < (int)sizeof(MissionLogDataHeader)) return;
     const MissionLogDataHeader* const header = reinterpret_cast<const MissionLogDataHeader*>(data);
     if (header->Type == MISSION_LOG_DATA_ONE_FMTSTR)
     {
-        unsigned int left = (unsigned int)dataLen - sizeof(MissionLogDataHeader);
+        unsigned int left = (unsigned int)size - sizeof(MissionLogDataHeader);
         unsigned char const* walk = data + sizeof(MissionLogDataHeader);
         for (int count = header->Count; count > 0; --count)
         {
@@ -971,21 +971,21 @@ void IServerImpl::SetMissionLog(GameClientID sessionID, unsigned char* data, int
             left -= used;
         }
     }
-    player->ApplyMissionLogUpdate(data, dataLen);
+    player->ApplyMissionLogUpdate(data, size);
 }
 
 // Retail: 0x06cf1210
-void IServerImpl::SetInterfaceState(GameClientID sessionID, unsigned char* data, int dataLen)
+void IServerImpl::SetInterfaceState(GameClientID sessionID, unsigned char* data, int size)
 {
     if (!g_Players.IsValid(sessionID)) return;
     // Freelancer 1.1 does not test the length.
-    if (dataLen < (int)sizeof(unsigned int)) return;
+    if (size < (int)sizeof(unsigned int)) return;
     g_Players[sessionID].SetInterfaceState(*reinterpret_cast<unsigned int*>(data));
 }
 
 // 0xffffffff in multiplayer. The client interface takes over the block.
 // Retail: 0x06cf1260
-void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, int dataLen)
+void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, int size)
 {
     PlayerSlot const* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
@@ -1162,10 +1162,10 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
 
 // Ends the present trade of sessionID, which is not tested.
 // Retail: 0x06cf1780
-void IServerImpl::InitiateTrade(GameClientID sessionID, GameClientID targetID)
+void IServerImpl::InitiateTrade(GameClientID sessionID, GameClientID targetSessionID)
 {
-    PlayerSlot const* const target = PlayerDB_GetPlayer(targetID);
-    if (!target || target->TradeRequestPartner != sessionID || sessionID == targetID)
+    PlayerSlot const* const target = PlayerDB_GetPlayer(targetSessionID);
+    if (!target || target->TradeRequestPartner != sessionID || sessionID == targetSessionID)
     {
         TerminateTrade(sessionID, TRADE_END_INVALID_REQUEST);
         return;
@@ -1185,19 +1185,19 @@ void IServerImpl::InitiateTrade(GameClientID sessionID, GameClientID targetID)
     CPlayerTradeOffer* const targetOffer = new CPlayerTradeOffer();
 
     sourceOffer->SetSourcePlayerID(sessionID);
-    sourceOffer->SetTargetPlayerID(targetID);
+    sourceOffer->SetTargetPlayerID(targetSessionID);
     sourceOffer->SetTargetOffer(targetOffer);
-    targetOffer->SetSourcePlayerID(targetID);
+    targetOffer->SetSourcePlayerID(targetSessionID);
     targetOffer->SetTargetPlayerID(sessionID);
     targetOffer->SetTargetOffer(sourceOffer);
 
     g_Players[sessionID].TradeOffer = sourceOffer;
-    g_Players[targetID].TradeOffer = targetOffer;
+    g_Players[targetSessionID].TradeOffer = targetOffer;
 
-    StopTradeRequest(targetID);
+    StopTradeRequest(targetSessionID);
 
-    g_ClientInterface->SendCommonPlayerTradeInitiateTrade(sessionID, g_Players[targetID].ShipObjectID);
-    g_ClientInterface->SendCommonPlayerTradeInitiateTrade(targetID, g_Players[sessionID].ShipObjectID);
+    g_ClientInterface->SendCommonPlayerTradeInitiateTrade(sessionID, g_Players[targetSessionID].ShipObjectID);
+    g_ClientInterface->SendCommonPlayerTradeInitiateTrade(targetSessionID, g_Players[sessionID].ShipObjectID);
 }
 
 // The player is told even without a trade.
@@ -1477,19 +1477,19 @@ void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 
 // Starts the trade when the other player has asked for it already.
 // Retail: 0x06cf22c0
-void IServerImpl::RequestTrade(GameClientID sessionID, GameClientID targetID)
+void IServerImpl::RequestTrade(GameClientID sessionID, GameClientID targetSessionID)
 {
     PlayerSlot const* const player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    PlayerSlot const* const target = PlayerDB_GetPlayer(targetID);
+    PlayerSlot const* const target = PlayerDB_GetPlayer(targetSessionID);
     if (!target) return;
     if (g_Players[sessionID].TradeOffer != nullptr) return;
-    if (g_Players[targetID].TradeRequestPartner == sessionID)
+    if (g_Players[targetSessionID].TradeRequestPartner == sessionID)
     {
-        InitiateTrade(sessionID, targetID);
+        InitiateTrade(sessionID, targetSessionID);
         return;
     }
-    g_Players[sessionID].SetTradeRequest(targetID);
+    g_Players[sessionID].SetTradeRequest(targetSessionID);
 }
 
 // Retail: 0x06cf2350

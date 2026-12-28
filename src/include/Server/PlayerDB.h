@@ -107,7 +107,7 @@ public:
     // The path of a file in the folder of the accounts.
     std::string GetLocalUserPath(const char* fileName) const;
     CAccount* FindAccountFromClientID(GameClientID clientID) const;
-    bool CreateRestartFile(const char* fileName);  // retail: create_restart_file
+    bool CreateRestartFile(const char* accountDir);  // retail: create_restart_file
     // retail: create_new_character
     bool CreateNewCharacter(const CreateCharacterInfo& info, GameClientID sessionID);
     // Adds a character whose file is in the folder of the account.
