@@ -9,6 +9,8 @@
 #include "Render/StateTables.h"
 #include "Shading/ParameterRows.h"
 
+#include <optional>
+
 // Constants local to this file.
 namespace
 {
@@ -27,6 +29,25 @@ namespace
         WrapModeParameter("Dt_flags", "Texture Wrap Mode"),
         AddressUParameter("Dt_flags", "Texture U Address Mode"),
         AddressVParameter("Dt_flags", "Texture V Address Mode"),
+    };
+
+    // Draws only the pixels above SINGLE_PASS_ALPHA_REFERENCE until the end of the scope, when enabled.
+    class AlphaTestScope
+    {
+    public:
+        AlphaTestScope(IRenderPipeline* pipeline, bool enabled)
+        {
+            if (!enabled)
+                return;
+            m_Reference.emplace(pipeline, D3DRS_ALPHAREF, SINGLE_PASS_ALPHA_REFERENCE);
+            m_Function.emplace(pipeline, D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+            m_Enable.emplace(pipeline, D3DRS_ALPHATESTENABLE, TRUE);
+        }
+
+    private:
+        std::optional<SavedRenderState> m_Reference;
+        std::optional<SavedRenderState> m_Function;
+        std::optional<SavedRenderState> m_Enable;
     };
 } // namespace
 
@@ -97,12 +118,7 @@ Genresult DACOM_API CSinglePassMaterial::Submit(MaterialSubmitContext* context, 
                                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                 unsigned long flags)
 {
-    if (!m_AlphaTest || (flags & MATERIAL_SUBMIT_NO_ALPHA_TEST) != 0)
-        return SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
-
-    const SavedRenderState alphaRef(m_Pipeline, D3DRS_ALPHAREF, SINGLE_PASS_ALPHA_REFERENCE);
-    const SavedRenderState alphaFunc(m_Pipeline, D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-    const SavedRenderState alphaTest(m_Pipeline, D3DRS_ALPHATESTENABLE, TRUE);
+    const AlphaTestScope alphaTest(m_Pipeline, m_AlphaTest && (flags & MATERIAL_SUBMIT_NO_ALPHA_TEST) == 0);
     return SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
@@ -144,13 +160,14 @@ MaterialParamTarget __thiscall CSinglePassMaterial::GetParameterAddress(unsigned
     }
 }
 
+// The alpha test applies to both sides, so the back side has the holes of the texture too.
 // Retail: 0x06ebdfc0
 Genresult DACOM_API CSinglePassTwoMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                    unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                    unsigned long flags)
 {
-    const Genresult result =
-        CSinglePassMaterial::Submit(context, primType, start, count, ibStart, indexSpan, flags);
+    const AlphaTestScope alphaTest(m_Pipeline, m_AlphaTest && (flags & MATERIAL_SUBMIT_NO_ALPHA_TEST) == 0);
+    const Genresult result = SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
     return SubmitBackFacePass(result, context, primType, start, count, ibStart, indexSpan);
 }
 
