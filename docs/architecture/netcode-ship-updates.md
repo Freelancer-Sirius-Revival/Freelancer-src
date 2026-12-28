@@ -82,12 +82,12 @@ The client passes an [[SPObjUpdateInfo]] to `IServer::SPObjUpdate`. `remoteserve
 | `ObjectID` | the ship's ID | 4 bytes |
 | `Position` | world position in metres | 3 floats, 12 bytes |
 | `Orientation` | rotation as a quaternion | 4 bytes: each component times 127, truncated to a signed byte |
-| `ThrottleBits` | the throttle from 0 to 1, 0 under engine kill | 1 byte, times 127 like the orientation |
+| `Throttle` | the throttle from 0 to 1, 0 under engine kill | 1 byte, times 127 like the orientation |
 | `Timestamp` | seconds since the client created the ship, the sum of its frame times | a float, 4 bytes |
 
 > **Original bug, fixed in the decomp:** [CB-137](../retail_bugs_fixed.md#cb-137)
 >
-> The client never writes `ThrottleBits`, so the field holds stack contents, in practice 0. Other clients set the ship's throttle and engine effects to that value. The decomp sends the ship's throttle.
+> The client never writes `Throttle`, so the field holds stack contents, in practice 0. Other clients set the ship's throttle and engine effects to that value. The decomp sends the ship's throttle.
 
 The server sends the same layout ([[CommonUpdateObjectInfo]]) to clients. In a forwarded player update `Timestamp` is the owner's clock. In an NPC update it is the clock of the receiving player's [[CObserver]], which starts when the player enters the system. A receiver compares timestamps only between samples of the same object.
 

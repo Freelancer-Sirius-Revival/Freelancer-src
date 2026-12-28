@@ -45,7 +45,8 @@ The original game must understand each packet, so do not change a codec. [Packet
 2. Register the class in `src/Network/RemoteCommon/PacketRegistry.cpp`.
 3. Add the packet to the table of the channel. Write a `Fill` and a deliver function unless the packet only passes on one argument.
 4. Add the class of the encoded packet to `RemoteCommon`. A packet that is a list of fields derives from `CFieldPacket` and names its fields in the order of the packet in `Fields`. Any other packet needs an encoder and a decoder of its own; the decoder must check each length and count against the received size.
-5. Send it only to a program that supports it. The server disconnects a client that sends an unknown packet, and a client cannot read the packets behind an unknown one in the same message.
+5. Send the packet in `ClientImplServerChannel.cpp` or `ClientImpl.cpp` of `RemoteClient` (server to client) or in `IServerImpl.cpp` of `RemoteServer` (client to server). Add the function that receives it to the table in `ServerPacketReceivers.cpp` of `RemoteServer` or `FLServerPacketHandler.cpp` of `RemoteClient`.
+6. Send it only to a program that supports it. The server disconnects a client that sends an unknown packet, and a client cannot read the packets behind an unknown one in the same message.
 
 ## Sending on the server
 
