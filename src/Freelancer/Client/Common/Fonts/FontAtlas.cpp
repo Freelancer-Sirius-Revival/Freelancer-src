@@ -128,26 +128,6 @@ struct AtlasFontSelection
     AtlasFontSelection& operator=(AtlasFontSelection const&) = delete;
 };
 
-// Whether the pages are large enough for the string.
-bool GridCovers(FontAtlasPage const* head, unsigned width, unsigned height)
-{
-    unsigned sumW = 0;
-    for (FontAtlasPage const* page = head; page != nullptr; page = page->NextX)
-    {
-        sumW += page->PageW;
-    }
-    if (sumW < width)
-    {
-        return false;
-    }
-    unsigned sumH = 0;
-    for (FontAtlasPage const* page = head; page != nullptr; page = page->NextY)
-    {
-        sumH += page->PageH;
-    }
-    return sumH >= height;
-}
-
 // Pages for a string of this size. Null when it is empty or a texture cannot be created.
 FontAtlasPage* CreateAtlasGrid(unsigned width, unsigned height)
 {
@@ -348,7 +328,7 @@ void FontAtlasSetDrawColor(unsigned packedRGBA)
     s_AtlasDrawColor = packedRGBA;
 }
 
-// Without skipSizeCheck the string must fit on a single page. After an error the remaining parts
+// Called without pages. Without skipSizeCheck the string must fit on a single page. After an error the remaining parts
 // are still drawn into the bitmap, but not copied.
 // Retail: 0x004127d0
 bool CFontStringChild::Rasterize(bool skipSizeCheck)
@@ -358,7 +338,6 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
         return false;
     }
 
-    // GetSize can discard the pages.
     int size[2];
     GetSize(size);
     int const rawW = size[0];
@@ -376,26 +355,10 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
         }
     }
 
-    // Keep pages that are large enough. The same height means that they already show the text.
-    if (m_GlyphHead != nullptr)
-    {
-        if (!GridCovers(m_GlyphHead, checkW, checkH))
-        {
-            FontAtlasFreePages(m_GlyphHead);
-        }
-        else if (m_GlyphHead->ContentH == (unsigned)rawH)
-        {
-            return true;
-        }
-    }
-
+    m_GlyphHead = CreateAtlasGrid(checkW, checkH);
     if (m_GlyphHead == nullptr)
     {
-        m_GlyphHead = CreateAtlasGrid(checkW, checkH);
-        if (m_GlyphHead == nullptr)
-        {
-            return false;
-        }
+        return false;
     }
 
     bool ok = true;
@@ -445,9 +408,5 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
         row = row->NextY;
     }
 
-    if (ok)
-    {
-        m_GlyphHead->ContentH = (unsigned)rawH;
-    }
     return ok;
 }
