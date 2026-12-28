@@ -274,7 +274,12 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 continue;
             }
             if (ini->IsValue("tooltip2"))
+            {
                 m_ToolTip2IDs = (int)ini->GetValueFloat(0);
+                continue;
+            }
+            // A known key without an effect.
+            ini->IsValue("no_z_enable");
         }
 
         MontageTile = FindButtonMontageTile(m_MeshPath);

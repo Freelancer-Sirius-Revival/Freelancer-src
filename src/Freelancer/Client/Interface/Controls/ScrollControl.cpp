@@ -372,6 +372,11 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             {
                 m_SliderBehavior = ReadFlag(reader);
             }
+            else
+            {
+                // A known key without an effect.
+                reader->IsValue("no_z_enable");
+            }
         }
     }
 
