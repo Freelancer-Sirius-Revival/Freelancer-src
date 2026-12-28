@@ -272,7 +272,12 @@ void RoomData::ReadFromINI(char const* relPath)
 
     INIReader reader;
     if (!reader.Open(fullPath, false))
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: room file %s cannot be opened; the room is black and has no buttons\n",
+                __FILE__, __LINE__, relPath);
         return;
+    }
     reader.WarnUnknownNames(ROOM_NAMES);
 
     while (reader.ReadHeader())
@@ -719,7 +724,7 @@ void RoomData::ReadSoundBlock(INIReader* reader)
     {
         if (reader->IsValue("music"))
         {
-            Music.ID = CreateID(reader->GetValueString(0));
+            Music.ID = CreateNicknameID(reader->GetValueString(0));
             MusicLoop = true;
             if (!reader->IsValueEmpty(1) &&
                 CallDacomStricmp(reader->GetValueString(1), "oneshot") == 0)
@@ -727,7 +732,7 @@ void RoomData::ReadSoundBlock(INIReader* reader)
         }
         else if (reader->IsValue("ambient"))
         {
-            Ambient.ID = CreateID(reader->GetValueString(0));
+            Ambient.ID = CreateNicknameID(reader->GetValueString(0));
             AmbientLoop = true;
             if (!reader->IsValueEmpty(1) &&
                 CallDacomStricmp(reader->GetValueString(1), "oneshot") == 0)
@@ -820,6 +825,7 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
     };
 
     RoomButtonInfo& button = *AppendRoomRecord(Hotspots);
+    std::string behaviorName;
 
     while (reader->ReadValue())
     {
@@ -827,9 +833,9 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
             button.Name = reader->GetValueString();
         else if (reader->IsValue("behavior"))
         {
-            std::string text = reader->GetValueString();
+            behaviorName = reader->GetValueString();
             button.Behavior = (int)SelectOptionFromString(
-                text.data(), EXIT_DOOR_BEHAVIORS,
+                behaviorName.data(), EXIT_DOOR_BEHAVIORS,
                 (int)(sizeof(EXIT_DOOR_BEHAVIORS) / sizeof(EXIT_DOOR_BEHAVIORS[0])));
         }
         else if (reader->IsValue("zoom_in"))
@@ -858,6 +864,14 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
                 }
             }
         }
+    }
+
+    if (button.Behavior == NO_HOTSPOT_BEHAVIOR)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Hotspot] %s names behavior %s, which does not exist; the "
+                "button is missing\n",
+                __FILE__, __LINE__, reader->GetFileName(), button.Name.c_str(), behaviorName.c_str());
     }
 }
 

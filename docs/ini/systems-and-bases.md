@@ -172,7 +172,7 @@ fixture = example_npc, placement_name, fidget_script, role
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `faction` | string | -1 | Reputation group nickname. With at least one `mission_type`, the group offers missions at the base's mission vendor while the player is friendly or neutral to it (`CollectVendorFactions`). The `npc` characters of the section get it as affiliation. |
+| `faction` | string | -1 | Reputation group nickname. An unknown group gives an error line and offers no missions. With at least one `mission_type`, the group offers missions at the base's mission vendor while the player is friendly or neutral to it (`CollectVendorFactions`). The `npc` characters of the section get it as affiliation. |
 | `weight` | float | -1 | Selection weight among the base's factions. |
 | `mission_type` | string, float, float, [float] | none | Repeatable. **Value 0 is not read** (the type is always `DestroyMission`); value 1 minimum and value 2 maximum difficulty (not clamped here); optional value 3 weight (default 1.0). |
 | `npc` | id | none | Repeatable; a `[GF_NPC]` nickname of this base that belongs to this faction. After loading, every NPC named here gets this section's faction as affiliation (overriding the NPC's own `affiliation`). Duplicates are ignored. |
@@ -195,7 +195,7 @@ Define one base character per section. The loader keeps the first definition of 
 | `bribe` | string, int, int | none | Repeatable. Value 0 reputation group nickname, value 1 cost, value 2 text id. Dropped if the group is unknown or the cost is 0. Offered while the player's standing with the group is below `[Bar] bribe_target_reputation` (default 0.6; [BaseNpcRecords.cpp](../../src/Game/Content/Bases/BaseNpcRecords.cpp)). |
 | `know` | int, int, int, int | none | Repeatable. Value 0 and value 1 are resource ids (value 1 is also the key under which the player's "already heard" record is kept), value 2 the price, value 3 the required reputation tier 0–3. Dropped when value 3 is 4 or more. |
 | `rumor`, `rumor_type2` | string, string, int, ints... | none | Repeatable (both keys give the same record kind). Value 0 and value 1 are mission-stage names (first and last stage in which the rumour is told), value 2 the required reputation tier, values 3.. rumour ids (at most 8, further ids are ignored). Stage names are matched case-insensitively against a table of 42 named stages (`base_0_rank`, `mission_01a_loaded`, `mission_01a_accepted`, ... `freetime_NN_MM`, ... `mission_end`). An unknown last stage repeats the first. Tier values index a four-entry threshold table (`[Bar] rumor_reputation_level_0..3`, defaults 0.0, 0.2, 0.4, 0.6). A line with an unknown first stage or a tier outside 0–3 is left out with an error line ([BaseNpcRecords.cpp](../../src/Game/Content/Bases/BaseNpcRecords.cpp), table at [ContentStageNames.cpp](../../src/Game/Content/Core/ContentStageNames.cpp)). |
-| `room` | string | none | Repeatable; a room (location) nickname of this base (`FindLocation`) where the character may appear. |
+| `room` | string | none | Repeatable; a room (location) nickname of this base (`FindLocation`) where the character may appear. An unknown room gives an error line. |
 
 ### 5.5 `[mRoom]` (pass 2)
 
@@ -203,7 +203,7 @@ Define one base character per section. The loader keeps the first definition of 
 |---|---|---|---|
 | `nickname` | string | none | Location nickname of the room inside the base (`FindLocation`). A room whose id resolves to nothing is dropped. |
 | `character_density` | int | 0 | Maximum number of the player's characters in the room, fixtures included. BasePop fills the room up to it, one per free `Zg/NPC/m.../A` placement. |
-| `fixture` | string npc, string placement, string fidget, string role | none | Repeatable. Use `fixture = npc, placement, fidget, role`. Define the `[GF_NPC]` **before** the fixture and the placement in the room file. The loader skips fixtures missing either definition. Leave `fidget` empty for a random script. RTC scripts match the free-text role, such as `bartender` or `trader`. The loader does not validate it. |
+| `fixture` | string npc, string placement, string fidget, string role | none | Repeatable. Use `fixture = npc, placement, fidget, role`. Define the `[GF_NPC]` **before** the fixture and the placement in the room file. The loader skips fixtures missing either definition with an error line. Leave `fidget` empty for a random script. RTC scripts match the free-text role, such as `bartender` or `trader`. The loader does not validate it. |
 
 ### 5.6 Set in the original data, not read
 
@@ -222,14 +222,14 @@ Read by `LoadNewsItems` ([BaseSupport.cpp](../../src/Game/Content/Bases/BaseSupp
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `base` | string | none | Repeatable; base nickname (`GetBaseID`) the item is shown at; duplicates ignored. |
-| `rank` | string, string | all stages | First and last mission-stage name (as for `rumor`) between which the item is shown. An unknown name keeps the previous stage value. |
+| `rank` | string, string | all stages | First and last mission-stage name (as for `rumor`) between which the item is shown. An unknown name keeps the previous stage value and gives an error line. |
 | `breaking` | flag | off | The headline is also in the moving text line of the base, and the news window lists the item before items without `breaking`. The key needs no value. |
 | `autoselect` | flag | off | The news window lists the item first. It opens with the first item selected. The key needs no value. |
 | `icon` | string | category 0 | `critical` (1), `world` (2), `mission` (3), `system` (4), `faction` (5), `universe` (6); other text leaves the category. |
 | `category` | int | none | Resource ID of the item's category text (first value only). Stored and sent to the client. The news window does not show it. |
 | `headline` | int | none | Resource ID of the headline shown in the news window's list. |
 | `text` | int, ints... | none | The article text. Value 0 is the resource ID of the text, and each following value is the ID of a string appended to it. |
-| `logo` | string | `genericnews` | Texture name in `Interface\NeuroNet\NewsVendor\NewsVendor.txm`, shown in the news vendor's picture panel while the item is selected. Not validated. |
+| `logo` | string | `genericnews` | Texture name in `Interface\NeuroNet\NewsVendor\NewsVendor.txm`, shown in the news vendor's picture panel while the item is selected. An unknown name gives an error line when the player selects the item. |
 | `audio` | string | none | Hashed with `CreateID` and sent to the client with the item. No code uses it (stock files write `audio = true`). |
 
 ---

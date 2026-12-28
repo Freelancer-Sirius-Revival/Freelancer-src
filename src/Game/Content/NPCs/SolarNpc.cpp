@@ -17,6 +17,19 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
+// Helpers local to this file.
+namespace
+{
+    void ReportUnknownObjectName(INIReader* reader, CSolarNpcDesc const& desc, char const* key)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Object] %s names %s %s, which does not exist; the object has "
+                "no %s\n",
+                __FILE__, __LINE__, reader->GetFileName(), desc.Nickname.Data, key,
+                reader->GetValueString(), key);
+    }
+} // namespace
+
 // Only the first base counts.
 // Retail: 0x06ed5590
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
@@ -38,7 +51,8 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     }
     if (reader->IsValue("reputation"))
     {
-        pub::Reputation::GetReputationGroup(desc->ReputationGroup, reader->GetValueString());
+        if (pub::Reputation::GetReputationGroup(desc->ReputationGroup, reader->GetValueString()) != 0)
+            ReportUnknownObjectName(reader, *desc, "reputation");
         return result;
     }
     if (desc->ReadCommINIData(*reader))
@@ -48,6 +62,8 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
         unsigned int pilotID = CreateID(reader->GetValueString());
         if (GetPilotPersonality(&pilotID, &desc->PilotPersonality))
             desc->PilotKnown = true;
+        else
+            ReportUnknownObjectName(reader, *desc, "pilot");
         return result;
     }
     if (reader->IsValue("behavior"))

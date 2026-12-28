@@ -289,7 +289,15 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             StarSphere = StarSphereCreateListed(this);
             char path[MAX_PATH];
             GetFileSysPath(path, "solar\\stararch.ini", DALib::g_DataFileSystem);
-            StarSphere->Load(path, reader.GetValueString());
+            if (StarSphere->Load(path, reader.GetValueString()) != STAR_LOADED)
+            {
+                WorldObjectID const solarID = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetID();
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [Object] %s names star %s, which stararch.ini does not "
+                        "have; the star is invisible\n",
+                        __FILE__, __LINE__, reader.GetFileName(),
+                        FormatLogID((unsigned int)solarID, true), reader.GetValueString());
+            }
         }
         // burn_color and dock_script have no effect.
     }

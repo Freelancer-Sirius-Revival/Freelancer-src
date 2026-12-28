@@ -460,7 +460,7 @@ Read in [NpcArchetypes.cpp](../../src/Game/Content/NPCs/NpcArchetypes.cpp). `npc
 |---|---|---|---|
 | `nickname` | id | none | Archetype id (referenced by `ship_by_npc_arch`, `npc_ship`, `npc_ship_arch`). |
 | `ship_archetype` | string | 0 | Ship nickname (`GetShipID`, see [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md)). |
-| `pilot` | id | empty | Pilot personality nickname (section 1). An unknown pilot has the default values; for `npcships.ini` and `npcships_test.ini` the log has an error line. |
+| `pilot` | id | empty | Pilot personality nickname (section 1). An unknown pilot has the default values. The log has an error line when the first ship of the section is created. |
 | `loadout` | string | 0 | Loadout nickname (`GetLoadoutID`). |
 | `state_graph` | string | -1 | Name of a leader state graph in `AI\state_graph.db` (compared case-insensitively); unknown names give -1. |
 | `npc_class` | list of ids | empty | All values are added (duplicates ignored). A `ship_by_class` line (section 3.1) fits this archetype when its class, or one member of the `[ShipClass]` it names, is in this list. |

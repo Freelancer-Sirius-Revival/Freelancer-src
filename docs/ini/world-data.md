@@ -38,7 +38,7 @@ Read by `ReadSystemValues`; `CCommReferrable::ReadCommINIData` in [Watchable.cpp
 |---|---|---|---|
 | `nickname` | id + string | none | Whole value. Hashed with `CreateID`; the text is also kept. Must come before `file` (the zones read from the system file take the nickname known at that moment as their system id). |
 | `msg_id_prefix` | string | empty | Voice-line name of the system, such as `gcs_refer_system_Li01`. NPC voice lines that name the destination of a jump gate or jump hole play `<prefix>-` ([GcsLines.cpp](../../src/Game/Content/Comms/GcsLines.cpp)). Whole value, truncated to 63 characters. |
-| `file` | path | none | System file, relative to the **directory of `universe.ini`** (not the data path). The file is opened and parsed immediately, in the middle of the block (section 2.4). A file that cannot be opened is skipped without a message. |
+| `file` | path | none | System file, relative to the **directory of `universe.ini`** (not the data path). The file is opened and parsed immediately, in the middle of the block (section 2.4). A file that cannot be opened is skipped with an error line. |
 | `strid_name` | int | 0 | `[0]`; string-resource id of the display name. Not validated. |
 | `ids_info` | int | 0 | `[0]`; infocard resource id. |
 | `visit` | int | 0 | `[0]` cast to an 8-bit value (visit flags). |
@@ -158,12 +158,12 @@ In the column "Read by", *Content* is `Content.dll` in the server.
 | `space_costume` | `[0]` head, `[1]` body, `[2..]` accessories | none | client, server | Body parts of the object's character, from `bodyparts.ini`. An unknown head or body and a missing body log an error. Unknown accessories and those after the eighth are ignored; the original faults on an unknown one. |
 | `comm_appr` | costume nickname | none | client, server | The same as a whole costume from `costumes.ini`. |
 | `voice` | id | 0 | client, server | Voice nickname. |
-| `pilot` | id | none | Content | [Pilot](ai-and-encounters.md#1-pilot-personalities-missionspilots_populationini-missionspilots_storyini) of the solar NPC, applied if it exists. It does not make the object an NPC by itself. |
+| `pilot` | id | none | Content | [Pilot](ai-and-encounters.md#1-pilot-personalities-missionspilots_populationini-missionspilots_storyini) of the solar NPC, applied if it exists. An unknown pilot gives an error line. It does not make the object an NPC by itself. |
 | `behavior` | string | none | Content | Leader state graph from `AI\state_graph.db` (case-insensitive) of the solar NPC. It makes the object a solar NPC, but is used only if the object also has a `reputation`. An unknown name counts as none. |
 | `msg_id_prefix` | string (up to 63 characters) | empty | Content | Makes the object a solar NPC. No code reads the value: voice lines about a jump gate use the `msg_id_prefix` of the target system in `universe.ini`, lines about a base that of the `[MBase]`. |
 | `ring` | `[0]` zone nickname, `[1]` ini file | none | client | Creates a [texture-panel ring](client-audio-misc.md) around the zone; the file is relative to the data folder. Repeated keys create several rings. A ring whose zone is not in the system is left out with an error in the log. |
 | `jump_effect` | id | `jump_effect_default` | client | [`[JumpGateEffect]`](client-world-fx-effects.md) of a jump. |
-| `star` | string | none | client | `[star]` of `solar\StarArch.ini` ([system visuals](client-world-fx.md#21-star)) drawn at the object. The nav map shows the object as visited whatever `visit` says; with `[NavMap] star_forces_visit = false` a later `visit` line wins. |
+| `star` | string | none | client | `[star]` of `solar\StarArch.ini` ([system visuals](client-world-fx.md#21-star)) drawn at the object. An unknown star is invisible and gives an error line. The nav map shows the object as visited whatever `visit` says; with `[NavMap] star_forces_visit = false` a later `visit` line wins. |
 
 An object becomes a solar NPC when it has a `nickname` and a `behavior`, a `base`, a `reputation`, a `msg_id_prefix` or a docking target of the object itself.
 
@@ -236,7 +236,7 @@ The loader drops a line whose parameters 1 to 6 all have their default values, s
 
 ## 5. Room files (`RoomData`)
 
-`RoomData::ReadFromINI(path)` in [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp) opens room files relative to the Data directory. If opening fails, it returns an empty room without a message. `EnumerateCharacterPlacementINI` reopens the file and passes each `[CharacterPlacement]` to the client.
+`RoomData::ReadFromINI(path)` in [RoomData.cpp](../../src/Game/Common/Bases/RoomData.cpp) opens room files relative to the Data directory. If opening fails, it returns an empty room and logs an error line. `EnumerateCharacterPlacementINI` reopens the file and passes each `[CharacterPlacement]` to the client.
 
 Headers are case-insensitive. Obsolete sections and keys only produce warnings or errors.
 
@@ -315,7 +315,7 @@ Every block appends one hotspot (button), even an empty one. Read by `ReadHotspo
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `name` | string | none | Name of the button, also its label (stock `IDS_HOTSPOT_...`). |
-| `behavior` | enum | -1 | Case-insensitive; only the first token (split at `,` `;` `/` space) is compared. Values: `ExitDoor`=1, `NewsVendor`=2, `MissionVendor`=3, `Launch`=4, `StartDealer`=5, `FrontDesk`=6, `StartShipDealer`=7, `StartEquipDealer`=8, `MoveRight`=9, `MoveLeft`=10, `VirtualRoom`=11, `Repair`=12. An unknown word stores -1 without any message. |
+| `behavior` | enum | -1 | Case-insensitive; only the first token (split at `,` `;` `/` space) is compared. Values: `ExitDoor`=1, `NewsVendor`=2, `MissionVendor`=3, `Launch`=4, `StartDealer`=5, `FrontDesk`=6, `StartShipDealer`=7, `StartEquipDealer`=8, `MoveRight`=9, `MoveLeft`=10, `VirtualRoom`=11, `Repair`=12. For an unknown word or without the key the button is missing, and the log has an error line. |
 | `room_switch` | string | none | Room to which the button leads. A hotspot without it is a tab of the current room. |
 | `virtual_room` | string | none | The button shows only in this virtual room. `Deck` and `Planetscape` also show outside of virtual rooms. |
 | `set_virtual_room` | string | none | Virtual room that the button of a `room_switch` enters. Empty: the virtual room has the name of the room. |

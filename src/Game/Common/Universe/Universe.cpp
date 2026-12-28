@@ -20,6 +20,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Decomp/TextBuffer.h"
+#include "Decomp/TextOrEmpty.h"
 #include "ReadFile/ReadFile.h"
 #include "INI/CommonFileNames.h"
 #include "INI/MisspeltNames.h"
@@ -285,8 +286,9 @@ namespace
     };
 
     // Retail: 0x063362d0
-    unsigned ParseZoneShape(char const* text)
+    unsigned ReadZoneShape(INIReader& reader)
     {
+        char const* const text = TextOrEmpty(reader.GetValueString(0));
         static ZoneShapeName const SHAPES[] = {
             {"sphere", Universe::ZONE_SHAPE_SPHERE},
             {"ellipsoid", Universe::ZONE_SHAPE_ELLIPSOID},
@@ -296,12 +298,6 @@ namespace
             {"MESH", Universe::ZONE_SHAPE_MESH},
         };
 
-        if (text == nullptr)
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", __FILE__, __LINE__, "");
-            return Universe::ZONE_SHAPE_INVALID;
-        }
-
         unsigned index = 0;
         for (; index < sizeof(SHAPES) / sizeof(SHAPES[0]); ++index)
         {
@@ -309,8 +305,10 @@ namespace
                 return SHAPES[index].Value;
         }
 
-        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: invalid ZoneShape \'%s\'\n", __FILE__, __LINE__,
-              text);
+        g_Fdump(FDUMP_WARNING,
+                "%s(%d) : *** WARNING: %s line %d: [Zone] has invalid ZoneShape '%s'; no point "
+                "is inside it\n",
+                __FILE__, __LINE__, reader.GetFileName(), reader.GetLineNum(), text);
         return Universe::ZONE_SHAPE_INVALID;
     }
 
@@ -337,7 +335,7 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("shape"))
         {
-            m_Shape = ParseZoneShape(reader.GetValueString(0));
+            m_Shape = ReadZoneShape(reader);
         }
         else if (reader.IsValue("size"))
         {
@@ -703,7 +701,13 @@ namespace
 
         INIReader reader;
         if (!reader.Open(fullPath, false))
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [System] %s names file %s, which cannot be opened; the system "
+                    "is empty\n",
+                    __FILE__, __LINE__, FormatLogID((unsigned int)system.NicknameID, true), relFile);
             return;
+        }
 
         Reputation::SolarReps::LoadObjectVibesFromSystemINI(reader);
         reader.Reset();
@@ -732,7 +736,7 @@ namespace
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("space"))
-                        system.SetSpaceMusicID(CreateID(reader.GetValueString()));
+                        system.SetSpaceMusicID(CreateNicknameID(reader.GetValueString()));
                 }
             }
             else if (reader.IsHeader("Object"))

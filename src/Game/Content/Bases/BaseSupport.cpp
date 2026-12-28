@@ -37,6 +37,22 @@ namespace
     std::vector<NewsItem> s_NewsItems;
     std::map<GameClientID, BaseVisit> s_BaseVisits;
 
+    // An unknown name gives fallback; effect tells the log what then counts.
+    StoryChapter ReadNewsStage(INIReader* reader, unsigned int index, StoryChapter fallback,
+                               char const* effect)
+    {
+        constexpr int UNKNOWN_STAGE = -1;
+        int const stage = FindContentStageValue(reader->GetValueString(index), UNKNOWN_STAGE);
+        if (stage != UNKNOWN_STAGE)
+            return (StoryChapter)stage;
+
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s line %d: [NewsItem] names rank %s, which does not exist; %s\n",
+                __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                reader->GetValueString(index), effect);
+        return fallback;
+    }
+
     // Retail: 0x06eb40c0
     void __cdecl LoadNewsItemValues(INIReader* reader, NewsItem* item)
     {
@@ -54,9 +70,9 @@ namespace
             }
             else if (reader->IsValue("rank"))
             {
-                stageValue = (StoryChapter)FindContentStageValue(reader->GetValueString(0), stageValue);
+                stageValue = ReadNewsStage(reader, 0, stageValue, "base_0_rank counts");
                 item->FromStage = stageValue;
-                stageValue = (StoryChapter)FindContentStageValue(reader->GetValueString(1), stageValue);
+                stageValue = ReadNewsStage(reader, 1, stageValue, "the first rank of the line counts");
                 item->ToStage = stageValue;
             }
             else if (reader->IsValue("breaking"))

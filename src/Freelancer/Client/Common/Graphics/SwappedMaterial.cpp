@@ -9,7 +9,9 @@
 #include "DACOM/DACOM.h"
 #include "Shading/Shading.h"
 
+#include <set>
 #include <string.h>
+#include <string>
 
 namespace
 {
@@ -30,6 +32,16 @@ namespace
         NameKey query = {};
         query.CRC = DACOM_CRC::GetCRC32(name);
         DALib::g_TextureLib->FindTextureByCRC(&query, out);
+    }
+
+    // Once for each name.
+    void ReportMissingTexture(char const* name, char const* utfFile)
+    {
+        static std::set<std::string> s_Reported;
+        if (name[0] == '\0' || !s_Reported.insert(name).second)
+            return;
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: texture %s is not in %s; the picture is missing\n",
+                __FILE__, __LINE__, name, utfFile);
     }
 
     void ReleasePropertyRecord(ShadingPropertyRecord& record)
@@ -207,6 +219,8 @@ void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
         FindTextureRecord(textureName, &SwapTexRecord);
     }
     DAEngineReleaseFilesystem(&fileSystem);
+    if (SwapTexRecord == nullptr)
+        ReportMissingTexture(textureName, utfFile);
 
     SetDtName(textureName);
     Swapped = true;

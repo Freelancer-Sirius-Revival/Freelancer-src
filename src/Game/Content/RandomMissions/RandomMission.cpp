@@ -525,7 +525,8 @@ SpaceZoneID CRandomMissionLoader::PickObjectiveZone(GameClientID playerID, CSyst
     ReputationGroupID offerGroup = m_Mission->OfferGroup;
     if (GetFactionProps(offerGroup) == nullptr)
     {
-        if (s_ReportedFactionsWithoutProps.insert(offerGroup).second)
+        // A faction that does not exist is logged when the base is read.
+        if (offerGroup != NO_AFFILIATION && s_ReportedFactionsWithoutProps.insert(offerGroup).second)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: faction_prop.ini has no [FactionProps] for faction "

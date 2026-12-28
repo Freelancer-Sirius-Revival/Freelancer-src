@@ -268,6 +268,9 @@ namespace
         // keep the result.
         if (*cacheSlot != nullptr)
             return *cacheSlot;
+        // A section that was not found has no shape name.
+        if (name[0] == '\0')
+            return nullptr;
         TexShape const* const shape = s_StarSphereShapeDB.Find(name);
         *cacheSlot = shape;
         if (alphaFlagSlot != nullptr)
