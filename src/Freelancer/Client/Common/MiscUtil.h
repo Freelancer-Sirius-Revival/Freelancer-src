@@ -45,9 +45,6 @@ std::wstring GroupedNumberText(int value, int prefixIDs);
 // The text of swprintf, with at most 0xfff characters.
 std::wstring FormatText(wchar_t const* format, ...);
 
-// The caller frees the copy. *out also gets it.
-wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids);
-
 // Returns the texture group, or -1 when the file cannot be loaded.
 int MiscUtilLoadTextureLibrary(char const* file);
 

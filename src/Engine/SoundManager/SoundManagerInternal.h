@@ -124,7 +124,6 @@ struct SoundInstance
     HANDLE NotifyEvent = nullptr;      // armed by SetupInstanceNotify
     unsigned long LoopStartBytes = 0;
     unsigned long LoopEndBytes = 0;    // notify offset / loop-end bytes
-    unsigned long AttachedIndex = 0;   // the index of the source in the attached list, set by MixerTick
     unsigned long StatusFlags = 0;
     unsigned long DsCapsFlags = 0;
     float DistSq = 0.0f;

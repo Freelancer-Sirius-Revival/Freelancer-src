@@ -1,13 +1,13 @@
 // The component manager of DACOM, the loader of the libraries that DACOM.INI lists, and the
 // exports of dacom.dll: the default FDUMP handler, the CRC-32 functions, string comparison, the
-// version queries and the decomp-only DACOM_FatalError. The INI parser is in INIParser.cpp, the
-// RegExp component in RegExp.cpp. docs/re/dacom.md describes the module.
+// version queries and the decomp-only DACOM_FatalError. The INI parser is in INIParser.cpp.
+// docs/re/dacom.md describes the module.
 //
 // Retail: dacom.dll, Src\DACOM\Dacom.cpp.
 
 #include "DACOMInternal.h"
 #include "DACOM/LogSource.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 #include "Decomp/MsvcrtCompat.h"
 
 #include <cctype>
@@ -703,8 +703,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
     {
         DisableThreadLibraryCalls(module);
         g_Fdump = DefaultDump;
-        // Creates the manager.
-        RegisterRegExpComponent();
+        DACOM_Acquire(); // creates the manager
     }
     return TRUE;
 }

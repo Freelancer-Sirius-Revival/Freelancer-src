@@ -6,7 +6,6 @@
 #include "Core/ContentInternal.h"
 #include "SpaceSupport/SpacePop.h"
 #include "Core/StaticIDs.h"
-#include "Core/DefaultID.h"
 #include "Bases/BaseDB.h"
 #include "Core/ContentPlayerState.h"
 #include "MissionScript.h"

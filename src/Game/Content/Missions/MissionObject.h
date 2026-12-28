@@ -128,8 +128,6 @@ struct MissionLoot
     Vector RelPosOffset;
     bool RelPos;
     std::list<unsigned int> LabelIDs;                 // of the nickname and the labels
-    // SUBOBJ_ID_NONE until the loot is picked up.
-    unsigned short SubObjID;
     // "can_jettison", inverted.
     bool CannotJettison;
 };

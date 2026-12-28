@@ -124,9 +124,7 @@ public:
 
 protected:
     // ACQUIRE_DELAY: seconds from the contact to TRACTOR_ARM_ACQUIRE_TIME_UP.
-    // GRAB_TOLERANCE_SQUARED is not used.
     static float const ACQUIRE_DELAY;
-    static float const GRAB_TOLERANCE_SQUARED;
 };
 
 struct IObjDB;

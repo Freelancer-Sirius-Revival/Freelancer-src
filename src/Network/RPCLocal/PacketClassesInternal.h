@@ -1,5 +1,5 @@
-// The 162 packet classes and their bases. The Dump functions are in PacketDump.cpp. The packets
-// never leave the process, so none has an Encode or a Decode of its own.
+// The 162 packet classes and their bases. The packets never leave the process, so
+// none has an Encode or a Decode of its own.
 //
 // Retail: rpclocal.dll, the CDAPacket classes.
 
@@ -18,7 +18,6 @@
 #include <cstddef>
 #include <cstdlib>
 #include <new>
-#include <ostream>
 #include <string>
 #include <vector>
 
@@ -28,7 +27,6 @@ class CRPCCharacterIDPacket : public CDAPacket
 protected:
     explicit CRPCCharacterIDPacket(unsigned int packetID) : CDAPacket(packetID) {}
 public:
-    void Dump(std::ostream& out) const override;
     CharacterID Wire;
 };
 
@@ -142,14 +140,10 @@ using CCommonTractorObjectsPacket = CLocalPacket<FLPACKET_COMMON_TRACTOROBJECTS,
 // The client id.
 class CServerConnectResponsePacket : public CLocalPacket<FLPACKET_SERVER_CONNECTRESPONSE, unsigned int>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 class CServerLoginResponsePacket : public CLocalPacket<FLPACKET_SERVER_LOGINRESPONSE, unsigned char>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 class CDAPDamageSpaceObj : public CLocalPacket<FLPACKET_SERVER_DAMAGEOBJECT, PayloadServerDamageObject>
@@ -164,20 +158,14 @@ using CServerRequestReturnedPacket = CLocalPacket<FLPACKET_SERVER_REQUEST_RETURN
 
 class CDAPCharacterInfo : public CLocalPacket<FLPACKET_SERVER_CHARACTERINFO, PayloadServerCharacterInfo>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 class CServerLaunchPacket : public CLocalPacket<FLPACKET_SERVER_LAUNCH, ServerLaunchInfo>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 class CServerCharSelectVerifiedPacket : public CLocalPacket<FLPACKET_SERVER_CHARSELECTVERIFIED, ServerCharSelectVerifiedInfo>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 using CServerActivateObjectPacket = CLocalPacket<FLPACKET_SERVER_ACTIVATEOBJECT, PayloadServerActivateObject>;
@@ -238,8 +226,6 @@ using CServerCreateLootPacket = CLocalPacket<FLPACKET_SERVER_CREATELOOT, Payload
 
 class CServerSetReputationPacket : public CLocalPacket<FLPACKET_SERVER_SETREPUTATION, PayloadServerSetReputation>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 using CServerAdjustAttitudePacket = CLocalPacket<FLPACKET_SERVER_ADJUSTATTITUDE, PayloadServerAdjustAttitude>;
@@ -288,8 +274,6 @@ using CServerSetMissionMessagePacket = CLocalPacket<FLPACKET_SERVER_SET_MISSION_
 
 class CServerRepairObjectPacket : public CLocalPacket<FLPACKET_SERVER_REPAIROBJECT, ServerRepairObjectInfo>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 using CServerSetNumKillsPacket = CLocalPacket<FLPACKET_SERVER_SETNUMKILLS, int>;
@@ -364,8 +348,6 @@ using CClientCargoScanPacket = CLocalPacket<FLPACKET_CLIENT_CARGOSCAN, PayloadCl
 
 class CClientRequestLaunchPacket : public CLocalPacket<FLPACKET_CLIENT_REQUESTLAUNCH, WorldObjectID>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 using CClientRequestCharInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_REQUESTCHARINFO>;
@@ -384,8 +366,6 @@ using CClientRequestNewCharInfoPacket = CLocalNoPayloadPacket<FLPACKET_CLIENT_RE
 
 class CClientCreateNewCharacterPacket : public CLocalPacket<FLPACKET_CLIENT_CREATENEWCHAR, CreateCharacterInfo>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 class CClientDestroyCharacterPacket : public CRPCCharacterIDPacket
@@ -396,8 +376,6 @@ public:
 
 class CClientLoginPacket : public CLocalPacket<FLPACKET_CLIENT_LOGIN, LoginInfo>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 using CClientEnterBasePacket = CLocalPacket<FLPACKET_CLIENT_ENTERBASE, UniverseBaseID>;

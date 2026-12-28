@@ -428,7 +428,6 @@ public:
 // A projectile that leaves a barrel.
 struct ServerLaunchRecord
 {
-    GameClientID OwnerPlayer;
     WorldObjectID OwnerID;
     unsigned short EquipID;
     Archetype::CEquipmentArchetype const* Arch;
@@ -558,7 +557,6 @@ struct ServerBulletRecord
 {
     WorldObjectID OwnerID;
     Archetype::CMunitionArchetype const* Arch;
-    unsigned short EquipID;
     Vector Position;
     Matrix Orientation;
     Vector Velocity;
@@ -572,8 +570,6 @@ public:
 
     bool Create(Archetype::CRootArchetype* arch) override;
     bool Find(WorldObjectID const& id) override;
-    // null when the object is no ship.
-    CShip* Cship() const;
 
     bool Update(float dt) override;
 

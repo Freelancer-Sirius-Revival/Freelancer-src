@@ -13,8 +13,6 @@ struct RegKeyStack
     RegKeyStack();
     ~RegKeyStack();
 
-    // Does not close the key. Null when the stack is empty.
-    HKEY Pop();
     void CloseAll();
     void PopClose();
     // Opens subKey below the top key. Null when that fails or the stack is full.

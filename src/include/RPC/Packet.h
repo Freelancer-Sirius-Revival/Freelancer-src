@@ -8,7 +8,6 @@
 
 #pragma once
 
-#include <iosfwd>
 #include <map>
 #include <string>
 
@@ -306,8 +305,6 @@ public:
     // it. buffer may come from the network: a wrong size or count gives an error.
     virtual unsigned int Decode(const unsigned char* buffer, unsigned int size,
                                 unsigned int* outLength);
-    // Most packet types write nothing.
-    virtual void Dump(std::ostream& out) const;
 
     unsigned int GetChannel() const { return PacketID >> RPC_PACKET_CHANNEL_SHIFT; }
     unsigned int GetOpcode() const { return PacketID & RPC_HEADER_OPCODE_MASK; }

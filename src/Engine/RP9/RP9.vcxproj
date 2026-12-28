@@ -64,7 +64,7 @@
     <ClInclude Include="..\..\include\Render\FvfSize.h" />
     <ClInclude Include="..\..\include\Render\IRenderPipeline.h" />
     <ClInclude Include="..\..\include\Render\RenderMode.h" />
-    <ClInclude Include="..\..\include\LuaProfile\LuaProfile.h" />
+    <ClInclude Include="..\..\include\DACOM\ProfileParser.h" />
     <ClInclude Include="..\..\include\SDK\D3D8Min.h" />
   </ItemGroup>
   <ItemGroup>

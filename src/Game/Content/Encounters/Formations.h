@@ -28,8 +28,6 @@ struct Formation
                           0.0f, 0.0f, 1.0f};
     std::vector<FormationSlot> Slots;
 
-    int CountPlayerSlots() const;
-    int CountShipSlots() const;
     // In world space. The zero vector for an unknown index.
     Vector GetSlotPosition(unsigned int index) const;
     // In world space. False for an unknown index, with both outputs unchanged.

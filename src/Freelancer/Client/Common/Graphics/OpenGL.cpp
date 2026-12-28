@@ -358,15 +358,6 @@ void Win3DColor3Ub(unsigned char r, unsigned char g, unsigned char b)
                       (unsigned long)b;
 }
 
-// Retail: 0x00421aa0
-void Win3DColor3Ubv(const unsigned char* rgb)
-{
-    s_CurrentColour = OPAQUE_ALPHA |
-                      ((unsigned long)rgb[0] << 16) |
-                      ((unsigned long)rgb[1] << 8) |
-                      (unsigned long)rgb[2];
-}
-
 // Retail: 0x00421b70
 void Win3DColor4Ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
 {
@@ -966,18 +957,6 @@ void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, 
     Win3DBuildSpherePoints(points, radius, cols, rows);
     Win3DBindModelview(camera, xform);
     Win3DDrawSphereGrid(points, cols, rows);
-}
-
-// Retail: 0x00423b30
-void Win3DVec3Add(Vector* out, Vector const* a, Vector const* b)
-{
-    *out = *a + *b;
-}
-
-// Retail: 0x00423b60
-void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b)
-{
-    *out = *a - *b;
 }
 
 namespace

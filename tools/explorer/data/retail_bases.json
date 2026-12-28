@@ -61,12 +61,6 @@
       "end": "0x06720000",
       "aliases": ["imeui.dll"]
     },
-    "luaprofile": {
-      "retailBinary": "luaprofile.dll",
-      "imageBase": "0x06800000",
-      "end": "0x06811000",
-      "aliases": ["luaprofile.dll"]
-    },
     "movie": {
       "retailBinary": "movie.dll",
       "imageBase": "0x06ac0000",

@@ -8,7 +8,6 @@
 
 struct RTCSliderSetting
 {
-    unsigned NameID;
     float Threshold;
     int CompareMode;
 };

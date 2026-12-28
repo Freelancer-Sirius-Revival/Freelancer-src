@@ -7,7 +7,6 @@
 #include "Common/CmnMisc.h"
 
 #include <cwchar>
-#include <ostream>
 #include <string>
 
 // Constants local to this file.
@@ -15,8 +14,6 @@ namespace
 {
 // The second field of TRADE_RESPONSE is the 32-bit value of the sender's data pointer.
 constexpr unsigned int TRADE_RESPONSE_POINTER_FIELD_SIZE = 4;
-// A character count goes before the characters of a wide string.
-constexpr unsigned int WIDE_STRING_LENGTH_SIZE = sizeof(unsigned short);
 // With the terminator.
 constexpr unsigned int CHARACTER_NAME_CAPACITY =
     sizeof(CreateCharacterInfo::Name) / sizeof(CreateCharacterInfo::Name[0]);
@@ -248,11 +245,6 @@ unsigned int CItemChangePacketBase::DecodeFields(unsigned int& selector,
     return stream.FinishDecode(outLength);
 }
 
-void CRequestLaunchPacket::Dump(std::ostream& out) const
-{
-    out << "   Object ID: " << (unsigned int)Value << "\n";
-}
-
 CCharacterIDPacketBase::CCharacterIDPacketBase(unsigned int id)
     : CDAPacket(id)
 {
@@ -328,19 +320,6 @@ unsigned int CCreateNewCharacterPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-void CCharacterIDPacketBase::Dump(std::ostream& out) const
-{
-    out << "   Character: " << CharID.Buffer << "\n";
-}
-
-void CCreateNewCharacterPacket::Dump(std::ostream& out) const
-{
-    // Prints the address of the name, not its text.
-    out << "   Name: " << static_cast<const void*>(Name)
-        << "   Fac: " << FactionID << "   Base: " << (unsigned int)BaseID
-        << "   Pkg: " << PackageID << "   Pilot: " << PilotID << "\n";
-}
-
 // Retail: 0x06c04260
 unsigned int CClientLoginPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -373,9 +352,4 @@ unsigned int CClientLoginPacket::Decode(const unsigned char* buffer,
     stream.GetBytes(AccountName, accountLength * sizeof(wchar_t));
     stream.GetBytes(Password, passwordLength * sizeof(wchar_t));
     return stream.FinishDecode(outLength);
-}
-
-void CClientLoginPacket::Dump(std::ostream& out) const
-{
-    out << "   Account: " << static_cast<const void*>(AccountName) << "\n";
 }

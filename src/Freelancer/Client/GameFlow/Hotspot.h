@@ -36,7 +36,6 @@ public:
     CRoomObject* Owner;
     unsigned long Cookie;   // passed to the owner
     bool Enabled;
-    bool Hovered;          // the mouse is over it
     Rect ScreenRect;        // in pixels
 };
 

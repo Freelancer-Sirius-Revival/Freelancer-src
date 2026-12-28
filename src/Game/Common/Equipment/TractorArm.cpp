@@ -142,4 +142,3 @@ Vector TractorArm::GetTipPos() const
 }
 
 float const TractorArm::ACQUIRE_DELAY = 1.0f;
-float const TractorArm::GRAB_TOLERANCE_SQUARED = 1.0f;

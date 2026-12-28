@@ -247,18 +247,6 @@ namespace Archetype
               __FILE__, __LINE__, name.GetLogString(), name.ID);
     }
 
-    void ClearAllArchDBs()
-    {
-        g_SimpleDB.Clear();
-        g_ShipDB.Clear();
-        g_SolarDB.Clear();
-        g_EquipmentDB.Clear();
-        g_AsteroidDB.Clear();
-        g_DynamicAsteroidDB.Clear();
-        g_MotorDB.Clear();
-        g_ExplosionDB.clear();
-    }
-
     ArchDB<CRootArchetype> g_SimpleDB(true);
     ArchDB<CShipArchetype> g_ShipDB(true);
     ArchDB<CSolarArchetype> g_SolarDB(true);

@@ -336,8 +336,6 @@ using CSystemSwitchOutCompletePacket = CScalarPacket<FLPACKET_CLIENT_SYSTEM_SWIT
 
 class CRequestLaunchPacket : public CScalarPacket<FLPACKET_CLIENT_REQUESTLAUNCH, WorldObjectID>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 template<unsigned int packetTypeID>
@@ -442,7 +440,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    void Dump(std::ostream& out) const override;
     CharacterID CharID;
 };
 template<unsigned int id>
@@ -462,7 +459,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    void Dump(std::ostream& out) const override;
     // Decode copies at most 24 characters and leaves a name of length 0 unwritten.
     wchar_t Name[64] = {};
     unsigned int FactionID = 0;
@@ -479,7 +475,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    void Dump(std::ostream& out) const override;
     wchar_t AccountName[256] = {};
     wchar_t Password[256] = {};
     unsigned char CreateFlag = 0;

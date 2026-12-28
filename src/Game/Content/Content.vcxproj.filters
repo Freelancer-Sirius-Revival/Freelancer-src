@@ -332,9 +332,6 @@
     <ClInclude Include="Bases\BaseSupport.h">
       <Filter>Bases</Filter>
     </ClInclude>
-    <ClInclude Include="Bases\BasePop.h">
-      <Filter>Bases</Filter>
-    </ClInclude>
     <ClInclude Include="Bases\GenericScripts.h">
       <Filter>Bases</Filter>
     </ClInclude>
@@ -354,9 +351,6 @@
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Core\StaticIDs.h">
-      <Filter>Core</Filter>
-    </ClInclude>
-    <ClInclude Include="Core\DefaultID.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="RandomMissions\RandomMissionDB.h">

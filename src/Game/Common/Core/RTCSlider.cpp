@@ -61,7 +61,6 @@ namespace
             return;
 
         RTCSliderSetting setting;
-        setting.NameID = nameID;
         setting.Threshold = threshold;
         setting.CompareMode = compareMode;
         s_RTCSliderSettings[nameID] = setting;

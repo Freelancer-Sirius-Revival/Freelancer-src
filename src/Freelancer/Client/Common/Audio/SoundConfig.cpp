@@ -207,12 +207,6 @@ void SetClientAudioFade(float target, float seconds)
         s_AudioFade.Rate = fabsf(target - s_AudioFade.Current) / seconds;
 }
 
-void SetClientAudioFadeTargetRate(float target, float rate)
-{
-    s_AudioFade.Target = target;
-    s_AudioFade.Rate = rate;
-}
-
 // Retail: 0x00456a40
 bool TickClientAudioFade(float deltaSeconds)
 {

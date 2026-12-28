@@ -52,7 +52,6 @@ namespace PluginHost
         struct LoadedPlugin
         {
             DecompHost Host{};
-            std::string File;
             HMODULE Module = nullptr;
             DecompPluginInfo Info{};
             DecompPluginHost Table{};
@@ -365,7 +364,6 @@ namespace PluginHost
             state.Plugins.push_back(LoadedPlugin());
             LoadedPlugin& loaded = state.Plugins.back();
             loaded.Host = host;
-            loaded.File = file;
             loaded.Module = module;
             loaded.Info = info;
             loaded.DetachFn = detach;

@@ -174,7 +174,6 @@ struct COMMON_API ExhaustNozzleInfo
     bool GetHardpointOffsetNS(Transform& out) const;  // retail: GetHardpointOffset_NS
 
     unsigned short SubObjID;     // SUBOBJ_ID_NONE without a hardpoint
-    int Index;                   // N of "HpEngine0<N>"
     long ParentInstance;         // the instance that has the hardpoint
     Transform Offset;            // the hardpoint's position in that instance
 };

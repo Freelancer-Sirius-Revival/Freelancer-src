@@ -223,7 +223,6 @@ enum UserCmd : unsigned
 // The input that belongs to the command.
 struct HUDCmdRecord
 {
-    unsigned MsgID;
     unsigned Key;            // of USER_KEY
     unsigned Modifiers;      // KeyModifier bits
     unsigned WindowMessage;

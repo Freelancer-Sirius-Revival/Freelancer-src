@@ -349,6 +349,7 @@ The [crash offsets](crash_offsets.md) list crashes of the original by address.
 The game works without these parts of the original:
 
 - `DebugLib.dll`, which the original FLServer loads but does not use.
+- `luaprofile.dll`, a component for Lua scripts (`"ILua"`) that the original does not load.
 - The functions of the list server library `gundll.dll` that the game does not call. The original's programs therefore cannot use the decomp's `gundll.dll`.
 - The encoding of packets in single player, where client and server pass them by pointer.
 

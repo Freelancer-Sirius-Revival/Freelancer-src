@@ -24,7 +24,6 @@ bin/ximage.dll              EXE/ximage.dll              # project ximage
 bin/flmaterials.dll         EXE/flmaterials.dll         # project flmaterials
 bin/zlib.dll                EXE/zlib.dll                # project zlib (zlib 1.3.1)
 bin/Common.dll              EXE/Common.dll              # project Common (contains IVP)
-bin/luaprofile.dll          EXE/luaprofile.dll          # project luaprofile (contains Lua 3.2.2)
 bin/movie.dll               EXE/movie.dll               # project movie
 bin/imeui.dll               EXE/imeui.dll               # project imeui
 bin/Content.dll             EXE/Content.dll             # project Content

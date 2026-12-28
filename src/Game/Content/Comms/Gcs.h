@@ -45,9 +45,7 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, VoiceProfileID v
 FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
                                         VoiceProfileID voiceID);
 
-// The voice prefix of a base (msg_id_prefix). *out stays as it is for an unknown base.
-int __cdecl GetBaseMsgIDPrefix(UniverseBaseID baseID, FixedString<0x40>* out);
-// The same for a faction.
+// The voice prefix of a faction (msg_id_prefix). *out stays as it is for an unknown faction.
 int __cdecl GetFactionMsgIDPrefix(ReputationGroupID factionID, FixedString<0x40>* out);
 
 enum GcsObjectReference
@@ -316,7 +314,6 @@ class CGcsLaunchEvent : public CGcsObjectEvent
 public:
     GcsEventType GetType() const override;
 
-    int DockIndex = 0;
     TerminalType DockType = TERM_NONE;
 };
 
@@ -530,8 +527,6 @@ struct GcsRecentComm
     CSystemInfo* System;
     float Time;                         // game time in seconds
     Vector Position;                    // of the speaker, or without one of the listener
-    WorldObjectID Speaker;
-    WorldObjectID Listener;
 };
 
 // For the categories without their own interval.

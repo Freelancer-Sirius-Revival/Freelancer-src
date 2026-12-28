@@ -4,7 +4,7 @@
 
 #include "LootProps.h"
 #include "Core/StaticIDs.h"
-#include "Core/DefaultID.h"
+#include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 
 #include <climits>

@@ -187,12 +187,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x004c8b10
-void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length)
-{
-    *out = *in * (1.0f / length);
-}
-
 // Retail: 0x004c8b40
 void HUDMatrixRotationY(Matrix* m, float angle)
 {
@@ -293,13 +287,6 @@ CHUDItem* CHUDItemFactory::Create(INIReader&)
     return nullptr;
 }
 
-// Retail: 0x004c72a0
-void HUDElementFactoryListInit()
-{
-    s_HUDFactoryHead = nullptr;
-    s_HUDFactoryTail = nullptr;
-}
-
 // Retail: 0x004c72b0
 void CHUDItemFactory::AddToFactoryList()
 {
@@ -334,13 +321,6 @@ void CHUDItemFactory::RemoveFromFactoryList()
     if (cur == s_HUDFactoryTail)
         s_HUDFactoryTail = prev;
     m_Next = nullptr;
-}
-
-// Retail: 0x004c7260
-void HUDElementListInit()
-{
-    s_HUDItemHead = nullptr;
-    s_HUDItemTail = nullptr;
 }
 
 // Retail: 0x004c7330

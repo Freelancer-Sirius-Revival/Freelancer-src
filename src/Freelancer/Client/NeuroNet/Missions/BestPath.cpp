@@ -135,20 +135,6 @@ void BestPathClear()
     s_BestPaths.clear();
 }
 
-// Retail: 0x004c5490
-int BestPathFirstIncompleteWaypoint()
-{
-    // A state with a request bit is not complete either.
-    int const count = BestPathGetWaypointCount();
-    for (int index = 0; index < count; ++index)
-    {
-        BestPathWaypoint const* const waypoint = BestPathGetWaypoint(index);
-        if (waypoint->ObjectiveState != NN_OBJECTIVE_COMPLETE)
-            return index;
-    }
-    return -1;
-}
-
 // Retail: 0x004c58e0
 bool BestPathHasText()
 {

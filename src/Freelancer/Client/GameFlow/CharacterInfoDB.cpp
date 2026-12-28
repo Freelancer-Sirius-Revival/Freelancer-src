@@ -134,7 +134,6 @@ void CharacterInfoDB::AddScript(char const* name, std::string const* file)
     unsigned const id = CreateID(name);
     CharacterScript script;
     script.Name = name;
-    script.ID = id;
     script.RefCount = 0;
     script.File = file;
     m_Scripts.insert(std::map<unsigned, CharacterScript>::value_type(id, script));

@@ -6,7 +6,6 @@
 #include "Common/Archetype.h"
 #include "Common/EquipmentArchetype.h"
 #include "Common/GoodList.h"
-#include "Archetypes/GoodsInternal.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"

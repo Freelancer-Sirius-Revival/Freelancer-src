@@ -494,7 +494,7 @@ void AddLeavingShip(StarSystemID systemID, WorldObjectID shipID, WorldObjectID d
 }
 
 void AnnounceLaunch(CSystemInfo* system, WorldObjectID shipID, WorldObjectID dockTargetID,
-                    unsigned int targetType, int dockIndex, TerminalType terminalType)
+                    unsigned int targetType, TerminalType terminalType)
 {
     if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
     {
@@ -507,7 +507,6 @@ void AnnounceLaunch(CSystemInfo* system, WorldObjectID shipID, WorldObjectID doc
     event.System = system;
     event.DockType = terminalType;
     event.Speaker = dockTargetID;
-    event.DockIndex = dockIndex;
     event.Listener = shipID;
     g_GcsConversations.QueueConversation(&event);
 }

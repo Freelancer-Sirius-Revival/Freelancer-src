@@ -6,7 +6,7 @@
 #include "DACOM/DACOM.h"
 #include "DACOM/AggregatedComponent.h"
 #include "DACOM/DacomComponentFactory.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 #include "System/System.h"
 
 #include <list>

@@ -56,9 +56,6 @@ BestPath* BestPathGetFirst();
 // Forgets the objectives of all missions.
 void BestPathClear();
 
-// -1 when every waypoint is complete.
-int BestPathFirstIncompleteWaypoint();
-
 bool BestPathHasText();
 
 // 0 when there is no such waypoint. The nav map uses the hash to notice that its cached position is

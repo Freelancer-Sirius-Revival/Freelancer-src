@@ -6,7 +6,6 @@
 
 #include "MissionScript.h"
 #include "Core/StaticIDs.h"
-#include "Core/DefaultID.h"
 #include "Bases/BaseDB.h"
 #include "Core/ContentFileNames.h"
 #include "Core/ContentInternal.h"
@@ -1116,9 +1115,6 @@ void CMissionScript::OnPlayerLogout()
 void CMissionScript::OnLootAcquired(LootAcquiredMessage const& acquired)
 {
     DispatchTriggerEvent<Message::LOOT_ACQUIRED>(acquired);
-    MissionLoot* found = FindLootByID(acquired.LootID);
-    if (found != nullptr)
-        found->SubObjID = acquired.SubObjID;
 }
 
 // Without parms the tether conditions only check the distance.

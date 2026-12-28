@@ -50,7 +50,6 @@
   <ItemGroup>
     <ClCompile Include="DACOM.cpp" />
     <ClCompile Include="INIParser.cpp" />
-    <ClCompile Include="RegExp.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="dacom.rc" />

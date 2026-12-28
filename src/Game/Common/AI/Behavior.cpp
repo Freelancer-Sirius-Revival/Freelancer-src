@@ -179,14 +179,6 @@ float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxS
     return obj->GetAngularSpeedXY(speed, maxSpeed);
 }
 
-// Retail: 0x062e5b50
-float Behavior_GetAngularSpeedZ(IObjInspect const* obj, float speed)
-{
-    if (obj == nullptr)
-        return 0.0f;
-    return obj->GetAngularSpeedZ(speed);
-}
-
 // Retail: 0x062e5ba0
 float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value)
 {

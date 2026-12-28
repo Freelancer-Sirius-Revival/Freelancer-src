@@ -34,7 +34,6 @@ namespace PhySys
             , SurfaceManager(nullptr)
             , Listener(nullptr)
             , Owner(nullptr)
-            , SystemID(NO_SYSTEM_ID)
         {
         }
 
@@ -51,7 +50,6 @@ namespace PhySys
         IVP_SurfaceManager_Polygon* SurfaceManager; // owned, for a box or a part
         CObjectCB* Listener;
         CObject* Owner;                             // set by AttachPhantom
-        StarSystemID SystemID;
     };
 }
 
@@ -153,7 +151,6 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     CPhysicalSystem const& system = PhySys_FindSystem(parms.SystemID);
 
     CPhantom* const newPhantom = new CPhantom();
-    newPhantom->SystemID = parms.SystemID;
 
     newPhantom->Surface = CreateBoxSurface(halfExtents);
     newPhantom->SurfaceManager = new IVP_SurfaceManager_Polygon(newPhantom->Surface);
@@ -186,7 +183,6 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, CPhan
     CPhysicalSystem& system = PhySys_FindSystem(parms.SystemID);
 
     CPhantom* const newPhantom = new CPhantom();
-    newPhantom->SystemID = parms.SystemID;
 
     newPhantom->Body = system.CreateBallBody(parms.Position, parms.Orientation, radius, &bodyTemplate);
 
@@ -210,7 +206,6 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     }
 
     CPhantom* const newPhantom = new CPhantom();
-    newPhantom->SystemID = parms.SystemID;
 
     IVP_RealObjectConstructionTemplate bodyTemplate;
     bodyTemplate.set_short_name(parms.Name);

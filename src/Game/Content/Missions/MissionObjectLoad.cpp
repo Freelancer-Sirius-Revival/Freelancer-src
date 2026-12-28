@@ -401,7 +401,6 @@ namespace
 MissionLoot::MissionLoot()
     : SpaceObjID(NO_OBJECT_ID)
     , RelPos(false)
-    , SubObjID(SUBOBJ_ID_NONE)
     , CannotJettison(false)
 {
     Nickname.Clear();

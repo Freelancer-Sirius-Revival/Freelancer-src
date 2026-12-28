@@ -979,8 +979,6 @@ void __cdecl RecordGcsComm(GcsEventType category, CSystemInfo* system, WorldObje
     comm.System = system;
     comm.Time = (float)GetContentGameTime();
     comm.Position = {-0.1f, -0.1f, -0.1f};
-    comm.Speaker = speaker;
-    comm.Listener = listener;
     Matrix orientation;
     pub::SpaceObj::GetLocation(speaker != NO_OBJECT_ID ? speaker : listener, comm.Position, orientation);
 

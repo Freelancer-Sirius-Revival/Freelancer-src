@@ -9,7 +9,6 @@
 #include "PacketClassesInternal.h"
 
 #include <new>
-#include <ostream>
 
 // The packets are passed as pointers, so nothing encodes or decodes them.
 // Retail: 0x06da13d0

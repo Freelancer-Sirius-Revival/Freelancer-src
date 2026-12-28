@@ -63,7 +63,6 @@ Changes to `concave.ini`, `MISSIONS\factionsets.ini`, `MISSIONS\mshipprops.ini` 
 
 * Engine and support libraries without any INI access: `ximage`, `x86math`, `ReadFile`, `SoundStreamer`, `flmaterials`, `Thorn`, `IVP`, `zlib`, `imeui`, `movie`.
 * Networking: `RemoteClient`, `RemoteServer`, `RemoteCommon` and `rpclocal` read no INI file of their own. The client or server passes them the port and the number of players in `StartupInfo`. `RemoteClient` and `RemoteServer` also have keys in [`decomp_extended.ini`](decomp_extended.md#connections).
-* `luaprofile.dll` implements the `IProfileParser` interface over Lua globals; it does not parse INI text.
 * The Win32 profile functions (`GetPrivateProfileString` and relatives) are used only by the list server ([ServerSettings.cpp](../../src/ListServer/ServerSettings.cpp)), which has its own INI file.
 * `bin\flconfigdatabase.txt` (hardware-quirk list of the render pipeline) is not an INI file.
 

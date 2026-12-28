@@ -83,7 +83,6 @@ namespace
     constexpr unsigned RHEINLAND_LAST_SYSTEM_INDEX = 16;
     constexpr unsigned KUSARI_LAST_SYSTEM_INDEX = 23;
     constexpr int TERRITORY_RANGE_MAX_SYSTEMS = 1000;
-    constexpr int ARRIVAL_FORMAT_CHARS = 0x80;
 
     // [ArrivalText] typewriter, show_system_arrival and show_region.
     bool s_ArrivalTypewriter = true;

@@ -197,8 +197,6 @@ public:
 bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionObjective** out);
 // True when text starts with a digit or '-'.
 bool __cdecl IsNumberText(char const* text);
-// Always true.
-bool __cdecl DeleteMissionObjective(CMissionObjective** objective);
 
 class MissionObjectiveList;
 void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, MissionObjectiveList* list);

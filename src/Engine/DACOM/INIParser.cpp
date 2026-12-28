@@ -6,7 +6,7 @@
 #include "DACOMInternal.h"
 #include "DACOM/AggregatedComponent.h"
 #include "DACOM/DacomComponentFactory.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 #include "Decomp/MsvcrtCompat.h"
 
 #include <cstdio>

@@ -87,11 +87,6 @@ bool CSrvShip::Find(WorldObjectID const& id)
     return FindOfClass(CObject::CLASS_SHIP, id);
 }
 
-CShip* CSrvShip::Cship() const
-{
-    return ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-}
-
 // Retail: 0x06d010e0
 void CSrvShip::SetEquipState(EquipState const& state)
 {

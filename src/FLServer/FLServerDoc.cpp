@@ -28,7 +28,6 @@ END_MESSAGE_MAP()
 // Retail: 0x0040d900
 CFLServerDoc::CFLServerDoc()
 {
-    m_Load = INITIAL_LOAD_MILLISECONDS;
     for (int index = 0; index < LOAD_HISTORY_SIZE; ++index)
     {
         m_LoadHistory[index] = INITIAL_LOAD_MILLISECONDS;
@@ -71,13 +70,6 @@ void CFLServerDoc::SetTitle(LPCTSTR title)
     CRichEditDoc::SetTitle(title);
 }
 
-// Retail: 0x0040daa0
-int CFLServerDoc::GetLoad() const
-{
-    std::lock_guard<std::mutex> const lock(m_Mutex);
-    return m_Load;
-}
-
 // Until the history is full, the mean includes samples of INITIAL_LOAD_MILLISECONDS.
 // Retail: 0x0040dae0
 int CFLServerDoc::GetAverageLoad()
@@ -102,7 +94,6 @@ bool CFLServerDoc::SetLoad(int newLoad)
     std::unique_lock<std::mutex> const lock(m_Mutex, std::try_to_lock);
     if (!lock.owns_lock())
         return false;
-    m_Load = newLoad;
     m_LoadHistory[m_LoadHistoryIndex] = newLoad;
     m_LoadHistoryIndex = (m_LoadHistoryIndex + 1) % LOAD_HISTORY_SIZE;
     m_AverageDirty = true;

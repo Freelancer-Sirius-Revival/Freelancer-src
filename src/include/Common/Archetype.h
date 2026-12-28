@@ -570,8 +570,6 @@ namespace Archetype
     extern ArchDB<CDynamicAsteroidArchetype> g_DynamicAsteroidDB;
     extern ArchDB<MotorData> g_MotorDB;
 
-    // Does not delete the records.
-    void ClearAllArchDBs();
     extern std::map<unsigned, Explosion> g_ExplosionDB;
 
     // A miss is logged, except by GetExplosion.

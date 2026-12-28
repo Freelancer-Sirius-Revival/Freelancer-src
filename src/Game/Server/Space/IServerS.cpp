@@ -462,8 +462,6 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, GameClientID se
         return;
     CollisionDamageInfo record;
     record.SourceID = info.SourceID;
-    record.SourceSubObjID = info.SourceSubObjID;
-    record.TargetID = info.TargetID;
     record.TargetSubObjID = info.TargetSubObjID;
     BitCopy(record.Damage, info.Damage);
     sys->CollisionDamage(record, obj);

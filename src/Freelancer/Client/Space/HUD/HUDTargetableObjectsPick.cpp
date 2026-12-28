@@ -74,7 +74,6 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera const* camera, Vector c
     CameraRayHit result;
     result.Object = nullptr;
     result.Instance = INVALID_INSTANCE_INDEX;
-    result.Point = {0.0f, 0.0f, 0.0f};
     result.Distance = 0.0f;
 
     Vector const* const from = camera->GetPosition();
@@ -107,7 +106,6 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera const* camera, Vector c
 
         result.Object = GetRoot(hit.Object);
         result.Instance = instance;
-        result.Point = hit.Point;
         result.Distance = (float)LengthX87(hit.Point - *camera->GetPosition());
         break;
     }

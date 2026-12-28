@@ -5,7 +5,7 @@
 #pragma once
 
 #include "Alchemy/Alchemy.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 
 namespace AlchemyImpl
 {

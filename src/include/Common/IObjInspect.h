@@ -43,8 +43,6 @@ struct EquipStatus
 {
     unsigned char Flags;        // EQUIP_STATUS_FLAG_ bits
     unsigned EquipFlags;        // LAUNCHER_STATUS_ bits
-
-    void InitBits();
 };
 
 unsigned char const EQUIP_STATUS_FLAG_ACTIVE = 0x01;

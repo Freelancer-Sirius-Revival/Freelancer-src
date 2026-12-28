@@ -1,39 +1,12 @@
-// luaprofile.dll: ILua, which runs Lua scripts, and IProfileParser, the INI interface that DACOM's
-// parser also implements.
-//
-// Retail: luaprofile.dll.
+// IProfileParser: the INI interface of the parser in dacom.dll, which reads DACOM.INI.
 
 #pragma once
 
 #include "DACOM/DACOM.h"
 
-
-// An argument or a result of ILua. Tag 5 selects FloatValue, 6 Number and 9 String.
-struct FLuaTaggedValue
-{
-    unsigned int Tag;
-    unsigned int Unused;
-    union
-    {
-        char* String;
-        unsigned int UInt;
-        int IntValue;
-        float FloatValue;
-        double Number;
-        __int64 LongLong;
-    } Payload;
-};
-
-// Calls a global function. The caller frees a returned string.
-struct ILua : IDAComponent
-{
-    virtual Genresult DACOM_API InvokeGlobal(const char* name, FLuaTaggedValue* outValue,
-                                             int argc, FLuaTaggedValue* const* argv) = 0;
-};
-
 typedef int(DACOM_API* SectionEnumCallback)(void* parser, const char* name, void* context);
 
-// A section of an INI file, or a global table of a Lua script.
+// Reads the sections and keys of a loaded INI file.
 struct IProfileParser : IDAComponent
 {
     // The only flags that OpenSection accepts.

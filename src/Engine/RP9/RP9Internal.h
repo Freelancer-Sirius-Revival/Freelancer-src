@@ -12,7 +12,7 @@
 #include "SDK/D3D8Min.h"
 #include "DACOM/AggregatedComponent.h"
 #include "DACOM/DACOM.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 #include "Render/FvfSize.h"
 #include "Render/IRenderPipeline.h"
 #include "Rp9D3d8Types.h"

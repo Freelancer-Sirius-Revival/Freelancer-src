@@ -3,8 +3,6 @@
 //
 // Retail: Content.dll.
 
-#include "BasePop.h"
-
 #include "BaseDB.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
@@ -29,16 +27,11 @@ using pub::Controller::ReadMessage;
 // Types and helpers local to this file.
 namespace
 {
-    class CBasePop;
-    CBasePop* s_BasePopInstance = nullptr;
-
     class CBasePop : public IDLL
     {
     public:
         explicit CBasePop(ContentControllerID controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
-
-        bool HasPlayer(GameClientID playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
 
     private:
         void OnLocationEnter(GameClientID playerID, BaseRoomID roomID);
@@ -188,7 +181,6 @@ namespace
     CBasePop::CBasePop(ContentControllerID controllerID)
     {
         pub::Controller::SetHeartbeatInterval(controllerID, pub::Controller::HEARTBEAT_OFF);
-        s_BasePopInstance = this;
     }
 
     void CBasePop::OnLocationEnter(GameClientID playerID, BaseRoomID roomID)
@@ -252,15 +244,6 @@ namespace
         }
     }
 } // namespace
-
-// Retail: 0x06eb3390
-bool __cdecl BasePopHasPlayer(GameClientID playerID)
-{
-    CBasePop const* instance = s_BasePopInstance;
-    if (instance == nullptr)
-        return false;
-    return instance->HasPlayer(playerID);
-}
 
 IDLL* CreateBasePop(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {

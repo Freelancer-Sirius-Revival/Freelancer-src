@@ -720,7 +720,6 @@ namespace
         AddLeavingShip(spaceEnter.SystemID, shipID, spaceEnter.LaunchObjID,
                        spaceEnter.LaunchIndex);
         AnnounceLaunch(FindSystemInfo(spaceEnter.SystemID), shipID, spaceEnter.LaunchObjID, targetType,
-                       spaceEnter.LaunchIndex,
                        GetDockTerminalType(spaceEnter.LaunchObjID, spaceEnter.LaunchIndex));
     }
 

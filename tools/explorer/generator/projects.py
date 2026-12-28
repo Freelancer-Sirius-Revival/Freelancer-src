@@ -27,7 +27,6 @@ INCLUDE_FOLDER_TO_MODULE = {
     "gundll": "gundll",
     "imeui": "imeui",
     "ivp": "Common",
-    "luaprofile": "luaprofile",
     "math": "x86math",
     "movie": "movie",
     "decomp": "Common",

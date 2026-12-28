@@ -411,17 +411,6 @@ bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionO
     return *out != nullptr;
 }
 
-// Retail: 0x06f1a610
-bool __cdecl DeleteMissionObjective(CMissionObjective** objective)
-{
-    if (*objective != nullptr)
-    {
-        delete *objective;
-        *objective = nullptr;
-    }
-    return true;
-}
-
 // Named states select a numbered stop. ACTIVE and HIDDEN set visibility separately.
 // A numeric type outside 1..8 before any valid one creates no objective.
 // Retail: 0x06f1a630

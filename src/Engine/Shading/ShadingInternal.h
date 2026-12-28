@@ -8,7 +8,7 @@
 #include "Render/IRenderPipeline.h"
 #include "Render/PixelFormat.h"
 #include "X86Math/X86Math.h"
-#include "LuaProfile/LuaProfile.h"
+#include "DACOM/ProfileParser.h"
 #include "Shading/Shading.h"
 #include "ReadFile/ReadFile.h"
 

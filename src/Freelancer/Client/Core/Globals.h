@@ -73,7 +73,6 @@ struct IEnvironment;
 
 struct ClientGlobals
 {
-    HINSTANCE Instance;
     HWND Window;
     HMODULE Resources;
     unsigned int PackedVersion;

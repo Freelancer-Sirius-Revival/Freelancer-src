@@ -7,7 +7,7 @@ licence and local changes. It is for contributors who update a library and for p
 |---|---|---|---|---|---|
 | [zlib](#zlib) | compression of the server's packets | `zlib.dll`, with MiniZip | `src/ThirdParty/zlib`, builds `bin\zlib.dll` | 1.1.4 | 1.3.1, only the files that the game needs |
 | qhull | convex hulls of two built-in physics shapes | part of `common.dll` | [replaced](#ipion-virtual-physics-ivp) by `src/Game/Common/Physics/HullSurfaces.cpp` | `ipion 99/07/10` | - |
-| [Lua](#lua) | `.thn` scene scripts, and the unused `luaprofile.dll` | part of `thorn.dll` and `luaprofile.dll` | `lua32` folders in `src/Engine/Thorn` and `src/Engine/LuaProfile` | 3.2 | 3.2.2 with local changes |
+| [Lua](#lua) | `.thn` scene scripts | part of `thorn.dll` | `src/Engine/Thorn/lua32` | 3.2 | 3.2.2 with local changes |
 | [Ipion Virtual Physics](#ipion-virtual-physics-ivp) (IVP) | physics simulation and collision | part of `common.dll` | `src/ThirdParty/IVP`, part of `Common.dll` | unknown | rebuilt from the original |
 | D3DX 8.1 with IJG libjpeg | loading of textures and images | part of `rp8.dll` | replaced by `src/Engine/RP9/Image.cpp` | libjpeg `6a  7-Feb-96` | - |
 | Microsoft "GUN Dll" of the MSN Gaming Zone | registration with a list server, server list of the client | `gundll.dll` | `src/Network/GunDll`, builds `bin\gundll.dll` ([protocol](re/list_server_protocol.md)) | 0.50.142.1 | rebuilt from the original, only the interfaces the game calls |
@@ -36,12 +36,10 @@ The server compresses packets with `deflate` and the client reads them with `inf
 ## Lua
 
 `Thorn.dll` runs the `.thn` [scene scripts](re/thorn.md) with Lua. The scripts of the stock game are
-[Lua bytecode](re/thorn_thn_format.md). `luaprofile.dll` provides the component `"ILua"`, which the game
-does not load. Each DLL has its own copy of Lua 3.2.2, except the parser: Thorn compiles
-`lparser.c` of the luaprofile copy. `ORIGIN.txt` in each `lua32` folder names the source archive and
-the files.
+[Lua bytecode](re/thorn_thn_format.md). `ORIGIN.txt` in the `lua32` folder
+names the source archive and the files.
 
-Changes in Thorn's copy, which give the results of the original's Lua 3.2 and C runtime:
+Changes, which give the results of the original's Lua 3.2 and C runtime:
 
 - `include/lua.h`: `LUA_VERSION` is `"Lua 3.2"`, which scripts read as `_VERSION`.
 - `include/lauxlib.h`, `lbuiltin.c`, `lib/liolib.c`, `lib/lstrlib.c`, `lundump.c`: a number becomes an
@@ -53,23 +51,16 @@ Changes in Thorn's copy, which give the results of the original's Lua 3.2 and C 
   order of the original.
 - `ldo.c`: `lua_dofile` reopens every binary input in binary mode, also `stdin`.
 - `lib/lstrlib.c`: the range check of `strchar` accepts equal and unordered values.
+- `lparser.c`: a number constant matches an existing one when both are equal or unordered, and
+  `code_number` converts as in the original.
 - `lapi.c`, `lstring.c`, `ltable.c`, `ltm.c`: comments and renamed helpers only.
-
-Changes in luaprofile's copy:
-
-- `include/lua.h`, `ldo.c`, `lvm.c`: as in Thorn.
-- `llex.c`: the name test of `$if` uses the character classes of the C runtime.
-- `lparser.c` (used by both DLLs): a number constant matches an existing one when both are equal or
-  unordered, and `code_number` converts as in the original.
-- `lbuiltin.c`: a compile-time check of the 34 base functions.
-
-In both copies the comment for `LEOP` in `lopcodes.h` is corrected to `<=`.
+- `lopcodes.h`: the comment for `LEOP` is corrected to `<=`.
 
 Lua 3.2.2 fixes two bugs of 3.2, and the decomp keeps the fixes: `lua_settable` reserves stack space
 for a tag method, and `str_checkname` reads the constant after the constant table can move. Whether the
 original has these bugs is not known.
 
-**Licence:** Lua copyright notice of 3.2.2 (TeCGraf, PUC-Rio, 1994-1999), in the file `COPYRIGHT` of each
+**Licence:** Lua copyright notice of 3.2.2 (TeCGraf, PUC-Rio, 1994-1999), in the file `COPYRIGHT` of the
 `lua32` folder.
 
 ## Ipion Virtual Physics (IVP)

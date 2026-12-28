@@ -218,7 +218,6 @@ void Win3DCursorRay(Vector* ray);
 void Win3DCursorRayFromNearPlane(Vector* ray);
 // The camera of the interface.
 CSpaceCamera* Win3DGetCamera();
-void Win3DSetViewportSize(int width, int height);
 // The window under the mouse, or null.
 CWin3D* Win3DGetHover();
 void Win3DRegister(CWin3D* object);

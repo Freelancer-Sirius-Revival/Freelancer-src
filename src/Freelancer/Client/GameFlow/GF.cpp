@@ -83,16 +83,10 @@ namespace
         if (hit == s_HoveredHotspot)
             return;
         if (s_HoveredHotspot != nullptr)
-        {
-            s_HoveredHotspot->Hovered = false;
             s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, point);
-        }
         s_HoveredHotspot = hit;
         if (hit != nullptr)
-        {
-            hit->Hovered = true;
             s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_ENTER, point);
-        }
     }
 
     // Also without a mouse movement, because the room moves under the cursor.
@@ -544,7 +538,6 @@ void ReleaseHoveredHotspot()
     if (s_HoveredHotspot != nullptr)
     {
         int const zero[2] = {0, 0};
-        s_HoveredHotspot->Hovered = false;
         s_HoveredHotspot->SendEvent(HOTSPOT_EVENT_LEAVE, zero);
     }
     s_HoveredHotspot = nullptr;

@@ -75,7 +75,6 @@
     <ClInclude Include="Bases\BaseDB.h" />
     <ClInclude Include="Bases\BarCharacters.h" />
     <ClInclude Include="Bases\BaseSupport.h" />
-    <ClInclude Include="Bases\BasePop.h" />
     <ClInclude Include="Bases\GenericScripts.h" />
     <ClInclude Include="Comms\Voices.h" />
     <ClInclude Include="Bases\LootProps.h" />
@@ -83,7 +82,6 @@
     <ClInclude Include="Core\ContentStageNames.h" />
     <ClInclude Include="Core\GameTables.h" />
     <ClInclude Include="Core\StaticIDs.h" />
-    <ClInclude Include="Core\DefaultID.h" />
     <ClInclude Include="RandomMissions\RandomMissionDB.h" />
     <ClInclude Include="RandomMissions\RandomMissionLoot.h" />
     <ClInclude Include="Encounters\RandomEncounters.h" />
