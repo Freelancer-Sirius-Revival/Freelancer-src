@@ -124,7 +124,7 @@ template and change its value. Keys missing from both files use the built-in def
 
 The source code of Freelancer Decomp is released into the public domain under
 [The Unlicense](LICENSE). This does not cover third-party code and files in the repository: the
-library under `src\ThirdParty\zlib\vendor` keeps its own license, and the files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game
+library under `src\ThirdParty\zlib` (with `bin\zlib-ng2.dll`) keeps its own license, and the files taken from the original game (`EBUEula.dll` and `EULA.RTF`) and the game
 data remain the property of their owners.
 
 ## Credits

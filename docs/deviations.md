@@ -403,7 +403,7 @@ The game works without these parts of the original:
 
 - `DebugLib.dll`, which the original FLServer loads but does not use.
 - `luaprofile.dll`, a component for Lua scripts (`"ILua"`) that the original does not load.
-- The component of `DACOM.dll` for regular expressions (`"RegExp"`), and the functions of `zlib.dll` for ZIP and gzip files.
+- The component of `DACOM.dll` for regular expressions (`"RegExp"`). `zlib-ng2.dll` replaces `zlib.dll`.
 - The functions of the list server library `gundll.dll` that the game does not call. The original's programs therefore cannot use the decomp's `gundll.dll`.
 - The encoding of packets in single player, where client and server pass them by pointer.
 

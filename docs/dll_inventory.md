@@ -30,12 +30,12 @@ The solution builds every module with a source folder into `bin\`. The programs 
 | `alchemy.dll` | particle effects | `src/Engine/Alchemy` |
 | `ximage.dll` | large images | `src/Engine/XImage` |
 | `flmaterials.dll` | materials of the game | `src/Engine/FLMaterials` |
-| `zlib.dll` | compression of network packets | `src/ThirdParty/zlib` |
+| `zlib-ng2.dll` | compression of network packets; in the original `zlib.dll` | prebuilt in `bin`, headers in `src/ThirdParty/zlib` |
 | `Common.dll` | code shared by client and server: objects, archetypes, AI behaviours, physics, INI reader | `src/Game/Common`, `src/ThirdParty/IVP` |
 | `movie.dll` | intro videos | `src/Engine/Movie` |
 | `imeui.dll` | Chinese, Japanese and Korean text input | `src/Engine/IMEUI` |
 
-`zlib`, `IVP` and Lua are third-party libraries.
+`zlib-ng`, `IVP` and Lua are third-party libraries.
 
 ## Client, game world, server
 

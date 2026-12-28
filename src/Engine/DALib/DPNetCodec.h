@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "zlib.h"
+#include "zlib-ng.h"
 
 class DPNetCodec
 {
@@ -27,8 +27,8 @@ public:
     unsigned long GetLastDecompressedSize() const { return m_LastDecompressedSize; }
 
 private:
-    z_stream m_DeflateStream{};
-    z_stream m_InflateStream{};
+    zng_stream m_DeflateStream{};
+    zng_stream m_InflateStream{};
     unsigned long m_LastCompressedSize = 0;
     unsigned long m_LastDecompressedSize = 0;
 };

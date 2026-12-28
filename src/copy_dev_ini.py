@@ -1,7 +1,7 @@
 """Copy the dev runtime config of bin\\ into a Debug/ASan output dir (bin_debug\\, binasan\\).
 
 *.ini files are copied with absolute bin\\ paths rewritten to the output dir; MPNewCharacter.fl,
-NewPlayer.fl and flconfigdatabase.txt (read from beside the exe) are copied verbatim. The output
+NewPlayer.fl, flconfigdatabase.txt (read from beside the exe) and zlib-ng2.dll are copied verbatim. The output
 dirs are siblings of bin\\, so relative paths (..\\DATA, ..\\EXE) are kept as is.
 
 The eight resource DLLs of the original game, which the solution does not build, are copied
@@ -15,6 +15,7 @@ import shutil
 import sys
 
 VERBATIM_FILES = ("mpnewcharacter.fl", "newplayer.fl", "flconfigdatabase.txt")
+LIBRARY_FILES = ("zlib-ng2.dll",)
 RESOURCE_DLLS = ("resources.dll", "infocards.dll", "misctext.dll", "nameresources.dll",
                  "equipresources.dll", "offerbriberesources.dll", "misctextinfo2.dll",
                  "serverresources.dll")
@@ -47,6 +48,8 @@ def main():
             with open(dest_path, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
         elif name.lower() in VERBATIM_FILES:
+            shutil.copyfile(src_path, dest_path)
+        elif name.lower() in LIBRARY_FILES:
             shutil.copyfile(src_path, dest_path)
         elif name.lower() in RESOURCE_DLLS:
             shutil.copyfile(src_path, dest_path)

@@ -110,7 +110,7 @@ The further work used mainly Claude Fable 5.2, Claude Opus 5.6, Claude Opus 5.5 
 
 ## Libraries and fonts
 
-- **zlib 1.3.1**, by Jean-loup Gailly and Mark Adler: the network compression of `DALib.dll`.
+- **zlib-ng 2.3.3**, by the zlib-ng authors, based on zlib by Jean-loup Gailly and Mark Adler: the network compression of `DALib.dll`.
 - **Lua 3.2.2**, by TeCGraf, PUC-Rio: the scene scripts of Thorn.
 - **Ipion Virtual Physics**: the physics engine, rebuilt from the original's code.
 

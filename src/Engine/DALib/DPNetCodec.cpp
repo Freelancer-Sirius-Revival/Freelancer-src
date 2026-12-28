@@ -7,15 +7,15 @@
 // Retail: 0x065c1000
 DPNetCodec::DPNetCodec()
 {
-    deflateInit(&m_DeflateStream, Z_DEFAULT_COMPRESSION);
-    inflateInit(&m_InflateStream);
+    zng_deflateInit(&m_DeflateStream, Z_DEFAULT_COMPRESSION);
+    zng_inflateInit(&m_InflateStream);
 }
 
 // Retail: 0x065c1090
 DPNetCodec::~DPNetCodec()
 {
-    deflateEnd(&m_DeflateStream);
-    inflateEnd(&m_InflateStream);
+    zng_deflateEnd(&m_DeflateStream);
+    zng_inflateEnd(&m_InflateStream);
 }
 
 // Retail: 0x065c10b0
@@ -28,9 +28,9 @@ bool DPNetCodec::Compress(const void* input, unsigned int inputSize, void* outpu
     m_DeflateStream.avail_in = inputSize;
     m_DeflateStream.next_out = static_cast<Bytef*>(output);
     m_DeflateStream.avail_out = outputCapacity;
-    const int result = deflate(&m_DeflateStream, Z_FINISH);
+    const int result = zng_deflate(&m_DeflateStream, Z_FINISH);
     m_LastCompressedSize = m_DeflateStream.total_out;
-    deflateReset(&m_DeflateStream);
+    zng_deflateReset(&m_DeflateStream);
     return result == Z_STREAM_END;
 }
 
@@ -42,8 +42,8 @@ bool DPNetCodec::Decompress(const void* input, unsigned int inputSize, void* out
     m_InflateStream.avail_in = inputSize;
     m_InflateStream.next_out = static_cast<Bytef*>(output);
     m_InflateStream.avail_out = outputCapacity;
-    const int result = inflate(&m_InflateStream, Z_FINISH);
+    const int result = zng_inflate(&m_InflateStream, Z_FINISH);
     m_LastDecompressedSize = m_InflateStream.total_out;
-    inflateReset(&m_InflateStream);
+    zng_inflateReset(&m_InflateStream);
     return result == Z_STREAM_END;
 }

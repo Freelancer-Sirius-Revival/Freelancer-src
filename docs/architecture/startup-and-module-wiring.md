@@ -49,7 +49,7 @@ In the table, "import" means the PE import table, so Windows loads the DLL befor
 | Module | In `freelancer.exe` | In `FLServer.exe` | What it holds |
 |---|---|---|---|
 | `dacom.dll` | import | import | Component manager, engine INI parser and `g_Fdump` log hook |
-| `DALib.dll` | import | import | Engine startup ([[DALib::Startup]]), DirectPlay 8 client and server, list server wrapper. Imports `zlib.dll`. |
+| `DALib.dll` | import | import | Engine startup ([[DALib::Startup]]), DirectPlay 8 client and server, list server wrapper. Imports `zlib-ng2.dll`. |
 | `Common.dll` | import | import | Objects in space, archetypes, equipment, AI behaviours, physics, the universe, the data loader, the INI reader, the error handler |
 | 14 engine DLLs (`ReadFile`, `x86math`, `EngBase`, `system`, `RP9`, `SoundStreamer`, `SoundManager`, `Deformable2`, `Thorn`, `Shading`, `RendComp`, `alchemy`, `ximage`, `flmaterials`) | `DACOM.INI` `[Libraries]` | - | File system, maths, models, rendering, sound, effects, cutscene scripts |
 | 8 engine DLLs (`readfile`, `engbase`, `x86math`, `rendcomp`, `system`, `Thorn`, `RP9`, `shading`) | - | `dacomsrv.ini` `[Libraries]` | File system, maths, models, hardpoints and Thorn scripts |

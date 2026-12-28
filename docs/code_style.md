@@ -340,7 +340,7 @@ modders want to change becomes a key of `decomp_extended.ini`.
 
 ## Third-party code
 
-IVP and zlib (`src/ThirdParty`) and Lua (`src/Engine/Thorn/lua32`) keep their own
+IVP and zlib-ng (`src/ThirdParty`) and Lua (`src/Engine/Thorn/lua32`) keep their own
 names and formatting. Describe a change to a library in
 a comment at its place, for Direct3D in [the RP9
 guide](architecture/d3d8-to-d3d9-pipeline-rp9.md) and for the C runtime in
