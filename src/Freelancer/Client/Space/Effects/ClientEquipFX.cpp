@@ -181,9 +181,11 @@ CCliAttachedFXEquipFX::CCliAttachedFXEquipFX(CEquip* equip, CClientGameobj* host
     if (comp->GetParticles().IsEmpty())
         return;
 
+    // No effect when the object does not have the hardpoint.
     CExternalEquip const* const external = static_cast<CExternalEquip const*>(m_Equip);
     HardpointInfo hardpoint;
-    external->GetHardPointInfo(hardpoint);
+    if (!external->GetHardPointInfo(hardpoint))
+        return;
     Transform local;
     local.rotation = hardpoint.Orient;
     local.translation = hardpoint.Position;
