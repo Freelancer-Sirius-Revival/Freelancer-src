@@ -28,12 +28,13 @@ constexpr unsigned short TEXT_STYLE_CHAT_UNIVERSE = ChatStyle::UNIVERSE;
 // Decomp-only: whether text, a chat line after its '/', is one of Server_SubmitChat's commands.
 bool Server_IsChatCommand(const wchar_t* text);
 
-// A group message to a client.
+// A group message. Param is the id of the player it is about, in the low 16 bits.
 struct GroupMsgPayload
 {
     unsigned int MsgType;
     unsigned int Param;
 };
+void Server_SendGroupMessage(GameClientID recipient, BaseGroupMessage::Type msgType, unsigned int param);
 
 // ObjectLookup.cpp
 void PlayerDB_LeaveSystem(PlayerData& slot, GameClientID sessionID);

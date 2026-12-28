@@ -493,7 +493,7 @@ public:
     virtual ~CPlayerGroup();
     CPlayerGroup& operator=(const CPlayerGroup&) = delete;
     static CPlayerGroup* __cdecl FromGroupID(PlayerGroupID groupID);
-    // Tells the members and the new player. false when the player cannot join.
+    // Tells the members and the new player. Always true: a full group is not tested.
     bool AddMember(GameClientID playerID);
     // The controllers get GROUP_MEMBER_LEFT while the player is still a member. An empty group is
     // not deleted.
@@ -508,7 +508,7 @@ public:
     // Members in the order of their ids. 0 for an invalid index.
     GameClientID GetMember(int index) const;
     unsigned int GetInviteCount() const;
-    PlayerGroupID GetID();
+    PlayerGroupID GetID() const;
     bool IsFull() const;
     // Removes the player and the invitation. A group without members deletes itself.
     void HandleClientLogout(GameClientID playerID);
@@ -516,7 +516,7 @@ public:
     static void DelAllInvites(GameClientID playerID);
     void SendGroup(BaseGroupMessage::Type msgType, unsigned int param);
     void SendChat(int style, const wchar_t* msg, ...);
-    void DeliverChat(unsigned long msgType, const void* msgData);
+    void DeliverChat(unsigned long size, const void* data);
     void SetMissionObjectives(MissionObjectives const& objs);
     void SetMissionMessage(SetMissionMessageInfo const& msg);
     // Adds the ids to outMembers.
