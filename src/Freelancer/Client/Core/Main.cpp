@@ -600,12 +600,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x005b33f0
-ClientCommandLine::ClientCommandLine()
-{
-    Count = 0;
-}
-
 // An empty word "" also ends the scan.
 // Retail: 0x005b3400
 void ClientCommandLine::Parse(const char* commandLine)

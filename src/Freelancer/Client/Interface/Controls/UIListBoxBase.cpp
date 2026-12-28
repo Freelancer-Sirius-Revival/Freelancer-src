@@ -47,8 +47,6 @@ namespace
 // Retail: 0x005a2100
 CUIListBoxBase::CUIListBoxBase()
 {
-    for (unsigned index = 0; index < (unsigned)ROW_CAPACITY; ++index)
-        Items[index] = nullptr;
     SelectedIndex = NO_ITEM;
     HoverIndex = NO_ITEM;
     HighlightIndex = NO_ITEM;

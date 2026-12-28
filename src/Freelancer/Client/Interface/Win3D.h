@@ -189,7 +189,7 @@ public:
     CWin3D* CaptureNext;        // next window with the mouse
 
     Transform Placement;
-    unsigned char Flags;        // Win3DFlags
+    unsigned char Flags = WIN3D_PICKABLE; // Win3DFlags
     unsigned DrawLayer;         // 0 = drawn first, without sorting
 
     int HitPriority;

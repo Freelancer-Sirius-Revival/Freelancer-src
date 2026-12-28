@@ -146,33 +146,17 @@ namespace
     struct MouseDevice
     {
         std::list<MouseEvent> Events;
-        IDirectInput8A* DirectInput;
-        IDirectInputDevice8A* Device;
-        bool Active;
-        bool Acquired;                 // the last read succeeded
-        bool Exclusive;
-        bool ClampToSurface;           // the cursor stops at the edge instead of leaving the window
+        IDirectInput8A* DirectInput = nullptr;
+        IDirectInputDevice8A* Device = nullptr;
+        bool Active = false;
+        bool Acquired = false;         // the last read succeeded
+        bool Exclusive = false;
+        bool ClampToSurface = false;   // the cursor stops at the edge instead of leaving the window
         std::vector<DIDEVICEOBJECTDATA> Buffer;
-        DIMOUSESTATE2 State;
-        unsigned DoubleClickTime;
-        unsigned LastPressTime[MOUSE_BUTTON_COUNT];
-        float Remainder[3];            // the part of a pixel left over per axis
-
-        // Retail: 0x0041e740
-        MouseDevice()
-            : DirectInput(nullptr)
-            , Device(nullptr)
-            , Active(false)
-            , Acquired(false)
-            , Exclusive(false)
-            , ClampToSurface(false)
-        {
-            Remainder[1] = 0.0f;
-            Remainder[0] = 0.0f;
-            unsigned index = 0;
-            for (; index < MOUSE_BUTTON_COUNT; ++index)
-                LastPressTime[index] = 0;
-        }
+        DIMOUSESTATE2 State = {};
+        unsigned DoubleClickTime = 0;
+        unsigned LastPressTime[MOUSE_BUTTON_COUNT] = {};
+        float Remainder[3] = {};       // the part of a pixel left over per axis
     };
 
     MouseDevice s_Mouse;

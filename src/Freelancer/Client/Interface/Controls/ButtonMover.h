@@ -31,8 +31,6 @@ struct ButtonScaleEntry
 class CButtonMover  // retail: ButtonMover
 {
 public:
-    CButtonMover();
-
     // Called when the move ends.
     virtual void OnMoveFinished();
     // Called per control and frame. Return true when position is dealt with; otherwise the
@@ -53,16 +51,14 @@ protected:
     ~CButtonMover() {}
 
     std::vector<ButtonMoveEntry> m_Entries;
-    float m_Elapsed;
-    bool m_Active;
-    float m_Duration;
+    float m_Elapsed = 0.0f;
+    bool m_Active = false;
+    float m_Duration = 0.0f;
 };
 
 class CButtonScaler  // retail: ButtonScaler
 {
 public:
-    CButtonScaler();
-
     // Called when the scaling ends.
     virtual void OnScaleFinished();
     // Called per control and frame. Return true when scale is dealt with; otherwise the control's
@@ -79,7 +75,7 @@ protected:
     ~CButtonScaler() {}
 
     std::vector<ButtonScaleEntry> m_Entries;
-    float m_Elapsed;
-    bool m_Active;
-    float m_Duration;
+    float m_Elapsed = 0.0f;
+    bool m_Active = false;
+    float m_Duration = 0.0f;
 };

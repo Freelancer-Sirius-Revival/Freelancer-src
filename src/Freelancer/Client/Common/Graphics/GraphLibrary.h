@@ -70,7 +70,6 @@ public:
 class CGraphData : public IGraph
 {
 public:
-    // SetData sets m_ElemType.
     CGraphData();
     CGraphData(CGraphData const&) = delete;
     CGraphData& operator=(CGraphData const&) = delete;
@@ -92,7 +91,7 @@ public:
 
 private:
     std::string m_Name;
-    int m_ElemType;
+    int m_ElemType = GRAPH_ELEM_FLOAT;
     std::vector<GraphPoint> m_Keys;
     GraphRange m_Range;    // the X range of the keys, always GRAPH_RANGE_WRAP
     int m_RefCount;

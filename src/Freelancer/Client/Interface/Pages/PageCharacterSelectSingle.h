@@ -23,7 +23,7 @@ class CUITextMsgButton;
 
 struct CharSelectSingleEntry
 {
-    CharacterSet::CharacterInfo* Info; // owned by g_LoginMgr
+    CharacterSet::CharacterInfo* Info = nullptr; // owned by g_LoginMgr
     std::wstring Name;
     std::wstring Time;
 };

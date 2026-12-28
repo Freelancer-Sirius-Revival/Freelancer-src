@@ -38,11 +38,11 @@ enum ShipViewHPGroup : int
 
 struct ShipViewHPEntry
 {
-    int IDs;          // string id of the hp type
+    int IDs = 0;      // string id of the hp type
     std::string Name; // name of the hardpoint
-    int SortKey;      // row of the hp type in the order of the list
-    ShipViewHPGroup Group;
-    int ClassValue;        // ShipViewHPTypeClass of the hp type
+    int SortKey = 0;  // row of the hp type in the order of the list
+    ShipViewHPGroup Group = SHIP_VIEW_HP_WEAPONS;
+    int ClassValue = 0;    // ShipViewHPTypeClass of the hp type
 };
 
 // The hp type of an equipment, HP_TYPE_GUN for guns, turrets and torpedoes. 0 for an unknown one, 1

@@ -72,10 +72,10 @@ private:
     float m_FixedHeight;
     int m_InitLineHeight;
     HDC m_Dc;
-    LOGFONTA m_LogFont;
+    LOGFONTA m_LogFont = {};
     HFONT m_Font;
     int m_RealizedHeight;               // the height that was asked for
-    TEXTMETRICA m_Metrics;
+    TEXTMETRICA m_Metrics = {};
     int m_LayoutGeneration;             // compared with g_FontLayoutGeneration
     std::map<int, int> m_ScaleDeltaByWidth; // pixels to add, per screen width
 };

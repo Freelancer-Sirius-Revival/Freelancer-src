@@ -38,13 +38,13 @@ public:
 
     IFont* Font;                            // "ListText"
     static int const ROW_CAPACITY = 0x100;
-    int ItemData[ROW_CAPACITY];
-    CFontStringChild* Items[ROW_CAPACITY];   // created on first use
+    int ItemData[ROW_CAPACITY] = {};
+    CFontStringChild* Items[ROW_CAPACITY] = {}; // created on first use
 
     int FirstVisible;
 
-    float Width;                            // in world units
-    float Height;
+    float Width = 0.0f;                     // in world units
+    float Height = 0.0f;
     bool DrawFrame;
     bool DrawRowRules;
     bool Selectable;

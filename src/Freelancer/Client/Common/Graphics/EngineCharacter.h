@@ -122,9 +122,8 @@ private:
 // The bodies by costume. They stay loaded until DeleteAll.
 struct EngineCharacterCacheNode
 {
-    Costume CostumeKey;
+    Costume CostumeKey = {};
     std::unique_ptr<EngineCharacterBody> Body;
-    unsigned RefCount;
 };
 
 class EngineCharacterCache

@@ -14,12 +14,6 @@
 
 #include <math.h>
 
-// Retail: 0x0055dec0
-CButtonMover::CButtonMover()
-    : m_Active(false)
-{
-}
-
 // Retail: 0x00401e90
 void CButtonMover::OnMoveFinished()
 {
@@ -106,12 +100,6 @@ void CButtonMover::Finish()
     }
 
     OnMoveFinished();
-}
-
-// Retail: 0x0055e340
-CButtonScaler::CButtonScaler()
-    : m_Active(false)
-{
 }
 
 // Retail: 0x00401e90

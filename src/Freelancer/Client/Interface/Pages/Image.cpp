@@ -97,8 +97,6 @@ namespace
             Fs = newFs;
             if (Fs != nullptr)
                 Fs->AddRef();
-            Handle = NO_FILE_HANDLE;
-            View = nullptr;
         }
 
         // Retail: 0x00565830
@@ -149,9 +147,9 @@ namespace
             }
         }
 
-        unsigned long Handle;
-        unsigned long Mapping;
-        const void* View;
+        unsigned long Handle = NO_FILE_HANDLE;
+        unsigned long Mapping = NO_FILE_HANDLE;
+        const void* View = nullptr;
         IFileSystem* Fs;
 
     private:

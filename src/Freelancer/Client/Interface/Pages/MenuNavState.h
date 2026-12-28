@@ -56,19 +56,19 @@ enum IntroMode : int
 
 struct MenuNavState
 {
-    MenuState CurrentState;
-    MenuState PrevState;
+    MenuState CurrentState = MENU_STATE_NONE;
+    MenuState PrevState = MENU_STATE_NONE;
     // Character for MENU_STATE_ENTER_GAME, when PickedCharacterValid is set. Otherwise the autosave
     // is used.
     CharacterID PickedCharacter;
-    bool PickedCharacterValid;
+    bool PickedCharacterValid = false;
     CUIImage LogoImage;
-    CWin3D* ActivePage;
-    bool LoadingScreenSettled; // the loading screen was reset after the first frame
+    CWin3D* ActivePage = nullptr;
+    bool LoadingScreenSettled = false; // the loading screen was reset after the first frame
     // The next MENU_STATE_MAIN_MENU starts the single player session again.
-    bool FromMultiplayer;
+    bool FromMultiplayer = false;
     // Part of a millisecond that the scripts have not received yet.
-    float ScriptTimeRemainder;
+    float ScriptTimeRemainder = 0.0f;
 
     // Connects to the local server and requests the saved games. False when a step fails.
     bool StartSinglePlayer();

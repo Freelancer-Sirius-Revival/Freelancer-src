@@ -16,11 +16,11 @@ struct TexShape;
 // Coordinates of the control, y goes down from 0 to negative values.
 struct ScrollHitRect
 {
-    float x0;
-    float y0;
-    float x1;
-    float y1;
-    bool Hot;
+    float x0 = 0.0f;
+    float y0 = 0.0f;
+    float x1 = 0.0f;
+    float y1 = 0.0f;
+    bool Hot = false;
 };
 
 // The value is the first visible position; it goes from RangeMin to RangeMax - Page. After each

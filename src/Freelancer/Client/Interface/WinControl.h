@@ -490,9 +490,8 @@ protected:
     bool m_Captured;
     bool m_NoZEnable;
     bool m_IdentityHitOrientation;
-    // Offset at rest, set by the owner: HUD panels slide the control away and back. Not set by the
-    // constructor.
-    Vector m_HomeOffset;
+    // Offset at rest, set by the owner: HUD panels slide the control away and back.
+    Vector m_HomeOffset = {0.0f, 0.0f, 0.0f};
 
     int m_UserData;                   // for the owner
     void* m_OwnerData;                 // for the owner
