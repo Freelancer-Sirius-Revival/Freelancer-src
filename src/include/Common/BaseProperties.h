@@ -39,17 +39,17 @@ struct MissionVendorOfferDescription
         Briefing.Destroy();
     }
 
-    UniverseBaseID BaseID;
+    UniverseBaseID BaseID = NO_BASE_ID;
     // The client sends both back in IServer::MissionResponse. Kind 2 is a vendor offer.
-    unsigned OfferID;
-    unsigned OfferKind;
-    unsigned MissionClass;
+    unsigned OfferID = 0;
+    unsigned OfferKind = 0;
+    unsigned MissionClass = 0;
     FmtStr Title;
     FmtStr Description;
     FmtStr Briefing;
-    unsigned Reward;
+    unsigned Reward = 0;
     // The session that gets the offer, 0 for every session.
-    GameClientID Filter;
+    GameClientID Filter = NO_CLIENT_ID;
 
     // Sets every field to zero and empties the texts.
     void Init();
@@ -69,18 +69,18 @@ enum NewsIcon : unsigned
 
 struct NewsBroadcastDescription
 {
-    UniverseBaseID BaseID;
+    UniverseBaseID BaseID = NO_BASE_ID;
     // From the [NewsItem] keys of news.ini.
-    bool Breaking;          // "breaking"
-    bool Autoselect;        // "autoselect"
-    unsigned Icon;           // "icon", NewsIcon
-    FmtStr CategoryName;     // "category"
-    FmtStr Headline;         // "headline"
-    FmtStr Text;             // "text"
-    char const* LogoTexture; // "logo"
-    char const* AudioName;   // "audio"
+    bool Breaking = false;              // "breaking"
+    bool Autoselect = false;            // "autoselect"
+    unsigned Icon = NEWS_ICON_DEFAULT;  // "icon", NewsIcon
+    FmtStr CategoryName;                // "category"
+    FmtStr Headline;                    // "headline"
+    FmtStr Text;                        // "text"
+    char const* LogoTexture = nullptr;  // "logo"
+    char const* AudioName = nullptr;    // "audio"
     // The session that gets the broadcast, 0 for every session.
-    GameClientID Filter;
+    GameClientID Filter = NO_CLIENT_ID;
 
     // Sets every field to zero and empties the texts.
     void Init();

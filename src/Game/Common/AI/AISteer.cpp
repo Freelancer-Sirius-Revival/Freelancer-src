@@ -355,9 +355,9 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     Vector const col1 = MatrixColumn1(frame);
     Vector const col2 = MatrixColumn2(frame);
 
-    Vector p0 = LimitProjectOntoColumn(command, col0);
-    Vector p1 = LimitProjectOntoColumn(command, col1);
-    Vector p2 = LimitProjectOntoColumn(command, col2);
+    Vector commandX = LimitProjectOntoColumn(command, col0);
+    Vector commandY = LimitProjectOntoColumn(command, col1);
+    Vector commandZ = LimitProjectOntoColumn(command, col2);
 
     float const angleZ = LimitClampedAcos(MatrixColumn2(*targetFrame), col2);
     float const angleY = LimitClampedAcos(MatrixColumn1(*targetFrame), col1);
@@ -406,11 +406,11 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     Vector axisThrottle{ 0.0f, 0.0f, 0.0f };
     obj->GetAxisThrottle(axisThrottle);
 
-    Vector const q0 = LimitProjectOntoColumn(axisThrottle, col0);
-    Vector const q1 = LimitProjectOntoColumn(axisThrottle, col1);
+    Vector const throttleX = LimitProjectOntoColumn(axisThrottle, col0);
+    Vector const throttleY = LimitProjectOntoColumn(axisThrottle, col1);
 
-    Vector commandPlane = p0 + p1;
-    Vector throttlePlane = q0 + q1;
+    Vector commandPlane = commandX + commandY;
+    Vector throttlePlane = throttleX + throttleY;
 
     double const throttlePlaneLen = std::sqrt(((double)throttlePlane.x * throttlePlane.x +
                                                (double)throttlePlane.y * throttlePlane.y) +
@@ -431,12 +431,12 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     float zFactor = 1.0f;
     if (bankBlend)
     {
-        double const p2LenSq = ((double)p2.x * p2.x + (double)p2.y * p2.y) + (double)p2.z * p2.z;
-        if (p2LenSq > MIN_ROLL_COMMAND_LENGTH_SQUARED)
+        double const commandZLenSq = ((double)commandZ.x * commandZ.x + (double)commandZ.y * commandZ.y) + (double)commandZ.z * commandZ.z;
+        if (commandZLenSq > MIN_ROLL_COMMAND_LENGTH_SQUARED)
         {
             Vector normalized;
-            VecNormalize3(&p2, &normalized);
-            p2 = normalized;
+            VecNormalize3(&commandZ, &normalized);
+            commandZ = normalized;
         }
 
         if (angleY < BANK_BLEND_RAMP_ANGLE)
@@ -452,8 +452,8 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
         }
     }
 
-    Vector bankPart = p2 * zFactor;
-    Vector plane = p0 + p1;
+    Vector bankPart = commandZ * zFactor;
+    Vector plane = commandX + commandY;
     Vector planePart = plane * ratio;
     out = planePart + bankPart;
     return &out;

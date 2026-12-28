@@ -275,6 +275,8 @@
     <ClCompile Include="Objects\ArchGroupManager.cpp" />
     <ClCompile Include="Objects\EqObj.cpp" />
     <ClCompile Include="Objects\Ship.cpp" />
+    <ClCompile Include="Objects\ShipMotion.cpp" />
+    <ClCompile Include="Objects\ShipTargets.cpp" />
     <ClCompile Include="Objects\Solar.cpp" />
     <ClCompile Include="Objects\Mine.cpp" />
     <ClCompile Include="Objects\Loot.cpp" />

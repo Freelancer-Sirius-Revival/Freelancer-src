@@ -111,7 +111,7 @@ namespace CmnAsteroid
     {
         std::list<AsteroidCubeArchEntry> ArchList;
         // In metres.
-        int ArchCubeSize;
+        int ArchCubeSize = 0;
     };
 
     // An asteroid of a changed cube.

@@ -218,89 +218,24 @@ int CStrafeBehavior::OnUpdate()
     if ((GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) != 0 ||
         (SelfRecord(sys)->GetFlags() & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) == 0)
         return BEHAVIOR_UPDATE_ABORTED;
-    {
-        Vector const velocity = target->GetVelocity();
-        double const speedSq =
-            ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +
-            (double)velocity.z * velocity.z;
-        if (speedSq > MAX_STRAFE_TARGET_SPEED * MAX_STRAFE_TARGET_SPEED)
-            return BEHAVIOR_UPDATE_ABORTED;
-    }
 
-    AITarget* const self = SelfRecord(sys);
+    Vector const velocity = target->GetVelocity();
+    double const speedSq =
+        ((double)velocity.x * velocity.x + (double)velocity.y * velocity.y) +
+        (double)velocity.z * velocity.z;
+    if (speedSq > MAX_STRAFE_TARGET_SPEED * MAX_STRAFE_TARGET_SPEED)
+        return BEHAVIOR_UPDATE_ABORTED;
+
     int result = BEHAVIOR_UPDATE_RUNNING;
-    Vector const& selfPos = self->Position();
 
     if (m_StrafeMode == STRAFE_MODE_ATTACK)
     {
-        double const bearing = BearingAngleToIface(m_OwnerContext, target);
-        if (bearing < (double)ATTACK_THROTTLE_BEARING)
-            m_Move.SetThrottle(m_AttackThrottle);
-        else
-            m_Move.SetThrottle(m_TurnThrottle);
-
-        Vector const local{ 0.0f, 0.0f,
-                            (float)((double)m_ForwardExtent * RAY_START_EXTENT_SCALE) };
-        Transform const& xform = sys->SelfTarget.Iface->GetTransform();
-        Vector ahead{ 0.0f, 0.0f, 0.0f };
-        ahead = TransformPoint(xform, local);
-
-        Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();
-        Vector const column2 = MatrixColumn2(orientation);
-        Vector const heading{ -column2.x, -column2.y, -column2.z };
-        Vector const reach{ heading.x * RAY_LENGTH, heading.y * RAY_LENGTH, heading.z * RAY_LENGTH };
-        Vector const rayEnd{ ahead.x + reach.x, ahead.y + reach.y, ahead.z + reach.z };
-
-        IBehaviorManager const* const manager = sys->Owner;
-        Universe::ISystem const* const system = manager->GetObjectDB()->GetZoneDB();
-        PhySys::RayHit hit;
-        int const hitCount = PhySys::FindRayCollisions(system->GetID(), ahead, rayEnd, &hit, 1);
-
-        Vector gap{ 0.0f, 0.0f, 0.0f };
-        if (hitCount > 0)
-        {
-            gap = Vector{ ahead.x - hit.Point.x, ahead.y - hit.Point.y, ahead.z - hit.Point.z };
-        }
-        else
-        {
-            Vector const& targetPos = target->GetPosition();
-            gap = Vector{ selfPos.x - targetPos.x, selfPos.y - targetPos.y, selfPos.z - targetPos.z };
-        }
-
-        double const gapSq = ((double)gap.z * gap.z + (double)gap.y * gap.y)
-                           + (double)gap.x * gap.x;
-        double const gapLength = CmnAiSteer::InlineFastLength(gapSq);
-        if (gapLength < m_TriggerRange)
-            StartRunAway(target);
+        UpdateAttack(target);
         result = BEHAVIOR_UPDATE_BUSY;
     }
     else if (m_StrafeMode == STRAFE_MODE_RUN_AWAY)
     {
-        Vector const& targetPos = target->GetPosition();
-        Vector toward{ targetPos.x - selfPos.x, targetPos.y - selfPos.y, targetPos.z - selfPos.z };
-        double const towardSq = ((double)toward.z * toward.z
-                                 + (double)toward.y * toward.y)
-                              + (double)toward.x * toward.x;
-        float const length = (float)CmnAiSteer::InlineFastLength(towardSq);
-        double const inv = 1.0 / (double)length;
-        toward.x = (float)(toward.x * inv);
-        toward.y = (float)(toward.y * inv);
-        toward.z = (float)(toward.z * inv);
-
-        // The target is behind the ship.
-        Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();
-        Vector const column2 = MatrixColumn2(orientation);
-        Vector const heading{ -column2.x, -column2.y, -column2.z };
-        double const facing = ((double)heading.z * toward.z
-                               + (double)heading.y * toward.y)
-                            + (double)heading.x * toward.x;
-        if (facing < 0.0)
-        {
-            double const reach = (double)Behavior_GetObjectExtent(target) +
-                                 (double)m_StrafeDistance;
-            if (reach < (double)length)
-                StartAttack(target);
-        }
+        UpdateRunAway(target);
     }
     else if (m_StrafeMode == STRAFE_MODE_START)
     {
@@ -310,6 +245,86 @@ int CStrafeBehavior::OnUpdate()
     (void)m_Move.Update(m_DeltaTime);
     (void)m_Face.Update(m_DeltaTime);
     return result;
+}
+
+// Flies at the target until something is close ahead.
+void CStrafeBehavior::UpdateAttack(IObjRW const* target)
+{
+    SystemManager* const sys = m_SysMgr;
+    Vector const& selfPos = SelfRecord(sys)->Position();
+
+    double const bearing = BearingAngleToIface(m_OwnerContext, target);
+    if (bearing < (double)ATTACK_THROTTLE_BEARING)
+        m_Move.SetThrottle(m_AttackThrottle);
+    else
+        m_Move.SetThrottle(m_TurnThrottle);
+
+    Vector const local{ 0.0f, 0.0f,
+                        (float)((double)m_ForwardExtent * RAY_START_EXTENT_SCALE) };
+    Transform const& xform = sys->SelfTarget.Iface->GetTransform();
+    Vector ahead{ 0.0f, 0.0f, 0.0f };
+    ahead = TransformPoint(xform, local);
+
+    Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();
+    Vector const column2 = MatrixColumn2(orientation);
+    Vector const heading{ -column2.x, -column2.y, -column2.z };
+    Vector const reach{ heading.x * RAY_LENGTH, heading.y * RAY_LENGTH, heading.z * RAY_LENGTH };
+    Vector const rayEnd{ ahead.x + reach.x, ahead.y + reach.y, ahead.z + reach.z };
+
+    IBehaviorManager const* const manager = sys->Owner;
+    Universe::ISystem const* const system = manager->GetObjectDB()->GetZoneDB();
+    PhySys::RayHit hit;
+    int const hitCount = PhySys::FindRayCollisions(system->GetID(), ahead, rayEnd, &hit, 1);
+
+    Vector gap{ 0.0f, 0.0f, 0.0f };
+    if (hitCount > 0)
+    {
+        gap = Vector{ ahead.x - hit.Point.x, ahead.y - hit.Point.y, ahead.z - hit.Point.z };
+    }
+    else
+    {
+        Vector const& targetPos = target->GetPosition();
+        gap = Vector{ selfPos.x - targetPos.x, selfPos.y - targetPos.y, selfPos.z - targetPos.z };
+    }
+
+    double const gapSq = ((double)gap.z * gap.z + (double)gap.y * gap.y)
+                       + (double)gap.x * gap.x;
+    double const gapLength = CmnAiSteer::InlineFastLength(gapSq);
+    if (gapLength < m_TriggerRange)
+        StartRunAway(target);
+}
+
+// Flies away until the target is behind and far enough.
+void CStrafeBehavior::UpdateRunAway(IObjRW const* target)
+{
+    SystemManager* const sys = m_SysMgr;
+    Vector const& selfPos = SelfRecord(sys)->Position();
+
+    Vector const& targetPos = target->GetPosition();
+    Vector toward{ targetPos.x - selfPos.x, targetPos.y - selfPos.y, targetPos.z - selfPos.z };
+    double const towardSq = ((double)toward.z * toward.z
+                             + (double)toward.y * toward.y)
+                          + (double)toward.x * toward.x;
+    float const length = (float)CmnAiSteer::InlineFastLength(towardSq);
+    double const inv = 1.0 / (double)length;
+    toward.x = (float)(toward.x * inv);
+    toward.y = (float)(toward.y * inv);
+    toward.z = (float)(toward.z * inv);
+
+    // The target is behind the ship.
+    Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();
+    Vector const column2 = MatrixColumn2(orientation);
+    Vector const heading{ -column2.x, -column2.y, -column2.z };
+    double const facing = ((double)heading.z * toward.z
+                           + (double)heading.y * toward.y)
+                        + (double)heading.x * toward.x;
+    if (!(facing < 0.0))
+        return;
+
+    double const reach = (double)Behavior_GetObjectExtent(target) +
+                         (double)m_StrafeDistance;
+    if (reach < (double)length)
+        StartAttack(target);
 }
 
 // Retail: 0x062c9810

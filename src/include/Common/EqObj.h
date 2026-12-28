@@ -33,26 +33,26 @@ struct COMMON_API CEqObj : public CSimple
 {
     struct CreateParms : CSimple::CreateParms
     {
-        UniverseBaseID DockingBaseID; // a solar's "base"
-        unsigned VibeID;
-        Costume SpaceCostume;
-        VoiceProfileID VoiceID;
+        UniverseBaseID DockingBaseID = NO_BASE_ID;  // a solar's "base"
+        unsigned VibeID = (unsigned)NO_VIBE_ID;
+        Costume SpaceCostume{};
+        VoiceProfileID VoiceID = NO_VOICE_ID;
         EquipDescVector Equipment;
         std::list<CollisionGroupDesc> ArchGroupDescs;
         // Only for a solar.
-        IDString NicknameSrc;
+        IDString NicknameSrc{};
         // The next fields are for solars. The comments name their INI keys.
-        unsigned char VisitValue;        // visit
-        unsigned ParentNicknameID;       // parent
-        unsigned char Destructible;     // destructible
-        unsigned char Dynamic;
-        StarSystemID DestSystem;         // goto, the system
-        WorldObjectID DestGateID;        // goto, the object
-        WorldObjectID PrevRing;          // prev_ring
-        WorldObjectID NextRing;          // next_ring
-        unsigned TradelaneSpaceNameID;   // tradelane_space_name
-        float AtmosphereRange;           // atmosphere_range
-        UniverseBaseID DockWithBaseID;   // dock_with
+        unsigned char VisitValue = 0;                // visit
+        unsigned ParentNicknameID = 0;               // parent
+        unsigned char Destructible = 0;              // destructible
+        unsigned char Dynamic = 0;
+        StarSystemID DestSystem = NO_SYSTEM_ID;      // goto, the system
+        WorldObjectID DestGateID = NO_OBJECT_ID;     // goto, the object
+        WorldObjectID PrevRing = NO_OBJECT_ID;       // prev_ring
+        WorldObjectID NextRing = NO_OBJECT_ID;       // next_ring
+        unsigned TradelaneSpaceNameID = 0;           // tradelane_space_name
+        float AtmosphereRange = 0.0f;                // atmosphere_range
+        UniverseBaseID DockWithBaseID = NO_BASE_ID;  // dock_with
 
         // Sets only the docking base, voice, vibe and costume without its accessory ids.
         void SetEqObjDefaults()

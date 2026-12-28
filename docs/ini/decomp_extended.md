@@ -292,7 +292,7 @@ Declared in [NNPreferences.cpp](../../src/Freelancer/Client/NeuroNet/NNPreferenc
 
 ## `[Cruise]`
 
-Declared in [PlayerBehavior.cpp](../../src/Freelancer/Client/Space/PlayerBehavior.cpp), [EEngine.cpp](../../src/Game/Common/Equipment/EEngine.cpp), [Ship.cpp](../../src/Game/Common/Objects/Ship.cpp).
+Declared in [PlayerBehavior.cpp](../../src/Freelancer/Client/Space/PlayerBehavior.cpp), [EEngine.cpp](../../src/Game/Common/Equipment/EEngine.cpp), [ShipMotion.cpp](../../src/Game/Common/Objects/ShipMotion.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|
@@ -1187,7 +1187,7 @@ Declared in [HUDTargetableObjects.cpp](../../src/Freelancer/Client/Space/HUD/HUD
 
 ## `[Targeting]`
 
-Declared in [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp), [HUDTargetableObjectsPick.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjectsPick.cpp), [Ship.cpp](../../src/Game/Common/Objects/Ship.cpp).
+Declared in [HUDTarget.cpp](../../src/Freelancer/Client/Space/HUD/HUDTarget.cpp), [HUDTargetableObjectsPick.cpp](../../src/Freelancer/Client/Space/HUD/HUDTargetableObjectsPick.cpp), [ShipTargets.cpp](../../src/Game/Common/Objects/ShipTargets.cpp).
 
 | Key | Type | Default | Unit | Range | Read by | Description |
 |---|---|---|---|---|---|---|

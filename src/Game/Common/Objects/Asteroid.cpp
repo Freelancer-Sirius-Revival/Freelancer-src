@@ -6,8 +6,7 @@
 #include "Common/Asteroid.h"
 
 #include "Common/PhySys.h"
-
-#include <string.h>
+#include "Decomp/TextBuffer.h"
 
 // Retail: 0x062a2840
 CAsteroid::CAsteroid()
@@ -126,7 +125,7 @@ void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angular
     phy.LinearDamping = 0.00001f;
     phy.AngularDamping = {0.0f, 0.0f, 0.0f};
     phy.SystemID = systemID;
-    strcpy(phy.Name, "DynAst");
+    CopyToBuffer(phy.Name, "DynAst");
     PhySys::BuildIVPReal(this, phy);
 }
 

@@ -39,7 +39,6 @@ enum ScriptEntryKind : int
 // The input of ScriptBehavior::Init.
 struct CharacterBehaviorDescription
 {
-    // IDArray and StringArray stay unset.
     CharacterBehaviorDescription()
         : LocationID(NO_ROOM_ID), ApplySpatial(1), Autoplay(0), GenericScript(1), RelocateLocationID(NO_ROOM_ID), StartRoomLocationID(NO_ROOM_ID), BindSingleCharacter(1),
           IDArrayCount(0), ScriptCount(0), DialogType(DIALOG_BLOWOFF), OfferID(0), OfferKind(0),
@@ -64,8 +63,8 @@ struct CharacterBehaviorDescription
     BaseRoomID RelocateLocationID;
     BaseRoomID StartRoomLocationID;
     unsigned char BindSingleCharacter;
-    unsigned IDArray[BEHAVIOR_ID_SLOTS];
-    char const* StringArray[BEHAVIOR_ID_SLOTS];
+    unsigned IDArray[BEHAVIOR_ID_SLOTS] = {};
+    char const* StringArray[BEHAVIOR_ID_SLOTS] = {};
     int IDArrayCount;
     char const* ScriptFiles[BEHAVIOR_SCRIPT_SLOTS];
     unsigned ScriptKinds[BEHAVIOR_SCRIPT_SLOTS];

@@ -2,8 +2,10 @@
 //
 // Retail: Common.dll, class MarshalBuffer.
 
+#include "Common/CmnMisc.h"
 #include "Common/GoodList.h"
 #include "Common/INIReader.h"
+#include "DACOM/DACOM.h"
 #include "Decomp/BitCast.h"
 
 #include <cstdint>
@@ -11,6 +13,7 @@
 #include <cstring>
 #include <cwchar>
 #include <list>
+#include <vector>
 
 // Also the limit for the length of a text that is read.
 constexpr unsigned MARSHAL_DEFAULT_BUFFER_SIZE = 0x4000;
@@ -19,6 +22,8 @@ constexpr unsigned MARSHAL_DEFAULT_BUFFER_SIZE = 0x4000;
 namespace
 {
     constexpr unsigned int NULL_STRING_LENGTH = 0xFFFFFFFF;
+    // One item of PutGoodDescList: four values.
+    constexpr int GOOD_DESC_BYTES = 4 * sizeof(unsigned int);
 } // namespace
 
 // Retail: 0x063127d0
@@ -39,6 +44,7 @@ void MarshalBuffer::Clear()
     m_Cursor = nullptr;
     m_Remaining = 0;
     m_NumWritten = 0;
+    m_Cut = false;
 }
 
 // Retail: 0x06312810
@@ -50,6 +56,7 @@ void MarshalBuffer::UseDefault()
     m_Cursor = s_DefaultBuffer;
     m_Remaining = MARSHAL_DEFAULT_BUFFER_SIZE;
     m_NumWritten = 0;
+    m_Cut = false;
 }
 
 // Retail: 0x06312840
@@ -60,6 +67,7 @@ void MarshalBuffer::UseReadBuffer(const unsigned char* data, int size)
     m_Cursor = const_cast<unsigned char*>(data);
     m_Remaining = size;
     m_NumWritten = 0;
+    m_Cut = false;
 }
 
 // Retail: 0x06312870
@@ -70,13 +78,24 @@ void MarshalBuffer::UseWriteBuffer(unsigned char* data, int size)
     m_Cursor = data;
     m_Remaining = size;
     m_NumWritten = 0;
+    m_Cut = false;
 }
 
+// After the first value that does not fit, nothing more is written.
 // Retail: 0x06312890
 void MarshalBuffer::PutVoid(const void* src, int count)
 {
-    if (count == 0)
+    if (count <= 0)
         return;
+    if (count > m_Remaining)
+    {
+        if (!m_Cut)
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: A message is longer than %d bytes and is cut\n",
+                    __FILE__, __LINE__, m_BufferSize);
+        m_Cut = true;
+        m_Remaining = 0;
+        return;
+    }
 
     memcpy(m_Cursor, src, count);
     m_Cursor += count;
@@ -186,10 +205,7 @@ float MarshalBuffer::GetFloat()
 // Retail: 0x06312940
 void MarshalBuffer::PutBool(bool value)
 {
-    *m_Cursor = value ? 1 : 0;
-    m_Cursor++;
-    m_Remaining--;
-    m_NumWritten++;
+    PutU8(value ? 1 : 0);
 }
 
 // Retail: 0x06312970
@@ -325,11 +341,8 @@ void MarshalBuffer::PutFmtStr(const FmtStr& fmt)
     for (FmtStr::Val const* node = fmt.GetHead(); node != nullptr; node = node->Next)
         totalSize += node->GetFlattenedSize();
 
-    unsigned char* tempBuf = new unsigned char[totalSize];
-    int const written = fmt.Flatten(tempBuf, totalSize);
-    PutVoid(tempBuf, written);
-
-    delete[] tempBuf;
+    std::vector<unsigned char> flat(totalSize);
+    PutVoid(flat.data(), fmt.Flatten(flat.data(), totalSize));
 }
 
 // A text that is longer than the data gives an empty FmtStr and moves nothing.
@@ -369,15 +382,15 @@ EquipDescList MarshalBuffer::GetEquipDescList()
 {
     EquipDescList result;
     int itemCount = GetInt();
-    for (int index = 0; index < itemCount; ++index)
+    for (int index = 0; index < itemCount && m_Remaining > 0; ++index)
     {
         EquipDesc item;
         item.ArchID = (GameArchetypeID)GetU32();
 
-        // hpText is never freed.
-        char const* hpText = GetString();
+        char* hpText = GetString();
         CacheString hpCache;
         hpCache.Value = StringAlloc(hpText, false);
+        MallocStrfree(&hpText);
         item.SetHardpoint(hpCache);
 
         item.Count = GetInt();
@@ -411,7 +424,8 @@ CGoodDescList MarshalBuffer::GetGoodDescList()
 {
     CGoodDescList result;
     int itemCount = GetInt();
-    for (int index = 0; index < itemCount; ++index)
+    // The count comes from the network, so only items that are completely in the data are read.
+    for (int index = 0; index < itemCount && m_Remaining >= GOOD_DESC_BYTES; ++index)
     {
         GoodDesc* item = new GoodDesc;
         item->GoodID = (TradeGoodID)GetU32();

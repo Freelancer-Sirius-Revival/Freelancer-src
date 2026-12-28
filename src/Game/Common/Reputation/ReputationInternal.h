@@ -16,10 +16,10 @@ namespace CmnReputation
     // A faction. The key of the map is the 16-bit MakeID of the nickname.
     struct Group
     {
-        FixedString<16> Nickname;
-        int IDsName;
-        int IDsInfo;
-        int IDsShortName;
+        FixedString<16> Nickname{};
+        int IDsName = 0;
+        int IDsInfo = 0;
+        int IDsShortName = 0;
         std::map<ReputationGroupID, float> Feelings;
     };
 

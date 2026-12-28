@@ -12,13 +12,13 @@ struct COMMON_API CLoot : public CSimple
 public:
     struct CreateParms : CSimple::CreateParms
     {
-        WorldObjectID OwnerID;
-        int NameID;          // 0 for the name of the contents
-        Archetype::CEquipmentArchetype const* ContentsArch;
-        unsigned Units;
-        float ContentsHitPts;
-        bool CanAITractor;
-        bool Temporary;
+        WorldObjectID OwnerID = NO_OBJECT_ID;
+        int NameID = 0;  // 0 for the name of the contents
+        Archetype::CEquipmentArchetype const* ContentsArch = nullptr;
+        unsigned Units = 0;
+        float ContentsHitPts = 0.0f;
+        bool CanAITractor = false;
+        bool Temporary = false;
     };
 
     explicit CLoot(Class objectClass = CLASS_LOOT);

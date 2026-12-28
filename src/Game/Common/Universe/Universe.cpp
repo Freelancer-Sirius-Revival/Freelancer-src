@@ -19,6 +19,7 @@
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "ReadFile/ReadFile.h"
 #include "INI/CommonFileNames.h"
 #include "INI/MisspeltNames.h"
@@ -313,25 +314,6 @@ namespace
         return Universe::ZONE_SHAPE_INVALID;
     }
 
-    // A path that is too long is cut.
-    void CopyRelPath(char* dest, char const* relFile)
-    {
-        unsigned index = 0;
-        for (;;)
-        {
-            char copied = relFile[index];
-            dest[index] = copied;
-            if (copied == '\0')
-                return;
-            ++index;
-            if (index >= PATH_CHARS - 1)
-            {
-                dest[index] = '\0';
-                return;
-            }
-        }
-    }
-
 } // namespace
 
 // Does not set SystemID.
@@ -583,21 +565,6 @@ namespace
             record.Visit = VISIT_SHOWN;
     }
 
-    void BuildSystemFilePath(char* fullPath, char const* relFile)
-    {
-        // relFile is always relative to the folder of universe.ini.
-        if (s_UniverseDirFs != nullptr)
-        {
-            char root[PATH_CHARS];
-            s_UniverseDirFs->GetFileSysPath(root, PATH_CHARS);
-            _makepath(fullPath, nullptr, root, relFile, nullptr);
-        }
-        else
-        {
-            CopyRelPath(fullPath, relFile);
-        }
-    }
-
     // The list is empty when the file cannot be opened.
     // Retail: 0x06336750
     void LoadSystemObjects(char const* relFile)
@@ -605,7 +572,7 @@ namespace
         s_SystemObjects.clear();
 
         char fullPath[PATH_CHARS];
-        BuildSystemFilePath(fullPath, relFile);
+        Universe::GetFilename(fullPath, relFile);
 
         INIReader reader;
         if (!reader.Open(fullPath, false))
@@ -732,7 +699,7 @@ namespace
     void LoadSystemFile(CSystem& system, char const* relFile, UniverseLoadCarry& carry)
     {
         char fullPath[PATH_CHARS];
-        BuildSystemFilePath(fullPath, relFile);
+        Universe::GetFilename(fullPath, relFile);
 
         INIReader reader;
         if (!reader.Open(fullPath, false))
@@ -1068,7 +1035,7 @@ namespace Universe
             _makepath(dest, nullptr, root, relPath, nullptr);
             return;
         }
-        strcpy(dest, relPath);
+        CopyToBuffer(dest, PATH_CHARS, relPath);
     }
 
     // Retail: 0x0633c030

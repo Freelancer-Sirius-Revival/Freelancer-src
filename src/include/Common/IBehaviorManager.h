@@ -41,11 +41,11 @@ enum FormationNotification : unsigned
 
 struct QueuedNotification
 {
-    NotificationMode Mode;
+    NotificationMode Mode = NOTIFICATION_MODE_QUEUE;
     BaseWatcher QueueTarget;
     BaseWatcher InsertTarget;
-    FormationNotification Notification;
-    float Timer;                  // in seconds
+    FormationNotification Notification = FORMATION_NOTIFY_UPDATE_FORMATION;
+    float Timer = 0.0f;  // in seconds
 };
 
 int const BEHAVIOR_REGISTRY_SIZE = STATE_GRAPH_BEHAVIORS;
@@ -258,6 +258,8 @@ public:
     virtual void OnEvent(BehaviorManagerEvent const* event);
 
 private:
+    // The part of OnEvent for EVENT_OBJECT_LEFT_SYSTEM.
+    void OnObjectLeftSystem(BehaviorManagerEvent const* event);
     // The steps of UpdateBehaviorTick, in this order.
     void UpdateTargeting(float dt);
     void ReportTargetInSights(IObjRW const* target);

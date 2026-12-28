@@ -168,6 +168,50 @@ void CFollowBehavior::UpdateInterceptEngageState()
                                             m_FollowDistance);
 }
 
+// Looks at a point ahead of targetPoint. False if the leader does not move. The throttle is then set
+// back.
+bool CFollowBehavior::FaceAlongLeader(Matrix const& leaderBasis, Vector const& targetPoint)
+{
+    double const leaderSpeed = GetIfaceSpeed(WatchedObject(m_LeadWatcher));
+    bool const leaderStopped = leaderSpeed < LEADER_STOPPED_SPEED;
+    float weight = (float)leaderSpeed;
+    if (leaderStopped)
+    {
+        weight = 1.0f;
+        m_MatchThrottle.SetKeepThrottleOnCommit(0);
+        m_MatchThrottle.Commit();
+        m_MatchThrottle.SetKeepThrottleOnCommit(m_KeepThrottleOnCommit);
+    }
+
+    Vector const forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
+
+    Vector const& ownPos = m_SysMgr->SelfTarget.Position();
+    Vector const delta{ ownPos.x - targetPoint.x,
+                        ownPos.y - targetPoint.y,
+                        ownPos.z - targetPoint.z };
+    Vector projected;
+    Vector const* const projectedOut = VecCosineProject3(&projected, &delta, &forward);
+
+    double const PX = projectedOut->x;
+    double const PY = projectedOut->y;
+    double const PZ = projectedOut->z;
+    float projectedDistance = (float)std::sqrt((PX * PX + PY * PY) + PZ * PZ);
+    if (projectedDistance < 0.0f)
+        projectedDistance = 0.0f;
+
+    // The rounding of x and y before the sum reaches the physics.
+    double const lookAhead =
+        ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.Radius()) + projectedDistance;
+    float const productX = (float)(-(double)forward.x * lookAhead);
+    float const productY = (float)(-(double)forward.y * lookAhead);
+    double const productZ = -(double)forward.z * lookAhead;
+    Vector const aim{ productX + targetPoint.x,
+                      productY + targetPoint.y,
+                      (float)(productZ + targetPoint.z) };
+    m_Face.SetPosition(aim);
+    return !leaderStopped;
+}
+
 // Retail: 0x062ccd30
 void CFollowBehavior::UpdateFollowerSteering()
 {
@@ -227,43 +271,7 @@ void CFollowBehavior::UpdateFollowerSteering()
         }
         else
         {
-            double const leaderSpeed = GetIfaceSpeed(WatchedObject(m_LeadWatcher));
-            float weight = (float)leaderSpeed;
-            if (leaderSpeed < LEADER_STOPPED_SPEED)
-            {
-                weight = 1.0f;
-                updateMatchThrottle = false;
-                m_MatchThrottle.SetKeepThrottleOnCommit(0);
-                m_MatchThrottle.Commit();
-                m_MatchThrottle.SetKeepThrottleOnCommit(m_KeepThrottleOnCommit);
-            }
-
-            Vector const forward{ leaderBasis.e[0][2], leaderBasis.e[1][2], leaderBasis.e[2][2] };
-
-            Vector const& ownPos = m_SysMgr->SelfTarget.Position();
-            Vector const delta{ ownPos.x - targetPoint.x,
-                                ownPos.y - targetPoint.y,
-                                ownPos.z - targetPoint.z };
-            Vector projected;
-            Vector const* const projectedOut = VecCosineProject3(&projected, &delta, &forward);
-
-            double const PX = projectedOut->x;
-            double const PY = projectedOut->y;
-            double const PZ = projectedOut->z;
-            float projectedDistance = (float)std::sqrt((PX * PX + PY * PY) + PZ * PZ);
-            if (projectedDistance < 0.0f)
-                projectedDistance = 0.0f;
-
-            // The rounding of x and y before the sum reaches the physics.
-            double const lookAhead =
-                ((double)weight * m_LeadClearanceScale + m_SysMgr->SelfTarget.Radius()) + projectedDistance;
-            float const productX = (float)(-(double)forward.x * lookAhead);
-            float const productY = (float)(-(double)forward.y * lookAhead);
-            double const productZ = -(double)forward.z * lookAhead;
-            Vector const aim{ productX + targetPoint.x,
-                              productY + targetPoint.y,
-                              (float)(productZ + targetPoint.z) };
-            m_Face.SetPosition(aim);
+            updateMatchThrottle = FaceAlongLeader(leaderBasis, targetPoint);
         }
     }
 

@@ -534,12 +534,7 @@ void CPositionNode::SetRelV(bool rel) { m_RelV = rel; }
 // Retail: 0x06329830
 CRDLNode* CPositionNode::Clone() const
 {
-    CPositionNode* const newNode = new (std::nothrow) CPositionNode();
-    newNode->m_RelH = m_RelH;
-    newNode->m_RelV = m_RelV;
-    newNode->m_PosH = m_PosH;
-    newNode->m_PosV = m_PosV;
-    return newNode;
+    return new (std::nothrow) CPositionNode(*this);
 }
 
 // Retail: 0x06329780

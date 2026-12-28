@@ -86,6 +86,12 @@ public:
     const Vector& GetAcceleration() const { return m_Acceleration; }
 
 private:
+    void PushSample(Vector const& pos, double timestamp);
+    // Sets the second curve. previousTime is the time in seconds between m_Samples[1] and the
+    // projected position.
+    void StartBlendCurve(double previousTime, bool straight);
+
+private:
     Vector m_Samples[3];            // the newest first
     double m_Timestamps[3];         // in seconds
     // The start of the first curve.

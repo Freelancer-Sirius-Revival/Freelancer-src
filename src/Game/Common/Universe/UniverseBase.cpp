@@ -30,29 +30,8 @@ namespace CmnUniverse
 {
     CBase::CBase()
     {
-        NicknameID = NO_BASE_ID;
         Nickname.Clear();
         File.Clear();
-        SystemID = NO_SYSTEM_ID;
-        StridName = 0;
-        ShipSml[0] = NO_ARCHETYPE_ID;
-        ShipSml[1] = NO_ARCHETYPE_ID;
-        ShipSml[2] = NO_ARCHETYPE_ID;
-        ShipMdm[0] = NO_ARCHETYPE_ID;
-        ShipMdm[1] = NO_ARCHETYPE_ID;
-        ShipMdm[2] = NO_ARCHETYPE_ID;
-        ShipLrg[0] = NO_ARCHETYPE_ID;
-        ShipLrg[1] = NO_ARCHETYPE_ID;
-        ShipLrg[2] = NO_ARCHETYPE_ID;
-        TerrainTiny = NO_ARCHETYPE_ID;
-        TerrainSml = NO_ARCHETYPE_ID;
-        TerrainMdm = NO_ARCHETYPE_ID;
-        TerrainLrg = NO_ARCHETYPE_ID;
-        TerrainDyna01 = NO_ARCHETYPE_ID;
-        TerrainDyna02 = NO_ARCHETYPE_ID;
-        AutosaveForbidden = false;
-        SpaceObjectID = NO_OBJECT_ID;
-        SpaceObjectVisit = 0;
     }
 
     // Retail: 0x062d1ad0

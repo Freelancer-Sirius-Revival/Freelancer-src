@@ -177,15 +177,65 @@ bool SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpo
     return dist < (double)rangeThreshold && !IsLineOfFireBlocked(target, hardpointID);
 }
 
+// Whether a ship or a solar is in the line of fire, nearer than the target.
+bool SystemManagerGunGroupManager::IsObjectBeforeTarget(CELauncher const* launcher, IObjRW const* target) const
+{
+    CObject const* const targetObj = ObjectCast<CObject>(target->Cobject(), CObject::CLASS_OBJECT);
+    Vector const barrelPos = launcher->GetBarrelPosWS(0);
+    Vector const barrelDir = launcher->GetBarrelDirWS(0);
+
+    Universe::ISystem const* const system = m_Owner->ObjectDB->GetZoneDB();
+    StarSystemID const systemID = system->GetID();
+    Vector const targetPos = target->GetPosition();
+
+    Vector rayEnd;
+    rayEnd.x = (float)((double)barrelDir.x * LINE_OF_FIRE_RAY_END + barrelPos.x);
+    rayEnd.y = (float)((double)barrelPos.y + (double)barrelDir.y * LINE_OF_FIRE_RAY_END);
+    float const farDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_END);
+    rayEnd.z = (float)((double)barrelPos.z + farDz);
+    Vector rayStart;
+    rayStart.x = (float)((double)barrelDir.x * LINE_OF_FIRE_RAY_START + barrelPos.x);
+    rayStart.y = (float)((double)barrelDir.y * LINE_OF_FIRE_RAY_START + barrelPos.y);
+    float const nearDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_START);
+    rayStart.z = (float)((double)nearDz + barrelPos.z);
+
+    int const MAX_RAY_HITS = 8;
+    PhySys::RayHit hits[MAX_RAY_HITS];
+    int const hitCount = PhySys::FindRayCollisions(systemID, rayStart, rayEnd, hits, MAX_RAY_HITS);
+    for (int i = 0; i < hitCount; ++i)
+    {
+        // Only ships and solars block, and not the target itself.
+        CObject const* const hitObj = hits[i].Object;
+        if (hitObj == nullptr)
+            continue;
+        unsigned const hitClass = (unsigned)hitObj->ObjectClass;
+        if ((hitClass & CObject::CLASS_EQ_OBJ) != CObject::CLASS_EQ_OBJ)
+            continue;
+        if (hitClass != CObject::CLASS_SOLAR && hitClass != CObject::CLASS_SHIP)
+            continue;
+        if (hitObj == targetObj)
+            continue;
+
+        // The first hit decides: it blocks if it is nearer than the target.
+        double const hx = (double)hits[i].Point.x - barrelPos.x;
+        double const hy = (double)hits[i].Point.y - barrelPos.y;
+        double const hz = (double)hits[i].Point.z - barrelPos.z;
+        double const tx = (double)targetPos.x - barrelPos.x;
+        double const ty = (double)targetPos.y - barrelPos.y;
+        float const tz = (float)((double)targetPos.z - barrelPos.z);
+        double const hitSq = (hz * hz + hy * hy) + hx * hx;
+        double const targetSq = ((double)tz * tz + ty * ty) + tx * tx;
+        return targetSq > hitSq;
+    }
+
+    return false;
+}
+
 // A new pair of target and gun counts as clear until the next query.
 // Retail: 0x062ea450
 bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW const* target, unsigned short hardpointID)
 {
-    SystemManager const* const sys = m_Owner;
-
     WorldObjectID const targetID = target->GetID();
-
-    CObject const* const targetObj = ObjectCast<CObject>(target->Cobject(), CObject::CLASS_OBJECT);
 
     LauncherFireCacheSlot* const slots = m_LineOfFireCache;
     int freeIndex = NO_CACHE_SLOT;
@@ -240,55 +290,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW const* target, uns
     if (launcher->IsDisabled())
         return slot.Blocked != 0;
 
-    Vector const barrelPos = launcher->GetBarrelPosWS(0);
-    Vector const barrelDir = launcher->GetBarrelDirWS(0);
-
-    Universe::ISystem const* const system = sys->ObjectDB->GetZoneDB();
-    StarSystemID const systemID = system->GetID();
-    Vector const targetPos = target->GetPosition();
-
-    Vector rayEnd;
-    rayEnd.x = (float)((double)barrelDir.x * LINE_OF_FIRE_RAY_END + barrelPos.x);
-    rayEnd.y = (float)((double)barrelPos.y + (double)barrelDir.y * LINE_OF_FIRE_RAY_END);
-    float const farDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_END);
-    rayEnd.z = (float)((double)barrelPos.z + farDz);
-    Vector rayStart;
-    rayStart.x = (float)((double)barrelDir.x * LINE_OF_FIRE_RAY_START + barrelPos.x);
-    rayStart.y = (float)((double)barrelDir.y * LINE_OF_FIRE_RAY_START + barrelPos.y);
-    float const nearDz = (float)((double)barrelDir.z * LINE_OF_FIRE_RAY_START);
-    rayStart.z = (float)((double)nearDz + barrelPos.z);
-
-    int const MAX_RAY_HITS = 8;
-    PhySys::RayHit hits[MAX_RAY_HITS];
-    int const hitCount = PhySys::FindRayCollisions(systemID, rayStart, rayEnd, hits, MAX_RAY_HITS);
-    for (int i = 0; i < hitCount; ++i)
-    {
-        // Only ships and solars block, and not the target itself.
-        CObject const* const hitObj = hits[i].Object;
-        if (hitObj == nullptr)
-            continue;
-        unsigned const hitClass = (unsigned)hitObj->ObjectClass;
-        if ((hitClass & CObject::CLASS_EQ_OBJ) != CObject::CLASS_EQ_OBJ)
-            continue;
-        if (hitClass != CObject::CLASS_SOLAR && hitClass != CObject::CLASS_SHIP)
-            continue;
-        if (hitObj == targetObj)
-            continue;
-
-        // The first hit decides: it blocks if it is nearer than the target.
-        double const hx = (double)hits[i].Point.x - barrelPos.x;
-        double const hy = (double)hits[i].Point.y - barrelPos.y;
-        double const hz = (double)hits[i].Point.z - barrelPos.z;
-        double const tx = (double)targetPos.x - barrelPos.x;
-        double const ty = (double)targetPos.y - barrelPos.y;
-        float const tz = (float)((double)targetPos.z - barrelPos.z);
-        double const hitSq = (hz * hz + hy * hy) + hx * hx;
-        double const targetSq = ((double)tz * tz + ty * ty) + tx * tx;
-        if (targetSq > hitSq)
-            slot.Blocked = 1;
-        return slot.Blocked != 0;
-    }
-
+    slot.Blocked = IsObjectBeforeTarget(launcher, target) ? 1 : 0;
     return slot.Blocked != 0;
 }
 

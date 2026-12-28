@@ -118,8 +118,6 @@ CDockBehavior::CDockBehavior()
     , m_Spline()
     , m_LaneDisruptedNotified(false)
 {
-    m_ProxWatcher.FarDistance = 0.0f;
-    m_ProxWatcher.NearDistance = 0.0f;
 }
 
 // Retail: 0x062c5650
@@ -718,43 +716,10 @@ void CDockBehavior::EnterState(DockState newState)
         m_Face.Commit();
         return;
     case DOCK_STATE_OUTER_POINT:
-        if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
-        {
-            m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
-            m_Face.SetPosition(m_MiddlePoint.translation);
-            m_Move.SetPosition(m_MiddlePoint.translation);
-            m_Move.SetArrivalRange(LANE_ENTRY_ARRIVAL_RANGE);
-            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-            m_MaxApproachSpeed = LANE_ENTRY_APPROACH_SPEED;
-            return;
-        }
-        if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
-            break;
-
-        m_Face.SetBasis(m_OuterPoint.rotation);
-        m_Move.SetPosition(m_OuterPoint.translation);
-        m_Move.SetArrivalRange(OUTER_POINT_ARRIVAL_RANGE);
-        m_Move.SetMode(MOVE_MODE_TRADELANE);
-        m_MaxApproachSpeed = s_DockBayApproachSpeed;
-        m_Move.SetOffset(m_HPMountOffset);
+        EnterOuterPoint();
         return;
     case DOCK_STATE_MIDDLE_POINT:
-        SetAvoidanceAllowed(false);
-        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-        m_Move.SetOffset(m_HPMountOffset);
-        if (m_StraightApproach)
-        {
-            m_Face.SetPosition(m_DockPoint.translation);
-            m_Move.SetMode(MOVE_MODE_ENGINE);
-            m_Move.SetPosition(m_DockPoint.translation);
-            m_Move.SetArrivalRange(STRAIGHT_DOCK_ARRIVAL_RANGE);
-            return;
-        }
-        m_Face.SetBasis(m_MiddlePoint.rotation);
-        m_Move.SetPosition(m_MiddlePoint.translation);
-        m_Move.SetArrivalRange(MIDDLE_POINT_ARRIVAL_RANGE);
-        m_Move.SetMode(MOVE_MODE_TRADELANE);
-        m_MaxApproachSpeed = s_DockBayApproachSpeed;
+        EnterMiddlePoint();
         return;
     case DOCK_STATE_SPLINE:
         BuildFinalApproachSpline();
@@ -762,44 +727,8 @@ void CDockBehavior::EnterState(DockState newState)
         m_SplineMove.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         return;
     case DOCK_STATE_DOCK_POINT:
-    {
-        SetAvoidanceAllowed(false);
-        m_Move.SetPosition(m_DockPoint.translation);
-        m_Move.SetOffset(m_HPMountOffset);
-        m_Move.SetArrivalRange((float)(
-            (double)m_DockPointRadius * DOCK_POINT_RADIUS_SCALE));
-
-        if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
-        {
-            m_Face.SetDirection(m_ApproachDirection);
-            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-            return;
-        }
-        if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
-        {
-            m_Move.SetMode(MOVE_MODE_ENGINE);
-            m_Move.SetKillEngineOffBearing(0);
-            m_Move.SetMaxThrustBearing(JUMP_HOLE_MAX_THRUST_BEARING);
-            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-            m_Face.SetPosition(m_DockPoint.translation);
-            return;
-        }
-        m_BehaviorMgr->LockManeuvers(true);
-        m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
-        if (m_StraightApproach)
-        {
-            m_Face.SetPosition(m_DockPoint.translation);
-            m_Move.SetMode(MOVE_MODE_ENGINE);
-            return;
-        }
-        m_Face.SetBasis(m_DockPoint.rotation);
-        m_Move.SetMode(MOVE_MODE_TRADELANE);
-        m_MaxApproachSpeed = s_DockBayApproachSpeed;
-        if ((m_TargetType & OBJ_DOCKING_RING) != 0)
-            break;
-        m_SysMgr->GunGroups.SetShieldActive(0);
+        EnterDockPoint();
         return;
-    }
     case DOCK_STATE_WAIT_FOR_DOCK:
         m_DockWaitSeconds = 0.0f;
         return;
@@ -818,6 +747,88 @@ void CDockBehavior::EnterState(DockState newState)
     default:
         break;
     }
+}
+
+void CDockBehavior::EnterOuterPoint()
+{
+    if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
+    {
+        m_Face.SetFacingTolerance(PI_FLOAT / 8.0f);
+        m_Face.SetPosition(m_MiddlePoint.translation);
+        m_Move.SetPosition(m_MiddlePoint.translation);
+        m_Move.SetArrivalRange(LANE_ENTRY_ARRIVAL_RANGE);
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+        m_MaxApproachSpeed = LANE_ENTRY_APPROACH_SPEED;
+        return;
+    }
+    if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
+        return;
+
+    m_Face.SetBasis(m_OuterPoint.rotation);
+    m_Move.SetPosition(m_OuterPoint.translation);
+    m_Move.SetArrivalRange(OUTER_POINT_ARRIVAL_RANGE);
+    m_Move.SetMode(MOVE_MODE_TRADELANE);
+    m_MaxApproachSpeed = s_DockBayApproachSpeed;
+    m_Move.SetOffset(m_HPMountOffset);
+}
+
+void CDockBehavior::EnterMiddlePoint()
+{
+    SetAvoidanceAllowed(false);
+    m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+    m_Move.SetOffset(m_HPMountOffset);
+    if (m_StraightApproach)
+    {
+        m_Face.SetPosition(m_DockPoint.translation);
+        m_Move.SetMode(MOVE_MODE_ENGINE);
+        m_Move.SetPosition(m_DockPoint.translation);
+        m_Move.SetArrivalRange(STRAIGHT_DOCK_ARRIVAL_RANGE);
+        return;
+    }
+    m_Face.SetBasis(m_MiddlePoint.rotation);
+    m_Move.SetPosition(m_MiddlePoint.translation);
+    m_Move.SetArrivalRange(MIDDLE_POINT_ARRIVAL_RANGE);
+    m_Move.SetMode(MOVE_MODE_TRADELANE);
+    m_MaxApproachSpeed = s_DockBayApproachSpeed;
+}
+
+void CDockBehavior::EnterDockPoint()
+{
+    SetAvoidanceAllowed(false);
+    m_Move.SetPosition(m_DockPoint.translation);
+    m_Move.SetOffset(m_HPMountOffset);
+    m_Move.SetArrivalRange((float)(
+        (double)m_DockPointRadius * DOCK_POINT_RADIUS_SCALE));
+
+    if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
+    {
+        m_Face.SetDirection(m_ApproachDirection);
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+        return;
+    }
+    if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
+    {
+        m_Move.SetMode(MOVE_MODE_ENGINE);
+        m_Move.SetKillEngineOffBearing(0);
+        m_Move.SetMaxThrustBearing(JUMP_HOLE_MAX_THRUST_BEARING);
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+        m_Face.SetPosition(m_DockPoint.translation);
+        return;
+    }
+    m_BehaviorMgr->LockManeuvers(true);
+    m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
+    if (m_StraightApproach)
+    {
+        m_Face.SetPosition(m_DockPoint.translation);
+        m_Move.SetMode(MOVE_MODE_ENGINE);
+        return;
+    }
+    m_Face.SetBasis(m_DockPoint.rotation);
+    m_Move.SetMode(MOVE_MODE_TRADELANE);
+    m_MaxApproachSpeed = s_DockBayApproachSpeed;
+    if ((m_TargetType & OBJ_DOCKING_RING) != 0)
+        return;
+    m_SysMgr->GunGroups.SetShieldActive(0);
 }
 
 // Also tests whether the middle point can be left out.
@@ -874,12 +885,8 @@ int CDockBehavior::UpdateState()
         if (pilot->Run() != BEHAVIOR_UPDATE_FINISHED)
             return BEHAVIOR_UPDATE_RUNNING;
 
-        if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
-        {
-            EnterState(DOCK_STATE_APPROACH);
-            return BEHAVIOR_UPDATE_RUNNING;
-        }
-        EnterState(DOCK_STATE_REQUEST);
+        bool const directional = (m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0;
+        EnterState(directional ? DOCK_STATE_APPROACH : DOCK_STATE_REQUEST);
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
@@ -892,17 +899,15 @@ int CDockBehavior::UpdateState()
             aborted = true;
     }
 
+    CWatchable const* const proxWatched = m_ProxWatcher.TargetWatcher.Target();
+    if (aborted ||
+        (IsLiveWatchable(proxWatched) &&
+         ((m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0)))
     {
-        CWatchable const* proxWatched = m_ProxWatcher.TargetWatcher.Target();
-        if (aborted ||
-            (IsLiveWatchable(proxWatched) &&
-             ((m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0)))
-        {
-            m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
-            m_Move.Commit();
-            m_Face.Commit();
-            return BEHAVIOR_UPDATE_RUNNING;
-        }
+        m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
+        m_Move.Commit();
+        m_Face.Commit();
+        return BEHAVIOR_UPDATE_RUNNING;
     }
 
     if (!CheckCanProceed())
@@ -915,71 +920,14 @@ int CDockBehavior::UpdateState()
     switch (m_DockState)
     {
     case DOCK_STATE_APPROACH:
-    {
-        if ((m_LaneNextRing == nullptr) &&
-            !m_OwnerContext->IsPlayer() &&
-            ((m_TargetType & OBJ_TRADELANE_RING) != 0))
-        {
-            EnterState(DOCK_STATE_DONE);
-            return BEHAVIOR_UPDATE_RUNNING;
-        }
-
-        bool const directional = (m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0;
-        if (!directional || !IsOnEntrySide())
-        {
-            (void)m_Face.Update(m_DeltaTime);
-            if (m_Move.Update(m_DeltaTime) != IDEA_RESULT_DONE)
-                break;
-        }
-
-        EnterState(((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_JUMP_HOLE)) == 0) ? DOCK_STATE_OUTER_POINT : DOCK_STATE_REQUEST);
-        return BEHAVIOR_UPDATE_RUNNING;
-    }
+        UpdateApproachState();
+        break;
     case DOCK_STATE_REQUEST:
-    {
-        RequestEventType requestType = REQUEST_EVENT_DOCK;
-        WorldObjectID nextRingID = NO_OBJECT_ID;
-        if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
-        {
-            m_DockPoint.translation = m_MiddlePoint.translation;
-            nextRingID = m_LaneNextRing->GetID();
-            requestType = REQUEST_EVENT_TRADELANE;
-        }
-        if (m_HasAssignedPort)
-        {
-            EnterState(DOCK_STATE_OUTER_POINT);
-            return BEHAVIOR_UPDATE_RUNNING;
-        }
-
-        // The answer can come during RequestEvent.
-        EnterState(DOCK_STATE_AWAIT_REPLY);
-        m_RequestActive = true;
-
-        WorldObjectID const dockObjectID = WatchedObject(m_TargetWatcher)->GetID();
-
-        (void)ObjAffectOf(m_OwnerContext)->RequestEvent(
-            requestType, &dockObjectID, &nextRingID, false, this);
-        return BEHAVIOR_UPDATE_RUNNING;
-    }
+        RequestDock();
+        break;
     case DOCK_STATE_OUTER_POINT:
-        if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
-        {
-            EnterState(DOCK_STATE_DOCK_POINT);
-            return BEHAVIOR_UPDATE_RUNNING;
-        }
-        {
-            int moveResult = m_Move.Update(m_DeltaTime);
-            int faceResult = m_Face.Update(m_DeltaTime);
-            if (((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0) && (faceResult == IDEA_RESULT_DONE))
-            {
-                EnterState(DOCK_STATE_SPLINE);
-                return BEHAVIOR_UPDATE_RUNNING;
-            }
-            if (moveResult != IDEA_RESULT_DONE)
-                break;
-            EnterState(m_StraightApproach ? DOCK_STATE_DOCK_POINT : DOCK_STATE_MIDDLE_POINT);
-            return BEHAVIOR_UPDATE_RUNNING;
-        }
+        UpdateOuterPointState();
+        break;
     case DOCK_STATE_MIDDLE_POINT:
         (void)m_Face.Update(m_DeltaTime);
         if (m_Move.Update(m_DeltaTime) == IDEA_RESULT_DONE)
@@ -1026,6 +974,72 @@ int CDockBehavior::UpdateState()
     }
 
     return BEHAVIOR_UPDATE_RUNNING;
+}
+
+void CDockBehavior::UpdateApproachState()
+{
+    if ((m_LaneNextRing == nullptr) &&
+        !m_OwnerContext->IsPlayer() &&
+        ((m_TargetType & OBJ_TRADELANE_RING) != 0))
+    {
+        EnterState(DOCK_STATE_DONE);
+        return;
+    }
+
+    bool const directional = (m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0;
+    if (!directional || !IsOnEntrySide())
+    {
+        (void)m_Face.Update(m_DeltaTime);
+        if (m_Move.Update(m_DeltaTime) != IDEA_RESULT_DONE)
+            return;
+    }
+
+    EnterState(((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_JUMP_HOLE)) == 0) ? DOCK_STATE_OUTER_POINT : DOCK_STATE_REQUEST);
+}
+
+void CDockBehavior::RequestDock()
+{
+    RequestEventType requestType = REQUEST_EVENT_DOCK;
+    WorldObjectID nextRingID = NO_OBJECT_ID;
+    if ((m_TargetType & OBJ_TRADELANE_RING) != 0)
+    {
+        m_DockPoint.translation = m_MiddlePoint.translation;
+        nextRingID = m_LaneNextRing->GetID();
+        requestType = REQUEST_EVENT_TRADELANE;
+    }
+    if (m_HasAssignedPort)
+    {
+        EnterState(DOCK_STATE_OUTER_POINT);
+        return;
+    }
+
+    // The answer can come during RequestEvent.
+    EnterState(DOCK_STATE_AWAIT_REPLY);
+    m_RequestActive = true;
+
+    WorldObjectID const dockObjectID = WatchedObject(m_TargetWatcher)->GetID();
+
+    (void)ObjAffectOf(m_OwnerContext)->RequestEvent(
+        requestType, &dockObjectID, &nextRingID, false, this);
+}
+
+void CDockBehavior::UpdateOuterPointState()
+{
+    if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
+    {
+        EnterState(DOCK_STATE_DOCK_POINT);
+        return;
+    }
+
+    int const moveResult = m_Move.Update(m_DeltaTime);
+    int const faceResult = m_Face.Update(m_DeltaTime);
+    if (((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0) && (faceResult == IDEA_RESULT_DONE))
+    {
+        EnterState(DOCK_STATE_SPLINE);
+        return;
+    }
+    if (moveResult == IDEA_RESULT_DONE)
+        EnterState(m_StraightApproach ? DOCK_STATE_DOCK_POINT : DOCK_STATE_MIDDLE_POINT);
 }
 
 void CDockBehavior::UpdateDockPointState()

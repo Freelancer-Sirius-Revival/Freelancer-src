@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Idea.h"
+#include "Common/SystemManager.h"
 
 #include <cstddef>
 
@@ -40,6 +41,8 @@ public:
     void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
 private:
+    void UpdateThrottleBias(float closing, float ownSpeed, float watchedSpeed, bool watchedCruise);
+    void ApplyThrottle(float throttle, ThrottleMode mode, float distance);
     Vector ComputeAimVector(IObjRW const* watched, float distance);
     void UpdateNudgeMatch(IObjRW const* watched);
 

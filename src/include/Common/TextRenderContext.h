@@ -62,8 +62,8 @@ public:
     public:
         virtual ~CTextImage() {}
 
-        float Width;
-        float Height;
+        float Width = 0.0f;
+        float Height = 0.0f;
     };
 
     virtual ~CTextRenderContext();
@@ -152,16 +152,15 @@ public:
     class WinFont
     {
     public:
-        WinFont();
         ~WinFont();
 
         // Fills LogFont with the unscaled size.
         void BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc);
 
-        LOGFONTA LogFont;
-        int UnscaledSize;
-        HFONT FontHandle;
-        TEXTMETRICA Metrics;
+        LOGFONTA LogFont{};
+        int UnscaledSize = 0;
+        HFONT FontHandle = nullptr;
+        TEXTMETRICA Metrics{};
     };
 
     // Creates the eight fonts of one style, not kept in the table of SetStandardFont.

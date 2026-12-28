@@ -6,8 +6,8 @@
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
+#include "Decomp/TextBuffer.h"
 
-#include <cstdio>
 #include <cstring>
 #include <string>
 
@@ -28,10 +28,10 @@ void SetpointProperties::SetSegment(char const* newSegment)
         NameBuffer[index] = (char)toupper((unsigned char)NameBuffer[index]);
 }
 
-// Helpers local to this file.
+// Variables local to this file.
 namespace
 {
-    char s_SetpointNameBuffer[0x400];
+    std::string s_SetpointName;
 } // namespace
 
 // Retail: 0x0627b2b0
@@ -116,42 +116,35 @@ char const* SetpointProperties::CombineToName() const
     if (!Valid)
         return nullptr;
 
-    s_SetpointNameBuffer[0] = '\0';
-    strcat(s_SetpointNameBuffer, ZoneScript != 0 ? "Zs/" : "Zg/");
+    s_SetpointName = ZoneScript != 0 ? "Zs/" : "Zg/";
 
     if (CharType == SETPOINT_CHAR_PC)
-        strcat(s_SetpointNameBuffer, "pc/");
+        s_SetpointName += "pc/";
     else if (CharType == SETPOINT_CHAR_RPC)
-        strcat(s_SetpointNameBuffer, "rpc/");
+        s_SetpointName += "rpc/";
     else if (CharType == SETPOINT_CHAR_NPC)
-        strcat(s_SetpointNameBuffer, "npc/");
+        s_SetpointName += "npc/";
     else
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid occupancy value for setpoint\n");
 
-    strcat(s_SetpointNameBuffer, Segment.c_str());
-    strcat(s_SetpointNameBuffer, "/");
-
     char zoneText[0x40];
-    sprintf(zoneText, "%02d/", Zone);
-    strcat(s_SetpointNameBuffer, zoneText);
-
-    strcat(s_SetpointNameBuffer, NameBuffer);
-    strcat(s_SetpointNameBuffer, "/");
+    FormatToBuffer(zoneText, "%02d", Zone);
+    s_SetpointName += Segment + "/" + zoneText + "/" + NameBuffer + "/";
 
     if (Posture == SETPOINT_POSTURE_STAND)
-        strcat(s_SetpointNameBuffer, "stand");
+        s_SetpointName += "stand";
     else if (Posture == SETPOINT_POSTURE_SIT_LOW)
-        strcat(s_SetpointNameBuffer, "sitlow");
+        s_SetpointName += "sitlow";
     else if (Posture == SETPOINT_POSTURE_SIT_HIGH)
-        strcat(s_SetpointNameBuffer, "sithigh");
+        s_SetpointName += "sithigh";
     else if (Posture == SETPOINT_POSTURE_SPECIAL)
-        strcat(s_SetpointNameBuffer, "special");
+        s_SetpointName += "special";
     else
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid posture value for setpoint\n");
 
-    return s_SetpointNameBuffer;
+    return s_SetpointName.c_str();
 }
 
 // Retail: 0x06273960

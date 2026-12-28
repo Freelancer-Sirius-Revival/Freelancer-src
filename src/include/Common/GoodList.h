@@ -76,7 +76,7 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList const* list, TradeGoodID
 class COMMON_API TradeResponseInfo
 {
 public:
-    TradeResponseInfo() : UnusedInt1(0), UnusedFlag(false) {}
+    TradeResponseInfo() = default;
     TradeResponseInfo(TradeResponseInfo const& other) = default;
     ~TradeResponseInfo() { Destroy(); }
 
@@ -108,9 +108,9 @@ public:
     void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
     void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
 
-    int UnusedInt1;
-    int UnusedInt2;                 // not set by the constructor
-    bool UnusedFlag;
+    int UnusedInt1 = 0;
+    int UnusedInt2 = 0;
+    bool UnusedFlag = false;
     CGoodDescList OfferedGoods;
     CGoodDescList RequestedGoods;
 };

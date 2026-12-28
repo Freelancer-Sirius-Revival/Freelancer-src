@@ -46,8 +46,6 @@ namespace
 CProjectile::CProjectile(Class objectClass)
     : CSimple(objectClass)
 {
-    m_OwnerID = NO_OBJECT_ID;
-    m_OwnerSafeTime = 0.0f;
 }
 
 CProjectile::~CProjectile()
@@ -140,8 +138,6 @@ Archetype::CMunitionArchetype const* CMunition::Munitionarch() const
 CGuided::CGuided(Class objectClass)
     : CMunition(objectClass)
 {
-    m_SubTarget = SUBOBJ_ID_NONE;
-    m_MotorArch = nullptr;
 }
 
 // Retail: 0x062acc40
@@ -285,7 +281,6 @@ Archetype::MotorData const* CGuided::GetMotorArch() const
 CBeam::CBeam(Class objectClass)
     : CMunition(objectClass)
 {
-    m_Moved = 0;
 }
 
 CBeam::~CBeam()

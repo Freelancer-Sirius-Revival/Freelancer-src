@@ -209,6 +209,53 @@ namespace
                                         candidateRadius, candidatePos, candidateEnd,
                                         &impactTime);
     }
+
+    // The way of the ship in the next seconds.
+    struct OwnerCourse
+    {
+        Transform const& Placement;
+        Vector Heading;
+        float Speed;
+        float Radius;
+        float Box[AABB_MAX_Z + 1];
+        float LookAheadTime;
+        IObjRW* FormationLeader;
+    };
+
+    // Whether the ship and the candidate would hit each other if both keep their courses.
+    bool IsOnCollisionCourse(OwnerCourse const& course, AITarget& candidate)
+    {
+        float effectiveTime = course.LookAheadTime;
+        bool useBoxTest = (candidate.GetFlags() & OBJ_ASTEROID) != 0;
+
+        IObjRW* candidateLeader = nullptr;
+        candidate.Iface->GetFormationLeader(candidateLeader);
+        if (candidateLeader != nullptr && course.FormationLeader != nullptr &&
+            candidateLeader->GetID() == course.FormationLeader->GetID())
+        {
+            // Ships of one formation have to fly close to each other.
+            useBoxTest = true;
+            effectiveTime = FORMATION_MATE_LOOK_AHEAD_TIME;
+        }
+
+        Vector const candidateVelocity = candidate.Iface->GetVelocity();
+        float const ownerTravel = effectiveTime * course.Speed;
+        float const candidateTravel =
+            (float)(LengthX87(candidateVelocity) * effectiveTime);
+
+        if (useBoxTest)
+        {
+            return BoxesWouldCollide(course.Placement, course.Box, ownerTravel,
+                                     candidate, candidateTravel);
+        }
+
+        Vector const& ownerPos = course.Placement.translation;
+        Vector const ownerEnd{
+            (float)((double)course.Heading.x * ownerTravel + ownerPos.x),
+            (float)((double)course.Heading.y * ownerTravel + ownerPos.y),
+            (float)((double)course.Heading.z * ownerTravel + ownerPos.z) };
+        return SpheresWouldCollide(ownerPos, ownerEnd, course.Radius, candidate, candidateTravel);
+    }
 } // namespace
 
 // A ship without a scanner still has an owner here, but the list stays empty.
@@ -518,11 +565,9 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
     double const reach = lookAheadTimeExact * speed;
     float const reachSq = (float)(reach * reach);
 
-    float ownerBox[AABB_MAX_Z + 1];
-    GetInflatedOwnerBox(sys->OwnerObject(), ownerBox);
-
-    IObjRW* ownerFormationLeader = nullptr;
-    sys->OwnerObject()->GetFormationLeader(ownerFormationLeader);
+    OwnerCourse course{ ownerXform, heading, speed, ownerRadiusScaled, {}, lookAheadTime, nullptr };
+    GetInflatedOwnerBox(sys->OwnerObject(), course.Box);
+    sys->OwnerObject()->GetFormationLeader(course.FormationLeader);
 
     IObjRW const* const scanner = sys->OwnerObject();
     if (scanner == nullptr)
@@ -574,12 +619,8 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
         if (candidate.Iface->GetID() == excludeID)
             continue;
 
-        {
-            WorldObjectID const ownerID = ownerElem->Iface->GetID();
-            WorldObjectID const candidateID = candidate.Iface->GetID();
-            if (candidateID == ownerID)
-                continue;
-        }
+        if (candidate.Iface->GetID() == ownerElem->Iface->GetID())
+            continue;
 
         if ((candidate.GetFlags() & AVOID_SCAN_TYPE_MASK) == 0)
             continue;
@@ -587,47 +628,10 @@ IObjInspect* AITargetList::FindClosestObstacleToAvoid(WorldObjectID excludeID, u
         if (candidate.Radius() > MAX_DODGED_RADIUS)
             continue;
 
-        float effectiveTime = lookAheadTime;
-        bool useBoxTest = (candidate.GetFlags() & OBJ_ASTEROID) != 0;
-
-        IObjRW* candidateLeader = nullptr;
-        candidate.Iface->GetFormationLeader(candidateLeader);
-        if (candidateLeader != nullptr && ownerFormationLeader != nullptr)
-        {
-            WorldObjectID const candidateLeaderID = candidateLeader->GetID();
-            WorldObjectID const ownerLeaderID = ownerFormationLeader->GetID();
-            if (candidateLeaderID == ownerLeaderID)
-            {
-                // Ships of one formation have to fly close to each other.
-                useBoxTest = true;
-                effectiveTime = FORMATION_MATE_LOOK_AHEAD_TIME;
-            }
-        }
-
-        Vector const candidatePos = candidate.Position();
-        Vector const candidateVelocity = candidate.Iface->GetVelocity();
-        float const ownerTravel = effectiveTime * speed;
-        float const candidateTravel =
-            (float)(LengthX87(candidateVelocity) * effectiveTime);
-
-        bool wouldCollide;
-        if (useBoxTest)
-        {
-            wouldCollide = BoxesWouldCollide(ownerXform, ownerBox, ownerTravel,
-                                             candidate, candidateTravel);
-        }
-        else
-        {
-            Vector const ownerEnd{
-                (float)((double)heading.x * ownerTravel + ownerXform.translation.x),
-                (float)((double)heading.y * ownerTravel + ownerXform.translation.y),
-                (float)((double)heading.z * ownerTravel + ownerXform.translation.z) };
-            wouldCollide = SpheresWouldCollide(ownerXform.translation, ownerEnd, ownerRadiusScaled,
-                                               candidate, candidateTravel);
-        }
-        if (!wouldCollide)
+        if (!IsOnCollisionCourse(course, candidate))
             continue;
 
+        Vector const candidatePos = candidate.Position();
         double const dx = (double)candidatePos.x - ownerXform.translation.x;
         double const dy = (double)candidatePos.y - ownerXform.translation.y;
         double const dz = (double)candidatePos.z - ownerXform.translation.z;

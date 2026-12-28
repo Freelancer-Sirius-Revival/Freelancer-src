@@ -55,6 +55,9 @@ public:
     int PickDodgeStyle();
 
 private:
+    void OnEvadeModeChanged();
+    void UpdateDodge();
+
     int m_EvadeMode;                  // an EvadeMode
     CDodgeIdea m_Dodge;
     CBreakAwayIdea m_BreakAway;

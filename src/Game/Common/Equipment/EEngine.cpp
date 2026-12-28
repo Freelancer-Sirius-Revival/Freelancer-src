@@ -22,6 +22,7 @@
 #include "Common/DecompExtended.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"
 
@@ -100,7 +101,7 @@ CEEngine const* __cdecl CEEngine::Cast(CEquip const* equip)
 void __cdecl CEEngine::BuildNozzleHPName(int index, CacheString& out)
 {
     char scratch[0x100];
-    sprintf(scratch, "HpEngine0%d", index);
+    FormatToBuffer(scratch, "HpEngine0%d", index);
     out.Value = StringAlloc(scratch, false);
 }
 

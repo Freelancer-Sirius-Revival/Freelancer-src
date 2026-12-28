@@ -41,7 +41,7 @@ public:
     // The StringCache owns the strings of Extras.
     struct PetalRecord  // retail: petal_record
     {
-        unsigned NicknameID;
+        unsigned NicknameID = 0;
         std::string Mesh;
         std::vector<char const*> Extras;
     };
@@ -50,10 +50,6 @@ public:
     PetalRecord const* FindRecord(PetalCategory category, unsigned long nicknameID) const;
 
 private:
-    // retail: add_record
-    void AddRecord(PetalCategory category, char const* nickname, char const* mesh,
-                   char** extraNames, int extraCount);
-
     std::map<unsigned, PetalRecord> m_Categories[PETAL_CATEGORY_COUNT];
 };
 

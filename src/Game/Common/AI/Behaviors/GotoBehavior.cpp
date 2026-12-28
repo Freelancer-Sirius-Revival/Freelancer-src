@@ -71,7 +71,6 @@ CGotoBehavior::CGotoBehavior()
     , m_GotoCruise(false)
     , m_GotoNoCruise(false)
     , m_WaitForFace(true)
-    , m_ProxWatcher(ProximityWatcher::AllZero())
     , m_GotoOp()
 {
 }

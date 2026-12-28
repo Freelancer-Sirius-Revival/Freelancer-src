@@ -139,8 +139,7 @@ struct COMMON_API RoomLightInfo
     Csys Frame = CsysIdentity();
     // Relative to Frame.
     Vector Direction = {0.0f, 0.0f, -1.0f};
-    // Not set by the constructor.
-    D3DLight8 D3d;
+    D3DLight8 D3d{};
     // The light group of the Thorn entity.
     unsigned char Type = 0;
 };
@@ -299,14 +298,11 @@ private:
     void ReadFlashLightSetBlock(INIReader* reader);  // retail: read_FlashLightSet_block
     void ReadFlashLightLineBlock(INIReader* reader);  // retail: read_FlashLightLine_block
 
+    void ReadSetScriptLight(Csys const& frame, ThornEntity const* entity);
     // retail: add_set_script_light
     void AddSetScriptLight(Csys const& frame, ThornLightProperties const* props, unsigned char type);
     // retail: add_set_script_Prop
-    void AddSetScriptProp(char const* templateObject, char const* name, PetalCategory category,
-                             Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
-                             bool roomMain, unsigned char lightGroup, signed char layer,
-                             unsigned long renderType, char const* loadout,
-                             unsigned long priorityID, bool runningLights);
+    void AddSetScriptProp(IScriptEngine* engine, int index, Csys const& frame, char const* relPath);
     // retail: add_set_script_Camera
     void AddSetScriptCamera(Csys const& frame, char const* name, ThornCameraProperties const* props);
     // retail: add_set_script_Setpoint
@@ -320,7 +316,7 @@ private:
     SetpointInfo const* ApplySetpoint(char const* name, std::string* outName, Csys* outFrame,
                                        char const* scriptName);
     // retail: make_setpoint_name_generic
-    static void __cdecl MakeSetpointNameGeneric(char const* name, char* outGeneric);
+    static std::string __cdecl MakeSetpointNameGeneric(char const* name);
 
     // retail: fixup_FlashLight_list
     void FixupFlashLightList(CHardpointSummary const* hpSum);

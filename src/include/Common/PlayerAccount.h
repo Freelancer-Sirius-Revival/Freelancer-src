@@ -8,6 +8,7 @@
 #include "MarshalBuffer.h"
 
 #include <cstddef>
+#include <memory>
 
 class CMD5Hash;
 
@@ -38,8 +39,6 @@ public:
     std::wstring GetServerSignature(const char* text);
 
 protected:
-    void TossHashes();
-
-    CMD5Hash* m_HashName;      // owned
-    CMD5Hash* m_HashVerify;    // owned
+    std::unique_ptr<CMD5Hash> m_HashName;
+    std::unique_ptr<CMD5Hash> m_HashVerify;
 };

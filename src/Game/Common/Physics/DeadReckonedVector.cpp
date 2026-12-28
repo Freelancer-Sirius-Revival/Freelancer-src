@@ -70,9 +70,7 @@ void CDeadReckonedVector::Reset()
     m_MaxCorrectiveTime = 0.25;
 }
 
-// The correction starts at the last projected position.
-// Retail: 0x06290af0
-void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
+void CDeadReckonedVector::PushSample(Vector const& pos, double timestamp)
 {
     // The first sample fills all three places.
     if (m_SampleCount == 0)
@@ -101,6 +99,68 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
         m_Timestamps[1] = m_Timestamps[0];
         m_Timestamps[0] = timestamp;
     }
+}
+
+void CDeadReckonedVector::StartBlendCurve(double previousTime, bool straight)
+{
+    Vector const oldProjected = m_ProjectedPosition;
+    m_BlendBasePosition = m_ProjectedPosition;
+    double const window = m_ConvergeWindow;
+    Vector const p1 = m_Samples[1];
+
+    // The point on the first curve after window seconds.
+    Vector const halfAcc = m_Acceleration * 0.5f;
+    Vector const halfAccW = ScaleByDouble(halfAcc, window);
+    Vector const accTerm = ScaleByDouble(halfAccW, window);
+    Vector const velTerm = ScaleByDouble(m_Velocity, window);
+    Vector const anchored = velTerm + m_BasePosition;
+    Vector const target = accTerm + anchored;
+
+    if (straight)
+    {
+        Vector const offset = target - oldProjected;
+        m_BlendVelocity = ScaleByDouble(offset, 1.0 / window);
+        m_BlendAcceleration = {0.0f, 0.0f, 0.0f};
+        return;
+    }
+
+    // The curve goes through m_Samples[1] and reaches target after window seconds.
+    double const k1 = 1.0 / previousTime - 1.0 / window;
+    double const spanWindow = previousTime + window;
+    double const k2 = previousTime / (spanWindow * window);
+    double const k3 = window / (previousTime * spanWindow);
+    Vector const p1K3 = ScaleByDouble(p1, k3);
+    Vector const oldK1 = ScaleByDouble(oldProjected, k1);
+    Vector const targetK2 = ScaleByDouble(target, k2);
+    Vector const mixed = oldK1 - p1K3;
+    m_BlendVelocity = targetK2 + mixed;
+
+    // The rounding differs per component.
+    double const l3 = 2.0 / (previousTime * (previousTime + window));
+    float const p1XL3 = (float)(p1.x * l3);
+    float const p1YL3 = (float)(p1.y * l3);
+    double const p1ZL3 = p1.z * l3;
+    double const l1 = 2.0 / (previousTime * window);
+    double const oldxL1 = oldProjected.x * l1;
+    float const oldyL1 = (float)(oldProjected.y * l1);
+    float const oldzL1 = (float)(oldProjected.z * l1);
+    double const l2 = 2.0 / (spanWindow * window);
+    float const targetxL2 = (float)(target.x * l2);
+    float const targetyL2 = (float)(target.y * l2);
+    float const targetzL2 = (float)(target.z * l2);
+    float const diffX = (float)(p1XL3 - oldxL1);
+    float const diffY = p1YL3 - oldyL1;
+    double const diffZ = p1ZL3 - oldzL1;
+    m_BlendAcceleration.x = diffX + targetxL2;
+    m_BlendAcceleration.y = diffY + targetyL2;
+    m_BlendAcceleration.z = (float)(diffZ + targetzL2);
+}
+
+// The correction starts at the last projected position.
+// Retail: 0x06290af0
+void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
+{
+    PushSample(pos, timestamp);
 
     double const dt01 = timestamp - m_Timestamps[1];
     ++m_SampleCount;
@@ -120,30 +180,30 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
     Vector const p1 = m_Samples[1];
     Vector const p2 = m_Samples[2];
 
-    Vector d1 = p1 - p0;
-    Vector d2 = p1 - p2;
-    double const len1 = LengthXZY(d1);
-    double const len2 = LengthXZY(d2);
+    Vector newestToMiddle = p1 - p0;
+    Vector oldestToMiddle = p1 - p2;
+    double const newestLength = LengthXZY(newestToMiddle);
+    double const oldestLength = LengthXZY(oldestToMiddle);
 
     bool quadraticFit = false;
-    if (dt01 == 0.0 || dt12 == 0.0 || len1 == 0.0 || len2 == 0.0)
+    if (dt01 == 0.0 || dt12 == 0.0 || newestLength == 0.0 || oldestLength == 0.0)
     {
         // Without a curve the correction is a straight line.
         nearStraight = true;
     }
     else
     {
-        double const invLen1 = 1.0 / len1;
-        d1.x = (float)(d1.x * invLen1);
-        d1.y = (float)(d1.y * invLen1);
-        d1.z = (float)(d1.z * invLen1);
-        double const invLen2 = 1.0 / len2;
-        d2.x = (float)(d2.x * invLen2);
-        d2.y = (float)(d2.y * invLen2);
-        d2.z = (float)(d2.z * invLen2);
+        double const invNewestLength = 1.0 / newestLength;
+        newestToMiddle.x = (float)(newestToMiddle.x * invNewestLength);
+        newestToMiddle.y = (float)(newestToMiddle.y * invNewestLength);
+        newestToMiddle.z = (float)(newestToMiddle.z * invNewestLength);
+        double const invOldestLength = 1.0 / oldestLength;
+        oldestToMiddle.x = (float)(oldestToMiddle.x * invOldestLength);
+        oldestToMiddle.y = (float)(oldestToMiddle.y * invOldestLength);
+        oldestToMiddle.z = (float)(oldestToMiddle.z * invOldestLength);
 
-        double const dot = ((double)d2.x * d1.x + (double)d2.z * d1.z) +
-                           (double)d2.y * d1.y;
+        double const dot = ((double)oldestToMiddle.x * newestToMiddle.x + (double)oldestToMiddle.z * newestToMiddle.z) +
+                           (double)oldestToMiddle.y * newestToMiddle.y;
 
         // A sharp turn (dot above 0) gets no curve.
         if (dot <= 0.0)
@@ -193,59 +253,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
     }
 
     if (m_ConvergeWindow > 0.0)
-    {
-        Vector const oldProjected = m_ProjectedPosition;
-        m_BlendBasePosition = m_ProjectedPosition;
-        double const window = m_ConvergeWindow;
-
-        // The point on the first curve after window seconds.
-        Vector const halfAcc = m_Acceleration * 0.5f;
-        Vector const halfAccW = ScaleByDouble(halfAcc, window);
-        Vector const accTerm = ScaleByDouble(halfAccW, window);
-        Vector const velTerm = ScaleByDouble(m_Velocity, window);
-        Vector const anchored = velTerm + m_BasePosition;
-        Vector const target = accTerm + anchored;
-        Vector const offset = target - oldProjected;
-
-        if (nearStraight)
-        {
-            m_BlendVelocity = ScaleByDouble(offset, 1.0 / window);
-            m_BlendAcceleration = {0.0f, 0.0f, 0.0f};
-        }
-        else
-        {
-            // The curve goes through m_Samples[1] and reaches target after window seconds.
-            double const k1 = 1.0 / spanT - 1.0 / window;
-            double const spanWindow = spanT + window;
-            double const k2 = spanT / (spanWindow * window);
-            double const k3 = window / (spanT * spanWindow);
-            Vector const p1K3 = ScaleByDouble(p1, k3);
-            Vector const oldK1 = ScaleByDouble(oldProjected, k1);
-            Vector const targetK2 = ScaleByDouble(target, k2);
-            Vector const mixed = oldK1 - p1K3;
-            m_BlendVelocity = targetK2 + mixed;
-
-            // The rounding differs per component.
-            double const l3 = 2.0 / (spanT * (spanT + window));
-            float const p1XL3 = (float)(p1.x * l3);
-            float const p1YL3 = (float)(p1.y * l3);
-            double const p1ZL3 = p1.z * l3;
-            double const l1 = 2.0 / (spanT * window);
-            double const oldxL1 = oldProjected.x * l1;
-            float const oldyL1 = (float)(oldProjected.y * l1);
-            float const oldzL1 = (float)(oldProjected.z * l1);
-            double const l2 = 2.0 / (spanWindow * window);
-            float const targetxL2 = (float)(target.x * l2);
-            float const targetyL2 = (float)(target.y * l2);
-            float const targetzL2 = (float)(target.z * l2);
-            float const diffX = (float)(p1XL3 - oldxL1);
-            float const diffY = p1YL3 - oldyL1;
-            double const diffZ = p1ZL3 - oldzL1;
-            m_BlendAcceleration.x = diffX + targetxL2;
-            m_BlendAcceleration.y = diffY + targetyL2;
-            m_BlendAcceleration.z = (float)(diffZ + targetzL2);
-        }
-    }
+        StartBlendCurve(spanT, nearStraight);
 
     m_ElapsedTime = 0.0;
 }

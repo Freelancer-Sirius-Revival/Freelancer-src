@@ -10,8 +10,8 @@
 
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
+#include "Decomp/TextBuffer.h"
 
-#include <stdio.h>
 #include <string.h>
 
 #include <map>
@@ -127,9 +127,11 @@ namespace
         clients[0] = '\0';
         for (unsigned int rank = 0; rank < TOP_CLIENT_COUNT && top[rank] != 0; ++rank)
         {
-            sprintf(clients + strlen(clients), "%s client %u: %u bytes in %u strings",
-                    rank == 0 ? "; most from" : ",", top[rank], s_StringCacheTally[top[rank]].Bytes,
-                    s_StringCacheTally[top[rank]].Strings);
+            char client[80];
+            FormatToBuffer(client, "%s client %u: %u bytes in %u strings",
+                           rank == 0 ? "; most from" : ",", top[rank], s_StringCacheTally[top[rank]].Bytes,
+                           s_StringCacheTally[top[rank]].Strings);
+            AppendToBuffer(clients, client);
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: StringCache full: game data %u bytes in %u strings, clients %u bytes "

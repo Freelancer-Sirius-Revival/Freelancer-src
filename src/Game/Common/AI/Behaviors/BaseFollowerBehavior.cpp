@@ -298,7 +298,7 @@ void CBaseFollowerBehavior::UpdateFormationExit(float delta)
     {
     case FORMATION_EXIT_BREAK_AWAY_FROM_CENTER_AFTERBURNER:
         (void)m_Afterburner.Update(delta);
-        // falls through into FORMATION_EXIT_BREAK_AWAY_FROM_CENTER
+        [[fallthrough]];
     case FORMATION_EXIT_BREAK_AWAY_FROM_CENTER:
     {
         IObjRW const* const leader = WatchedObject(m_LeadWatcher);

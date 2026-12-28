@@ -205,11 +205,14 @@ using FnObjectFindNext = void*(__cdecl*)();
 
 using FnProjectileGetOwner = const unsigned int*(__fastcall*)(const void* self, void* edx);
 
+using FnSimpleGetType = unsigned int(__fastcall*)(const void* self, void* edx);
+
 struct CommonObjectAccess {
     bool resolved = false;
     FnObjectFindFirst findFirst = nullptr;
     FnObjectFindNext findNext = nullptr;
     FnProjectileGetOwner getOwner = nullptr;
+    FnSimpleGetType getType = nullptr;
 };
 
 CommonObjectAccess g_CommonObjects;
@@ -237,10 +240,12 @@ void ResolveCommonObjectAccess() {
     a.findFirst = reinterpret_cast<FnObjectFindFirst>(FindExport(common, "?FindFirst@CObject@@SAPAU1@W4Class@1@@Z"));
     a.findNext = reinterpret_cast<FnObjectFindNext>(FindExport(common, "?FindNext@CObject@@SAPAU1@XZ"));
     a.getOwner = reinterpret_cast<FnProjectileGetOwner>(FindExport(common, "?GetOwner@CProjectile@@QBEABIXZ"));
+    a.getType = reinterpret_cast<FnSimpleGetType>(FindExport(common, "?GetType@CSimple@@QBEIXZ"));
     WriteLogLine(std::string("\"event\":\"common_objects_access\",\"find_first\":") +
                  (a.findFirst != nullptr ? "true" : "false") + ",\"find_next\":" +
                  (a.findNext != nullptr ? "true" : "false") + ",\"get_owner\":" +
-                 (a.getOwner != nullptr ? "true" : "false") + ",\"role\":\"" + g_ProbeRole + "\"");
+                 (a.getOwner != nullptr ? "true" : "false") + ",\"get_type\":" +
+                 (a.getType != nullptr ? "true" : "false") + ",\"role\":\"" + g_ProbeRole + "\"");
 }
 
 int ListCommonObjectsGuarded(unsigned int objectClass, const uint8_t** out, int max) {
@@ -262,7 +267,7 @@ bool ReadCommonObjectGuarded(const uint8_t* object, unsigned int objectClass, Co
         std::memcpy(e.rot, object + 0x08, sizeof(e.rot));
         std::memcpy(e.pos, object + 0x2c, sizeof(e.pos));
         e.id = *reinterpret_cast<const unsigned int*>(object + 0xb0);
-        e.typeBits = *reinterpret_cast<const unsigned int*>(object + 0xe0);
+        e.typeBits = g_CommonObjects.getType != nullptr ? g_CommonObjects.getType(object, nullptr) : 0;
         e.owner = 0;
         if ((objectClass == kClassBeam || objectClass == kClassGuided) && g_CommonObjects.getOwner != nullptr) {
             const unsigned int* owner = g_CommonObjects.getOwner(object, nullptr);

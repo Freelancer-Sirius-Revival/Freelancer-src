@@ -20,6 +20,7 @@
 #include "Common/PathfindManager.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "Common/FLIDMaker.h"
 
 #include <cmath>
@@ -774,96 +775,40 @@ int IObjInspectImpl::GetEquipmentStatus(EquipStatus& outStatus,
     return OBJ_RESULT_NOT_FOUND;
 }
 
-// Retail: 0x062c0460
-int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const& id,
-                                        EquipmentValType type, float param) const
+// Helpers local to this file.
+namespace
 {
-    // Flag for EQUIP_VAL_AUTO_TURRET and EQUIP_VAL_SEEKER.
-    int const kind = (int)type;
-
-    if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_EQ_OBJ))
-        return OBJ_RESULT_NOT_SUPPORTED;
-    CEquip* const found = static_cast<CEqObj*>(m_Object)->GetEquipManager().FindByID(id);
-    if (found == nullptr || found->IsDestroyed())
-        return OBJ_RESULT_NOT_FOUND;
-
-    float floatVal;
-    int intVal;
-    switch (found->GetType())
+    int GetGunVal(CEGun const* gun, int kind, EquipmentVal& outVal)
     {
-    case EQUIP_TYPE_POWER:
-    {
-        Archetype::CPowerArchetype const* const arch = static_cast<Archetype::CPowerArchetype const*>(found->EquipArch());
-        if (kind == EQUIP_VAL_POWER_DRAW)
-            floatVal = arch->ChargeRate;
-        else if (kind == EQUIP_VAL_CAPACITY)
-            floatVal = arch->Capacity;
-        else
-            return OBJ_RESULT_NOT_SUPPORTED;
-        outVal.Value = floatVal;
-        return 0;
-    }
-    case EQUIP_TYPE_ENGINE:
-    {
-        if (kind != EQUIP_VAL_POWER_DRAW)
-            return OBJ_RESULT_NOT_SUPPORTED;
-        // -4 for a param outside -1 to 1.
-        float throttle;
-        if (1.0f < param)
-            throttle = 1.0f;
-        else if (-1.0f > param)
-            throttle = -1.0f;
-        else
-            throttle = param;
-        if (throttle != param)
-            return -4;
-        floatVal = static_cast<CEEngine*>(found)->GetPowerDraw(throttle);
-        outVal.Value = floatVal;
-        return 0;
-    }
-    case EQUIP_TYPE_THRUSTER:
-        if (kind != EQUIP_VAL_POWER_DRAW)
-            return OBJ_RESULT_NOT_SUPPORTED;
-        floatVal = static_cast<CEThruster*>(found)->GetPowerDraw();
-        outVal.Value = floatVal;
-        return 0;
-    case EQUIP_TYPE_GUN:
-    {
-        CEGun const* const gun = static_cast<CEGun*>(found);
         Archetype::CMunitionArchetype const* const ammo = static_cast<Archetype::CMunitionArchetype const*>(gun->ProjectileArch());
-        Archetype::CGunArchetype const* const gunArch = static_cast<Archetype::CGunArchetype const*>(found->EquipArch());
+        Archetype::CGunArchetype const* const gunArch = static_cast<Archetype::CGunArchetype const*>(gun->EquipArch());
         switch (kind)
         {
         case EQUIP_VAL_POWER_DRAW:
-            floatVal = (float)gun->GetPowerDrawPerFire();
-            outVal.Value = floatVal;
+            outVal.Value = (float)gun->GetPowerDrawPerFire();
             return 0;
         case EQUIP_VAL_HULL_DAMAGE_PER_FIRE:
         {
             unsigned const perFire = gun->GetProjectilesPerFire();
-            floatVal = (float)((double)perFire * ammo->HullDamage);
-            outVal.Value = floatVal;
+            outVal.Value = (float)((double)perFire * ammo->HullDamage);
             return 0;
         }
         case EQUIP_VAL_REFIRE_DELAY:
             outVal.Value = gunArch->RefireDelay;
             return 0;
         case EQUIP_VAL_AMMO_COUNT:
-            intVal = gun->GetAmmoCount();
-            outVal.IntValue = intVal;
+            outVal.IntValue = gun->GetAmmoCount();
             return 0;
         case EQUIP_VAL_RANGE:
-            floatVal = gun->GetMunitionRange();
-            outVal.Value = floatVal;
+            outVal.Value = gun->GetMunitionRange();
             return 0;
         case EQUIP_VAL_MUNITION_KIND:
             if (ammo->CruiseDisruptor)
-                intVal = MUNITION_KIND_CRUISE_DISRUPTOR;
+                outVal.IntValue = MUNITION_KIND_CRUISE_DISRUPTOR;
             else if (ammo->HPType == HP_TYPE_TORPEDO)
-                intVal = MUNITION_KIND_TORPEDO;
+                outVal.IntValue = MUNITION_KIND_TORPEDO;
             else
-                intVal = ammo->Seeker != 0 ? MUNITION_KIND_SEEKER : MUNITION_KIND_PLAIN;
-            outVal.IntValue = intVal;
+                outVal.IntValue = ammo->Seeker != 0 ? MUNITION_KIND_SEEKER : MUNITION_KIND_PLAIN;
             return 0;
         case EQUIP_VAL_MUZZLE_VELOCITY:
             outVal.Value = gunArch->MuzzleVelocity;
@@ -880,19 +825,69 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             CSimple* target = nullptr;
             unsigned short subID = SUBOBJ_ID_NONE;
             gun->GetTarget(target, subID);
-            intVal = target != nullptr ? (int)target->GetID() : 0;
-            outVal.IntValue = intVal;
+            outVal.IntValue = target != nullptr ? (int)target->GetID() : 0;
             return 0;
         }
         default:
             return OBJ_RESULT_NOT_SUPPORTED;
         }
     }
+} // namespace
+
+// Retail: 0x062c0460
+int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const& id,
+                                        EquipmentValType type, float param) const
+{
+    // Flag for EQUIP_VAL_AUTO_TURRET and EQUIP_VAL_SEEKER.
+    int const kind = (int)type;
+
+    if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_EQ_OBJ))
+        return OBJ_RESULT_NOT_SUPPORTED;
+    CEquip* const found = static_cast<CEqObj*>(m_Object)->GetEquipManager().FindByID(id);
+    if (found == nullptr || found->IsDestroyed())
+        return OBJ_RESULT_NOT_FOUND;
+
+    switch (found->GetType())
+    {
+    case EQUIP_TYPE_POWER:
+    {
+        Archetype::CPowerArchetype const* const arch = static_cast<Archetype::CPowerArchetype const*>(found->EquipArch());
+        if (kind == EQUIP_VAL_POWER_DRAW)
+            outVal.Value = arch->ChargeRate;
+        else if (kind == EQUIP_VAL_CAPACITY)
+            outVal.Value = arch->Capacity;
+        else
+            return OBJ_RESULT_NOT_SUPPORTED;
+        return 0;
+    }
+    case EQUIP_TYPE_ENGINE:
+    {
+        if (kind != EQUIP_VAL_POWER_DRAW)
+            return OBJ_RESULT_NOT_SUPPORTED;
+        // -4 for a param outside -1 to 1.
+        float throttle;
+        if (1.0f < param)
+            throttle = 1.0f;
+        else if (-1.0f > param)
+            throttle = -1.0f;
+        else
+            throttle = param;
+        if (throttle != param)
+            return -4;
+        outVal.Value = static_cast<CEEngine*>(found)->GetPowerDraw(throttle);
+        return 0;
+    }
+    case EQUIP_TYPE_THRUSTER:
+        if (kind != EQUIP_VAL_POWER_DRAW)
+            return OBJ_RESULT_NOT_SUPPORTED;
+        outVal.Value = static_cast<CEThruster*>(found)->GetPowerDraw();
+        return 0;
+    case EQUIP_TYPE_GUN:
+        return GetGunVal(static_cast<CEGun const*>(found), kind, outVal);
     case EQUIP_TYPE_SCANNER:
         if (kind == EQUIP_VAL_RANGE)
         {
-            floatVal = static_cast<CEScanner*>(found)->GetRadarRange();
-            outVal.Value = floatVal;
+            outVal.Value = static_cast<CEScanner*>(found)->GetRadarRange();
             return 0;
         }
         if (kind == EQUIP_VAL_CARGO_SCAN_RANGE)
@@ -904,8 +899,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
     case EQUIP_TYPE_TRACTOR:
         if (kind != EQUIP_VAL_RANGE)
             return OBJ_RESULT_NOT_SUPPORTED;
-        floatVal = static_cast<CETractor*>(found)->GetRange();
-        outVal.Value = floatVal;
+        outVal.Value = static_cast<CETractor*>(found)->GetRange();
         return 0;
     default:
         return OBJ_RESULT_NOT_SUPPORTED;
@@ -1110,13 +1104,13 @@ int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform*
     char const suffix = mountName[std::strlen(mountName) - 1];
     char pointName[0x40];
     int result = 0;
-    std::sprintf(pointName, "%s%c01", "hpdockpoint", suffix);
+    FormatToBuffer(pointName, "hpdockpoint%c01", suffix);
     if (GetHardpoint(pointName, &xformB->translation, &xformB->rotation) != 0)
     {
         *xformB = *xformA;
         result = OBJ_RESULT_NOT_FOUND;
     }
-    std::sprintf(pointName, "%s%c02", "hpdockpoint", suffix);
+    FormatToBuffer(pointName, "hpdockpoint%c02", suffix);
     if (GetHardpoint(pointName, &xformC->translation, &xformC->rotation) != 0)
     {
         result = OBJ_RESULT_NOT_FOUND;

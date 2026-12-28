@@ -4,6 +4,7 @@
 // Decomp-only: no retail counterpart.
 
 #include "Decomp/DecompStrings.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 
@@ -134,9 +135,7 @@ namespace DecompStrings
 
         std::wstring const folderName = folder.substr(0, folder.size() - 1);
         wchar_t message[0x800];
-        _snwprintf(message, _countof(message) - 1, Get(RESOURCE_DLL_MISSING), fileName,
-                   folderName.c_str());
-        message[_countof(message) - 1] = L'\0';
+        FormatToBuffer(message, Get(RESOURCE_DLL_MISSING), fileName, folderName.c_str());
 
         MessageBoxW(nullptr, message, L"Freelancer", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
         return false;

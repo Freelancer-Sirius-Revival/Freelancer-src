@@ -11,7 +11,7 @@
 // One [WeaponType] section: a nickname and shield_mod lines with a shield type and its modifier.
 struct WeaponType
 {
-    unsigned NicknameID;
+    unsigned NicknameID = 0;
     std::map<unsigned, float> ShieldMods;
 };
 

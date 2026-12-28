@@ -412,24 +412,8 @@ namespace
 
 CZone::CZone()
 {
-    m_NicknameID = NO_ZONE_ID;
-    SystemID = NO_SYSTEM_ID;
     TransformSetIdentity(m_Transform);
-    m_Shape = Universe::ZONE_SHAPE_INVALID;
-    m_PropertyFlags = 0;
-    m_Size = {0.0f, 0.0f, 0.0f};
-    m_EdgeFraction = 0.0f;
-    m_DragModifier = 1.0f;
-    m_Damage = 0.0f;
-    m_Interference = 0.0f;
-    m_MusicID = 0;
     m_Spacedust.Clear();
-    m_SpacedustMaxParticles = 0;
-    m_FogColor = {1.0f, 1.0f, 1.0f};
-    m_PathLabel = false;
-    m_Visit = VISIT_ZONE;
-    m_IDsName = 0;
-    m_IDsInfo = 0;
 }
 
 CZone::CZone(CZone&& other)

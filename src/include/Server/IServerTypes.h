@@ -352,8 +352,7 @@ class CDAPacket;
 class EquipDescList;
 struct EquipDesc;
 
-// The file name of a saved character, compared without regard to case. The copy is not limited: a
-// text must be shorter than the buffer.
+// The file name of a saved character, compared without regard to case.
 struct CharacterID // retail: CHARACTER_ID
 {
     char Buffer[0x200];

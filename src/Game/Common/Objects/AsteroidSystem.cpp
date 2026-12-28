@@ -11,6 +11,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/Archetype.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/IObjDB.h"
 #include "Common/Universe.h"
@@ -309,7 +310,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
 
         // The object id comes from both ids, so client and server get the same one.
         char nameBuf[64];
-        std::sprintf(nameBuf, "%i%i", (int)CubeID, (int)asteroidLocalID);
+        FormatToBuffer(nameBuf, "%i%i", (int)CubeID, (int)asteroidLocalID);
         parms.ID = (WorldObjectID)maker->CreateStaticID(nameBuf);
 
         parms.OwnerField = Owner;

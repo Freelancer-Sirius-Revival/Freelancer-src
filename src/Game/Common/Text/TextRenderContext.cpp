@@ -7,6 +7,7 @@
 #include "Common/FontQuality.h"
 #include "Common/DecompExtended.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -179,8 +180,8 @@ void CTextRenderContext::ResetToDefault()
 {
     if (m_AttrStack.size() != 0)
     {
-        char buffer[0x2000];
-        _snprintf(buffer, sizeof(buffer), "size %d\n", (int)m_AttrStack.size());
+        char buffer[0x20];
+        FormatToBuffer(buffer, "size %d\n", (int)m_AttrStack.size());
         OutputDebugStringA(buffer);
     }
     m_AttrStack.clear();
@@ -341,13 +342,6 @@ namespace
     bool s_RichTextOsAboveNt4 = false;
 } // namespace
 
-// Retail: 0x063277b0
-CDeviceTRC::WinFont::WinFont()
-{
-    memset(&LogFont, 0, sizeof(LogFont));
-    FontHandle = nullptr;
-}
-
 // Retail: 0x063277d0
 CDeviceTRC::WinFont::~WinFont()
 {
@@ -369,8 +363,7 @@ void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc cons
     LogFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
     LogFont.lfQuality = (BYTE)FontQuality::g_Quality;
     LogFont.lfWeight = desc.Bold != 0 ? FW_BOLD : FW_NORMAL;
-    strncpy(LogFont.lfFaceName, desc.Name, LF_FACESIZE - 1);
-    LogFont.lfFaceName[LF_FACESIZE - 1] = '\0';
+    CopyToBuffer(LogFont.lfFaceName, desc.Name);
     LogFont.lfItalic = desc.Italic != 0 ? 1 : 0;
     LogFont.lfUnderline = desc.Underline != 0 ? 1 : 0;
 }
@@ -745,10 +738,8 @@ public:
                                       LR_LOADFROMFILE | LR_CREATEDIBSECTION);
         if (m_Bitmap == nullptr)
         {
-            char buffer[0x2000];
-            _snprintf(buffer, sizeof(buffer), "Failed to load image from \"%s\"\n", loadPath);
-            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s",
-                  __FILE__, __LINE__, buffer);
+            g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:Failed to load image from \"%s\"\n",
+                  __FILE__, __LINE__, loadPath);
             return;
         }
 

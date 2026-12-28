@@ -15,6 +15,7 @@
 #include "DACOM/DACOM.h"
 
 #include <map>
+#include <memory>
 #include <utility>
 
 // Types and helpers local to this file.
@@ -143,15 +144,14 @@ namespace
     // A known nickname always changes the existing motor.
     void LoadMotorSection(INIReader& reader)
     {
-        Archetype::MotorData* record = new Archetype::MotorData();
+        std::unique_ptr<Archetype::MotorData> record = std::make_unique<Archetype::MotorData>();
         while (reader.ReadValue())
             record->Read(reader);
 
-        if (Archetype::g_MotorDB.Insert(record, record->Nickname, "Motor"))
-            return;
-
-        RedefineLiveRecord(reader, Archetype::g_MotorDB, record, "Motor");
-        delete record;
+        if (Archetype::g_MotorDB.Insert(record.get(), record->Nickname, "Motor"))
+            record.release();
+        else
+            RedefineLiveRecord(reader, Archetype::g_MotorDB, record.get(), "Motor");
     }
 
     // With reload a known nickname changes the existing archetype. Without it the section is
@@ -160,30 +160,27 @@ namespace
     bool LoadSimpleSection(INIReader& reader, bool reload, Archetype::ICliObjFactory* factory)
     {
         Archetype::ICliObj* const companion = CreateCompanion(factory, Archetype::A_CLASS_ROOT);
-        Archetype::CRootArchetype* record = new Archetype::CRootArchetype(companion);
+        std::unique_ptr<Archetype::CRootArchetype> record =
+            std::make_unique<Archetype::CRootArchetype>(companion);
 
-        ReadRootValues(reader, record);
+        ReadRootValues(reader, record.get());
 
-        if (Archetype::g_SimpleDB.Insert(record, record->Nickname, "Simple"))
+        if (Archetype::g_SimpleDB.Insert(record.get(), record->Nickname, "Simple"))
         {
-            BindInsertedRecord(record);
+            BindInsertedRecord(record.release());
             return true;
         }
 
-        bool result = false;
         if (reload)
         {
-            RedefineLiveRecord(reader, Archetype::g_SimpleDB, record, "Simple");
-            result = true;
+            RedefineLiveRecord(reader, Archetype::g_SimpleDB, record.get(), "Simple");
+            return true;
         }
-        else
-        {
-            g_Fdump(FDUMP_WARNING,
-                  "%s(%d) : *** WARNING: [Simple] nickname = %s value is not unique. Aborted second version.",
-                  __FILE__, __LINE__, record->Nickname.GetLogString());
-        }
-        delete record;
-        return result;
+
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: [Simple] nickname = %s value is not unique. Aborted second version.",
+              __FILE__, __LINE__, record->Nickname.GetLogString());
+        return false;
     }
 
     // Releases the archetype until it is unloaded, logs the number of open references and deletes
@@ -297,19 +294,19 @@ namespace
     {
         Archetype::ICliObj* const companion = CreateCompanion(factory, kind.FactoryTypeID);
 
-        Archetype::CEquipmentArchetype* record = MakeEquipmentRecord(kind.FactoryTypeID, companion);
-        ReadRootValues(reader, record);
+        std::unique_ptr<Archetype::CEquipmentArchetype> record(
+            MakeEquipmentRecord(kind.FactoryTypeID, companion));
+        ReadRootValues(reader, record.get());
 
-        if (!Archetype::g_EquipmentDB.Insert(record, record->Nickname, "Equipment"))
+        if (!Archetype::g_EquipmentDB.Insert(record.get(), record->Nickname, "Equipment"))
         {
             if (reload)
-                RedefineLiveRecord(reader, Archetype::g_EquipmentDB, record, kind.Name);
-            delete record;
+                RedefineLiveRecord(reader, Archetype::g_EquipmentDB, record.get(), kind.Name);
             return nullptr;
         }
 
-        BindInsertedRecord(record);
-        return record;
+        BindInsertedRecord(record.get());
+        return record.release();
     }
 
     // What projectile_archetype of a launcher must be. A_CLASS_ROOT for any other equipment.
@@ -409,19 +406,19 @@ int __cdecl Archetype::LoadSolar(char const* path, bool reload, ICliObjFactory* 
     {
         if (reader.IsHeader("Solar"))
         {
-            CSolarArchetype* record = new CSolarArchetype(CreateCompanion(factory, A_CLASS_SOLAR));
+            std::unique_ptr<CSolarArchetype> record =
+                std::make_unique<CSolarArchetype>(CreateCompanion(factory, A_CLASS_SOLAR));
             groupIDs.Reset();
-            ReadInheritingValues(reader, record, g_SolarDB);
-            if (g_SolarDB.Insert(record, record->Nickname, "Solar"))
+            ReadInheritingValues(reader, record.get(), g_SolarDB);
+            if (g_SolarDB.Insert(record.get(), record->Nickname, "Solar"))
             {
-                BindInsertedRecord(record);
-                current = record;
+                current = record.release();
+                BindInsertedRecord(current);
             }
             else
             {
                 // A known nickname changes the existing solar, also without reload.
-                RedefineLiveRecord(reader, g_SolarDB, record, "Solar");
-                delete record;
+                RedefineLiveRecord(reader, g_SolarDB, record.get(), "Solar");
                 current = nullptr;
             }
         }
@@ -467,23 +464,23 @@ int __cdecl Archetype::LoadShips(char const* path, bool reload, ICliObjFactory* 
     {
         if (reader.IsHeader("Ship"))
         {
-            CShipArchetype* record = new CShipArchetype(CreateCompanion(factory, A_CLASS_SHIP));
+            std::unique_ptr<CShipArchetype> record =
+                std::make_unique<CShipArchetype>(CreateCompanion(factory, A_CLASS_SHIP));
             groupIDs.Reset();
-            ReadInheritingValues(reader, record, g_ShipDB);
-            if (g_ShipDB.Insert(record, record->Nickname, "Ship"))
+            ReadInheritingValues(reader, record.get(), g_ShipDB);
+            if (g_ShipDB.Insert(record.get(), record->Nickname, "Ship"))
             {
-                BindInsertedRecord(record);
-                current = record;
+                current = record.release();
+                BindInsertedRecord(current);
             }
             else
             {
                 if (reload)
-                    RedefineLiveRecord(reader, g_ShipDB, record, "Ship");
+                    RedefineLiveRecord(reader, g_ShipDB, record.get(), "Ship");
                 else
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: [Ship] nickname = %s value is not unique. Aborted second version.",
                           __FILE__, __LINE__, record->Nickname.GetLogString());
-                delete record;
                 current = nullptr;
             }
         }
@@ -536,22 +533,20 @@ int __cdecl Archetype::LoadAsteroids(char const* path, ICliObjFactory* factory)
     {
         if (reader.IsHeader("Asteroid") || reader.IsHeader("AsteroidMine"))
         {
-            CAsteroidArchetype* record = new CAsteroidArchetype(CreateCompanion(factory, A_CLASS_ASTEROID));
-            ReadInheritingValues(reader, record, g_AsteroidDB);
-            if (g_AsteroidDB.Insert(record, record->Nickname, "Asteroid"))
-                BindInsertedRecord(record);
-            else
-                delete record;
+            std::unique_ptr<CAsteroidArchetype> record =
+                std::make_unique<CAsteroidArchetype>(CreateCompanion(factory, A_CLASS_ASTEROID));
+            ReadInheritingValues(reader, record.get(), g_AsteroidDB);
+            if (g_AsteroidDB.Insert(record.get(), record->Nickname, "Asteroid"))
+                BindInsertedRecord(record.release());
         }
         else if (reader.IsHeader("DynamicAsteroid"))
         {
-            CDynamicAsteroidArchetype* record = new CDynamicAsteroidArchetype(CreateCompanion(factory, A_CLASS_DYNAMIC_ASTEROID));
+            std::unique_ptr<CDynamicAsteroidArchetype> record =
+                std::make_unique<CDynamicAsteroidArchetype>(CreateCompanion(factory, A_CLASS_DYNAMIC_ASTEROID));
             while (reader.ReadValue())
                 record->Read(reader);
-            if (g_DynamicAsteroidDB.Insert(record, record->Nickname, "DynamicAsteroid"))
-                BindInsertedRecord(record);
-            else
-                delete record;
+            if (g_DynamicAsteroidDB.Insert(record.get(), record->Nickname, "DynamicAsteroid"))
+                BindInsertedRecord(record.release());
         }
     }
 

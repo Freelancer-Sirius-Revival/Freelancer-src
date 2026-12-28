@@ -104,7 +104,6 @@ protected:
         }
     };
     std::set<CacheString, CacheStringLess> m_AttachedDamageObjs;
-    unsigned char m_PadBcSet[0x14 - sizeof(std::set<CacheString, CacheStringLess>)];
 
     // CachePhysicalProps fills these.
     Vector m_CachedCenterOfMass;

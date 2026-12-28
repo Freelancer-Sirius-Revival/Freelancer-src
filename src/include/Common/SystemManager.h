@@ -18,6 +18,7 @@
 #include <cstddef>
 
 class SystemManager;
+class CELauncher;
 class IBehaviorManager;
 struct IObjDB;
 struct IObjInspect;
@@ -252,6 +253,10 @@ public:
     bool HasReadyWeaponSlot() const;
 
     bool RunFireControlTick(IObjRW* target);
+
+private:
+    IObjInspect* FindAutoTurretTarget(unsigned short hardpointID, float rangeSq, bool& outAnyHostile);
+    bool IsObjectBeforeTarget(CELauncher const* launcher, IObjRW const* target) const;
 };
 
 #include "RepairManager.h"
@@ -286,10 +291,10 @@ private:
     float m_ForceAttackCycleTimer;
     // In seconds.
     float m_BreakFormationTimer;
-    SystemManager* m_Owner;
+    SystemManager* m_Owner = nullptr;
     BaseWatcher m_FormationLeaderWatcher;
     BaseWatcher m_FollowLeaderWatcher;
-    IObjRW* m_FollowerScratch[AI_FORMATION_FOLLOWER_CAPACITY];
+    IObjRW* m_FollowerScratch[AI_FORMATION_FOLLOWER_CAPACITY] = {};
     // In radians.
     float m_FormationNarrowAngle;
     float m_FormationWideAngle;
@@ -376,6 +381,8 @@ public:
     bool IsLeaderSuppressed() const { return m_LeaderSuppressed != 0; }
 
 private:
+    // The angular speed in rad/s of a leader that waits for its followers.
+    float GetWaitingLeaderTurnRate(float minFollowerAngularSpeed, float minAlignCos) const;
     void ClearLeaderStateBytes();
     // Drops the orders of the old leader, unless the watched one stays.
     void ForgetOldLeader(BaseWatcher const& leaderWatcher, IObjRW const* newLeader);

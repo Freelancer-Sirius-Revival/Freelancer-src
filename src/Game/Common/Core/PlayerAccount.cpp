@@ -8,15 +8,14 @@
 #include "Common/PlayerAccount.h"
 #include "DALib/MD5Hash.h"
 #include "DACOM/FdumpSeverity.h"
+#include "Decomp/TextBuffer.h"
 
 #include <windows.h>
 #include <lmcons.h>
 #include <mmsystem.h>
 #include <rpc.h>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <cwchar>
 #include <string>
 
 // Helpers local to this file.
@@ -27,7 +26,8 @@ namespace
     // A text key is an MD5 as text, a '-' and the last four characters of the MD5 of that text.
     const int MD5_TEXT_LENGTH = 0x23;
     const int TEXT_KEY_CHECK_OFFSET = MD5_TEXT_LENGTH + 1;
-    const DWORD TEXT_KEY_READ_BYTES = TEXT_KEY_CHECK_OFFSET + 4 + 1;
+    // With the terminator.
+    const DWORD TEXT_KEY_BYTES = TEXT_KEY_CHECK_OFFSET + 4 + 1;
     const int MD5_DIGEST_BYTES = 0x10;
 
     const char* LastFourChars(const char* str)
@@ -89,53 +89,26 @@ namespace
         char userName[0x104];
         DWORD userNameSize = UNLEN + 1;
         if (!GetUserNameA(userName, &userNameSize))
-            sprintf(userName, "%u", timeGetTime());
+            FormatToBuffer(userName, "%u", timeGetTime());
         hash.AddData(userName, (unsigned long)strlen(userName));
     }
 
     void AssignWidenedHash(std::wstring& out, const char* source)
     {
-        const size_t count = strlen(source) + 1;
-        wchar_t* wide = static_cast<wchar_t*>(malloc(count * sizeof(wchar_t)));
-        mbstowcs(wide, source, count);
-        out.assign(wide, wcslen(wide));
-        free(wide);
+        out.assign(source, source + strlen(source));
     }
 } // namespace
 
-CPlayerAccount::CPlayerAccount()
-    : m_HashName(nullptr)
-    , m_HashVerify(nullptr)
-{
-}
+CPlayerAccount::CPlayerAccount() = default;
 
 // Retail: 0x06306280
-CPlayerAccount::~CPlayerAccount()
-{
-    TossHashes();
-}
-
-// Retail: 0x063065a0
-void CPlayerAccount::TossHashes()
-{
-    if (m_HashName != nullptr)
-    {
-        delete m_HashName;
-        m_HashName = nullptr;
-    }
-    if (m_HashVerify != nullptr)
-    {
-        delete m_HashVerify;
-        m_HashVerify = nullptr;
-    }
-}
+CPlayerAccount::~CPlayerAccount() = default;
 
 // Retail: 0x063065d0
 void CPlayerAccount::GenerateAccount(const char* name)
 {
-    TossHashes();
-    m_HashName = new CMD5Hash();
-    m_HashVerify = new CMD5Hash();
+    m_HashName = std::make_unique<CMD5Hash>();
+    m_HashVerify = std::make_unique<CMD5Hash>();
 
     SeedMachineHash(*m_HashName);
     if (name != nullptr)
@@ -151,9 +124,8 @@ void CPlayerAccount::GenerateAccount(const char* name)
 // Retail: 0x063063a0
 bool CPlayerAccount::LoadAccount()
 {
-    TossHashes();
-    m_HashName = new CMD5Hash();
-    m_HashVerify = new CMD5Hash();
+    m_HashName = std::make_unique<CMD5Hash>();
+    m_HashVerify = std::make_unique<CMD5Hash>();
 
     HKEY key = nullptr;
     if (RegOpenKeyA(HKEY_CURRENT_USER, ACCOUNT_KEY_PATH, &key) != ERROR_SUCCESS)
@@ -177,9 +149,8 @@ bool CPlayerAccount::LoadAccount()
 // Retail: 0x063062c0
 bool CPlayerAccount::LoadAccountFromStrings(const char* nameHash, const char* verifyHash)
 {
-    TossHashes();
-    m_HashName = new CMD5Hash();
-    m_HashVerify = new CMD5Hash();
+    m_HashName = std::make_unique<CMD5Hash>();
+    m_HashVerify = std::make_unique<CMD5Hash>();
     m_HashName->FromString(nameHash);
     m_HashVerify->FromString(verifyHash);
     return true;
@@ -199,7 +170,7 @@ bool CPlayerAccount::VerifyAccount()
     return m_HashVerify->Compare(tempHash);
 }
 
-// outKey needs room for 41 characters.
+// outKey needs room for TEXT_KEY_BYTES (41) characters.
 // Retail: 0x06306df0
 bool CPlayerAccount::GenerateTextKey(char* outKey)
 {
@@ -216,12 +187,12 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
     verifyHash.AddData((void*)rawKey, (unsigned long)strlen(rawKey));
     verifyHash.CalcValue();
 
-    strcpy(outKey, rawKey);
-    strcat(outKey, "-");
+    CopyToBuffer(outKey, TEXT_KEY_BYTES, rawKey);
+    AppendToBuffer(outKey, TEXT_KEY_BYTES, "-");
 
     const char* verifyStr = verifyHash.AsString();
     OutputDebugStringA(FormatFdumpText(debugLine, "Verify hash: %s\n", verifyStr));
-    strcat(outKey, LastFourChars(verifyStr));
+    AppendToBuffer(outKey, TEXT_KEY_BYTES, LastFourChars(verifyStr));
     return true;
 }
 
@@ -230,6 +201,10 @@ bool CPlayerAccount::GenerateTextKey(char* outKey)
 // Retail: 0x06307010
 bool CPlayerAccount::SetTextKey(char* key)
 {
+    // The player can type a shorter text.
+    if (strlen(key) <= TEXT_KEY_CHECK_OFFSET)
+        return false;
+
     char debugLine[0x2000];
     CMD5Hash keyHash;
     OutputDebugStringA(FormatFdumpText(debugLine, "Key length: %d\n", MD5_TEXT_LENGTH));
@@ -265,7 +240,8 @@ bool CPlayerAccount::SetTextKey(char* key)
     return true;
 }
 
-// False when there is no key or its last four characters are wrong.
+// False when there is no key or its last four characters are wrong. outKey needs room for
+// TEXT_KEY_BYTES characters.
 // Retail: 0x06307310
 bool CPlayerAccount::GetTextKey(char* outKey)
 {
@@ -275,7 +251,7 @@ bool CPlayerAccount::GetTextKey(char* outKey)
     if (RegOpenKeyExA(HKEY_CURRENT_USER, ACCOUNT_KEY_PATH, 0, KEY_QUERY_VALUE, &key) ==
         ERROR_SUCCESS)
     {
-        DWORD bufSize = TEXT_KEY_READ_BYTES;
+        DWORD bufSize = TEXT_KEY_BYTES;
         if (RegQueryValueExA(key, "InstallKey", nullptr, nullptr, (LPBYTE)buffer, &bufSize) ==
             ERROR_SUCCESS)
         {
@@ -284,7 +260,7 @@ bool CPlayerAccount::GetTextKey(char* outKey)
             keyHash.CalcValue();
             if (strcmp(LastFourChars(keyHash.AsString()), buffer + TEXT_KEY_CHECK_OFFSET) == 0)
             {
-                strcpy(outKey, buffer);
+                CopyToBuffer(outKey, TEXT_KEY_BYTES, buffer);
                 result = true;
             }
         }

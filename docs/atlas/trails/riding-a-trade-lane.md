@@ -8,9 +8,9 @@ A trade lane connects a series of rings. The ship uses its normal docking behavi
 
 ## Lane access request
 
-At a trade lane ring, [[CDockBehavior::UpdateState]] requests `REQUEST_EVENT_TRADELANE` and supplies the next ring's ID as the second object ID.
+At a trade lane ring, [[CDockBehavior::RequestDock]] requests `REQUEST_EVENT_TRADELANE` and supplies the next ring's ID as the second object ID.
 
-:::excerpt CDockBehavior::UpdateState
+:::excerpt CDockBehavior::RequestDock
 from: RequestEventType requestType = REQUEST_EVENT_DOCK;
 to: requestType = REQUEST_EVENT_TRADELANE;
 :::

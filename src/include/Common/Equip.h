@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <list>
+#include <memory>
 #include <vector>
 
 struct CEqObj;
@@ -383,11 +384,11 @@ protected:
     virtual void ComputeBoundingSphere(float& outRadius, Vector& outCenter) const;
 
 public:
-    CAttachmentObj* GetAttachment() const { return m_Attachment; }
+    CAttachmentObj* GetAttachment() const { return m_Attachment.get(); }
     CObject* GetDebris() const { return m_Debris; }
 
 private:
-    CAttachmentObj* m_Attachment;
+    std::unique_ptr<CAttachmentObj> m_Attachment;
     CObject* m_Debris;
     float m_HitPts;
 

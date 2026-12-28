@@ -162,7 +162,7 @@ void CRemotePhysicsSimulation::Tracef(char const* format, ...)
     char buffer[0x400];
     va_list args;
     va_start(args, format);
-    vsprintf(buffer, format, args);
+    _vsnprintf_s(buffer, _TRUNCATE, format, args);
     va_end(args);
 
     if (!IsMPServer())

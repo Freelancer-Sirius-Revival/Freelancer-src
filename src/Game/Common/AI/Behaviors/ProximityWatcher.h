@@ -17,23 +17,11 @@ class Vector;
 struct ProximityWatcher
 {
     BaseWatcher TargetWatcher;
-    float NearDistance;
-    float FarDistance;
-    float CruiseSpeedRatio;
-    unsigned ZoneFlags;     // ProxWatcherZone bits
-    unsigned PrevZoneFlags;  // from the last tick
-
-    // The default constructor leaves the numbers without a value. CGotoBehavior reads the zones
-    // before they are computed, so it uses AllZero.
-    struct AllZero
-    {
-    };
-    ProximityWatcher() = default;
-    explicit ProximityWatcher(AllZero)
-        : TargetWatcher(), NearDistance(0.0f), FarDistance(0.0f), CruiseSpeedRatio(0.0f),
-          ZoneFlags(0), PrevZoneFlags(0)
-    {
-    }
+    float NearDistance = 0.0f;
+    float FarDistance = 0.0f;
+    float CruiseSpeedRatio = 0.0f;
+    unsigned ZoneFlags = 0;  // ProxWatcherZone bits
+    unsigned PrevZoneFlags = 0;  // from the last tick
 
     // A cruiseRatio of 0 stands for the cruise speed of the ship divided by the engine speed of
     // target. The ratio is at least 1.

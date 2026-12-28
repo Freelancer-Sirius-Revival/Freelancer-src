@@ -37,14 +37,8 @@ namespace CmnUniverse
         : m_Spatial(nullptr)
         , m_SpaceMusicID(0)
     {
-        NicknameID = NO_SYSTEM_ID;
         Nickname.Clear();
         File.Clear();
-        StridName = 0;
-        IDsInfo = 0;
-        Visit = 0;
-        NavMapScale = 1.0f;
-        // Pos is not set: a [System] without pos has the position of the one before it.
     }
 
     // Retail: 0x0633aee0

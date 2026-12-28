@@ -41,9 +41,9 @@ struct COMMON_API CShip : public CEqObj, public PhySys::CController
 {
     struct CreateParms : CEqObj::CreateParms
     {
-        unsigned GroupNameID;
-        unsigned Rank;
-        unsigned char UsingTradelane;
+        unsigned GroupNameID = 0;
+        unsigned Rank = 0;
+        unsigned char UsingTradelane = 0;
     };
 
     CShip();
