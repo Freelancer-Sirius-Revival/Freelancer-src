@@ -184,6 +184,7 @@ private:
     float m_MaxRadius = 1000.0f;
 };
 
+class INIReader;
 struct IObjInspect;
 struct CSpaceCamera;
 struct CStarSphere;
@@ -203,6 +204,9 @@ struct CStarSphere
     virtual void DrawBillboard(CSpaceCamera* camera, float alpha, float radiusScale);
 
 private:
+    // The keys of [star] after the nickname, and the sections that they name.
+    void ReadStarSection(INIReader& reader, char const* iniPath);
+
     IObjInspect* m_Owner;              // the solar, not owned
     float m_Radius = 1000.0f;
     std::unique_ptr<StarGlowDesc> m_StarCenter; // null without star_center
