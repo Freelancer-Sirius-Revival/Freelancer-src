@@ -178,7 +178,8 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
     long weightIndex = MIXER_EASE_LAST;
     if (Duration > 0.0f)
     {
-        weightIndex = (long)(std::floor((double)InvDuration * (double)Time * (double)MIXER_EASE_LAST));
+        // The way over 64 bits makes NaN and infinity to 0.
+        weightIndex = (long)((long long)std::floor((double)InvDuration * (double)Time * (double)MIXER_EASE_LAST));
     }
     const float weight = MixerEase(weightIndex);
 
