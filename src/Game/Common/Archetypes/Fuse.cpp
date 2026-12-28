@@ -25,8 +25,6 @@ namespace
     float const NO_RANDOM_RANGE = -1.0f;
     // In seconds, for a "lifetime" that is missing or not above 0. The fuse burns in one update.
     float const SHORTEST_LIFETIME = 0.001f;
-    // 1 / 32768, for rand().
-    float const RAND_SCALE = 3.0517578125e-05f;
 } // namespace
 
 std::list<FixedString<260>> FuseDB::s_FuseINIFiles;
@@ -120,11 +118,8 @@ float CFuseAction::Randomize()
 {
     float const begin = m_AtT;
     float const end = m_AtTEnd;
-    int const roll = rand();
     m_AtTEnd = NO_RANDOM_RANGE;
-    double const scaled = (double)roll * RAND_SCALE;
-    double const span = (double)end - begin;
-    m_AtT = (float)(scaled * span + begin);
+    m_AtT = (float)(RandomUnit() * ((double)end - begin) + begin);
     return m_AtT;
 }
 

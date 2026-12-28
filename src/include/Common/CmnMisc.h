@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdio>
+#include <cstdlib>
 #include <list>
 #include "INIReader.h"
 #include "FLIDMaker.h"
@@ -87,6 +88,11 @@ COMMON_API extern unsigned short const SUBOBJ_ID_POWER;
 COMMON_API extern unsigned const SMM_TIMEOUT;
 COMMON_API extern unsigned const SMM_CHANGE_STATE;
 
+// From 0 to below 1.
+inline double RandomUnit()
+{
+    return (double)std::rand() / (RAND_MAX + 1.0);
+}
 COMMON_API Vector __cdecl RandomVector(float radius);
 COMMON_API Vector __cdecl RandomOnUnitSphere();  // retail: random_on_unit_sphere
 COMMON_API Vector __cdecl RandomInsideSphere(float radius);  // retail: random_inside_sphere
