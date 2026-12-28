@@ -28,6 +28,21 @@
     { "file": "initialworld", "section": "Time", "key": "seconds", "reason": "read as the first line of the section, whatever its name" },
     { "file": "save", "section": "Time", "key": "seconds", "reason": "read as the first line of the section, whatever its name" },
     { "file": "save", "section": "Player", "key": "<part>", "reason": "placeholder: name of a body part" },
-    { "file": "save", "section": "Player", "key": "com_<part>", "reason": "placeholder: name of a body part" }
+    { "file": "save", "section": "Player", "key": "com_<part>", "reason": "placeholder: name of a body part" },
+    { "file": "navbar", "section": "ScrollControl", "key": "nextb_mesh", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "nextb_offset", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "nextb_hp", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "nextb_mouse", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "nextb_no_mesh_render", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "prevb_mesh", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "prevb_offset", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "prevb_hp", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "prevb_mouse", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "prevb_no_mesh_render", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "back_mesh", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "back_offset", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "back_hp", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "back_mouse", "reason": "read with a name that CScrollControl::ReadPartKey puts together" },
+    { "file": "navbar", "section": "ScrollControl", "key": "back_no_mesh_render", "reason": "read with a name that CScrollControl::ReadPartKey puts together" }
   ]
 }
