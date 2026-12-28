@@ -99,11 +99,11 @@ Approximate times, without the waits for locks:
 | `quick` | 10 s |
 | `smoke` | 2 minutes |
 | `crash` | 2 minutes |
-| `missions` | 13 minutes |
+| `missions` | 12 minutes |
 | `settings` | 5.5 minutes |
 | `menus` | 2.5 minutes |
-| `mp` | 20 minutes |
-| `full` | 40 minutes |
+| `mp` | 18 minutes |
+| `full` | 37 minutes |
 | `menus_mp` | 3.5 minutes |
 | `engine` | 20 s |
 | `story` | 14 minutes |
@@ -773,8 +773,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `mp_trade_request.ini` | Three players: only the two players of a trade request can end it. |
 | `mp_foreign_ids.ini` | Three players: the server refuses persons, a room and a ship that are not the sender's, and a negative count in a trade. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
-| `mp_wreck_parts.ini` | A player who enters the system after a wreck has lost its parts sees the wreck without them (GA-246). |
-| `mp_wreck_destroyed.ini` | A player who enters the system after a wreck is destroyed does not see it (GA-247). |
+| `mp_wreck_destroyed.ini` | A player who enters the system after two wrecks have lost their parts and one of them is destroyed sees the first without the parts (GA-246) and does not see the other (GA-247). |
 | `mp_unknown_base.ini` | A character whose base the server does not have starts at its `last_base` with its equipment (GA-250). |
 | `mp_plugin_load.ini` | A server plugin (`fl_probe/test_plugins/sample_server.cpp`): the hooks of the server, of chat and of a client's calls run, an answer from the plugin, a dropped chat line. |
 | `mp_flhook_*.ini` | FLHook (`plugins/flhook`) on the dedicated server. |

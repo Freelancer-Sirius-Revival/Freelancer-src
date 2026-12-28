@@ -1,5 +1,5 @@
 // fl_probe_wreck_destroy_server.dll: a plugin of the server for the scenario mp_wreck_destroyed.ini. It
-// destroys a wreck as soon as its fuse has removed the parts.
+// logs the parts of two wrecks and destroys the second as soon as its fuse has removed the parts.
 //
 // The runner builds it with cl (build_test_plugin) and stages it beside the EXE (test_plugin).
 
@@ -17,8 +17,9 @@ namespace
 
     int __cdecl OnUpdate(void* context, void* args)
     {
-        if (WreckPartsWatch::Update(s_Host) == 0)
-            pub::SpaceObj::Destroy((WorldObjectID)CreateID(WreckPartsWatch::WRECK), DESTROY_FUSE);
+        WreckPartsWatch::Update(s_Host, &WreckPartsWatch::s_LeftWreck);
+        if (WreckPartsWatch::Update(s_Host, &WreckPartsWatch::s_DestroyedWreck) == 0)
+            pub::SpaceObj::Destroy((WorldObjectID)CreateID(WreckPartsWatch::s_DestroyedWreck.Nickname), DESTROY_FUSE);
         return DECOMP_CONTINUE;
     }
 } // namespace
