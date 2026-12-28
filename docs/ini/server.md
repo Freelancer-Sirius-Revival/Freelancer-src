@@ -28,7 +28,7 @@ This page documents the startup settings that `FLServer.exe` reads and the world
   | `C` | none | Accept the saved server configuration without waiting in the startup dialog. |
 
 * **`FLServer.cfg`** in the user-data directory is a **binary** file written by the startup dialog (version 3; server name, description, password as wide strings, flags for new players / internet reporting / PvP, `MaxPlayers` int). Values: max players 1..128 (dialog default 16), server name up to 32 characters, description up to 128, password up to 16 ([ServerConfigDlg.cpp](../../src/FLServer/ServerConfigDlg.cpp)). It is not an INI file.
-* **`motd.dat`** in the user-data directory: UTF-16 text (at most 0x13FF characters) shown to players on login, set in the server window with the command for the server news.
+* **`motd.dat`** in the user-data directory: UTF-16 text (at most 0x13FF characters) shown to players on login, set in the server window with the command for the server news, which takes at most 2,559 characters ([GA-283](../retail_bugs_fixed.md#ga-283)).
 
 ---
 
