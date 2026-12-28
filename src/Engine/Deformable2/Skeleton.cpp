@@ -70,7 +70,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                 if (read)
                     BitCopy(bone->BoneToRoot, buffer);
                 if (skeletonNode != 0)
-                    fs->OpenNode(PARENT_NODE);
+                    child->OpenNode(PARENT_NODE);
                 if (read)
                 {
                     NameKey boneName = MakeNameKey(findData.cFileName);

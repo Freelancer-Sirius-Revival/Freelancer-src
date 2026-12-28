@@ -303,7 +303,8 @@ namespace
             const unsigned long mode = cell.Integer;
             if (which == ADDRESS_U)
                 raw ^= (raw ^ mode) & ADDRESS_MASK;
-            raw ^= ((mode << ADDRESS_V_SHIFT) ^ raw) & (ADDRESS_MASK << ADDRESS_V_SHIFT);
+            else
+                raw ^= ((mode << ADDRESS_V_SHIFT) ^ raw) & (ADDRESS_MASK << ADDRESS_V_SHIFT);
             return WriteUtfNode(fs, entry->Name, &raw, sizeof(raw));
         }
         default:
