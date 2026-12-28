@@ -172,7 +172,10 @@
       <a href="#/guides" class:active={route.view === 'guides' || route.view === 'guide'}>
         Guides
       </a>
-      <a href="#/docs" class:active={route.view === 'doc' || route.view === 'ini'}>Docs</a>
+      <a href="#/reference" class:active={route.view === 'reference' || route.view === 'types' || route.view === 'ini'}>
+        Reference
+      </a>
+      <a href="#/docs" class:active={route.view === 'doc'}>Docs</a>
     </nav>
 
     <div class="right-group">
@@ -297,7 +300,7 @@
     background: var(--nav-bg);
     border-bottom: 1px solid var(--border);
   }
-  /* Below 900 px the search field opens from a button. */
+  /* Below 1100 px the search field opens from a button. */
   .navbar-inner {
     position: relative;
     max-width: var(--page-max);
@@ -399,7 +402,7 @@
   .search-toggle {
     display: none;
   }
-  @media (max-width: 899px) {
+  @media (max-width: 1099px) {
     .navbar-inner {
       gap: 8px 18px;
       padding: 8px 16px;
@@ -464,6 +467,12 @@
       order: 1;
       flex-basis: 100%;
       justify-content: space-between;
+      gap: 4px 8px;
+    }
+  }
+  @media (max-width: 400px) {
+    .nav-links {
+      font-size: calc(var(--fs-nav) * 0.88);
     }
   }
   .dropdown {
@@ -542,7 +551,7 @@
     flex-shrink: 0;
   }
   /* Wider than the search field on wide windows, so names and paths fit. */
-  @media (min-width: 900px) {
+  @media (min-width: 1100px) {
     .dropdown {
       left: auto;
       width: max(100%, 620px);

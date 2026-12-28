@@ -4,7 +4,7 @@
   import Icon from '../components/Icon.svelte';
   import { atlasInline, atlasMarkdown, refHref, refIcon } from '../lib/atlas';
   import { loadAtlasModuleIntro, loadModuleDetail } from '../lib/data';
-  import { fileHref, moduleHref, subjectHref, subsystemHref, symbolHref } from '../lib/router';
+  import { fileHref, moduleHref, routeToHash, subjectHref, subsystemHref, symbolHref } from '../lib/router';
   import type { AtlasModuleIntro, ModuleDetail } from '../lib/types';
 
   let { moduleName }: { moduleName: string } = $props();
@@ -150,6 +150,7 @@
     <section class="card">
       <div class="card-header">
         <h2>Most Referenced Classes & Types</h2>
+        {#if detail.topClasses.length}<a href={routeToHash({ view: 'types', module: detail.name })}>All types</a>{/if}
       </div>
       <div style="overflow-x: auto; max-height: 460px; overflow-y: auto;">
         {#if detail.topClasses.length === 0}

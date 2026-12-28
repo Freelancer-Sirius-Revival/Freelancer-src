@@ -31,6 +31,7 @@ FUNCTION_KINDS = {"function", "method", "ctor", "dtor", "conversion", "function_
 SYMBOL_BUCKETS = 512
 
 # Id prefix of a search item per kind; symbols use "sym:".
+TYPE_KINDS = ("class", "struct", "union", "enum", "class_template")
 SEARCH_ID_PREFIX = {"module": "mod:", "file": "file:", "ini_key": "ini:", "ini_section": "ini:"}
 
 
@@ -379,6 +380,13 @@ def _concise_member_doc(doc: str, limit: int = 300) -> str:
     if len(flat) <= limit:
         return flat
     return flat[: limit - 3].rstrip() + "..."
+
+
+def type_note(doc: str) -> str:
+    """The first sentence of a type's comment without its name in the original, for the list of all types."""
+    flat = re.split(r"\s*\bretail: ", " ".join(doc.split()), flags=re.IGNORECASE)[0]
+    sentence = re.match(r".+?[.!?](?=\s+[^a-z\s])", flat)
+    return _concise_member_doc(sentence.group() if sentence else flat, 200)
 
 
 def _resolve_include_candidate(
@@ -880,7 +888,7 @@ def assemble_model(
         # - For functions/methods/vars, prefer a header in the owning module before any other header.
         hdr_decls = [d for d in ent["decls"] if d["file"].lower().endswith((".h", ".hpp", ".inl"))]
         own_hdr_decls = [d for d in hdr_decls if file_module(d["file"]) == ent["module"]]
-        if ent["kind"] in ("class", "struct", "union", "enum", "class_template") and ent["definition"]:
+        if ent["kind"] in TYPE_KINDS and ent["definition"]:
             primary_decl = ent["definition"]
         elif own_hdr_decls:
             primary_decl = own_hdr_decls[0]
@@ -1073,7 +1081,7 @@ def assemble_model(
             pid = symbols[cur].get("parentId")
             if not pid or pid not in symbols:
                 return cur
-            if symbols[pid]["kind"] in ("class", "struct", "union", "class_template", "enum"):
+            if symbols[pid]["kind"] in TYPE_KINDS:
                 cur = pid
                 visited += 1
             else:
@@ -1259,7 +1267,7 @@ def assemble_model(
         in_deps = sorted(in_deps_map.values(), key=lambda x: x["source"].lower())
 
         # Top referenced classes/types in this module
-        type_syms = [s for s in msyms if s["kind"] in ("class", "struct", "union", "class_template", "enum")]
+        type_syms = [s for s in msyms if s["kind"] in TYPE_KINDS]
         top_classes = sorted(
             (s for s in type_syms if s["name"] != "LayoutCheck"),
             key=lambda s: (-s["refCount"], s["qualifiedName"].lower()),
@@ -1314,7 +1322,7 @@ def assemble_model(
                 "retailAddress": s["retailAddress"],
             }
             for s in msyms
-            if s["parentId"] is None or s["kind"] in ("class", "struct", "union", "class_template", "enum")
+            if s["parentId"] is None or s["kind"] in TYPE_KINDS
         ]
         top_level_syms.sort(key=lambda x: (-x["refCount"], x["name"].lower()))
 
@@ -1412,7 +1420,7 @@ def assemble_model(
         }
         if sym["retailAddress"]:
             rec["retail"] = sym["retailAddress"]
-        if sym["kind"] in ("class", "struct", "union", "class_template", "enum") or (
+        if sym["kind"] in TYPE_KINDS or (
             sym["parentId"] is None and sym["kind"] in ("function", "function_template")
         ):
             search_core.append(rec)
@@ -1547,6 +1555,13 @@ def write_model_shards(
     sizes["search_members.json"] = dump_json(
         out_data_dir / "search_members.json", compact_search_items(model["searchMembers"])
     )
+
+    type_notes = {
+        sid: note
+        for sid, sym in sorted(model["symbols"].items())
+        if sym["kind"] in TYPE_KINDS and (note := type_note(sym["docComment"]))
+    }
+    sizes["type_notes.json"] = dump_json(out_data_dir / "type_notes.json", type_notes)
 
     mod_bytes = 0
     for mname, mdetail in model["moduleDetails"].items():

@@ -15,6 +15,8 @@
     guides: () => import('./views/GuidesIndexView.svelte'),
     guide: () => import('./views/GuideView.svelte'),
     doc: () => import('./views/GuideView.svelte'),
+    reference: () => import('./views/ReferenceView.svelte'),
+    types: () => import('./views/TypesView.svelte'),
     ini: () => import('./views/IniView.svelte'),
     atlas: () => import('./views/AtlasView.svelte'),
     subject: () => import('./views/SubjectView.svelte'),
@@ -129,6 +131,10 @@
     {#await views.guides() then { default: GuidesIndexView }}<GuidesIndexView {route} />{/await}
   {:else if route.view === 'guide' || route.view === 'doc'}
     {#await views.guide() then { default: GuideView }}<GuideView isDoc={route.view === 'doc'} slug={route.slug} section={route.section} {theme} />{/await}
+  {:else if route.view === 'reference'}
+    {#await views.reference() then { default: ReferenceView }}<ReferenceView />{/await}
+  {:else if route.view === 'types'}
+    {#await views.types() then { default: TypesView }}<TypesView {route} />{/await}
   {:else if route.view === 'ini'}
     {#await views.ini() then { default: IniView }}<IniView {route} />{/await}
   {:else if route.view === 'atlas'}

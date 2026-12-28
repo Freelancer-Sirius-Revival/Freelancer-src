@@ -92,7 +92,7 @@
 <PageHeader heading={pageTitle}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
-  <a href="#/docs">Docs</a>
+  <a href="#/reference">Reference</a>
   <span class="sep">/</span>
   {#if route.file}
     <a href="#/ini">INI files</a>
