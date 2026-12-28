@@ -394,7 +394,7 @@ int CObject::Update(float dt, unsigned flags)
     {
         PhySys::CPhyCollisionStateManager* mgr = CollisionStateMgr;
         if (mgr != nullptr)
-            mgr->Update(dt);
+            mgr->Update();
     }
     return 0;
 }

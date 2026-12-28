@@ -199,7 +199,7 @@ void ArchGroup::Destroy()
                 parms.Inertia.z = m_Arch->RotationInertiaZ;
                 parms.InertiaSet = 1;
             }
-            _itoa((int)m_Owner->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+            PhySys::SetCollisionGroupName(parms.Name, m_Owner->GetID());
 
             m_DestroyedObj = DetachInstance(m_RootIndex, parms);
             if (m_DestroyedObj != nullptr)

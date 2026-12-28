@@ -51,11 +51,11 @@ public:
     virtual void Deleted(CObject* obj) override;
     void Attach(CEShield const* shield);
 
-    void* GetPhantom() const { return m_Phantom; }
-    void SetPhantom(void* value) { m_Phantom = value; }
+    PhySys::CPhantom* GetPhantom() const { return m_Phantom; }
+    void SetPhantom(PhySys::CPhantom* value) { m_Phantom = value; }
 
 private:
-    void* m_Phantom;
+    PhySys::CPhantom* m_Phantom;
 public:
     int IntruderCount;  // -1 without a phantom
 };

@@ -296,7 +296,7 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
     {
         CPhyCollisionStateManager* const manager = new CPhyCollisionStateManager(object);
         object->CollisionStateMgr = manager;
-        manager->EnableCollisions(true, true);
+        manager->EnableCollisions(true);
     }
 
     PhySys_SetInstanceObject(object->GetIndex(), object);
@@ -406,7 +406,7 @@ namespace
                 saveList.push_back(std::make_pair(childObject, desired));
 
                 if (childObject->BodyPtr != nullptr)
-                    childObject->CollisionStateMgr->EnableCollisions(false, true);
+                    childObject->CollisionStateMgr->EnableCollisions(false);
 
                 PhySys::DetachParms defaults;
                 PhySys_DetachBody(childObject, defaults);
@@ -426,7 +426,7 @@ namespace
         {
             CObject* const saved = saveList[index].first;
             if (saved->BodyPtr != nullptr)
-                saved->CollisionStateMgr->EnableCollisions(saveList[index].second, true);
+                saved->CollisionStateMgr->EnableCollisions(saveList[index].second);
         }
     }
 } // namespace
@@ -586,7 +586,7 @@ namespace
             CObject* const root = PhySys_InstanceObject(GetRoot(owner->GetIndex()));
             PhySys::Attach(root, child);
             if (parms.EnableCollisions != 0)
-                child->CollisionStateMgr->EnableCollisions(true, true);
+                child->CollisionStateMgr->EnableCollisions(true);
             return;
         }
 
@@ -707,7 +707,7 @@ namespace
         PhySys_LinkObjectsBelow(newObject, newObject);
 
         if (PhySys::GetCollisionState(owner) && newObject->BodyPtr != nullptr)
-            newObject->CollisionStateMgr->EnableCollisions(true, true);
+            newObject->CollisionStateMgr->EnableCollisions(true);
 
         PhySys::AddToVelocity(newObject, PhySys::GetVelocity(owner));
         return newObject;

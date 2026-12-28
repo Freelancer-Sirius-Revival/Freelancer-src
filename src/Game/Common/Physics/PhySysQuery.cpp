@@ -212,7 +212,7 @@ void __cdecl PhySys::SetCollisionState(CObject* object, bool enable)
 {
     if (object->BodyPtr == nullptr)
         return;
-    object->CollisionStateMgr->EnableCollisions(enable, true);
+    object->CollisionStateMgr->EnableCollisions(enable);
 }
 
 // Retail: 0x06284e10
@@ -426,7 +426,7 @@ namespace
         if (!object->Phantoms.empty())
         {
             Matrix const invRotation = Transpose(object->GetOrientation());
-            for (void* phantom : object->Phantoms)
+            for (PhySys::CPhantom* phantom : object->Phantoms)
             {
                 Vector phantomPosition;
                 PhySys_GetPhantomPosition(phantom, &phantomPosition);

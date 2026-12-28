@@ -19,10 +19,9 @@ namespace PhyArch
     struct COMMON_API Part
     {
         Part();
-        // Copies the pointer Surface, so other must not have a surface.
+        // Copies the surface.
         Part(Part const& other);
         ~Part();
-        // Copies the surface.
         Part& operator=(Part const& other);
         void Clear();  // retail: clear
 
@@ -38,7 +37,7 @@ namespace PhyArch
 
     COMMON_API bool __cdecl LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts);
 
-    // A box with sides of length 1.
+    // A small pyramid.
     COMMON_API Part const* __cdecl GetDefaultPart();
 
 }

@@ -286,7 +286,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip const* equip, bool makeDe
         parms.LinearDamping = 0.0f;
         parms.AngularDamping = {0.0f, 0.0f, 0.0f};
         parms.SystemID = parentObj->PhysicsSystemID;
-        _itoa((int)equip->GetOwner()->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+        PhySys::SetCollisionGroupName(parms.Name, equip->GetOwner()->GetID());
         if (equip->EquipArch()->RotationInertiaSet)
         {
             parms.InertiaSet = 1;
@@ -388,7 +388,7 @@ bool CPhysAttachment::Connect(CAttachedEquip const* equip)
     PhySys::CreateParms parms;
     parms.SystemID = parentObj->PhysicsSystemID;
     parms.EnableCollisions = 0;
-    _itoa((int)parentObj->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
+    PhySys::SetCollisionGroupName(parms.Name, parentObj->GetID());
     PhySys::BuildIVPReal(m_EquipObject, parms);
 
     if (m_EquipObject->BodyPtr != nullptr)
