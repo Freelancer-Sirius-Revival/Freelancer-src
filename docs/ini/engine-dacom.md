@@ -244,7 +244,7 @@ None of the numeric ranges are validated.
 
 ## 10. `[Alchemy]` (particle effects)
 
-Read by `ApplyAlchemyINIAndPools` ([AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp)) with the INI integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
+Read by `CreateParticlePools` ([AppearancePool.cpp](../../src/Engine/Alchemy/AppearancePool.cpp)) with the INI integer parser. The section is read when the Alchemy component starts and sizes the appearance pools.
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
