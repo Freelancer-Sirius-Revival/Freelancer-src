@@ -351,7 +351,7 @@ namespace
                 if (IsAtSegmentEnd(onSegment, segmentStart) || IsAtSegmentEnd(onSegment, segmentEnd))
                     break;
 
-                if (TestExclusionSpheres(*outPosition, &spheres, true, false) &&
+                if (IsOutsideSpheres(*outPosition, spheres) &&
                     IsNearZone(zone, maxZoneDistance, *outPosition) &&
                     HasNoObjectNear(*outPosition, system) &&
                     IsClearOfObjects(*outPosition, system))
@@ -400,7 +400,7 @@ namespace
         {
             if (s_SpawnHeightBand && (point.y > maxHeight || lookFrom.y - halfHeight > point.y))
                 continue;
-            if (TestExclusionSpheres(point, &spheres, true, false))
+            if (IsOutsideSpheres(point, spheres))
                 candidates.push_back(point);
         }
 
@@ -689,7 +689,7 @@ namespace
         Vector ringPosition;
         Matrix ringOrientation;
         pub::SpaceObj::GetLocation(ringID, ringPosition, ringOrientation);
-        if (!TestExclusionSpheres(ringPosition, &request->ExclusionSpheres, true, false))
+        if (!IsOutsideSpheres(ringPosition, request->ExclusionSpheres))
             return false;
 
         plan->RingID = ringID;
@@ -758,7 +758,7 @@ namespace
             Vector position;
             Matrix orientation;
             pub::SpaceObj::GetLocation(plan->DockTarget, position, orientation);
-            if (!TestExclusionSpheres(position, &spheres, true, false))
+            if (!IsOutsideSpheres(position, spheres))
                 continue;
 
             double const dx = (double)position.x - from.x;

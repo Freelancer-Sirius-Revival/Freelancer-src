@@ -116,7 +116,7 @@ A random mission adds its spheres in steps 6 and 8 and removes them in step 9. S
 | Message | Function | Sphere test |
 |---|---|---|
 | `HEARTBEAT` | [[CSpacePop::PopulatePlayers]] calls [[CSpacePop::PopulateZones]] for each player outside a trade lane. | [[CSpacePop::PopulateZones]] returns when the player position is inside a sphere. |
-| `SYSTEM_ENTER`, `SPACE_ENTER` | [[CSpacePop::PopulateAround]] at the arrival or launch position. | [[SpacePopPositionIsExcluded]] returns true for a position inside a sphere, and `PopulateAround` returns. |
+| `SYSTEM_ENTER`, `SPACE_ENTER` | [[CSpacePop::PopulateAround]] at the arrival or launch position. | [[IsOutsideSpheres]] returns false for a position inside a sphere, and `PopulateAround` returns. |
 | `TRADELANE_ENTER` | [[CSpacePop::PopulateAtLaneEnd]] calls `PopulateAround` at the far end of the lane. | Same test, at the lane end position. |
 
 [[CSpacePop::PopulateArrival]] repeats the test, and each `SpawnRequest` receives the sphere list so that new ships are placed outside every sphere.
@@ -159,7 +159,7 @@ flowchart TB
   %% anchor Add -> SpacePopAddExclusionSphere
   %% anchor OfSystem -> SpacePopSpheresOfSystem
   %% anchor Zones -> CSpacePop::PopulateZones
-  %% anchor Around -> SpacePopPositionIsExcluded
+  %% anchor Around -> IsOutsideSpheres
   %% anchor Skip -> CSpacePop::PopulateArrival
 ```
 

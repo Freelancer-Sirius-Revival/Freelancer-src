@@ -65,19 +65,12 @@ namespace
     // MakeID("fc_n_grp").
     ReputationGroupID const NOMAD_GROUP_ID = (ReputationGroupID)0x62e8;
     bool s_PhantomLootExcludesNomads = true;
-    // While false, every point is outside every sphere.
-    bool s_ExclusionSpheresActive = true;
 
     const DecompExtended::Key SPACE_SUPPORT_KEYS[] = {
         DecompExtended::Bool("Loot", "phantom_loot_excludes_nomads", &s_PhantomLootExcludesNomads,
                            true, DecompExtended::SIDE_SERVER,
                            "NPC ships of the Nomads (fc_n_grp) drop no phantom loot; false gives "
                            "them phantom loot like every other NPC ship."),
-        DecompExtended::Bool("NpcSpawn", "exclusion_spheres", &s_ExclusionSpheresActive, true,
-                           DecompExtended::SIDE_SERVER,
-                           "NPC spawns keep out of the exclusion spheres around players, "
-                           "spawn points, missions and random-mission vignettes; false lets "
-                           "them appear inside every such sphere."),
     };
 
     DecompExtended::Registration s_SpaceSupportKeysRegistration(SPACE_SUPPORT_KEYS);
@@ -941,35 +934,6 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
             return;
         }
     }
-}
-
-// Retail: 0x06f616e0
-bool __cdecl TestExclusionSpheres(Vector const& position,
-                                  std::vector<SpacePopExclusionSphere> const* spheres,
-                                  bool all, bool insideFlag)
-{
-    if (spheres == nullptr)
-        return true;
-
-    int inside = 0;
-    int outside = 0;
-    for (SpacePopExclusionSphere const& sphere : *spheres)
-    {
-        double dx = (double)position.x - sphere.x;
-        double dy = (double)position.y - sphere.y;
-        double dz = (double)position.z - sphere.z;
-        double square = dz * dz + dy * dy + dx * dx;
-        double distance = FastLength(square);
-        if (s_ExclusionSpheresActive && distance < sphere.Radius)
-            ++inside;
-        else
-            ++outside;
-    }
-
-    int count = (int)spheres->size();
-    if (all)
-        return insideFlag ? inside == count : outside == count;
-    return insideFlag ? inside > 0 : outside > 0;
 }
 
 // Without a path legs gets one direct flight.
