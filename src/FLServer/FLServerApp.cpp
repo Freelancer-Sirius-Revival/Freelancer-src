@@ -557,6 +557,7 @@ BOOL CFLServerApp::InitInstance()
         m_SummaryForm->ResizeParentToFit(FALSE);
     }
     m_pMainWnd->ShowWindow(SW_SHOW);
+    commandLine.LogErrors();
 
     RegisterLoadingScreen(&s_ServerLoadingScreen);
 

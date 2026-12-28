@@ -6,6 +6,7 @@
 #include "FLServerCommandLineInfo.h"
 #include "FLServerApp.h"
 #include "FLServerView.h"
+#include "DACOM/FdumpSeverity.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Decomp/TextBuffer.h"
 
@@ -15,8 +16,6 @@
 // Helpers local to this file.
 namespace
 {
-    const ErrorCode COMMAND_LINE_LOG_CODE = { 0x100052 };
-
     constexpr UINT IDS_BAD_SERVER_PORT = 0xf01f;       // "Could not set the server port: %u"
     constexpr UINT IDS_LOG_OPEN_FAILED = 0xf020;       // "Could not open the log file: %s"
     constexpr UINT IDS_BAD_LOG_LEVEL = 0xf021;         // "Could not set the log severity: %d (bad value)"
@@ -24,17 +23,27 @@ namespace
     constexpr UINT IDS_BAD_CONSOLE_TRIM_LINES = 0xf023; // "Could not set trim line value: %d (bad value)"
     constexpr UINT IDS_BAD_UPDATE_RATE = 0xf024;       // "Could not set refresh rate: %f (bad value?)"
     constexpr UINT IDS_UNKNOWN_PARAMETER = 0xf025;     // "Unknown command line parameter: %s. ..."
-
-    template <typename ArgType>
-    void LogCommandLineError(UINT id, ArgType formatValue)
-    {
-        CString format;
-        LoadStringChecked(format, id);
-        ServerLogf(COMMAND_LINE_LOG_CODE, (LPCTSTR)format, formatValue);
-    }
 } // namespace
 
-// 'C' sets its flag and is still logged as an unknown switch and passed to MFC.
+template <typename ArgType>
+void CFLServerCommandLineInfo::AddError(UINT formatID, ArgType formatValue)
+{
+    CString format;
+    LoadStringChecked(format, formatID);
+    CString message;
+    message.Format((LPCTSTR)format, formatValue);
+    m_Errors.push_back(message);
+}
+
+// At the level of an error, so that also an operator who has lowered the level sees them.
+void CFLServerCommandLineInfo::LogErrors() const
+{
+    for (CString const& message : m_Errors)
+    {
+        ServerLogf(ErrorCode{ FDUMP_ERROR }, "%s", (LPCTSTR)message);
+    }
+}
+
 // Retail: 0x00413880
 void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL last)
 {
@@ -67,7 +76,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
         const int value = MsvcrtAtoi(param + 1);
         if (!control.SetServerPort((unsigned int)value))
         {
-            LogCommandLineError(IDS_BAD_SERVER_PORT, value);
+            AddError(IDS_BAD_SERVER_PORT, value);
         }
         return;
     }
@@ -76,7 +85,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
     case 'l':
         if (!control.OpenLog(param + 1))
         {
-            LogCommandLineError(IDS_LOG_OPEN_FAILED, param + 1);
+            AddError(IDS_LOG_OPEN_FAILED, param + 1);
         }
         return;
 
@@ -86,7 +95,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
         const int value = MsvcrtAtoi(param + 1);
         if (!control.SetLogLevel((ServerLogLevel)value))
         {
-            LogCommandLineError(IDS_BAD_LOG_LEVEL, value);
+            AddError(IDS_BAD_LOG_LEVEL, value);
         }
         return;
     }
@@ -97,7 +106,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
         const int value = MsvcrtAtoi(param + 1);
         if (!control.SetMaxConsoleLines((unsigned int)value))
         {
-            LogCommandLineError(IDS_BAD_MAX_CONSOLE_LINES, value);
+            AddError(IDS_BAD_MAX_CONSOLE_LINES, value);
         }
         return;
     }
@@ -108,7 +117,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
         const int value = MsvcrtAtoi(param + 1);
         if (!control.SetConsoleTrimLines((unsigned int)value))
         {
-            LogCommandLineError(IDS_BAD_CONSOLE_TRIM_LINES, value);
+            AddError(IDS_BAD_CONSOLE_TRIM_LINES, value);
         }
         return;
     }
@@ -120,7 +129,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
         sscanf(param + 1, "%f", &rate);
         if (!ServerControl::IsValidUpdateRate(rate))
         {
-            LogCommandLineError(IDS_BAD_UPDATE_RATE, (double)rate);
+            AddError(IDS_BAD_UPDATE_RATE, (double)rate);
         }
         return;
     }
@@ -149,9 +158,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 
     default:
     {
-        CString format;
-        LoadStringChecked(format, IDS_UNKNOWN_PARAMETER);
-        ServerLogf(COMMAND_LINE_LOG_CODE, (LPCTSTR)format, param);
+        AddError(IDS_UNKNOWN_PARAMETER, param);
         CCommandLineInfo::ParseParam(param, flag, last);
         return;
     }
