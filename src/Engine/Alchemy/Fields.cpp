@@ -549,8 +549,6 @@ namespace AlchemyImpl
         *pos -= *vel * ((1.0f - hitTime) * m_UpdateDt);
     }
 
-    // ---- CFLBeamField --------------------------------------------------------
-
     // ---- CFLDustField --------------------------------------------------------
 
     CFLDustField::CFLDustField()

@@ -1,8 +1,5 @@
 // The property sets of the effect nodes.
 //
-// Not standalone: included from AlchemyInternal.h, whose includes and earlier declarations it
-// relies on.
-//
 // Retail: alchemy.dll.
 
 #pragma once
@@ -101,11 +98,8 @@ namespace AlchemyImpl
         FXHashedName();
         ~FXHashedName();
         void Assign(const char* text);
-        void ReleaseBuffer();
 
     private:
-        bool m_BufferReleased = false;
-
         FXHashedName(const FXHashedName&) = delete;
         FXHashedName& operator=(const FXHashedName&) = delete;
     };

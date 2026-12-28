@@ -1,9 +1,6 @@
 // How the effects draw: the shared state of the draws, the batch lists, the draw context and the
 // particle vertex.
 //
-// Not standalone: included from AlchemyInternal.h, whose includes and earlier declarations it
-// relies on.
-//
 // Retail: alchemy.dll.
 
 #pragma once

@@ -135,8 +135,7 @@ namespace AlchemyImpl
           m_EmitFraction(0.0f)
     {
         m_PrevNodePos = {0.0f, 0.0f, 0.0f};
-        FillIdentity3X3(&m_EmitterXform.rotation);
-        m_EmitterXform.translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(m_EmitterXform);
         m_IsEmitterNode = true;
     }
 
@@ -220,7 +219,7 @@ namespace AlchemyImpl
     // Retail: 0x06245bb0
     Genresult DACOM_API CFXEmitterBase::SetNodeFlags(unsigned long flags)
     {
-        if (m_AssociatedAppearance != nullptr && (long)flags < 0)
+        if (m_AssociatedAppearance != nullptr && (flags & NODE_FLAG_DEAD) != 0)
             AsFXNode(m_AssociatedAppearance)->ReleaseEmitterRef();
         m_NodeFlags = flags;
         return GR_OK;
@@ -259,8 +258,7 @@ namespace AlchemyImpl
         if (m_AssociatedAppearance == nullptr)
             return GR_OK;
         IGenericFx* const appearance = AsFXNode(m_AssociatedAppearance);
-        if ((unsigned char)appearance->IsNodeDead() != 0 ||
-            (long)m_NodeFlags < 0)
+        if (appearance->IsNodeDead() || IsNodeDead())
         {
             m_AssociatedAppearance->Release();
             m_AssociatedAppearance = nullptr;

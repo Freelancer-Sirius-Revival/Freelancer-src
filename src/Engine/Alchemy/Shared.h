@@ -32,7 +32,7 @@ namespace AlchemyImpl
 
     // ---- CRC / hash / string helpers ------------------------------------
     unsigned long HashNameCRC(const char* name);
-    void CopyCString(char* dest, unsigned long destChars, const char* src);
+    // name has room for ALE_NAME_MAX characters.
     void FixColideFieldAlias(char* name);
 
     class CGenericFXObjectBase;
@@ -87,7 +87,5 @@ namespace AlchemyImpl
 
     // Grows sphere to the smallest sphere around itself and other.
     void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other);
-
-    void FillIdentity3X3(Matrix* out);
 
 } // namespace AlchemyImpl

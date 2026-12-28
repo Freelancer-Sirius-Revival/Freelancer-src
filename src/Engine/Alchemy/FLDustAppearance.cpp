@@ -29,8 +29,7 @@ namespace AlchemyImpl
         : CFXBillboardAppearance("FLDustAppearance", &DUST_CLASS),
           m_LastDt(0.05f), m_LastCameraStep(0.0f), m_Fade(0.0f)
     {
-        FillIdentity3X3(&m_ViewXform.rotation);
-        m_ViewXform.translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(m_ViewXform);
         m_LastCameraPos = {0.0f, 0.0f, 0.0f};
     }
 

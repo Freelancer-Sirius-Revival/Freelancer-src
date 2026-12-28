@@ -187,7 +187,7 @@ namespace AlchemyImpl
         record->Pos += record->Vel * dt;
 
         Transform m;
-        FillIdentity3X3(&m.rotation);
+        TransformSetIdentity(m);
         m.translation = record->Pos;
 
         const unsigned long flags = ParticleProps()->GetFlags();
@@ -289,21 +289,12 @@ namespace AlchemyImpl
             AppendNode<PooledParticle>(&m_InstanceListHead, &m_InstanceListTail, record);
 
             ParticleAppRecord* const tail = AsParticleRecord(m_InstanceListTail);
-            tail->BlendQuat.w = 1.0f;
-            tail->BlendQuat.z = 0.0f;
-            tail->BlendQuat.y = 0.0f;
-            tail->BlendQuat.x = 0.0f;
-            tail->VelQuat.w = 1.0f;
-            tail->VelQuat.z = 0.0f;
-            tail->VelQuat.y = 0.0f;
-            tail->VelQuat.x = 0.0f;
+            tail->BlendQuat = {1.0f, 0.0f, 0.0f, 0.0f};
+            tail->VelQuat = {1.0f, 0.0f, 0.0f, 0.0f};
             tail->Blend = 0.0f;
             IntegrateRecord(m_InstanceListTail, 0.0f);
 
-            if (m_AppearanceOuterTime != 0.0f)
-                child.Pointer->SetOuterTime(m_AppearanceOuterTime);
-            if (m_LODInput != 1.0f)
-                child.Pointer->SetLODInput(m_LODInput);
+            PassLevels(child.Pointer);
         }
         return GR_OK;
     }
@@ -371,10 +362,7 @@ namespace AlchemyImpl
                         TransformSetIdentity(m);
                         m.translation = record->Pos;
                         r->DeathEffect->SetTransform(FX_TRANSFORM_LOCAL, &m);
-                        if (m_AppearanceOuterTime != 0.0f)
-                            r->DeathEffect->SetOuterTime(m_AppearanceOuterTime);
-                        if (m_LODInput != 1.0f)
-                            r->DeathEffect->SetLODInput(m_LODInput);
+                        PassLevels(r->DeathEffect);
                     }
                 }
                 record = record->Next;
@@ -382,6 +370,15 @@ namespace AlchemyImpl
         }
         return CGenericFXObjectBase::ComposeNodeTransform(dt, parent);
     }
+
+    void CFXParticleAppearance::PassLevels(IFxEffect* effect) const
+    {
+        if (m_AppearanceOuterTime != 0.0f)
+            effect->SetOuterTime(m_AppearanceOuterTime);
+        if (m_LODInput != 1.0f)
+            effect->SetLODInput(m_LODInput);
+    }
+
     void CFXParticleAppearance::SetChildValue(Genresult (DACOM_API IFxEffect::*method)(float), float value)
     {
         for (PooledParticle* record = m_InstanceListHead; record != nullptr; record = record->Next)

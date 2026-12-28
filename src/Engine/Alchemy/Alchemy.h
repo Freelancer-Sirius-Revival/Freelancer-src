@@ -106,6 +106,7 @@ namespace AlchemyImpl
         Genresult AcquirePipelineInterfaces(ComponentDesc* desc);
         void BindInitFXNode();
         void SubmitNodeChain(IDAComponent* node);
+        void KillNode(IDAComponent* node);
         // Updates the descendants of node.
         void WalkNodeChainFlagDispatch(float dt, IDAComponent* node);
 

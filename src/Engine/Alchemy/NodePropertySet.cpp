@@ -32,17 +32,7 @@ namespace AlchemyImpl
 
     FXHashedName::~FXHashedName()
     {
-        ReleaseBuffer();
-    }
-
-    void FXHashedName::ReleaseBuffer()
-    {
-        // The destructor of CFXNodePropertySet releases the names first.
-        if (!m_BufferReleased)
-        {
-            delete[] Buffer;
-            m_BufferReleased = true;
-        }
+        delete[] Buffer;
     }
 
     // Retail: 0x06209c50

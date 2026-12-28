@@ -140,6 +140,10 @@ namespace AlchemyImpl
         // The nodes draw one after the other.
         static AlDrawContext s_DrawContext;
 
+        FXTextureWrapper m_Texture;
+        // m_PropertySet by its own type.
+        CAppearanceRampDescriptor* m_Descriptor = nullptr;
+
     private:
         void UpdateTexture(float dt);
 

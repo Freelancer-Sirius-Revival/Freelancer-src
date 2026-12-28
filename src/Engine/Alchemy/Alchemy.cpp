@@ -266,9 +266,8 @@ namespace AlchemyImpl
 
     Genresult DACOM_API CAlchemy::ReleaseVertexBuffer()
     {
-        IRPVertexBuffer* const vertexBuffer = g_DrawState.VertexBuffer;
-        if (vertexBuffer != nullptr)
-            vertexBuffer->DestroyVB(&g_DrawState.VBHandle);
+        if (g_DrawState.VertexBuffer != nullptr)
+            DropVertexBuffer();
         g_DrawState.VBHandle = nullptr;
         return GR_OK;
     }
@@ -406,29 +405,30 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // The client hears of the node before it is detached.
+    void CAlchemy::KillNode(IDAComponent* node)
+    {
+        unsigned long flags = 0;
+        AsFXNode(node)->GetNodeFlags(&flags);
+        AsFXNode(node)->SetNodeFlags(flags | NODE_FLAG_DEAD);
+        if (s_UpdateCallback != nullptr)
+            s_UpdateCallback(0, node, 0);
+        DetachNode(node);
+    }
+
     // Retail: 0x06202010
     Genresult DACOM_API CAlchemy::SubmitNode(IDAComponent* node)
     {
-        // Children first. The client hears of every node before it is detached.
-        IDAComponent* nodePtr = node;
-        SubmitChildNodes(nodePtr);
-        unsigned long flag = 0;
-        AsFXNode(nodePtr)->GetNodeFlags(&flag);
-        flag |= NODE_FLAG_DEAD;
-        AsFXNode(nodePtr)->SetNodeFlags(flag);
-        if (s_UpdateCallback != nullptr)
-            s_UpdateCallback(0, nodePtr, 0);
-        DetachNode(nodePtr);
+        // Children first.
+        SubmitChildNodes(node);
+        KillNode(node);
         return GR_OK;
     }
 
     // Retail: 0x062020e0
     Genresult DACOM_API CAlchemy::SubmitChildNodes(IDAComponent* node)
     {
-        IDAComponent* nodePtr = node;
-        IDAComponent* child = AsFXNode(nodePtr)->GetFirstChild();
-        if (child != nullptr)
-            SubmitNodeChain(child);
+        SubmitNodeChain(AsFXNode(node)->GetFirstChild());
         return GR_OK;
     }
 
@@ -652,17 +652,9 @@ namespace AlchemyImpl
         // detaching a node clears its links.
         while (node != nullptr)
         {
-            IDAComponent* next = CallGetNextSibling(node);
-            IDAComponent* child = CallGetFirstChild(node);
-            if (child != nullptr)
-                SubmitNodeChain(child);
-            unsigned long flag = 0;
-            AsFXNode(node)->GetNodeFlags(&flag);
-            flag |= NODE_FLAG_DEAD;
-            AsFXNode(node)->SetNodeFlags(flag);
-            if (s_UpdateCallback != nullptr)
-                s_UpdateCallback(0, node, 0);
-            DetachNode(node);
+            IDAComponent* const next = AsFXNode(node)->GetNextSibling();
+            SubmitNodeChain(AsFXNode(node)->GetFirstChild());
+            KillNode(node);
             node = next;
         }
     }

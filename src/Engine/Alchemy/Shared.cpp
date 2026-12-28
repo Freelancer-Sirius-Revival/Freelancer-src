@@ -51,45 +51,10 @@ namespace AlchemyImpl
         return current;
     }
 
-    void CopyCString(char* dest, unsigned long destChars, const char* src)
-    {
-        if (dest == nullptr || destChars == 0)
-            return;
-        dest[0] = 0;
-        if (src == nullptr)
-            return;
-        unsigned long index = 0;
-        while (index + 1 < destChars && src[index] != 0)
-        {
-            dest[index] = src[index];
-            index += 1;
-        }
-        dest[index] = 0;
-    }
-
     void FixColideFieldAlias(char* name)
     {
-        if (name == nullptr)
-            return;
-        const char* typo = COLIDE_TYPO;
-        unsigned long index = 0;
-        while (typo[index] != 0)
-        {
-            if (name[index] != typo[index])
-                return;
-            index += 1;
-        }
-        if (name[index] != 0)
-            return;
-        CopyCString(name, ALE_NAME_MAX, COLLIDE_FIXED);
-    }
-
-    // Retail: 0x06206c70
-    void FillIdentity3X3(Matrix* out)
-    {
-        if (out == nullptr)
-            return;
-        MatrixSetIdentity(*out);
+        if (std::strcmp(name, COLIDE_TYPO) == 0)
+            std::strcpy(name, COLLIDE_FIXED);
     }
 
     void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other)

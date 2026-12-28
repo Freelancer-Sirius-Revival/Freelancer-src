@@ -122,7 +122,6 @@ namespace AlchemyImpl
     }
 
     // Stops at the first node that cannot be made. The nodes before it are kept.
-    // Retail: 0x06228b90
     Genresult NodePrototypeRegistry::Load(IFxNodeLibrary* library, IFileSystem* filesys)
     {
         if (filesys->OpenNode(NODE_LIB_NAME) == 0)

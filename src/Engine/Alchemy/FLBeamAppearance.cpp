@@ -76,7 +76,7 @@ namespace AlchemyImpl
     {
         unsigned long count = ResolveLiveInstanceCount() * BEAM_RING_VERTEX_COUNT;
         *out = count;
-        if ((GetAppearanceRampDescriptor()->Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) == APP_FLAG_BEAM_DUPE_FIRST_PARTICLE)
+        if ((m_Descriptor->Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) != 0)
             *out = count + BEAM_RING_VERTEX_COUNT;
         return GR_OK;
     }
@@ -86,7 +86,7 @@ namespace AlchemyImpl
     {
         unsigned long count = ResolveLiveInstanceCount() * BEAM_RING_INDEX_COUNT;
         *out = count;
-        if ((GetAppearanceRampDescriptor()->Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) == APP_FLAG_BEAM_DUPE_FIRST_PARTICLE)
+        if ((m_Descriptor->Flags & APP_FLAG_BEAM_DUPE_FIRST_PARTICLE) != 0)
             *out = count + BEAM_RING_INDEX_COUNT;
         return GR_OK;
     }
@@ -100,7 +100,7 @@ namespace AlchemyImpl
 
         int fillMode = 0;
         RpTextureHandle* texture = nullptr;
-        if ((GetAppearanceRampDescriptor()->Flags & APP_FLAG_BEAM_LINE_APPEARANCE) == APP_FLAG_BEAM_LINE_APPEARANCE)
+        if ((m_Descriptor->Flags & APP_FLAG_BEAM_LINE_APPEARANCE) != 0)
         {
             fillMode = D3DFILL_WIREFRAME;
         }
