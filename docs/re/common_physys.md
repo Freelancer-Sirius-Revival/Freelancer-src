@@ -29,7 +29,7 @@ The collisions of a call are in `GetCollisions` until the next call.
 
 ## Bodies and controllers
 
-- `PhySys::BuildIVPReal` creates the body of an object from the hull of its [`.sur` file](common.md#collision-file-sur), `BuildIVPSphere` a sphere. A part without a hull uses the unit box of `GetDefaultPart`.
+- `PhySys::BuildIVPReal` creates the body of an object from the hull of its [`.sur` file](common.md#collision-file-sur), `BuildIVPSphere` a sphere. A part without a hull uses the pyramid of `GetDefaultPart`, 1 m long, wide and high.
 - `CObject` owns the link to its body, its parts and its phantoms. Code outside `PhySys` uses the functions of `PhySys` or `CObject`, not the IVP body.
 - A controller (`PhySys::CController`) applies forces in each interval, for example of the engine and the thrusters.
 - `RCBegin`, `RCSet` and `RCEnd` move an object to the position that another computer sent. `CRemotePhysicsSimulation` uses them.
@@ -42,7 +42,6 @@ The collisions of a call are in `GetCollisions` until the next call.
 |---|---|
 | `ivp_physics` | Environment, cores, objects, controllers, contacts and friction, impulses, materials, listeners |
 | `ivp_collision` | Distances between bodies, ray and sphere queries, ledge solvers |
-| `ivp_compact_builder` | Builders for hulls |
 | `ivp_utility` | Hashes, vectors, memory, active values |
 
 The classes have the names of the library. The friction solver is in `ivp_physics/ivp_friction_solver.*`, the equation solver that it uses in `ivp_great_matrix.*`. [Deviations](../deviations.md), [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md) list the differences from the original.

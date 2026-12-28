@@ -31,12 +31,12 @@ The solution builds every module with a source folder into `bin\`. The programs 
 | `ximage.dll` | large images | `src/Engine/XImage` |
 | `flmaterials.dll` | materials of the game | `src/Engine/FLMaterials` |
 | `zlib.dll` | compression of network packets | `src/ThirdParty/zlib` |
-| `Common.dll` | code shared by client and server: objects, archetypes, AI behaviours, physics, INI reader | `src/Game/Common`, `src/ThirdParty/IVP`, `src/ThirdParty/qhull` |
+| `Common.dll` | code shared by client and server: objects, archetypes, AI behaviours, physics, INI reader | `src/Game/Common`, `src/ThirdParty/IVP` |
 | `movie.dll` | intro videos | `src/Engine/Movie` |
 | `imeui.dll` | Chinese, Japanese and Korean text input | `src/Engine/IMEUI` |
 | `luaprofile.dll` | Lua component `"ILua"`; the game does not load it | `src/Engine/LuaProfile` |
 
-`zlib`, `IVP`, `qhull` and Lua are [third-party libraries](third_party.md).
+`zlib`, `IVP` and Lua are [third-party libraries](third_party.md).
 
 ## Client, game world, server
 

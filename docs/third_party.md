@@ -5,8 +5,8 @@ licence and local changes. It is for contributors who update a library and for p
 
 | Library | Purpose | Original | Decomp | Original version | Decomp version |
 |---|---|---|---|---|---|
-| [zlib](#zlib) with MiniZip | compression of the server's packets | `zlib.dll` | `src/ThirdParty/zlib`, builds `bin\zlib.dll` | 1.1.4 | 1.3.1 |
-| [qhull](#qhull) | convex hulls of two built-in physics shapes | part of `common.dll` | `src/ThirdParty/qhull`, part of `Common.dll` | `ipion 99/07/10` | 2002.1 with local changes |
+| [zlib](#zlib) | compression of the server's packets | `zlib.dll`, with MiniZip | `src/ThirdParty/zlib`, builds `bin\zlib.dll` | 1.1.4 | 1.3.1, only the files that the game needs |
+| qhull | convex hulls of two built-in physics shapes | part of `common.dll` | [replaced](#ipion-virtual-physics-ivp) by `src/Game/Common/Physics/HullSurfaces.cpp` | `ipion 99/07/10` | - |
 | [Lua](#lua) | `.thn` scene scripts, and the unused `luaprofile.dll` | part of `thorn.dll` and `luaprofile.dll` | `lua32` folders in `src/Engine/Thorn` and `src/Engine/LuaProfile` | 3.2 | 3.2.2 with local changes |
 | [Ipion Virtual Physics](#ipion-virtual-physics-ivp) (IVP) | physics simulation and collision | part of `common.dll` | `src/ThirdParty/IVP`, part of `Common.dll` | unknown | rebuilt from the original |
 | D3DX 8.1 with IJG libjpeg | loading of textures and images | part of `rp8.dll` | replaced by `src/Engine/RP9/Image.cpp` | libjpeg `6a  7-Feb-96` | - |
@@ -15,50 +15,23 @@ licence and local changes. It is for contributors who update a library and for p
 ## zlib
 
 The server compresses packets with `deflate` and the client reads them with `inflate`
-(`src/Engine/DALib/DPNetCodec.cpp`). The game does not use the gz and MiniZip functions.
+(`src/Engine/DALib/DPNetCodec.cpp`).
 
-- **Version:** the files in `src/ThirdParty/zlib/vendor` are those of zlib 1.3.1 and its
-  `contrib/minizip`, unchanged.
-- **Exports:** `zlib.def` gives the 65 names the ordinals of the original. `DALib.dll` imports eight
-  functions by ordinal: 4 `deflate`, 6 `deflateEnd`, 8 `deflateInit_`,
+- **Version:** the files in `src/ThirdParty/zlib/vendor` are those of zlib 1.3.1, unchanged.
+- **Left out:** the files that the game does not need: `contrib/minizip` (ZIP archives), `gzlib.c`,
+  `gzread.c`, `gzwrite.c` and `gzclose.c` (gz files), and `compress.c` and `uncompr.c`. `zlib.h` still
+  declares their functions. `gzguts.h` stays because `zutil.c` includes it.
+- **Exports:** `zlib.def` gives 21 of the 65 exports of the original, with the same ordinals.
+  `DALib.dll` imports eight functions by ordinal: 4 `deflate`, 6 `deflateEnd`, 8 `deflateInit_`,
   10 `deflateReset`, 19 `inflate`, 20 `inflateEnd`, 22 `inflateInit_`, 23 `inflateReset`. The
-  functions are `__stdcall` (`ZLIB_WINAPI`), except `gzprintf`. The `__cdecl` functions of a standard
+  functions are `__stdcall` (`ZLIB_WINAPI`). The `__cdecl` functions of a standard
   `zlib1.dll` corrupt the stack.
 - **Version number:** `zlibVersion` (`ZlibVersion.c`) and the version resource (`zlib.rc`) report
   1.1.4, as in the original.
 - **Compatibility:** packets have the same compressed bytes as with 1.1.4, and each version reads the
   output of the other.
 - **Licence:** zlib licence, `(C) 1995-2022 Jean-loup Gailly and Mark Adler`, in
-  `vendor/LICENSE` and `vendor/zlib.h`. The notices of MiniZip (Gilles Vollant, Even Rouault,
-  Mathias Svensson) are in its headers and in `vendor/minizip/MiniZip64_info.txt`.
-
-## qhull
-
-IVP uses qhull to build a convex shape from points
-(`src/ThirdParty/IVP/ivp_compact_builder/ivp_surface_builder_pointsoup.cpp`). The game builds only
-two shapes this way: the default part, a pyramid of five points (`PhyArch::GetDefaultPart`), and the
-box phantom with eight corners (`PhySys::CreatePhantom`). The hulls of ships, stations and other
-objects are stored in the `.sur` files.
-
-The base is qhull 2002.1. The original has an older version of the algorithm (2.6), so every source
-file in `src/ThirdParty/qhull/vendor` is changed to give the results of the original:
-
-- Features that the original does not have are removed: triangulated output, `qh_findbesthorizon`,
-  `qh_check_output`, `qh_check_points`, and the options `Qt`, `Q10`, `Q11` and `QTn` with their
-  statistics (`global.c`, `poly2.c`, `stat.h`).
-- Functions such as `qh_findbest`, `qh_findbestnew` and `qh_sharpnewfacets` have the form of the
-  original (`geom.c`, `geom2.c`), also the outside distance, which 2002.1 computes in the macro
-  `qh_DISToutside` (`user.h`).
-- `qh_MAXnarrow` is -0.98, `qh_WARNnarrow` is -0.9999, and qhull never calls `clock` (`user.h`).
-- `qh_distplane` (`geom.c`) and `qh_randomfactor` (`geom2.c`) calculate in the order of the original.
-- Most error reports go to `ivp_message` instead of a file.
-- The version string is `ipion 99/07/10`.
-
-Not compared with the original: functions without a source comment on the original, and the seed of
-the random generator that a repeated attempt uses.
-
-**Licence:** qhull licence, `Copyright (c) 1993-2002`, The Geometry Center, in `vendor/COPYING.txt`
-and in the header of each file.
+  `vendor/LICENSE` and `vendor/zlib.h`.
 
 ## Lua
 
@@ -107,6 +80,12 @@ queries. The game calls it through [PhySys](re/common_physys.md).
 The source is rebuilt from `common.dll`, with the class and function names of the library where
 the original contains them. No release of the library is available for comparison, and its exact version is
 unknown. The files are compiled in `src/Game/Common/Common.vcxproj`.
+
+The part of IVP that computes a hull from points (`ivp_compact_builder`), and qhull, which it calls,
+are left out. The hulls of ships, stations and other objects are in the `.sur` files. The original
+computes only two hulls: a pyramid for parts without one (`PhyArch::GetDefaultPart`) and the box of a
+phantom (`PhySys::CreatePhantom`). `src/Game/Common/Physics/HullSurfaces.cpp` has their points and
+triangles.
 
 Known changes: unused fields are initialised, invalid memory accesses are checked, a friction record is
 freed once, and the last bits of trigonometric results can [differ](deviations.md). The bug CO-041 is
