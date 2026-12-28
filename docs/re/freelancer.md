@@ -56,6 +56,8 @@ Code that draws in space sets the fog with `FogApplyColorAndRange`. It selects t
 
 A camera stores the horizontal angle of a 4:3 picture. On a wider surface `WidescreenHorPlusScale` (`Core/Widescreen.h`) widens it, so the vertical angle stays and more is visible at the sides. A viewport that does not span the surface, such as the target view, is not changed.
 
+Some rooms are built for the 4:3 picture only. `GameFlow/RoomWideViews.cpp` lists these views by set script and camera, with the largest scale that the set covers, or with a smaller distance of the near plane.
+
 The interface keeps its 4:3 layout in the middle. `WidescreenHUDShiftScope` moves the windows in the corners of the HUD to the edges while they are drawn and tested for the mouse. Code that needs the width of the interface uses `WidescreenEquivalentSurfaceWidth`, not the width of the surface.
 
 [Deviations](../deviations.md#widescreen) describes what a player sees.

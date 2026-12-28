@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Common/CmnMisc.h"
+#include "GameFlow/RoomWideViews.h"
 
 struct Rect;
 struct ViewRect;
@@ -16,6 +17,8 @@ struct RoomCameraView
     float HalfFovXDeg;
     float ZNear;
     float ZFar;
+    // Decomp-only: see RoomWideView::WidestScale.
+    float WidestScale;
 };
 
 class CRoomCamera : public ICamera
@@ -99,6 +102,8 @@ private:
     float m_XScale;
     float m_YScale;
     bool m_OriginalPicture = false;
+    // The scripts that enter or leave a room keep it, so the picture does not jump.
+    float m_WidestScale = ROOM_VIEW_NO_LIMIT;
     Vector m_PlaneX;
     Vector m_PlaneY;
     unsigned long m_RefCount;

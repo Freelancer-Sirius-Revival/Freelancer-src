@@ -228,6 +228,7 @@
     <ClInclude Include="Client\GameFlow\Hotspot.h" />
     <ClInclude Include="Client\GameFlow\ObjectProp.h" />
     <ClInclude Include="Client\GameFlow\RoomCamera.h" />
+    <ClInclude Include="Client\GameFlow\RoomWideViews.h" />
     <ClInclude Include="Client\GameFlow\Thorn\Script.h" />
     <ClInclude Include="Client\GameFlow\Thorn\ThornComponent.h" />
     <ClInclude Include="Client\GameFlow\Thorn\ThornCompound.h" />
@@ -493,6 +494,7 @@
     <ClCompile Include="Client\GameFlow\Hotspot.cpp" />
     <ClCompile Include="Client\GameFlow\ObjectProp.cpp" />
     <ClCompile Include="Client\GameFlow\RoomCamera.cpp" />
+    <ClCompile Include="Client\GameFlow\RoomWideViews.cpp" />
     <ClCompile Include="Client\GameFlow\Thorn\Script.cpp" />
     <ClCompile Include="Client\GameFlow\Thorn\ScriptSequence.cpp" />
     <ClCompile Include="Client\GameFlow\Thorn\ThornComponent.cpp" />

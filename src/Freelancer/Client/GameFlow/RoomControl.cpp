@@ -52,6 +52,7 @@
 #include "EngBase/EngBase.h"
 #include "Render/IFLAppearance.h"
 #include "Render/IRenderPipeline.h"
+#include "Core/Widescreen.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
 
@@ -68,7 +69,7 @@
 
 namespace
 {
-    RoomCameraView ViewOfRoomDataCamera(RoomCameraInfo const& info)
+    RoomCameraView ViewOfRoomDataCamera(RoomData const& room, RoomCameraInfo const& info)
     {
         RoomCameraView view;
         view.Pose.rotation = info.Frame.Orient;
@@ -76,6 +77,16 @@ namespace
         view.HalfFovXDeg = info.Fov;
         view.ZNear = info.NearPlane;
         view.ZFar = info.FarPlane;
+        view.WidestScale = ROOM_VIEW_NO_LIMIT;
+
+        RoomWideView const* const wide = FindRoomWideView(room.SetScript, info.Name);
+        if (wide != nullptr)
+        {
+            view.WidestScale = wide->WidestScale;
+            // The depth of a wall at the edge falls as the picture gets wider.
+            if (wide->CutByNearPlane)
+                view.ZNear /= (float)WidescreenHorPlusScale((long long)g_RenderSurfaceWidth);
+        }
         return view;
     }
 
@@ -464,7 +475,7 @@ bool CRoomRuntime::IsCameraAt(char const* cameraName) const
     RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
-    return IsSameCameraView(ViewOfRoomDataCamera(*info), m_Camera->GetView());
+    return IsSameCameraView(ViewOfRoomDataCamera(*m_Room, *info), m_Camera->GetView());
 }
 
 // Retail: 0x0044c290
@@ -476,7 +487,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
     if (info == nullptr)
         return false;
 
-    m_Camera->SetView(ViewOfRoomDataCamera(*info));
+    m_Camera->SetView(ViewOfRoomDataCamera(*m_Room, *info));
     return true;
 }
 
@@ -494,7 +505,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     m_CameraMoveElapsed = 0.0f;
     m_CameraMoveDuration = CAMERA_MOVE_SECONDS;
     m_CameraFrom = m_Camera->GetView();
-    m_CameraTo = ViewOfRoomDataCamera(*info);
+    m_CameraTo = ViewOfRoomDataCamera(*m_Room, *info);
     m_CameraDone = done;
     m_CameraDoneContext = doneContext;
 
@@ -542,6 +553,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     view.HalfFovXDeg = from.HalfFovXDeg + (to.HalfFovXDeg - from.HalfFovXDeg) * t;
     view.ZNear = from.ZNear + (to.ZNear - from.ZNear) * t;
     view.ZFar = from.ZFar + (to.ZFar - from.ZFar) * t;
+    view.WidestScale = BlendWidestScale(from.WidestScale, to.WidestScale, t);
     m_Camera->SetView(view);
 }
 
@@ -1191,7 +1203,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 
     CRoomCamera* cam = CRoomCamera::CreateForSurface();
     runtime->m_Camera = cam;
-    cam->SetView(ViewOfRoomDataCamera(room->Camera));
+    cam->SetView(ViewOfRoomDataCamera(*room, room->Camera));
 
     BuildCharacterPlacements(runtime->m_Placements, room->CharacterPlacements);
 

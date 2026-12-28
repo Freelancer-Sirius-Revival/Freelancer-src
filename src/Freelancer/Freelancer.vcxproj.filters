@@ -546,6 +546,9 @@
     <ClCompile Include="Client\GameFlow\RoomCamera.cpp">
       <Filter>GameFlow</Filter>
     </ClCompile>
+    <ClCompile Include="Client\GameFlow\RoomWideViews.cpp">
+      <Filter>GameFlow</Filter>
+    </ClCompile>
     <ClCompile Include="Client\GameFlow\Thorn\Script.cpp">
       <Filter>GameFlow\Thorn</Filter>
     </ClCompile>
@@ -1443,6 +1446,9 @@
       <Filter>GameFlow</Filter>
     </ClInclude>
     <ClInclude Include="Client\GameFlow\RoomCamera.h">
+      <Filter>GameFlow</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\GameFlow\RoomWideViews.h">
       <Filter>GameFlow</Filter>
     </ClInclude>
     <ClInclude Include="Client\GameFlow\Thorn\Script.h">

@@ -331,6 +331,7 @@ public:
     bool Loaded = false;
     std::string Nickname;
     std::string FilePath;
+    std::string SetScript;                  // "set_script", the last one of the file
     enum : int { ANIMATION_SLOTS = 0x20 };
     std::vector<RoomAnimation> Animations;  // at most ANIMATION_SLOTS
     std::string GoodscartScript;            // "goodscart_script"

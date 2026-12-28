@@ -196,6 +196,8 @@ The original offers 4:3 resolutions only. The decomp offers resolutions of any a
 - Without a saved resolution, full screen starts at the desktop resolution.
 - The interface keeps its 4:3 shape and scales with the height. The status panel and the NeuroNet buttons are at the right edge, the target, contact and comm windows, the arrival text, the chat and the descriptions of buttons at the left edge.
 - Cutscenes show the part of the scene that the original shows on 4:3, as large as possible. The bars at the top and bottom are thin at 16:9; screens wider than 1.85:1 get bars at the left and right. The scenes are made for 4:3: with more at both sides people wait or appear at the edges, and overlays and floors end inside the picture. `[Cinematics] original_picture = false` shows more at both sides, `letterbox_aspect = 1.333` shows the whole 4:3 picture.
+- In 24 room views the walls, the ground or the sky of the set end inside a wide picture, for example in the bar on Planet New Berlin and on the deck of six Bretonia bases. These views are shown closer, on 16:9 by up to 30%, so they show less at the top and bottom than on 4:3.
+- In 15 bars the camera stands close to a wall or a column, which would be cut open at the left edge of a wide picture. These views draw nearer objects than the original.
 
 ![Planet Manhattan at 4:3 and 16:9 with the corner HUD windows at the screen edges](media/deviations/widescreen_pair.png)
 

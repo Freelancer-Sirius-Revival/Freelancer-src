@@ -587,7 +587,8 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
     {
         if (reader->IsValue("set_script"))
         {
-            ReadSetScript(reader->GetValueString());
+            SetScript = reader->GetValueString();
+            ReadSetScript(SetScript.c_str());
         }
         else if ((reader->IsValue("animation") || reader->IsValue("animation_oneshot")) &&
                  Animations.size() >= ANIMATION_SLOTS)
