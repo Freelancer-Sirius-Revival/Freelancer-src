@@ -92,10 +92,9 @@ namespace
     {
         // By client id, so that a walk goes on when a player leaves during it.
         unsigned int next = 0;
-        for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
-             slot = g_Players.TraverseActive(slot))
+        for (PlayerData const& slot : g_Players.ActivePlayers())
         {
-            unsigned int const slotID = (unsigned int)slot->ClientID;
+            unsigned int const slotID = (unsigned int)slot.ClientID;
             if (slotID > clientID && (next == 0 || slotID < next))
                 next = slotID;
         }

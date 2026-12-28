@@ -933,10 +933,9 @@ void Server_StepSystems(float dt)
         AnimDB::Update(dt);
 
     static std::vector<StarSystemID> steppedSystems;
-    for (PlayerData* player = g_Players.TraverseActive(nullptr); player != nullptr;
-         player = g_Players.TraverseActive(player))
+    for (PlayerData const& player : g_Players.ActivePlayers())
     {
-        StarSystemID const systemID = player->SystemID;
+        StarSystemID const systemID = player.SystemID;
         if (std::find(steppedSystems.begin(), steppedSystems.end(), systemID) != steppedSystems.end())
             continue;
 

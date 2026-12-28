@@ -434,13 +434,5 @@ public:
 // Another name for PlayerData. The exported names need PlayerData as the name of the type.
 typedef PlayerData PlayerSlot;
 
-#ifdef COMMON_EXPORTS
-#define PLAYERDB_API __declspec(dllexport)
-#else
-#define PLAYERDB_API __declspec(dllimport)
-#endif
-
-// Short forms for g_Players.
+// null for an unused slot.
 PlayerSlot* __cdecl PlayerDB_GetPlayer(GameClientID sessionID);
-
-unsigned int __cdecl PlayerDB_GetMaxPlayers();

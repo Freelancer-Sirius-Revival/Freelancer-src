@@ -93,8 +93,42 @@ public:
     bool IsValidShipOwner(const GameClientID& playerID, const WorldObjectID& shipFlid) const;
     // id must be a valid session id; it is not tested.
     PlayerData& operator[](const GameClientID& id);
+    // null for a number that is no slot. The slot can be unused.
+    PlayerData* FindSlot(GameClientID sessionID);
+    PlayerData const* FindSlot(GameClientID sessionID) const;
     // null starts. Returns only used slots, null at the end.
     PlayerData* TraverseActive(PlayerData* current);  // retail: traverse_active
+
+    // The used slots for a range-for. A player can log in or out during the loop.
+    class CActivePlayers
+    {
+    public:
+        class CIterator
+        {
+        public:
+            CIterator(PlayerDB& players, PlayerData* current) : m_Players(players), m_Current(current) {}
+            PlayerData& operator*() const { return *m_Current; }
+            CIterator& operator++()
+            {
+                m_Current = m_Players.TraverseActive(m_Current);
+                return *this;
+            }
+            bool operator!=(CIterator const& other) const { return m_Current != other.m_Current; }
+
+        private:
+            PlayerDB& m_Players;
+            PlayerData* m_Current;
+        };
+
+        explicit CActivePlayers(PlayerDB& players) : m_Players(players) {}
+        CIterator begin() const { return CIterator(m_Players, m_Players.TraverseActive(nullptr)); }
+        CIterator end() const { return CIterator(m_Players, nullptr); }
+
+    private:
+        PlayerDB& m_Players;
+    };
+    CActivePlayers ActivePlayers() { return CActivePlayers(*this); }
+
     LoginStatus Login(const LoginInfo& info, GameClientID sessionID);  // retail: login
     void Logout(GameClientID sessionID);  // retail: logout
     void LogoutAll();  // retail: logout_all

@@ -91,11 +91,8 @@ void Server_SendGroupMessage(GameClientID recipient, BaseGroupMessage::Type msgT
 // Retail: 0x06d19110
 void Server_BroadcastGroupControl(BaseGroupMessage::Type msgType, unsigned int param)
 {
-    for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
-         slot = g_Players.TraverseActive(slot))
-    {
-        Server_SendGroupMessage(slot->ClientID, msgType, param & GROUP_PARAM_MASK);
-    }
+    for (PlayerData const& player : g_Players.ActivePlayers())
+        Server_SendGroupMessage(player.ClientID, msgType, param & GROUP_PARAM_MASK);
 }
 
 // Helpers local to this file.
@@ -572,10 +569,9 @@ namespace
         }
         if (g_UniverseChatHook != nullptr)
             g_UniverseChatHook(message.Text, senderWord);
-        for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
-             slot = g_Players.TraverseActive(slot))
+        for (PlayerData const& player : g_Players.ActivePlayers())
         {
-            g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(slot->ClientID), target,
+            g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(player.ClientID), target,
                                                       message.EncodedSize, message.Encoded);
         }
     }
@@ -588,16 +584,15 @@ namespace
             ChatNotice(__LINE__, "System chat attempted without a player or console system.\n");
             return;
         }
-        PlayerData* slot = g_Players.TraverseActive(nullptr);
         if (g_SystemChatHook != nullptr)
             g_SystemChatHook(message.Text, senderSlot != nullptr
                                              ? senderSlot->SystemID : systemID);
-        for (; slot != nullptr; slot = g_Players.TraverseActive(slot))
+        for (PlayerData const& player : g_Players.ActivePlayers())
         {
-            if ((senderSlot != nullptr && slot->SystemID == senderSlot->SystemID) ||
-                slot->SystemID == systemID)
+            if ((senderSlot != nullptr && player.SystemID == senderSlot->SystemID) ||
+                player.SystemID == systemID)
             {
-                g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(slot->ClientID), target,
+                g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(player.ClientID), target,
                                                           message.EncodedSize, message.Encoded);
             }
         }

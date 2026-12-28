@@ -737,14 +737,9 @@ void IServerImpl::PushToServer(CDAPacket* /*packet*/) {}
 void IServerImpl::GetServerStats(ServerStats& outStats)
 {
     outStats = g_ServerStats;
-    unsigned int playerCount = 0;
-    PlayerData* slot = g_Players.TraverseActive(nullptr);
-    while (slot != nullptr)
-    {
-        ++playerCount;
-        slot = g_Players.TraverseActive(slot);
-    }
-    outStats.PlayerCount = playerCount;
+    outStats.PlayerCount = 0;
+    for ([[maybe_unused]] PlayerData const& player : g_Players.ActivePlayers())
+        ++outStats.PlayerCount;
 }
 
 // Helpers local to this file.

@@ -622,13 +622,9 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
 
         wchar_t const* const recordName = record.Name.c_str();
 
-        unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
-        for (unsigned int number = 1; number <= maxPlayers; ++number)
+        for (PlayerData const& otherSlot : g_Players.ActivePlayers())
         {
-            GameClientID const other = (GameClientID)number;
-            if (!g_Players.IsValid(other))
-                continue;
-            PlayerData const& otherSlot = g_Players[other];
+            GameClientID const other = otherSlot.ClientID;
             // Players without a character are not in the lists.
             if (IsMPServer() && otherSlot.SelectedCharacter.Buffer[0] == '\0')
                 continue;
