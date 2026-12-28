@@ -1,5 +1,4 @@
-// Named curves from the [IGraph] sections of the igraph= files of freelancer.ini, for lights and
-// effects.
+// Named curves from the [IGraph] sections of the igraph= files of freelancer.ini, for lights.
 //
 // Retail: freelancer.exe, Client\cmn\GraphLibrary.cpp.
 
@@ -37,13 +36,7 @@ struct GraphPoint
     };
 };
 
-struct GraphDesc
-{
-    int ElemType;
-    unsigned Count;
-    GraphPoint* Data;
-};
-
+// The type of the Y values of a curve.
 enum GraphElemType
 {
     GRAPH_ELEM_INTEGER = 1,
@@ -51,54 +44,39 @@ enum GraphElemType
     GRAPH_ELEM_COLOR = 3,
 };
 
-class IGraph
+class CGraph
 {
 public:
-    virtual char const* GetName() const = 0;
-    virtual int GetElemType() const = 0;
-    virtual unsigned GetCount() const = 0;
-    virtual GraphRange* GetRange() = 0;
-    virtual GraphDesc* GetDesc(GraphDesc* out) = 0;
-    virtual void SetData(GraphDesc const* desc) = 0;
+    // Takes the keys in the order of x.
+    CGraph(char const* name, std::vector<GraphPoint> keys);
+
+    char const* GetName() const { return m_Name.c_str(); }
+
     // Without a range, t is an X value of the curve. A curve without keys gives 0.
-    virtual double Evaluate(float t, GraphRange const* range) = 0;
-    virtual unsigned EvaluateColor(float t, GraphRange const* range) = 0;
-    virtual int AddRef() = 0;
-    virtual int Release() = 0;
-};
-
-class CGraphData : public IGraph
-{
-public:
-    CGraphData();
-    CGraphData(CGraphData const&) = delete;
-    CGraphData& operator=(CGraphData const&) = delete;
-
-    char const* GetName() const override;
-    int GetElemType() const override;
-    unsigned GetCount() const override;
-    GraphRange* GetRange() override;
-    GraphDesc* GetDesc(GraphDesc* out) override;
-    void SetData(GraphDesc const* desc) override;
-    double Evaluate(float t, GraphRange const* caller) override;
-    unsigned EvaluateColor(float t, GraphRange const* caller) override;
-    int AddRef() override;
-    int Release() override;
-
-    // Set the name and take the library's reference. False when the curve has references or keys
-    // already.
-    bool SetName(char const* newName);
+    double Evaluate(float t, GraphRange const* range) const;
+    unsigned EvaluateColor(float t, GraphRange const* range) const;
 
 private:
+    // The keys around a position; the same key twice outside the keys.
+    struct Span
+    {
+        GraphPoint const& Low;
+        GraphPoint const& High;
+        double LowWeight; // the share of Low, 0..1
+    };
+
+    Span Locate(float t, GraphRange const* range) const;
+
     std::string m_Name;
-    int m_ElemType = GRAPH_ELEM_FLOAT;
     std::vector<GraphPoint> m_Keys;
-    GraphRange m_Range;    // the X range of the keys, always GRAPH_RANGE_WRAP
-    int m_RefCount;
+    GraphRange m_Range; // the X range of the keys, always GRAPH_RANGE_WRAP
 };
 
-// Returns a reference, or null with a warning. Upper and lower case are the same.
-IGraph* GraphLibraryFind(char const* name);
+// The library keeps the curve until GraphLibraryShutdown. Null with a warning for an unknown name.
+// Upper and lower case are the same.
+CGraph const* GraphLibraryFind(char const* name);
+
 // Returns the number of new curves.
 int GraphLibraryLoad(char const* path);
+
 void GraphLibraryShutdown();

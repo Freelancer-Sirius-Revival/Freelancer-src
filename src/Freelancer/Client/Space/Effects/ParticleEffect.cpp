@@ -620,7 +620,7 @@ namespace
             }
             else if (effectArch->LgtEffectLen != 0)
             {
-                Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->LgtEffect);
+                Light::CAnimationArch const* anim = GameLightFindAnimByName(effectArch->LgtEffect);
                 if (anim != nullptr)
                     light->AttachAnim(anim, effectArch->LgtRangeScale,
                                       effectArch->LgtTimeScale, 0.0f);
@@ -729,7 +729,7 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
 
     if (light != nullptr)
     {
-        if ((int)light->GetEngineIndex() == INVALID_INSTANCE_INDEX)
+        if (light->GetEngineIndex() == INVALID_INSTANCE_INDEX)
         {
             light->SetTransform(&localXform->rotation, &localXform->translation);
         }
@@ -737,7 +737,7 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
         {
             light->SetLocalXform(*localXform);
         }
-        light->SetFreeMotionOffset(&velocity->x);
+        light->SetVelocity(*velocity);
     }
 
     if (particle != nullptr)
