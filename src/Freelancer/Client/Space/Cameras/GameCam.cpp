@@ -757,7 +757,8 @@ namespace
     }
 
     // Sums the held steering keys, scales them by the ramp, or by the angle to the target with
-    // Shift held, and sends the result when it has changed. object is the ship.
+    // Shift held, and sends the result when it has changed. object is the ship, null when
+    // it is gone.
     void UpdateKeySteering(IObjRW const* object, float deltaSeconds)
     {
         static Vector s_PreviousSteer = {0.0f, 0.0f, 0.0f};
@@ -807,7 +808,7 @@ namespace
             }
         }
 
-        if ((GetKeyState(VK_SHIFT) & KEY_STATE_DOWN) != 0)
+        if (object != nullptr && (GetKeyState(VK_SHIFT) & KEY_STATE_DOWN) != 0)
         {
             // Without the ramp.
             ScaleSteerTowardsTarget(object, steer);
