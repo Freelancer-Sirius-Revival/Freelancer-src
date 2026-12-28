@@ -40,7 +40,7 @@ CCliTradeLaneEquipFX::CCliTradeLaneEquipFX(CEquip* equip, CClientGameobj* host)
     : CClientEquip(equip, host)
     , m_SpinAngle(0.0f)
     // The rings start at full speed.
-    , m_SpinSpeed(static_cast<Archetype::CCliTradeLaneArchetype const*>(equip->EquipArch()->Companion)->SpinMax)
+    , m_SpinSpeed(ClientArch<Archetype::CCliTradeLaneArchetype>()->SpinMax)
     , m_DisruptionCount(0)
 {
     FindTlrHardpoints();
@@ -98,7 +98,7 @@ void CCliTradeLaneEquipFX::AttachLaneEffects()
     CClientGameobj* const host = m_Host;
     long const root = host->GetIndex();
     Archetype::CCliTradeLaneArchetype const* const comp =
-        static_cast<Archetype::CCliTradeLaneArchetype*>(m_Equip->EquipArch()->Companion);
+        ClientArch<Archetype::CCliTradeLaneArchetype>();
 
     EffectArch* const laneFX = FindEffectArch(&comp->RingTube.ID);
     if (laneFX != nullptr)
@@ -143,7 +143,7 @@ bool CCliTradeLaneEquipFX::Update(float dt)
         return true;
 
     Archetype::CCliTradeLaneArchetype const* const comp =
-        static_cast<Archetype::CCliTradeLaneArchetype const*>(m_Equip->EquipArch()->Companion);
+        ClientArch<Archetype::CCliTradeLaneArchetype>();
     float const step = comp->SpinAccel * dt;
     if (m_DisruptionCount == 0)
         m_SpinSpeed = std::min<float>(m_SpinSpeed + step, comp->SpinMax);

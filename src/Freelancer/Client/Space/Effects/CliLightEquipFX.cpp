@@ -320,8 +320,7 @@ bool CCliLightEquipFX::Activate()
     long const part = external->GetParentConnector(false);
     light->Attach(m_Host, (int)part, &local);
 
-    Archetype::ICliObj* const lightArch = (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr;
-    bool const ok = light->Init(lightArch);
+    bool const ok = light->Init(m_Equip->EquipArch()->Companion);
     if (ok)
     {
         m_Companion.Clear();

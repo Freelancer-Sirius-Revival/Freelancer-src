@@ -59,6 +59,8 @@ private:
     ISoundSource* m_SoundEmitters[ENGINE_SOUND_COUNT];   // null for a sound that is missing
     EffectArch* m_CruiseDisruptEffect;         // holds a reference
 
+    // Only ships have an engine.
+    CShip const* HostShip() const;
     // Adds the average position of the nozzles in the frame of the host to outPos, which must
     // be 0. Returns how many nozzles still exist.
     int AvgNozzleLocalPos(Vector* outPos);

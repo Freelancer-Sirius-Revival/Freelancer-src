@@ -292,16 +292,6 @@ namespace
         return nested;
     }
 
-    Archetype::CCliLauncherArchetype* GunCompanionFX(CELauncher const* launch)
-    {
-        if (launch == nullptr || launch->EquipArch() == nullptr)
-            return nullptr;
-        Archetype::CRootArchetype const* root = launch->GetArch();
-        if (root->Companion == nullptr)
-            return nullptr;
-        return static_cast<Archetype::CCliLauncherArchetype*>(root->Companion);
-    }
-
     // A white light that moves with the ship. Nothing without light_anim.
     void PlayMuzzleLight(Archetype::CCliLauncherArchetype const* companion, CELauncher const* launch,
                          Vector const& barrelWs, CClientGameobj const* host)
@@ -344,12 +334,12 @@ namespace
 void CCliLauncherFX::PlayMuzzleFX()
 {
     CELauncher const* const launch = LaunchEquip();
-
-    Archetype::CCliLauncherArchetype const* const companion = GunCompanionFX(launch);
-
-    Vector const barrelWs = launch->GetBarrelPosWS(0);
-    if (launch == nullptr || launch->IsDestroyed() || companion == nullptr)
+    if (launch->IsDestroyed())
         return;
+
+    Archetype::CCliLauncherArchetype const* const companion =
+        ClientArch<Archetype::CCliLauncherArchetype>();
+    Vector const barrelWs = launch->GetBarrelPosWS(0);
 
     // use_animation
     if (m_AnimJointIndex.Value != LAUNCHER_ANIM_HANDLE_NONE)
@@ -428,22 +418,6 @@ namespace
     VoiceLineID const GUN_DESTROYED_ID = (VoiceLineID)CreateID("gun_destroyed");
     VoiceLineID const LAUNCHER_DESTROYED_ID = (VoiceLineID)CreateID("launcher_destroyed");
     VoiceLineID const TURRET_DESTROYED_ID = (VoiceLineID)CreateID("turret_destroyed");
-
-    // The player's ship exists and has hit points left.
-    bool IsLivePlayerHost(CClientGameobj* host)
-    {
-        if (static_cast<IObjRW*>(host) != GetPlayerObjRW())
-            return false;
-        if (host->IsDead())
-            return false;
-        CSimple const* simple = nullptr;
-        if (host != nullptr && host->GetObject() != nullptr &&
-            IsObjectClass(host->GetObject(), CObject::CLASS_EQ_OBJ))
-        {
-            simple = static_cast<CSimple*>(host->GetObject());
-        }
-        return simple->GetHitPts() > 0.0f;
-    }
 
     Transform IdentityTransform()
     {
@@ -611,7 +585,7 @@ void CCliMineDropperFX::Notify(Event code, void* param)
     // The player's launcher reports its loss.
     if (code == EQUIP_DESTROYING)
     {
-        if (IsLivePlayerHost(m_Host))
+        if (HostIsLivePlayer(CObject::CLASS_EQ_OBJ))
             NNVoiceEnqueue(MINE_DROPPER_DESTROYED_ID, false);
         DropOnDestroying();
     }
@@ -624,7 +598,7 @@ void CCliCmDropperFX::Notify(Event code, void* param)
 {
     if (code == EQUIP_DESTROYING)
     {
-        if (IsLivePlayerHost(m_Host))
+        if (HostIsLivePlayer(CObject::CLASS_EQ_OBJ))
             NNVoiceEnqueue(CM_DROPPER_DESTROYED_ID, false);
         DropOnDestroying();
     }
@@ -664,7 +638,7 @@ void CCliGunFX::Notify(Event code, void* param)
     if (code == EQUIP_DESTROYING)
     {
         // The message names a turret, a missile launcher or a gun.
-        if (IsLivePlayerHost(m_Host))
+        if (HostIsLivePlayer(CObject::CLASS_EQ_OBJ))
         {
             CEGun const* const gun = static_cast<CEGun const*>(m_Equip);
             VoiceLineID msgID = NO_LINE_ID;
@@ -685,7 +659,7 @@ void CCliGunFX::Notify(Event code, void* param)
             Transform const identity = IdentityTransform();
             voice->SetPose(INVALID_INSTANCE_INDEX, &identity);
             IDString const* const motionSound =
-                &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
+                &ClientArch<Archetype::CCliGunArchetype>()->GetTurretSound();
             if (!motionSound->IsEmpty())
                 UnloadClientSoundArch(motionSound);
         }
@@ -708,7 +682,7 @@ bool CCliGunFX::Update(float dt)
             if (!voice->IsActive())
             {
                 IDString const* const motionSound =
-                    &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
+                    &ClientArch<Archetype::CCliGunArchetype>()->GetTurretSound();
                 Transform const identity = IdentityTransform();
                 voice->SetPose((int)gun->GetRootIndex(), &identity);
                 voice->Start(LookupClientSoundArch(motionSound), 0);
@@ -768,7 +742,7 @@ CCliLauncherFX::CCliLauncherFX(CEquip* equip, CClientGameobj* host)
 
     // dry_fire_sound
     Archetype::CCliLauncherArchetype const* const launcherComp =
-        static_cast<Archetype::CCliLauncherArchetype const*>(launch->EquipArch()->Companion);
+        ClientArch<Archetype::CCliLauncherArchetype>();
     IDString const* const dryFireSound = &launcherComp->DryFireSound;
     if (!dryFireSound->IsEmpty())
     {
@@ -841,7 +815,7 @@ CCliGunFX::CCliGunFX(CEquip* equip, CClientGameobj* host)
 {
     // A gun without a turret sound.
     IDString const* const turretSound =
-        &static_cast<Archetype::CCliGunArchetype const*>(m_Equip->EquipArch()->Companion)->GetTurretSound();
+        &ClientArch<Archetype::CCliGunArchetype>()->GetTurretSound();
     if (turretSound->IsEmpty() || DALib::g_Sound == nullptr)
         return;
 
