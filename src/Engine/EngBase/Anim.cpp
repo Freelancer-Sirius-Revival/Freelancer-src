@@ -188,10 +188,11 @@ void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSyst
         desc.FindHandle = (unsigned long)findHandle;
         IFileSystem* mapFs = nullptr;
         fileSystem->CreateInstance(&desc, (void**)&mapFs);
+        if (mapFs == nullptr)
+            continue;
         if (std::strncmp(findData.cFileName, NAME_EVENT_MAP, EVENT_MAP_LENGTH) != 0)
             LoadMapTrack(mapFs, findData.cFileName, &bestDuration);
-        if (mapFs != nullptr)
-            mapFs->Release();
+        mapFs->Release();
     } while (fileSystem->FindNext((unsigned long)findHandle,
                         &findData) != 0);
     fileSystem->GetFileSystemError();
@@ -225,14 +226,15 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
             desc.FindHandle = (unsigned long)findHandle;
             IFileSystem* nestedFs = nullptr;
             fileSystem->CreateInstance(&desc, (void**)&nestedFs);
+            if (nestedFs == nullptr)
+                continue;
             if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
             {
                 AnimNameEntry* entry =
                     InsertAnimName(script, DACOM_CRC::GetCRC32(findData.cFileName));
                 entry->LoadScriptMaps(findData.cFileName, nestedFs);
             }
-            if (nestedFs != nullptr)
-                nestedFs->Release();
+            nestedFs->Release();
         } while (fileSystem->FindNext((unsigned long)findHandle,
                             &findData) != 0);
         fileSystem->GetFileSystemError();
