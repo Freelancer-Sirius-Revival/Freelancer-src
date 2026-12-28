@@ -84,8 +84,10 @@ public:
     // Decode writes only the fields of the received action.
     unsigned int Action; // PLAYER_TRADE_*
     int Reason = 0;
-    // To the client: the ship of the other player. To the server: the client id of the other player,
-    // for STOP_TRADE_REQUEST that of the player whose request ends.
+    // To the client: the ship of the player whose request, offer or answer it is, with
+    // INITIATE_TRADE that of the other player. To the server: the client id of the other player, with
+    // STOP_TRADE_REQUEST that of the player whose request ends. 0 with TERMINATE_TRADE and, to the
+    // server, with SET_TRADE_MONEY, ADD_TRADE_EQUIP, DEL_TRADE_EQUIP and ACCEPT_TRADE.
     unsigned int TargetPlayer = 0;
     int Money = 0;
     unsigned char Accepted = 0;

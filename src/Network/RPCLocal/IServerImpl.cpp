@@ -544,7 +544,7 @@ void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, 
     SendToServer<CCommonRequestRankLevelPacket>(this, data, (unsigned int)size);
 }
 
-// The trade messages all use COMMON_PLAYER_TRADE; its sub-type tells them apart.
+// The trade messages all use COMMON_PLAYER_TRADE; its action tells them apart.
 
 // Constants local to this file.
 namespace

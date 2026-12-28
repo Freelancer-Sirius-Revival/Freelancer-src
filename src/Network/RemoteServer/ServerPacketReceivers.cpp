@@ -635,9 +635,7 @@ namespace
 
     void HandleServerSetDirective(const CServerSetDirectivePacket& packet, IClient* client)
     {
-        PayloadServerSetDirective info;
-        info = packet.Directive;
-        client->SendServerSetDirective(LOCAL_CLIENT_ID, info);
+        client->SendServerSetDirective(LOCAL_CLIENT_ID, packet.Directive);
     }
 
     void HandleServerSendComm(const CServerSendCommPacket& packet, IClient* client)

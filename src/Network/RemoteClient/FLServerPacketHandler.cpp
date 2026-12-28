@@ -222,8 +222,7 @@ namespace
 
     void HandleMineAsteroid(const CMineAsteroidPacket& packet, IServer* server, GameClientID clientID)
     {
-        Vector position;
-        position = packet.Position;
+        Vector const position = packet.Position;
         server->MineAsteroid(packet.SystemID, position, packet.LootID, packet.SecondaryLoot,
                              packet.Quantity, clientID);
     }

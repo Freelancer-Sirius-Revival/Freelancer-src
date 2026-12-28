@@ -37,9 +37,10 @@ struct PayloadCommonPlayerTrade
 {
     unsigned int Action;         // PLAYER_TRADE_*
     unsigned int Reason;         // TradeEndReason; TERMINATE_TRADE
-    // Every action except TERMINATE_TRADE. To the client: the ship of the other player. To the
-    // server: the client id of the other player, for STOP_TRADE_REQUEST that of the player whose
-    // request ends.
+    // To the client: the ship of the player whose request, offer or answer it is, with
+    // INITIATE_TRADE that of the other player. To the server: the client id of the other player, with
+    // STOP_TRADE_REQUEST that of the player whose request ends. 0 with TERMINATE_TRADE and, to the
+    // server, with SET_TRADE_MONEY, ADD_TRADE_EQUIP, DEL_TRADE_EQUIP and ACCEPT_TRADE.
     unsigned int ShipID;
     unsigned int Money;          // SET_TRADE_MONEY
     unsigned char Accepted;      // ACCEPT_TRADE

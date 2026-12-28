@@ -208,8 +208,7 @@ unsigned int CDebugLoadSystemPacket::Decode(const unsigned char* buffer,
 }
 
 CItemChangePacketBase::CItemChangePacketBase(unsigned int packetTypeID)
-    : CDAPacket(packetTypeID), Count(0), Health(0.0f), Mounted(0),
-      HardpointSize(0) {}
+    : CDAPacket(packetTypeID) {}
 
 void CItemChangePacketBase::CopyHardpoint(const char* data, unsigned int size)
 {

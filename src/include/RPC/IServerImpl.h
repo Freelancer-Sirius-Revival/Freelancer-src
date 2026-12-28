@@ -12,7 +12,6 @@
 #include "Server/IServer.h"
 #include "IClient.h"
 
-
 // C4275: IServer and IChatServer are not exported.
 #pragma warning(push)
 #pragma warning(disable : 4275)

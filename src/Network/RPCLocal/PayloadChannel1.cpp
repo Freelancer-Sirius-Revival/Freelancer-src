@@ -136,7 +136,7 @@ namespace
             client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, (WorldObjectID)wire.ShipID);
             break;
         default:
-            // Any other sub-type is dropped.
+            // Any other action is dropped.
             break;
         }
     }
@@ -173,7 +173,7 @@ namespace
             server->StopTradeRequest((GameClientID)wire.ShipID);
             break;
         default:
-            // Any other sub-type is dropped.
+            // Any other action is dropped.
             break;
         }
     }
