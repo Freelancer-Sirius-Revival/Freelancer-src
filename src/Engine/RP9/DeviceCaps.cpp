@@ -132,16 +132,17 @@ HRESULT CDirectX9::EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out
 void CDirectX9::EnumAdapters()
 {
     const UINT count = m_D3D->GetAdapterCount();
-    std::vector<Rp9Adapter>& adapters = m_Adapters;
-    if (adapters.capacity() < count)
-        adapters.reserve(count);
+    m_Adapters.resize(count);
+    m_AdapterModes.resize(count);
     for (UINT index = 0; index < count; ++index)
     {
-        adapters.resize(index + 1);
-        Rp9Adapter& adapter = adapters[index];
+        Rp9Adapter& adapter = m_Adapters[index];
         ReadAdapterIdentifier8(index, &adapter.Identifier);
         m_D3D->GetAdapterDisplayMode(index, &adapter.DisplayMode);
-        adapter.Modes.assign(AdapterModeCount(index), Rp9AdapterMode{{PfIndex(0), PfIndex(0)}});
+        std::vector<Rp9AdapterMode>& modes = m_AdapterModes[index];
+        modes.assign(AdapterModeCount(index), Rp9AdapterMode{{PfIndex(0), PfIndex(0)}});
+        adapter.Modes = modes.data();
+        adapter.ModeCount = (unsigned long)modes.size();
         D3DCAPS9 caps9;
         memset(&caps9, 0, sizeof(caps9));
         m_D3D->GetDeviceCaps(index, (D3DDEVTYPE)(m_DeviceType), &caps9);

@@ -52,14 +52,15 @@ struct Rp9AdapterMode
     unsigned long PfIndices[2];
 };
 
-// The record of GetDeviceInfo.
+// The record of GetDeviceInfo. The modes belong to the pipeline and are freed by ShutdownPipeline.
 struct Rp9Adapter
 {
     Rp9Identifier8 Identifier;
     D3DDISPLAYMODE DisplayMode;
     Rp9Caps8 Caps;
     unsigned long CanRenderWindowed;
-    std::vector<Rp9AdapterMode> Modes;
+    Rp9AdapterMode* Modes;
+    unsigned long ModeCount;
 };
 
 // A created vertex buffer or one of the pool.
@@ -486,6 +487,7 @@ private:
     // The formats of each texture format class, best first. The key is a FOURCC code.
     std::map<unsigned int, std::vector<unsigned int>> m_FormatClasses;
     std::vector<Rp9Adapter> m_Adapters;
+    std::vector<std::vector<Rp9AdapterMode>> m_AdapterModes; // for each adapter
     unsigned long m_AdapterIndex;
     unsigned long m_DeviceType;
     std::string m_MgsdbPath;

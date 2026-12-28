@@ -837,6 +837,7 @@ Genresult DACOM_API CDirectX9::ShutdownPipeline()
 {
     DestroyGPUResources();
     m_Adapters.clear();
+    m_AdapterModes.clear();
     m_WindowGamma.ReleaseDeviceObjects();
     if (m_Device != nullptr)
     {
