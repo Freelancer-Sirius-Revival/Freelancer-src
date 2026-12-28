@@ -12,7 +12,6 @@
 
 struct CliAsteroid;
 
-// m_WatchListed: the asteroid explodes when a ship touches it.
 class CCliMedAsteroidGameobj : public CClientGameobj
 {
 public:
@@ -29,6 +28,11 @@ public:
                                  CClientGameobj const* other, void const* otherSubObjID) override;
     // Once. The process of the explosion archetype must be PROCESS_NONE.
     void Explode(Vector const* pos) override;
+
+    void SetExplodesOnContact(bool explodes) { m_ExplodesOnContact = explodes; }
+
+private:
+    bool m_ExplodesOnContact = false;  // when a ship touches it
 };
 
 // A cube of the field and its asteroids.

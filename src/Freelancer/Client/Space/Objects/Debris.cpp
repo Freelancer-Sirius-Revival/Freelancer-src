@@ -248,9 +248,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
 {
     CClientGameobj::PostCreateInit();
 
-    // The contact lists of the HUD read this flag.
     m_DeathMethod = arch->DeathMethod;
-    m_WatchListed = (unsigned char)(m_DeathMethod & 0xff);
     m_LifetimeMin = arch->LifetimeMin;
     m_LifetimeMax = arch->LifetimeMax;
 

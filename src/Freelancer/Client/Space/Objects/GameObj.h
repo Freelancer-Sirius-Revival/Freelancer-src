@@ -226,8 +226,7 @@ public:
     ClientGameobjKind GetManagerKind() const { return m_ManagerKind; }
     void SetExplosionArch(Archetype::Explosion* value) { m_ExplosionArch = value; }
     unsigned char GetFlags() const { return m_Flags; }
-    bool GetWatchListed() const { return m_WatchListed != 0; }
-    void SetWatchListed(bool value) { m_WatchListed = value ? 1 : 0; }
+    bool GetWatchListed() const { return m_WatchListed; }
     void AddAction(IAction* action) { m_Actions.Add(action); }
     // RemoveEffect leaves an empty entry until the next sweep. EFT_NONE clears all effects.
     void InsertEffect(EffectCompanion const* companion) { m_EffectList.Insert(*companion); }
@@ -292,14 +291,7 @@ protected:
     AttitudeClass m_CachedAttitude;
     int m_AttitudeCountdown;             // Calls until the next refresh. Below 0 before the first one.
     bool m_FactionChecked = false;
-
-    union
-    {
-        // On the watch list of the HUD. Asteroids and debris use this byte for other values, so
-        // test the type of the object first.
-        unsigned char m_WatchListed;
-        CliDynamicAsteroid* m_DynamicAsteroidOwner = nullptr;
-    };
+    bool m_WatchListed = false;          // On the watch list of the HUD.
 
 public:
     // Makes the object and its engine instance. The caller opens the object.

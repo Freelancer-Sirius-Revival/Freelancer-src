@@ -59,7 +59,6 @@ public:
     void Init(DebrisArch const* arch);
 
 private:
-    // m_WatchListed holds the low byte of this value for the contact lists of the HUD.
     DebrisDeathMethod m_DeathMethod = DEBRIS_EXPLODING;
     float m_LifetimeMin = 0.0f;
     float m_LifetimeMax = 0.0f;

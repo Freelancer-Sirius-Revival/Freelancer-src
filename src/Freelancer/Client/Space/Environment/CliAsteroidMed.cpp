@@ -35,7 +35,7 @@ void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* 
                                                    void const* subObjID, CClientGameobj const* other,
                                                    void const* otherSubObjID)
 {
-    if (m_WatchListed != 0 && other != nullptr && other->GetObject() != nullptr &&
+    if (m_ExplodesOnContact && other != nullptr && other->GetObject() != nullptr &&
         IsObjectClass(other->GetObject(), CObject::CLASS_SHIP))
     {
         Explode(&contact->Point);
@@ -49,7 +49,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
                                                      void const* subObjID, CClientGameobj const* other,
                                                      void const* otherSubObjID)
 {
-    if (m_WatchListed == 0)
+    if (!m_ExplodesOnContact)
     {
         CClientGameobj::ReportCollisionToServer(contact, subObjID, other, otherSubObjID);
         return;
@@ -134,8 +134,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
             event->AsteroidID, med));
         med->Find(event->ObjID);
         med->PostCreateInit();
-        // PostCreateInit must run without the flag.
-        med->SetWatchListed(event->InstantKill);
+        med->SetExplodesOnContact(event->InstantKill);
         ClientObjDB_RegisterGameobj(med, false);
         return;
     }

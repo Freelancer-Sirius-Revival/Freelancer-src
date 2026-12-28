@@ -245,18 +245,12 @@ Archetype::Explosion* AcquireExplosion(IDString const& explosionID,
     return explosion;
 }
 
-// An object that can be a contact joins the watch list of the HUD.
 // Retail: 0x00539740
 void CClientGameobj::PostCreateInit()
 {
     Archetype::CRootArchetype const& arch = *m_Object->GetArchetype();
     if (!arch.ExplosionArch.IsEmpty())
         m_ExplosionArch = AcquireExplosion(arch.ExplosionArch, arch, "explosion_arch");
-
-    Uint type = 0;
-    GetType(type);
-    if ((type & (OBJ_LOOT | OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK)) != 0 && m_WatchListed != 0)
-        GameobjWatchListAdd(this);
 }
 
 // Retail: 0x00539c60
@@ -815,7 +809,6 @@ int CClientGameobj::JumpInComplete(StarSystemID) { return OBJ_RESULT_NOT_SUPPORT
 CClientSimpleGameobj::CClientSimpleGameobj(ClientGameobjKind kind)
     : CClientGameobj(kind)
 {
-    m_WatchListed = 0;
 }
 
 // Retail: 0x00547470
@@ -852,7 +845,7 @@ unsigned CClientSimpleGameobj::GetTypeBits() const
 // Retail: 0x00547550
 void CClientSimpleGameobj::SetWatchListed(GameClientID, bool watch)
 {
-    m_WatchListed = watch ? 1 : 0;
+    m_WatchListed = watch;
     if (watch)
         GameobjWatchListAdd(this);
     else
