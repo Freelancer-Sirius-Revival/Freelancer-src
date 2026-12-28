@@ -32,7 +32,7 @@ namespace Exclusion
 // Retail: 0x062bc480
 AsteroidExclusionZone::AsteroidExclusionZone()
     : ZonePtr(nullptr)
-    , MaxDistSq(FAR_AWAY_DIST_SQ)
+    , SurfaceDistSq(FAR_AWAY_DIST_SQ)
     , ExcludeBillboards(0)
     , ExcludeDynamicAsteroids(0)
     , EmptyCubeFrequency(NO_VALUE)
@@ -73,15 +73,15 @@ void AsteroidExclusionZone::UpdateDist(const Vector& pos)
     }
     else
     {
-        MaxDistSq = 0.0f;
+        SurfaceDistSq = 0.0f;
         return;
     }
 
     double const dist = len - radius;
     if (dist < 0.0)
-        MaxDistSq = 0.0f;
+        SurfaceDistSq = 0.0f;
     else
-        MaxDistSq = (float)(dist * dist);
+        SurfaceDistSq = (float)(dist * dist);
 }
 
 // Retail: 0x062a8920
@@ -108,7 +108,7 @@ bool AsteroidExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone
 // Retail: 0x062bcbc0
 NebulaExclusionZone::NebulaExclusionZone()
     : ZonePtr(nullptr)
-    , MaxDistSq(FAR_AWAY_DIST_SQ)
+    , SurfaceDistSq(FAR_AWAY_DIST_SQ)
     , FogFar(NO_VALUE)
 {
     ZoneShellName.Clear();
@@ -150,9 +150,9 @@ void NebulaExclusionZone::UpdateDist(const Vector& pos)
     float const length = (float)(sqrt((dz * dz + dx * dx) + dy * dy));
     double const dist = length - (double)(ZonePtr->GetRadius());
     if (dist < 0.0)
-        MaxDistSq = 0.0f;
+        SurfaceDistSq = 0.0f;
     else
-        MaxDistSq = (float)(dist * dist);
+        SurfaceDistSq = (float)(dist * dist);
 }
 
 // Logs a zone with a wrong shape or outside the nebula. The zone is set all the same.
@@ -207,7 +207,7 @@ namespace
         template <typename ZoneType>
         bool operator()(ZoneType const* a, ZoneType const* b) const
         {
-            return a->MaxDistSq < b->MaxDistSq;
+            return a->SurfaceDistSq < b->SurfaceDistSq;
         }
     };
 } // namespace
@@ -310,7 +310,7 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
     *outFrequency = NO_VALUE;
     for (AsteroidExclusionZone const* zone : m_Zones)
     {
-        if (zone->MaxDistSq > m_MaxCliDist)
+        if (zone->SurfaceDistSq > m_MaxCliDist)
             return false;
         if (zone->ZonePtr->GetImmersion(pos) != 0.0f)
         {
@@ -369,7 +369,7 @@ bool CAsteroidExclusionZoneMgr::IsDynamicAsteroidExcluded(const Vector& pos) con
 {
     for (AsteroidExclusionZone const* zone : m_Zones)
     {
-        if (zone->MaxDistSq > m_MaxDynDist)
+        if (zone->SurfaceDistSq > m_MaxDynDist)
             return false;
         if (zone->ExcludeDynamicAsteroids && zone->ZonePtr->GetImmersion(pos) != 0.0f)
             return true;
@@ -438,9 +438,9 @@ void CNebulaExclusionZoneMgr::Sort(Vector const* observer)
         float const length = (float)(sqrt(((double)dy * dy + (double)dz * dz) + (double)dx * dx));
         double const dist = length - (double)(zone->ZonePtr->GetRadius());
         if (dist < 0.0)
-            zone->MaxDistSq = 0.0f;
+            zone->SurfaceDistSq = 0.0f;
         else
-            zone->MaxDistSq = (float)(dist * dist);
+            zone->SurfaceDistSq = (float)(dist * dist);
     }
     Vc6Sort::Sort(m_Zones.data(), m_Zones.data() + m_Zones.size(), ZoneCloser());
 }
@@ -460,7 +460,7 @@ bool CNebulaExclusionZoneMgr::IsInExclusionZone(const Vector& pos,
     *outImmersion = 0.0f;
     for (NebulaExclusionZone* zone : m_Zones)
     {
-        if (nearOnly && zone->MaxDistSq > NEAR_ONLY_DIST_SQ)
+        if (nearOnly && zone->SurfaceDistSq > NEAR_ONLY_DIST_SQ)
             return false;
         double const inside = zone->ZonePtr->GetImmersion(pos);
         if (inside > MIN_IMMERSION)

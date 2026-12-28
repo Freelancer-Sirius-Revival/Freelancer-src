@@ -92,7 +92,7 @@ SERVER_API SpaceZoneID __cdecl GetID(StarSystemID systemID, const char* name) //
     Universe::IZone const* zone = Universe::GetZone(name);
     if (zone != nullptr)
     {
-        return zone->GetNicknameID();
+        return zone->GetID();
     }
     return NO_ZONE_ID;
 }
@@ -116,7 +116,7 @@ SERVER_API int __cdecl GetPopulation(SpaceZoneID zoneID, const WeightedVector<Re
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outPopulation = &zone->GetPopulationWeights();
+        outPopulation = &zone->GetPopulation();
         return 0;
     }
     outPopulation = nullptr;
@@ -130,7 +130,7 @@ SERVER_API Vector __cdecl GetPos(SpaceZoneID zoneID)
     Vector result = {};
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (!zone) return result;
-    result = zone->GetPosition();
+    result = zone->GetPos();
     return result;
 }
 
@@ -161,7 +161,7 @@ SERVER_API int __cdecl GetSize(SpaceZoneID zoneID, Vector& outSize)
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outSize = zone->GetDimensions();
+        outSize = zone->GetSize();
         return 0;
     }
     return PUB_RESULT_NOT_FOUND;
@@ -173,7 +173,7 @@ SERVER_API int __cdecl GetShape(SpaceZoneID zoneID, ZoneShape& outShape)
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outShape = (ZoneShape)zone->GetShapeType();
+        outShape = (ZoneShape)zone->GetShape();
         return 0;
     }
     outShape = INVALID_ZONE_SHAPE;
@@ -232,7 +232,7 @@ SERVER_API int __cdecl GetProperties(SpaceZoneID zoneID, unsigned long& outProps
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outProps = (unsigned long)zone->GetPropertyFlags();
+        outProps = (unsigned long)zone->GetProperties();
         return 0;
     }
     return PUB_RESULT_NOT_FOUND;
@@ -269,7 +269,7 @@ SERVER_API int __cdecl GetName(SpaceZoneID zoneID, unsigned int& outNameID)
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone != nullptr)
     {
-        outNameID = (unsigned int)zone->GetIDsName();
+        outNameID = (unsigned int)zone->GetName();
         return 0;
     }
     return PUB_RESULT_NOT_FOUND;

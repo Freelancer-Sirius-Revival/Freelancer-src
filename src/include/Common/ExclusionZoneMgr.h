@@ -33,7 +33,7 @@ struct COMMON_API AsteroidExclusionZone
 {
     Universe::IZone const* ZonePtr;
     // The squared distance from the observer to the surface, 0 inside. Set by UpdateDist.
-    float         MaxDistSq;
+    float         SurfaceDistSq;
     unsigned char ExcludeBillboards;
     unsigned char ExcludeDynamicAsteroids;
     // empty_cube_frequency. A value from 0 up does not exclude asteroids but changes their number.
@@ -53,7 +53,7 @@ struct COMMON_API NebulaExclusionZone
 {
     Universe::IZone const* ZonePtr;
     // The squared distance from the observer to the surface, 0 inside. Set by UpdateDist.
-    float         MaxDistSq;
+    float         SurfaceDistSq;
     float         FogFar;             // fog_far; -1: not set
     IDString     ZoneShellName;      // the mesh, from zone_shell
 

@@ -8,6 +8,7 @@
 #include "Zone.h"
 
 #include "ZoneInternal.h"
+#include "Common/AsteroidSystem.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 
@@ -428,8 +429,7 @@ CZone::~CZone()
 {
     if (m_MeshHandle != INVALID_ARCHETYPE_INDEX)
         DALib::g_Engine->ReleaseHandle(m_MeshHandle);
-    if (m_OwnedLootEntry != nullptr)
-        free(m_OwnedLootEntry);
+    delete m_OwnedLootEntry;
 }
 
 // From 1 to 0 in the outer part that the edge fraction gives.
@@ -1133,11 +1133,7 @@ int CZone::GetIDsInfo() const
 // Retail: 0x0633aea0
 void CZone::SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry)
 {
-    if (m_OwnedLootEntry != nullptr)
-    {
-        free(m_OwnedLootEntry);
-        m_OwnedLootEntry = nullptr;
-    }
+    delete m_OwnedLootEntry;
     m_OwnedLootEntry = lootEntry;
 }
 

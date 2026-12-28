@@ -470,10 +470,10 @@ namespace
     // mesh handle then.
     Universe::IZone* InsertZone(CZone& record)
     {
-        if (record.GetNicknameID() == NO_ZONE_ID)
+        if (record.GetID() == NO_ZONE_ID)
             return nullptr;
 
-        SpaceZoneID const zoneID = record.GetNicknameID();
+        SpaceZoneID const zoneID = record.GetID();
         std::pair<std::map<SpaceZoneID, CZone>::iterator, bool> const inserted =
             s_Zones.emplace(zoneID, std::move(record));
         if (!inserted.second)

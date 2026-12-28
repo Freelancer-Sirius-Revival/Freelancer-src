@@ -20,6 +20,7 @@
 #include "X86Math/X86Math.h"
 #include "Math/X87Trig.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstdio>
@@ -147,6 +148,14 @@ namespace
     std::map<StarSystemID, AsteroidSystem> s_AsteroidSystems;
 } // namespace
 
+// The cosine is rounded, the sine is not; client and server need the same orientation.
+void TurnAboutAxes(Matrix& orient, double angleX, double angleY, double angleZ)
+{
+    TurnRows(orient, 1, 2, X87CosF(angleX), X87Sin(angleX));
+    TurnRows(orient, 2, 0, X87CosF(angleY), X87Sin(angleY));
+    TurnRows(orient, 0, 1, X87CosF(angleZ), X87Sin(angleZ));
+}
+
 // An empty cube leaves outOrient as it is.
 // Retail: 0x062a4010
 bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisRotations const& rot,
@@ -167,47 +176,12 @@ bool __cdecl ComputeCubeOrientation(unsigned long seed, Matrix* outOrient, AxisR
     int axisIndices[3];
     for (int axis = 0; axis < 3; ++axis)
     {
-        int idx = (int)((double)NextLcgRaw(randState) * CUBE_TURN_SCALE);
-        if (idx < 0) idx = 0;
-        if (idx > CUBE_TURN_CHOICES - 1) idx = CUBE_TURN_CHOICES - 1;
-        axisIndices[axis] = idx;
+        int const idx = (int)((double)NextLcgRaw(randState) * CUBE_TURN_SCALE);
+        axisIndices[axis] = std::clamp(idx, 0, CUBE_TURN_CHOICES - 1);
     }
 
-    float const angleX = rot.Angles[0][axisIndices[0]];
-    float const angleY = rot.Angles[1][axisIndices[1]];
-    float const angleZ = rot.Angles[2][axisIndices[2]];
-
-    // The cosine is rounded, the sine is not; client and server need the same orientation.
-    double c = X87CosF((double)angleX);
-    double s = X87Sin((double)angleX);
-    for (int col = 0; col < 3; ++col)
-    {
-        float const a = outOrient->e[1][col];
-        float const b = outOrient->e[2][col];
-        outOrient->e[1][col] = (float)(a * c - b * s);
-        outOrient->e[2][col] = (float)(b * c + a * s);
-    }
-
-    c = X87CosF((double)angleY);
-    s = X87Sin((double)angleY);
-    for (int col = 0; col < 3; ++col)
-    {
-        float const a = outOrient->e[0][col];
-        float const b = outOrient->e[2][col];
-        outOrient->e[0][col] = (float)(a * c + b * s);
-        outOrient->e[2][col] = (float)(b * c - a * s);
-    }
-
-    c = X87CosF((double)angleZ);
-    s = X87Sin((double)angleZ);
-    for (int col = 0; col < 3; ++col)
-    {
-        float const a = outOrient->e[0][col];
-        float const b = outOrient->e[1][col];
-        outOrient->e[0][col] = (float)(a * c - b * s);
-        outOrient->e[1][col] = (float)(b * c + a * s);
-    }
-
+    TurnAboutAxes(*outOrient, rot.Angles[0][axisIndices[0]], rot.Angles[1][axisIndices[1]],
+                  rot.Angles[2][axisIndices[2]]);
     return true;
 }
 
@@ -222,9 +196,7 @@ AsteroidCube::AsteroidCube(AsteroidField* ownerField)
     , Empty(false)
 {
     Pos = {0.0f, 0.0f, 0.0f};
-    for (int row = 0; row < 3; ++row)
-        for (int col = 0; col < 3; ++col)
-            Orient.e[row][col] = (row == col) ? 1.0f : 0.0f;
+    MatrixSetIdentity(Orient);
 }
 
 // Retail: 0x062a6190
@@ -286,9 +258,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
     CubeID = cubeIDValue;
     Pos = posIn;
     StateTimer = 0.0f;
-    for (int row = 0; row < 3; ++row)
-        for (int col = 0; col < 3; ++col)
-            Orient.e[row][col] = (row == col) ? 1.0f : 0.0f;
+    MatrixSetIdentity(Orient);
 
     Empty = !ComputeCubeOrientation(CubeID, &Orient, rot, freq);
     if (Empty)
@@ -313,6 +283,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         FormatToBuffer(nameBuf, "%i%i", (int)CubeID, (int)asteroidLocalID);
         parms.ID = (WorldObjectID)maker->CreateStaticID(nameBuf);
 
+        parms.SystemID = SystemID;
         parms.OwnerField = Owner;
         parms.Pos = Pos + localOffset;
         parms.Orient = MultiplyMatrices(Orient, entry.Orient);
@@ -324,7 +295,6 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         // needed.
         CObject* newObj = CObject::Alloc(CObject::CLASS_ASTEROID);
         CAsteroid* newAsteroid = static_cast<CAsteroid*>(newObj);
-        newAsteroid->SetSystem(SystemID);
         newAsteroid->Open(entry.Arch);
         entry.Arch->CreateInstance(newObj);
         newAsteroid->Init(parms);
@@ -487,7 +457,7 @@ AsteroidField* AsteroidSystem::FindNext()
 
 // ASTEROID_SYSTEM_ONLY_REFERENCE for a new system, else ASTEROID_SYSTEM_SHARED.
 // Retail: 0x062a3bb0
-int __cdecl Load(StarSystemID systemID)
+AsteroidSystemRefResult __cdecl Load(StarSystemID systemID)
 {
     std::map<StarSystemID, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
     if (it != s_AsteroidSystems.end())
@@ -504,7 +474,7 @@ int __cdecl Load(StarSystemID systemID)
 
 // ASTEROID_SYSTEM_ONLY_REFERENCE if this was the last reference, else ASTEROID_SYSTEM_SHARED.
 // Retail: 0x062a3e80
-int __cdecl Unload(StarSystemID systemID)
+AsteroidSystemRefResult __cdecl Unload(StarSystemID systemID)
 {
     std::map<StarSystemID, AsteroidSystem>::iterator it = s_AsteroidSystems.find(systemID);
     if (it == s_AsteroidSystems.end())
