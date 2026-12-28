@@ -60,7 +60,7 @@ namespace AlchemyImpl
     {
         const float scale = GetLODScale();
         return GetParticleBounds(outSphere, [&](float lifeShare) {
-            return EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale;
+            return EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale;
         });
     }
 
@@ -97,7 +97,7 @@ namespace AlchemyImpl
         {
             const float lifeShare = LifeShare(*particle);
             float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, lifeShare);
-            const float halfSize = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale * 0.5);
+            const float halfSize = (float)(EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale * 0.5);
             if (halfSize <= TINY_LENGTH || alpha <= TINY_LENGTH)
                 continue;
 
@@ -112,7 +112,7 @@ namespace AlchemyImpl
             }
             const unsigned long diffuse = ParticleDiffuse(lifeShare, alpha);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->TexFrameRamp, lifeShare, lastFrame, &frame);
+                UpdateParticleFrame(lifeShare, lastFrame, &frame);
 
             const Vector normal = QuadSide(axis, direction);
             axis = Cross(direction, normal);

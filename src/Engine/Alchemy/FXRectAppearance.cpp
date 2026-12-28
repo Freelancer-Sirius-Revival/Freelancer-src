@@ -27,9 +27,9 @@ namespace AlchemyImpl
     {
         const float scale = GetLODScale();
         return GetParticleBounds(outSphere, [&](float lifeShare) {
-            const double length = EvalRamp(m_Descriptor->TexFrameRamp, lifeShare);
-            const double width = EvalRamp(m_Descriptor->AxisOverrideRamp, lifeShare);
-            return std::max<double>(length, width) * EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale;
+            const double length = EvalRamp(m_Descriptor->LengthRamp, lifeShare);
+            const double width = EvalRamp(m_Descriptor->WidthRamp, lifeShare);
+            return std::max<double>(length, width) * EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale;
         });
     }
 
@@ -56,9 +56,9 @@ namespace AlchemyImpl
         {
             const float lifeShare = LifeShare(*particle);
             float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, lifeShare);
-            const float sizeScale = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale);
-            const float length = (float)(EvalRamp(m_Descriptor->TexFrameRamp, lifeShare) * sizeScale);
-            const float halfWidth = (float)(EvalRamp(m_Descriptor->AxisOverrideRamp, lifeShare) * sizeScale * 0.5);
+            const float sizeScale = (float)(EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale);
+            const float length = (float)(EvalRamp(m_Descriptor->LengthRamp, lifeShare) * sizeScale);
+            const float halfWidth = (float)(EvalRamp(m_Descriptor->WidthRamp, lifeShare) * sizeScale * 0.5);
             if (length <= TINY_LENGTH || halfWidth <= TINY_LENGTH || alpha <= TINY_ALPHA)
                 continue;
 
@@ -73,7 +73,7 @@ namespace AlchemyImpl
             }
             const unsigned long diffuse = ParticleDiffuse(lifeShare, alpha);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->FrameRamp, lifeShare, lastFrame, &frame);
+                UpdateParticleFrame(lifeShare, lastFrame, &frame);
 
             // The broad side faces the camera. Seen along its flight, a rectangle has none.
             const Vector side = Cross(direction, view);

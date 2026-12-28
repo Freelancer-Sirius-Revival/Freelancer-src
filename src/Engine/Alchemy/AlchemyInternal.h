@@ -131,11 +131,15 @@ namespace AlchemyImpl
         unsigned long BlendInfo[2];
         INestedSingleRamp* AlphaRamp;
         IRampColorRamp* ColorRamp;
-        INestedSingleRamp* PrimarySizeRamp;
-        INestedSingleRamp* TexFrameRamp;
-        INestedSingleRamp* AxisOverrideRamp;
-        INestedSingleRamp* FrameRamp;
-        INestedSingleRamp* CommonTexFrameRamp;
+        INestedSingleRamp* SizeRamp;           // size or scale
+        INestedSingleRamp* TexFrameRamp;       // the texture frame of one particle
+        INestedSingleRamp* CommonTexFrameRamp; // the texture frame that all particles share
+        // Null in a class that does not use them.
+        INestedSingleRamp* RotationRamp;
+        INestedSingleRamp* AspectRamp;
+        INestedSingleRamp* LengthRamp;
+        INestedSingleRamp* WidthRamp;
+        INestedSingleRamp* HeightRamp;
         IAnimatedTransform* LocalTransform;
     };
 

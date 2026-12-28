@@ -66,8 +66,8 @@ namespace AlchemyImpl
     {
         const float scale = GetLODScale();
         return GetParticleBounds(outSphere, [&](float lifeShare) {
-            return EvalRamp(m_Descriptor->TexFrameRamp, lifeShare) *
-                   EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale * 0.5;
+            return EvalRamp(m_Descriptor->WidthRamp, lifeShare) *
+                   EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale * 0.5;
         });
     }
 
@@ -188,7 +188,7 @@ namespace AlchemyImpl
                                            unsigned long& outDiffuse, float& outV) const
     {
         const float t = LifeShare(*p);
-        outHalfWidth = (float)(EvalRamp(m_Descriptor->TexFrameRamp, t) * EvalRamp(m_Descriptor->PrimarySizeRamp, t) *
+        outHalfWidth = (float)(EvalRamp(m_Descriptor->WidthRamp, t) * EvalRamp(m_Descriptor->SizeRamp, t) *
                                GetLODScale() * 0.5);
 
         const float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, t);

@@ -51,7 +51,7 @@ namespace AlchemyImpl
     Genresult DACOM_API CFLDustAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
         return GetParticleBounds(outSphere, [&](float lifeShare) {
-            return EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare);
+            return EvalRamp(m_Descriptor->SizeRamp, lifeShare);
         });
     }
 
@@ -100,7 +100,7 @@ namespace AlchemyImpl
         if (alpha <= MIN_ALPHA)
             return;
 
-        const float halfSize = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * 0.5);
+        const float halfSize = (float)(EvalRamp(m_Descriptor->SizeRamp, lifeShare) * 0.5);
         const Vector motion = viewPos - particle->LastViewPos;
         Vector direction = Normalize(Cross(Cross(viewPos, motion), viewPos));
         const float halfLength = Dot(motion, direction) * (STREAK_SCALE / m_LastDt) * 0.5f;

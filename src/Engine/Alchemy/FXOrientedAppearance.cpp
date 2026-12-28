@@ -27,9 +27,9 @@ namespace AlchemyImpl
     {
         const float scale = GetLODScale();
         return GetParticleBounds(outSphere, [&](float lifeShare) {
-            const double height = EvalRamp(m_Descriptor->TexFrameRamp, lifeShare);
-            const double width = EvalRamp(m_Descriptor->AxisOverrideRamp, lifeShare);
-            return std::max<double>(height, width) * EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale;
+            const double height = EvalRamp(m_Descriptor->HeightRamp, lifeShare);
+            const double width = EvalRamp(m_Descriptor->WidthRamp, lifeShare);
+            return std::max<double>(height, width) * EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale;
         });
     }
 
@@ -55,9 +55,9 @@ namespace AlchemyImpl
         {
             const float lifeShare = LifeShare(*particle);
             float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, lifeShare);
-            const float sizeScale = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale);
-            const float height = (float)(EvalRamp(m_Descriptor->TexFrameRamp, lifeShare) * sizeScale);
-            const float width = (float)(EvalRamp(m_Descriptor->AxisOverrideRamp, lifeShare) * sizeScale);
+            const float sizeScale = (float)(EvalRamp(m_Descriptor->SizeRamp, lifeShare) * scale);
+            const float height = (float)(EvalRamp(m_Descriptor->HeightRamp, lifeShare) * sizeScale);
+            const float width = (float)(EvalRamp(m_Descriptor->WidthRamp, lifeShare) * sizeScale);
             if (alpha == 0.0f || sizeScale < TINY_SCALE)
                 continue;
 
@@ -79,7 +79,7 @@ namespace AlchemyImpl
             }
             const unsigned long diffuse = ParticleDiffuse(lifeShare, alpha);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->FrameRamp, lifeShare, lastFrame, &frame);
+                UpdateParticleFrame(lifeShare, lastFrame, &frame);
 
             const Vector right = xAxis * width;
             const Vector up = yAxis * height;

@@ -108,8 +108,9 @@ namespace AlchemyImpl
     // The values are those of every billboard class; its BuildDescriptor adds the ramps.
     CAppearanceRampDescriptor::CAppearanceRampDescriptor()
         : Flags(0), TextureCRC(0), AlphaRamp(nullptr), ColorRamp(nullptr),
-          PrimarySizeRamp(nullptr), TexFrameRamp(nullptr), AxisOverrideRamp(nullptr),
-          FrameRamp(nullptr), CommonTexFrameRamp(nullptr), LocalTransform(nullptr)
+          SizeRamp(nullptr), TexFrameRamp(nullptr), CommonTexFrameRamp(nullptr),
+          RotationRamp(nullptr), AspectRamp(nullptr), LengthRamp(nullptr),
+          WidthRamp(nullptr), HeightRamp(nullptr), LocalTransform(nullptr)
     {
         BlendInfo[0] = D3DBLEND_SRCALPHA;
         BlendInfo[1] = D3DBLEND_ONE;
@@ -119,11 +120,14 @@ namespace AlchemyImpl
     {
         ReleaseDescriptorSlot(AlphaRamp);
         ReleaseDescriptorSlot(ColorRamp);
-        ReleaseDescriptorSlot(PrimarySizeRamp);
+        ReleaseDescriptorSlot(SizeRamp);
         ReleaseDescriptorSlot(TexFrameRamp);
-        ReleaseDescriptorSlot(AxisOverrideRamp);
-        ReleaseDescriptorSlot(FrameRamp);
         ReleaseDescriptorSlot(CommonTexFrameRamp);
+        ReleaseDescriptorSlot(RotationRamp);
+        ReleaseDescriptorSlot(AspectRamp);
+        ReleaseDescriptorSlot(LengthRamp);
+        ReleaseDescriptorSlot(WidthRamp);
+        ReleaseDescriptorSlot(HeightRamp);
         ReleaseDescriptorSlot(LocalTransform);
     }
 
