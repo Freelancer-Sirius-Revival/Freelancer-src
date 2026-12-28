@@ -96,12 +96,10 @@ public:
     explicit CCndCommComplete(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
-    void OnActivate() override;
 
 private:
     FixedString<0x30> m_SourceLabel;  // optional
     VoiceLineID m_CommID;
-    WorldObjectID m_SourceObjID;
 };
 
 // CCndCmpToPlane::m_Side, the "inside" / "outside" of the script line.
@@ -180,12 +178,30 @@ private:
     float m_PlaneOffset;         // -dot(m_Normal, position of the object)
 };
 
-// Cnd_DistShip / Cnd_DistVec m_TickMode: when the timer runs.
+// When the timer of Cnd_DistShip and Cnd_DistVec runs.
 enum CndTickMode
 {
     CND_TICK_ALWAYS = 0,
     CND_TICK_TOWARDS = 1,      // while the distance does not grow
     CND_TICK_AWAY = 2,         // while the distance does not shrink
+};
+
+// The distance and the timer of Cnd_DistShip and Cnd_DistVec. The condition matches when the
+// timer has run out inside or outside the distance.
+struct DistanceTimer
+{
+    void Reset();
+    // True when the condition matches. A distance on the wrong side starts the timer again.
+    bool Tick(float distanceSq, float deltaSeconds);
+    void Save(FILE* file, char const* key) const;
+    void Load(INIReader* reader, char const* key);
+
+    float LimitSq = 0.0f;
+    bool Inside = false;
+    float TimeLeft = 0.0f;           // seconds
+    float Interval = 0.0f;           // seconds
+    CndTickMode Mode = CND_TICK_ALWAYS;
+    float LastDistanceSq = 0.0f;     // of the last tick
 };
 
 // Cnd_DistShip: message HEARTBEAT.
@@ -202,14 +218,7 @@ public:
 private:
     FixedString<0x30> m_ObjectA;
     FixedString<0x30> m_ObjectB;
-    float m_DistanceSq;
-    bool m_Inside;
-    float m_TickTimer;            // seconds left
-    float m_TickInterval;         // seconds
-    CndTickMode m_TickMode;
-    float m_LastDistanceSq;       // of the last tick
-    WorldObjectID m_ObjectAID;
-    WorldObjectID m_ObjectBID;
+    DistanceTimer m_Timer;
 };
 
 // Cnd_DistVec: message HEARTBEAT.
@@ -226,13 +235,7 @@ public:
 private:
     Vector m_Position;
     FixedString<0x30> m_ObjectLabel;
-    float m_DistanceSq;
-    bool m_Inside;
-    float m_TickTimer;           // seconds left
-    float m_TickInterval;        // seconds
-    CndTickMode m_TickMode;
-    float m_LastDistanceSq;
-    WorldObjectID m_ObjectID;
+    DistanceTimer m_Timer;
 };
 
 // Cnd_DistVecLbl: message HEARTBEAT.
@@ -335,13 +338,11 @@ public:
     explicit CCndInZone(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
-    void OnActivate() override;
 
 private:
     bool m_InZone;
     unsigned int m_ZoneFlags;    // Universe::ZONE_PROP_* mask
     FixedString<0x30> m_ObjectLabel;
-    WorldObjectID m_ObjectID;
 };
 
 // Cnd_JumpgateAct: message JUMPGATE_ACT.
@@ -466,6 +467,11 @@ public:
     void Load(INIReader* reader) override;
 
 private:
+    bool OnSystemEnter(pub::Controller::NpcSystemEnterMessage const& msg);
+    void OnShipCreated(CContentNpcShip const* npc);
+    // The condition matches after this time.
+    void StartDelay(float seconds);
+
     std::list<NpcSystemEntry> m_Ships;       // always contains "Player"
     // The ships a loaded save still waits for. NPC_SHIP_CREATED removes the created ship.
     std::list<NpcSystemEntry> m_Awaited;
@@ -661,8 +667,6 @@ public:
 private:
     FixedString<0x30> m_ShipA;
     FixedString<0x30> m_ShipB;
-    WorldObjectID m_ShipAID;
-    WorldObjectID m_ShipBID;
     bool m_Tethered;
     float m_DistanceSq;         // the tether breaks beyond this
     // Optional. Below this distance time counts only while the distance does not shrink.
@@ -700,13 +704,11 @@ public:
     explicit CCndTlEntered(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
-    void OnActivate() override;
 
 private:
     FixedString<0x30> m_ShipLabel;
     FixedString<0x30> m_RingA;
     FixedString<0x30> m_RingB;
-    WorldObjectID m_ShipID;
     WorldObjectID m_RingAID;
     WorldObjectID m_RingBID;
 };
@@ -718,13 +720,11 @@ public:
     explicit CCndTlExited(CMissionScript* mission);
     void Parse(INIReader& reader) override;
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
-    void OnActivate() override;
 
 private:
     FixedString<0x30> m_ShipLabel;
     FixedString<0x30> m_RingA;
     FixedString<0x30> m_RingB;     // optional
-    WorldObjectID m_ShipID;
     WorldObjectID m_RingBID;
     WorldObjectID m_RingAID;   // 0 ("ANY") matches any ring
 };
