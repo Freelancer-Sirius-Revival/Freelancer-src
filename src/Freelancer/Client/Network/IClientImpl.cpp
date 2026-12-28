@@ -533,7 +533,13 @@ void IClientImpl::SendCommonPlayerTradeAcceptTrade(GameClientID /*clientID*/, Wo
     }
 }
 
-// Either way both "accepted" texts drop back to red.
+// A change of the offer: both "accepted" texts drop back to red.
+static void ResetTradeAccepted()
+{
+    g_NNTrade->SetTargetAccepted(false);
+    g_NNTrade->SetPlayerAccepted(false);
+}
+
 // Retail: 0x005a6100
 void IClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID /*clientID*/, WorldObjectID shipID,
                                                      unsigned long money)
@@ -546,8 +552,7 @@ void IClientImpl::SendCommonPlayerTradeSetTradeMoney(GameClientID /*clientID*/, 
     {
         g_NNTrade->SetTargetMoney((int)money);
     }
-    g_NNTrade->SetTargetAccepted(false);
-    g_NNTrade->SetPlayerAccepted(false);
+    ResetTradeAccepted();
 }
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player offered.
@@ -563,8 +568,7 @@ void IClientImpl::SendCommonPlayerTradeAddTradeEquip(GameClientID /*clientID*/, 
     {
         g_NNTrade->AddTargetItem(&item);
     }
-    g_NNTrade->SetTargetAccepted(false);
-    g_NNTrade->SetPlayerAccepted(false);
+    ResetTradeAccepted();
 }
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player took back.
@@ -580,8 +584,7 @@ void IClientImpl::SendCommonPlayerTradeDelTradeEquip(GameClientID /*clientID*/, 
     {
         g_NNTrade->RemoveTargetItem(&item);
     }
-    g_NNTrade->SetTargetAccepted(false);
-    g_NNTrade->SetPlayerAccepted(false);
+    ResetTradeAccepted();
 }
 
 // SHIP_FLAG_TRADE_REQUEST marks a ship with a pending trade request, queued on NN_GroupControl.

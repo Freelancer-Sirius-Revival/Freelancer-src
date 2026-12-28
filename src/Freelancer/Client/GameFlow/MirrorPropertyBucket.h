@@ -36,20 +36,22 @@ struct MirrorPropertyBucket
         Complete = false;
     }
 
-    // Replaces the element with the same key. The copy goes to the end of the list.
-    void Upsert(T const& value)
+    // Null for an unknown key.
+    MetaNode<T>* Find(unsigned long key)
     {
-        unsigned long const key = value.GetKey();
-        MetaNode<T>* found = nullptr;
         MetaNode<T>* node = nullptr;
         while (List.Traverse(node, true))
         {
             if (node->Data->GetKey() == key)
-            {
-                found = node;
-                break;
-            }
+                return node;
         }
+        return nullptr;
+    }
+
+    // Replaces the element with the same key. The copy goes to the end of the list.
+    void Upsert(T const& value)
+    {
+        MetaNode<T>* found = Find(value.GetKey());
         if (found != nullptr)
         {
             delete found->Data;
@@ -63,16 +65,7 @@ struct MirrorPropertyBucket
     // Logs a warning for an unknown key.
     void Erase(unsigned long key)
     {
-        MetaNode<T>* found = nullptr;
-        MetaNode<T>* node = nullptr;
-        while (List.Traverse(node, true))
-        {
-            if (node->Data->GetKey() == key)
-            {
-                found = node;
-                break;
-            }
-        }
+        MetaNode<T>* found = Find(key);
         if (found == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
