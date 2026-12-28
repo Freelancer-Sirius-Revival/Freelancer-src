@@ -101,7 +101,7 @@ namespace
 
 MaterialTextureRow::MaterialTextureRow()
     : Name(nullptr)
-    , Handle(NO_PLAYBACK_GROUP)
+    , Handle(NO_PLAYBACK)
     , Frame{}
     , WrapMode(TEXTURE_WRAP_FIRST_COORD_SET)
     , AddressU(0)
@@ -141,10 +141,10 @@ CEyeMaterialImpl::~CEyeMaterialImpl()
     for (unsigned long index = 0; index < m_TextureRowCount; ++index)
     {
         MaterialTextureRow* const row = &m_TextureRows[index];
-        if (row->Handle != NO_PLAYBACK_GROUP)
+        if (row->Handle != NO_PLAYBACK)
         {
-            m_TextureLib->DecRefByID(row->Handle);
-            row->Handle = NO_PLAYBACK_GROUP;
+            m_TextureLib->ReleasePlayback(row->Handle);
+            row->Handle = NO_PLAYBACK;
         }
     }
     delete[] m_TextureRows;
@@ -350,7 +350,7 @@ Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
     for (unsigned long index = 0; index < m_TextureRowCount; ++index)
     {
         MaterialTextureRow* const row = &m_TextureRows[index];
-        if (row->Handle == NO_PLAYBACK_GROUP)
+        if (row->Handle == NO_PLAYBACK)
             row->Frame.Handle = nullptr;
         else if (!row->SingleFrame)
             m_TextureLib->GetFrame(row->Handle, TEXTURE_FRAME_CURRENT, &row->Frame);
@@ -618,7 +618,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
         const int oldHandle = row->Handle;
         row->Frame.Handle = nullptr;
         bool verified = true;
-        row->Handle = NO_PLAYBACK_GROUP;
+        row->Handle = NO_PLAYBACK;
         row->SingleFrame = true;
         if (row->Name != nullptr)
         {
@@ -633,14 +633,14 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
                 int frameCount;
                 library->GetFrameCount(texture, &frameCount);
                 row->SingleFrame = frameCount == 1;
-                if (library->CreatePlaybackGroup(texture, &row->Handle) >= 0 &&
+                if (library->CreatePlayback(texture, &row->Handle) >= 0 &&
                     row->SingleFrame)
                     library->GetFrame(row->Handle, 0, &row->Frame);
                 library->ReleaseTextureRecord(texture);
             }
         }
-        if (oldHandle != NO_PLAYBACK_GROUP)
-            library->DecRefByID(oldHandle);
+        if (oldHandle != NO_PLAYBACK)
+            library->ReleasePlayback(oldHandle);
         if (!verified)
         {
             FdumpAt(FDUMP_NOTICE, __FILE__, __LINE__,

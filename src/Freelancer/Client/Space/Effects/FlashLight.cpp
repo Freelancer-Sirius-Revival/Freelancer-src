@@ -267,7 +267,7 @@ void LoadFlashlightTextures()
     query = MakeNameKey("shine");
     DALib::g_TextureLib->FindTextureByCRC(&query, &s_FlashlightShineTexture);
 
-    DALib::g_TextureLib->GarbageCollect(group);
+    DALib::g_TextureLib->ReleaseGroup(group);
 }
 
 // Retail: 0x005575e0

@@ -107,7 +107,6 @@ private:
     void* m_RecordTag;                 // borrowed
     void* m_RecordTagContext;                 // borrowed
     unsigned long m_ScratchOffset;
-    unsigned long m_ScratchResetOffset;
     // What does not fit in m_ScratchBuffer until the next flush.
     std::vector<std::unique_ptr<unsigned char[]>> m_ExtraScratch;
     bool m_ExtraScratchReported;

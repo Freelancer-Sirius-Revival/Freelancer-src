@@ -79,6 +79,7 @@ protected:
     Genresult InitializeOwnedSchema();
     Genresult LoadDeclaredSchema(IFileSystem* fileSystem);
     void ApplyOcFlag();
+    Genresult VerifyWithDetailTexture(bool& outVerified);
     Genresult SubmitIndexedListing(MaterialSubmitContext const* context, unsigned long primType,
                                    unsigned long start, unsigned long count, unsigned long ibStart,
                                    unsigned long indexSpan);
@@ -232,7 +233,7 @@ private:
     float m_FadeOff;                  // default 1
     float m_Alpha;                    // default 0.75
     float m_Scale;                    // default about 1.025
-    bool m_AtmosphereReady;
+    bool m_AtmosphereEnabled;         // MATERIAL_RECORD_ATMOSPHERE
 
     void SetShellTransform(const MaterialSubmitContext* context);
 
@@ -270,7 +271,6 @@ public:
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
-    bool m_SecondaryTextureEnabled;
     bool m_SecondaryTextureVerified;
 
 protected:
@@ -379,7 +379,6 @@ private:
     unsigned long m_DetailFlipU;
     unsigned long m_DetailFlipV;
     float m_DetailTileRate0;
-    bool m_DetailMultiPassEnabled;
     bool m_DetailSecondStageVerified;
 
 protected:

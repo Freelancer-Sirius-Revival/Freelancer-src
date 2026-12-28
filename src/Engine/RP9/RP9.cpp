@@ -295,8 +295,19 @@ namespace
         return 0;
     }
 
-    // Direct3D 9 uses the value 4 for D3DSWAPEFFECT_OVERLAY.
-    const DWORD D3D8_SWAP_EFFECT_COPY_VSYNC = 4;
+    // The present interval for a number of vertical blanks from 0 to 4.
+    UINT PresentIntervalOf(int blanks)
+    {
+        switch (blanks)
+        {
+        case 0: return D3DPRESENT_INTERVAL_IMMEDIATE;
+        case 1: return D3DPRESENT_INTERVAL_ONE;
+        case 2: return D3DPRESENT_INTERVAL_TWO;
+        case 3: return D3DPRESENT_INTERVAL_THREE;
+        case 4: return D3DPRESENT_INTERVAL_FOUR;
+        default: return D3DPRESENT_INTERVAL_DEFAULT;
+        }
+    }
 
     // Set by Rp9SetTextureStageDefault; they replace the values of STAGE_STATE_PROPERTIES. The key
     // is the Direct3D 8 state number.
@@ -466,10 +477,10 @@ void FdumpIBCreate(HRESULT hr, unsigned int bytes)
 // Retail: 0x06d01143
 CDirectX9::CDirectX9()
     : m_CreateFlags(0), m_SwapFlags(0), m_D3D(nullptr), m_Device(nullptr),
-      m_LockBufferSurf(nullptr), m_VidMem(0), m_VBPoolBytes(0), m_DeviceReady(0),
+      m_LockBufferSurf(nullptr), m_VidMem(0), m_DeviceReady(0),
       m_AdapterIndex(NO_ADAPTER), m_DeviceType(D3DDEVTYPE_HAL), m_DisplayPfIndex(0), m_BbPfIndex(0), m_Hwnd(nullptr),
       m_WindowX(0), m_WindowY(0), m_WindowW(0), m_WindowH(0), m_WindowOverride(nullptr),
-      m_DepthRangeValid(0), m_ViewportRectValid(0), m_DeviceBaseVertex(0)
+      m_DepthRangeValid(false), m_ViewportRectValid(false), m_DeviceBaseVertex(0)
 {
     // The stream cache starts as {0, 0, 0, NO_BASE_VERTEX, 0}.
     m_StreamCache.BaseVertex = NO_BASE_VERTEX;
@@ -563,11 +574,11 @@ D3DFORMAT CDirectX9::PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBuff
             continue;
         if (best != nullptr && sDelta > bestSDelta)
             continue;
-        if (FAILED(m_D3D->CheckDeviceFormat(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, adapterFormat,
+        if (FAILED(m_D3D->CheckDeviceFormat(m_AdapterIndex, m_DeviceType, adapterFormat,
                                             D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE,
                                             row->Format)))
             continue;
-        if (FAILED(m_D3D->CheckDepthStencilMatch(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, adapterFormat,
+        if (FAILED(m_D3D->CheckDepthStencilMatch(m_AdapterIndex, m_DeviceType, adapterFormat,
                                                  backBufferFormat, row->Format)))
             continue;
         if (best != nullptr && sDelta >= bestSDelta && zDelta >= bestZDelta)
@@ -664,7 +675,7 @@ void CDirectX9::ApplyDefaultTextureStages()
         }
 
         Rp9TransformCache& textureTransform = m_DeviceStates.TextureTransforms[stage];
-        textureTransform.StoreAffine(&identity12);
+        textureTransform.StoreAffine(identity12);
         textureTransform.Commit(m_Device,
                            (D3DTRANSFORMSTATETYPE)(D3DTS_TEXTURE0 + stage));
         textureTransform.MarkApplied();
@@ -823,7 +834,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     // When the call fails, the caps are zero.
     D3DCAPS9 caps9;
     memset(&caps9, 0, sizeof(caps9));
-    m_D3D->GetDeviceCaps(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), &caps9);
+    m_D3D->GetDeviceCaps(m_AdapterIndex, m_DeviceType, &caps9);
     s_MaxActiveLights = caps9.MaxActiveLights;
     Rp9Caps8 caps;
     Rp9Caps8FromCaps9(caps9, &caps);
@@ -997,7 +1008,7 @@ D3DFORMAT CDirectX9::PickBackBufferFormat(D3DFORMAT displayFormat, int bits)
         if ((int)(PixelFormatBitsPerPixel((unsigned int)pf)) != bits)
             continue;
         const D3DFORMAT candidate = (D3DFORMAT)(PfToD3d((unsigned int)pf));
-        if (m_D3D->CheckDeviceFormat(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), displayFormat,
+        if (m_D3D->CheckDeviceFormat(m_AdapterIndex, m_DeviceType, displayFormat,
                                      D3DUSAGE_RENDERTARGET, D3DRTYPE_SURFACE, candidate) >= 0)
             return candidate;
     }
@@ -1006,73 +1017,24 @@ D3DFORMAT CDirectX9::PickBackBufferFormat(D3DFORMAT displayFormat, int bits)
 
 void CDirectX9::SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS* present)
 {
-    // The values are first those of Direct3D 8 and are translated at the end.
     const int interval = s_VSync ? desc->Interval : 0;
-    const unsigned long bltNotFlip = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP].Value;
-    BOOL windowed = TRUE;
-    UINT backBufferCount = 1;
-    UINT presentInterval = 0;
-    DWORD swapEffect = D3DSWAPEFFECT_FORCE_DWORD;
+    const bool flip = desc->SwapFlip && m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP].Value == 0;
+    present->Windowed = desc->Fullscreen == 0;
+    present->BackBufferCount = 1;
+    present->SwapEffect = D3DSWAPEFFECT_COPY;
     if (desc->Fullscreen == 0)
     {
-        if (desc->SwapFlip && bltNotFlip == 0 && interval != 0)
-            swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
-        else
-            swapEffect = D3DSWAPEFFECT_COPY;
+        // A copy in a window presents at once; the default interval would wait for the vertical blank.
+        present->PresentationInterval =
+            flip && interval != 0 ? D3DPRESENT_INTERVAL_ONE : D3DPRESENT_INTERVAL_IMMEDIATE;
+        return;
     }
-    else
+    present->PresentationInterval = PresentIntervalOf(interval);
+    if (flip)
     {
-        windowed = FALSE;
-        if (desc->SwapFlip && bltNotFlip == 0)
-        {
-            backBufferCount = (UINT)(desc->BufferCount - 1);
-            swapEffect = D3DSWAPEFFECT_FLIP;
-        }
-        else if (interval == 0)
-            swapEffect = D3DSWAPEFFECT_COPY;
-        else
-            swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
-        switch ((unsigned int)interval)
-        {
-        case 0:
-            presentInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
-            break;
-        case 1:
-            presentInterval = D3DPRESENT_INTERVAL_ONE;
-            break;
-        case 2:
-            presentInterval = D3DPRESENT_INTERVAL_TWO;
-            break;
-        case 3:
-            presentInterval = D3DPRESENT_INTERVAL_THREE;
-            break;
-        case 4:
-            presentInterval = D3DPRESENT_INTERVAL_FOUR;
-            break;
-        default:
-            break;
-        }
+        present->BackBufferCount = (UINT)(desc->BufferCount - 1);
+        present->SwapEffect = D3DSWAPEFFECT_FLIP;
     }
-    // Direct3D 9 has no COPY_VSYNC; it becomes COPY with an interval. A COPY in a window presents
-    // at once, as in Direct3D 8; the default interval would wait for the vertical blank.
-    D3DSWAPEFFECT swapEffect9 = (D3DSWAPEFFECT)(swapEffect);
-    UINT presentInterval9 = presentInterval;
-    if (windowed != FALSE)
-    {
-        if (swapEffect == D3D8_SWAP_EFFECT_COPY_VSYNC)
-        {
-            swapEffect9 = D3DSWAPEFFECT_COPY;
-            presentInterval9 = D3DPRESENT_INTERVAL_ONE;
-        }
-        else
-            presentInterval9 = D3DPRESENT_INTERVAL_IMMEDIATE;
-    }
-    else if (swapEffect == D3D8_SWAP_EFFECT_COPY_VSYNC)
-        swapEffect9 = D3DSWAPEFFECT_COPY;
-    present->Windowed = windowed;
-    present->BackBufferCount = backBufferCount;
-    present->SwapEffect = swapEffect9;
-    present->PresentationInterval = presentInterval9;
 }
 
 // The highest count that the adapter offers, at most s_MultiSampleCount.
@@ -1084,9 +1046,9 @@ D3DMULTISAMPLE_TYPE CDirectX9::PickMultiSampleType(D3DFORMAT backBuffer, D3DFORM
     for (unsigned long count = s_MultiSampleCount; count >= D3DMULTISAMPLE_2_SAMPLES; --count)
     {
         const D3DMULTISAMPLE_TYPE candidate = (D3DMULTISAMPLE_TYPE)count;
-        if (m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+        if (m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, m_DeviceType,
                                               backBuffer, windowed, candidate, nullptr) < 0 ||
-            m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+            m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, m_DeviceType,
                                               depth, windowed, candidate, nullptr) < 0)
             continue;
         if (count != s_MultiSampleCount)
@@ -1110,7 +1072,7 @@ HRESULT CDirectX9::OpenDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present)
     HWND focus = GetAncestor(hwnd, GA_ROOT);
     for (;;)
     {
-        hr = m_D3D->CreateDevice(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), focus,
+        hr = m_D3D->CreateDevice(m_AdapterIndex, m_DeviceType, focus,
                                 m_CreateFlags, present, &m_Device);
         if (hr >= 0 ||
             (m_CreateFlags & (D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_MIXED_VERTEXPROCESSING)) == 0)
@@ -1352,9 +1314,10 @@ Genresult DACOM_API CDirectX9::SwapBuffers()
     HRESULT hr = m_Device->Present(src, dest, presentHwnd, nullptr);
     if (hr == D3DERR_DEVICELOST && (m_SwapFlags & SWAP_FLAG_HANDLE_SWAP_LOSS) != 0)
     {
+        // Any other error makes the client create the buffers again before its next frame.
         hr = m_Device->TestCooperativeLevel();
         if (hr == D3DERR_DEVICELOST)
-    hr =(HRESULT)(CreateBuffers(m_Hwnd, &m_Mode, nullptr));
+            hr = (HRESULT)CreateBuffers(m_Hwnd, &m_Mode, nullptr);
     }
     return (Genresult)(hr);
 }
@@ -1438,7 +1401,7 @@ Genresult DACOM_API CDirectX9::LockBuffer(RpLockedSurface* out)
     {
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING",
                  "lock_buffer: lock called but [RenderPipeline] wasnt configured with "
-                 "LOCAKABLE_BACKBUFFER", __FILE__);
+                 "LOCKABLE_BACKBUFFER", __FILE__);
         return GR_GENERIC;
     }
     if (m_LockBufferSurf != nullptr)
@@ -1642,31 +1605,35 @@ Genresult DACOM_API CDirectX9::VerifyState()
     FlushDrawState(m_Device);
 
     DWORD numPasses = 0;
-    HRESULT hr = m_Device->ValidateDevice(&numPasses);
-    Genresult result = (Genresult)hr;
-    if (hr >= 0)
+    Genresult result = (Genresult)m_Device->ValidateDevice(&numPasses);
+    if (result >= 0)
     {
         if (numPasses == 0)
             result = (Genresult)E_FAIL;
-        if (m_DeviceStates.ReadTextureStageState(m_Device, stageCount, D3DTSS_COLOROP) != D3DTOP_DISABLE)
-            return GR_GENERIC;
-        if (m_DeviceStates.ReadTextureStageState(m_Device, stageCount, D3DTSS_ALPHAOP) != D3DTOP_DISABLE)
-            return GR_GENERIC;
-        const unsigned long mod2XFlag = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MOD2X].Value;
-        if (mod2XFlag != 0)
-        {
-            for (unsigned long s = 0; s <= stageCount; ++s)
-            {
-                const unsigned long colorOp = m_DeviceStates.ReadTextureStageState(m_Device, s, D3DTSS_COLOROP);
-                if (colorOp == D3DTOP_DISABLE)
-                    break;
-                if (colorOp == D3DTOP_MODULATE2X)
-                    return GR_GENERIC;
-            }
-        }
+        if (!StageOpsSupported(stageCount))
+            result = GR_GENERIC;
     }
     m_StreamCache.Reset();
     return result;
+}
+
+// The stage behind the last one must be off, and MODULATE2X must not be used when it is broken.
+bool CDirectX9::StageOpsSupported(unsigned long stageCount)
+{
+    if (m_DeviceStates.ReadTextureStageState(m_Device, stageCount, D3DTSS_COLOROP) != D3DTOP_DISABLE ||
+        m_DeviceStates.ReadTextureStageState(m_Device, stageCount, D3DTSS_ALPHAOP) != D3DTOP_DISABLE)
+        return false;
+    if (m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MOD2X].Value == 0)
+        return true;
+    for (unsigned long stage = 0; stage <= stageCount; ++stage)
+    {
+        const unsigned long colorOp = m_DeviceStates.ReadTextureStageState(m_Device, stage, D3DTSS_COLOROP);
+        if (colorOp == D3DTOP_DISABLE)
+            break;
+        if (colorOp == D3DTOP_MODULATE2X)
+            return false;
+    }
+    return true;
 }
 
 // Retail: 0x06d0ccb2

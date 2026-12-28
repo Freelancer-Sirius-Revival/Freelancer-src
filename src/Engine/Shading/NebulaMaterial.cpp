@@ -29,7 +29,7 @@ Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext const* context)
 // Retail: 0x06eba700
 Genresult DACOM_API CNebulaMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x08 | MATERIAL_RENDER_TRANSLUCENT;
+    *out = MATERIAL_RENDER_LISTING_REUSE | MATERIAL_RENDER_TRANSLUCENT;
     return GR_OK;
 }
 
@@ -66,7 +66,7 @@ Genresult DACOM_API CNebulaTwoMaterial::Submit(MaterialSubmitContext* context, u
 // Retail: 0x06ebc950
 Genresult DACOM_API CNebulaTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x01 | MATERIAL_RENDER_TRANSLUCENT;
+    *out = MATERIAL_RENDER_NO_LISTING_REUSE | MATERIAL_RENDER_TRANSLUCENT;
     return GR_OK;
 }
 

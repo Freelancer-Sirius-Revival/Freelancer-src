@@ -124,11 +124,7 @@ Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void const* /*context*/
         m_DetailSecondStageVerified = firstVerified;
         if (!firstVerified || !m_DetailMultiPassEnabled)
         {
-            if (m_TexBlocks[1].TextureID != NO_TEXTURE_PLAYBACK)
-            {
-                m_TexLib->DecRefByID(m_TexBlocks[1].TextureID);
-                m_TexBlocks[1].TextureID = NO_TEXTURE_PLAYBACK;
-            }
+            m_TexBlocks[1].Release(m_TexLib);
             m_DetailSecondStageVerified = false;
             m_DetailMultiPassEnabled = false;
             ApplyPassState(0);

@@ -250,7 +250,7 @@ to: material->Teardown
 caption: Each face group binds, submits and releases its material.
 :::
 
-Two sections of `bin/DACOM.INI` control this path. [[CMaterialLibrary::ParseMaterialMap]] reads `[MaterialMap]`, which remaps material types or assigns a class by material name. [[CMaterialBatcher::ParseBatchedMaterials]] reads `[BatchedMaterials]`; the stock entry `Type = .*OcOt` wraps the matching materials in [[CBatchedMaterial]].
+Two sections of `bin/DACOM.INI` control this path. [[CMaterialLibrary::InitializeBase]] reads `[MaterialMap]`, which remaps material types or assigns a class by material name. [[CMaterialBatcher::ParseBatchedMaterials]] reads `[BatchedMaterials]`; the stock entry `Type = .*OcOt` wraps the matching materials in [[CBatchedMaterial]].
 
 [[CBatchedMaterial::ApplyVerify]] assigns a translucent material to bin 1 and every other material to bin 0, unless the material file sets the bin. [[CMaterialBatcher::Submit]] draws immediately when the bin's order key is negative and queues the draw otherwise. Bin 0 has order key -1. Bin 1 queues during the scene pass, and [[DrainBucket]] flushes it after each object. [[SpaceEffectsDrawFrame]] and [[Win3DBeginDraw]] set bin 1 to immediate submission for effects and the interface.
 

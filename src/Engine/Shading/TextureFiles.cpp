@@ -4,11 +4,12 @@
 // Retail: Shading.dll, Src\Shading\TextureLibrary\TextureLibrary.cpp and DX8TexLoader_inl.h.
 
 #include "TextureLibrary.h"
-#include "Decomp/BitCast.h"
 #include "Decomp/TextBuffer.h"
+#include "ReadFile/MappedFile.h"
 #include "ReadFile/UtfNode.h"
 #include "Render/Slots.h"
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -210,142 +211,96 @@ namespace
         desc.Init(name, "FileSystem");
         return desc;
     }
+
+    void TextureWarning(int line, const char* format, ...)
+    {
+        char message[8192];
+        va_list arguments;
+        va_start(arguments, format);
+        std::vsnprintf(message, sizeof(message), format, arguments);
+        va_end(arguments);
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, line, message);
+    }
+
+    // Reads the files "Frame count" and "Frame rects" of an animated texture. False when they are not
+    // complete or a frame uses an image that the texture does not have.
+    bool ReadTextureFrames(IFileSystem* fileSystem, const char* name, unsigned long imageCount,
+                           std::vector<StoredTextureFrame>* outFrames)
+    {
+        unsigned long frameCount = 0;
+        if (!ReadUtfValue(fileSystem, "Frame count", &frameCount))
+            return false;
+        ReadUtfArray(fileSystem, "Frame rects", outFrames);
+        if (frameCount == 0 || outFrames->size() < frameCount)
+            return false;
+        outFrames->resize(frameCount);
+        for (const StoredTextureFrame& frame : *outFrames)
+        {
+            if (frame.ChildIndex >= imageCount)
+            {
+                TextureWarning(__LINE__, "texture '%s': a frame uses texture %u of %u\n", name, frame.ChildIndex,
+                               imageCount);
+                return false;
+            }
+        }
+        return true;
+    }
 } // namespace
 
-// An animated texture: the textures <name>_0, <name>_1, ... and for each frame the number of the
-// texture and the part of it to draw.
-Genresult CTextureLibrary::LoadLegacyTextureRecord(IFileSystem* rootFileSystem,
-                                                  IFileSystem* textureFileSystem,
-                                                  const char* name, TextureEntry** out,
-                                                  bool retain)
+// Loads the images <name>_0, <name>_1, ... of an animated texture with a reference each. After an
+// error outImages has those loaded before it.
+bool CTextureLibrary::LoadFrameImages(IFileSystem* rootFileSystem, const char* name, unsigned long count,
+                                      std::vector<TextureEntry*>* outImages)
 {
-    unsigned long textureCount = 0;
-    if (!ReadUtfValue(textureFileSystem, "Texture count", &textureCount))
+    for (unsigned long index = 0; index < count; ++index)
+    {
+        const std::string imageName = std::string(name) + "_" + std::to_string(index);
+        FileSystemDesc desc = MakeTextureDescriptor(imageName.c_str());
+        TextureEntry* image = nullptr;
+        if (LoadTextureRecord(rootFileSystem, &desc, &image, true) < 0 || image == nullptr)
+            return false;
+        outImages->push_back(image);
+    }
+    return true;
+}
+
+// An animated texture has its images as textures of their own, and for each frame the number of the
+// image and the part of it to draw.
+Genresult CTextureLibrary::LoadAnimatedTexture(IFileSystem* rootFileSystem, IFileSystem* textureFileSystem,
+                                               const char* name, TextureEntry** out, bool retain)
+{
+    unsigned long imageCount = 0;
+    if (!ReadUtfValue(textureFileSystem, "Texture count", &imageCount))
         return GR_NOT_FOUND;
-    std::vector<TextureEntry*> children;
-    for (unsigned long index = 0; index < textureCount; ++index)
+    std::vector<TextureEntry*> images;
+    std::vector<StoredTextureFrame> frames;
+    if (!LoadFrameImages(rootFileSystem, name, imageCount, &images) ||
+        !ReadTextureFrames(textureFileSystem, name, imageCount, &frames))
     {
-        const std::string childName = std::string(name) + "_" + std::to_string(index);
-        FileSystemDesc desc = MakeTextureDescriptor(childName.c_str());
-        TextureEntry* child;
-        if (LoadTextureRecord(rootFileSystem, &desc, &child, true) < 0)
-        {
-            for (size_t childIndex = 0; childIndex < children.size(); ++childIndex)
-            {
-                if (children[childIndex] != nullptr)
-                    ReleaseEntryReference(children[childIndex], true);
-            }
-            return GR_GENERIC;
-        }
-        children.push_back(child);
-    }
-    float framesPerSecond = DEFAULT_FRAMES_PER_SECOND;
-    ReadUtfValue(textureFileSystem, "FPS", &framesPerSecond);
-    unsigned long frameCount = 0;
-    // The textures of the frames keep their references after an error.
-    if (!ReadUtfValue(textureFileSystem, "Frame count", &frameCount))
-        return GR_GENERIC;
-    FileSystemDesc rectDesc = MakeTextureDescriptor("Frame rects");
-    const int rectHandle = textureFileSystem->OpenByDesc(&rectDesc);
-    if (rectHandle == NO_FILE_HANDLE)
-        return GR_GENERIC;
-    if (frameCount == 0 ||
-        textureFileSystem->GetSize((unsigned long)rectHandle, 0) / sizeof(StoredTextureFrame) < frameCount)
-    {
-        textureFileSystem->CloseFile((unsigned long)rectHandle);
+        for (TextureEntry* image : images)
+            ReleaseEntryReference(image);
         return GR_GENERIC;
     }
-    StoredTextureFrame defaultFrame = {};
-    defaultFrame.UV[2] = 1.0f;
-    defaultFrame.UV[3] = 1.0f;
-    std::vector<StoredTextureFrame> frames(frameCount, defaultFrame);
-    const unsigned long frameBytes = frameCount * sizeof(StoredTextureFrame);
-    unsigned long bytesRead = 0;
-    const int readResult = textureFileSystem->Read((unsigned long)rectHandle,
-                                                  frames.data(), frameBytes, &bytesRead, 0);
-    textureFileSystem->CloseFile((unsigned long)rectHandle);
-    if (readResult == 0 || bytesRead != frameBytes)
-        return GR_GENERIC;
-    for (const StoredTextureFrame& frame : frames)
-    {
-        if (frame.ChildIndex >= textureCount)
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:texture '%s': a frame uses texture %u of %u\n",
-                    __FILE__, __LINE__, name, frame.ChildIndex, textureCount);
-            return GR_GENERIC;
-        }
-    }
+
     TextureEntry* entry = new TextureEntry();
     entry->SetName(name);
-    *out = entry;
-    entry->Frames.resize(frameCount, defaultFrame);
-    for (unsigned long index = 0; index < frameCount; ++index)
-    {
-        const StoredTextureFrame* source = &frames[index];
-        StoredTextureFrame* destination = &entry->Frames[index];
-        destination->ChildIndex = source->ChildIndex;
-        for (int corner = 0; corner < 4; ++corner)
-            destination->UV[corner] = source->UV[corner];
-    }
-    entry->TileRate = framesPerSecond;
-    entry->Children.resize(textureCount, nullptr);
-    for (unsigned long index = 0; index < textureCount; ++index)
-    {
-        if (children[index] != nullptr)
-        {
-            entry->Children[index] = children[index];
-            ReleaseEntryReference(children[index], false);
-        }
-    }
+    entry->Frames = std::move(frames);
+    entry->FrameRate = DEFAULT_FRAMES_PER_SECOND;
+    ReadUtfValue(textureFileSystem, "FPS", &entry->FrameRate);
+    // The images keep only the references that the entry itself passes on to them.
+    for (TextureEntry* image : images)
+        ReleaseEntryReference(image, false);
+    entry->Children = std::move(images);
     StoreByNameCRC(entry);
-    if (retain && *out != nullptr)
-        AddRefEntryRecursive(*out);
+    if (retain)
+        AddRefEntryRecursive(entry);
+    *out = entry;
     return GR_OK;
 }
 
 // Types and helpers local to this file.
 namespace
 {
-    struct TextureFileMap
-    {
-        IFileSystem* FileSystem;
-        int File;
-        int Mapping;
-        unsigned long Size;
-        unsigned char* View;
-
-        TextureFileMap(IFileSystem* fileSystem, const char* name)
-            : FileSystem(fileSystem), File(NO_FILE_HANDLE), Mapping(NO_FILE_HANDLE), Size(0), View(nullptr)
-        {
-            FileSystem->AddRef();
-            FileSystemDesc desc = MakeTextureDescriptor(name);
-            File = FileSystem->OpenByDesc(&desc);
-            if (File == NO_FILE_HANDLE)
-                return;
-
-            Size = FileSystem->GetSize(File, 0);
-            Mapping = FileSystem->CreateMapping(File, 0, PAGE_READONLY, 0, 0, 0);
-            if (Mapping != NO_FILE_HANDLE)
-                View = static_cast<unsigned char*>(FileSystem->MapFileView(Mapping, FILE_MAP_READ, 0, 0, 0));
-        }
-
-        // Retail: 0x06ec02b0
-        ~TextureFileMap()
-        {
-            if (File != NO_FILE_HANDLE)
-            {
-                if (Mapping != NO_FILE_HANDLE)
-                {
-                    if (View != nullptr)
-                        FileSystem->UnmapFileView(View);
-                    FileSystem->CloseFile(Mapping);
-                }
-                FileSystem->CloseFile(File);
-            }
-            FileSystem->Release();
-        }
-    };
-
     // The size of the next mip level.
     unsigned long HalfTextureSize(unsigned long size)
     {
@@ -403,15 +358,6 @@ namespace
         return levels;
     }
 
-    void TextureDDSWarning(int line, const char* format, const char* name, int mip = 0)
-    {
-        char message[8192];
-        FormatToBuffer(message, format, name, mip);
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              __FILE__,
-              line, message);
-    }
-
     unsigned long RoundTexturePowerOfTwo(unsigned long value)
     {
         if ((value & (value - 1)) == 0)
@@ -432,7 +378,7 @@ namespace
 unsigned long CTextureLibrary::SelectTextureMipLevels(unsigned long* width, unsigned long* height)
 {
     unsigned long count = 0;
-    const unsigned long limit = m_GenericSlots[TEXTURE_SLOT_LOD_SIZE_LIMIT];
+    const unsigned long limit = m_Settings[TEXTURE_SETTING_LOD_SIZE_LIMIT];
     if (limit == 0)
         return count;
 
@@ -453,16 +399,17 @@ Genresult CTextureLibrary::SelectTextureDimensions(unsigned long width, unsigned
     *outHeight = height;
     if (width == 0 || height == 0)
         return GR_GENERIC;
-    if (m_GenericSlots[TEXTURE_SLOT_POWER_OF_TWO] == 1 || m_GenericSlots[TEXTURE_SLOT_POWER_OF_TWO] == 2)
+    if (m_Settings[TEXTURE_SETTING_POWER_OF_TWO] == 1 || m_Settings[TEXTURE_SETTING_POWER_OF_TWO] == 2)
     {
         *outWidth = RoundTexturePowerOfTwo(*outWidth);
         *outHeight = RoundTexturePowerOfTwo(*outHeight);
     }
-    bool square = m_GenericSlots[TEXTURE_SLOT_SQUARE] == 2;
-    if (m_GenericSlots[TEXTURE_SLOT_SQUARE] == 1)
+    bool square = m_Settings[TEXTURE_SETTING_SQUARE] == 2;
+    if (m_Settings[TEXTURE_SETTING_SQUARE] == 1 && *outWidth != *outHeight)
     {
-        RefreshDeviceAbilities();
-        square = *outWidth != *outHeight && m_SquareTexturesOnly != 0;
+        unsigned long squareOnly = 0;
+        m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_SQUARE_ONLY, &squareOnly);
+        square = squareOnly != 0;
     }
     if (square)
     {
@@ -476,8 +423,8 @@ Genresult CTextureLibrary::SelectTextureDimensions(unsigned long width, unsigned
 // Retail: 0x06ebfd20
 Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle)
 {
-    TextureFileMap map(fileSystem, "MIPS");
-    if (map.File == NO_FILE_HANDLE || map.Mapping == NO_FILE_HANDLE || map.View == nullptr)
+    MappedFile file;
+    if (!file.Open(fileSystem, "MIPS"))
         return GR_NOT_FOUND;
     struct TextureReference
     {
@@ -487,22 +434,22 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     } texture;
     if (m_Pipeline->QueryInterface(IID_IRPTexture, (void**)&texture.Pointer) != GR_OK)
     {
-        TextureDDSWarning(__LINE__, "load_dds_mips: %s: couldnt acquire IRPTexture!", name);
+        TextureWarning(__LINE__, "load_dds_mips: %s: couldnt acquire IRPTexture!", name);
         return GR_GENERIC;
     }
     D3DXIMAGE_INFO info;
-    if (texture.Pointer->GetImageInfo(&info, map.Size, map.View) < 0 || info.ImageFileFormat != D3DXIFF_DDS)
+    if (texture.Pointer->GetImageInfo(&info, file.GetSize(), file.GetData()) < 0 || info.ImageFileFormat != D3DXIFF_DDS)
     {
-        TextureDDSWarning(__LINE__, "load_dds_mips: %s: couldnt load dds info!", name);
+        TextureWarning(__LINE__, "load_dds_mips: %s: couldnt load dds info!", name);
         return GR_GENERIC;
     }
     if (info.Width == 0 || info.Height == 0)
     {
-        TextureDDSWarning(__LINE__, "load_dds_mips: %s: the texture has no width or no height!", name);
+        TextureWarning(__LINE__, "load_dds_mips: %s: the texture has no width or no height!", name);
         return GR_GENERIC;
     }
     unsigned long sourceFormat = (unsigned long)PixelFormatFromD3D(info.Format);
-    const DDSFileHeader* header = (const DDSFileHeader*)map.View;
+    const DDSFileHeader* header = reinterpret_cast<const DDSFileHeader*>(file.GetData());
     const bool pitchFlag = (header->Flags & SHADING_DDSD_PITCH) != 0;
     unsigned long minimumBlock = 1;
     if (!pitchFlag)
@@ -515,7 +462,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
         case D3DFMT_DXT4:
         case D3DFMT_DXT5: minimumBlock = 16; break;
         default:
-            TextureDDSWarning(__LINE__, "load_dds_mips: %s: unknown dds format!", name);
+            TextureWarning(__LINE__, "load_dds_mips: %s: unknown dds format!", name);
             return GR_GENERIC;
         }
     }
@@ -523,22 +470,22 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     unsigned long height = info.Height;
     unsigned long skip = 0;
     unsigned long levels = 1;
-    if (m_GenericSlots[TEXTURE_SLOT_LOD_LOAD] != 0)
+    if (m_Settings[TEXTURE_SETTING_LOD_LOAD] != 0)
     {
         skip = SelectTextureMipLevels(&width, &height);
         levels = info.MipLevels - skip;
         if ((int)levels <= 0)
             return GR_GENERIC;
     }
-    TextureDDSCursor cursor = {map.View + sizeof(DDSFileHeader),
+    TextureDDSCursor cursor = {file.GetData() + sizeof(DDSFileHeader),
         pitchFlag ? header->PitchOrLinearSize * header->Height : header->PitchOrLinearSize,
         minimumBlock, header->Width, header->Height};
     const unsigned long levelsInFile =
-        CountDDSLevelsInFile(cursor, map.Size - sizeof(DDSFileHeader), pitchFlag,
+        CountDDSLevelsInFile(cursor, file.GetSize() - sizeof(DDSFileHeader), pitchFlag,
                              header->PixelFormat.RGBBitCount, skip + levels);
     if (levelsInFile < skip + levels)
     {
-        TextureDDSWarning(__LINE__, "load_dds_mips: %s: the file ends in mip level %d\n", name,
+        TextureWarning(__LINE__, "load_dds_mips: %s: the file ends in mip level %d\n", name,
                           (int)levelsInFile);
         if (levelsInFile <= skip)
             return GR_GENERIC;
@@ -555,7 +502,7 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     RpTextureHandle* handle = nullptr;
     if (m_Pipeline->CreateTexture(destinationWidth, destinationHeight, &gpuFormat, levels, 0, &handle) < 0)
     {
-        TextureDDSWarning(__LINE__, "load_dds_mips: %s: failed to create texture!", name);
+        TextureWarning(__LINE__, "load_dds_mips: %s: failed to create texture!", name);
         return GR_GENERIC;
     }
     unsigned int uploadFormat = sourceFormat;
@@ -565,8 +512,9 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
         if (m_Pipeline->SetTextureLevelData(handle, level, cursor.Width, cursor.Height, pitch,
                                           &uploadFormat, cursor.Pixels, nullptr, nullptr) < 0)
         {
-            TextureDDSWarning(__LINE__, "load_dds_mips: %s: dx couldnt load mip %d !", name,
+            TextureWarning(__LINE__, "load_dds_mips: %s: dx couldnt load mip %d !", name,
                               (int)(skip + level));
+            m_Pipeline->DestroyTexture(handle);
             return GR_GENERIC;
         }
         cursor.Advance();
@@ -575,137 +523,51 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     return handle != nullptr ? GR_OK : GR_GENERIC;
 }
 
-// Types and helpers local to this file.
+// Helpers local to this file.
 namespace
 {
-    struct TextureTGAMap
-    {
-        int File;
-        unsigned long Size;
-        int Mapping;
-        unsigned char* View;
-        IFileSystem* FileSystem;
-
-        TextureTGAMap() : File(NO_FILE_HANDLE), Size(0), Mapping(0), View(nullptr), FileSystem(nullptr) {}
-
-        void CloseResources()
-        {
-            if (File != NO_FILE_HANDLE)
-            {
-                if (Mapping != NO_FILE_HANDLE)
-                {
-                    if (View != nullptr)
-                    {
-                        FileSystem->UnmapFileView(View);
-                        View = nullptr;
-                    }
-                    FileSystem->CloseFile(Mapping);
-                }
-                FileSystem->CloseFile(File);
-                File = NO_FILE_HANDLE;
-            }
-            if (FileSystem != nullptr)
-            {
-                FileSystem->Release();
-                FileSystem = nullptr;
-            }
-        }
-
-        ~TextureTGAMap()
-        {
-            CloseResources();
-        }
-
-        void Open(IFileSystem* source, const char* name, int findHandle)
-        {
-            if (FileSystem != source)
-            {
-                if (FileSystem != nullptr)
-                    FileSystem->Release();
-                FileSystem = source;
-                source->AddRef();
-            }
-            FileSystemDesc desc = MakeTextureDescriptor(name);
-            desc.FindHandle = findHandle;
-            File = FileSystem->OpenByDesc(&desc);
-            if (File == NO_FILE_HANDLE)
-                return;
-
-            Size = FileSystem->GetSize(File, 0);
-            Mapping = FileSystem->CreateMapping(File, 0, PAGE_READONLY, 0, 0, 0);
-            if (Mapping != NO_FILE_HANDLE)
-                View = static_cast<unsigned char*>(FileSystem->MapFileView(Mapping, FILE_MAP_READ, 0, 0, 0));
-        }
-    };
-
     // The files MIP0 to MIP9.
-    const int TGA_MIP_RECORD_COUNT = 10;
-
-    TextureTGAMap* TGAMappedResources()
-    {
-        static TextureTGAMap records[TGA_MIP_RECORD_COUNT];
-        return records;
-    }
-
-    void CloseMappedTGARecords(TextureTGAMap* maps)
-    {
-        for (int index = 0; index < TGA_MIP_RECORD_COUNT; ++index)
-        {
-            if (maps[index].View != nullptr)
-                maps[index].CloseResources();
-        }
-    }
-
-    void TextureTGAWarning(int line, const char* format, ...)
-    {
-        char message[8192];
-        va_list arguments;
-        va_start(arguments, format);
-        std::vsnprintf(message, sizeof(message), format, arguments);
-        va_end(arguments);
-        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-              __FILE__,
-              line, message);
-    }
+    constexpr int TGA_LEVEL_COUNT = 10;
 
     // outCount is the number of files that can be used. False without files or with too many.
-    bool MapTGALevels(IFileSystem* fileSystem, const char* name, TextureTGAMap* maps, int& outCount)
+    bool MapTGALevels(IFileSystem* fileSystem, const char* name, MappedFile (&files)[TGA_LEVEL_COUNT], int& outCount)
     {
         WIN32_FIND_DATAA findData;
-        const int findHandle = fileSystem->FindFirst("MIP*",
-                                                 &findData);
-        if (findHandle == NO_FILE_HANDLE || (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+        const int findHandle = fileSystem->FindFirst("MIP*", &findData);
+        if (findHandle == NO_FILE_HANDLE)
             return false;
+        if ((findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+        {
+            fileSystem->FindClose(findHandle);
+            return false;
+        }
         int count = 0;
         int largestIndex = 0;
         do
         {
             if (findData.cFileName[4] != '\0')
             {
-                TextureTGAWarning(__LINE__, "load_tga_mips: %s: too many mips; switch file to dxtn", name);
+                TextureWarning(__LINE__, "load_tga_mips: %s: too many mips; switch file to dxtn", name);
                 fileSystem->FindClose(findHandle);
-                CloseMappedTGARecords(maps);
                 return false;
             }
             const int index = (signed char)findData.cFileName[3] - '0';
-            if (index < 0 || index >= TGA_MIP_RECORD_COUNT)
+            if (index < 0 || index >= TGA_LEVEL_COUNT)
             {
-                TextureTGAWarning(__LINE__, "load_tga_mips: %s: %s is no mip name from MIP0 to MIP9; "
+                TextureWarning(__LINE__, "load_tga_mips: %s: %s is no mip name from MIP0 to MIP9; "
                                   "the file is left out", name, findData.cFileName);
                 continue;
             }
             if (index >= largestIndex)
                 largestIndex = index;
-            TextureTGAMap& map = maps[index];
-            map.Open(fileSystem, findData.cFileName, findHandle);
-            if (map.File == NO_FILE_HANDLE || map.Mapping == NO_FILE_HANDLE || map.View == nullptr)
-                TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %d invalid", name, index);
-            else
+            if (files[index].Open(fileSystem, findData.cFileName, findHandle))
                 ++count;
+            else
+                TextureWarning(__LINE__, "load_tga_mips: %s: mip %d invalid", name, index);
         } while (fileSystem->FindNext(findHandle, &findData) != 0);
         fileSystem->FindClose(findHandle);
         if (largestIndex + 1 != count)
-            TextureTGAWarning(__LINE__,
+            TextureWarning(__LINE__,
                 "load_tga_mips: %s: detected missing mips; expected %d mips; largest found %d",
                 name, count, largestIndex);
         outCount = count;
@@ -714,27 +576,27 @@ namespace
 } // namespace
 
 // A missing or unsupported file leaves the level unchanged.
-void CTextureLibrary::UploadTGALevel(RpTextureHandle* handle, int level, unsigned long mip, const char* name)
+void CTextureLibrary::UploadTGALevel(RpTextureHandle* handle, int level, const MappedFile& file, unsigned long mip,
+                                     const char* name)
 {
-    const TextureTGAMap& map = TGAMappedResources()[mip];
-    const unsigned char* blob = map.View;
+    const unsigned char* const blob = file.GetData();
     if (blob == nullptr)
         return;
-    const unsigned long size = map.Size;
+    const unsigned long size = file.GetSize();
     if (size < TGA_HEADER_SIZE)
     {
-        TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than a "
+        TextureWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than a "
                           "TGA header; the mip is left out", name, mip, size);
         return;
     }
     if (!IsTGAHeaderSupported(blob))
     {
-        TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip invalid!", name);
+        TextureWarning(__LINE__, "load_tga_mips: %s: mip invalid!", name);
         return;
     }
     if (!TGAImageFitsFile(blob, size))
     {
-        TextureTGAWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than "
+        TextureWarning(__LINE__, "load_tga_mips: %s: mip %lu holds %lu bytes, fewer than "
                           "its header describes (run-length TGA files are not supported); "
                           "the mip is left out", name, mip, size);
         return;
@@ -749,55 +611,52 @@ void CTextureLibrary::UploadTGALevel(RpTextureHandle* handle, int level, unsigne
     const Genresult result = m_Pipeline->SetTextureLevelData(handle, level, width, height, pitch,
         &format, pixels.get(), nullptr, uploadFormat == TEXTURE_FORMAT_P8 ? palette : nullptr);
     if (result < 0)
-        TextureTGAWarning(__LINE__, "load_tga_mips: %s: dx couldnt load mip %d !", name, mip);
+        TextureWarning(__LINE__, "load_tga_mips: %s: dx couldnt load mip %d !", name, mip);
 }
 
+// MIP0 gives the format and the size of the texture.
 // Retail: 0x06ebf670
 Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* name, RpTextureHandle** outHandle)
 {
-    TextureTGAMap* maps = TGAMappedResources();
+    MappedFile files[TGA_LEVEL_COUNT];
     int count;
-    if (!MapTGALevels(fileSystem, name, maps, count))
+    if (!MapTGALevels(fileSystem, name, files, count))
         return GR_NOT_FOUND;
 
-    RpTextureHandle* handle = nullptr;
-    unsigned long sourceFormat = 0;
-    unsigned long skip = 0;
-    int levels = 0;
-    const unsigned char* header = maps[0].View;
-    // MIP0 gives the format and the size of the texture.
-    if (header == nullptr || maps[0].Size < TGA_HEADER_SIZE)
-        TextureTGAWarning(__LINE__, "load_tga_mips: %s: has no readable MIP0; the texture is not "
-                          "loaded", name);
-    else if (GetTGASourceFormat(header, &sourceFormat))
+    const unsigned char* const header = files[0].GetData();
+    if (header == nullptr || files[0].GetSize() < TGA_HEADER_SIZE)
     {
-        unsigned long width = (short)ReadU16(header, TGA_WIDTH);
-        unsigned long height = (short)ReadU16(header, TGA_HEIGHT);
-        levels = 1;
-        if (m_GenericSlots[TEXTURE_SLOT_LOD_LOAD] != 0)
-        {
-            skip = SelectTextureMipLevels(&width, &height);
-            levels = count - skip;
-            if (levels <= 0)
-            {
-                levels = 1;
-                if ((int)skip >= count)
-                    skip = count - 1;
-            }
-        }
-        unsigned long targetFormat = 0;
-        PickGPUFormat(&sourceFormat, &targetFormat);
-        unsigned long destinationWidth;
-        unsigned long destinationHeight;
-        SelectTextureDimensions(width, height, &destinationWidth, &destinationHeight);
-        unsigned int gpuFormat = targetFormat;
-        if (m_Pipeline->CreateTexture(destinationWidth, destinationHeight, &gpuFormat,
-                                     levels, 0, &handle) < 0)
-            TextureTGAWarning(__LINE__, "load_tga_mips: %s: failed to create texture!", name);
+        TextureWarning(__LINE__, "load_tga_mips: %s: has no readable MIP0; the texture is not loaded", name);
+        return GR_GENERIC;
     }
-    for (int level = 0; level < levels; ++level, ++skip)
-        UploadTGALevel(handle, level, skip, name);
-    CloseMappedTGARecords(maps);
+    unsigned long sourceFormat = 0;
+    if (!GetTGASourceFormat(header, &sourceFormat))
+        return GR_GENERIC;
+
+    unsigned long width = (short)ReadU16(header, TGA_WIDTH);
+    unsigned long height = (short)ReadU16(header, TGA_HEIGHT);
+    int skip = 0;
+    int levels = 1;
+    if (m_Settings[TEXTURE_SETTING_LOD_LOAD] != 0)
+    {
+        // The smallest level stays when the size limit leaves out all of them.
+        skip = (std::min)((int)SelectTextureMipLevels(&width, &height), count - 1);
+        levels = count - skip;
+    }
+    unsigned long targetFormat = 0;
+    PickGPUFormat(&sourceFormat, &targetFormat);
+    unsigned long destinationWidth;
+    unsigned long destinationHeight;
+    SelectTextureDimensions(width, height, &destinationWidth, &destinationHeight);
+    unsigned int gpuFormat = targetFormat;
+    RpTextureHandle* handle = nullptr;
+    if (m_Pipeline->CreateTexture(destinationWidth, destinationHeight, &gpuFormat, levels, 0, &handle) < 0)
+    {
+        TextureWarning(__LINE__, "load_tga_mips: %s: failed to create texture!", name);
+        return GR_GENERIC;
+    }
+    for (int level = 0; level < levels; ++level)
+        UploadTGALevel(handle, level, files[skip + level], skip + level, name);
     *outHandle = handle;
     return handle != nullptr ? GR_OK : GR_GENERIC;
 }
@@ -847,7 +706,7 @@ Genresult CTextureLibrary::LoadTextureRecord(IFileSystem* rootFileSystem, FileSy
     if (result == GR_NOT_FOUND)
         result = ProbeTextureCubemap(textureFileSystem, &handle);
     if (result == GR_NOT_FOUND)
-        result = LoadLegacyTextureRecord(rootFileSystem, textureFileSystem, childName, out, retain);
+        result = LoadAnimatedTexture(rootFileSystem, textureFileSystem, childName, out, retain);
     if (result == GR_NOT_FOUND)
     {
         char message[8192];
@@ -869,9 +728,8 @@ Genresult CTextureLibrary::LoadTextureRecord(IFileSystem* rootFileSystem, FileSy
 }
 
 // Retail: 0x06ec18b0
-Genresult DACOM_API CTextureLibrary::LoadTextureLibrary(IFileSystem* fileSystem, const char* name)
+Genresult DACOM_API CTextureLibrary::LoadTexture(IFileSystem* fileSystem, const char* name)
 {
-    RefreshDeviceAbilities();
     IFileSystem* source = fileSystem;
     const int opened = source->OpenNode("Texture library");
     FileSystemDesc desc = MakeTextureDescriptor(name);
@@ -893,7 +751,6 @@ Genresult DACOM_API CTextureLibrary::LoadTextureGroup(IFileSystem* fileSystem, i
               __FILE__, __LINE__, "IFileSystem argument is NULL in load_library");
         return GR_GENERIC;
     }
-    RefreshDeviceAbilities();
     std::vector<int> members;
     const bool opened = source->OpenNode("Texture library") != 0;
     if (opened)
@@ -914,7 +771,7 @@ Genresult DACOM_API CTextureLibrary::LoadTextureGroup(IFileSystem* fileSystem, i
                 if (result >= 0)
                 {
                     int playbackID;
-                    if (CreatePlaybackGroup(entry, &playbackID) >= 0)
+                    if (CreatePlayback(entry, &playbackID) >= 0)
                         members.push_back(playbackID);
                 }
                 else if (result != GR_NOT_IMPLEMENTED)
@@ -931,16 +788,12 @@ Genresult DACOM_API CTextureLibrary::LoadTextureGroup(IFileSystem* fileSystem, i
     }
     if (outGroupID != nullptr)
     {
+        *outGroupID = NO_TEXTURE_GROUP;
         if (opened)
         {
-            TextureGroup& group = m_GroupRecords.try_emplace(m_NextGroupID).first->second;
-            group.SetName(nullptr);
-            group.Members = members;
-            *outGroupID = m_NextGroupID;
-            m_NextGroupID = (int)((unsigned int)m_NextGroupID + 1);
+            CreateGroup(outGroupID);
+            m_GroupRecords[*outGroupID].Members = std::move(members);
         }
-        else
-            *outGroupID = NO_TEXTURE_GROUP;
     }
     return opened ? GR_OK : GR_GENERIC;
 }

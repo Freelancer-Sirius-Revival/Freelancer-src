@@ -194,8 +194,7 @@ Genresult DACOM_API CBatchedMaterial::SaveProperties(IFileSystem* fileSystem)
 {
     if (m_Inner == nullptr)
         return GR_GENERIC;
-    if (!WriteUtfNode(fileSystem, "Bin", &m_BatchBin, sizeof(m_BatchBin)))
-        m_BatchBin = UNASSIGNED_BATCH_BIN;
+    WriteUtfNode(fileSystem, "Bin", &m_BatchBin, sizeof(m_BatchBin));
     return m_Inner->SaveProperties(fileSystem);
 }
 

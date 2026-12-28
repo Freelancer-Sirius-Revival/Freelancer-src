@@ -739,17 +739,17 @@ void CBaseRichTextWin::RebuildSurface(int width, int height)
     unsigned int const bufferBytes = (unsigned int)(m_Pitch * m_Surface.Height);
     std::vector<unsigned char> buffer(bufferBytes);
 
-    unsigned long dstFormat = (unsigned long)PixelFormatFromD3D(0);
-    unsigned long srcFormat = (unsigned long)PixelFormatFromD3D(0);
-    PixelFormatFind(&dstFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
-    PixelFormatFind(&srcFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
+    unsigned long pixelFormat = (unsigned long)PixelFormatFromD3D(0);
+    unsigned long textureFormat = (unsigned long)PixelFormatFromD3D(0);
+    PixelFormatFind(&pixelFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
+    PixelFormatFind(&textureFormat, SURFACE_BITS_PER_PIXEL, 5, 5, 5, 1);
     BigImageDesc desc;
     desc.Size = sizeof(desc);
     desc.InterfaceName = "BigImage";
     desc.Pipeline = DALib::g_Pipeline;
     desc.ImageSource = nullptr;
-    desc.SrcFormat = &srcFormat;
-    desc.DstFormat = &dstFormat;
+    desc.TextureFormat = &textureFormat;
+    desc.PixelFormat = &pixelFormat;
     desc.Pixels = buffer.data();
     desc.Width = (unsigned long)m_Surface.Width;
     desc.Height = (unsigned long)m_Surface.Height;

@@ -84,29 +84,6 @@ CThornEvent* CreateThornEvent(int type, const ThornEventDesc* desc)
     return event;
 }
 
-// Desc can be the event's own descriptor, whose curve is released below.
-// Retail: 0x06f438c0
-void CThornEvent::ApplyCommonDesc(const ThornEventDesc* desc)
-{
-    const ThornEventDesc incoming = *desc;
-    ThornEventDesc& own = *GetDesc();
-    own.Type = incoming.Type;
-    own.StartMs = incoming.StartMs;
-    own.Flags = incoming.Flags;
-    own.EventFlags = incoming.EventFlags;
-    own.UnusedZero = incoming.UnusedZero;
-    own.UniqueID = incoming.UniqueID;
-    own.DurationMs = incoming.DurationMs;
-    own.PrimaryIndex = incoming.PrimaryIndex;
-    own.SecondaryIndex = incoming.SecondaryIndex;
-    if (own.ParamCurve != nullptr)
-        own.ParamCurve->Release();
-    own.ParamCurve = incoming.ParamCurve;
-    if (own.ParamCurve != nullptr)
-        own.ParamCurve->AddRef();
-    own.ParamCurvePeriod = incoming.ParamCurvePeriod;
-}
-
 void CThornEvent::FinalizeDesc()
 {
     const ThornEventDesc& own = *GetDesc();
@@ -115,15 +92,9 @@ void CThornEvent::FinalizeDesc()
     m_SecondaryIndex = own.SecondaryIndex;
     // Start sets the end time again (ApplyEndTime), except for START_PSYS.
     m_EndTimeMs = (int)((unsigned int)m_StartTimeMs + (unsigned int)own.DurationMs);
-}
-
-void CThornEvent::ReleaseCurve()
-{
-    ThornEventDesc& own = *GetDesc();
-    if (own.ParamCurve == nullptr)
-        return;
-    own.ParamCurve->Release();
-    own.ParamCurve = nullptr;
+    if (own.ParamCurve != nullptr)
+        own.ParamCurve->AddRef();
+    m_Curve.Reset(own.ParamCurve);
 }
 
 void CThornEvent::BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis)
@@ -136,74 +107,36 @@ void CThornEvent::BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxi
 // Retail: 0x06f44bf0
 void CThornUserEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_USER_EVENT;
-    const ThornUserEventDesc* const in = static_cast<const ThornUserEventDesc*>(desc);
-    m_Desc.ExternalPayloadWord = in->Type == THORN_TYPE_USER_EVENT ? in->ExternalPayloadWord : 0;
+    m_Desc = *static_cast<const ThornUserEventDesc*>(desc);
     FinalizeDesc();
 }
 
 // Retail: 0x06f44e60
 void CThornSetCameraEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_SET_CAMERA;
+    m_Desc = *desc;
     FinalizeDesc();
 }
 
 // Retail: 0x06f449b0
 void CThornSoundEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_START_SOUND;
-    const ThornSoundEventDesc* const in = static_cast<const ThornSoundEventDesc*>(desc);
-    m_Desc.SoundStartTime = in->Type == THORN_TYPE_START_SOUND ? in->SoundStartTime : 0;
+    m_Desc = *static_cast<const ThornSoundEventDesc*>(desc);
     FinalizeDesc();
 }
 
 // Retail: 0x06f45660
 void CThornLightPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_LIGHT_PROP_ANIM;
-    const ThornLightEventDesc* const in = static_cast<const ThornLightEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_LIGHT_PROP_ANIM)
-    {
-        m_Desc.Mask = in->Mask;
-        m_Desc.Target = in->Target;
-    }
-    else
-    {
-        // The old target stays.
-        m_Desc.Mask = 0;
-    }
+    m_Desc = *static_cast<const ThornLightEventDesc*>(desc);
     FinalizeDesc();
 }
 
 // Retail: 0x06f46060
 void CThornCameraPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_CAMERA_PROP_ANIM;
-    const ThornCameraEventDesc* const in = static_cast<const ThornCameraEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_CAMERA_PROP_ANIM)
-    {
-        m_Desc.Mask = in->Mask;
-        for (int index = 0; index < 4; ++index)
-            m_Desc.Target[index] = in->Target[index];
-    }
-    else
-    {
-        // The old target stays.
-        m_Desc.Mask = 0;
-    }
+    m_Desc = *static_cast<const ThornCameraEventDesc*>(desc);
     FinalizeDesc();
-}
-
-// Retail: 0x06f46010
-CThornCameraPropEvent::~CThornCameraPropEvent()
-{
-    ReleaseCurve();
 }
 
 CThornPathEvent::CThornPathEvent()
@@ -231,26 +164,13 @@ ThornEventDesc* CThornPathEvent::GetDesc()
 // Retail: 0x06f450a0
 void CThornPathEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_PATH_ANIM;
-    const ThornPathEventDesc* const in = static_cast<const ThornPathEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_PATH_ANIM)
-    {
-        m_Desc.StartPercent = in->StartPercent;
-        m_Desc.StopPercent = in->StopPercent;
-        m_Desc.PercentDelta = in->PercentDelta;
-        m_Desc.Offset = in->Offset;
-        m_Desc.LookAtUpAxis = in->LookAtUpAxis;
-        m_Desc.LookAtFrontAxis = in->LookAtFrontAxis;
-    }
-    else
-        SetPayloadDefaults(m_Desc);
+    m_Desc = *static_cast<const ThornPathEventDesc*>(desc);
     FinalizeDesc();
 }
 
 CThornSpatialPropEvent::CThornSpatialPropEvent()
     : CThornPropertyAnimEvent(THORN_TYPE_SPATIAL_PROP_ANIM), m_Desc{},
-      m_CapturePos{0.0f, 0.0f, 0.0f}, m_CaptureQuat(IdentityQuaternion()), m_AxisRotApplied(0.0f)
+      m_AxisRotApplied(0.0f)
 {
     SetPayloadDefaults(m_Desc);
 }
@@ -267,43 +187,16 @@ void CThornSpatialPropEvent::SetPayloadDefaults(ThornSpatialEventDesc& desc)
     desc.TargetType = THORN_TARGET_ROOT;
 }
 
-// A descriptor of another type keeps the target pose. Without THORN_FLAG_QUAT_ORIENT the rotation
-// comes from the descriptor's orientation.
+// Without THORN_FLAG_QUAT_ORIENT the rotation comes from the descriptor's orientation.
 // Retail: 0x06f465f0
 void CThornSpatialPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    m_Desc.AxisRotAngle = 0.0f;
+    m_Desc = *static_cast<const ThornSpatialEventDesc*>(desc);
+    if ((m_Desc.Flags & THORN_FLAG_QUAT_ORIENT) == 0)
+        m_Desc.Rotation = MatrixToQuaternion(m_Desc.Orient);
+    m_Desc.TargetPart = CopyText(m_TargetPart, m_Desc.TargetPart);
     m_AxisRotApplied = 0.0f;
-    m_Desc.AxisRotAxis = THORN_AXIS_Y;
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_SPATIAL_PROP_ANIM;
-    m_Desc.Mask = 0;
-    m_Desc.TargetPart = nullptr;
-    m_Desc.TargetType = THORN_TARGET_ROOT;
-    const ThornSpatialEventDesc* const in = static_cast<const ThornSpatialEventDesc*>(desc);
-    if (in->Type != THORN_TYPE_SPATIAL_PROP_ANIM)
-    {
-        FinalizeDesc();
-        return;
-    }
-    m_Desc.Mask = in->Mask;
-    m_Desc.Orient = in->Orient;
-    m_Desc.Position = in->Position;
-    if ((m_Desc.Flags & THORN_FLAG_QUAT_ORIENT) != 0)
-        m_Desc.Rotation = in->Rotation;
-    else
-        m_Desc.Rotation = MatrixToQuaternion(in->Orient);
-    m_Desc.TargetPart = CopyText(m_TargetPart, in->TargetPart);
-    m_Desc.TargetType = in->TargetType;
-    m_Desc.AxisRotAngle = in->AxisRotAngle;
-    m_Desc.AxisRotAxis = in->AxisRotAxis;
     FinalizeDesc();
-}
-
-// Retail: 0x06f46550
-CThornSpatialPropEvent::~CThornSpatialPropEvent()
-{
-    ReleaseCurve();
 }
 
 CThornAttachEvent::CThornAttachEvent()
@@ -325,38 +218,17 @@ void CThornAttachEvent::SetPayloadDefaults(ThornAttachEventDesc& desc)
 // Retail: 0x06f477e0
 void CThornAttachEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_ATTACH_ENTITY;
-    const ThornAttachEventDesc* const in = static_cast<const ThornAttachEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_ATTACH_ENTITY)
-    {
-        m_Desc.Offset = in->Offset;
-        m_Desc.TargetType = in->TargetType;
-        m_Desc.UpAxis = in->UpAxis;
-        m_Desc.FrontAxis = in->FrontAxis;
-        m_Desc.TargetPart = CopyText(m_TargetPart, in->TargetPart);
-    }
-    else
-        SetPayloadDefaults(m_Desc);
+    m_Desc = *static_cast<const ThornAttachEventDesc*>(desc);
+    m_Desc.TargetPart = CopyText(m_TargetPart, m_Desc.TargetPart);
     FinalizeDesc();
 }
 
 // Retail: 0x06f48190
 void CThornConnectEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_CONNECT_HARDPOINTS;
-    const ThornConnectEventDesc* const in = static_cast<const ThornConnectEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_CONNECT_HARDPOINTS)
-    {
-        m_Desc.Hardpoint = CopyText(m_Hardpoint, in->Hardpoint);
-        m_Desc.ParentHardpoint = CopyText(m_ParentHardpoint, in->ParentHardpoint);
-    }
-    else
-    {
-        m_Desc.Hardpoint = nullptr;
-        m_Desc.ParentHardpoint = nullptr;
-    }
+    m_Desc = *static_cast<const ThornConnectEventDesc*>(desc);
+    m_Desc.Hardpoint = CopyText(m_Hardpoint, m_Desc.Hardpoint);
+    m_Desc.ParentHardpoint = CopyText(m_ParentHardpoint, m_Desc.ParentHardpoint);
     FinalizeDesc();
 }
 
@@ -377,25 +249,9 @@ void CThornMotionEvent::SetPayloadDefaults(ThornMotionEventDesc& desc)
 // Retail: 0x06f43af0
 void CThornMotionEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_START_MOTION;
-    const ThornMotionEventDesc* const in = static_cast<const ThornMotionEventDesc*>(desc);
-    if (in->Type != THORN_TYPE_START_MOTION)
-    {
-        SetPayloadDefaults(m_Desc);
-        FinalizeDesc();
-        return;
-    }
-    m_Desc.Heading = in->Heading;
-    m_Desc.UnusedMotionByte = in->UnusedMotionByte;
-    m_Desc.StartTime = in->StartTime;
-    m_Desc.TimeScale = in->TimeScale;
-    m_Desc.UnusedMotionInt = in->UnusedMotionInt;
-    m_Desc.TransTime = in->TransTime;
-    m_Desc.TransScale = in->TransScale;
-    m_Desc.Weight = in->Weight;
-    m_Desc.Animation = CopyText(m_Animation, in->Animation);
-    m_Desc.LockedBone = CopyText(m_LockedBone, in->LockedBone);
+    m_Desc = *static_cast<const ThornMotionEventDesc*>(desc);
+    m_Desc.Animation = CopyText(m_Animation, m_Desc.Animation);
+    m_Desc.LockedBone = CopyText(m_LockedBone, m_Desc.LockedBone);
     FinalizeDesc();
 }
 
@@ -425,60 +281,30 @@ void CThornIKEvent::SetPayloadDefaults(ThornStartIkDesc& desc)
 // Retail: 0x06f43f40
 void CThornIKEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_START_IK;
-    const ThornStartIkDesc* const in = static_cast<const ThornStartIkDesc*>(desc);
-    if (in->Type == THORN_TYPE_START_IK)
-    {
-        m_Desc.CountToRoot = in->CountToRoot;
-        m_Desc.LookAtUpAxis = in->LookAtUpAxis;
-        m_Desc.LookAtFrontAxis = in->LookAtFrontAxis;
-        m_Desc.Damping = in->Damping;
-        m_Desc.PointAt = in->PointAt;
-        m_Desc.MoveTo = in->MoveTo;
-        m_Desc.TransitionDuration = in->TransitionDuration;
-        m_Desc.EndEffector = CopyText(m_EndEffector, in->EndEffector);
-        m_Desc.TargetPart = CopyText(m_TargetPart, in->TargetPart);
-        m_Desc.TargetType = in->TargetType;
-    }
-    else
-        SetPayloadDefaults(m_Desc);
+    m_Desc = *static_cast<const ThornStartIkDesc*>(desc);
+    m_Desc.Key = this;
+    m_Desc.EndEffector = CopyText(m_EndEffector, m_Desc.EndEffector);
+    m_Desc.TargetPart = CopyText(m_TargetPart, m_Desc.TargetPart);
     FinalizeDesc();
 }
 
 // Retail: 0x06f484e0
 void CThornSubSceneEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_START_SUB_SCENE;
-    const ThornSubSceneEventDesc* const in = static_cast<const ThornSubSceneEventDesc*>(desc);
-    m_Desc.StartTime = in->Type == THORN_TYPE_START_SUB_SCENE ? in->StartTime : 0.0f;
+    m_Desc = *static_cast<const ThornSubSceneEventDesc*>(desc);
     FinalizeDesc();
 }
 
 void CThornPsysEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_START_PSYS;
+    m_Desc = *desc;
     FinalizeDesc();
 }
 
 // Retail: 0x06f48920
 void CThornPsysPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_PSYS_PROP_ANIM;
-    const ThornPsysPropEventDesc* const in = static_cast<const ThornPsysPropEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_PSYS_PROP_ANIM)
-    {
-        m_Desc.Mask = in->Mask;
-        BitCopy(m_Desc.Sparam, in->Sparam);
-    }
-    else
-    {
-        m_Desc.Mask = 0;
-        m_Desc.Sparam = 0.0f;
-    }
+    m_Desc = *static_cast<const ThornPsysPropEventDesc*>(desc);
     FinalizeDesc();
 }
 
@@ -503,83 +329,35 @@ void CThornAudioPropEvent::SetPayloadDefaults(ThornAudioPropEventDesc& desc)
 // Retail: 0x06f47280
 void CThornAudioPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    SetPayloadDefaults(m_Desc);
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_AUDIO_PROP_ANIM;
-    const ThornAudioPropEventDesc* const in = static_cast<const ThornAudioPropEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_AUDIO_PROP_ANIM)
-    {
-        m_Desc.Mask = in->Mask;
-        m_Desc.Target = in->Target;
-    }
+    m_Desc = *static_cast<const ThornAudioPropEventDesc*>(desc);
     FinalizeDesc();
-}
-
-// Retail: 0x06f47230
-CThornAudioPropEvent::~CThornAudioPropEvent()
-{
-    ReleaseCurve();
 }
 
 // Retail: 0x06f48cc0
 void CThornFogPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_FOG_PROP_ANIM;
-    const ThornFogEventDesc* const in = static_cast<const ThornFogEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_FOG_PROP_ANIM)
-    {
-        m_Desc.Mask = in->Mask;
-        m_Desc.Target = in->Target;
-    }
-    else
-        m_Desc.Mask = 0;
+    m_Desc = *static_cast<const ThornFogEventDesc*>(desc);
     FinalizeDesc();
 }
 
 // Retail: 0x06f49150
 void CThornReverbPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_REVERB_PROP_ANIM;
-    const ThornReverbEventDesc* const in = static_cast<const ThornReverbEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_REVERB_PROP_ANIM)
-    {
-        m_Desc.Mask = in->Mask;
-        m_Desc.Target = in->Target;
-    }
-    else
-        m_Desc.Mask = 0;
+    m_Desc = *static_cast<const ThornReverbEventDesc*>(desc);
     FinalizeDesc();
 }
 
 // Retail: 0x06f49570
 void CThornFloorHeightEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_FLOOR_HEIGHT_ANIM;
-    const ThornFloorEventDesc* const in = static_cast<const ThornFloorEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_FLOOR_HEIGHT_ANIM)
-    {
-        m_Desc.FloorHeight = in->FloorHeight;
-        m_Desc.TargetPart = CopyText(m_TargetPart, in->TargetPart);
-        m_Desc.TargetType = in->TargetType;
-    }
-    else
-    {
-        m_Desc.TargetPart = nullptr;
-        m_Desc.TargetType = THORN_TARGET_ROOT;
-    }
+    m_Desc = *static_cast<const ThornFloorEventDesc*>(desc);
+    m_Desc.TargetPart = CopyText(m_TargetPart, m_Desc.TargetPart);
     FinalizeDesc();
 }
 
 // Retail: 0x06f49d00
 void CThornSubtitleEvent::ApplyDesc(const ThornEventDesc* desc)
 {
-    ApplyCommonDesc(desc);
-    m_Desc.Type = THORN_TYPE_SUBTITLE;
-    const ThornSubtitleEventDesc* const in = static_cast<const ThornSubtitleEventDesc*>(desc);
-    if (in->Type == THORN_TYPE_SUBTITLE)
-        m_Desc.Strid = in->Strid;
+    m_Desc = *static_cast<const ThornSubtitleEventDesc*>(desc);
     FinalizeDesc();
 }

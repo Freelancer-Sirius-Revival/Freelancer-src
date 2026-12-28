@@ -6,6 +6,8 @@
 #include "Decomp/MsvcrtCompat.h"
 #include "Decomp/TextBuffer.h"
 
+#include <algorithm>
+#include <iterator>
 #include <windows.h>
 #include <winver.h>
 
@@ -477,136 +479,75 @@ bool MgsdbDatabase::Match(const char* keyword) const
     return _strnicmp(m_Cursor, keyword, length) == 0 && MgsdbIsSeparator(m_Cursor[length]);
 }
 
+// Moves the cursor behind the keyword when it is there.
+bool MgsdbDatabase::Accept(const char* keyword)
+{
+    if (!Match(keyword))
+        return false;
+    m_Cursor += strlen(keyword);
+    return true;
+}
+
 // *current receives the machine's value and *kind the MgsdbIfKind of the value to read. False for
 // an unknown key.
 bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
 {
-    if (Match("cpuspeed"))
+    for (const auto& key : MGSDB_CAPS_KEYS)
     {
-        *current = m_CPUSpeed;
-        m_Cursor += strlen("cpuspeed");
+        if (Accept(key.Name))
+        {
+            *current = *(const unsigned long*)((const unsigned char*)&m_Caps + key.CapsOffset);
+            return true;
+        }
     }
-    else if (Match("ram"))
-    {
+    if (Accept("cpuspeed"))
+        *current = m_CPUSpeed;
+    else if (Accept("ram"))
         *current = m_Ram;
-        m_Cursor += strlen("ram");
+    else if (Accept("videoram"))
+        *current = m_VideoRam;
+    else if (Accept("subsysid"))
+        *current = m_Ident.SubSysId;
+    else if (Accept("revision"))
+        *current = m_Ident.Revision;
+    else if (Accept("guid"))
+        *kind = MGSDB_KIND_GUID;
+    else if (Accept("driver"))
+        *kind = MGSDB_KIND_DRIVER;
+    else if (Accept("os"))
+    {
+        // The database knows no later version.
+        *current = MGSDB_OS_WIN_XP;
+        *kind = MGSDB_KIND_OS;
     }
     else
-    {
-        bool found = false;
-        for (size_t index = 0; index < sizeof(MGSDB_CAPS_KEYS) / sizeof(MGSDB_CAPS_KEYS[0]); ++index)
-        {
-            if (!Match(MGSDB_CAPS_KEYS[index].Name))
-                continue;
-
-            *current = *(const unsigned long*)((const unsigned char*)&m_Caps + MGSDB_CAPS_KEYS[index].CapsOffset);
-            m_Cursor += strlen(MGSDB_CAPS_KEYS[index].Name);
-            found = true;
-            break;
-        }
-        if (!found)
-        {
-            if (Match("videoram"))
-            {
-                *current = m_VideoRam;
-                m_Cursor += strlen("videoram");
-            }
-            else if (Match("subsysid"))
-            {
-                *current = m_Ident.SubSysId;
-                m_Cursor += strlen("subsysid");
-            }
-            else if (Match("revision"))
-            {
-                *current = m_Ident.Revision;
-                m_Cursor += strlen("revision");
-            }
-            else if (Match("guid"))
-            {
-                *kind = MGSDB_KIND_GUID;
-                m_Cursor += strlen("guid");
-            }
-            else if (Match("driver"))
-            {
-                *kind = MGSDB_KIND_DRIVER;
-                m_Cursor += strlen("driver");
-            }
-            else if (Match("os"))
-            {
-                // The database knows no later version.
-                *current = MGSDB_OS_WIN_XP;
-                *kind = MGSDB_KIND_OS;
-                m_Cursor += strlen("os");
-            }
-            else
-            {
-                return false;
-            }
-        }
-    }
+        return false;
     return true;
 }
 
 bool MgsdbDatabase::ReadIfOperator(unsigned long* op)
 {
-    if (m_Cursor[0] == '=' && m_Cursor[1] == '=')
+    // The longer ones first.
+    static const struct
     {
-        m_Cursor += 2;
-        *op = MGSDB_OP_EQ;
-    }
-    else if (m_Cursor[0] == '!' && m_Cursor[1] == '=')
+        const char* Text;
+        unsigned long Op;
+    } OPERATORS[] = {
+        {"==", MGSDB_OP_EQ}, {"!=", MGSDB_OP_NE}, {"<>", MGSDB_OP_NE}, {"=>", MGSDB_OP_GE},
+        {"=<", MGSDB_OP_LE}, {"<=", MGSDB_OP_LE}, {">=", MGSDB_OP_GE}, {"=", MGSDB_OP_EQ},
+        {">", MGSDB_OP_GT},  {"<", MGSDB_OP_LT},  {"&", MGSDB_OP_AND},
+    };
+    for (const auto& entry : OPERATORS)
     {
-        m_Cursor += 2;
-        *op = MGSDB_OP_NE;
+        const size_t length = strlen(entry.Text);
+        if (strncmp(m_Cursor, entry.Text, length) == 0)
+        {
+            m_Cursor += length;
+            *op = entry.Op;
+            return true;
+        }
     }
-    else if (m_Cursor[0] == '<' && m_Cursor[1] == '>')
-    {
-        m_Cursor += 2;
-        *op = MGSDB_OP_NE;
-    }
-    else if (m_Cursor[0] == '=' && m_Cursor[1] == '>')
-    {
-        m_Cursor += 2;
-        *op = MGSDB_OP_GE;
-    }
-    else if (m_Cursor[0] == '=' && m_Cursor[1] == '<')
-    {
-        m_Cursor += 2;
-        *op = MGSDB_OP_LE;
-    }
-    else if (m_Cursor[0] == '<' && m_Cursor[1] == '=')
-    {
-        m_Cursor += 2;
-        *op = MGSDB_OP_LE;
-    }
-    else if (m_Cursor[0] == '>' && m_Cursor[1] == '=')
-    {
-        m_Cursor += 2;
-        *op = MGSDB_OP_GE;
-    }
-    else if (*m_Cursor == '=')
-    {
-        ++m_Cursor;
-        *op = MGSDB_OP_EQ;
-    }
-    else if (*m_Cursor == '>')
-    {
-        ++m_Cursor;
-        *op = MGSDB_OP_GT;
-    }
-    else if (*m_Cursor == '<')
-    {
-        ++m_Cursor;
-        *op = MGSDB_OP_LT;
-    }
-    else
-    {
-        if (*m_Cursor != '&')
-            return false;
-        ++m_Cursor;
-        *op = MGSDB_OP_AND;
-    }
-    return true;
+    return false;
 }
 
 const char* MgsdbDatabase::CompareGuid(unsigned long op)
@@ -696,40 +637,19 @@ const char* MgsdbDatabase::CompareIfValue(unsigned long current, int kind, unsig
     unsigned long rhs = 0;
     if (kind == MGSDB_KIND_OS)
     {
-        if (Match("win95"))
+        static const struct
         {
-            rhs = MGSDB_OS_WIN95;
-            m_Cursor += strlen("win95");
-        }
-        else if (Match("win98"))
-        {
-            rhs = MGSDB_OS_WIN98;
-            m_Cursor += strlen("win98");
-        }
-        else if (Match("win98se"))
-        {
-            rhs = MGSDB_OS_WIN98_SE;
-            m_Cursor += strlen("win98se");
-        }
-        else if (Match("winme"))
-        {
-            rhs = MGSDB_OS_WIN_ME;
-            m_Cursor += strlen("winme");
-        }
-        else if (Match("win2k"))
-        {
-            rhs = MGSDB_OS_WIN2K;
-            m_Cursor += strlen("win2k");
-        }
-        else if (Match("winxp"))
-        {
-            rhs = MGSDB_OS_WIN_XP;
-            m_Cursor += strlen("winxp");
-        }
-        else
-        {
+            const char* Name;
+            unsigned long Value;
+        } SYSTEMS[] = {
+            {"win95", MGSDB_OS_WIN95},   {"win98", MGSDB_OS_WIN98}, {"win98se", MGSDB_OS_WIN98_SE},
+            {"winme", MGSDB_OS_WIN_ME}, {"win2k", MGSDB_OS_WIN2K}, {"winxp", MGSDB_OS_WIN_XP},
+        };
+        const auto system = std::find_if(std::begin(SYSTEMS), std::end(SYSTEMS),
+                                         [this](const auto& entry) { return Accept(entry.Name); });
+        if (system == std::end(SYSTEMS))
             return "Unknown OS";
-        }
+        rhs = system->Value;
     }
     else
     {
@@ -789,9 +709,8 @@ bool MgsdbDatabase::ReadPropertySets()
 {
     for (;;)
     {
-        if (Match("propertyset"))
+        if (Accept("propertyset"))
         {
-            m_Cursor += strlen("propertyset");
             SkipWhite();
             if (*m_Cursor != '=')
             {
@@ -866,9 +785,8 @@ bool MgsdbDatabase::ReadVendorDevice()
     unsigned long vendor = NO_MATCHING_ID;
     do
     {
-        if (Match("vendor"))
+        if (Accept("vendor"))
         {
-            m_Cursor += strlen("vendor");
             SkipWhite();
             if (*m_Cursor == '=')
             {
@@ -921,10 +839,9 @@ bool MgsdbDatabase::ReadVendorDevice()
     {
         if (Match("vendor"))
             break;
-        if (Match("unknown"))
+        if (Accept("unknown"))
         {
             device = m_Ident.DeviceId;
-            m_Cursor += strlen("unknown");
             SkipWhite();
             break;
         }
@@ -1063,9 +980,8 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
                 return false;
             continue;
         }
-        if (Match("if"))
+        if (Accept("if"))
         {
-            m_Cursor += strlen("if");
             const char* result = EvaluateIf();
             stack[depth] = state;
             ++depth;

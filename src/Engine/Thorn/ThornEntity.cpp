@@ -28,26 +28,11 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    template <class ControlType>
-    void ReleaseControl(ControlType*& control)
-    {
-        IDAComponent* const asComponent = control;
-        if (asComponent != nullptr)
-            asComponent->Release();
-        control = nullptr;
-    }
-
     // Releases the old control. Bound becomes true when the query succeeds.
     template <class ControlType>
-    void BindQi(IDAComponent* object, const char* iid, ControlType*& slot, bool& bound)
+    void BindQi(IDAComponent* object, const char* iid, ComPtr<ControlType>& slot, bool& bound)
     {
-        if (slot != nullptr)
-        {
-            ControlType* previous = slot;
-            previous->Release();
-            slot = nullptr;
-        }
-        const Genresult hr = object->QueryInterface(iid, reinterpret_cast<void**>(&slot));
+        const Genresult hr = object->QueryInterface(iid, (void**)slot.ReleaseAndGetAddressOf());
         if (hr >= 0)
             bound = true;
     }
@@ -133,8 +118,6 @@ void CThornEntity::ReleaseCommonEntityState()
     m_UserProps.reset();
     m_TemplateStorage.reset();
     m_NameStorage.reset();
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_GeoControl);
 }
 
 // Source can point into the old text.
@@ -309,11 +292,6 @@ CThornCompoundEntity::CThornCompoundEntity(const ThornEntitySnap* desc)
     m_FloorHeight = m_Snap.FloorHeight;
 }
 
-CThornCompoundEntity::~CThornCompoundEntity()
-{
-    ReleaseControls();
-}
-
 void CThornCompoundEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
 {
     if (!IsReference(snap) &&
@@ -334,16 +312,11 @@ bool CThornCompoundEntity::BindControls(IDAComponent* object)
 
 void CThornCompoundEntity::UnbindControls()
 {
-    ReleaseControls();
-}
-
-void CThornCompoundEntity::ReleaseControls()
-{
-    ReleaseControl(m_SubtitleControl);
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_GeoControl);
-    ReleaseControl(m_IkControl);
-    ReleaseControl(m_CompoundControl);
+    m_SubtitleControl.Reset();
+    m_UserEventControl.Reset();
+    m_GeoControl.Reset();
+    m_IkControl.Reset();
+    m_CompoundControl.Reset();
 }
 
 CThornCameraEntity::CThornCameraEntity(const ThornEntitySnap* desc)
@@ -351,12 +324,6 @@ CThornCameraEntity::CThornCameraEntity(const ThornEntitySnap* desc)
 {
     ApplyDesc(desc);
     ApplyCameraProps(m_Snap.Camera);
-}
-
-// The linked entities keep their links to this one, unlike after Detach.
-CThornCameraEntity::~CThornCameraEntity()
-{
-    ReleaseControls();
 }
 
 void CThornCameraEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -381,15 +348,10 @@ bool CThornCameraEntity::BindControls(IDAComponent* object)
 void CThornCameraEntity::UnbindControls()
 {
     UnbindMonitorChildren();
-    ReleaseControls();
-}
-
-void CThornCameraEntity::ReleaseControls()
-{
-    ReleaseControl(m_SubtitleControl);
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_CameraControl);
-    ReleaseControl(m_GeoControl);
+    m_SubtitleControl.Reset();
+    m_UserEventControl.Reset();
+    m_CameraControl.Reset();
+    m_GeoControl.Reset();
 }
 
 // A camera passes its position on to the linked monitors.
@@ -481,12 +443,6 @@ CThornLightEntity::CThornLightEntity(const ThornEntitySnap* desc)
     ApplyLightProps(&m_Snap.Light);
 }
 
-// Retail: 0x06f41a20
-CThornLightEntity::~CThornLightEntity()
-{
-    ReleaseControls();
-}
-
 void CThornLightEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
 {
     if (!IsReference(snap) && snap.Type == THORN_ENTITY_LIGHT)
@@ -505,22 +461,17 @@ bool CThornLightEntity::BindControls(IDAComponent* object)
 
 void CThornLightEntity::UnbindControls()
 {
-    ReleaseControls();
-}
-
-void CThornLightEntity::ReleaseControls()
-{
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_D3DLightControl);
-    ReleaseControl(m_LightControl);
-    ReleaseControl(m_GeoControl);
+    m_UserEventControl.Reset();
+    m_D3DLightControl.Reset();
+    m_LightControl.Reset();
+    m_GeoControl.Reset();
 }
 
 // The Direct3D control receives the whole record, the light control only integer colours.
 // Retail: 0x06f41b00
 void CThornLightEntity::ApplyLightProps(const ThornLightProps* props)
 {
-    ID3DLightControl* d3DLight = m_D3DLightControl;
+    ID3DLightControl* d3DLight = m_D3DLightControl.Get();
     m_LightEntityDescriptor = *props;
     ThornLightProps& live = m_LightEntityDescriptor;
     if (d3DLight != nullptr)
@@ -529,7 +480,7 @@ void CThornLightEntity::ApplyLightProps(const ThornLightProps* props)
         m_D3DLightControl->SetDirection(&live.Direction);
         m_D3DLightControl->SetLight(&live.D3d);
     }
-    ILightControl* light = m_LightControl;
+    ILightControl* light = m_LightControl.Get();
     if (light == nullptr)
         return;
 
@@ -601,11 +552,6 @@ CThornSoundEntity::CThornSoundEntity(const ThornEntitySnap* desc)
     ApplyAudioProps(&m_Snap.Audio);
 }
 
-CThornSoundEntity::~CThornSoundEntity()
-{
-    ReleaseControls();
-}
-
 void CThornSoundEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
 {
     if (!IsReference(snap) && snap.Type == THORN_ENTITY_SOUND)
@@ -624,15 +570,10 @@ bool CThornSoundEntity::BindControls(IDAComponent* object)
 
 void CThornSoundEntity::UnbindControls()
 {
-    ReleaseControls();
-}
-
-void CThornSoundEntity::ReleaseControls()
-{
-    ReleaseControl(m_SubtitleControl);
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_GeoControl);
-    ReleaseControl(m_SoundControl);
+    m_SubtitleControl.Reset();
+    m_UserEventControl.Reset();
+    m_GeoControl.Reset();
+    m_SoundControl.Reset();
 }
 
 // Retail: 0x06f42210
@@ -649,7 +590,7 @@ void CThornSoundEntity::InitializeSoundDefaults()
 // Retail: 0x06f423d0
 void CThornSoundEntity::CaptureAudioProps(ThornAudio8* out)
 {
-    ISoundControl* control = m_SoundControl;
+    ISoundControl* control = m_SoundControl.Get();
     if (control != nullptr)
         control->GetAudioProps(&m_Audio, ALL_AUDIO_PROPS);
     *out = m_Audio;
@@ -658,7 +599,7 @@ void CThornSoundEntity::CaptureAudioProps(ThornAudio8* out)
 // Retail: 0x06f423a0
 void CThornSoundEntity::ApplyAudioProps(const ThornAudio8* props)
 {
-    ISoundControl* control = m_SoundControl;
+    ISoundControl* control = m_SoundControl.Get();
     m_Audio = *props;
     if (control != nullptr)
         control->SetAudioProps(&m_Audio, ALL_AUDIO_PROPS);
@@ -674,11 +615,6 @@ CThornSceneEntity::CThornSceneEntity(const ThornEntitySnap* desc, bool subScene)
     m_Snap.Scene.FrontAxis = THORN_AXIS_UNSET;
     ApplyDesc(desc);
     ApplySceneProps(&m_Snap.Scene, THORN_SCENE_ALL_PROPS);
-}
-
-CThornSceneEntity::~CThornSceneEntity()
-{
-    ReleaseControls();
 }
 
 void CThornSceneEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -716,18 +652,13 @@ bool CThornSceneEntity::BindControls(IDAComponent* object)
 // Retail: 0x06f433c0
 void CThornSceneEntity::UnbindControls()
 {
-    ReleaseControls();
-}
-
-void CThornSceneEntity::ReleaseControls()
-{
-    ReleaseControl(m_SubtitleControl);
-    ReleaseControl(m_ReverbControl);
-    ReleaseControl(m_FogControl);
-    ReleaseControl(m_ScriptControl);
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_LightControl);
-    ReleaseControl(m_GeoControl);
+    m_SubtitleControl.Reset();
+    m_ReverbControl.Reset();
+    m_FogControl.Reset();
+    m_ScriptControl.Reset();
+    m_UserEventControl.Reset();
+    m_LightControl.Reset();
+    m_GeoControl.Reset();
 }
 
 void CThornSceneEntity::BindSceneFrame(ThornCsys* parentCsys, unsigned int* upAxisSink,
@@ -768,7 +699,7 @@ void CThornSceneEntity::ApplySceneFog(unsigned char mask)
 
 void CThornSceneEntity::CaptureSceneFog()
 {
-    IFogControl* control = m_FogControl;
+    IFogControl* control = m_FogControl.Get();
     if (control != nullptr)
         control->GetPacked(&m_LiveScene.Fog);
 }
@@ -798,11 +729,8 @@ CThornMotionPathEntity::CThornMotionPathEntity(const ThornEntitySnap* desc)
 
 CThornMotionPathEntity::~CThornMotionPathEntity()
 {
-    if (m_MotionPathBoundObject != nullptr)
-        m_MotionPathBoundObject->Release();
     if (m_Snap.MotionPath.MotionPath != nullptr)
         m_Snap.MotionPath.MotionPath->Release();
-    ReleaseControls();
 }
 
 void CThornMotionPathEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -842,25 +770,17 @@ bool CThornMotionPathEntity::BindControls(IDAComponent* object)
 // Retail: 0x06f42c60
 void CThornMotionPathEntity::UnbindControls()
 {
-    ReleaseControls();
-}
-
-void CThornMotionPathEntity::ReleaseControls()
-{
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_MotionPath);
-    ReleaseControl(m_GeoControl);
+    m_UserEventControl.Reset();
+    m_MotionPath.Reset();
+    m_GeoControl.Reset();
 }
 
 // Retail: 0x06f427d0
 void CThornMotionPathEntity::BindMotionPathFromDescObject()
 {
     m_MotionPathBoundObject = m_Snap.MotionPath.MotionPath;
-    if (m_MotionPathBoundObject == nullptr)
-        return;
-    m_MotionPathBoundObject->AddRef();
-    m_MotionPathBoundObject->QueryInterface(IID_IMotionPath,
-                                          reinterpret_cast<void**>(&m_MotionPath));
+    if (m_MotionPathBoundObject != nullptr)
+        m_MotionPathBoundObject->QueryInterface(IID_IMotionPath, (void**)m_MotionPath.GetAddressOf());
 }
 
 CThornPsysEntity::CThornPsysEntity(const ThornEntitySnap* desc)
@@ -868,11 +788,6 @@ CThornPsysEntity::CThornPsysEntity(const ThornEntitySnap* desc)
 {
     m_Snap.PsysSparam = 0.0f;
     ApplyDesc(desc);
-}
-
-CThornPsysEntity::~CThornPsysEntity()
-{
-    ReleaseControls();
 }
 
 void CThornPsysEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -892,14 +807,9 @@ bool CThornPsysEntity::BindControls(IDAComponent* object)
 
 void CThornPsysEntity::UnbindControls()
 {
-    ReleaseControls();
-}
-
-void CThornPsysEntity::ReleaseControls()
-{
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_PsysControl);
-    ReleaseControl(m_GeoControl);
+    m_UserEventControl.Reset();
+    m_PsysControl.Reset();
+    m_GeoControl.Reset();
 }
 
 // Retail: 0x06f43560
@@ -907,7 +817,7 @@ void CThornPsysEntity::ApplyPsysSparam(const float* value)
 {
     const float argument = *value;
     m_PsysRuntimeSparam = argument;
-    IPSysControl* control = m_PsysControl;
+    IPSysControl* control = m_PsysControl.Get();
     if (control != nullptr)
     {
         control->SetSparam(argument);
@@ -916,7 +826,7 @@ void CThornPsysEntity::ApplyPsysSparam(const float* value)
 
 void CThornPsysEntity::CapturePsysSparam()
 {
-    IPSysControl* control = m_PsysControl;
+    IPSysControl* control = m_PsysControl.Get();
     if (control != nullptr)
         control->GetSparam(&m_PsysRuntimeSparam);
 }
@@ -925,11 +835,6 @@ CThornMarkerEntity::CThornMarkerEntity(const ThornEntitySnap* desc)
     : CThornEntity(desc)
 {
     ApplyDesc(desc);
-}
-
-CThornMarkerEntity::~CThornMarkerEntity()
-{
-    ReleaseControls();
 }
 
 void CThornMarkerEntity::ApplyTypeDesc(const ThornEntitySnap& snap)
@@ -946,11 +851,6 @@ bool CThornMarkerEntity::BindControls(IDAComponent* object)
 
 void CThornMarkerEntity::UnbindControls()
 {
-    ReleaseControls();
-}
-
-void CThornMarkerEntity::ReleaseControls()
-{
-    ReleaseControl(m_UserEventControl);
-    ReleaseControl(m_GeoControl);
+    m_UserEventControl.Reset();
+    m_GeoControl.Reset();
 }

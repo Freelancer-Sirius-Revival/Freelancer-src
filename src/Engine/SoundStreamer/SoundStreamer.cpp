@@ -1,10 +1,10 @@
-// The streaming sound component: plays music and voice-over from WAV files, also with MP3 data,
-// through ACM decoding into a DirectSound buffer that a worker thread keeps filled.
+// The streaming sound component: plays music, ambience and the sound of cutscenes from WAV files, also
+// with MP3 data, through ACM decoding into a DirectSound buffer that a worker thread keeps filled.
 //
-// CSoundStreamer implements IStreamer2: device start-up and the
-// worker thread that pumps the streams; each stream is a StreamingSound (StreamingSound.cpp). If
-// no DirectSound object is passed to InitializeDevice the streamer creates its own. The classes
-// are in SoundStreamerInternal.h, the ABI in src/include/SoundStreamer/SoundStreamer.h.
+// CSoundStreamer implements IStreamer2: it starts the device and the worker thread that fills the streams.
+// Each stream is a StreamingSound (StreamingSound.cpp). Without a DirectSound object in InitializeDevice, the
+// streamer creates its own. The classes are declared in SoundStreamerInternal.h, the interfaces in
+// src/include/SoundStreamer/SoundStreamer.h.
 //
 // Retail: SoundStreamer.dll, Src\SoundStreamer\SoundStreamer.cpp.
 
@@ -21,6 +21,7 @@
 
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "dsound.lib")
+#pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "winmm.lib")
 #pragma comment(lib, "msacm32.lib")
 
@@ -48,16 +49,14 @@ namespace
     constexpr float EXTRA_FILL_MAX_BUFFERED_SECONDS = 60.0f;
 
     // The extra fill is this many pump periods of PCM per active stream.
-    constexpr double EXTRA_FILL_PERIODS_PER_STREAM = 4.0;
+    constexpr float EXTRA_FILL_PERIODS_PER_STREAM = 4.0f;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
     CSoundStreamer* s_Streamer = nullptr;
-    HACMDRIVERID s_FraunhoferDriverID = nullptr;
 
-    // FDUMP sites of the streamer object report SoundStreamer.cpp.
     void FdumpStreamer(unsigned int flags, int line, const char* message)
     {
         FdumpAt((int)flags, __FILE__, line, message);
@@ -74,7 +73,7 @@ namespace
 
     static const char FRAUNHOFER_NAME[] = "Fraunhofer IIS MPEG Layer-3 Codec (advanced)";
 
-    // Unlike WavLib's, it refuses a search that found nothing and records the driver id.
+    // Null when the codec is not installed.
     // Retail: 0x06ef3fb0
     HACMDRIVER OpenFraunhoferDriver()
     {
@@ -88,7 +87,6 @@ namespace
         HACMDRIVER driver = nullptr;
         if (acmDriverOpen(&driver, search.DriverID, 0) != 0)
             return nullptr;
-        s_FraunhoferDriverID = search.DriverID;
         return driver;
     }
 
@@ -96,14 +94,16 @@ namespace
     {
         CSoundStreamer* streamer = static_cast<CSoundStreamer*>(param);
         const HRESULT hr = CoInitialize(nullptr);
-        if (hr != S_OK && hr != S_FALSE)
+        if (FAILED(hr))
+        {
+            streamer->SetWorkerExited();
             return 0;
+        }
         const unsigned long result = streamer->PumpStreams();
         CoUninitialize();
         return result;
     }
 
-    // CreateInstance writes straight into the caller's out slot.
     Genresult CreateFileSystem(const char* path, IDAComponent** out)
     {
         FileSystemDesc desc;
@@ -157,7 +157,6 @@ namespace
 // conversions on it.
 HACMDRIVER g_FraunhoferDriver = nullptr;
 
-// FDUMP is DACOM's statically initialised handler.
 void Fdump(unsigned int flags, const char* file, int line, const char* message)
 {
     FdumpAt((int)flags, file, line, message);
@@ -183,17 +182,15 @@ Genresult CSoundStreamer::InitializeFromDescriptor(const AggregatedComponentDesc
 }
 
 CSoundStreamer::CSoundStreamer()
-    : m_DirectSound(nullptr), m_Window(nullptr), m_Gain(1.0f),
-      m_WorkerThread(nullptr), m_ThreadFlags(0), m_WakeEvent(nullptr)
+    : m_DirectSound(nullptr), m_Window(nullptr), m_BufferSeconds(1.0f),
+      m_WorkerThread(nullptr), m_ThreadFlags(0)
 {
-    m_WakeEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 }
 
 // Retail: 0x06ef2b50
 CSoundStreamer::~CSoundStreamer()
 {
-    // The CloseHandle is unconditional; s_Streamer is left to ShutdownDevice. The driver belongs to the registered
-    // streamer; ShutdownDevice has deleted the streams that use it.
+    // The driver belongs to the registered streamer. ShutdownDevice deletes the streams that use it.
     const bool registered = s_Streamer == this;
     ShutdownDevice();
     if (registered && g_FraunhoferDriver != nullptr)
@@ -202,7 +199,6 @@ CSoundStreamer::~CSoundStreamer()
         g_FraunhoferDriver = nullptr;
     }
     CloseDeviceCom();
-    CloseHandle(m_WakeEvent);
 }
 
 // A null driver lets ACM choose the decoder. OpenAcmStream failures include the file name.
@@ -228,7 +224,7 @@ bool CSoundStreamer::OpenOwnDirectSound()
     }
 
     const HRESULT createHr =
-        CoCreateInstance(CLSID_DIRECT_SOUND, nullptr, CLSCTX_INPROC_SERVER, IID_DIRECT_SOUND_RETAIL,
+        CoCreateInstance(CLSID_DirectSound, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectSound,
                          reinterpret_cast<void**>(&m_DirectSound));
     if (FAILED(createHr))
     {
@@ -281,9 +277,9 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc const* desc)
     else if (!OpenOwnDirectSound())
         return 0;
 
-    m_Gain = desc->Gain;
-    if (m_Gain == 0.0f)
-        m_Gain = 1.0f;
+    m_BufferSeconds = desc->BufferSeconds;
+    if (m_BufferSeconds == 0.0f)
+        m_BufferSeconds = 1.0f;
 
     DWORD threadID = 0;
     m_WorkerThread = CreateThread(nullptr, WORKER_STACK_BYTES, WorkerThreadProc, this, 0, &threadID);
@@ -301,11 +297,11 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc const* desc)
     SetThreadPriority(m_WorkerThread, THREAD_PRIORITY_HIGHEST);
 
     int wait = WORKER_START_POLLS;
-    while ((m_ThreadFlags & (STREAMER_THREAD_STARTED | STREAMER_THREAD_EXITED)) == 0)
+    while ((m_ThreadFlags & STREAMER_THREAD_STARTED) == 0)
     {
         Sleep(WORKER_START_POLL_MS);
         --wait;
-        if (wait != 0)
+        if (wait != 0 && (m_ThreadFlags & STREAMER_THREAD_EXITED) == 0)
             continue;
 
         FdumpStreamer(FDUMP_ERROR, __LINE__, "SoundStreamer - failed to Activate thread.");
@@ -375,57 +371,28 @@ void CSoundStreamer::MovePendingActive()
 // the remaining playing or priming streams below 60 seconds.
 void CSoundStreamer::FillActiveStreams()
 {
-    // x87 (/arch:IA32): the double locals are exact widenings, the float locals (rate,
-    // threshold, bestBuffered) are rounded to float, and each multiply / divide rounds
-    // once.
     const std::lock_guard<std::recursive_mutex> guard(m_Lock);
+    constexpr float LOW_BUFFER_SECONDS = LOW_BUFFER_PERIODS * PUMP_PERIOD_SECONDS;
     StreamingSound* emptiest = nullptr;
-    float bestBuffered = EXTRA_FILL_MAX_BUFFERED_SECONDS;
-    const float threshold = LOW_BUFFER_PERIODS * PUMP_PERIOD_SECONDS;
+    float leastBuffered = EXTRA_FILL_MAX_BUFFERED_SECONDS;
     for (StreamingSound* const stream : m_ActiveStreams)
     {
         stream->Pump();
         if (stream->GetState() != STREAM_PLAYING && stream->GetState() != STREAM_PRIMING)
             continue;
-        const unsigned long buffered = stream->GetBufferedBytes();
-        // A zero rate gives inf/NaN, which fails both '<' tests below.
-        const float rate = (float)(unsigned long long)stream->GetBytesPerSec();
-        const double seconds =
-            (double)(unsigned long long)buffered / (double)rate;
-        if (seconds < (double)threshold)
+        const float seconds = stream->GetBufferedSeconds();
+        if (seconds < LOW_BUFFER_SECONDS)
+            stream->Fill(stream->BytesForSeconds(LOW_BUFFER_SECONDS));
+        else if (seconds < leastBuffered)
         {
-            unsigned long want = 0;
-            const unsigned long block = stream->GetPcmBlock();
-            if (block != 0)
-            {
-                const unsigned long raw = (unsigned long)(
-                    (long long)((double)threshold * (double)rate));
-                want = ((raw + block - 1) / block) * block;
-            }
-            stream->Fill(want);
-        }
-        else if (seconds < (double)bestBuffered)
-        {
-            bestBuffered = (float)seconds;
+            leastBuffered = seconds;
             emptiest = stream;
         }
     }
     if (emptiest != nullptr)
     {
-        const unsigned long count = (unsigned long)m_ActiveStreams.size();
-        unsigned long want = 0;
-        const unsigned long block = emptiest->GetPcmBlock();
-        if (block != 0)
-        {
-            // The rate is multiplied as a signed int.
-            const double raw = (double)(int)count * EXTRA_FILL_PERIODS_PER_STREAM *
-                               (double)PUMP_PERIOD_SECONDS *
-                               (double)(int)emptiest->GetBytesPerSec();
-            const unsigned long bytes =
-                (unsigned long)(long long)raw;
-            want = ((bytes + block - 1) / block) * block;
-        }
-        emptiest->Fill(want);
+        const float periods = (float)m_ActiveStreams.size() * EXTRA_FILL_PERIODS_PER_STREAM;
+        emptiest->Fill(emptiest->BytesForSeconds(periods * PUMP_PERIOD_SECONDS));
     }
 }
 
@@ -459,8 +426,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     if (fileSystem == nullptr)
     {
         // Create a FileSystem on the file itself. The handle gets the empty name, for which
-        // OpenNestedWavFile reads the file system's own file (handle 0). The original gives it
-        // a null name, whose length its constructor takes, a fault.
+        // OpenNestedWavFile reads the file system's own file (handle 0).
         if (path == nullptr)
             return nullptr;
         if (CreateFileSystem(path, &ownedFs) != GR_OK)
@@ -483,7 +449,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
 
     StreamingSound* const stream = new StreamingSound(name, fileSystem);
     stream->SetLoop((flags & STREAM_CREATE_LOOP) != 0);
-    if (!stream->LoadWav(m_DirectSound, m_Gain))
+    if (!stream->LoadWav(m_DirectSound, m_BufferSeconds))
     {
         char readMsg[FDUMP_TEXT_SIZE];
         FdumpStreamer(FDUMP_ERROR, __LINE__,
@@ -527,6 +493,8 @@ Genresult DACOM_API CSoundStreamer::StopStream(void* handle)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
+    // The worker must not start the buffer again.
+    const std::lock_guard<std::recursive_mutex> guard(m_Lock);
     stream->Stop();
     return 1;
 }
@@ -537,8 +505,8 @@ Genresult DACOM_API CSoundStreamer::StartStream(void* handle)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    stream->Start();
     const std::lock_guard<std::recursive_mutex> guard(m_Lock);
+    stream->Start();
     stream->Pump();
     return 1;
 }
@@ -570,6 +538,7 @@ Genresult DACOM_API CSoundStreamer::SetVolume(void* handle, long volume)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
+    const std::lock_guard<std::recursive_mutex> guard(m_Lock);
     stream->SetVolume(volume);
     return 1;
 }
@@ -609,6 +578,7 @@ Genresult DACOM_API CSoundStreamer::SetPan(void* handle, long pan)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
+    const std::lock_guard<std::recursive_mutex> guard(m_Lock);
     stream->SetPan(pan);
     return 1;
 }
@@ -627,7 +597,6 @@ BOOL WINAPI DllMain(HINSTANCE /*Instance*/, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
-        // No DisableThreadLibraryCalls.
         RegisterComponentFactory<CComponentFactoryOf<CSoundStreamer, IStreamer2>>(COMPONENT_NAME,
                                                                                   DACOM_REGISTER_PRIORITY_LOWER);
     }

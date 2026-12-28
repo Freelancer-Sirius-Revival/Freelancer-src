@@ -139,14 +139,14 @@ namespace Archetype
                 if (sizeLimit < 0)
                     sizeLimit = s_LowDetailTextureSize;
 
-                DALib::g_TextureLib->GetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, &savedSizeLimit);
-                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, (unsigned long)sizeLimit);
+                DALib::g_TextureLib->GetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, &savedSizeLimit);
+                DALib::g_TextureLib->SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, (unsigned long)sizeLimit);
             }
 
             Genresult const result = DALib::g_TextureLib->LoadTextureGroup(filesys, &entry->TextureID);
 
             if (restoreSizeLimit)
-                DALib::g_TextureLib->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
+                DALib::g_TextureLib->SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT, savedSizeLimit);
 
             return result >= 0;
         }
@@ -188,7 +188,7 @@ namespace Archetype
         {
             if (entry->TextureID != NO_TEXTURE_GROUP)
             {
-                DALib::g_TextureLib->GarbageCollect(entry->TextureID);
+                DALib::g_TextureLib->ReleaseGroup(entry->TextureID);
                 entry->TextureID = NO_TEXTURE_GROUP;
             }
 

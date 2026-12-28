@@ -139,6 +139,10 @@ Common properties: `duration`, `flags`, `event_flags`, `param_curve`, `pcurve_pe
 
 The loader converts `START_PATH_ANIMATION` to `ATTACH_ENTITY` if the **secondary** entity has type 1–8. For a camera following a path, put the camera first and the `MOTION_PATH` (type 11) second. The generic `START = 23` becomes `START_SOUND` for SOUND and `START_MOTION` for the other types.
 
+> **Original bug, fixed in the decomp:** [EN-263](../retail_bugs_fixed.md#en-263)
+>
+> A path event with the same start and stop percentage jumps to the end of the path. In the decomp the object stays at that percentage.
+
 In the event's `spatialprops`, `pos`, `axisrot = {angle, axis}`, `q_orient = {w,x,y,z}` and a three-column `orient` are allowed. When `q_orient` is present the matrix `orient` is not read. The targets use `ROOT = 0`, `HARDPOINT = 1`, `PART = 2`.
 
 ## Axes and flags
@@ -169,6 +173,10 @@ param_curve = {
 Each point is `{ time, value, incoming tangent, outgoing tangent }`, with a time from 0 to 1. Only `FreeFormPCurve` uses the tangents. `CLSID` is one of the [curve names](thorn.md#curves-and-paths).
 
 For MOTION_PATH an explicitly given `path_type` selects the factory; `path_data` is loaded through its `IPersistString`. Without `path_type`, `CV_CRSplinePath` is selected and `control_pts = {{x,y,z}, ...}` are passed to the spline interface. With `path_type`, `control_pts` is not read. For an orientation path the factory `CV_CROrientationSplinePath` exists; the `path_data` format is determined by the selected object.
+
+> **Original bug, fixed in the decomp:** [EN-258](../retail_bugs_fixed.md#en-258)
+>
+> A `CLOSED` orientation path turns without a smooth transition at its start and end. In the decomp the orientations are closed like the points.
 
 ## Load and save asymmetries
 

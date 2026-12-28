@@ -14,6 +14,10 @@
 #include <optional>
 #include <string>
 
+#include <wrl/client.h>
+
+using Microsoft::WRL::ComPtr;
+
 // The orientation and position of a scene.
 struct ThornCsys : Transform
 {
@@ -71,9 +75,9 @@ public:
     const Vector& GetLoadPos() const { return m_LoadPos; }
     const Matrix& GetLoadOrient() const { return m_LoadOrient; }
     ThornCsys* GetParentCsys() const { return m_ParentCsys; }
-    IGeoTransformControl* GetGeoControl() const { return m_GeoControl; }
-    IUserEventControl* GetUserEventControl() const { return m_UserEventControl; }
-    ISubtitleControl* GetSubtitleControl() const { return m_SubtitleControl; }
+    IGeoTransformControl* GetGeoControl() const { return m_GeoControl.Get(); }
+    IUserEventControl* GetUserEventControl() const { return m_UserEventControl.Get(); }
+    ISubtitleControl* GetSubtitleControl() const { return m_SubtitleControl.Get(); }
 
 protected:
     // Takes the name, the template and the pose. The subclass constructor applies the rest.
@@ -91,9 +95,9 @@ protected:
     // parser and IScriptEngine::GetEntityPosition read these.
     Vector m_LoadPos;
     Matrix m_LoadOrient;
-    IGeoTransformControl* m_GeoControl;
-    IUserEventControl* m_UserEventControl;
-    ISubtitleControl* m_SubtitleControl;
+    ComPtr<IGeoTransformControl> m_GeoControl;
+    ComPtr<IUserEventControl> m_UserEventControl;
+    ComPtr<ISubtitleControl> m_SubtitleControl;
 
 private:
     char* AssignEntityName(const char* source);
@@ -111,13 +115,12 @@ class CThornCompoundEntity final : public CThornEntity
 {
 public:
     explicit CThornCompoundEntity(const ThornEntitySnap* desc);
-    ~CThornCompoundEntity() override;
     bool BindControls(IDAComponent* object) override;
     void UnbindControls() override;
     bool IsFrameEntity() const override { return true; }
 
-    ICompoundControl* GetCompoundControl() const { return m_CompoundControl; }
-    IIKControl* GetIkControl() const { return m_IkControl; }
+    ICompoundControl* GetCompoundControl() const { return m_CompoundControl.Get(); }
+    IIKControl* GetIkControl() const { return m_IkControl.Get(); }
     float GetFloorHeight() const { return m_FloorHeight; }
     void SetFloorHeight(float height) { m_FloorHeight = height; }
 
@@ -125,10 +128,8 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
-    void ReleaseControls();
-
-    ICompoundControl* m_CompoundControl;
-    IIKControl* m_IkControl;
+    ComPtr<ICompoundControl> m_CompoundControl;
+    ComPtr<IIKControl> m_IkControl;
     // The current height; m_Snap.FloorHeight is the one of the descriptor.
     float m_FloorHeight;
 };
@@ -138,7 +139,6 @@ class CThornCameraEntity final : public CThornEntity
 {
 public:
     explicit CThornCameraEntity(const ThornEntitySnap* desc);
-    ~CThornCameraEntity() override;
     bool BindControls(IDAComponent* object) override;
     void UnbindControls() override;
     void InnerSetPos(const Vector* pos) override;
@@ -160,9 +160,8 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
-    void ReleaseControls();
-
-    ICameraControl* m_CameraControl;
+    ComPtr<ICameraControl> m_CameraControl;
+    // Detach removes the links in both directions, the destructor leaves those of the others.
     std::list<CThornCameraEntity*> m_MonitorLinks;
     // The current values; m_Snap.Camera holds those of the descriptor.
     ThornCameraProps m_CameraRuntimeProps;
@@ -172,7 +171,6 @@ class CThornLightEntity final : public CThornEntity
 {
 public:
     explicit CThornLightEntity(const ThornEntitySnap* desc);
-    ~CThornLightEntity() override;
     bool BindControls(IDAComponent* object) override;
     void UnbindControls() override;
 
@@ -187,10 +185,8 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
-    void ReleaseControls();
-
-    ILightControl* m_LightControl;
-    ID3DLightControl* m_D3DLightControl;
+    ComPtr<ILightControl> m_LightControl;
+    ComPtr<ID3DLightControl> m_D3DLightControl;
     ThornLightProps m_LightEntityDescriptor;
 };
 
@@ -198,11 +194,10 @@ class CThornSoundEntity final : public CThornEntity
 {
 public:
     explicit CThornSoundEntity(const ThornEntitySnap* desc);
-    ~CThornSoundEntity() override;
     bool BindControls(IDAComponent* object) override;
     void UnbindControls() override;
 
-    ISoundControl* GetSoundControl() const { return m_SoundControl; }
+    ISoundControl* GetSoundControl() const { return m_SoundControl.Get(); }
     // Reads the current values from the control.
     void CaptureAudioProps(ThornAudio8* out);
     void ApplyAudioProps(const ThornAudio8* props);
@@ -214,9 +209,7 @@ protected:
 private:
     // The cone angles are 360 degrees.
     void InitializeSoundDefaults();
-    void ReleaseControls();
-
-    ISoundControl* m_SoundControl;
+    ComPtr<ISoundControl> m_SoundControl;
     ThornAudio8 m_Audio;
 };
 
@@ -224,7 +217,6 @@ class CThornSceneEntity final : public CThornEntity
 {
 public:
     CThornSceneEntity(const ThornEntitySnap* desc, bool subScene);
-    ~CThornSceneEntity() override;
     bool BindControls(IDAComponent* object) override;
     void UnbindControls() override;
     bool IsFrameEntity() const override { return m_SubScene; }
@@ -232,8 +224,8 @@ public:
                         unsigned int* frontAxisSink) override;
 
     bool IsSubScene() const { return m_SubScene; }
-    IScriptControl* GetScriptControl() const { return m_ScriptControl; }
-    IReverbControl* GetReverbControl() const { return m_ReverbControl; }
+    IScriptControl* GetScriptControl() const { return m_ScriptControl.Get(); }
+    IReverbControl* GetReverbControl() const { return m_ReverbControl.Get(); }
     const ThornSceneProps& GetLiveScene() const { return m_LiveScene; }
     // Bit 1 of mask also sets the ambient colour on the light control.
     void ApplySceneProps(const ThornSceneProps* props, unsigned char mask);
@@ -248,14 +240,12 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
-    void ReleaseControls();
-
     // Created as SUB_SCENE.
     const bool m_SubScene;
-    ILightControl* m_LightControl;
-    IScriptControl* m_ScriptControl;
-    IFogControl* m_FogControl;
-    IReverbControl* m_ReverbControl;
+    ComPtr<ILightControl> m_LightControl;
+    ComPtr<IScriptControl> m_ScriptControl;
+    ComPtr<IFogControl> m_FogControl;
+    ComPtr<IReverbControl> m_ReverbControl;
     int m_SceneAmbient[3];
     // The current values; m_Snap.Scene holds those of the descriptor.
     ThornSceneProps m_LiveScene;
@@ -273,7 +263,7 @@ public:
     bool BindControls(IDAComponent* object) override;
     void UnbindControls() override;
 
-    IMotionPath* GetMotionPath() const { return m_MotionPath; }
+    IMotionPath* GetMotionPath() const { return m_MotionPath.Get(); }
 
 protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
@@ -281,11 +271,9 @@ protected:
 private:
     // Called once, by the constructor. Attach can replace m_MotionPath later.
     void BindMotionPathFromDescObject();
-    void ReleaseControls();
-
-    IMotionPath* m_MotionPath;
-    // The path object of the first descriptor, with a reference.
-    IPersistString* m_MotionPathBoundObject;
+    ComPtr<IMotionPath> m_MotionPath;
+    // The path object of the first descriptor.
+    ComPtr<IPersistString> m_MotionPathBoundObject;
     std::string m_PathType;
 };
 
@@ -293,12 +281,11 @@ class CThornPsysEntity final : public CThornEntity
 {
 public:
     explicit CThornPsysEntity(const ThornEntitySnap* desc);
-    ~CThornPsysEntity() override;
     bool BindControls(IDAComponent* object) override;
     void UnbindControls() override;
     bool IsFrameEntity() const override { return true; }
 
-    IPSysControl* GetPsysControl() const { return m_PsysControl; }
+    IPSysControl* GetPsysControl() const { return m_PsysControl.Get(); }
     void ApplyPsysSparam(const float* value);
     void CapturePsysSparam();
     float GetPsysRuntimeSparam() const { return m_PsysRuntimeSparam; }
@@ -307,9 +294,7 @@ protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
 private:
-    void ReleaseControls();
-
-    IPSysControl* m_PsysControl;
+    ComPtr<IPSysControl> m_PsysControl;
     float m_PsysRuntimeSparam; // the current value; m_Snap.PsysSparam is the one of the descriptor
 };
 
@@ -318,15 +303,12 @@ class CThornMarkerEntity final : public CThornEntity
 {
 public:
     explicit CThornMarkerEntity(const ThornEntitySnap* desc);
-    ~CThornMarkerEntity() override;
     bool BindControls(IDAComponent* object) override;
     void UnbindControls() override;
 
 protected:
     void ApplyTypeDesc(const ThornEntitySnap& snap) override;
 
-private:
-    void ReleaseControls();
 };
 
 // Null for a type that is not an entity kind.

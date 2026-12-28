@@ -7,8 +7,10 @@
 #include "DACOM/ProfileValue.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Decomp/TextBuffer.h"
+#include "Decomp/TextOrEmpty.h"
 #include "Render/Slots.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -28,12 +30,6 @@ namespace
     constexpr float MIN_PLAYBACK_RATE = 1e-5f;
     // Keeps the end of an animation inside the last frame.
     constexpr double PLAYBACK_DURATION_EPSILON = 1e-6;
-    constexpr double MILLISECONDS_PER_SECOND = 1000.0;
-    constexpr float SECONDS_PER_MILLISECOND = 0.001f;
-
-    constexpr int NO_REFLECTION = 0;
-    constexpr int REFLECT_AT_START = 1;
-    constexpr int REFLECT_AT_END = 2;
 } // namespace
 
 // Types and helpers local to this file.
@@ -185,47 +181,23 @@ namespace
         return TEXTURE_FORMAT_UNKNOWN;
     }
 
-    void PixelFormatMatchFields(int formatID, unsigned long* out)
+    bool FormatMapRowMatches(const TextureFormatMap& row, int formatID)
     {
-        const PixelFormatDesc* descriptor = PixelFormatGetDesc(formatID);
-        out[0] = descriptor->Bpp;
-        out[1] = descriptor->Red.Bits;
-        out[2] = descriptor->Green.Bits;
-        out[3] = descriptor->Blue.Bits;
-        out[4] = descriptor->Alpha.Bits;
-    }
-
-    bool FormatMapRowMatches(const TextureFormatMap& row, int srcID)
-    {
-        if (srcID == TEXTURE_FORMAT_P8)
+        const PixelFormatDesc* const format = PixelFormatGetDesc(formatID);
+        unsigned long bits[FORMAT_MAP_FIELDS] = {format->Bpp,       format->Red.Bits,   format->Green.Bits,
+                                                 format->Blue.Bits, format->Alpha.Bits, format->Alpha.Bits};
+        if (formatID == TEXTURE_FORMAT_P8)
         {
-            if ((row.Mask[0] & P8_FORMAT_MAP_BITS) != row.Value[0])
-                return false;
-            if ((row.Mask[1] & P8_FORMAT_MAP_BITS) != row.Value[1])
-                return false;
-            if ((row.Mask[2] & P8_FORMAT_MAP_BITS) != row.Value[2])
-                return false;
-            if ((row.Mask[3] & P8_FORMAT_MAP_BITS) != row.Value[3])
-                return false;
-            if (row.Value[4] != 0)
-                return false;
-            unsigned long fields[5];
-            PixelFormatMatchFields(srcID, fields);
-            return (row.Mask[5] & fields[4]) == row.Value[5];
+            // The entries of a palette have 8 bits for each colour and no alpha.
+            std::fill_n(bits, 4, P8_FORMAT_MAP_BITS);
+            bits[4] = 0;
         }
-        unsigned long fields[5];
-        PixelFormatMatchFields(srcID, fields);
-        if ((row.Mask[0] & fields[0]) != row.Value[0])
-            return false;
-        if ((row.Mask[1] & fields[1]) != row.Value[1])
-            return false;
-        if ((row.Mask[2] & fields[2]) != row.Value[2])
-            return false;
-        if ((row.Mask[3] & fields[3]) != row.Value[3])
-            return false;
-        if ((row.Mask[4] & fields[4]) != row.Value[4])
-            return false;
-        return (row.Mask[5] & fields[4]) == row.Value[5];
+        for (int index = 0; index < FORMAT_MAP_FIELDS; ++index)
+        {
+            if ((row.Mask[index] & bits[index]) != row.Value[index])
+                return false;
+        }
+        return true;
     }
 
     Genresult PipeDestroyTexture(IRenderPipeline* pipeline, RpTextureHandle* handle)
@@ -235,33 +207,20 @@ namespace
         return pipeline->DestroyTexture(handle);
     }
 
-    const TextureEntry* PlaybackSource(const TexturePlayback* entry)
-    {
-        return entry->Source;
-    }
-
-    float EffectivePlaybackRate(const TexturePlayback* entry)
-    {
-        return entry->UseLocalRate ? entry->LocalRate : PlaybackSource(entry)->TileRate;
-    }
-
-    double PlaybackDuration(unsigned int count, float rate)
-    {
-        return (double)(long long)count / rate - PLAYBACK_DURATION_EPSILON;
-    }
-
-    void RecomputePlaybackDuration(TexturePlayback* entry)
-    {
-        const float rate = EffectivePlaybackRate(entry);
-        if (std::fabs(rate) > MIN_PLAYBACK_RATE)
-            entry->TotalDuration = PlaybackDuration((unsigned int)entry->Source->Frames.size(), rate);
-    }
-
-    unsigned int TruncatePlaybackFrame(double value)
-    {
-        return (unsigned int)(long long)value;
-    }
 } // namespace
+
+float TexturePlayback::GetRate() const
+{
+    return UseLocalRate ? LocalRate : Source->FrameRate;
+}
+
+// A rate near 0 leaves the duration unchanged.
+void TexturePlayback::UpdateDuration()
+{
+    const float rate = GetRate();
+    if (std::fabs(rate) > MIN_PLAYBACK_RATE)
+        TotalDuration = (double)Source->Frames.size() / rate - PLAYBACK_DURATION_EPSILON;
+}
 
 // Retail: 0x06ebe5d0
 void TexturePlayback::Initialize(TextureEntry* entry)
@@ -274,91 +233,64 @@ void TexturePlayback::Initialize(TextureEntry* entry)
     ElapsedTime = 0.0;
     TotalDuration = 0.0;
     WrapMode = TEXTURE_WRAP_LOOP;
-    const float rate = entry->TileRate;
-    if (std::fabs(rate) > MIN_PLAYBACK_RATE)
-        TotalDuration = PlaybackDuration(FrameCount, rate);
+    UpdateDuration();
 }
 
 // Retail: 0x06ebe940
 Genresult TexturePlayback::SetFrame(unsigned int index)
 {
-    if (Source->Frames.data() == nullptr || index >= Source->Frames.size())
+    if (index >= Source->Frames.size())
         return GR_GENERIC;
     CurrentFrame = index;
     return GR_OK;
 }
 
+// With a negative rate the animation runs backwards from its last frame.
 // Retail: 0x06ebe8c0
 void TexturePlayback::SetElapsed(float seconds)
 {
     ElapsedTime = (double)seconds;
     const double count = (double)Source->Frames.size();
-    const double cyclicFrame =
-        std::fmod((double)EffectivePlaybackRate(this) * ElapsedTime, count);
-    CurrentFrame = TruncatePlaybackFrame(std::floor(cyclicFrame));
-    SetFrame(CurrentFrame);
+    double frame = std::fmod((double)GetRate() * ElapsedTime, count);
+    if (frame < 0.0)
+        frame += count;
+    // Without frames, or with a duration of 0 in Advance, the result is not a number.
+    SetFrame(std::isnan(frame) ? 0 : (unsigned int)frame);
 }
 
 // Retail: 0x06ebe660
-void TexturePlayback::Advance(float milliseconds)
+void TexturePlayback::Advance(float seconds)
 {
     if (FrameCount == 0)
         FrameCount = (unsigned int)Source->Frames.size();
     if (FrameCount <= 1)
         return;
-    const double zero = 0.0;
-    const double delta = milliseconds * SECONDS_PER_MILLISECOND;
-    double* elapsed = &ElapsedTime;
-    const double* duration = &TotalDuration;
-    float* direction = &PlaybackDirection;
-    float seconds = 0.0f;
+    double position = 0.0;
     switch (WrapMode)
     {
     case TEXTURE_WRAP_CLAMP:
-    {
-        const double next = delta + *elapsed;
-        *elapsed = next;
-        double clamped = *duration;
-        if (next < *duration)
-            clamped = next;
-        if (clamped <= zero)
-            clamped = zero;
-        seconds = (float)clamped;
+        position = (std::max)((std::min)(ElapsedTime + seconds, TotalDuration), 0.0);
         break;
-    }
     case TEXTURE_WRAP_LOOP:
-    {
-        const double roundedNext = delta + *elapsed;
-        *elapsed = roundedNext;
-        seconds = (float)std::fmod(roundedNext, *duration);
+        position = std::fmod(ElapsedTime + seconds, TotalDuration);
         break;
-    }
     case TEXTURE_WRAP_PING_PONG:
-    {
-        const double roundedNext = *direction * delta + *elapsed;
-        *elapsed = roundedNext;
-        int reflection = NO_REFLECTION;
-        if (*direction < zero && roundedNext < zero)
-            reflection = REFLECT_AT_START;
-        else if (*direction > zero && roundedNext > *duration)
-            reflection = REFLECT_AT_END;
-        else
-            seconds = (float)roundedNext;
-        if (reflection == NO_REFLECTION)
-            break;
-
-        const double remainder = std::fmod(roundedNext, *duration);
-        if (reflection == REFLECT_AT_START)
-            seconds = (float)(-remainder);
-        else
-            seconds = (float)(*duration - remainder);
-        *direction = -*direction;
+        position = ElapsedTime + PlaybackDirection * seconds;
+        if (PlaybackDirection < 0.0f && position < 0.0)
+        {
+            position = -std::fmod(position, TotalDuration);
+            PlaybackDirection = -PlaybackDirection;
+        }
+        else if (PlaybackDirection > 0.0f && position > TotalDuration)
+        {
+            position = TotalDuration - std::fmod(position, TotalDuration);
+            PlaybackDirection = -PlaybackDirection;
+        }
         break;
-    }
     default:
         break;
     }
-    SetElapsed(seconds);
+    SetElapsed((float)position);
 }
 
 // Retail: 0x06ec6880
@@ -374,9 +306,6 @@ IDAComponent* CTextureLibrary::FindInterface(const char* iid)
 // Retail: 0x06ec06f0
 Genresult DACOM_API CTextureLibrary::Initialize()
 {
-    m_SquareTexturesOnly = 0;
-    m_MaxTextureWidth = 0;
-    m_MaxTextureHeight = 0;
     const Genresult pipelineResult = m_AggregateOwner->QueryInterface(
         IID_IRenderPipeline8B, (void**)&m_Pipeline);
     if (pipelineResult < 0)
@@ -390,26 +319,15 @@ Genresult DACOM_API CTextureLibrary::Initialize()
 
     InitializeFormatMaps();
 
-    SetGenericSlot(TEXTURE_SLOT_LOD_LOAD, ReadProfileUnsigned("TextureLibrary", "TEXTURE_LOD_LOAD", 1));
-    SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT,
+    SetSetting(TEXTURE_SETTING_LOD_LOAD, ReadProfileUnsigned("TextureLibrary", "TEXTURE_LOD_LOAD", 1));
+    SetSetting(TEXTURE_SETTING_LOD_SIZE_LIMIT,
                    ReadProfileUnsigned("TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0));
     return GR_OK;
 }
 
 CTextureLibrary::CTextureLibrary()
-    : m_AggregateOwner(nullptr), m_Pipeline(nullptr), m_CapabilitiesCached(false), m_SquareTexturesOnly(1), m_MaxTextureWidth(256), m_MaxTextureHeight(256), m_NextPlaybackID(1), m_NextGroupID(1)
+    : m_AggregateOwner(nullptr), m_Pipeline(nullptr), m_NextPlaybackID(1), m_NextGroupID(1)
 {
-    std::memset(m_GenericSlots, 0, sizeof(m_GenericSlots));
-}
-
-// Retail: 0x06ec0b80
-Genresult CTextureLibrary::RefreshDeviceAbilities()
-{
-    m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_SQUARE_ONLY, &m_SquareTexturesOnly);
-    m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_MAX_WIDTH, &m_MaxTextureWidth);
-    m_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_TEXTURE_MAX_HEIGHT, &m_MaxTextureHeight);
-    m_CapabilitiesCached = true;
-    return GR_OK;
 }
 
 void CTextureLibrary::DestroyEntry(TextureEntry* entry)
@@ -426,13 +344,12 @@ void CTextureLibrary::DestroyEntry(TextureEntry* entry)
 // Retail: 0x06ec0bd0
 int CTextureLibrary::ReleaseEntryReference(TextureEntry* entry, bool cleanup)
 {
-    if (entry->Frames.data() != nullptr && entry->Frames.size() > 1)
+    if (entry->Frames.size() > 1)
     {
         for (size_t index = 0; index < entry->Children.size(); ++index)
             ReleaseEntryReference(entry->Children[index], cleanup);
     }
-    entry->RefCount = (int)((unsigned int)entry->RefCount - 1);
-    const int remaining = entry->RefCount;
+    const int remaining = --entry->RefCount;
     if (remaining > 0 || !cleanup)
         return remaining;
 
@@ -487,7 +404,7 @@ Genresult CTextureLibrary::InitializeFromDescriptor(const AggregatedComponentDes
 
 TexturePlayback* CTextureLibrary::FindPlayback(int id)
 {
-    if (id == NO_TEXTURE_PLAYBACK)
+    if (id == NO_PLAYBACK)
         return nullptr;
     const std::map<int, TexturePlayback>::iterator found = m_PlaybackRecords.find(id);
     return found == m_PlaybackRecords.end() ? nullptr : &found->second;
@@ -509,8 +426,8 @@ TextureEntry* CTextureLibrary::FindEntryByCRC(unsigned long crc)
 // Retail: 0x06ebe560
 void CTextureLibrary::AddRefEntryRecursive(TextureEntry* entry)
 {
-    entry->RefCount = (int)((unsigned int)entry->RefCount + 1);
-    if (entry->Frames.data() == nullptr || entry->Frames.size() <= 1)
+    ++entry->RefCount;
+    if (entry->Frames.size() <= 1)
         return;
     for (size_t index = 0; index < entry->Children.size(); ++index)
         AddRefEntryRecursive(entry->Children[index]);
@@ -532,10 +449,10 @@ namespace
                           const StoredTextureFrame& value)
     {
         out->Handle = source->Children[value.ChildIndex]->GPUHandle;
-        BitCopy(out->U0, value.UV[0]);
-        BitCopy(out->V0, value.UV[1]);
-        BitCopy(out->U1, value.UV[2]);
-        BitCopy(out->V1, value.UV[3]);
+        out->U0 = value.UV[0];
+        out->V0 = value.UV[1];
+        out->U1 = value.UV[2];
+        out->V1 = value.UV[3];
     }
 } // namespace
 
@@ -626,21 +543,21 @@ Genresult DACOM_API CTextureLibrary::PickGPUFormat(const unsigned long* src, uns
 }
 
 // Retail: 0x06ec0d10
-Genresult DACOM_API CTextureLibrary::SetGenericSlot(int index, unsigned long value)
+Genresult DACOM_API CTextureLibrary::SetSetting(TextureLibrarySetting setting, unsigned long value)
 {
-    m_GenericSlots[index] = value;
+    m_Settings[setting] = value;
     return GR_OK;
 }
 
 // Retail: 0x06ec0d30
-Genresult DACOM_API CTextureLibrary::GetGenericSlot(int index, unsigned long* out)
+Genresult DACOM_API CTextureLibrary::GetSetting(TextureLibrarySetting setting, unsigned long* out)
 {
-    *out = m_GenericSlots[index];
+    *out = m_Settings[setting];
     return GR_OK;
 }
 
 // Retail: 0x06ec1f30
-Genresult DACOM_API CTextureLibrary::GarbageCollect(int groupID)
+Genresult DACOM_API CTextureLibrary::ReleaseGroup(int groupID)
 {
     if (groupID != 0)
     {
@@ -672,23 +589,15 @@ Genresult DACOM_API CTextureLibrary::TickAllPlayback(int filter, float deltaSeco
 {
     if (filter != 0)
         return GR_OK;
-    if (m_ActivePlayback.empty())
-        return GR_OK;
-
-    const float milliseconds = (float)((double)deltaSeconds * MILLISECONDS_PER_SECOND);
-    for (std::map<int, TexturePlayback*>::iterator it = m_ActivePlayback.begin();
-         it != m_ActivePlayback.end(); ++it)
-    {
-        it->second->Advance(milliseconds);
-    }
+    for (const auto& [id, playback] : m_ActivePlayback)
+        playback->Advance(deltaSeconds);
     return GR_OK;
 }
 
 // Retail: 0x06ec3780
-Genresult DACOM_API CTextureLibrary::GetGroupPixelFormat(void* record, void* unused, int* outFormat)
+Genresult DACOM_API CTextureLibrary::GetTexturePixelFormat(void const* record, int* outFormat)
 {
-    (void)unused;
-    TextureEntry const* entry = static_cast<TextureEntry*>(record);
+    TextureEntry const* entry = static_cast<TextureEntry const*>(record);
     if (entry != nullptr && !entry->Frames.empty())
     {
         RpTextureHandle const* const handle = entry->Children[0]->GPUHandle;
@@ -707,7 +616,7 @@ Genresult DACOM_API CTextureLibrary::SetGroupName(int id, const char* name)
     TextureGroup* group = FindGroup(id);
     if (group == nullptr)
         return GR_GENERIC;
-    group->SetName(name);
+    group->Name = TextOrEmpty(name);
     return GR_OK;
 }
 
@@ -719,18 +628,12 @@ Genresult DACOM_API CTextureLibrary::GetGroupName(int id, char* buf, unsigned lo
     TextureGroup const* group = FindGroup(id);
     if (group == nullptr)
         return GR_GENERIC;
-    if (group->Name != nullptr)
-    {
-        std::strncpy(buf, group->Name.get(), size);
-        buf[size - 1] = '\0';
-    }
-    else
-        *buf = '\0';
+    CopyToBuffer(buf, size, group->Name.c_str());
     return GR_OK;
 }
 
 // Retail: 0x06ec2760
-Genresult DACOM_API CTextureLibrary::FindOrCreateByName(const char* name, void** outTex)
+Genresult DACOM_API CTextureLibrary::CreateTexture(const char* name, void** outTex)
 {
     const unsigned long nameCRC = DACOM_CRC::GetCRC32(name);
     if (FindEntryByCRC(nameCRC) != nullptr)
@@ -743,25 +646,30 @@ Genresult DACOM_API CTextureLibrary::FindOrCreateByName(const char* name, void**
 
 // A texture with several frames is advanced by TickAllPlayback.
 // Retail: 0x06ec3050
-Genresult DACOM_API CTextureLibrary::CreatePlaybackGroup(void* sourceRecord, int* outID)
+Genresult DACOM_API CTextureLibrary::CreatePlayback(void* sourceRecord, int* outID)
 {
-    if (outID != nullptr)
-        *outID = NO_TEXTURE_PLAYBACK;
+    *outID = NO_PLAYBACK;
     TextureEntry* source = static_cast<TextureEntry*>(sourceRecord);
     if (source == nullptr)
         return GR_GENERIC;
     AddRefEntryRecursive(source);
-    if (outID == nullptr)
-        return GR_OK;
 
     const int id = m_NextPlaybackID;
-    m_NextPlaybackID = (int)((unsigned int)m_NextPlaybackID + 1);
+    ++m_NextPlaybackID;
     TexturePlayback& playback = m_PlaybackRecords.try_emplace(id).first->second;
     playback.Initialize(source);
     ++playback.RefCount;
     if (playback.FrameCount > 1)
         m_ActivePlayback[id] = &playback;
     *outID = id;
+    return GR_OK;
+}
+
+Genresult DACOM_API CTextureLibrary::AddRefTextureRecord(void* record)
+{
+    if (record == nullptr)
+        return GR_GENERIC;
+    AddRefEntryRecursive(static_cast<TextureEntry*>(record));
     return GR_OK;
 }
 
@@ -775,7 +683,7 @@ Genresult DACOM_API CTextureLibrary::ReleaseTextureRecord(void* record)
 }
 
 // Retail: 0x06ec3140
-Genresult DACOM_API CTextureLibrary::AddRefByID(int id)
+Genresult DACOM_API CTextureLibrary::AddRefPlayback(int id)
 {
     TexturePlayback* playback = FindPlayback(id);
     if (playback == nullptr)
@@ -789,7 +697,7 @@ Genresult DACOM_API CTextureLibrary::AddRefByID(int id)
 int CTextureLibrary::ReleasePlaybackReference(int id)
 {
     const std::map<int, TexturePlayback>::iterator found = m_PlaybackRecords.find(id);
-    if (id == NO_TEXTURE_PLAYBACK || found == m_PlaybackRecords.end())
+    if (id == NO_PLAYBACK || found == m_PlaybackRecords.end())
         return UNKNOWN_PLAYBACK;
     const unsigned int remaining = --found->second.RefCount;
     if (remaining == 0)
@@ -802,7 +710,7 @@ int CTextureLibrary::ReleasePlaybackReference(int id)
 }
 
 // Retail: 0x06ec3260
-Genresult DACOM_API CTextureLibrary::DecRefByID(int id)
+Genresult DACOM_API CTextureLibrary::ReleasePlayback(int id)
 {
     return ReleasePlaybackReference(id) == UNKNOWN_PLAYBACK ? GR_GENERIC : GR_OK;
 }
@@ -841,12 +749,12 @@ namespace
 } // namespace
 
 // Retail: 0x06ec2bf0
-Genresult DACOM_API CTextureLibrary::SetFrameHandle(void* record, int index, unsigned long childIndex)
+Genresult DACOM_API CTextureLibrary::SetFrameImage(void* record, int index, unsigned long image)
 {
     StoredTextureFrame* frame = FindMutableFrame(static_cast<TextureEntry*>(record), index);
     if (frame == nullptr)
         return GR_GENERIC;
-    frame->ChildIndex = childIndex;
+    frame->ChildIndex = image;
     return GR_OK;
 }
 
@@ -865,23 +773,23 @@ Genresult DACOM_API CTextureLibrary::SetFrameRect(void* record, int index, float
 }
 
 // Retail: 0x06ec2fc0
-Genresult DACOM_API CTextureLibrary::SetTileRate(void* record, float value)
+Genresult DACOM_API CTextureLibrary::SetFrameRate(void* record, float value)
 {
     TextureEntry* entry = static_cast<TextureEntry*>(record);
     if (entry == nullptr)
         return GR_GENERIC;
-    entry->TileRate = value;
+    entry->FrameRate = value;
     return GR_OK;
 }
 
 // Retail: 0x06ec2fe0
-Genresult DACOM_API CTextureLibrary::GetTileRate(void* record, float* out)
+Genresult DACOM_API CTextureLibrary::GetFrameRate(void* record, float* out)
 {
     *out = 0.0f;
     TextureEntry const* entry = static_cast<TextureEntry*>(record);
     if (entry == nullptr)
         return GR_GENERIC;
-    *out = entry->TileRate;
+    *out = entry->FrameRate;
     return GR_OK;
 }
 
@@ -892,7 +800,7 @@ Genresult DACOM_API CTextureLibrary::GetFrameCount(void* record, int* out)
     TextureEntry const* entry = static_cast<TextureEntry*>(record);
     if (entry == nullptr)
         return GR_GENERIC;
-    if (entry->Frames.data() == nullptr)
+    if (entry->Frames.empty())
         return GR_GENERIC;
     *out = (int)entry->Frames.size();
     return GR_OK;
@@ -909,7 +817,7 @@ Genresult DACOM_API CTextureLibrary::SetElapsedTime(int id, float seconds)
 
 Genresult DACOM_API CTextureLibrary::GetElapsedTime(int id, float* out)
 {
-    if (id == NO_TEXTURE_PLAYBACK)
+    if (id == NO_PLAYBACK)
         return GR_GENERIC;
     TexturePlayback const* entry = FindPlayback(id);
     if (entry == nullptr)
@@ -930,7 +838,7 @@ Genresult DACOM_API CTextureLibrary::SetFrameIndex(int id, unsigned int index)
 
 Genresult DACOM_API CTextureLibrary::GetFrameIndex(int id, unsigned int* out)
 {
-    if (id == NO_TEXTURE_PLAYBACK)
+    if (id == NO_PLAYBACK)
         return GR_GENERIC;
     TexturePlayback const* entry = FindPlayback(id);
     if (entry == nullptr)
@@ -946,18 +854,18 @@ Genresult DACOM_API CTextureLibrary::SetLocalRate(int id, float value)
         return GR_GENERIC;
     entry->LocalRate = value;
     entry->UseLocalRate = true;
-    RecomputePlaybackDuration(entry);
+    entry->UpdateDuration();
     return GR_OK;
 }
 
 Genresult DACOM_API CTextureLibrary::GetEffectiveRate(int id, float* out)
 {
-    if (id == NO_TEXTURE_PLAYBACK)
+    if (id == NO_PLAYBACK)
         return GR_GENERIC;
     TexturePlayback const* entry = FindPlayback(id);
     if (entry == nullptr)
         return GR_GENERIC;
-    *out = EffectivePlaybackRate(entry);
+    *out = entry->GetRate();
     return GR_OK;
 }
 
@@ -986,19 +894,18 @@ Genresult DACOM_API CTextureLibrary::AdvanceTime(int id, float deltaSeconds)
     TexturePlayback* entry = FindPlayback(id);
     if (entry == nullptr)
         return GR_GENERIC;
-    const float milliseconds = (float)((double)deltaSeconds * MILLISECONDS_PER_SECOND);
-    entry->Advance(milliseconds);
+    entry->Advance(deltaSeconds);
     return GR_OK;
 }
 
 // Retail: 0x06ec2240
-Genresult DACOM_API CTextureLibrary::PeekNextGroupID(unsigned long* out)
+Genresult DACOM_API CTextureLibrary::GetGroupCount(unsigned long* out)
 {
     *out = (unsigned long)m_GroupRecords.size() + 1;
     return GR_OK;
 }
 
-Genresult DACOM_API CTextureLibrary::GetSubCount(int id, int* out)
+Genresult DACOM_API CTextureLibrary::GetGroupSize(int id, int* out)
 {
     if (id == 0)
     {
@@ -1012,7 +919,7 @@ Genresult DACOM_API CTextureLibrary::GetSubCount(int id, int* out)
     return GR_OK;
 }
 
-Genresult DACOM_API CTextureLibrary::EnumTexture(int id, int index, void** outRecord)
+Genresult DACOM_API CTextureLibrary::GetGroupTexture(int id, int index, void** outRecord)
 {
     if (id == 0)
     {
@@ -1035,11 +942,11 @@ Genresult DACOM_API CTextureLibrary::EnumTexture(int id, int index, void** outRe
     TextureGroup const* group = FindGroup(id);
     if (group == nullptr || (unsigned int)index >= group->Members.size())
         return GR_GENERIC;
-    ResolveTextureRecord(group->Members[(unsigned int)index], outRecord);
+    GetPlaybackTexture(group->Members[(unsigned int)index], outRecord);
     return GR_OK;
 }
 
-Genresult DACOM_API CTextureLibrary::AddSubTexture(int groupID, void* record)
+Genresult DACOM_API CTextureLibrary::AddToGroup(int groupID, void* record)
 {
     if (groupID == 0)
         return GR_GENERIC;
@@ -1047,13 +954,13 @@ Genresult DACOM_API CTextureLibrary::AddSubTexture(int groupID, void* record)
     if (group == nullptr)
         return GR_GENERIC;
     int playbackID;
-    if (CreatePlaybackGroup(record, &playbackID) < 0)
+    if (CreatePlayback(record, &playbackID) < 0)
         return GR_GENERIC;
     group->Members.push_back(playbackID);
     return GR_OK;
 }
 
-Genresult DACOM_API CTextureLibrary::RemoveSubTexture(int groupID, void const* record)
+Genresult DACOM_API CTextureLibrary::RemoveFromGroup(int groupID, void const* record)
 {
     if (groupID == 0)
         return GR_GENERIC;
@@ -1064,7 +971,7 @@ Genresult DACOM_API CTextureLibrary::RemoveSubTexture(int groupID, void const* r
     while (index != group->Members.size())
     {
         void* resolved;
-        if (ResolveTextureRecord(group->Members[index], &resolved) < 0)
+        if (GetPlaybackTexture(group->Members[index], &resolved) < 0)
         {
             ++index;
             continue;
@@ -1073,7 +980,7 @@ Genresult DACOM_API CTextureLibrary::RemoveSubTexture(int groupID, void const* r
         ReleaseTextureRecord(resolved);
         if (resolved == record)
         {
-            DecRefByID(group->Members[index]);
+            ReleasePlayback(group->Members[index]);
             group->Members.erase(group->Members.begin() + index);
             return GR_OK;
         }
@@ -1083,13 +990,11 @@ Genresult DACOM_API CTextureLibrary::RemoveSubTexture(int groupID, void const* r
 }
 
 // Retail: 0x06ec1950
-Genresult DACOM_API CTextureLibrary::AllocateNewTextureID(int* outID)
+Genresult DACOM_API CTextureLibrary::CreateGroup(int* outID)
 {
-    TextureGroup& group = m_GroupRecords.try_emplace(m_NextGroupID).first->second;
-    group.SetName(nullptr);
-    group.Members.clear();
+    m_GroupRecords.try_emplace(m_NextGroupID);
     *outID = m_NextGroupID;
-    m_NextGroupID = (int)((unsigned int)m_NextGroupID + 1);
+    ++m_NextGroupID;
     return GR_OK;
 }
 
@@ -1151,7 +1056,7 @@ Genresult DACOM_API CTextureLibrary::SetSubTexture(void* record, int index, RpTe
 
 // The reference stays also when the texture is no longer in the library and the call fails.
 // Retail: 0x06ec3290
-Genresult DACOM_API CTextureLibrary::ResolveTextureRecord(int id, void** out)
+Genresult DACOM_API CTextureLibrary::GetPlaybackTexture(int id, void** out)
 {
     TexturePlayback const* playback = FindPlayback(id);
     if (playback == nullptr)

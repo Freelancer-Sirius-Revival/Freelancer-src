@@ -195,12 +195,12 @@ void SwappedMaterial::Swap(char const* textureName, char const* utfFile)
     DAEngineCreateFilesystem(utfFile, &fileSystem, "UTF"); // logs a missing file
     if (fileSystem == nullptr)
         return;
-    if (DALib::g_TextureLib->LoadTextureLibrary(fileSystem, textureName) != GR_OK)
+    if (DALib::g_TextureLib->LoadTexture(fileSystem, textureName) != GR_OK)
     {
         int group;
         DALib::g_TextureLib->LoadTextureGroup(fileSystem, &group);
         FindTextureRecord(textureName, &SwapTexRecord);
-        DALib::g_TextureLib->GarbageCollect(group);
+        DALib::g_TextureLib->ReleaseGroup(group);
     }
     else
     {

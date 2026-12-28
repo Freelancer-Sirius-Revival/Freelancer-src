@@ -13,6 +13,9 @@
 #include <cstdio>
 #include <cstring>
 #include <vector>
+#include <wrl/client.h>
+
+using Microsoft::WRL::ComPtr;
 
 #pragma comment(lib, "windowscodecs.lib")
 #pragma comment(lib, "ole32.lib")
@@ -826,86 +829,68 @@ namespace
         return D3DXIFF_BMP;
     }
 
+    // The first frame of an image in memory, which must stay valid as long as this.
+    struct WicImage
+    {
+        WicInit Wic;
+        ComPtr<IWICStream> Stream;
+        ComPtr<IWICBitmapDecoder> Decoder;
+        ComPtr<IWICBitmapFrameDecode> Frame;
+
+        bool Open(const void* srcData, UINT srcSize)
+        {
+            return Wic.Factory != nullptr && SUCCEEDED(Wic.Factory->CreateStream(&Stream)) &&
+                   SUCCEEDED(Stream->InitializeFromMemory((BYTE*)srcData, srcSize)) &&
+                   SUCCEEDED(Wic.Factory->CreateDecoderFromStream(Stream.Get(), nullptr,
+                                                                  WICDecodeMetadataCacheOnDemand, &Decoder)) &&
+                   SUCCEEDED(Decoder->GetFrame(0, &Frame));
+        }
+
+        D3DXIMAGE_FILEFORMAT FileFormat() const
+        {
+            GUID container = {};
+            Decoder->GetContainerFormat(&container);
+            return WicContainerToIff(container);
+        }
+    };
+
     bool DecodeWicImageInfo(const void* srcData, UINT srcSize, _D3DXIMAGE_INFO* info)
     {
-        WicInit wic;
-        if (wic.Factory == nullptr)
+        WicImage image;
+        if (!image.Open(srcData, srcSize))
             return false;
-
-        IWICStream* stream = nullptr;
-        if (FAILED(wic.Factory->CreateStream(&stream)))
-            return false;
-        HRESULT hr = stream->InitializeFromMemory((BYTE*)srcData, srcSize);
-        IWICBitmapDecoder* decoder = nullptr;
-        if (SUCCEEDED(hr))
-            hr = wic.Factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
-        IWICBitmapFrameDecode* frame = nullptr;
-        if (SUCCEEDED(hr))
-            hr = decoder->GetFrame(0, &frame);
-        if (SUCCEEDED(hr))
-        {
-            UINT w = 0, h = 0;
-            GUID container = {};
-            frame->GetSize(&w, &h);
-            decoder->GetContainerFormat(&container);
-            info->Width = w;
-            info->Height = h;
-            info->Depth = 1;
-            info->MipLevels = 1;
-            info->Format = D3DFMT_A8R8G8B8;
-            info->ResourceType = D3DRTYPE_TEXTURE;
-            info->ImageFileFormat = WicContainerToIff(container);
-        }
-        if (frame != nullptr) frame->Release();
-        if (decoder != nullptr) decoder->Release();
-        stream->Release();
-        return SUCCEEDED(hr);
+        UINT w = 0, h = 0;
+        image.Frame->GetSize(&w, &h);
+        info->Width = w;
+        info->Height = h;
+        info->Depth = 1;
+        info->MipLevels = 1;
+        info->Format = D3DFMT_A8R8G8B8;
+        info->ResourceType = D3DRTYPE_TEXTURE;
+        info->ImageFileFormat = image.FileFormat();
+        return true;
     }
 
     bool DecodeWicToARGB(const void* srcData, UINT srcSize, UINT& outW, UINT& outH,
                          std::vector<uint32_t>& outARGB, D3DXIMAGE_FILEFORMAT* outIff = nullptr)
     {
-        WicInit wic;
-        if (wic.Factory == nullptr)
+        WicImage image;
+        ComPtr<IWICFormatConverter> converter;
+        if (!image.Open(srcData, srcSize) || FAILED(image.Wic.Factory->CreateFormatConverter(&converter)) ||
+            FAILED(converter->Initialize(image.Frame.Get(), GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone,
+                                         nullptr, 0.0, WICBitmapPaletteTypeCustom)))
             return false;
-
-        IWICStream* stream = nullptr;
-        if (FAILED(wic.Factory->CreateStream(&stream)))
+        UINT w = 0, h = 0;
+        image.Frame->GetSize(&w, &h);
+        outW = w;
+        outH = h;
+        outARGB.resize((size_t)w * (size_t)h);
+        if (FAILED(converter->CopyPixels(nullptr, w * sizeof(uint32_t), w * h * sizeof(uint32_t),
+                                         (BYTE*)outARGB.data())))
             return false;
-        HRESULT hr = stream->InitializeFromMemory((BYTE*)srcData, srcSize);
-        IWICBitmapDecoder* decoder = nullptr;
-        if (SUCCEEDED(hr))
-            hr = wic.Factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
-        IWICBitmapFrameDecode* frame = nullptr;
-        if (SUCCEEDED(hr))
-            hr = decoder->GetFrame(0, &frame);
-        IWICFormatConverter* conv = nullptr;
-        if (SUCCEEDED(hr))
-            hr = wic.Factory->CreateFormatConverter(&conv);
-        if (SUCCEEDED(hr))
-            hr = conv->Initialize(frame, GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone,
-                                  nullptr, 0.0, WICBitmapPaletteTypeCustom);
-        if (SUCCEEDED(hr))
-        {
-            UINT w = 0, h = 0;
-            frame->GetSize(&w, &h);
-            outW = w;
-            outH = h;
-            outARGB.resize((size_t)w * (size_t)h);
-            hr = conv->CopyPixels(nullptr, w * sizeof(uint32_t), w * h * sizeof(uint32_t),
-                                  (BYTE*)outARGB.data());
-            if (SUCCEEDED(hr) && outIff != nullptr)
-            {
-                GUID container = {};
-                decoder->GetContainerFormat(&container);
-                *outIff = WicContainerToIff(container);
-            }
-        }
-        if (conv != nullptr) conv->Release();
-        if (frame != nullptr) frame->Release();
-        if (decoder != nullptr) decoder->Release();
-        stream->Release();
-        return SUCCEEDED(hr);
+        if (outIff != nullptr)
+            *outIff = image.FileFormat();
+        return true;
     }
 
     bool IsDDSBuffer(const void* srcData, UINT srcSize)

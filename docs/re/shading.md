@@ -26,6 +26,12 @@ A type name lists the colours and textures of the material: `Dc` and `Dt` are th
 
 `DcDtEtTwo`, `EcEtOcOt` and `DcDtEcEt` exist only as type names in files. `[MaterialMap]` must replace them.
 
+A two-sided material is drawn twice, first its front and then its back.
+
+> **Original bug, fixed in the decomp:** [EN-254](../retail_bugs_fixed.md#en-254)
+>
+> The back of a two-sided material with holes in its texture is drawn with other limits for the holes than the front, which gives the holes black edges. In the decomp both sides have the same holes.
+
 ### Material files
 
 Each material is a folder below `Material library` with `Type` and the values of its type. A value that is missing keeps its default.

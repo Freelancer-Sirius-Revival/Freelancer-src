@@ -86,6 +86,7 @@ private:
     unsigned long ReadGUIDWord();
     unsigned long ReadGUIDWordSwapped();
     bool Match(const char* keyword) const;
+    bool Accept(const char* keyword);
     const char* EvaluateIf();
     bool ReadIfKey(unsigned long* current, int* kind);
     bool ReadIfOperator(unsigned long* op);

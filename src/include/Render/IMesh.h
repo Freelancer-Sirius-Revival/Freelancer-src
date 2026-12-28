@@ -92,8 +92,6 @@ struct IMeshEdit : IMeshRead
     virtual int DACOM_API RemoveFaceGroupChannels(unsigned long flags) = 0;
 };
 
-#ifndef FREELANCER_IVMESHWIRE
-#define FREELANCER_IVMESHWIRE
 struct IVMeshWire : IDAComponent
 {
 
@@ -101,4 +99,3 @@ struct IVMeshWire : IDAComponent
     virtual int DACOM_API Draw() = 0;
     virtual void* DACOM_API GetMeshData() const = 0;
 };
-#endif

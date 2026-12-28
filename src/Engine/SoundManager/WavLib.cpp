@@ -97,6 +97,13 @@ namespace
         }
     };
 
+    SoundFormat SoundFormatOf(const WAVEFORMATEX& wave)
+    {
+        const unsigned short bytesPerSample = (unsigned short)(wave.wBitsPerSample >> 3);
+        return {wave.nChannels, bytesPerSample, wave.nSamplesPerSec,
+                (unsigned short)(bytesPerSample * wave.nChannels)};
+    }
+
     // Gives decoded PCM to the sink, without the first trimSamples samples and with at most
     // factSamples. A value that is not positive has no effect.
     bool ConsumeDecodedPcm(const WAVEFORMATEX& format, const unsigned char* pcm, unsigned long byteCount,
@@ -115,12 +122,7 @@ namespace
         if (factSamples > 0)
             byteCount = std::min<unsigned long>(byteCount, (unsigned long)(frameBytes * factSamples));
 
-        unsigned short fmt8[FMT8_WORDS];
-        fmt8[FMT8_CHANNELS] = format.nChannels;
-        fmt8[FMT8_BYTES_PER_SAMPLE] = (unsigned short)(format.wBitsPerSample >> 3);
-        fmt8[FMT8_SAMPLES_PER_SEC] = (unsigned short)format.nSamplesPerSec;
-        fmt8[FMT8_BLOCK_ALIGN] = (unsigned short)(fmt8[FMT8_BYTES_PER_SAMPLE] * fmt8[FMT8_CHANNELS]);
-        return sink->Consume(fmt8, pcm, byteCount) != 0;
+        return sink->Consume(SoundFormatOf(format), pcm, byteCount) != 0;
     }
 
     // Decodes the source of header, which has the size of the source and the estimated size of the
@@ -249,8 +251,7 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
             dataChunk = chunk;
             dataBytes = bytes;
         }
-        // Chunks are not padded to an even size here.
-        map.Cursor += bytes;
+        map.Cursor = NextRiffChunk(map.View, map.Cursor + bytes, bytes, map.Size);
     }
     if (fmtChunk == nullptr || dataChunk == nullptr || formatBytes < sizeof(WAVEFORMAT))
         return 0;
@@ -282,12 +283,5 @@ unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
         return 0;
     if (tag != WAVE_FORMAT_PCM)
         return WavLibAcmDecode(format, samples, dataBytes, trimSamples, factSamples, sink) ? 1 : 0;
-    unsigned short fmt8[FMT8_WORDS];
-    fmt8[FMT8_CHANNELS] = format->nChannels;
-    fmt8[FMT8_BYTES_PER_SAMPLE] = (unsigned short)(format->wBitsPerSample >> 3);
-    fmt8[FMT8_SAMPLES_PER_SEC] = (unsigned short)format->nSamplesPerSec;
-    fmt8[FMT8_BLOCK_ALIGN] = (unsigned short)(fmt8[FMT8_BYTES_PER_SAMPLE] * fmt8[FMT8_CHANNELS]);
-    if (fmt8[FMT8_BLOCK_ALIGN] == 0)
-        return 0;
-    return sink->Consume(fmt8, samples, dataBytes);
+    return sink->Consume(SoundFormatOf(*format), samples, dataBytes);
 }

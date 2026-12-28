@@ -287,15 +287,13 @@ bool CUIImage::LoadBmp(char const* path)
             unsigned long targetFormat = 0;
             PixelFormatFind(&targetFormat, 32, 8, 8, 8, 0);
 
-            // ximage takes the texture format from SrcFormat and reads the pixels as DstFormat, so
-            // the two are swapped.
             BigImageDesc desc;
             desc.Size = sizeof(BigImageDesc);
             desc.InterfaceName = "BigImage";
             desc.Pipeline = DALib::g_Pipeline;
             desc.ImageSource = nullptr;
-            desc.SrcFormat = &targetFormat;
-            desc.DstFormat = &imageFormat;
+            desc.TextureFormat = &targetFormat;
+            desc.PixelFormat = &imageFormat;
             desc.Pixels = dib.dsBm.bmBits;
             desc.Width = (unsigned long)dib.dsBm.bmWidth;
             desc.Height = (unsigned long)dib.dsBm.bmHeight;
@@ -388,8 +386,8 @@ bool CUIImage::LoadTGA(char const* path)
                 imageDesc.InterfaceName = "BigImage";
                 imageDesc.Pipeline = DALib::g_Pipeline;
                 imageDesc.ImageSource = nullptr;
-                imageDesc.SrcFormat = &targetFormat; // swapped as in LoadBmp
-                imageDesc.DstFormat = &imageFormat;
+                imageDesc.TextureFormat = &targetFormat;
+                imageDesc.PixelFormat = &imageFormat;
                 imageDesc.Pixels = pixels;
                 imageDesc.Width = (unsigned long)width;
                 imageDesc.Height = (unsigned long)height;

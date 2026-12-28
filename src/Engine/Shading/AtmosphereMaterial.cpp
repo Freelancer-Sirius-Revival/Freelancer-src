@@ -37,7 +37,7 @@ namespace
     };
 } // namespace
 
-CAtmosphereMaterial::CAtmosphereMaterial() : m_FadeOff(1.0f), m_Alpha(0.75f), m_AtmosphereReady(false)
+CAtmosphereMaterial::CAtmosphereMaterial() : m_FadeOff(1.0f), m_Alpha(0.75f), m_AtmosphereEnabled(false)
 {
     m_Scale = 1.025f;
 }
@@ -46,10 +46,10 @@ CAtmosphereMaterial::CAtmosphereMaterial() : m_FadeOff(1.0f), m_Alpha(0.75f), m_
 Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void const* /*context*/, float /*extra*/)
 {
     Setup();
-    const bool savedReady = m_AtmosphereReady;
-    m_AtmosphereReady = true;
+    const bool savedEnabled = m_AtmosphereEnabled;
+    m_AtmosphereEnabled = true;
     Bind(nullptr);
-    m_AtmosphereReady = savedReady;
+    m_AtmosphereEnabled = savedEnabled;
     const Genresult result = m_Pipeline->VerifyState();
     if (result != GR_OK)
     {
@@ -63,24 +63,17 @@ Genresult DACOM_API CAtmosphereMaterial::ApplyVerify(void const* /*context*/, fl
 }
 
 // Retail: 0x06eb2c40
-Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float /*delta*/)
+Genresult DACOM_API CAtmosphereMaterial::ResolveTextures(float delta)
 {
-    for (unsigned long index = 0; index < m_TexCount; ++index)
-    {
-        TexBlock& entry = m_TexBlocks[index];
-        if (entry.TextureID == NO_TEXTURE_PLAYBACK)
-            entry.Frame.Handle = nullptr;
-        else if (!entry.SkipResolve)
-            m_TexLib->GetFrame(entry.TextureID, TEXTURE_FRAME_CURRENT, &entry.Frame);
-    }
-    m_AtmosphereReady = GetMaterialGlobalRecordValue(MATERIAL_RECORD_ATMOSPHERE) >= 1;
+    CMaterial::ResolveTextures(delta);
+    m_AtmosphereEnabled = GetMaterialGlobalRecordValue(MATERIAL_RECORD_ATMOSPHERE) >= 1;
     return GR_OK;
 }
 
 // Retail: 0x06eb2b40
 Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext const* /*context*/)
 {
-    if (!m_AtmosphereReady)
+    if (!m_AtmosphereEnabled)
         return GR_OK;
     m_Pipeline->SetMaterial(&m_Material);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
@@ -93,21 +86,16 @@ Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext const* /*con
 // Sets the world matrix with the scale of the atmosphere.
 void CAtmosphereMaterial::SetShellTransform(const MaterialSubmitContext* context)
 {
-    Transform scaleTransform;
-    std::memset(&scaleTransform, 0, sizeof(scaleTransform));
-    scaleTransform.rotation.e[0][0] = m_Scale;
-    scaleTransform.rotation.e[1][1] = m_Scale;
-    scaleTransform.rotation.e[2][2] = m_Scale;
-    const Transform& world = *context->World;
-    const Transform& view = *context->View;
-    Transform temporary = MultiplyTransforms(world, scaleTransform);
-    const Transform scaledWorld = temporary;
+    Transform scale = {};
+    scale.rotation.e[0][0] = m_Scale;
+    scale.rotation.e[1][1] = m_Scale;
+    scale.rotation.e[2][2] = m_Scale;
+    const Transform scaledWorld = MultiplyTransforms(*context->World, scale);
     int viewSpaceLights = 1;
     m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
     if (viewSpaceLights != 0)
     {
-        temporary = MultiplyTransforms(view, scaledWorld);
-        const Transform modelview = temporary;
+        const Transform modelview = MultiplyTransforms(*context->View, scaledWorld);
         m_Pipeline->SetModelview(&modelview);
     }
     else
@@ -121,7 +109,7 @@ Genresult DACOM_API CAtmosphereMaterial::Submit(MaterialSubmitContext* context, 
                                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                 unsigned long /*flags*/)
 {
-    if (!m_AtmosphereReady)
+    if (!m_AtmosphereEnabled)
         return GR_OK;
     MaterialSubmitContext const* submitContext = context;
     const RpVertexSrcDesc* source = submitContext->SourceVertices;
@@ -205,7 +193,7 @@ Genresult DACOM_API CAtmosphereMaterial::Submit(MaterialSubmitContext* context, 
 // Retail: 0x06eb2b30
 Genresult DACOM_API CAtmosphereMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x80 | MATERIAL_RENDER_REBIND | MATERIAL_RENDER_TRANSLUCENT;
+    *out = MATERIAL_RENDER_REBIND | MATERIAL_RENDER_TRANSLUCENT;
     return GR_OK;
 }
 
@@ -214,7 +202,7 @@ const char* __thiscall CAtmosphereMaterial::ClassName() { return "AtmosphereMate
 // Retail: 0x06eb2b10
 Genresult __thiscall CAtmosphereMaterial::InitializeFromDescriptor(void* /*desc*/)
 {
-    m_AtmosphereReady = true;
+    m_AtmosphereEnabled = true;
     return GR_OK;
 }
 

@@ -19,16 +19,12 @@
 #include <aviriff.h>
 #include <stddef.h>
 
+#include <atomic>
 #include <mutex>
 #include <string>
 #include <vector>
 
 static const char COMPONENT_NAME[] = "SoundStreamer";
-
-static const GUID CLSID_DIRECT_SOUND = {
-    0x47D4D946, 0x62E8, 0x11CF, {0x93, 0xBC, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
-static const GUID IID_DIRECT_SOUND_RETAIL = {
-    0x279AFA83, 0x4981, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
 
 // Defined in SoundStreamer.cpp, used by both files.
 extern HACMDRIVER g_FraunhoferDriver;
@@ -58,8 +54,9 @@ struct WavChunks;   // StreamingSound.cpp
 
 // The heap handle of one stream that IStreamer2 hands out: file, ACM decoder and DirectSound
 // buffer.
-struct StreamingSound
+class StreamingSound
 {
+public:
     StreamingSound(const char* path, IDAComponent* fileSystem);
     ~StreamingSound();
     StreamingSound(const StreamingSound&) = delete;
@@ -67,8 +64,8 @@ struct StreamingSound
 
     unsigned long GetState() const { return m_State; }
     void SetLoop(bool value) { m_Loop = value; }
-    unsigned short GetPcmBlock() const { return m_PcmFormat.nBlockAlign; }
-    unsigned long GetBytesPerSec() const { return m_BytesPerSec; }
+    unsigned long BytesForSeconds(float seconds) const;
+    float GetBufferedSeconds() const;
 
 private:
     std::string m_Path;
@@ -91,8 +88,7 @@ private:
     unsigned char* m_DataPtr = nullptr;
     unsigned long m_DataSize = 0;
     unsigned long m_DataCursor = 0;
-    unsigned char* m_DecodeHeap = nullptr;
-    unsigned long m_DecodeCap = 0;
+    std::vector<unsigned char> m_DecodeBuffer;
     unsigned long m_DecodeRead = 0;
     unsigned long m_DecodeFilled = 0;
     IDirectSoundBuffer* m_Buffer = nullptr;
@@ -102,14 +98,14 @@ private:
     unsigned long m_EmittedPcm = 0;
     unsigned long m_TrimSamples = 0;
     long m_EncoderDelayBytes;
-    WAVEFORMATEX* m_FmtBlob = nullptr;     // the 'fmt ' chunk's payload in the mapped file
+    WAVEFORMATEX* m_SourceFormat = nullptr;     // in the 'fmt ' chunk of the mapped file
     // The format the DirectSound buffer plays: the file's PCM format, or the one the ACM
     // decoder suggests
     WAVEFORMATEX m_PcmFormat = {};
-    unsigned long m_AlignedSize = 0;
+    unsigned long m_SourceBytesPerSec = 0;
     unsigned long m_BytesPerSec = 0;
     unsigned long m_DrainStartCursor = 0;  // play cursor at EOF
-    unsigned long m_DrainEndCursor = 0;    // write cursor at EOF, or DRAIN_END_NOT_ARMED
+    unsigned long m_DrainEndCursor = 0;    // write cursor at EOF
     unsigned long m_SilenceBytes = 0;      // silence still to write (SilenceLocked)
     void* m_LockPtr1 = nullptr;
     unsigned long m_LockBytes1 = 0;
@@ -118,7 +114,7 @@ private:
 
 public:
     // Defined in StreamingSound.cpp.
-    bool LoadWav(IDirectSound* directSound, float gain);
+    bool LoadWav(IDirectSound* directSound, float bufferSeconds);
     bool OpenAcmStream();
     void Stop();
     void Start();
@@ -148,12 +144,13 @@ public:
     bool Pump();
     // Helpers of the members named.
     unsigned long PcmFrameBytes();          // used by TrimEncoderDelay and AcmConvertBlock
-    bool DecodeHeapExhausted();             // used by AdvanceSourceOrDrain and Pump
+    bool IsDecodeBufferEmpty() const;
     void OpenNestedWavFile();               // used by LoadWav
     bool FindWavChunks(WavChunks& out);     // used by LoadWav
     bool SetSource(const WavChunks& chunks); // used by LoadWav
     bool CreateBuffer(IDirectSound* directSound, unsigned long bytes); // used by LoadWav
-    unsigned long CopyHeapIntoLocks(unsigned long lock1, unsigned long lock2); // twice in FillAcmBlock
+    unsigned long CopyDecodedPcm(void* dest, unsigned long count);
+    unsigned long CopyDecodedIntoLocks(unsigned long lock1, unsigned long lock2); // twice in FillAcmBlock
 };
 
 // The streamer: IStreamer2 and the aggregate facet; owns the worker thread and the active and
@@ -184,6 +181,8 @@ public:
 
     void ShutdownDevice();
     unsigned long PumpStreams();
+    // For a worker that ends before PumpStreams.
+    void SetWorkerExited() { m_ThreadFlags |= STREAMER_THREAD_EXITED; }
     void MovePendingActive();
     void SetFocusOffset(long offset);
     bool OpenOwnDirectSound();
@@ -193,13 +192,12 @@ private:
 
     IDirectSound* m_DirectSound;
     HWND m_Window;
-    float m_Gain;
+    float m_BufferSeconds;          // the buffer length of new streams
     std::recursive_mutex m_Lock;
     std::vector<StreamingSound*> m_ActiveStreams;
     std::vector<StreamingSound*> m_PendingStreams;
     HANDLE m_WorkerThread;
-    unsigned long m_ThreadFlags;    // StreamerThreadFlag bits
-    HANDLE m_WakeEvent;
+    std::atomic<unsigned long> m_ThreadFlags; // StreamerThreadFlag bits
     DWORD m_DeviceComThread = 0;
     void CloseDeviceCom();
 };

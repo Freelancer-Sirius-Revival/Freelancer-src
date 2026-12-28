@@ -725,7 +725,7 @@ bool ShapeHasAlpha(TexShape& shape)
     if (shape.AlphaCache < 0)
     {
         int format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
-        DALib::g_TextureLib->GetGroupPixelFormat(shape.Texture, nullptr, &format);
+        DALib::g_TextureLib->GetTexturePixelFormat(shape.Texture, &format);
         shape.AlphaCache = TextureFormatHasAlpha(format) ? 1 : 0;
     }
     return shape.AlphaCache != 0;

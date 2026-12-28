@@ -73,7 +73,6 @@ struct Rp9VB
     unsigned long Count;
     unsigned long Used;    // byte offset of the next dynamic lock
     void* Locked;          // mapped address, null while unlocked
-    unsigned long LockStartVertex; // in vertices
     IDirect3DVertexBuffer9* GPU;
 };
 
@@ -107,15 +106,10 @@ enum Rp9DeviceReadyFlag
     DEVICE_READY_GAMMA_ENABLE = 0x2
 };
 
-enum Rp9StreamDirtyFlag : unsigned char
+enum Rp9StreamDirtyFlag : unsigned int
 {
     STREAM_DIRTY_VERTEX_SOURCE = 1,
     STREAM_DIRTY_INDICES = 2
-};
-
-struct Rp9StreamDirtyFlags
-{
-    unsigned char Dirty;
 };
 
 // Before the first index buffer selection.
@@ -131,7 +125,7 @@ struct Rp9StreamCache
     Rp9VB* VertexBuffer;
     Rp9IB* IndexBuffer;
     unsigned int BaseVertex;
-    Rp9StreamDirtyFlags Flags;
+    unsigned int Dirty; // Rp9StreamDirtyFlag
 };
 
 struct Rp9TextureStageState
@@ -146,10 +140,13 @@ struct Rp9TextureBinding
     bool Valid;
 };
 
+// Direct3D multiplies row vectors, Transform column vectors.
+D3DMATRIX AffineMatrix(const Transform& xform);
+
 struct Rp9TransformCache
 {
     void Commit(IDirect3DDevice9* device, D3DTRANSFORMSTATETYPE type);
-    void StoreAffine(const Transform* xform);
+    void StoreAffine(const Transform& xform);
     void LoadAffine(Transform* xform) const;
     void StoreTransposed(const float* matrix);
     void LoadTransposed(float* matrix) const;
@@ -211,8 +208,7 @@ struct Rp9LightManager
     long GetGeneration() const { return m_Generation; }
 
 private:
-    long m_EnabledCount; // on the device
-    long m_Generation;   // counts the flushes
+    long m_Generation; // counts the flushes
 };
 
 class CDirectX9;
@@ -300,7 +296,7 @@ public:
                                   float atZ, float upX, float upY, float upZ) override;
     Genresult DACOM_API SetOrtho(float left, float right, float bottom, float top,
                                  float nearPlane, float farPlane) override;
-    Genresult DACOM_API SetPerspective(float fovDeg, float aspect, float nearPlane,
+    Genresult DACOM_API SetPerspective(float halfFovYDeg, float aspect, float nearPlane,
                                        float farPlane) override;
     Genresult DACOM_API SetLight(void* handle, const D3DLIGHT8* light) override;
     Genresult DACOM_API DestroyLight(void* handle) override;
@@ -420,6 +416,7 @@ public:
                               int* wantedS);
     bool CheckTextureFormat(unsigned int format, unsigned long usage, D3DRESOURCETYPE rType);
     D3DFORMAT PickBackBufferFormat(D3DFORMAT displayFormat, int bits);
+    bool StageOpsSupported(unsigned long stageCount);
     void SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS* present);
     D3DMULTISAMPLE_TYPE PickMultiSampleType(D3DFORMAT backBuffer, D3DFORMAT depth, BOOL windowed);
     HRESULT FindDisplayMode(const RenderMode& desc, D3DDISPLAYMODE* outDisplay, int* outIndex);
@@ -444,8 +441,6 @@ public:
     void ReadAdapterIdentifier8(UINT adapter, Rp9Identifier8* out);
     UINT AdapterModeCount(UINT adapter);
     HRESULT EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out);
-    // Negates the z row.
-    void MulZFlip12(Transform* out12, const Transform* in12);
     void ApplyIdentityTransforms();
     void ApplyDeviceViewport();
     void ApplyDefaultRenderStates();
@@ -481,7 +476,6 @@ private:
     unsigned long m_VidMem;
     // The shared dynamic vertex buffers by FVF.
     std::map<unsigned long, Rp9VB> m_VBPool;
-    unsigned long m_VBPoolBytes;
     // Rp9DeviceReadyFlag bits.
     unsigned long m_DeviceReady;
     // The formats of each texture format class, best first. The key is a FOURCC code.
@@ -489,7 +483,7 @@ private:
     std::vector<Rp9Adapter> m_Adapters;
     std::vector<std::vector<Rp9AdapterMode>> m_AdapterModes; // for each adapter
     unsigned long m_AdapterIndex;
-    unsigned long m_DeviceType;
+    D3DDEVTYPE m_DeviceType;
     std::string m_MgsdbPath;
     unsigned long m_DisplayPfIndex; // display pfenum, the adapter format of format checks
     unsigned long m_BbPfIndex;
@@ -512,8 +506,8 @@ private:
     Rp9LightManager m_LightManager = {};
     Rp9PipelineTransforms m_Transforms = {};
     D3DVIEWPORT9 m_ViewportCache = {};
-    unsigned char m_DepthRangeValid;
-    unsigned char m_ViewportRectValid;
+    bool m_DepthRangeValid;
+    bool m_ViewportRectValid;
     // The buffers that the caller created, for the device reset.
     std::vector<Rp9VB*> m_VertexBuffers;
     std::vector<Rp9IB*> m_IndexBuffers;

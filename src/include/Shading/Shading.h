@@ -181,7 +181,7 @@ struct ShadingPropertyRecord
 static const char IID_IMA_DATA[] = "IMAData";
 static const char IID_IMA_INSTANCE[] = "IMAInstance";
 
-constexpr int NO_PLAYBACK_GROUP = -1;
+constexpr int NO_PLAYBACK = -1;
 
 // What an animated texture does at the end.
 enum TexturePlaybackWrap
@@ -210,63 +210,64 @@ enum TextureFrameSelector
     TEXTURE_FRAME_LAST = -2,
 };
 
-// Settings of the texture library. The numbers 1, 5 and 6 have no meaning.
-enum TextureLibrarySlot
+// Settings of the texture library.
+enum TextureLibrarySetting
 {
-    TEXTURE_SLOT_LOD_LOAD = 0,        // TEXTURE_LOD_LOAD: not 0 applies the size limit
-    TEXTURE_SLOT_SQUARE = 2,          // 1: square when the device needs it, 2: always square
-    TEXTURE_SLOT_POWER_OF_TWO = 3,    // 1 or 2: the size is a power of two
-    TEXTURE_SLOT_LOD_SIZE_LIMIT = 4,  // TEXTURE_LOD_LOAD_MIN: largest mip level, 0: no limit
+    TEXTURE_SETTING_LOD_LOAD = 0,        // TEXTURE_LOD_LOAD: not 0 applies the size limit
+    TEXTURE_SETTING_SQUARE = 1,          // 1: square when the device needs it, 2: always square
+    TEXTURE_SETTING_POWER_OF_TWO = 2,    // 1 or 2: the size is a power of two
+    TEXTURE_SETTING_LOD_SIZE_LIMIT = 3,  // TEXTURE_LOD_LOAD_MIN: largest mip level, 0: no limit
+    TEXTURE_SETTING_COUNT = 4,
 };
 
-// Loads textures and plays animated ones. A record is a texture with a name; it is found by the
-// CRC of the name. A playback id is one use of a texture with its own time. A group is the list of
-// playback ids that LoadTextureGroup made for one file; the group 0 is the whole library.
+// Loads textures and plays animated ones. A texture is found by the CRC of its name. The library keeps
+// it until nothing holds a reference to it and ReleaseGroup is called. A playback is one use of a
+// texture with its own time. A group has a playback for each texture that LoadTextureGroup read from
+// one file; the group 0 is the whole library.
 struct ITextureLibrary2 : IDAComponent
 {
-    // index is a TextureLibrarySlot.
-    virtual Genresult DACOM_API SetGenericSlot(int index, unsigned long value) = 0;
-    virtual Genresult DACOM_API GetGenericSlot(int index, unsigned long* out) = 0;
+    virtual Genresult DACOM_API SetSetting(TextureLibrarySetting setting, unsigned long value) = 0;
+    virtual Genresult DACOM_API GetSetting(TextureLibrarySetting setting, unsigned long* out) = 0;
     // Loads all textures of the node "Texture library". outGroupID can be null.
     virtual Genresult DACOM_API LoadTextureGroup(IFileSystem* fileSystem, int* outGroupID) = 0;
     // Loads one texture of the node "Texture library".
-    virtual Genresult DACOM_API LoadTextureLibrary(IFileSystem* fileSystem, const char* name) = 0;
+    virtual Genresult DACOM_API LoadTexture(IFileSystem* fileSystem, const char* name) = 0;
     // Releases the playbacks of the group and then deletes all textures that nothing uses. The
     // group 0 only does the second step.
-    virtual Genresult DACOM_API GarbageCollect(int groupID) = 0;
+    virtual Genresult DACOM_API ReleaseGroup(int groupID) = 0;
     // Advances all animated textures. Only for unused = 0.
     virtual Genresult DACOM_API TickAllPlayback(int unused, float deltaSeconds) = 0;
     virtual Genresult DACOM_API SetGroupName(int id, const char* name) = 0;
     virtual Genresult DACOM_API GetGroupName(int id, char* buf, unsigned long size) = 0;
     // Fails when a texture with this name exists. The caller releases the record.
-    virtual Genresult DACOM_API FindOrCreateByName(const char* name, void** outTex) = 0;
+    virtual Genresult DACOM_API CreateTexture(const char* name, void** outTex) = 0;
     // Uses only the CRC. The caller releases the record. outTex can be null.
     virtual Genresult DACOM_API FindTextureByCRC(const NameKey* query, void** outTex) = 0;
-    // Makes a playback id, which holds a reference to the record.
-    virtual Genresult DACOM_API CreatePlaybackGroup(void* sourceRecord, int* outID) = 0;
+    // The playback holds a reference to the texture.
+    virtual Genresult DACOM_API CreatePlayback(void* sourceRecord, int* outID) = 0;
     virtual Genresult DACOM_API ReleaseTextureRecord(void* record) = 0;
-    virtual Genresult DACOM_API AddRefByID(int id) = 0;
-    virtual Genresult DACOM_API DecRefByID(int id) = 0;
+    virtual Genresult DACOM_API AddRefPlayback(int id) = 0;
+    virtual Genresult DACOM_API ReleasePlayback(int id) = 0;
     virtual Genresult DACOM_API CopyName(void* node, char* buf, unsigned long size) = 0;
     // Fails when no texture with the new name exists; the record takes its place.
     virtual Genresult DACOM_API SetRecordName(void* record, const char* name) = 0;
     // Puts the texture with this handle at the place index of the record. An unknown handle only
     // makes a new texture and leaves the record unchanged.
     virtual Genresult DACOM_API SetSubTexture(void* record, int index, RpTextureHandle* handle) = 0;
-    // childIndex is a place set by SetSubTexture.
-    virtual Genresult DACOM_API SetFrameHandle(void* record, int index, unsigned long childIndex) = 0;
+    // image is a place set by SetSubTexture.
+    virtual Genresult DACOM_API SetFrameImage(void* record, int index, unsigned long image) = 0;
     virtual Genresult DACOM_API SetFrameRect(void* record, int index, float u0, float v0, float u1,
                                              float v1) = 0;
     // On an error *out is the empty frame {nullptr, 0, 0, 1, 1}.
     virtual Genresult DACOM_API GetTextureFrame(void* tex, int frame, TextureFrame* out) = 0;
-    // The format of the record's first texture.
-    virtual Genresult DACOM_API GetGroupPixelFormat(void* record, void* unused, int* outFormat) = 0;
-    // The rate is in frames per second.
-    virtual Genresult DACOM_API SetTileRate(void* record, float value) = 0;
-    virtual Genresult DACOM_API GetTileRate(void* record, float* out) = 0;
+    // For an animated texture, the format of its first image.
+    virtual Genresult DACOM_API GetTexturePixelFormat(void const* record, int* outFormat) = 0;
+    // In frames per second.
+    virtual Genresult DACOM_API SetFrameRate(void* record, float value) = 0;
+    virtual Genresult DACOM_API GetFrameRate(void* record, float* out) = 0;
     virtual Genresult DACOM_API GetFrameCount(void* record, int* out) = 0;
-    // Gives the record of a playback id with a reference.
-    virtual Genresult DACOM_API ResolveTextureRecord(int id, void** out) = 0;
+    // The caller releases the record.
+    virtual Genresult DACOM_API GetPlaybackTexture(int id, void** out) = 0;
     // Succeeds for each valid id, also when the texture has no frames.
     virtual Genresult DACOM_API GetFrame(int id, int frame, TextureFrame* out) = 0;
     virtual Genresult DACOM_API SetElapsedTime(int id, float seconds) = 0;
@@ -279,17 +280,17 @@ struct ITextureLibrary2 : IDAComponent
     virtual Genresult DACOM_API SetWrapMode(int id, int mode) = 0;
     virtual Genresult DACOM_API GetWrapMode(int id, int* out) = 0;
     virtual Genresult DACOM_API AdvanceTime(int id, float deltaSeconds) = 0;
-    // Returns the number of groups + 1. This is not the id of the next group.
-    virtual Genresult DACOM_API PeekNextGroupID(unsigned long* out) = 0;
+    // Counts the group 0 too.
+    virtual Genresult DACOM_API GetGroupCount(unsigned long* out) = 0;
     // index 0 gives the group 0.
     virtual Genresult DACOM_API EnumGroup(int index, int* outID) = 0;
-    virtual Genresult DACOM_API GetSubCount(int id, int* out) = 0;
-    virtual Genresult DACOM_API EnumTexture(int id, int index, void** outRecord) = 0;
-    virtual Genresult DACOM_API AddSubTexture(int groupID, void* record) = 0;
-    virtual Genresult DACOM_API RemoveSubTexture(int groupID, void const* record) = 0;
+    virtual Genresult DACOM_API GetGroupSize(int id, int* out) = 0;
+    virtual Genresult DACOM_API GetGroupTexture(int id, int index, void** outRecord) = 0;
+    virtual Genresult DACOM_API AddToGroup(int groupID, void* record) = 0;
+    virtual Genresult DACOM_API RemoveFromGroup(int groupID, void const* record) = 0;
     virtual Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) = 0;
-    // Makes an empty group.
-    virtual Genresult DACOM_API AllocateNewTextureID(int* outID) = 0;
+    virtual Genresult DACOM_API CreateGroup(int* outID) = 0;
+    virtual Genresult DACOM_API AddRefTextureRecord(void* record) = 0;
 };
 
 // One step of a texture animation.

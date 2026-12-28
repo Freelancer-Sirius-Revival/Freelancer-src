@@ -33,8 +33,8 @@ struct BigImageDesc : ComponentDesc
 {
     IRenderPipeline* Pipeline;
     IBigImageSource* ImageSource; // where the pixels come from, or null
-    unsigned long* SrcFormat;     // the texture format to use
-    unsigned long* DstFormat;     // the format of Pixels
+    unsigned long* TextureFormat;
+    unsigned long* PixelFormat;   // the format of Pixels
     const void* Pixels;
     unsigned long Width;
     unsigned long Height;
@@ -44,11 +44,10 @@ struct BigImageDesc : ComponentDesc
 
 struct IBigImage2 : IDAComponent
 {
-    // A null or empty src means the whole image. Returns the number of tile columns, or 0 when
-    // there is nothing to draw.
+    // A null or empty src means the whole image.
     virtual Genresult DACOM_API Draw(const RECT* src, const RECT* dest) = 0;
     virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0;
-    // Returns alpha * 255.
+    // From 0 to 1.
     virtual Genresult DACOM_API SetAlpha(float alpha) = 0;
     virtual Genresult DACOM_API SetColor(const float* rgb) = 0;  // three floats from 0 to 1
     virtual unsigned long DACOM_API GetTileCount() const = 0;

@@ -210,7 +210,7 @@ Read in `CSoundManager::StartupDevice` ([SoundManager.cpp](../../src/Engine/Soun
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
 | `deviceID` | GUID text | `{00000000-0000-0000-0000-000000000000}` | DirectSound device GUID in braces (at most 39 characters). The all-zero GUID selects the default device. A text that ends too early logs a warning and selects the default device. The digits are not checked. |
-| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive). `FULL`, `LIGHT` and `BASIC` select the DirectSound 3D algorithms HRTF-full, HRTF-light and no-virtualisation; `USER` selects the null algorithm GUID; `NONE` also uses the null GUID and changes the DirectSound3D creation flags (clears 0x10, sets 0x40). Any other text clears the algorithm bits and selects none. |
+| `3D_SW_Algorithm` | enum | `LIGHT` | `FULL`, `LIGHT`, `BASIC`, `USER`, `NONE` (case-insensitive). With `NONE`, a sound that asks for neither a position in space nor a pan gets a buffer with a pan control instead of a 3D one. The other values change only a line in FLSpew.txt: DirectSound chooses the algorithm. |
 | `useNoHW` | bool | 0 | Non-zero forces both hardware buffer kinds off (clears `use2DHW` and `use3DHW` before they are read, so they then default to 0). |
 | `rightHandedCoordinates` | bool | 1 | Right-handed coordinate system; when set the manager also uses a coordinate scale of -1. |
 | `createAll2DInSoftware` | bool | 0 | Create every 2D sound as a software buffer. |
@@ -296,7 +296,7 @@ Any other key is ignored. A line must contain `=`. The expression language is th
 
 ### 12.3 `[MaterialMap]`
 
-Read by `CMaterialLibrary::ParseMaterialMap` ([MaterialLibrary.cpp](../../src/Engine/Shading/MaterialLibrary.cpp)). Each line is one rewrite rule; rules are inserted at the front of the list, so **later lines are evaluated first** ("put more specific last").
+Read by `CMaterialLibrary::InitializeBase` ([MaterialLibrary.cpp](../../src/Engine/Shading/MaterialLibrary.cpp)). Each line is one rewrite rule; rules are inserted at the front of the list, so **later lines are evaluated first** ("put more specific last").
 
 | Line form | Meaning |
 |---|---|

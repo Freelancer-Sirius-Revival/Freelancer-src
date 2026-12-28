@@ -58,7 +58,7 @@ namespace
         CScriptEngine()
             : m_LoadParser(nullptr), m_SaveParser(nullptr)
         {
-            TransformSetIdentity(m_SceneCsys);
+            TransformSetIdentity(m_InverseSceneFrame);
         }
 
         IDAComponent* FindInterface(const char* iid)
@@ -277,7 +277,6 @@ namespace
             IFileSystem* fileSystem = nullptr;
             if (path != nullptr)
             {
-                m_ScriptPath = path;
                 FileSystemDesc desc;
                 desc.Init(path, "FileSystem");
                 ICOManager* manager = DACOM_Acquire();
@@ -296,9 +295,8 @@ namespace
         // Retail: 0x06f38590
         Genresult DACOM_API SaveToPath(const char* path) override
         {
-            m_ScriptPath = path;
             FileSystemDesc desc;
-            desc.Init(m_ScriptPath.c_str(), "FileSystem");
+            desc.Init(path, "FileSystem");
             desc.Access = GENERIC_READ | GENERIC_WRITE;
             desc.Creation = CREATE_ALWAYS;
             IFileSystem* fileSystem = nullptr;
@@ -317,11 +315,9 @@ namespace
         // Retail: 0x06f3b530
         Genresult DACOM_API SetPosition(const Vector* position) override
         {
-            Transform oldInverse = *SceneCsys();
-            const float* source = &position->x;
-            for (int index = 0; index < 3; ++index)
-                BitCopy((&ScenePos()->x)[index], source[index]);
-            RebuildSceneCsys();
+            const Transform oldInverse = m_InverseSceneFrame;
+            *ScenePos() = *position;
+            m_Scene.BuildInverseCsys(&m_InverseSceneFrame);
             m_Scene.PushBoundGeoFromScene(oldInverse, false);
             return GR_OK;
         }
@@ -329,11 +325,9 @@ namespace
         // Retail: 0x06f3b6c0
         Genresult DACOM_API SetOrientation(const Matrix* orient9) override
         {
-            Transform oldInverse = *SceneCsys();
-            const float* source = &orient9->e[0][0];
-            for (int index = 0; index < 9; ++index)
-                BitCopy((&SceneOrient()->e[0][0])[index], source[index]);
-            RebuildSceneCsys();
+            const Transform oldInverse = m_InverseSceneFrame;
+            *SceneOrient() = *orient9;
+            m_Scene.BuildInverseCsys(&m_InverseSceneFrame);
             m_Scene.PushBoundGeoFromScene(oldInverse, true);
             return GR_OK;
         }
@@ -364,21 +358,11 @@ namespace
         Vector* ScenePos() { return &m_Scene.ForwardCsys().translation; }
         Matrix* SceneOrient() { return &m_Scene.ForwardCsys().rotation; }
 
-        void RebuildSceneCsys()
-        {
-            m_Scene.BuildInverseCsys(&m_SceneCsys);
-        }
-
-        const Transform* SceneCsys() const { return &m_SceneCsys; }
-
     private:
-        // The last path handed to LoadFromPath or SaveToPath; only SaveToPath reads it back,
-        // for its file system descriptor.
-        std::string m_ScriptPath;
         // Members are destroyed from the last to the first: the scene before the context.
         ScopedComponent<IThornComContext> m_ComContext;
         ThornScene m_Scene;
-        Transform m_SceneCsys;
+        Transform m_InverseSceneFrame;
         IThornLoadParser* m_LoadParser;
         IThornSaveParser* m_SaveParser;
     };

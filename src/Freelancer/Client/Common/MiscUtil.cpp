@@ -301,7 +301,7 @@ int MiscUtilLoadTextureLibrary(char const* file)
 // Retail: 0x0041c830
 void MiscUtilReleaseTextureLibrary(int group)
 {
-    DALib::g_TextureLib->GarbageCollect(group);
+    DALib::g_TextureLib->ReleaseGroup(group);
 }
 
 // Retail: 0x0041c850

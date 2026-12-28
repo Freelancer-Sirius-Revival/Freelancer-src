@@ -10,7 +10,6 @@ namespace
 {
     CImaInstance* s_ImaHead = nullptr;
     CImaInstance* s_ImaTail = nullptr;
-    unsigned long s_ImaCount = 0;
 } // namespace
 
 struct MatAnimLoadEntry
@@ -33,7 +32,6 @@ void CImaInstance::LinkInstance()
     else
         s_ImaHead = this;
     s_ImaTail = this;
-    ++s_ImaCount;
 }
 
 void CImaInstance::UnlinkInstance()
@@ -46,7 +44,6 @@ void CImaInstance::UnlinkInstance()
         m_Next->m_Prev = m_Prev;
     else
         s_ImaTail = m_Prev;
-    --s_ImaCount;
 }
 
 // Helpers local to this file.

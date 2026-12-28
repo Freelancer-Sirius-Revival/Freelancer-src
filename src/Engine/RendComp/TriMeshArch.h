@@ -200,7 +200,6 @@ private:
     TriMeshUVAnim m_UVAnim;
     // TriMeshArchFlag bits.
     unsigned long m_Flags;
-    char m_Name[MAX_PATH];                      // the path in the file system
     Vector m_Center;
     float m_Box[MESH_BOX_COUNT];
     Vector m_SphereCenter;
@@ -211,14 +210,11 @@ private:
     // Copies of the indices of the locked channels.
     std::unique_ptr<unsigned short[]> m_Locked[MESH_LOCK_COUNT];
     bool m_Editing;
-    IMaterialLibrary* m_MaterialLibrary;
-    IRenderPipeline* m_Pipeline;
-    IVertexBufferManager* m_VBManager;
 
     int SelectFaceGroup(int index, bool editing);
     void LoadGeometry(IFileSystem* file);
     void LoadUVAnimation(IFileSystem* file);
-    void LoadFaceGroups(IFileSystem* file, int tristrips);
+    void LoadFaceGroups(IFileSystem* file, bool tristrips);
 
 public:
     CTriMeshArch();
@@ -227,8 +223,7 @@ public:
     bool CursorAtEnd() const { return m_Cursor == m_Groups.size(); }
 
     int Reset();
-    int Load(IFileSystem* file, IRenderPipeline* pipeline, IVertexBufferManager* vbManager,
-             IMaterialLibrary* library, int tristrips);
+    int Load(IFileSystem* file, bool tristrips);
     int Clone(CTriMeshArch** out);
     int CompactVertices();
     int GetBox(float* out);

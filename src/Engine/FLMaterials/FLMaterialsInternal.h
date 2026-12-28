@@ -59,7 +59,7 @@ bool FlmLookupInstanceValue(int id, void** out);
 struct FlmTextureRecord
 {
     char* Name;                  // the texture-name parameter; owned, allocated with malloc
-    int PlaybackGroupID;         // the texture library playback group, or NO_PLAYBACK_GROUP
+    int PlaybackGroupID;         // of the texture library, or NO_PLAYBACK
     // The current frame; Handle is null when there is none.
     TextureFrame Frame;
     // The wrap parameter (see TEXTURE_WRAP_FIRST_COORD_SET); initially coordinate set 0.

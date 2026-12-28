@@ -111,4 +111,12 @@ struct ScopedComponent
         if (Object != nullptr)
             Object->Release();
     }
+
+    // Takes over the reference of object, or none for null.
+    void Reset(ComponentType* object)
+    {
+        if (Object != nullptr)
+            Object->Release();
+        Object = object;
+    }
 };
