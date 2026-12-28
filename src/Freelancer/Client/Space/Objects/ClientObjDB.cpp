@@ -52,9 +52,9 @@ namespace
     struct GameobjList
     {
     private:
-        int m_Count;
-        CClientGameobj* m_First;
-        CClientGameobj* m_Last;
+        int m_Count = 0;
+        CClientGameobj* m_First = nullptr;
+        CClientGameobj* m_Last = nullptr;
 
     public:
         int GetCount() const { return m_Count; }
@@ -71,7 +71,7 @@ namespace
     struct CFIObjDB : public IObjDB
     {
         GameobjList Lists[KIND_BUCKET_COUNT];
-        ISpatialPartition* Spatial;
+        ISpatialPartition* Spatial = nullptr;
 
         IObjRW* __thiscall GetNext(ObjDBCursor* iter) override;
         IObjRW* __thiscall FindByID(WorldObjectID const* objectID) override;

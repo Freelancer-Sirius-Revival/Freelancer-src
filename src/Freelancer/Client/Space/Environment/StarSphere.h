@@ -77,7 +77,7 @@ private:
     // Each at interior_tween of the way from the centre to the rim sample with the same index.
     SunCoronaSlot m_Interior[CORONA_SAMPLES_PER_RING];
     // Which diagonal divides the square between the interior ring and the rim.
-    bool m_EdgeFlags[CORONA_SAMPLES_PER_RING];
+    bool m_EdgeFlags[CORONA_SAMPLES_PER_RING] = {};
     ColorRGB m_InnerColor = {1.0f, 1.0f, 1.0f};
     ColorRGB m_InteriorColor = {1.0f, 1.0f, 1.0f}; // between m_InnerColor and m_OuterColor
     ColorRGB m_OuterColor = {1.0f, 1.0f, 1.0f};

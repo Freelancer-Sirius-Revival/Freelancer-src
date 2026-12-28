@@ -88,18 +88,14 @@ bool CParticleTunnel::TickDraw(float dt, CSpaceCamera* cam)
 }
 
 // Retail: 0x004f8060
-CParticleEffect::CParticleEffect(unsigned typeID) : CEffectBase(typeID)
+CParticleEffect::CParticleEffect(unsigned typeID)
+    : CEffectBase(typeID)
+    , m_RunTime(EFFECT_RUN_TIME_UNLIMITED)
 {
-    m_FXEffect = nullptr;
-    m_FXNode = nullptr;
-    m_ParticleFlags = 0;
-    m_RunTime = EFFECT_RUN_TIME_UNLIMITED;
-    m_LOD = 1.0f;
 }
 
 CParticleEffectCruise::CParticleEffectCruise() : CParticleEffect(0)
 {
-    m_CruiseScale = 1.0f;
 }
 
 float CParticleEffect::GetWorldPos(Vector* out)

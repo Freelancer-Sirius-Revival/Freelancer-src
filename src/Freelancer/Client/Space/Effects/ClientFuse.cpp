@@ -348,12 +348,9 @@ bool CStartEffectAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("hardpoint"))
         {
-            StartEffectHardpoint entry;
-            entry.Hardpoint.Clear();
-            MatrixSetIdentity(entry.Orientation);
-            entry.PosOffset = {0.0f, 0.0f, 0.0f};
+            StartEffectHardpoint& entry = m_Hardpoints.emplace_back();
             entry.Hardpoint.Value = StringAlloc(reader.GetValueString(), false);
-            m_Hardpoints.insert(m_Hardpoints.end(), 1, entry);
+            MatrixSetIdentity(entry.Orientation);
         }
         else if (reader.IsValue("pos_offset"))
         {

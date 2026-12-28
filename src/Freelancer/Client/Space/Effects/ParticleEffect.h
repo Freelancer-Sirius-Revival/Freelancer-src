@@ -46,24 +46,24 @@ struct CParticleEffect : CEffectBase
     float GetRunTime() const { return m_RunTime; }
 
 protected:
-    IFxEffect* m_FXEffect;
+    IFxEffect* m_FXEffect = nullptr;
 
 private:
-    IDAComponent* m_FXNode;
+    IDAComponent* m_FXNode = nullptr;
 
     // A step of UpdateVisibility.
     bool HiddenWithWatchedObject(ICamera const* camera) const;
 
 protected:
-    float m_Radius;              // metres
+    float m_Radius = 0.0f;       // metres
 
 private:
     float m_RunTime;               // seconds that are left; negative: until Kill
 
 protected:
-    unsigned char m_ParticleFlags;   // ParticleEffectFlag
+    unsigned char m_ParticleFlags = 0; // ParticleEffectFlag
     // The level of detail, 0 to 1.
-    float m_LOD;
+    float m_LOD = 1.0f;
 
 public:
     // Releases the effect and its node.
@@ -82,7 +82,7 @@ struct CParticleEffectCruise : CParticleEffect
     bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
 
 private:
-    float m_CruiseScale;         // the last intensity
+    float m_CruiseScale = 1.0f;  // the last intensity
 };
 
 // The effect of a jump. It is always visible.

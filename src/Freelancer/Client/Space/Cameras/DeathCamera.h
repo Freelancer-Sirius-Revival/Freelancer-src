@@ -21,12 +21,12 @@ struct CDeathCamera : CGameCamera
     void RestartShake() { ShakeTimer = ShakeDuration; }
 
     // The velocity of the watched object, at most MaxDriftSpeed; (-1, 0, 0) without an object.
-    Vector DriftDirection;
+    Vector DriftDirection = {-1.0f, 0.0f, 0.0f};
 
-    Matrix ShakeOrientation;         // turned at random every update; the orientation of the camera
-    Vector DriftPosition;          // the position of the camera
+    Matrix ShakeOrientation = {};    // turned at random every update; the orientation of the camera
+    Vector DriftPosition = {0.0f, 0.0f, 0.0f}; // the position of the camera
     float DriftSpeed;                // metres per second
-    float ShakeTimer;                // seconds left; the camera is finished at 0
+    float ShakeTimer = 0.0f;         // seconds left; the camera is finished at 0
     float ShakeDuration;             // seconds
     float DriftDamping;              // metres per second lost per second
     float MaxDriftSpeed;             // metres per second

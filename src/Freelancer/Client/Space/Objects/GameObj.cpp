@@ -148,20 +148,10 @@ namespace
 
 // Retail: 0x005392d0
 CClientGameobj::CClientGameobj(ClientGameobjKind kind)
+    : m_ManagerKind(kind)
+    , m_CachedAttitude(ATTITUDE_NEUTRAL)
+    , m_AttitudeCountdown(ATTITUDE_COUNTDOWN_UNSET)
 {
-    m_ManagerKind = kind;
-
-    m_Flags = 0;
-    m_NebulaUpdateTimer = 0.0f;
-    m_CurrentNebula = nullptr;
-    m_NebulaFogFactor = 0.0f;
-    m_ExplosionArch = nullptr;
-    m_HUDLabelSurfaceWidth = 0;
-    m_FactionChecked = false;
-    m_AttitudeCountdown = ATTITUDE_COUNTDOWN_UNSET;
-    m_HitEffects[0] = nullptr;
-    m_HitEffects[1] = nullptr;
-    m_HitEffects[2] = nullptr;
 }
 
 // Retail: 0x005394b0

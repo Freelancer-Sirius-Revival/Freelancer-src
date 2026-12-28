@@ -31,11 +31,11 @@ protected:
 
 private:
     CClientGameobj* m_Gameobj;
-    UniverseBaseID m_BaseID;     // the base to land on
-    float m_Elapsed;
-    float m_Speed;               // the speed of the ship at the start
-    bool m_NoDockingCamera;     // the dock's archetype has no docking camera
-    Matrix m_Orient;             // into the dock
+    UniverseBaseID m_BaseID = NO_BASE_ID; // the base to land on
+    float m_Elapsed = 0.0f;
+    float m_Speed = 0.0f;        // the speed of the ship at the start
+    bool m_NoDockingCamera = true; // the dock's archetype has no docking camera
+    Matrix m_Orient = {};        // into the dock
 };
 
 // Moves the ship to the jump-out hardpoint of the gate. The way grows with the square of the
@@ -56,12 +56,12 @@ protected:
 
 private:
     unsigned m_GateType;              // with OBJ_JUMP_HOLE the ship keeps its orientation
-    float m_Elapsed;
+    float m_Elapsed = 0.0f;
     float m_Duration;
     CClientShipGameobj* m_Ship;
-    Quaternion m_StartRotation;
-    Vector m_StartPosition;
-    Quaternion m_EndRotation;        // the gate hardpoint, or the ship without a jump effect
-    Vector m_EndPosition;
-    bool m_Done;
+    Quaternion m_StartRotation = {};
+    Vector m_StartPosition = {};
+    Quaternion m_EndRotation = {};   // the gate hardpoint, or the ship without a jump effect
+    Vector m_EndPosition = {};
+    bool m_Done = false;
 };

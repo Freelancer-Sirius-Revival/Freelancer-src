@@ -274,31 +274,31 @@ public:
     int JumpInComplete(StarSystemID systemID) override;
 
 protected:
-    CClientGameobj* m_ListNext;
-    CClientGameobj* m_ListPrev;
+    CClientGameobj* m_ListNext = nullptr;
+    CClientGameobj* m_ListPrev = nullptr;
     ClientGameobjKind m_ManagerKind;
     ActionDB m_Actions;
     GameobjEffectList m_EffectList;
-    float m_NebulaUpdateTimer;
-    CNebulaEffect* m_CurrentNebula;
-    float m_NebulaFogFactor;             // Fog of that nebula, for the light on the object.
+    float m_NebulaUpdateTimer = 0.0f;
+    CNebulaEffect* m_CurrentNebula = nullptr;
+    float m_NebulaFogFactor = 0.0f;      // Fog of that nebula, for the light on the object.
     // Holds references, see ExplosionArchAddRef.
-    Archetype::Explosion* m_ExplosionArch;
-    unsigned char m_Flags;
+    Archetype::Explosion* m_ExplosionArch = nullptr;
+    unsigned char m_Flags = 0;
     FontString m_HUDLabel;
-    int m_HUDLabelSurfaceWidth;          // Render width when the label was made.
+    int m_HUDLabelSurfaceWidth = 0;      // Render width when the label was made.
     std::vector<GameobjSound> m_Sounds;
-    CParticleEffect* m_HitEffects[3];
+    CParticleEffect* m_HitEffects[3] = {};
     AttitudeClass m_CachedAttitude;
     int m_AttitudeCountdown;             // Calls until the next refresh. Below 0 before the first one.
-    bool m_FactionChecked;
+    bool m_FactionChecked = false;
 
     union
     {
         // On the watch list of the HUD. Asteroids and debris use this byte for other values, so
         // test the type of the object first.
         unsigned char m_WatchListed;
-        CliDynamicAsteroid* m_DynamicAsteroidOwner;
+        CliDynamicAsteroid* m_DynamicAsteroidOwner = nullptr;
     };
 
 public:

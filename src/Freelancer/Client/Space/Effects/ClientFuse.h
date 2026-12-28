@@ -115,7 +115,7 @@ struct StartEffectHardpoint
 {
     CacheString Hardpoint;
     Matrix Orientation;    // ori_offset
-    Vector PosOffset;      // pos_offset
+    Vector PosOffset = {0.0f, 0.0f, 0.0f}; // pos_offset
 };
 
 // [start_effect]

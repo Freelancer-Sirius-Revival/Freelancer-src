@@ -27,7 +27,7 @@ struct CNebulaEffect;
 struct CliAsteroid
 {
 private:
-    bool m_TestPlacement;                              // test_asteroid_placement: the real
+    bool m_TestPlacement = false;                      // test_asteroid_placement: the real
                                                        // asteroids are not drawn
     CmnAsteroid::AsteroidField* m_CmnField;
     CliAsteroidCubeMap m_Cubes;

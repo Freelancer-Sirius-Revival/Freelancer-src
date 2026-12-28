@@ -106,11 +106,6 @@ void CCliMedAsteroidGameobj::Explode(Vector const* pos)
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, where));
 }
 
-CliAsteroidCube::CliAsteroidCube()
-    : CubeID(0)
-{
-}
-
 // The object database deletes the asteroids later.
 // Retail: 0x00524af0
 CliAsteroidCube::~CliAsteroidCube()

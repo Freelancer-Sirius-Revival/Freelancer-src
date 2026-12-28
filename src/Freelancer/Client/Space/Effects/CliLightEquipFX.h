@@ -27,18 +27,18 @@ struct CCliEquipLight : CEffectBase
     bool BuildGeometry(CSpaceCamera* cam) override;
 
 private:
-    Archetype::ICliObj* m_Companion;      // the light archetype
-    float m_BlinkDuty;
-    float m_BlinkRate;
-    float m_BlinkPhase;
-    float m_BlinkBrightness;
+    Archetype::ICliObj* m_Companion = nullptr; // the light archetype
+    float m_BlinkDuty = 1.0f;
+    float m_BlinkRate = 0.0f;
+    float m_BlinkPhase = 0.0f;
+    float m_BlinkBrightness = 1.0f;
     bool m_LightSource;                  // also lights its surroundings
-    TextureFrame m_TexFrame;             // of the texture "shine"
+    TextureFrame m_TexFrame = {};        // of the texture "shine"
     bool m_HasShine = false;              // false when the texture is missing
-    CCliEquipGameLight* m_EngineLight;    // null without a real light
+    CCliEquipGameLight* m_EngineLight = nullptr; // null without a real light
 
 public:
-    // Creates the real light for a light source with an intensity above 0.
+    // Once. Creates the real light for a light source with an intensity above 0.
     bool Init(Archetype::ICliObj* companion);
 
 private:
@@ -48,9 +48,8 @@ private:
 // Lights the surroundings and follows the light equipment.
 struct CCliEquipGameLight : CGameLight
 {
+    explicit CCliEquipGameLight(CCliEquipLight* owner) : m_Owner(owner) {}
     void Tick(float dt) override;
-
-    void SetOwner(CCliEquipLight* value) { m_Owner = value; }
 
 private:
     CCliEquipLight* m_Owner;
