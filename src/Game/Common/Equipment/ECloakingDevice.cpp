@@ -118,4 +118,3 @@ Archetype::CCloakingDeviceArchetype const* CECloakingDevice::CloakArch() const
 {
     return static_cast<Archetype::CCloakingDeviceArchetype const*>(m_Arch);
 }
-

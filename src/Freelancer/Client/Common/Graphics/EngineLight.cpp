@@ -859,4 +859,3 @@ CEngineLight::~CEngineLight()
 {
     DestructLightBody();
 }
-

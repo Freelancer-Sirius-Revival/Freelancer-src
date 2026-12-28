@@ -494,4 +494,3 @@ private:
     CWinControl(CWinControl const&) = delete;
     CWinControl& operator=(CWinControl const&) = delete;
 };
-

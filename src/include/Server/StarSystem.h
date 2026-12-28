@@ -607,4 +607,3 @@ void Server_SetAllowPvp(bool allowPvp);
 // Server_FindObject keeps the last object that it has found. Call this before the object goes away or
 // changes its system. Does nothing for another object.
 void Server_LookupCacheForget(WorldObjectID const& objID);
-

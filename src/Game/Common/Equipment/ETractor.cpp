@@ -230,4 +230,3 @@ Archetype::CTractorArchetype const* CETractor::TractorArch() const
 {
     return static_cast<Archetype::CTractorArchetype const*>(m_Arch);
 }
-

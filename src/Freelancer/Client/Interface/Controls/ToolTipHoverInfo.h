@@ -34,4 +34,3 @@ struct ToolTipHoverInfo
 
 // Shows the tool tip in this frame. Does nothing before the tool tip exists.
 void NNToolTipFeedHover(ToolTipHoverInfo const* info);
-

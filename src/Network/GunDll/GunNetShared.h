@@ -178,5 +178,3 @@ void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list);
 
 // Writes to the Windows event log. The top two bits of eventID are the severity.
 void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* first, const char* second);
-
-

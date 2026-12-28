@@ -303,4 +303,3 @@ void UpdateAllContentPlayerTimes(float deltaTime);
 
 // [PlayerToughnessScale] ptough_graph_pt.
 void LoadPlayerToughnessScale(INIReader* reader);
-

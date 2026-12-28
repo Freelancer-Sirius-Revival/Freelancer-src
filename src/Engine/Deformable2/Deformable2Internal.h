@@ -662,4 +662,3 @@ extern const char* const PARENT_NODE;
 // DeformMesh.cpp.
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
                             bool skinned);
-

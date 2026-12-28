@@ -81,4 +81,3 @@ CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* pa
     widget->SetName(nickname);
     return widget;
 }
-

@@ -1323,4 +1323,3 @@ void CNNNavMap::UpdateTimers()
         }
     }
 }
-

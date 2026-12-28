@@ -684,4 +684,3 @@ void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* ms
     packet->TargetID = targetID.ID;
     PushToServer(packet);
 }
-

@@ -915,4 +915,3 @@ void CNNToggleButtonControl::Activate()
     m_SecondState = !m_SecondState;
     TellParent(WIN_NOTIFY_TOGGLED, m_SecondState);
 }
-

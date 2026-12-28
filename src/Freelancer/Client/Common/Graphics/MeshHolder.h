@@ -133,4 +133,3 @@ struct Win3DModelCacheEntry
 bool Win3DModelCachePreload(char const* path, char const* auxPath);
 
 void Win3DModelCacheClear();
-

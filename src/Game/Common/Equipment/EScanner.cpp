@@ -291,4 +291,3 @@ Archetype::CScannerArchetype const* CEScanner::ScannerArch() const
 {
     return static_cast<Archetype::CScannerArchetype const*>(m_Arch);
 }
-

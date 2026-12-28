@@ -615,4 +615,3 @@ const char* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex archetype
     }
     return nullptr;
 }
-
