@@ -382,6 +382,9 @@ public:
     // The solars and ships of the main battle.
     bool FillShipGroups(RmOfferQuery const* query, CRmShipComponent* ships, float share,
                         CRmSolarComponent* solars, NpcNameParams* targetName) const;
+    // The waves of a main battle in which all hostile ships are targets.
+    bool FillKillAllShipGroups(RmOfferQuery const* query, CRmShipComponent* ships,
+                               float share) const;
     // False without a fitting formation or solar.
     bool FillDefensiveSolars(RmOfferQuery const* query, CRmSolarComponent* solars) const;
     void SpawnSolars(RmOfferQuery const* query, ReputationGroupID enemyGroup, float difficulty,

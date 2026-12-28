@@ -452,7 +452,105 @@ void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const& groups,
     }
 }
 
+void CRmVignetteOffer::CountSolarCriticalLoot(RmCriticalLoot const** outLoot, int* outCount) const
+{
+    for (RmSolarSpawn const& solar : Solars.Solars)
+    {
+        for (RmLootSpawn const& loot : solar.Loot)
+        {
+            if (loot.Kind != RM_LOOT_CRITICAL)
+                continue;
+            *outLoot = loot.CriticalLoot;
+            *outCount += loot.Info.Units;
+            if (*outCount > 1)
+                break;
+        }
+    }
+}
+
+bool CRmVignetteOffer::AppendBigSolar(FmtStr* out) const
+{
+    for (RmSolarSpawn const& solar : Solars.Solars)
+    {
+        if (solar.SolarType != RM_SOLAR_BIG)
+            continue;
+        out->AppendInstallation(solar.Arch->StringID);
+        return true;
+    }
+    return false;
+}
+
 // The installation after the one of a solar is the name of several such solars.
+bool CRmVignetteOffer::AppendOtherSolar(FmtStr* out) const
+{
+    RmKillableSolar const* arch = nullptr;
+    for (RmSolarSpawn const& solar : Solars.Solars)
+    {
+        if (solar.SolarType != RM_SOLAR_DEFENSIVE && solar.SolarType != RM_SOLAR_KILLABLE_NEUTRAL)
+            continue;
+
+        bool const isSecond = arch != nullptr;
+        arch = solar.Arch;
+        if (isSecond)
+        {
+            out->AppendInstallation(arch->StringID + 1);
+            return true;
+        }
+    }
+    if (arch == nullptr)
+        return false;
+    out->AppendInstallation(arch->StringID);
+    return true;
+}
+
+bool CRmVignetteOffer::AppendCriticalLoot(FmtStr* out) const
+{
+    RmCriticalLoot const* loot = nullptr;
+    int count = 0;
+    CountCriticalLoot(TargetShips.Groups, &loot, &count);
+    if (count <= 1)
+        CountCriticalLoot(Ships.Groups, &loot, &count);
+    if (count <= 1)
+        CountSolarCriticalLoot(&loot, &count);
+    if (count == 0)
+        return false;
+    out->AppendLoot(loot->Name);
+    return true;
+}
+
+bool CRmVignetteOffer::AppendTargetFullName(FmtStr* out) const
+{
+    int first = 0;
+    int second = 0;
+    GetSecondNameValues(&TargetName.First, &TargetName.Second, &first, &second);
+    if (first != 0 && second != 0)
+    {
+        out->AppendString((unsigned int)first);
+        out->AppendString((unsigned int)second);
+        return true;
+    }
+    int largeShipName = 0;
+    GetSecondNameThirdValue(&TargetName.First, &TargetName.Second, &largeShipName);
+    if (largeShipName == 0)
+        return false;
+    FactionNames const* const names = GetFactionNames(TargetName.Affiliation);
+    out->AppendString((unsigned int)names->GetLargeShipDesig());
+    out->AppendString((unsigned int)second);
+    return true;
+}
+
+void CRmVignetteOffer::AppendTargetZone(FmtStr* out) const
+{
+    Vector position;
+    if (TargetShips.Active)
+        position = TargetShips.Position;
+    else if (Ships.Active)
+        position = Ships.Position;
+    else
+        position = Solars.Position;
+    out->AppendZoneID((SpaceZoneID)GetRmZoneAtPosition(MissionSystem, position));
+}
+
 // Retail: 0x06f896f0
 bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
 {
@@ -462,102 +560,16 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
     switch (param)
     {
     case RM_TEXT_PARAM_BIG_SOLAR:
-    {
-        for (RmSolarSpawn const& solar : Solars.Solars)
-        {
-            if (solar.SolarType == RM_SOLAR_BIG)
-            {
-                out->AppendInstallation(solar.Arch->StringID);
-                return true;
-            }
-        }
-        return false;
-    }
+        return AppendBigSolar(out);
     case RM_TEXT_PARAM_OTHER_SOLAR:
-    {
-        int count = 0;
-        RmKillableSolar const* arch = nullptr;
-        for (RmSolarSpawn const& solar : Solars.Solars)
-        {
-            if (solar.SolarType != RM_SOLAR_DEFENSIVE &&
-                solar.SolarType != RM_SOLAR_KILLABLE_NEUTRAL)
-                continue;
-
-            arch = solar.Arch;
-            ++count;
-            if (count > 1)
-            {
-                out->AppendInstallation(arch->StringID + 1);
-                return true;
-            }
-        }
-        if (count == 0)
-            return false;
-        out->AppendInstallation(arch->StringID);
-        return true;
-    }
+        return AppendOtherSolar(out);
     case RM_TEXT_PARAM_CRITICAL_LOOT:
-    {
-        RmCriticalLoot const* loot = nullptr;
-        int count = 0;
-        CountCriticalLoot(TargetShips.Groups, &loot, &count);
-        if (count <= 1)
-        {
-            CountCriticalLoot(Ships.Groups, &loot, &count);
-            if (count <= 1)
-            {
-                for (RmSolarSpawn const& solar : Solars.Solars)
-                {
-                    for (RmLootSpawn const& lootSpawn : solar.Loot)
-                    {
-                        if (lootSpawn.Kind != RM_LOOT_CRITICAL)
-                            continue;
-                        count += lootSpawn.Info.Units;
-                        loot = lootSpawn.CriticalLoot;
-                        if (count > 1)
-                            break;
-                    }
-                }
-            }
-        }
-        if (count == 0)
-            return false;
-        out->AppendLoot(loot->Name);
-        return true;
-    }
+        return AppendCriticalLoot(out);
     case RM_TEXT_PARAM_TARGET_FULL_NAME:
-    {
-        int first = 0;
-        int second = 0;
-        GetSecondNameValues(&TargetName.First, &TargetName.Second, &first, &second);
-        if (first != 0 && second != 0)
-        {
-            out->AppendString((unsigned int)first);
-            out->AppendString((unsigned int)second);
-            return true;
-        }
-        int largeShipName = 0;
-        GetSecondNameThirdValue(&TargetName.First, &TargetName.Second, &largeShipName);
-        if (largeShipName == 0)
-            return false;
-        FactionNames const* const names = GetFactionNames(TargetName.Affiliation);
-        out->AppendString((unsigned int)names->GetLargeShipDesig());
-        out->AppendString((unsigned int)second);
-        return true;
-    }
+        return AppendTargetFullName(out);
     case RM_TEXT_PARAM_TARGET_ZONE:
-    {
-        Vector position;
-        if (TargetShips.Active)
-            position = TargetShips.Position;
-        else if (Ships.Active)
-            position = Ships.Position;
-        else
-            position = Solars.Position;
-        unsigned int const zone = GetRmZoneAtPosition(MissionSystem, position);
-        out->AppendZoneID((SpaceZoneID)zone);
+        AppendTargetZone(out);
         return true;
-    }
     default:
         return false;
     }

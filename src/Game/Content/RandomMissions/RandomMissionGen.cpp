@@ -2328,10 +2328,8 @@ bool CRmAssassinateFilter::FillTargetShips(RmOfferQuery const* query,
     return success;
 }
 
-// Retail: 0x06f9c410
-bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComponent* ships,
-                                          float share, CRmSolarComponent* solars,
-                                          NpcNameParams* targetName) const
+bool CRmAssassinateFilter::FillKillAllShipGroups(RmOfferQuery const* query,
+                                                 CRmShipComponent* ships, float share) const
 {
     // Seconds.
     constexpr int FRIENDLY_AT_MAIN_BATTLE_DELAY = 1;
@@ -2339,10 +2337,92 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     constexpr int FRIENDLY_AFTER_30_S_DELAY = 60;
     constexpr int FIRST_WHOOP_UP_DELAY = 9;
     constexpr int LATER_WHOOP_UP_DELAY = 25;
-    constexpr int TARGET_AFTER_NON_TARGET_WAVE_DELAY = 45;
-    constexpr int REINFORCEMENT_DELAY = 120;
     // The waves of friendly ships that arrive after the battle.
     constexpr int WHOOP_UP_WAVES = 3;
+
+    Vector const position = query->ObjectivePos;
+    float const friendlyShare = share * 0.5f;
+    ReputationGroupID const offerGroup = query->OfferGroup;
+    bool success = true;
+
+    RmShipBlock hostile;
+    RmShipBlock friendly;
+    ResetRmShipBlock(&hostile, true, false, true, false, false, RM_SPAWN_DEFAULT, -1);
+    ResetRmShipBlock(&friendly, false, false, false, false, false, RM_SPAWN_WAVE_DELAY,
+                     FRIENDLY_AT_MAIN_BATTLE_DELAY);
+    if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
+    {
+        PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
+        bool const built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
+        success = success && built;
+    }
+    if (m_Flags[RM_ASN_FRIENDLY_SHIPS_AT_MAIN_BATTLE])
+    {
+        PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
+        RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
+        bool const built = BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
+        success = success && built;
+    }
+    if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE2])
+    {
+        if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
+        {
+            hostile.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
+            hostile.SpawnTriggerParam = FOLLOW_UP_SHIPS_LEFT;
+        }
+        else
+        {
+            hostile.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
+            hostile.SpawnTriggerParam = SECOND_WAVE_DELAY;
+        }
+        PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
+        bool const built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
+        success = success && built;
+    }
+    if (m_Flags[RM_ASN_FRIENDLY_SHIPS_AFTER30S])
+    {
+        friendly.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
+        friendly.SpawnTriggerParam = FRIENDLY_AFTER_30_S_DELAY;
+        PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
+        RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
+        bool const built = BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
+        success = success && built;
+    }
+    if (m_Flags[RM_ASN_CONTINUOUS_REENFORCEMENTS])
+    {
+        hostile.Required = false;
+        hostile.KillAllShips = true;
+        hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
+        hostile.SpawnTriggerParam = HOSTILE_WAVE_DELAY;
+        PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
+        bool const built = BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
+        return success && built;
+    }
+    if (!m_Flags[RM_ASN_FRIENDLY_SHIPS_COME_IN_TO_WHOOP_UP])
+        return success;
+
+    friendly.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
+    friendly.SpawnTriggerParam = FIRST_WHOOP_UP_DELAY;
+    PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
+    for (int wave = 0; wave < WHOOP_UP_WAVES; ++wave)
+    {
+        if (wave != 0)
+            friendly.SpawnTriggerParam = LATER_WHOOP_UP_DELAY;
+        RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
+        bool const built = BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
+        success = success && built;
+    }
+    return success;
+}
+
+// Retail: 0x06f9c410
+bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComponent* ships,
+                                          float share, CRmSolarComponent* solars,
+                                          NpcNameParams* targetName) const
+{
+    // Seconds.
+    constexpr int TARGET_AFTER_NON_TARGET_WAVE_DELAY = 45;
+    constexpr int REINFORCEMENT_DELAY = 120;
     // The target's group gets this much more difficulty when no other wave is at the main
     // battle.
     constexpr float LONE_TARGET_SHARE_FACTOR = 1.3f;
@@ -2352,85 +2432,10 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
     if (m_Flags[RM_ASN_DEFENSIVE_SOLARS_AT_MAIN_BATTLE])
         success = FillDefensiveSolars(query, solars);
     ships->Position = query->ObjectivePos;
-    float friendlyShare = share * 0.5f;
-    ReputationGroupID const offerGroup = query->OfferGroup;
+    if (m_Flags[RM_ASN_PK_ALL_SHIPS])
+        return FillKillAllShipGroups(query, ships, share) && success;
 
     RmShipBlock hostile;
-    RmShipBlock friendly;
-    if (m_Flags[RM_ASN_PK_ALL_SHIPS])
-    {
-        ResetRmShipBlock(&hostile, true, false, true, false, false, RM_SPAWN_DEFAULT, -1);
-        ResetRmShipBlock(&friendly, false, false, false, false, false, RM_SPAWN_WAVE_DELAY,
-                         FRIENDLY_AT_MAIN_BATTLE_DELAY);
-        if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
-        {
-            PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
-            bool const built =
-                BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
-            success = success && built;
-        }
-        if (m_Flags[RM_ASN_FRIENDLY_SHIPS_AT_MAIN_BATTLE])
-        {
-            PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
-            RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
-            bool const built = BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
-            success = success && built;
-        }
-        if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE2])
-        {
-            if (m_Flags[RM_ASN_MAIN_BATTLE_WAVE1])
-            {
-                hostile.SpawnTriggerMode = RM_SPAWN_SHIPS_LEFT;
-                hostile.SpawnTriggerParam = FOLLOW_UP_SHIPS_LEFT;
-            }
-            else
-            {
-                hostile.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-                hostile.SpawnTriggerParam = SECOND_WAVE_DELAY;
-            }
-            PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
-            bool const built =
-                BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
-            success = success && built;
-        }
-        if (m_Flags[RM_ASN_FRIENDLY_SHIPS_AFTER30S])
-        {
-            friendly.SpawnTriggerMode = RM_SPAWN_PHASE_DELAY;
-            friendly.SpawnTriggerParam = FRIENDLY_AFTER_30_S_DELAY;
-            PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
-            RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
-            bool const built = BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
-            success = success && built;
-        }
-        if (m_Flags[RM_ASN_CONTINUOUS_REENFORCEMENTS])
-        {
-            hostile.Required = false;
-            hostile.KillAllShips = true;
-            hostile.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-            hostile.SpawnTriggerParam = HOSTILE_WAVE_DELAY;
-            PickRmShipFormationSize(&hostile.Size, share, query->EnemyGroup);
-            bool const built =
-                BuildRmShipGroup(query, ships, &hostile, position, false, nullptr);
-            return success && built;
-        }
-        if (!m_Flags[RM_ASN_FRIENDLY_SHIPS_COME_IN_TO_WHOOP_UP])
-            return success;
-
-        friendly.SpawnTriggerMode = RM_SPAWN_WAVE_DELAY;
-        friendly.SpawnTriggerParam = FIRST_WHOOP_UP_DELAY;
-        PickRmShipFormationSize(&friendly.Size, friendlyShare, offerGroup);
-        for (int wave = 0; wave < WHOOP_UP_WAVES; ++wave)
-        {
-            if (wave != 0)
-                friendly.SpawnTriggerParam = LATER_WHOOP_UP_DELAY;
-            RmShipBlock const copy = CopyFriendlyRmShipBlock(&friendly);
-            bool const built =
-                BuildRmShipGroup(query, ships, &copy, position, true, nullptr);
-            success = success && built;
-        }
-        return success;
-    }
-
     if (m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
     {
         bool const target = m_Flags[RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE];
@@ -2454,10 +2459,10 @@ bool CRmAssassinateFilter::FillShipGroups(RmOfferQuery const* query, CRmShipComp
         hostile.DropsCriticalLoot = m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT];
         if (m_Flags[RM_ASN_TARGET_DROPS_CRITICAL_LOOT])
             hostile.CriticalLootMode = GetRmCriticalLootKind(m_Flags);
-        friendlyShare = share * TARGET_GROUP_SHARE_FACTOR;
+        float targetShare = share * TARGET_GROUP_SHARE_FACTOR;
         if (!m_Flags[RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE])
-            friendlyShare = friendlyShare * LONE_TARGET_SHARE_FACTOR;
-        PickRmShipFormationSize(&hostile.Size, friendlyShare, query->EnemyGroup);
+            targetShare = targetShare * LONE_TARGET_SHARE_FACTOR;
+        PickRmShipFormationSize(&hostile.Size, targetShare, query->EnemyGroup);
         bool const built =
             BuildRmShipGroup(query, ships, &hostile, position, false, targetName);
         success = success && built;

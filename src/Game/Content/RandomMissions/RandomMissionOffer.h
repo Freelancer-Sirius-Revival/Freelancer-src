@@ -334,7 +334,16 @@ public:
 private:
     // Gives the name back to the faction unless a ship carries it.
     void ReleaseTargetName();
-    // *outLoot is the last critical loot found. Stops at a ship when more than one was found.
+    // Adds the critical loot to *outCount. *outLoot is the last one found. Stops at a ship or a
+    // solar when more than one was found.
     void CountCriticalLoot(std::vector<RmShipGroup> const& groups,
                            RmCriticalLoot const** outLoot, int* outCount) const;
+    void CountSolarCriticalLoot(RmCriticalLoot const** outLoot, int* outCount) const;
+
+    // The values of GetTextParam. False when the offer has none.
+    bool AppendBigSolar(FmtStr* out) const;
+    bool AppendOtherSolar(FmtStr* out) const;
+    bool AppendCriticalLoot(FmtStr* out) const;
+    bool AppendTargetFullName(FmtStr* out) const;
+    void AppendTargetZone(FmtStr* out) const;
 };

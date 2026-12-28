@@ -1003,60 +1003,65 @@ CRmSpawnRecord* CRmRuntimeMachine::FindShipByName(FixedString<0x30> name) const
 // Retail: 0x06f89e90
 bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerState const* player)
 {
-    if (speaker)
-    {
-        switch (line->SpeakerKind)
-        {
-        case RM_TARGET_BASE:
-            line->Speaker = NO_OBJECT_ID;
-            line->CostumeID = m_Offer->McCostume;
-            line->VoiceID = m_Offer->VoiceID;
-            line->CaptionIDs = IDS_MISSION_COMMISSION;
-            return true;
-        case RM_TARGET_BIG_SOLAR:
-        {
-            CRmRecordList found = m_Solars->Query(RM_SOLAR_BIG, RM_RECORD_ALIVE, 0);
-            if (found.Records.empty())
-                return false;
-            line->Speaker = found.Records.front()->ObjectID;
-            return true;
-        }
-        case RM_TARGET_BIG_SHIP:
-            for (CRmSpawnRecord* record : m_Ships->Records.Records)
-            {
-                if (static_cast<CRmShipRecord*>(record)->Kind == RM_SHIP_KIND_BIG)
-                {
-                    line->Speaker = record->ObjectID;
-                    return true;
-                }
-            }
-            return false;
-        case RM_TARGET_DEFENSIVE_SHIP:
-            for (CRmSpawnRecord* record : m_Ships->Records.Records)
-            {
-                if (static_cast<CRmShipRecord*>(record)->Kind == RM_SHIP_KIND_DEFENSIVE &&
-                    record->State == RM_RECORD_ALIVE)
-                {
-                    line->Speaker = record->ObjectID;
-                    return true;
-                }
-            }
-            return false;
-        case RM_TARGET_FRIENDLY_SHIP:
-            for (CRmSpawnRecord* record : m_Ships->Records.Records)
-            {
-                if (record->Attitude > 0.0f && record->State == RM_RECORD_ALIVE)
-                {
-                    line->Speaker = record->ObjectID;
-                    return true;
-                }
-            }
-            return false;
-        default:
-            return false;
-        }
-    }
+    return speaker ? ResolveSpeaker(line) : ResolveListeners(line, player);
+}
 
+bool CRmRuntimeMachine::ResolveSpeaker(CRmLine* line) const
+{
+    switch (line->SpeakerKind)
+    {
+    case RM_TARGET_BASE:
+        line->Speaker = NO_OBJECT_ID;
+        line->CostumeID = m_Offer->McCostume;
+        line->VoiceID = m_Offer->VoiceID;
+        line->CaptionIDs = IDS_MISSION_COMMISSION;
+        return true;
+    case RM_TARGET_BIG_SOLAR:
+    {
+        CRmRecordList const found = m_Solars->Query(RM_SOLAR_BIG, RM_RECORD_ALIVE, 0);
+        if (found.Records.empty())
+            return false;
+        line->Speaker = found.Records.front()->ObjectID;
+        return true;
+    }
+    case RM_TARGET_BIG_SHIP:
+        for (CRmSpawnRecord const* record : m_Ships->Records.Records)
+        {
+            if (static_cast<CRmShipRecord const*>(record)->Kind == RM_SHIP_KIND_BIG)
+            {
+                line->Speaker = record->ObjectID;
+                return true;
+            }
+        }
+        return false;
+    case RM_TARGET_DEFENSIVE_SHIP:
+        for (CRmSpawnRecord const* record : m_Ships->Records.Records)
+        {
+            if (static_cast<CRmShipRecord const*>(record)->Kind == RM_SHIP_KIND_DEFENSIVE &&
+                record->State == RM_RECORD_ALIVE)
+            {
+                line->Speaker = record->ObjectID;
+                return true;
+            }
+        }
+        return false;
+    case RM_TARGET_FRIENDLY_SHIP:
+        for (CRmSpawnRecord const* record : m_Ships->Records.Records)
+        {
+            if (record->Attitude > 0.0f && record->State == RM_RECORD_ALIVE)
+            {
+                line->Speaker = record->ObjectID;
+                return true;
+            }
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+bool CRmRuntimeMachine::ResolveListeners(CRmLine* line, CContentPlayerState const* player)
+{
     switch (line->TargetKind)
     {
     case RM_TARGET_PLAYER:
@@ -1183,6 +1188,60 @@ void CRmRuntimeMachine::SendPlaceholderObjectives()
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    bool HasSameObjectives(std::list<CMissionObjective*>::const_iterator first,
+                           std::list<CMissionObjective*>::const_iterator last,
+                           std::list<CMissionObjective*> const& objectives)
+    {
+        std::list<CMissionObjective*>::const_iterator other = objectives.begin();
+        for (; first != last; ++first, ++other)
+        {
+            if (other == objectives.end() || !(*first)->IsSame(*other))
+                return false;
+        }
+        return other == objectives.end();
+    }
+
+    // Removes a leading path objective when the player is within 1000 units of its point.
+    bool DropReachedPathObjective(CMissionPlayer* player)
+    {
+        MissionObjectiveList& objectives = player->GetObjectives();
+        if (objectives.GetFrontType() != NNOBJ_PATH)
+            return false;
+
+        Vector now;
+        player->PlayerState->GetPosition(&now);
+        Vector const point =
+            static_cast<CNNObjectivePath const*>(objectives.GetFront())->GetMarker().Position;
+        Vector delta;
+        Vec3Assign(&delta, now.x - point.x, now.y - point.y, now.z - point.z);
+        double const distanceSq = (double)delta.z * delta.z +
+                                  (double)delta.y * delta.y +
+                                  (double)delta.x * delta.x;
+        constexpr double PATH_REACH_SQ = 1000000.0;
+        if (!(distanceSq < PATH_REACH_SQ))
+            return false;
+        objectives.PopFront();
+        return true;
+    }
+
+    // Sends the objective after a path of one objective as pending.
+    void RequestObjectiveAfterPath(std::list<CMissionObjective*>& objectives)
+    {
+        std::list<CMissionObjective*>::iterator it = objectives.begin();
+        int pathCount = 0;
+        while (it != objectives.end() && (*it)->GetType() == NNOBJ_PATH)
+        {
+            ++it;
+            ++pathCount;
+        }
+        if (pathCount == 1 && it != objectives.end())
+            (*it)->Objective.Type |= OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING;
+    }
+} // namespace
+
 // Replaces only the mission's part of the list. Only players in this system get a change.
 // Retail: 0x06f8b330
 void CRmRuntimeMachine::UpdatePlayerObjectives(GameClientID playerID)
@@ -1206,22 +1265,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(GameClientID playerID)
         ++last;
 
     // The machine's objectives are copied only when they differ.
-    bool same = true;
-    {
-        std::list<CMissionObjective*>::const_iterator mine = m_Objectives.GetObjectives().begin();
-        std::list<CMissionObjective*>::iterator theirs = first;
-        for (; theirs != last; ++theirs, ++mine)
-        {
-            if (mine == m_Objectives.GetObjectives().end() || !(*theirs)->IsSame(*mine))
-            {
-                same = false;
-                break;
-            }
-        }
-        if (same && mine != m_Objectives.GetObjectives().end())
-            same = false;
-    }
-    if (!same)
+    if (!HasSameObjectives(first, last, m_Objectives.GetObjectives()))
     {
         player->GetObjectives().EraseRange(first, last);
         player->GetObjectives().InsertClones(last, &m_Objectives, m_Mission);
@@ -1237,33 +1281,11 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(GameClientID playerID)
     bool pathChanged = false;
     if (state->GetShipObject() != nullptr && state->GetShipObject()->IsInTradeLane())
     {
-        // A path objective that is reached, within 1000 units, is dropped once per launch.
+        // Only once in each trade lane.
         if (!player->IsTradelanePathChecked())
         {
             player->MarkTradelanePathChecked();
-            if (!list.empty())
-            {
-                CMissionObjective const* front = player->GetObjectives().GetFront();
-                if (front->GetType() == NNOBJ_PATH)
-                {
-                    Vector now;
-                    state->GetPosition(&now);
-                    CNNObjectivePath const* leg = static_cast<CNNObjectivePath const*>(front);
-                    Vector const legPoint = leg->GetMarker().Position;
-                    Vector delta;
-                    Vec3Assign(&delta, now.x - legPoint.x, now.y - legPoint.y,
-                               now.z - legPoint.z);
-                    double const distanceSq = (double)delta.z * delta.z +
-                                              (double)delta.y * delta.y +
-                                              (double)delta.x * delta.x;
-                    constexpr double PATH_REACH_SQ = 1000000.0;
-                    if (distanceSq < PATH_REACH_SQ)
-                    {
-                        player->GetObjectives().PopFront();
-                        pathChanged = true;
-                    }
-                }
-            }
+            pathChanged = DropReachedPathObjective(player);
         }
     }
     else
@@ -1271,17 +1293,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(GameClientID playerID)
         player->ClearTradelanePathChecked();
         UpdatePathObjectives(player, &pathChanged);
         if (pathChanged)
-        {
-            std::list<CMissionObjective*>::iterator it = list.begin();
-            int pathCount = 0;
-            while (it != list.end() && (*it)->GetType() == NNOBJ_PATH)
-            {
-                ++it;
-                ++pathCount;
-            }
-            if (pathCount == 1 && it != list.end())
-                (*it)->Objective.Type |= OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING;
-        }
+            RequestObjectiveAfterPath(list);
     }
 
     bool countChanged = false;
@@ -1291,82 +1303,92 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(GameClientID playerID)
         player->SendObjectives();
 }
 
+int CRmRuntimeMachine::DrawPathTextID() const
+{
+    constexpr int PATH_TEXT_VARIANTS = 3;
+    int firstTextID;
+    switch (m_Offer->MachineType)
+    {
+    case RM_MACHINE_DESTROY_SOLARS:
+        firstTextID = IDS_OBJECTIVE_LANE_TO_INSTALLATION;
+        break;
+    case RM_MACHINE_ASSASSINATE_SHIP:
+        firstTextID = IDS_OBJECTIVE_LANE_TO_TARGET;
+        break;
+    case RM_MACHINE_ASSASSINATE_SOLAR:
+        firstTextID = IDS_OBJECTIVE_LANE_TO_ENEMY_SHIPS;
+        break;
+    default:
+        return 0;
+    }
+    return ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + firstTextID;
+}
+
+// Helpers local to this file.
+namespace
+{
+    // The first object that a player can dock with at the position, or NO_OBJECT_ID.
+    WorldObjectID FindDockTargetAt(StarSystemID systemID, Vector const& position)
+    {
+        unsigned int const RM_SCAN_CAPACITY = 32;
+        WorldObjectID buffer[RM_SCAN_CAPACITY] = {};
+        unsigned int count = 0;
+        pub::System::ScanObjects(systemID, buffer, RM_SCAN_CAPACITY, position, 0.0f,
+                                 OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION |
+                                 OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, count);
+        return buffer[0];
+    }
+} // namespace
+
 // Sets the path to the first objective. Without a position the leading path objectives are
 // removed.
 // Retail: 0x06f8b620
 bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
 {
-    MissionObjectiveList* list = &player->GetObjectives();
+    MissionObjectiveList* const list = &player->GetObjectives();
     Vector target;
-    if (!m_ActiveObjectives.empty() && m_ActiveObjectives[0]->GetPosition(&target))
+    if (m_ActiveObjectives.empty() || !m_ActiveObjectives[0]->GetPosition(&target))
     {
-        CRmObjective const* const first = m_ActiveObjectives[0];
-        std::list<NNPathLeg> legs;
-        CSystemInfo* system = FindSystemInfo(GetSystemID());
-        CContentPlayerState const* state = player->PlayerState;
-        Vector playerPosition;
-        state->GetPosition(&playerPosition);
-        // A player at the origin gets no path.
-        bool const placed =
-            (double)playerPosition.x * playerPosition.x > 1.0 ||
-            (double)playerPosition.y * playerPosition.y > 1.0 ||
-            (double)playerPosition.z * playerPosition.z > 1.0;
-        if (placed)
+        while (list->GetFrontType() == NNOBJ_PATH)
         {
-            float const range = 0.1f;
-            Vector from;
-            state->GetPosition(&from);
-            BuildNNPath(system, from, target, &legs, range);
-
-            // One of three texts per machine type.
-            constexpr int PATH_TEXT_VARIANTS = 3;
-            int ids = 0;
-            RmMachineType const machineType = m_Offer->MachineType;
-            if (machineType == RM_MACHINE_DESTROY_SOLARS)
-                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + IDS_OBJECTIVE_LANE_TO_INSTALLATION;
-            else if (machineType == RM_MACHINE_ASSASSINATE_SHIP)
-                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + IDS_OBJECTIVE_LANE_TO_TARGET;
-            else if (machineType == RM_MACHINE_ASSASSINATE_SOLAR)
-                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + IDS_OBJECTIVE_LANE_TO_ENEMY_SHIPS;
-
-            bool useDockedInsertPoint = false;
-            if (state->GetShipObject() == nullptr && !list->IsEmpty())
-                useDockedInsertPoint = true;
-            std::list<CMissionObjective*>::iterator where = list->GetMutableObjectives().begin();
-
-            // The return objective names the first object at the target, or none.
-            WorldObjectID targetObjectID = NO_OBJECT_ID;
-            if (first->Key == RM_OBJ_RETURN_LOOT)
-            {
-                StarSystemID scanSystem = system->GetSystemID();
-                unsigned int const RM_SCAN_CAPACITY = 32;
-                WorldObjectID buffer[RM_SCAN_CAPACITY] = {};
-                unsigned int count = 0;
-                pub::System::ScanObjects(scanSystem, buffer, RM_SCAN_CAPACITY, target, 0.0f,
-                                         OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION |
-                                         OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING, count);
-                targetObjectID = buffer[0];
-            }
-            int const firstType = state->GetShipObject() != nullptr
-                                      ? OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING |
-                                            OBJECTIVE_STATE_NUMBERED
-                                      : OBJECTIVE_STATE_NUMBERED;
-            *changed = m_Mission->BuildPathObjectives(system, &legs, list, ids, IDS_BLANK, IDS_BLANK,
-                                                     targetObjectID, firstType,
-                                                     OBJECTIVE_STATE_NO_NUMBER,
-                                                     OBJECTIVE_STATE_NUMBERED,
-                                                     useDockedInsertPoint ? &where : nullptr);
+            list->PopFront();
+            *changed = true;
         }
         return *changed;
     }
 
-    if (list->IsEmpty())
+    CSystemInfo* const system = FindSystemInfo(GetSystemID());
+    CContentPlayerState const* const state = player->PlayerState;
+    Vector from;
+    state->GetPosition(&from);
+    // A player at the origin gets no path.
+    bool const placed = (double)from.x * from.x > 1.0 ||
+                        (double)from.y * from.y > 1.0 ||
+                        (double)from.z * from.z > 1.0;
+    if (!placed)
         return *changed;
 
-    if (list->GetFrontType() == NNOBJ_PATH)
-        *changed = true;
-    while (!list->IsEmpty() && list->GetFrontType() == NNOBJ_PATH)
-        list->PopFront();
+    std::list<NNPathLeg> legs;
+    float const range = 0.1f;
+    BuildNNPath(system, from, target, &legs, range);
+    int const ids = DrawPathTextID();
+
+    // The return objective names the first object at the target, or none.
+    WorldObjectID targetObjectID = NO_OBJECT_ID;
+    if (m_ActiveObjectives[0]->Key == RM_OBJ_RETURN_LOOT)
+        targetObjectID = FindDockTargetAt(system->GetSystemID(), target);
+
+    bool const hasShip = state->GetShipObject() != nullptr;
+    std::list<CMissionObjective*>::iterator where = list->GetMutableObjectives().begin();
+    bool const useDockedInsertPoint = !hasShip && !list->IsEmpty();
+    int const firstType = hasShip ? OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING |
+                                        OBJECTIVE_STATE_NUMBERED
+                                  : OBJECTIVE_STATE_NUMBERED;
+    *changed = m_Mission->BuildPathObjectives(system, &legs, list, ids, IDS_BLANK, IDS_BLANK,
+                                             targetObjectID, firstType,
+                                             OBJECTIVE_STATE_NO_NUMBER,
+                                             OBJECTIVE_STATE_NUMBERED,
+                                             useDockedInsertPoint ? &where : nullptr);
     return *changed;
 }
 
