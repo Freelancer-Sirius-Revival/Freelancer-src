@@ -1104,7 +1104,7 @@ SERVER_API int __cdecl JumpIn(const WorldObjectID& shipID, const WorldObjectID& 
     static_cast<CSrvSolar*>(gateObj)->ChooseSystemArrivalLocation(shipObj, pos, orient);
     if (gateSystem != shipSystem)
         gateSystem->AddShip(shipObj, &parms, pos, orient);
-    gateSystem->ArriveShip(shipObj, gateObj, pos, orient);
+    gateSystem->ArriveShip(shipObj, gateObj->GetTypeBits(), pos, orient);
     return 0;
 }
 

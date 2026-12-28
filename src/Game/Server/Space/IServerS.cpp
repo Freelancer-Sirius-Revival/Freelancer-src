@@ -122,13 +122,15 @@ void SwitchShipOut(GameClientID sessionID, CSrvGameObject* ship, CStarSystem* sy
     destSys->AddPlayer(sessionID);
 }
 
-// The ship appears in destSys and the clients are told. arrival can be null.
+// The ship appears in destSys and the clients are told. gateTypeBits are those of the gate that the
+// ship left through, 0 without one. arrival can be null.
 void SwitchShipIn(PlayerSlot* player, GameClientID sessionID, CSrvGameObject* ship,
                   CStarSystem* sys, CStarSystem* destSys, PhySys::CreateParms& parms,
-                  CSrvGameObject* arrival, Vector const& pos, Matrix const& orient)
+                  unsigned int gateTypeBits, CSrvGameObject const* arrival, Vector const& pos,
+                  Matrix const& orient)
 {
     destSys->AddShip(ship, &parms, pos, orient);
-    destSys->ArriveShip(ship, arrival, pos, orient);
+    destSys->ArriveShip(ship, gateTypeBits, pos, orient);
 
     player->SystemID = destSys->GetSystemInfo()->NicknameID;
 
@@ -157,7 +159,7 @@ void CompletePendingSystemMove(PlayerSlot* player, GameClientID sessionID, CSrvG
 
     PhySys::CreateParms parms;
     SwitchShipOut(sessionID, ship, sys, NO_OBJECT_ID, destSys, parms);
-    SwitchShipIn(player, sessionID, ship, sys, destSys, parms, nullptr, move.Position,
+    SwitchShipIn(player, sessionID, ship, sys, destSys, parms, 0, nullptr, move.Position,
                  move.Orientation);
     AntiCheat::OnAdminTeleport(sessionID, move.Position);
 }
@@ -201,29 +203,32 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipID, GameClientID ses
     CSolar const* const gateSolar = static_cast<CSolar*>(gateRaw);
 
     StarSystemID const destSystemID = gateSolar->GetDestSystem();
-    IDString destGate = gateSolar->GetDestGate();
+    IDString const destGate = gateSolar->GetDestGate();
+    IDString const gateName = gateSolar->GetNickname();
+    unsigned int const gateTypeBits = gate->GetTypeBits();
 
     // The gate leads to a system that does not exist: the game cannot go on. In multiplayer only
     // this player is disconnected, and his last save stays.
     CStarSystem* const destSys = SysDB_LookupSystem(destSystemID);
     if (destSys == nullptr)
     {
-        char const* const gateName = gateSolar->GetNickname().GetLogString();
         if (SinglePlayer())
         {
             DACOM_FatalError(__FILE__, __LINE__,
                              "Gate %s leads to system %s, which does not exist; the game "
                              "cannot go on",
-                             gateName, FormatLogID((unsigned int)destSystemID, true));
+                             gateName.GetLogString(), FormatLogID((unsigned int)destSystemID, true));
         }
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Gate %s leads to system %s, which does not exist; player %u "
               "is disconnected\n",
-              __FILE__, __LINE__, gateName, FormatLogID((unsigned int)destSystemID, true), (unsigned int)sessionID);
+              __FILE__, __LINE__, gateName.GetLogString(), FormatLogID((unsigned int)destSystemID, true),
+              (unsigned int)sessionID);
         g_ClientInterface->DisconnectClient(sessionID);
         return;
     }
 
+    // In single player this deletes the objects of the old system, the gate too.
     PhySys::CreateParms parms;
     SwitchShipOut(sessionID, obj, sys, dockedShip->DockedObjID, destSys, parms);
 
@@ -241,18 +246,13 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipID, GameClientID ses
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Gate %s names arrival object %s in system %s, which "
               "does not exist; the ship arrives at the system's origin\n",
-              __FILE__, __LINE__, gateSolar->GetNickname().GetLogString(),
+              __FILE__, __LINE__, gateName.GetLogString(),
               destGate.GetLogString(), FormatLogID((unsigned int)destSystemID, true));
         pos = {0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(orient);
     }
 
-    SwitchShipIn(player, sessionID, obj, sys, destSys, parms, arrival, pos, orient);
-
-    // The protection of the jump also ends without a gate at the arrival; the client then sends no
-    // JumpInComplete.
-    if (!SinglePlayer() && (gate->GetTypeBits() & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
-        dockedShip->BeginJumpIn();
+    SwitchShipIn(player, sessionID, obj, sys, destSys, parms, gateTypeBits, arrival, pos, orient);
 
     player->AutoSave();
 }

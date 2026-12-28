@@ -490,9 +490,9 @@ public:
     // otherwise at once. Nothing happens when the ship is already leaving.
     void CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* dock);
 
-    // A ship comes into the system. jumpObj can be null. NPC ships fly out of the gate, hole or
-    // airlock.
-    void ArriveShip(CSrvGameObject* obj, CSrvGameObject const* jumpObj, Vector const& pos, Matrix const& orient);
+    // A ship comes into the system through a gate of the type gateTypeBits, 0 without one. NPC ships
+    // fly out of the gate, hole or airlock.
+    void ArriveShip(CSrvGameObject* obj, unsigned int gateTypeBits, Vector const& pos, Matrix const& orient);
 
     // Takes the ship out of the system without destroying it; it can enter another one with
     // outParms.

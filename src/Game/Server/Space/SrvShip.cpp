@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include "RPC/IClient.h"
 #include "Common/INIReader.h"
+#include "Common/Solar.h"
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
 #include "Common/DecompExtended.h"
@@ -734,7 +735,23 @@ int CSrvShip::ToggleThrusters(bool activate, GameClientID sourceClient)
     return result;
 }
 
-// Ignored while another request is open. callback is kept until the request ends.
+// Helpers local to this file.
+namespace
+{
+    // Whether targetID is a gate to a system that does not exist.
+    bool LeadsNowhere(CStarSystem* system, WorldObjectID targetID)
+    {
+        constexpr unsigned int GATE_TYPES = OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE;
+        CSrvGameObject const* const gate = system->FindObject(targetID, GATE_TYPES);
+        if (gate == nullptr || (gate->GetTypeBits() & GATE_TYPES) == 0)
+            return false;
+        CSolar const* const solar = ObjectCast<CSolar>(gate->Cobj(), CObject::CLASS_SOLAR);
+        return solar != nullptr && SysDB_LookupSystem(solar->GetDestSystem()) == nullptr;
+    }
+} // namespace
+
+// Ignored while another request is open. callback is kept until the request ends. A gate to a system
+// that does not exist refuses a player, whose ship would never leave the tunnel.
 // Retail: 0x06d02670
 int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* targetID, WorldObjectID const* secondID,
                   bool noTimeout, CRequestCB* callback)
@@ -746,6 +763,11 @@ int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* ta
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
+        if (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID && LeadsNowhere(GetOwnerSystem(), *targetID))
+        {
+            RequestReturned(requestType, DOCK_HOST_RESPONSE_NO_TERMINAL, pub::AI::NO_DOCK_PORT);
+            return 0;
+        }
         // the padding must be 0, too
         pub::Controller::DockRequestMessage msg = pub::Controller::DockRequestMessage();
         msg.ShipID = GetID();

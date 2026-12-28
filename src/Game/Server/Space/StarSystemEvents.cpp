@@ -138,38 +138,36 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* do
         dockingShip->SetDockExitTimer(0.0f);
 }
 
-// jumpObj (can be null) is the gate that the ship comes out of.
+// gateTypeBits says how the ship arrives: out of the tunnel of a jump gate or jump hole, out of an
+// airlock, or without either.
 // Retail: 0x06d0cc00
-void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject const* jumpObj, Vector const& pos,
+void CStarSystem::ArriveShip(CSrvGameObject* obj, unsigned int gateTypeBits, Vector const& pos,
                              Matrix const& orient)
 {
-    unsigned int bits = 0;
-    if (jumpObj != nullptr)
-        bits = jumpObj->GetTypeBits();
-
+    bool const throughTunnel = (gateTypeBits & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0;
     if (obj->Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
     {
         CObject* const raw = obj->GetCObject();
         CShip* const cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
-        if ((bits & OBJ_JUMP_GATE) != 0 || (bits & OBJ_JUMP_HOLE) != 0)
+        if (throughTunnel)
         {
             // the ship itself, not the gate
             cs->JumpIn(static_cast<IObjRW*>(obj), pos, orient, JUMP_IN_DURATION_SECONDS);
         }
-        else if ((bits & OBJ_AIRLOCK_GATE) != 0)
+        else if ((gateTypeBits & OBJ_AIRLOCK_GATE) != 0)
         {
             cs->AirlockIn(pos, orient);
         }
     }
-    else if (!SinglePlayer() && (bits & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0)
+    else if (!SinglePlayer() && throughTunnel)
     {
         static_cast< ::CSrvShip*>(obj)->BeginJumpIn();
     }
 
     PayloadServerSystemSwitchIn record;
     record.ShipID = obj->GetID();
-    record.JumpObjTypeBits = bits;
+    record.JumpObjTypeBits = gateTypeBits;
     record.Position = pos;
     record.Orientation = MatrixToQuaternion(orient);
 
