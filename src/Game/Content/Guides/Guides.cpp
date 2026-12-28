@@ -403,31 +403,11 @@ void CNothingGuide::OnDirectivesDone()
     Start();
 }
 
-// Retail: 0x06f070f0
-GuideRouteStatus CGuideRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
+void CTradeRoute::SetTarget(Vector const& center, float range)
 {
-    (void)msgID;
-    (void)parms;
-    return GetStatus();
-}
-
-// Retail: 0x06f07100
-void CGuideRoute::SetShip(CContentNpcShip* ship)
-{
-    m_Ship = ship;
-}
-
-// Retail: 0x06f07750
-CGuideRoute* CTradeRoute::Clone()
-{
-    CTradeRoute* copy = new CTradeRoute(*this);
-    return copy;
-}
-
-// Retail: 0x06ee9e10
-GuideRouteType CTradeRoute::GetType() const
-{
-    return GUIDE_ROUTE_TRADE;
+    m_State = TRADE_ROUTE_START;
+    m_Center = center;
+    m_Range = range;
 }
 
 // Retail: 0x06f07110
@@ -509,34 +489,18 @@ bool CTradeRoute::AddFormationWaitDirective(MissionDirectiveList* out)
 // Retail: 0x06f06fe0
 CTradeGuide::CTradeGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
+    , m_Route(desc->Ship)
     , m_TradeGood(desc->TradeGood)
     , m_ReturnGood(desc->ReturnGood)
 {
     float radius;
     Vector radiusCenter;
     pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
-    CTradeRoute* newRoute = new CTradeRoute();
-    newRoute->m_Ship = desc->Ship;
-    newRoute->m_State = TRADE_ROUTE_START;
-    newRoute->m_Center = radiusCenter;
-    newRoute->m_Range = radius + TRADE_ROUTE_RANGE_MARGIN;
-    m_Route = newRoute;
-}
-
-CTradeGuide::CTradeGuide(CTradeGuide const& other)
-    : CTargetGuide(other)
-    , m_State(other.m_State)
-    , m_TradeGood(other.m_TradeGood)
-    , m_ReturnGood(other.m_ReturnGood)
-{
-    m_Route = other.m_Route != nullptr ? static_cast<CTradeRoute*>(other.m_Route->Clone()) : nullptr;
+    m_Route.SetTarget(radiusCenter, radius + TRADE_ROUTE_RANGE_MARGIN);
 }
 
 // Retail: 0x06f07160
-CTradeGuide::~CTradeGuide()
-{
-    delete m_Route;
-}
+CTradeGuide::~CTradeGuide() = default;
 
 // Retail: 0x06f07180
 CContentGuide* CTradeGuide::Clone()
@@ -556,7 +520,7 @@ void CTradeGuide::Start()
         case TRADE_GUIDE_ROUTE:
         {
             MissionDirectiveList next;
-            if (m_Route->Update(&next) == GUIDE_ROUTE_FINISHED)
+            if (m_Route.Update(&next) == GUIDE_ROUTE_FINISHED)
             {
                 m_State = TRADE_GUIDE_DOCK;
                 continue;
@@ -611,7 +575,7 @@ void CTradeGuide::OnDirectivesDone()
 void CTradeGuide::SetShip(CContentNpcShip* ship)
 {
     m_Ship = ship;
-    m_Route->SetShip(ship);
+    m_Route.SetShip(ship);
 }
 
 // Retail: 0x06f07140
@@ -640,9 +604,7 @@ void CTradeGuide::SwapTargets()
     float radius;
     Vector radiusCenter;
     pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
-    m_Route->m_Range = radius + TRADE_ROUTE_RANGE_MARGIN;
-    m_Route->m_Center = position;
-    m_Route->m_State = TRADE_ROUTE_START;
+    m_Route.SetTarget(position, radius + TRADE_ROUTE_RANGE_MARGIN);
 }
 
 // Flees into the trade lane of its route when it is near, else towards it; without a lane it

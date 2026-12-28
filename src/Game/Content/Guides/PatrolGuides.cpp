@@ -94,16 +94,13 @@ namespace
     }
 } // namespace
 
-// Retail: 0x06f0bbb0
-CGuideRoute* CPatrolRoute::Clone()
+CPatrolRoute::CPatrolRoute(CGuideDesc const* desc)
+    : m_Ship(desc->Ship)
+    , m_Path(desc->Plan.Path)
+    , m_Direction(desc->Plan.PathDirection)
+    , m_NextPoint(desc->Plan.PathTargetPoint)
+    , m_EndPoint(desc->Plan.PathPoint)
 {
-    return new CPatrolRoute(*this);
-}
-
-// Retail: 0x06ee9660
-GuideRouteType CPatrolRoute::GetType() const
-{
-    return GUIDE_ROUTE_PATROL;
 }
 
 // Retail: 0x06f0bc00
@@ -215,6 +212,19 @@ bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     return true;
 }
 
+void CPatrolRoute::TurnBack(WorldObjectID targetID)
+{
+    std::vector<int> points;
+    m_Path->GetObjectPointIndices(targetID, &points);
+    int const count = (int)points.size();
+    // A target far from the path has no point.
+    if (count != 0)
+        m_EndPoint = points[RandomIndex(count)];
+    m_State = PATROL_ROUTE_START;
+    if (!m_Path->Loop)
+        m_Direction = -m_Direction;
+}
+
 // A loop has the same first and last point, so one of them is skipped.
 // Retail: 0x06f0bf10
 void CPatrolRoute::AdvancePoint()
@@ -266,15 +276,15 @@ int CPatrolRoute::GetPointsToGo() const
 }
 
 CCargoScanRoute::CCargoScanRoute(CContentNpcShip* ship)
+    : m_Ship(ship)
 {
-    m_Ship = ship;
     SetShip(ship);
 }
 
 // The scanned ships and the loot are not copied, and the loot timer is off.
 // Retail: 0x06f0c2c0
 CCargoScanRoute::CCargoScanRoute(CCargoScanRoute const& other)
-    : CGuideRoute(other)
+    : m_Ship(other.m_Ship)
     , m_Directives(other.m_Directives)
     , m_State(other.m_State)
     , m_ScanRange(other.m_ScanRange)
@@ -304,18 +314,6 @@ void CCargoScanRoute::ReleaseTarget()
     if (target != nullptr)
         target->ClearScanTarget();
     m_TargetID = NO_OBJECT_ID;
-}
-
-// Retail: 0x06f0c500
-CGuideRoute* CCargoScanRoute::Clone()
-{
-    return new CCargoScanRoute(*this);
-}
-
-// Retail: 0x06f5e540
-GuideRouteType CCargoScanRoute::GetType() const
-{
-    return GUIDE_ROUTE_CARGO_SCAN;
 }
 
 // Retail: 0x06f0abe0
@@ -863,29 +861,10 @@ bool CCargoScanRoute::RunStep(float deltaSeconds)
 // Retail: 0x06f0aa40
 CPatrolGuide::CPatrolGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
+    , m_Route(desc)
+    , m_Scanner(desc->Ship)
 {
-    CPatrolRoute* newRoute = new CPatrolRoute();
-    newRoute->m_Ship = desc->Ship;
-    newRoute->m_Path = desc->Plan.Path;
-    newRoute->m_Direction = desc->Plan.PathDirection;
-    newRoute->m_NextPoint = desc->Plan.PathTargetPoint;
-    newRoute->m_EndPoint = desc->Plan.PathPoint;
-    newRoute->m_State = PATROL_ROUTE_START;
-    m_Route = newRoute;
-    m_Scanner = new CCargoScanRoute(desc->Ship);
     RegisterGuidedShip(m_Ship);
-}
-
-// The copy is not registered for the messages of the ship.
-CPatrolGuide::CPatrolGuide(CPatrolGuide const& other)
-    : CTargetGuide(other)
-    , m_Undocked(other.m_Undocked)
-    , m_ScanState(other.m_ScanState)
-    , m_State(other.m_State)
-{
-    m_Route = other.m_Route != nullptr ? static_cast<CPatrolRoute*>(other.m_Route->Clone()) : nullptr;
-    m_Scanner = other.m_Scanner != nullptr ? static_cast<CCargoScanRoute*>(other.m_Scanner->Clone())
-                                       : nullptr;
 }
 
 // Retail: 0x06f0acf0
@@ -893,8 +872,6 @@ CPatrolGuide::~CPatrolGuide()
 {
     if (m_Ship != nullptr)
         UnregisterGuidedShip(m_Ship);
-    delete m_Route;
-    delete m_Scanner;
 }
 
 // Retail: 0x06f0adb0
@@ -918,7 +895,7 @@ void CPatrolGuide::Start()
         case PATROL_GUIDE_ROUTE:
         {
             MissionDirectiveList next;
-            if (m_Route->Update(&next) == GUIDE_ROUTE_FINISHED)
+            if (m_Route.Update(&next) == GUIDE_ROUTE_FINISHED)
             {
                 m_State = PATROL_GUIDE_DOCK;
                 continue;
@@ -928,7 +905,7 @@ void CPatrolGuide::Start()
         }
         case PATROL_GUIDE_DOCK:
             m_Undocked = false;
-            m_Scanner->SetScanEnabled(false);
+            m_Scanner.SetScanEnabled(false);
             IssueDockDirective();
             m_State = PATROL_GUIDE_DOCKED;
             return;
@@ -951,24 +928,16 @@ void CPatrolGuide::Start()
         {
             IssueLaunchDirective();
             SwapTargets();
-            std::vector<int> points;
-            m_Route->m_Path->GetObjectPointIndices(m_DestinationID, &points);
-            int const count = (int)points.size();
-            // A destination far from the path has no point.
-            if (count != 0)
-                m_Route->m_EndPoint = points[RandomIndex(count)];
-            m_Route->m_State = PATROL_ROUTE_START;
-            if (!m_Route->m_Path->Loop)
-                m_Route->m_Direction = -m_Route->m_Direction;
+            m_Route.TurnBack(m_DestinationID);
             m_State = PATROL_GUIDE_ROUTE;
             m_Undocked = true;
-            m_Scanner->SetScanEnabled(m_ScanState);
+            m_Scanner.SetScanEnabled(m_ScanState);
             return;
         }
         case PATROL_GUIDE_SCAN:
         {
             MissionDirectiveList next;
-            if (m_Scanner->Update(&next) == GUIDE_ROUTE_BUSY)
+            if (m_Scanner.Update(&next) == GUIDE_ROUTE_BUSY)
             {
                 if (!next.empty())
                     m_Ship->SetDirectives(&next, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
@@ -1000,8 +969,8 @@ void CPatrolGuide::OnDirectivesDone()
 // Retail: 0x06f0aee0
 void CPatrolGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
-    GuideRouteStatus const statusBefore = m_Scanner->GetStatus();
-    GuideRouteStatus const scanStatus = m_Scanner->HandleEvent(msgID, parms);
+    GuideRouteStatus const statusBefore = m_Scanner.GetStatus();
+    GuideRouteStatus const scanStatus = m_Scanner.HandleEvent(msgID, parms);
     if (scanStatus == GUIDE_ROUTE_BUSY)
     {
         m_State = PATROL_GUIDE_SCAN;
@@ -1021,8 +990,8 @@ void CPatrolGuide::SetShip(CContentNpcShip* ship)
     if (m_Ship != nullptr)
         UnregisterGuidedShip(m_Ship);
     m_Ship = ship;
-    m_Route->SetShip(ship);
-    m_Scanner->SetShip(ship);
+    m_Route.SetShip(ship);
+    m_Scanner.SetShip(ship);
     if (m_Ship != nullptr)
         RegisterGuidedShip(m_Ship);
 }
@@ -1032,7 +1001,7 @@ void CPatrolGuide::SetShip(CContentNpcShip* ship)
 void CPatrolGuide::OnScanStateChange(bool scanning)
 {
     m_ScanState = scanning;
-    m_Scanner->SetScanEnabled(scanning && m_Undocked);
+    m_Scanner.SetScanEnabled(scanning && m_Undocked);
 }
 
 // Follows the route, or docks at the destination when the route has ended.
@@ -1041,7 +1010,7 @@ bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
                                           Vector& outPosition, WorldObjectID& outParam,
                                           float& outFloat)
 {
-    if (!m_Route->RequestFleeDestination(outType, outPosition, outParam, outFloat))
+    if (!m_Route.RequestFleeDestination(outType, outPosition, outParam, outFloat))
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
         outParam = m_DestinationID;
@@ -1052,5 +1021,5 @@ bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
 // Retail: 0x06f0b2d0
 int CPatrolGuide::GetPathPointsToGo() const
 {
-    return m_Route->GetPointsToGo();
+    return m_Route.GetPointsToGo();
 }
