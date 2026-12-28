@@ -14,7 +14,6 @@
 #include "RPC/EquipWireRecord.h"
 #include <string.h>
 #include <cwchar>
-#include "Decomp/BitCast.h"
 #include "Decomp/TextBuffer.h"
 
 // Helpers local to this file.
@@ -351,13 +350,12 @@ void IServerImpl::Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemI
 void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, GameClientID sessionID)
 {
     CUpdateObjectPacket* packet = new CUpdateObjectPacket;
-    const float narrowedTime = (float)info.Timestamp;
     packet->State = info.State;
     packet->ObjectID = info.ObjectID;
     packet->Position = info.Position;
     packet->Orientation = info.Orientation;
-    BitCopy(packet->UpdateTime, narrowedTime);
-    BitCopy(packet->Throttle, info.Throttle);
+    packet->UpdateTime = (float)info.Timestamp;
+    packet->Throttle = info.Throttle;
     PushToServer(packet);
 }
 
@@ -368,7 +366,7 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, GameC
     packet->AttackerID = info.AttackerID;
     packet->ObjectID = info.ObjectID;
     packet->SubObjID = info.SubObjID;
-    BitCopy(packet->HitPosition, info.HitPos);
+    packet->HitPosition = info.HitPos;
     PushToServer(packet);
 }
 
@@ -388,7 +386,7 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, GameClientID se
     packet->SourceSubObjID = info.SourceSubObjID;
     packet->TargetID = info.TargetID;
     packet->TargetSubObjID = info.TargetSubObjID;
-    BitCopy(packet->Damage, info.Damage);
+    packet->Damage = info.Damage;
     PushToServer(packet);
 }
 
@@ -450,7 +448,7 @@ void IServerImpl::MineAsteroid(StarSystemID systemID, const Vector& position, Ga
 {
     CMineAsteroidPacket* packet = new CMineAsteroidPacket;
     packet->SystemID = systemID;
-    BitCopy(packet->Position, position);
+    packet->Position = position;
     packet->LootID = lootID;
     packet->SecondaryLoot = secondaryLoot;
     packet->Quantity = quantity;

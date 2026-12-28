@@ -6,7 +6,7 @@
 
 #include "Server/Pub.h"
 #include "TransportInternal.h"
-#include "CodecInternal.h"
+#include "PacketDeliveryInternal.h"
 #include "PacketClassesInternal.h"
 #include "PayloadChannel1Internal.h"
 #include "PayloadChannel3Internal.h"
@@ -664,28 +664,19 @@ void IServerImpl::HandlePacket(CDAPacket* packet)
     packet->Release();
 }
 
-// A packet without a codec is dropped.
-
+// A packet without a Deliver function is dropped.
 void RPCHandleIncomingPacket(CDAPacket const* packet)
 {
-    const RPCDeliverFn deliver = RPCFindClientBoundDeliver(packet->GetChannel(), packet->GetOpcode());
-    if (deliver == nullptr)
+    const LocalSession& session = RPCSession();
+    const unsigned int channel = packet->GetChannel();
+    if (channel == PACKET_CHANNEL_COMMON)
     {
-        return;
+        DispatchCommonToClient(packet, session.RealClient, session.RealChatClient);
     }
-    deliver(packet, RPCSession().RealClient, RPCSession().RealChatClient);
-}
-
-// Retail: 0x06d84490
-bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, GameClientID clientID)
-{
-    return RPCHandleCharacterInfo(packet, client, clientID);
-}
-
-// Retail: 0x06d84c60
-bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID)
-{
-    return RPCHandleDamageObject(packet, client, clientID);
+    else if (channel == PACKET_CHANNEL_SERVER)
+    {
+        DispatchServerToClient(packet, session.RealClient, session.RealChatClient);
+    }
 }
 
 // Retail: 0x06d81110

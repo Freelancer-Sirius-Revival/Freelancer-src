@@ -5,13 +5,13 @@
 // Retail: rpclocal.dll, the channel-3 packet types and Network\FLServerPacketHandler.cpp.
 
 #include "PayloadChannel3Internal.h"
-#include "CodecInternal.h"
+#include "PacketDeliveryInternal.h"
 #include "PacketClassesInternal.h"
 #include "ContainersInternal.h"
 #include "Server/IServer.h"
 #include "Common/EquipDesc.h"
 
-// GFREQUESTSHIPINFO is registered, but nothing sends it and it has no codec.
+// GFREQUESTSHIPINFO is registered, but nothing sends it and it has no Deliver function.
 //
 // RPC/Packet.h lists the packets and their numbers.
 
@@ -232,130 +232,106 @@ void Fill(CClientRequestCargoPacket& packet, const EquipDescList& cargo)
     packet.Wire.AddItems(cargo, HardpointRule::SKIP_INTERNAL, false);
 }
 
-// In the order of the opcodes.
-const RPCServerBoundCodec CLIENT_PACKET_CODECS[] = {
-    { FLPacketOpcode(FLPACKET_CLIENT_LOGIN),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientLoginPacket, &IServer::Login>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientMunitionCollisionPacket, &IServer::SPMunitionCollision>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUESTLAUNCH),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestLaunchPacket, &IServer::PlayerLaunch>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO),          RPCDeliverToServerAs<DeliverCharacterInfoReq> },
-    { FLPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientSelectCharacterPacket, &IServer::CharacterSelect>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_ENTERBASE),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientEnterBasePacket, &IServer::BaseEnter>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUESTBASEINFO),          RPCDeliverToServerAs<DeliverBaseInfoRequest> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUESTLOCATIONINFO),      RPCDeliverToServerAs<DeliverLocationInfoRequest> },
-    { FLPacketOpcode(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientSystemSwitchOutCompletePacket, &IServer::SystemSwitchOutComplete>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientObjectCollisionPacket, &IServer::SPObjCollision>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_EXITBASE),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientExitBasePacket, &IServer::BaseExit>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_ENTERLOCATION),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientEnterLocationPacket, &IServer::LocationEnter>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_EXITLOCATION),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientExitLocationPacket, &IServer::LocationExit>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUESTCREATESHIP),
-      RPCDeliverToServerAs<DeliverSession<CClientRequestCreateShipPacket, &IServer::RequestCreateShip>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_GFGOODSELL),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFGoodSellPacket, &IServer::GFGoodSell>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_GFGOODBUY),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFGoodBuyPacket, &IServer::GFGoodBuy>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_GFSELECTOBJECT),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFSelectObjectPacket, &IServer::GFObjSelect>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_MISSIONRESPONSE),          RPCDeliverToServerAs<DeliverMissionResponse> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQSHIPARCH),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestShipArchPacket, &IServer::ReqShipArch>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQEQUIPMENT),             RPCDeliverToServerAs<DeliverReqEquipment> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQCARGO),                 RPCDeliverToServerAs<DeliverReqCargo> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQADDITEM),               RPCDeliverToServerAs<DeliverReqAddItem> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQREMOVEITEM),            RPCDeliverToServerAs<DeliverReqRemoveItem> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM),            RPCDeliverToServerAs<DeliverReqModifyItem> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQSETCASH),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestSetCashPacket, &IServer::ReqSetCash>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQCHANGECASH),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestChangeCashPacket, &IServer::ReqChangeCash>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_SAVEGAME),                 RPCDeliverToServerAs<DeliverSaveGame> },
-    { FLPacketOpcode(FLPACKET_CLIENT_MINEASTEROID),             RPCDeliverToServerAs<DeliverMineAsteroid> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DBGCREATESHIP),            RPCDeliverToServerAs<DeliverDbgCreateShip> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DBGLOADSYSTEM),            RPCDeliverToServerAs<DeliverDbgLoadSystem> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DOCK),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientDockPacket, &IServer::Dock>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DBGDESTROYOBJECT),         RPCDeliverToServerAs<DeliverDbgDestroyObject> },
-    { FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE),            RPCDeliverToServerAs<DeliverTradeResponse> },
-    { FLPacketOpcode(FLPACKET_CLIENT_CARGOSCAN),                RPCDeliverToServerAs<DeliverSPScanCargo> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DBGCONSOLE),               RPCDeliverToServerAs<DeliverDbgConsole> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DBGFREESYSTEM),            RPCDeliverToServerAs<DeliverDbgFreeSystem> },
-    { FLPacketOpcode(FLPACKET_CLIENT_SETMANEUVER),
-      RPCDeliverToServerAs<DeliverRecordToServer<CClientSetManeuverPacket, &IServer::SetManeuver>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DBGRELOCATE_SHIP),         RPCDeliverToServerAs<DeliverDbgRelocateShip> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT),            RPCDeliverToServerAs<DeliverRequestEvent> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL),           RPCDeliverToServerAs<DeliverRequestCancel> },
-    { FLPacketOpcode(FLPACKET_CLIENT_INTERFACEITEMUSED),
-      RPCDeliverToServerAs<DeliverRecordToServer<CClientInterfaceItemUsedPacket, &IServer::InterfaceItemUsed>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQCOLLISIONGROUPS),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestCollisionGroupsPacket, &IServer::ReqCollisionGroups>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_COMMCOMPLETE),             RPCDeliverToServerAs<DeliverCommComplete> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUESTNEWCHARINFO),
-      RPCDeliverToServerAs<DeliverSession<CClientRequestNewCharInfoPacket, &IServer::NewCharacterInfoReq>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_CREATENEWCHAR),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientCreateNewCharacterPacket, &IServer::CreateNewCharacter>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientDestroyCharacterPacket, &IServer::DestroyCharacter>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQHULLSTATUS),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestHullStatusPacket, &IServer::ReqHullStatus>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientGFGoodVaporizedPacket, &IServer::GFGoodVaporized>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientBadlandsObjectCollisionPacket, &IServer::SPBadLandsObjCollision>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_LAUNCHCOMPLETE),           RPCDeliverToServerAs<DeliverLaunchComplete> },
-    { FLPacketOpcode(FLPACKET_CLIENT_HAIL),                     RPCDeliverToServerAs<DeliverHail> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestUseItemPacket, &IServer::SPRequestUseItem>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_ABORT_MISSION),
-      RPCDeliverToServerAs<DeliverRecordToServer<CClientAbortMissionPacket, &IServer::AbortMission>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_SKIP_AUTOSAVE),
-      RPCDeliverToServerAs<DeliverSession<CClientSkipAutosavePacket, &IServer::CharacterSkipAutosave>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_JUMPINCOMPLETE),           RPCDeliverToServerAs<DeliverJumpInComplete> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY),         RPCDeliverToServerAs<DeliverSPRequestInvincibility> },
-    { FLPacketOpcode(FLPACKET_CLIENT_MISSIONSAVEB),
-      RPCDeliverToServerAs<DeliverRecordToServer<CClientMissionSaveBPacket, &IServer::MissionSaveB>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE),
-      RPCDeliverToServerAs<DeliverRecordWithSession<CClientRequestDifficultyScalePacket, &IServer::ReqDifficultyScale>> },
-    { FLPacketOpcode(FLPACKET_CLIENT_RTCDONE),
-      RPCDeliverToServerAs<DeliverRecordToServer<CClientRTCDonePacket, &IServer::RTCDone>> },
-};
-
-const unsigned int CLIENT_PACKET_CODEC_COUNT =
-    (unsigned int)(sizeof(CLIENT_PACKET_CODECS) / sizeof(CLIENT_PACKET_CODECS[0]));
-
-const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigned int opcode)
+namespace
 {
-    const RPCServerBoundCodec* codecs = nullptr;
-    unsigned int count = 0;
-    if (channel == PACKET_CHANNEL_COMMON)
-    {
-        codecs = COMMON_SERVER_BOUND_CODECS;
-        count = COMMON_SERVER_BOUND_CODEC_COUNT;
-    }
-    else if (channel == PACKET_CHANNEL_CLIENT)
-    {
-        codecs = CLIENT_PACKET_CODECS;
-        count = CLIENT_PACKET_CODEC_COUNT;
-    }
-    for (unsigned int i = 0; i < count; ++i)
-    {
-        if (codecs[i].Opcode == (unsigned short)opcode)
-        {
-            return &codecs[i];
-        }
-    }
-    return nullptr;
-}
+    // In the order of the opcodes.
+    const PacketHandler<IServer*, GameClientID> CLIENT_TO_SERVER[] = {
+        { FLPACKET_CLIENT_LOGIN,
+          HandlePacketAs<DeliverRecordWithSession<CClientLoginPacket, &IServer::Login>> },
+        { FLPACKET_CLIENT_MUNCOLLISION,
+          HandlePacketAs<DeliverRecordWithSession<CClientMunitionCollisionPacket, &IServer::SPMunitionCollision>> },
+        { FLPACKET_CLIENT_REQUESTLAUNCH,
+          HandlePacketAs<DeliverRecordWithSession<CClientRequestLaunchPacket, &IServer::PlayerLaunch>> },
+        { FLPACKET_CLIENT_REQUESTCHARINFO,          HandlePacketAs<DeliverCharacterInfoReq> },
+        { FLPACKET_CLIENT_SELECTCHARACTER,
+          HandlePacketAs<DeliverRecordWithSession<CClientSelectCharacterPacket, &IServer::CharacterSelect>> },
+        { FLPACKET_CLIENT_ENTERBASE,
+          HandlePacketAs<DeliverRecordWithSession<CClientEnterBasePacket, &IServer::BaseEnter>> },
+        { FLPACKET_CLIENT_REQUESTBASEINFO,          HandlePacketAs<DeliverBaseInfoRequest> },
+        { FLPACKET_CLIENT_REQUESTLOCATIONINFO,      HandlePacketAs<DeliverLocationInfoRequest> },
+        { FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE,
+          HandlePacketAs<DeliverRecordWithSession<CClientSystemSwitchOutCompletePacket, &IServer::SystemSwitchOutComplete>> },
+        { FLPACKET_CLIENT_OBJCOLLISION,
+          HandlePacketAs<DeliverRecordWithSession<CClientObjectCollisionPacket, &IServer::SPObjCollision>> },
+        { FLPACKET_CLIENT_EXITBASE,
+          HandlePacketAs<DeliverRecordWithSession<CClientExitBasePacket, &IServer::BaseExit>> },
+        { FLPACKET_CLIENT_ENTERLOCATION,
+          HandlePacketAs<DeliverRecordWithSession<CClientEnterLocationPacket, &IServer::LocationEnter>> },
+        { FLPACKET_CLIENT_EXITLOCATION,
+          HandlePacketAs<DeliverRecordWithSession<CClientExitLocationPacket, &IServer::LocationExit>> },
+        { FLPACKET_CLIENT_REQUESTCREATESHIP,
+          HandlePacketAs<DeliverSession<CClientRequestCreateShipPacket, &IServer::RequestCreateShip>> },
+        { FLPACKET_CLIENT_GFGOODSELL,
+          HandlePacketAs<DeliverRecordWithSession<CClientGFGoodSellPacket, &IServer::GFGoodSell>> },
+        { FLPACKET_CLIENT_GFGOODBUY,
+          HandlePacketAs<DeliverRecordWithSession<CClientGFGoodBuyPacket, &IServer::GFGoodBuy>> },
+        { FLPACKET_CLIENT_GFSELECTOBJECT,
+          HandlePacketAs<DeliverRecordWithSession<CClientGFSelectObjectPacket, &IServer::GFObjSelect>> },
+        { FLPACKET_CLIENT_MISSIONRESPONSE,          HandlePacketAs<DeliverMissionResponse> },
+        { FLPACKET_CLIENT_REQSHIPARCH,
+          HandlePacketAs<DeliverRecordWithSession<CClientRequestShipArchPacket, &IServer::ReqShipArch>> },
+        { FLPACKET_CLIENT_REQEQUIPMENT,             HandlePacketAs<DeliverReqEquipment> },
+        { FLPACKET_CLIENT_REQCARGO,                 HandlePacketAs<DeliverReqCargo> },
+        { FLPACKET_CLIENT_REQADDITEM,               HandlePacketAs<DeliverReqAddItem> },
+        { FLPACKET_CLIENT_REQREMOVEITEM,            HandlePacketAs<DeliverReqRemoveItem> },
+        { FLPACKET_CLIENT_REQMODIFYITEM,            HandlePacketAs<DeliverReqModifyItem> },
+        { FLPACKET_CLIENT_REQSETCASH,
+          HandlePacketAs<DeliverRecordWithSession<CClientRequestSetCashPacket, &IServer::ReqSetCash>> },
+        { FLPACKET_CLIENT_REQCHANGECASH,
+          HandlePacketAs<DeliverRecordWithSession<CClientRequestChangeCashPacket, &IServer::ReqChangeCash>> },
+        { FLPACKET_CLIENT_SAVEGAME,                 HandlePacketAs<DeliverSaveGame> },
+        { FLPACKET_CLIENT_MINEASTEROID,             HandlePacketAs<DeliverMineAsteroid> },
+        { FLPACKET_CLIENT_DBGCREATESHIP,            HandlePacketAs<DeliverDbgCreateShip> },
+        { FLPACKET_CLIENT_DBGLOADSYSTEM,            HandlePacketAs<DeliverDbgLoadSystem> },
+        { FLPACKET_CLIENT_DOCK,
+          HandlePacketAs<DeliverRecordWithSession<CClientDockPacket, &IServer::Dock>> },
+        { FLPACKET_CLIENT_DBGDESTROYOBJECT,         HandlePacketAs<DeliverDbgDestroyObject> },
+        { FLPACKET_CLIENT_TRADERESPONSE,            HandlePacketAs<DeliverTradeResponse> },
+        { FLPACKET_CLIENT_CARGOSCAN,                HandlePacketAs<DeliverSPScanCargo> },
+        { FLPACKET_CLIENT_DBGCONSOLE,               HandlePacketAs<DeliverDbgConsole> },
+        { FLPACKET_CLIENT_DBGFREESYSTEM,            HandlePacketAs<DeliverDbgFreeSystem> },
+        { FLPACKET_CLIENT_SETMANEUVER,
+          HandlePacketAs<DeliverRecordToServer<CClientSetManeuverPacket, &IServer::SetManeuver>> },
+        { FLPACKET_CLIENT_DBGRELOCATE_SHIP,         HandlePacketAs<DeliverDbgRelocateShip> },
+        { FLPACKET_CLIENT_REQUEST_EVENT,            HandlePacketAs<DeliverRequestEvent> },
+        { FLPACKET_CLIENT_REQUEST_CANCEL,           HandlePacketAs<DeliverRequestCancel> },
+        { FLPACKET_CLIENT_INTERFACEITEMUSED,
+          HandlePacketAs<DeliverRecordToServer<CClientInterfaceItemUsedPacket, &IServer::InterfaceItemUsed>> },
+        { FLPACKET_CLIENT_REQCOLLISIONGROUPS,
+          HandlePacketAs<DeliverRecordWithSession<CClientRequestCollisionGroupsPacket, &IServer::ReqCollisionGroups>> },
+        { FLPACKET_CLIENT_COMMCOMPLETE,             HandlePacketAs<DeliverCommComplete> },
+        { FLPACKET_CLIENT_REQUESTNEWCHARINFO,
+          HandlePacketAs<DeliverSession<CClientRequestNewCharInfoPacket, &IServer::NewCharacterInfoReq>> },
+        { FLPACKET_CLIENT_CREATENEWCHAR,
+          HandlePacketAs<DeliverRecordWithSession<CClientCreateNewCharacterPacket, &IServer::CreateNewCharacter>> },
+        { FLPACKET_CLIENT_DESTROYCHAR,
+          HandlePacketAs<DeliverRecordWithSession<CClientDestroyCharacterPacket, &IServer::DestroyCharacter>> },
+        { FLPACKET_CLIENT_REQHULLSTATUS,
+          HandlePacketAs<DeliverRecordWithSession<CClientRequestHullStatusPacket, &IServer::ReqHullStatus>> },
+        { FLPACKET_CLIENT_GFGOODVAPORIZED,
+          HandlePacketAs<DeliverRecordWithSession<CClientGFGoodVaporizedPacket, &IServer::GFGoodVaporized>> },
+        { FLPACKET_CLIENT_BADLANDSOBJCOLLISION,
+          HandlePacketAs<DeliverRecordWithSession<CClientBadlandsObjectCollisionPacket, &IServer::SPBadLandsObjCollision>> },
+        { FLPACKET_CLIENT_LAUNCHCOMPLETE,           HandlePacketAs<DeliverLaunchComplete> },
+        { FLPACKET_CLIENT_HAIL,                     HandlePacketAs<DeliverHail> },
+        { FLPACKET_CLIENT_REQUEST_USE_ITEM,
+          HandlePacketAs<DeliverRecordWithSession<CClientRequestUseItemPacket, &IServer::SPRequestUseItem>> },
+        { FLPACKET_CLIENT_ABORT_MISSION,
+          HandlePacketAs<DeliverRecordToServer<CClientAbortMissionPacket, &IServer::AbortMission>> },
+        { FLPACKET_CLIENT_SKIP_AUTOSAVE,
+          HandlePacketAs<DeliverSession<CClientSkipAutosavePacket, &IServer::CharacterSkipAutosave>> },
+        { FLPACKET_CLIENT_JUMPINCOMPLETE,           HandlePacketAs<DeliverJumpInComplete> },
+        { FLPACKET_CLIENT_REQINVINCIBILITY,         HandlePacketAs<DeliverSPRequestInvincibility> },
+        { FLPACKET_CLIENT_MISSIONSAVEB,
+          HandlePacketAs<DeliverRecordToServer<CClientMissionSaveBPacket, &IServer::MissionSaveB>> },
+        { FLPACKET_CLIENT_REQDIFFICULTYSCALE,
+          HandlePacketAs<DeliverRecordWithSession<CClientRequestDifficultyScalePacket, &IServer::ReqDifficultyScale>> },
+        { FLPACKET_CLIENT_RTCDONE,
+          HandlePacketAs<DeliverRecordToServer<CClientRTCDonePacket, &IServer::RTCDone>> },
+    };
+} // namespace
 
-// The caller releases the packet. A packet without a codec is dropped.
+// The caller releases the packet. A packet without a Deliver function is dropped.
 // Retail: 0x06d86a70
 void RPCDispatchToServer(CDAPacket const* packet, GameClientID sessionID)
 {
@@ -369,10 +345,13 @@ void RPCDispatchToServer(CDAPacket const* packet, GameClientID sessionID)
         return;
     }
 
-    const RPCServerBoundCodec* codec = RPCFindServerBoundCodec(packet->GetChannel(), packet->GetOpcode());
-    if (codec == nullptr)
+    const unsigned int channel = packet->GetChannel();
+    if (channel == PACKET_CHANNEL_COMMON)
     {
-        return;
+        DispatchCommonToServer(packet, server, sessionID);
     }
-    codec->Deliver(packet, server, sessionID);
+    else if (channel == PACKET_CHANNEL_CLIENT)
+    {
+        DispatchPacket(CLIENT_TO_SERVER, packet, server, sessionID);
+    }
 }

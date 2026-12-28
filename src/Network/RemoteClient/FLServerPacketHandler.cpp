@@ -12,7 +12,6 @@
 #include "Server/IServerTypes.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
-#include "Decomp/BitCast.h"
 #include "Decomp/TextBuffer.h"
 #include "Common/EquipDesc.h"
 
@@ -86,7 +85,7 @@ namespace
         info.Position = packet.Position;
         info.State = packet.State;
         info.Timestamp = packet.UpdateTime;
-        BitCopy(info.Throttle, packet.Throttle);
+        info.Throttle = packet.Throttle;
         server->SPObjUpdate(info, clientID);
     }
 
@@ -124,7 +123,7 @@ namespace
         info.AttackerID = packet.AttackerID;
         info.ObjectID = packet.ObjectID;
         info.SubObjID = packet.SubObjID;
-        BitCopy(info.HitPos, packet.HitPosition);
+        info.HitPos = packet.HitPosition;
         server->SPMunitionCollision(info, clientID);
     }
 
@@ -156,7 +155,7 @@ namespace
         info.SourceSubObjID = packet.SourceSubObjID;
         info.TargetID = packet.TargetID;
         info.TargetSubObjID = packet.TargetSubObjID;
-        BitCopy(info.Damage, packet.Damage);
+        info.Damage = packet.Damage;
         server->SPObjCollision(info, clientID);
     }
 
@@ -224,7 +223,7 @@ namespace
     void HandleMineAsteroid(const CMineAsteroidPacket& packet, IServer* server, GameClientID clientID)
     {
         Vector position;
-        BitCopy(position, packet.Position);
+        position = packet.Position;
         server->MineAsteroid(packet.SystemID, position, packet.LootID, packet.SecondaryLoot,
                              packet.Quantity, clientID);
     }

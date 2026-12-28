@@ -5,7 +5,7 @@
 // Retail: rpclocal.dll, the channel-2 cases of IServerImpl::HandlePacket.
 
 #include "PayloadChannel2Internal.h"
-#include "CodecInternal.h"
+#include "PacketDeliveryInternal.h"
 #include "PacketClassesInternal.h"
 #include "ContainersInternal.h"
 #include "RPC/IClient.h"
@@ -210,10 +210,11 @@ namespace
         }
     }
 
+    // Retail: 0x06d84c60
     void DeliverDamageObject(const CDAPDamageSpaceObj& packet, IClient* client,
                              IChatClient*)
     {
-        RPCHandleDamageObject(&packet, client, LOCAL_CLIENT_ID);
+        client->SendServerDamageObject(LOCAL_CLIENT_ID, packet.Wire.ObjectID, packet.Wire.Damage);
     }
 
     // Without loot there is no call.
@@ -425,10 +426,20 @@ namespace
         client->SendServerCreateShip(LOCAL_CLIENT_ID, info);
     }
 
-    void DeliverCharacterInfo(const CDAPCharacterInfo& packet,
-                              IClient* client, IChatClient*)
+    // Retail: 0x06d84490
+    void DeliverCharacterInfo(const CDAPCharacterInfo& packet, IClient* client, IChatClient*)
     {
-        RPCHandleCharacterInfo(&packet, client, LOCAL_CLIENT_ID);
+        const PayloadServerCharacterInfo& wire = packet.Wire;
+        // set owns the records and deletes them after the call.
+        CharacterSet set;
+        for (const RPCCharacterInfoWireRecord& source : wire.Records)
+        {
+            CharacterSet::CharacterInfo* record = new CharacterSet::CharacterInfo();
+            RPCCharacterInfoRecordFromWire(*record, source);
+            set.Characters.Append(record);
+        }
+        set.SaveFailureCount = wire.SaveFailureCount;
+        client->SendServerCharacterInfo(LOCAL_CLIENT_ID, set);
     }
 } // namespace
 
@@ -613,17 +624,6 @@ void Fill(CDAPDamageSpaceObj& packet, WorldObjectID objectID, const DamageList& 
 {
     packet.Wire.ObjectID = objectID;
     packet.Wire.Damage = damage;
-}
-
-// A null packet gives false.
-bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, GameClientID clientID)
-{
-    if (packet == nullptr)
-    {
-        return false;
-    }
-    client->SendServerDamageObject(clientID, packet->Wire.ObjectID, packet->Wire.Damage);
-    return true;
 }
 
 void Fill(CServerCreateLootPacket& packet, const ServerCreateLootRequest& info)
@@ -822,163 +822,151 @@ void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
     wire.SaveFailureCount = characters.SaveFailureCount;
 }
 
-// The packet must not be null, unlike in RPCHandleDamageObject.
-bool RPCHandleCharacterInfo(const CDAPCharacterInfo* packet, IClient* client, GameClientID clientID)
+namespace
 {
-    const PayloadServerCharacterInfo& wire = packet->Wire;
-    // set owns the records and deletes them after the call.
-    CharacterSet set;
-    for (const RPCCharacterInfoWireRecord& source : wire.Records)
-    {
-        CharacterSet::CharacterInfo* record = new CharacterSet::CharacterInfo();
-        RPCCharacterInfoRecordFromWire(*record, source);
-        set.Characters.Append(record);
-    }
-    set.SaveFailureCount = wire.SaveFailureCount;
-    client->SendServerCharacterInfo(clientID, set);
-    return true;
+    // In the order of the opcodes.
+    const PacketHandler<IClient*, IChatClient*> SERVER_TO_CLIENT[] = {
+        { FLPACKET_SERVER_CONNECTRESPONSE, HandlePacketAs<DeliverConnectResponse> },
+        { FLPACKET_SERVER_LOGINRESPONSE,
+          HandlePacketAs<DeliverRecord<CServerLoginResponsePacket, &IClient::SendServerLoginResponse>> },
+        { FLPACKET_SERVER_CHARACTERINFO, HandlePacketAs<DeliverCharacterInfo> },
+        { FLPACKET_SERVER_CREATESHIP, HandlePacketAs<DeliverCreateShip> },
+        { FLPACKET_SERVER_DAMAGEOBJECT, HandlePacketAs<DeliverDamageObject> },
+        { FLPACKET_SERVER_DESTROYOBJECT,
+          HandlePacketAs<DeliverRecord<CServerDestroyObjectPacket, &IClient::SendServerDestroyObject>> },
+        { FLPACKET_SERVER_LAUNCH,
+          HandlePacketAs<DeliverRecord<CServerLaunchPacket, &IClient::SendServerLaunch>> },
+        { FLPACKET_SERVER_CHARSELECTVERIFIED,
+          HandlePacketAs<DeliverRecord<CServerCharSelectVerifiedPacket, &IClient::SendServerCharSelectVerified>> },
+        { FLPACKET_SERVER_ACTIVATEOBJECT,
+          HandlePacketAs<DeliverRecord<CServerActivateObjectPacket, &IClient::SendServerActivateObject>> },
+        { FLPACKET_SERVER_LAND,
+          HandlePacketAs<DeliverRecord<CServerLandPacket, &IClient::SendServerLand>> },
+        { FLPACKET_SERVER_SETSTARTROOM,
+          HandlePacketAs<DeliverPair<CServerSetStartRoomPacket, &IClient::SendServerSetStartRoom, UniverseBaseID, BaseRoomID>> },
+        { FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST,
+          HandlePacketAs<DeliverRecord<CServerGFCompleteNewsBroadcastListPacket, &IClient::SendServerGFCompleteNewsBroadcastList>> },
+        { FLPACKET_SERVER_GFCOMPLETECHARLIST,
+          HandlePacketAs<DeliverRecord<CServerGFCompleteCharListPacket, &IClient::SendServerGFCompleteCharList>> },
+        { FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST,
+          HandlePacketAs<DeliverRecord<CServerGFCompleteMissionComputerListPacket, &IClient::SendServerGFCompleteMissionComputerList>> },
+        { FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST,
+          HandlePacketAs<DeliverRecord<CServerGFCompleteScriptBehaviorListPacket, &IClient::SendServerGFCompleteScriptBehaviorList>> },
+        { FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST,
+          HandlePacketAs<DeliverRecord<CServerGFCompleteAmbientScriptListPacket, &IClient::SendServerGFCompleteAmbientScriptList>> },
+        { FLPACKET_SERVER_GFDESTROYNEWSBROADCAST,
+          HandlePacketAs<DeliverPair<CServerGFDestroyNewsBroadcastPacket, &IClient::SendServerGFDestroyNewsBroadcast, UniverseBaseID>> },
+        { FLPACKET_SERVER_GFDESTROYCHARACTER,
+          HandlePacketAs<DeliverPair<CServerGFDestroyCharacterPacket, &IClient::SendServerGFDestroyCharacter, BaseRoomID>> },
+        { FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER,
+          HandlePacketAs<DeliverPair<CServerGFDestroyMissionComputerPacket, &IClient::SendServerGFDestroyMissionComputer, UniverseBaseID>> },
+        { FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR,
+          HandlePacketAs<DeliverPair<CServerGFDestroyScriptBehaviorPacket, &IClient::SendServerGFDestroyScriptBehavior, BaseRoomID>> },
+        { FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT,
+          HandlePacketAs<DeliverPair<CServerGFDestroyAmbientScriptPacket, &IClient::SendServerGFDestroyAmbientScript, BaseRoomID>> },
+        { FLPACKET_SERVER_GFSCRIPTBEHAVIOR,
+          HandlePacketAs<DeliverBytes<CServerGFScriptBehaviorPacket, &IClient::SendServerGFScriptBehavior>> },
+        { FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER,
+          HandlePacketAs<DeliverBytes<CServerGFUpdateMissionComputerPacket, &IClient::SendServerGFUpdateMissionComputer>> },
+        { FLPACKET_SERVER_GFUPDATENEWSBROADCAST,
+          HandlePacketAs<DeliverBytes<CServerGFUpdateNewsBroadcastPacket, &IClient::SendServerGFUpdateNewsBroadcast>> },
+        { FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT,
+          HandlePacketAs<DeliverBytes<CServerGFUpdateAmbientScriptPacket, &IClient::SendServerGFUpdateAmbientScript>> },
+        { FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE,
+          HandlePacketAs<DeliverBytes<CServerGFMissionVendorAcceptancePacket, &IClient::SendServerGFMissionVendorAcceptance>> },
+        { FLPACKET_SERVER_SYSTEM_SWITCH_OUT,
+          HandlePacketAs<DeliverRecord<CServerSystemSwitchOutPacket, &IClient::SendServerSystemSwitchOut>> },
+        { FLPACKET_SERVER_SYSTEM_SWITCH_IN,
+          HandlePacketAs<DeliverRecord<CServerSystemSwitchInPacket, &IClient::SendServerSystemSwitchIn>> },
+        { FLPACKET_SERVER_SETSHIPARCH,
+          HandlePacketAs<DeliverRecord<CServerSetShipArchPacket, &IClient::SendServerSetShipArch>> },
+        { FLPACKET_SERVER_SETEQUIPMENT, HandlePacketAs<DeliverSetEquipment> },
+        { FLPACKET_SERVER_SETCARGO, HandlePacketAs<DeliverSetCargo> },
+        { FLPACKET_SERVER_GFUPDATECHAR,
+          HandlePacketAs<DeliverBytes<CServerGFUpdateCharPacket, &IClient::SendServerGFUpdateChar>> },
+        { FLPACKET_SERVER_REQUESTCREATESHIPRESP,
+          HandlePacketAs<DeliverRequestCreateShipResp> },
+        { FLPACKET_SERVER_CREATELOOT, HandlePacketAs<DeliverCreateLoot> },
+        { FLPACKET_SERVER_SETREPUTATION, HandlePacketAs<DeliverSetReputation> },
+        { FLPACKET_SERVER_ADJUSTATTITUDE,
+          HandlePacketAs<DeliverRecord<CServerAdjustAttitudePacket, &IClient::SendServerAdjustAttitude>> },
+        { FLPACKET_SERVER_SETGROUPFEELINGS, HandlePacketAs<DeliverSetGroupFeelings> },
+        { FLPACKET_SERVER_CREATEMINE,
+          HandlePacketAs<DeliverRecord<CServerCreateMinePacket, &IClient::SendServerCreateMine>> },
+        { FLPACKET_SERVER_CREATECOUNTER,
+          HandlePacketAs<DeliverRecord<CServerCreateCounterPacket, &IClient::SendServerCreateCounter>> },
+        { FLPACKET_SERVER_SETADDITEM, HandlePacketAs<DeliverSetAddItem> },
+        { FLPACKET_SERVER_SETREMOVEITEM, HandlePacketAs<DeliverSetRemoveItem> },
+        { FLPACKET_SERVER_SETCASH,
+          HandlePacketAs<DeliverRecord<CServerSetCashPacket, &IClient::SendServerSetCash>> },
+        { FLPACKET_SERVER_EXPLODEASTEROIDMINE,
+          HandlePacketAs<DeliverRecord<CServerExplodeAsteroidMinePacket, &IClient::SendServerExplodeAsteroidMine>> },
+        { FLPACKET_SERVER_REQUESTSPACESCRIPT,
+          HandlePacketAs<DeliverRecord<CServerRequestSpaceScriptPacket, &IClient::SendServerRequestSpaceScript>> },
+        { FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE,
+          HandlePacketAs<DeliverRecord<CServerSetMissionObjectiveStatePacket, &IClient::SendServerSetMissionObjectiveState>> },
+        { FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE,
+          HandlePacketAs<DeliverReplaceMissionObjective> },
+        { FLPACKET_SERVER_SETMISSIONOBJECTIVES,
+          HandlePacketAs<DeliverSetMissionObjectives> },
+        { FLPACKET_SERVER_CREATEGUIDED,
+          HandlePacketAs<DeliverRecord<CServerCreateGuidedPacket, &IClient::SendServerCreateGuided>> },
+        { FLPACKET_SERVER_ITEMTRACTORED,
+          HandlePacketAs<DeliverRecord<CServerItemTractoredPacket, &IClient::SendServerItemTractored>> },
+        { FLPACKET_SERVER_SCANNOTIFY,
+          HandlePacketAs<DeliverScanNotify> },
+        { FLPACKET_SERVER_REPAIROBJECT,
+          HandlePacketAs<DeliverRecord<CServerRepairObjectPacket, &IClient::SendServerRepairObject>> },
+        { FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE,
+          HandlePacketAs<DeliverRemoteObjectCargoUpdate> },
+        { FLPACKET_SERVER_SETNUMKILLS,
+          HandlePacketAs<DeliverRecord<CServerSetNumKillsPacket, &IClient::SendServerSetNumKills>> },
+        { FLPACKET_SERVER_SETMISSIONSUCCESSES,
+          HandlePacketAs<DeliverRecord<CServerSetMissionSuccessesPacket, &IClient::SendServerSetMissionSuccesses>> },
+        { FLPACKET_SERVER_SETMISSIONFAILURES,
+          HandlePacketAs<DeliverRecord<CServerSetMissionFailuresPacket, &IClient::SendServerSetMissionFailures>> },
+        { FLPACKET_SERVER_BURNFUSE,
+          HandlePacketAs<DeliverRecord<CServerBurnFusePacket, &IClient::SendServerBurnFuse>> },
+        { FLPACKET_SERVER_CREATESOLAR, HandlePacketAs<DeliverCreateSolar> },
+        { FLPACKET_SERVER_SET_STORY_CUE,
+          HandlePacketAs<DeliverRecord<CServerSetStoryCuePacket, &IClient::SendServerSetStoryCue>> },
+        { FLPACKET_SERVER_REQUEST_RETURNED, HandlePacketAs<DeliverRequestReturned> },
+        { FLPACKET_SERVER_SET_MISSION_MESSAGE, HandlePacketAs<DeliverSetMissionMessage> },
+        { FLPACKET_SERVER_MARKOBJ, HandlePacketAs<DeliverMarkObj> },
+        { FLPACKET_SERVER_CFGINTERFACENOTIFICATION,
+          HandlePacketAs<DeliverRecord<CServerCfgInterfaceNotificationPacket, &IClient::SendServerCfgInterfaceNotification>> },
+        { FLPACKET_SERVER_SETCOLLISIONGROUPS,
+          HandlePacketAs<DeliverRecord<CServerSetCollisionGroupsPacket, &IClient::SendServerSetCollisionGroups>> },
+        { FLPACKET_SERVER_SETHULLSTATUS,
+          HandlePacketAs<DeliverRecord<CServerSetHullStatusPacket, &IClient::SendServerSetHullStatus>> },
+        { FLPACKET_SERVER_SETGUIDEDTARGET, HandlePacketAs<DeliverSetGuidedTarget> },
+        { FLPACKET_SERVER_SET_CAMERA,
+          HandlePacketAs<DeliverRecord<CServerSetCameraPacket, &IClient::SendServerSetCamera>> },
+        { FLPACKET_SERVER_REVERT_CAMERA, HandlePacketAs<DeliverRevertCamera> },
+        { FLPACKET_SERVER_LOADHINT, HandlePacketAs<DeliverLoadHint> },
+        { FLPACKET_SERVER_SETDIRECTIVE,
+          HandlePacketAs<DeliverRecord<CServerSetDirectivePacket, &IClient::SendServerSetDirective>> },
+        { FLPACKET_SERVER_SENDCOMM, HandlePacketAs<DeliverSendComm> },
+        { FLPACKET_SERVER_USE_ITEM,
+          HandlePacketAs<DeliverRecord<CServerUseItemPacket, &IClient::SendServerUseItem>> },
+        { FLPACKET_SERVER_PLAYERLIST, HandlePacketAs<DeliverPlayerList> },
+        { FLPACKET_SERVER_FORMATION_UPDATE, HandlePacketAs<DeliverFormationUpdate> },
+        { FLPACKET_SERVER_MISCOBJUPDATE, HandlePacketAs<DeliverMiscObjUpdate> },
+        { FLPACKET_SERVER_OBJECTCARGOUPDATE, HandlePacketAs<DeliverObjectCargoUpdate> },
+        { FLPACKET_SERVER_SENDNNMESSAGE,
+          HandlePacketAs<DeliverRecord<CServerSendNNMessagePacket, &IClient::SendServerSendNNMessage>> },
+        { FLPACKET_SERVER_SET_MUSIC, HandlePacketAs<DeliverSetMusic> },
+        { FLPACKET_SERVER_CANCEL_MUSIC, HandlePacketAs<DeliverCancelMusic> },
+        { FLPACKET_SERVER_PLAY_SOUND_EFFECT,
+          HandlePacketAs<DeliverRecord<CServerPlaySoundEffectPacket, &IClient::SendServerPlaySoundEffect>> },
+        { FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY,
+          HandlePacketAs<DeliverRecord<CServerGFMissionVendorWhyEmptyPacket, &IClient::SendServerGFMissionVendorWhyEmpty>> },
+        { FLPACKET_SERVER_MISSIONSAVEA,
+          HandlePacketAs<DeliverRecord<CServerMissionSaveAPacket, &IClient::SendServerMissionSaveA>> },
+    };
+} // namespace
+
+void DispatchServerToClient(const CDAPacket* packet, IClient* client, IChatClient* chatClient)
+{
+    DispatchPacket(SERVER_TO_CLIENT, packet, client, chatClient);
 }
-
-// In the order of the opcodes.
-const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
-    { FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE), RPCDeliverAs<DeliverConnectResponse> },
-    { FLPacketOpcode(FLPACKET_SERVER_LOGINRESPONSE),
-      RPCDeliverAs<DeliverRecord<CServerLoginResponsePacket, &IClient::SendServerLoginResponse>> },
-    { FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO), RPCDeliverAs<DeliverCharacterInfo> },
-    { FLPacketOpcode(FLPACKET_SERVER_CREATESHIP), RPCDeliverAs<DeliverCreateShip> },
-    { FLPacketOpcode(FLPACKET_SERVER_DAMAGEOBJECT), RPCDeliverAs<DeliverDamageObject> },
-    { FLPacketOpcode(FLPACKET_SERVER_DESTROYOBJECT),
-      RPCDeliverAs<DeliverRecord<CServerDestroyObjectPacket, &IClient::SendServerDestroyObject>> },
-    { FLPacketOpcode(FLPACKET_SERVER_LAUNCH),
-      RPCDeliverAs<DeliverRecord<CServerLaunchPacket, &IClient::SendServerLaunch>> },
-    { FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED),
-      RPCDeliverAs<DeliverRecord<CServerCharSelectVerifiedPacket, &IClient::SendServerCharSelectVerified>> },
-    { FLPacketOpcode(FLPACKET_SERVER_ACTIVATEOBJECT),
-      RPCDeliverAs<DeliverRecord<CServerActivateObjectPacket, &IClient::SendServerActivateObject>> },
-    { FLPacketOpcode(FLPACKET_SERVER_LAND),
-      RPCDeliverAs<DeliverRecord<CServerLandPacket, &IClient::SendServerLand>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETSTARTROOM),
-      RPCDeliverAs<DeliverPair<CServerSetStartRoomPacket, &IClient::SendServerSetStartRoom, UniverseBaseID, BaseRoomID>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST),
-      RPCDeliverAs<DeliverRecord<CServerGFCompleteNewsBroadcastListPacket, &IClient::SendServerGFCompleteNewsBroadcastList>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETECHARLIST),
-      RPCDeliverAs<DeliverRecord<CServerGFCompleteCharListPacket, &IClient::SendServerGFCompleteCharList>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST),
-      RPCDeliverAs<DeliverRecord<CServerGFCompleteMissionComputerListPacket, &IClient::SendServerGFCompleteMissionComputerList>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST),
-      RPCDeliverAs<DeliverRecord<CServerGFCompleteScriptBehaviorListPacket, &IClient::SendServerGFCompleteScriptBehaviorList>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST),
-      RPCDeliverAs<DeliverRecord<CServerGFCompleteAmbientScriptListPacket, &IClient::SendServerGFCompleteAmbientScriptList>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYNEWSBROADCAST),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyNewsBroadcastPacket, &IClient::SendServerGFDestroyNewsBroadcast, UniverseBaseID>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYCHARACTER),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyCharacterPacket, &IClient::SendServerGFDestroyCharacter, BaseRoomID>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyMissionComputerPacket, &IClient::SendServerGFDestroyMissionComputer, UniverseBaseID>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyScriptBehaviorPacket, &IClient::SendServerGFDestroyScriptBehavior, BaseRoomID>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT),
-      RPCDeliverAs<DeliverPair<CServerGFDestroyAmbientScriptPacket, &IClient::SendServerGFDestroyAmbientScript, BaseRoomID>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFSCRIPTBEHAVIOR),
-      RPCDeliverAs<DeliverBytes<CServerGFScriptBehaviorPacket, &IClient::SendServerGFScriptBehavior>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER),
-      RPCDeliverAs<DeliverBytes<CServerGFUpdateMissionComputerPacket, &IClient::SendServerGFUpdateMissionComputer>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFUPDATENEWSBROADCAST),
-      RPCDeliverAs<DeliverBytes<CServerGFUpdateNewsBroadcastPacket, &IClient::SendServerGFUpdateNewsBroadcast>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT),
-      RPCDeliverAs<DeliverBytes<CServerGFUpdateAmbientScriptPacket, &IClient::SendServerGFUpdateAmbientScript>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE),
-      RPCDeliverAs<DeliverBytes<CServerGFMissionVendorAcceptancePacket, &IClient::SendServerGFMissionVendorAcceptance>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_OUT),
-      RPCDeliverAs<DeliverRecord<CServerSystemSwitchOutPacket, &IClient::SendServerSystemSwitchOut>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SYSTEM_SWITCH_IN),
-      RPCDeliverAs<DeliverRecord<CServerSystemSwitchInPacket, &IClient::SendServerSystemSwitchIn>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETSHIPARCH),
-      RPCDeliverAs<DeliverRecord<CServerSetShipArchPacket, &IClient::SendServerSetShipArch>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETEQUIPMENT), RPCDeliverAs<DeliverSetEquipment> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETCARGO), RPCDeliverAs<DeliverSetCargo> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFUPDATECHAR),
-      RPCDeliverAs<DeliverBytes<CServerGFUpdateCharPacket, &IClient::SendServerGFUpdateChar>> },
-    { FLPacketOpcode(FLPACKET_SERVER_REQUESTCREATESHIPRESP),
-      RPCDeliverAs<DeliverRequestCreateShipResp> },
-    { FLPacketOpcode(FLPACKET_SERVER_CREATELOOT), RPCDeliverAs<DeliverCreateLoot> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETREPUTATION), RPCDeliverAs<DeliverSetReputation> },
-    { FLPacketOpcode(FLPACKET_SERVER_ADJUSTATTITUDE),
-      RPCDeliverAs<DeliverRecord<CServerAdjustAttitudePacket, &IClient::SendServerAdjustAttitude>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS), RPCDeliverAs<DeliverSetGroupFeelings> },
-    { FLPacketOpcode(FLPACKET_SERVER_CREATEMINE),
-      RPCDeliverAs<DeliverRecord<CServerCreateMinePacket, &IClient::SendServerCreateMine>> },
-    { FLPacketOpcode(FLPACKET_SERVER_CREATECOUNTER),
-      RPCDeliverAs<DeliverRecord<CServerCreateCounterPacket, &IClient::SendServerCreateCounter>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETADDITEM), RPCDeliverAs<DeliverSetAddItem> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETREMOVEITEM), RPCDeliverAs<DeliverSetRemoveItem> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETCASH),
-      RPCDeliverAs<DeliverRecord<CServerSetCashPacket, &IClient::SendServerSetCash>> },
-    { FLPacketOpcode(FLPACKET_SERVER_EXPLODEASTEROIDMINE),
-      RPCDeliverAs<DeliverRecord<CServerExplodeAsteroidMinePacket, &IClient::SendServerExplodeAsteroidMine>> },
-    { FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT),
-      RPCDeliverAs<DeliverRecord<CServerRequestSpaceScriptPacket, &IClient::SendServerRequestSpaceScript>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE),
-      RPCDeliverAs<DeliverRecord<CServerSetMissionObjectiveStatePacket, &IClient::SendServerSetMissionObjectiveState>> },
-    { FLPacketOpcode(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE),
-      RPCDeliverAs<DeliverReplaceMissionObjective> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVES),
-      RPCDeliverAs<DeliverSetMissionObjectives> },
-    { FLPacketOpcode(FLPACKET_SERVER_CREATEGUIDED),
-      RPCDeliverAs<DeliverRecord<CServerCreateGuidedPacket, &IClient::SendServerCreateGuided>> },
-    { FLPacketOpcode(FLPACKET_SERVER_ITEMTRACTORED),
-      RPCDeliverAs<DeliverRecord<CServerItemTractoredPacket, &IClient::SendServerItemTractored>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SCANNOTIFY),
-      RPCDeliverAs<DeliverScanNotify> },
-    { FLPacketOpcode(FLPACKET_SERVER_REPAIROBJECT),
-      RPCDeliverAs<DeliverRecord<CServerRepairObjectPacket, &IClient::SendServerRepairObject>> },
-    { FLPacketOpcode(FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE),
-      RPCDeliverAs<DeliverRemoteObjectCargoUpdate> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETNUMKILLS),
-      RPCDeliverAs<DeliverRecord<CServerSetNumKillsPacket, &IClient::SendServerSetNumKills>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONSUCCESSES),
-      RPCDeliverAs<DeliverRecord<CServerSetMissionSuccessesPacket, &IClient::SendServerSetMissionSuccesses>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES),
-      RPCDeliverAs<DeliverRecord<CServerSetMissionFailuresPacket, &IClient::SendServerSetMissionFailures>> },
-    { FLPacketOpcode(FLPACKET_SERVER_BURNFUSE),
-      RPCDeliverAs<DeliverRecord<CServerBurnFusePacket, &IClient::SendServerBurnFuse>> },
-    { FLPacketOpcode(FLPACKET_SERVER_CREATESOLAR), RPCDeliverAs<DeliverCreateSolar> },
-    { FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE),
-      RPCDeliverAs<DeliverRecord<CServerSetStoryCuePacket, &IClient::SendServerSetStoryCue>> },
-    { FLPacketOpcode(FLPACKET_SERVER_REQUEST_RETURNED), RPCDeliverAs<DeliverRequestReturned> },
-    { FLPacketOpcode(FLPACKET_SERVER_SET_MISSION_MESSAGE), RPCDeliverAs<DeliverSetMissionMessage> },
-    { FLPacketOpcode(FLPACKET_SERVER_MARKOBJ), RPCDeliverAs<DeliverMarkObj> },
-    { FLPacketOpcode(FLPACKET_SERVER_CFGINTERFACENOTIFICATION),
-      RPCDeliverAs<DeliverRecord<CServerCfgInterfaceNotificationPacket, &IClient::SendServerCfgInterfaceNotification>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETCOLLISIONGROUPS),
-      RPCDeliverAs<DeliverRecord<CServerSetCollisionGroupsPacket, &IClient::SendServerSetCollisionGroups>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETHULLSTATUS),
-      RPCDeliverAs<DeliverRecord<CServerSetHullStatusPacket, &IClient::SendServerSetHullStatus>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETGUIDEDTARGET), RPCDeliverAs<DeliverSetGuidedTarget> },
-    { FLPacketOpcode(FLPACKET_SERVER_SET_CAMERA),
-      RPCDeliverAs<DeliverRecord<CServerSetCameraPacket, &IClient::SendServerSetCamera>> },
-    { FLPacketOpcode(FLPACKET_SERVER_REVERT_CAMERA), RPCDeliverAs<DeliverRevertCamera> },
-    { FLPacketOpcode(FLPACKET_SERVER_LOADHINT), RPCDeliverAs<DeliverLoadHint> },
-    { FLPacketOpcode(FLPACKET_SERVER_SETDIRECTIVE),
-      RPCDeliverAs<DeliverRecord<CServerSetDirectivePacket, &IClient::SendServerSetDirective>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SENDCOMM), RPCDeliverAs<DeliverSendComm> },
-    { FLPacketOpcode(FLPACKET_SERVER_USE_ITEM),
-      RPCDeliverAs<DeliverRecord<CServerUseItemPacket, &IClient::SendServerUseItem>> },
-    { FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST), RPCDeliverAs<DeliverPlayerList> },
-    { FLPacketOpcode(FLPACKET_SERVER_FORMATION_UPDATE), RPCDeliverAs<DeliverFormationUpdate> },
-    { FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE), RPCDeliverAs<DeliverMiscObjUpdate> },
-    { FLPacketOpcode(FLPACKET_SERVER_OBJECTCARGOUPDATE), RPCDeliverAs<DeliverObjectCargoUpdate> },
-    { FLPacketOpcode(FLPACKET_SERVER_SENDNNMESSAGE),
-      RPCDeliverAs<DeliverRecord<CServerSendNNMessagePacket, &IClient::SendServerSendNNMessage>> },
-    { FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC), RPCDeliverAs<DeliverSetMusic> },
-    { FLPacketOpcode(FLPACKET_SERVER_CANCEL_MUSIC), RPCDeliverAs<DeliverCancelMusic> },
-    { FLPacketOpcode(FLPACKET_SERVER_PLAY_SOUND_EFFECT),
-      RPCDeliverAs<DeliverRecord<CServerPlaySoundEffectPacket, &IClient::SendServerPlaySoundEffect>> },
-    { FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY),
-      RPCDeliverAs<DeliverRecord<CServerGFMissionVendorWhyEmptyPacket, &IClient::SendServerGFMissionVendorWhyEmpty>> },
-    { FLPacketOpcode(FLPACKET_SERVER_MISSIONSAVEA),
-      RPCDeliverAs<DeliverRecord<CServerMissionSaveAPacket, &IClient::SendServerMissionSaveA>> },
-};
-
-const unsigned int SERVER_PACKET_CODEC_COUNT =
-    (unsigned int)(sizeof(SERVER_PACKET_CODECS) / sizeof(SERVER_PACKET_CODECS[0]));

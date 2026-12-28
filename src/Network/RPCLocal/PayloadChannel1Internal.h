@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "CodecInternal.h"
+#include "PacketDeliveryInternal.h"
 #include "PacketClassesInternal.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"

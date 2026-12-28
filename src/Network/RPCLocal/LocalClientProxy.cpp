@@ -4,7 +4,7 @@
 // Retail: rpclocal.dll, the Client object.
 
 #include "TransportInternal.h"
-#include "CodecInternal.h"
+#include "PacketDeliveryInternal.h"
 #include "PayloadChannel1Internal.h"
 #include "PayloadChannel2Internal.h"
 #include "Common/Costume.h"
