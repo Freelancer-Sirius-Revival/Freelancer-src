@@ -33,6 +33,7 @@
 #include <windows.h>
 #include <mmsystem.h>
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstdio>
 #include <cstdarg>
@@ -394,6 +395,18 @@ namespace
     {
         return std::any_of(items.begin(), items.end(), [](EquipDesc const& item) { return item.Count < 0; });
     }
+
+    // Whether the player would have more units of an item than an int can count.
+    bool ExceedsCountLimit(EquipDescList const& items, GameArchetypeID archID, int added)
+    {
+        long long total = added;
+        for (EquipDesc const& item : items)
+        {
+            if (item.ArchID == archID)
+                total += item.Count;
+        }
+        return total > INT_MAX;
+    }
 } // namespace
 
 // Only for the purchase of a ship, so the id must be that of a ship. A mission can take the ship
@@ -441,6 +454,7 @@ void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int 
                     bool mounted, GameClientID sessionID)
 {
     if (!CanChangeShip(sessionID) || !std::isfinite(health) || count <= 0) return;
+    if (ExceedsCountLimit(g_Players[sessionID].Equipment, archID, count)) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,

@@ -112,6 +112,8 @@ A refused request is ignored, unless the last column says otherwise.
 | HAIL | The system is unknown to Content.dll. | |
 | LAUNCH | The ship archetype of the player is unknown. | |
 | REQSHIPARCH | The ID is no ship. | |
+| REQADDITEM | The count is 0 or below, or the player would have more units than an int can count. | |
+| REQMODIFYITEM, REQEQUIPMENT | A count is negative. | The equipment stays. |
 | ENTERBASE | No character is selected (multiplayer), or the base is unknown. | |
 | ENTERLOCATION | The room is not on the player's base (multiplayer). | |
 | MISSIONRESPONSE | The player is not on a base. | |
