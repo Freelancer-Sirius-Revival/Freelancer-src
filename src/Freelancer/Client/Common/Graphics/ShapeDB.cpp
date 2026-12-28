@@ -8,6 +8,7 @@
 
 #include "Alchemy/Alchemy.h"
 #include "Common/ClientFileNames.h"
+#include "Common/DataFile.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "Core/Globals.h"
@@ -271,14 +272,11 @@ void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
 
     CurrentFile = value;
 
-    IFileSystem* archive = nullptr;
-    FileSystemDesc desc;
-    desc.Init(CurrentFile.Data, "FileSystem");
-    if (DALib::g_DataFileSystem->CreateInstance(&desc,
-                                    reinterpret_cast<void**>(&archive)) == GR_OK)
+    Microsoft::WRL::ComPtr<IFileSystem> const archive = OpenDataFile(CurrentFile.Data);
+    if (archive != nullptr)
     {
         int group = NO_TEXTURE_GROUP;
-        Library->LoadTextureGroup(archive, &group);
+        Library->LoadTextureGroup(archive.Get(), &group);
         LoadedGroups->push_back(group);
     }
     else
@@ -286,8 +284,6 @@ void ShapeDB::LoadState::LoadTextureFile(char const* fileName)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s\nfile not found (%s)",
               __FILE__, __LINE__, EMPTY, CurrentFile.Data);
     }
-    if (archive != nullptr)
-        archive->Release();
 }
 
 // The textures are loaded at full size. The groups are released at the end; the shapes keep the
@@ -534,7 +530,6 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
             // Without any size value the shape is the whole texture.
             shape->Texture = state.CurrentTexture;
             state.Library->AddRefTextureRecord(state.CurrentTexture);
-            shape->SetFullRect();
             shape->SetRect(x, y, w, h);
         }
     }

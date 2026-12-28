@@ -25,29 +25,14 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 
 namespace
 {
-    CWinfactory<CScrollControl> s_ScrollControlFactory("ScrollControl");
+    CWinfactory<CScrollControl> s_ScrollControlFactory(CScrollControl::FACTORY_NAME);
 
     // Time between two steps of a held button or back plate.
     constexpr double SCROLL_REPEAT_SECONDS = 0.3;
-
-    void PushInstanceMatrix(CClientMeshHolder* holder, Transform const* xform)
-    {
-        if (!holder->HasInstance())
-            return;
-        DALib::g_Engine->SetInstanceMatrix(holder->EngineInstance, xform);
-        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, 0.0f);
-    }
-
-    void PushInstancePosition(CClientMeshHolder* holder, Vector const* position)
-    {
-        if (!holder->HasInstance())
-            return;
-        DALib::g_Engine->SetInstancePosition(holder->EngineInstance, position);
-        DALib::g_Engine->UpdateInstance(holder->EngineInstance, 0, 0.0f);
-    }
 
     void LoadPartMesh(CScrollControl* control, CClientMeshHolder* holder, char const* path,
                       Transform const* xform)
@@ -55,7 +40,7 @@ namespace
         holder->ReleaseWithAnim();
         if (path[0] != '\0')
             holder->LoadFromPath(path, 0, false);
-        PushInstanceMatrix(holder, xform);
+        holder->PlaceAt(*xform);
         control->RefreshAttachment();
     }
 
@@ -164,7 +149,6 @@ CScrollControl::CScrollControl()
     MaxRange = 0;
     m_Value = 0;
     m_SliderBehavior = false;
-    m_NoZEnable = false;
     m_ThumbValid = false;
     m_Held = HELD_NONE;
     m_ThumbHover = false;
@@ -200,7 +184,7 @@ void CScrollControl::UpdateThumb()
     m_ThumbXform = m_ThumbStart;
     m_ThumbXform.translation += (m_ThumbEnd.translation - m_ThumbStart.translation) * t;
 
-    PushInstanceMatrix(&m_ThumbHolder, &m_ThumbXform);
+    m_ThumbHolder.PlaceAt(m_ThumbXform);
 }
 
 // Retail: 0x005803d0
@@ -219,9 +203,9 @@ void CScrollControl::UpdateLayout()
         PlaceAtHardpoint(m_ThumbEnd, m_ThumbHP1, m_ThumbOffset1 + position + controlOffset);
     }
 
-    PushInstanceMatrix(&m_Back.Holder, &m_Back.Xform);
-    PushInstanceMatrix(&m_Next.Holder, &m_Next.Xform);
-    PushInstanceMatrix(&m_Prev.Holder, &m_Prev.Xform);
+    m_Back.Holder.PlaceAt(m_Back.Xform);
+    m_Next.Holder.PlaceAt(m_Next.Xform);
+    m_Prev.Holder.PlaceAt(m_Prev.Xform);
     UpdateThumb();
 }
 
@@ -337,79 +321,12 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
     {
         while (reader->ReadValue())
         {
-            if (reader->IsValue("back_mesh"))
+            if (ReadPartKey(reader, "back", m_Back) || ReadPartKey(reader, "nextb", m_Next) ||
+                ReadPartKey(reader, "prevb", m_Prev))
             {
-                LoadPartMesh(this, &m_Back.Holder, reader->GetValueString(), &m_Back.Xform);
+                continue;
             }
-            else if (reader->IsValue("back_offset"))
-            {
-                m_Back.Offset = reader->GetVector();
-                UpdateLayout();
-                PushInstancePosition(&m_Back.Holder, &m_Back.Xform.translation);
-            }
-            else if (reader->IsValue("back_hp"))
-            {
-                TransformSetIdentity(m_Back.HP);
-                if (newParent != nullptr)
-                    AskHardpoint(newParent, reader->GetValueString(), &m_Back.HP);
-            }
-            else if (reader->IsValue("back_mouse"))
-            {
-                m_Back.MouseSize = reader->GetVector();
-            }
-            else if (reader->IsValue("back_no_mesh_render"))
-            {
-                m_Back.NoMeshRender = ReadFlag(reader);
-            }
-            else if (reader->IsValue("nextb_mesh"))
-            {
-                LoadPartMesh(this, &m_Next.Holder, reader->GetValueString(), &m_Next.Xform);
-            }
-            else if (reader->IsValue("nextb_offset"))
-            {
-                m_Next.Offset = reader->GetVector();
-                UpdateLayout();
-                PushInstancePosition(&m_Next.Holder, &m_Next.Xform.translation);
-            }
-            else if (reader->IsValue("nextb_hp"))
-            {
-                TransformSetIdentity(m_Next.HP);
-                if (newParent != nullptr)
-                    AskHardpoint(newParent, reader->GetValueString(), &m_Next.HP);
-            }
-            else if (reader->IsValue("nextb_mouse"))
-            {
-                m_Next.MouseSize = reader->GetVector();
-            }
-            else if (reader->IsValue("nextb_no_mesh_render"))
-            {
-                m_Next.NoMeshRender = ReadFlag(reader);
-            }
-            else if (reader->IsValue("prevb_mesh"))
-            {
-                LoadPartMesh(this, &m_Prev.Holder, reader->GetValueString(), &m_Prev.Xform);
-            }
-            else if (reader->IsValue("prevb_offset"))
-            {
-                m_Prev.Offset = reader->GetVector();
-                UpdateLayout();
-                PushInstancePosition(&m_Prev.Holder, &m_Prev.Xform.translation);
-            }
-            else if (reader->IsValue("prevb_hp"))
-            {
-                TransformSetIdentity(m_Prev.HP);
-                if (newParent != nullptr)
-                    AskHardpoint(newParent, reader->GetValueString(), &m_Prev.HP);
-            }
-            else if (reader->IsValue("prevb_mouse"))
-            {
-                m_Prev.MouseSize = reader->GetVector();
-            }
-            else if (reader->IsValue("prevb_no_mesh_render"))
-            {
-                m_Prev.NoMeshRender = ReadFlag(reader);
-            }
-            else if (reader->IsValue("thumb_mesh"))
+            if (reader->IsValue("thumb_mesh"))
             {
                 LoadPartMesh(this, &m_ThumbHolder, reader->GetValueString(), &m_ThumbXform);
             }
@@ -417,25 +334,19 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             {
                 m_ThumbOffset0 = reader->GetVector();
                 UpdateLayout();
-                PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
             }
             else if (reader->IsValue("thumb_offset1"))
             {
                 m_ThumbOffset1 = reader->GetVector();
                 UpdateLayout();
-                PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
             }
             else if (reader->IsValue("thumb_hp0"))
             {
-                TransformSetIdentity(m_ThumbHP0);
-                if (newParent != nullptr)
-                    AskHardpoint(newParent, reader->GetValueString(), &m_ThumbHP0);
+                FindHardpoint(reader->GetValueString(), m_ThumbHP0);
             }
             else if (reader->IsValue("thumb_hp1"))
             {
-                TransformSetIdentity(m_ThumbHP1);
-                if (newParent != nullptr)
-                    AskHardpoint(newParent, reader->GetValueString(), &m_ThumbHP1);
+                FindHardpoint(reader->GetValueString(), m_ThumbHP1);
             }
             else if (reader->IsValue("thumb_mouse"))
             {
@@ -461,104 +372,98 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
             {
                 m_SliderBehavior = ReadFlag(reader);
             }
-            else if (reader->IsValue("no_z_enable"))
+            else
             {
-                m_NoZEnable = ReadFlag(reader);
+                // A known key without an effect.
+                reader->IsValue("no_z_enable");
             }
         }
     }
 
     // Also positions this control.
-    CWin3D* const linkedParent = m_Parent;
-    if (linkedParent != nullptr)
-        linkedParent->SetPosition(&linkedParent->Placement.translation);
+    if (m_Parent != nullptr)
+        m_Parent->SetPosition(&m_Parent->Placement.translation);
     return true;
 }
 
-// Retail: 0x00582120
-void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char const* backHP,
-                         Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
-                         Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
-                         bool nextNoMeshRender, char const* prevMesh, Vector const* prevOffset,
-                         char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
-                         char const* thumbMesh, Vector const* newThumbOffset0,
-                         Vector const* newThumbOffset1, char const* newThumbHP0,
-                         char const* newThumbHP1, Vector const* newThumbMouse,
-                         bool newThumbNoMeshRender, int newMinRange, int newMaxRange,
-                         int newPageSize, bool newSliderBehavior, bool newNoZEnable)
+void CScrollControl::FindHardpoint(char const* name, Transform& hardpoint)
 {
-    if (backMesh != nullptr)
-        LoadPartMesh(this, &m_Back.Holder, backMesh, &m_Back.Xform);
-    m_Back.Offset = {backOffset->x, backOffset->y, backOffset->z};
-    UpdateLayout();
-    PushInstancePosition(&m_Back.Holder, &m_Back.Xform.translation);
-    if (backHP != nullptr)
-    {
-        TransformSetIdentity(m_Back.HP);
-        if (m_Parent != nullptr)
-            AskHardpoint(m_Parent, backHP, &m_Back.HP);
-    }
-    m_Back.MouseSize = {backMouse->x, backMouse->y, backMouse->z};
-    m_Back.NoMeshRender = backNoMeshRender;
+    TransformSetIdentity(hardpoint);
+    if (m_Parent != nullptr)
+        AskHardpoint(m_Parent, name, &hardpoint);
+}
 
-    if (nextMesh != nullptr)
-        LoadPartMesh(this, &m_Next.Holder, nextMesh, &m_Next.Xform);
-    m_Next.Offset = {nextOffset->x, nextOffset->y, nextOffset->z};
-    UpdateLayout();
-    PushInstancePosition(&m_Next.Holder, &m_Next.Xform.translation);
-    if (nextHP != nullptr)
+bool CScrollControl::ReadPartKey(INIReader* reader, char const* partName, ScrollControlPart& part)
+{
+    auto const isKey = [reader, partName](char const* key)
     {
-        TransformSetIdentity(m_Next.HP);
-        if (m_Parent != nullptr)
-            AskHardpoint(m_Parent, nextHP, &m_Next.HP);
-    }
-    m_Next.MouseSize = {nextMouse->x, nextMouse->y, nextMouse->z};
-    m_Next.NoMeshRender = nextNoMeshRender;
+        return reader->IsValue((std::string(partName) + key).c_str());
+    };
 
-    if (prevMesh != nullptr)
+    if (isKey("_mesh"))
     {
-        LoadPartMesh(this, &m_Prev.Holder, prevMesh, &m_Prev.Xform);
-        m_Prev.Offset = {prevOffset->x, prevOffset->y, prevOffset->z};
+        LoadPartMesh(this, &part.Holder, reader->GetValueString(), &part.Xform);
+    }
+    else if (isKey("_offset"))
+    {
+        part.Offset = reader->GetVector();
         UpdateLayout();
-        PushInstancePosition(&m_Prev.Holder, &m_Prev.Xform.translation);
-        if (prevHP != nullptr)
-        {
-            TransformSetIdentity(m_Prev.HP);
-            if (m_Parent != nullptr)
-                AskHardpoint(m_Parent, prevHP, &m_Prev.HP);
-        }
-        m_Prev.MouseSize = {prevMouse->x, prevMouse->y, prevMouse->z};
-        m_Prev.NoMeshRender = prevNoMeshRender;
     }
-
-    if (thumbMesh != nullptr)
-        LoadPartMesh(this, &m_ThumbHolder, thumbMesh, &m_ThumbXform);
-    m_ThumbOffset0 = {newThumbOffset0->x, newThumbOffset0->y, newThumbOffset0->z};
-    UpdateLayout();
-    PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
-    m_ThumbOffset1 = {newThumbOffset1->x, newThumbOffset1->y, newThumbOffset1->z};
-    UpdateLayout();
-    PushInstancePosition(&m_ThumbHolder, &m_ThumbXform.translation);
-    if (newThumbHP0 != nullptr)
+    else if (isKey("_hp"))
     {
-        TransformSetIdentity(m_ThumbHP0);
-        if (m_Parent != nullptr)
-            AskHardpoint(m_Parent, newThumbHP0, &m_ThumbHP0);
+        FindHardpoint(reader->GetValueString(), part.HP);
     }
-    if (newThumbHP1 != nullptr)
+    else if (isKey("_mouse"))
     {
-        TransformSetIdentity(m_ThumbHP1);
-        if (m_Parent != nullptr)
-            AskHardpoint(m_Parent, newThumbHP1, &m_ThumbHP1);
+        part.MouseSize = reader->GetVector();
     }
+    else if (isKey("_no_mesh_render"))
+    {
+        part.NoMeshRender = ReadFlag(reader);
+    }
+    else
+    {
+        return false;
+    }
+    return true;
+}
 
-    m_ThumbMouse = {newThumbMouse->x, newThumbMouse->y, newThumbMouse->z};
-    m_ThumbNoMeshRender = newThumbNoMeshRender;
-    MinRange = newMinRange;
-    MaxRange = newMaxRange;
-    m_PageSize = newPageSize;
-    m_SliderBehavior = newSliderBehavior;
-    m_NoZEnable = newNoZEnable;
+void CScrollControl::LoadPart(ScrollControlPart& part, ScrollControlPartDesc const& desc)
+{
+    if (desc.Mesh != nullptr)
+        LoadPartMesh(this, &part.Holder, desc.Mesh, &part.Xform);
+    part.Offset = desc.Offset;
+    UpdateLayout();
+    if (desc.Hardpoint != nullptr)
+        FindHardpoint(desc.Hardpoint, part.HP);
+    part.MouseSize = desc.MouseSize;
+    part.NoMeshRender = desc.NoMeshRender;
+}
+
+// Retail: 0x00582120
+void CScrollControl::Init(ScrollControlDesc const& desc)
+{
+    LoadPart(m_Back, desc.Back);
+    LoadPart(m_Next, desc.Next);
+    if (desc.Prev.Mesh != nullptr)
+        LoadPart(m_Prev, desc.Prev);
+
+    if (desc.ThumbMesh != nullptr)
+        LoadPartMesh(this, &m_ThumbHolder, desc.ThumbMesh, &m_ThumbXform);
+    m_ThumbOffset0 = desc.ThumbOffset0;
+    m_ThumbOffset1 = desc.ThumbOffset1;
+    UpdateLayout();
+    if (desc.ThumbHardpoint0 != nullptr)
+        FindHardpoint(desc.ThumbHardpoint0, m_ThumbHP0);
+    if (desc.ThumbHardpoint1 != nullptr)
+        FindHardpoint(desc.ThumbHardpoint1, m_ThumbHP1);
+    m_ThumbMouse = desc.ThumbMouseSize;
+    m_ThumbNoMeshRender = desc.ThumbNoMeshRender;
+
+    MinRange = desc.MinRange;
+    MaxRange = desc.MaxRange;
+    m_PageSize = desc.PageSize;
+    m_SliderBehavior = desc.SliderBehavior;
 }
 
 // Retail: 0x00583130
@@ -843,25 +748,10 @@ void CScrollControl::AddAttachOffset(Vector const* delta)
 }
 
 // Retail: 0x005a0ef0
-CScrollControl* CWinControl::CreateScrollControl(
-    char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
-    Vector const* backMouse, bool backNoMeshRender, char const* nextMesh, Vector const* nextOffset,
-    char const* nextHP, Vector const* nextMouse, bool nextNoMeshRender, char const* prevMesh,
-    Vector const* prevOffset, char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
-    char const* thumbMesh, Vector const* thumbOffset0, Vector const* thumbOffset1,
-    char const* thumbHP0, char const* thumbHP1, Vector const* thumbMouse,
-    bool thumbNoMeshRender, int minRange, int maxRange, int pageSize, bool sliderBehavior,
-    bool noZEnableArg)
+CScrollControl* CWinControl::CreateScrollControl(char const* name, ScrollControlDesc const& desc)
 {
-    CWin3D* const created = WinFactoryCreate(name, "ScrollControl", this, nullptr);
-    if (created == nullptr)
-        return static_cast<CScrollControl*>(created);
-
-    static_cast<CScrollControl*>(created)->Init(
-        backMesh, backOffset, backHP, backMouse, backNoMeshRender, nextMesh, nextOffset,
-        nextHP, nextMouse, nextNoMeshRender, prevMesh, prevOffset, prevHP, prevMouse,
-        prevNoMeshRender, thumbMesh, thumbOffset0, thumbOffset1, thumbHP0, thumbHP1,
-        thumbMouse, thumbNoMeshRender, minRange, maxRange, pageSize, sliderBehavior,
-        noZEnableArg);
-    return static_cast<CScrollControl*>(created);
+    CScrollControl* const bar = WinCreate<CScrollControl>(name, this);
+    if (bar != nullptr)
+        bar->Init(desc);
+    return bar;
 }

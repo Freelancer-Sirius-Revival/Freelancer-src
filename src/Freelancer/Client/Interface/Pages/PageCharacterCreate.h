@@ -45,7 +45,6 @@ public:
     bool Create(CWin3D* newParent, void* payload) override;
     void Destroy() override;
     void Update() override;
-    void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
     bool ProcessMessage(unsigned msg, unsigned command, unsigned extra) override;
     bool OnEvent(unsigned msgID) override;

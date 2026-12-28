@@ -39,6 +39,13 @@ namespace UIPage
         virtual CWin3D* GetWidget(unsigned index) const = 0;
         // Null when there is none.
         virtual CWin3D* FindWidget(char const* name) = 0;
+
+        // The page file must give the widget the class T.
+        template <class T>
+        T* FindWidgetAs(char const* name)
+        {
+            return static_cast<T*>(FindWidget(name));
+        }
     };
 
     // Owns the widgets of a page.

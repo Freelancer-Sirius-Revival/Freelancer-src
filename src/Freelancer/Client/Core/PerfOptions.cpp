@@ -43,7 +43,6 @@
 
 namespace
 {
-    constexpr float PERF_TOGGLE_ON = 0.5f;
     // For the options of the material library.
     constexpr double PERF_OPTION_ON = 0.999;
 
@@ -80,20 +79,8 @@ namespace
     bool s_SkipMachineWarnings = false;
 
     int   s_MaxSubmittedSounds = 0x20;
-    bool  s_EnableTooltips = true;
-    bool  s_EnableRollover = true;
-    bool  s_Cockpit = false;
-    bool  s_AutohideManeuverBar = false;
-    bool  s_AdvancedGraphics = false;
-    int   s_GeneralGraphics = -1;
-    int   s_DefaultGraphics = 0;
     float s_SpaceDustDetail = 1.0f;
     float s_GenericEffectPerf = 1.0f;
-
-    int Ftol(float value)
-    {
-        return (int)value;
-    }
 
     // Retail: 0x00428e00
     void ApplyAudioMusic(float value) { SetClientAudioMusicVolume(value); }
@@ -142,26 +129,6 @@ namespace
     {
         s_MaxSubmittedSounds = (int)(value * 100.0 + 0.5);
     }
-
-    // Retail: 0x005b37e0
-    void ApplyEnableTooltips(float value) { s_EnableTooltips = value > PERF_TOGGLE_ON; }
-    // Retail: 0x005b3800
-    void ApplyEnableRollover(float value) { s_EnableRollover = value > PERF_TOGGLE_ON; }
-    // Retail: 0x005b3820
-    void ApplyCockpit(float value) { s_Cockpit = value > PERF_TOGGLE_ON; }
-
-    // Retail: 0x005b3840
-    void ApplyAutohideManeuverBar(float value)
-    {
-        s_AutohideManeuverBar = value > PERF_TOGGLE_ON;
-    }
-
-    // Retail: 0x005b3890
-    void ApplyGeneralGraphics(float value) { s_GeneralGraphics = Ftol(value); }
-    // Retail: 0x005b38a0
-    void ApplyAdvancedGraphics(float value) { s_AdvancedGraphics = value != 0.f; }
-    // Retail: 0x005b38c0
-    void ApplyDefaultGraphics(float value) { s_DefaultGraphics = Ftol(value); }
 
     // Retail: 0x0054c3e0
     void ApplySpaceDustDetail(float value) { s_SpaceDustDetail = value; }
@@ -314,17 +281,17 @@ namespace
         { "audio_interface",          IDS_INTERFACE_VOLUME,       ApplyAudioInterface },
         { "audio_voice",              IDS_DIALOGUE_VOLUME,        ApplyAudioVoice },
         { "rtc_performance",          IDS_CUT_SCENE_DETAIL,       RtcSlider::SetSlider },
-        { "general_graphics",         0,                          ApplyGeneralGraphics },
-        { "advanced_graphics",        0,                          ApplyAdvancedGraphics },
-        { "default_graphics",         0,                          ApplyDefaultGraphics },
+        { "general_graphics",         0,                          nullptr },
+        { "advanced_graphics",        0,                          nullptr },
+        { "default_graphics",         0,                          nullptr },
         // Above 0.5 the transition scripts are played.
         { "skip_transition_scripts",  IDS_TRANSITION_SCRIPTS,     GFScriptSequenceSetSkipOption },
-        { "enable_tooltips",          IDS_TOOL_TIPS,              ApplyEnableTooltips },
-        { "enable_rollover",          IDS_ROLLOVER_HELP,          ApplyEnableRollover },
-        { "cockpit",                  IDS_COCKPIT,                ApplyCockpit },
+        { "enable_tooltips",          IDS_TOOL_TIPS,              nullptr },
+        { "enable_rollover",          IDS_ROLLOVER_HELP,          nullptr },
+        { "cockpit",                  IDS_COCKPIT,                nullptr },
         { "USE_DYNAMIC_COMM_HEAD",    IDS_DYNAMIC_COMM_WINDOW,    ApplyDynamicCommHead },
         { "DIFFICULTY_SCALE",         IDS_DIFFICULTY,             ApplyDifficultyScale },
-        { "autohide_maneuver_bar",    IDS_AUTO_HIDE_MANEUVER_BAR, ApplyAutohideManeuverBar },
+        { "autohide_maneuver_bar",    IDS_AUTO_HIDE_MANEUVER_BAR, nullptr },
         { "max_submitted_sounds",     IDS_TOTAL_SOUND_ELEMENTS,   ApplyMaxSubmittedSounds },
     };
 
@@ -386,7 +353,8 @@ void ApplyChangedPerfOptions()
         if (option.Applied == option.Value)
             continue;
         option.Applied = option.Value;
-        option.Apply(option.Value);
+        if (option.Apply != nullptr)
+            option.Apply(option.Value);
     }
 }
 
@@ -510,7 +478,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
             while (ini.ReadValue())
             {
                 if (ini.IsValue("count"))
-                    expected = Ftol(ini.GetValueFloat(0));
+                    expected = (int)ini.GetValueFloat(0);
             }
         }
         else if (ini.IsHeader("PerfOptions"))

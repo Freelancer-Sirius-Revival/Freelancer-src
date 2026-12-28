@@ -299,7 +299,7 @@ namespace
         if (companion->LightAnim.Length == 0)
             return;
 
-        Light::CAnimationArch* const anim = GameLightFindAnimByName(companion->LightAnim.Data);
+        Light::CAnimationArch const* const anim = GameLightFindAnimByName(companion->LightAnim.Data);
         if (anim == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: light animation (%s) is not defined\n",
@@ -317,8 +317,7 @@ namespace
             return;
         }
 
-        Vector const hostVelocity = host->GetVelocity();
-        light->SetFreeMotionOffset(&hostVelocity.x);
+        light->SetVelocity(host->GetVelocity());
 
         // The archetype of the animation is not valid. The registered light keeps its own
         // reference.

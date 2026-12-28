@@ -455,7 +455,7 @@ void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
     float const myMass = GetMass();
     float const damage = Collision::CalcCollisionDamage(speed, myMass, otherMass);
     EffectArch const* const effect =
-        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), damage);
+        Archetype::CliObjPickSurfaceHitEffect(CompanionOfObjectArchetype(m_Object), damage);
     SpawnSurfaceHitEffect(other->GetID(), effect, &contact->Point, &contact->SurfaceNormal);
 }
 
@@ -469,7 +469,7 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void co
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype());
     EffectArch const* const hullEffect =
-        Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), munArch->HullDamage);
+        Archetype::CliObjPickSurfaceHitEffect(CompanionOfObjectArchetype(m_Object), munArch->HullDamage);
     CProjectile const* const shot = ObjectCast<CProjectile>(munition->m_Object, CObject::CLASS_MUNITION);
     SpawnSurfaceHitEffect(shot->GetOwner(), hullEffect, hit, &contact->SurfaceNormal);
     EffectArch* const liveEffect = Archetype::CliMunitionPickLiveEffect(

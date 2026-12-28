@@ -19,6 +19,8 @@ struct ButtonMontageTile;
 class CNNButtonControl : public CWinControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "ButtonControl";
+
     CNNButtonControl();
     ~CNNButtonControl() override;
 
@@ -34,15 +36,13 @@ public:
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
-    // Posts the command, if there is one, and sends WIN_NOTIFY_CLICK to the parent.
+    // Posts the command. Without one it sends WIN_NOTIFY_CLICK to the parent.
     virtual void Activate();
 
-    void Init(char const* newMeshPath, char const* newMesh2, char const* newSoundName,
-              char const* keyCommandName, Vector const* newOffset, char const* hardpoint,
-              Vector const* newHalfExtents, bool noMeshRender,
-              bool actionButton, bool noColorChange,
-              bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
-              int newCommandID);
+    void Init(ButtonControlFlags flags, char const* newMeshPath, char const* newMesh2,
+              char const* newSoundName, char const* keyCommandName, Vector const* newOffset,
+              char const* hardpoint, Vector const* newHalfExtents, int newToolTipIDs,
+              int newToolTip2IDs, int newCommandID);
 
     void SetNoMeshRender(bool value) { SetProperty(BUTTON_PROP_NO_MESH_RENDER, value, 0); }
     void SetUseColour(bool value) { m_UseColour = value; }
@@ -96,6 +96,8 @@ private:
 class CNNToggleButtonControl : public CNNButtonControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "ToggleButtonControl";
+
     CNNToggleButtonControl();
     ~CNNToggleButtonControl() override;
 
@@ -109,11 +111,10 @@ public:
     void Activate() override;
 
     // newMesh2 can be null.
-    void Init(char const* newMeshPath, char const* newMesh2, char const* newSoundName,
-              char const* keyCommandName, Vector const* newOffset, char const* hardpoint,
-              Vector const* newHalfExtents, bool noMeshRender,
-              bool actionButton, bool noColorChange,
-              bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs);
+    void Init(ButtonControlFlags flags, char const* newMeshPath, char const* newMesh2,
+              char const* newSoundName, char const* keyCommandName, Vector const* newOffset,
+              char const* hardpoint, Vector const* newHalfExtents, int newToolTipIDs,
+              int newToolTip2IDs);
 
     CClientMeshHolder const& GetToggleMesh() const { return m_ToggleMesh; }
     CClientMeshHolder& GetToggleMesh() { return m_ToggleMesh; }
@@ -141,6 +142,8 @@ private:
 class CNNRichTextButtonControl : public CNNButtonControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "RichTextButtonControl";
+
     CNNRichTextButtonControl() {}
 
 private:

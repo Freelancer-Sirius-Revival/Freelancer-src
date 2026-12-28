@@ -84,25 +84,24 @@ namespace
     // Retail: 0x0043d170
     void CMissionBriefing::PreInit()
     {
-        CMissionBriefing* const state = this;
-        state->m_FirstFramePending = true;
+        m_FirstFramePending = true;
         s_NavMapUp = false;
         s_ContinueRequested = false;
         SetGameflowLocationBase(NO_BASE_ID);
-        state->m_Idle = true;
-        state->m_ParentWindow = WinFactoryCreate("BriefingParentWindow", "StaticControl", nullptr,
-                                               nullptr);
-        if (state->m_ParentWindow == nullptr)
+        m_Idle = true;
+        CNNStaticControl* const window =
+            WinCreate<CNNStaticControl>("BriefingParentWindow", nullptr);
+        m_ParentWindow = window;
+        if (m_ParentWindow == nullptr)
             return;
         Vector const offset = {0.0f, 0.0f, 0.0f};
         Vector const halfExtents = {0.0f, 0.0f, 0.0f};
         Vector const startYpr = {0.0f, 0.0f, 0.0f};
-        static_cast<CNNStaticControl*>(state->m_ParentWindow)
-            ->Init(BRIEFING_WINDOW_MESH, &offset, nullptr, &halfExtents, false, false, false, true,
-                   false, false, true, 0, 0, false, &startYpr);
+        window->Init(STATIC_FLAG_NO_WIRE_RENDER, BRIEFING_WINDOW_MESH, &offset, nullptr,
+                     &halfExtents, &startYpr, 0, 0);
         Vector const position = {-0.62f, 0.3f, -1.25f};
-        state->m_ParentWindow->SetPosition(&position);
-        state->m_ParentWindow->HideAndDeactivate();
+        m_ParentWindow->SetPosition(&position);
+        m_ParentWindow->HideAndDeactivate();
     }
 
     // Retail: 0x0043d260
@@ -129,14 +128,13 @@ namespace
     // Retail: 0x0043d300
     void CMissionBriefing::Destroy()
     {
-        CMissionBriefing* const state = this;
         // The briefing is not visible.
-        if (state->m_FirstFramePending || state->m_ParentWindow == nullptr)
+        if (m_FirstFramePending || m_ParentWindow == nullptr)
             return;
-        state->LeaveBriefing();
+        LeaveBriefing();
         StoryStarReset();
         // The nav map.
-        CWin3D* const navMap = state->m_ParentWindow->GetChildHead();
+        CWin3D* const navMap = m_ParentWindow->GetChildHead();
         if (navMap != nullptr)
             navMap->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
@@ -144,8 +142,6 @@ namespace
     // Retail: 0x0043d360
     ClientState CMissionBriefing::Update(float deltaSeconds)
     {
-        CMissionBriefing* const state = this;
-
         if (deltaSeconds == 0.0f || s_ContinueRequested)
         {
             DrawBriefingFrame(deltaSeconds);
@@ -154,10 +150,10 @@ namespace
                 return CLIENT_STATE_STAY;
         }
 
-        if (state->m_Idle)
+        if (m_Idle)
             return CLIENT_STATE_STAY;
 
-        if (state->m_FirstFramePending)
+        if (m_FirstFramePending)
         {
             // Without a route or without a text for it there is no briefing.
             if (BestPathGetWaypointCount() == 0)
@@ -178,14 +174,14 @@ namespace
                 return CLIENT_STATE_SPACE;
             }
 
-            state->m_FirstFramePending = false;
+            m_FirstFramePending = false;
             NNSystemInit(false);
-            state->m_ParentWindow->ShowAndActivate();
+            m_ParentWindow->ShowAndActivate();
             SetPlayerBaseID(GetGameflowLocationBase());
             // The nav map reads the flag when it is created.
             s_NavMapUp = true;
             CWin3D* const navMap = WinFactoryCreate("NeuroNetNavMap", "NeuroNetNavMap",
-                                                   state->m_ParentWindow, nullptr);
+                                                   m_ParentWindow, nullptr);
             navMap->ProcessMessage(WIN_MSG_SHOW, 0, 0);
             navMap->ShowAndActivate();
             s_NavMapUp = false;
@@ -206,7 +202,7 @@ namespace
             return CLIENT_STATE_STAY;
         }
 
-        state->LeaveBriefing();
+        LeaveBriefing();
         StoryStarReset();
         return CLIENT_STATE_SPACE;
     }

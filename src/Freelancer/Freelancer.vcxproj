@@ -243,6 +243,7 @@
     <ClInclude Include="Client\Common\Graphics\GameLight.h" />
     <ClInclude Include="Client\Common\Graphics\LightGrid.h" />
     <ClInclude Include="Client\Common\Graphics\GraphLibrary.h" />
+    <ClInclude Include="Client\Common\DataFile.h" />
     <ClInclude Include="Client\Common\MiscUtil.h" />
     <ClInclude Include="Client\Common\Graphics\ShapeDB.h" />
     <ClInclude Include="Client\Space\Environment\PlanetRing.h" />
@@ -387,6 +388,7 @@
     <ClCompile Include="Client\Interface\WinControlChildren.cpp" />
     <ClCompile Include="Client\Interface\Controls\UIPulse.cpp" />
     <ClCompile Include="Client\Interface\Controls\NNToolTipControl.cpp" />
+    <ClCompile Include="Client\Interface\Controls\ToolTipHoverInfo.cpp" />
     <ClCompile Include="Client\Interface\Controls\NNRolloverControl.cpp" />
     <ClCompile Include="Client\NeuroNet\NNGroupControl.cpp" />
     <ClCompile Include="Client\Common\Fonts\FontString.cpp" />
@@ -506,6 +508,7 @@
     <ClCompile Include="Client\Common\Graphics\GameLight.cpp" />
     <ClCompile Include="Client\Common\Graphics\LightGrid.cpp" />
     <ClCompile Include="Client\Common\Graphics\GraphLibrary.cpp" />
+    <ClCompile Include="Client\Common\DataFile.cpp" />
     <ClCompile Include="Client\Common\MiscUtil.cpp" />
     <ClCompile Include="Client\Common\Graphics\ShapeDB.cpp" />
     <ClCompile Include="Client\Space\HUD\HUD.cpp" />

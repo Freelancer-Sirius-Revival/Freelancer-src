@@ -232,16 +232,15 @@ void CTypeSelect::BuildColumn()
     Vector const zeroVector = {0.0f, 0.0f, 0.0f};
     for (unsigned index = 0; index < BUTTON_COUNT; ++index)
     {
-        CNNStaticControl* const picture =
-            static_cast<CNNStaticControl*>(WinFactoryCreate("bImg", "StaticControl", this, nullptr));
+        CNNStaticControl* const picture = WinCreate<CNNStaticControl>("bImg", this);
         m_Statics[index] = picture;
         if (picture == nullptr)
             continue;
         Vector const offset = {MAIN_COLUMN_POS_X,
                                MAIN_COLUMN_POS_Y0 - (float)index * MAIN_COLUMN_POS_Y_STEP,
                                MAIN_COLUMN_POS_Z};
-        picture->Init(FRONT_BUTTON_MESH, &offset, nullptr, &zeroVector, false, false, false, true,
-                      true, false, true, 0, 0, false, &zeroVector);
+        picture->Init(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING, FRONT_BUTTON_MESH,
+                      &offset, nullptr, &zeroVector, &zeroVector, 0, 0);
         if (!MainMenuEntryShown(MAIN_COLUMN_SLOTS[index].Command))
             picture->HideAndDeactivate();
     }
@@ -261,8 +260,7 @@ void CTypeSelect::BuildColumn()
 
 void CTypeSelect::BuildVersion()
 {
-    CNNTextControl* const versionText =
-        static_cast<CNNTextControl*>(WinFactoryCreate("Version", "TextControl", this, nullptr));
+    CNNTextControl* const versionText = WinCreate<CNNTextControl>("Version", this);
     m_Version = versionText;
     if (versionText == nullptr)
         return;

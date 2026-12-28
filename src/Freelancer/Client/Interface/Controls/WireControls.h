@@ -27,6 +27,8 @@ enum WireEdge
 class CWireStaticControl : public CWinControl  // retail: WireStaticControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "WireStaticControl";
+
     CWireStaticControl();
     ~CWireStaticControl() override;
 
@@ -40,8 +42,8 @@ public:
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
-    void Init(Vector const* newOffset, Vector const* newHalfExtents, bool alwaysWhite,
-              bool newNoZEnable, int newToolTipIDs, unsigned newEdgeMask);
+    void Init(WireControlFlags flags, Vector const* newOffset, Vector const* newHalfExtents,
+              int newToolTipIDs, unsigned newEdgeMask);
 
     // Sets the edges of a column of boxes so that neighbours share an edge. All elements must be
     // wire controls and not null.
@@ -99,6 +101,8 @@ private:
 class CWireButtonControl : public CWireStaticControl  // retail: WireButtonControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "WireButtonControl";
+
     CWireButtonControl();
     ~CWireButtonControl() override;
 
@@ -110,12 +114,12 @@ public:
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t value, uintptr_t extra) override;
 
-    // Posts the command, if there is one, and sends WIN_NOTIFY_CLICK to the parent.
+    // Posts the command. Without one it sends WIN_NOTIFY_CLICK to the parent.
     virtual void Activate();
 
-    void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,
-              bool alwaysWhite, bool newNoZEnable, int newToolTipIDs,
-              int newCommandID, unsigned newEdgeMask);
+    void Init(WireControlFlags flags, char const* newSoundName, Vector const* newOffset,
+              Vector const* newHalfExtents, int newToolTipIDs, int newCommandID,
+              unsigned newEdgeMask);
 
     bool Clickable;                  // otherwise it ignores the mouse buttons
 
@@ -134,12 +138,14 @@ private:
 class CRichTextWireButtonControl : public CWireButtonControl  // retail: RichTextWireButtonControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "RichTextWireButtonControl";
+
     CRichTextWireButtonControl();
     ~CRichTextWireButtonControl() override;
 
-    void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,
-              bool alwaysWhite, bool newNoZEnable, int newToolTipIDs,
-              unsigned captionIDs, int newCommandID, unsigned newEdgeMask);
+    void Init(WireControlFlags flags, char const* newSoundName, Vector const* newOffset,
+              Vector const* newHalfExtents, int newToolTipIDs, unsigned captionIDs,
+              int newCommandID, unsigned newEdgeMask);
 
     CRichTextWin** GetTextWinRef() const { return m_TextWinRef; }
 

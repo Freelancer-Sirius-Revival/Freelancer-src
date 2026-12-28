@@ -570,8 +570,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     FormatToBuffer(name, "ScrollV_%d", s_ScrollVSerial);
     ++s_ScrollVSerial;
 
-    CUIScroll* const created =
-        static_cast<CUIScroll*>(WinFactoryCreate(name, "UIScroll", this, &payload));
+    CUIScroll* const created = WinCreate<CUIScroll>(name, this, &payload);
     if (created == nullptr)
         return created;
 
@@ -868,25 +867,9 @@ CRichTextWin::~CRichTextWin()
 }
 
 // Retail: 0x0057b5a0
-bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
+bool CRichTextWin::Create(CWin3D* newParent, void* data)
 {
-    bool const result = CWin3D::Create(newParent, nullptr);
-    m_WorldRect[3] = 0.0f;
-    m_WorldRect[2] = 0.0f;
-    m_WorldRect[1] = 0.0f;
-    m_WorldRect[0] = 0.0f;
-    m_PixelHeight = 0;
-    m_PixelWidth = 0;
-    m_ScreenRect[3] = 0;
-    m_ScreenRect[1] = 0;
-    m_ScreenRect[2] = 0;
-    m_ScreenRect[0] = 0;
-    m_AttachOffset = {0.0f, 0.0f, 0.0f};
-    m_LayoutDirty = true;
-    m_SurfaceDirty = true;
-    m_NormWidth = DEFAULT_NORM_WIDTH;
-    m_NormHeight = DEFAULT_NORM_HEIGHT;
-    EnsureSurface();
+    bool const result = CBaseRichTextWin::Create(newParent, data);
     m_Content.Clear();
     return result;
 }
@@ -984,5 +967,5 @@ void CRichTextWin::SetLayoutFlag(bool wordWrap)
 
 namespace
 {
-    CWinfactory<CRichTextWin> s_RichTextWinFactory("RichTextWin");
+    CWinfactory<CRichTextWin> s_RichTextWinFactory(CRichTextWin::FACTORY_NAME);
 } // namespace

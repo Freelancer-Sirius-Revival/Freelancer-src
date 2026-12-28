@@ -38,7 +38,7 @@
 
 namespace
 {
-    CWinfactory<CNNTextControl> s_TextControlFactory("TextControl");
+    CWinfactory<CNNTextControl> s_TextControlFactory(CNNTextControl::FACTORY_NAME);
 
     // Whether texts that appear letter by letter make the typing sound.
     bool s_TypingSound = true;
@@ -236,12 +236,7 @@ bool CNNTextControl::HitTest(Vector const* ray)
         ToolTipHoverInfo info;
         info.IDs = m_TextToolTipIDs;
         info.IDsAlt = m_TextToolTipIDs;
-        info.Live = true;
-        info.WorldPos[0] = xform.translation.x;
-        info.WorldPos[1] = xform.translation.y;
-        info.WorldPos[2] = xform.translation.z;
-        info.HalfExtents[0] = halfWidth;
-        info.HalfExtents[1] = halfHeight;
+        info.PlaceAt(xform.translation, halfExtents);
         NNToolTipFeedHover(&info);
     }
 
@@ -359,7 +354,9 @@ void CNNTextControl::EndTyping()
     --s_TextControlTypingCount;
     if (s_TextControlTypingCount <= 0)
         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-    StoreText(m_PendingText.c_str());
+    // Without a pending text the font string already has a new one.
+    if (!m_PendingText.empty())
+        StoreText(m_PendingText.c_str());
 }
 
 void CNNTextControl::UpdateBlink()
@@ -661,7 +658,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t value, uintptr_t extra)
 
 namespace
 {
-    CWinfactory<CNNEditControl> s_EditControlFactory("EditControl");
+    CWinfactory<CNNEditControl> s_EditControlFactory(CNNEditControl::FACTORY_NAME);
 
     wchar_t const EDIT_CURSOR[] = L"|";
     float const EDIT_BLINK_SECONDS = 0.5f;

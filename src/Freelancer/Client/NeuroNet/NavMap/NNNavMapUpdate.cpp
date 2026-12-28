@@ -7,7 +7,6 @@
 #include "Resources/StringIDs.h"
 #include "Common/Geometry.h"
 #include "NeuroNet/Missions/BestPath.h"
-#include "Interface/Controls/CargoBarControl.h"
 #include "Core/Player.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Core/FrameTimer.h"
@@ -130,13 +129,7 @@ namespace
     {
         Vector ray;
         Win3DGetMouseRay(&ray);
-        record->WorldPos[0] = ray.x;
-        record->WorldPos[1] = ray.y - NAV_MAP_HOVER_DROP;
-        record->WorldPos[2] = ray.z;
-        record->HalfExtents[0] = 0.0f;
-        record->HalfExtents[1] = 0.0f;
-        record->HalfExtents[2] = 0.0f;
-        record->Live = true;
+        record->PlaceAt({ray.x, ray.y - NAV_MAP_HOVER_DROP, ray.z}, {0.0f, 0.0f, 0.0f});
     }
 
     // While the tip stays the same, it does not follow the cursor.
@@ -145,11 +138,7 @@ namespace
         ToolTipHoverInfo current;
         current.Reset();
         if (NNToolTipReadHover(&current) && current.IDsAlt == record->IDsAlt)
-        {
-            record->WorldPos[0] = current.WorldPos[0];
-            record->WorldPos[1] = current.WorldPos[1];
-            record->WorldPos[2] = current.WorldPos[2];
-        }
+            record->WorldPos = current.WorldPos;
         NNToolTipFeedHover(record);
     }
 
@@ -157,7 +146,7 @@ namespace
     void ShowNameTip(int nameIDs, void const* key)
     {
         ToolTipHoverInfo record;
-        ToolTipHoverInit(&record);
+        record.Reset();
         record.IDsAlt = nameIDs;
         record.IDs = (int)reinterpret_cast<intptr_t>(key);
         NavMapPlaceHoverAtCursor(&record);
@@ -169,7 +158,7 @@ namespace
     void ShowGroupMemberTip(int rep)
     {
         ToolTipHoverInfo record;
-        ToolTipHoverInit(&record);
+        record.Reset();
         ReputationGroupID affiliation = NO_AFFILIATION;
         if (Reputation::Vibe::GetAffiliation(rep, affiliation, false) == VIBE_RESULT_OK &&
             affiliation != NO_AFFILIATION)
@@ -180,7 +169,7 @@ namespace
         if (Reputation::Vibe::GetName(rep, name, pilotName, display) != VIBE_RESULT_OK)
             return;
         if (display != nullptr)
-            ToolTipHoverSetCaption(&record, display);
+            record.SetCaption(display);
         else
             record.Caption.Clear();
         record.IDs = rep + 1;

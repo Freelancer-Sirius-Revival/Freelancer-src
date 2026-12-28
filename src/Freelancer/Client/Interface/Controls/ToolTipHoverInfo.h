@@ -5,33 +5,31 @@
 #pragma once
 
 #include "Common/Fonts/FontString.h"
-
-#include <stddef.h>
-
-struct ToolTipHoverInfo;
+#include "Math/Math3D.h"
 
 struct ToolTipHoverInfo
 {
-    ToolTipHoverInfo()
-        : IDs(0), IDsAlt(0), Caption{}, AuxField(0),
-          WorldPos{0.0f, 0.0f, 0.0f}, HalfExtents{0.0f, 0.0f, 0.0f}, Live(false)
-    {
-    }
+    ToolTipHoverInfo() = default;
     ~ToolTipHoverInfo();
     ToolTipHoverInfo(ToolTipHoverInfo const&) = delete;
     ToolTipHoverInfo& operator=(ToolTipHoverInfo const&) = delete;
 
-    int IDs;                     // identifies the control; often the string id
-    int IDsAlt;                  // string id of the text when Caption is empty
-    HUDWideText Caption;         // text; null = use IDsAlt
+    int IDs = 0;                 // identifies the control; often the string id
+    int IDsAlt = 0;              // string id of the text when Caption is empty
+    HUDWideText Caption = {};    // text; null = use IDsAlt
     FontString Text;
-    int AuxField;                // command whose key is shown behind the text
-    float WorldPos[3];
-    float HalfExtents[3];
-    bool Live;
+    int CommandID = 0;           // command whose key is shown behind the text
+    Vector WorldPos = {0.0f, 0.0f, 0.0f};
+    Vector HalfExtents = {0.0f, 0.0f, 0.0f};
+    bool Live = false;           // WorldPos and HalfExtents are set; otherwise the mouse counts
 
     // Leaves WorldPos, HalfExtents and Text.
     void Reset();
+
+    void SetCaption(wchar_t const* text);
+
+    // The tool tip appears below a control of this size at this place.
+    void PlaceAt(Vector const& position, Vector const& halfExtents);
 };
 
 // Shows the tool tip in this frame. Does nothing before the tool tip exists.

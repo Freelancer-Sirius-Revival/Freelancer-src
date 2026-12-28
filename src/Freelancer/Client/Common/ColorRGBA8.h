@@ -1,7 +1,7 @@
 // A colour as four bytes in memory. Read as one 32-bit value it is 0xAABBGGRR, while a D3DCOLOR is
 // 0xAARRGGBB.
 //
-// Exists only in the decomp.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 

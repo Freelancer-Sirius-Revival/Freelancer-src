@@ -238,7 +238,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     record.IDsAlt = found->second;
     record.IDs = info->IDs;
     if (info->Caption.Text != nullptr)
-        ToolTipHoverSetCaption(&record, info->Caption.Text);
+        record.SetCaption(info->Caption.Text);
 
     Flags |= WIN3D_ACTIVE;
     if (m_Entry.IDs == record.IDs)

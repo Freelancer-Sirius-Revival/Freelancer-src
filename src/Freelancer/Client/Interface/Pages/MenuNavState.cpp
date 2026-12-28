@@ -517,9 +517,11 @@ void MenuNavState::EnterSingleCharacterSelect()
 
 void MenuNavState::ReturnFromGame()
 {
-    // To the list of characters, or straight back into the game with the same character.
+    // To the list of characters, or straight back into the game with the same character. To the
+    // list of servers when the server does not answer.
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_FAILED)
     {
+        CurrentState = MENU_STATE_SERVER_SELECT;
         return;
     }
     if (s_IntroModeLatch == INTRO_MODE_CHARACTER_SELECT)
@@ -535,10 +537,8 @@ void MenuNavState::ReturnFromGame()
         CurrentState = MENU_STATE_CHARACTER_SELECT;
         return;
     }
-    if (g_LoginMgr.SelectCharacter(character))
-    {
-        CurrentState = MENU_STATE_IN_GAME;
-    }
+    CurrentState = g_LoginMgr.SelectCharacter(character) ? MENU_STATE_IN_GAME
+                                                         : MENU_STATE_SERVER_SELECT;
 }
 
 // The no-server-notify flag comes first: LoadLocationBase must not contact the server or look up the

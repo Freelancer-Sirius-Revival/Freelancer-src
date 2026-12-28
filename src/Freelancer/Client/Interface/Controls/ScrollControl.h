@@ -26,23 +26,48 @@ struct ScrollControlPart
     Transform HP;               // "<part>_hp": hardpoint of the parent
 };
 
+// Settings of a back plate or button for CScrollControl::Init. A null mesh or hardpoint name leaves
+// the part as it is.
+struct ScrollControlPartDesc
+{
+    char const* Mesh = nullptr;
+    char const* Hardpoint = nullptr;
+    Vector MouseSize = {0.0f, 0.0f, 0.0f};
+    bool NoMeshRender = false;
+    Vector Offset = {0.0f, 0.0f, 0.0f};
+};
+
+struct ScrollControlDesc
+{
+    ScrollControlPartDesc Back;
+    ScrollControlPartDesc Next;
+    // Without a mesh this button is not set up at all.
+    ScrollControlPartDesc Prev;
+
+    char const* ThumbMesh = nullptr;
+    // Place of the thumb at MinRange and at MaxRange.
+    char const* ThumbHardpoint0 = nullptr;
+    char const* ThumbHardpoint1 = nullptr;
+    Vector ThumbMouseSize = {0.0f, 0.0f, 0.0f};
+    bool ThumbNoMeshRender = false;
+    Vector ThumbOffset0 = {0.0f, 0.0f, 0.0f};
+    Vector ThumbOffset1 = {0.0f, 0.0f, 0.0f};
+
+    int MinRange = 0;
+    int MaxRange = 0;
+    int PageSize = 1;
+    bool SliderBehavior = false;
+};
+
 class CScrollControl : public CWinControl  // retail: ScrollControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "ScrollControl";
+
     CScrollControl();
     ~CScrollControl() override;
 
-    // A null mesh or hardpoint name leaves that part as it is. Without prevMesh the previous button
-    // is not set up at all.
-    void Init(char const* backMesh, Vector const* backOffset, char const* backHP,
-              Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
-              Vector const* nextOffset, char const* nextHP, Vector const* nextMouse,
-              bool nextNoMeshRender, char const* prevMesh, Vector const* prevOffset,
-              char const* prevHP, Vector const* prevMouse, bool prevNoMeshRender,
-              char const* thumbMesh, Vector const* newThumbOffset0, Vector const* newThumbOffset1,
-              char const* newThumbHP0, char const* newThumbHP1, Vector const* newThumbMouse,
-              bool newThumbNoMeshRender, int newMinRange, int newMaxRange, int newPageSize,
-              bool newSliderBehavior, bool newNoZEnable);
+    void Init(ScrollControlDesc const& desc);
 
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
@@ -86,6 +111,12 @@ public:
     bool ScrollByWheel(int lines);
 
 private:
+    void LoadPart(ScrollControlPart& part, ScrollControlPartDesc const& desc);
+    // Reads the current key when its name is that of the part, for example back_mesh for "back".
+    bool ReadPartKey(INIReader* reader, char const* partName, ScrollControlPart& part);
+    // The identity when there is no parent or no such hardpoint.
+    void FindHardpoint(char const* name, Transform& hardpoint);
+
     // One button step.
     void StepTowardMax();
     void StepTowardMin();

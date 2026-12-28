@@ -159,7 +159,7 @@ bool EffectCompanion::IsAlive() const
         return true;
     if (Sound != nullptr && Sound->IsActive())
         return true;
-    return Light != nullptr && Light->GetAnim().Keys == nullptr;
+    return Light != nullptr && !Light->HasAnim();
 }
 
 void EffectCompanion::Stop()

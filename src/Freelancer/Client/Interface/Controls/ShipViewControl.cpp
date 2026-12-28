@@ -34,7 +34,7 @@
 
 namespace
 {
-    CWinfactory<CShipViewControl> s_ShipViewControlFactory("ShipViewControl");
+    CWinfactory<CShipViewControl> s_ShipViewControlFactory(CShipViewControl::FACTORY_NAME);
 
     // [ShipPreview] fixed_camera_distance.
     bool s_UseFixedCameraDistance = true;
@@ -141,13 +141,6 @@ namespace
         HUDMatrixRotationY(m, ypr->x * DEGREES_TO_RADIANS_FLOAT);
         HUDMatrixRotateRows12(m, ypr->y * DEGREES_TO_RADIANS_FLOAT);
         HUDMatrixRotateRows01(m, ypr->z * DEGREES_TO_RADIANS_FLOAT);
-    }
-
-    void DeleteMountHolder(CClientMeshHolder* holder)
-    {
-        if (holder->EngineInstance != -1)
-            holder->ReleaseWithAnim();
-        delete holder;
     }
 
     // The axis of a hull that is much longer on one axis; false for others.
@@ -370,10 +363,6 @@ CShipViewControl::CShipViewControl()
 // Retail: 0x00583c30
 CShipViewControl::~CShipViewControl()
 {
-    for (CClientMeshHolder* const holder : m_MountHolders)
-        DeleteMountHolder(holder);
-    m_MountHolders.clear();
-
     for (int index = 0; index < m_LightCount; ++index)
         delete m_Lights[index];
 
@@ -396,10 +385,10 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
 {
     CWin3D::Create(newParent, nullptr);
     INIReader* const ini = static_cast<INIReader*>(data);
-    if (ini == nullptr || !ini->ReadValue())
+    if (ini == nullptr)
         return true;
 
-    do
+    while (ini->ReadValue())
     {
         if (ini->IsValue("rot_speed"))
         {
@@ -423,34 +412,16 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
             AttachToHardpoint(ini->GetValueString());
             m_AttachPos = m_AttachXform.translation;
         }
-        if (ini->IsValue("show_rect"))
-            ini->GetValueFloat(0);
-        if (ini->IsValue("show_wireframe"))
-            ini->GetValueFloat(0);
-        // The colours, like show_rect and show_wireframe, are not used.
-        if (ini->IsValue("rect_color"))
-        {
-            ini->GetValueFloat(2);
-            ini->GetValueFloat(1);
-            ini->GetValueFloat(0);
-            ini->GetValueFloat(3);
-        }
-        if (!ini->IsValue("wire_color"))
-            continue;
-
-        ini->GetValueFloat(2);
-        ini->GetValueFloat(1);
-        ini->GetValueFloat(0);
-        ini->GetValueFloat(3);
-    } while (ini->ReadValue());
+        // Known keys without an effect.
+        for (char const* const name : {"show_rect", "show_wireframe", "rect_color", "wire_color"})
+            ini->IsValue(name);
+    }
     return true;
 }
 
 // Retail: 0x005842a0
 void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
-                           Vector const* newViewSize, char const* hardpoint, bool /*showRect*/,
-                           bool /*showWire*/, ColorRGBA8 const& /*newRectColor*/,
-                           ColorRGBA8 const& /*newWireColor*/)
+                           Vector const* newViewSize, char const* hardpoint)
 {
     m_RotSpeed = *newRotSpeed;
     m_ViewOffset = *newOffset;
@@ -729,21 +700,6 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
         ++it;
     }
     m_Visuals->AttachAll(&m_Equipment);
-
-    for (CClientMeshHolder* const holder : m_MountHolders)
-        DeleteMountHolder(holder);
-    m_MountHolders.clear();
-    int const count = m_Visuals->GetCount();
-    if (m_MountHolders.capacity() < (size_t)(count < 0 ? 0 : count))
-        m_MountHolders.reserve((size_t)(count < 0 ? 0 : count));
-    for (int remaining = count; remaining > 0; --remaining)
-    {
-        CClientMeshHolder* const holder = new CClientMeshHolder();
-        holder->Construct();
-        holder->LoadFromPath("Interface\\NeuroNet\\Inventory\\mountpoint.3db", 0,
-                             true);
-        m_MountHolders.push_back(holder);
-    }
 }
 
 // Retail: 0x00585380
@@ -1251,17 +1207,10 @@ ShipViewHPEntry const* CShipViewControl::GetHardpointListEntry(int index) const
 // Retail: 0x005a1020
 CShipViewControl* CWinControl::CreateShipViewControl(char const* name, Vector const* rotSpeed,
                                                    Vector const* newOffset, Vector const* ypr,
-                                                   Vector const* newViewSize, char const* hardpoint,
-                                                   bool showRect, bool showWire,
-                                                   ColorRGBA8 const& rectColor,
-                                                   ColorRGBA8 const& wireColor)
+                                                   Vector const* newViewSize, char const* hardpoint)
 {
-    CWin3D* const created = WinFactoryCreate(name, "ShipViewControl", this, nullptr);
-    if (created != nullptr)
-    {
-        static_cast<CShipViewControl*>(created)->Init(rotSpeed, newOffset, ypr, newViewSize,
-                                                     hardpoint, showRect, showWire, rectColor,
-                                                     wireColor);
-    }
-    return static_cast<CShipViewControl*>(created);
+    CShipViewControl* const view = WinCreate<CShipViewControl>(name, this);
+    if (view != nullptr)
+        view->Init(rotSpeed, newOffset, ypr, newViewSize, hardpoint);
+    return view;
 }

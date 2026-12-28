@@ -56,3 +56,11 @@ void WinFactoryUnregister(CWinFactory* factory);
 // name). Returns null when the class is unknown or its Create fails.
 CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,
                         void* payload);
+
+// The same for the class T, which has the class name as T::FACTORY_NAME. A derived class with its
+// own factory needs its own FACTORY_NAME, otherwise this creates the base class.
+template <class T>
+T* WinCreate(char const* nickname, CWin3D* parent, void* payload = nullptr)
+{
+    return static_cast<T*>(WinFactoryCreate(nickname, T::FACTORY_NAME, parent, payload));
+}

@@ -58,6 +58,11 @@ namespace
 
     DecompExtended::Registration s_TooltipKeysRegistration(TOOLTIP_KEYS);
 
+    bool SameScreenPlace(ToolTipHoverInfo const& a, ToolTipHoverInfo const& b)
+    {
+        return a.WorldPos.x == b.WorldPos.x && a.WorldPos.y == b.WorldPos.y;
+    }
+
     struct ProjectedPoint
     {
         float x;
@@ -169,8 +174,8 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     // Below the control when its place is known, otherwise at the mouse.
     if (info->Live)
     {
-        Vector const corner = {info->WorldPos[0] - info->HalfExtents[0],
-                               info->WorldPos[1] - info->HalfExtents[1], info->WorldPos[2]};
+        Vector const corner = {info->WorldPos.x - info->HalfExtents.x,
+                               info->WorldPos.y - info->HalfExtents.y, info->WorldPos.z};
         position = corner * (-1.0f / corner.z);
         position.x += TOOLTIP_MARGIN_X;
         position.y -= 0.03f;
@@ -251,12 +256,8 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
 {
     m_Hover.IDs = info->IDs;
     m_Hover.IDsAlt = info->IDsAlt;
-    m_Hover.WorldPos[0] = info->WorldPos[0];
-    m_Hover.WorldPos[1] = info->WorldPos[1];
-    m_Hover.WorldPos[2] = info->WorldPos[2];
-    m_Hover.HalfExtents[0] = info->HalfExtents[0];
-    m_Hover.HalfExtents[1] = info->HalfExtents[1];
-    m_Hover.HalfExtents[2] = info->HalfExtents[2];
+    m_Hover.WorldPos = info->WorldPos;
+    m_Hover.HalfExtents = info->HalfExtents;
     m_Hover.Live = info->Live;
     m_WidescreenShift = WidescreenHUDCurrentShift();
 
@@ -285,11 +286,11 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
         return;
     }
 
-    // AuxField is a command: its key is added in brackets.
-    if (info->AuxField != 0)
+    // The key of the command is added in brackets.
+    if (info->CommandID != 0)
     {
         KeyBindingLookup lookup = {};
-        if (KeyMapFindActiveBinding((unsigned)info->AuxField, &lookup)
+        if (KeyMapFindActiveBinding((unsigned)info->CommandID, &lookup)
             && lookup.VirtualKey != 0)
         {
             wchar_t keyName[0x100];
@@ -326,8 +327,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
         bool const sameLive = (m_Hover.Live == info->Live);
         bool samePos = true;
         if (m_Hover.Live)
-            samePos = (m_Hover.WorldPos[0] == info->WorldPos[0]
-                        && m_Hover.WorldPos[1] == info->WorldPos[1]);
+            samePos = SameScreenPlace(m_Hover, *info);
         if (sameIDs && sameLive && samePos)
         {
             Flags &= ~WIN3D_VISIBLE;
@@ -340,9 +340,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 
     bool const needRebuild =
         (m_Hover.IDs != info->IDs) || (m_Hover.Live != info->Live)
-        || (m_Hover.Live
-            && (m_Hover.WorldPos[0] != info->WorldPos[0]
-                || m_Hover.WorldPos[1] != info->WorldPos[1]))
+        || (m_Hover.Live && !SameScreenPlace(m_Hover, *info))
         || !m_WasVisible || m_WidescreenShift != WidescreenHUDCurrentShift();
     if (needRebuild)
     {
@@ -426,12 +424,8 @@ void CNNToolTipControl::ReadHover(ToolTipHoverInfo* out) const
 {
     out->IDs = m_Hover.IDs;
     out->IDsAlt = m_Hover.IDsAlt;
-    out->WorldPos[0] = m_Hover.WorldPos[0];
-    out->WorldPos[1] = m_Hover.WorldPos[1];
-    out->WorldPos[2] = m_Hover.WorldPos[2];
-    out->HalfExtents[0] = m_Hover.HalfExtents[0];
-    out->HalfExtents[1] = m_Hover.HalfExtents[1];
-    out->HalfExtents[2] = m_Hover.HalfExtents[2];
+    out->WorldPos = m_Hover.WorldPos;
+    out->HalfExtents = m_Hover.HalfExtents;
     out->Live = m_Hover.Live;
 }
 
@@ -442,17 +436,6 @@ bool NNToolTipReadHover(ToolTipHoverInfo* out)
         return false;
     s_ToolTipSingleton->ReadHover(out);
     return true;
-}
-
-// Keeps the position and the buffer of the caption.
-// Retail: 0x004963a0
-void ToolTipHoverInfo::Reset()
-{
-    IDsAlt = 0;
-    IDs = -1;
-    AuxField = 0;
-    Caption.Clear();
-    Live = false;
 }
 
 // Retail: 0x004be2b0

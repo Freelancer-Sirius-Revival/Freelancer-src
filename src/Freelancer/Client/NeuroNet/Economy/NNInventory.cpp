@@ -725,19 +725,10 @@ void CNNInventory::ShowCargoBarToolTip()
     }
 
     ToolTipHoverInfo info;
-    ToolTipHoverInit(&info);
-    ToolTipHoverSetCaption(&info, m_TextScratch);
+    info.SetCaption(m_TextScratch);
     info.IDsAlt = IDS_CARGO_SPACE;
     info.IDs = IDS_CARGO_SPACE;
-    const Transform* const transform =
-        DALib::g_Engine->GetInstanceTransform(m_FullCargoBar->GetMeshHolder().EngineInstance);
-    info.WorldPos[0] = transform->translation.x;
-    info.WorldPos[1] = transform->translation.y;
-    info.WorldPos[2] = transform->translation.z;
-    info.HalfExtents[0] = m_FullCargoBar->HalfExtents.x;
-    info.HalfExtents[1] = m_FullCargoBar->HalfExtents.y;
-    info.HalfExtents[2] = m_FullCargoBar->HalfExtents.z;
-    info.Live = true;
+    info.PlaceAt(*m_FullCargoBar->GetMeshHolder().GetPosition(), m_FullCargoBar->HalfExtents);
     NNToolTipFeedHover(&info);
 }
 
@@ -764,18 +755,11 @@ bool CNNInventory::ShowItemToolTip(CWinControl const* control)
                                  GetIDsText(mounted ? IDS_MOUNTED : IDS_CARGO);
 
     ToolTipHoverInfo info;
-    ToolTipHoverInit(&info);
-    ToolTipHoverSetCaption(&info, caption.c_str());
+    info.SetCaption(caption.c_str());
     info.IDsAlt = (int)reinterpret_cast<intptr_t>(control);
     info.IDs = 0;
     CWireStaticControl const* const wire = static_cast<CWireStaticControl const*>(m_Rows[row].IconFrame);
-    info.WorldPos[0] = wire->GetWireCenter().x;
-    info.WorldPos[1] = wire->GetWireCenter().y;
-    info.WorldPos[2] = wire->GetWireCenter().z;
-    info.HalfExtents[0] = m_Rows[row].IconFrame->HalfExtents.x;
-    info.HalfExtents[1] = m_Rows[row].IconFrame->HalfExtents.y;
-    info.HalfExtents[2] = m_Rows[row].IconFrame->HalfExtents.z;
-    info.Live = true;
+    info.PlaceAt(wire->GetWireCenter(), wire->HalfExtents);
     NNToolTipFeedHover(&info);
     return true;
 }

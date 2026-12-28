@@ -14,9 +14,9 @@ struct PerfOption
 {
     char const* Name;
     int         IDsName;        // 0 = not in the options menu
-    void        (*Apply)(float);
+    void        (*Apply)(float); // null for an option that is only read through Applied
     float       Value = 0.f;
-    float       Applied = -1.f; // the value of the last Apply; -1 for never
+    float       Applied = -1.f; // the value in effect; -1 for none yet
 };
 
 PerfOption* FindPerfOption(char const* name);

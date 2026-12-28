@@ -10,7 +10,6 @@
 #include "Common/Solar.h"
 
 #include "NeuroNet/Missions/BestPath.h"
-#include "Interface/Controls/CargoBarControl.h"
 #include "Common/Archetype.h"
 #include "DALib/Net.h"
 #include "Core/GameOptions.h"
@@ -998,7 +997,7 @@ bool CHUDTargetableObjects::IsRayObjectOutOfRange(IObjRW const* player) const
 void CHUDTargetableObjects::FeedToolTipUnderCursor(IObjRW const* player)
 {
     ToolTipHoverInfo info;
-    ToolTipHoverInit(&info);
+    info.Reset();
     if (m_HotIndex < 0)
     {
         // The key of the tool tip differs from that of the same object as a contact.

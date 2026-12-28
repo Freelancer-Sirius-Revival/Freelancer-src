@@ -361,10 +361,8 @@ void CNNInventory::CreateShipView(Vector const& base)
     Vector const viewPosition = base + Vector{0.25f, -0.245f, 0.0f};
     Vector const viewSize = {0.13f, -0.147f, 0.0f};
     Vector const zeroVector = {0.0f, 0.0f, 0.0f};
-    ColorRGBA8 const wireColor = {0xff, 0xff, 0xff, 0xff};
     CWinControl* const view = CreateShipViewControl(
-        "ShipView_Control", &zeroVector, &viewPosition, &zeroVector, &viewSize, nullptr, false,
-        false, g_HUDChromeColorRGBA, wireColor);
+        "ShipView_Control", &zeroVector, &viewPosition, &zeroVector, &viewSize, nullptr);
     view->HideAndDeactivate();
 }
 

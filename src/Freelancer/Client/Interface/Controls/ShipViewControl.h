@@ -62,12 +62,13 @@ int ShipViewHPTypeTableType(int index);
 class CShipViewControl : public CWinControl  // retail: ShipViewControl
 {
 public:
+    static constexpr char const* FACTORY_NAME = "ShipViewControl";
+
     CShipViewControl();
     ~CShipViewControl() override;
 
     void Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
-              Vector const* newViewSize, char const* hardpoint, bool showRect, bool showWire,
-              ColorRGBA8 const& rectColor, ColorRGBA8 const& wireColor);
+              Vector const* newViewSize, char const* hardpoint);
 
     bool HitTest(Vector const* ray) override;
     void SetPosition(Vector const* newPosition) override;
@@ -157,7 +158,6 @@ private:
     long m_SelInstance;
     Vector m_DragYpr;
     Vector m_DragLast;                         // angles of the mouse at the last call
-    std::vector<CClientMeshHolder*> m_MountHolders; // owned; a marker per hardpoint
     std::vector<int> m_HPTypes;                  // hp types of the hardpoint of the last CollectHPTypes
     std::vector<ShipViewHPEntry> m_HPList;
 

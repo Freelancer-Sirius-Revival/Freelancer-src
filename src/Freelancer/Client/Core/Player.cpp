@@ -75,12 +75,7 @@ namespace
     Vector s_PlayerLastPosition = {};
     float s_PlayerLastOrientation[9] = {};
 
-    struct PlayerCostumes
-    {
-        Costume Com;
-        Costume Base;
-    };
-    PlayerCostumes s_PlayerCostumes = {};
+    Costume s_PlayerComCostume = {};
 
     // Go up with every change, so that a reader can tell whether its copy is old.
     unsigned s_EquipListGeneration = 0;
@@ -301,17 +296,17 @@ std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList()
 // Retail: 0x004c3de0
 unsigned const* GetPlayerComCostumeParts()
 {
-    return s_PlayerCostumes.Com.PartIDs;
+    return s_PlayerComCostume.PartIDs;
 }
 
 int GetPlayerComCostumeAccessoryCount()
 {
-    return (int)s_PlayerCostumes.Com.AccessoryCount;
+    return (int)s_PlayerComCostume.AccessoryCount;
 }
 
 unsigned const* GetPlayerComCostumeAccessories()
 {
-    return s_PlayerCostumes.Com.AccessoryIDs;
+    return s_PlayerComCostume.AccessoryIDs;
 }
 
 // Retail: 0x004c4650
@@ -411,9 +406,7 @@ void SetPlayerShipArchetypeID(GameArchetypeID shipArchID)
 // Retail: 0x004c4070
 void SyncPlayerEquipDescList(EquipDescList const& source)
 {
-    s_PlayerEquipDescList.Clear();
-    if (&source != &s_PlayerEquipDescList)
-        s_PlayerEquipDescList = source;
+    s_PlayerEquipDescList = source;
     ++s_EquipListGeneration;
 }
 
@@ -428,16 +421,10 @@ void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source)
         ship->RebuildModel();
 }
 
-// Retail: 0x004c3d20
-void SetPlayerBaseCostume(Costume const& source)
-{
-    CopyCostume(s_PlayerCostumes.Base, source);
-}
-
 // Retail: 0x004c3d80
 void SetPlayerComCostume(Costume const& source)
 {
-    CopyCostume(s_PlayerCostumes.Com, source);
+    CopyCostume(s_PlayerComCostume, source);
 }
 
 // Retail: 0x004c4660
@@ -618,7 +605,6 @@ bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo
 
     SetPlayerCredits((unsigned)charInfo->Money, 1);
 
-    SetPlayerBaseCostume(charInfo->BaseCostume);
     SetPlayerComCostume(charInfo->ComCostume);
 
     UniverseBaseID baseID = charInfo->BaseID;
@@ -667,34 +653,7 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
 
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
     while (set.Characters.Traverse(node, true))
-    {
-        CharacterSet::CharacterInfo const* source = node->Data;
-        CharacterSet::CharacterInfo* copy = new CharacterSet::CharacterInfo();
-        copy->ID = source->ID;
-        copy->IsRestart = source->IsRestart;
-        copy->IsAutoSave = source->IsAutoSave;
-        copy->Name = source->Name;
-        copy->Description = source->Description;
-        copy->DescripStrID = source->DescripStrID;
-        copy->TimestampLow = source->TimestampLow;
-        copy->TimestampHigh = source->TimestampHigh;
-        copy->ShipArchetype = source->ShipArchetype;
-        copy->Money = source->Money;
-        copy->NumKills = source->NumKills;
-        copy->NumMissionSuccesses = source->NumMissionSuccesses;
-        copy->NumMissionFailures = source->NumMissionFailures;
-        copy->HullStatus = source->HullStatus;
-        copy->Equipment = source->Equipment;
-        copy->CollisionGroups = source->CollisionGroups;
-        copy->SystemID = source->SystemID;
-        copy->BaseID = source->BaseID;
-        copy->LocationID = source->LocationID;
-        copy->VoiceID = source->VoiceID;
-        copy->Rank = source->Rank;
-        copy->ComCostume.CopyFrom(&source->ComCostume);
-        copy->BaseCostume.CopyFrom(&source->BaseCostume);
-        g_LoginMgr.Characters.Append(copy);
-    }
+        g_LoginMgr.Characters.Append(new CharacterSet::CharacterInfo(*node->Data));
 
     g_LoginMgr.SaveFailureCount = set.SaveFailureCount;
 }
@@ -713,8 +672,4 @@ void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
     {
         Reputation::Vibe::SetClientID(response.VibeHandle, GetPlayerConnectionID());
     }
-
-    double clientTime;
-    BitCopy(clientTime, response.ServerTime);
-    SeedClientAccumulatedTime(clientTime);
 }

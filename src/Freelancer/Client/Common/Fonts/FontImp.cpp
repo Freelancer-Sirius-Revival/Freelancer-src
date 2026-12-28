@@ -544,7 +544,7 @@ void FontShutdown()
     {
         it = s_FontList.erase(it);
     }
+    NumberFaceResetAll(); // returns its pages to the pool
     FontAtlasReleasePagePool();
-    NumberFaceResetAll();
     ScreenQuadResetDrawBatchCache();
 }

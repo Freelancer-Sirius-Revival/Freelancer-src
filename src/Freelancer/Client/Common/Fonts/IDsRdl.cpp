@@ -117,60 +117,6 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
     EmitRun(rdl, runStart, cursor, useTextPtr);
 }
 
-namespace
-{
-    // Can stand at the start of a text resource.
-    const unsigned short UTF16_BOM = 0xfeff;
-
-    const wchar_t* LockRdlResource(HMODULE module, unsigned int lowID, unsigned int& outCount)
-    {
-        HRSRC const info = FindResourceExA(module, RT_HTML, MAKEINTRESOURCEA(lowID),
-                                           IDS_RESOURCE_LANGUAGE);
-        if (info == nullptr)
-            return nullptr;
-
-        const DWORD bytes = SizeofResource(module, info);
-        HGLOBAL const data = LoadResource(module, info);
-        if (data == nullptr)
-            return nullptr;
-        const wchar_t* cursor = static_cast<const wchar_t*>(LockResource(data));
-        if (cursor == nullptr)
-            return nullptr;
-
-        outCount = bytes / sizeof(wchar_t);
-        if (outCount != 0 && *reinterpret_cast<const unsigned short*>(cursor) == UTF16_BOM)
-        {
-            outCount -= 1;
-            cursor += 1;
-        }
-        return cursor;
-    }
-
-    const wchar_t* LockStringTableEntry(HMODULE module, unsigned int lowID,
-                                        unsigned int& outCount)
-    {
-        const unsigned int blockIndex = (lowID >> STRING_TABLE_BLOCK_SHIFT) + 1;
-        const unsigned int entryIndex = lowID & STRING_TABLE_ENTRY_MASK;
-
-        HRSRC const info = FindResourceExA(module, RT_STRING, MAKEINTRESOURCEA(blockIndex),
-                                           IDS_RESOURCE_LANGUAGE);
-        if (info == nullptr)
-            return nullptr;
-        HGLOBAL const data = LoadResource(module, info);
-        if (data == nullptr)
-            return nullptr;
-        const unsigned short* cursor = static_cast<const unsigned short*>(LockResource(data));
-        if (cursor == nullptr)
-            return nullptr;
-
-        for (unsigned int skip = entryIndex; skip != 0; --skip)
-            cursor = cursor + cursor[0] + 1;
-
-        outCount = cursor[0];
-        return reinterpret_cast<const wchar_t*>(cursor + 1);
-    }
-} // namespace
-
 // Plain text nodes keep a pointer into the resource, which stays loaded.
 // Retail: 0x0057da40
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
@@ -181,16 +127,16 @@ bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
 
     const unsigned int lowID = ids & IDS_STRING_MASK;
 
-    unsigned int count = 0;
-    const wchar_t* text = LockRdlResource(module, lowID, count);
-    if (text == nullptr)
-        text = LockStringTableEntry(module, lowID, count);
-    if (text == nullptr)
+    std::wstring_view text = FindIDsHtmlText(module, lowID);
+    if (text.data() == nullptr)
+        text = FindIDsTableText(module, lowID);
+    if (text.data() == nullptr)
         return false;
 
     CXMLReader reader;
-    if (!reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * sizeof(wchar_t)))
-        AppendTextAsRdl(text, count, rdl, true);
+    if (!reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text.data()),
+                           text.length() * sizeof(wchar_t)))
+        AppendTextAsRdl(text.data(), (unsigned int)text.length(), rdl, true);
     return true;
 }
 

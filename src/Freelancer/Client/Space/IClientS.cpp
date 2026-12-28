@@ -325,16 +325,6 @@ namespace
         CSolar* const solar = ObjectCast<CSolar>(go->GetObject(), CObject::CLASS_SOLAR);
 
         CSolar::CreateParms parms;
-        parms.SetEqObjDefaults();
-        parms.VisitValue = 0;
-        parms.ParentNicknameID = 0;
-        parms.DestSystem = NO_SYSTEM_ID;
-        parms.DestGateID = NO_OBJECT_ID;
-        parms.PrevRing = NO_OBJECT_ID;
-        parms.NextRing = NO_OBJECT_ID;
-        parms.TradelaneSpaceNameID = 0;
-        parms.AtmosphereRange = 0.0f;
-
         parms.HitPts = (float)info->HitPts;
         parms.ID = info->ObjID;
         parms.ObjDB = GetClientObjDB();

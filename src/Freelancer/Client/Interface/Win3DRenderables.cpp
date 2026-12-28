@@ -81,13 +81,6 @@ namespace
     constexpr int LINE_VERTEX_COUNT = 8;
     constexpr int LINE_INDEX_COUNT = 12;
 
-    IRenderPipeline* GetPipe()
-    {
-        if (DALib::g_Pipeline == nullptr)
-            return nullptr;
-        return DALib::g_Pipeline;
-    }
-
     // Ends at state 0. The texture states are for the stages 0 and 1.
     struct ImmedStatePair
     {
@@ -300,7 +293,7 @@ void UIOverlayPrepPipeline()
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
-    IRenderPipeline* pipe = GetPipe();
+    IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (pipe != nullptr)
     {
         int savedMagFilter = 0;

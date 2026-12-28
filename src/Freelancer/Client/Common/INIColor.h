@@ -1,6 +1,6 @@
 // Reads a colour from the current line of an ini file.
 //
-// Exists only in the decomp.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 

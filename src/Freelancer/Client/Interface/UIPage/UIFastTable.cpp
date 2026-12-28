@@ -68,12 +68,9 @@ UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
     Info.IDsAlt = other.Info.IDsAlt;
     Info.Caption.Assign(other.Info.Caption.Text, WIDE_LENGTH_TO_NUL);
     Info.Text = other.Info.Text;
-    Info.AuxField = other.Info.AuxField;
-    for (int axis = 0; axis < 3; ++axis)
-    {
-        Info.WorldPos[axis] = other.Info.WorldPos[axis];
-        Info.HalfExtents[axis] = other.Info.HalfExtents[axis];
-    }
+    Info.CommandID = other.Info.CommandID;
+    Info.WorldPos = other.Info.WorldPos;
+    Info.HalfExtents = other.Info.HalfExtents;
     Info.Live = other.Info.Live;
 }
 
