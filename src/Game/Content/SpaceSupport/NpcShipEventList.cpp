@@ -162,6 +162,11 @@ void NpcShipEventList::ClearTimer(CContentNpcShip const* ship)
         found->TimerID = 0;
 }
 
+void NpcShipEventList::RemoveShip(CContentNpcShip const* ship)
+{
+    m_Events.remove_if([ship](NpcShipEvent const& event) { return event.Ship == ship; });
+}
+
 // A timer that lets the ship talk again keeps running.
 void NpcShipEventList::EndRepeat(CContentShipBase const* ship)
 {

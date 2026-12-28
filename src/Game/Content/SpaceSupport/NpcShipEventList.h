@@ -46,6 +46,8 @@ public:
     void HandleMessage(pub::Controller::Message msgID, void const* parms);
     void SetCommLine(CContentNpcShip* ship, VoiceLineID commLineID);
     void ClearTimer(CContentNpcShip const* ship);
+    // The ship is about to be deleted.
+    void RemoveShip(CContentNpcShip const* ship);
     // Ends the repeat of the lead or tether line.
     void EndRepeat(CContentShipBase const* ship);
     // The ship does not talk for delay seconds.

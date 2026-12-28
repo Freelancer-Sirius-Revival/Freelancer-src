@@ -228,6 +228,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
 // Retail: 0x06f34680
 CContentNpcShip::~CContentNpcShip()
 {
+    g_NpcShipEvents.RemoveShip(this);
     // The reputation goes before the guide and the directives.
     ReputationHandle.Reset();
 }
