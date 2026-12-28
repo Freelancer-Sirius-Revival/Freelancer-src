@@ -236,7 +236,7 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 
 // Call it before the object goes away or changes the system.
 // Retail: 0x06d005d0
-void Server_LookupCacheForget(WorldObjectID const& objID)
+void Server_LookupCacheForget(WorldObjectID objID)
 {
     CWatchable const* const watched = s_LookupCacheObject.Target();
     if (watched == nullptr)
@@ -454,7 +454,7 @@ namespace
     {
         CStarSystem* const system = SysDB_LookupSystem(player.SystemID);
         WorldObjectID const ringID = (WorldObjectID)player.StartingRing.ID;
-        CSrvGameObject const* const found = system->FindSolar(&ringID);
+        CSrvGameObject const* const found = system->FindSolar(ringID);
         CObject const* const object = (found != nullptr) ? found->GetCObject() : nullptr;
         return ObjectCast<CSolar>(object, CObject::CLASS_SOLAR);
     }

@@ -236,7 +236,7 @@ void IServerImpl::SystemSwitchOutComplete(WorldObjectID shipObjectID, GameClient
     Vector pos;
     Matrix orient;
     WorldObjectID const destGateID = (WorldObjectID)destGate.ID;
-    CSrvGameObject* const arrival = destSys->FindSolar(&destGateID);
+    CSrvGameObject* const arrival = destSys->FindSolar(destGateID);
     if (arrival != nullptr)
     {
         static_cast<CSrvSolar*>(arrival)->ChooseSystemArrivalLocation(obj, pos, orient);
@@ -1120,7 +1120,7 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
     if (base == nullptr) return;
 
     bool const land = true;
-    system->QueueDock(shipObj, nullptr, &baseID, &land);
+    system->QueueDock(shipObj, nullptr, baseID, land);
 
     // the next update lands the ship
     if (base->SystemID == slot.SystemID) return;

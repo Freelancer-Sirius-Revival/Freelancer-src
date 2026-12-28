@@ -1178,8 +1178,8 @@ SERVER_API int __cdecl DockRequest(const WorldObjectID& objID, const WorldObject
 {
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return 0;
-    static WorldObjectID const zeroSecondID = NO_OBJECT_ID;
-    return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &zeroSecondID, true, nullptr);
+    WorldObjectID const noSecondID = NO_OBJECT_ID;
+    return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &noSecondID, true, nullptr);
 }
 
 // The answer of a dock to a ship. The followers of the ship are told, too. -3 when targetID
@@ -1304,7 +1304,7 @@ SERVER_API int __cdecl InstantDock(const WorldObjectID& shipID, const WorldObjec
     }
     unsigned int const kind = arch->DockingSpheres[dockPort].Type;
     bool const land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
-    owner->QueueDock(shipRw, hostEq, &hostCeq->GetDockTarget(), &land);
+    owner->QueueDock(shipRw, hostEq, hostCeq->GetDockTarget(), land);
     return INSTANT_DOCK_RESULT;
 }
 

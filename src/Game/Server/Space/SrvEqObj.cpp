@@ -631,7 +631,7 @@ void CSrvEqObj::ProcessDockQueue()
         else
         {
             bool const land = !IsMooring(ce->Eqobjarch()->DockingSpheres[port].Type);
-            GetOwnerSystem()->QueueDock(shipObj, this, &ce->GetDockTarget(), &land);
+            GetOwnerSystem()->QueueDock(shipObj, this, ce->GetDockTarget(), land);
         }
 
         it = m_DockQueue.erase(it);

@@ -567,11 +567,11 @@ void CObserver::SendMineExplosion(MineExplosion const* rec)
 
 // After the own ship of the player has left, nothing more is created for him here.
 // Retail: 0x06cf6e60
-void CObserver::OnObjectLeftSystem(WorldObjectID const* objID, WorldObjectID const* destination)
+void CObserver::OnObjectLeftSystem(WorldObjectID objID, WorldObjectID destination)
 {
-    bool const wasCreatedOnClient = Untrack(*objID);
+    bool const wasCreatedOnClient = Untrack(objID);
 
-    if (*objID == g_Players[m_PlayerID].ShipObjectID)
+    if (objID == g_Players[m_PlayerID].ShipObjectID)
     {
         m_PendingDamageIDs.clear();
         m_ShipGone = true;
@@ -580,29 +580,28 @@ void CObserver::OnObjectLeftSystem(WorldObjectID const* objID, WorldObjectID con
     if (!wasCreatedOnClient && !m_ShipGone)
         return;
     ServerSystemSwitchOutInfo wire;
-    wire.ShipID = *objID;
-    wire.GateID = *destination;
+    wire.ShipID = objID;
+    wire.GateID = destination;
     g_ClientInterface->SendServerSystemSwitchOut(m_PlayerID, wire);
 }
 
 // In multiplayer the landing of the own ship also saves the character.
 // Retail: 0x06cf6fc0
-void CObserver::OnObjectLanded(WorldObjectID const* objID, WorldObjectID const* dockTargetID,
-                                UniverseBaseID const* baseID)
+void CObserver::OnObjectLanded(WorldObjectID objID, WorldObjectID dockTargetID, UniverseBaseID baseID)
 {
-    bool const wasCreatedOnClient = Untrack(*objID);
+    bool const wasCreatedOnClient = Untrack(objID);
 
     ServerLandInfo wire;
-    wire.ShipID = *objID;
-    wire.DockID = *dockTargetID;
-    wire.BaseID = *baseID;
+    wire.ShipID = objID;
+    wire.DockID = dockTargetID;
+    wire.BaseID = baseID;
 
     // the client does not know the ship
     PlayerData& owner = g_Players[m_PlayerID];
     if (!wasCreatedOnClient && wire.ShipID != owner.ShipObjectID)
         return;
 
-    if (!SinglePlayer() && *objID == owner.ShipObjectID)
+    if (!SinglePlayer() && objID == owner.ShipObjectID)
         owner.AutoSave();
 
     g_ClientInterface->SendServerLand(m_PlayerID, wire);

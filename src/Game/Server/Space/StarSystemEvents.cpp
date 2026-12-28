@@ -101,9 +101,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* do
 
     for (CObserver& view : m_Players)
     {
-        WorldObjectID const dockID = dock->GetID();
-        WorldObjectID const shipID = shipObj->GetID();
-        view.OnObjectLeftSystem(&shipID, &dockID);
+        view.OnObjectLeftSystem(shipObj->GetID(), dock->GetID());
     }
 
     dockingShip->DockedObjID = dock->GetID();
@@ -305,13 +303,13 @@ CSrvGameObject* SystemDockEntry::WatchedObject(BaseWatcher const& watcher)
 // Keeps the request until the next update. Both objects can be destroyed before that.
 // Retail: 0x06d0d370
 void CStarSystem::QueueDock(CSrvGameObject const* object, CSrvGameObject const* target,
-                            UniverseBaseID const* baseID, bool const* land)
+                            UniverseBaseID baseID, bool land)
 {
     SystemDockEntry element;
     element.Object.Set(object);
     element.Target.Set(target);
-    element.BaseID = *baseID;
-    element.Land = *land;
+    element.BaseID = baseID;
+    element.Land = land;
 
     m_DockQueue.push_back(element);
 }
@@ -521,7 +519,7 @@ void CStarSystem::NotifyStopTradelane(WorldObjectID shipID, WorldObjectID entran
 
 // Not to sourceClient, who has fired.
 // Retail: 0x06d0e2e0
-void CStarSystem::NotifyFireWeapon(WorldObjectID const& objID, std::vector<unsigned short> const& equipIDs,
+void CStarSystem::NotifyFireWeapon(WorldObjectID objID, std::vector<unsigned short> const& equipIDs,
                                     Vector const& target, GameClientID sourceClient)
 {
     FireWeaponInfo info;
@@ -538,8 +536,8 @@ void CStarSystem::NotifyFireWeapon(WorldObjectID const& objID, std::vector<unsig
 // gets no message.
 
 // Retail: 0x06d0e500
-void CStarSystem::NotifyActivateEquip(WorldObjectID const& objID, unsigned short const& equipID,
-                                       bool activate, GameClientID const& sourceClient)
+void CStarSystem::NotifyActivateEquip(WorldObjectID objID, unsigned short equipID,
+                                       bool activate, GameClientID sourceClient)
 {
     ActivateEquipInfo record = {};
     record.ObjectID = objID;
@@ -550,8 +548,8 @@ void CStarSystem::NotifyActivateEquip(WorldObjectID const& objID, unsigned short
 }
 
 // Retail: 0x06d0e580
-void CStarSystem::NotifyCruise(WorldObjectID const& objID, bool engage, bool instant,
-                               GameClientID const& sourceClient)
+void CStarSystem::NotifyCruise(WorldObjectID objID, bool engage, bool instant,
+                               GameClientID sourceClient)
 {
     ActivateCruiseInfo record = {};
     record.ObjectID = objID;
@@ -562,7 +560,7 @@ void CStarSystem::NotifyCruise(WorldObjectID const& objID, bool engage, bool ins
 }
 
 // Retail: 0x06d0e600
-void CStarSystem::NotifyThrusters(WorldObjectID const& objID, bool activate, GameClientID const& sourceClient)
+void CStarSystem::NotifyThrusters(WorldObjectID objID, bool activate, GameClientID sourceClient)
 {
     ActivateThrustersInfo record = {};
     record.ObjectID = objID;
@@ -573,9 +571,9 @@ void CStarSystem::NotifyThrusters(WorldObjectID const& objID, bool activate, Gam
 
 // All players hear of the target of a solar.
 // Retail: 0x06d0e670
-void CStarSystem::NotifySetTarget(WorldObjectID const& objID, unsigned short const& subObjID,
-                                   IObjRW const* target, unsigned short const& subTarget,
-                                   GameClientID const& sourceClient)
+void CStarSystem::NotifySetTarget(WorldObjectID objID, unsigned short subObjID,
+                                   IObjRW const* target, unsigned short subTarget,
+                                   GameClientID sourceClient)
 {
     CSrvGameObject const* const obj = Server_LookupGameObject(objID);
     for (CObserver& view : m_Players)

@@ -731,7 +731,7 @@ void CStarSystem::ProcessDockQueue()
             for (CObserver& view : m_Players)
             {
                 WorldObjectID objID = obj->GetID();
-                view.OnObjectLanded(&objID, &targetID, &entry.BaseID);
+                view.OnObjectLanded(objID, targetID, entry.BaseID);
             }
         }
 
@@ -784,13 +784,13 @@ void CStarSystem::StepPhysics(float curStep)
 }
 
 // Retail: 0x06d0c7e0
-CSrvGameObject* CStarSystem::FindSolar(WorldObjectID const* nicknameID) const
+CSrvGameObject* CStarSystem::FindSolar(WorldObjectID nicknameID) const
 {
     for (CSrvGameObject* const obj : m_Solars)
     {
         CObject const* const raw = obj->Cobject();
         CSolar const* const solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
-        if (solar->GetNickname().ID == (unsigned int)*nicknameID)
+        if (solar->GetNickname().ID == (unsigned int)nicknameID)
             return obj;
     }
     return nullptr;

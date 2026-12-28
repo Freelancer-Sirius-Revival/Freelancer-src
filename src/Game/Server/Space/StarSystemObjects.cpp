@@ -242,7 +242,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 
 // For a mine of an asteroid field. The asteroid with this id exists already.
 // Retail: 0x06d09c80
-SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(WorldObjectID const& objID)
+SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(WorldObjectID objID)
 {
     SrvAsteroid::CSrvMedMine* const obj = new SrvAsteroid::CSrvMedMine();
     m_MedAsteroids.Append(obj);
@@ -359,7 +359,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 
 // For an asteroid of a field. The asteroid with this id exists already.
 // Retail: 0x06d09bb0
-SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(WorldObjectID const& objID)
+SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(WorldObjectID objID)
 {
     SrvAsteroid::CSrvMedAsteroid* const obj = new SrvAsteroid::CSrvMedAsteroid();
     m_MedAsteroids.Append(obj);

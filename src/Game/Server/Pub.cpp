@@ -303,7 +303,7 @@ SERVER_API int __cdecl Find(const StarSystemID& systemID, const char* name, Worl
     CStarSystem const* sys = SysDB_LookupSystem(systemID);
     if (!sys) return PUB_RESULT_NOT_FOUND;
     WorldObjectID const key = (WorldObjectID)CreateID(name);
-    CSrvGameObject const* solar = sys->FindSolar(&key);
+    CSrvGameObject const* solar = sys->FindSolar(key);
     if (solar == nullptr) return -3;
     outID = solar->GetID();
     return 0;
