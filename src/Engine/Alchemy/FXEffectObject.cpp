@@ -485,8 +485,11 @@ namespace AlchemyImpl
                 // Two nodes of the same name share their ID, so the wrong one can be found.
                 if (targetNode->QueryInterface(IID_IFxAppearance,
                                           reinterpret_cast<void**>(&appearance.Pointer)) < 0)
+                {
                     ReportBadNodePair(initialArchetype, rec8,
                                       "but the second node is no appearance; two nodes may share one name");
+                    continue;
+                }
                 emitter.Pointer->AssociateAppearance(appearance.Pointer);
                 continue;
             }
