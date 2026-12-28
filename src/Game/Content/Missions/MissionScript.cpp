@@ -686,8 +686,22 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
     }
 }
 
+void CMissionScript::BeginCutscene()
+{
+    CContentPlayerState const* const player = GetPlayerState();
+    if (player == nullptr)
+        return;
+    WorldObjectID const shipID = player->GetShipID();
+    if (IsSetID(shipID))
+        pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
+    m_NagClamp = true;
+    for (auto const& [npcID, npc] : NpcObjects)
+        npc->SetCommMuted(true);
+    SpacePopSetGcsClampEnabled(true);
+}
+
 // Retail: 0x06eb8d10
-void CMissionScript::RevertStaticCam()
+void CMissionScript::EndCutscene()
 {
     CContentPlayerState const* const player = GetPlayerState();
     if (player == nullptr)

@@ -177,8 +177,10 @@ struct CMissionScript : CMissionObject
     // The bar scene starts, and the script is kept in rtc->Encounter, only when the player is
     // docked at the script's base.
     void StartRTCScript(MissionRTC* rtc);
-    // Ends the cutscene clamps of Act_StaticCam and makes the player's ship vulnerable again.
-    void RevertStaticCam();
+    // Makes the player's ship invincible and mutes the nags, the NPCs and GCS.
+    void BeginCutscene();
+    // Takes BeginCutscene back.
+    void EndCutscene();
     // Sets the attitude of objA, and of the formation it leads, towards objB. Returns the
     // attitude.
     float SetObjectVibe(WorldObjectID objA, WorldObjectID objB, float lo, float hi);

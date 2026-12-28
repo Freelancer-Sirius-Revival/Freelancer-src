@@ -517,7 +517,7 @@ void CActRevertCam::Parse(INIReader& /*Reader*/)
 void CActRevertCam::Execute()
 {
     if (pub::Player::RevertCamera(m_Mission->PlayerID) == 0)
-        m_Mission->RevertStaticCam();
+        m_Mission->EndCutscene();
 }
 
 // Retail: 0x06ec7a80
@@ -1139,7 +1139,6 @@ void CActCallThorn::Parse(INIReader& reader)
     m_Mode = REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY;
 }
 
-// The cutscene makes the player's ship invincible and mutes the nags, the NPCs and GCS.
 // Retail: 0x06ec54b0
 void CActCallThorn::Execute()
 {
@@ -1148,16 +1147,7 @@ void CActCallThorn::Execute()
         return;
     pub::SpaceObj::RequestSpaceScript(targetID, m_Position, m_Mode, m_Mission->PlayerID,
                                       m_Script.Data);
-    CContentPlayerState const* const player = m_Mission->GetPlayerState();
-    if (player == nullptr)
-        return;
-    WorldObjectID const shipID = player->GetShipID();
-    if (IsSetID(shipID))
-        pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
-    m_Mission->SetNagClamp(true);
-    for (auto const& [npcID, npc] : m_Mission->NpcObjects)
-        npc->SetCommMuted(true);
-    SpacePopSetGcsClampEnabled(true);
+    m_Mission->BeginCutscene();
 }
 
 // Retail: 0x06ec5660
@@ -2286,22 +2276,12 @@ void CActStaticCam::Parse(INIReader& reader)
         m_Aspect = reader.GetValueFloat(8);
 }
 
-// The same cutscene clamps as Act_CallThorn.
 // Retail: 0x06eceae0
 void CActStaticCam::Execute()
 {
     if (pub::Player::SetCamera(m_Mission->PlayerID, m_Camera, m_Fov, m_Aspect) != 0)
         return;
-    CContentPlayerState const* const player = m_Mission->GetPlayerState();
-    if (player == nullptr)
-        return;
-    WorldObjectID const shipID = player->GetShipID();
-    if (IsSetID(shipID))
-        pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
-    m_Mission->SetNagClamp(true);
-    for (auto const& [npcID, npc] : m_Mission->NpcObjects)
-        npc->SetCommMuted(true);
-    SpacePopSetGcsClampEnabled(true);
+    m_Mission->BeginCutscene();
 }
 
 // Types and helpers local to this file.
