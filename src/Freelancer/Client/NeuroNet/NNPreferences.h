@@ -45,7 +45,7 @@ struct PrefOption
     static constexpr int UNSET = -1;
 
     // String id of the caption, also the key of the option. The options for the display mode have
-    // ids of their own (NNPreferences.cpp).
+    // ids of their own (NNPreferencesInternal.h).
     int ID = UNSET;
     int InfoIDs = UNSET;    // string id of the tooltip
     int DefaultValue = UNSET;

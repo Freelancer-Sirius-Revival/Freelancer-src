@@ -18,7 +18,7 @@ inline constexpr UnreadName NAVBAR_NAMES[] = {
     {READ_NOWHERE, "BaseFrame", "mouse_offset"},
 };
 
-// keylist.ini (NNPreferences.cpp).
+// keylist.ini (NNPreferencesKeyMap.cpp).
 inline constexpr UnreadName KEY_LIST_NAMES[] = {
     {READ_NOWHERE, "Group", "name"},
 };
