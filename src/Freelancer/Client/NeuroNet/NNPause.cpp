@@ -94,59 +94,32 @@ namespace
     }
 } // namespace
 
-CNNPause::CNNPause()
-    : m_CursorDrawFlag(false)
-    , m_ClosePending(false)
-    , m_Title(nullptr)
-{
-    for (int index = 0; index < MAX_BUTTONS; ++index)
-    {
-        m_ButtonBox[index] = nullptr;
-        m_ButtonText[index] = nullptr;
-        m_ButtonAction[index] = PAUSE_ACTION_NONE;
-    }
-}
-
 // Retail: 0x004a6b20
 CNNPause::~CNNPause()
 {
     HUDPopInputFocus(this);
 }
 
-int CNNPause::ChooseButtonActions()
+namespace
 {
-    int count = 0;
-    if (SinglePlayer())
+    // From top to bottom.
+    std::vector<PauseAction> ChooseButtonActions()
     {
+        if (!SinglePlayer())
+        {
+            return {PAUSE_ACTION_RESUME, PAUSE_ACTION_SELECT_CHARACTER, PAUSE_ACTION_LEAVE_SERVER,
+                    PAUSE_ACTION_OPTIONS, PAUSE_ACTION_MAIN_MENU};
+        }
         bool const docked = GetClientLocationCurrentBase() != NO_BASE_ID;
-        bool const canSkip = g_GFScriptManager.CanSkipAll();
-        if (canSkip && docked)
+        if (docked && g_GFScriptManager.CanSkipAll())
         {
-            m_ButtonAction[1] = PAUSE_ACTION_SAVE;
-            m_ButtonAction[2] = PAUSE_ACTION_LOAD;
-            m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
-            m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
-            count = MAX_BUTTONS;
+            return {PAUSE_ACTION_RESUME, PAUSE_ACTION_SAVE, PAUSE_ACTION_LOAD, PAUSE_ACTION_OPTIONS,
+                    PAUSE_ACTION_MAIN_MENU};
         }
-        else
-        {
-            m_ButtonAction[1] = PAUSE_ACTION_LOAD;
-            m_ButtonAction[2] = PAUSE_ACTION_OPTIONS;
-            m_ButtonAction[3] = PAUSE_ACTION_MAIN_MENU;
-            count = SHORT_MENU_BUTTONS;
-        }
+        return {PAUSE_ACTION_RESUME, PAUSE_ACTION_LOAD, PAUSE_ACTION_OPTIONS,
+                PAUSE_ACTION_MAIN_MENU};
     }
-    else
-    {
-        m_ButtonAction[1] = PAUSE_ACTION_SELECT_CHARACTER;
-        m_ButtonAction[2] = PAUSE_ACTION_LEAVE_SERVER;
-        m_ButtonAction[3] = PAUSE_ACTION_OPTIONS;
-        m_ButtonAction[4] = PAUSE_ACTION_MAIN_MENU;
-        count = MAX_BUTTONS;
-    }
-    m_ButtonAction[0] = PAUSE_ACTION_RESUME;
-    return count;
-}
+} // namespace
 
 // Retail: 0x004a6ba0
 bool CNNPause::Create(CWin3D* newParent, void* data)
@@ -162,72 +135,61 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "Pause_BlackPlane", PAUSE_BLACK_PLANE_MESH, &planePosition, nullptr, &zero, &zero);
 
-    Vector const framePosition = {0.0f, 0.009000003f, -1.0f};
+    Vector const framePosition = {0.0f, 0.009f, -1.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "PauseFrame", PAUSE_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
 
-    Vector const titlePosition = {-0.000000014901161f, 0.22000001f, -1.0f};
+    Vector const titlePosition = {0.0f, 0.22f, -1.0f};
     m_Title = CreateTextControl("PauseTitle", "PageHeader", &titlePosition, nullptr, 0.35f, 0.03f,
                                 NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    int const count = ChooseButtonActions();
+    std::vector<PauseAction> const actions = ChooseButtonActions();
+    int const count = (int)actions.size();
 
     float rowOrigin = 0.149f;
     float rowStep = 0.0825f;
     if (count == SHORT_MENU_BUTTONS)
     {
-        rowOrigin = 0.12837501f;
-        rowStep = 0.096250005f;
+        rowOrigin = 0.128375f;
+        rowStep = 0.09625f;
     }
 
     for (int index = 0; index < count; ++index)
     {
         float const rowY = rowOrigin - (float)index * rowStep;
+        PauseButton button;
+        button.Action = actions[index];
         char name[0x100];
 
         FormatToBuffer(name, "PauseButtonBox%d", index);
         Vector const boxPosition = {0.0f, rowY, -1.0f};
         Vector const boxExtents = {0.175f, 0.028f, 0.0f};
-        m_ButtonBox[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &boxPosition,
-                                                     &boxExtents, NO_TOOL_TIP, NO_COMMAND,
-                                                     WIRE_EDGE_DEFAULT);
+        button.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &boxPosition,
+                                             &boxExtents, NO_TOOL_TIP, NO_COMMAND,
+                                             WIRE_EDGE_DEFAULT);
         // The last box also flushes the line batches.
         if (index == count - 1)
-        {
-            CWireButtonControl* const wire = m_ButtonBox[index];
-            wire->FlushLines = true;
-        }
+            button.Box->FlushLines = true;
 
         FormatToBuffer(name, "PauseButtonText%d", index);
         float const textY = rowY + 0.005f;
-        Vector const textPosition = {0.000000010244548f, textY, -1.0f};
-        m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr, 0.27f,
-                                                0.03f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                                                TEXT_ANCHOR_CENTER);
-    }
+        Vector const textPosition = {0.0f, textY, -1.0f};
+        button.Text = CreateTextControl(name, "ButtonText", &textPosition, nullptr, 0.27f, 0.03f,
+                                        NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                                        TEXT_ANCHOR_CENTER);
 
-    for (int index = count; index < MAX_BUTTONS; ++index)
-    {
-        m_ButtonBox[index] = nullptr;
-        m_ButtonText[index] = nullptr;
-        m_ButtonAction[index] = PAUSE_ACTION_NONE;
-    }
-
-    if (SinglePlayer())
-        m_Title->SetTextIDs(IDS_GAME_PAUSED);
-    else
-        m_Title->SetTextIDs(IDS_GAME_MENU);
-
-    for (int index = 0; index < count; ++index)
-    {
         unsigned captionIDs = 0;
         unsigned toolTipIDs = 0;
-        if (!FindActionTexts(m_ButtonAction[index], captionIDs, toolTipIDs))
-            continue;
-        m_ButtonText[index]->SetTextIDs(captionIDs);
-        m_ButtonBox[index]->SetToolTipIDs(toolTipIDs);
+        if (FindActionTexts(button.Action, captionIDs, toolTipIDs))
+        {
+            button.Text->SetTextIDs(captionIDs);
+            button.Box->SetToolTipIDs(toolTipIDs);
+        }
+        m_Buttons.push_back(button);
     }
+
+    m_Title->SetTextIDs(SinglePlayer() ? IDS_GAME_PAUSED : IDS_GAME_MENU);
 
     DrawLayer = NN_LAYER_PANEL;
     DrawSubLayer = 6;
@@ -263,6 +225,8 @@ bool CNNPause::ProcessMessage(unsigned msg, unsigned value, unsigned /*extra*/)
 {
     if (msg == WIN_MSG_CONFIRM_ANSWER && value == CNNConfirm::CONFIRM_ANSWER_YES)
     {
+        if (m_AskedAction == PAUSE_ACTION_LEAVE_SERVER)
+            MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
         HUDPostCommand(USER_EXIT_GAME, false);
         NNModalResumeGame(m_CursorDrawFlag);
         ReleaseMouse();
@@ -277,11 +241,12 @@ intptr_t CNNPause::OnControlNotify(WinControlNotify event, CWinControl* sender,
 {
     if (event != WIN_NOTIFY_CLICK)
         return 0;
-    for (int index = 0; index < MAX_BUTTONS; ++index)
+    for (PauseButton const& button : m_Buttons)
     {
-        if (sender == m_ButtonBox[index])
+        // The action can delete this window.
+        if (sender == button.Box)
         {
-            DoAction(m_ButtonAction[index]);
+            DoAction(button.Action);
             break;
         }
     }
@@ -299,6 +264,7 @@ bool CNNPause::OnEvent(unsigned msgID)
     return false;
 }
 
+// Retail: 0x004a7560
 void CNNPause::ResumeAndDelete()
 {
     NNModalResumeGame(m_CursorDrawFlag);
@@ -309,10 +275,8 @@ void CNNPause::ResumeAndDelete()
 // Retail: 0x004a7210
 void CNNPause::DoAction(PauseAction action)
 {
-    wchar_t text[0x400];
     switch (action)
     {
-    case PAUSE_ACTION_NONE:
     case PAUSE_ACTION_RESUME:
         ResumeAndDelete();
         return;
@@ -337,9 +301,8 @@ void CNNPause::DoAction(PauseAction action)
         return;
     }
     case PAUSE_ACTION_MAIN_MENU:
-        GetIDsStringWWithRawFallback(IDS_QUIT_TO_MAIN_MENU, text,
-                                     (int)(sizeof(text) / sizeof(text[0])));
-        NNConfirmOpen(this, text, nullptr);
+        m_AskedAction = action;
+        NNConfirmOpen(this, GetIDsText(IDS_QUIT_TO_MAIN_MENU).c_str(), nullptr);
         return;
     case PAUSE_ACTION_SELECT_CHARACTER:
         MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT);
@@ -347,20 +310,12 @@ void CNNPause::DoAction(PauseAction action)
         ResumeAndDelete();
         return;
     case PAUSE_ACTION_LEAVE_SERVER:
-        MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
-        GetIDsStringWWithRawFallback(IDS_CONFIRM_LEAVE_SERVER, text,
-                                     (int)(sizeof(text) / sizeof(text[0])));
-        NNConfirmOpen(this, text, nullptr);
+        m_AskedAction = action;
+        NNConfirmOpen(this, GetIDsText(IDS_CONFIRM_LEAVE_SERVER).c_str(), nullptr);
         return;
     default:
         return;
     }
-}
-
-// Retail: 0x004a7560
-void CNNPause::CloseNow()
-{
-    ResumeAndDelete();
 }
 
 // Retail: 0x004a75c0

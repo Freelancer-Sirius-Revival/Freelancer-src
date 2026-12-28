@@ -51,7 +51,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
 
     CNNPause* const pause = static_cast<CNNPause*>(Win3DFindByName("NN_Pause"));
     if (pause != nullptr)
-        pause->CloseNow();
+        pause->ResumeAndDelete();
 
     MouseSetCursor("arrow", false);
 

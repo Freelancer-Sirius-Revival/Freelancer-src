@@ -7,13 +7,13 @@
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
 
-#include <stddef.h>
+#include <vector>
 
 class CWireButtonControl;
 
 enum PauseAction
 {
-    PAUSE_ACTION_NONE = 0,         // an unused button
+    PAUSE_ACTION_NONE = 0,
     PAUSE_ACTION_RESUME = 1,
     PAUSE_ACTION_SAVE = 2,
     PAUSE_ACTION_LOAD = 3,
@@ -26,7 +26,6 @@ enum PauseAction
 class CNNPause : public CWinControl, public CEventHandler
 {
 public:
-    CNNPause();
     ~CNNPause() override;
 
     bool Create(CWin3D* newParent, void* data) override;
@@ -39,24 +38,21 @@ public:
 
     void DoAction(PauseAction action);
     // Resumes the game and deletes this object.
-    void CloseNow();
-
-private:
-    // The cursor flag before the window opened.
-    bool m_CursorDrawFlag;
-    // Update deletes the window.
-    bool m_ClosePending;
-    CWinControl* m_Title;
-    static int const MAX_BUTTONS = 5;
-    CWireButtonControl* m_ButtonBox[MAX_BUTTONS];
-    CWinControl* m_ButtonText[MAX_BUTTONS];
-    PauseAction m_ButtonAction[MAX_BUTTONS];
-
-private:
-    // Returns the number of buttons.
-    int ChooseButtonActions();
-    // Resumes the game and deletes this object.
     void ResumeAndDelete();
+
+private:
+    struct PauseButton
+    {
+        PauseAction Action = PAUSE_ACTION_NONE;
+        CWireButtonControl* Box = nullptr;
+        CWinControl* Text = nullptr;
+    };
+
+    bool m_CursorDrawFlag = false;  // the cursor flag before the window opened
+    bool m_ClosePending = false;    // Update deletes the window
+    CWinControl* m_Title = nullptr;
+    std::vector<PauseButton> m_Buttons;
+    PauseAction m_AskedAction = PAUSE_ACTION_NONE;  // the action that waits for an answer
 };
 
 // Does nothing while a NeuroNet screen is up, the server tick is held, the location changes or the
