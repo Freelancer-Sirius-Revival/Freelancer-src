@@ -691,13 +691,12 @@ void CNNTrade::CreateItemCard(TradeItemCard& card, TradeCardLayout const& layout
     card.Close->HalfExtentsFromMesh();
     card.Close->Hide();
 
-    ColorRGBA8 const noColour = {0, 0, 0, 0};
     Vector const modelViewSize = {0.13f, -0.047f, 0.0f};
     Vector const modelYpr = {0.0f, 270.0f, 0.0f};
     Vector const modelRotSpeed = {0.0f, 0.0f, 30.0f};
     card.Model = CreateShipViewControl(UniqueTradeControlName(layout.ModelName).c_str(),
                                        &modelRotSpeed, &layout.ModelAt, &modelYpr, &modelViewSize,
-                                       layout.ModelHP, false, false, noColour, noColour);
+                                       layout.ModelHP);
     card.Model->Hide();
 
     card.Title = CreateTextControl(UniqueTradeControlName(layout.TitleName).c_str(), "SubHeader",

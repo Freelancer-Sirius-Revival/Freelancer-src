@@ -420,10 +420,7 @@ public:
                                            ColorRGBA8 const& highlightColor);
     CShipViewControl* CreateShipViewControl(char const* name, Vector const* rotSpeed,
                                            Vector const* newOffset, Vector const* ypr,
-                                           Vector const* newViewSize, char const* hardpoint,
-                                           bool showRect, bool showWire,
-                                           ColorRGBA8 const& rectColor,
-                                           ColorRGBA8 const& wireColor);
+                                           Vector const* newViewSize, char const* hardpoint);
     // position is the middle of the text.
     CNNEditControl* CreateEditControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,

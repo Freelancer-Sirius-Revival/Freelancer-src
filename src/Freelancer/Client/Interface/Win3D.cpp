@@ -141,44 +141,20 @@ namespace
         s_PendingRemove.clear();
     }
 
-    constexpr unsigned MAX_SORTED_WINDOWS = 1024;
-
     // Modifiers bits of a key record. The bits beside KEY_MOD_* have no name.
     constexpr unsigned RECORD_SHIFT_BITS = KEY_MOD_SHIFT | 0x02;
     constexpr unsigned RECORD_CONTROL_BITS = KEY_MOD_CONTROL | 0x08;
     constexpr unsigned RECORD_ALT_BITS = KEY_MOD_ALT | 0x20;
 
-    // Inserts object by DrawLayer, then z; equal ones keep their order.
-    void InsertSorted(CWin3D** sorted, unsigned* count, CWin3D* object)
+    // By DrawLayer, then z; equal ones keep their order.
+    void SortForDrawing(std::vector<CWin3D*>& windows)
     {
-        unsigned const layer = object->DrawLayer;
-        unsigned const size = *count;
-        if (size == 0 || layer > sorted[size - 1]->DrawLayer)
+        std::stable_sort(windows.begin(), windows.end(), [](CWin3D const* a, CWin3D const* b)
         {
-            if (size >= MAX_SORTED_WINDOWS)
-                return;
-            sorted[size] = object;
-            *count = size + 1;
-            return;
-        }
-
-        // Further windows are not drawn. The original writes behind the array.
-        if (size >= MAX_SORTED_WINDOWS)
-            return;
-        unsigned insertAt = 0;
-        while (insertAt < size)
-        {
-            CWin3D const* const other = sorted[insertAt];
-            if (layer < other->DrawLayer)
-                break;
-            if (layer == other->DrawLayer && object->Placement.translation.z < other->Placement.translation.z)
-                break;
-            ++insertAt;
-        }
-        if (size - insertAt != 0)
-            memmove(&sorted[insertAt + 1], &sorted[insertAt], (size - insertAt) * sizeof(CWin3D*));
-        sorted[insertAt] = object;
-        *count = size + 1;
+            if (a->DrawLayer != b->DrawLayer)
+                return a->DrawLayer < b->DrawLayer;
+            return a->Placement.translation.z < b->Placement.translation.z;
+        });
     }
 
     // Decomp-only (WidescreenHUDShiftScope.h): on a wide screen the windows in a corner of the HUD
@@ -243,8 +219,7 @@ namespace
 
     void DrawChildrenSorted(CWin3D const* parent)
     {
-        CWin3D* sorted[MAX_SORTED_WINDOWS];
-        unsigned count = 0;
+        std::vector<CWin3D*> sorted;
         for (CWin3D* child = parent->GetChildHead(); child != nullptr; child = child->GetNextSibling())
         {
             if (!child->HasFlag(WIN3D_VISIBLE))
@@ -254,10 +229,11 @@ namespace
                 DrawWidescreen(child);
                 continue;
             }
-            InsertSorted(sorted, &count, child);
+            sorted.push_back(child);
         }
-        for (unsigned index = 0; index < count; ++index)
-            DrawWidescreen(sorted[index]);
+        SortForDrawing(sorted);
+        for (CWin3D* const child : sorted)
+            DrawWidescreen(child);
     }
 
 } // namespace
@@ -451,16 +427,7 @@ int CWin3D::GetHitPriority() const
 
 void CWin3D::SetName(char const* newName)
 {
-    if (newName == nullptr)
-    {
-        Name[0] = '\0';
-        return;
-    }
-    unsigned length = (unsigned)strlen(newName);
-    if (length >= sizeof(Name))
-        length = sizeof(Name) - 1;
-    memcpy(Name, newName, length);
-    Name[length] = '\0';
+    CopyToBuffer(Name, newName != nullptr ? newName : "");
 }
 
 // Retail: 0x0059d8c0
@@ -782,6 +749,17 @@ namespace
         }
         return best;
     }
+
+    // The window under the mouse. While windows hold the mouse, only the first of them and its
+    // descendants count, and it is picked when the mouse is beside them.
+    CWin3D* PickUnderMouse()
+    {
+        if (s_CaptureHead == nullptr)
+            return Win3DPick(&s_MouseRay);
+
+        CWin3D* const picked = Win3DPickWithin(s_CaptureHead, &s_MouseRay);
+        return picked != nullptr ? picked : s_CaptureHead;
+    }
 } // namespace
 
 // Retail: 0x0059dd80
@@ -835,20 +813,7 @@ void Win3DUpdateAll(double deltaSeconds)
     NNToolTipTickGlobal(deltaSeconds);
     NNRolloverTickGlobal(deltaSeconds);
 
-    CWin3D* picked = nullptr;
-    if (GetClientMouseCursorDrawFlag())
-    {
-        if (s_CaptureHead == nullptr)
-        {
-            picked = Win3DPick(&s_MouseRay);
-        }
-        else
-        {
-            picked = Win3DPickWithin(s_CaptureHead, &s_MouseRay);
-            if (picked == nullptr)
-                picked = s_CaptureHead;
-        }
-    }
+    CWin3D* const picked = GetClientMouseCursorDrawFlag() ? PickUnderMouse() : nullptr;
 
     // Win3DSetHover would call MouseOver in each frame.
     if (s_Hover != picked)
@@ -922,8 +887,7 @@ void Win3DDrawAll()
     Win3DImmedBatchReset();
     ButtonMontageEnsure();
 
-    CWin3D* sorted[MAX_SORTED_WINDOWS];
-    unsigned count = 0;
+    std::vector<CWin3D*> sorted;
     for (CWin3D* const object : s_Registry)
     {
         if (object == nullptr || object->GetParent() != nullptr)
@@ -935,15 +899,16 @@ void Win3DDrawAll()
             DrawWidescreen(object);
             continue;
         }
-        InsertSorted(sorted, &count, object);
+        sorted.push_back(object);
     }
+    SortForDrawing(sorted);
 
     for (int subLayer = 0; subLayer < CWin3D::DRAW_SUB_LAYER_COUNT; ++subLayer)
     {
-        for (unsigned index = 0; index < count; ++index)
+        for (CWin3D* const object : sorted)
         {
-            if (sorted[index]->DrawSubLayer == subLayer)
-                DrawWidescreen(sorted[index]);
+            if (object->DrawSubLayer == subLayer)
+                DrawWidescreen(object);
         }
     }
 
@@ -1094,28 +1059,8 @@ namespace
     // Returns true when a window is under the mouse.
     bool RouteMouseMove()
     {
-        int cursorX = 0;
-        int cursorY = 0;
-        GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-        CSpaceCamera const* const cam = Win3DGetCamera();
-        Vector local;
-        cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
-        Matrix orientation = cam->WorldXform.rotation;
-        Vector world = RotateVector(orientation, local);
-        NormalizeX87(world);
-        s_MouseRay = world;
-
-        CWin3D* picked = nullptr;
-        if (s_CaptureHead == nullptr)
-        {
-            picked = Win3DPick(&s_MouseRay);
-        }
-        else
-        {
-            picked = Win3DPickWithin(s_CaptureHead, &s_MouseRay);
-            if (picked == nullptr)
-                picked = s_CaptureHead;
-        }
+        Win3DCursorRayFromNearPlane(&s_MouseRay);
+        CWin3D* const picked = PickUnderMouse();
         Win3DSetHover(picked);
         return picked != nullptr;
     }
