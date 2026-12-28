@@ -73,7 +73,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `story` | `story_m<mission>` | after changes to the missions in `Content.dll`, to the AI or to the scenes; not part of `full` |
 | `story_paths` | `story_m<mission>_*`: failed missions, refused offers, reminders, limits and starts from the saves of a mission | after the same changes as `story`; not part of `full` |
 | `flhook` | `mp_flhook_*` | after changes to `plugins/flhook` or to the server's part of the plugin interface; needs the build of `plugins/flhook/FLHook.sln`; never part of the other passes |
-| `compat` | `compat_original_server`, `compat_original_client` | on request and before a release; never part of the other passes |
+| `compat` | `compat_original_server`, `compat_original_client`, `compat_original_two_players` | on request and before a release; never part of the other passes |
 | `guide` | `scene_*`, `space_flight_video`, `space_frame_dissect`, `menu_rp9_wireframe`, `space_save_pilot` | the pictures and clips of the guides |
 | `measure` | `mp_position_updates`, `mp_connection_lifecycle`, `intro_movies` | on request: scenes whose value is a measurement by hand (`update_pacing.py`, `docs/architecture/server-connection-lifecycle.md`), whose checks run in `mp_lane_ride` and `mp_session`; `intro_movies` after changes to `movie.dll` |
 
@@ -94,7 +94,7 @@ Approximate times, without the waits for locks:
 | `story` | 14 minutes |
 | `story_paths` | 80 minutes |
 | `flhook` | 32 minutes |
-| `compat` | 2 minutes; the first run also copies the original installation |
+| `compat` | 3 minutes; the first run also copies the original installation |
 
 ## Source files of the probe
 
@@ -644,6 +644,7 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `group` | A group message: `kind` `invite_sent`, `invite_received`, `joined_group`, `member_joined`, `member_left`, `not_invited` and others; `player` |
 | `player_joined`, `player_left` | `player`. The player list of the server. |
 | `ship_created`, `ship_destroyed` | `kind` `own` or `other`, `player`, `ship`. The ships of players. |
+| `ship_action` | What the server tells about the ship of another player. `kind` `fire` (`value`: the number of guns), `target` (the target's id), `equip`, `cruise`, `thrusters` (1 on, 0 off); `player` |
 | `money` | `amount` |
 | `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
 | `sound` | `sound`: the id of a sound effect the server plays. |
@@ -750,6 +751,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `mp_flhook_kill_tracker.ini`, `mp_flhook_bountyhunt.ini`, `mp_flhook_betting.ini` | FLHook's plugins of these names with two players: kills and messages; bounties; a duel and a Free-For-All, with the money of both players. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |
 | `compat_original_client.ini` | The original game's client on the decomp's server with FLHook: new character, trade with a dealer, flight, guns, dock, chat, second login. |
+| `compat_original_two_players.ini` | The original game's client and `second_player.exe` on the decomp's server: group, chat, the actions of the ship, a trade. |
 | `scene_*.ini`, `space_flight_video.ini`, `space_frame_dissect.ini`, `space_save_pilot.ini`, `menu_rp9_wireframe.ini` | Pictures and clips of the guides. |
 | `space_light_count.ini` | Lights per object above the original's limit of four. |
 | `intro_movies.ini` | The first intro movie plays to its end. |

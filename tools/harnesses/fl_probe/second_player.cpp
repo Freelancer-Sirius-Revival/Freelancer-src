@@ -35,6 +35,9 @@
 //   group          kind = the name of the BaseGroupMessage in lower case, player
 //   player_joined, player_left     player, client
 //   ship_created, ship_destroyed   the ships of players: kind = own | other, player, ship
+//   ship_action    kind = fire | target | equip | cruise | thrusters, player, value: what the server
+//                  tells about the ship of another player; the number of launchers that fire, the
+//                  target, or 1 (on) and 0 (off)
 //   money          amount
 //   popup          buttons
 //   trade          kind = requested | started | ended | accepted | not_accepted | money | item |
@@ -456,6 +459,23 @@ public:
         }
     }
 
+    // The server sends these five only for a request of the ship's player that it has accepted.
+    void SendCommonFireWeapon(GameClientID, const FireWeaponInfo& info) override {
+        LogShipAction("fire", info.ObjectID, static_cast<unsigned>(info.Hardpoints.size()));
+    }
+    void SendCommonSetTarget(GameClientID, const SetTargetInfo& info) override {
+        LogShipAction("target", info.ObjectID, static_cast<unsigned>(info.TargetObjectID));
+    }
+    void SendCommonActivateEquip(GameClientID, const ActivateEquipInfo& info) override {
+        LogShipAction("equip", info.ObjectID, info.Activate ? 1u : 0u);
+    }
+    void SendCommonActivateCruise(GameClientID, const ActivateCruiseInfo& info) override {
+        LogShipAction("cruise", info.ObjectID, info.Activate ? 1u : 0u);
+    }
+    void SendCommonActivateThrusters(GameClientID, const ActivateThrustersInfo& info) override {
+        LogShipAction("thrusters", info.ObjectID, info.Activate ? 1u : 0u);
+    }
+
     void SendServerDestroyObject(GameClientID, const ServerDestroyObjectInfo& info) override {
         const bool own = g_Ship.active && info.ObjectID == g_Ship.id;
         const GameClientID owner = own ? g_Session.clientID : OwnerOfShip(info.ObjectID);
@@ -569,6 +589,14 @@ public:
     }
 
 private:
+    // Not for the ships of NPCs.
+    static void LogShipAction(const char* kind, WorldObjectID ship, unsigned value) {
+        const GameClientID player = OwnerOfShip(ship);
+        if (player != NO_CLIENT_ID) {
+            Log("ship_action", kind, PlayerName(player), "", Format(",\"value\":%u", value));
+        }
+    }
+
     static void LogTrade(const char* kind, WorldObjectID ship, long value) {
         const GameClientID player = OwnerOfShip(ship);
         Log("trade", kind, player != NO_CLIENT_ID ? PlayerName(player) : "", "", Format(",\"value\":%ld", value));
