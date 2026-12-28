@@ -156,17 +156,21 @@ SERVER_API int __cdecl GetShipArchSTRID(const GameArchetypeID& shipArchID, unsig
     if (!IsSetID(shipArchID))
         return PUB_RESULT_INVALID_ARGUMENT;
     Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
+    if (shipArch == nullptr)
+        return PUB_RESULT_NOT_FOUND;
     unsigned int stridValue = (unsigned int)shipArch->IDsName;
     outStrid = stridValue;
     return IsSetID(stridValue) ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
-// -3 when the ship has no such hardpoint. The ship must exist.
+// -3 when the ship has no such hardpoint.
 // Retail: 0x06d5e270
 SERVER_API int __cdecl FindHardpoint(char const* name, GameArchetypeID shipArchID,
                                      Vector& outPos, Matrix& outRot)
 {
     Archetype::CShipArchetype const* shipArch = Archetype::GetShip(shipArchID);
+    if (shipArch == nullptr)
+        return PUB_RESULT_NOT_FOUND;
     char const* daPath = shipArch->DAArchetype.Value;
     long engineIndex = (long)shipArchID;
     bool loaded = Archetype::LoadMesh(daPath, &engineIndex, nullptr);

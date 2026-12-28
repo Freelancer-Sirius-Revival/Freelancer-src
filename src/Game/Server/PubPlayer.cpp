@@ -590,20 +590,17 @@ SERVER_API int __cdecl RemoveFromGroup(GameClientID playerID)
     return 0;
 }
 
-// Without a group only the player gets the amount. playerID must be in the range of the slots.
+// Without a group only the player gets the amount. Always returns 0.
 // Retail: 0x06d563a0
 SERVER_API int __cdecl RewardGroup(GameClientID playerID, int amount)
 {
-    CPlayerGroup* const group = g_Players[playerID].Group;
-    if (group != nullptr)
-    {
-        group->RewardMembers(amount);
+    PlayerSlot* const player = PlayerDB_GetPlayer(playerID);
+    if (player == nullptr)
         return 0;
-    }
-    if (g_Players.IsValid(playerID))
-    {
-        g_Players[playerID].AdjustCash(amount, true);
-    }
+    if (player->Group != nullptr)
+        player->Group->RewardMembers(amount);
+    else
+        player->AdjustCash(amount, true);
     return 0;
 }
 

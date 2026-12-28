@@ -87,6 +87,7 @@ SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return (OpRtype)4;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
+    if (behavior == nullptr) return OP_R_TYPE_INVALID;
 
     if (op->OperationType == OP_TYPE_SET_PERSONALITY_PARAMS)
     {
@@ -333,7 +334,9 @@ SERVER_API OpRtype __cdecl SubmitDirective(WorldObjectID flid, CBaseOp* op)
         return OP_R_TYPE_ACCEPTED;
     }
 
-    return GiveDirectiveToAI(GetBehaviorManager(obj), op);
+    IBehaviorManager* const behavior = GetBehaviorManager(obj);
+    if (behavior == nullptr) return OP_R_TYPE_INVALID;
+    return GiveDirectiveToAI(behavior, op);
 }
 
 // Retail: 0x06d5db70
