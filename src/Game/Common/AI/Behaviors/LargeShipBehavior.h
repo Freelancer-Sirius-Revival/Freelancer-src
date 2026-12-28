@@ -26,8 +26,8 @@ public:
 
     void OnDisengage() override;
 
-    int OnEvaluateReadiness(float elapsedTime) override;
-    int OnUpdate() override;
+    BehaviorReadiness OnEvaluateReadiness() override;
+    BehaviorUpdateResult OnUpdate() override;
 
 private:
     void SteerTo(Vector const& goal, float arrivalRange);

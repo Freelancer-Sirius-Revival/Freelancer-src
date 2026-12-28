@@ -75,7 +75,7 @@ bool CMoveIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager*
 }
 
 // Retail: 0x062d4fa0
-int CMoveIdea::Update(float /*deltaTime*/)
+IdeaResult CMoveIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
     {
@@ -160,7 +160,7 @@ int CMoveIdea::Update(float /*deltaTime*/)
     double const scaledBrakingDistance = (double)brakingDistance * BRAKING_DISTANCE_SCALE;
 
     // The ship does not cruise around an obstacle.
-    int effectiveMode = m_Mode;
+    MoveMode effectiveMode = m_Mode;
     if (useAvoidPoint)
     {
         if (pathfind->GetAvoid().Source == AVOID_SOURCE_AVOIDANCE ||
@@ -175,14 +175,14 @@ int CMoveIdea::Update(float /*deltaTime*/)
 
     if (effectiveMode == MOVE_MODE_CRUISE)
         return UpdateCruiseMode(goal, withinBrakingRange);
-    if (effectiveMode == MOVE_MODE_TRADELANE)
-        return UpdateTradelaneMode(goal, lead, withinBrakingRange);
+    if (effectiveMode == MOVE_MODE_NUDGE)
+        return UpdateNudgeMode(goal, lead, withinBrakingRange);
     if (effectiveMode == MOVE_MODE_ENGINE)
         return UpdateEngineMode(goal, pathfind, withinBrakingRange);
     return IDEA_RESULT_RUNNING;
 }
 
-int CMoveIdea::UpdateCruiseMode(Vector const& goal, bool withinBrakingRange)
+IdeaResult CMoveIdea::UpdateCruiseMode(Vector const& goal, bool withinBrakingRange)
 {
     if (withinBrakingRange)
     {
@@ -205,7 +205,7 @@ int CMoveIdea::UpdateCruiseMode(Vector const& goal, bool withinBrakingRange)
     return IDEA_RESULT_RUNNING;
 }
 
-int CMoveIdea::UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool withinBrakingRange)
+IdeaResult CMoveIdea::UpdateNudgeMode(Vector const& goal, Vector const& lead, bool withinBrakingRange)
 {
     if (withinBrakingRange)
     {
@@ -226,7 +226,7 @@ int CMoveIdea::UpdateTradelaneMode(Vector const& goal, Vector const& lead, bool 
     return IDEA_RESULT_RUNNING;
 }
 
-int CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange)
+IdeaResult CMoveIdea::UpdateEngineMode(Vector const& goal, PathfindManager const* pathfind, bool withinBrakingRange)
 {
     if (withinBrakingRange)
     {
@@ -279,7 +279,7 @@ void CMoveIdea::Commit()
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
     m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
 
-    if (m_Mode != MOVE_MODE_TRADELANE && m_StopStyle == MOVE_STOP_THROTTLE_CUT)
+    if (m_Mode != MOVE_MODE_NUDGE && m_StopStyle == MOVE_STOP_THROTTLE_CUT)
     {
         m_SysMgr->Thrust.SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
         m_SysMgr->Thrust.SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
@@ -335,9 +335,9 @@ void CMoveIdea::SetWatchObject(IObjRW const* object)
 }
 
 // Retail: 0x062d5980
-void CMoveIdea::SetMode(int newMode)
+void CMoveIdea::SetMode(MoveMode newMode)
 {
-    int const old = m_Mode;
+    MoveMode const old = m_Mode;
     if (old != newMode)
     {
         ThrustManager* const thrust = &m_SysMgr->Thrust;
@@ -356,7 +356,7 @@ void CMoveIdea::SetMode(int newMode)
             return;
         }
 
-        if (old == MOVE_MODE_TRADELANE)
+        if (old == MOVE_MODE_NUDGE)
         {
             Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
             thrust->SetNudgeDirection(zeroVector);
@@ -385,40 +385,32 @@ void CMoveIdea::SetThrottle(float value)
 }
 
 // Retail: 0x062d5a20
-void CMoveIdea::SetThrottleScale(float value)
+void CMoveIdea::SetThrottleForSpeed(float speed)
 {
-    ThrustEquipType type;
-    switch (m_Mode)
-    {
-    case MOVE_MODE_ENGINE:     type = THRUST_EQUIP_ENGINE;    break;
-    case MOVE_MODE_TRADELANE:  type = THRUST_EQUIP_TRADELANE; break;
-    case MOVE_MODE_CRUISE:     type = THRUST_EQUIP_CRUISE;    break;
-    default:
-    {
-        int const valueBits = BitCast<int>(value);
-        type = (ThrustEquipType)valueBits;
-        break;
-    }
-    }
+    ThrustEquipType type = THRUST_EQUIP_ENGINE;
+    if (m_Mode == MOVE_MODE_NUDGE)
+        type = THRUST_EQUIP_TRADELANE;
+    else if (m_Mode == MOVE_MODE_CRUISE)
+        type = THRUST_EQUIP_CRUISE;
 
-    m_Throttle = Behavior_GetProjectedThrottle(m_Object, value, type);
+    m_Throttle = Behavior_GetProjectedThrottle(m_Object, speed, type);
 }
 
 // Retail: 0x062d88b0
-void CMoveIdea::SetStopStyle(int value)
+void CMoveIdea::SetStopStyle(MoveStopStyle value)
 {
     m_StopStyle = value;
 }
 
 // Retail: 0x062d5a70
-void CMoveIdea::SetKillEngineOffBearing(unsigned char value)
+void CMoveIdea::SetKillEngineOffBearing(bool value)
 {
     m_KillEngineOffBearing = value;
 }
 
 void CMoveIdea::EnterCruiseMode()
 {
-    if (m_Mode == MOVE_MODE_TRADELANE)
+    if (m_Mode == MOVE_MODE_NUDGE)
     {
         Vector zeroDir{ 0.0f, 0.0f, 0.0f };
         m_SysMgr->Thrust.SetNudgeDirection(zeroDir);

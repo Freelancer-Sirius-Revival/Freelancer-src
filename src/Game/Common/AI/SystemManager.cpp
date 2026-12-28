@@ -95,7 +95,7 @@ void SystemManagerGunGroupManager::Init(SystemManager* owner)
     for (int index = 0; index < m_GunCount; ++index)
         RandomizeSlotTiming(&m_Guns[index]);
     m_ScanPeriod = AUTO_TURRET_SCAN_PERIOD;
-    m_ScanTimer = (float)rand() * RAND_UNIT_SCALE * AUTO_TURRET_SCAN_PERIOD;
+    m_ScanTimer = (float)(RandomUnit() * AUTO_TURRET_SCAN_PERIOD);
 }
 
 // Retail: 0x062e6490

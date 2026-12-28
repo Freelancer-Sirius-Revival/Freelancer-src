@@ -199,9 +199,8 @@ void CLootBehavior::OnDisengage()
 
 // Not during a fight.
 // Retail: 0x062ce6b0
-int CLootBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CLootBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     if (m_HasTractor && m_SysMgr->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_COMBAT_OVER)
     {
         if (WatchedObject(m_TargetWatcher) == nullptr)
@@ -227,10 +226,11 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW const* loot) const
     if (list == nullptr)
         return false;
 
-    for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
+    for (int index = 0; index < list->GetCount(); ++index)
     {
         IObjRW const* const other = WatchedObject(list->GetEntries()[index]);
-        if (other == m_SysMgr->OwnerObject())
+        // An object of the list can be gone.
+        if (other == nullptr || other == m_SysMgr->OwnerObject())
             continue;
         unsigned otherType = 0;
         other->GetType(otherType);
@@ -274,9 +274,11 @@ bool CLootBehavior::AcquireLootTarget()
 
     bool const skipUnwanted = s_FixNpcLootScanSkipsUnwanted;
     bool const fliesToLoot = FliesToLoot(m_SysMgr);
-    for (int index = 0; (unsigned)index < (unsigned)list->GetCount(); ++index)
+    for (int index = 0; index < list->GetCount(); ++index)
     {
         IObjRW const* const candidate = WatchedObject(list->GetEntries()[index]);
+        if (candidate == nullptr)
+            continue;
         unsigned candidateType = 0;
         candidate->GetType(candidateType);
         if ((candidateType & OBJ_LOOT) == 0)
@@ -311,7 +313,7 @@ bool CLootBehavior::AcquireLootTarget()
 }
 
 // Retail: 0x062ceb50
-int CLootBehavior::OnUpdate()
+BehaviorUpdateResult CLootBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
         return BEHAVIOR_UPDATE_ABORTED;

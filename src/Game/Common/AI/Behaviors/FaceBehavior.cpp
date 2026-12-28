@@ -34,13 +34,10 @@ CFaceBehavior::CFaceBehavior()
     , m_TargetWatcher()
     , m_Orientation()
     , m_TargetPosition{}
-    , m_Move()
     , m_Face()
     , m_Afterburner()
     , m_FaceAxisSet(false)
-    , m_FaceAxisX(0.0f)
-    , m_FaceAxisY(0.0f)
-    , m_FaceAxisZ(0.0f)
+    , m_FaceAxis{}
     , m_KillEngine(true)
     , m_LockedOn(false)
     , m_EngineKillStateElapsed(0.0f)
@@ -53,7 +50,6 @@ CFaceBehavior::CFaceBehavior()
 CFaceBehavior::~CFaceBehavior()
 {
     m_Face.ClearWatcher();
-    m_Move.ClearWatcher();
     m_TargetWatcher.Set(nullptr);
 }
 
@@ -82,9 +78,7 @@ void CFaceBehavior::OnEngage()
     m_SysMgr->Thrust.SetEngineActive(!m_KillEngine);
 
     m_FaceAxisSet = false;
-    m_FaceAxisX = 0.0f;
-    m_FaceAxisY = 0.0f;
-    m_FaceAxisZ = 0.0f;
+    m_FaceAxis = {};
     m_AfterburnerElapsed = 0.0f;
 }
 
@@ -135,23 +129,20 @@ BehaviorReadiness CFaceBehavior::EvaluateAutonomousReadiness()
 }
 
 // Retail: 0x062c8c10
-int CFaceBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CFaceBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     if (m_DirectiveAccepted && m_TargetKind == FACE_KIND_OBJECT && GetWatchedTarget() != nullptr)
     {
         return BEHAVIOR_READINESS_WEIGHTED;
     }
 
-    BehaviorReadiness result = EvaluateAutonomousReadiness();
-    return result;
+    return EvaluateAutonomousReadiness();
 }
 
 // The Face and Trail maneuvers of the player are switched together.
 // Retail: 0x062c8d80
-EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
+EvaluateResult CFaceBehavior::Evaluate()
 {
-    (void)context;
     if (!g_PlayerTrailAvailable)
         return EVAL_UNAVAILABLE;
 
@@ -162,7 +153,7 @@ EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
     return EVAL_AVAILABLE;
 }
 
-bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
+bool CFaceBehavior::UpdateNpcEngineKillState(BehaviorUpdateResult& outResult)
 {
     SystemManager* const sys = m_SysMgr;
     pub::AI::Personality::EngineKillUseStruct const& engineKill =
@@ -193,9 +184,7 @@ bool CFaceBehavior::UpdateNpcEngineKillState(int& outResult)
         m_AfterburnerElapsed += m_DeltaTime;
         m_Afterburner.Update(m_DeltaTime);
 
-        Vector zeroAxis;
-        Vec3Assign(&zeroAxis, 0.0f, 0.0f, 0.0f);
-        m_Face.SetAxis(zeroAxis);
+        m_Face.SetAxis(Vector{ 0.0f, 0.0f, 0.0f });
         m_Face.Update(m_DeltaTime);
 
         outResult = BEHAVIOR_UPDATE_BUSY;
@@ -264,9 +253,7 @@ bool CFaceBehavior::ConfigureFaceTarget()
     {
         if (m_FaceAxisSet)
         {
-            Vector axis;
-            Vec3Assign(&axis, m_FaceAxisX, m_FaceAxisY, m_FaceAxisZ);
-            m_Face.SetAxis(axis);
+            m_Face.SetAxis(m_FaceAxis);
         }
         else
         {
@@ -281,31 +268,24 @@ bool CFaceBehavior::ConfigureFaceTarget()
     {
         if (m_FaceAxisSet)
         {
-            Vector axis;
-            Vec3Assign(&axis, m_FaceAxisX, m_FaceAxisY, m_FaceAxisZ);
-            double const magnitudeSquared = LengthSquaredX87(axis);
-
-            if (magnitudeSquared > 0.0)
-                m_Face.SetAxis(axis);
+            if (LengthSquaredX87(m_FaceAxis) > 0.0)
+                m_Face.SetAxis(m_FaceAxis);
             else
                 m_Face.SetDirection(ForwardDirection(sys->SelfTarget.Iface->GetTransform().rotation));
         }
         else
         {
             Vector const& ownPos = sys->SelfTarget.Position();
+            Vector const diff = m_TargetPosition - ownPos;
             bool frameBuilt = false;
             if (!sys->Thrust.CheckSteeringGate())
             {
-                Vector const diff = m_TargetPosition - ownPos;
-
                 frameBuilt = BuildPerpendicularFrame(diff, &m_Orientation,
                                                      PERPENDICULAR_FRAME_DOT_LIMIT, nullptr);
             }
 
             if (!frameBuilt)
             {
-                Vector const diff = m_TargetPosition - ownPos;
-
                 Matrix frame;
                 BuildOrientationBasis(frame,
                                       sys->SelfTarget.Iface->GetTransform().rotation,
@@ -333,7 +313,7 @@ bool CFaceBehavior::ConfigureFaceTarget()
 // An NPC turns to its target with the engine off. The EngineKillUseStruct of the personality limits
 // each part in time.
 // Retail: 0x062c8de0
-int CFaceBehavior::OnUpdate()
+BehaviorUpdateResult CFaceBehavior::OnUpdate()
 {
     if (m_ThrottleRequested)
     {
@@ -343,7 +323,7 @@ int CFaceBehavior::OnUpdate()
 
     SystemManager* const sys = m_SysMgr;
 
-    int result = BEHAVIOR_UPDATE_ABORTED;
+    BehaviorUpdateResult result = BEHAVIOR_UPDATE_ABORTED;
 
     if (!sys->SelfTarget.Iface->IsPlayer())
     {
@@ -429,27 +409,7 @@ void CFaceBehavior::SetDirection(Vector const& offset)
     }
 
     m_FaceAxisSet = true;
-    m_FaceAxisX = -offset.y;
-    m_FaceAxisY = -offset.x;
-    m_FaceAxisZ = offset.z;
-
-    float const turnSensitivity = m_BehaviorMgr->GetTurnSensitivityFactor();
-    if (turnSensitivity > 0.0f)
-    {
-        double const rescale = 1.0 / (double)turnSensitivity;
-        m_FaceAxisX = (float)(rescale * m_FaceAxisX);
-        m_FaceAxisY = (float)(rescale * m_FaceAxisY);
-    }
-
-    if (m_FaceAxisX <= -1.0f)
-        m_FaceAxisX = -1.0f;
-    else if (m_FaceAxisX >= 1.0f)
-        m_FaceAxisX = 1.0f;
-
-    if (m_FaceAxisY <= -1.0f)
-        m_FaceAxisY = -1.0f;
-    else if (m_FaceAxisY >= 1.0f)
-        m_FaceAxisY = 1.0f;
+    m_FaceAxis = SteeringInputToAxes(offset);
 }
 
 // Any throttle ends the maneuver.

@@ -35,7 +35,7 @@ void CDelayBehavior::OnEngage()
 }
 
 // Retail: 0x062d0ae0
-int CDelayBehavior::OnUpdate()
+BehaviorUpdateResult CDelayBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
         return BEHAVIOR_UPDATE_ABORTED;

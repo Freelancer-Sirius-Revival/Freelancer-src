@@ -15,7 +15,7 @@
 enum LaunchState
 {
     LAUNCH_STATE_NONE = 0,           // before OnEngage
-    LAUNCH_STATE_DWELL = 1,          // waits in the bay for m_LaunchDwellDuration
+    LAUNCH_STATE_DWELL = 1,          // waits in the bay
     LAUNCH_STATE_PLAN_APPROACH = 2,   // gets the dock hardpoints
     LAUNCH_STATE_AWAIT_PORT = 3,      // waits for m_DockPortIndex
     LAUNCH_STATE_EXIT_BAY = 4,        // flies to m_MiddlePoint
@@ -38,16 +38,16 @@ public:
     void OnDisengage() override;
 
     // Not ready after the end of a launch, until the next OnEngage.
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
 
     // directiveOp is a CDirectiveLaunchOp. False if the base or ship does not exist.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
 
 private:
     // The part of OnUpdate for LAUNCH_STATE_FLY_OUT.
-    int UpdateFlyOut();
+    BehaviorUpdateResult UpdateFlyOut();
 
     StarSystemID FetchSystemID() const;
     static IObjRW* FindLaunchObject(SystemManager const* sysMgr, pub::AI::CDirectiveLaunchOp const* op);
@@ -71,8 +71,6 @@ private:
     int m_DockPortIndex;
     bool m_StraightLaunch;      // without a stop at m_MiddlePoint
     // In seconds.
-    float m_LaunchDwellDuration;
-    // In seconds.
     float m_LaunchDwellElapsed;
     // In seconds.
     float m_TotalLaunchElapsed;
@@ -82,8 +80,8 @@ private:
     Transform m_OuterPoint;
     Transform m_MiddlePoint;
     Transform m_DockPoint;
-    // On the way to m_MiddlePoint.
-    float m_LaunchThrottleScale;
+    // In m/s, on the way to m_MiddlePoint.
+    float m_LaunchExitSpeed;
     bool m_HalfThrottleOnExit;
     bool m_FlipHeadingOnExit;
 };

@@ -61,12 +61,12 @@ protected:
     pub::AI::CDirectiveGotoOp m_GotoOp;
 
 public:
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
     void OnDisengage() override;
-    int OnEvaluateReadiness(float elapsedTime) override;
-    EvaluateResult Evaluate(unsigned int context) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
+    EvaluateResult Evaluate() override;
     // Takes a CDirectiveGotoOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     // False if there is no directive.
@@ -82,18 +82,18 @@ public:
 private:
     // The parts of OnUpdate.
     float ChooseThrottle(AITarget const* self) const;
-    int EndGoto(int result);
+    BehaviorUpdateResult EndGoto(BehaviorUpdateResult result);
     bool SteerTowardPoint(AITarget* self, float clearance);
-    int EndWithLostDestination(AITarget const* self);
+    BehaviorUpdateResult EndWithLostDestination(AITarget const* self);
     bool IsDestinationMoving() const;
     bool SteerTowardObject(AITarget const* self, float clearance);
-    int FlySpline(float throttle);
-    int FlyWithIdeas(AITarget const* self, float throttle, float clearance);
+    BehaviorUpdateResult FlySpline(float throttle);
+    BehaviorUpdateResult FlyWithIdeas(AITarget const* self, float throttle, float clearance);
     bool ChooseCruise(AITarget const* self, float clearance);
     void ApplyFormationEnvelope(float& throttle, bool& cruise);
     bool IsTetherCruising() const;
     void SwitchCruiseMode(bool cruise);
     float CapThrottleForTether(float throttle, bool tetherCruise);
-    int RunMoveIdea(AITarget const* self, float throttle);
+    IdeaResult RunMoveIdea(AITarget const* self, float throttle);
     bool WaitsForTether() const;
 };

@@ -42,8 +42,8 @@ CFaceIdea::CFaceIdea()
     , m_AngularDistanceTravelled(0.61f)
     , m_TargetKind(FACE_TARGET_NONE)
     , m_RemainingAngle(PI_FLOAT)
-    , m_UpValid(0)
-    , m_UpVector{}
+    , m_HasExtraTurn(false)
+    , m_ExtraTurn{}
 {
 }
 
@@ -59,7 +59,7 @@ bool CFaceIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorManager*
 
     m_AngularDistanceTravelled = Behavior_GetAngularDistanceTravelled(obj, 0.0f, 0.0f, rate, COAST_TIME);
 
-    m_UpValid = 0;
+    m_HasExtraTurn = false;
     return true;
 }
 
@@ -113,22 +113,22 @@ void CFaceIdea::SetAxis(Vector const& axis)
 }
 
 // Retail: 0x062d7610
-void CFaceIdea::SetThrottleScale(float value)
+void CFaceIdea::SetTurnThrottleForSpeed(float angularSpeed)
 {
-    m_TurnThrottle = Behavior_GetProjectedAxisThrottleXY(m_Object, value);
+    m_TurnThrottle = Behavior_GetProjectedAxisThrottleXY(m_Object, angularSpeed);
 }
 
 // Retail: 0x062d7640
-void CFaceIdea::SetUpVector(Vector const& up)
+void CFaceIdea::AddTurnInput(Vector const& turn)
 {
-    if (up.x == 0.0f && up.y == 0.0f && up.z == 0.0f)
+    if (turn.x == 0.0f && turn.y == 0.0f && turn.z == 0.0f)
     {
-        m_UpValid = 0;
+        m_HasExtraTurn = false;
         return;
     }
 
-    m_UpValid = 1;
-    m_UpVector = up;
+    m_HasExtraTurn = true;
+    m_ExtraTurn = turn;
 }
 
 // Retail: 0x062d93c0
@@ -216,7 +216,7 @@ void CFaceIdea::ApplyTurnThrottleLimit(Vector& steerVector, Matrix const& thrott
 
 // A point from the PathfindManager comes before the target, but not for FACE_TARGET_AXIS.
 // Retail: 0x062d68b0
-int CFaceIdea::Update(float /*deltaTime*/)
+IdeaResult CFaceIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
@@ -321,10 +321,10 @@ int CFaceIdea::Update(float /*deltaTime*/)
 
     ApplyTurnThrottleLimit(steerVector, throttleFrame);
 
-    if (m_UpValid != 0)
-        steerVector = steerVector + RotateVector(*IfaceOrientation(sys), m_UpVector);
+    if (m_HasExtraTurn)
+        steerVector = steerVector + RotateVector(*IfaceOrientation(sys), m_ExtraTurn);
 
-    m_UpValid = 0;
+    m_HasExtraTurn = false;
     sys->Thrust.SetAxisThrottle(steerVector);
 
     return (m_RemainingAngle < m_FacingTolerance) ? IDEA_RESULT_DONE : IDEA_RESULT_RUNNING;

@@ -100,7 +100,7 @@ Vector CDodgeMissileIdea::ComputeBreakThrottle(IObjRW const* missile)
 
 // A zone to avoid comes before the missile.
 // Retail: 0x062d94f0
-int CDodgeMissileIdea::Update(float /*deltaTime*/)
+IdeaResult CDodgeMissileIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
     {

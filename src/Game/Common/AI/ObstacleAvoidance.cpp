@@ -320,8 +320,8 @@ void ObstacleAvoidance::CastConeRays(ProbeFrame const& frame)
     float const coneDepth = -frame.LookAhead;
     for (int attempt = CONE_RAY_COUNT; attempt != 0; --attempt)
     {
-        float const radius = (float)((double)(std::rand()) * RAND_UNIT_SCALE * coneRadius);
-        double const angle = (double)(std::rand()) * RAND_UNIT_SCALE * (double)TWO_PI_FLOAT;
+        float const radius = (float)(RandomUnit() * coneRadius);
+        double const angle = RandomUnit() * TWO_PI_FLOAT;
         Vector const coneLocal{ (float)(X87Cos(angle) * radius),
                                 (float)(X87Sin(angle) * radius), coneDepth };
 

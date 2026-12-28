@@ -24,10 +24,10 @@ public:
     CInstantTradeLaneBehavior();
 
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
     void OnEngage() override;
     void OnDisengage() override;
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
     // directiveOp is a CDirectiveInstantTradelaneOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void OnEvent(BehaviorManagerEvent const* event) override;
@@ -35,7 +35,7 @@ public:
     bool OnResult(RequestEventType requestType, int response, int extra) override;
 
 private:
-    int m_LaneState;
+    ItlState m_LaneState;
     IObjInspect const* m_EntranceRing;
     IObjInspect const* m_SecondRing;  // can be null
     Vector m_LaneStart;

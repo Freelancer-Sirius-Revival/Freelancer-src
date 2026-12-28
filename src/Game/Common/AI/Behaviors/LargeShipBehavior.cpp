@@ -62,9 +62,8 @@ void CLargeShipBehavior::OnDisengage()
 }
 
 // Retail: 0x062cfff0
-int CLargeShipBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CLargeShipBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
 
     unsigned objectType = 0;
@@ -288,7 +287,7 @@ void CLargeShipBehavior::ScanForAvoidance(bool canChangeGoal)
 }
 
 // Retail: 0x062d0050
-int CLargeShipBehavior::OnUpdate()
+BehaviorUpdateResult CLargeShipBehavior::OnUpdate()
 {
     IObjRW const* const handle = m_SysMgr->Targeting.GetTarget();
     if (handle == nullptr)

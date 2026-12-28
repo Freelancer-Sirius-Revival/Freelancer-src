@@ -15,14 +15,11 @@
 class SystemManager;
 class PathfindManager;
 class CBehavior;
+class IBehaviorManager;
+
 COMMON_API CBehavior* __cdecl CreateBehavior(int typeID);  // retail: CREATE_BEHAVIOR
 
-class IBehaviorManager;
-class CBehavior;
-
 COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj);
-
-// An action that waits for its timer. An action without a delay runs at once and is not queued.
 
 enum NotificationMode : unsigned
 {
@@ -39,6 +36,7 @@ enum FormationNotification : unsigned
     FORMATION_NOTIFY_RELAY_CLEAR = 3,       // CLEAR_ATTACK for the receiver's own followers
 };
 
+// An action that waits for its timer. An action without a delay runs at once and is not queued.
 struct QueuedNotification
 {
     NotificationMode Mode = NOTIFICATION_MODE_QUEUE;
@@ -64,7 +62,7 @@ struct BehaviorManagerEvent
     {
         EVENT_DAMAGE_TAKEN = 0,       // BehaviorDamageEvent
         EVENT_MUNITION_HIT = 1,       // MunitionImpact, ignored
-        EVENT_SET_MANEUVER = 2,       // XSetManeuver
+        EVENT_SET_MANEUVER = 2,       // SetManeuverInfo
         EVENT_OBJECT_LEFT_SYSTEM = 3,  // BehaviorLeftSystemEvent
         EVENT_TRADELANE = 4,         // BehaviorTradelaneEvent
         EVENT_DOCK_REQUEST = 5,       // BehaviorDockRequestEvent
@@ -249,8 +247,9 @@ public:
                            pub::AI::CContentCallback::TetherStatusType status, Vector const& position);
 
     // The same for Guide.
-    bool NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watchedID, int eventCode, float clearance,
-                          Vector const* point);
+    bool NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watchedID,
+                          pub::AI::CContentCallback::LeadProgressType progress, float clearance,
+                          Vector const& point);
 
     // Null disconnects.
     void ConnectObjectDB(IObjDB* objectDB);

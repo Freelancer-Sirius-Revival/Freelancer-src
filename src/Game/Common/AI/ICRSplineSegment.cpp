@@ -63,27 +63,6 @@ Vector ICRSplineSegment::CalculateSplineTangent(float t)
     return result;
 }
 
-// Not the real length: each part is multiplied by the step, and the first part starts at P0 instead
-// of P1.
-// Retail: 0x06332c60
-void ICRSplineSegment::CalculateArclength()
-{
-    float prevX = P0.x, prevY = P0.y, prevZ = P0.z;
-    float const step = (float)(1.0 / (double)SampleCount);
-    ArcLength = 0.0f;
-    for (unsigned i = 1; i <= SampleCount; ++i)
-    {
-        Vector const v = CalculateSplineVector((float)((double)i * step));
-        double const dx = (double)v.x - prevX;
-        double const dy = (double)v.y - prevY;
-        double const dz = (double)v.z - prevZ;
-        prevX = v.x;
-        prevY = v.y;
-        prevZ = v.z;
-        ArcLength = (float)(std::sqrt(dz * dz + dy * dy + dx * dx) * step + ArcLength);
-    }
-}
-
 // Retail: 0x06332d30
 float ICRSplineSegment::GetSplineLength()
 {

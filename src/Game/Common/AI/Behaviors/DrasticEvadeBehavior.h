@@ -26,9 +26,9 @@ public:
 
     void OnDisengage() override;
 
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
 
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
 
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
@@ -38,6 +38,5 @@ private:
     float m_Duration;        // in seconds
     // Only x and y have an effect.
     Vector m_NudgeOffset;
-    // A DrasticEvadeMode.
-    int m_EvadeMode;
+    DrasticEvadeMode m_EvadeMode;
 };

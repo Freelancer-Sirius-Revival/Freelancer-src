@@ -39,14 +39,14 @@ namespace
         }
     }
 
-    float s_LaunchExitBayThrottleScale = 15.0f;
+    float s_LaunchExitBaySpeed = 15.0f;
     float s_LaunchBerthExitThrottle = 0.5f;
 
     const DecompExtended::Key LAUNCH_KEYS[] = {
-        DecompExtended::Float("Launch", "exit_bay_throttle_scale", &s_LaunchExitBayThrottleScale,
-                            15.0f, DecompExtended::SIDE_BOTH, "factor",
-                            "Throttle scale of a ship flying out of a bay on a launch path that "
-                            "is not straight.")
+        DecompExtended::Float("Launch", "exit_bay_throttle_scale", &s_LaunchExitBaySpeed,
+                            15.0f, DecompExtended::SIDE_BOTH, "m/s",
+                            "Speed of a ship flying out of a bay on a launch path that is not "
+                            "straight.")
             .AtLeast(0.01),
         DecompExtended::Float("Launch", "berth_exit_throttle", &s_LaunchBerthExitThrottle, 0.5f,
                             DecompExtended::SIDE_BOTH, "fraction of full throttle",
@@ -62,6 +62,7 @@ namespace
 namespace
 {
     // In seconds.
+    constexpr float LAUNCH_DWELL_DURATION = 3.5f;
     constexpr float PLAYER_LAUNCH_TIMEOUT = 15.0f;
     constexpr float NPC_LAUNCH_TIMEOUT = 60.0f;
 
@@ -86,7 +87,6 @@ CLaunchBehavior::CLaunchBehavior()
     , m_SystemID(NO_SYSTEM_ID)
     , m_DockPortIndex(0)
     , m_StraightLaunch(false)
-    , m_LaunchDwellDuration(3.5f)
     , m_LaunchDwellElapsed(0.0f)
     , m_TotalLaunchElapsed(0.0f)
     , m_LaunchTimeout(0.0f)
@@ -94,7 +94,7 @@ CLaunchBehavior::CLaunchBehavior()
     , m_OuterPoint{}
     , m_MiddlePoint{}
     , m_DockPoint{}
-    , m_LaunchThrottleScale(s_LaunchExitBayThrottleScale)
+    , m_LaunchExitSpeed(s_LaunchExitBaySpeed)
     , m_HalfThrottleOnExit(false)
     , m_FlipHeadingOnExit(false)
 {
@@ -162,10 +162,9 @@ void CLaunchBehavior::OnDisengage()
 }
 
 // Retail: 0x062cd910
-int CLaunchBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CLaunchBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
-    int const lastResult = GetStatus();
+    BehaviorUpdateResult const lastResult = GetStatus();
     if (lastResult == BEHAVIOR_UPDATE_FINISHED || lastResult == BEHAVIOR_UPDATE_ABORTED)
         return BEHAVIOR_READINESS_NOT_READY;
     return m_DirectiveAccepted ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
@@ -194,7 +193,7 @@ bool CLaunchBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // Retail: 0x062cd950
-int CLaunchBehavior::OnUpdate()
+BehaviorUpdateResult CLaunchBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
         return BEHAVIOR_UPDATE_ABORTED;
@@ -213,7 +212,7 @@ int CLaunchBehavior::OnUpdate()
     {
     case LAUNCH_STATE_DWELL:
     {
-        if (m_LaunchDwellElapsed > m_LaunchDwellDuration)
+        if (m_LaunchDwellElapsed > LAUNCH_DWELL_DURATION)
             m_LaunchState = LAUNCH_STATE_PLAN_APPROACH;
         m_LaunchDwellElapsed += m_DeltaTime;
         return BEHAVIOR_UPDATE_BUSY;
@@ -258,10 +257,10 @@ int CLaunchBehavior::OnUpdate()
         m_Face.Update(m_DeltaTime);
         m_Move.SetPosition(m_MiddlePoint.translation);
         m_Move.SetArrivalRange(BAY_EXIT_ARRIVAL_RANGE);
-        m_Move.SetMode(MOVE_MODE_TRADELANE);
-        m_Move.SetThrottleScale(m_LaunchThrottleScale);
+        m_Move.SetMode(MOVE_MODE_NUDGE);
+        m_Move.SetThrottleForSpeed(m_LaunchExitSpeed);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-        int tickResult = m_Move.Update(m_DeltaTime);
+        IdeaResult const tickResult = m_Move.Update(m_DeltaTime);
         if (tickResult != IDEA_RESULT_DONE)
             return BEHAVIOR_UPDATE_BUSY;
         m_Move.SetArrivalRange(FLY_OUT_ARRIVAL_RANGE);
@@ -274,7 +273,7 @@ int CLaunchBehavior::OnUpdate()
     {
         m_Face.SetFacingTolerance(TURN_AROUND_FACING_TOLERANCE);
         m_Face.SetBasis(m_OuterPoint.rotation);
-        int tickResult = m_Face.Update(m_DeltaTime);
+        IdeaResult const tickResult = m_Face.Update(m_DeltaTime);
         if (tickResult != IDEA_RESULT_DONE)
             return BEHAVIOR_UPDATE_BUSY;
         m_DirectiveAccepted = false;
@@ -286,13 +285,13 @@ int CLaunchBehavior::OnUpdate()
     }
 }
 
-int CLaunchBehavior::UpdateFlyOut()
+BehaviorUpdateResult CLaunchBehavior::UpdateFlyOut()
 {
     m_Face.SetBasis(m_OuterPoint.rotation);
     m_Face.Update(m_DeltaTime);
     m_Move.SetPosition(m_OuterPoint.translation);
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-    int const tickResult = m_Move.Update(m_DeltaTime);
+    IdeaResult const tickResult = m_Move.Update(m_DeltaTime);
 
     Vector const wayOut = m_OuterPoint.translation - m_MiddlePoint.translation;
 

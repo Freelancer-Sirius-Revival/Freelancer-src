@@ -83,7 +83,6 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
     , m_Watcher()
     , m_Position{ 0.0f, 0.0f, 0.0f }
     , m_Distance(0.0f)
-    , m_ReferenceSpeed(0.0f)
     , m_ThrottleBias(0.0f)
     , m_MaxBearing(PI_FLOAT / 4.0f)
     , m_MatchCruise(true)
@@ -93,8 +92,8 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
     , m_CatchingUp(false)
     , m_ClosingFloor(-200.0f)
     , m_ClosingBias(-0.5f)
-    , m_CruiseSpeed(0.0f)
-    , m_EngineSpeed(0.0f)
+    , m_CruiseClosingDivisor(0.0f)
+    , m_EngineClosingDivisor(0.0f)
     , m_ClosingWindow(5.0f)
     , m_CatchUpRange(s_CatchUpRange)
 {
@@ -109,11 +108,11 @@ bool CMatchThrottle2Idea::SetContext(IObjRW* object, SystemManager* sys, IBehavi
     IObjInspect const* const owner = m_Object;
 
     float const cruiseSpeed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_CRUISE);
-    m_CruiseSpeed = (float)(
+    m_CruiseClosingDivisor = (float)(
         (double)Behavior_GetTimeToAccelerate(owner, 0.0f, cruiseSpeed, 0.0f, THRUST_EQUIP_CRUISE) + 300.0f);
 
     float const engineSpeed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_ENGINE);
-    m_EngineSpeed = (float)(
+    m_EngineClosingDivisor = (float)(
         (double)Behavior_GetTimeToAccelerate(owner, 0.0f, engineSpeed, 0.0f, THRUST_EQUIP_ENGINE) + 50.0f);
     return true;
 }
@@ -148,6 +147,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
         return;
     }
 
+    // The cruise engine stays on when the other ship has stopped its own.
     if (engaged != 0 && !m_CatchingUp)
         thrust.EngageCruise(true);
 }
@@ -245,32 +245,22 @@ void CMatchThrottle2Idea::UpdateNudgeMatch(IObjRW const* watched)
     static_cast<IObjAffect*>(m_Object)->SetNudgeVec(out);
 }
 
-// Sets m_ReferenceSpeed and m_ThrottleBias. closing is the distance in metres of the point ahead of
+// Sets m_ThrottleBias. closing is the distance in metres of the point ahead of
 // the ship.
 void CMatchThrottle2Idea::UpdateThrottleBias(float closing, float ownSpeed, float watchedSpeed, bool watchedCruise)
 {
-    ThrustEquipType equipment;
-    if (watchedCruise)
-    {
-        m_ReferenceSpeed = m_CruiseSpeed;
-        equipment = THRUST_EQUIP_CRUISE;
-    }
-    else
-    {
-        m_ReferenceSpeed = m_EngineSpeed;
-        equipment = THRUST_EQUIP_ENGINE;
-    }
+    ThrustEquipType const equipment = watchedCruise ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
+    float const closingDivisor = watchedCruise ? m_CruiseClosingDivisor : m_EngineClosingDivisor;
 
     m_ThrottleBias = 0.0f;
     if (m_ClosingWindow < std::fabs(closing))
     {
-        m_ThrottleBias = (float)((double)closing / m_ReferenceSpeed);
+        m_ThrottleBias = (float)((double)closing / closingDivisor);
         if ((double)watchedSpeed > 0.01 && ownSpeed > watchedSpeed && closing > 0.0f)
         {
             // The ship is faster and must slow down before the point.
             float const slowTime = Behavior_GetTimeToAccelerate(m_Object, 0.0f, ownSpeed, watchedSpeed, equipment);
             float const slowDistance = Behavior_GetDistanceTravelled(m_Object, 0.0f, ownSpeed, slowTime, equipment);
-            m_ReferenceSpeed = slowDistance;
             if (closing <= slowDistance && (double)slowDistance > 0.01)
                 m_ThrottleBias = 0.0f;
         }
@@ -312,7 +302,7 @@ void CMatchThrottle2Idea::ApplyThrottle(float throttle, ThrottleMode mode, float
 }
 
 // Retail: 0x062d5ce0
-int CMatchThrottle2Idea::Update(float deltaTime)
+IdeaResult CMatchThrottle2Idea::Update(float deltaTime)
 {
     (void)deltaTime;
     m_CatchingUp = false;

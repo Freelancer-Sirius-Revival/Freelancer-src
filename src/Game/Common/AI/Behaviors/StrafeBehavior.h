@@ -34,9 +34,9 @@ public:
     void OnDisengage() override;
 
     // Only fighters, freighters and gunboats attack this way, and not each other.
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
 
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
 
     // False if the target does not exist.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
@@ -51,7 +51,6 @@ private:
     // In metres. At this distance the ship flies away.
     float m_TriggerRange;
     float m_StrafeDistance;      // in metres
-    Vector m_StrafeDir;
     float m_ForwardExtent;       // the front end of the ship, in metres
     StrafeMode m_StrafeMode;
     Vector m_StrafePoint;

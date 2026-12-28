@@ -106,9 +106,8 @@ void CFormationBehavior::OnDisengage()
 
 // A leader from a Follow directive comes first.
 // Retail: 0x062cc030
-int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CFormationBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     BehaviorReadiness result = m_LeaderLeftSystem ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
     FormationLeaderState const* const rec = &m_SysMgr->FormationLeaders;
     if (rec->GetFollowLeader() != nullptr)
@@ -127,9 +126,8 @@ int CFormationBehavior::OnEvaluateReadiness(float elapsedTime)
 
 // Whether the target of the ship can be its leader.
 // Retail: 0x062cc0d0
-EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
+EvaluateResult CFormationBehavior::Evaluate()
 {
-    (void)context;
     IObjInspect const* const owner = m_OwnerContext;
     IObjRW* target = nullptr;
     (void)owner->GetTarget(target);
@@ -190,18 +188,7 @@ void CFormationBehavior::SetDirection(Vector const& dir)
         return;
     }
     m_DirectionSet = true;
-    m_FaceAxis.x = -dir.y;
-    m_FaceAxis.z = 0.0f;
-    m_FaceAxis.y = -dir.x;
-    double const factor = m_BehaviorMgr->GetTurnSensitivityFactor();
-    if (factor > 0.0)
-    {
-        double const inverse = 1.0 / factor;
-        m_FaceAxis.x = (float)(inverse * m_FaceAxis.x);
-        m_FaceAxis.y = (float)(inverse * m_FaceAxis.y);
-    }
-    m_FaceAxis.x = m_FaceAxis.x <= -1.0f ? -1.0f : (m_FaceAxis.x >= 1.0f ? 1.0f : m_FaceAxis.x);
-    m_FaceAxis.y = m_FaceAxis.y <= -1.0f ? -1.0f : (m_FaceAxis.y >= 1.0f ? 1.0f : m_FaceAxis.y);
+    m_FaceAxis = SteeringInputToAxes(dir);
     m_FaceAxis.z = -dir.z;
 }
 
@@ -269,7 +256,7 @@ void CFormationBehavior::UpdateFollowerSteering()
     m_Face.SetPosition(targetPoint);
 
     if (m_SysMgr->DamageReactions.IsActive(DAMAGE_ROLL))
-        m_Face.SetUpVector(Vector{ 0.0f, 0.0f, 1.0f });
+        m_Face.AddTurnInput(Vector{ 0.0f, 0.0f, 1.0f });
 
     if (m_DirectionSet)
     {

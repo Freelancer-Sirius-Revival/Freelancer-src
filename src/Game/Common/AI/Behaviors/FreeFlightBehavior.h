@@ -12,7 +12,7 @@ class CFreeFlightBehavior : public CGotoBehavior  // retail: FreeFlightBehavior
 public:
     void OnEngage() override;
     void OnDisengage() override;
-    EvaluateResult Evaluate(unsigned int context) override;
+    EvaluateResult Evaluate() override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void EngageEngine(bool on) override;
 };

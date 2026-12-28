@@ -21,8 +21,6 @@
 // Constants local to this file.
 namespace
 {
-    constexpr float RAND_SCALE = 1.0f / 32768.0f;
-
     // In radians.
     constexpr float SLIDE_DODGE_CONE_ANGLE = PI_FLOAT / 3.0f;
 
@@ -99,14 +97,14 @@ bool CEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
 }
 
 // Retail: 0x062c8690
-int CEvadeBehavior::PickDodgeStyle()
+DodgeStyle CEvadeBehavior::PickDodgeStyle()
 {
     pub::AI::Personality::EvadeDodgeUseStruct const& p = m_SysMgr->PersonalityData.EvadeDodgeParams;
     float const sum = (float)((((double)p.EvadeDodgeStyleWeightWaggle +
                                             p.EvadeDodgeStyleWeightWaggleRandom) +
                                            p.EvadeDodgeStyleWeightSlide) +
                                           p.EvadeDodgeStyleWeightCorkscrew);
-    double const r = (double)std::rand() * sum * RAND_SCALE;
+    double const r = RandomUnit() * sum;
 
     double bound = p.EvadeDodgeStyleWeightWaggle;
     if (r < bound)
@@ -158,23 +156,23 @@ void CEvadeBehavior::OnEngage()
     m_Dodge.SetSlideThrottle(d.EvadeDodgeSlideThrottle);
     m_Dodge.SetCorkscrewTurnThrottle(d.EvadeDodgeCorkscrewTurnThrottle);
     m_Dodge.SetCorkscrewRollThrottle(d.EvadeDodgeCorkscrewRollThrottle);
-    m_Dodge.SetRollFlipDirection(d.EvadeDodgeCorkscrewRollFlipDirection);
+    m_Dodge.SetRollFlipDirection(d.EvadeDodgeCorkscrewRollFlipDirection != 0);
     m_Dodge.SetPickerWeights(d.EvadeDodgeDirectionWeightLeft, d.EvadeDodgeDirectionWeightRight,
                             d.EvadeDodgeDirectionWeightUp, d.EvadeDodgeDirectionWeightDown);
 
-    int const style = PickDodgeStyle();
+    DodgeStyle const style = PickDodgeStyle();
     m_Dodge.SetDodgeStyle(style);
     if (style == DODGE_STYLE_SLIDE)
     {
         m_DodgeConeCos = -X87CosF(SLIDE_DODGE_CONE_ANGLE);
     }
 
-    int breakStyle;
+    BreakStyle breakStyle;
     {
         float const sum = (float)(((double)b.EvadeBreakStyleWeightOutrun +
                                               b.EvadeBreakStyleWeightSideways) +
                                              b.EvadeBreakStyleWeightReverse);
-        double const r = (double)std::rand() * sum * RAND_SCALE;
+        double const r = RandomUnit() * sum;
         if (r < b.EvadeBreakStyleWeightReverse)
             breakStyle = BREAK_STYLE_REVERSE;
         else if (r < (double)b.EvadeBreakStyleWeightOutrun + b.EvadeBreakStyleWeightReverse)
@@ -195,7 +193,7 @@ void CEvadeBehavior::OnEngage()
     {
         float const spread = (float)((double)b.EvadeBreakAfterburnerDelay *
                                                 b.EvadeBreakAfterburnerDelayVariancePercent);
-        double const r = (double)std::rand() * spread * RAND_SCALE;
+        double const r = RandomUnit() * spread;
         m_BreakAway.SetAfterburnerDelay((float)((double)b.EvadeBreakAfterburnerDelay - r));
     }
 
@@ -220,9 +218,8 @@ void CEvadeBehavior::OnDisengage()
 
 // A missile comes first, even in a formation.
 // Retail: 0x062c7ab0
-int CEvadeBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CEvadeBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 
@@ -295,7 +292,7 @@ void CEvadeBehavior::PostUpdate()
 }
 
 // Retail: 0x062c7d60
-int CEvadeBehavior::OnUpdate()
+BehaviorUpdateResult CEvadeBehavior::OnUpdate()
 {
     SystemManager* const sys = m_SysMgr;
 
@@ -306,7 +303,7 @@ int CEvadeBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_FINISHED;
     }
 
-    int const oldMode = m_EvadeMode;
+    EvadeMode const oldMode = m_EvadeMode;
     if (sys->TargetList.HasMissileReactionTarget())
     {
         m_EvadeMode = EVADE_MODE_MISSILE;
@@ -432,7 +429,8 @@ void CEvadeBehavior::UpdateDodge()
 
     m_Dodge.Update(m_DeltaTime);
 
-    if (IsWithinInterceptRangeOfIface(&sys->SelfTarget, WatchedObject(m_EvadedWatcher),
+    if (IsWatching(m_EvadedWatcher) &&
+        IsWithinInterceptRangeOfIface(&sys->SelfTarget, WatchedObject(m_EvadedWatcher),
                                       DODGE_AFTERBURNER_RANGE))
         m_Afterburner.Update(m_DeltaTime);
     else

@@ -103,9 +103,6 @@ Matrix const* IfaceOrientation(SystemManager const* sys);
 
 void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint);
 
-// Turns rand() into a value from 0 to below 1.
-constexpr float RAND_UNIT_SCALE = 1.0f / 32768.0f;
-
 // An attitude up to this is hostile.
 constexpr float HOSTILE_ATTITUDE = -0.6f;
 
@@ -234,7 +231,3 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 
 // The centre of the physical sphere. The origin for null or after an error.
 void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface);
-
-// Chooses a direction from 1 to 4 that differs from the last one, with the weights of picker.
-struct DirectionPicker;
-int GenericWeightedPick(DirectionPicker& picker);

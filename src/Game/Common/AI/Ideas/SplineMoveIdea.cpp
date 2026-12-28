@@ -10,7 +10,6 @@
 #include "AI/Behavior.h"
 #include "Common/Equip.h"
 #include "Common/Csys.h"
-#include "AI/Behaviors/GotoBehavior.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/PathfindManager.h"
 #include "Common/SystemManager.h"
@@ -26,7 +25,7 @@ namespace
     constexpr double STOPPED_SPEED = 1.0;
 
     // In metres.
-    constexpr float WIDE_LOOKAHEAD_MARGIN = 200.0f;
+    constexpr float CRUISE_LOOKAHEAD_MARGIN = 200.0f;
     constexpr float LOOKAHEAD_MARGIN = 50.0f;
 
     constexpr float MIN_LOOKAHEAD_DELTA = 0.9999f;
@@ -43,15 +42,15 @@ CSplineMoveIdea::CSplineMoveIdea()
     , m_Move()
     , m_Face()
     , m_Spline(nullptr)
-    , m_WideMode(false)
-    , m_BankBlendCap(1.0f)
+    , m_Cruise(false)
+    , m_MaxThrottle(1.0f)
     , m_StopStyle(MOVE_STOP_THROTTLE_CUT)
     , m_MaxSpeed(0.0f)
     , m_CoastDistance(0.0f)
     , m_SplineLength(0.0f)
-    , m_StepNumerator(10.0f)
-    , m_ExtrapolateBase(50.0f)
-    , m_PersistedT(0.0f)
+    , m_SearchStep(10.0f)
+    , m_ArrivalRange(50.0f)
+    , m_ShipT(0.0f)
 {
 }
 
@@ -68,7 +67,7 @@ bool CSplineMoveIdea::SetContext(IObjRW* object, SystemManager* sys, IBehaviorMa
 
     m_BehaviorMgr->GetPathfind()->SetAvoidExcludeID(NO_OBJECT_ID);
 
-    m_PersistedT = 0.0f;
+    m_ShipT = 0.0f;
     return true;
 }
 
@@ -83,42 +82,42 @@ void CSplineMoveIdea::Commit()
     Vector const zeroVector{ 0.0f, 0.0f, 0.0f };
     m_SysMgr->Thrust.SetNudgeDirection(zeroVector);
 
-    m_PersistedT = 0.0f;
+    m_ShipT = 0.0f;
 }
 
 // Retail: 0x062da4d0
-void CSplineMoveIdea::SetBankBlendCap(float value)
+void CSplineMoveIdea::SetMaxThrottle(float value)
 {
-    m_BankBlendCap = value;
+    m_MaxThrottle = value;
 }
 
 // Retail: 0x062da4e0
-void CSplineMoveIdea::SetThrottleScale(float value)
+void CSplineMoveIdea::SetMaxSpeed(float speed)
 {
-    m_BankBlendCap = Behavior_GetProjectedThrottle(m_Object, value, THRUST_EQUIP_ENGINE);
+    m_MaxThrottle = Behavior_GetProjectedThrottle(m_Object, speed, THRUST_EQUIP_ENGINE);
 }
 
 // Retail: 0x062da400
-void CSplineMoveIdea::SetStopStyle(int value)
+void CSplineMoveIdea::SetStopStyle(MoveStopStyle value)
 {
     m_StopStyle = value;
 }
 
 // Retail: 0x062da410
-void CSplineMoveIdea::SetWideMode(unsigned char value)
+void CSplineMoveIdea::SetCruise(bool on)
 {
-    m_WideMode = value;
-    m_Move.SetMode(value != 0 ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
+    m_Cruise = on;
+    m_Move.SetMode(on ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
 }
 
 // Retail: 0x062da380
 void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
 {
-    m_Move.SetArrivalRange(m_ExtrapolateBase);
+    m_Move.SetArrivalRange(m_ArrivalRange);
 
     m_Spline = newSpline;
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-    m_Move.SetKillEngineOffBearing(0);
+    m_Move.SetKillEngineOffBearing(false);
 
     m_MaxSpeed = Behavior_GetSpeed(m_Object, 1.0f, THRUST_EQUIP_ENGINE);
 
@@ -129,7 +128,7 @@ void CSplineMoveIdea::SetSpline(ICRSplineSegment* newSpline)
 
 // The ship flies to P2 and points further along the spline.
 // Retail: 0x062d9d00
-int CSplineMoveIdea::Update(float deltaTime)
+IdeaResult CSplineMoveIdea::Update(float deltaTime)
 {
     if (m_Spline == nullptr)
         return IDEA_RESULT_NO_TARGET;
@@ -144,8 +143,8 @@ int CSplineMoveIdea::Update(float deltaTime)
 
     Vector const shipPos = self->Position();
 
-    float const shipT = m_Spline->GetTFromPoint(shipPos, m_PersistedT, m_StepNumerator / m_SplineLength);
-    m_PersistedT = shipT;
+    float const shipT = m_Spline->GetTFromPoint(shipPos, m_ShipT, m_SearchStep / m_SplineLength);
+    m_ShipT = shipT;
 
     Vector const velocity = m_Object->GetVelocity();
     double const speed = std::sqrt(((double)velocity.y * velocity.y + (double)velocity.z * velocity.z) +
@@ -164,17 +163,16 @@ int CSplineMoveIdea::Update(float deltaTime)
     Vector const coastOffset = travelDir * m_CoastDistance;
     Vector const lookaheadPoint = shipPos + coastOffset;
     float const lookaheadT = m_Spline->GetTFromPoint(lookaheadPoint, shipT,
-                                                     m_StepNumerator / m_SplineLength);
+                                                     m_SearchStep / m_SplineLength);
 
-    bool const wide = m_WideMode;
     double throttle = 1.0f;
 
-    float const lookaheadRadiusBonus = wide ? WIDE_LOOKAHEAD_MARGIN : LOOKAHEAD_MARGIN;
-    float const farT = (float)(((double)self->Radius() + lookaheadRadiusBonus) /
+    float const lookaheadMargin = m_Cruise ? CRUISE_LOOKAHEAD_MARGIN : LOOKAHEAD_MARGIN;
+    float const farT = (float)(((double)self->Radius() + lookaheadMargin) /
                                m_SplineLength + lookaheadT);
     Vector const farPoint = m_Spline->CalculateSplineVector(farT);
 
-    if (!wide)
+    if (!m_Cruise)
     {
         Vector const delta = farPoint - lookaheadPoint;
         double const deltaLen = std::sqrt(((double)delta.y * delta.y + (double)delta.z * delta.z) +
@@ -201,8 +199,8 @@ int CSplineMoveIdea::Update(float deltaTime)
 
     if (throttle >= envelope.Throttle)
         throttle = envelope.Throttle;
-    if (throttle > m_BankBlendCap)
-        throttle = m_BankBlendCap;
+    if (throttle > m_MaxThrottle)
+        throttle = m_MaxThrottle;
 
     m_Move.SetThrottle((float)throttle);
     m_Move.SetMaxThrustBearing(PI_FLOAT);
@@ -212,7 +210,7 @@ int CSplineMoveIdea::Update(float deltaTime)
     m_BehaviorMgr->GetPathfind()->SetNudgeObstacleTypeMask(
         OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_MISSION_SATELLITE | OBJ_SATELLITE | OBJ_LOOT | OBJ_ASTEROID);
 
-    int const moveResult = m_Move.Update(deltaTime);
+    IdeaResult const moveResult = m_Move.Update(deltaTime);
 
     // After the end the ship points from P2 to P3.
     if ((double)lookaheadT >= 1.0)
@@ -233,7 +231,7 @@ int CSplineMoveIdea::Update(float deltaTime)
     Vector const chord = m_Spline->P3 - m_Spline->P2;
     Vector chordDir;
     VecNormalize3(&chord, &chordDir);
-    double const extrapolateFactor = -(double)m_ExtrapolateBase - END_PROBE_MARGIN;
+    double const extrapolateFactor = -(double)m_ArrivalRange - END_PROBE_MARGIN;
     float const scaledX = (float)(chordDir.x * extrapolateFactor);
     float const scaledY = (float)(chordDir.y * extrapolateFactor);
     Vector const probePos{

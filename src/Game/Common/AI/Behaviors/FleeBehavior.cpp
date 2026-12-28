@@ -52,11 +52,21 @@ void CFleeBehavior::RefreshDelegates()
     m_FormationDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_FORMATION];
 }
 
+CBehavior* CFleeBehavior::ActiveDelegate() const
+{
+    if (m_FollowFleeingTarget)
+        return m_FormationDelegate;
+    if (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK)
+        return m_DockDelegate;
+    if (m_FleeDestType == CContentCallback::FLEE_DEST_NONE)
+        return nullptr;
+    return m_GotoDelegate;
+}
+
 // The later test decides the reason.
 // Retail: 0x062c70b0
-int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CFleeBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     SystemManager const* const sys = m_SysMgr;
     pub::AI::Personality::JobStruct const& job = sys->PersonalityData.JobParams;
 
@@ -129,7 +139,7 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
 
 // The order of the current directive is saved, OnDisengage gives it back.
 // Retail: 0x062c72c0
-int CFleeBehavior::OnUpdate()
+BehaviorUpdateResult CFleeBehavior::OnUpdate()
 {
     SystemManager* const sys = m_SysMgr;
 
@@ -144,7 +154,7 @@ int CFleeBehavior::OnUpdate()
         float radius = FLEE_ARRIVAL_RADIUS;
         WorldObjectID const ownerID = sys->SelfTarget.Iface->GetID();
         if (!m_BehaviorMgr->RequestFleeDestination(
-                ownerID, (CContentCallback::FleeReason)m_FleeReason,
+                ownerID, m_FleeReason,
                 type, destination, destinationID, radius))
         {
             // Without an answer the ship flies along the x axis.
@@ -156,7 +166,7 @@ int CFleeBehavior::OnUpdate()
             radius = FLEE_ARRIVAL_RADIUS;
         }
 
-        m_FleeDestType = (int)type;
+        m_FleeDestType = type;
         if (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK)
         {
             pub::AI::CDirectiveDockOp op;
@@ -203,9 +213,6 @@ int CFleeBehavior::OnUpdate()
                   __FILE__, __LINE__,
                   "FleeBehavior::perform() has uninitialized flee type from callback. Come get Joel W");
         }
-
-        if (!m_FleeActive)
-            return BEHAVIOR_UPDATE_RUNNING;
     }
 
     if (m_FollowFleeingTarget)
@@ -216,11 +223,11 @@ int CFleeBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_RUNNING;
     }
 
-    if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_DOCK || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
+    CBehavior* const delegate = ActiveDelegate();
+    if (delegate != nullptr)
     {
-        CBehavior* const delegate = (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK) ? m_DockDelegate : m_GotoDelegate;
         delegate->SetDeltaTime(m_DeltaTime);
-        int const childResult = delegate->Run();
+        BehaviorUpdateResult const childResult = delegate->Run();
         if (childResult != BEHAVIOR_UPDATE_FINISHED && childResult != BEHAVIOR_UPDATE_ABORTED)
             return BEHAVIOR_UPDATE_RUNNING;
     }
@@ -236,21 +243,9 @@ void CFleeBehavior::OnEngage()
     RefreshDelegates();
     if (!m_FleeActive)
         return;
-    if (m_FollowFleeingTarget)
-    {
-        m_FormationDelegate->OnEngage();
-        return;
-    }
-    if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
-    {
-        m_GotoDelegate->OnEngage();
-        return;
-    }
-    if (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK)
-    {
-        m_DockDelegate->OnEngage();
-        return;
-    }
+    CBehavior* const delegate = ActiveDelegate();
+    if (delegate != nullptr)
+        delegate->OnEngage();
 }
 
 // Retail: 0x062c7610
@@ -297,22 +292,10 @@ void CFleeBehavior::OnDisengage()
 void CFleeBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
     RefreshDelegates();
-    if (m_FollowFleeingTarget)
+    CBehavior* const delegate = ActiveDelegate();
+    if (delegate != nullptr)
     {
-        if (m_FormationDelegate != nullptr)
-            m_FormationDelegate->OnEvent(event);
-        return;
-    }
-    if (m_FleeDestType == CContentCallback::FLEE_DEST_OBJECT || m_FleeDestType == CContentCallback::FLEE_DEST_POINT)
-    {
-        if (m_GotoDelegate != nullptr)
-            m_GotoDelegate->OnEvent(event);
-        return;
-    }
-    if (m_FleeDestType == CContentCallback::FLEE_DEST_DOCK)
-    {
-        if (m_DockDelegate != nullptr)
-            m_DockDelegate->OnEvent(event);
+        delegate->OnEvent(event);
         return;
     }
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",

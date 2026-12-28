@@ -39,16 +39,11 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    double RandUnit()
-    {
-        return (double)rand() * (double)RAND_UNIT_SCALE;
-    }
-
     // A random value from scale * (1 - half) to scale * (1 + half).
     float JitterAround(float half, float scale)
     {
         float const neg = -half;
-        double const unit = RandUnit();
+        double const unit = RandomUnit();
         return (float)((((double)half - neg) * unit + neg) * scale + scale);
     }
 } // namespace
@@ -74,7 +69,7 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
         {
             slot->BurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretBurstIntervalTime);
             slot->NoBurstTime = JitterAround(m_AutoTurretBurstIntervalVariance, m_AutoTurretNoBurstIntervalTime);
-            fireInterval = (float)((RandUnit() * AUTO_TURRET_INTERVAL_SCALE_SPREAD + AUTO_TURRET_INTERVAL_MIN_SCALE) *
+            fireInterval = (float)((RandomUnit() * AUTO_TURRET_INTERVAL_SCALE_SPREAD + AUTO_TURRET_INTERVAL_MIN_SCALE) *
                                    m_AutoTurretIntervalTime);
         }
         break;
@@ -85,7 +80,7 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
     case GunGroupSlot::KIND_MINE_DROPPER:
         slot->BurstTime = 0.0f;
         slot->NoBurstTime = 0.0f;
-        fireInterval = (float)((RandUnit() * (double)LAUNCH_INTERVAL_SCALE_SPREAD + (double)LAUNCH_INTERVAL_MIN_SCALE) *
+        fireInterval = (float)((RandomUnit() * (double)LAUNCH_INTERVAL_SCALE_SPREAD + (double)LAUNCH_INTERVAL_MIN_SCALE) *
                                m_MissileLaunchIntervalTime);
         break;
     case GunGroupSlot::KIND_CRUISE_DISRUPTOR:
@@ -101,7 +96,7 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
         slot->FireInterval = fireInterval;
 
     float const neg = -slot->FireInterval;
-    double const unit = RandUnit();
+    double const unit = RandomUnit();
     slot->Phase = (float)(-(double)neg * unit + neg);
 }
 

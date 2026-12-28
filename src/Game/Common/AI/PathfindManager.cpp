@@ -111,9 +111,9 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     // work of the ships over time.
     std::rand();
     m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_IDLE;
-    m_AvoidanceTickTimer = (float)std::rand() * RAND_UNIT_SCALE * m_AvoidanceTickPeriod;
+    m_AvoidanceTickTimer = (float)(RandomUnit() * m_AvoidanceTickPeriod);
     m_AvoidRecordPeriod = AVOID_RECORD_PERIOD;
-    m_AvoidRecordTimer = (float)std::rand() * RAND_UNIT_SCALE * m_AvoidRecordPeriod;
+    m_AvoidRecordTimer = (float)(RandomUnit() * m_AvoidRecordPeriod);
 
     m_BlendAvoidNudge = false;
     m_BlendTimer = 0.0f;
@@ -899,6 +899,9 @@ IObjRW* PathfindManager::FindDeflectionObstacle(Vector const& ship, Vector const
         {
             IObjRW* const candidate = scanSolars ? WatchedObject(solars->GetEntries()[index])
                                                  : static_cast<IObjRW*>(nearby.Items[index]);
+            // An object of the scan list can be gone.
+            if (candidate == nullptr)
+                continue;
             unsigned type = 0;
             candidate->GetType(type);
             if ((type & typeMask) == 0)

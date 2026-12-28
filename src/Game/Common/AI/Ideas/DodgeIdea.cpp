@@ -6,6 +6,7 @@
 
 #include "DodgeIdea.h"
 #include "Common/AISteer.h"
+#include "Common/CmnMisc.h"
 #include "AI/AISteerInternal.h"
 #include "AI/Behavior.h"
 #include "Common/Equip.h"
@@ -122,9 +123,8 @@ namespace
 void CDodgeIdea::DrawWaggleFrame(SystemManager const* sys)
 {
     float const coneAngle = (float)(
-        (1.0 - ((double)rand() * m_ConeAngleVariancePercent) * (1.0 / 32768.0)) * m_ConeAngle);
-    double const axisDraw = (double)rand() * (1.0 / 32768.0);
-    double const axisSpread = axisDraw * m_WaggleAxisConeAngle;
+        (1.0 - RandomUnit() * m_ConeAngleVariancePercent) * m_ConeAngle);
+    double const axisSpread = RandomUnit() * m_WaggleAxisConeAngle;
     float const axisAngle = (float)((axisSpread + axisSpread) - m_WaggleAxisConeAngle);
 
     Vector const upHint{ 0.0f, 1.0f, 0.0f };
@@ -138,7 +138,7 @@ void CDodgeIdea::DrawWaggleFrame(SystemManager const* sys)
         BuildOrientationBasis(m_WorkingFrame, *IfaceOrientation(sys), forward, &upHint);
     }
 
-    switch (GenericWeightedPick(m_Picker))
+    switch (m_Picker.Pick())
     {
     case DODGE_DIR_LEFT:
         RotateFrameXZ(m_WorkingFrame, X87Cos((double)coneAngle),
@@ -178,7 +178,7 @@ void CDodgeIdea::DrawWaggleFrame(SystemManager const* sys)
 void CDodgeIdea::DrawRandomWaggleFrame(SystemManager* sys)
 {
     float const coneAngle = (float)(
-        (1.0 - ((double)rand() * m_ConeAngleVariancePercent) * (1.0 / 32768.0)) * m_ConeAngle);
+        (1.0 - RandomUnit() * m_ConeAngleVariancePercent) * m_ConeAngle);
 
     Matrix basis;
     if (m_HasPreferredForward)
@@ -217,11 +217,10 @@ void CDodgeIdea::DrawRandomWaggleFrame(SystemManager* sys)
 
 void CDodgeIdea::DrawNextManeuver(SystemManager* sys, PathfindManager* pathfind)
 {
-    double const intervalDraw = (double)rand() * (1.0 / 32768.0);
     m_IntervalTimeLeft = (float)((double)m_IntervalTime -
-                                 ((double)m_IntervalTimeVariancePercent * m_IntervalTime) * intervalDraw);
+                                 ((double)m_IntervalTimeVariancePercent * m_IntervalTime) * RandomUnit());
 
-    m_DodgeDistanceScale = (float)(((double)rand() * m_DodgeDistanceVariance) * (1.0 / 32768.0) + 1.0);
+    m_DodgeDistanceScale = (float)(RandomUnit() * m_DodgeDistanceVariance + 1.0);
 
     Vector probeDirection{};
     if (pathfind->GetUserZoneApproachDirection(&probeDirection))
@@ -357,7 +356,7 @@ void CDodgeIdea::ApplySlideSteering(SystemManager* sys, IBehaviorManager const* 
 }
 
 // Retail: 0x062d7950
-int CDodgeIdea::Update(float deltaTime)
+IdeaResult CDodgeIdea::Update(float deltaTime)
 {
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;

@@ -44,10 +44,10 @@ public:
     void OnObjectLeftSystem(WorldObjectID leftID) override;
     void OnEngage() override;
     void OnDisengage() override;
-    int OnUpdate() override;
-    int OnEvaluateReadiness(float) override
+    BehaviorUpdateResult OnUpdate() override;
+    BehaviorReadiness OnEvaluateReadiness() override
     { return m_DirectiveAccepted ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY; }
-    EvaluateResult Evaluate(unsigned int context) override;
+    EvaluateResult Evaluate() override;
     bool AllowUserSteering() override;
     void SetDirection(Vector const& direction) override;
     void SetThrottle(float throttle) override;
@@ -68,7 +68,7 @@ public:
 
 private:
     // The part of OnUpdate for m_DockState. Returns the result of the update.
-    int UpdateState();
+    BehaviorUpdateResult UpdateState();
     void EnterState(DockState newState);
     // The parts of EnterState for these states.
     void EnterOuterPoint();
@@ -80,13 +80,13 @@ private:
     void RequestDock();
     void UpdateOuterPointState();
     void UpdateDockPointState();
+    bool IsGateOrRing() const { return (m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0; }
     bool IsOnEntrySide();
     bool CheckCanProceed();
     void BuildFinalApproachSpline();
     void UpdateApproachSpeedLimits();
     void CancelOwnerRequest(RequestEventType requestType);
     void RefreshApproachState();
-    static double const DOCK_POINT_RADIUS_SCALE;
     // The way to the middle point of a gate or ring, or to the dock itself.
     pub::AI::CDirectiveGotoOp MakeGotoOp() const;
 

@@ -26,10 +26,10 @@ public:
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     void OnEngage() override;
     void OnDisengage() override;
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
     // Also makes the target of the ship the target of the AI.
-    EvaluateResult Evaluate(unsigned int context) override;
-    int OnUpdate() override;
+    EvaluateResult Evaluate() override;
+    BehaviorUpdateResult OnUpdate() override;
     void PostUpdate() override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void SetDirection(Vector const& dir) override;
@@ -37,7 +37,7 @@ public:
 
 private:
     // True if the update ends with outResult.
-    bool UpdateNpcLagManoeuvre(IObjRW const* leader, int& outResult);
+    bool UpdateNpcLagManoeuvre(IObjRW const* leader, BehaviorUpdateResult& outResult);
 
     CMatchThrottle2Idea m_MatchThrottle;
     CFaceIdea m_Face;
@@ -54,13 +54,10 @@ private:
     float m_LagTimer;              // in seconds
     float m_AxisTimer;             // in seconds
     float m_LagTime;               // in seconds, TrailBreakTime
-    float m_AxisPause;             // in seconds
     float m_AxisTime;              // in seconds, TrailMinNoLockTime
     float m_BreakRollThrottle;
     bool m_BreakAfterburner;
     bool m_AxisArmed;    // the target was in the cone since the last roll
     float m_SightTimer;            // in seconds
-    float m_SightTime;             // in seconds, until ShipInSightsEvent
     bool m_MatchThrottleDriving;
-    float m_CatchUpRange;          // in metres
 };

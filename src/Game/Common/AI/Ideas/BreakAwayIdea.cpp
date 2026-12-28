@@ -25,6 +25,12 @@ namespace
     // In seconds. Longer than any interval, so that the next tick chooses a direction.
     constexpr float DRAW_AT_ONCE_ELAPSED = 100000.0f;
 
+    // In seconds. The ship flies backwards no longer than this.
+    constexpr float REVERSE_HOLD_TIME = 6.0f;
+
+    // In metres. The maneuver ends at this distance.
+    constexpr float BREAK_AWAY_RANGE = 350.0f;
+
     // In radians.
     constexpr float SIDEWAYS_REFERENCE_ANGLE = 1.0f;
 
@@ -68,13 +74,11 @@ CBreakAwayIdea::CBreakAwayIdea()
     : CBaseIdea()
     , m_Picker()
     , m_BreakStyle(BREAK_STYLE_OUTRUN)
-    , m_BreakAwayRange(350.0f)
     , m_Throttle(1.0f)
     , m_AttemptReverseElapsed(0.0f)
     , m_AttemptReverseTime(4.0f)
     , m_ReverseHoldElapsed(0.0f)
     , m_ReverseDistance(100.0f)
-    , m_ReverseHoldTime(6.0f)
     , m_Reversing(false)
     , m_BreakFrame(0.0f, 0.0f, 0.0f,
               0.0f, 0.0f, 0.0f,
@@ -99,7 +103,7 @@ void CBreakAwayIdea::DrawBreakFrame()
     m_BreakFrame = basis;
 
     double const BREAK_ANGLE = TWO_PI_DOUBLE / 3.0;
-    switch (GenericWeightedPick(m_Picker))
+    switch (m_Picker.Pick())
     {
     case DODGE_DIR_LEFT:
         RotateFrameRowsXZ(m_BreakFrame, BREAK_ANGLE);
@@ -120,7 +124,7 @@ void CBreakAwayIdea::DrawBreakFrame()
     m_IntervalElapsed = 0.0f;
 }
 
-int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
+IdeaResult CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
 {
     if (m_AttemptReverseElapsed >= m_AttemptReverseTime)
     {
@@ -130,13 +134,13 @@ int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
         return IDEA_RESULT_RUNNING;
     }
 
-    int const reverseStatus = EvaluateBreakAwayClearance();
+    ReverseStatus const reverseStatus = EvaluateBreakAwayClearance();
 
     if (reverseStatus == REVERSE_IN_PROGRESS)
     {
         double const waited = (double)deltaTime + m_ReverseHoldElapsed;
         m_ReverseHoldElapsed = (float)waited;
-        if (waited <= m_ReverseHoldTime)
+        if (waited <= REVERSE_HOLD_TIME)
             return IDEA_RESULT_RUNNING;
         m_ReverseHoldElapsed = 0.0f;
         return IDEA_RESULT_DONE;
@@ -147,15 +151,13 @@ int CBreakAwayIdea::UpdateReverseBreak(float deltaTime)
         m_ReverseHoldElapsed = 0.0f;
         return IDEA_RESULT_DONE;
     }
-    if (reverseStatus != REVERSE_NOT_READY)
-        return IDEA_RESULT_RUNNING;
 
     m_Reversing = false;
     m_AttemptReverseElapsed += deltaTime;
     return IDEA_RESULT_RUNNING;
 }
 
-int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager const* manager, float deltaTime)
+IdeaResult CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager const* manager, float deltaTime)
 {
     m_SysMgr->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);
 
@@ -202,13 +204,15 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager const* manager, float d
     if (elapsed >= m_AfterburnerDelay)
         m_SysMgr->Thrust.SetThrustersActive(true);
 
-    IObjRW const* const rangeTarget = WatchedObject(m_Picker.Watcher);
-    if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, rangeTarget, m_BreakAwayRange))
+    if (watched == nullptr ||
+        IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, watched, BREAK_AWAY_RANGE))
+    {
         return IDEA_RESULT_RUNNING;
+    }
     return IDEA_RESULT_DONE;
 }
 
-int CBreakAwayIdea::UpdateOutrunBreak(float deltaTime)
+IdeaResult CBreakAwayIdea::UpdateOutrunBreak(float deltaTime)
 {
     Vector drive = RotateVector(m_SysMgr->SelfTarget.Iface->GetTransform().rotation, Vector{ 0.0f, 0.0f, m_RollThrottle });
 
@@ -220,17 +224,18 @@ int CBreakAwayIdea::UpdateOutrunBreak(float deltaTime)
     if (elapsed >= m_AfterburnerDelay)
         m_SysMgr->Thrust.SetThrustersActive(true);
 
-    IObjRW const* const rangeTarget = WatchedObject(m_Picker.Watcher);
-    if (rangeTarget == nullptr)
+    IObjRW const* const watched = WatchedObject(m_Picker.Watcher);
+    if (watched == nullptr ||
+        IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, watched, BREAK_AWAY_RANGE))
+    {
         return IDEA_RESULT_RUNNING;
-    if (IsWithinInterceptRangeOfIface(&m_SysMgr->SelfTarget, rangeTarget, m_BreakAwayRange))
-        return IDEA_RESULT_RUNNING;
+    }
     return IDEA_RESULT_DONE;
 }
 
 // A zone to avoid comes before the maneuver.
 // Retail: 0x062d8a50
-int CBreakAwayIdea::Update(float deltaTime)
+IdeaResult CBreakAwayIdea::Update(float deltaTime)
 {
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
@@ -255,7 +260,7 @@ int CBreakAwayIdea::Update(float deltaTime)
 }
 
 // Retail: 0x062d9220
-int CBreakAwayIdea::EvaluateBreakAwayClearance()
+CBreakAwayIdea::ReverseStatus CBreakAwayIdea::EvaluateBreakAwayClearance()
 {
     IObjRW const* const watched = WatchedObject(m_Picker.Watcher);
     if (watched == nullptr)
@@ -294,18 +299,10 @@ int CBreakAwayIdea::EvaluateBreakAwayClearance()
     m_Reversing = true;
     m_SysMgr->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
 
-    IObjRW const* const target = WatchedObject(m_Picker.Watcher);
-    if (target == nullptr)
-    {
+    if (!IsAlignedAndOutsideHeadingCone(&m_SysMgr->SelfTarget, watched, 0.0f))
         return REVERSE_IN_PROGRESS;
-    }
 
     // The ship is behind the other one now.
-    if (!IsAlignedAndOutsideHeadingCone(&m_SysMgr->SelfTarget, target, 0.0f))
-    {
-        return REVERSE_IN_PROGRESS;
-    }
-
     m_Reversing = false;
     return REVERSE_CLEAR;
 }

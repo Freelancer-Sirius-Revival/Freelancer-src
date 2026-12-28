@@ -25,7 +25,7 @@ Each tick, the ship's [[IBehaviorManager]] sends commands to one active behaviou
 - [[CGuideBehavior]] (mission): leads the player along a course and waits for the escort.
 - [[CIdleBehavior]] (ai): holds the ship idle.
 - [[CInstantTradeLaneBehavior]] (lane): puts an NPC directly into a lane, skipping the docking approach and acceleration.
-- [[CLargeShipBehavior]] (ship): movement of capital ships, clear of the other ships' spheres.
+- [[CLargeShipBehavior]] (ship): movement of cruisers with a target, clear of the other ships' spheres.
 - [[CLaunchBehavior]] (dock): the fly-out after launching from a base, with shields down and a time limit.
 - [[CLootBehavior]] (loot): flies to the nearest loot that no other ship has claimed and collects it.
 - [[CNullBehavior]] (ai): the initial behaviour of a ship, which does nothing.

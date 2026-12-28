@@ -321,8 +321,7 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
     Vector const& ownPos = sys->SelfTarget.Position();
     Vector const dirVec = leadPos - ownPos;
 
-    int const randBits = std::rand();
-    float const randFrac = (float)((double)randBits * (double)RAND_UNIT_SCALE);
+    float const randFrac = (float)RandomUnit();
 
     // Players and NPCs have different keys for the exponent.
     float exponent;
@@ -684,7 +683,7 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
     // A random value within the variance, times gun_range_threshold.
     float const spreadRange = gun.GunRangeThresholdVariancePercent;
     float const negRange = -spreadRange;
-    double const frac = (double)std::rand() * (double)RAND_UNIT_SCALE;
+    double const frac = RandomUnit();
     float const spreadValue =
         (float)((((double)spreadRange - (double)negRange) * frac + (double)negRange + 1.0) * (double)gun.GunRangeThreshold);
 

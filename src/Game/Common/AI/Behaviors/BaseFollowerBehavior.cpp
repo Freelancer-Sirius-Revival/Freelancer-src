@@ -99,7 +99,7 @@ bool CBaseFollowerBehavior::MayLead(IObjInspect const* follower, IObjRW const* c
     return true;
 }
 
-bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, int& outResult)
+bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, BehaviorUpdateResult& outResult)
 {
     SystemManager* const sys = m_SysMgr;
 
@@ -120,7 +120,7 @@ bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, int& outR
                 m_GotoDelegateActive = true;
             }
             m_GotoDelegate->SetDeltaTime(m_DeltaTime);
-            int const childResult = m_GotoDelegate->Run();
+            BehaviorUpdateResult const childResult = m_GotoDelegate->Run();
             if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
             {
                 outResult = childResult;
@@ -132,7 +132,7 @@ bool CBaseFollowerBehavior::UpdatePlayerCatchUp(IObjRW const* watched, int& outR
     return false;
 }
 
-bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, int& outResult)
+bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiveOrder const& order, BehaviorUpdateResult& outResult)
 {
     SystemManager* const sys = m_SysMgr;
 
@@ -201,7 +201,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
 // docking, trade lane and jump gate. Then the ship keeps its place.
 //
 // Retail: 0x062cb700
-int CBaseFollowerBehavior::OnUpdate()
+BehaviorUpdateResult CBaseFollowerBehavior::OnUpdate()
 {
     IObjRW* const owner = m_OwnerContext;
     if (owner == nullptr)
@@ -233,7 +233,7 @@ int CBaseFollowerBehavior::OnUpdate()
     if (watched == nullptr)
         return BEHAVIOR_UPDATE_FINISHED;
 
-    int delegateResult = BEHAVIOR_UPDATE_RUNNING;
+    BehaviorUpdateResult delegateResult = BEHAVIOR_UPDATE_RUNNING;
     if (m_PlayerCatchUp)
     {
         if (UpdatePlayerCatchUp(watched, delegateResult))
@@ -248,7 +248,7 @@ int CBaseFollowerBehavior::OnUpdate()
     if (m_DockDelegateActive && m_DockDelegate != nullptr)
     {
         m_DockDelegate->SetDeltaTime(m_DeltaTime);
-        int const childResult = m_DockDelegate->Run();
+        BehaviorUpdateResult const childResult = m_DockDelegate->Run();
         if (childResult == BEHAVIOR_UPDATE_RUNNING || childResult == BEHAVIOR_UPDATE_BUSY)
             return childResult;
         m_DockDelegateActive = false;
@@ -364,14 +364,8 @@ void CBaseFollowerBehavior::OnDisengage()
 {
     if (m_InTradeLane)
     {
-        IObjInspect const* const owner = m_OwnerContext;
-        if (owner->IsPlayer())
-        {
-            CObject const* const object = owner->Cobject();
-            if (object != nullptr &&
-                IsObjectClass(object, CObject::CLASS_SHIP))
-                static_cast<CShip*>(const_cast<CObject*>(object))->RequestExitTradelane();
-        }
+        if (m_OwnerContext->IsPlayer())
+            LeaveTradeLane();
     }
     m_InTradeLane = false;
     m_Face.Commit();
@@ -435,10 +429,7 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
         (void)m_OwnerContext->IsUsingTradelane(&inLane);
         if (inLane)
         {
-            CObject const* const object = m_OwnerContext->Cobject();
-            CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(object), CObject::CLASS_SHIP);
-            if (ship != nullptr)
-                ship->RequestExitTradelane();
+            LeaveTradeLane();
         }
         else if (m_DockDelegateActive && m_DockDelegate != nullptr)
         {

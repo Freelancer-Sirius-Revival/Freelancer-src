@@ -51,9 +51,8 @@ void CFreeFlightBehavior::OnDisengage()
 }
 
 // Retail: 0x062d1730
-EvaluateResult CFreeFlightBehavior::Evaluate(unsigned int context)
+EvaluateResult CFreeFlightBehavior::Evaluate()
 {
-    (void)context;
     return EVAL_AVAILABLE;
 }
 

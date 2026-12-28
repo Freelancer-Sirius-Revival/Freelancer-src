@@ -121,10 +121,10 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
 
     // Spreads the work of the ships over time. The order of the calls changes the random numbers
     // that follow.
-    m_ReevaluateTimer = (float)std::rand() * RAND_UNIT_SCALE * BEHAVIOR_REEVALUATION_PERIOD;
+    m_ReevaluateTimer = (float)(RandomUnit() * BEHAVIOR_REEVALUATION_PERIOD);
     m_ElapsedTime = 0.0f;
-    m_BehaviorDeltaTime = (float)std::rand() * RAND_UNIT_SCALE * BEHAVIOR_TICK_PERIOD;
-    m_AttackOverrideTimer = (float)std::rand() * RAND_UNIT_SCALE * ATTACK_OVERRIDE_PERIOD;
+    m_BehaviorDeltaTime = (float)(RandomUnit() * BEHAVIOR_TICK_PERIOD);
+    m_AttackOverrideTimer = (float)(RandomUnit() * ATTACK_OVERRIDE_PERIOD);
     m_AttackOverridePeriod = ATTACK_OVERRIDE_PERIOD;
 
     // [Player] level_camera is only for the player's ship.
@@ -240,9 +240,7 @@ EvaluateResult IBehaviorManager::ExternalPlayerEvaluate(int behaviorIndex)
     if ((m_ManeuverMask & (2u << ((unsigned int)behaviorIndex & 0x1f))) != 0)
         return EVAL_UNAVAILABLE;
 
-    CBehavior* const current = m_BehaviorDispatchTable[behaviorIndex];
-    unsigned int const contextParam = BitCast<unsigned int>(m_ElapsedTime);
-    return current->Evaluate(contextParam);
+    return m_BehaviorDispatchTable[behaviorIndex]->Evaluate();
 }
 
 // Retail: 0x062d4310
@@ -846,7 +844,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     bool reevaluate = wasIdle || (reevaluationDue && !forcedOrder);
     if (wasIdle || reevaluationDue)
     {
-        int const polled = currentBehavior->OnEvaluateReadiness(m_ElapsedTime);
+        BehaviorReadiness const polled = currentBehavior->OnEvaluateReadiness();
         if (polled == BEHAVIOR_READINESS_DONE)
         {
             // OnEvaluateReadiness can change m_CurrentBehaviorIndex.
@@ -860,7 +858,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         }
     }
 
-    int const behaviorStatus = currentBehavior->GetStatus();
+    BehaviorUpdateResult const behaviorStatus = currentBehavior->GetStatus();
     if (behaviorStatus == BEHAVIOR_UPDATE_FINISHED || behaviorStatus == BEHAVIOR_UPDATE_ABORTED)
         reevaluate = true;
     if (behaviorStatus == BEHAVIOR_UPDATE_BUSY)
@@ -1105,7 +1103,7 @@ int IBehaviorManager::ScoreCandidateBehaviors(int& preferredBehavior)
         if (weight == 0.0f)
             continue;
 
-        int const verdict = candidate->OnEvaluateReadiness(m_ElapsedTime);
+        BehaviorReadiness const verdict = candidate->OnEvaluateReadiness();
         if (verdict == BEHAVIOR_READINESS_SELECT)
             weight = SELECTED_BEHAVIOR_WEIGHT;
         else if (verdict >= BEHAVIOR_READINESS_NOT_READY && verdict <= BEHAVIOR_READINESS_DONE)
@@ -1133,8 +1131,7 @@ int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
         m_BehaviorScores[index].Weight = (float)total;
     }
     float const totalWeight = (float)total;
-    double const unit = (double)rand() / (RAND_MAX + 1.0);
-    float const pick = (float)(((double)totalWeight - MIN_BEHAVIOR_DRAW) * unit + MIN_BEHAVIOR_DRAW);
+    float const pick = (float)(((double)totalWeight - MIN_BEHAVIOR_DRAW) * RandomUnit() + MIN_BEHAVIOR_DRAW);
 
     // Rounding can put the number above the last sum.
     int picked = 0;
@@ -1243,16 +1240,16 @@ bool IBehaviorManager::NotifyTetherEvent(WorldObjectID objectID1, WorldObjectID 
 }
 
 // Retail: 0x062d2a70
-bool IBehaviorManager::NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watchedID, int eventCode,
-                                        float clearance, Vector const* point)
+bool IBehaviorManager::NotifyGuideEvent(WorldObjectID selfID, WorldObjectID watchedID,
+                                        pub::AI::CContentCallback::LeadProgressType progress,
+                                        float clearance, Vector const& point)
 {
     if (m_Sys->Targeting.GetAttackState() == TargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_GUIDE)
         return false;
 
     if (m_ContentCbPtr != nullptr)
     {
-        m_ContentCbPtr->LeadObjectEvent(
-            selfID, watchedID, (pub::AI::CContentCallback::LeadProgressType)eventCode, clearance, *point);
+        m_ContentCbPtr->LeadObjectEvent(selfID, watchedID, progress, clearance, point);
         return true;
     }
 

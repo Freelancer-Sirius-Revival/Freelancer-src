@@ -51,42 +51,35 @@ public:
     void OnDisengage() override;
 
     // Not ready without a target of the right type, or while the ship has to stay in its formation.
-    int OnEvaluateReadiness(float elapsedTime) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
 
-    int OnUpdate() override;
+    BehaviorUpdateResult OnUpdate() override;
 
 private:
-    int FlyFastPath(AITarget const& target);
-    int FlyStages(AITarget* self, AITarget& target, IObjRW const* handle);
-    int HeadAway(AITarget* self, AITarget& target);
+    BehaviorUpdateResult FlyFastPath(AITarget const& target);
+    BehaviorUpdateResult FlyStages(AITarget* self, AITarget& target, IObjRW const* handle);
+    BehaviorUpdateResult HeadAway(AITarget* self, AITarget& target);
     void RunHeadAwayStyle(AITarget* self, AITarget& target);
     void TurnAwayFromTarget(AITarget* self, AITarget& target);
     void StartHeadToward();
-    int HeadToward(AITarget* self, AITarget& target);
+    BehaviorUpdateResult HeadToward(AITarget* self, AITarget& target);
     void StartPassBy();
     void RunHeadTowardStyle(AITarget* self, AITarget& target);
     bool IsTargetWithinAngle(AITarget* self, AITarget& target, float maxAngle);
     void WaggleTowardTarget(AITarget* self, AITarget& target);
     void AcquireLockAtFullThrottle();
-    int PassBy(AITarget const& target, IObjRW const* handle);
+    BehaviorUpdateResult PassBy(AITarget const& target, IObjRW const* handle);
     void RunPassByStyle(AITarget const& target, IObjRW const* handle);
     void MoveAlongHeading();
     void UpdateFaceIdea();
     void NotifyFormationLeader(bool breakApart, float breakTime, bool regroup);
 
-    void ConfigureDodge(int style, float interval, float intervalVariance);
+    void ConfigureDodge(DodgeStyle style, float interval, float intervalVariance);
 
-    void UpdateDodge(int style, float interval, float intervalVariance);
+    void UpdateDodge(DodgeStyle style, float interval, float intervalVariance);
 
     // Turns and flies to the target.
     void AcquireLockEffects();
-
-
-    static Matrix const& FetchHandleBasis(IObjInspect const* handle);
-    static Matrix const& GetOwnerBasis(SystemManager const* sysMgr);
-
-    // In radians.
-    static double AngleToTarget(SystemManager* sysMgr, Vector const& candidatePos);
 
     CMoveIdea m_Move;
     CFaceIdea m_Face;
@@ -97,18 +90,12 @@ private:
 
     // In seconds.
     float m_FastPathElapsed;
-    float m_FastPathMaxDuration;  // in seconds
     // In seconds.
     float m_AlignedElapsed;
 
-    float m_AfterburnerDelay;     // in seconds
-
-    // A BuzzState.
-    int m_BuzzState;
-    // A BuzzHeadTowardStyle.
-    int m_HeadTowardStyle;
-    // A BuzzPassByStyle.
-    int m_PassByStyle;
+    BuzzState m_BuzzState;
+    BuzzHeadTowardStyle m_HeadTowardStyle;
+    BuzzPassByStyle m_PassByStyle;
     // In metres, with a random part.
     float m_MinDistanceToHeadToward;
     float m_DistanceToPassBy;          // in metres
@@ -118,8 +105,6 @@ private:
     float m_MaxTimeToHeadAway;         // in seconds
     // In seconds.
     float m_HeadAwayElapsed;
-    // In metres.
-    float m_FastPathRange;
     float m_PassByRollThrottle;
     float m_HeadTowardEngineThrottle;
     float m_HeadTowardTurnThrottle;

@@ -65,7 +65,6 @@ CStrafeBehavior::CStrafeBehavior()
     : CBehavior()
     , m_TriggerRange(0.0f)
     , m_StrafeDistance(0.0f)
-    , m_StrafeDir{}
     , m_ForwardExtent(0.0f)
     , m_StrafeMode(STRAFE_MODE_START)
     , m_StrafePoint{}
@@ -108,9 +107,8 @@ bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // Retail: 0x062c9720
-int CStrafeBehavior::OnEvaluateReadiness(float elapsedTime)
+BehaviorReadiness CStrafeBehavior::OnEvaluateReadiness()
 {
-    (void)elapsedTime;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (!sys->FormationLeaders.MustHoldFormation())
@@ -165,8 +163,6 @@ void CStrafeBehavior::OnEngage()
     (void)sys->OwnerObject()->GetArchetypeExtents(extentMin, extentMax);
     m_ForwardExtent = extentMin.z;
 
-    m_StrafeDir = ForwardDirection(sys->SelfTarget.Iface->GetTransform().rotation);
-
     pub::AI::Personality::StrafeUseStruct const& params = sys->PersonalityData.StrafeParams;
     m_StrafeDistance = params.StrafeRunAwayDistance;
     m_AttackThrottle = params.StrafeAttackThrottle;
@@ -185,7 +181,7 @@ void CStrafeBehavior::OnDisengage()
 }
 
 // Retail: 0x062c9d20
-int CStrafeBehavior::OnUpdate()
+BehaviorUpdateResult CStrafeBehavior::OnUpdate()
 {
     SystemManager* const sys = m_SysMgr;
 
@@ -204,7 +200,7 @@ int CStrafeBehavior::OnUpdate()
     if (speedSq > MAX_STRAFE_TARGET_SPEED * MAX_STRAFE_TARGET_SPEED)
         return BEHAVIOR_UPDATE_ABORTED;
 
-    int result = BEHAVIOR_UPDATE_RUNNING;
+    BehaviorUpdateResult result = BEHAVIOR_UPDATE_RUNNING;
 
     if (m_StrafeMode == STRAFE_MODE_ATTACK)
     {
@@ -316,28 +312,29 @@ void CStrafeBehavior::StartRunAway(IObjInspect const* target)
 
     double const distance = FastLength(deltaLenSq);
 
+    Vector direction;
     // Within the extent of the target the ship flies on past it.
     if (distance < targetExtent)
     {
-        m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, RUN_AWAY_INSIDE_SPREAD);
+        direction = RandomSphereConstrainedRange(toTarget, 0.0f, RUN_AWAY_INSIDE_SPREAD);
     }
     else
     {
         // The direction to the side.
-        m_StrafeDir = Vector{ toTarget.y * 0.0f - toTarget.z,
-                              toTarget.z * 0.0f - toTarget.x * 0.0f,
-                              toTarget.x - toTarget.y * 0.0f };
-        NormalizeX87(m_StrafeDir);
-        m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, RUN_AWAY_SPREAD);
+        direction = Vector{ toTarget.y * 0.0f - toTarget.z,
+                            toTarget.z * 0.0f - toTarget.x * 0.0f,
+                            toTarget.x - toTarget.y * 0.0f };
+        NormalizeX87(direction);
+        direction = RandomSphereConstrainedRange(direction, 0.0f, RUN_AWAY_SPREAD);
     }
 
     // Stays at the same height.
-    m_StrafeDir.y = 0.0f;
-    NormalizeX87(m_StrafeDir);
+    direction.y = 0.0f;
+    NormalizeX87(direction);
 
-    m_StrafePoint = Vector{ selfPos.x + m_StrafeDir.x * m_StrafeDistance,
-                            selfPos.y + m_StrafeDir.y * m_StrafeDistance,
-                            selfPos.z + m_StrafeDir.z * m_StrafeDistance };
+    m_StrafePoint = Vector{ selfPos.x + direction.x * m_StrafeDistance,
+                            selfPos.y + direction.y * m_StrafeDistance,
+                            selfPos.z + direction.z * m_StrafeDistance };
 
     m_Move.SetPosition(m_StrafePoint);
     m_Face.SetPosition(m_StrafePoint);

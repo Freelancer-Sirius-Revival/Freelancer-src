@@ -6,7 +6,6 @@
 
 #include "Common/Exports.h"
 #include "BaseFollowerBehavior.h"
-#include "Common/INIReader.h"
 
 class CFollowBehavior : public CBaseFollowerBehavior  // retail: FollowBehavior
 {
@@ -15,8 +14,8 @@ public:
 
     void OnEngage() override;
     void OnDisengage() override;
-    int OnEvaluateReadiness(float elapsedTime) override;
-    EvaluateResult Evaluate(unsigned int context) override;
+    BehaviorReadiness OnEvaluateReadiness() override;
+    EvaluateResult Evaluate() override;
     // Takes a CDirectiveFollowOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void UpdateFollowerSteering() override;
@@ -32,8 +31,6 @@ private:
     float m_FollowDistance;        // in metres
     bool m_LeaderInRange;
     float m_OffsetDistance;          // the length of m_FollowOffset, in metres
-    float m_LeadClearanceScale;             // look ahead, in seconds of the leader's speed
     // In metres.
     float m_EngageRange;
-    float m_FollowRangeBias;             // in metres, added to m_FollowDistance for the range
 };
