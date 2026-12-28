@@ -101,9 +101,6 @@ Xerx, Zephyer.
 - zlib 1.3.1, by Jean-loup Gailly and Mark Adler: the network compression of `DALib.dll`.
 - Lua 3.2.2, by TeCGraf, PUC-Rio: the scene scripts of Thorn.
 - Ipion Virtual Physics: the physics engine, rebuilt from the original's code.
-- The Code Explorer: the fonts Barlow and Barlow Semi Condensed (The Barlow Project Authors) and
-  JetBrains Mono (The JetBrains Mono Project Authors), and the libraries Svelte, Cytoscape.js,
-  cytoscape-elk, elkjs, Mermaid, Marked, Shiki and MiniSearch.
 
 ## Indirect contributions
 

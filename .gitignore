@@ -71,16 +71,6 @@ Desktop.ini
 tools/_*
 /references
 
-# Code Explorer generated data, caches, and npm dependencies (prebuilt UI shell in tools/explorer/ui/ is committed)
-!tools/explorer/data/
-!tools/explorer/data/**
-tools/explorer/.cache/
-tools/explorer/_site/
-tools/explorer/web/node_modules/
-tools/explorer/web/dist/
-tools/explorer/web/public/data/
-tools/explorer/**/__pycache__/
-
 # In-game probe harnesses: isolated staging, compiled binaries, and temp outputs
 tools/harnesses/.staging/
 tools/harnesses/**/build/

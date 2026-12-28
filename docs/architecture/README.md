@@ -1,8 +1,8 @@
 # Architecture guides
 
-This page describes how to write and check a guide in `docs/architecture/`. The [Code Explorer](../../tools/explorer/README.md) shows the guides together with generated modules, files, symbols, class hierarchies, cross-references, INI keys and original addresses.
+This page describes how to write a guide in `docs/architecture/`.
 
-Link code by symbol name or repository path. The build checks each reference against the current source and reports missing symbols, files and excerpt patterns.
+Link code by symbol name or repository path. The format is that of the Code Explorer of Freelancer Decomp, which is not part of this repository.
 
 ## Guide format
 
@@ -194,12 +194,3 @@ Write as an engineer states a fact to a colleague who knows Freelancer and reads
 
 Check each sentence: would a contributor miss it if it were deleted, and is this the shortest correct way to say it?
 
-## Validating guides
-
-Before committing a guide change, validate all guides without rebuilding the web application:
-
-```powershell
-python -m tools.explorer.generator validate-guides
-```
-
-The command exits with code 0 when every front-matter symbol, inline `[[...]]` link, `:::excerpt` block, `:::media` block, `:::frame` bundle, inline image, `recipe:` path, and Mermaid `%% anchor` resolves without error.

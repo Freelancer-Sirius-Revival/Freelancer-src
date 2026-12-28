@@ -4,9 +4,7 @@ Freelancer Decomp reconstructs the Freelancer client, dedicated server and engin
 from the binaries of Freelancer 1.1 (Digital Anvil / Microsoft, 2003). It runs on Windows 11
 and needs the game data of an existing installation.
 
-The [documentation](docs/README.md) covers configuration, modding and development. It can be
-read online, together with the source code and the guides, at
-<https://chaosgrid.github.io/Freelancer-Decomp>.
+The [documentation](docs/README.md) covers configuration, modding and development.
 
 To play without building the programs, download the archive of the
 [latest release](https://github.com/chaosgrid/Freelancer-Decomp/releases) and follow its `README.txt`.
@@ -19,7 +17,7 @@ src\          the Visual Studio solution (Freelancer.sln) and all source code
 bin\          configuration files; the Release build writes the programs into it
 plugins\      plugins of the game: the single player console
 docs\         documentation
-tools\        the Code Explorer, the settings file generator, the tests and the release script
+tools\        the settings file generator, the tests and the release script
 EBUEula.dll   the license dialog of the original game
 EULA.RTF      the license text the dialog shows
 ```
@@ -33,8 +31,8 @@ EULA.RTF      the license text the dialog shows
   uses MFC) and a Windows SDK 10.0.x (the projects use the latest installed version). No DirectX SDK
   is needed. Everything builds as 32-bit.
 - Python 3 on the `PATH` for the Debug and DebugASan configurations (a build step copies the
-  configuration files and the resource DLLs from `bin\` into their output folders), the tests and the
-  Code Explorer. No Python packages are needed.
+  configuration files and the resource DLLs from `bin\` into their output folders) and the
+  tests. No Python packages are needed.
 - For multiplayer and the list server, the Windows feature DirectPlay (Windows Features,
   "Legacy Components").
 
@@ -124,14 +122,6 @@ template and change its value. Keys missing from both files use the built-in def
 - [Binary plugins and patches](docs/dll_inventory.md) that depend on the original code
   addresses or exported names are incompatible. This includes FLHook plugins compiled for the
   original server, hook libraries and client DLL mods.
-
-## Code Explorer
-
-Open the Code Explorer at <https://chaosgrid.github.io/Freelancer-Decomp>, or run the
-[Code Explorer](tools/explorer/README.md) locally with Python, to browse source files,
-follow symbol references and inspect module dependencies, class hierarchies, INI keys and
-original code addresses. Search by symbol, setting or phrase to open a matching source file,
-document or guide section.
 
 ## License
 

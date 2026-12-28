@@ -3,9 +3,6 @@
 Freelancer Decomp reconstructs the Freelancer 1.1 game client, dedicated server and engine
 in C++. See [project goals](MISSION.md) for the compatibility requirements.
 
-These pages, the guides and the source code can be read online in the Code Explorer at
-<https://chaosgrid.github.io/Freelancer-Decomp>.
-
 ## Documentation by task
 
 | Task | Reference |
@@ -46,9 +43,7 @@ These pages describe file formats, protocols and components for contributors.
 
 ## Guides (`architecture/`)
 
-Each guide explains one behaviour of the game with diagrams and links to the code. The
-[Code Explorer](../tools/explorer/README.md) shows them with their figures, and its **Systems** pages
-connect modules, class trees and single actions to the source files.
+Each guide explains one behaviour of the game with diagrams and links to the code.
 
 | Area | Guides |
 |---|---|
@@ -63,7 +58,7 @@ connect modules, class trees and single actions to the source files.
 | Sound | [sounds, music and radio messages](architecture/sound-and-voice.md) |
 | Multiplayer | [connection](architecture/server-connection-lifecycle.md), [saves and character files](architecture/saves-and-character-files.md), [authority and server checks](architecture/netcode-authority.md), [ship position updates](architecture/netcode-ship-updates.md) |
 
-[Writing and validating guides](architecture/README.md) describes the format.
+[Writing guides](architecture/README.md) describes the format.
 
 ## Terms used in these pages
 
