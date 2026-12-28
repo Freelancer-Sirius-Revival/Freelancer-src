@@ -1754,11 +1754,12 @@ void CNNDealer::ShowShipPackage(TradeGoodID goodID)
     m_Ship.ShipArchID = NO_ARCHETYPE_ID;
     m_Mode = Inventory->GetMode();
     CGoodInfo const* const package = GoodList::FindByID(goodID);
-    if (package == nullptr)
+    CGoodInfo const* const hull =
+        package != nullptr ? GoodList::FindByID(package->HullGoodID) : nullptr;
+    if (hull == nullptr)
         return;
 
     m_ShipPackageGoodID = package->ID;
-    CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
     m_Ship.ShipArchID = hull->ShipArchID;
     EquipDescList addons;
     addons.Assign(package->AddonLow.begin(), package->AddonLow.end());

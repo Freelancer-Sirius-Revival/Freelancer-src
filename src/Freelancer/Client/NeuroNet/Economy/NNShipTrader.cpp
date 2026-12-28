@@ -660,7 +660,7 @@ bool CNNShipTrader::OnDoubleClick(CWinControl const* sender)
     if (row == NO_ROW)
         return false;
     ShipOffer const& offer = m_Offers[row];
-    if (offer.Price > m_PlayerWorth)
+    if (offer.Package == nullptr || offer.Price > m_PlayerWorth)
         return false;
     if (offer.Status != SHIP_OFFER_BUYABLE)
         return false;
@@ -702,7 +702,8 @@ void CNNShipTrader::ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs)
 
 void CNNShipTrader::UpdateBuyControls()
 {
-    if (m_Selected == CURRENT_SHIP_ROW)
+    // An offer without a package cannot be bought.
+    if (m_Selected == CURRENT_SHIP_ROW || m_Offers[m_Selected].Package == nullptr)
     {
         m_BuyButton->Hide();
         m_BuyText->Hide();

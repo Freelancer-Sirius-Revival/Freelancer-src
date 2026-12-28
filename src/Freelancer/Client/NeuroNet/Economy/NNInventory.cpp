@@ -566,9 +566,9 @@ void CNNInventory::TransferEquipmentFromDealer()
             continue;
         }
         TradeGoodID const goodID = Arch2Good(sourceIt->ArchID);
-        int const classValue =
-            (int)Archetype::GetEquipment(sourceIt->ArchID)->GetClassType();
-        if (goodID == NO_GOOD_ID || DealerClassStaysOnOldShip(classValue))
+        Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(sourceIt->ArchID);
+        if (goodID == NO_GOOD_ID || arch == nullptr
+            || DealerClassStaysOnOldShip((int)arch->GetClassType()))
         {
             record.ID = 0;
             record.Price = 0.0f;
