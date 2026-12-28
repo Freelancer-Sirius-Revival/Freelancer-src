@@ -37,7 +37,7 @@ to: return true;
 
 :::excerpt Archetype::LoadShips
 from: if \(reader.IsHeader\("Ship"\)\)
-to: delete record;
+to: current = nullptr;
 :::
 
 ## Inheritance and overrides
@@ -81,8 +81,8 @@ to: CockpitINI.Value
 `g_ShipDB.Insert` ([[Archetype::ArchDB::Insert]]) indexes the record by nickname ID, rejects missing nicknames and allows duplicates only during a reload. The companion attaches to the retained record.
 
 :::excerpt Archetype::LoadShips
-from: ReadInheritingValues\(reader, record, g_ShipDB\);
-to: current = record;
+from: ReadInheritingValues\(reader, record.get\(\), g_ShipDB\);
+to: BindInsertedRecord\(current\);
 :::
 
 ## Archetype lookup by ID

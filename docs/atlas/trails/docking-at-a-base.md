@@ -19,9 +19,7 @@ to: break;
 
 [[CDockBehavior]] enters `DOCK_STATE_AWAIT_REPLY` before calling `RequestEvent` because a local request can get an immediate reply. A directive that already specifies a port skips the request.
 
-:::excerpt CDockBehavior::UpdateState
-from: case DOCK_STATE_REQUEST:
-to: this\);
+:::excerpt CDockBehavior::RequestDock
 :::
 
 ## Client request forwarding
