@@ -29,14 +29,12 @@ namespace
 CGunConnectMsg::CGunConnectMsg()
     : CGunMessageCx(GUN_TYPE_CONNECT)
 {
-    m_ProtoVer = nullptr;
 }
 
 // Retail: 0x1000cbe0
 CGunConnectMsg::CGunConnectMsg(CXmlDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_CONNECT, documentIn)
 {
-    m_ProtoVer = nullptr;
 }
 
 // Retail: 0x1000cd00
@@ -58,7 +56,7 @@ HRESULT __stdcall CGunConnectMsg::Init(unsigned long cxIn, const wchar_t* protoV
     if (copy == nullptr && protoVerIn != nullptr)
         return E_OUTOFMEMORY;
     m_ProtoVer = copy;
-    m_Ready = 1;
+    m_Ready = true;
     return S_OK;
 }
 
@@ -70,20 +68,11 @@ HRESULT __stdcall CGunConnectMsg::Parse()
     if (GetDocument() == nullptr)
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCx::Parse();
+    if (result < 0)
+        return result;
+    result = GunOptional(GetDocument()->GetAttr(ROOT_NODE, GUN_ATTR_PROTO_VER, &value));
     if (result >= 0)
-    {
-        result = GetDocument()->GetAttr(ROOT_NODE, GUN_ATTR_PROTO_VER, &value);
-        if (result == GUN_E_ATTRIBUTENOTFOUND)
-        {
-            m_ProtoVer = value;
-            return S_OK;
-        }
-        if (result >= 0)
-        {
-            m_ProtoVer = value;
-            return result;
-        }
-    }
+        m_ProtoVer = value;
     return result;
 }
 
@@ -101,20 +90,12 @@ void __stdcall CGunConnectMsg::Serialize(std::wstring& out)
 CGunConInfoMsg::CGunConInfoMsg()
     : CGunMessageCx(GUN_TYPE_CON_INFO)
 {
-    m_Locale = 0;
-    m_CDKey = nullptr;
-    m_AppGUID = nullptr;
-    m_Random = nullptr;
 }
 
 // Retail: 0x1000d160
 CGunConInfoMsg::CGunConInfoMsg(CXmlDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_CON_INFO, documentIn)
 {
-    m_Locale = 0;
-    m_CDKey = nullptr;
-    m_AppGUID = nullptr;
-    m_Random = nullptr;
 }
 
 // Retail: 0x1000d3e0
@@ -149,7 +130,7 @@ HRESULT __stdcall CGunConInfoMsg::Init(unsigned long cxIn, int localeIn, const G
         return result;
     m_CDKey = keyCopy.release();
     m_AppGUID = guidCopy.release();
-    m_Ready = 1;
+    m_Ready = true;
     m_Locale = localeIn;
     m_Random = randomCopy.release();
     return result;
@@ -168,19 +149,17 @@ HRESULT __stdcall CGunConInfoMsg::Parse()
     HRESULT result = CGunMessageCx::Parse();
     if (result < 0)
         return result;
-    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_LOCALE, &localeValue);
-    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
+    result = GunOptional(GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_LOCALE, &localeValue));
+    if (result < 0)
         return result;
-    result = GunReadBlob(GetDocument(), ROOT_NODE, GUN_ATTR_CD_KEY, &keyValue);
-    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
+    result = GunOptional(GunReadBlob(GetDocument(), ROOT_NODE, GUN_ATTR_CD_KEY, &keyValue));
+    if (result < 0)
         return result;
-    result = GetDocument()->GetAttr(ROOT_NODE, GUN_ATTR_APP_GUID, &guidValue);
-    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
+    result = GunOptional(GetDocument()->GetAttr(ROOT_NODE, GUN_ATTR_APP_GUID, &guidValue));
+    if (result < 0)
         return result;
-    result = GunReadBlob(GetDocument(), ROOT_NODE, GUN_ATTR_RANDOM, &randomValue);
-    if (result == GUN_E_ATTRIBUTENOTFOUND)
-        result = S_OK;
-    else if (result < 0)
+    result = GunOptional(GunReadBlob(GetDocument(), ROOT_NODE, GUN_ATTR_RANDOM, &randomValue));
+    if (result < 0)
         return result;
     m_Locale = localeValue;
     m_Random = randomValue.release();
@@ -207,16 +186,12 @@ void __stdcall CGunConInfoMsg::Serialize(std::wstring& out)
 CGunConnectResMsg::CGunConnectResMsg()
     : CGunMessageCxHr(GUN_TYPE_CONNECT_RES)
 {
-    m_Random = 0;
-    m_RsaKey = nullptr;
 }
 
 // Retail: 0x1000ce50
 CGunConnectResMsg::CGunConnectResMsg(CXmlDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_CONNECT_RES, documentIn)
 {
-    m_Random = 0;
-    m_RsaKey = nullptr;
 }
 
 // Retail: 0x1000cff0
@@ -237,7 +212,7 @@ HRESULT __stdcall CGunConnectResMsg::Init(unsigned long cxIn, HRESULT hrIn, int 
     result = GunCopyBlob(&keyCopy, rsaKeyIn);
     if (result < 0)
         return result;
-    m_Ready = 1;
+    m_Ready = true;
     m_Random = randomIn;
     m_RsaKey = keyCopy.release();
     return result;
@@ -253,13 +228,11 @@ HRESULT __stdcall CGunConnectResMsg::Parse()
     HRESULT result = CGunMessageCxHr::Parse();
     if (result < 0)
         return result;
-    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_RANDOM, &randomValue);
-    if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
+    result = GunOptional(GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_RANDOM, &randomValue));
+    if (result < 0)
         return result;
-    result = GunReadBlob(GetDocument(), ROOT_NODE, GUN_ATTR_RSA_KEY, &keyValue);
-    if (result == GUN_E_ATTRIBUTENOTFOUND)
-        result = S_OK;
-    else if (result < 0)
+    result = GunOptional(GunReadBlob(GetDocument(), ROOT_NODE, GUN_ATTR_RSA_KEY, &keyValue));
+    if (result < 0)
         return result;
     m_Random = randomValue;
     m_RsaKey = keyValue.release();
@@ -282,14 +255,12 @@ void __stdcall CGunConnectResMsg::Serialize(std::wstring& out)
 CGunConInfoResMsg::CGunConInfoResMsg()
     : CGunMessageCxHr(GUN_TYPE_CON_INFO_RES)
 {
-    m_Time = 0;
 }
 
 // Retail: 0x1000d600
 CGunConInfoResMsg::CGunConInfoResMsg(CXmlDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_CON_INFO_RES, documentIn)
 {
-    m_Time = 0;
 }
 
 // Retail: 0x1000d6e0
@@ -305,7 +276,7 @@ HRESULT __stdcall CGunConInfoResMsg::Init(unsigned long cxIn, HRESULT hrIn, int 
     const HRESULT result = SetCxHr(cxIn, hrIn);
     if (result >= 0)
     {
-        m_Ready = 1;
+        m_Ready = true;
         m_Time = timeIn;
     }
     return result;
@@ -321,12 +292,7 @@ HRESULT __stdcall CGunConInfoResMsg::Parse()
     HRESULT result = CGunMessageCxHr::Parse();
     if (result < 0)
         return result;
-    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_TIME, &value);
-    if (result == GUN_E_ATTRIBUTENOTFOUND)
-    {
-        m_Time = value;
-        return S_OK;
-    }
+    result = GunOptional(GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_TIME, &value));
     if (result >= 0)
         m_Time = value;
     return result;
@@ -346,14 +312,12 @@ void __stdcall CGunConInfoResMsg::Serialize(std::wstring& out)
 CGunConnectEvMsg::CGunConnectEvMsg()
     : CGunMessageEvent(GUN_TYPE_CONNECT_EV)
 {
-    m_Time = 0;
 }
 
 // Retail: 0x1000d7a0
 CGunConnectEvMsg::CGunConnectEvMsg(CXmlDocument* documentIn)
     : CGunMessageEvent(GUN_TYPE_CONNECT_EV, documentIn)
 {
-    m_Time = 0;
 }
 
 // Retail: 0x1000d880
@@ -367,7 +331,7 @@ HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long unused, int timeIn)
     (void)unused;
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
-    m_Ready = 1;
+    m_Ready = true;
     m_Time = timeIn;
     return S_OK;
 }
@@ -381,12 +345,7 @@ HRESULT __stdcall CGunConnectEvMsg::Parse()
     HRESULT result = CGunMessageEvent::Parse();
     if (result < 0)
         return result;
-    result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_TIME, &value);
-    if (result == GUN_E_ATTRIBUTENOTFOUND)
-    {
-        m_Time = value;
-        return S_OK;
-    }
+    result = GunOptional(GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_TIME, &value));
     if (result >= 0)
         m_Time = value;
     return result;
@@ -423,7 +382,7 @@ HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long unused)
     (void)unused;
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
-    m_Ready = 1;
+    m_Ready = true;
     return S_OK;
 }
 
@@ -465,7 +424,7 @@ HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long unused)
     (void)unused;
     if (GetDocument() != nullptr)
         return GUN_E_READONLY;
-    m_Ready = 1;
+    m_Ready = true;
     return S_OK;
 }
 

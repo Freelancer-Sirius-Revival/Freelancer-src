@@ -205,12 +205,7 @@ HRESULT __stdcall GunCopyRow(const GunRow* row, GunRow** copy)
         return E_INVALIDARG;
     const HRESULT result = GunCreateRow(row->ColumnCount, row->Columns, &created);
     if (result >= 0)
-    {
         *copy = created;
-        return result;
-    }
-    if (created != nullptr)
-        GunFreeRow(created);
     return result;
 }
 
@@ -240,15 +235,9 @@ HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode const* node, GunRo
         }
     }
     result = GunCreateRow(count, values, &created);
-    if (result < 0)
-    {
-        GunFree(values);
-        if (created != nullptr)
-            GunFreeRow(created);
-        return result;
-    }
     GunFree(values);
-    *row = created;
+    if (result >= 0)
+        *row = created;
     return result;
 }
 

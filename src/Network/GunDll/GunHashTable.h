@@ -89,18 +89,11 @@ GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hashIn, CompareFn compareI
     m_Compare = compareIn;
     m_Count = 0;
     m_IterationDepth = 0;
-    unsigned char bit = 15;
-    for (;;)
-    {
-        m_Mask = (unsigned short)(1u << (bit % 32));
-        if ((m_Mask & size) != 0)
-            break;
-        --bit;
-    }
-    if (m_Mask != size)
-        m_Mask = (unsigned short)(1u << ((bit + 1) % 32));
-    m_BucketCount = m_Mask;
-    m_Mask = (unsigned short)(m_BucketCount - 1);
+    unsigned int count = 1;
+    while (count < size)
+        count *= 2;
+    m_BucketCount = (unsigned short)count;
+    m_Mask = (unsigned short)(count - 1);
     if (m_BucketCount < 2)
         m_Buckets = &m_InlineBucket;
     else
@@ -213,17 +206,15 @@ ValueType* GunHashTable<ValueType, KeyType>::Remove(KeyType key)
             ValueType* const value = node->Value;
             if (m_Compare(value, key))
             {
+                --m_Count;
                 if (m_IterationDepth == 0)
                 {
                     UnlinkAndFree(node);
-                    --m_Count;
-                    return value;
                 }
-                if ((node->Bucket & REMOVED_BIT) == 0)
+                else
                 {
                     node->Bucket |= REMOVED_BIT;
                     node->Value = nullptr;
-                    --m_Count;
                 }
                 return value;
             }

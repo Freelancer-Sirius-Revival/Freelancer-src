@@ -1,6 +1,7 @@
 // Turns received text into message objects and message objects into text.
 //
 // Retail: gundll.dll, the message factory, its name lookup, the parse and the serialisation of a
+// message.
 
 #include "MessageFactory.h"
 

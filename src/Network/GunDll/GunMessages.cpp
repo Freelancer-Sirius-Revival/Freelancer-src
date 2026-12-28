@@ -30,24 +30,14 @@ namespace
 
 // Retail: 0x1001c3f0
 CGunMessage::CGunMessage(unsigned long typeIn)
+    : m_Type(typeIn)
 {
-    m_Ready = 0;
-    m_Type = typeIn;
-    m_Document = nullptr;
-    m_Text = nullptr;
-    m_TextCapacity = 0;
-    m_TextLength = 0;
 }
 
 // Retail: 0x1001c3a0
 CGunMessage::CGunMessage(unsigned long typeIn, CXmlDocument* documentIn)
+    : m_Type(typeIn), m_Document(documentIn)
 {
-    m_Type = typeIn;
-    m_Ready = 0;
-    m_Document = documentIn;
-    m_Text = nullptr;
-    m_TextCapacity = 0;
-    m_TextLength = 0;
 }
 
 // Retail: 0x1001c420
@@ -63,7 +53,7 @@ CGunMessage::~CGunMessage()
 // Retail: 0x1001c460
 HRESULT __stdcall CGunMessage::Parse()
 {
-    m_Ready = 1;
+    m_Ready = true;
     return S_OK;
 }
 
@@ -91,7 +81,7 @@ HRESULT __stdcall CGunMessage::Render()
 HRESULT __stdcall CGunMessage::GetBytes(char* buffer, unsigned long size, unsigned long* length)
 {
     HRESULT result = S_OK;
-    if (m_Ready == 0)
+    if (!m_Ready)
         return GUN_E_NOTINITIALIZED;
     if (m_Text == nullptr)
     {

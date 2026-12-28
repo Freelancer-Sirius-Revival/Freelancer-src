@@ -4,13 +4,14 @@
 // A message is made locally (constructor, then Init) or from a received document (constructor,
 // then Parse). The texts of a received message point into its document; a local one has copies.
 //
-// Retail: gundll.dll, the message base classes and the message classes 0x1100..0x1302, 0x7100,
+// Retail: gundll.dll, the message base classes and the message classes.
 
 #pragma once
 
 #include "GunMessageFields.h"
 #include "GunMessageTable.h"
 #include "GunDll/GunDll.h"
+#include "GunDll/Protocol.h"
 
 #include <windows.h>
 
@@ -22,6 +23,13 @@ struct FXMLNode;
 
 // Stands for the root element.
 inline FXMLNode* const ROOT_NODE = nullptr;
+
+// The result of reading an attribute or a child that the message may leave out. The value then keeps
+// its start value.
+inline HRESULT GunOptional(HRESULT result)
+{
+    return result == GUN_E_ATTRIBUTENOTFOUND ? S_OK : result;
+}
 
 class CGunMessage
 {
@@ -43,21 +51,21 @@ public:
     // GUN_E_NOTINITIALIZED before the message is ready.
     HRESULT __stdcall GetBytes(char* buffer, unsigned long size, unsigned long* length);
 
-    bool IsReady() const { return m_Ready != 0; }
+    bool IsReady() const { return m_Ready; }
     unsigned long GetType() const { return m_Type; }
     CXmlDocument* GetDocument() const { return m_Document; }
 
     struct LayoutCheck;
 
 protected:
-    unsigned char m_Ready;
+    bool m_Ready = false;
 
 private:
     unsigned long m_Type;
-    CXmlDocument* m_Document;        // null for a local message
-    char* m_Text;                    // UTF-8, made by Render
-    unsigned long m_TextCapacity;    // in bytes
-    unsigned long m_TextLength;      // in bytes, with the terminator
+    CXmlDocument* m_Document = nullptr; // null for a local message
+    char* m_Text = nullptr;             // UTF-8, made by Render
+    unsigned long m_TextCapacity = 0;   // in bytes
+    unsigned long m_TextLength = 0;     // in bytes, with the terminator
 };
 
 // A message without a header.
@@ -123,7 +131,7 @@ public:
     HRESULT __stdcall Init(unsigned long cxIn, const wchar_t* protoVerIn);
 
 private:
-    wchar_t* m_ProtoVer;
+    wchar_t* m_ProtoVer = nullptr;
 };
 
 // <ConInfo Cx="0x%x" Locale="%d" AppGuid="%ls" ><CdKey Val=""/><Random Val=""/></ConInfo>
@@ -140,10 +148,10 @@ public:
                            const GunBlob* randomIn);
 
 private:
-    int m_Locale;
-    GunBlob* m_CDKey;
-    wchar_t* m_AppGUID;
-    GunBlob* m_Random;
+    int m_Locale = 0;
+    GunBlob* m_CDKey = nullptr;
+    wchar_t* m_AppGUID = nullptr;
+    GunBlob* m_Random = nullptr;
 };
 
 // <ConnectRes Cx="0x%x" HR="0x%x" Random="%d" ><RSAKey Val=""/></ConnectRes>
@@ -162,8 +170,8 @@ public:
     GunBlob* GetRsaKey() const { return m_RsaKey; }
 
 private:
-    int m_Random;
-    GunBlob* m_RsaKey;
+    int m_Random = 0;
+    GunBlob* m_RsaKey = nullptr;
 };
 
 // <ConInfoRes Cx="0x%x" HR="0x%x" Time="%d" />
@@ -180,7 +188,7 @@ public:
     int GetTime() const { return m_Time; }
 
 private:
-    int m_Time;
+    int m_Time = 0;
 };
 
 // <ConnectEv Time="%d" />
@@ -195,7 +203,7 @@ public:
     HRESULT __stdcall Init(unsigned long unused, int timeIn);
 
 private:
-    int m_Time;
+    int m_Time = 0;
 };
 
 // <DisconnectEv />
@@ -235,7 +243,7 @@ public:
     HRESULT __stdcall Init(unsigned long cxIn, const GunHostData* data);
 
 private:
-    GunHostData* m_HostData;
+    GunHostData* m_HostData = nullptr;
 };
 
 // <HostDataRes Cx="0x%x" HR="0x%x" />
@@ -263,10 +271,10 @@ public:
     HRESULT __stdcall Init(unsigned long cxIn, int vidIn, int pageNoIn, int numIn, const wchar_t* strIn);
 
 private:
-    int m_Vid;
-    int m_PageNo;
-    int m_Num;
-    wchar_t* m_Str;
+    int m_Vid = 0;
+    int m_PageNo = 0;
+    int m_Num = 0;
+    wchar_t* m_Str = nullptr;
 };
 
 // <PageRes Cx="0x%x" HR="0x%x" Cnt="%d" Vid="%d" VIdx="%d" VTotal="%d" ><Row A=""...
@@ -289,11 +297,11 @@ private:
     // Vid, VIdx and VTotal; each can be missing. On a failure the members keep their values.
     HRESULT ParseView();
 
-    unsigned long m_RowCount;
-    GunRow** m_Rows;
-    int m_Vid;
-    int m_VIdx;
-    int m_VTotal;
+    unsigned long m_RowCount = 0;
+    GunRow** m_Rows = nullptr;
+    int m_Vid = 0;
+    int m_VIdx = 0;
+    int m_VTotal = 0;
 };
 
 // The game reads the messages through the structures of GunDll.h, so the offsets must agree.
