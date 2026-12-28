@@ -81,7 +81,7 @@ public:
     int ToggleItem(unsigned short const* equipID, bool activate, GameClientID sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, GameClientID sourceClient) override;
 
-    // Null when the equipment has no effect.
+    // Null when the equipment is gone or has no effect.
     CClientEquip* FindEquipFX(unsigned short equipID);
 
     void ClearEquipFX();

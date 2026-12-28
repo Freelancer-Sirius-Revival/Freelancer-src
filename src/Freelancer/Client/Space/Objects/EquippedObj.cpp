@@ -362,7 +362,10 @@ CClientEquip* CClientEquippedObj::FindEquipFX(unsigned short equipID)
     CEqObj const* const eq = GetEqObject();
     if (eq == nullptr)
         return nullptr;
+    // The effect of an equipment that is gone stays in the list until the next update.
     CEquip const* const equip = eq->GetEquipManager().FindByID(equipID);
+    if (equip == nullptr)
+        return nullptr;
     for (CClientEquip* const wrapper : EquipFX)
     {
         if (wrapper->GetEquip() == equip)
