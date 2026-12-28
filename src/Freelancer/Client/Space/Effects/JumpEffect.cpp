@@ -74,8 +74,8 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
     : Desc(FindJumpEffectDesc(*solar))
     , Solar(solar)
 {
-    // A ring whose hardpoint is missing is at the hardpoint jumpOutHP, without that one at the
-    // origin.
+    // A ring whose hardpoint is missing is at the last hardpoint that was found: that of an earlier
+    // ring or jumpOutHP, else at the origin.
     Archetype::CSolarArchetype const* const arch =
         static_cast<Archetype::CSolarArchetype const*>(Solar->GetObject()->GetArchetype());
     HardpointInfo info = {};

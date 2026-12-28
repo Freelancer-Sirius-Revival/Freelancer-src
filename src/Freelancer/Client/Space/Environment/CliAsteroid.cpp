@@ -1035,6 +1035,7 @@ bool CliAsteroid::FindCube(Vector const& cubePos, Matrix& outOrient) const
     float emptyFreq = 0.0f;
     if (IsCubeExcluded(cubePos, emptyFreq))
         return false;
+    MatrixSetIdentity(outOrient);
     unsigned long const cubeID = CmnAsteroid::ComputeCubeID(cubePos);
     return cubeID != CmnAsteroid::NO_CUBE_ID &&
            CmnAsteroid::ComputeCubeOrientation(cubeID, &outOrient, m_CmnField->GetRotations(),
@@ -1142,7 +1143,7 @@ void CliAsteroid::DrawCubes(CSpaceCamera* cam)
                 if (depth > reach || view.IsOutsideToTheSide(delta, depth))
                     continue;
 
-                Matrix orient = {};
+                Matrix orient;
                 if (!FindCube(cubePos, orient))
                     continue;
                 if (CmnAsteroid::ComputeCubeID(cubePos) == playerCubeID)
@@ -1166,7 +1167,7 @@ void CliAsteroid::DrawCubes(CSpaceCamera* cam)
     if (playerCubeSeen || playerCubeID == CmnAsteroid::NO_CUBE_ID)
         return;
     Vector const playerPos = cmn->ClosestCubePos(camPos);
-    Matrix orient = {};
+    Matrix orient;
     if (FindCube(playerPos, orient))
         drawCubeAt(playerPos, orient, m_MaxAlpha);
 }

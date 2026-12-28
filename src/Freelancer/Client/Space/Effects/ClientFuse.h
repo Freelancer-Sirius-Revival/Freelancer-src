@@ -204,7 +204,6 @@ private:
 class ClientFuseDB : public FuseDB
 {
 public:
-
     static void Clear();
     static void LoadAll();
 
