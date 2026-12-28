@@ -347,6 +347,7 @@ public:
     WorldObjectID GetLabelShipID(FixedString<0x30> const& label);
     // The NPC with this nickname, else as FindFormationNpc.
     CContentNpcShip* FindNpcByName(FixedString<0x30> const& label);
+    CContentNpcShip* FindNpcByNickname(FixedString<0x30> const& nickname);
     // The first live NPC of the [MsnShip] or [MsnFormation] with this name, else of the random
     // encounter formation.
     CContentNpcShip* FindFormationNpc(FixedString<0x30> const& label);
@@ -416,6 +417,7 @@ public:
     void RegisterNpc(CContentNpcShip* npc);
     // labelID.
     bool HasObjectLabel(WorldObjectID objID, unsigned int labelID);
+    void RemoveObjectLabels(WorldObjectID objID);
     // The objects with this label, in the order of their creation.
     std::vector<WorldObjectID> GetLabelledObjects(unsigned int labelID) const;
 
