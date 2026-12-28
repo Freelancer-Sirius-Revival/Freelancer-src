@@ -780,111 +780,100 @@ namespace
         return false;
     }
 
-    // A patrol path leader appears on the path of the zone, any other formation on a sphere
-    // around the player. The leader gets a flight to the destination.
-    // Retail: 0x06f64800
-    bool PlaceCruising(SpawnRequest const* request, CSystemInfo* system, SystemZone const* zone,
-                       double zoneCreationDistance, SpawnPlan* plan,
-                       std::list<ContentNpcShipParams>* blocks)
+    // Where a cruising formation appears and where it flies to.
+    struct CruiseRoute
+    {
+        Vector Start;
+        Vector Destination;
+    };
+
+    // On a segment of the zone's patrol path. Sets the path, its direction and its next point
+    // in the plan.
+    bool FindPathCruiseRoute(SpawnRequest const* request, CSystemInfo* system,
+                             SystemZone const* zone, double zoneCreationDistance,
+                             std::vector<SpacePopExclusionSphere>* spheres, SpawnPlan* plan,
+                             CruiseRoute* outRoute)
     {
         // Metres, for an arriving player.
         constexpr float ARRIVAL_PATROL_PATH_EXCLUSION = 200.0f;
+
+        // A path that does not pass through the zone has no segment in it.
+        if (zone == nullptr)
+            return false;
+        PatrolPath* const path = zone->GetPath();
+        if (path == nullptr)
+        {
+            LogPathlessPatrolZone(system, zone, "no path_label");
+            return false;
+        }
+        std::vector<PatrolPathSegment> segments;
+        path->GetZoneSegments(zone->ZoneID, &segments);
+        if (segments.empty())
+        {
+            LogPathlessPatrolZone(system, zone, "its path has no segment in it");
+            return false;
+        }
+
+        Vector const& requestPosition = request->Placement.Position;
+        SpacePopExclusionSphere const around = {
+            requestPosition.x, requestPosition.y, requestPosition.z,
+            request->Arrival ? ARRIVAL_PATROL_PATH_EXCLUSION : s_PatrolPathMinDistance};
+        spheres->push_back(around);
+        PatrolPathSegment const& segment = segments[RandomIndex((int)segments.size())];
+        if (!FindSegmentSpawnPoint(*spheres, zone, (float)zoneCreationDistance, requestPosition,
+                                   path->Points[(size_t)segment.FirstPoint],
+                                   path->Points[(size_t)segment.SecondPoint],
+                                   &outRoute->Start, &outRoute->Destination,
+                                   &plan->PathDirection, system))
+            return false;
+        plan->Path = path;
+        plan->PathTargetPoint = plan->PathDirection == 1 ? segment.SecondPoint : segment.FirstPoint;
+        return true;
+    }
+
+    // On a sphere around the player, outside the smallest distance to him.
+    bool FindSphereCruiseRoute(SpawnRequest const* request, CSystemInfo* system,
+                               SystemZone const* zone, double zoneCreationDistance,
+                               std::vector<SpacePopExclusionSphere>* spheres,
+                               CruiseRoute* outRoute)
+    {
         // The formation appears around the place where the player is after the first time, and
         // flies to the place where he is after the second.
         constexpr float CRUISE_CENTER_LEAD_SECONDS = 5.0f;
         constexpr float CRUISE_LOOK_LEAD_SECONDS = 7.0f;
-        // For a patrol path and for any other flight.
-        constexpr float PATH_GOTO_RANGE = 500.0f;
-        constexpr float CRUISE_GOTO_RANGE = 100.0f;
-
-        std::vector<SpacePopExclusionSphere> spheres;
-        AddOtherPlayerSpheres(system, request, &spheres);
-        spheres.insert(spheres.end(), request->ExclusionSpheres.begin(), request->ExclusionSpheres.end());
 
         Vector const& requestPosition = request->Placement.Position;
-        Vector spawnPosition;
-        Vector destination;
-        bool found;
-        bool const pathLeader = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH;
-        if (pathLeader)
+        Vector center;
+        Vector lookFrom;
+        float radius;
+        float minDistance;
+        if (request->Arrival)
         {
-            // A path that does not pass through the zone has no segment in it.
-            if (zone == nullptr)
-                return false;
-            PatrolPath* path = zone->GetPath();
-            if (path == nullptr)
-            {
-                LogPathlessPatrolZone(system, zone, "no path_label");
-                return false;
-            }
-            SpacePopExclusionSphere const around = {
-                requestPosition.x, requestPosition.y, requestPosition.z,
-                request->Arrival ? ARRIVAL_PATROL_PATH_EXCLUSION : s_PatrolPathMinDistance};
-            spheres.push_back(around);
-            std::vector<PatrolPathSegment> segments;
-            path->GetZoneSegments(zone->ZoneID, &segments);
-            if (segments.empty())
-            {
-                LogPathlessPatrolZone(system, zone, "its path has no segment in it");
-                return false;
-            }
-            PatrolPathSegment const* segment =
-                segments.data() + RandomIndex((int)segments.size());
-            found = FindSegmentSpawnPoint(spheres, zone,
-                                           (float)zoneCreationDistance,
-                                           requestPosition,
-                                           path->Points[(size_t)segment->FirstPoint],
-                                           path->Points[(size_t)segment->SecondPoint],
-                                           &spawnPosition, &destination, &plan->PathDirection,
-                                           system);
-            if (found)
-            {
-                plan->Path = path;
-                plan->PathTargetPoint =
-                    plan->PathDirection == 1 ? segment->SecondPoint : segment->FirstPoint;
-            }
+            radius = (float)((double)rand() * RAND_SCALE * s_ArrivalRadiusSpan +
+                             s_ArrivalRadiusMin);
+            center = requestPosition;
+            lookFrom = requestPosition;
+            minDistance = (float)s_ArrivalRadiusMin;
         }
         else
         {
-            Vector center;
-            Vector lookFrom;
-            float radius;
-            if (request->Arrival)
-            {
-                radius = (float)((double)rand() * RAND_SCALE * s_ArrivalRadiusSpan +
-                                 s_ArrivalRadiusMin);
-                center = requestPosition;
-                lookFrom = requestPosition;
-                SpacePopExclusionSphere const around = {
-                    requestPosition.x, requestPosition.y, requestPosition.z,
-                    (float)s_ArrivalRadiusMin};
-                spheres.push_back(around);
-            }
-            else
-            {
-                radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
-                center = requestPosition + request->Velocity * CRUISE_CENTER_LEAD_SECONDS;
-                lookFrom = requestPosition + request->Velocity * CRUISE_LOOK_LEAD_SECONDS;
-                SpacePopExclusionSphere const around = {
-                    requestPosition.x, requestPosition.y, requestPosition.z,
-                    (float)s_SpawnRadius};
-                spheres.push_back(around);
-            }
-            found = FindSphereSpawnPoint(spheres, zone,
-                                         (float)zoneCreationDistance, center, radius,
-                                         lookFrom, s_CruiseDestinationRadius, s_CruiseBandHeight,
-                                         &spawnPosition, &destination,
-                                         system);
+            radius = (float)((double)rand() * RAND_SCALE * SPAWN_RADIUS_JITTER + s_SpawnRadius);
+            center = requestPosition + request->Velocity * CRUISE_CENTER_LEAD_SECONDS;
+            lookFrom = requestPosition + request->Velocity * CRUISE_LOOK_LEAD_SECONDS;
+            minDistance = (float)s_SpawnRadius;
         }
-        if (!found)
-            return false;
+        SpacePopExclusionSphere const around = {requestPosition.x, requestPosition.y,
+                                                requestPosition.z, minDistance};
+        spheres->push_back(around);
+        return FindSphereSpawnPoint(*spheres, zone, (float)zoneCreationDistance, center, radius,
+                                    lookFrom, s_CruiseDestinationRadius, s_CruiseBandHeight,
+                                    &outRoute->Start, &outRoute->Destination, system);
+    }
 
-        plan->Position = spawnPosition;
-        plan->Kind = SPAWN_PLAN_CRUISE;
-        plan->Destination = destination;
-        blocks->front().Position = spawnPosition;
-
-        Vector const delta = spawnPosition - destination;
+    // Level and with the nose towards the destination.
+    Matrix GetCruiseOrientation(CruiseRoute const& route)
+    {
+        Vector const delta = route.Start - route.Destination;
         double const invLength = 1.0 / std::sqrt(
             ((double)delta.x * delta.x + (double)delta.z * delta.z) +
             (double)delta.y * delta.y);
@@ -898,16 +887,47 @@ namespace
         double const rightZ = y0 - forward.x;
         float const invRight = (float)(
             1.0 / std::sqrt((rightX * rightX + rightY * rightY) + rightZ * rightZ));
-        Vector right = {(float)(rightX * invRight), (float)(rightY * invRight),
-                        (float)(rightZ * invRight)};
+        Vector const right = {(float)(rightX * invRight), (float)(rightY * invRight),
+                              (float)(rightZ * invRight)};
         Vector const up = FormationUp(right, forward);
-        Matrix const orientation = BuildColumnMatrix(right, up, forward);
-        SetBlocksOrientation(blocks, orientation);
+        return BuildColumnMatrix(right, up, forward);
+    }
+
+    // A patrol path leader appears on the path of the zone, any other formation on a sphere
+    // around the player. The leader gets a flight to the destination.
+    // Retail: 0x06f64800
+    bool PlaceCruising(SpawnRequest const* request, CSystemInfo* system, SystemZone const* zone,
+                       double zoneCreationDistance, SpawnPlan* plan,
+                       std::list<ContentNpcShipParams>* blocks)
+    {
+        // For a patrol path and for any other flight.
+        constexpr float PATH_GOTO_RANGE = 500.0f;
+        constexpr float CRUISE_GOTO_RANGE = 100.0f;
+
+        std::vector<SpacePopExclusionSphere> spheres;
+        AddOtherPlayerSpheres(system, request, &spheres);
+        spheres.insert(spheres.end(), request->ExclusionSpheres.begin(), request->ExclusionSpheres.end());
+
+        CruiseRoute route;
+        bool const pathLeader = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH;
+        bool const found =
+            pathLeader ? FindPathCruiseRoute(request, system, zone, zoneCreationDistance, &spheres,
+                                             plan, &route)
+                       : FindSphereCruiseRoute(request, system, zone, zoneCreationDistance,
+                                               &spheres, &route);
+        if (!found)
+            return false;
+
+        plan->Position = route.Start;
+        plan->Kind = SPAWN_PLAN_CRUISE;
+        plan->Destination = route.Destination;
+        blocks->front().Position = route.Start;
+        SetBlocksOrientation(blocks, GetCruiseOrientation(route));
 
         RefHandle<CObjListGotoVec> const gotoVec = MakeRef<CObjListGotoVec>();
         gotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
-        float const range = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH ? PATH_GOTO_RANGE : CRUISE_GOTO_RANGE;
-        gotoVec->SetDestination(destination, range, -1.0f, NO_OBJECT_ID, false, false);
+        float const range = pathLeader ? PATH_GOTO_RANGE : CRUISE_GOTO_RANGE;
+        gotoVec->SetDestination(route.Destination, range, -1.0f, NO_OBJECT_ID, false, false);
         gotoVec->Op.FlyThrough = 1;
         blocks->front().Directives.emplace_front(gotoVec);
         return true;

@@ -49,6 +49,10 @@ struct SystemZone
 
     // Reads one [Zone] section. False when the zone is not needed.
     bool Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters);
+
+private:
+    // The nickname also tells trade lane zones and mission zones.
+    void SetNickname(char const* nickname);
 };
 
 // The path_label of a zone, for CSystemInfo::BuildPatrolPaths.

@@ -306,7 +306,6 @@ namespace
     RandEncFormation MakeAttackFormation(EncounterFormation const& formation)
     {
         RandEncFormation entry;
-        entry.Nickname.Clear();
         if (!formation.FormationByClass.IsEmpty())
             GetFactionProps(formation.Faction)->GetFormation(formation.FormationByClass.ID,
                                                              &entry.Nickname.ID);
