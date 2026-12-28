@@ -97,7 +97,7 @@ For a connect that DirectPlay admits, [[CDPServer::HandleDPServerMsg]] creates a
 
 :::excerpt CDPServer::HandleDPServerMsg
 from: case DPN_MSGID_INDICATE_CONNECT
-to: LeaveCriticalSection\(&s_ClientProxiesCs\);
+to: s_ClientProxies\.push_back\(proxy\);
 caption: The connect indication creates the proxy and passes it to the connection limits before DirectPlay creates a player.
 :::
 
