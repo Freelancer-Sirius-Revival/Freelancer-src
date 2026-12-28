@@ -114,6 +114,9 @@ A refused request is ignored, unless the last column says otherwise.
 | MUNCOLLISION | The archetype is not a munition. | |
 | HAIL | The system is unknown to Content.dll. | |
 | LAUNCH | The ship archetype of the player is unknown. | |
+| REQSHIPARCH | The ID is no ship. | |
+| REQADDITEM | The count is 0 or below, or the player would have more units than an int can count. | |
+| REQMODIFYITEM, REQEQUIPMENT | A count is negative. | The equipment stays. |
 | ENTERBASE | No character is selected (multiplayer), or the base is unknown. | |
 | ENTERLOCATION | The room is not on the player's base (multiplayer). | |
 | MISSIONRESPONSE | The player is not on a base. | |
@@ -140,7 +143,7 @@ are in `src/Game/Server/AntiCheat.cpp`; the following conditions are not on that
 
 | Report | Condition |
 |---|---|
-| SPOBJUPDATE | The squared length of the orientation must be between 0.81 and 1.21. Speed and steps are not measured in a trade lane, on the way through a jump gate or hole and for ten seconds after a launch, a lane, a jump or a landing. |
+| SPOBJUPDATE | The squared length of the orientation must be between 0.81 and 1.21. Speed and steps are not measured in a trade lane, on the way through a jump gate or hole and for ten seconds after a launch, a lane, a jump or a landing. After the server has moved the ship, positions far from the new place are ignored for up to ten seconds, or as long as the ship is in the tunnel. |
 | MINEASTEROID | A lootable zone within `mining_report_distance` of the asteroid must drop this container and commodity. The quantity must be between the minimum of the zone and twice its maximum less the minimum. For ten seconds after a change of system or base, a report for the previous system is accepted without the test of the distance to the ship. |
 | SPMUNITIONCOLLISION | A launcher counts as present when the ship had it at any time since its launch. |
 | ENTERBASE | Checked only while the player is on no base. |

@@ -80,19 +80,5 @@ struct SaveFileBuffer : public SaveFile
 // data[i] ^= (key[i & 3] + i) | 0x80 in 8 bits. The same function encodes and decodes.
 void Server_FLS1Transform(char* data, int length);
 
-// The result is a static buffer.
-char const* Server_GetAccountsRoot();
-
-// "%02x-%08x": length and CRC of the lower-case name.
-std::string Server_AccountDirName(wchar_t const* accountName);
-
-// The full path of an account folder, MAX_PATH characters. The folder has the name of
-// Server_AccountDirName in multiplayer and the name of the account in single player.
-void Server_BuildAccountDir(char* out, wchar_t const* accountName);
-
-// Width 31, polynomial 0x8005, reflected, start value and final XOR 0, bytes swapped at the end.
-// Its low 16 bits are the key of the name and password files.
-unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount);
-
 // File name of the restart save, with ".fl": [Saves] restart_file_name of decomp_extended.ini.
 std::string Server_RestartFileName();

@@ -114,7 +114,7 @@ namespace
         {
             DWORD langID;
             DWORD size = sizeof(langID);
-            if (RegQueryValueExA(key, "LangID", NULL, NULL, (BYTE*)&langID, &size) == ERROR_SUCCESS)
+            if (RegQueryValueExA(key, "LangID", nullptr, nullptr, (BYTE*)&langID, &size) == ERROR_SUCCESS)
             {
                 block->LcidUI = langID + 0x400;
             }
@@ -125,7 +125,7 @@ namespace
         memcpy(block->DotDataDlls, L"common.dll", sizeof(L"common.dll"));
 
         char modulePath[MAX_PATH];
-        GetModuleFileNameA(NULL, modulePath, MAX_PATH);
+        GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
         MultiByteToWideChar(CP_UTF8, 0, modulePath, -1, block->ModuleFileName, MAX_PATH);
 
         // dxdiag.exe is not run here: it can take up to 60 s.
@@ -137,15 +137,15 @@ namespace
         memset(&startupInfo, 0, sizeof(startupInfo));
         startupInfo.cb = sizeof(startupInfo);
         PROCESS_INFORMATION processInfo;
-        processInfo.hProcess = NULL;
-        processInfo.hThread = NULL;
+        processInfo.hProcess = nullptr;
+        processInfo.hThread = nullptr;
         processInfo.dwProcessId = 0;
         processInfo.dwThreadId = 0;
 
         char arguments[0x104];
         FormatToBuffer(arguments, " -x -s %u", (UINT_PTR)mapping);
-        if (CreateProcessA("dw15.exe", arguments, NULL, NULL, TRUE,
-            CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, NULL, NULL, &startupInfo,
+        if (CreateProcessA("dw15.exe", arguments, nullptr, nullptr, TRUE,
+            CREATE_DEFAULT_ERROR_MODE | NORMAL_PRIORITY_CLASS, nullptr, nullptr, &startupInfo,
             &processInfo) == 0)
         {
             return EXCEPTION_CONTINUE_SEARCH;
@@ -157,8 +157,8 @@ namespace
     LONG ReportWithMutex(EXCEPTION_POINTERS* info, SECURITY_ATTRIBUTES* security, HANDLE mapping,
         DwSharedMem* block, HANDLE eventAlive, HANDLE eventDone)
     {
-        HANDLE mutex = CreateMutexA(security, FALSE, NULL);
-        if (mutex == NULL)
+        HANDLE mutex = CreateMutexA(security, FALSE, nullptr);
+        if (mutex == nullptr)
         {
             return EXCEPTION_EXECUTE_HANDLER;
         }
@@ -171,8 +171,8 @@ namespace
     LONG ReportWithDoneEvent(EXCEPTION_POINTERS* info, SECURITY_ATTRIBUTES* security,
         HANDLE mapping, DwSharedMem* block, HANDLE eventAlive)
     {
-        HANDLE eventDone = CreateEventA(security, FALSE, FALSE, NULL);
-        if (eventDone == NULL)
+        HANDLE eventDone = CreateEventA(security, FALSE, FALSE, nullptr);
+        if (eventDone == nullptr)
         {
             return EXCEPTION_EXECUTE_HANDLER;
         }
@@ -185,8 +185,8 @@ namespace
     LONG ReportWithAliveEvent(EXCEPTION_POINTERS* info, SECURITY_ATTRIBUTES* security,
         HANDLE mapping, DwSharedMem* block)
     {
-        HANDLE eventAlive = CreateEventA(security, FALSE, FALSE, NULL);
-        if (eventAlive == NULL)
+        HANDLE eventAlive = CreateEventA(security, FALSE, FALSE, nullptr);
+        if (eventAlive == nullptr)
         {
             return EXCEPTION_EXECUTE_HANDLER;
         }
@@ -200,7 +200,7 @@ namespace
     {
         DwSharedMem* block = static_cast<DwSharedMem*>(MapViewOfFile(mapping,
             FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, 0));
-        if (block == NULL)
+        if (block == nullptr)
         {
             return EXCEPTION_EXECUTE_HANDLER;
         }
@@ -234,12 +234,12 @@ namespace
         }
 
         SECURITY_ATTRIBUTES security;
-        security.lpSecurityDescriptor = NULL;
+        security.lpSecurityDescriptor = nullptr;
         security.nLength = sizeof(security);
         security.bInheritHandle = TRUE;
         HANDLE mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, &security, PAGE_READWRITE, 0,
-            CRASH_BLOCK_BYTES, NULL);
-        if (mapping == NULL)
+            CRASH_BLOCK_BYTES, nullptr);
+        if (mapping == nullptr)
         {
             return result;
         }

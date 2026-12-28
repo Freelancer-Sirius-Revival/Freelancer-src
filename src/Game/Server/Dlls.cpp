@@ -114,7 +114,7 @@ namespace
 
     // Finds controllers that wait too.
     // Retail: 0x06d43600
-    LoadedController* Server_ControllerFind(ContentControllerID controllerID)
+    LoadedController* FindController(ContentControllerID controllerID)
     {
         for (LoadedController& controller : s_ActiveControllers)
         {
@@ -135,7 +135,7 @@ namespace
     }
 
     // Must run only after the last nested heartbeat or broadcast.
-    void Server_ControllerDrainDeferred()
+    void DrainDeferredControllers()
     {
         while (!s_DeferredControllers.empty())
         {
@@ -169,8 +169,6 @@ namespace
         for (std::list<LoadedController>::iterator const& controller : s_DestroyPending)
         {
             DestroyControllerInstance(controller->ModuleHandle, controller->InterfacePtr);
-            char moduleName[MAX_PATH];
-            GetModuleFileNameA(controller->ModuleHandle, moduleName, MAX_PATH);
             FreeLibrary(controller->ModuleHandle);
             s_ActiveControllers.erase(controller);
         }
@@ -209,13 +207,13 @@ void Server_UpdateControllers(float dt)
         UpdateControllerHeartbeat(controller, dt);
     s_ReentrancyGuard--;
     if (s_ReentrancyGuard == 0)
-        Server_ControllerDrainDeferred();
+        DrainDeferredControllers();
 }
 
 // Retail: 0x06d43820
 extern "C" bool __cdecl Server_ControllerExists(const ContentControllerID& controllerID)
 {
-    return Server_ControllerFind(controllerID) != nullptr;
+    return FindController(controllerID) != nullptr;
 }
 
 typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
@@ -257,13 +255,10 @@ ContentControllerID Server_ControllerCreate(const char* dllPath, const char* ins
         { nullptr, mod, pub::Controller::HEARTBEAT_OFF, 0.0f, controllerID, priority });
 
     RefreshLoadingProgress();
-    char moduleName[MAX_PATH];
-    GetModuleFileNameA(mod, moduleName, MAX_PATH);
     controller->InterfacePtr = CreateInstance(controllerID, instanceName, parms);
     if (controller->InterfacePtr != nullptr) return controllerID;
 
     DestroyControllerInstance(mod, controller->InterfacePtr);
-    GetModuleFileNameA(mod, moduleName, MAX_PATH);
     FreeLibrary(mod);
     controllers.erase(controller);
     return NO_CONTROLLER_ID;
@@ -347,10 +342,10 @@ int Server_ControllerDispatch(ContentControllerID controllerID, Message msgID, c
             controller.InterfacePtr->HandleMessage(msgID, msgData);
         s_ReentrancyGuard--;
         if (s_ReentrancyGuard == 0)
-            Server_ControllerDrainDeferred();
+            DrainDeferredControllers();
         return 0;
     }
-    LoadedController const* controller = Server_ControllerFind(controllerID);
+    LoadedController const* controller = FindController(controllerID);
     if (controller == nullptr) return PUB_RESULT_NOT_FOUND;
     controller->InterfacePtr->HandleMessage(msgID, msgData);
     return 0;
@@ -371,7 +366,8 @@ void Server_ControllerDestroy(ContentControllerID controllerID)
         if (controller->ID == controllerID)
         {
             s_DestroyPending.push_back(controller);
-            SendToAll<Message::CONTROLLER_DESTROYED>(controller->ID);
+            SendToAll<Message::CONTROLLER_DESTROYED>(controllerID);
+            return;
         }
     }
 }
@@ -437,7 +433,7 @@ SERVER_API void __cdecl Destroy(ContentControllerID controllerID)
 // Retail: 0x06d44030
 extern "C" int __cdecl Server_ControllerSetHeartbeat(ContentControllerID controllerID, float interval)
 {
-    LoadedController* controller = Server_ControllerFind(controllerID);
+    LoadedController* controller = FindController(controllerID);
     if (controller == nullptr) return PUB_RESULT_NOT_FOUND;
     controller->HeartbeatPeriod = interval;
     controller->HeartbeatAccum = (float)rand() * RAND_SCALE_FLOAT * interval;

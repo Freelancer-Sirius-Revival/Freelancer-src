@@ -46,7 +46,7 @@ namespace Controller
 struct TradelaneMessage;
 }
 }
-struct FLootRecord;
+struct LootRecord;
 struct ServerLaunchRecord;
 struct ServerBulletRecord;
 
@@ -119,8 +119,6 @@ struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
     void Tick(float dt, CObjectList* deferred);
 };
 
-// What one player knows about the objects of the system.
-
 // One object that the observer follows.
 struct SystemTrackedObject
 {
@@ -147,10 +145,10 @@ private:
     // In the order in which they were added.
     OwnedTrackedList m_Tracked;
 
-    void SendObjectCreation(GameClientID playerID, CSrvGameObject const* obj);
-    void QueuePositionUpdate(GameClientID playerID, SystemTrackedObject* record, TrackedList& pending);
-    void SendPositionUpdate(GameClientID playerID, SystemTrackedObject* record);
-    void RetryPendingDamage(GameClientID playerID);
+    void SendObjectCreation(CSrvGameObject const* obj);
+    void QueuePositionUpdate(SystemTrackedObject* record, TrackedList& pending);
+    void SendPositionUpdate(SystemTrackedObject* record);
+    void RetryPendingDamage();
     // Follows the object. true when the client has to create it now; it counts as created then.
     bool TrackAndShow(CSrvGameObject* obj);
     // Stops following the object. true when the client knows it.
@@ -210,16 +208,15 @@ public:
     // Observer.cpp).
     void Update(double dt);
 
-    // Stops following the object, forgets the damage that waits and sends
-    // FLPACKET_SERVER_SYSTEM_SWITCH_OUT when the client knows the object or it is the player's
-    // ship.
-    void OnObjectLeftSystem(WorldObjectID const* objID, WorldObjectID const* destination);
+    // Stops following the object and sends FLPACKET_SERVER_SYSTEM_SWITCH_OUT when the client knows
+    // the object or it is the player's ship. The damage that waits is forgotten when it is the
+    // player's ship.
+    void OnObjectLeftSystem(WorldObjectID objID, WorldObjectID destination);
 
     // Stops following the object and sends FLPACKET_SERVER_LAND when the client knows the object
     // or it is the player's ship. In multiplayer the player is saved first when it is his ship.
     // dockTargetID is 0 for no dock target.
-    void OnObjectLanded(WorldObjectID const* objID, WorldObjectID const* dockTargetID,
-                          UniverseBaseID const* baseID);
+    void OnObjectLanded(WorldObjectID objID, WorldObjectID dockTargetID, UniverseBaseID baseID);
 
     // Follow a new object and create it on the client. Nothing happens when m_ShipGone is set or
     // the object is destroyed. In multiplayer ships, loot and objects out of range are created
@@ -429,11 +426,11 @@ public:
     void OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind);
 
     // By the nickname. null for an unknown one.
-    CSrvGameObject* FindSolar(WorldObjectID const* nicknameID) const;
+    CSrvGameObject* FindSolar(WorldObjectID nicknameID) const;
 
     // Wraps an existing asteroid or mine of the asteroid fields.
-    SrvAsteroid::CSrvMedAsteroid* CreateMedAsteroid(WorldObjectID const& objID);
-    SrvAsteroid::CSrvMedMine* CreateMedMine(WorldObjectID const& objID);
+    SrvAsteroid::CSrvMedAsteroid* CreateMedAsteroid(WorldObjectID objID);
+    SrvAsteroid::CSrvMedMine* CreateMedMine(WorldObjectID objID);
 
     void SendMineExplosion(MineExplosion const& rec);
 
@@ -446,7 +443,7 @@ public:
     void MunitionCollision(SPMunitionCollisionInfo const& info);
 
     // One object for each record.
-    void CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, FLootRecord const* records, int count);
+    void CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, LootRecord const* records, int count);
 
     // Tells every ship and solar that an object has left.
     void NotifyObjectLeft(WorldObjectID objID);
@@ -463,8 +460,12 @@ public:
     // The first solar with this `base`, null without one. The solar need not have a dock.
     CSrvGameObject const* FindBaseSolar(UniverseBaseID baseID) const;
 
-    // Sends a comm message to the players who take part or, with broadcast, are within 10000 of
-    // the sender.
+    // A jump gate or jump hole that leads to destination, otherwise the first one of the system. null
+    // for a system without any.
+    CSrvGameObject* FindGateForArrival(StarSystemID destination) const;
+
+    // Sends a comm message to the receiver and, with broadcast, to the players within
+    // [Comm] broadcast_distance of the sender.
     void SendComm(WorldObjectID senderID, WorldObjectID receiverID, VoiceProfileID voiceID,
                    Costume const& cost, unsigned int captionIDs, VoiceLineID const* textIDs,
                    int textCount, unsigned int permutationIDs, float duration, bool broadcast);
@@ -474,14 +475,14 @@ public:
 
     // These functions tell the players who see the object about a change. sourceClient is the
     // player who asked for it and is left out.
-    void NotifyActivateEquip(WorldObjectID const& objID, unsigned short const& equipID,
-                               bool activate, GameClientID const& sourceClient);
-    void NotifyCruise(WorldObjectID const& objID, bool engage, bool instant,
-                       GameClientID const& sourceClient);
-    void NotifyThrusters(WorldObjectID const& objID, bool activate, GameClientID const& sourceClient);
-    void NotifySetTarget(WorldObjectID const& objID, unsigned short const& subObjID,
-                           IObjRW const* target, unsigned short const& subTarget,
-                           GameClientID const& sourceClient);
+    void NotifyActivateEquip(WorldObjectID objID, unsigned short equipID,
+                               bool activate, GameClientID sourceClient);
+    void NotifyCruise(WorldObjectID objID, bool engage, bool instant,
+                       GameClientID sourceClient);
+    void NotifyThrusters(WorldObjectID objID, bool activate, GameClientID sourceClient);
+    void NotifySetTarget(WorldObjectID objID, unsigned short subObjID,
+                           IObjRW const* target, unsigned short subTarget,
+                           GameClientID sourceClient);
     // Removes the cargo from the player's equipment too.
     void NotifyJettison(CSrvGameObject const* obj, unsigned short equipID, int count);
     // A ship has gone into a base, gate or trade lane. Tells the NPC ships, the controllers
@@ -490,9 +491,9 @@ public:
     // otherwise at once. Nothing happens when the ship is already leaving.
     void CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* dock);
 
-    // A ship comes into the system. jumpObj can be null. NPC ships fly out of the gate, hole or
-    // airlock.
-    void ArriveShip(CSrvGameObject* obj, CSrvGameObject const* jumpObj, Vector const& pos, Matrix const& orient);
+    // A ship comes into the system through a gate of the type gateTypeBits, 0 without one. NPC ships
+    // fly out of the gate, hole or airlock.
+    void ArriveShip(CSrvGameObject* obj, unsigned int gateTypeBits, Vector const& pos, Matrix const& orient);
 
     // Takes the ship out of the system without destroying it; it can enter another one with
     // outParms.
@@ -525,7 +526,7 @@ public:
     void CreateGuided(ServerLaunchRecord const& rec);
     void CreateBullet(ServerBulletRecord const& rec);
     // target is relative to the locked target, if there is one.
-    void NotifyFireWeapon(WorldObjectID const& objID, std::vector<unsigned short> const& equipIDs,
+    void NotifyFireWeapon(WorldObjectID objID, std::vector<unsigned short> const& equipIDs,
                             Vector const& target, GameClientID sourceClient);
 
     // Change the cargo of a ship in space and copy the change into the player's equipment.
@@ -533,13 +534,12 @@ public:
                              float health, bool mission);
     void RemoveCargo(CSrvGameObject const* obj, unsigned short equipID, int count);
 
-    // Deletes all objects and observers and the physics of the system. Loaded stays set and
-    // m_DockingSolars keeps its nodes.
+    // Deletes all objects and observers and the physics of the system. Loaded stays set.
     void Unload();
 
-    // target can be null. Copies *baseID and *land.
+    // target can be null.
     void QueueDock(CSrvGameObject const* object, CSrvGameObject const* target,
-                    UniverseBaseID const* baseID, bool const* land);
+                    UniverseBaseID baseID, bool land);
 
     // Sends SYSTEM_UNLOADED and unloads the system, if it is loaded.
     void Shutdown();
@@ -577,8 +577,8 @@ public:
     // Must run after the update of the observers.
     void SendChangedAffiliations();
 
-    // Updates the objects near players and the solars with ships in their dock queue.
-    void UpdateNearShips(float step);
+    // Updates the solars near players and those with ships in their dock queue.
+    void UpdateNearSolars(float step);
 };
 
 // The systems of the server by id.
@@ -606,4 +606,4 @@ void Server_SetAllowPvp(bool allowPvp);
 
 // Server_FindObject keeps the last object that it has found. Call this before the object goes away or
 // changes its system. Does nothing for another object.
-void Server_LookupCacheForget(WorldObjectID const& objID);
+void Server_LookupCacheForget(WorldObjectID objID);

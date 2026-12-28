@@ -1626,6 +1626,17 @@ void AddItem(const Step& step) {
                          static_cast<int>(GetNumber(step, "count", 1)), 1.0f, false, g_Session.clientID);
 }
 
+// Asks for another ship, as the game's client does after a purchase, and for its damage: one part.
+void ChangeShip(const Step& step) {
+    RequireCharacter();
+    const std::string ship = Get(step, "ship");
+    g_Server->ReqShipArch(ship.empty() ? NO_ARCHETYPE_ID : (GameArchetypeID)CreateID(ship.c_str()), g_Session.clientID);
+    CollisionGroupDesc group = {};
+    group.ID = 1;
+    group.Health = 1.0f;
+    g_Server->ReqCollisionGroups({group}, g_Session.clientID);
+}
+
 void RunStep(Program& program, const Step& step) {
     struct Action {
         const char* name;
@@ -1643,6 +1654,7 @@ void RunStep(Program& program, const Step& step) {
         {"join_formation", JoinFormation},
         {"count_offers", CountOffers},         {"accept_foreign_offers", AcceptForeignOffers},
         {"collide", Collide},                  {"camera_scene", CameraScene},   {"add_item", AddItem},
+        {"change_ship", ChangeShip},
         {"request_lists", RequestLists},
     };
     if (step.action == "login") {

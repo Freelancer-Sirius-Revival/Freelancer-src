@@ -16,7 +16,6 @@
 // Helpers local to this file.
 namespace
 {
-    constexpr UINT IDS_BAD_SERVER_PORT = 0xf01f;       // "Could not set the server port: %u"
     constexpr UINT IDS_LOG_OPEN_FAILED = 0xf020;       // "Could not open the log file: %s"
     constexpr UINT IDS_BAD_LOG_LEVEL = 0xf021;         // "Could not set the log severity: %d (bad value)"
     constexpr UINT IDS_BAD_MAX_CONSOLE_LINES = 0xf022; // "Could not set the max lines: %d (bad value )"
@@ -47,7 +46,7 @@ void CFLServerCommandLineInfo::LogErrors() const
 // Retail: 0x00413880
 void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL last)
 {
-    if (!flag || g_App == NULL)
+    if (!flag || g_App == nullptr)
     {
         CCommandLineInfo::ParseParam(param, flag, last);
         return;
@@ -72,14 +71,8 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 
     case 'P':
     case 'p':
-    {
-        const int value = MsvcrtAtoi(param + 1);
-        if (!control.SetServerPort((unsigned int)value))
-        {
-            AddError(IDS_BAD_SERVER_PORT, value);
-        }
+        control.SetServerPort((unsigned int)MsvcrtAtoi(param + 1));
         return;
-    }
 
     case 'L':
     case 'l':

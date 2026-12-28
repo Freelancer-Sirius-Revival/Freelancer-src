@@ -16,20 +16,6 @@
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
 
-// Helpers local to this file.
-namespace
-{
-    // At most COSTUME_ACCESSORY_CAPACITY; 0 for a negative count.
-    int ClampAccessoryCount(unsigned count)
-    {
-        if ((int)count < 0)
-            return 0;
-        if (count > COSTUME_ACCESSORY_CAPACITY)
-            return (int)COSTUME_ACCESSORY_CAPACITY;
-        return (int)count;
-    }
-} // namespace
-
 // Damage of the shield is not in the record.
 // Retail: 0x06d07690
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
@@ -57,13 +43,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     info->Throttle = ship->GetThrottle();
 
     info->VibeHandle = (int)ship->GetVibe();
-    info->CostumeHead = ship->GetSpaceCostume().PartIDs[COSTUME_HEAD];
-    info->CostumeBody = ship->GetSpaceCostume().PartIDs[COSTUME_BODY];
-    info->CostumeLeftHand = ship->GetSpaceCostume().PartIDs[COSTUME_LEFT_HAND];
-    info->CostumeRightHand = ship->GetSpaceCostume().PartIDs[COSTUME_RIGHT_HAND];
-    info->CostumeAccessoryCount = ClampAccessoryCount(ship->GetSpaceCostume().AccessoryCount);
-    for (int index = 0; index < info->CostumeAccessoryCount; ++index)
-        info->CostumeAccessory[index] = ship->GetSpaceCostume().AccessoryIDs[index];
+    info->SpaceCostume.CopyFrom(&ship->GetSpaceCostume());
 
     info->VoiceID = ship->VoiceID;
     info->GroupNameID = ship->GetGroupNameID();
@@ -93,13 +73,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
     solar->GetCollisionGroupDescription(info->CollisionGroups);
 
     info->VibeHandle = (int)solar->GetVibe();
-    info->CostumeHead = solar->GetSpaceCostume().PartIDs[COSTUME_HEAD];
-    info->CostumeBody = solar->GetSpaceCostume().PartIDs[COSTUME_BODY];
-    info->CostumeLeftHand = solar->GetSpaceCostume().PartIDs[COSTUME_LEFT_HAND];
-    info->CostumeRightHand = solar->GetSpaceCostume().PartIDs[COSTUME_RIGHT_HAND];
-    info->CostumeAccessoryCount = ClampAccessoryCount(solar->GetSpaceCostume().AccessoryCount);
-    for (int index = 0; index < info->CostumeAccessoryCount; ++index)
-        info->CostumeAccessory[index] = solar->GetSpaceCostume().AccessoryIDs[index];
+    info->SpaceCostume.CopyFrom(&solar->GetSpaceCostume());
 
     info->VoiceID = solar->VoiceID;
     info->DockingBaseID = solar->GetBase();

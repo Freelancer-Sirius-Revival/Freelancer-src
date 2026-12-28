@@ -59,11 +59,10 @@ void CSelectStarSystemDlg::OnCancel()
 // Retail: 0x00406370
 void CSelectStarSystemDlg::OnOK()
 {
-    const int selection = (int)::SendMessage(m_SystemList.m_hWnd, LB_GETCURSEL, 0, 0);
+    const int selection = m_SystemList.GetCurSel();
     if (selection > LB_ERR)
     {
-        const StarSystemID systemID =
-            (StarSystemID)::SendMessage(m_SystemList.m_hWnd, LB_GETITEMDATA, selection, 0);
+        const StarSystemID systemID = (StarSystemID)m_SystemList.GetItemData(selection);
         CChatSystemDlg* chat = CChatSystemDlg::FindBySystem(systemID);
         if (chat == nullptr)
         {

@@ -50,8 +50,9 @@ void OnBaseEnter(GameClientID sessionID);
 // A sale that is not paid yet is dropped. The ship packages stay known for the save that follows.
 void OnBaseExit(GameClientID sessionID);
 void OnTradeLane(GameClientID sessionID, bool isInLane);
-// The ship was moved by "/teleport"; the jump is not logged.
-void OnAdminTeleport(GameClientID sessionID, Vector const& target);
+// The server has moved the ship, for example to another system. Positions far from target are ignored
+// until the client reports one near it; the jump is not logged.
+void OnServerMove(GameClientID sessionID, Vector const& target);
 
 // Only for objects of the sender, with a damage that is finite and not negative.
 bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject const* target, GameClientID sessionID);

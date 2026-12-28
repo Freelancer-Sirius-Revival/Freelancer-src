@@ -51,10 +51,7 @@ unsigned int CSrvMine::GetTypeBits() const
 
 CMine* CSrvMine::Cmine() const
 {
-    CObject* const obj = m_Object;
-    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_MINE))
-        return nullptr;
-    return static_cast<CMine*>(obj);
+    return ObjectCast<CMine>(m_Object, CObject::CLASS_MINE);
 }
 
 // Retail: 0x06cf34e0

@@ -662,6 +662,7 @@ Every step can have `info`, a note for the reader. Steps that wait for the serve
 | `collide` | Reports a collision of the own ship with `damage` hit points (20). |
 | `camera_scene` | Asks for the invincibility of a camera scene. |
 | `add_item` | Asks the server to put `count` (1) of `item`, a nickname, into the hold, as after a purchase. |
+| `change_ship` | Asks the server for the ship archetype `ship`, a nickname, as after a purchase, and for an undamaged part. Without `ship` it asks for none. |
 | `character_menu` | Asks for the list of characters, as the game does in the character menu. `select_character` can follow. |
 | `disconnect` | Closes the connection. |
 | `wait_event` | `event`: an event of the second player, `server.<event>` or `client.<event>` for the log of the server or of the game's client, also with `.<kind>`; `kind`, `player`, `text` with `*` and `?`; `count` (1); `since_step`: count from this step on (`false`). |

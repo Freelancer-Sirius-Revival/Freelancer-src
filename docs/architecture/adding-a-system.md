@@ -205,8 +205,8 @@ The lines are without the time and the source file at their start.
 | No `pos` in `[System]` | Wrong place on the universe map | `..\DATA\universe\universe.ini: [System] mod_sys01 has no pos; it takes the position of the system before it` |
 | No `msg_id_prefix` in `[System]` | None, as long as your mod has no voice line for the system | `System "mod_sys01" has no msg_id_prefix information, which it will need to be referred to by space GCS - See TAYBRO` |
 | Wrong path of the system file | The ship stays in the jump tunnel | `[System] 0xb070af0e (mod_sys01) names file Systems\MOD_SYS01\mod_sys1.ini, which cannot be opened; the system is empty` |
-| Wrong system in `goto` | The ship stays in the jump tunnel | `Jumpgate has invalid destination: Li1` |
-| Wrong gate in `goto` | The ship stays in the jump tunnel | `names arrival object 0x8a820747 in system 0x83a78e4f (Li01), which does not exist; the ship arrives at the system's origin` |
+| Wrong system in `goto` | The gate refuses the ship ("cannot dock") | `Jumpgate has invalid destination: Li1` |
+| Wrong gate in `goto` | The ship arrives at another gate of the system | `names arrival object 0x8a820747 in system 0x83a78e4f (Li01), which does not exist; the ship arrives at another gate` |
 | Wrong `archetype` | The object is missing | `Archetype "0xb7da5706 (planet_watblucld_2001)" not found while reading Solar object "0xb1e1ee00 (mod_sys01_planet)"` |
 | Wrong `star` | The sun is invisible | `..\DATA\universe\Systems\MOD_SYS01\mod_sys01.ini: [Object] 0x9f7c1847 (mod_sys01_sun) names star med_yellow_sn, which stararch.ini does not have; the star is invisible` |
 | Wrong `reputation` | The gate belongs to no faction | `..\DATA\universe\Systems\MOD_SYS01\mod_sys01.ini: [Object] mod_sys01_to_Li01 names reputation li_p_gr, which does not exist; the object has no reputation` |

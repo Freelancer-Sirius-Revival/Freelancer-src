@@ -32,18 +32,11 @@ struct CEqObjCreateInfo
         , ArchetypeNickname(NO_ARCHETYPE_ID)
         , DockingBaseID(NO_BASE_ID)
         , VibeHandle(NO_VIBE_ID)
-        , CostumeHead(0)
-        , CostumeBody(0)
-        , CostumeLeftHand(0)
-        , CostumeRightHand(0)
-        , CostumeAccessoryCount(0)
         , VoiceID(NO_VOICE_ID)
         , HitPts(CREATE_HIT_PTS_USE_MAX)
         , LoadoutID(0)
         , MarkedBy(false)
     {
-        for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
-            CostumeAccessory[index] = 0;
         Position = {0.0f, 0.0f, 0.0f};
         Orientation = {0.0f, 0.0f, 0.0f, 0.0f};
     }
@@ -73,13 +66,7 @@ struct CEqObjCreateInfo
     GameArchetypeID ArchetypeNickname;  // the id of the archetype
     UniverseBaseID DockingBaseID;
     int VibeHandle;                     // the reputation vibe
-    // The space costume. Only CostumeAccessoryCount accessories are valid.
-    unsigned int CostumeHead;
-    unsigned int CostumeBody;
-    unsigned int CostumeLeftHand;
-    unsigned int CostumeRightHand;
-    unsigned int CostumeAccessory[COSTUME_ACCESSORY_CAPACITY];
-    int CostumeAccessoryCount;
+    Costume SpaceCostume = {};
     VoiceProfileID VoiceID;
     Vector Position;
     // A unit quaternion; it is sent with 8 bits per component.

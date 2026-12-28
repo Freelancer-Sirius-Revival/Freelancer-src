@@ -68,7 +68,7 @@ namespace
         GetWindowRect(banner.m_hWnd, &rect);
         form->ScreenToClient(&rect);
         InvalidateRect(form->m_hWnd, &rect, TRUE);
-        InvalidateRect(banner.m_hWnd, NULL, TRUE);
+        InvalidateRect(banner.m_hWnd, nullptr, TRUE);
         UpdateWindow(form->m_hWnd);
         UpdateWindow(banner.m_hWnd);
     }
@@ -90,7 +90,7 @@ CRuntimeClass* PASCAL CFLSummaryForm::_GetBaseClass()
 
 AFX_COMDAT const CRuntimeClass CFLSummaryForm::classCFLSummaryForm = {
     "FLSummaryForm", sizeof(class CFLSummaryForm), 0xFFFF, CFLSummaryForm::CreateObject,
-    &CFLSummaryForm::_GetBaseClass, NULL, NULL };
+    &CFLSummaryForm::_GetBaseClass, nullptr, nullptr };
 
 CRuntimeClass* CFLSummaryForm::GetRuntimeClass() const
 {
@@ -130,14 +130,14 @@ void CFLSummaryForm::DoDataExchange(CDataExchange* dx)
 // Retail: 0x0040ee50
 void CFLSummaryForm::ScrollMarquee()
 {
-    if (!m_Initialized || g_App == NULL)
+    if (!m_Initialized || g_App == nullptr)
     {
         return;
     }
     if (!g_App->IsStartupPending())
     {
         ::KillTimer(m_hWnd, TIMER_MARQUEE);
-        ::SetTimer(m_hWnd, TIMER_REFRESH, REFRESH_PERIOD_MILLISECONDS, NULL);
+        ::SetTimer(m_hWnd, TIMER_REFRESH, REFRESH_PERIOD_MILLISECONDS, nullptr);
         return;
     }
     wchar_t first = m_Marquee.at(0);
@@ -149,28 +149,28 @@ void CFLSummaryForm::ScrollMarquee()
 // Retail: 0x0040f030
 void CFLSummaryForm::Refresh()
 {
-    if (!m_Initialized || g_App == NULL || g_App->IsShuttingDown())
+    if (!m_Initialized || g_App == nullptr || g_App->IsShuttingDown())
     {
         return;
     }
 
-    const wchar_t* name = g_App->GetServerControl().ServerName.c_str();
-    if (m_ShownServerName.compare(0, m_ShownServerName.size(), name, wcslen(name)) != 0)
+    std::wstring const& name = g_App->GetServerControl().ServerName;
+    if (m_ShownServerName != name)
     {
-        m_ShownServerName.assign(name, wcslen(name));
+        m_ShownServerName = name;
         ShowBannerText(this, m_Banner, m_ShownServerName.c_str());
     }
 
     CFLServerDoc* document = static_cast<CFLServerDoc*>(m_pDocument);
-    if (document == NULL)
+    if (document == nullptr)
     {
         return;
     }
 
     int load = document->GetAverageLoad();
-    if ((int)::SendMessageA(m_LoadBar.m_hWnd, PBM_GETPOS, 0, 0) != load)
+    if (m_LoadBar.GetPos() != load)
     {
-        ::SendMessageA(m_LoadBar.m_hWnd, PBM_SETPOS, load, 0);
+        m_LoadBar.SetPos(load);
         COLORREF color;
         // A negative load counts as too high.
         if ((unsigned int)load <= LOAD_GOOD_MILLISECONDS)
@@ -185,7 +185,7 @@ void CFLSummaryForm::Refresh()
         {
             color = LOAD_OVER_COLOR;
         }
-        ::SendMessageA(m_LoadBar.m_hWnd, PBM_SETBARCOLOR, 0, color);
+        m_LoadBar.SetBarColor(color);
         CString format;
         LoadStringChecked(format, IDS_LOAD_MSEC_FORMAT);
         CString text;
@@ -220,22 +220,22 @@ void CFLSummaryForm::UpdateStatRow(int row, unsigned int value, unsigned int sho
 void CFLSummaryForm::CreateBackgroundBrush()
 {
     HRSRC resource = FindResourceA(AfxGetResourceHandle(), MAKEINTRESOURCEA(BACKGROUND_BITMAP_ID), RT_BITMAP);
-    if (resource == NULL)
+    if (resource == nullptr)
     {
         return;
     }
     m_BackgroundResource = LoadResource(AfxGetResourceHandle(), resource);
-    if (m_BackgroundResource == NULL)
+    if (m_BackgroundResource == nullptr)
     {
         return;
     }
     m_BackgroundBits = static_cast<BITMAPINFO*>(LockResource(m_BackgroundResource));
-    if (m_BackgroundBits == NULL)
+    if (m_BackgroundBits == nullptr)
     {
         return;
     }
     HBRUSH brush = CreateDIBPatternBrushPt(m_BackgroundBits, DIB_RGB_COLORS);
-    if (brush == NULL)
+    if (brush == nullptr)
     {
         return;
     }
@@ -258,13 +258,13 @@ void CFLSummaryForm::OnInitialUpdate()
         CClientDC dc(this);
         if (m_TitleFont.CreatePointFont(TITLE_FONT_SIZE, "Agency FB", &dc))
         {
-            ::SendMessageA(m_Title.m_hWnd, WM_SETFONT, (WPARAM)(HFONT)m_TitleFont, TRUE);
+            m_Title.SetFont(&m_TitleFont);
         }
         m_Title.ShowWindow(SW_SHOW);
     }
 
-    ::SendMessageA(m_LoadBar.m_hWnd, PBM_SETRANGE, 0, MAKELPARAM(0, LOAD_BAR_MAX_MILLISECONDS));
-    ::SendMessageA(m_LoadBar.m_hWnd, PBM_SETPOS, 0, 0);
+    m_LoadBar.SetRange(0, LOAD_BAR_MAX_MILLISECONDS);
+    m_LoadBar.SetPos(0);
 
     RECT listRect;
     ::GetWindowRect(m_StatsList.m_hWnd, &listRect);
@@ -284,9 +284,8 @@ void CFLSummaryForm::OnInitialUpdate()
         LoadStringChecked(label, IDS_STATS_PLAYER_COUNT + row);
         m_StatsList.InsertItem(LVIF_TEXT, row, label, 0, 0, 0, 0);
     }
-    ::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, LABEL_COLUMN, MAKELPARAM(LVSCW_AUTOSIZE, 0));
-    ::SendMessageA(m_StatsList.m_hWnd, LVM_SETCOLUMNWIDTH, VALUE_COLUMN,
-        MAKELPARAM(LVSCW_AUTOSIZE_USEHEADER, 0));
+    m_StatsList.SetColumnWidth(LABEL_COLUMN, LVSCW_AUTOSIZE);
+    m_StatsList.SetColumnWidth(VALUE_COLUMN, LVSCW_AUTOSIZE_USEHEADER);
     m_LoadText.SetWindowText("");
 
     m_ShownStats = {};
@@ -303,13 +302,13 @@ void CFLSummaryForm::OnInitialUpdate()
     format.dwMask = CFM_COLOR;
     format.crTextColor = BANNER_TEXT_COLOR;
     m_Banner.SetDefaultCharFormat(format);
-    ::SendMessageA(m_Banner.m_hWnd, EM_SETBKGNDCOLOR, 0, BANNER_BACKGROUND_COLOR);
+    m_Banner.SetBackgroundColor(FALSE, BANNER_BACKGROUND_COLOR);
 
     wchar_t text[0x100];
     LoadResourceString(AfxGetResourceHandle(), IDS_LOADING_MARQUEE, text, _countof(text));
     m_Marquee.assign(text, wcslen(text));
 
-    ::SetTimer(m_hWnd, TIMER_MARQUEE, MARQUEE_PERIOD_MILLISECONDS, NULL);
+    ::SetTimer(m_hWnd, TIMER_MARQUEE, MARQUEE_PERIOD_MILLISECONDS, nullptr);
     m_Initialized = true;
     Refresh();
 }

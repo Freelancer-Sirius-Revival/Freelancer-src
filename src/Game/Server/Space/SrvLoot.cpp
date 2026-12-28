@@ -26,10 +26,30 @@ namespace
 {
     constexpr double PLAYER_SCAN_INTERVAL_SECONDS = 3.0;
     constexpr int MAX_SPLIT_CRATES = 5;
-    constexpr double SPLIT_KICK_SCALE = 10.0;
-    constexpr double SPLIT_SPIN_RANGE = 0.8;
-    constexpr double SPLIT_SPIN_OFFSET = 0.4;
+    constexpr float SPLIT_KICK_SCALE = 10.0f;
+    constexpr double LOOT_SPIN_RANGE = 0.8;
+    constexpr double LOOT_SPIN_OFFSET = 0.4;
+
+    float RandomSpin()
+    {
+        return (float)((double)rand() * RAND_SCALE_DOUBLE * LOOT_SPIN_RANGE - LOOT_SPIN_OFFSET);
+    }
 } // namespace
+
+Vector RandomLootPush(float scale)
+{
+    float const speed = (float)(2.0 * (double)rand() * RAND_SCALE_DOUBLE) * scale;
+    return RandomOnUnitSphere() * speed;
+}
+
+Vector RandomLootSpin(Matrix const& orientation)
+{
+    float const x = RandomSpin();
+    float const z = RandomSpin();
+    return {orientation.e[0][0] * x + orientation.e[0][2] * z,
+            orientation.e[1][0] * x + orientation.e[1][2] * z,
+            orientation.e[2][0] * x + orientation.e[2][2] * z};
+}
 
 // Loot needs Open before its engine instance.
 // Retail: 0x06cf2440
@@ -72,8 +92,8 @@ bool CSrvLoot::Update(float dt)
         return false;
 
     // The client of a player moves his loot.
-    unsigned int const mode = (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID) ? CObject::UPDATE_DUMB
-                                                            : CObject::UPDATE_DEFAULT;
+    unsigned int const mode = (OwnerPlayer() != NO_CLIENT_ID) ? CObject::UPDATE_DUMB
+                                                             : CObject::UPDATE_DEFAULT;
     m_Object->Update(dt, mode);
 
     UpdateDecay(dt);
@@ -231,7 +251,8 @@ void CSrvLoot::ExplodeOnDestroy()
     SetOffArchExplosion(DamageCause::EXPLOSION, NO_OBJECT_ID);
 }
 
-// Drops the contents of a cargo pod as at most five loot objects. The rest is lost.
+// Drops the contents of a cargo pod as at most five loot objects. The rest is lost. A pod with
+// units for one container or less drops nothing.
 // Retail: 0x06cf2c10
 void CSrvLoot::SplitStack()
 {
@@ -244,7 +265,7 @@ void CSrvLoot::SplitStack()
     if (perContainer >= remaining)
         return;
 
-    std::vector<FLootRecord> records;
+    std::vector<LootRecord> records;
     FLIDMaker* const maker = FLIDMaker::GetInstance();
 
     int index = 0;
@@ -252,7 +273,7 @@ void CSrvLoot::SplitStack()
     {
         ++index;
 
-        FLootRecord& record = records.emplace_back();
+        LootRecord& record = records.emplace_back();
 
         record.ID = maker->AllocateObjectID();
         record.ContentsArch = Cloot()->ContentsArch();
@@ -264,50 +285,8 @@ void CSrvLoot::SplitStack()
         record.HitPts = appearance->HitPts;
         record.Position = GetPosition();
         record.Orientation = GetTransform().rotation;
-        record.Velocity = GetVelocity();
-
-        // Pushes it in a random direction.
-        int const speedRoll = rand();
-        double const speed = (double)speedRoll * RAND_SCALE_DOUBLE;
-        Vector const direction = RandomOnUnitSphere();
-        double const speed2 = speed + speed;
-        Vector push;
-        push.x = (float)(speed2 * (double)direction.x);
-        push.y = (float)(speed2 * (double)direction.y);
-        push.z = (float)(speed2 * (double)direction.z);
-        Vector kick;
-        kick.x = (float)((double)push.x * SPLIT_KICK_SCALE);
-        kick.y = (float)((double)push.y * SPLIT_KICK_SCALE);
-        kick.z = (float)((double)push.z * SPLIT_KICK_SCALE);
-        record.Velocity.x = (float)((double)kick.x +
-                                               (double)record.Velocity.x);
-        record.Velocity.y = (float)((double)kick.y +
-                                               (double)record.Velocity.y);
-        record.Velocity.z = (float)((double)kick.z +
-                                               (double)record.Velocity.z);
-
-        // Spins it around the X and Z axes.
-        Matrix const& rot = record.Orientation;
-        int const spinRollA = rand();
-        float const spinA = (float)(
-            (double)spinRollA * RAND_SCALE_DOUBLE * SPLIT_SPIN_RANGE - SPLIT_SPIN_OFFSET);
-        Vector spinX = {(float)((double)rot.e[0][0] * (double)spinA),
-                        (float)((double)rot.e[1][0] * (double)spinA),
-                        (float)((double)rot.e[2][0] * (double)spinA)};
-
-        int const spinRollB = rand();
-        float const spinB = (float)(
-            (double)spinRollB * RAND_SCALE_DOUBLE * SPLIT_SPIN_RANGE - SPLIT_SPIN_OFFSET);
-        Vector spinZ = {(float)((double)rot.e[0][2] * (double)spinB),
-                        (float)((double)rot.e[1][2] * (double)spinB),
-                        (float)((double)rot.e[2][2] * (double)spinB)};
-
-        record.AngularVelocity.x =
-            (float)((double)spinX.x + (double)spinZ.x);
-        record.AngularVelocity.y =
-            (float)((double)spinX.y + (double)spinZ.y);
-        record.AngularVelocity.z =
-            (float)((double)spinX.z + (double)spinZ.z);
+        record.Velocity = GetVelocity() + RandomLootPush(SPLIT_KICK_SCALE);
+        record.AngularVelocity = RandomLootSpin(record.Orientation);
 
         remaining = remaining - (unsigned int)record.Count;
     }
@@ -327,10 +306,5 @@ unsigned int CSrvLoot::GetTypeBits() const
 
 CLoot* CSrvLoot::Cloot() const
 {
-    CObject* obj = Cobj();
-    if (obj == nullptr)
-        return nullptr;
-    if (!IsObjectClass(obj, CObject::CLASS_LOOT))
-        return nullptr;
-    return static_cast<CLoot*>(obj);
+    return ObjectCast<CLoot>(m_Object, CObject::CLASS_LOOT);
 }

@@ -14,7 +14,7 @@ After login, [[PlayerDB]] loads the account's character list. Selecting a charac
 - [[PlayerData::SaveGame]]: saves a character and chooses an unused file name if necessary.
 - [[PlayerData::AutoSave]]: checks base restrictions and pending skips in single player, or updates a valid character in multiplayer.
 - [[CSaveGameWriter]]: writes character data as INI sections and keys.
-- [[PlayerData::LoadSaveRecord]]: parses a character file.
+- [[PlayerData::ReadCharacterFile]]: parses a character file.
 - [[CPlayerAccount]]: stores the account name and signature as MD5 hashes on the client.
 - [[CMissionScript::SaveMissionState]]: records mission progress in the save.
 

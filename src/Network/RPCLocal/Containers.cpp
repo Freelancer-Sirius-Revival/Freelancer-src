@@ -47,26 +47,17 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire& wire, const CEqObjCreateInf
     wire.ArchetypeNickname = source.ArchetypeNickname;
     wire.DockingBaseID = source.DockingBaseID;
     wire.VibeHandle = source.VibeHandle;
-    wire.CostumeHead = source.CostumeHead;
-    wire.CostumeBody = source.CostumeBody;
-    wire.CostumeLeftHand = source.CostumeLeftHand;
-    wire.CostumeRightHand = source.CostumeRightHand;
-
-    int count = source.CostumeAccessoryCount;
-    if (count < 0)
+    Costume costume;
+    costume.CopyFrom(&source.SpaceCostume);
+    wire.CostumeHead = costume.PartIDs[COSTUME_HEAD];
+    wire.CostumeBody = costume.PartIDs[COSTUME_BODY];
+    wire.CostumeLeftHand = costume.PartIDs[COSTUME_LEFT_HAND];
+    wire.CostumeRightHand = costume.PartIDs[COSTUME_RIGHT_HAND];
+    wire.IDCount = (int)costume.AccessoryCount;
+    for (int i = 0; i < wire.IDCount; ++i)
     {
-        count = 0;
+        wire.IDs[i] = costume.AccessoryIDs[i];
     }
-    else if (count > (int)COSTUME_ACCESSORY_CAPACITY)
-    {
-        count = (int)COSTUME_ACCESSORY_CAPACITY;
-    }
-    wire.IDCount = count;
-    for (int i = 0; i < count; ++i)
-    {
-        wire.IDs[i] = source.CostumeAccessory[i];
-    }
-
     wire.VoiceID = source.VoiceID;
     wire.Position = source.Position;
     wire.Orientation = source.Orientation;
@@ -85,15 +76,15 @@ void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire
     dest.ArchetypeNickname = wire.ArchetypeNickname;
     dest.DockingBaseID = wire.DockingBaseID;
     dest.VibeHandle = wire.VibeHandle;
-    dest.CostumeHead = wire.CostumeHead;
-    dest.CostumeBody = wire.CostumeBody;
-    dest.CostumeLeftHand = wire.CostumeLeftHand;
-    dest.CostumeRightHand = wire.CostumeRightHand;
+    dest.SpaceCostume.PartIDs[COSTUME_HEAD] = wire.CostumeHead;
+    dest.SpaceCostume.PartIDs[COSTUME_BODY] = wire.CostumeBody;
+    dest.SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = wire.CostumeLeftHand;
+    dest.SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = wire.CostumeRightHand;
 
-    dest.CostumeAccessoryCount = wire.IDCount;
+    dest.SpaceCostume.AccessoryCount = (unsigned int)wire.IDCount;
     for (int i = 0; i < wire.IDCount; ++i)
     {
-        dest.CostumeAccessory[i] = wire.IDs[i];
+        dest.SpaceCostume.AccessoryIDs[i] = wire.IDs[i];
     }
 
     dest.VoiceID = wire.VoiceID;

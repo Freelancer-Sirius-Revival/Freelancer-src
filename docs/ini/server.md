@@ -37,13 +37,13 @@ This page documents the startup settings that `FLServer.exe` reads and the world
 `IServerImpl::Startup` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) runs, in order, with the ini path it was given:
 
 1. `DataConfig::Startup(iniPath)` - reads every `[Data]` key ([freelancer-ini.md](freelancer-ini.md)); if it fails the following steps are skipped and `Startup` returns false.
-2. `Server_ReadWorldINI(iniPath)` - [`[Freelancer] initial_world`](freelancer-ini.md#freelancer).
+2. `ReadWorldINI(iniPath)` - [`[Freelancer] initial_world`](freelancer-ini.md#freelancer).
 3. `Server_LoadInitialDlls(iniPath)` - [`[Initial SP DLLs]`](freelancer-ini.md#initial-sp-dlls-and-initial-mp-dlls) in single player, `[Initial MP DLLs]` in multiplayer.
-4. Multiplayer only: `Server_LoadWorldState()` - reads the initial-world file named in step 2.
+4. Multiplayer only: `LoadWorldState()` - reads the initial-world file named in step 2.
 
 ### `[Time]` and reputation in `InitialWorld.ini` / save files
 
-`Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
+`LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
 
 1. Use the first value in `[Time]` as the server clock in seconds, regardless of the key name. Saves use `seconds = <float>`. If the section is absent the clock starts at 0.
 2. `Reputation::LoadFeelings` reads the `[Group]` reputation data from the same reader ([saves-and-initial-world.md](saves-and-initial-world.md)).
@@ -94,5 +94,5 @@ Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates (`NewC
 See [save files and templates](saves-and-initial-world.md) for the `[Player]` keys, file encoding and template placeholders, and [Saved games and character files](../architecture/saves-and-character-files.md) for the moments of a save and for editing a file.
 
 - **Locations.** The server stores character saves under `<user data>\Accts[\MultiPlayer]\<account directory>`. Single player also stores the restart file and autosave there. Templates are in the directory of the executable. See [save locations and overrides](saves-and-initial-world.md).
-- **Reading `[Player]`.** `PlayerData::LoadSaveRecord` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) reads only `[Player]` sections; `PlayerDB::ReadCharacterName` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) scans only `name` from the first `[Player]` section to populate the character list.
+- **Reading `[Player]`.** `PlayerData::ReadCharacterFile` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) reads only `[Player]` sections; `PlayerDB::ReadCharacterName` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) scans only `name` from the first `[Player]` section to populate the character list.
 - **New-character templates.** `PlayerData::CreateNewCharacter` fills placeholders from `[Data] NewCharDB` ([world-data.md](world-data.md)). If all four lookups fail (faction, package, home base and pilot), the server creates no file. If only some fail, or the template is unreadable or `FLSG`, it leaves an empty file. `PlayerDB::CreateRestartFile` copies `NewPlayer.fl` to `Restart.fl` and appends the initial-world file. If either cannot be read, there is no `Restart.fl`.

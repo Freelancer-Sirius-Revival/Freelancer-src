@@ -58,26 +58,26 @@ namespace
     bool ReadServerTrafficPanesSwitch()
     {
         char modulePath[MAX_PATH];
-        if (GetModuleFileNameA(NULL, modulePath, MAX_PATH) == 0)
+        if (GetModuleFileNameA(nullptr, modulePath, MAX_PATH) == 0)
         {
             return false;
         }
         char drive[_MAX_DRIVE];
         char dir[_MAX_DIR];
-        _splitpath(modulePath, drive, dir, NULL, NULL);
+        _splitpath(modulePath, drive, dir, nullptr, nullptr);
         char iniPath[MAX_PATH];
-        _makepath(iniPath, drive, dir, "freelancer.ini", NULL);
+        _makepath(iniPath, drive, dir, "freelancer.ini", nullptr);
 
-        HANDLE file = CreateFileA(iniPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
-            FILE_ATTRIBUTE_NORMAL, NULL);
+        HANDLE file = CreateFileA(iniPath, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file == INVALID_HANDLE_VALUE)
         {
             return false;
         }
-        DWORD bytes = GetFileSize(file, NULL);
+        DWORD bytes = GetFileSize(file, nullptr);
         std::vector<char> text(bytes != INVALID_FILE_SIZE ? bytes : 0);
         DWORD bytesRead = 0;
-        bool read = !text.empty() && ReadFile(file, text.data(), bytes, &bytesRead, NULL) != FALSE &&
+        bool read = !text.empty() && ReadFile(file, text.data(), bytes, &bytesRead, nullptr) != FALSE &&
             bytesRead == bytes;
         CloseHandle(file);
 
@@ -116,11 +116,8 @@ namespace
     const double BYTES_TO_KB = 1.0 / 1024.0;
     const double BITS_TO_KBIT = 0.001;
 
-    // OnTimer does nothing for the second timer.
     const UINT_PTR BANDWIDTH_SAMPLE_TIMER_ID = 0x111;
     const UINT BANDWIDTH_SAMPLE_MS = 1000;
-    const UINT_PTR TIMER112_ID = 0x112;
-    const UINT TIMER112_MS = 11000;
 
     // CX_PANE_BORDER of MFC's barstat.cpp: a pane is drawn this much wider than its width.
     const int STATUS_PANE_PADDING = 6;
@@ -208,7 +205,7 @@ CMainFrame::CMainFrame()
     m_ClientCount = 0;
     // winbase.h defines GetCurrentTime as GetTickCount, which renames CTime::GetCurrentTime here.
     m_StartTime = CTime::GetTickCount();
-    m_BandwidthLog = NULL;
+    m_BandwidthLog = nullptr;
 }
 
 // Retail: 0x00412020
@@ -246,10 +243,9 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
     {
         SizeTrafficPanes();
     }
-    ::SetTimer(m_hWnd, BANDWIDTH_SAMPLE_TIMER_ID, BANDWIDTH_SAMPLE_MS, NULL);
-    ::SetTimer(m_hWnd, TIMER112_ID, TIMER112_MS, NULL);
+    ::SetTimer(m_hWnd, BANDWIDTH_SAMPLE_TIMER_ID, BANDWIDTH_SAMPLE_MS, nullptr);
     CMenu const* menu = CMenu::FromHandle(::GetMenu(m_hWnd));
-    if (menu != NULL)
+    if (menu != nullptr)
     {
         DeleteMenu(menu->m_hMenu, DEBUG_MENU_POSITION, MF_BYPOSITION);
     }
@@ -288,15 +284,15 @@ void CMainFrame::SizeTrafficPanes()
 int CMainFrame::StatusTextWidth(const char* text)
 {
     HFONT font = (HFONT)::SendMessageA(m_StatusBar.m_hWnd, WM_GETFONT, 0, 0);
-    CClientDC dc(NULL);
-    HGDIOBJ oldFont = NULL;
-    if (font != NULL)
+    CClientDC dc(nullptr);
+    HGDIOBJ oldFont = nullptr;
+    if (font != nullptr)
     {
         oldFont = SelectObject(dc.m_hDC, font);
     }
     SIZE extent;
     GetTextExtentPoint32A(dc.m_hDC, text, (int)strlen(text), &extent);
-    if (oldFont != NULL)
+    if (oldFont != nullptr)
     {
         SelectObject(dc.m_hDC, oldFont);
     }
@@ -394,7 +390,7 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
             return;
         }
 
-        if (m_BandwidthLog != NULL)
+        if (m_BandwidthLog != nullptr)
         {
             struct __timeb32 now;
             _ftime32(&now);
@@ -418,7 +414,7 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
             m_PacketsSent += stats.PacketsSentGuaranteed;
         }
 
-        if (m_BandwidthLog != NULL)
+        if (m_BandwidthLog != nullptr)
         {
             // All 16 slots, as the change since the previous sample.
             for (int index = 0; index < BANDWIDTH_CLIENT_SLOTS; ++index)
@@ -441,7 +437,8 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
         {
             seconds = UINT_MAX;
         }
-        m_ThroughputBits = ((m_TotalBytes - m_PrevTotalBytes) * 8) / seconds;
+        // The total falls when a client leaves.
+        m_ThroughputBits = m_TotalBytes < m_PrevTotalBytes ? 0 : ((m_TotalBytes - m_PrevTotalBytes) * 8) / seconds;
         std::copy_n(s_ClientStats, CLIENT_STATS_CAPACITY, s_PrevClientStats);
     }
     Default();
@@ -450,17 +447,17 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 // Retail: 0x004128b0
 void CMainFrame::OpenBandwidthLog(const char* path)
 {
-    if (m_BandwidthLog != NULL)
+    if (m_BandwidthLog != nullptr)
     {
         fclose(m_BandwidthLog);
-        m_BandwidthLog = NULL;
+        m_BandwidthLog = nullptr;
     }
     if (path[0] == '\0')
     {
         return;
     }
     m_BandwidthLog = fopen(path, "wt");
-    if (m_BandwidthLog == NULL)
+    if (m_BandwidthLog == nullptr)
     {
         return;
     }
@@ -476,10 +473,10 @@ void CMainFrame::OpenBandwidthLog(const char* path)
 // Retail: 0x00412950
 void CMainFrame::CloseBandwidthLog()
 {
-    if (m_BandwidthLog != NULL)
+    if (m_BandwidthLog != nullptr)
     {
         fclose(m_BandwidthLog);
-        m_BandwidthLog = NULL;
+        m_BandwidthLog = nullptr;
     }
 }
 
@@ -506,7 +503,6 @@ void CMainFrame::OnClose()
     m_Closing = true;
     g_App->WaitForStartupThread();
     ::KillTimer(m_hWnd, BANDWIDTH_SAMPLE_TIMER_ID);
-    ::KillTimer(m_hWnd, TIMER112_ID);
     g_App->BeginShutdown();
     m_Closing = false;
     CFrameWnd::OnClose();

@@ -94,10 +94,8 @@ void CAccountsDlg::UpdateAccountStyle(CAccount const* account)
 // Retail: 0x00412d90
 void CAccountsDlg::RefreshAccountList()
 {
-    const HWND list = m_AccountList.m_hWnd;
-    const LRESULT selection = ::SendMessageA(list, LB_GETCURSEL, 0, 0);
-    ::SendMessageA(list, LB_GETTOPINDEX, 0, 0);
-    ::SendMessageA(list, LB_RESETCONTENT, 0, 0);
+    const int selection = m_AccountList.GetCurSel();
+    m_AccountList.ResetContent();
     LockServer();
     std::map<CaseInsensitiveWString, CAccount*>::const_iterator it = g_Players.GetAccountNameMap().begin();
     while (it != g_Players.GetAccountNameMap().end())
@@ -117,27 +115,25 @@ void CAccountsDlg::RefreshAccountList()
         UpdateAccountStyle(account);
         ++it;
     }
-    ::SendMessageA(list, LB_SETTOPINDEX, (WPARAM)selection, 0);
-    ::SendMessageA(list, LB_SETCURSEL, (WPARAM)selection, 0);
+    m_AccountList.SetTopIndex(selection);
+    m_AccountList.SetCurSel(selection);
     UnlockServer();
 }
 
 // The data of a character row is its distance from the row of its account.
 CAccount* CAccountsDlg::GetAccountOfRow(int row) const
 {
-    const HWND list = m_AccountList.m_hWnd;
-    const DWORD_PTR data = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, row, 0);
+    const DWORD_PTR data = m_AccountList.GetItemData(row);
     if (data > MAX_CHARACTER_ROW_DATA)
         return reinterpret_cast<CAccount*>(data);
-    return reinterpret_cast<CAccount*>(::SendMessageA(list, LB_GETITEMDATA, row - data, 0));
+    return reinterpret_cast<CAccount*>(m_AccountList.GetItemData(row - (int)data));
 }
 
 // The type of the selected row decides which delete button is enabled.
 // Retail: 0x00412f00
 void CAccountsDlg::OnSelChangeList()
 {
-    const HWND list = m_AccountList.m_hWnd;
-    int selection = (int)::SendMessageA(list, LB_GETCURSEL, 0, 0);
+    const int selection = m_AccountList.GetCurSel();
     if (selection <= LB_ERR)
     {
         m_DeleteCharacterButton.EnableWindow(FALSE);
@@ -147,20 +143,7 @@ void CAccountsDlg::OnSelChangeList()
     }
 
     m_AccountList.SetFocus();
-    const DWORD_PTR data = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection, 0);
-    const DWORD_PTR accountData = (DWORD_PTR)GetAccountOfRow(selection);
-
-    const int last = (int)::SendMessageA(list, LB_GETCOUNT, 0, 0) - 1;
-    if (selection > last)
-    {
-        selection = last;
-    }
-    const DWORD_PTR selectedData = (DWORD_PTR)::SendMessageA(list, LB_GETITEMDATA, selection, 0);
-    if (selection > 0 && selectedData > MAX_CHARACTER_ROW_DATA && selectedData != accountData)
-    {
-        --selection;
-    }
-    ::SendMessageA(list, LB_SETCURSEL, selection, 0);
+    const DWORD_PTR data = m_AccountList.GetItemData(selection);
 
     const bool isCharacter = data <= MAX_CHARACTER_ROW_DATA;
     m_DeleteCharacterButton.EnableWindow(isCharacter);
@@ -172,8 +155,7 @@ void CAccountsDlg::OnSelChangeList()
 // Retail: 0x00413030
 void CAccountsDlg::OnEditAccount()
 {
-    const HWND list = m_AccountList.m_hWnd;
-    const int selection = (int)::SendMessageA(list, LB_GETCURSEL, 0, 0);
+    const int selection = m_AccountList.GetCurSel();
     if (selection <= LB_ERR)
     {
         return;
@@ -200,7 +182,7 @@ void CAccountsDlg::OnDeleteCharacter()
     {
         return;
     }
-    const int selection = (int)::SendMessageA(m_AccountList.m_hWnd, LB_GETCURSEL, 0, 0);
+    const int selection = m_AccountList.GetCurSel();
     if (selection <= LB_ERR)
     {
         return;
@@ -225,7 +207,7 @@ void CAccountsDlg::OnDeleteCharacter()
     }
     UnlockServer();
 
-    ::SendMessageA(m_AccountList.m_hWnd, LB_DELETESTRING, selection, 0);
+    m_AccountList.DeleteString(selection);
     m_DeleteCharacterButton.EnableWindow(FALSE);
     RefreshAccountList();
     OnSelChangeList();
@@ -239,14 +221,13 @@ void CAccountsDlg::OnDeleteAccount()
     {
         return;
     }
-    const int selection = (int)::SendMessageA(m_AccountList.m_hWnd, LB_GETCURSEL, 0, 0);
+    const int selection = m_AccountList.GetCurSel();
     if (selection <= LB_ERR)
     {
         return;
     }
     LockServer();
-    CAccount const* account = reinterpret_cast<CAccount*>(::SendMessageA(m_AccountList.m_hWnd, LB_GETITEMDATA,
-                                                                         selection, 0));
+    CAccount const* account = reinterpret_cast<CAccount*>(m_AccountList.GetItemData(selection));
     g_Players.DeleteAccount(account->Name);
     UnlockServer();
     RefreshAccountList();

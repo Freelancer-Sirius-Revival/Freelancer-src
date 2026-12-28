@@ -16,9 +16,8 @@
 #include "Common/PluginHost.h"
 #include "Common/RenderDisplayList.h"
 #include "ServerInternal.h"
-#include "ServerPluginApi.h"
 #include "GF/BaseDB.h"
-#include "SaveGame.h"
+#include "AccountFiles.h"
 
 #include <cstring>
 #include <cwchar>
@@ -92,10 +91,9 @@ namespace
     {
         // By client id, so that a walk goes on when a player leaves during it.
         unsigned int next = 0;
-        for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
-             slot = g_Players.TraverseActive(slot))
+        for (PlayerData const& slot : g_Players.ActivePlayers())
         {
-            unsigned int const slotID = (unsigned int)slot->ClientID;
+            unsigned int const slotID = (unsigned int)slot.ClientID;
             if (slotID > clientID && (next == 0 || slotID < next))
                 next = slotID;
         }
@@ -165,7 +163,7 @@ namespace
     {
         if (characterName == nullptr || characterName[0] == L'\0' || fileName == nullptr)
             return 0;
-        return strcpy_s(fileName, size, Server_AccountDirName(characterName).c_str()) == 0 ? 1 : 0;
+        return strcpy_s(fileName, size, Server_HashedName(characterName).c_str()) == 0 ? 1 : 0;
     }
 
     unsigned int __cdecl GetGoodsForSale(unsigned int baseID, unsigned int* goods, unsigned int capacity)
@@ -231,10 +229,8 @@ IChatClient* ServerPluginsWrapChatClient(IChatClient* chatClient)
 
 void ServerPluginsStartupComplete(bool result)
 {
-    if (!HasHook(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER))
-        return;
     DecompServerStartupArgs args = {sizeof(args), result ? 1 : 0};
-    Run(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER, &args);
+    ServerPluginsRunHooks(DECOMP_SERVER_STARTUP_COMPLETE, DECOMP_HOOK_AFTER, &args);
 }
 
 void ServerPluginsShutdown()
@@ -245,18 +241,14 @@ void ServerPluginsShutdown()
 
 void ServerPluginsUpdate(DecompHookStep step)
 {
-    if (!HasHook(DECOMP_SERVER_UPDATE, step))
-        return;
     DecompServerUpdateArgs args = {sizeof(args)};
-    Run(DECOMP_SERVER_UPDATE, step, &args);
+    ServerPluginsRunHooks(DECOMP_SERVER_UPDATE, step, &args);
 }
 
 void ServerPluginsConnect(GameClientID clientID, DecompHookStep step)
 {
-    if (!HasHook(DECOMP_SERVER_CONNECT, step))
-        return;
     DecompServerConnectArgs args = {sizeof(args), (unsigned int)clientID};
-    Run(DECOMP_SERVER_CONNECT, step, &args);
+    ServerPluginsRunHooks(DECOMP_SERVER_CONNECT, step, &args);
 }
 
 bool ServerPluginsRunHooks(DecompServerHook hookID, DecompHookStep step, void* args)

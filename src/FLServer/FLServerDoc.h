@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <mutex>
+
 #include "Server/IServerTypes.h"
 #include "Common/INIReader.h"
 
@@ -33,12 +35,11 @@ public:
     virtual BOOL SaveModified();
     virtual COleClientItem* GetPrimarySelectedItem(CView* view);
 
-    virtual ~CFLServerDoc();
-
 protected:
     DECLARE_MESSAGE_MAP()
 
-    HANDLE m_Mutex;
+    // Held for the fields below.
+    mutable std::mutex m_Mutex;
     int m_Load;
     bool m_AverageDirty;
     int m_LoadHistory[LOAD_HISTORY_SIZE];

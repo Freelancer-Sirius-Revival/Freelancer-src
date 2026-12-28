@@ -33,10 +33,7 @@ unsigned int CSrvCounterMeasure::GetTypeBits() const
 
 CCounterMeasure* CSrvCounterMeasure::Ccountermeasure() const
 {
-    CObject* const obj = m_Object;
-    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_COUNTER_MEASURE))
-        return nullptr;
-    return static_cast<CCounterMeasure*>(obj);
+    return ObjectCast<CCounterMeasure>(m_Object, CObject::CLASS_COUNTER_MEASURE);
 }
 
 // Retail: 0x06ce6200
@@ -95,9 +92,7 @@ void CSrvCounterMeasure::DivertMissiles()
         // 0 to 99
         int const roll = (std::rand() * 100) / (RAND_MAX + 1);
 
-        Archetype::CCounterMeasureArchetype const* const rollArch =
-            static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
-        if (roll > rollArch->DiversionPctg)
+        if (roll > arch->DiversionPctg)
             continue;
 
         static_cast<IObjAffect*>(missile)->SetTarget(static_cast<IObjRW*>(this),

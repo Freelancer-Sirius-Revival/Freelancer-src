@@ -74,9 +74,10 @@ The original client uses the server's docking queue in multiplayer and sends a l
 only in single player, so the landing check does not affect it.
 
 An administrator account can move its ship with the chat command `/teleport` ([Nav map
-teleport](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport)). After such a move the
-server accepts the first position report near the destination without a `teleport` line. Other
-accounts get a refusal line, and their ship stays.
+teleport](architecture/dormant-features.md#nav-map-teleport-nav_map_teleport)). After such a move, and
+after a jump to another system, the server ignores position reports far from the destination for up to
+ten seconds, or as long as the ship is in the jump tunnel. It accepts the first report near the
+destination without a `teleport` line. Other accounts get a refusal line, and their ship stays.
 
 For ten seconds after a death, landing or jump, the server accepts delayed reports from
 before the event or ignores them without a log line. Counters reset at login and character selection.

@@ -22,8 +22,8 @@ int GetRichEditText(HWND window, wchar_t const* buf, int bufBytes)
     request.cb = bufBytes;
     request.flags = GT_DEFAULT;
     request.codepage = UTF16_CODE_PAGE;
-    request.lpDefaultChar = NULL;
-    request.lpUsedDefChar = NULL;
+    request.lpDefaultChar = nullptr;
+    request.lpUsedDefChar = nullptr;
     return (int)SendMessageA(window, EM_GETTEXTEX, (WPARAM)&request, (LPARAM)buf);
 }
 
@@ -49,10 +49,10 @@ void AppendRichEditText(HWND window, const wchar_t* text)
 
 void AppendChatLogLine(CRichEditCtrl& log, const wchar_t* text)
 {
-    const int linesBefore = (int)::SendMessageA(log.m_hWnd, EM_GETLINECOUNT, 0, 0);
+    const int linesBefore = log.GetLineCount();
     AppendRichEditText(log.m_hWnd, text);
     AppendRichEditText(log.m_hWnd, L"\n");
-    const int linesAfter = (int)::SendMessageA(log.m_hWnd, EM_GETLINECOUNT, 0, 0);
+    const int linesAfter = log.GetLineCount();
     if (::GetFocus() != log.m_hWnd)
     {
         log.LineScroll(linesAfter - linesBefore, 0);
@@ -62,14 +62,14 @@ void AppendChatLogLine(CRichEditCtrl& log, const wchar_t* text)
 void InitChatInput(CRichEditCtrl& input)
 {
     constexpr int INPUT_LIMIT_CHARS = 0x200;
-    ::SendMessageA(input.m_hWnd, EM_SETEVENTMASK, 0, ENM_KEYEVENTS);
-    ::SendMessageA(input.m_hWnd, EM_EXLIMITTEXT, 0, INPUT_LIMIT_CHARS);
+    input.SetEventMask(ENM_KEYEVENTS);
+    input.LimitText(INPUT_LIMIT_CHARS);
 }
 
 bool TakeChatInput(CRichEditCtrl& input, unsigned short styleID, ChatInputMessage& outMessage)
 {
     bool taken = false;
-    if (::SendMessageA(input.m_hWnd, WM_GETTEXTLENGTH, 0, 0) != 0)
+    if (input.GetWindowTextLength() != 0)
     {
         wchar_t text[0x400];
         GetRichEditText(input.m_hWnd, text, sizeof(text));
@@ -80,6 +80,6 @@ bool TakeChatInput(CRichEditCtrl& input, unsigned short styleID, ChatInputMessag
     }
 
     input.SetSel(0, -1);
-    ::SendMessageA(input.m_hWnd, WM_CLEAR, 0, 0);
+    input.Clear();
     return taken;
 }

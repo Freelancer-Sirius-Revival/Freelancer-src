@@ -9,7 +9,7 @@ class CAreYouSureDlg : public CDialog
 public:
     enum { IDD = 142 };
 
-    CAreYouSureDlg(CWnd* parent = NULL);
+    CAreYouSureDlg(CWnd* parent = nullptr);
 
 protected:
     virtual void DoDataExchange(CDataExchange* dx);

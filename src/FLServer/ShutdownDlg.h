@@ -28,7 +28,6 @@ protected:
     virtual void OnOK() {}
     virtual void OnCancel() {}
 
-    afx_msg void OnTCard(UINT action, DWORD actionData);
     afx_msg void OnTimer(UINT_PTR idEvent);
 
     DECLARE_MESSAGE_MAP()

@@ -75,26 +75,27 @@ CServerConfigDlg::CServerConfigDlg(CWnd* parent)
 void CServerConfigDlg::DoDataExchange(CDataExchange* dx)
 {
     CDialog::DoDataExchange(dx);
+    DDX_Control(dx, CONTROL_MAX_PLAYERS_SPIN, m_MaxPlayersSpin);
+    DDX_Control(dx, CONTROL_MAX_PLAYERS_EDIT, m_MaxPlayersEdit);
+    DDX_Control(dx, CONTROL_ALLOW_NEW_PLAYERS, m_AllowNewPlayersCheck);
+    DDX_Control(dx, CONTROL_ALLOW_PVP, m_PvpCheck);
+    DDX_Control(dx, CONTROL_INTERNET_ACCESSIBLE, m_InternetCheck);
+    DDX_Control(dx, CONTROL_SERVER_NAME, m_ServerNameEdit);
+    DDX_Control(dx, CONTROL_DESCRIPTION, m_DescriptionEdit);
+    DDX_Control(dx, CONTROL_PASSWORD, m_PasswordEdit);
+    DDX_Control(dx, CONTROL_LEGAL_NOTICE, m_LegalNotice);
 }
 
 // Shows the saved settings, or the defaults.
 // Retail: 0x004067f0
 BOOL CServerConfigDlg::OnInitDialog()
 {
-    m_MaxPlayersSpin = GetDlgItem(CONTROL_MAX_PLAYERS_SPIN);
-    m_MaxPlayersEdit = GetDlgItem(CONTROL_MAX_PLAYERS_EDIT);
-    m_AllowNewPlayersCheck = GetDlgItem(CONTROL_ALLOW_NEW_PLAYERS);
-    m_PvpCheck = GetDlgItem(CONTROL_ALLOW_PVP);
-    m_InternetCheck = GetDlgItem(CONTROL_INTERNET_ACCESSIBLE);
-    m_ServerNameEdit = GetDlgItem(CONTROL_SERVER_NAME);
-    m_DescriptionEdit = GetDlgItem(CONTROL_DESCRIPTION);
-    m_PasswordEdit = GetDlgItem(CONTROL_PASSWORD);
-    m_LegalNotice = GetDlgItem(CONTROL_LEGAL_NOTICE);
+    CDialog::OnInitDialog();
 
-    ::SendMessage(m_MaxPlayersEdit->m_hWnd, EM_LIMITTEXT, MAX_PLAYERS_DIGITS, 0);
-    ::SendMessage(m_ServerNameEdit->m_hWnd, EM_EXLIMITTEXT, 0, SERVER_NAME_CHARS);
-    ::SendMessage(m_DescriptionEdit->m_hWnd, EM_EXLIMITTEXT, 0, DESCRIPTION_CHARS);
-    ::SendMessage(m_PasswordEdit->m_hWnd, EM_EXLIMITTEXT, 0, PASSWORD_CHARS);
+    m_MaxPlayersEdit.LimitText(MAX_PLAYERS_DIGITS);
+    m_ServerNameEdit.LimitText(SERVER_NAME_CHARS);
+    m_DescriptionEdit.LimitText(DESCRIPTION_CHARS);
+    m_PasswordEdit.LimitText(PASSWORD_CHARS);
 
     ServerConfigFile config = {};
     config.Version = CONFIG_VERSION_PVP;
@@ -123,20 +124,20 @@ BOOL CServerConfigDlg::OnInitDialog()
         fclose(file);
     }
 
-    ::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETRANGE, 0, MAKELONG(MAX_SERVER_PLAYERS, MIN_SERVER_PLAYERS));
-    ::SendMessage(m_MaxPlayersSpin->m_hWnd, UDM_SETPOS, 0, (WORD)config.MaxPlayers);
-    ::SendMessage(m_AllowNewPlayersCheck->m_hWnd, BM_SETCHECK, (BYTE)config.AllowNewPlayers, 0);
-    ::SendMessage(m_InternetCheck->m_hWnd, BM_SETCHECK, (BYTE)config.InternetAccessible, 0);
-    ::SendMessage(m_PvpCheck->m_hWnd, BM_SETCHECK, (BYTE)config.AllowPvp, 0);
-    SetRichEditText(m_ServerNameEdit->m_hWnd, config.ServerName);
-    SetRichEditText(m_DescriptionEdit->m_hWnd, config.Description);
-    SetRichEditText(m_PasswordEdit->m_hWnd, config.Password);
-    ImmAssociateContext(m_PasswordEdit->m_hWnd, nullptr);
+    m_MaxPlayersSpin.SetRange(MIN_SERVER_PLAYERS, MAX_SERVER_PLAYERS);
+    m_MaxPlayersSpin.SetPos((WORD)config.MaxPlayers);
+    m_AllowNewPlayersCheck.SetCheck(config.AllowNewPlayers);
+    m_InternetCheck.SetCheck(config.InternetAccessible);
+    m_PvpCheck.SetCheck(config.AllowPvp);
+    SetRichEditText(m_ServerNameEdit.m_hWnd, config.ServerName);
+    SetRichEditText(m_DescriptionEdit.m_hWnd, config.Description);
+    SetRichEditText(m_PasswordEdit.m_hWnd, config.Password);
+    ImmAssociateContext(m_PasswordEdit.m_hWnd, nullptr);
 
     {
         CString legalText;
         LoadStringChecked(legalText, (UINT)s_LegalNoticeIds);
-        m_LegalNotice->SetWindowText(legalText);
+        m_LegalNotice.SetWindowText(legalText);
     }
 
     // /C accepts a saved configuration without showing the dialog, also when the file has an
@@ -152,29 +153,29 @@ BOOL CServerConfigDlg::OnInitDialog()
 // Retail: 0x00406b70
 void CServerConfigDlg::OnOK()
 {
-    ServerConfigFile config;
+    ServerConfigFile config = {};
     config.Version = CONFIG_VERSION_PVP;
 
     char maxPlayersText[MAX_PLAYERS_DIGITS + 1];
-    m_MaxPlayersEdit->GetWindowText(maxPlayersText, sizeof(maxPlayersText));
+    m_MaxPlayersEdit.GetWindowText(maxPlayersText, sizeof(maxPlayersText));
     config.MaxPlayers = MsvcrtAtoi(maxPlayersText);
-    GetRichEditText(m_ServerNameEdit->m_hWnd, config.ServerName, sizeof(config.ServerName));
-    GetRichEditText(m_DescriptionEdit->m_hWnd, config.Description, sizeof(config.Description));
-    GetRichEditText(m_PasswordEdit->m_hWnd, config.Password, sizeof(config.Password));
-    config.AllowNewPlayers = ::SendMessage(m_AllowNewPlayersCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
-    config.InternetAccessible = ::SendMessage(m_InternetCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
-    config.AllowPvp = ::SendMessage(m_PvpCheck->m_hWnd, BM_GETCHECK, 0, 0) != 0;
+    GetRichEditText(m_ServerNameEdit.m_hWnd, config.ServerName, sizeof(config.ServerName));
+    GetRichEditText(m_DescriptionEdit.m_hWnd, config.Description, sizeof(config.Description));
+    GetRichEditText(m_PasswordEdit.m_hWnd, config.Password, sizeof(config.Password));
+    config.AllowNewPlayers = m_AllowNewPlayersCheck.GetCheck() != BST_UNCHECKED;
+    config.InternetAccessible = m_InternetCheck.GetCheck() != BST_UNCHECKED;
+    config.AllowPvp = m_PvpCheck.GetCheck() != BST_UNCHECKED;
 
     if (config.MaxPlayers < MIN_SERVER_PLAYERS || config.MaxPlayers > MAX_SERVER_PLAYERS)
     {
         AfxMessageBox(IDS_BAD_MAX_PLAYERS, 0, (UINT)-1);
-        ::SendMessage(m_hWnd, WM_NEXTDLGCTL, (WPARAM)m_MaxPlayersEdit->m_hWnd, TRUE);
+        GotoDlgCtrl(&m_MaxPlayersEdit);
         return;
     }
     if (wcslen(config.ServerName) == 0)
     {
         AfxMessageBox(IDS_NO_SERVER_NAME, 0, (UINT)-1);
-        ::SendMessage(m_hWnd, WM_NEXTDLGCTL, (WPARAM)m_ServerNameEdit->m_hWnd, TRUE);
+        GotoDlgCtrl(&m_ServerNameEdit);
         return;
     }
 

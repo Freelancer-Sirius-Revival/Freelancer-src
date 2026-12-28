@@ -218,7 +218,7 @@ A formation expires with its leader: the lifetimes of the other members are refi
 
 In single player, docking shuts down the system and removes every NPC ship in it ([[CSystemInfo::DestroyObjectsIfUnoccupied]]). [[CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers]] removes flagged mission objects once no player is within 10 km.
 
-The server updates the NPC ships of a system at any distance from the players, but only while a player is in the system ([[CStarSystem::Update]]). It updates solars, such as stations and weapon platforms, within 10,000 m of a player (`[Server] object_update_radius`) and solars with a pending dock request ([[CStarSystem::UpdateNearShips]]).
+The server updates the NPC ships of a system at any distance from the players, but only while a player is in the system ([[CStarSystem::Update]]). It updates solars, such as stations and weapon platforms, within 10,000 m of a player (`[Server] object_update_radius`) and solars with a pending dock request ([[CStarSystem::UpdateNearSolars]]).
 
 :::media media/system-anatomy/ships_track_annotated.png
 caption: Two-leg flight past Newark Station. White dots: the 33 points where NPC ships were created. Boxes: the seven NPC ships that exist at the end; the others have expired behind the player.

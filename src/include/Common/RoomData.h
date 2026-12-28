@@ -22,7 +22,7 @@ class INIReader;
 struct CObject;
 
 // The "pc", "npc", "none" or "rpc" part of a setpoint name.
-enum SetpointCharType
+enum SetpointCharType : int
 {
     SETPOINT_CHAR_NONE = -1,
     SETPOINT_CHAR_NPC = 0,

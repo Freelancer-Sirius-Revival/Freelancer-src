@@ -70,10 +70,9 @@ void Server_SendReputationToAll(int vibeHandle)
                                 info.NameB, vibeName);
     CopyToBuffer(info.DisplayName, TextOrEmpty(vibeName));
 
-    for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
-         active = g_Players.TraverseActive(active))
+    for (PlayerData const& active : g_Players.ActivePlayers())
     {
-        g_ClientInterface->SendServerSetReputation(active->ClientID, info);
+        g_ClientInterface->SendServerSetReputation(active.ClientID, info);
     }
 }
 
@@ -83,19 +82,18 @@ namespace pub
 // Single player sends the whole reputation to the player. Multiplayer sends only the attitude, to
 // sessionID.
 // Retail: 0x06d5f130
-static void Server_NotifyRepChange(int const* vibeHandle, GameClientID sessionID)
+static void NotifyRepChange(int vibeHandle, GameClientID sessionID)
 {
     if (SinglePlayer())
     {
-        Server_SendReputationToAll(*vibeHandle);
+        Server_SendReputationToAll(vibeHandle);
         return;
     }
 
-    if (sessionID == NO_CLIENT_ID || (unsigned int)sessionID - 1 >= PlayerDB_GetMaxPlayers()) return;
-    if (g_Players[sessionID].ClientID == NO_CLIENT_ID) return;
+    if (!g_Players.IsValid(sessionID)) return;
 
     ServerSetReputationInfo info;
-    info.VibeHandle = *vibeHandle;
+    info.VibeHandle = vibeHandle;
     int const playerVibe = g_Players[sessionID].RepVibe;
     GlobalReputation::Vibe::AttitudeTowards(info.VibeHandle, playerVibe,
                                             info.Attitude);
@@ -107,15 +105,14 @@ namespace Reputation
 
 // Returns the result of Vibe::Alloc.
 // Retail: 0x06d5f0f0
-SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& nameFmtstr, const FmtStr& nicknameFmtstr)
+SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& name, const FmtStr& nickname)
 {
     vibeHandle = (int)Server_VibeID_Alloc();
     VibeResult const result = GlobalReputation::Vibe::Alloc(vibeHandle);
     if (result != VIBE_RESULT_OK)
         return result;
-    GlobalReputation::Vibe::SetName(vibeHandle, nameFmtstr, nicknameFmtstr, nullptr);
-    int vibeTmp = vibeHandle;
-    Server_NotifyRepChange(&vibeTmp, NO_CLIENT_ID);
+    GlobalReputation::Vibe::SetName(vibeHandle, name, nickname, nullptr);
+    NotifyRepChange(vibeHandle, NO_CLIENT_ID);
     return result;
 }
 
@@ -145,7 +142,7 @@ SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, ReputationGroupID c
     VibeResult const result = GlobalReputation::Vibe::SetAffiliation(vibeHandle, affiliation, false);
     if (result == VIBE_RESULT_OK)
     {
-        Server_NotifyRepChange(&vibeHandle, NO_CLIENT_ID);
+        NotifyRepChange(vibeHandle, NO_CLIENT_ID);
         return 0;
     }
     return PUB_RESULT_NOT_FOUND;
@@ -158,8 +155,7 @@ SERVER_API int __cdecl SetReputation(const int& vibeHandle, ReputationGroupID co
     VibeResult const result = GlobalReputation::Vibe::SetGroupFeelingsTowards(vibeHandle, groupID, value);
     if (result != VIBE_RESULT_OK)
         return PUB_RESULT_NOT_FOUND;
-    int vibeTmp = vibeHandle;
-    Server_NotifyRepChange(&vibeTmp, NO_CLIENT_ID);
+    NotifyRepChange(vibeHandle, NO_CLIENT_ID);
     return 0;
 }
 
@@ -175,28 +171,27 @@ SERVER_API int __cdecl GetReputation(const int& vibeHandle, ReputationGroupID co
 
 // -3 and an attitude of 0 when one of the vibes is unknown.
 // Retail: 0x06d5f4e0
-SERVER_API int __cdecl GetAttitude(const int& vibe1, const int& vibe2, float& outAttitude)
+SERVER_API int __cdecl GetAttitude(const int& vibeA, const int& vibeB, float& outAttitude)
 {
     outAttitude = 0.0f;
-    VibeResult const result = GlobalReputation::Vibe::AttitudeTowards(vibe1, vibe2, outAttitude);
+    VibeResult const result = GlobalReputation::Vibe::AttitudeTowards(vibeA, vibeB, outAttitude);
     if (result == VIBE_RESULT_OK) return 0;
     return -3;
 }
 
-// -3 when one of the vibes is unknown. In multiplayer the player of vibe2 is told.
+// -3 when one of the vibes is unknown. In multiplayer the player of vibeB is told.
 // Retail: 0x06d5f520
-SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float attitude)
+SERVER_API int __cdecl SetAttitude(const int& vibeA, const int& vibeB, float attitude)
 {
-    VibeResult const result = GlobalReputation::Vibe::AdjustAttitude(vibe1, vibe2, attitude);
+    VibeResult const result = GlobalReputation::Vibe::AdjustAttitude(vibeA, vibeB, attitude);
     if (result == VIBE_RESULT_OK)
     {
         if (SinglePlayer())
             return 0;
-        GameClientID clientID = GlobalReputation::Vibe::GetClientID(vibe2);
+        GameClientID clientID = GlobalReputation::Vibe::GetClientID(vibeB);
         if (clientID != NO_CLIENT_ID)
         {
-            int vibeTmp = vibe1;
-            Server_NotifyRepChange(&vibeTmp, clientID);
+            NotifyRepChange(vibeA, clientID);
         }
         return 0;
     }
@@ -236,11 +231,10 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
     if (result != VIBE_RESULT_OK) return PUB_RESULT_NOT_FOUND;
     if (!IsSetID(clientID))
         return 0;
-    for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
-         active = g_Players.TraverseActive(active))
+    for (PlayerData const& active : g_Players.ActivePlayers())
     {
-        if (newRank != oldRank || active->ClientID == clientID)
-            g_ClientInterface->SendServerMiscObjUpdateRank(active->ClientID, clientID,
+        if (newRank != oldRank || active.ClientID == clientID)
+            g_ClientInterface->SendServerMiscObjUpdateRank(active.ClientID, clientID,
                                                             (int)newRank);
     }
     return 0;
@@ -270,10 +264,10 @@ SERVER_API int __cdecl GetReputationGroup(ReputationGroupID& outID, const char* 
 }
 
 // Retail: 0x06d5f730
-SERVER_API int __cdecl GetName(const int& vibeHandle, FmtStr& outNameFmta, FmtStr& outNameFmtb)
+SERVER_API int __cdecl GetName(const int& vibeHandle, FmtStr& outName, FmtStr& outNickname)
 {
     wchar_t const* wideName = nullptr;
-    VibeResult const result = GlobalReputation::Vibe::GetName(vibeHandle, outNameFmta, outNameFmtb, wideName);
+    VibeResult const result = GlobalReputation::Vibe::GetName(vibeHandle, outName, outNickname, wideName);
     if (result == VIBE_RESULT_OK) return 0;
     return PUB_RESULT_NOT_FOUND;
 }
@@ -299,8 +293,7 @@ SERVER_API int __cdecl SetReputation(ReputationGroupID const& groupA, Reputation
         return PUB_RESULT_NOT_FOUND;
     float delta = value - current;
     GlobalReputation::AffectRelation(groupA, groupB, delta);
-    int tmp = (int)groupA;
-    Server_NotifyRepChange(&tmp, NO_CLIENT_ID);
+    NotifyRepChange((int)groupA, NO_CLIENT_ID);
     return 0;
 }
 
@@ -356,7 +349,7 @@ SERVER_API int __cdecl GetReputation(int& outRep, const IDString& id)
 
 // Always returns 0.
 // Retail: 0x06d5f910
-SERVER_API int __cdecl EnumerateGroups(CEnumerator& enumerator)
+SERVER_API int __cdecl EnumerateGroups(CEnumerator& groupEnumerator)
 {
     struct CRepGroupAdapter : GlobalReputation::CRepGroupCB
     {
@@ -367,7 +360,7 @@ SERVER_API int __cdecl EnumerateGroups(CEnumerator& enumerator)
         explicit CRepGroupAdapter(CEnumerator& sink) : m_Sink(sink) {}
         virtual char Execute(ReputationGroupID const* groupID) { return m_Sink.Execute(*groupID); }
     };
-    CRepGroupAdapter adapter(enumerator);
+    CRepGroupAdapter adapter(groupEnumerator);
     GlobalReputation::Enumerate(&adapter);
     return 0;
 }

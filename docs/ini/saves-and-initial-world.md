@@ -33,7 +33,7 @@ After decoding, `INIReader::OpenMemory` applies the [text parsing rules](parsers
 | Reader | When | What it reads |
 |---|---|---|
 | `Reputation::Startup` ([Reputation.cpp](../../src/Game/Common/Reputation/Reputation.cpp)) | at startup, from `[Data] Groups = ...` (client and server) | the `[Group]` headers: group identity and string IDs |
-| `Server_LoadWorldState` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | multiplayer server startup; in single-player the same step runs on the loaded character save instead | `[Time]`, then `Reputation::LoadFeelings` (`rep` lines of `[Group]`), then the open reader is passed to all controllers with the *LoadGame* message |
+| `LoadWorldState` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) | multiplayer server startup; in single-player the same step runs on the loaded character save instead | `[Time]`, then `Reputation::LoadFeelings` (`rep` lines of `[Group]`), then the open reader is passed to all controllers with the *LoadGame* message |
 | Content `GameSupport` (message *LoadGame*) | right after the above | `[DynBaseInfo]`, `[locked_gates]`, `[DynSysInfo]` (see below) |
 | `PlayerDB::CreateRestartFile` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) | creating `Restart.fl` | the whole file is copied verbatim behind the `NewPlayer.fl` template |
 
@@ -63,7 +63,7 @@ rep = -0.3, grp_b
 
 ### `[Time]`
 
-Read by `Server_LoadState` in [IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp).
+Read by `LoadServerState` in [IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Jump gates and holes that are closed at the start of the game. The keys are thos
 
 ## Character save files (`[Player]`)
 
-Every character file needs a `[Player]` section. `PlayerData::LoadSaveRecord` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) reads each `[Player]` section into a record later copied to the live player. It resets defaults for each section, so the last values win. Key names are case-insensitive. Unknown keys are ignored.
+Every character file needs a `[Player]` section. `PlayerData::ReadCharacterFile` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) reads each `[Player]` section into a record later copied to the live player. It resets defaults for each section, so the last values win. Key names are case-insensitive. Unknown keys are ignored.
 
 Per-section defaults set at the start of every `[Player]`: position `0,0,0`, identity orientation, no system/base/location, empty description, `money = 1968`, `interface = 3`, empty weapon groups and visit table.
 

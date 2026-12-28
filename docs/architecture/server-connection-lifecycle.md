@@ -121,8 +121,8 @@ caption: The lowest free slot gives the client ID. CONNECTRESPONSE is sent befor
 [[CRemoteClientProxy::OnReceive]] decodes each received block into packets and passes them to [[HandleClientPacket]]. Until `Server.dll` has accepted the login, it accepts only `FLPACKET_CLIENT_LOGIN` and disconnects a client that sends anything else. A stock client sends nothing but `LOGIN` before the login response. The original decodes and dispatches every packet type from the first message ([packet checks](../network_hardening.md#server-receive-loop-and-client-connections)).
 
 :::excerpt CRemoteClientProxy::OnReceive
-from: if \(channel == PACKET_CHANNEL_SERVER \|\|
-to: Refuse\(\);
+from: if \(!m_LoginAccepted
+to: before the login"\);
 caption: Before the login is accepted, only LOGIN passes.
 :::
 
@@ -140,7 +140,7 @@ caption: Login: the duplicate test, the account checks, the controller event and
 
 ### Account folder
 
-The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the server's user data folder (`My Games\Freelancer`). [[PlayerDB::LoadUserData]] names an account's folder `<length>-<CRC>` from the length and the account CRC of the account name ([[Server_AccountDirName]]). At start, [[PlayerDB::Init]] reads the server's ID and signature from `accounts.cfg` in the same folder and creates the file when it is missing.
+The accounts of a multiplayer server are folders in `Accts\MultiPlayer` of the server's user data folder (`My Games\Freelancer`). [[PlayerDB::LoadUserData]] names an account's folder `<length>-<CRC>` from the length and the account CRC of the account name ([[Server_HashedName]]). At start, [[PlayerDB::Init]] reads the server's ID and signature from `accounts.cfg` in the same folder and creates the file when it is missing.
 
 - A missing folder is created when the login contains the create flag and the server allows new players (FLServer's "Allow new players"). Otherwise the status is `LOGIN_NO_ACCOUNT`.
 - The `name` file in the folder holds the account name. A name that does not match gives `LOGIN_NO_ACCOUNT`.
@@ -183,7 +183,7 @@ After the login the client requests the character list. [[Server::IServerImpl::C
 [[Server::IServerImpl::CharacterSelect]] loads the selected character:
 
 1. [[PlayerData::SelectCharacter]] finds the character in the account. When the session had already selected a character, it first takes the player out of the system and the base and ends a trade. It sends the selecting player the other players' names, groups, ranks and systems and sends every player with a selected character the new name (`PLAYERLIST` messages).
-2. [[PlayerData::LoadSelectedCharacter]] reads the save file and sends the visited objects, weapon groups, mission log and interface state, then passes the file to the controllers (`PLAYER_LOAD`).
+2. [[PlayerData::StartSelectedCharacter]] reads the save file and sends the visited objects, weapon groups, mission log and interface state, then passes the file to the controllers (`PLAYER_LOAD`).
 3. `CharacterSelect` resets the session's anticheat state, sends the reputation to every player, sends `SYSTEM_ENTER` to the controllers and `CHARSELECTVERIFIED` with the server time to the client.
 
 The client waits for `CHARSELECTVERIFIED` and enters the game: a character saved at a base sends `ENTERBASE` ([[Server::IServerImpl::BaseEnter]]), and a character saved in space requests its ship and launches ([launch and position updates](#/guide/netcode-ship-updates?section=launch-trade-lanes-docking-jumps-and-death)). In multiplayer the server accepts `ENTERBASE` only after a character is selected ([checks in Server.dll](../network_hardening.md#serverdll-and-contentdll)).
@@ -219,7 +219,7 @@ The client has no logout packet. Every disconnect ends with DirectPlay destroyin
 | No login within `login_seconds`, or room for a new pending connection at `max_pending` | [[CDPServer::DispatchMsgs]] | [[CDPClientProxy::Disconnect]] |
 | A packet type the client must not send, a packet that does not decode, or more messages than `max_messages_per_second` | [[CRemoteClientProxy::OnReceive]] | the proxy's `Refuse`, which calls `Disconnect` and drops further data |
 | Kick, ban, character or account deletion in FLServer or by an [FLHook](../../plugins/flhook/README.md) command | [[PlayerDB::LockAccountAccess]], [[PlayerDB::DeleteAccount]] | [[CClientImpl::DisconnectClient]] |
-| A base or room exit that does not match the player's base, a failed original cheat check at a save | [[PlayerData::SendClientNullPacket]], [[PlayerData::CheckForCheats]] | `PushToClient` with no packet, which calls `Disconnect` |
+| A base or room exit that does not match the player's base, a failed original cheat check at a save | [[PlayerData::DisconnectForCheat]], [[PlayerData::CheckForCheats]] | `PushToClient` with no packet, which calls `Disconnect` |
 | A jump gate to a system that does not exist | [[Server::IServerImpl::SystemSwitchOutComplete]] | [[CClientImpl::DisconnectClient]] |
 
 > **Original bug, fixed in the decomp:** [CB-190](../retail_bugs_fixed.md#cb-190)

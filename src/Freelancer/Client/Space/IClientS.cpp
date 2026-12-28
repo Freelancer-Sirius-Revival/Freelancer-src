@@ -292,21 +292,6 @@ void IClientImpl::SendCommonJettisonCargo(GameClientID /*clientID*/, const Jetti
 // Helpers local to this file.
 namespace
 {
-    // Solars and ships have the same fields for the costume in different records.
-    template <typename T>
-    void CopyCostume(Costume& out, T const& info)
-    {
-        out.PartIDs[COSTUME_HEAD] = info.CostumeHead;
-        out.PartIDs[COSTUME_BODY] = info.CostumeBody;
-        out.PartIDs[COSTUME_LEFT_HAND] = info.CostumeLeftHand;
-        out.PartIDs[COSTUME_RIGHT_HAND] = info.CostumeRightHand;
-        out.AccessoryCount = info.CostumeAccessoryCount;
-        if (info.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
-            out.AccessoryCount = COSTUME_ACCESSORY_CAPACITY;
-        for (int index = 0; index < (int)out.AccessoryCount; ++index)
-            out.AccessoryIDs[index] = info.CostumeAccessory[index];
-    }
-
     // Loads the parts of the archetypes that only the client has. equipment is null for an object
     // without equipment. The caller registers the object afterwards.
     void FinishCreate(CClientGameobj* go, EquipDescVector const* equipment)
@@ -351,7 +336,7 @@ namespace
 
         parms.VibeID = (unsigned)info->VibeHandle;
         parms.VoiceID = info->VoiceID;
-        CopyCostume(parms.SpaceCostume, *info);
+        parms.SpaceCostume.CopyFrom(&info->SpaceCostume);
 
         parms.Equipment = equipment;
         parms.ArchGroupDescs = info->CollisionGroups;
@@ -485,7 +470,7 @@ namespace
         parms.VibeID = (unsigned)info->VibeHandle;
         parms.VoiceID = info->VoiceID;
         parms.Rank = info->ReputationRank;
-        CopyCostume(parms.SpaceCostume, *info);
+        parms.SpaceCostume.CopyFrom(&info->SpaceCostume);
 
         parms.Equipment = equipment;
         parms.ArchGroupDescs = info->CollisionGroups;

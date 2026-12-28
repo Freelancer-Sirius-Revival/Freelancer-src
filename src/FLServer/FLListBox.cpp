@@ -67,8 +67,8 @@ END_MESSAGE_MAP()
 // Retail: 0x00410040
 void CFLListBox::AddItem(const wchar_t* text, DWORD_PTR data)
 {
-    const LRESULT index = ::SendMessageA(m_hWnd, LB_ADDSTRING, 0, (LPARAM)HexFromText(text).c_str());
-    ::SendMessageA(m_hWnd, LB_SETITEMDATA, (WPARAM)index, (LPARAM)data);
+    const int index = AddString(HexFromText(text).c_str());
+    SetItemData(index, data);
 }
 
 // Retail: 0x00410520
@@ -82,7 +82,7 @@ void CFLListBox::GetItemText(int index, CaseInsensitiveWString& outText)
 // Retail: 0x00410650
 int CFLListBox::SelectItem(const wchar_t* text)
 {
-    return (int)::SendMessageA(m_hWnd, LB_SELECTSTRING, 0, (LPARAM)HexFromText(text).c_str());
+    return SelectString(0, HexFromText(text).c_str());
 }
 
 // Retail: 0x004100a0

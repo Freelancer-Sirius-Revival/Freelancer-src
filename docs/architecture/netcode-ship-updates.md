@@ -186,9 +186,10 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_netcode_updates.ini
 
 [[ServerThreadProc]] runs a server tick every 1/30 s (`SERVER_FRAME_PERIOD`). Each tick handles the received packets before it advances the simulation.
 
-[[Server::IServerImpl::SPObjUpdate]] drops a report in two cases:
+[[Server::IServerImpl::SPObjUpdate]] drops a report in three cases:
 
 - [[AntiCheat::AcceptObjUpdate]] rejects a report for an object that is not the sender's ship, with a non-finite position or timestamp, or with an orientation quaternion whose length is outside 0.9 to 1.1.
+- After the server has moved the ship, for example through a jump gate, `AcceptObjUpdate` ignores positions far from the new place until the client reports one near it, for at most 10 s or as long as the ship is in the tunnel. In the tunnel of a jump the client still reports its place in the old system.
 - [[PlayerData::CheckPositionBound]] destroys the ship when the reported position is farther than `[Server] max_distance_from_origin` (default 750,000 m) from the system origin.
 
 `AcceptObjUpdate` also compares the average speed over 2 s and the distance between consecutive reports with cruise speed. It logs values above `[AntiCheat] speed_margin` or `teleport_margin` and accepts the report. It does not measure in a trade lane and for 10 s after a launch, a trade lane, a jump or a landing.
