@@ -14,6 +14,7 @@
 #include "Interface/UISounds.h"
 #include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
+#include "Decomp/TextBuffer.h"
 #include "GameFlow/NavBar.h"
 #include "NeuroNet/NNMessaging.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -204,7 +205,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
         float const damageY = 0.13f - step;
         Vector const smallObject = {0.014f, 0.014f, 0.0f};
 
-        sprintf(name, "RepairCheckBox%d", index);
+        FormatToBuffer(name, "RepairCheckBox%d", index);
         {
             Vector const position = {-0.215f, checkY, 0.0f};
             row.CheckBox = CreateToggleButtonControl(
@@ -212,21 +213,21 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
                 nullptr, &position, nullptr, &smallObject, IDS_TIP_SELECT_UNSELECT_FOR_REPAIR,
                 NO_TOOL_TIP);
         }
-        sprintf(name, "RepairCheckBoxFrame%d", index);
+        FormatToBuffer(name, "RepairCheckBoxFrame%d", index);
         {
             Vector const position = {-0.215f, checkY, 0.0f};
             row.CheckBoxFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
                                                         &position, &smallObject, NO_TOOL_TIP,
                                                         NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
-        sprintf(name, "RepairIconFrames%d", index);
+        FormatToBuffer(name, "RepairIconFrames%d", index);
         {
             Vector const position = {-0.176f, rowY, 0.0f};
             row.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, SELECT_SOUND,
                                                     &position, &smallObject, NO_TOOL_TIP,
                                                     NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
-        sprintf(name, "RepairSmallIcons%d", index);
+        FormatToBuffer(name, "RepairSmallIcons%d", index);
         {
             Vector const position = {-0.176f, rowY, -1.1f};
             Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -236,7 +237,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
                 name, BLACK_BOX_MESH, &position, nullptr, &smallObject, &zero, 0x6e);
             row.Icon->Flags &= ~WIN3D_PICKABLE;
         }
-        sprintf(name, "RepairTextArea%d", index);
+        FormatToBuffer(name, "RepairTextArea%d", index);
         {
             Vector const position = {0.02f, rowY, 0.0f};
             Vector const half = {0.171f, 0.014f, 0.0f};
@@ -244,21 +245,21 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
                                               &position, &half, NO_TOOL_TIP, NO_COMMAND,
                                               WIRE_EDGE_DEFAULT);
         }
-        sprintf(name, "RepairItemName%d", index);
+        FormatToBuffer(name, "RepairItemName%d", index);
         {
             Vector const position = {-0.01f, rowY, 0.0f};
             row.Name = CreateTextControl(name, "ItemName", &position, nullptr, 0.27f,
                                          0.03f, IDS_NEURAL_NET, FONT_ALIGN_START,
                                          NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
-        sprintf(name, "RepairItemPrice%d", index);
+        FormatToBuffer(name, "RepairItemPrice%d", index);
         {
             Vector const position = {0.136f, rowY, 0.0f};
             row.Price = CreateTextControl(name, "ItemName", &position, nullptr, 0.105f,
                                           0.03f, IDS_CHANGE_VIEW, FONT_ALIGN_END,
                                           NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
-        sprintf(name, "RepairItemDamage%d", index);
+        FormatToBuffer(name, "RepairItemDamage%d", index);
         {
             Vector const position = {-0.176f, damageY, 0.001f};
             Vector const half = {0.014f, 0.002f, 0.0f};

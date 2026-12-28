@@ -13,6 +13,7 @@
 #include "Common/Mouse.h"
 #include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
+#include "Decomp/TextBuffer.h"
 #include "NNDealer.h"
 #include "GameFlow/NavBar.h"
 #include "NNInventory.h"           // resale values
@@ -175,7 +176,7 @@ void CNNShipTrader::CreateShipRow(int index, ShipOffer const& offer)
     ShipRow& row = m_Rows[index];
     char name[64];
     {
-        sprintf(name, "ShipTraderShipMesh%d", index);
+        FormatToBuffer(name, "ShipTraderShipMesh%d", index);
         Vector const position = {
             0.277f,
             0.13f - (float)index * 0.068f,
@@ -192,7 +193,7 @@ void CNNShipTrader::CreateShipRow(int index, ShipOffer const& offer)
     float const rowStep = (float)index * 0.068f;
     float const frameY = -0.2f - rowStep;
     {
-        sprintf(name, "ShipTraderShipNameIconFrame%d", index);
+        FormatToBuffer(name, "ShipTraderShipNameIconFrame%d", index);
         Vector const position = {0.916f, frameY, 0.0f};
         Vector const half = {0.035f, 0.0335f, 0.0f};
         row.IconFrame = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
@@ -201,7 +202,7 @@ void CNNShipTrader::CreateShipRow(int index, ShipOffer const& offer)
     }
 
     {
-        sprintf(name, "ShipTraderShipNameFrame%d", index);
+        FormatToBuffer(name, "ShipTraderShipNameFrame%d", index);
         Vector const position = {1.098f, frameY, 0.0f};
         Vector const half = {0.138f, 0.034f, 0.0f};
         row.Box = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
@@ -210,7 +211,7 @@ void CNNShipTrader::CreateShipRow(int index, ShipOffer const& offer)
     }
 
     {
-        sprintf(name, "ShipTraderShipName%d", index);
+        FormatToBuffer(name, "ShipTraderShipName%d", index);
         Vector const position = {0.97f, -0.167f - rowStep, 0.0f};
         row.Name = CreateTextControl(name, "ItemName", &position, nullptr, 0.264f, 0.03f,
                                      (unsigned)offer.NameIDs, FONT_ALIGN_START, NO_TOOL_TIP,
@@ -219,7 +220,7 @@ void CNNShipTrader::CreateShipRow(int index, ShipOffer const& offer)
 
     float const classY = -0.195f - rowStep;
     {
-        sprintf(name, "ShipTraderShipClass%d", index);
+        FormatToBuffer(name, "ShipTraderShipClass%d", index);
         Vector const position = {0.97f, classY, 0.0f};
         row.Class = CreateTextControl(
             name, "ItemName", &position, nullptr, 0.15f, 0.03f,
@@ -228,7 +229,7 @@ void CNNShipTrader::CreateShipRow(int index, ShipOffer const& offer)
     }
 
     {
-        sprintf(name, "ShipTraderShipPrice%d", index);
+        FormatToBuffer(name, "ShipTraderShipPrice%d", index);
         Vector const position = {1.078f, classY, 0.0f};
         row.Price = CreateTextControl(name, "ItemName", &position, nullptr, 0.153f, 0.03f,
                                       (unsigned)offer.NameIDs, FONT_ALIGN_END, NO_TOOL_TIP,

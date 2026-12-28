@@ -12,6 +12,7 @@
 #include "Common/Fonts/IFont.h"
 #include "Interface/Controls/TextWin.h"
 #include "Common/Mouse.h"
+#include "Decomp/TextBuffer.h"
 #include "Network/LoginMgr.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "NeuroNet/Dialogs/NNConfirm.h"
@@ -608,8 +609,7 @@ void CNNLoadSave::SaveGame()
     // Without a name, one with the next number is made.
     if (m_SaveName[0] == 0)
     {
-        wcscpy(m_SaveName, m_SaveNamePrefix.c_str());
-        _ltow(m_NextSaveNumber, m_SaveName + m_SaveNamePrefixLength, 10);
+        FormatToBuffer(m_SaveName, L"%ls%d", m_SaveNamePrefix.c_str(), m_NextSaveNumber);
     }
 
     if (m_OverwriteID.Buffer[0] != 0)

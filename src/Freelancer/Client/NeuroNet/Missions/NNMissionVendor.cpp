@@ -14,6 +14,7 @@
 #include "GameFlow/MirrorPropertyBucket.h"
 #include "GameFlow/NavBar.h"
 #include "Common/MiscUtil.h"
+#include "Decomp/TextBuffer.h"
 #include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
@@ -264,14 +265,14 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         MissionVendorRow& controls = m_Rows[row];
         Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
 
-        sprintf(name, "MissionVendorSummaryIcon%d", row);
+        FormatToBuffer(name, "MissionVendorSummaryIcon%d", row);
         {
             Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             controls.Icon = CreateStaticControl(
                 STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
                 &position, nullptr, &zero, &zero);
         }
-        sprintf(name, "MissionVendorIconFrame%d", row);
+        FormatToBuffer(name, "MissionVendorIconFrame%d", row);
         {
             Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             Vector const half = {0.03f, 0.03f, 0.0f};
@@ -279,7 +280,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
                                                         &position, &half, IDS_TIP_SELECT_MISSION,
                                                         NO_COMMAND, WIRE_EDGE_DEFAULT);
         }
-        sprintf(name, "MissionVendorSummaryBox%d", row);
+        FormatToBuffer(name, "MissionVendorSummaryBox%d", row);
         {
             Vector const position = rowPos + Vector{0.185f, 0.0f, 0.0f};
             Vector const half = {0.245f, 0.031f, 0.0f};
@@ -287,21 +288,21 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
                                                    &half, IDS_TIP_SELECT_MISSION, NO_COMMAND,
                                                    WIRE_EDGE_DEFAULT);
         }
-        sprintf(name, "MissionVendorSummaryDest%d", row);
+        FormatToBuffer(name, "MissionVendorSummaryDest%d", row);
         {
             Vector const position = rowPos + Vector{0.195f, 0.017f, 0.0f};
             controls.Title = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
                                                0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                                TEXT_ANCHOR_CENTER);
         }
-        sprintf(name, "MissionVendorSummaryTitle%d", row);
+        FormatToBuffer(name, "MissionVendorSummaryTitle%d", row);
         {
             Vector const position = rowPos + Vector{0.195f, -0.009f, 0.0f};
             controls.Description = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
                                                      0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                                      TEXT_ANCHOR_CENTER);
         }
-        sprintf(name, "MissionVendorSummaryReward%d", row);
+        FormatToBuffer(name, "MissionVendorSummaryReward%d", row);
         {
             Vector const position = rowPos + Vector{0.293f, 0.004f, 0.0f};
             controls.Reward = CreateTextControl(name, "NewsMission", &position, nullptr,

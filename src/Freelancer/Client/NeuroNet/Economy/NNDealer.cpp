@@ -17,6 +17,7 @@
 #include "Network/LoginMgr.h"
 #include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
+#include "Decomp/TextBuffer.h"
 #include "GameFlow/NavBar.h"
 #include "NeuroNet/NNMessaging.h"
 #include "NeuroNet/NNModal.h"
@@ -297,7 +298,7 @@ void CNNDealer::CreateItemRow(int row, float priceX)
     char name[0x100];
     int const number = row + 1;
 
-    sprintf(name, "ItemButton%d", number);
+    FormatToBuffer(name, "ItemButton%d", number);
     float const rowY = (float)row * -0.068f;
     float const buttonY = rowY - 0.131f;
     {
@@ -307,7 +308,7 @@ void CNNDealer::CreateItemRow(int row, float priceX)
                                 &buttonHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
 
-    sprintf(name, "ItemView0%d", number);
+    FormatToBuffer(name, "ItemView0%d", number);
     {
         Vector const viewPosition = {1.084f, buttonY, 0.0f};
         Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
@@ -315,7 +316,7 @@ void CNNDealer::CreateItemRow(int row, float priceX)
                                 &viewHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
 
-    sprintf(name, "ItemMesh%d", number);
+    FormatToBuffer(name, "ItemMesh%d", number);
     {
         Vector const meshPosition = {0.903f, buttonY, 0.0f};
         Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
@@ -327,14 +328,14 @@ void CNNDealer::CreateItemRow(int row, float priceX)
             &meshHalfExtents, &meshStartYpr, 0x50);
     }
 
-    sprintf(name, "ItemName0%d", number);
+    FormatToBuffer(name, "ItemName0%d", number);
     {
         Vector const namePosition = {1.092f, rowY - 0.118f, 0.0f};
         CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, NO_TEXT,
                           FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    sprintf(name, "ItemQuantity0%d", number);
+    FormatToBuffer(name, "ItemQuantity0%d", number);
     float const quantityY = rowY - 0.148f;
     {
         Vector const quantityPosition = {1.01f, quantityY, 0.0f};
@@ -342,7 +343,7 @@ void CNNDealer::CreateItemRow(int row, float priceX)
                           FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
     }
 
-    sprintf(name, "ItemPrice0%d", number);
+    FormatToBuffer(name, "ItemPrice0%d", number);
     {
         Vector const pricePosition = {priceX, rowY - 0.152f, 0.0f};
         CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f,
@@ -353,7 +354,7 @@ void CNNDealer::CreateItemRow(int row, float priceX)
     if (TradeMode != TRADE_MODE_COMMODITY)
         return;
 
-    sprintf(name, "ItemGoodDeal0%d", number);
+    FormatToBuffer(name, "ItemGoodDeal0%d", number);
     Vector const dealPosition = {1.201f, quantityY, 0.0001f};
     Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
     Vector const dealStartYpr = {0.0f, 0.0f, 0.0f};
@@ -378,7 +379,7 @@ void CNNDealer::ShowWelcomeText(wchar_t const* title)
         if (GetIDsStringWWithRawFallback((unsigned)baseIDs, baseName, (int)_countof(baseName)) == 0)
             baseName[0] = 0;
         GetIDsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, format, (int)_countof(format));
-        _swprintf(welcome, format, baseName, title);
+        FormatToBuffer(welcome, format, baseName, title);
         CharUpperW(welcome);
         welcomeString = welcome;
     }

@@ -9,6 +9,7 @@
 
 #include "DACOM/DACOM.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "Decomp/TextBuffer.h"
 #include "Resources/StringIDs.h"
 
 #include <wchar.h>
@@ -84,6 +85,10 @@ namespace
 // Retail: 0x004ba860
 int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool includeMission)
 {
+    // A nested text gets the space that is left, which can be none.
+    if (destChars <= 0)
+        return 0;
+
     // The string is a template; its escape codes are replaced by the values of fmt.
     wchar_t const* const end = dest + destChars;
     *dest = L'\0';
@@ -170,7 +175,7 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
                 size_t const length = wcslen(number);
                 if (cursor + length < end)
                 {
-                    wcscat(cursor, number);
+                    CopyToBuffer(cursor, (size_t)(end - cursor), number);
                     cursor += length;
                 }
             }

@@ -217,16 +217,18 @@ namespace
         size_t digits = first.size();
         while (digits > 0 && isdigit((unsigned char)first[digits - 1]))
             --digits;
-        int const width = (int)(first.size() - digits);
+        size_t const width = first.size() - digits;
         if (width == 0)
             return;
         int const start = atoi(first.c_str() + digits);
         int const last = atoi(text.c_str() + dash + 1);
+        std::string const prefix = first.substr(0, digits);
         for (int number = start; number <= last && number - start < TERRITORY_RANGE_MAX_SYSTEMS; ++number)
         {
-            char name[0x40];
-            sprintf(name, "%s%0*d", first.substr(0, digits).c_str(), width, number);
-            s_TerritoryCaptions[name] = caption;
+            std::string numberText = std::to_string(number);
+            if (numberText.size() < width)
+                numberText.insert(0, width - numberText.size(), '0');
+            s_TerritoryCaptions[prefix + numberText] = caption;
         }
     }
 

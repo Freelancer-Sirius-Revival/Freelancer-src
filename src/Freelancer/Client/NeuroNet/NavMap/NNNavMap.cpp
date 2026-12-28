@@ -32,6 +32,7 @@
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
+#include "Decomp/TextBuffer.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
 #include "Resources/StringIDs.h"
@@ -325,8 +326,6 @@ namespace
 
     char const NAV_MAP_SPACE_OBJECTS_DIR[] =
         "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\";
-    char const NAV_MAP_SPACE_OBJECTS_MAT[] =
-        "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
 
     char const* const NAV_MAP_TERRAIN_SHAPE_NAMES[CNNNavMap::TERRAIN_SHAPES] = {
         "asteroidtest",         "nav_terrain_debris", "dustcloud",
@@ -939,7 +938,7 @@ void CNNNavMap::CreateGridLabels()
     char name[0x40];
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        sprintf(name, "NavMapGridLetter%c", 'A' + index);
+        FormatToBuffer(name, "NavMapGridLetter%c", 'A' + index);
         Vector const position = {(float)index * settings.GridSpacing + settings.GridLetterStartX,
                                  settings.GridLetterY, 0.0f};
         m_GridLetters[index] = CreateLine(this, name, "Normal", position, 0.08f,
@@ -948,7 +947,7 @@ void CNNNavMap::CreateGridLabels()
     }
     for (int index = 0; index < GRID_LABELS; ++index)
     {
-        sprintf(name, "NavMapGridNumber%d", index + 1);
+        FormatToBuffer(name, "NavMapGridNumber%d", index + 1);
         Vector const position = {
             settings.GridNumberX,
             settings.GridNumberStartY - (float)index * settings.GridSpacing, 0.0f};
@@ -999,10 +998,10 @@ void CNNNavMap::CreateBaseList()
     for (int index = 0; index < BASE_LIST_ROWS; ++index)
     {
         float const y = 0.171f - (float)index * 0.03f;
-        sprintf(name, "NavMapBaseText%d", index);
+        FormatToBuffer(name, "NavMapBaseText%d", index);
         m_BaseTexts[index] = CreateLine(this, name, "ItemName", {-0.259f, y, 0.0f}, 0.39f, NO_TEXT,
                                         FONT_ALIGN_START);
-        sprintf(name, "NavMapBaseSystemText%d", index);
+        FormatToBuffer(name, "NavMapBaseSystemText%d", index);
         m_BaseSystemTexts[index] = CreateLine(this, name, "ItemName", {0.019f, y, 0.0f}, 0.21f,
                                               NO_TEXT, FONT_ALIGN_START);
     }
@@ -1140,7 +1139,7 @@ void CNNNavMap::LoadMapResources()
     char name[0x20];
     for (int index = 1; index < TRADE_LANE_FRAMES + 1; ++index)
     {
-        sprintf(name, "TLRanimated_%.2d", index);
+        FormatToBuffer(name, "TLRanimated_%.2d", index);
         m_TradeLaneShapes[index - 1] = m_Shapes.Find(name);
     }
 }
@@ -1254,13 +1253,29 @@ void CNNNavMap::RefreshItemVisit(NavMapItem* item)
         item->Shown = true;
 }
 
+std::string NavMapMarkerMeshPath(char const* meshName)
+{
+    char path[MAX_PATH];
+    FormatToBuffer(path, "%s%s.3db", NAV_MAP_SPACE_OBJECTS_DIR, meshName);
+
+    // GetFileSysPath puts the DATA folder before the path and has no limit of its own.
+    char fullPath[2 * MAX_PATH];
+    GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
+    if (_access(fullPath, ACCESS_EXISTS) == -1)
+        return std::string();
+    return path;
+}
+
 // Retail: 0x00491f90
 NavMapItem* CNNNavMap::AddItem(NavMapItemKind kind, int type, float x, float y, float z, float size,
                                      char const* meshName, int stridName, int idsInfo,
                                      float heading, unsigned id, unsigned char visit)
 {
-    NavMapItem* const item = new NavMapItem();
+    std::string const meshPath = NavMapMarkerMeshPath(meshName);
+    if (meshPath.empty())
+        return nullptr;
 
+    NavMapItem* const item = new NavMapItem();
     item->Position = {x, y, z};
     item->Type = type;
     item->Size = size;
@@ -1275,21 +1290,8 @@ NavMapItem* CNNNavMap::AddItem(NavMapItemKind kind, int type, float x, float y, 
     item->RestSize = size;
     item->Visit = visit;
 
-    char path[MAX_PATH];
-    strcpy(path, NAV_MAP_SPACE_OBJECTS_DIR);
-    strcat(path, meshName);
-    strcat(path, ".3db");
-
-    char fullPath[MAX_PATH];
-    GetFileSysPath(fullPath, path, DALib::g_DataFileSystem);
-    if (_access(fullPath, ACCESS_EXISTS) == -1)
-    {
-        delete item;
-        return nullptr;
-    }
-
     // The material file is loaded only when the engine does not know the mesh yet.
-    item->Mesh.LoadFromPath(path, NAV_MAP_SPACE_OBJECTS_MAT, true);
+    item->Mesh.LoadFromPath(meshPath.c_str(), NAV_MAP_MARKER_MATERIALS, true);
 
     m_Items.push_back(item);
     return item;

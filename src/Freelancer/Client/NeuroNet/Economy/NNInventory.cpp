@@ -43,6 +43,7 @@
 #include "Interface/Controls/NNTextControl.h"
 #include "Common/DecompExtended.h"
 #include "Common/ResaleFractions.h"
+#include "Decomp/TextBuffer.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -960,7 +961,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
     char name[0x100];
     int const number = row + 1;
 
-    sprintf(name, "ItemButton%d", number);
+    FormatToBuffer(name, "ItemButton%d", number);
     float const rowY = (float)row * -0.068f;
     float const buttonY = rowY - 0.131f;
     {
@@ -970,7 +971,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
                                 &buttonHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
 
-    sprintf(name, "ItemView0%d", number);
+    FormatToBuffer(name, "ItemView0%d", number);
     {
         Vector const viewPosition = base + Vector{0.248f, buttonY, 0.0f};
         Vector const viewHalfExtents = {0.138f, 0.034f, 0.0f};
@@ -978,7 +979,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
                                 &viewHalfExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
 
-    sprintf(name, "ItemMesh%d", number);
+    FormatToBuffer(name, "ItemMesh%d", number);
     {
         Vector const meshPosition = base + Vector{0.066999994f, buttonY, 0.0f};
         Vector const meshHalfExtents = {0.036f, 0.041f, 0.0f};
@@ -990,14 +991,14 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
             &meshHalfExtents, &meshStartYpr, 0x50);
     }
 
-    sprintf(name, "ItemName0%d", number);
+    FormatToBuffer(name, "ItemName0%d", number);
     {
         Vector const namePosition = base + Vector{0.256f, rowY - 0.118f, 0.0f};
         CreateTextControl(name, "ItemName", &namePosition, nullptr, 0.27f, 0.04f, NO_TEXT,
                           FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
-    sprintf(name, "ItemQuantity0%d", number);
+    FormatToBuffer(name, "ItemQuantity0%d", number);
     float const quantityY = rowY - 0.148f;
     {
         Vector const quantityPosition = base + Vector{0.171f, quantityY, 0.0f};
@@ -1005,7 +1006,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
                           FONT_ALIGN_START, IDS_TIP_QUANTITY, TEXT_ANCHOR_CENTER);
     }
 
-    sprintf(name, "EquipToggle%d", number);
+    FormatToBuffer(name, "EquipToggle%d", number);
     {
         Vector const togglePosition = base + Vector{0.047000002f, rowY - 0.11f, 0.001f};
         Vector const toggleHalfExtents = {0.012f, 0.012f, 0.0f};
@@ -1016,7 +1017,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
     }
 
     // A bar without a mesh.
-    sprintf(name, "ItemDamage%d", number);
+    FormatToBuffer(name, "ItemDamage%d", number);
     {
         Vector const damagePosition = base + Vector{0.066999994f, rowY - 0.158f, 0.001f};
         Vector const damageHalfExtents = {0.03f, 0.003f, 0.0f};
@@ -1025,7 +1026,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
                               NN_PALETTE_GREEN);
     }
 
-    sprintf(name, "ItemPrice0%d", number);
+    FormatToBuffer(name, "ItemPrice0%d", number);
     {
         Vector const pricePosition = base + Vector{priceX, rowY - 0.152f, 0.0f};
         CreateTextControl(name, "ItemName", &pricePosition, nullptr, 0.12f, 0.04f,
@@ -1035,7 +1036,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
 
     if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_COMMODITY)
     {
-        sprintf(name, "ItemGoodDeal0%d", number);
+        FormatToBuffer(name, "ItemGoodDeal0%d", number);
         Vector const dealPosition = base + Vector{0.365f, quantityY, 0.001f};
         Vector const dealHalfExtents = {0.012f, 0.012f, 0.0f};
         Vector const dealStartYpr = {0.0f, 0.0f, 0.0f};
@@ -1044,7 +1045,7 @@ void CNNInventory::CreateItemRow(int row, Vector const& base, float priceX)
                             &dealPosition, nullptr, &dealHalfExtents, &dealStartYpr);
     }
 
-    sprintf(name, "CargoMissionText%d", number);
+    FormatToBuffer(name, "CargoMissionText%d", number);
     {
         Vector const missionPosition = base + Vector{0.183f, buttonY, 0.0f};
         m_Rows[row].MissionText = CreateTextControl(name, "ItemName", &missionPosition, nullptr,
@@ -2510,7 +2511,7 @@ void CNNInventory::BindControls()
         auto const findControl = [this, row](char const* format)
         {
             char name[0x20];
-            sprintf(name, format, row + 1);
+            FormatToBuffer(name, format, row + 1);
             return FindChild(name);
         };
         ItemRowControls& controls = m_Rows[row];

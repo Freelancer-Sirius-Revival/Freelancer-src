@@ -32,6 +32,7 @@
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Core/Widescreen.h"
+#include "Decomp/TextBuffer.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
@@ -291,10 +292,9 @@ namespace
 
     void AppendColourDepth(wchar_t (&text)[0x40], int bpp)
     {
-        // The source of swprintf must be another buffer.
-        wchar_t size[0x40];
-        wcscpy(size, text);
-        swprintf(text, _countof(text), L"%ls x %d", size, bpp);
+        wchar_t depth[0x10];
+        FormatToBuffer(depth, L" x %d", bpp);
+        AppendToBuffer(text, depth);
     }
 } // namespace
 
@@ -1094,7 +1094,7 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
 bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
 {
     char text[0x100];
-    sprintf(text, "OnButton = %d\n", event->Button);
+    FormatToBuffer(text, "OnButton = %d\n", event->Button);
     OutputDebugStringA(text);
     if (!m_KeyCapture)
         return false;
@@ -1110,7 +1110,7 @@ bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
 bool CNNPreferences::KeyEvent(unsigned key, unsigned char const* modifiers)
 {
     char text[0x100];
-    sprintf(text, "OnKey = %d\n", key);
+    FormatToBuffer(text, "OnKey = %d\n", key);
     OutputDebugStringA(text);
 
     if (m_KeyCapture)
@@ -2684,13 +2684,13 @@ void CNNPreferences::CreateOptionRows()
         float const offset = (float)index * OPTION_ROW_PITCH;
         float const rowTextY = rowY - offset;
 
-        sprintf(name, "opt_titleText %d", index);
+        FormatToBuffer(name, "opt_titleText %d", index);
         Vector const titleRow = {-0.03f, rowTextY, 0.0f};
         controls.Title = CreateTextControl(name, "PageHeader", &titleRow, nullptr, 0.215f,
                                            0.03f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                            TEXT_ANCHOR_CENTER);
 
-        sprintf(name, "opt_text %d", index);
+        FormatToBuffer(name, "opt_text %d", index);
         Vector const textRow = {0.0f, rowTextY, 0.0f};
         controls.Caption = CreateTextControl(name, "SubHeader", &textRow, nullptr, 0.215f, 0.03f,
                                              NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
@@ -2698,7 +2698,7 @@ void CNNPreferences::CreateOptionRows()
         controls.Caption->SetClickable(true);
         controls.Caption->SetHoverPulse(false);
 
-        sprintf(name, "opt_toggle %d", index);
+        FormatToBuffer(name, "opt_toggle %d", index);
         Vector const togglePosition = {0.415f, rowTextY, 0.0f};
         Vector const toggleExtents = {0.015f, 0.015f, 0.0f};
         controls.Toggle = CreateToggleButtonControl(
@@ -2708,14 +2708,14 @@ void CNNPreferences::CreateOptionRows()
         controls.Toggle->SetGlow(true);
         controls.Toggle->SetColour(g_NNPaletteGrey);
 
-        sprintf(name, "opt_toggleText %d", index);
+        FormatToBuffer(name, "opt_toggleText %d", index);
         float const toggleTextY = rowTextY - 0.003f;
         Vector const toggleTextRow = {0.28f, toggleTextY, 0.0f};
         controls.ToggleText = CreateTextControl(name, "SubHeader", &toggleTextRow, nullptr,
                                                 0.22f, 0.03f, NO_TEXT, FONT_ALIGN_END,
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-        sprintf(name, "opt_scroll %d", index);
+        FormatToBuffer(name, "opt_scroll %d", index);
         Vector const scrollPosition = {
             0.19f,
             scrollRowY - offset,
@@ -2726,26 +2726,26 @@ void CNNPreferences::CreateOptionRows()
         controls.Slider->SetStepMode(true);
         controls.Slider->SetPageField(1.0f);
 
-        sprintf(name, "opt_smallText %d", index);
+        FormatToBuffer(name, "opt_smallText %d", index);
         Vector const smallRow = {0.133f, rowTextY, 0.0f};
         controls.Value = CreateTextControl(name, "HudSmall", &smallRow, nullptr, 0.11f, 0.02f,
                                            NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                            TEXT_ANCHOR_CENTER);
 
-        sprintf(name, "opt_scrollTextLeft %d", index);
+        FormatToBuffer(name, "opt_scrollTextLeft %d", index);
         float const scrollTextY = rowTextY + 0.017f;
         Vector const leftRow = {0.26f, scrollTextY, 0.0f};
         controls.SliderTextLeft = CreateTextControl(name, "ToolTip", &leftRow, nullptr, 0.11f,
                                                     0.02f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                                     TEXT_ANCHOR_CENTER);
 
-        sprintf(name, "opt_scrollTextRight %d", index);
+        FormatToBuffer(name, "opt_scrollTextRight %d", index);
         Vector const rightRow = {0.359f, scrollTextY, 0.0f};
         controls.SliderTextRight = CreateTextControl(name, "ToolTip", &rightRow, nullptr, 0.11f,
                                                      0.02f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                                      TEXT_ANCHOR_CENTER);
 
-        sprintf(name, "opt_smallBtn %d", index);
+        FormatToBuffer(name, "opt_smallBtn %d", index);
         Vector const smallButtonRow = {0.32f, rowTextY, 0.0f};
         Vector const smallButtonExtents = {0.09f, 0.011f, 0.0f};
         controls.Button = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
@@ -2754,7 +2754,7 @@ void CNNPreferences::CreateOptionRows()
         controls.Button->SetColour(g_NNPaletteGrey);
         controls.Button->FlushLines = true;
 
-        sprintf(name, "opt_smallBtnText %d", index);
+        FormatToBuffer(name, "opt_smallBtnText %d", index);
         Vector const smallButtonTextRow = {0.32f, toggleTextY, 0.0f};
         controls.ButtonText = CreateTextControl(name, "ItemName", &smallButtonTextRow, nullptr,
                                                 0.18f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
@@ -2823,7 +2823,7 @@ void CNNPreferences::CreateKeyMapControls()
     char name[0x100];
     for (int group = 0; group < KEY_GROUP_COUNT; ++group)
     {
-        sprintf(name, "IGroup_Btn_Row%d", group);
+        FormatToBuffer(name, "IGroup_Btn_Row%d", group);
         Vector const tabPosition = {(float)group * 0.175f - 0.03f, 0.19f, 0.0f};
         Vector const tabExtents = {0.07f, 0.015f, 0.0f};
         m_GroupButtons[group] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
@@ -2857,14 +2857,14 @@ void CNNPreferences::CreateKeyMapControls()
         float const buttonY = KEY_ROW_TOP_Y - (float)(row - 1) * KEY_ROW_PITCH;
         Vector const rowExtents = {0.15f, 0.0295f, 0.0f};
 
-        sprintf(name, "IBtn_Row%d", row);
+        FormatToBuffer(name, "IBtn_Row%d", row);
         Vector const buttonPosition = {0.34f, buttonY, -1.0f};
         controls.KeyButton = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                      &buttonPosition, &rowExtents, NO_TOOL_TIP,
                                                      NO_COMMAND, WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT);
         controls.KeyButton->PulseWhileHovered = false;
 
-        sprintf(name, "IBtn_alt_Row%d", row);
+        FormatToBuffer(name, "IBtn_alt_Row%d", row);
         Vector const altPosition = {0.64f, buttonY, -1.0f};
         controls.AltKeyButton = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                         &altPosition, &rowExtents, NO_TOOL_TIP,
@@ -2873,7 +2873,7 @@ void CNNPreferences::CreateKeyMapControls()
 
         float const captionOffset = ((float)row + 0.5f) * 0.0295f;
 
-        sprintf(name, "ICommand_Row%d", row);
+        FormatToBuffer(name, "ICommand_Row%d", row);
         Vector const commandPosition = {
             -0.014f,
             0.128f - captionOffset,
@@ -2885,12 +2885,12 @@ void CNNPreferences::CreateKeyMapControls()
         controls.Command->SetHoverPulse(false);
 
         float const keyY = 0.133f - captionOffset;
-        sprintf(name, "IKey_Row%d", row);
+        FormatToBuffer(name, "IKey_Row%d", row);
         Vector const keyPosition = {0.17f, keyY, 0.0f};
         controls.Key = CreateTextControl(name, "ItemName", &keyPosition, nullptr, 0.145f, 0.017f,
                                          NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                          TEXT_ANCHOR_CENTER);
-        sprintf(name, "IKey_alt_Row%d", row);
+        FormatToBuffer(name, "IKey_alt_Row%d", row);
         Vector const keyAltPosition = {0.316f, keyY, 0.0f};
         controls.AltKey = CreateTextControl(name, "ItemName", &keyAltPosition, nullptr, 0.145f,
                                             0.017f, NO_TEXT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
@@ -2912,7 +2912,7 @@ void CNNPreferences::CreateKeyMapControls()
 
     for (int row = 0; row < PREF_KEY_SEPARATORS; ++row)
     {
-        sprintf(name, "Istatics_Row%d", row);
+        FormatToBuffer(name, "Istatics_Row%d", row);
         Vector const staticPosition = {
             0.287f,
             KEY_ROW_TOP_Y - (float)(row - 1) * KEY_ROW_PITCH, -1.0f};

@@ -7,6 +7,7 @@
 #include "NNNavMap.h"
 #include "Common/Universe.h"
 
+#include <string>
 #include <vector>
 
 // Values of the [NavMap] keys of decomp_extended.ini. The defaults are those of Freelancer 1.1.
@@ -103,6 +104,13 @@ float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
 
 // The position of the first object of the system that docks with the base; false without one.
 bool NavMapFindDockingObject(Universe::ISystem const& system, UniverseBaseID baseID, Vector* outPos);
+
+// The materials of all marker meshes.
+inline constexpr char NAV_MAP_MARKER_MATERIALS[] =
+    "Interface\\NeuroNet\\NavMap\\NewNavMap\\SpaceObjects\\spaceobjects.mat";
+
+// The path of a marker mesh below DATA; empty when the file does not exist.
+std::string NavMapMarkerMeshPath(char const* meshName);
 
 // Places the map drawing at this depth.
 void BindMapModelview(CNNNavMap const* map, float depth);

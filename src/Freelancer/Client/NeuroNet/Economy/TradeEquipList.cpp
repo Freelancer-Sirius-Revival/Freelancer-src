@@ -11,6 +11,7 @@
 #include "Core/Player.h"
 #include "Interface/Controls/ScrollControl.h"
 #include "Common/CliArch.h"
+#include "Decomp/TextBuffer.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -73,7 +74,7 @@ std::string UniqueTradeControlName(char const* base)
 {
     static int nextNumber = 0;
     char number[16];
-    sprintf(number, "-%06d", nextNumber);
+    FormatToBuffer(number, "-%06d", nextNumber);
     ++nextNumber;
     return std::string(base) + number;
 }

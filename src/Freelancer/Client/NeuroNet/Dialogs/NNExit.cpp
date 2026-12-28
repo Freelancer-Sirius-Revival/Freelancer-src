@@ -7,6 +7,7 @@
 #include "Core/Globals.h"
 #include "Interface/EventHandler.h"
 #include "Common/Mouse.h"
+#include "Decomp/TextBuffer.h"
 #include "GameFlow/NavBar.h"
 #include "NeuroNet/NNPause.h"
 #include "NeuroNet/NNMainButton.h"
@@ -80,14 +81,14 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
         float const row = (float)index * ROW_STEP - ROW_ORIGIN;
         char name[0x100];
 
-        sprintf(name, "ExitButtonBox%d", index);
+        FormatToBuffer(name, "ExitButtonBox%d", index);
         Vector boxPosition = {row + BOX_OFFSET, -0.075f, -1.0f};
         Vector boxExtents = {0.089f, 0.021f, 0.0f};
         m_ButtonBox[index] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                      &boxPosition, &boxExtents, NO_TOOL_TIP,
                                                      NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-        sprintf(name, "ExitButtonText%d", index);
+        FormatToBuffer(name, "ExitButtonText%d", index);
         Vector captionPosition = {row + CAPTION_OFFSET, -0.071f, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &captionPosition, nullptr,
                                                 0.27f, 0.03f, NO_TEXT, FONT_ALIGN_CENTER,
