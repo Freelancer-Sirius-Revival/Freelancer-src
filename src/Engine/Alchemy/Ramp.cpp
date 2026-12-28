@@ -1157,11 +1157,9 @@ namespace AlchemyImpl
             if (otherChild != nullptr)
                 otherChild->Release();
         }
-        unsigned long a = 0;
-        unsigned long b = 0;
-        unsigned long c = 0;
-        other->GetPackedModes(&a, &b, &c);
-        SetPackedModes(a, b, c);
+        unsigned long modes[3] = {0, 0, 0};
+        other->GetPackedModes(&modes[0], &modes[1], &modes[2]);
+        SetPackedModes(modes[0], modes[1], modes[2]);
         other->GetChannelFlags(&m_ChannelFlags);
         return GR_OK;
     }
@@ -1174,53 +1172,38 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // True when every key of the channel is a constant with this value.
+    static bool HasOnlyValue(CAnimatedSingleRamp& channel, float wanted)
+    {
+        const int keyCount = channel.GetKeyCount();
+        for (int key = 0; key < keyCount; ++key)
+        {
+            ComReference<IDAComponent> object;
+            channel.GetKeyValue(key, &object.Pointer);
+            IFxAnimatedSingle* const entry = static_cast<IFxAnimatedSingle*>(object.Pointer);
+            const int entryKeyCount = entry->GetKeyCount();
+            if (entryKeyCount > 1)
+                return false;
+            float value[3] = {0.0f, 0.0f, 0.0f};
+            if (entryKeyCount == 0)
+                entry->GetWeight(value);
+            else
+                entry->GetKeyValue(0, value);
+            if (value[0] != wanted)
+                return false;
+        }
+        return true;
+    }
+
     // Sets the bit of every channel whose keys all have the identity value (EN-022).
     // Retail: 0x06243850
     Genresult DACOM_API CFXAnimatedTransform::UpdateChannelFlags()
     {
         m_ChannelFlags = 0;
-        unsigned long bit = 1;
         for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
         {
-            CAnimatedSingleRamp* child = m_Children[index].Pointer;
-            const int keyCount = child->GetKeyCount();
-            bool matchesDefault = true;
-            int keyIndex = 0;
-            while (keyIndex < keyCount)
-            {
-                IDAComponent* entryObject = nullptr;
-                child->GetKeyValue(keyIndex, &entryObject);
-                IFxAnimatedSingle* entry = static_cast<IFxAnimatedSingle*>(entryObject);
-                const int entryKeyCount = entry->GetKeyCount();
-                float value = 0.0f;
-                if (entryKeyCount == 0)
-                {
-                    entry->GetWeight(&value);
-                }
-                else if (entryKeyCount == 1)
-                {
-                    float triple[3] = {0.0f, 0.0f, 0.0f};
-                    entry->GetKeyValue(0, triple);
-                    value = triple[0];
-                }
-                else
-                {
-                    entry->Release();
-                    matchesDefault = false;
-                    break;
-                }
-                if (value != s_ChannelDefaults[index])
-                {
-                    entry->Release();
-                    matchesDefault = false;
-                    break;
-                }
-                entry->Release();
-                ++keyIndex;
-            }
-            if (matchesDefault)
-                m_ChannelFlags |= bit;
-            bit = bit + bit;
+            if (HasOnlyValue(*m_Children[index].Pointer, s_ChannelDefaults[index]))
+                m_ChannelFlags |= 1ul << index;
         }
         return GR_OK;
     }
