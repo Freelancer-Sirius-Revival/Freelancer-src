@@ -68,7 +68,6 @@ Genresult CMaterialLibrary::InitializeBase(IDAComponent* outer)
 CMaterialLibrary::CMaterialLibrary()
     : m_Outer(nullptr), m_OwnerBatcher(nullptr), m_NextGroupID(1)
 {
-    m_RemapScratch[0] = '\0';
 }
 
 // Leaves the materials. Returns an error.

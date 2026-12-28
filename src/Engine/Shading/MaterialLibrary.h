@@ -74,7 +74,6 @@ private:
     std::map<unsigned long, MaterialLibraryRecord> m_CRCMap; // not released by the destructor
     std::map<unsigned long, MaterialGroup> m_Groups;
     unsigned long m_NextGroupID;
-    char m_RemapScratch[64];
 
 public:
     Genresult ClearRuntime();
