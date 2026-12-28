@@ -189,12 +189,17 @@ void CContentShipBase::GetTradeLaneRings(WorldObjectID* entryRing, WorldObjectID
     *endRing = m_TradeLaneEndRing;
 }
 
+void CContentShipBase::SubmitCancelOp()
+{
+    pub::AI::CDirectiveCancelOp op;
+    pub::AI::SubmitDirective(SpaceObjID, &op);
+}
+
 // Retail: 0x06f57740
 void CContentShipBase::CancelDirectives()
 {
     g_NpcShipEvents.EndRepeat(this);
-    pub::AI::CDirectiveCancelOp op;
-    pub::AI::SubmitDirective(SpaceObjID, &op);
+    SubmitCancelOp();
     m_Directives.clear();
     m_CurrentDirective = m_Directives.end();
 }
@@ -209,8 +214,7 @@ void CContentShipBase::AddDirective(CObjListDirective* directive)
 void CContentShipBase::SetDirectives(MissionDirectiveList const* newList, int priority)
 {
     m_Priority = priority;
-    pub::AI::CDirectiveCancelOp op;
-    pub::AI::SubmitDirective(SpaceObjID, &op);
+    SubmitCancelOp();
 
     m_Directives = *newList;
     m_CurrentDirective = m_Directives.end();
@@ -248,8 +252,7 @@ void CContentShipBase::RestartDirectives()
 // Retail: 0x06f579c0
 void CContentShipBase::FollowDirectivesOf(CContentShipBase const* leader)
 {
-    pub::AI::CDirectiveCancelOp op;
-    pub::AI::SubmitDirective(SpaceObjID, &op);
+    SubmitCancelOp();
 
     m_Directives = leader->m_Directives;
 

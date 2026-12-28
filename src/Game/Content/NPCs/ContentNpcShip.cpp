@@ -126,6 +126,20 @@ bool __cdecl ApplyNpcShipFaction(ReputationGroupID factionID, CostumeGender gend
     return true;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // A guide with a target object starts only when the target leads out of the system.
+    bool CanStartGuide(WorldObjectID targetID)
+    {
+        if (targetID == NO_OBJECT_ID)
+            return true;
+        unsigned int targetType = 0;
+        pub::SpaceObj::GetType(targetID, targetType);
+        return (targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0;
+    }
+} // namespace
+
 // The server ship must exist before the AI gets its callbacks. Directives come before the guide.
 // Retail: 0x06f336a0
 CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
@@ -190,36 +204,10 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     SetDirectives(&params->Directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 
     CGuideDescBase* desc = params->GuideDesc;
-    if (desc != nullptr)
+    if (desc != nullptr && desc->Type != GUIDE_TYPE_NONE)
     {
-        if (desc->Type == GUIDE_TYPE_NONE)
-        {
-            m_Guide.Reset();
-        }
-        else
-        {
-            desc->Ship = this;
-            bool start = true;
-            if (params->GuideTargetID != NO_OBJECT_ID)
-            {
-                unsigned int targetType = 0;
-                pub::SpaceObj::GetType(params->GuideTargetID, targetType);
-                if ((targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
-                    start = false;
-            }
-            if (m_Guide != nullptr)
-            {
-                pub::AI::CDirectiveCancelOp cancel;
-                SubmitDirective(&cancel);
-                m_Guide.Reset();
-            }
-            if (desc->Type != GUIDE_TYPE_NONE)
-            {
-                CreateGuide(desc, m_Guide.GetAddress());
-                if (start && GetDirectives().empty())
-                    m_Guide->Start();
-            }
-        }
+        desc->Ship = this;
+        SetGuideFromDesc(desc, CanStartGuide(params->GuideTargetID));
     }
 
     ClearFlee();
@@ -621,8 +609,7 @@ void CContentNpcShip::SetGuideFromDesc(CGuideDescBase const* desc, bool start)
 {
     if (m_Guide != nullptr)
     {
-        pub::AI::CDirectiveCancelOp cancel;
-        SubmitDirective(&cancel);
+        SubmitCancelOp();
         m_Guide.Reset();
     }
     if (desc->Type == GUIDE_TYPE_NONE)
@@ -647,10 +634,7 @@ void CContentNpcShip::SetGuide(CContentGuide* newGuide, bool start, bool reset)
     }
 
     if (m_Guide != nullptr)
-    {
-        pub::AI::CDirectiveCancelOp cancel;
-        SubmitDirective(&cancel);
-    }
+        SubmitCancelOp();
     m_Guide.Reset();
 }
 
