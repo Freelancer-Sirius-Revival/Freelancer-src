@@ -137,6 +137,12 @@ private:
 
     // Shows the version of the game.
     void CreateVersionText();
+    void CreateImages();
+    // Also sets the tool tips of the column headers.
+    void LoadTexts();
+    void SetUpTable();
+    void ShowTitles();
+    void ShowLegend();
     // The column that sorts the table gets the arrow.
     void FillHeaderRow();
     // Set the text of a cell below the header.

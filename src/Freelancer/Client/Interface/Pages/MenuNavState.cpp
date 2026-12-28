@@ -250,62 +250,16 @@ void MenuNavState::EnterState(MenuState state)
         break;
 
     case MENU_STATE_MULTIPLAYER:
-        ShutdownServerConnection();
-        ResetMissionOfferAnswer();
-        g_LoginMgr.Reset();
-        SetMultiPlayer(true);
-        FromMultiplayer = true;
-        ChatCreateMsgWin();
-        CurrentState = MENU_STATE_SERVER_SELECT;
-        {
-            CPlayerAccount account;
-            if (!account.LoadAccount() || !account.VerifyAccount())
-                CurrentState = MENU_STATE_ACCOUNT_SELECT;
-        }
-        LoadingScreenStart();
+        EnterMultiplayer();
         break;
 
     case MENU_STATE_SERVER_SELECT:
-    {
-        GetPageCharacterSelect().SetCurrentCharacter(CharacterID());
-        LoadingScreenStart();
-        ShutdownServerConnection();
-        ReleaseActivePage();
-        SetClientMouseCursorDrawFlag(true);
-        // Decomp-only: also in single player when chat is allowed.
-        if (ChatWindowAllowed())
-            ChatShowMsgWin(false);
-        CPageServerSelect& serverPage = GetPageServerSelect();
-        g_LoginMgr.ResetServerLists();
-        g_LoginMgr.CreateGun();
-        if (!serverPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_SERVER_SELECT)))
-        {
-            CurrentState = MENU_STATE_MAIN_MENU;
-            break;
-        }
-        serverPage.Create(nullptr, nullptr);
-        ActivePage = &serverPage;
-        s_ServerSelectActive = true;
+        EnterServerSelect();
         break;
-    }
 
     case MENU_STATE_ACCOUNT_SELECT:
-    {
-        ReleaseActivePage();
-        SetClientMouseCursorDrawFlag(true);
-        // Decomp-only: also in single player when chat is allowed.
-        if (ChatWindowAllowed())
-            ChatShowMsgWin(false);
-        CPageAccountSelect& accountPage = GetPageAccountSelect();
-        if (!accountPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_ACCOUNT_SELECT)))
-        {
-            CurrentState = MENU_STATE_MAIN_MENU;
-            break;
-        }
-        accountPage.Create(nullptr, nullptr);
-        ActivePage = &accountPage;
+        EnterAccountSelect();
         break;
-    }
 
     case MENU_STATE_EXIT:
     case MENU_STATE_QUIT:
@@ -316,22 +270,8 @@ void MenuNavState::EnterState(MenuState state)
         break;
 
     case MENU_STATE_CHARACTER_SELECT:
-    {
-        PreConnectReset();
-        ReleaseActivePage();
-        // Decomp-only: also in single player when chat is allowed.
-        if (ChatWindowAllowed())
-            ChatShowMsgWin(false);
-        CPageCharacterSelect& characterPage = GetPageCharacterSelect();
-        if (!characterPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_CHARACTER_SELECT)))
-        {
-            CurrentState = MENU_STATE_MAIN_MENU;
-            break;
-        }
-        characterPage.Create(nullptr, nullptr);
-        ActivePage = &characterPage;
+        EnterCharacterSelect();
         break;
-    }
 
     case MENU_STATE_OPTIONS:
         ReleaseActivePage();
@@ -344,35 +284,11 @@ void MenuNavState::EnterState(MenuState state)
         break;
 
     case MENU_STATE_CHARACTER_CREATE:
-    {
-        ReleaseActivePage();
-        CPageCharacterCreate& createPage = GetPageCharacterCreate();
-        if (!createPage.Load(GetFullFilename(PAGE_CHARACTER_CREATE)))
-        {
-            CurrentState = MENU_STATE_CHARACTER_SELECT;
-            break;
-        }
-        ActivePage = &createPage;
+        EnterCharacterCreate();
         break;
-    }
 
     case MENU_STATE_NEW_GAME:
-        {
-            CharacterSet::CharacterInfo const* const restart = g_LoginMgr.FindRestartCharacter();
-            if (restart == nullptr)
-            {
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                      __FILE__, __LINE__,
-                      "New game character file not found\n");
-                CurrentState = MENU_STATE_MAIN_MENU;
-            }
-            else
-            {
-                PickedCharacter = restart->ID;
-                PickedCharacterValid = true;
-                CurrentState = MENU_STATE_ENTER_GAME;
-            }
-        }
+        StartNewGame();
         break;
 
     case MENU_STATE_FLASHER:
@@ -447,6 +363,104 @@ void MenuNavState::EnterLogin()
     {
         CurrentState = MENU_STATE_MULTIPLAYER;
     }
+}
+
+void MenuNavState::EnterMultiplayer()
+{
+    ShutdownServerConnection();
+    ResetMissionOfferAnswer();
+    g_LoginMgr.Reset();
+    SetMultiPlayer(true);
+    FromMultiplayer = true;
+    ChatCreateMsgWin();
+    CPlayerAccount account;
+    bool const hasAccount = account.LoadAccount() && account.VerifyAccount();
+    CurrentState = hasAccount ? MENU_STATE_SERVER_SELECT : MENU_STATE_ACCOUNT_SELECT;
+    LoadingScreenStart();
+}
+
+void MenuNavState::EnterServerSelect()
+{
+    GetPageCharacterSelect().SetCurrentCharacter(CharacterID());
+    LoadingScreenStart();
+    ShutdownServerConnection();
+    ReleaseActivePage();
+    SetClientMouseCursorDrawFlag(true);
+    // Decomp-only: also in single player when chat is allowed.
+    if (ChatWindowAllowed())
+        ChatShowMsgWin(false);
+    CPageServerSelect& serverPage = GetPageServerSelect();
+    g_LoginMgr.ResetServerLists();
+    g_LoginMgr.CreateGun();
+    if (!serverPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_SERVER_SELECT)))
+    {
+        CurrentState = MENU_STATE_MAIN_MENU;
+        return;
+    }
+    serverPage.Create(nullptr, nullptr);
+    ActivePage = &serverPage;
+    s_ServerSelectActive = true;
+}
+
+void MenuNavState::EnterAccountSelect()
+{
+    ReleaseActivePage();
+    SetClientMouseCursorDrawFlag(true);
+    // Decomp-only: also in single player when chat is allowed.
+    if (ChatWindowAllowed())
+        ChatShowMsgWin(false);
+    CPageAccountSelect& accountPage = GetPageAccountSelect();
+    if (!accountPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_ACCOUNT_SELECT)))
+    {
+        CurrentState = MENU_STATE_MAIN_MENU;
+        return;
+    }
+    accountPage.Create(nullptr, nullptr);
+    ActivePage = &accountPage;
+}
+
+void MenuNavState::EnterCharacterSelect()
+{
+    PreConnectReset();
+    ReleaseActivePage();
+    // Decomp-only: also in single player when chat is allowed.
+    if (ChatWindowAllowed())
+        ChatShowMsgWin(false);
+    CPageCharacterSelect& characterPage = GetPageCharacterSelect();
+    if (!characterPage.GetDesc().LoadFromFile(GetFullFilename(PAGE_CHARACTER_SELECT)))
+    {
+        CurrentState = MENU_STATE_MAIN_MENU;
+        return;
+    }
+    characterPage.Create(nullptr, nullptr);
+    ActivePage = &characterPage;
+}
+
+void MenuNavState::EnterCharacterCreate()
+{
+    ReleaseActivePage();
+    CPageCharacterCreate& createPage = GetPageCharacterCreate();
+    if (!createPage.Load(GetFullFilename(PAGE_CHARACTER_CREATE)))
+    {
+        CurrentState = MENU_STATE_CHARACTER_SELECT;
+        return;
+    }
+    ActivePage = &createPage;
+}
+
+void MenuNavState::StartNewGame()
+{
+    CharacterSet::CharacterInfo const* const restart = g_LoginMgr.FindRestartCharacter();
+    if (restart == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
+                "New game character file not found\n");
+        CurrentState = MENU_STATE_MAIN_MENU;
+        return;
+    }
+    PickedCharacter = restart->ID;
+    PickedCharacterValid = true;
+    CurrentState = MENU_STATE_ENTER_GAME;
 }
 
 void MenuNavState::EnterGame()
@@ -655,50 +669,11 @@ ClientState MenuNavState::PollState()
         break;
     }
     case MENU_STATE_CHARACTER_SELECT:
-    {
-        CPageCharacterSelect& characterPage = GetPageCharacterSelect();
-        if (characterPage.GetLoadRequested())
-        {
-            if (GetIntroConfigState()->DrawScripts)
-                LeaveIntroBase();
-            if (s_IntroModeLatch == INTRO_MODE_RELOAD_CHARACTER)
-                SetClientLocationNoServerNotify(false);
-            characterPage.SetIntroBaseLeft(true);
-        }
-        if (characterPage.GetResult() != MENU_STATE_NONE)
-        {
-            CurrentState = characterPage.GetResult();
-            PickedCharacter = characterPage.GetSelectedCharacter();
-            PickedCharacterValid = true;
-        }
+        PollCharacterSelect();
         break;
-    }
     case MENU_STATE_OPTIONS:
-    {
-        CPageOptions& options = GetPageOptions();
-        CWinControl* const preferences = options.Preferences;
-        if (preferences == nullptr)
-        {
-            CurrentState = MENU_STATE_MAIN_MENU;
-            options.Result = MENU_STATE_NONE;
-            break;
-        }
-        bool const closed = static_cast<CNNPreferences*>(preferences)->IsClosed();
-        if (closed)
-        {
-            CWin3D::DeleteTree(preferences);
-            options.Preferences = nullptr;
-            CurrentState = MENU_STATE_MAIN_MENU;
-            options.Result = MENU_STATE_NONE;
-            break;
-        }
-        if (options.Result != MENU_STATE_NONE)
-        {
-            CurrentState = options.Result;
-            options.Result = MENU_STATE_NONE;
-        }
+        PollOptions();
         break;
-    }
     case MENU_STATE_QUIT:
         return CLIENT_STATE_QUIT;
     case MENU_STATE_CHARACTER_CREATE:
@@ -709,29 +684,69 @@ ClientState MenuNavState::PollState()
         break;
     }
     case MENU_STATE_SINGLE_CHARACTER_SELECT:
-    {
-        CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
-        if (singlePage.GetLoadRequested())
-        {
-            if (GetIntroConfigState()->DrawScripts)
-                LeaveIntroBase();
-            singlePage.SetIntroBaseLeft(true);
-        }
-        if (singlePage.GetResult() != MENU_STATE_NONE)
-        {
-            CurrentState = singlePage.GetResult();
-            PickedCharacter = singlePage.GetSelectedCharacter();
-            PickedCharacterValid = true;
-        }
+        PollSingleCharacterSelect();
         break;
-    }
     case MENU_STATE_IN_GAME:
-        return IsSetID(GetPlayerBaseID()) ? CLIENT_STATE_BASE
-                                                                   : CLIENT_STATE_SPACE;
+        return IsSetID(GetPlayerBaseID()) ? CLIENT_STATE_BASE : CLIENT_STATE_SPACE;
     default:
         break;
     }
     return CLIENT_STATE_STAY;
+}
+
+void MenuNavState::PollCharacterSelect()
+{
+    CPageCharacterSelect& characterPage = GetPageCharacterSelect();
+    if (characterPage.GetLoadRequested())
+    {
+        if (GetIntroConfigState()->DrawScripts)
+            LeaveIntroBase();
+        if (s_IntroModeLatch == INTRO_MODE_RELOAD_CHARACTER)
+            SetClientLocationNoServerNotify(false);
+        characterPage.SetIntroBaseLeft(true);
+    }
+    if (characterPage.GetResult() != MENU_STATE_NONE)
+    {
+        CurrentState = characterPage.GetResult();
+        PickedCharacter = characterPage.GetSelectedCharacter();
+        PickedCharacterValid = true;
+    }
+}
+
+void MenuNavState::PollSingleCharacterSelect()
+{
+    CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
+    if (singlePage.GetLoadRequested())
+    {
+        if (GetIntroConfigState()->DrawScripts)
+            LeaveIntroBase();
+        singlePage.SetIntroBaseLeft(true);
+    }
+    if (singlePage.GetResult() != MENU_STATE_NONE)
+    {
+        CurrentState = singlePage.GetResult();
+        PickedCharacter = singlePage.GetSelectedCharacter();
+        PickedCharacterValid = true;
+    }
+}
+
+void MenuNavState::PollOptions()
+{
+    CPageOptions& options = GetPageOptions();
+    CWinControl* const preferences = options.Preferences;
+    if (preferences == nullptr || static_cast<CNNPreferences*>(preferences)->IsClosed())
+    {
+        CWin3D::DeleteTree(preferences);
+        options.Preferences = nullptr;
+        CurrentState = MENU_STATE_MAIN_MENU;
+        options.Result = MENU_STATE_NONE;
+        return;
+    }
+    if (options.Result != MENU_STATE_NONE)
+    {
+        CurrentState = options.Result;
+        options.Result = MENU_STATE_NONE;
+    }
 }
 
 void MenuNavState::UpdateIntroScene(float deltaSeconds)

@@ -295,6 +295,9 @@ private:
     void DrawCaret();
     // Whether Ctrl is held and the player can change these attributes (TEXT_ATTR_...).
     bool AllowsFormatKey(HUDCmdRecord const* record, unsigned attributes) const;
+    // Both return false when the key is not allowed.
+    bool ToggleAttribute(HUDCmdRecord const* record, unsigned attribute);
+    bool StepFontStyle(HUDCmdRecord const* record, int step);
 
     CRichTextEditWin(CRichTextEditWin const&) = delete;
     CRichTextEditWin& operator=(CRichTextEditWin const&) = delete;

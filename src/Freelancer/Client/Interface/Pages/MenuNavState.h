@@ -87,6 +87,12 @@ struct MenuNavState
 private:
     void EnterMainMenu();
     void EnterLogin();
+    void EnterMultiplayer();
+    void EnterServerSelect();
+    void EnterAccountSelect();
+    void EnterCharacterSelect();
+    void EnterCharacterCreate();
+    void StartNewGame();
     void EnterGame();
     void EnterSingleCharacterSelect();
     void ReturnFromGame();
@@ -94,6 +100,9 @@ private:
 
     // Takes the result of the active page. Returns as Update does.
     ClientState PollState();
+    void PollCharacterSelect();
+    void PollSingleCharacterSelect();
+    void PollOptions();
     void UpdateIntroScene(float deltaSeconds);
     // After BeginClientRenderFrame.
     void DrawIntroFrame();

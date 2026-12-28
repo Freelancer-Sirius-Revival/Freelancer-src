@@ -1152,6 +1152,27 @@ bool CRichTextEditWin::AllowsFormatKey(HUDCmdRecord const* record, unsigned attr
            (record->Modifiers & CONTROL_MODIFIER_MASK) != 0;
 }
 
+bool CRichTextEditWin::ToggleAttribute(HUDCmdRecord const* record, unsigned attribute)
+{
+    if (!AllowsFormatKey(record, attribute))
+        return false;
+    m_CurrentAttr.Packed ^= attribute;
+    return true;
+}
+
+// The first and the last font style stay.
+bool CRichTextEditWin::StepFontStyle(HUDCmdRecord const* record, int step)
+{
+    if (!AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
+        return false;
+    int const style = (int)((m_CurrentAttr.Packed & TEXT_ATTR_FONT_MASK) / FONT_STYLE_STEP);
+    int const styleMax = (int)(TEXT_ATTR_FONT_MASK / FONT_STYLE_STEP);
+    unsigned const newStyle = (unsigned)std::clamp(style + step, 0, styleMax);
+    m_CurrentAttr.Packed =
+        (m_CurrentAttr.Packed & ~(unsigned)TEXT_ATTR_FONT_MASK) | newStyle * FONT_STYLE_STEP;
+    return true;
+}
+
 // Enter and Escape reach the input method first, then the parent.
 // Retail: 0x0057c9b0
 bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
@@ -1231,55 +1252,19 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
         }
         break;
     case 'B':
-        if (AllowsFormatKey(record, TEXT_ATTR_BOLD))
-            m_CurrentAttr.Packed ^= TEXT_ATTR_BOLD;
-        else
-            result = false;
+        result = ToggleAttribute(record, TEXT_ATTR_BOLD);
         break;
     case 'I':
-        if (AllowsFormatKey(record, TEXT_ATTR_ITALIC))
-            m_CurrentAttr.Packed ^= TEXT_ATTR_ITALIC;
-        else
-            result = false;
+        result = ToggleAttribute(record, TEXT_ATTR_ITALIC);
         break;
     case 'U':
-        if (AllowsFormatKey(record, TEXT_ATTR_UNDERLINE))
-            m_CurrentAttr.Packed ^= TEXT_ATTR_UNDERLINE;
-        else
-            result = false;
+        result = ToggleAttribute(record, TEXT_ATTR_UNDERLINE);
         break;
     case VK_ADD:
-        if (AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
-        {
-            unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
-            if ((low & TEXT_ATTR_FONT_MASK) < TEXT_ATTR_FONT_MASK)
-            {
-                unsigned char const newLow =
-                    (unsigned char)((((low & TEXT_ATTR_FONT_MASK) + FONT_STYLE_STEP) & 0xffu) ^ (low & TEXT_ATTR_STYLE_MASK));
-                m_CurrentAttr.Packed = (m_CurrentAttr.Packed & ~0xffu) | newLow;
-            }
-        }
-        else
-        {
-            result = false;
-        }
+        result = StepFontStyle(record, 1);
         break;
     case VK_SUBTRACT:
-        // The subtraction sets the low three bits; the xor puts the old ones back.
-        if (AllowsFormatKey(record, TEXT_ATTR_FONT_MASK))
-        {
-            unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
-            if ((low & TEXT_ATTR_FONT_MASK) != 0)
-            {
-                unsigned char const newLow = (unsigned char)(
-                    (((low & TEXT_ATTR_FONT_MASK) - 1) & 0xffu) ^ ((unsigned)(~low) & TEXT_ATTR_STYLE_MASK));
-                m_CurrentAttr.Packed = (m_CurrentAttr.Packed & ~0xffu) | newLow;
-            }
-        }
-        else
-        {
-            result = false;
-        }
+        result = StepFontStyle(record, -1);
         break;
     default:
         // Copying and pasting leave the key to others too.

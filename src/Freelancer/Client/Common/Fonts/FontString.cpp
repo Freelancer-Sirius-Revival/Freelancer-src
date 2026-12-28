@@ -58,6 +58,35 @@ enum BreakKind
     WRAP_BREAK_OVERFLOW
 };
 
+// Cuts quad and its texture coordinates to left..right. False when nothing is left.
+bool ClipQuadX(ScreenQuadRecord& quad, float left, float right)
+{
+    return ScreenQuadClip1D(&quad.x0, &quad.x1, &quad.u0, &quad.u1, left, right,
+                            quad.x1 - quad.x0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED;
+}
+
+bool ClipQuadToScreenHeight(ScreenQuadRecord& quad)
+{
+    return ScreenQuadClip1D(&quad.y0, &quad.y1, &quad.v0, &quad.v1, 0.0f,
+                            (float)((int)g_RenderSurfaceHeight - 1),
+                            quad.y1 - quad.y0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED;
+}
+
+// The used part of a page of a text whose upper left corner is at x, y. ColorBits is 0.
+ScreenQuadRecord PageQuad(FontAtlasPage const& page, float x, float y)
+{
+    ScreenQuadRecord quad = {};
+    quad.x0 = page.SrcX + x - HALF_PIXEL_OFFSET;
+    quad.y0 = page.SrcY + y - HALF_PIXEL_OFFSET;
+    quad.x1 = quad.x0 + page.UsedW;
+    quad.y1 = quad.y0 + page.UsedH;
+    quad.z = 1.0f;
+    quad.rhw = 1.0f;
+    quad.u1 = (float)page.UsedW / page.PageW;
+    quad.v1 = (float)page.UsedH / page.PageH;
+    return quad;
+}
+
 // The next piece of a line, up to and including a break.
 struct WrapChunk
 {
@@ -347,77 +376,29 @@ void CFontStringChild::Paint(void const* origin, float trimLeft, float trimRight
     {
         for (FontAtlasPage const* col = row; col != nullptr; col = col->NextX)
         {
-            float const x0 = col->SrcX + originX - HALF_PIXEL_OFFSET;
-            float const y0 = col->SrcY + originY - HALF_PIXEL_OFFSET;
-            float u0 = 0.0f;
-            float v0 = 0.0f;
-            float u1 = (float)col->UsedW / col->PageW;
-            float v1 = (float)col->UsedH / col->PageH;
             TextureFrame const frame = {col->Texture, 0.0f, 0.0f, 0.0f, 0.0f};
             ScreenQuadBeginBatchFrame(&frame, SCREEN_QUAD_BLEND_SRCALPHA_INVSRCALPHA, false);
-            float clipX0 = x0;
-            float clipY0 = y0;
-            float x1 = x0 + col->UsedW;
-            float y1 = y0 + col->UsedH;
-            float shadowX0 = x0 + scale;
-            float shadowY0 = y0 + scale;
-            float shadowX1 = x1 + scale;
-            float shadowY1 = y1 + scale;
-            if (ScreenQuadClip1D(&clipX0, &x1, &u0, &u1, clipLeftF, clipRightF,
-                                 x1 - x0 + 1.0f) == SCREEN_QUAD_CLIP_REJECTED)
+
+            ScreenQuadRecord text = PageQuad(*col, originX, originY);
+            ScreenQuadRecord shadow = PageQuad(*col, originX + scale, originY + scale);
+            if (!ClipQuadX(text, clipLeftF, clipRightF))
                 continue;
             // All further rows are also below the screen.
-            if (ScreenQuadClip1D(&clipY0, &y1, &v0, &v1, 0.0f,
-                                 (float)((int)g_RenderSurfaceHeight - 1),
-                                 y1 - clipY0 + 1.0f) == SCREEN_QUAD_CLIP_REJECTED)
+            if (!ClipQuadToScreenHeight(text))
                 return;
 
+            unsigned const tint = FontAtlasDrawColor();
+            unsigned char const alpha = (unsigned char)(tint >> 24);
             // The shadow, as transparent as the text.
-            if (m_Shadow)
+            if (m_Shadow && ClipQuadX(shadow, clipLeftF, clipRightF) &&
+                ClipQuadToScreenHeight(shadow))
             {
-                float shadowU0 = 0.0f;
-                float shadowV0 = 0.0f;
-                float shadowU1 = (float)col->UsedW / col->PageW;
-                float shadowV1 = (float)col->UsedH / col->PageH;
-                if (ScreenQuadClip1D(&shadowX0, &shadowX1, &shadowU0, &shadowU1, clipLeftF,
-                                     clipRightF, shadowX1 - shadowX0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED &&
-                    ScreenQuadClip1D(&shadowY0, &shadowY1, &shadowV0, &shadowV1, 0.0f,
-                                     (float)((int)g_RenderSurfaceHeight - 1),
-                                     shadowY1 - shadowY0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED)
-                {
-                    unsigned const color = NumberPackColor(
-                        (unsigned char)(FontAtlasDrawColor() >> 24), m_Color);
-                    ScreenQuadRecord record;
-                    record.x0 = shadowX0;
-                    record.y0 = shadowY0;
-                    record.x1 = shadowX1;
-                    record.y1 = shadowY1;
-                    record.z = 1.0f;
-                    record.rhw = 1.0f;
-                    record.u0 = shadowU0;
-                    record.v0 = shadowV0;
-                    record.u1 = shadowU1;
-                    record.v1 = shadowV1;
-                    record.ColorBits = color;
-                    ScreenQuadAppendRecord(record);
-                }
+                shadow.ColorBits = NumberPackColor(alpha, m_Color);
+                ScreenQuadAppendRecord(shadow);
             }
 
-            unsigned const tint = FontAtlasDrawColor();
-            unsigned const color = NumberPackColor((unsigned char)(tint >> 24), tint);
-            ScreenQuadRecord record;
-            record.x0 = clipX0;
-            record.y0 = clipY0;
-            record.x1 = x1;
-            record.y1 = y1;
-            record.z = 1.0f;
-            record.rhw = 1.0f;
-            record.u0 = u0;
-            record.v0 = v0;
-            record.u1 = u1;
-            record.v1 = v1;
-            record.ColorBits = color;
-            ScreenQuadAppendRecord(record);
+            text.ColorBits = NumberPackColor(alpha, tint);
+            ScreenQuadAppendRecord(text);
         }
     }
 }
@@ -999,104 +980,59 @@ void CNumberStringChild::Paint(void const* origin, float, float)
 
     float const x1 = x0 + size[0] + scale;
     float const y1 = y0 + size[1] + scale;
-    float clipX0 = x0;
-    float clipY0 = y0;
-    float clipX1 = x1;
-    float clipY1 = y1;
-    float clipU0 = 0.0f;
-    float clipV0 = face->UV[0].v0;
-    float clipU1 = 1.0f;
-    float clipV1 = face->UV[0].v1;
-    int const screenW = (int)g_RenderSurfaceWidth;
-    int const screenH = (int)g_RenderSurfaceHeight;
-    if (ScreenQuadClip1D(&clipY0, &clipY1, &clipV0, &clipV1, 0.0f,
-                         (float)(screenH - 1),
-                         y1 - y0 + 1.0f) == SCREEN_QUAD_CLIP_REJECTED)
-    {
+    // The whole text. Its texture coordinates in x are not used.
+    ScreenQuadRecord bounds = {};
+    bounds.x0 = x0;
+    bounds.y0 = y0;
+    bounds.x1 = x1;
+    bounds.y1 = y1;
+    bounds.z = 1.0f;
+    bounds.rhw = 1.0f;
+    bounds.v0 = face->UV[0].v0;
+    bounds.u1 = 1.0f;
+    bounds.v1 = face->UV[0].v1;
+    float const screenRight = (float)((int)g_RenderSurfaceWidth - 1);
+    if (!ClipQuadToScreenHeight(bounds) || !ClipQuadX(bounds, 0.0f, screenRight))
         return;
-    }
-    if (ScreenQuadClip1D(&clipX0, &clipX1, &clipU0, &clipU1, 0.0f,
-                         (float)(screenW - 1),
-                         x1 - x0 + 1.0f) == SCREEN_QUAD_CLIP_REJECTED)
-    {
-        return;
-    }
 
     float penX = x0;
     for (unsigned char const index : m_Glyphs)
     {
         if (face->LayoutGen != g_FontLayoutGeneration)
-        {
             face->Rebuild();
-        }
-        float const advance = (float)face->Advance[index];
-        if (face->LayoutGen != g_FontLayoutGeneration)
-        {
-            face->Rebuild();
-        }
         float const glyphX0 = penX;
-        penX += advance;
-        NumberGlyphUV const& uv = face->UV[index];
-
-        if (glyphX0 < clipX0)
-        {
+        penX += (float)face->Advance[index];
+        if (glyphX0 < bounds.x0)
             continue;
-        }
-        if (penX >= clipX1)
-        {
+        if (penX >= bounds.x1)
             return;
-        }
+
+        ScreenQuadRecord digit = bounds;
+        digit.x0 = glyphX0;
+        digit.x1 = penX;
+        digit.y1 = bounds.y1 - scale;
+        digit.u0 = face->UV[index].u0;
+        digit.u1 = face->UV[index].u1;
+        unsigned const tint = FontAtlasDrawColor();
+        unsigned char const alpha = (unsigned char)(tint >> 24);
 
         // The shadow, as transparent as the number.
         if (m_Shadow)
         {
-            float shadowX0 = glyphX0 + scale;
-            float const shadowY0 = clipY0 + scale;
-            float shadowX1 = penX + scale;
-            float shadowU0 = uv.u0;
-            float shadowU1 = uv.u1;
-            if (ScreenQuadClip1D(&shadowX0, &shadowX1, &shadowU0, &shadowU1, 0.0f,
-                                 (float)(screenW - 1), shadowX1 - shadowX0 + 1.0f) != SCREEN_QUAD_CLIP_REJECTED)
-            {
-                unsigned const tint = FontAtlasDrawColor();
-                unsigned const color =
-                    NumberPackColor((unsigned char)(tint >> 24), m_Color);
-                ScreenQuadRecord record;
-                record.x0 = shadowX0;
-                record.y0 = shadowY0;
-                record.x1 = shadowX1;
-                record.y1 = clipY1;
-                record.z = 1.0f;
-                record.rhw = 1.0f;
-                record.u0 = shadowU0;
-                record.v0 = clipV0;
-                record.u1 = shadowU1;
-                record.v1 = clipV1;
-                record.ColorBits = color;
-                ScreenQuadAppendRecord(record);
-            }
+            ScreenQuadRecord shadow = digit;
+            shadow.x0 += scale;
+            shadow.x1 += scale;
+            shadow.y0 += scale;
+            shadow.y1 = bounds.y1;
+            shadow.ColorBits = NumberPackColor(alpha, m_Color);
+            if (ClipQuadX(shadow, 0.0f, screenRight))
+                ScreenQuadAppendRecord(shadow);
         }
 
-        float const glyphY1 = clipY1 - scale;
-        if (glyphY1 < clipY0)
-        {
+        if (digit.y1 < digit.y0)
             continue;
-        }
-        unsigned const tint = FontAtlasDrawColor();
-        unsigned const color = NumberPackColor((unsigned char)(tint >> 24), tint);
-        ScreenQuadRecord record;
-        record.x0 = glyphX0;
-        record.y0 = clipY0;
-        record.x1 = penX;
-        record.y1 = glyphY1;
-        record.z = 1.0f;
-        record.rhw = 1.0f;
-        record.u0 = uv.u0;
-        record.v0 = clipV0;
-        record.u1 = uv.u1;
-        record.v1 = clipV1;
-        record.ColorBits = color;
-        ScreenQuadAppendRecord(record);
+        digit.ColorBits = NumberPackColor(alpha, tint);
+        ScreenQuadAppendRecord(digit);
     }
 }
 
