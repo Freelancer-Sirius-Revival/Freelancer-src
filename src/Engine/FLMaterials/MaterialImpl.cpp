@@ -8,6 +8,7 @@
 #include "ReadFile/UtfNode.h"
 #include "Render/FvfSize.h"
 #include "Render/PixelFormat.h"
+#include "Render/StateTables.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -793,6 +794,14 @@ void CMaterialImpl::ApplyTssFromTextureBlock(unsigned long stage, const FlmTextu
     PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSV, record->AddressV + D3DTADDRESS_WRAP);
 }
 
+void CMaterialImpl::BindDiffuseTexture(const unsigned long* stageTable)
+{
+    PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
+    ApplyTssFromTextureBlock(0, m_TextureBlock);
+    PipelineApplyTssTable(m_Pipeline, 0, stageTable);
+    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+}
+
 RpTextureHandle* CMaterialImpl::TextureHandleAt(const FlmTextureRecord* record) const
 {
     return record->Frame.Handle;
@@ -815,9 +824,9 @@ float CMaterialImpl::GetDiffuseAlpha() const
 
 Genresult CMaterialImpl::TeardownReplacedMaterial(MaterialSubmitContext const* context)
 {
-    ScopedComponentReference batched;
-    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        return static_cast<IBatchedMaterial*>(batched.Object)->Teardown(context);
+    ComPtr<IBatchedMaterial> batched;
+    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, (void**)batched.GetAddressOf()) >= 0)
+        return batched->Teardown(context);
     return context->ReplacedMaterial->Teardown(context);
 }
 
@@ -825,9 +834,8 @@ Genresult CMaterialImpl::SubmitReplacedMaterial(MaterialSubmitContext* context, 
                                                unsigned long start, unsigned long count, unsigned long ibStart,
                                                unsigned long indexSpan, unsigned long flags)
 {
-    ScopedComponentReference batched;
-    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, &batched.Object) >= 0)
-        return static_cast<IBatchedMaterial*>(batched.Object)->Submit(context, primType, start, count,
-                                                                     ibStart, indexSpan, flags);
+    ComPtr<IBatchedMaterial> batched;
+    if (context->ReplacedMaterial->QueryInterface(IID_IBatchedMaterial, (void**)batched.GetAddressOf()) >= 0)
+        return batched->Submit(context, primType, start, count, ibStart, indexSpan, flags);
     return context->ReplacedMaterial->Submit(context, primType, start, count, ibStart, indexSpan, flags);
 }

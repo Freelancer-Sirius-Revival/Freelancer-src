@@ -8,26 +8,12 @@
 #include "Render/StateTables.h"
 #include "Shading/ParameterRows.h"
 
-// Helpers local to this file.
-namespace
-{
-    const ShadingPropertyRecord WIRE2_PARAMETERS[WIRE_PARAM_COUNT] = {
-        ColorAlphaParameter("Dc", "Color"),
-    };
-} // namespace
-
-CWire2Material::CWire2Material()
-    : m_WireColor{0.0f, 0.0f, 0.0f, 0.0f}, m_WireColorARGB(0),
-      m_WireColorRGB555(0), m_WireGroupIndex(0)
-{
-    SeedWhiteMaterial();
-}
+CWire2Material::CWire2Material() : m_WireColorRGB555(0) {}
 
 // Retail: 0x066fc0d0
 Genresult DACOM_API CWire2Material::ApplyVerify(void const* /*Context*/, float /*Extra*/)
 {
     ApplyInitialRenderStates(nullptr);
-    PipelineVerifyState(m_Pipeline);
     const Genresult verify = PipelineVerifyState(m_Pipeline);
     if (verify != GR_OK)
     {
@@ -45,35 +31,22 @@ Genresult DACOM_API CWire2Material::Submit(MaterialSubmitContext* context, unsig
 {
     if (context->SourceVertices == nullptr || count == 0 || indexSpan == 0 || g_FlmEngineOuter == nullptr)
         return GR_GENERIC;
-    ScopedComponentReference meshReference;
-    if (g_FlmEngineOuter->QueryInstance(context->Inst, IID_IMeshRead, &meshReference.Object) < 0)
+    ComPtr<IMeshRead> mesh;
+    if (g_FlmEngineOuter->QueryInstance(context->Inst, IID_IMeshRead, (void**)mesh.GetAddressOf()) < 0)
         return GR_GENERIC;
-    IMeshRead* mesh = static_cast<IMeshRead*>(meshReference.Object);
-    if (!MeshSelectAndAdvanceCursor(mesh, &m_WireGroupIndex))
+    if (!MeshSelectAndAdvanceCursor(mesh.Get(), &m_WireGroupIndex))
         return GR_OK;
     // The lines have the full colour, their shifted copies the reduced one.
-    return WireDrawEdges(m_Pipeline, m_VertexBufferManager, mesh, m_WireColorARGB, m_WireColorRGB555, true);
-}
-
-// Retail: 0x066fb1e0
-Genresult DACOM_API CWire2Material::GetRenderFlags(unsigned long* out)
-{
-    *out = 0x80 | MATERIAL_RENDER_REBIND;
-    return GR_OK;
+    return WireDrawEdges(m_Pipeline, m_VertexBufferManager, mesh.Get(), m_WireColorARGB, m_WireColorRGB555, true);
 }
 
 const char* __thiscall CWire2Material::ClassName() { return NAME_WIRE_MATERIAL2; }
 
 // Retail: 0x066fbe60
-Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*desc*/)
+Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* desc)
 {
-    m_WireColor.r = 1.0f;
-    m_WireColor.g = 1.0f;
-    m_WireColor.b = 1.0f;
-    m_WireColor.a = 1.0f;
-    m_WireColorARGB = COLOR_OPAQUE_WHITE;
     m_WireColorRGB555 = COLOR_OPAQUE_WHITE;
-    return GR_OK;
+    return CWireMaterialBase::InitializeFromDescriptor(desc);
 }
 
 // Retail: 0x066fc060
@@ -96,33 +69,15 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index,
         return GR_OK;
 
     const float* components = value->Floats;
-    unsigned long red;
-    unsigned long green;
-    unsigned long blue;
-    unsigned long alpha;
     // The reduced colour keeps the top 5 bits of each channel. The colour fields do not change.
-    red = FlmWireColorByte(components[0]);
-    green = FlmWireColorByte(components[1]);
-    blue = FlmWireColorByte(components[2]);
-    alpha = FlmWireColorByte(components[3]);
+    unsigned long const red = FlmWireColorByte(components[0]);
+    unsigned long const green = FlmWireColorByte(components[1]);
+    unsigned long const blue = FlmWireColorByte(components[2]);
+    unsigned long const alpha = FlmWireColorByte(components[3]);
     m_WireColorARGB = D3DCOLOR_ARGB(alpha, red, green, blue);
     m_WireColorRGB555 = ((red & 0xf8) << 13) | ((green & 0xf8) << 5) | (blue >> 3);
     m_WireGroupIndex = 0;
     return GR_OK;
-}
-
-// Retail: 0x066fbd20
-unsigned long __thiscall CWire2Material::GetParameterTable(const ShadingPropertyRecord** outBase) const
-{
-    return ReturnParameterTable(WIRE2_PARAMETERS, outBase);
-}
-
-// Retail: 0x066fbe40
-MaterialParamTarget __thiscall CWire2Material::GetParameterAddress(unsigned long index)
-{
-    if (index != WIRE_COLOR)
-        return {};
-    return &m_WireColor;
 }
 
 // Retail: 0x066f32e0

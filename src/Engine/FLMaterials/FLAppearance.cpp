@@ -310,12 +310,11 @@ namespace
 
     // Creates one override material and removes its name from the library; s_Overrides keeps the
     // reference.
-    void CreateOneOverride(IDAComponent* library, int index)
+    void CreateOneOverride(IMaterialLibrary* library, int index)
     {
         const char* name = OVERRIDE_NAMES[index];
         s_Overrides[index] = nullptr;
-        IMaterialLibrary* materials = static_cast<IMaterialLibrary*>(library);
-        const Genresult found = materials->FindOrCreate(name, name, 0, &s_Overrides[index]);
+        const Genresult found = library->FindOrCreate(name, name, 0, &s_Overrides[index]);
         if (found != GR_OK)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:FLMaterials: couldnt create override material %s",
@@ -324,18 +323,16 @@ namespace
         }
 
         NameKey const crcStruct = MakeNameKey(name);
-        materials->RemoveMaterial(0, &crcStruct);
+        library->RemoveMaterial(0, &crcStruct);
     }
 
-    void CreateOverrides(IDAComponent* library)
+    void CreateOverrides(IMaterialLibrary* library)
     {
         for (int index = 0; index < OVERRIDE_MATERIAL_COUNT; ++index)
             CreateOneOverride(library, index);
 
-        unsigned long reserve[2];
-        reserve[0] = 1;
-        reserve[1] = 0;
-        (static_cast<IMaterialLibrary*>(library))->SetGlobalRecord(MATERIAL_RECORD_HUD_ANIMATION, reserve);
+        unsigned long reserve[2] = {1, 0};
+        library->SetGlobalRecord(MATERIAL_RECORD_HUD_ANIMATION, reserve);
     }
 
     // The appearance component. Of the engine component calls, only Initialize and DestroyInstance do something.
@@ -452,20 +449,8 @@ namespace
         if (m_System == nullptr)
             return GR_GENERIC;
 
-        struct MaterialLibraryReference
-        {
-            IDAComponent* Library = nullptr;
-            ~MaterialLibraryReference() noexcept(false)
-            {
-                if (Library != nullptr)
-                {
-                    Library->Release();
-                    Library = nullptr;
-                }
-            }
-        } reference;
-        Genresult result =
-            m_System->QueryInterface(IID_IMaterialLibrary, (void**)(&reference.Library));
+        ComPtr<IMaterialLibrary> library;
+        Genresult result = m_System->QueryInterface(IID_IMaterialLibrary, (void**)library.GetAddressOf());
         if (result < 0)
         {
             FlmFdump(FDUMP_ERROR, __FILE__, __LINE__, "ERROR",
@@ -514,10 +499,9 @@ namespace
         m_Renderer->Release();
 
         g_FlmEngineOuter = m_Engine;
-        CreateOverrides(reference.Library);
+        CreateOverrides(library.Get());
 
-        CCameraBlob* camera = new (std::nothrow) CCameraBlob();
-        m_Camera = camera;
+        m_Camera = new CCameraBlob();
         return GR_OK;
     }
 

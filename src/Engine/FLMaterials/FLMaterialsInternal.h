@@ -9,13 +9,17 @@
 #include "DACOM/AggregatedComponent.h"
 #include "DACOM/DACOM.h"
 #include "Render/IBatchedMaterial.h"
-#include "Render/IMaterial.h"
 #include "Render/IFLAppearance.h"
+#include "Render/IMaterial.h"
 #include "Render/RenderPipeline.h"
 #include "Render/IMesh.h"
 #include "Shading/Shading.h"
 
+#include <wrl/client.h>
+
 struct IEngine;
+
+using Microsoft::WRL::ComPtr;
 
 static const char* const NAME_GLASS_MATERIAL = "GlassMaterial";
 static const char* const NAME_HIGH_GLASS_MATERIAL = "HighGlassMaterial";
@@ -132,6 +136,8 @@ protected:
                        unsigned long flags);
     void StoreIntoParameter(unsigned long index, const ShadingPropertyValue* value);
     void ApplyTssFromTextureBlock(unsigned long stage, const FlmTextureRecord* record);
+    // Puts the first texture into stage 0 with a TSS_ table and switches stage 1 off.
+    void BindDiffuseTexture(const unsigned long* stageTable);
     RpTextureHandle* TextureHandleAt(const FlmTextureRecord* record) const;
     bool ContextWantsColorVertex(MaterialSubmitContext const* context) const;
     float GetDiffuseAlpha() const;
@@ -174,6 +180,7 @@ enum GenericPropertyParam
 class CGenericPropertyMaterial : public CMaterialImpl
 {
 public:
+    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
@@ -257,7 +264,6 @@ public:
     Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
 
 protected:
     CEngineGlowMaterial();
@@ -283,6 +289,7 @@ protected:
 private:
     void ReleaseEnvMapTexture();
     void ResolveEnvMapTexture(const char* name);
+    void AddReflectionStage();
 
     void* m_EnvMapTextureRecord;  // the texture record for the name; owned
     bool m_EnvMapGlass;
@@ -300,7 +307,6 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
 
 protected:
     CExclusionZoneMaterial();
@@ -316,7 +322,6 @@ public:
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
 };
 
 // "HUDIconMaterial".
@@ -326,7 +331,6 @@ public:
     Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
 };
 
 // CNomadMaterial parameter ids: diffuse colour, diffuse texture, then the "nt" texture.
@@ -383,13 +387,9 @@ public:
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
 
 protected:
-    CPlanetWaterMaterial();
-    ~CPlanetWaterMaterial() noexcept(false);
-
-    IImaInstance* m_MatAnim;
+    ComPtr<IImaInstance> m_MatAnim;
 };
 
 // "ShadowMaterial".
@@ -434,33 +434,39 @@ enum WireParam
     WIRE_PARAM_COUNT = 1,
 };
 
-// "WireMaterial".
-class CWireMaterial : public CMaterialImpl
+// The base of the two wireframe materials.
+class CWireMaterialBase : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
-    Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
-                               unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
-    const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
-    Genresult __thiscall StoreParameterValue(unsigned long index,
-                                             const ShadingPropertyRecord* entry,
-                                             const ShadingPropertyValue* value) override;
     unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
-    CWireMaterial();
+    CWireMaterialBase();
 
     D3DCOLORVALUE m_WireColor;
     unsigned long m_WireColorARGB;
     unsigned long m_WireGroupIndex; // the face group to draw next
 };
 
+// "WireMaterial".
+class CWireMaterial : public CWireMaterialBase
+{
+public:
+    Genresult DACOM_API Bind(MaterialSubmitContext const* context) override;
+    Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
+                               unsigned long count, unsigned long ibStart, unsigned long indexSpan,
+                               unsigned long flags) override;
+    const char* __thiscall ClassName() override;
+    Genresult __thiscall StoreParameterValue(unsigned long index,
+                                             const ShadingPropertyRecord* entry,
+                                             const ShadingPropertyValue* value) override;
+};
+
 // "WireMaterial2".
-class CWire2Material : public CMaterialImpl
+class CWire2Material : public CWireMaterialBase
 {
 public:
     Genresult DACOM_API ApplyVerify(void const* context, float extra) override;
@@ -468,23 +474,17 @@ public:
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
     Genresult __thiscall InitializeFromDescriptor(void* desc) override;
     Genresult __thiscall ApplyInitialRenderStates(void* unused) override;
     Genresult __thiscall StoreParameterValue(unsigned long index,
                                              const ShadingPropertyRecord* entry,
                                              const ShadingPropertyValue* value) override;
-    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
-    MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CWire2Material();
 
-    D3DCOLORVALUE m_WireColor;
-    unsigned long m_WireColorARGB;
     unsigned long m_WireColorRGB555;  // 5 bits per channel, for the shifted copies
-    unsigned long m_WireGroupIndex;   // the face group to draw next
 };
 
 // "HUDAnimMaterial".
@@ -500,13 +500,11 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) const override;
 
 protected:
     CHUDAnimMaterial();
-    ~CHUDAnimMaterial() noexcept(false);
 
-    IImaInstance* m_MatAnim;
+    ComPtr<IImaInstance> m_MatAnim;
     bool m_HUDAnimEnabled;
     IMaterialLibrary* m_MaterialLibrary; // borrowed from the outer container
 };
@@ -552,20 +550,6 @@ void FlmStoreText(char** slot, const ShadingPropertyValue* value);
 
 // Replaces the component in slot and adds a reference to the new one.
 void FlmStoreComponent(IDAComponent** slot, IDAComponent* component);
-
-// Releases an interface at the end of the scope. Pass Object as the output of QueryInterface.
-struct ScopedComponentReference
-{
-    void* Object = nullptr;
-    ~ScopedComponentReference() noexcept(false)
-    {
-        if (Object != nullptr)
-        {
-            (static_cast<IDAComponent*>(Object))->Release();
-            Object = nullptr;
-        }
-    }
-};
 
 // Selects the face group at *cursor and moves the cursor to the next; starts again at group 0 when
 // there is no such group. False when group 0 cannot be selected either.
