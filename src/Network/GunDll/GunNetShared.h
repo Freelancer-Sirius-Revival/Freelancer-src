@@ -1,9 +1,8 @@
 // Shared parts of the DirectPlay transport.
 //
 // Received data is a sequence of records that start with a 16-bit type. The types up to 999
-// belong to the transport: 0 is a GunLatencyRecord, 1 a GunClockRecord with its data. The library
-// does not use their content and skips them. Any other type is application data and reaches to the
-// end of the buffer.
+// belong to the transport: 0 is a GunLatencyRecord, 1 a GunClockRecord with its data. Any other
+// type is application data and reaches to the end of the buffer.
 //
 // Retail: gundll.dll.
 
@@ -37,16 +36,23 @@ struct GunLatencyRecord
 {
     unsigned short Type;       // GUN_RECORD_LATENCY
     unsigned short UnusedWord;
-    unsigned long Probe;
+    unsigned long Probe;       // in ms; the client adds the time the record waited in its queue
 };
 
 static_assert(sizeof(GunLatencyRecord) == 8, "latency record");
+
+// The two halves of a clock measurement.
+enum GunClockPhase : unsigned char
+{
+    GUN_CLOCK_FIRST_HALF = 1,
+    GUN_CLOCK_SECOND_HALF = 2,
+};
 
 // The head of a clock record.
 struct GunClockRecord
 {
     unsigned short Type;       // GUN_RECORD_CLOCK
-    unsigned char Phase;       // 1 or 2: the halves of a clock measurement
+    unsigned char Phase;       // GunClockPhase
     unsigned char UnusedByte;
     unsigned short Offset;     // bytes between the head and the data
     unsigned short Length;     // bytes of data
@@ -62,18 +68,22 @@ public:
     virtual unsigned long __stdcall OnRecord(const unsigned char* record, unsigned long length) = 0;
 };
 
-// Reads the records in the data of a CONNECT_COMPLETE or a TERMINATE_SESSION.
+// Reads the records in the data of a CONNECT_COMPLETE, a TERMINATE_SESSION or a clock record.
 class CGunRecordReader
 {
 public:
-    CGunRecordReader(const unsigned char* data, unsigned long size);
+    // time is the timeGetTime at which the data has arrived. client gets the transport records.
+    CGunRecordReader(const unsigned char* data, unsigned long size, CGunDP8Client* client, unsigned long time);
 
-    // Hands the application records to sink and skips the others. Offset and length have 16 bits.
+    // Hands the application records to sink and the others to the client. Offset and length have 16
+    // bits.
     void Dispatch(CGunRecordSink* sink) const;
 
 private:
     const unsigned char* m_Data;
     unsigned long m_Size;
+    CGunDP8Client* m_Client;
+    unsigned long m_Time;
 };
 
 // The offsets in a received buffer have 16 bits and can wrap.
@@ -84,10 +94,19 @@ inline bool GunIsProgress(unsigned long offset, unsigned long next)
 
 // Reads the first two bytes of the record.
 bool GunIsTransportRecord(const unsigned char* record);
-// The bytes of a transport record with its data; 0 for an unknown type.
-unsigned long GunGetTransportRecordLength(const unsigned char* record);
-// Moves *data and *size behind the transport records at the start of *data.
-void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size);
+// Hands a transport record to client and returns its bytes with its data; 0 for an unknown type. size
+// is the rest of the buffer; client does not get a record that is longer. time is the timeGetTime at
+// which the buffer has arrived.
+unsigned long GunHandleTransportRecord(const unsigned char* record, unsigned long size, CGunDP8Client* client,
+                                       unsigned long time);
+// Handles the transport records at the start of *data and moves *data and *size behind them.
+void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
+                                        unsigned long time);
+
+// Starts the clock of the transport at 0. It also starts when the library is loaded.
+void GunClockInit();
+// In seconds since the start.
+double GunClockNow();
 
 // Copies message and the blocks that its pointer fields point to into one block. The pointers in
 // message itself are changed to the copies too. null without memory.

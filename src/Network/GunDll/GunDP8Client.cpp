@@ -15,6 +15,8 @@
 #include "SDK/DPlay8Min.h"
 #include "GunDll/GunDll.h"
 
+#include <mmsystem.h>
+
 #include <cstring>
 #include <memory>
 #include <new>
@@ -77,6 +79,7 @@ CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newC
     m_Callbacks = newCallbacks;
     m_Queue = newQueue;
     m_Endpoints.Init((unsigned char)reinterpret_cast<uintptr_t>(newAllocator));
+    m_RoundTrip = 0;
     m_Glue = nullptr;
     m_LocalPlayerID = 0;
     m_Allocator->AddRef();
@@ -149,12 +152,12 @@ HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const 
     return result;
 }
 
-std::unique_ptr<CGunRecordReader> CGunDP8Client::CreateReader(const void* data, unsigned long size)
+std::unique_ptr<CGunRecordReader> CGunDP8Client::CreateReader(const void* data, unsigned long size, unsigned long time)
 {
     if (size == 0)
         return nullptr;
     return std::unique_ptr<CGunRecordReader>(
-        new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(data), size));
+        new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(data), size, this, time));
 }
 
 void CGunDP8Client::HandleReceive(const void* body)
@@ -167,7 +170,7 @@ void CGunDP8Client::HandleReceive(const void* body)
         const unsigned char* const record = receive->pReceiveData + offset;
         unsigned long taken;
         if (GunIsTransportRecord(record))
-            taken = GunGetTransportRecordLength(record);
+            taken = GunHandleTransportRecord(record, size - offset, this, receive->dpnidSender);
         else
             taken = m_Callbacks->OnReceive(record, size - offset);
         // A record can have the length 0, or a length that wraps the 16-bit offset. The rest
@@ -187,14 +190,24 @@ void CGunDP8Client::HandleConnectComplete(const void* body)
         outcome = complete->hResultCode == DPNERR_HOSTREJECTEDCONNECTION ? GUN_CONNECT_REJECTED : GUN_CONNECT_FAILED;
     const unsigned char* data = static_cast<const unsigned char*>(complete->pvApplicationReplyData);
     unsigned long size = complete->dwApplicationReplyDataSize;
-    GunStripTransportRecords(&data, &size);
-    std::unique_ptr<CGunRecordReader> const reader = CreateReader(data, size);
+    GunStripTransportRecords(&data, &size, this, complete->dwSize);
+    std::unique_ptr<CGunRecordReader> const reader = CreateReader(data, size, complete->dwSize);
     m_Callbacks->OnConnectComplete(outcome, reader.get());
 }
 
 void CGunDP8Client::HandleSendComplete(const void* body)
 {
-    m_Allocator->Free(static_cast<const DPNMSG_SEND_COMPLETE*>(body)->pvUserContext);
+    const DPNMSG_SEND_COMPLETE* const complete = static_cast<const DPNMSG_SEND_COMPLETE*>(body);
+    GunSendResult outcome;
+    if (complete->hResultCode == S_OK)
+        outcome = GUN_SEND_OK;
+    else if (complete->hResultCode == DPNERR_TIMEDOUT)
+        outcome = GUN_SEND_TIMED_OUT;
+    else
+        outcome = complete->hResultCode == DPNERR_USERCANCEL ? GUN_SEND_CANCELLED : GUN_SEND_FAILED;
+    m_Callbacks->OnSendComplete(outcome, complete->dwSendTime,
+                                static_cast<const GunBufferHeader*>(complete->pvUserContext)->HeaderWord);
+    m_Allocator->Free(complete->pvUserContext);
 }
 
 void CGunDP8Client::HandleTerminateSession(const void* body)
@@ -208,17 +221,18 @@ void CGunDP8Client::HandleTerminateSession(const void* body)
     else
         reason = terminate->hResultCode != DPNERR_USERCANCEL ? GUN_TERMINATE_OTHER : GUN_TERMINATE_CANCELLED;
     std::unique_ptr<CGunRecordReader> const reader =
-        CreateReader(terminate->pvTerminateData, terminate->dwTerminateDataSize);
+        CreateReader(terminate->pvTerminateData, terminate->dwTerminateDataSize, timeGetTime());
     m_Callbacks->OnTerminateSession(reason, reader.get());
 }
 
 // Handles one item of the transport queue on the thread that dispatches it.
 //
-// A received buffer holds transport records, which are skipped, and application data, which goes
-// to the glue together with everything behind it. Offset and size have 16 bits. The buffer is
-// returned to DirectPlay at the end.
+// A received buffer holds transport records, handled here, and application data, which goes to the
+// glue together with everything behind it. Offset and size have 16 bits. The buffer is returned to
+// DirectPlay at the end.
 //
-// The end of a connect or of the session goes to the glue. The end of a send frees its buffer.
+// The end of a connect, of a send or of the session goes to the glue. The end of a send also frees
+// its buffer.
 // A body with exactly GUN_QUEUE_FLAG_KEEP_BODY is freed at the end.
 // Retail: 0x1002fc00
 HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage const* item)
@@ -447,6 +461,27 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest const* request)
     return result;
 }
 
+// Retail: 0x100308f0
+void CGunDP8Client::OnLatencyProbe(unsigned long value)
+{
+    DPN_CONNECTION_INFO info;
+    info.dwSize = sizeof(DPN_CONNECTION_INFO);
+    if (m_DirectPlay->GetConnectionInfo(&info, 0) >= 0)
+    {
+        m_RoundTrip = (m_RoundTrip + info.dwRoundTripLatencyMS) / 2;
+        m_Callbacks->OnLatency(m_RoundTrip / 2 + value);
+    }
+}
+
+// Retail: 0x100309b0
+void CGunDP8Client::OnClockRecord(const GunClockRecord* record, unsigned long time)
+{
+    const unsigned char* const data =
+        reinterpret_cast<const unsigned char*>(record) + sizeof(GunClockRecord) + record->Offset;
+    std::unique_ptr<CGunRecordReader> const reader = CreateReader(data, record->Length, time);
+    m_Callbacks->OnClockRecord(record, reader.get());
+}
+
 // Any other priority asks for the whole queue.
 // Retail: 0x10030940
 HRESULT __stdcall CGunDP8Client::GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority)
@@ -480,9 +515,10 @@ void CGunDP8Client::OnCreatePlayer(const void* message)
 }
 
 // Runs on DirectPlay's threads, so it only queues the message:
-//   RECEIVE: the structure is copied; DirectPlay's buffer stays with the library until
-// HandleEvent returns it (DPNSUCCESS_PENDING).
-//   CONNECT_COMPLETE, TERMINATE_SESSION: the structure and its data are copied into one block.
+//   RECEIVE: the structure is copied, with the time in place of the sender id; DirectPlay's
+// buffer stays with the library until HandleEvent returns it (DPNSUCCESS_PENDING).
+//   CONNECT_COMPLETE, TERMINATE_SESSION: the structure and its data are copied into one block. A
+// CONNECT_COMPLETE has the time in place of its size.
 //   SEND_COMPLETE: the buffer is freed here unless its completion flag asks for the item.
 //   RETURN_BUFFER: the buffer is freed here, without an item.
 //   CREATE_PLAYER: the player id is stored and the structure queued.
@@ -500,6 +536,7 @@ HRESULT WINAPI CGunDP8Client::MessageHandler(void* context, DWORD messageID, voi
     case DPN_MSGID_ASYNC_OP_COMPLETE:
         return result;
     case DPN_MSGID_RECEIVE:
+        static_cast<DPNMSG_RECEIVE*>(message)->dpnidSender = timeGetTime();
         item.Size = sizeof(DPNMSG_RECEIVE);
         result = DPNSUCCESS_PENDING;
         break;
@@ -523,6 +560,7 @@ HRESULT WINAPI CGunDP8Client::MessageHandler(void* context, DWORD messageID, voi
     case DPN_MSGID_CONNECT_COMPLETE:
     {
         DPNMSG_CONNECT_COMPLETE* const complete = static_cast<DPNMSG_CONNECT_COMPLETE*>(message);
+        complete->dwSize = timeGetTime();
         GunMessagePiece piece;
         piece.Field = &complete->pvApplicationReplyData;
         piece.Size = complete->dwApplicationReplyDataSize;

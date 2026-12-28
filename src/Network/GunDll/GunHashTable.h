@@ -45,6 +45,8 @@ public:
     ValueType* Find(KeyType key) const;
     // Takes the value out of the table without deleting it; null without one.
     ValueType* Remove(KeyType key);
+    // Deletes every value.
+    void RemoveAll();
     long GetCount() const { return m_Count; }
 
 protected:
@@ -57,6 +59,8 @@ private:
     // Follows step from the head of each bucket.
     template <class Visit>
     bool Walk(Visit& visit, Node* Node::*step);
+    // Takes the node out, or only marks it during a walk. Its value is not deleted.
+    void Drop(Node* node);
     static void UnlinkAndFree(Node* node);
 
     Node m_Buckets[GUN_TABLE_BUCKETS];
@@ -77,14 +81,7 @@ GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hash, CompareFn compare) :
 template <class ValueType, class KeyType>
 GunHashTable<ValueType, KeyType>::~GunHashTable()
 {
-    for (Node& head : m_Buckets)
-    {
-        while (head.Next != &head)
-        {
-            delete head.Next->Value;
-            UnlinkAndFree(head.Next);
-        }
-    }
+    RemoveAll();
     GunHashNodePool::Release();
 }
 
@@ -133,21 +130,41 @@ ValueType* GunHashTable<ValueType, KeyType>::Remove(KeyType key)
         else if (m_Compare(node->Value, key))
         {
             ValueType* const value = node->Value;
+            Drop(node);
             --m_Count;
-            if (m_IterationDepth == 0)
-            {
-                UnlinkAndFree(node);
-            }
-            else
-            {
-                node->Removed = true;
-                node->Value = nullptr;
-            }
             return value;
         }
         node = next;
     }
     return nullptr;
+}
+
+template <class ValueType, class KeyType>
+void GunHashTable<ValueType, KeyType>::RemoveAll()
+{
+    for (Node const& head : m_Buckets)
+    {
+        for (Node* node = head.Next; node != &head;)
+        {
+            Node* const next = node->Next;
+            delete node->Value;
+            Drop(node);
+            node = next;
+        }
+    }
+    m_Count = 0;
+}
+
+template <class ValueType, class KeyType>
+void GunHashTable<ValueType, KeyType>::Drop(Node* node)
+{
+    if (m_IterationDepth == 0)
+    {
+        UnlinkAndFree(node);
+        return;
+    }
+    node->Removed = true;
+    node->Value = nullptr;
 }
 
 template <class ValueType, class KeyType>

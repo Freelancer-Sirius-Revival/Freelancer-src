@@ -49,6 +49,15 @@ enum GunConnectResult : unsigned long
     GUN_CONNECT_REJECTED = 2, // refused by the host
 };
 
+// For CGunNetCallbacks::OnSendComplete.
+enum GunSendResult : unsigned long
+{
+    GUN_SEND_OK = 0,
+    GUN_SEND_TIMED_OUT = 1,
+    GUN_SEND_FAILED = 2,
+    GUN_SEND_CANCELLED = 3,
+};
+
 // For CGunNetCallbacks::OnTerminateSession.
 enum GunTerminateReason : unsigned long
 {
@@ -76,6 +85,24 @@ public:
     virtual void __stdcall OnConnectComplete(GunConnectResult result, CGunRecordReader* replyData) = 0;
     // terminateData is null when the host has sent none.
     virtual void __stdcall OnTerminateSession(GunTerminateReason reason, CGunRecordReader* terminateData) = 0;
+
+    // The glue does not need the reports below, so they do nothing without an override.
+
+    // The end of a send whose endpoint has a completion flag. sendTime is in ms.
+    virtual void __stdcall OnSendComplete(GunSendResult result, unsigned long sendTime, unsigned long headerWord)
+    {
+        (void)result;
+        (void)sendTime;
+        (void)headerWord;
+    }
+    // In ms: half of the averaged round trip plus the value of the latency record.
+    virtual void __stdcall OnLatency(unsigned long value) { (void)value; }
+    // record->Offset bytes follow behind the head. data is null without data.
+    virtual void __stdcall OnClockRecord(const GunClockRecord* record, CGunRecordReader* data)
+    {
+        (void)record;
+        (void)data;
+    }
 };
 
 class CGunDP8Transport
@@ -132,6 +159,9 @@ public:
     ~CGunDP8Client();
 
     HRESULT DoConnect(GunConnectRequest const* request);
+    // The transport records. time is the timeGetTime at which the record has arrived.
+    void OnLatencyProbe(unsigned long value);
+    void OnClockRecord(const GunClockRecord* record, unsigned long time);
     // Stores the id of the local player.
     void OnCreatePlayer(const void* message);
     CGunQueue* GetQueue() const;
@@ -164,8 +194,8 @@ private:
     void HandleConnectComplete(const void* body);
     void HandleSendComplete(const void* body);
     void HandleTerminateSession(const void* body);
-    // null for size 0.
-    std::unique_ptr<CGunRecordReader> CreateReader(const void* data, unsigned long size);
+    // null for size 0. time is the timeGetTime at which the data has arrived.
+    std::unique_ptr<CGunRecordReader> CreateReader(const void* data, unsigned long size, unsigned long time);
     HRESULT StartConnect(GunConnectRequest const& request, IDirectPlay8Address* hostAddress,
                          IDirectPlay8Address* deviceAddress);
 
@@ -174,6 +204,7 @@ private:
     CGunNetCallbacks* m_Callbacks;
     CGunQueue* m_Queue;
     GunEndpointList m_Endpoints;
+    unsigned long m_RoundTrip;               // averaged, in ms
     void* m_Glue;
     unsigned long m_LocalPlayerID;
 };
