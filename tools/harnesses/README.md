@@ -390,7 +390,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `trace_npc_comm` | `pdb`, or the two offsets of the comm fields for the staged `Content.dll` (off). |
 | `fault_log` | Logs exceptions with the call stack (`false`). |
 | `heap_check` | Frames between two checks of all heaps, also at the quit (0, off). |
-| `read_value = <label>, <module>, <symbol>, <type>` | Logs a global variable at every change; `<symbol>+4` reads 4 bytes behind its start; `float`, `double`, `int`, `byte` or `bool` (`float`). Can repeat. |
+| `read_value = <label>, <module>, <symbol>, <type>` | Logs a global variable at every change; `<symbol>+4` reads 4 bytes behind its start, `<symbol>-><member>.<member>` a member of the object that it points to; `float`, `double`, `int`, `byte` or `bool` (`float`). Can repeat. |
 | `watch_object = <label>, <object>` | Logs hull, shield and position as `watch` at a change. The object is `player`, `id:<nickname>` or an id. Server or single player. Can repeat. |
 | `group_feeling = <label>, <group>, <group>` | Logs the feeling of the first faction towards the second once. With `player` as the first name: the player's reputation with the faction at every change. Needs `trace`. Can repeat. |
 | `light_count` | Most lights on one object, as `light_count` every second (`false`). |

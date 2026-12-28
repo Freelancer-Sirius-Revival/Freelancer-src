@@ -95,7 +95,7 @@ void KeepPlayerInvulnerable() {
 }  // namespace
 
 // The address of a global from the module's PDB, 0 when not found.
-uintptr_t ResolvePdbGlobalAddress(HMODULE mod, const std::string& name) {
+uintptr_t ResolvePdbGlobalAddress(HMODULE mod, const std::string& name, const std::string& members, long* memberOffset) {
     static uintptr_t s_SymHandleSeed = 0x0F1F2000;
     HANDLE symHandle = reinterpret_cast<HANDLE>(++s_SymHandleSeed);
     std::string lastPart = name;
@@ -115,6 +115,9 @@ uintptr_t ResolvePdbGlobalAddress(HMODULE mod, const std::string& name) {
                                              info.SizeOfImage, nullptr, 0);
         if (base != 0) {
             SymEnumSymbols(symHandle, base, mask.c_str(), FindPdbGlobal, &search);
+            if (memberOffset != nullptr) {
+                *memberOffset = PdbPointeeMemberOffset(symHandle, base, search.typeIndex, members);
+            }
             SymUnloadModule64(symHandle, base);
         }
         SymCleanup(symHandle);
@@ -319,6 +322,8 @@ void WatchObjectsTick() {
 struct ReadValueState {
     HMODULE module = nullptr;
     const void* address = nullptr;
+    // For `symbol->member`: address is that of the pointer, and the value lies here in its object.
+    long memberOffset = -1;
     bool logged = false;
     std::string last;
     int changes = 0;
@@ -356,12 +361,19 @@ void ReadValuesTick() {
         }
         if (mod != state.module) {
             state.module = mod;
-            // `symbol+4` reads 4 bytes behind the start of the symbol.
-            const size_t plus = spec.symbol.find('+');
-            const uintptr_t base = ResolvePdbGlobalAddress(mod, spec.symbol.substr(0, plus));
-            const unsigned long offset =
-                plus == std::string::npos ? 0 : std::strtoul(spec.symbol.c_str() + plus + 1, nullptr, 0);
-            state.address = base != 0 ? reinterpret_cast<const void*>(base + offset) : nullptr;
+            const size_t arrow = spec.symbol.find("->");
+            if (arrow != std::string::npos) {
+                const uintptr_t base = ResolvePdbGlobalAddress(mod, spec.symbol.substr(0, arrow),
+                                                               spec.symbol.substr(arrow + 2), &state.memberOffset);
+                state.address = state.memberOffset >= 0 ? reinterpret_cast<const void*>(base) : nullptr;
+            } else {
+                // `symbol+4` reads 4 bytes behind the start of the symbol.
+                const size_t plus = spec.symbol.find('+');
+                const uintptr_t base = ResolvePdbGlobalAddress(mod, spec.symbol.substr(0, plus));
+                const unsigned long offset =
+                    plus == std::string::npos ? 0 : std::strtoul(spec.symbol.c_str() + plus + 1, nullptr, 0);
+                state.address = base != 0 ? reinterpret_cast<const void*>(base + offset) : nullptr;
+            }
             state.logged = false;
             WriteLogLine("\"event\":\"read_value_access\",\"kind\":\"" + JsonEscape(spec.label) + "\",\"module\":\"" +
                          JsonEscape(spec.module) + "\",\"symbol\":\"" + JsonEscape(spec.symbol) + "\",\"ok\":" +
@@ -371,7 +383,15 @@ void ReadValuesTick() {
         if (state.address == nullptr) {
             continue;
         }
-        const std::string value = FormatReadValue(spec.type, state.address);
+        const void* address = state.address;
+        if (state.memberOffset >= 0) {
+            const char* const object = *static_cast<const char* const*>(state.address);
+            if (object == nullptr) {
+                continue;
+            }
+            address = object + state.memberOffset;
+        }
+        const std::string value = FormatReadValue(spec.type, address);
         if (state.logged && value == state.last) {
             continue;
         }
