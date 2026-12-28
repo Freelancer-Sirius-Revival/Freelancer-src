@@ -388,6 +388,12 @@ namespace
         return std::all_of(items.begin(), items.end(),
                            [](auto const& item) { return std::isfinite(item.Health); });
     }
+
+    // A negative count takes away hold space and worth, so it would hide other goods.
+    bool HasNegativeCount(EquipDescList const& items)
+    {
+        return std::any_of(items.begin(), items.end(), [](EquipDesc const& item) { return item.Count < 0; });
+    }
 } // namespace
 
 // Retail: 0x06d17300
@@ -416,7 +422,7 @@ void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups
 // Retail: 0x06d17420
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID) || !HasFiniteHealth(equipment)) return;
+    if (!CanChangeShip(sessionID) || !HasFiniteHealth(equipment) || HasNegativeCount(equipment)) return;
     g_Players[sessionID].LoadEquipment(equipment);
 }
 
@@ -432,7 +438,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, GameClientID sessionID)
 void IServerImpl::ReqAddItem(GameArchetypeID archID, const char* hardpoint, int count, float health,
                     bool mounted, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
+    if (!CanChangeShip(sessionID) || !std::isfinite(health) || count <= 0) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     unsigned short const equipID = g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
@@ -451,7 +457,7 @@ void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, GameClientID 
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
                        bool mounted, GameClientID sessionID)
 {
-    if (!CanChangeShip(sessionID) || !std::isfinite(health)) return;
+    if (!CanChangeShip(sessionID) || !std::isfinite(health) || count < 0) return;
     CacheString hp;
     hp.Value = StringAlloc(hardpoint, false);
     g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);

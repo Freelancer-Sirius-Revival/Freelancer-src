@@ -311,6 +311,8 @@ A player asks for a trade with `RequestTrade`, and the other player accepts with
 
 While docked, the client sets the equipment list through [[Server::IServerImpl::ReqEquipment]] and [[Server::IServerImpl::ReqAddItem]]. In multiplayer the server accepts these requests only after the player entered a base, stores the list, and checks it in [[PlayerData::CheckForCheats]] when it saves the character.
 
+The decomp server refuses a negative count of a commodity. In Freelancer 1.1 a changed client can use it to hide other goods from this check.
+
 On the server, `Content.dll` manages mission offers, objectives, confirmed kills and rewards through [mission triggers](#/trail/a-mission-trigger-fires). The client reports acceptance, cancellation and the end of cutscenes and dialogue.
 
 [[Server_SubmitChat]] puts the sender's name in front of the text and sends it to the private, local, system, universe or group recipients. The network layer passes the session of the connection that the packet arrived on as the sender, so a player cannot send under another name. The server keeps the groups; `[Group] max_members` (8) and `[Group] block_invites_on_mission` (true) set their limits.
