@@ -1,6 +1,6 @@
 // Declarations of IVP's aligned block allocator pair, ivp_malloc_aligned and ivp_free_aligned.
 //
-// Used for compact ledges and surfaces and by PhyArch and PhySys in src/Game/Common.
+// Used by the surface managers and by PhyArch and PhySys in src/Game/Common.
 //
 // Retail: Common.dll (Ipion physics), the IVP aligned allocator.
 
@@ -11,8 +11,7 @@
 // wrappers next to them in the original are the CRT functions, called
 // directly here.
 //
-// Users: compact ledges and surfaces (src/ThirdParty/IVP/ivp_compact_builder, the
-// surface managers) and PhyArch / PhySys in src/Game/Common.
+// Users: the surface managers and PhyArch / PhySys in src/Game/Common.
 // ============================================================================
 
 // Mallocs `size + align + 8` bytes, rounds up to `align` (a power

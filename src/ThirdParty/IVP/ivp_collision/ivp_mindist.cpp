@@ -914,19 +914,3 @@ void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* 
     StateFlags = (StateFlags & ~FUNCTION_MASK) | FUNCTION_PHANTOM;
     Manager->insert_lazy_mindist(this);
 }
-
-// ---------------------------------------------------------------------------
-// IVP_Compact_Triangle_Init (decomp name): the IVP_Compact_Triangle constructor,
-// which zeroes the triangle's 16 bytes. The original first masks dwords 1..3
-// (the three edges) down to their top bits and then stores 0 to all four, so
-// the masking has no effect and is omitted. Its single caller is the compact
-// ledge generator, on a fresh IVP_Compact_Triangle allocation.
-extern "C" void* IVP_Compact_Triangle_Init(void* Memory)
-{
-    float* fields = static_cast<float*>(Memory);
-    fields[0] = 0.0f;
-    fields[1] = 0.0f;
-    fields[2] = 0.0f;
-    fields[3] = 0.0f;
-    return Memory;
-}

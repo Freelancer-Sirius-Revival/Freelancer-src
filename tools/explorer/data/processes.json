@@ -38,9 +38,7 @@
         "gundll",
         "DecompResources"
       ],
-      "staticLibraries": [
-        "qhull"
-      ]
+      "staticLibraries": []
     },
     {
       "id": "server",
@@ -72,9 +70,7 @@
         "gundll",
         "DecompResources"
       ],
-      "staticLibraries": [
-        "qhull"
-      ]
+      "staticLibraries": []
     },
     {
       "id": "listserver",

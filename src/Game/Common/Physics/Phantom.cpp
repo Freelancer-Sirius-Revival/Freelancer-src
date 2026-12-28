@@ -5,6 +5,7 @@
 // Retail: Common.dll, struct PhySys::Phantom.
 
 #include "PhySysInternal.h"
+#include "HullSurfaces.h"
 #include "Common/Hierarchy.h"
 #include "Math/VectorX87.h"
 #include "IVP/ivp_phantom.h"
@@ -154,31 +155,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     CPhantom* const newPhantom = new CPhantom();
     newPhantom->SystemID = parms.SystemID;
 
-    {
-        IVP_SurfaceBuilder_Ledge_Soup soup;
-        IVP_U_Vector<IVP_U_Float_Point> points;
-
-        const float ex = halfExtents.x;
-        const float ey = halfExtents.y;
-        const float ez = halfExtents.z;
-        IVP_U_Float_Point corners[8] = {
-            {  ex,  ey,  ez, 0.0f },
-            { -ex, -ey, -ez, 0.0f },
-            { -ex,  ey,  ez, 0.0f },
-            {  ex, -ey, -ez, 0.0f },
-            {  ex, -ey,  ez, 0.0f },
-            { -ex,  ey, -ez, 0.0f },
-            {  ex,  ey, -ez, 0.0f },
-            { -ex, -ey,  ez, 0.0f },
-        };
-        for (int index = 0; index < 8; ++index)
-            points.Add(&corners[index]);
-
-        IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
-        soup.InsertLedge(hull);
-        newPhantom->Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(nullptr));
-    }
-
+    newPhantom->Surface = CreateBoxSurface(halfExtents);
     newPhantom->SurfaceManager = new IVP_SurfaceManager_Polygon(newPhantom->Surface);
 
     IVP_U_Point position;

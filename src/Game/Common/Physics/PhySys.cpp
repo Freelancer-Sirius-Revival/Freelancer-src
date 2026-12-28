@@ -6,6 +6,7 @@
 // Retail: Common.dll, Common\physys.cpp.
 
 #include "PhySysInternal.h"
+#include "HullSurfaces.h"
 #include "Math/X87Trig.h"
 #include "X86Math/X86Math.h"
 
@@ -121,24 +122,7 @@ PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
 {
     if (s_DefaultPartStorage.Surface == nullptr)
     {
-        IVP_SurfaceBuilder_Ledge_Soup soup;
-        IVP_U_Vector<IVP_U_Float_Point> points;
-
-        // A pyramid with its tip at z = -0.5.
-        IVP_U_Float_Point pyramid[5] = {
-            { -0.5f, -0.5f,  0.5f, 0.0f },
-            {  0.5f, -0.5f,  0.5f, 0.0f },
-            {  0.5f,  0.5f,  0.5f, 0.0f },
-            { -0.5f,  0.5f,  0.5f, 0.0f },
-            {  0.0f,  0.0f, -0.5f, 0.0f },
-        };
-        for (int index = 0; index < 5; ++index)
-            points.Add(&pyramid[index]);
-
-        IVP_Compact_Ledge* const hull = IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(&points);
-        soup.InsertLedge(hull);
-        s_DefaultPartStorage.Surface = static_cast<IVP_Compact_Surface*>(soup.Compile(nullptr));
-
+        s_DefaultPartStorage.Surface = CreatePyramidSurface();
         s_DefaultPartStorage.ExtentsMin = {-0.5f, -0.5f, -0.5f};
         s_DefaultPartStorage.ExtentsMax = {0.5f, 0.5f, 0.5f};
     }

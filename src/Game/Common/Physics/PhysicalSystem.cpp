@@ -498,7 +498,7 @@ void __cdecl PhySys::Startup(StarSystemID systemID)
     it->second.AddRef();
 }
 
-// Removes a reference. The last system takes the material and IVP's stored surface with it.
+// Removes a reference. The last system takes the material with it.
 // Retail: 0x06289910
 void __cdecl PhySys::Shutdown(StarSystemID systemID)
 {
@@ -516,7 +516,6 @@ void __cdecl PhySys::Shutdown(StarSystemID systemID)
 
     delete g_PhySysMaterial;
     g_PhySysMaterial = nullptr;
-    IVP_SurfaceBuilder_Pointsoup::Cleanup();
 }
 
 // Retail: 0x062899c0

@@ -18,8 +18,7 @@
 
   let selectedProcessId = $state<string>('all');
   let collapseResources = $state(true);
-  // Third-party stays expanded: there are only two such modules (zlib, qhull), each linked
-  // directly by one engine or game module.
+  // Third-party stays expanded: zlib is the only such module, and DALib links it.
   let collapseThirdParty = $state(false);
   let collapsePlugins = $state(true);
   let showGamePlugins = $state(false);

@@ -2,8 +2,7 @@
 // IVP_Compact_Triangle and the variable-length IVP_Compact_Ledge (a convex sub-mesh), with the
 // 16-byte IVP_U_Float_Point they index.
 //
-// The classes are a byte layout over the blob the surface builders emit; the accessors walk it
-// by address arithmetic.
+// The classes are a byte layout over the surface data; the accessors walk it by address arithmetic.
 //
 // Retail: Common.dll (Ipion physics), IVP_Compact_Edge, IVP_Compact_Triangle, IVP_Compact_Ledge.
 
@@ -147,9 +146,9 @@ public:
         return TriInfo & 0x0FFF;
     }
 
-    // The ledge generator stores the pierce partner's triangle index in bits
-    // 12 through 23. The material tag occupies bits 24 through 30. Recursive
-    // impact tests read bit 31 separately from the edge's piercing flag.
+    // The pierce partner's triangle index is in bits 12 through 23. The
+    // material tag occupies bits 24 through 30. Recursive impact tests read
+    // bit 31 separately from the edge's piercing flag.
     inline uint32_t GetPierceIndex() const
     {
         return (TriInfo >> 12) & 0x0FFF;
@@ -180,10 +179,6 @@ public:
 };
 static_assert(sizeof(IVP_Compact_Triangle) == 16, "IVP_Compact_Triangle must be 16 bytes");
 
-// The IVP_Compact_Triangle constructor (16 zero bytes) on raw memory; defined in
-// ivp_collision/ivp_mindist.cpp.
-extern "C" void* IVP_Compact_Triangle_Init(void* Memory);
-
 // Variable-length compact ledge (convex sub-mesh / hull)
 class alignas(16) IVP_Compact_Ledge
 {
@@ -198,9 +193,9 @@ public:
         int32_t ClientData;
     };
     // +0x08: one packed dword.
-    //  - bits 0..1: has-children flag. The ledge-soup compiler clears them on a
-    //    terminal node's ledge and sets 01 on an inner node's hull ledge; a
-    //    nonzero value selects IVP_Complex_Mindist over the plain mindist.
+    //  - bits 0..1: has-children flag, 0 on a terminal node's ledge and 01 on
+    //    an inner node's hull ledge; a nonzero value selects
+    //    IVP_Complex_Mindist over the plain mindist.
     //  - bits 8..31: the ledge's byte size / 16.
     //  - bits 2..7: no code reads them.
     uint32_t SizeAndFlags;
