@@ -385,14 +385,9 @@ void CGcsCombatConversation::AddCombatOverLines(CGcsCombatOverEvent const* event
     }
     if (ship->IsFormationWingman())
     {
-        // No CSNType has the value 3, so the ship always only reports that the fight is over.
         if (GivesFormationOrders(ship->GetFormationLeader()))
             return;
-        pub::AI::CContentCallback::CSNType const reason = event->Reason;
-        if (reason == 3)
-            AddLine(new CGcsLineCombatRejoiningForm(m_System, ship->SpaceObjID, NO_OBJECT_ID));
-        else
-            AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, NO_OBJECT_ID));
+        AddLine(new CGcsLineCombatAllClear(m_System, ship->SpaceObjID, NO_OBJECT_ID));
         return;
     }
     if (!ship->IsSpacePopShip() || !GivesFormationOrders(ship))

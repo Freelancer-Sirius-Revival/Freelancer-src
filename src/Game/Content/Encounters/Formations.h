@@ -12,7 +12,6 @@
 
 class INIReader;
 
-
 struct FormationSlot
 {
     Vector Position;           // relative to the leader

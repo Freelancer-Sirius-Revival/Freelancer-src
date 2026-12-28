@@ -40,7 +40,7 @@ bool __cdecl ContentIsGcsClampEnabled()
     return s_ContentGcsClampEnabled;
 }
 
-// Retail: 0x06f5cf60
+// Retail: 0x06eeba10
 void __cdecl ContentSetGcsClampEnabled(bool enabled)
 {
     s_ContentGcsClampEnabled = enabled;

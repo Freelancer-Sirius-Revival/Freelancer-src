@@ -1207,13 +1207,10 @@ void __cdecl ClearSystemInfos()
 
 // Reads nothing from the [DynSysInfo] sections of the saved game.
 // Retail: 0x06f76200
-void __cdecl LoadDynSysInfo(INIReader* reader)
+void __cdecl LoadDynSysInfo()
 {
     s_SystemInfos.clear();
     BuildSystemInfos();
-    while (reader->ReadHeader())
-    {
-    }
 }
 
 // Retail: 0x06f73ac0

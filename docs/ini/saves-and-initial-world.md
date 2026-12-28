@@ -75,7 +75,7 @@ Jump gates and holes that are closed at the start of the game. The keys are thos
 
 ### `[DynBaseInfo]` and `[DynSysInfo]`
 
-Read by `LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)). Both loaders rebuild their tables from the universe. `LoadDynBaseInfo` also looks up the first `nickname` of a `[DynBaseInfo]` section and discards the result; `LoadDynSysInfo` skips the values of `[DynSysInfo]`. The sections restore no state and can be omitted. The save functions of the original and the decomp write neither section.
+`LoadDynBaseInfo` ([BaseDB.cpp](../../src/Game/Content/Bases/BaseDB.cpp)) and `LoadDynSysInfo` ([SystemInfo.cpp](../../src/Game/Content/Universe/SystemInfo.cpp)) rebuild their tables from the universe when a game is loaded. `LoadDynBaseInfo` also looks up the first `nickname` of a `[DynBaseInfo]` section and discards the result; nothing reads `[DynSysInfo]`. The sections restore no state and can be omitted. The save functions of the original and the decomp write neither section.
 
 | Section | Key | Type | Default | Meaning |
 |---|---|---|---|---|

@@ -537,16 +537,16 @@ CRmTriggerFiredMessage const* CRmVignetteMachine::TakeFiredTrigger(CSMEventData 
 void CRmVignetteMachine::WatchApproach(unsigned int cookie, Vector const& center, float radius)
 {
     AddMachineForState(new CRmProximityTrigger(cookie, GetID(),
-                                                     m_VignetteOffer->MissionSystem->GetSystemID(),
-                                                     center, radius, GetMissionPlayers()));
+                                               m_VignetteOffer->MissionSystem->GetSystemID(),
+                                               center, radius, GetMissionPlayers()));
 }
 
 void CRmVignetteMachine::WatchLeave(unsigned int cookie, Vector const& center)
 {
     AddMachineForState(new CRmProximityLeaveTrigger(cookie, GetID(),
-                                                          m_VignetteOffer->MissionSystem->GetSystemID(), center,
-                                                          m_AreaRadius + s_RmCombatAreaMargin,
-                                                          GetMissionPlayers()));
+                                                    m_VignetteOffer->MissionSystem->GetSystemID(), center,
+                                                    m_AreaRadius + s_RmCombatAreaMargin,
+                                                    GetMissionPlayers()));
 }
 
 void CRmVignetteMachine::SendDropLoot(CRmLootRecord const* record)
@@ -598,7 +598,6 @@ bool CRmVignetteMachine::OnStateEvent(CSMEventData const* event, int const& stat
 
 bool CRmVignetteMachine::HandleAnyState(CSMEventData const* event)
 {
-
     if (IsRmControllerEvent(event, Message::HEARTBEAT))
     {
         RefreshObjectives();
@@ -898,7 +897,6 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
 
 bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
 {
-
     if (RmIsEnterEvent(event))
     {
         m_Position = m_VignetteOffer->TargetShips.Position;
@@ -960,14 +958,14 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
         else if (mode == RM_END_SHIP_COUNT)
         {
             AddMachineForState(new CRmShipCountTrigger(RM_COOKIE_TARGET_DONE, GetID(), &m_Ships->Records,
-                                                    m_VignetteOffer->TargetShips.EndTriggerParam));
+                                                       m_VignetteOffer->TargetShips.EndTriggerParam));
         }
         else if (mode == RM_END_SHIP_HEALTH)
         {
             AddMachineForState(new CRmShipHealthTrigger(RM_COOKIE_TARGET_DONE, GetID(),
-                                                     &m_Ships->Records,
-                                                     m_VignetteOffer->TargetShips.EndTriggerParam,
-                                                     RM_SHIP_KIND_BIG));
+                                                        &m_Ships->Records,
+                                                        m_VignetteOffer->TargetShips.EndTriggerParam,
+                                                        RM_SHIP_KIND_BIG));
         }
         return true;
     }
@@ -1087,7 +1085,6 @@ void CRmVignetteMachine::SendShipsToMainBattle()
 
 bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
 {
-
     // The markers of the target battle move to the main battle.
     if (RmIsEnterEvent(event))
     {
@@ -1262,7 +1259,6 @@ void CRmVignetteMachine::OnMainBattleSolarDestroyed(WorldObjectID solarID)
 // Success needs every required group to have spawned.
 bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
 {
-
     if (RmIsEnterEvent(event))
     {
         StartMainBattle();

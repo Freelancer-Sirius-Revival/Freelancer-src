@@ -124,7 +124,7 @@ namespace
         BarCharacterList::iterator character = base->AddBarCharacter(&desc);
         BarOffer offer;
         npc->ChooseOffer(&offer, player);
-        character->SetOffer(&offer);
+        character->Offer = offer;
         StartBarCharacterScript(character);
         return character;
     }

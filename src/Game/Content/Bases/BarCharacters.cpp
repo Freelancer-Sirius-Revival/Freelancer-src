@@ -199,12 +199,6 @@ void BarCharacter::SetBehavior(unsigned long newBehavior)
     Behavior = newBehavior;
 }
 
-// Retail: 0x06ea7ef0
-void BarCharacter::SetOffer(BarOffer const* newOffer)
-{
-    Offer = *newOffer;
-}
-
 // Retail: 0x06ea8d50
 bool BarOffer::Accept(CContentPlayerState* state, BarCharacter const* character)
 {

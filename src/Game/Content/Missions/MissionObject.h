@@ -258,7 +258,7 @@ public:
 private:
     bool m_TradelanePathChecked;                           // checked once per trade lane ride
     bool m_ForceResendObjectives;                          // m_SentObjectives is not used
-    MissionObjectiveList m_SentObjectives;            // clones of what was sent
+    MissionObjectiveList m_SentObjectives;                 // clones of what was sent
 };
 
 // One [Invulnerables] row. MaxHPLoss is a fraction of the hit points.

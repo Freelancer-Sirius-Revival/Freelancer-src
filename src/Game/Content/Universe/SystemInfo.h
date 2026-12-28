@@ -29,11 +29,11 @@ struct CContentPlayerState;
 struct ContentNpcShipParams;
 struct SpawnRequest;
 struct CSystemInfo;
+struct SystemZone;
+struct ZonePathLabel;
 
 // The duration of an ordinary comm, for SendComm.
 constexpr float COMM_DURATION = 0.5f;
-struct SystemZone;
-struct ZonePathLabel;
 
 // *outClosest is the point of the segment that is nearest to point.
 double __cdecl DistanceSquaredToSegment(Vector const& point, Vector const& start,
@@ -249,4 +249,4 @@ CSystemInfo* __cdecl FindSystemInfo(StarSystemID systemID);
 size_t FindRingIndex(std::vector<TradeLaneRing> const& rings, WorldObjectID ringID);
 void __cdecl BuildSystemInfos();
 void __cdecl ClearSystemInfos();
-void __cdecl LoadDynSysInfo(INIReader* reader);
+void __cdecl LoadDynSysInfo();

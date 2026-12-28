@@ -568,7 +568,7 @@ namespace
         reader->Reset();
         LoadContentGateLocks(reader);
         reader->Reset();
-        LoadDynSysInfo(reader);
+        LoadDynSysInfo();
         reader->Reset();
         InitSystemPathTables();
     }
