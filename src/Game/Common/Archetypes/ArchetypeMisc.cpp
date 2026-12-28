@@ -207,9 +207,9 @@ namespace Archetype
             ExplosionEffect effect;
             effect.FX.ID = CreateID(reader.GetValueString(0));
             if (reader.IsValueEmpty(1))
-                effect.Strength = DELAY_AT_LIFETIME_END;
+                effect.StartTime = DELAY_AT_LIFETIME_END;
             else
-                effect.Strength = reader.GetValueFloat(1);
+                effect.StartTime = reader.GetValueFloat(1);
             Effects.push_back(effect);
             return true;
         }

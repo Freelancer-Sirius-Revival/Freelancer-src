@@ -11,7 +11,6 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <utility>
@@ -179,21 +178,6 @@ CFuse::~CFuse()
     {
         delete action;
     }
-}
-
-// Retail: 0x062bd100
-CFuse& CFuse::operator=(CFuse const& other)
-{
-    // The actions are shared with other, not copied.
-    m_Nickname = other.m_Nickname;
-    m_LifetimeSec = other.m_LifetimeSec;
-    m_DeathFuse = other.m_DeathFuse;
-    if (&m_Actions != &other.m_Actions)
-        m_Actions = other.m_Actions;
-    m_NeedsRandomize = other.m_NeedsRandomize;
-    if (&m_Burns != &other.m_Burns)
-        m_Burns = other.m_Burns;
-    return *this;
 }
 
 // Retail: 0x062bdb80

@@ -33,7 +33,6 @@ namespace DecompExtended
     // Types and helpers local to this file.
     namespace
     {
-        const unsigned long PATH_CHARS = MAX_PATH;
         const int COLOUR_MAX = 0xff;
         const size_t COLOUR_COMPONENTS = 3;
         const size_t COLOUR_COMPONENTS_WITH_ALPHA = 4;
@@ -899,18 +898,6 @@ namespace DecompExtended
         // An empty value does the same.
         const char OFF_VALUE[] = "none";
 
-        std::string TrimBlanks(char const* text)
-        {
-            if (text == nullptr)
-                return std::string();
-            std::string trimmed(text);
-            std::string::size_type const first = trimmed.find_first_not_of(" \t");
-            if (first == std::string::npos)
-                return std::string();
-            std::string::size_type const last = trimmed.find_last_not_of(" \t");
-            return trimmed.substr(first, last - first + 1);
-        }
-
         bool IsAbsolutePath(char const* path)
         {
             return path[0] == '\\' || path[0] == '/' || (path[0] != '\0' && path[1] == ':');
@@ -1244,7 +1231,7 @@ namespace DecompExtended
                     if (!reader.IsValue("decomp_extended"))
                         continue;
                     named = true;
-                    name = TrimBlanks(reader.GetValueString());
+                    name = Trim(reader.GetValueString());
                 }
             }
             reader.Close();

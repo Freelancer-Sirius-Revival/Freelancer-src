@@ -8,13 +8,6 @@
 
 namespace CmnGoods
 {
-    inline void AssignCostume(Costume& dest, Costume const& src)
-    {
-        dest.CopyFrom(&src);
-    }
-
-    const unsigned PATH_CHARS = MAX_PATH;
-
     // A copy from malloc, or null for null. MallocStrfree releases it.
     inline char const* MallocCopy(char const* text)
     {

@@ -45,15 +45,13 @@ namespace
 COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count)
 {
     char const* token = strtok(string, ",;/ ");
-    if (token != nullptr && count > 0)
+    if (token == nullptr)
+        return OPTION_NOT_FOUND;
+
+    for (int i = 0; i < count; ++i)
     {
-        for (int i = 0; i < count; ++i)
-        {
-            if (CallDacomStricmp(string, options[i].Name) == 0)
-            {
-                return options[i].Value;
-            }
-        }
+        if (CallDacomStricmp(token, options[i].Name) == 0)
+            return options[i].Value;
     }
     return OPTION_NOT_FOUND;
 }
@@ -319,8 +317,7 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
     data4[1] = (unsigned char)ReadGUIDByte(cursor);
     cursor += 3;
 
-    int index = 0;
-    for (; index < 6; ++index)
+    for (int index = 0; index < 6; ++index)
     {
         data4[2 + index] = (unsigned char)ReadGUIDByte(cursor);
         cursor += 2;
@@ -673,8 +670,6 @@ void __cdecl DebugPrint(char const* format, ...)
 // Helpers local to this file.
 namespace
 {
-    const unsigned long PATH_CHARS = MAX_PATH;
-
     char s_FullFilename[PATH_CHARS];
 
     bool s_SinglePlayer = true;
@@ -730,11 +725,6 @@ namespace
     };
 
     DecompExtended::Registration s_PathKeysRegistration(PATH_KEYS);
-
-    void CallIfsGetRootPath(IFileSystem* filesys, char* out, unsigned long maxChars)
-    {
-        filesys->GetFileSysPath(out, maxChars);
-    }
 
     bool AppendAndEnsureDir(char* dest, char const* subdir)
     {
@@ -831,16 +821,7 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
     const bool absDrive = relOrAbs[0] != '\0' && relOrAbs[1] == ':';
     if (absSlash || absDrive)
     {
-        char const* source = relOrAbs;
-        char* out = dest;
-        char copied;
-        do
-        {
-            copied = *source;
-            *out = copied;
-            ++source;
-            ++out;
-        } while (copied != '\0');
+        strcpy(dest, relOrAbs);
         return;
     }
 
@@ -854,17 +835,16 @@ void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* files
     }
 
     char rootDir[PATH_CHARS];
-    CallIfsGetRootPath(resolved, rootDir, PATH_CHARS);
+    resolved->GetFileSysPath(rootDir, PATH_CHARS);
     _makepath(dest, nullptr, rootDir, relOrAbs, nullptr);
 }
 
 // Retail: 0x06302ea0
 char const* __cdecl GetFullFilename(char const* relOrAbs)
 {
-    IFileSystem* filesys = DALib::g_DataFileSystem;
     char rootDir[PATH_CHARS];
     char joined[PATH_CHARS];
-    CallIfsGetRootPath(filesys, rootDir, PATH_CHARS);
+    DALib::g_DataFileSystem->GetFileSysPath(rootDir, PATH_CHARS);
     _makepath(joined, nullptr, rootDir, relOrAbs, nullptr);
     _fullpath(s_FullFilename, joined, PATH_CHARS);
     return s_FullFilename;

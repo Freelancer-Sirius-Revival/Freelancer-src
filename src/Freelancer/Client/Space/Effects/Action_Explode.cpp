@@ -166,7 +166,7 @@ bool CAction_Explode::Update(float dt)
     // At the place of the explosion, with the direction and the speed of the object.
     for (Archetype::ExplosionEffect const& effect : m_Arch->Effects)
     {
-        if (!DelayReachedThisTick(effect.Strength))
+        if (!DelayReachedThisTick(effect.StartTime))
             continue;
         Transform const& gameobjXform = m_Gameobj->GetTransform();
         Transform world;

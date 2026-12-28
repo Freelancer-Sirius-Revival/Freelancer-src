@@ -22,35 +22,29 @@
 #include "DACOM/DACOM.h"
 #include "INI/CommonFileNames.h"
 
+#include <string>
+
 // Helpers local to this file.
 namespace
 {
-    const unsigned long PATH_CHARS = MAX_PATH;
-
     int s_DataConfigRefCount = 0;
 
-    const char FMT_EQUIPMENT_EMPTY[] =
-        "%s(%d) : *** WARNING: EQUIPMENT file '%s' contains no new definitions.\n";
-    const char FMT_SOLAR_EMPTY[] =
-        "%s(%d) : *** WARNING: SOLAR file '%s' contains no new definitions.\n";
-    const char FMT_SHIPS_EMPTY[] =
-        "%s(%d) : *** WARNING: SHIPS file '%s' contains no new definitions.\n";
-    const char FMT_ASTEROIDS_EMPTY[] =
-        "%s(%d) : *** WARNING: ASTEROIDS file '%s' contains no new definitions.\n";
-    const char FMT_EXPLOSIONS_EMPTY[] =
-        "%s(%d) : *** WARNING: Explosion file '%s' contains no new definitions.\n";
-    const char FMT_LOADOUTS_EMPTY[] =
-        "%s(%d) : *** WARNING: LOADOUTS file '%s' contains no new definitions.\n";
-
-    int CallProgressCb(DataConfig::CProgressCB* progress, char const* valueString)
+    std::string GetDataPath(INIReader& reader)
     {
-        return progress->OnProgress(valueString);
+        char fullPath[PATH_CHARS];
+        GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
+        return fullPath;
+    }
+
+    void WarnWithoutRecords(int recordCount, char const* kind, INIReader& reader)
+    {
+        if (recordCount == 0)
+            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s file '%s' contains no new definitions.\n",
+                  __FILE__, __LINE__, kind, GetDataPath(reader).c_str());
     }
 
     void DispatchDataValue(INIReader& reader, Archetype::ICliObjFactory* factory)
     {
-        char fullPath[PATH_CHARS];
-
         if (reader.IsValue("universe"))
         {
             // Startup makes the full path itself.
@@ -62,53 +56,31 @@ namespace
         }
         else if (reader.IsValue("equipment"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            if (Archetype::LoadEquipment(fullPath, false, factory) == 0)
-            {
-                g_Fdump(FDUMP_WARNING, FMT_EQUIPMENT_EMPTY, __FILE__, __LINE__, fullPath);
-            }
+            WarnWithoutRecords(Archetype::LoadEquipment(GetDataPath(reader).c_str(), false, factory), "EQUIPMENT", reader);
         }
         else if (reader.IsValue("solar"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            if (Archetype::LoadSolar(fullPath, false, factory) == 0)
-            {
-                g_Fdump(FDUMP_WARNING, FMT_SOLAR_EMPTY, __FILE__, __LINE__, fullPath);
-            }
+            WarnWithoutRecords(Archetype::LoadSolar(GetDataPath(reader).c_str(), false, factory), "SOLAR", reader);
         }
         else if (reader.IsValue("ships"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            if (Archetype::LoadShips(fullPath, false, factory) == 0)
-            {
-                g_Fdump(FDUMP_WARNING, FMT_SHIPS_EMPTY, __FILE__, __LINE__, fullPath);
-            }
+            WarnWithoutRecords(Archetype::LoadShips(GetDataPath(reader).c_str(), false, factory), "SHIPS", reader);
         }
         else if (reader.IsValue("asteroids"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            if (Archetype::LoadAsteroids(fullPath, factory) == 0)
-            {
-                g_Fdump(FDUMP_WARNING, FMT_ASTEROIDS_EMPTY, __FILE__, __LINE__, fullPath);
-            }
+            WarnWithoutRecords(Archetype::LoadAsteroids(GetDataPath(reader).c_str(), factory), "ASTEROIDS", reader);
         }
         else if (reader.IsValue("loadouts"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            if (Loadout::Load(fullPath, false) == 0)
-            {
-                g_Fdump(FDUMP_WARNING, FMT_LOADOUTS_EMPTY, __FILE__, __LINE__, fullPath);
-            }
+            WarnWithoutRecords(Loadout::Load(GetDataPath(reader).c_str(), false), "LOADOUTS", reader);
         }
         else if (reader.IsValue("bodyparts"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            LoadBodypartDescriptions(fullPath);
+            LoadBodypartDescriptions(GetDataPath(reader).c_str());
         }
         else if (reader.IsValue("costumes"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            LoadCostumeDescriptions(fullPath);
+            LoadCostumeDescriptions(GetDataPath(reader).c_str());
         }
         else if (reader.IsValue("bases"))
         {
@@ -128,36 +100,27 @@ namespace
         }
         else if (reader.IsValue("Groups"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            Reputation::Startup(fullPath);
+            Reputation::Startup(GetDataPath(reader).c_str());
         }
         else if (reader.IsValue("explosions"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            if (Archetype::LoadSimples(fullPath, false, factory) == 0)
-            {
-                g_Fdump(FDUMP_WARNING, FMT_EXPLOSIONS_EMPTY, __FILE__, __LINE__, fullPath);
-            }
+            WarnWithoutRecords(Archetype::LoadSimples(GetDataPath(reader).c_str(), false, factory), "Explosion", reader);
         }
         else if (reader.IsValue("fuses"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            FuseDB::AddFuseINIFile(fullPath);
+            FuseDB::AddFuseINIFile(GetDataPath(reader).c_str());
         }
         else if (reader.IsValue("WeaponModDB"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            WeaponModDBLoad(fullPath);
+            WeaponModDBLoad(GetDataPath(reader).c_str());
         }
         else if (reader.IsValue("NewCharDB"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            NewChar::g_TheDB->Load(fullPath);
+            NewChar::g_TheDB->Load(GetDataPath(reader).c_str());
         }
         else if (reader.IsValue("RtcSlider"))
         {
-            GetFileSysPath(fullPath, reader.GetValueString(), nullptr);
-            RtcSlider::Load(fullPath);
+            RtcSlider::Load(GetDataPath(reader).c_str());
         }
         // decomp_extended is read earlier, by DecompExtended::LoadAtStart.
     }
@@ -173,7 +136,7 @@ namespace
 
             while (reader.ReadValue())
             {
-                if (progress != nullptr && CallProgressCb(progress, reader.GetValueString()) != 0)
+                if (progress != nullptr && progress->OnProgress(reader.GetValueString()) != 0)
                     return true;
 
                 DispatchDataValue(reader, factory);

@@ -1,23 +1,19 @@
 // The records of a base's rooms, the costume hint and CBase.
 //
 // Clear() sets the default values and does not free the record's own strings; Destroy() frees them.
-// Unmarshal fills an empty record: it does not free earlier strings. If the buffer is too short, a
-// field gets the value read before it.
+// Unmarshal fills an empty record: it does not free earlier strings. If the buffer is too short, the
+// remaining number fields are 0.
 //
 // Retail: Common.dll.
 
-#include "Archetypes/GoodsInternal.h"
 #include "Common/Object.h"
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
 #include "Common/RoomData.h"
 #include "RPC/IClientArgs.h"
 
-#include <cstdint>
 #include <cstdlib>
 #include <cstring>
-
-using CmnGoods::AssignCostume;
 
 // Retail: 0x0631a770
 MissionVendorProperties::MissionVendorProperties()
@@ -121,23 +117,15 @@ void MissionVendorProperties::Marshal(MarshalBuffer* buf) const
 // Retail: 0x0631ab00
 void MissionVendorProperties::Unmarshal(MarshalBuffer* buf)
 {
-    unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    Key = (int)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    BaseID = (UniverseBaseID)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    OfferID = scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    OfferKind = scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    MissionClass = scratch;
+    Key = buf->GetInt();
+    BaseID = (UniverseBaseID)buf->GetInt();
+    OfferID = buf->GetInt();
+    OfferKind = buf->GetInt();
+    MissionClass = buf->GetInt();
     Title = buf->GetFmtStr();
     Description = buf->GetFmtStr();
     Briefing = buf->GetFmtStr();
-    unsigned int trailingScratch = 0;
-    buf->GetVoid(&trailingScratch, sizeof(trailingScratch));
-    Reward = trailingScratch;
+    Reward = buf->GetInt();
 }
 
 // Retail: 0x0631ae20
@@ -191,11 +179,8 @@ void MissionVendorAcceptanceInfo::Marshal(MarshalBuffer* buf) const
 // Retail: 0x0631afe0
 void MissionVendorAcceptanceInfo::Unmarshal(MarshalBuffer* buf)
 {
-    unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    Key = (int)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    TargetID = (UniverseBaseID)scratch;
+    Key = buf->GetInt();
+    TargetID = (UniverseBaseID)buf->GetInt();
     Accepted = buf->GetBool();
     Reason = buf->GetFmtStr();
 }
@@ -320,15 +305,11 @@ void NewsBroadcastProperties::Marshal(MarshalBuffer* buf) const
 // Retail: 0x0631b490
 void NewsBroadcastProperties::Unmarshal(MarshalBuffer* buf)
 {
-    unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    Key = (int)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    BaseID = (UniverseBaseID)scratch;
+    Key = buf->GetInt();
+    BaseID = (UniverseBaseID)buf->GetInt();
     Breaking = buf->GetBool();
     Autoselect = buf->GetBool();
-    buf->GetVoid(&scratch, sizeof(scratch));
-    Icon = scratch;
+    Icon = buf->GetInt();
     CategoryName = buf->GetFmtStr();
     Headline = buf->GetFmtStr();
     Text = buf->GetFmtStr();
@@ -373,7 +354,7 @@ CharacterProperties& CharacterProperties::operator=(CharacterProperties const& o
     MallocStrcpy(&NameAnsi, other.NameAnsi);
     CharType = other.CharType;
     Posture = other.Posture;
-    AssignCostume(Cost, other.Cost);
+    Cost.CopyFrom(&other.Cost);
     MallocStrcpy(&Script, other.Script);
     BehaviorID = other.BehaviorID;
     VoiceID = other.VoiceID;
@@ -406,7 +387,7 @@ void CharacterProperties::Init(CharacterDescription const& desc)
     MallocStrcpy(&NameAnsi, desc.Location);
     CharType = SETPOINT_CHAR_NPC;
     Posture = SETPOINT_POSTURE_STAND;
-    AssignCostume(Cost, desc.Cost);
+    Cost.CopyFrom(&desc.Cost);
     MallocStrcpy(&Script, desc.Script);
     BehaviorID = desc.BehaviorID;
     VoiceID = desc.VoiceID;
@@ -433,29 +414,20 @@ void CharacterProperties::Marshal(MarshalBuffer* buf) const
 // Retail: 0x0632da10
 void CharacterProperties::Unmarshal(MarshalBuffer* buf)
 {
-    unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    Key = scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    SessionID = (GameClientID)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    RoomID = (BaseRoomID)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    NameIDs = scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    FactionID = (ReputationGroupID)scratch;
+    Key = buf->GetInt();
+    SessionID = (GameClientID)buf->GetInt();
+    RoomID = (BaseRoomID)buf->GetInt();
+    NameIDs = buf->GetInt();
+    FactionID = (ReputationGroupID)buf->GetInt();
     NameWide = buf->GetWstring();
-    AssignCostume(Cost, buf->GetCostume());
+    Costume const readCostume = buf->GetCostume();
+    Cost.CopyFrom(&readCostume);
     Script = buf->GetString();
-    buf->GetVoid(&scratch, sizeof(scratch));
-    BehaviorID = scratch;
+    BehaviorID = buf->GetInt();
     NameAnsi = buf->GetString();
-    buf->GetVoid(&scratch, sizeof(scratch));
-    CharType = scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    Posture = scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    VoiceID = (VoiceProfileID)scratch;
+    CharType = buf->GetInt();
+    Posture = buf->GetInt();
+    VoiceID = (VoiceProfileID)buf->GetInt();
 }
 
 // Retail: 0x0631b7a0
@@ -534,13 +506,9 @@ void AmbientScriptProperties::Marshal(MarshalBuffer* buf) const
 // Retail: 0x0631b880
 void AmbientScriptProperties::Unmarshal(MarshalBuffer* buf)
 {
-    unsigned int scratch = (unsigned int)(std::uintptr_t)buf;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    Key = (int)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    RoomID = (BaseRoomID)scratch;
-    buf->GetVoid(&scratch, sizeof(scratch));
-    ScriptID = scratch;
+    Key = buf->GetInt();
+    RoomID = (BaseRoomID)buf->GetInt();
+    ScriptID = buf->GetInt();
     SoundsUseFade = buf->GetBool();
     Name = buf->GetString();
 }
@@ -560,7 +528,7 @@ CCostumeHint::~CCostumeHint()
 CCostumeHint& CCostumeHint::operator=(CCostumeHint const& other)
 {
     m_Kind = other.m_Kind;
-    AssignCostume(m_Cost, other.m_Cost);
+    m_Cost.CopyFrom(&other.m_Cost);
     return *this;
 }
 

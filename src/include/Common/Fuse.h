@@ -89,7 +89,7 @@ public:
 
     virtual void FreeActions();
 
-    CFuse& operator=(CFuse const& other);
+    CFuse& operator=(CFuse const&) = delete;
 
     void Load() const;
     void UnLoad() const;

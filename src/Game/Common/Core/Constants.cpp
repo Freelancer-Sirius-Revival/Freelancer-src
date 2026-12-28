@@ -3,7 +3,6 @@
 // Retail: Common.dll, Common\Constants.cpp.
 
 #include "Common/Constants.h"
-#include "Archetypes/GoodsInternal.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -15,8 +14,6 @@
 #include <algorithm>
 #include <variant>
 #include <vector>
-
-using CmnGoods::PATH_CHARS;
 
 // Types and helpers local to this file.
 namespace

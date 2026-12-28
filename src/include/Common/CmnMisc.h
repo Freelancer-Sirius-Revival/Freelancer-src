@@ -123,8 +123,6 @@ COMMON_API void __cdecl BuildDirectory(char const* path);
 
 COMMON_API void __cdecl DebugPrint(char const* format, ...);
 
-struct IFileSystem;
-
 // True at start.
 COMMON_API bool __cdecl SinglePlayer();
 COMMON_API void __cdecl SetMultiPlayer(bool multiPlayer);
@@ -134,6 +132,10 @@ COMMON_API void __cdecl SetIsMPServer(bool isMPServer);
 // DataConfig::Shutdown frees the game data.
 COMMON_API void __cdecl CleanUpDatabases();
 
+// The size of a buffer for a path.
+constexpr unsigned long PATH_CHARS = MAX_PATH;
+
+// dest has PATH_CHARS characters.
 COMMON_API void __cdecl GetFileSysPath(char* dest, char const* relOrAbs, IFileSystem* filesys);
 
 // In a static buffer.

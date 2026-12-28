@@ -283,6 +283,9 @@ public:
 
     RoomCameraInfo const* GetCameraInfo() const;  // retail: get_camera_info
 
+    // retail: make_setpoint_name_generic
+    static std::string __cdecl MakeSetpointNameGeneric(char const* name);
+
 private:
     void ReadFromINI(char const* relPath);  // retail: read_from_ini
     void ReadSetScript(char const* relPath);  // retail: read_set_script
@@ -315,9 +318,6 @@ private:
     // retail: apply_setpoint
     SetpointInfo const* ApplySetpoint(char const* name, std::string* outName, Csys* outFrame,
                                        char const* scriptName);
-    // retail: make_setpoint_name_generic
-    static std::string __cdecl MakeSetpointNameGeneric(char const* name);
-
     // retail: fixup_FlashLight_list
     void FixupFlashLightList(CHardpointSummary const* hpSum);
     void UnfixupFlashLightList();  // retail: unfixup_FlashLight_list

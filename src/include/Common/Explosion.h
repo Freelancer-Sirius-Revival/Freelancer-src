@@ -17,17 +17,17 @@ namespace Archetype
         bool Read(INIReader& reader);
         void Redefine(MotorData const& other);
 
-            IDString Nickname;
+        IDString Nickname;
         float Delay;              // seconds
         float Accel;
         float Lifetime;           // seconds
     };
 
-    // An "effect" line. Strength is -1 without a second value.
+    // An "effect" line. StartTime is in seconds, or -1 for the end of the explosion.
     struct ExplosionEffect
     {
         IDString FX;
-        float Strength;
+        float StartTime;
     };
 
     // A "debris_type" line.

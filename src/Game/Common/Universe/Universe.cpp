@@ -45,7 +45,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    const unsigned long PATH_CHARS = MAX_PATH;
 
     int s_UniverseRefCount = 0;
     IFileSystem* s_UniverseDirFs = nullptr;
