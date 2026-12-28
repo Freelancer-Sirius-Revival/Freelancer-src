@@ -24,9 +24,17 @@
 #pragma warning(disable : 4275)
 
 // The functions are in IServerImpl.cpp, IServerS.cpp and FLChatServer.cpp of src/Game/Server.
+//
+// Clients call most of them with their packets (RemoteClient/FLServerPacketHandler.cpp). No value of
+// a client is trusted. The checks are in
+//   ServerPluginCalls.cpp  the sender, for functions without a session parameter (LaunchComplete,
+//                          JumpInComplete, Hail), and the base of BaseEnter and BaseExit
+//   the function itself    the session and the owner of the object
+//   AntiCheat.cpp          movement, hits, mining, purchases and trades; the function calls it
 struct SERVER_ISERVERIMPL_API IServerImpl : public IServer, public IChatServer
 {
 public:
+    // called by clients
     void FireWeapon(GameClientID playerID, const FireWeaponInfo& info) override;
     void ActivateEquip(GameClientID playerID, const ActivateEquipInfo& info) override;
     void ActivateCruise(GameClientID playerID, const ActivateCruiseInfo& info) override;
@@ -36,13 +44,15 @@ public:
     void GoTradelane(GameClientID playerID, const GoTradelaneInfo& info) override;
     void StopTradelane(GameClientID sessionID, WorldObjectID shipID, WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2) override;
     void JettisonCargo(GameClientID playerID, const JettisonCargoInfo& info) override;
-    bool Startup(const StartupInfo& info) override;
-    void Shutdown() override;
+    // not called by clients
+    bool Startup(const StartupInfo& info) override;    void Shutdown() override;
     void Update() override;
     void ElapseTime(float dt) override;
     void Connect(const char* serverName, const wchar_t* password) override;
     void DisConnect(GameClientID sessionID, FLConnection type) override;
     void OnConnect(GameClientID sessionID) override;
+
+    // called by clients
     void Login(const LoginInfo& info, GameClientID sessionID) override;
     void CharacterInfoReq(GameClientID sessionID, bool sendEmpty) override;
     void CharacterSelect(const CharacterID& charID, GameClientID sessionID) override;
@@ -115,14 +125,15 @@ public:
     void RequestTrade(GameClientID sessionID, GameClientID targetSessionID) override;
     void StopTradeRequest(GameClientID sessionID) override;
     void ReqDifficultyScale(float scale, GameClientID sessionID) override;
-    unsigned int GetServerID() const override;
-    const char* GetServerSig() const override;
+    // not called by clients
+    unsigned int GetServerID() const override;    const char* GetServerSig() const override;
     void DumpPacketStats(const char* name) override;
+    // called by clients
     void Dock(const UniverseBaseID& baseID, const GameClientID& sessionID) override;
-
     // Does nothing.
     virtual void PushToServer(CDAPacket* packet);
 
+    // The packets of a chat client and the windows of FLServer. The sender comes from the connection.
     void SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, StarSystemID systemID) override;
 
     // Copies the counters and counts the active players.
