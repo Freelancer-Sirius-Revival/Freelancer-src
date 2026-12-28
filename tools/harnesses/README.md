@@ -30,7 +30,7 @@ Options of `run`:
 | Option | Meaning |
 |---|---|
 | `--bin <folder>` | EXE, DLL and PDB files and configuration templates of this folder instead of `bin/`. |
-| `--set key=value` | Replaces a `[probe]` key for this run (can repeat; also `pass`, `suite`, `repeat`, `compare`). `--set virtual_clock=0 --set seed=off` runs with the game's own clocks. |
+| `--set key=value` | Replaces a `[probe]` key for this run (can repeat; also `pass`, `suite`, `repeat`, `compare`). `--set virtual_clock=0 --set seed=off` runs with the game's own clocks. `--set "test_plugin=<name>"` adds a test plugin to those of the scenario. |
 | `--setting '[Section] key = value'` | A line of the `decomp_extended.ini` beside the staged EXE (can repeat). |
 | `--expect <name>` | Also checks `[expect.<name>]`. |
 | `--out-dir <folder>` | Folder of the pictures and clips. |
@@ -217,6 +217,14 @@ The original client writes saves and settings to the user's documents folder and
 - The process has the low integrity level of Windows. Windows refuses it every write to your files and registry keys. Only the folders of the run are marked as writable for it (`original_client.py`).
 
 Clicks, keys, `wait_state`, screenshots, the packet trace and the events of the client work as with the decomp's client. Keys that need the PDB of the EXE (`read_value`), `render_device`, `frame_dissect` and the settings of `decomp_extended.ini` for the client do not. The client draws with Direct3D 8 in a window, so the run needs a desktop. The scenarios run FLHook, so they need the Release build of `plugins/flhook/FLHook.sln` against the same headers.
+
+To see that a scenario notices a packet that the server refuses wrongly, let a plugin ignore one kind of packet. The run must fail:
+
+```
+python -I tools/harnesses/fl_probe run tools/harnesses/fl_probe/scenarios/compat_original_two_players.ini --set "test_plugin=refuse_call_server -> fl_probe_refuse_fire_server.dll" --setting "[Plugins] server = flhook, fl_probe_refuse_fire"
+```
+
+`fl_probe/test_plugins/refuse_call_server.cpp` lists the kinds.
 
 ### Logged events
 

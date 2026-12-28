@@ -3168,6 +3168,9 @@ def _run_scenario(
         key, sep, value = item.partition("=")
         if not sep or not key.strip() or ";" in item:
             raise ValueError(f"--set needs key=value without ';': {item!r}")
+        if key.strip().lower() == "test_plugin":  # one more plugin; only the runner reads the key
+            parsed["test_plugins"].append(value.strip())
+            continue
         overrides.append((key.strip().lower(), value.strip()))
         probe_meta[key.strip().lower()] = value.strip()
     steps: list[dict[str, str]] = parsed["steps"]
