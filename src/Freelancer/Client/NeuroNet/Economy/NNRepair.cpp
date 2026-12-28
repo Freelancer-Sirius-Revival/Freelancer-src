@@ -33,7 +33,6 @@
 #include "Common/FLIDMaker.h"
 #include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
-#include "Decomp/BitCast.h"
 
 #include <algorithm>
 #include <list>
@@ -44,8 +43,6 @@
 namespace
 {
     CWinfactory<CNNRepair> s_NNRepairFactory("NN_Repair");
-
-    constexpr uint32_t FULL_HEALTH_BITS = 0x3f800000;
 } // namespace
 
 namespace
@@ -444,7 +441,7 @@ void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, fl
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     for (CollisionGroupDesc const& desc : groups)
     {
-        if (BitCast<uint32_t>(desc.Health) == FULL_HEALTH_BITS)
+        if (desc.Health == 1.0f)
             continue;
         int nameIDs = IDS_SHIP_COMPONENT;
         int cost = 0;
@@ -694,7 +691,7 @@ bool CNNRepair::PlayerNeedsRepair()
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     for (CollisionGroupDesc const& group : groups)
     {
-        if (BitCast<uint32_t>(group.Health) != FULL_HEALTH_BITS)
+        if (group.Health != 1.0f)
             return true;
     }
 

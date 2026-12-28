@@ -372,8 +372,8 @@ namespace
     {
         AppendText(card, DOUBLE_LINE_BREAK);
         LoadIDsIntoRdl((unsigned)idsInfo, card);
-        InfocardMapEntry const* entry = nullptr;
-        if (!InfocardMapFind((unsigned)idsInfo, &entry))
+        InfocardMapEntry const* const entry = InfocardMapFind((unsigned)idsInfo);
+        if (entry == nullptr)
             return;
 
         // A list needs its visit flag and its value in InfocardMap.ini.
@@ -494,8 +494,8 @@ namespace
         LoadIDsIntoRdl(infocard, card);
         AppendText(card, LINE_BREAK);
         UniverseBaseID const dockBase = eqObj->GetBase();
-        InfocardMapEntry const* entry = nullptr;
-        if (!InfocardMapFind(infocard, &entry) || dockBase == NO_BASE_ID)
+        InfocardMapEntry const* const entry = InfocardMapFind(infocard);
+        if (entry == nullptr || dockBase == NO_BASE_ID)
             return;
 
         // Only the visit flags choose the lists here.

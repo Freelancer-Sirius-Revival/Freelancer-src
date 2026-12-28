@@ -856,8 +856,8 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, Univ
     if (idsInfo != 0)
     {
         LoadIDsIntoRdl((unsigned)idsInfo, card);
-        InfocardMapEntry const* entry = nullptr;
-        if (InfocardMapFind((unsigned)idsInfo, &entry))
+        InfocardMapEntry const* const entry = InfocardMapFind((unsigned)idsInfo);
+        if (entry != nullptr)
         {
             if (baseID != NO_BASE_ID)
             {
