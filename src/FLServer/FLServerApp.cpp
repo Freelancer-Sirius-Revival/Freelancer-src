@@ -46,19 +46,24 @@
 #include <mmsystem.h>
 #include <vector>
 
-CFLServerApp g_TheApp;
 CFLServerApp* g_App = NULL;
 
-// Guards m_GunWrapper and the gun thread's work.
-HANDLE g_AppMutex = CreateMutexA(NULL, FALSE, NULL);
-// Nothing reads the handle; the named mutex only has to exist while the process runs.
-HANDLE g_CoopMutex = CreateMutexA(NULL, FALSE, "FreelancerCoopMutex");
-// Held by the server thread around IServerImpl::Update.
-HANDLE g_ServerMutex = CreateMutexA(NULL, FALSE, NULL);
+// Variables local to this file.
+namespace
+{
+    CFLServerApp s_TheApp;
 
-HANDLE g_ServerThread = NULL;
-DWORD g_ServerThreadID = 0;
-HANDLE g_GunThread = NULL;
+    // Guards m_GunWrapper and the gun thread's work.
+    HANDLE const s_AppMutex = CreateMutexA(NULL, FALSE, NULL);
+    // Nothing reads the handle; the named mutex only has to exist while the process runs.
+    HANDLE const s_CoopMutex = CreateMutexA(NULL, FALSE, "FreelancerCoopMutex");
+    // Held by the server thread around IServerImpl::Update.
+    HANDLE const s_ServerMutex = CreateMutexA(NULL, FALSE, NULL);
+
+    HANDLE s_ServerThread = NULL;
+    DWORD s_ServerThreadID = 0;
+    HANDLE s_GunThread = NULL;
+} // namespace
 
 // Helpers local to this file.
 namespace
@@ -112,8 +117,6 @@ namespace
 {
     // Cleared by the UI thread to stop the server and gun threads.
     std::atomic<bool> s_ServerRunning{false};
-
-    IGunConnection::ConnectStatus s_LastGunStatus = IGunConnection::STATUS_NONE;
 } // namespace
 
 // Common's progress refreshes do nothing in the server.
@@ -134,25 +137,25 @@ namespace
 // Retail: 0x0040afa0
 void LockApp()
 {
-    WaitForSingleObject(g_AppMutex, INFINITE);
+    WaitForSingleObject(s_AppMutex, INFINITE);
 }
 
 // Retail: 0x0040afb0
 void UnlockApp()
 {
-    ReleaseMutex(g_AppMutex);
+    ReleaseMutex(s_AppMutex);
 }
 
 // Every thread but the server thread keeps its message queue pumped while it waits.
 // Retail: 0x0040cf90
 void LockServer()
 {
-    if (GetCurrentThreadId() == g_ServerThreadID)
+    if (GetCurrentThreadId() == s_ServerThreadID)
     {
-        WaitForSingleObject(g_ServerMutex, INFINITE);
+        WaitForSingleObject(s_ServerMutex, INFINITE);
         return;
     }
-    if (MsgWaitForMultipleObjects(1, &g_ServerMutex, FALSE, INFINITE, QS_ALLINPUT) != WAIT_OBJECT_0 + 1)
+    if (MsgWaitForMultipleObjects(1, &s_ServerMutex, FALSE, INFINITE, QS_ALLINPUT) != WAIT_OBJECT_0 + 1)
         return;
 
     MSG msg;
@@ -162,13 +165,13 @@ void LockServer()
         {
             AfxGetApp()->PumpMessage();
         }
-    } while (MsgWaitForMultipleObjects(1, &g_ServerMutex, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1);
+    } while (MsgWaitForMultipleObjects(1, &s_ServerMutex, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1);
 }
 
 // Retail: 0x0040d040
 void UnlockServer()
 {
-    ReleaseMutex(g_ServerMutex);
+    ReleaseMutex(s_ServerMutex);
 }
 
 class CAboutDlg : public CDialog
@@ -281,7 +284,7 @@ namespace
     UINT __cdecl StartupThreadProc(LPVOID)
     {
         HRESULT result = CoInitialize(NULL);
-        UINT started = g_Server.Startup(g_TheApp.GetServerControl().GetStartupInfo()) ? STARTUP_SUCCEEDED : STARTUP_FAILED;
+        UINT started = g_Server.Startup(s_TheApp.GetServerControl().GetStartupInfo()) ? STARTUP_SUCCEEDED : STARTUP_FAILED;
         if (result == S_OK || result == S_FALSE)
         {
             CoUninitialize();
@@ -301,64 +304,13 @@ namespace
         return 1;
     }
 
-    // Once a second, under g_AppMutex: creates the CGunWrapper when there is none, pumps it and
-    // logs its status changes.
     // Retail: 0x0040afc0
     DWORD WINAPI GunThreadProc(LPVOID)
     {
         HRESULT result = CoInitialize(NULL);
-        unsigned int connectTime = 0;
         while (s_ServerRunning)
         {
-            WaitForSingleObject(g_AppMutex, INFINITE);
-            CGunWrapper* wrapper = g_App->GetGunWrapper();
-            if (wrapper == NULL)
-            {
-                ServerControl const& control = g_App->GetServerControl();
-                wrapper = new CGunWrapper("gundll.dll", control.AppGUID,
-                    control.ListServerHost.c_str(), control.ListServerPort,
-                    std::to_wstring((int)g_ServerVersion).c_str());
-                g_App->SetGunWrapper(wrapper);
-            }
-            if (g_App->GetGunWrapper() != NULL)
-            {
-                g_App->GetGunWrapper()->Update();
-                g_App->GetGunWrapper()->DispatchQueue();
-                IGunConnection::ConnectStatus status = g_App->GetGunWrapper()->GetStatus();
-                if (status != s_LastGunStatus)
-                {
-                    s_LastGunStatus = status;
-                    switch (status)
-                    {
-                    case IGunConnection::STATUS_CONNECTING:
-                        LogResourceString(IDS_LIST_SERVER_CONNECTING);
-                        break;
-                    case IGunConnection::STATUS_FAILED:
-                        LogResourceString(IDS_LIST_SERVER_CONNECT_FAILED);
-                        break;
-                    case IGunConnection::STATUS_DISCONNECTED:
-                        LogResourceString(IDS_LIST_SERVER_CONNECTION_LOST);
-                        delete wrapper;
-                        g_App->SetGunWrapper(NULL);
-                        break;
-                    case IGunConnection::STATUS_CONNECTED:
-                        connectTime = timeGetTime() / 1000;
-                        LogResourceString(IDS_LIST_SERVER_CONNECTED);
-                        LogResourceString(IDS_LIST_SERVER_SENDING_INFO);
-                        if (g_App != NULL)
-                        {
-                            g_App->UpdateGunReport();
-                        }
-                        break;
-                    }
-                }
-                if (status == IGunConnection::STATUS_CONNECTED && timeGetTime() / 1000 - connectTime > GUN_RECONNECT_SECONDS)
-                {
-                    delete wrapper;
-                    g_App->SetGunWrapper(NULL);
-                }
-            }
-            ReleaseMutex(g_AppMutex);
+            g_App->UpdateListServer();
             Sleep(GUN_THREAD_PERIOD_MILLISECONDS);
         }
         if (result == S_OK || result == S_FALSE)
@@ -433,7 +385,7 @@ namespace
             g_Server.Update();
             Timing::UpdateGlobalTime(elapsed);
             g_Server.ElapseTime((float)elapsed);
-            ReleaseMutex(g_ServerMutex);
+            ReleaseMutex(s_ServerMutex);
 
             Timing::Read();
             GiveClientRunPermission();
@@ -665,7 +617,7 @@ BOOL CFLServerApp::OnIdle(LONG count)
 void CFLServerApp::WaitForServerThread()
 {
     int tries = SHUTDOWN_WAIT_TRIES;
-    if (WaitForSingleObject(g_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) == WAIT_TIMEOUT)
+    if (WaitForSingleObject(s_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) == WAIT_TIMEOUT)
     {
         for (;;)
         {
@@ -674,23 +626,23 @@ void CFLServerApp::WaitForServerThread()
             {
                 if (!PumpMessage())
                 {
-                    TerminateThread(g_ServerThread, 0);
+                    TerminateThread(s_ServerThread, 0);
                     break;
                 }
             }
             if (--tries == 0)
             {
-                TerminateThread(g_ServerThread, 0);
+                TerminateThread(s_ServerThread, 0);
                 break;
             }
-            if (WaitForSingleObject(g_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) != WAIT_TIMEOUT)
+            if (WaitForSingleObject(s_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) != WAIT_TIMEOUT)
             {
                 break;
             }
         }
     }
-    CloseHandle(g_ServerThread);
-    g_ServerThread = NULL;
+    CloseHandle(s_ServerThread);
+    s_ServerThread = NULL;
 }
 
 // Messages handled during the wait can call this function again, so the flag is set before the
@@ -706,24 +658,20 @@ bool CFLServerApp::BeginShutdown()
     if (s_ServerRunning)
     {
         s_ServerRunning = false;
-        if (g_ServerThread != NULL)
+        if (s_ServerThread != NULL)
         {
             WaitForServerThread();
         }
-        if (g_GunThread != NULL)
+        if (s_GunThread != NULL)
         {
-            WaitForSingleObject(g_GunThread, INFINITE);
-            CloseHandle(g_GunThread);
-            g_GunThread = NULL;
+            WaitForSingleObject(s_GunThread, INFINITE);
+            CloseHandle(s_GunThread);
+            s_GunThread = NULL;
         }
     }
 
     LockApp();
-    if (m_GunWrapper != NULL)
-    {
-        delete m_GunWrapper;
-        m_GunWrapper = NULL;
-    }
+    m_GunWrapper.reset();
     UnlockApp();
 
     m_ShutdownThread = AfxBeginThread(ShutdownThreadProc, NULL, THREAD_PRIORITY_HIGHEST, 0, CREATE_SUSPENDED, NULL);
@@ -798,13 +746,13 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
         s_ServerRunning = true;
         AlwaysLogResourceString(m_ServerControl, IDS_STARTING_LOGIC_THREAD);
         // CWinThread has a CreateThread of its own.
-        g_ServerThread = ::CreateThread(NULL, 0, ServerThreadProc, NULL, 0, &g_ServerThreadID);
-        if (g_ServerThread == NULL)
+        s_ServerThread = ::CreateThread(NULL, 0, ServerThreadProc, NULL, 0, &s_ServerThreadID);
+        if (s_ServerThread == NULL)
         {
             s_ServerRunning = false;
             return false;
         }
-        g_GunThread = m_ServerControl.ListServerReporting
+        s_GunThread = m_ServerControl.ListServerReporting
             ? ::CreateThread(NULL, 0, GunThreadProc, NULL, 0, NULL) : NULL;
     }
     SetRemoteClientSessionName(m_ServerControl.ServerName.c_str());
@@ -870,6 +818,57 @@ bool CFLServerApp::ReadFreelancerINI(const char* path)
     return dataPath;
 }
 
+// Creates the CGunWrapper when there is none, pumps it and logs its status changes. A lost
+// connection, and one that is GUN_RECONNECT_SECONDS old, is deleted; the next call makes a new one.
+void CFLServerApp::UpdateListServer()
+{
+    LockApp();
+    if (m_GunWrapper == nullptr)
+    {
+        m_GunWrapper = std::make_unique<CGunWrapper>("gundll.dll", m_ServerControl.AppGUID,
+            m_ServerControl.ListServerHost.c_str(), m_ServerControl.ListServerPort,
+            std::to_wstring((int)g_ServerVersion).c_str());
+    }
+    m_GunWrapper->Update();
+    m_GunWrapper->DispatchQueue();
+
+    IGunConnection::ConnectStatus const status = m_GunWrapper->GetStatus();
+    if (status != m_LastGunStatus)
+    {
+        m_LastGunStatus = status;
+        OnListServerStatus(status);
+    }
+    if (status == IGunConnection::STATUS_CONNECTED &&
+        timeGetTime() / 1000 - m_GunConnectTime > GUN_RECONNECT_SECONDS)
+    {
+        m_GunWrapper.reset();
+    }
+    UnlockApp();
+}
+
+void CFLServerApp::OnListServerStatus(IGunConnection::ConnectStatus status)
+{
+    switch (status)
+    {
+    case IGunConnection::STATUS_CONNECTING:
+        LogResourceString(IDS_LIST_SERVER_CONNECTING);
+        break;
+    case IGunConnection::STATUS_FAILED:
+        LogResourceString(IDS_LIST_SERVER_CONNECT_FAILED);
+        break;
+    case IGunConnection::STATUS_DISCONNECTED:
+        LogResourceString(IDS_LIST_SERVER_CONNECTION_LOST);
+        m_GunWrapper.reset();
+        break;
+    case IGunConnection::STATUS_CONNECTED:
+        m_GunConnectTime = timeGetTime() / 1000;
+        LogResourceString(IDS_LIST_SERVER_CONNECTED);
+        LogResourceString(IDS_LIST_SERVER_SENDING_INFO);
+        UpdateGunReport();
+        break;
+    }
+}
+
 // Publishes the session to the list server: the session name, then "GameOpts" (ports, max
 // players, password flag, PvP, new players, signature, server id) and "GameDesc" (the
 // description).
@@ -881,7 +880,7 @@ bool CFLServerApp::UpdateGunReport()
         return true;
     }
     bool result = true;
-    WaitForSingleObject(g_AppMutex, INFINITE);
+    WaitForSingleObject(s_AppMutex, INFINITE);
     IGunHost* host = m_GunWrapper != NULL ? m_GunWrapper->GetHost() : NULL;
     if (host != NULL && host->CreateSession(m_ServerControl.ServerName.c_str()) == 0)
     {
@@ -906,7 +905,7 @@ bool CFLServerApp::UpdateGunReport()
     {
         result = false;
     }
-    ReleaseMutex(g_AppMutex);
+    ReleaseMutex(s_AppMutex);
     return result;
 }
 
