@@ -530,10 +530,9 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
                               unsigned long eventFlags, float heading, void* sinkContext)
 {
     SweepExpiredList();
-    int boneHandle = -1;
-    if (m_Parts != nullptr)
-        boneHandle = (int)(
-            (ptrdiff_t)(RootBone().Instance));
+    if (m_Parts == nullptr)
+        return -1;
+    const int boneHandle = (int)((ptrdiff_t)(RootBone().Instance));
     if (sinkContext == nullptr)
         sinkContext = m_DefaultSinkContext;
     const int handle = (int)(g_Services.Animation->PlayScript(animScript, boneHandle, animName, this,
