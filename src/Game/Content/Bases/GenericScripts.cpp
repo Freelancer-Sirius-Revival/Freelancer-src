@@ -28,10 +28,16 @@ namespace
 {
     // Voice id -> names of the scripts the voice must not play.
     std::map<VoiceProfileID, std::vector<std::string>> s_GcsExclusions;
-    // Script names. Index: posture + 2 * (gender + 2 * segment).
+    // Script names, by GetScriptSlot.
     std::vector<std::string>
         s_GenericScripts[GSEG_COUNT * GENERIC_SCRIPT_GENDER_COUNT * GENERIC_SCRIPT_POSTURE_COUNT];
     int const GENERIC_SCRIPT_SLOTS = (int)(sizeof(s_GenericScripts) / sizeof(s_GenericScripts[0]));
+
+    // Lies outside the table for a posture, gender or segment that is not set.
+    int GetScriptSlot(int posture, int gender, int segment)
+    {
+        return posture + GENERIC_SCRIPT_POSTURE_COUNT * (gender + GENERIC_SCRIPT_GENDER_COUNT * segment);
+    }
 
     // The reputation with a bar character's faction from which it makes offers.
     float s_BarOfferMinReputation = 0.0f;
@@ -138,8 +144,7 @@ void __cdecl LoadGenericScripts(char const* path)
                 std::string script(reader.GetValueString());
                 // Without a valid gender, posture or set_segment the index can lie outside the
                 // table; the script is then left out.
-                int const slot = posture + GENERIC_SCRIPT_POSTURE_COUNT *
-                                               (gender + GENERIC_SCRIPT_GENDER_COUNT * segment);
+                int const slot = GetScriptSlot(posture, gender, segment);
                 if (slot >= GENERIC_SCRIPT_SLOTS)
                 {
                     g_Fdump(FDUMP_ERROR,
@@ -168,9 +173,7 @@ void __cdecl UnloadGenericScripts()
 char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
                                        SetpointPosture posture, VoiceProfileID voiceID)
 {
-    int const slot = (posture != 0 ? 1 : 0) +
-                     GENERIC_SCRIPT_POSTURE_COUNT *
-                         ((gender != GENDER_MALE ? 1 : 0) + GENERIC_SCRIPT_GENDER_COUNT * segment);
+    int const slot = GetScriptSlot(posture != 0 ? 1 : 0, gender != GENDER_MALE ? 1 : 0, segment);
     std::vector<std::string>& scripts = s_GenericScripts[slot];
 
     std::vector<std::string>::iterator chosen;

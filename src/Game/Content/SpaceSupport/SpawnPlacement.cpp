@@ -1217,7 +1217,7 @@ namespace
         return targets;
     }
 
-    // plan->PathPoint gets a point of the destination; it stays as it is when the path has no
+    // plan->PathEndPoint gets a point of the destination; it stays as it is when the path has no
     // usable dock.
     GuideTargets PickTargetsOnPath(CSystemInfo* system, SpawnPlan* plan,
                                    ContentNpcShipParams const& leader)
@@ -1238,11 +1238,11 @@ namespace
                                     { return point < range.First || point > range.Last; }),
                      points.end());
         if (!points.empty())
-            plan->PathPoint = points[RandomIndex((int)points.size())];
+            plan->PathEndPoint = points[RandomIndex((int)points.size())];
 
         PathPointRange originRange = GetTargetRange(*plan, false);
         if (path->Loop)
-            originRange = {plan->PathTargetPoint, plan->PathPoint};
+            originRange = {plan->PathTargetPoint, plan->PathEndPoint};
         targets.Origin = system->PickPathDockTarget(
             leader.ClassIDs, affiliation, targets.Destination, path, originRange.First,
             originRange.Last, SECOND_TARGET_MIN_DISTANCE_SQ, ANY_OBJECT_TYPE);
@@ -1284,7 +1284,7 @@ namespace
 } // namespace
 
 // A ship from a dock starts there, one from a trade lane goes on from the end of the lane, and
-// one on a patrol path stays on the path. plan->PathPoint gets the point of the destination.
+// one on a patrol path stays on the path. plan->PathEndPoint gets the point of the destination.
 // Retail: 0x06f63cc0
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                                    ContentNpcShipParams const* leader)

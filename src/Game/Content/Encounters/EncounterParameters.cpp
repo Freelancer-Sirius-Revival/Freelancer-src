@@ -50,7 +50,7 @@ namespace
     // times_to_create = infinite
     constexpr int TIMES_TO_CREATE_INFINITE = -1;
     // Before the first Refresh.
-    constexpr float NEVER_REROLLED = -1.0f;
+    constexpr float NEVER_REFRESHED = -1.0f;
     constexpr int DIFFICULTY_UNSET = -1;
     // The start of the calm of a player who has not fought.
     constexpr double NEVER_IN_COMBAT = -1.0;
@@ -303,7 +303,7 @@ EncounterParameters::EncounterParameters()
     : m_SystemID(NO_SYSTEM_ID)
     , m_ZoneID(NO_ZONE_ID)
     , m_RerollInterval(0.0f)
-    , m_LastRerollTime(0.0f)
+    , m_LastRefreshTime(0.0f)
     , m_Difficulty(0)
     , m_CurrentPermutation(nullptr)
 {
@@ -315,7 +315,7 @@ EncounterParameters::EncounterParameters(INIReader* reader, unsigned int id, Sta
     : m_SystemID(systemID)
     , m_ZoneID(NO_ZONE_ID)
     , m_RerollInterval(0.0f)
-    , m_LastRerollTime(NEVER_REROLLED)
+    , m_LastRefreshTime(NEVER_REFRESHED)
     , m_Difficulty(DIFFICULTY_UNSET)
     , m_CurrentPermutation(nullptr)
 {
@@ -617,8 +617,8 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
 // Retail: 0x06ef52d0
 bool EncounterParameters::Refresh(float time)
 {
-    bool const first = m_LastRerollTime == NEVER_REROLLED;
-    bool const reroll = first || time - m_LastRerollTime >= m_RerollInterval;
+    bool const first = m_LastRefreshTime == NEVER_REFRESHED;
+    bool const reroll = first || time - m_LastRefreshTime >= m_RerollInterval;
     if (first)
     {
         for (EncounterFormation& formation : m_Formations)
@@ -655,7 +655,7 @@ bool EncounterParameters::Refresh(float time)
         m_CurrentPermutation = picked != m_Permutations.end() ? &*picked : nullptr;
     }
 
-    m_LastRerollTime = time;
+    m_LastRefreshTime = time;
     return true;
 }
 

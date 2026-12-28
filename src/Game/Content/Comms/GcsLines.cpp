@@ -977,8 +977,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, WorldObjectID speaker,
         return;
     }
 
-    int const pick = RandomIndex(2);
-    if (pick == 1)
+    if (RandomIndex(2) == 1)
     {
         BeginText(7);
         PushText("gcs_dockhail_dock_incoming+");
@@ -989,8 +988,6 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, WorldObjectID speaker,
         PushVoiceLine("gcs_dockhail_dock_idreq", "-");
         return;
     }
-    if (pick != 0)
-        return;
     BeginText(6);
     PushText("gcs_misc_thisis+");
     PushText(MakeObjectLocationName(Speaker));
@@ -1525,8 +1522,7 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* system, WorldObjectID 
     FixedString<0x40> const place = MakeObjectLocationName(Speaker);
     if (place.Length == 0)
         return;
-    int const pick = RandomIndex(2);
-    if (pick == 1)
+    if (RandomIndex(2) == 1)
     {
         BeginText(4);
         PushVoiceLine("gcs_combat_attentionallunits", "-");
@@ -1535,8 +1531,6 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* system, WorldObjectID 
         PushVoiceLine("gcs_combat_announce_engage", "-");
         return;
     }
-    if (pick != 0)
-        return;
     BeginText(1);
     PushVoiceLine("gcs_combat_manturrets", "-");
 }

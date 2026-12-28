@@ -315,8 +315,7 @@ void CTargetGuide::IssueLaunchDirective()
 void CTargetGuide::IssueDockDirective()
 {
     RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
-    WorldObjectID const zero = NO_OBJECT_ID;
-    dock->SetTarget(m_DestinationID, zero);
+    dock->SetTarget(m_DestinationID, NO_OBJECT_ID);
     dock->Op.Priority = pub::AI::DIR_PRI_LOW;
     IssueOnlyDirective(m_Ship, dock);
 }
@@ -324,8 +323,8 @@ void CTargetGuide::IssueDockDirective()
 // Flees to the nearer target. When that is the origin, the targets change places.
 // Retail: 0x06f06b20
 bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                          Vector& outPosition, WorldObjectID& outParam,
-                                          float& outFloat)
+                                          Vector& outPosition, WorldObjectID& outObjectID,
+                                          float& outArrivalRange)
 {
     if (m_OriginID == NO_OBJECT_ID || m_DestinationID == NO_OBJECT_ID)
         return false;
@@ -361,14 +360,14 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
         outPosition = static_cast<CObjListGotoVec*>(first)->Op.Destination;
-        outFloat = 2000.0f;
+        outArrivalRange = 2000.0f;
         return true;
     }
     if (type != OBJLIST_DOCK)
         return false;
 
     outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-    outParam = static_cast<CObjListDock*>(first)->Op.DockObjectID;
+    outObjectID = static_cast<CObjListDock*>(first)->Op.DockObjectID;
     return true;
 }
 
@@ -395,12 +394,6 @@ CContentGuide* CNothingGuide::Clone()
 void CNothingGuide::Start()
 {
     IssueOnlyDirective(m_Ship, m_DelayDirective);
-}
-
-// Retail: 0x06f0af30
-void CNothingGuide::OnDirectivesDone()
-{
-    Start();
 }
 
 void CTradeRoute::SetTarget(Vector const& center, float range)
@@ -565,12 +558,6 @@ void CTradeGuide::Reset()
     m_State = TRADE_GUIDE_ROUTE;
 }
 
-// Retail: 0x06f0af30
-void CTradeGuide::OnDirectivesDone()
-{
-    Start();
-}
-
 // Retail: 0x06f07120
 void CTradeGuide::SetShip(CContentNpcShip* ship)
 {
@@ -611,8 +598,8 @@ void CTradeGuide::SwapTargets()
 // docks at the destination.
 // Retail: 0x06f07470
 bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                         Vector& outPosition, WorldObjectID& outParam,
-                                         float& outFloat)
+                                         Vector& outPosition, WorldObjectID& outObjectID,
+                                         float& outArrivalRange)
 {
     std::list<NNPathLeg> legs;
     Vector const shipPosition = GetShipPosition(m_Ship);
@@ -625,7 +612,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     if (legs.empty() || legs.front().Kind == NN_PATH_LEG_FLIGHT)
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-        outParam = m_DestinationID;
+        outObjectID = m_DestinationID;
         return true;
     }
 
@@ -641,7 +628,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     if (lengthSquared <= LANE_ENTRY_RANGE_SQUARED)
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-        outParam = first.ObjectA;
+        outObjectID = first.ObjectA;
         return true;
     }
 
@@ -656,7 +643,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     outPosition.y = (float)((double)sy + shipPosition.y);
     outPosition.z = (float)((double)sz + shipPosition.z);
     outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
-    outFloat = 500.0f;
+    outArrivalRange = 500.0f;
     return true;
 }
 
@@ -675,12 +662,6 @@ CWanderGuide::~CWanderGuide() = default;
 CContentGuide* CWanderGuide::Clone()
 {
     return new CWanderGuide(*this);
-}
-
-// Retail: 0x06f0af30
-void CWanderGuide::OnDirectivesDone()
-{
-    Start();
 }
 
 void CWanderGuide::SetGotoDirective(Vector const& destination, float arrivalRange)

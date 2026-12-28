@@ -357,7 +357,7 @@ void CContentPlayerState::CopyShipTypesKilled(PlayerStatsShipKills* out) const
 }
 
 // Retail: 0x06f48d80
-unsigned int CContentPlayerState::FindRumor(unsigned int id) const
+unsigned int CContentPlayerState::CountRumor(unsigned int id) const
 {
     for (RumorRecord const& rumor : m_Rumors)
     {

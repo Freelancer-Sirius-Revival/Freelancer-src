@@ -11,7 +11,6 @@
 #include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
 #include "DockQueues.h"
-#include "Encounters/Formations.h"
 #include "Missions/MissionObject.h"
 #include "Missions/MissionObjList.h"
 #include "SpacePop.h"

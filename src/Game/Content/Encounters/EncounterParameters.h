@@ -130,7 +130,7 @@ private:
     StarSystemID m_SystemID;
     SpaceZoneID m_ZoneID;
     float m_RerollInterval;               // seconds
-    float m_LastRerollTime;               // game time, -1 before the first Refresh
+    float m_LastRefreshTime;              // game time, -1 before the first Refresh
     int m_Difficulty;                     // -1 before ApplyDifficulty
     std::vector<EncounterPermutation> m_Permutations;
     // Null when none is picked. A copy points into the list of its

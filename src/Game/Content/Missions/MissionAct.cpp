@@ -244,7 +244,7 @@ void CActGcsClamp::Parse(INIReader& reader)
 // Retail: 0x06ec8b30
 void CActGcsClamp::Execute()
 {
-    SpacePopSetGcsClampEnabled(m_Clamp);
+    ContentSetGcsClampEnabled(m_Clamp);
 }
 
 // Retail: 0x06ecdb10

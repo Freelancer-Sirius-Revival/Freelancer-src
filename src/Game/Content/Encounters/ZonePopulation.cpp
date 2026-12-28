@@ -2,11 +2,7 @@
 //
 // Retail: Content.dll.
 
-#include "Bases/BaseSupport.h"
-#include "Bases/BaseDB.h"
-#include "Bases/GenericScripts.h"
-#include "Comms/Voices.h"
-#include "Bases/LootProps.h"
+#include "ZonePopulation.h"
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
@@ -172,7 +168,6 @@ namespace
 {
     // In meters.
     constexpr float DEFAULT_DENSITY_RADIUS_SP = 3750.0f;
-    constexpr unsigned int ZONE_OWN_DENSITY = 0xffffffff;
 } // namespace
 
 float g_EncounterDensityRadiusSP = DEFAULT_DENSITY_RADIUS_SP;

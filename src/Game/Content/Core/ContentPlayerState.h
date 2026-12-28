@@ -219,7 +219,7 @@ public:
     unsigned int GetShipTypesKilledCount() const;
     // out has room for GetShipTypesKilledCount entries. They are ordered by ship type.
     void CopyShipTypesKilled(PlayerStatsShipKills* out) const;
-    unsigned int FindRumor(unsigned int id) const;
+    unsigned int CountRumor(unsigned int id) const;
     void AddRumor(unsigned int id);
     // Counts a conversation with a bar character. The result of a finished mission is cleared.
     // Nothing happens for npcID 0.

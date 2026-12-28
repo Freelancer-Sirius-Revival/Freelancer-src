@@ -194,10 +194,10 @@ void CGotoGuide::RefreshTarget()
 // The state before the current one decides. A leg whose end is reached is taken from the path.
 // Retail: 0x06f084d0
 bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                        Vector& outPosition, WorldObjectID& outParam,
-                                        float& outFloat)
+                                        Vector& outPosition, WorldObjectID& outObjectID,
+                                        float& outArrivalRange)
 {
-    (void)outParam;
+    (void)outObjectID;
     if (m_Path.empty())
         return false;
     NNPathLeg const leg = m_Path.front();
@@ -234,7 +234,7 @@ bool CGotoGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinati
         {
             outType = pub::AI::CContentCallback::FLEE_DEST_POINT;
             outPosition = *fleePoint;
-            outFloat = GOTO_REACH_RANGE;
+            outArrivalRange = GOTO_REACH_RANGE;
             return true;
         }
         // Nothing has changed, so the next pass would not end the loop.
@@ -808,8 +808,7 @@ void CDockGuide::Start()
     {
         MissionDirectiveList directives;
         RefHandle<CObjListDock> const dock = MakeRef<CObjListDock>();
-        WorldObjectID const zero = NO_OBJECT_ID;
-        dock->SetTarget(m_DockTargetID, zero);
+        dock->SetTarget(m_DockTargetID, NO_OBJECT_ID);
         KeepAndQueue(dock, &directives);
         m_Ship->SetDirectives(&directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     }

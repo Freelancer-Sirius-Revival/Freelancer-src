@@ -232,9 +232,8 @@ namespace
         for (BarCharacterList::iterator character : found->second)
         {
             character->SetBehavior(NO_BASE_DB_HANDLE);
-            BarOffer noOffer;
-            character->SetOffer(&noOffer);
-            base->RemoveBarCharacter(-1, character, nullptr);
+            character->Offer = BarOffer();
+            base->RemoveBarCharacter(character, nullptr);
         }
         m_PlayerNpcs.erase(found);
     }

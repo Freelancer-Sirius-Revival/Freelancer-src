@@ -14,7 +14,6 @@
 #include "Core/ContentStageNames.h"
 #include "SpaceSupport/DockQueues.h"
 #include "Encounters/EncounterParameters.h"
-#include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"
 #include "Missions/MissionObjList.h"
 #include "NPCs/NpcNames.h"

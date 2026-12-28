@@ -245,15 +245,13 @@ enum GcsFidgetKind
     GCS_FIDGET_RUMOR = 2
 };
 
-// The event types, which are also the categories of IsGcsCommAllowed. Nothing uses
-// GCS_EVENT_UNUSED_4.
+// The event types, which are also the categories of IsGcsCommAllowed. The value 4 has no event.
 enum GcsEventType
 {
     GCS_EVENT_NONE = 0,
     GCS_EVENT_DOCK_HAIL = 1,            // a station hails a ship
     GCS_EVENT_DOCK_GRANTED = 2,
     GCS_EVENT_LAUNCH = 3,
-    GCS_EVENT_UNUSED_4 = 4,
     GCS_EVENT_PLAYER_HAIL = 5,          // a player hails a ship
     GCS_EVENT_DAMAGED = 6,
     GCS_EVENT_KILLED = 7,

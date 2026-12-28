@@ -305,8 +305,7 @@ CGcsHandler* __cdecl GetGcsHandler(GcsHandlerType type)
         handler = new CGcsCombatHandler();
     else
         handler = new CGcsDockHailHandler();
-    s_GcsHandlerMap.insert(std::make_pair(type, static_cast<CGcsHandler*>(nullptr)))
-        .first->second = handler;
+    s_GcsHandlerMap[type] = handler;
     return handler;
 }
 
@@ -465,7 +464,7 @@ void CGcsDockHailHandler::OnSystemLoaded(StarSystemID systemID)
         pub::Phantom::Create(systemID, DOCK_HAIL_RANGE, position, OBJ_SHIP_MASK, phantom);
         pub::Phantom::SetActive(phantom, true);
 
-        m_Phantoms[systemID].insert(std::make_pair(phantom, NO_OBJECT_ID)).first->second = objects[index];
+        m_Phantoms[systemID][phantom] = objects[index];
     }
 }
 
@@ -473,31 +472,13 @@ void CGcsDockHailHandler::OnSystemLoaded(StarSystemID systemID)
 // Retail: 0x06eea080
 void CGcsDockHailHandler::OnSystemUnloaded(StarSystemID systemID)
 {
-    if (systemID != NO_SYSTEM_ID)
+    for (auto& [phantomSystemID, phantoms] : m_Phantoms)
     {
-        std::map<StarSystemID, std::map<void*, WorldObjectID>>::iterator systemIt =
-            m_Phantoms.find(systemID);
-        if (systemIt == m_Phantoms.end())
-            return;
-        std::map<void*, WorldObjectID>::iterator it = systemIt->second.begin();
-        while (it != systemIt->second.end())
-        {
-            pub::Phantom::Destroy(it->first);
-            it = systemIt->second.erase(it);
-        }
-        return;
-    }
-
-    std::map<StarSystemID, std::map<void*, WorldObjectID>>::iterator systemIt = m_Phantoms.begin();
-    while (systemIt != m_Phantoms.end())
-    {
-        std::map<void*, WorldObjectID>::iterator it = systemIt->second.begin();
-        while (it != systemIt->second.end())
-        {
-            pub::Phantom::Destroy(it->first);
-            it = systemIt->second.erase(it);
-        }
-        systemIt = m_Phantoms.erase(systemIt);
+        if (systemID != NO_SYSTEM_ID && phantomSystemID != systemID)
+            continue;
+        for (auto const& [phantom, objectID] : phantoms)
+            pub::Phantom::Destroy(phantom);
+        phantoms.clear();
     }
 }
 
@@ -922,7 +903,7 @@ bool __cdecl IsGcsCommAllowed(GcsEventType category, CSystemInfo* system, WorldO
 
     // Dock comms need a ship or solar as speaker: a solar that is not in combat, or a ship that
     // is no NPC. A player who listens then always hears them.
-    if (category > GCS_EVENT_NONE && category <= GCS_EVENT_UNUSED_4)
+    if (category > GCS_EVENT_NONE && category <= GCS_EVENT_LAUNCH)
     {
         CContentSpaceObj* const speakerObject = system->FindShipOrSolar(speaker);
         if (speakerObject == nullptr)

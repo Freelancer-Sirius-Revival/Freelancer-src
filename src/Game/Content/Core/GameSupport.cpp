@@ -66,9 +66,6 @@ namespace
         return true;
     }
 
-    // The reply to REQUEST_BEST_PATH is a BestPathHeader and Count BestPathPoint
-    // (IServerTypes.h). NoPath means that there is no way, for example because of a locked gate.
-
     struct CGameSupport : IDLL
     {
     private:
@@ -99,6 +96,9 @@ namespace
         static void OnPlayerLaunch(GameClientID playerID);
         static void OnBestPathRequest(pub::Controller::BestPathRequestMessage const& request);
     };
+
+    // The reply to REQUEST_BEST_PATH is a BestPathHeader and Count BestPathPoint
+    // (IServerTypes.h). NoPath means that there is no way, for example because of a locked gate.
 
     // The start point is left out when it equals the end of the leg before, and when it is the
     // first point of the reply and has no object. last is the end point of the leg before. The
@@ -429,26 +429,26 @@ namespace
         if (tradeLane == nullptr)
             return;
         std::vector<TradeLaneRing> const& rings = tradeLane->Rings;
-        unsigned int entryIndex = 0xffffffff;
-        unsigned int targetIndex = 0xffffffff;
+        constexpr unsigned int RING_NOT_FOUND = 0xffffffff;
+        unsigned int entryIndex = RING_NOT_FOUND;
+        unsigned int targetIndex = RING_NOT_FOUND;
         for (unsigned int index = 0; index < rings.size(); ++index)
         {
             WorldObjectID const ringID = rings[index].ObjectID;
             if (ringID == lane.EntranceRingID)
             {
                 entryIndex = index;
-                if (targetIndex != 0xffffffff)
+                if (targetIndex != RING_NOT_FOUND)
                     break;
             }
             else if (ringID == lane.ExitRingID)
             {
                 targetIndex = index;
-                if (entryIndex != 0xffffffff)
+                if (entryIndex != RING_NOT_FOUND)
                     break;
             }
         }
         WorldObjectID shipID = ship->SpaceObjID;
-        // entryIndex and targetIndex are 0xffffffff for a ring that was not found.
         if (entryIndex < targetIndex)
         {
             ship->SetTradeLaneRings(lane.EntranceRingID, rings.back().ObjectID);
@@ -471,8 +471,7 @@ namespace
         CContentShipBase* ship = system->FindShip(lane.ShipID);
         if (ship == nullptr)
             return;
-        WorldObjectID const noRing = NO_OBJECT_ID;
-        ship->SetTradeLaneRings(noRing, noRing);
+        ship->SetTradeLaneRings(NO_OBJECT_ID, NO_OBJECT_ID);
         system->RemoveTradeLaneShip(lane.ShipID, lane.EntranceRingID);
     }
 

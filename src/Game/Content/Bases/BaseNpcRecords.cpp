@@ -91,7 +91,7 @@ bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) co
 {
     if (feeling < s_BaseNpcRepThresholds[RepLevel])
         return false;
-    return player->FindRumor((unsigned int)InfoIDs) == 0;
+    return player->CountRumor((unsigned int)InfoIDs) == 0;
 }
 
 // Retail: 0x06ed3fd0
@@ -132,7 +132,7 @@ int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) co
         return 0;
     if (feeling < s_BaseNpcRepThresholds[RepLevel])
         return 0;
-    if (player->FindRumor((unsigned int)IDs[0]) >= 1)
+    if (player->CountRumor((unsigned int)IDs[0]) >= 1)
         return 0;
     if (FromStage > 0 && ToStage < STORY_CHAPTER_COMPLETE)
         return STORY_WINDOW_RUMOR_WEIGHT;

@@ -34,8 +34,8 @@ public:
 
     void Reset() override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, WorldObjectID& outParam,
-                                float& outFloat) override;
+                                Vector& outPosition, WorldObjectID& outObjectID,
+                                float& outArrivalRange) override;
     // The base pointers can be null; outDestinationBase is filled only together with
     // outOriginBase.
     void GetTargets(WorldObjectID* outOriginID, WorldObjectID* outDestinationID,
@@ -43,10 +43,10 @@ public:
 
     virtual void SwapTargets();
     // Gives the ship a delay of 20 to 30 seconds as its only directive.
-    virtual void IssueDelayDirective();
-    virtual void IssueLaunchDirective();
+    void IssueDelayDirective();
+    void IssueLaunchDirective();
     // Docks at m_DestinationID.
-    virtual void IssueDockDirective();
+    void IssueDockDirective();
 
 private:
     WorldObjectID m_OriginID = NO_OBJECT_ID;
@@ -67,7 +67,6 @@ public:
 
     CContentGuide* Clone() override;
     void Start() override;
-    void OnDirectivesDone() override;
 
 private:
     RefHandle<CObjListDirective> m_DelayDirective;
@@ -141,15 +140,14 @@ public:
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
-    void OnDirectivesDone() override;
     void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, WorldObjectID& outParam,
-                                float& outFloat) override;
+                                Vector& outPosition, WorldObjectID& outObjectID,
+                                float& outArrivalRange) override;
     void SwapTargets() override;
 
-    virtual TradeGoodID GetTradeGood() const;
-    virtual TradeGoodID GetReturnGood() const;
+    TradeGoodID GetTradeGood() const;
+    TradeGoodID GetReturnGood() const;
 
 private:
     TradeGuideState m_State = TRADE_GUIDE_ROUTE;
@@ -178,7 +176,7 @@ public:
     // Appends the next directives to *out.
     GuideRouteStatus Update(MissionDirectiveList* out);
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, WorldObjectID& outParam, float& outFloat);
+                                Vector& outPosition, WorldObjectID& outObjectID, float& outArrivalRange);
     // The way back to a random point near the target. An open path changes its direction.
     void TurnBack(WorldObjectID targetID);
 
@@ -310,19 +308,18 @@ public:
     CContentGuide* Clone() override;
     void Start() override;
     void Reset() override;
-    void OnDirectivesDone() override;
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     void SetShip(CContentNpcShip* ship) override;
     void OnScanStateChange(bool scanning) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, WorldObjectID& outParam,
-                                float& outFloat) override;
+                                Vector& outPosition, WorldObjectID& outObjectID,
+                                float& outArrivalRange) override;
 
-    virtual int GetPathPointsToGo() const;
+    int GetPathPointsToGo() const;
 
 private:
     bool m_Undocked = true;                       // false from docking to the launch
-    bool m_ScanState = true;                      // what the ship last asked for
+    bool m_ScanRequested = true;                  // what the ship last asked for
     PatrolGuideState m_State = PATROL_GUIDE_BEGIN;
     CPatrolRoute m_Route;
     CCargoScanRoute m_Scanner;
@@ -338,7 +335,6 @@ public:
 
     CContentGuide* Clone() override;
     void Start() override;
-    void OnDirectivesDone() override;
 
 private:
     // These replace m_Directive.
@@ -403,8 +399,8 @@ public:
     void HandleEvent(pub::Controller::Message msgID, void const* parms) override;
     void SetShip(CContentNpcShip* ship) override;
     bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                Vector& outPosition, WorldObjectID& outParam,
-                                float& outFloat) override;
+                                Vector& outPosition, WorldObjectID& outObjectID,
+                                float& outArrivalRange) override;
     void RefreshTarget() override;
 
     // Asks for a restart when the state changes.

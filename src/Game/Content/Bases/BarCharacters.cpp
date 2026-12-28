@@ -330,7 +330,7 @@ BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const*
 }
 
 // Retail: 0x06ea94c0
-void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterator character,
+void CContentBase::RemoveBarCharacter(BarCharacterList::iterator character,
                                       std::vector<RTCScriptRole> const* keepRoles)
 {
     if (--character->UseCount != 0)
@@ -354,7 +354,7 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
         Characters.front()->SetBehavior(NO_BASE_DB_HANDLE);
 
     for (BarCharacterList::iterator character : Characters)
-        Base->RemoveBarCharacter(SceneID, character, keepRoles);
+        Base->RemoveBarCharacter(character, keepRoles);
     Characters.clear();
 
     // The room state is gone when the base was unloaded before the scene ended.

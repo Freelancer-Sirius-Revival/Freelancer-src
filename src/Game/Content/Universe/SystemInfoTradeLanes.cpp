@@ -209,8 +209,7 @@ void CSystemInfo::CollectRingCandidates(Vector const& position, ReputationGroupI
     std::vector<SystemZone*> nearObject;
     std::vector<SystemZone*> ahead;
     SpaceObjPlacement placement;
-    SetMatrixIdentity(&placement.Orientation);
-    placement.Position = position;
+    placement.SetAt(position);
     bool blocked;
     CollectSpacePopZones(this, &placement, &atShip, &nearObject, &ahead, &blocked);
 

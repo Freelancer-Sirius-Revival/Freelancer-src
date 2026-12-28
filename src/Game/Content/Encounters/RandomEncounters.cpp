@@ -174,8 +174,7 @@ void CRandEncParams::Spawn(bool forced)
         target.rotation = targetRotation;
         target.translation = targetPosition;
         Transform around;
-        SetMatrixIdentity(&around.rotation);
-        around.translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(around);
         PlaceFacingAnchor(target, SpawnAngle, SpawnDistance, &around);
 
         CSystemInfo const* const spawnSystem = Player->GetSystemRecord();
@@ -803,8 +802,7 @@ void CRandEncTLParams::Spawn(bool forced)
     turn.e[2][2] = turnCos;
 
     Transform placement;
-    SetMatrixIdentity(&placement.rotation);
-    placement.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(placement);
 
     MissionDirectiveList leaderDirectives;
     RefHandle<CObjListDelay> const delay = MakeRef<CObjListDelay>();

@@ -14,7 +14,6 @@
 #include "RandomMissionDB.h"
 #include "RandomMissionMachine.h"
 #include "Encounters/EncounterParameters.h"
-#include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"
 #include "NPCs/NpcNames.h"
 #include "NPCs/NpcArchetypes.h"

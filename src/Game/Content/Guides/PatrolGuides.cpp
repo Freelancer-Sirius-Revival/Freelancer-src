@@ -99,7 +99,7 @@ CPatrolRoute::CPatrolRoute(CGuideDesc const* desc)
     , m_Path(desc->Plan.Path)
     , m_Direction(desc->Plan.PathDirection)
     , m_NextPoint(desc->Plan.PathTargetPoint)
-    , m_EndPoint(desc->Plan.PathPoint)
+    , m_EndPoint(desc->Plan.PathEndPoint)
 {
 }
 
@@ -172,11 +172,11 @@ GuideRouteStatus CPatrolRoute::Update(MissionDirectiveList* out)
 // The flee point is the next path point, or a point in its direction when it is far away.
 // Retail: 0x06f0bc40
 bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                          Vector& outPosition, WorldObjectID& outParam,
-                                          float& outFloat)
+                                          Vector& outPosition, WorldObjectID& outObjectID,
+                                          float& outArrivalRange)
 {
-    (void)outParam;
-    outFloat = 500.0f;
+    (void)outObjectID;
+    outArrivalRange = 500.0f;
     if (m_State != PATROL_ROUTE_START && m_State != PATROL_ROUTE_GOTO && m_State != PATROL_ROUTE_FLEE)
         return false;
 
@@ -931,7 +931,7 @@ void CPatrolGuide::Start()
             m_Route.TurnBack(m_DestinationID);
             m_State = PATROL_GUIDE_ROUTE;
             m_Undocked = true;
-            m_Scanner.SetScanEnabled(m_ScanState);
+            m_Scanner.SetScanEnabled(m_ScanRequested);
             return;
         }
         case PATROL_GUIDE_SCAN:
@@ -956,12 +956,6 @@ void CPatrolGuide::Start()
 void CPatrolGuide::Reset()
 {
     m_State = PATROL_GUIDE_BEGIN;
-}
-
-// Retail: 0x06f0af30
-void CPatrolGuide::OnDirectivesDone()
-{
-    Start();
 }
 
 // Only a change of the scanner restarts the patrol. A restart on every message would give the
@@ -1000,20 +994,20 @@ void CPatrolGuide::SetShip(CContentNpcShip* ship)
 // Retail: 0x06f0aeb0
 void CPatrolGuide::OnScanStateChange(bool scanning)
 {
-    m_ScanState = scanning;
+    m_ScanRequested = scanning;
     m_Scanner.SetScanEnabled(scanning && m_Undocked);
 }
 
 // Follows the route, or docks at the destination when the route has ended.
 // Retail: 0x06f0b1e0
 bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
-                                          Vector& outPosition, WorldObjectID& outParam,
-                                          float& outFloat)
+                                          Vector& outPosition, WorldObjectID& outObjectID,
+                                          float& outArrivalRange)
 {
-    if (!m_Route.RequestFleeDestination(outType, outPosition, outParam, outFloat))
+    if (!m_Route.RequestFleeDestination(outType, outPosition, outObjectID, outArrivalRange))
     {
         outType = pub::AI::CContentCallback::FLEE_DEST_DOCK;
-        outParam = m_DestinationID;
+        outObjectID = m_DestinationID;
     }
     return true;
 }

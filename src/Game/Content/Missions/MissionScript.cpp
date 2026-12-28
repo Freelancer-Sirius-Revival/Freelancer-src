@@ -11,7 +11,6 @@
 #include "Core/ContentFileNames.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "Encounters/Formations.h"
 #include "MissionAct.h"
 #include "MissionCorrections.h"
 #include "MissionNag.h"
@@ -697,7 +696,7 @@ void CMissionScript::BeginCutscene()
     m_NagClamp = true;
     for (auto const& [npcID, npc] : NpcObjects)
         npc->SetCommMuted(true);
-    SpacePopSetGcsClampEnabled(true);
+    ContentSetGcsClampEnabled(true);
 }
 
 // Retail: 0x06eb8d10
@@ -720,7 +719,7 @@ void CMissionScript::EndCutscene()
         directives.emplace_back(avoidance);
         ship->SetDirectives(&directives, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
     }
-    SpacePopSetGcsClampEnabled(false);
+    ContentSetGcsClampEnabled(false);
 }
 
 void CMissionScript::SetChapter(StoryChapter joinedChapter, unsigned int joinSaveStringID)
@@ -1655,7 +1654,7 @@ void CMissionScript::LoadMissionStateSection(INIReader* reader, bool* rtcRelease
         }
         if (reader->IsValue("gcs_clamp"))
         {
-            SpacePopSetGcsClampEnabled(reader->GetValueBool(0));
+            ContentSetGcsClampEnabled(reader->GetValueBool(0));
             continue;
         }
         if (reader->IsValue("random_pop"))

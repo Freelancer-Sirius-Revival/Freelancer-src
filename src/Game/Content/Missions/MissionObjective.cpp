@@ -13,7 +13,6 @@
 #include "NPCs/PilotPersonalities.h"
 #include "SpaceSupport/SpacePaths.h"
 #include "SpaceSupport/DockQueues.h"
-#include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"
 #include "NPCs/NpcNames.h"
 #include "Encounters/RandomEncounters.h"

@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <list>
 #include <map>
+#include <string>
 #include <vector>
 
 class INIReader;
@@ -184,7 +185,7 @@ struct CContentBase : public CCommReferrable
 
     BarCharacterList::iterator AddBarCharacter(BarCharacterDesc const* desc);
     // Drops one use. An unused character is destroyed unless keepRoles has its role.
-    void RemoveBarCharacter(int sceneID, BarCharacterList::iterator character,
+    void RemoveBarCharacter(BarCharacterList::iterator character,
                             std::vector<RTCScriptRole> const* keepRoles);
     // Puts the characters of the script into its room and starts it. A role already played in
     // the room for this player is reused. Returns the scene id.
@@ -211,6 +212,8 @@ struct CContentBase : public CCommReferrable
     BaseFaction* FindFaction(ReputationGroupID group);
 
 private:
+    // Empty for a base that the game does not have.
+    std::string GetNickname() const;
     void FindBaseSection(INIReader* reader) const;
     void LoadRoom(INIReader* reader);
     void AssignNpcFactions();

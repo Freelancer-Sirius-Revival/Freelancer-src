@@ -50,7 +50,6 @@ extern ContentControllerID g_SpaceSupportControllerID;
 
 void __cdecl ContentSetGcsClampEnabled(bool enabled);
 bool __cdecl ContentIsGcsClampEnabled();
-void __cdecl SpacePopSetGcsClampEnabled(bool enabled);
 
 class INIReader;
 

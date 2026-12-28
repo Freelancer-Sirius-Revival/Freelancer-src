@@ -13,7 +13,6 @@
 #include "Decomp/Vc6Sort.h"
 #include "Core/StaticIDs.h"
 #include "SpaceSupport/DockQueues.h"
-#include "Encounters/Formations.h"
 #include "NPCs/FactionProps.h"
 #include "Missions/MissionObject.h"
 #include "NPCs/ContentNpcShip.h"
@@ -133,8 +132,7 @@ void CSystemInfo::LoadLaneRingOrJump(INIReader* reader,
     WorldObjectID objectID = NO_OBJECT_ID;
     Vector position = {0.0f, 0.0f, 0.0f};
     Transform placement;
-    SetMatrixIdentity(&placement.rotation);
-    placement.translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(placement);
     WorldObjectID prevRing = NO_OBJECT_ID;
     WorldObjectID nextRing = NO_OBJECT_ID;
     ReputationGroupID reputation = (ReputationGroupID)0;
