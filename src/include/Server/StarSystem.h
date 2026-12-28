@@ -146,7 +146,6 @@ private:
     OwnedTrackedList m_Tracked;
 
     void SendObjectCreation(CSrvGameObject const* obj);
-    void CreateOnClient(SystemTrackedObject* record);
     void QueuePositionUpdate(SystemTrackedObject* record, TrackedList& pending);
     void SendPositionUpdate(SystemTrackedObject* record);
     void RetryPendingDamage();
@@ -176,10 +175,6 @@ public:
     // The player's own object is always visible, a followed one when the client knows it, any
     // other by its range.
     bool IsObjectVisible(CSrvGameObject const* obj);
-
-    // Creates a followed object in range on the client now and not in the next Update. true when the
-    // client knows the object.
-    bool ShowObject(CSrvGameObject const* obj);
 
     // Always true in single player.
     bool IsObjectIDVisible(WorldObjectID objID);
