@@ -56,15 +56,22 @@ namespace
     constexpr int ENCRYPT_BYTES_PER_CHARACTER = 4;
     constexpr int ENCRYPT_BUFFER_SLACK = 0xc;
 
-    // Deletes the sinks of the release events that are still in the queue.
-    class CSinkReleaseDrain : public CGunQueueHandler
+    // Deletes the messages and the sinks of the release events that are still in the queue.
+    class CQueueDrain : public CGunQueueHandler
     {
     public:
         HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage const* item) override
         {
-            const GunTransportEvent* const event = reinterpret_cast<const GunTransportEvent*>(item->Body);
-            if (item->Kind == GUN_QUEUE_ITEM_TRANSPORT_EVENT && event->Kind == GUN_TRANSPORT_SINK_RELEASED)
-                delete event->Sink;
+            if (item->Kind == GUN_QUEUE_ITEM_MESSAGE)
+            {
+                delete reinterpret_cast<CGunMessage*>(item->Body);
+            }
+            else if (item->Kind == GUN_QUEUE_ITEM_TRANSPORT_EVENT)
+            {
+                GunTransportEvent const* const event = reinterpret_cast<GunTransportEvent const*>(item->Body);
+                if (event->Kind == GUN_TRANSPORT_SINK_RELEASED)
+                    delete event->Sink;
+            }
             return S_OK;
         }
     };
@@ -118,8 +125,8 @@ CGunConnection::~CGunConnection()
     Disconnect();
     if (m_EventQueue != nullptr)
     {
-        // The queue is freed without handling its items, so their sinks are deleted first.
-        CSinkReleaseDrain drain;
+        // The queue is freed without handling its items, so what they own is deleted first.
+        CQueueDrain drain;
         while (m_EventQueue->Pop(&drain) != E_PENDING)
         {
         }
