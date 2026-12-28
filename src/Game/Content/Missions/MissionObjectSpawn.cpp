@@ -245,6 +245,48 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
         system->CreateNpcShips(blocks, dockTarget, nullptr);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // A costume and a voice of the faction for a solar that lacks one of them.
+    void PickSolarSpeaker(MissionSolar const* solar, pub::SpaceObj::SolarInfo* info)
+    {
+        bool const needsCostume = !IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]);
+        bool const needsVoice = !IsSetID(solar->VoiceID);
+        if (!needsCostume && !needsVoice)
+            return;
+        CFactionProps const* const faction = GetFactionProps(solar->Faction);
+        if (faction == nullptr)
+            return;
+
+        // Of a faction without a voice no costume fits.
+        constexpr int NO_FITTING_GENDER = -1;
+        CostumeGender picked;
+        int const gender = faction->PickGender(&picked) ? (int)picked : NO_FITTING_GENDER;
+        if (needsCostume)
+        {
+            Costume costume;
+            costume.PartIDs[COSTUME_HEAD] = info->CostumeHead;
+            costume.PartIDs[COSTUME_BODY] = info->CostumeBody;
+            costume.PartIDs[COSTUME_LEFT_HAND] = info->CostumeLeftHand;
+            costume.PartIDs[COSTUME_RIGHT_HAND] = info->CostumeRightHand;
+            for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
+                costume.AccessoryIDs[index] = info->CostumeAccessory[index];
+            costume.AccessoryCount = (unsigned int)info->CostumeAccessoryCount;
+            faction->PickSpaceCostume(gender, &costume);
+            info->CostumeHead = costume.PartIDs[COSTUME_HEAD];
+            info->CostumeBody = costume.PartIDs[COSTUME_BODY];
+            info->CostumeLeftHand = costume.PartIDs[COSTUME_LEFT_HAND];
+            info->CostumeRightHand = costume.PartIDs[COSTUME_RIGHT_HAND];
+            info->CostumeAccessoryCount = (int)costume.AccessoryCount;
+            for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
+                info->CostumeAccessory[index] = costume.AccessoryIDs[index];
+        }
+        if (needsVoice)
+            faction->PickVoice((unsigned int)gender, &info->VoiceID);
+    }
+} // namespace
+
 // Spawns in the player's system and applies the saved flags of this nickname.
 // Retail: 0x06f169a0
 bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
@@ -267,9 +309,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     info.SolarArchID = solar->ArchetypeID;
     info.SystemID = system->GetSystemID();
 
-    // A solar with a radius moves to an empty spot when its place is taken. When the faction
-    // has no voice, genderSlot keeps a value that matches no gender.
-    int genderSlot = (int)reinterpret_cast<uintptr_t>(system);
+    // A solar with a radius moves to an empty spot when its place is taken.
     Vector position = solar->Position;
     if (solar->Radius > 0.0f)
     {
@@ -281,10 +321,8 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
             Transform base;
             base.rotation = solar->Orientation;
             base.translation = solar->Position;
-            pub::SpaceObj::PosSelectionType const selection = pub::SpaceObj::POS_SEL_3D_VOLUME;
-            genderSlot = (int)selection;
-            pub::SpaceObj::GetEmptyPos(systemID, base, solar->Radius, solar->Radius, selection,
-                                       position);
+            pub::SpaceObj::GetEmptyPos(systemID, base, solar->Radius, solar->Radius,
+                                       pub::SpaceObj::POS_SEL_3D_VOLUME, position);
         }
     }
 
@@ -311,36 +349,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     }
     pub::Reputation::SetAffiliation(info.VibeHandle, solar->Faction);
 
-    if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]) || !IsSetID(solar->VoiceID))
-    {
-        CFactionProps const* faction = GetFactionProps(solar->Faction);
-        if (faction != nullptr)
-        {
-            CostumeGender picked;
-            int const gender = faction->PickGender(&picked) ? (int)picked : genderSlot;
-            if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]))
-            {
-                Costume infoCostume;
-                infoCostume.PartIDs[COSTUME_HEAD] = info.CostumeHead;
-                infoCostume.PartIDs[COSTUME_BODY] = info.CostumeBody;
-                infoCostume.PartIDs[COSTUME_LEFT_HAND] = info.CostumeLeftHand;
-                infoCostume.PartIDs[COSTUME_RIGHT_HAND] = info.CostumeRightHand;
-                for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
-                    infoCostume.AccessoryIDs[index] = info.CostumeAccessory[index];
-                infoCostume.AccessoryCount = (unsigned int)info.CostumeAccessoryCount;
-                faction->PickSpaceCostume(gender, &infoCostume);
-                info.CostumeHead = infoCostume.PartIDs[COSTUME_HEAD];
-                info.CostumeBody = infoCostume.PartIDs[COSTUME_BODY];
-                info.CostumeLeftHand = infoCostume.PartIDs[COSTUME_LEFT_HAND];
-                info.CostumeRightHand = infoCostume.PartIDs[COSTUME_RIGHT_HAND];
-                info.CostumeAccessoryCount = (int)infoCostume.AccessoryCount;
-                for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
-                    info.CostumeAccessory[index] = infoCostume.AccessoryIDs[index];
-            }
-            if (!IsSetID(solar->VoiceID))
-                faction->PickVoice((unsigned int)gender, &info.VoiceID);
-        }
-    }
+    PickSolarSpeaker(solar, &info);
 
     if (pub::SpaceObj::CreateSolar(solar->SpaceObjID, info) != 0)
         return false;

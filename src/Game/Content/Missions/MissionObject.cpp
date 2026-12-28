@@ -1489,28 +1489,12 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* npc)
         }
         else
         {
-            std::list<RandEncFormation> const& formations = encIt->Params->Formations;
-            float total = 0.0f;
-            for (RandEncFormation const& pack : formations)
-                total = (float)((double)total + pack.Weight);
             // Without any weight no formation is picked.
-            RandEncFormation const* picked = nullptr;
-            if (total != 0.0f)
-            {
-                float const roll = (float)((double)rand() *
-                                                      (1.0f / 32768.0f) * total);
-                float sum = 0.0f;
-                for (RandEncFormation const& pack : formations)
-                {
-                    sum = (float)((double)sum + pack.Weight);
-                    if (roll <= sum)
-                    {
-                        picked = &pack;
-                        break;
-                    }
-                }
-            }
-            FormFormation(&members, picked != nullptr ? picked->FormationArch : nullptr, false);
+            std::list<RandEncFormation>& formations = encIt->Params->Formations;
+            std::list<RandEncFormation>::iterator const picked =
+                RandEncPickWeighted(&formations, &RandEncFormation::Weight);
+            FormFormation(&members, picked != formations.end() ? picked->FormationArch : nullptr,
+                          false);
         }
     }
 

@@ -400,7 +400,31 @@ void CContentNpcShip::ShipInSightsEvent(WorldObjectID objectID)
     SendTo<Message::SHIP_IN_SIGHTS>(g_SpaceSupportControllerID, msg);
 }
 
-// When the guide knows a place, the ship also gets a goto directive to it.
+bool CContentNpcShip::RequestGuideFleeDestination(FleeDestinationType& outType,
+                                                  Vector& outPosition, WorldObjectID& outParam,
+                                                  float& outFloat)
+{
+    if (m_Guide == nullptr)
+        return false;
+    if (!m_Guide->RequestFleeDestination(outType, outPosition, outParam, outFloat))
+        return false;
+
+    Vector destination = {0.0f, 0.0f, 0.0f};
+    if (outType == FLEE_DEST_POINT)
+    {
+        destination = outPosition;
+    }
+    else if (outType == FLEE_DEST_OBJECT || outType == FLEE_DEST_DOCK)
+    {
+        Matrix orientation;
+        pub::SpaceObj::GetLocation(outParam, destination, orientation);
+    }
+    CObjListGotoVec* const gotoVec = new CObjListGotoVec();
+    gotoVec->SetDestination(destination, outFloat, -1.0f, NO_OBJECT_ID, false, false);
+    m_ActiveDirective.Adopt(gotoVec);
+    return true;
+}
+
 // Retail: 0x06f34ce0
 bool CContentNpcShip::RequestFleeDestination(WorldObjectID objectID, FleeReason reason,
                                                FleeDestinationType& outType,
@@ -412,30 +436,7 @@ bool CContentNpcShip::RequestFleeDestination(WorldObjectID objectID, FleeReason 
     switch (m_FleeState)
     {
     case FLEE_STATE_GUIDE:
-        if (m_Guide != nullptr)
-        {
-            result = m_Guide->RequestFleeDestination(outType, outPosition, outParam, outFloat);
-            if (result)
-            {
-                Vector destination = {0.0f, 0.0f, 0.0f};
-                int kind = (int)outType;
-                if (kind > FLEE_DEST_NONE)
-                {
-                    if (kind <= FLEE_DEST_DOCK)
-                    {
-                        Matrix orientation;
-                        pub::SpaceObj::GetLocation(outParam, destination, orientation);
-                    }
-                    else if (kind == FLEE_DEST_POINT)
-                    {
-                        destination = outPosition;
-                    }
-                }
-                CObjListGotoVec* const gotoVec = new CObjListGotoVec();
-                gotoVec->SetDestination(destination, outFloat, -1.0f, NO_OBJECT_ID, false, false);
-                m_ActiveDirective.Adopt(gotoVec);
-            }
-        }
+        result = RequestGuideFleeDestination(outType, outPosition, outParam, outFloat);
         break;
     case FLEE_STATE_POSITION:
         outType = FLEE_DEST_POINT;

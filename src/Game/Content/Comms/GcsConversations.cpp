@@ -650,108 +650,68 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         return;
     }
     GuideType const guideType = guide->GetType();
+    bool const trader = guideType == GUIDE_TYPE_TRADE;
+    if (!trader && guideType != GUIDE_TYPE_PATROL_PATH && guideType != GUIDE_TYPE_WANDER)
+        return;
+
     WorldObjectID const shipID = m_Ship->SpaceObjID;
-    CGcsLine* line = nullptr;
-    if (guideType == GUIDE_TYPE_TRADE)
+    switch (m_Kind)
     {
-        switch (m_Kind)
-        {
-        case GCS_FIDGET_SIMPLE:
-        {
-            TradeGoodID const good = static_cast<CTradeGuide*>(GetShipGuide(m_Ship))->GetTradeGood();
-            if (good != NO_GOOD_ID && RandomIndex(2) == 0)
-                line = new CGcsLineFidgetTradeIHear(m_System, shipID, NO_OBJECT_ID, good);
-            else
-                line = new CGcsLineFidgetTradeSimple(m_System, shipID, NO_OBJECT_ID);
-            break;
-        }
-        case GCS_FIDGET_FORMATION_STATUS:
-        {
-            std::vector<CContentShipBase*> members;
-            CollectSystemFormationMembers(&members,
-                                          static_cast<CContentShipBase*>(m_Ship)->GetFormationID());
-            if (members.size() > 1)
-            {
-                AddStatusQuery(members);
-                return;
-            }
-            AddLine(new CGcsLineFidgetTradeSimple(m_System, shipID, NO_OBJECT_ID));
-            return;
-        }
-        case GCS_FIDGET_RUMOR:
-            line = new CGcsLineFidgetTradeRumor(m_System, shipID, NO_OBJECT_ID);
-            break;
-        default:
-            return;
-        }
+    case GCS_FIDGET_SIMPLE:
+        AddSmallTalk(trader);
+        break;
+    case GCS_FIDGET_FORMATION_STATUS:
+        AddFormationStatus(guideType);
+        break;
+    case GCS_FIDGET_RUMOR:
+        if (trader)
+            AddLine(new CGcsLineFidgetTradeRumor(m_System, shipID, NO_OBJECT_ID));
+        else
+            AddLine(new CGcsLineFidgetPatrolRumor(m_System, shipID, NO_OBJECT_ID));
+        break;
+    default:
+        break;
     }
-    else if (guideType == GUIDE_TYPE_PATROL_PATH)
+}
+
+void CGcsFidgetConversation::AddSmallTalk(bool trader)
+{
+    WorldObjectID const shipID = m_Ship->SpaceObjID;
+    if (!trader)
     {
-        switch (m_Kind)
-        {
-        case GCS_FIDGET_SIMPLE:
-            line = new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID);
-            break;
-        case GCS_FIDGET_FORMATION_STATUS:
-        {
-            std::vector<CContentShipBase*> members;
-            CollectSystemFormationMembers(&members,
-                                          static_cast<CContentShipBase*>(m_Ship)->GetFormationID());
-            if (members.size() <= 1)
-            {
-                AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID));
-                return;
-            }
-            if (RandomIndex(2) != 0)
-            {
-                AddStatusQuery(members);
-                return;
-            }
-            WorldObjectID const wingmanID = members[1]->SpaceObjID;
-            if (AddLine(new CGcsLineFidgetWaypointQuery(m_System, wingmanID, shipID)))
-                AddLine(new CGcsLineFidgetPatrolStatus(m_System, shipID, wingmanID));
-            return;
-        }
-        case GCS_FIDGET_RUMOR:
-            line = new CGcsLineFidgetPatrolRumor(m_System, shipID, NO_OBJECT_ID);
-            break;
-        default:
-            return;
-        }
-    }
-    else if (guideType == GUIDE_TYPE_WANDER)
-    {
-        switch (m_Kind)
-        {
-        case GCS_FIDGET_SIMPLE:
-            line = new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID);
-            break;
-        case GCS_FIDGET_FORMATION_STATUS:
-        {
-            std::vector<CContentShipBase*> members;
-            CollectSystemFormationMembers(&members,
-                                          static_cast<CContentShipBase*>(m_Ship)->GetFormationID());
-            if (members.size() > 1)
-            {
-                AddStatusQuery(members);
-                return;
-            }
-            AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID));
-            return;
-        }
-        case GCS_FIDGET_RUMOR:
-            line = new CGcsLineFidgetPatrolRumor(m_System, shipID, NO_OBJECT_ID);
-            break;
-        default:
-            return;
-        }
-    }
-    else
-    {
+        AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID));
         return;
     }
+    TradeGoodID const good = static_cast<CTradeGuide*>(GetShipGuide(m_Ship))->GetTradeGood();
+    if (good != NO_GOOD_ID && RandomIndex(2) == 0)
+        AddLine(new CGcsLineFidgetTradeIHear(m_System, shipID, NO_OBJECT_ID, good));
+    else
+        AddLine(new CGcsLineFidgetTradeSimple(m_System, shipID, NO_OBJECT_ID));
+}
 
-    AddLine(line);
+void CGcsFidgetConversation::AddFormationStatus(GuideType guideType)
+{
+    WorldObjectID const shipID = m_Ship->SpaceObjID;
+    std::vector<CContentShipBase*> members;
+    CollectSystemFormationMembers(&members,
+                                  static_cast<CContentShipBase*>(m_Ship)->GetFormationID());
+    if (members.size() <= 1)
+    {
+        if (guideType == GUIDE_TYPE_TRADE)
+            AddLine(new CGcsLineFidgetTradeSimple(m_System, shipID, NO_OBJECT_ID));
+        else
+            AddLine(new CGcsLineFidgetPatrolSimple(m_System, shipID, NO_OBJECT_ID));
+        return;
+    }
+    // On a patrol path the first wingman can also ask for the next waypoint.
+    if (guideType != GUIDE_TYPE_PATROL_PATH || RandomIndex(2) != 0)
+    {
+        AddStatusQuery(members);
+        return;
+    }
+    WorldObjectID const wingmanID = members[1]->SpaceObjID;
+    if (AddLine(new CGcsLineFidgetWaypointQuery(m_System, wingmanID, shipID)))
+        AddLine(new CGcsLineFidgetPatrolStatus(m_System, shipID, wingmanID));
 }
 
 bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const& members)

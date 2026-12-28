@@ -424,6 +424,78 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const& picks)
     return &picks.back();
 }
 
+// Helpers local to this file.
+namespace
+{
+    // False, without a draw, when there are no picks.
+    bool DrawGood(std::vector<CargoPick> const& picks, TradeGoodID* outGood)
+    {
+        if (picks.empty())
+            return false;
+        *outGood = PickWeightedCargo(picks)->GoodID;
+        return true;
+    }
+
+    // The first of these that has a good of the faction: what one base sells or wants and the
+    // other wants, what the destination sells (for the way back), what the origin sells, what
+    // the origin wants. toBase can be null. False when no good is found.
+    bool DrawGoodsFromOrigin(std::vector<TradeGoodID> const& marketGoods, CContentBase* fromBase,
+                             CContentBase* toBase, TradeGoodID* outGood,
+                             TradeGoodID* outReturnGood)
+    {
+        std::vector<BaseCommodity> fromSale;
+        fromBase->GetCommoditiesForSale(&fromSale);
+        std::vector<CargoPick> fromSalePicks;
+        FilterCargoPicks(marketGoods, fromSale, &fromSalePicks);
+        std::vector<BaseCommodity> toDemand;
+        if (toBase != nullptr)
+            toBase->GetCommoditiesInDemand(&toDemand);
+        std::vector<CargoPick> trade;
+        MatchCargoPicks(toDemand, fromSalePicks, &trade);
+        if (DrawGood(trade, outGood))
+            return true;
+
+        std::vector<BaseCommodity> fromDemand;
+        fromBase->GetCommoditiesInDemand(&fromDemand);
+        std::vector<CargoPick> fromDemandPicks;
+        FilterCargoPicks(marketGoods, fromDemand, &fromDemandPicks);
+        std::vector<CargoPick> resale;
+        MatchCargoPicks(toDemand, fromDemandPicks, &resale);
+        if (DrawGood(resale, outGood))
+            return true;
+
+        if (toBase != nullptr)
+        {
+            std::vector<BaseCommodity> toSale;
+            toBase->GetCommoditiesForSale(&toSale);
+            std::vector<CargoPick> toSalePicks;
+            FilterCargoPicks(marketGoods, toSale, &toSalePicks);
+            if (DrawGood(toSalePicks, outReturnGood))
+                return true;
+        }
+        return DrawGood(fromSalePicks, outGood) || DrawGood(fromDemandPicks, outGood);
+    }
+
+    // Without an origin: what the destination sells (for the way back), else what it wants.
+    bool DrawGoodsFromDestination(std::vector<TradeGoodID> const& marketGoods,
+                                  CContentBase* toBase, TradeGoodID* outGood,
+                                  TradeGoodID* outReturnGood)
+    {
+        std::vector<BaseCommodity> toSale;
+        toBase->GetCommoditiesForSale(&toSale);
+        std::vector<CargoPick> toSalePicks;
+        FilterCargoPicks(marketGoods, toSale, &toSalePicks);
+        if (DrawGood(toSalePicks, outReturnGood))
+            return true;
+
+        std::vector<BaseCommodity> toDemand;
+        toBase->GetCommoditiesInDemand(&toDemand);
+        std::vector<CargoPick> toDemandPicks;
+        FilterCargoPicks(marketGoods, toDemand, &toDemandPicks);
+        return DrawGood(toDemandPicks, outGood);
+    }
+} // namespace
+
 // Only the good for the outbound trip fills the hold; the guide keeps the one for the way back.
 // When the markets of the two bases give nothing, any good of the faction is taken.
 // Retail: 0x06f36050
@@ -437,125 +509,37 @@ void __cdecl GenerateCargo(ContentNpcShipParams* params, std::vector<CargoPick>*
     CContentBase* toBase = nullptr;
     desc->GetTargets(&fromTargetID, &toTargetID, &fromBase, &toBase);
 
-    int attempt = 0;
-    do
+    ReputationGroupID const faction = params->ReputationHandle->GetAffiliation();
+    CFactionProps const* const props = GetFactionProps(faction);
+    // A ship without a reputation belongs to no faction.
+    if (props == nullptr)
+        return;
+
+    std::vector<TradeGoodID> const& marketGoods = props->MarketGoods;
+    TradeGoodID good = NO_GOOD_ID;
+    TradeGoodID returnGood = NO_GOOD_ID;
+    bool found = false;
+    if (fromBase != nullptr)
+        found = DrawGoodsFromOrigin(marketGoods, fromBase, toBase, &good, &returnGood);
+    else if (toBase != nullptr)
+        found = DrawGoodsFromDestination(marketGoods, toBase, &good, &returnGood);
+    if (!found)
     {
-        ++attempt;
-        ReputationGroupID faction = params->ReputationHandle->GetAffiliation();
-        CFactionProps const* const props = GetFactionProps(faction);
-        // A ship without a reputation belongs to no faction.
-        if (props == nullptr)
+        if (marketGoods.empty())
             return;
-        bool picked = false;
-        TradeGoodID good = NO_GOOD_ID;
-        TradeGoodID returnGood = NO_GOOD_ID;
+        good = marketGoods[RandomIndex((int)marketGoods.size())];
+    }
 
-        if (fromBase != nullptr)
-        {
-            std::vector<BaseCommodity> fromSale;
-            fromBase->GetCommoditiesForSale(&fromSale);
-            std::vector<CargoPick> fromSalePicks;
-            FilterCargoPicks(props->MarketGoods, fromSale, &fromSalePicks);
-            std::vector<BaseCommodity> toDemand;
-            if (toBase != nullptr)
-                toBase->GetCommoditiesInDemand(&toDemand);
-            std::vector<CargoPick> trade;
-            MatchCargoPicks(toDemand, fromSalePicks, &trade);
-            if (!trade.empty())
-            {
-                picked = true;
-                good = PickWeightedCargo(trade)->GoodID;
-            }
-            else
-            {
-                std::vector<BaseCommodity> fromDemand;
-                fromBase->GetCommoditiesInDemand(&fromDemand);
-                std::vector<CargoPick> fromDemandPicks;
-                FilterCargoPicks(props->MarketGoods, fromDemand, &fromDemandPicks);
-                std::vector<CargoPick> resale;
-                MatchCargoPicks(toDemand, fromDemandPicks, &resale);
-                if (!resale.empty())
-                {
-                    picked = true;
-                    good = PickWeightedCargo(resale)->GoodID;
-                }
-                else
-                {
-                    std::vector<BaseCommodity> toSale;
-                    std::vector<CargoPick> toSalePicks;
-                    bool returnPicked = false;
-                    if (toBase != nullptr)
-                    {
-                        toBase->GetCommoditiesForSale(&toSale);
-                        FilterCargoPicks(props->MarketGoods, toSale, &toSalePicks);
-                        if (!toSalePicks.empty())
-                        {
-                            picked = true;
-                            returnGood = PickWeightedCargo(toSalePicks)->GoodID;
-                            returnPicked = true;
-                        }
-                    }
-                    if (!returnPicked)
-                    {
-                        if (!fromSalePicks.empty())
-                        {
-                            picked = true;
-                            good = PickWeightedCargo(fromSalePicks)->GoodID;
-                        }
-                        else if (!fromDemandPicks.empty())
-                        {
-                            picked = true;
-                            good = PickWeightedCargo(fromDemandPicks)->GoodID;
-                        }
-                    }
-                }
-            }
-        }
-        else if (toBase != nullptr)
-        {
-            std::vector<BaseCommodity> toSale;
-            toBase->GetCommoditiesForSale(&toSale);
-            std::vector<CargoPick> toSalePicks;
-            FilterCargoPicks(props->MarketGoods, toSale, &toSalePicks);
-            if (!toSalePicks.empty())
-            {
-                picked = true;
-                returnGood = PickWeightedCargo(toSalePicks)->GoodID;
-            }
-            else
-            {
-                std::vector<BaseCommodity> toDemand;
-                toBase->GetCommoditiesInDemand(&toDemand);
-                std::vector<CargoPick> toDemandPicks;
-                FilterCargoPicks(props->MarketGoods, toDemand, &toDemandPicks);
-                if (!toDemandPicks.empty())
-                {
-                    picked = true;
-                    good = PickWeightedCargo(toDemandPicks)->GoodID;
-                }
-            }
-        }
+    desc->TradeGood = good;
+    desc->ReturnGood = returnGood;
+    if (good == NO_GOOD_ID)
+        return;
 
-        if (!picked)
-        {
-            if (props->MarketGoods.empty())
-                continue;
-            int const count = (int)props->MarketGoods.size();
-            good = props->MarketGoods[RandomIndex(count)];
-        }
-
-        desc->TradeGood = good;
-        desc->ReturnGood = returnGood;
-        if (good == NO_GOOD_ID)
-            continue;
-
-        CargoPick const pick(good, 1, 1.0f);
-        out->insert(out->end(), pick);
-        FitCargoToHold(params->ShipArchID, out);
-        for (CargoPick const& cargo : *out)
-        {
-            pub::SpaceObj::CargoDesc const entry = {cargo.GoodID, cargo.Count};
-            params->Cargo.insert(params->Cargo.end(), entry);
-        }
-    } while (attempt < 1);
+    out->push_back(CargoPick(good, 1, 1.0f));
+    FitCargoToHold(params->ShipArchID, out);
+    for (CargoPick const& cargo : *out)
+    {
+        pub::SpaceObj::CargoDesc const entry = {cargo.GoodID, cargo.Count};
+        params->Cargo.push_back(entry);
+    }
 }
