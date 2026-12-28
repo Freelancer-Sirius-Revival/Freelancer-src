@@ -8,9 +8,9 @@ Players and NPCs share the same docking behaviour. Content.dll assigns a port th
 
 ## Dock directive
 
-For `BEHAVIOR_DOCK`, [[CHUD_Maneuvers::RequestManeuver]] stores the target ID in the directive for the player's behaviour manager and, when the ship has a target, sends the manoeuvre to the server through `SetManeuver`.
+For `BEHAVIOR_DOCK`, [[CHUD_Maneuvers::StartDirective]] stores the target ID in the directive for the player's behaviour manager. When the ship has a target, [[CHUD_Maneuvers::RequestManeuver]] then sends the manoeuvre to the server through `SetManeuver`.
 
-:::excerpt CHUD_Maneuvers::RequestManeuver
+:::excerpt CHUD_Maneuvers::StartDirective
 from: case BEHAVIOR_DOCK:
 to: break;
 :::

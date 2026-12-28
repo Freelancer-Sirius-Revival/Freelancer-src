@@ -6,6 +6,7 @@
 #include "Decomp/MsvcrtCompat.h"
 
 #include "Common/ClientFileNames.h"
+#include "Interface/EventHandler.h"
 #include "Interface/KeyMap.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Common/Fonts/FontString.h"
