@@ -49,12 +49,12 @@ namespace
 
 CAction_Explode::CAction_Explode(Archetype::Explosion* arch, CClientGameobj* gameobj,
                                Vector const& pos)
-    : m_Arch(arch), m_Gameobj(gameobj), m_Pos(pos), m_Lifetime(0.0f), m_Elapsed(EXPLODE_NOT_UPDATED),
+    : m_Arch(arch), m_Gameobj(gameobj), m_Pos(pos), m_TimeLeft(0.0f), m_Elapsed(EXPLODE_NOT_UPDATED),
       m_PrevElapsed(EXPLODE_NOT_UPDATED)
 {
     float const lifetimeMin = m_Arch->Lifetime;
     float const lifetimeMax = m_Arch->LifetimeMax;
-    m_Lifetime = (float)rand() * RAND_SCALE * (lifetimeMax - lifetimeMin) +
+    m_TimeLeft = (float)rand() * RAND_SCALE * (lifetimeMax - lifetimeMin) +
                lifetimeMin;
 }
 
@@ -131,11 +131,11 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
 bool CAction_Explode::LifetimeEndedThisTick() const
 {
     // Only in the tick in which the lifetime ends.
-    if (m_Lifetime > 0.0f)
+    if (m_TimeLeft > 0.0f)
         return false;
     if (m_PrevElapsed == EXPLODE_NOT_UPDATED)
         return true;
-    return m_Elapsed - m_PrevElapsed + m_Lifetime > 0.0f;
+    return m_Elapsed - m_PrevElapsed + m_TimeLeft > 0.0f;
 }
 
 bool CAction_Explode::DelayReachedThisTick(float delay) const
@@ -161,12 +161,12 @@ bool CAction_Explode::Update(float dt)
         m_Elapsed = dt;
     else
         m_Elapsed = dt + m_Elapsed;
-    m_Lifetime = m_Lifetime - dt;
+    m_TimeLeft -= dt;
 
     // At the place of the explosion, with the direction and the speed of the object.
     for (Archetype::ExplosionEffect const& effect : m_Arch->Effects)
     {
-        if (!DelayReachedThisTick(effect.Strength))
+        if (!DelayReachedThisTick(effect.Delay))
             continue;
         Transform const& gameobjXform = m_Gameobj->GetTransform();
         Transform world;
@@ -181,14 +181,14 @@ bool CAction_Explode::Update(float dt)
         SpawnInnardsDebris();
 
     if (!LifetimeEndedThisTick())
-        return m_Lifetime > 0.0f;
+        return m_TimeLeft > 0.0f;
 
     if (m_Arch->Process != Archetype::Explosion::PROCESS_NONE)
         m_Gameobj->MarkForRemoval(true);
     if (m_Arch->Process == Archetype::Explosion::PROCESS_SHATTER)
         Shatter();
 
-    return m_Lifetime > 0.0f;
+    return m_TimeLeft > 0.0f;
 }
 
 // Retail: 0x005366a0
@@ -437,7 +437,7 @@ DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> 
     int index = 0;
     for (index = 0; index < count; ++index)
     {
-        sum += (*types)[index].Count;
+        sum += (*types)[index].Weight;
         if (roll < sum)
             break;
     }

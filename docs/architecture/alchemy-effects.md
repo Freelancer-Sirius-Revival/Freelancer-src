@@ -241,7 +241,7 @@ lgt_range_scale = 30
 The second value of `effect` in `[Explosion]` is a delay in seconds. [[CAction_Explode::Update]] starts each effect in the update in which the elapsed time of the action reaches its delay, as a one-shot effect at the blast position with the ship's orientation and velocity. `CAction_Explode::Create` runs the first update with 0 s, so delay 0 starts the effect at once.
 
 :::excerpt CAction_Explode::Update
-from: if \(!DelayReachedThisTick\(effect.Strength\)\)
+from: if \(!DelayReachedThisTick\(effect.Delay\)\)
 to: nullptr\);
 caption: Update starts a one-shot effect at the blast position with the ship's orientation and velocity.
 :::

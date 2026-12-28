@@ -23,18 +23,18 @@ namespace Archetype
         float Lifetime;           // seconds
     };
 
-    // An "effect" line. Strength is -1 without a second value.
+    // An "effect" line.
     struct ExplosionEffect
     {
         IDString FX;
-        float Strength;
+        float Delay; // seconds; -1 without a second value
     };
 
     // A "debris_type" line.
     struct ExplosionDebrisType
     {
         IDString Debris;
-        float Count;
+        float Weight; // of the random choice
     };
 
     // An [Explosion] section.

@@ -53,7 +53,7 @@ private:
     CClientGameobj* m_Gameobj;
     Vector m_Pos;
     // Seconds, a random value between the lifetimes of the archetype.
-    float m_Lifetime;
+    float m_TimeLeft;
     float m_Elapsed;                // seconds; EXPLODE_NOT_UPDATED before the first update
     float m_PrevElapsed;            // one update earlier
 };
