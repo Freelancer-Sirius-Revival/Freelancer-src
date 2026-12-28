@@ -117,6 +117,9 @@
     <ClCompile Include="Client\Interface\Controls\RichDisplay.cpp">
       <Filter>Interface\Controls</Filter>
     </ClCompile>
+    <ClCompile Include="Client\Interface\Controls\RichTextEditWin.cpp">
+      <Filter>Interface\Controls</Filter>
+    </ClCompile>
     <ClCompile Include="Client\Interface\UIPage\UIPageDesc.cpp">
       <Filter>Interface\UIPage</Filter>
     </ClCompile>
@@ -969,6 +972,9 @@
       <Filter>Interface\Controls</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\Controls\RichDisplay.h">
+      <Filter>Interface\Controls</Filter>
+    </ClInclude>
+    <ClInclude Include="Client\Interface\Controls\RichTextEditWin.h">
       <Filter>Interface\Controls</Filter>
     </ClInclude>
     <ClInclude Include="Client\Interface\Controls\ToolTipHoverInfo.h">

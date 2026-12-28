@@ -20,7 +20,7 @@
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"
-#include "Interface/Controls/RichDisplay.h"
+#include "Interface/Controls/RichTextEditWin.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
 #include "Interface/Win3DRenderables.h"

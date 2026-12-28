@@ -9,7 +9,7 @@
 #include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Interface/Controls/UIPulse.h"
-#include "Interface/Controls/RichDisplay.h"
+#include "Interface/Controls/RichTextEditWin.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Win3D.h"
 #include "WinFactory.h"

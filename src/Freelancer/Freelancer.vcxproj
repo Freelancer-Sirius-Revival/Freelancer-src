@@ -87,6 +87,7 @@
     <ClInclude Include="Client\Interface\Controls\WinObject.h" />
     <ClInclude Include="Client\Interface\Controls\UIListBoxBase.h" />
     <ClInclude Include="Client\Interface\Controls\RichDisplay.h" />
+    <ClInclude Include="Client\Interface\Controls\RichTextEditWin.h" />
     <ClInclude Include="Client\Interface\Controls\ToolTipHoverInfo.h" />
     <ClInclude Include="Client\Interface\UIPage\UIPageDesc.h" />
     <ClInclude Include="Client\Interface\UIPage\UIPage.h" />
@@ -345,6 +346,7 @@
     <ClCompile Include="Client\Interface\Controls\WinObject.cpp" />
     <ClCompile Include="Client\Interface\Controls\UIListBoxBase.cpp" />
     <ClCompile Include="Client\Interface\Controls\RichDisplay.cpp" />
+    <ClCompile Include="Client\Interface\Controls\RichTextEditWin.cpp" />
     <ClCompile Include="Client\Interface\UIPage\UIPageDesc.cpp" />
     <ClCompile Include="Client\Interface\UIPage\UIPage.cpp" />
     <ClCompile Include="Client\Interface\UIPage\UIRichTextWin.cpp" />
