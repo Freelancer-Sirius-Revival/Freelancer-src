@@ -206,7 +206,6 @@ class CServerRepairObjectPacket : public CFieldPacket<CServerRepairObjectPacket,
 {
 public:
     auto Fields() { return std::tie(ObjectID, EquipID, Points); }
-    void Dump(std::ostream& out) const override;
     WorldObjectID ObjectID = NO_OBJECT_ID;
     unsigned int EquipID = 0;
     int Points = 0;
@@ -302,7 +301,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    void Dump(std::ostream& out) const override;
     // Copies the terminator too.
     void SetDisplayName(const wchar_t* source, unsigned int length);
     RPCFlatText NameA;

@@ -39,9 +39,6 @@ void FadeOutColoured(const float* colour3, float duration);
 // than 0.1 s, so that a long load does not skip the fade.
 void UpdateFade(float deltaSeconds);
 
-// R, G, B.
-const float* GetFadeColour();
-
 // Draw the fade over the viewport of cam, or over the whole surface without a camera. Blending and
 // culling are not restored.
 struct ICamera;

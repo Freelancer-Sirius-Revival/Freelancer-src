@@ -18,11 +18,7 @@ void BuildClientLocationMaps();
 void ClearClientLocationMaps();
 // Null for an unknown room.
 RoomData* LookupClientLocationRoom(BaseRoomID locationID);
-// baseID must be known.
-BaseData* LookupClientLocationBase(UniverseBaseID baseID);
 
-// The pointers are null until the base or room is loaded.
-void* GetClientLocationBaseRuntime(UniverseBaseID baseID);
 // Mission offers of the base.
 template <class T> struct MirrorPropertyBucket;
 class MissionVendorProperties;
@@ -37,7 +33,6 @@ void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news);
 void EraseClientLocationBaseNews(UniverseBaseID baseID, unsigned long key);
 void SetClientLocationBaseMissionListComplete(UniverseBaseID baseID);
 void SetClientLocationBaseNewsListComplete(UniverseBaseID baseID);
-void* GetClientLocationRoomState(BaseRoomID locationID);
 // Changes that the server sends about a room.
 class CharacterProperties;
 class ScriptBehavior;

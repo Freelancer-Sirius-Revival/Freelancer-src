@@ -176,11 +176,6 @@ Universe::IZone const* CPlanetRing::GetZone() const
     return m_Zone;
 }
 
-float CPlanetRing::GetVisibility() const
-{
-    return m_Visibility;
-}
-
 int CPlanetRing::GetPieceCount() const
 {
     return (int)m_Pieces.size();
@@ -210,17 +205,6 @@ float CPlanetRing::GetPieceRadius(int index) const
         return m_Pieces[index].Radius;
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, PIECE_OUT_OF_RANGE);
     return 0.0f;
-}
-
-// Returns the radius.
-// Retail: 0x0050bf40
-double CPlanetRing::GetZonePos(float* out3)
-{
-    Vector const& pos = m_Zone->GetPos();
-    out3[0] = pos.x;
-    out3[1] = pos.y;
-    out3[2] = pos.z;
-    return m_Zone->GetRadius();
 }
 
 // 0 to 1. The clouds get new puffs.

@@ -1433,12 +1433,3 @@ bool IObjInspectImpl::IsDying() const
 
 // The declaration for other modules is in IObjInspectImpl.h.
 template class COMMON_API std::vector<IObjInspect*>;
-
-// A function, so that EquipStatus has no constructor.
-// Retail: 0x062e8270
-void EquipStatus::InitBits()
-{
-    Flags = Flags & ~(EQUIP_STATUS_FLAG_ACTIVE | EQUIP_STATUS_FLAG_DESTROYED |
-                      EQUIP_STATUS_FLAG_DISABLED);
-    EquipFlags &= 0xe0000000;
-}

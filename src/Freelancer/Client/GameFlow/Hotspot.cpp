@@ -21,7 +21,6 @@ CHotspot::CHotspot()
     : Owner(nullptr)
     , Cookie(0xffffffff)
     , Enabled(false)
-    , Hovered(false)
 {
     ScreenRect.Left = 0;
     ScreenRect.Top = 0;

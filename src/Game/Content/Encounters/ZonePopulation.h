@@ -29,7 +29,6 @@ struct ZonePopulation
 {
     int Density = 0;
     float RepopTime = 10.0f;                            // seconds
-    bool Valid = false;
     bool PopulationKeysRead = false;                    // the zone has at least one of these keys
     float TradelaneAttack = 0.0f;                       // the chance, 0 to 1
     std::list<DensityRestriction> DensityRestrictions;
@@ -41,7 +40,7 @@ struct ZonePopulation
 
     // False for a key that is not about the population.
     bool ParseValue(INIReader* reader, CSystemInfo* system, SystemZone const* zone);
-    // False when an encounter finds no faction. Sets Valid.
+    // False when an encounter finds no faction.
     bool Validate();
 
     // Returns the number of ships the encounters asked for.

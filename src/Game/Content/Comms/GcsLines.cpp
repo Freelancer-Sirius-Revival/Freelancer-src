@@ -152,16 +152,6 @@ FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix
     return result;
 }
 
-// Retail: 0x06eeb110
-int __cdecl GetBaseMsgIDPrefix(UniverseBaseID baseID, FixedString<0x40>* out)
-{
-    CContentBase* const base = FindContentBaseInfo(baseID);
-    if (base == nullptr)
-        return GCS_NAME_NO_RECORD;
-    *out = base->GetMsgIDPrefix().Data;
-    return GCS_NAME_OK;
-}
-
 // Retail: 0x06eeb190
 int __cdecl GetFactionMsgIDPrefix(ReputationGroupID factionID, FixedString<0x40>* out)
 {

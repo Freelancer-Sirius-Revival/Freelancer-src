@@ -19,18 +19,6 @@ RegKeyStack::~RegKeyStack()
     CloseAll();
 }
 
-// The caller must close the key.
-// Retail: 0x005687c0
-HKEY RegKeyStack::Pop()
-{
-    if (m_Depth > 0)
-    {
-        --m_Depth;
-        return m_Keys[m_Depth];
-    }
-    return nullptr;
-}
-
 // Retail: 0x005687e0
 void RegKeyStack::CloseAll()
 {

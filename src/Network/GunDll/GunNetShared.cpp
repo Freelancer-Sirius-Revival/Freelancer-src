@@ -29,73 +29,7 @@ namespace
     const WORD GUN_EVENT_TYPES[4] = {EVENTLOG_SUCCESS, EVENTLOG_INFORMATION_TYPE, EVENTLOG_WARNING_TYPE,
                                    EVENTLOG_ERROR_TYPE};
     constexpr int EVENT_SEVERITY_SHIFT = 30;
-
-    // In seconds.
-    constexpr double CLOCK_CHECK_INTERVAL = 1.0;
-    // In seconds, against timeGetTime.
-    constexpr double CLOCK_MAX_DRIFT = 0.5;
-
-    // QueryPerformanceCounter, corrected with timeGetTime when they differ by more than half a second.
-    class GunTransportClock
-    {
-    public:
-        GunTransportClock() { Start(); }
-        void Start();
-        double Now();
-
-    private:
-        LARGE_INTEGER m_Frequency;
-        LARGE_INTEGER m_Base;
-        double m_Offset;           // the clock at m_Base
-        DWORD m_LastTick;          // timeGetTime at the last comparison
-        double m_Last;             // the clock at the last comparison
-    };
-
-    void GunTransportClock::Start()
-    {
-        m_Offset = 0.0;
-        m_LastTick = timeGetTime();
-        m_Last = 0.0;
-        QueryPerformanceFrequency(&m_Frequency);
-        QueryPerformanceCounter(&m_Base);
-    }
-
-    // Once per second it is compared with timeGetTime.
-    double GunTransportClock::Now()
-    {
-        LARGE_INTEGER counter;
-        QueryPerformanceCounter(&counter);
-        double now = (double)(counter.QuadPart - m_Base.QuadPart) / (double)m_Frequency.QuadPart + m_Offset;
-        if (now - m_Last <= CLOCK_CHECK_INTERVAL)
-            return now;
-
-        const DWORD tick = timeGetTime();
-        const double drift = (now - m_Last) - (double)(tick - m_LastTick) * 0.001;
-        if (drift > CLOCK_MAX_DRIFT || drift < -CLOCK_MAX_DRIFT)
-        {
-            now -= drift;
-            m_Offset = now;
-            m_Base = counter;
-            QueryPerformanceFrequency(&m_Frequency);
-        }
-        m_LastTick = tick;
-        m_Last = now;
-        return now;
-    }
-
-    GunTransportClock s_TransportClock;
 } // namespace
-
-// Retail: 0x100332a0
-void GunClockInit()
-{
-    s_TransportClock.Start();
-}
-
-double GunClockNow()
-{
-    return s_TransportClock.Now();
-}
 
 bool GunIsTransportRecord(const unsigned char* record)
 {

@@ -12,15 +12,9 @@ namespace
     CImaInstance* s_ImaTail = nullptr;
 } // namespace
 
-struct MatAnimLoadEntry
-{
-    unsigned long CRC;
-    CImaData* Data;
-};
-
 struct MatAnimLoadGroup
 {
-    std::vector<MatAnimLoadEntry> Entries;
+    std::vector<CImaData*> Entries;
 };
 
 void CImaInstance::LinkInstance()
@@ -363,10 +357,7 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
                 if (group == nullptr)
                     group = new MatAnimLoadGroup();
                 StoreData(data->NameCRC, data);
-                MatAnimLoadEntry entry;
-                entry.CRC = data->NameCRC;
-                entry.Data = data;
-                group->Entries.push_back(entry);
+                group->Entries.push_back(data);
                 data->AddRef(); // the copy stored in the group
             }
             data->Release();
@@ -390,7 +381,7 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* groupHandle)
     for (size_t entryIndex = 0; entryIndex < group->Entries.size(); ++entryIndex)
     {
         unsigned long crc;
-        group->Entries[entryIndex].Data->CRCOut(&crc);
+        group->Entries[entryIndex]->CRCOut(&crc);
         size_t mapIndex = 0;
         while (mapIndex < m_CRCMap.size())
         {
@@ -407,7 +398,7 @@ Genresult DACOM_API CMaterialAnimation::UnloadAnimationGroup(void* groupHandle)
     }
     while (!group->Entries.empty())
     {
-        CImaData* data = group->Entries.front().Data;
+        CImaData* data = group->Entries.front();
         group->Entries.erase(group->Entries.begin());
         if (data != nullptr)
             data->Release();

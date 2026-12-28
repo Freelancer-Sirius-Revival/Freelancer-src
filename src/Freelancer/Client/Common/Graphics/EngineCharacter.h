@@ -88,8 +88,6 @@ struct EngineCharacterBody
     void Advance(float dt);
     // Load the model of a costume in place of the present one. False when it cannot be loaded.
     bool Build(Costume const& key);
-    // Needs a model.
-    bool IsPlaybackIdle() const;
     // Start an animation of the character information. False for an empty name, when all four slots
     // are in use, or when it cannot be started.
     bool PlayAnimation(char const* name, float startTime, float blendDuration, float speed, int flags);

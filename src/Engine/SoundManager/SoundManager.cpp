@@ -2156,7 +2156,6 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
             else
             {
                 ++channelsUsed;
-                existing->AttachedIndex = attachedIndex;
                 if (MaybeMigrateHwSw(&*existing, attachedIndex))
                 {
                     existing->Buffer->Stop();
@@ -2170,7 +2169,6 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
             if (created != nullptr)
             {
                 ++channelsUsed;
-                created->AttachedIndex = attachedIndex;
                 MaybeMigrateHwSw(created, attachedIndex);
             }
         }

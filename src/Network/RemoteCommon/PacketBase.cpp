@@ -6,8 +6,6 @@
 
 #include "RPC/Packet.h"
 
-#include <ostream>
-
 // Retail: 0x06d8f4c0 (rpclocal)
 CRPCRefObject::~CRPCRefObject()
 {
@@ -34,9 +32,5 @@ CDAPacket::CDAPacket(unsigned int packetID) : PacketID(packetID)
 
 // Retail: 0x06da1370 (rpclocal)
 CDAPacket::~CDAPacket()
-{
-}
-
-void CDAPacket::Dump(std::ostream&) const
 {
 }

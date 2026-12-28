@@ -13,8 +13,6 @@
 
 static const char* const NAME_SCRIPT_ENGINE = "IScriptEngine";
 
-void ThornFdump(const char* message);
-
 // Each registers the components of its source file with DACOM.
 Genresult RegisterScriptEngine(); // ScriptEngine.cpp
 void RegisterParamCurves();       // ParamCurve.cpp

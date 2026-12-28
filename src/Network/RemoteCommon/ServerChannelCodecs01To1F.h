@@ -11,13 +11,9 @@
 // 0x01 and 0x02: one scalar each.
 class CConnectResponsePacket : public CScalarPacket<FLPACKET_SERVER_CONNECTRESPONSE, unsigned int>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 class CLoginResponsePacket : public CScalarPacket<FLPACKET_SERVER_LOGINRESPONSE, unsigned char>
 {
-public:
-    void Dump(std::ostream& out) const override;
 };
 
 // 0x05. Wire: dword ObjectID, byte Destroyed, dword Cause, dword InflictorID, word entry count, then
@@ -49,7 +45,6 @@ class CServerLaunchPacket : public CFieldPacket<CServerLaunchPacket, FLPACKET_SE
 {
 public:
     auto Fields() { return std::tie(ShipID, LaunchObjID, LaunchPosIndex, Position, Orientation); }
-    void Dump(std::ostream& out) const override;
     WorldObjectID ShipID = NO_OBJECT_ID;
     WorldObjectID LaunchObjID = NO_OBJECT_ID;
     unsigned int LaunchPosIndex = 0;
@@ -62,7 +57,6 @@ class CServerCharSelectVerifiedPacket : public CFieldPacket<CServerCharSelectVer
 {
 public:
     auto Fields() { return std::tie(RepInstance, Time); }
-    void Dump(std::ostream& out) const override;
     unsigned int RepInstance = 0;
     double Time = 0.0;
 };
@@ -201,7 +195,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    void Dump(std::ostream& out) const override;
     unsigned int SaveFailureCount = 0;
     std::list<RPCServerCharacterRecord> Records;
 };

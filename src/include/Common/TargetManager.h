@@ -30,9 +30,6 @@ public:
     // False if target is the current target or there is no ship.
     bool RetargetOwner(IObjRW* target, unsigned short subTarget);
 
-    // SUBOBJ_ID_NONE for none.
-    unsigned short GetSubTarget() const;
-
     enum AttackState
     {
         ATTACK_STATE_ENGAGED = 0,

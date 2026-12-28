@@ -291,15 +291,6 @@ IObjRW* TargetManager::GetTarget() const
     return target;
 }
 
-// Retail: 0x062ed5e0
-unsigned short TargetManager::GetSubTarget() const
-{
-    unsigned short subTarget = SUBOBJ_ID_NONE;
-    IObjRW const* const obj = m_Owner->OwnerObject();
-    obj->GetSubtarget(subTarget);
-    return subTarget;
-}
-
 // The part of the hostile objects in the whole toughness. The ship itself counts as friendly.
 // Retail: 0x062ee390
 double TargetManager::GetHostilePowerRatio()

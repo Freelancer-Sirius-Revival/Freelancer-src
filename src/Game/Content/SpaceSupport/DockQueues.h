@@ -56,7 +56,7 @@ void AddLeavingShip(StarSystemID systemID, WorldObjectID shipID, WorldObjectID d
 // The radio message of a launch from a dock target of the type targetType. After a launch from a
 // station or a capital ship no dock target hails the ship for a while.
 void AnnounceLaunch(CSystemInfo* system, WorldObjectID shipID, WorldObjectID dockTargetID,
-                    unsigned int targetType, int dockIndex, TerminalType terminalType);
+                    unsigned int targetType, TerminalType terminalType);
 
 // The docking ends when the ship is off the dock point. False when the ship is not docking.
 bool SetDockingShipLeaving(WorldObjectID shipID);

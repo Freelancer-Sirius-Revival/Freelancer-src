@@ -11,17 +11,6 @@
 #include <string>
 #include <vector>
 
-void CConnectResponsePacket::Dump(std::ostream& out) const
-{
-    out << "   Client ID: " << Value << "\n";
-}
-
-void CLoginResponsePacket::Dump(std::ostream& out) const
-{
-    // Prints a character, not a number.
-    out << "   Result   : " << Value << "\n";
-}
-
 // The count is the low word of the list's size.
 // Retail: 0x06bdb450 (RemoteServer), 0x06b3e780 (RemoteClient)
 unsigned int CDAPDamageSpaceObj::Encode(unsigned char** bufferHolder,
@@ -63,20 +52,6 @@ unsigned int CDAPDamageSpaceObj::Decode(const unsigned char* buffer,
         stream.Get(entry.HitPts);
     }
     return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06bf3360 (RemoteServer), 0x06b5eb10 (RemoteClient)
-void CServerLaunchPacket::Dump(std::ostream& out) const
-{
-    out << "   X: " << Position.x << "\n";
-    out << "   Y: " << Position.y << "\n";
-    out << "   Z: " << Position.z << "\n";
-}
-
-// Retail: 0x06bf4cd0 (RemoteServer), 0x06b60100 (RemoteClient)
-void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const
-{
-    out << "   RepInstance: " << RepInstance << " time: " << Time << "\n";
 }
 
 // In multiplayer a player's ship carries its display name, any other ship two formatted names.
@@ -445,13 +420,4 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
     }
     stream.Get(SaveFailureCount);
     return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06bdea20 (RemoteServer), 0x06b40340 (RemoteClient)
-void CDAPCharacterInfo::Dump(std::ostream& out) const
-{
-    if (Records.size() != 0)
-    {
-        out << "   Num Characters : " << (unsigned int)Records.size() << "\n";
-    }
 }

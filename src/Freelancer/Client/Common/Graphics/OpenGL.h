@@ -41,8 +41,6 @@ void Win3DColor3f(float r, float g, float b);
 
 void Win3DColor3Ub(unsigned char r, unsigned char g, unsigned char b);
 
-void Win3DColor3Ubv(const unsigned char* rgb);
-
 void Win3DColor4Ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
 
 void Win3DColor4Ubv(ColorRGBA8 const& colour);
@@ -160,10 +158,6 @@ void Win3DDrawSphereGrid(const float* points, int cols, int rows);
 
 // cols * rows must not exceed 0x400.
 void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, int cols, int rows);
-
-// out may be one of the inputs.
-void Win3DVec3Add(Vector* out, Vector const* a, Vector const* b);
-void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b);
 
 struct Win3DFuzzyLine
 {

@@ -1,4 +1,4 @@
-// CreateID constants of common names. "default" is in DefaultID.h.
+// CreateID constants of common names.
 //
 // Retail: Content.dll.
 
@@ -6,15 +6,6 @@
 
 #include "Common/FLIDMaker.h"
 
-static unsigned int const ID_ANY = CreateID("any");
-static unsigned int const ID_HOUSE_FIGHTERS = CreateID("house_fighters");
-static unsigned int const ID_FIGHTERS = CreateID("fighters");
-static unsigned int const ID_FREIGHTERS = CreateID("freighters");
-static unsigned int const ID_SMALL_SHIPS = CreateID("small_ships");
-static unsigned int const ID_CAPITALS = CreateID("capitals");
-static unsigned int const ID_TRANSPORTS = CreateID("transports");
-static unsigned int const ID_MERCHANTS = CreateID("merchants");
-static unsigned int const ID_UTILITY_SHIPS = CreateID("utility_ships");
 static unsigned int const ID_LARGE_SHIPS = CreateID("large_ships");
 static unsigned int const ID_FIGHTER = CreateID("fighter");
 static unsigned int const ID_FREIGHTER = CreateID("freighter");

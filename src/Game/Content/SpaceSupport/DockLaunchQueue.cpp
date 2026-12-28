@@ -128,7 +128,7 @@ namespace
         AddLeavingShip(system->GetSystemID(), shipID, dockTargetID, dockIndex);
 
         pub::SpaceObj::GetTerminalInfo(dockTargetID, dockIndex, *info);
-        AnnounceLaunch(system, shipID, dockTargetID, targetType, dockIndex, info->Type);
+        AnnounceLaunch(system, shipID, dockTargetID, targetType, info->Type);
 
         if ((targetType & OBJ_STATION) == 0)
             pub::SpaceObj::Launch(shipID, dockTargetID, 0);

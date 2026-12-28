@@ -243,12 +243,6 @@ RoomData* LookupClientLocationRoom(BaseRoomID locationID)
     return it->second->Room;
 }
 
-// Retail: 0x0043a2b0
-BaseData* LookupClientLocationBase(UniverseBaseID baseID)
-{
-    return FindLocationBaseEntry(baseID)->Base;
-}
-
 namespace
 {
     // [Log] warn_missing_start_location
@@ -444,13 +438,6 @@ namespace
 // An unknown base or room is logged. The functions that change something then do nothing; the
 // others need a known base or room.
 
-// Retail: 0x0043a8d0
-void* GetClientLocationBaseRuntime(UniverseBaseID baseID)
-{
-    LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
-    return static_cast<void*>(entry->Runtime.get());
-}
-
 MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(UniverseBaseID baseID)
 {
     LocationBaseEntry const* const entry = FindLocationBaseEntry(baseID);
@@ -540,13 +527,6 @@ void SetClientLocationBaseNewsListComplete(UniverseBaseID baseID)
     LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->News.Complete = true;
-}
-
-// Retail: 0x0043ab60
-void* GetClientLocationRoomState(BaseRoomID locationID)
-{
-    LocationRoomEntry const* const entry = FindLocationRoomEntry(locationID);
-    return static_cast<void*>(entry->State.get());
 }
 
 namespace

@@ -215,14 +215,6 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
     return stream.FinishDecode(outLength);
 }
 
-// Retail: 0x06bf7dd0 (RemoteServer), 0x06b61bf0 (RemoteClient)
-void CServerRepairObjectPacket::Dump(std::ostream& out) const
-{
-    out << "   Object ID  : " << (unsigned int)ObjectID << "\n";
-    out << "   Equip ID   : " << EquipID << "\n";
-    out << "   Points     : " << Points << "\n";
-}
-
 // Retail: 0x06b44b40
 void CServerCreateLootPacket::AddLoot(const RPCServerLootRecord& record)
 {
@@ -442,13 +434,6 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
         stream.Get(Attitude);
     }
     return stream.FinishDecode(outLength);
-}
-
-// Retail: 0x06bddf70 (RemoteServer), 0x06b3f7c0 (RemoteClient)
-void CServerSetReputationPacket::Dump(std::ostream& out) const
-{
-    out << "   Target     : " << Target << "\n";
-    out << "   Affiliation: " << (unsigned int)Affiliation << "\n";
 }
 
 // Retail: 0x06b43920

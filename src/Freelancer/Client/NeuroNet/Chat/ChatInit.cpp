@@ -658,12 +658,6 @@ bool ChatWindowAllowed()
     return !SinglePlayer() || s_ChatInSinglePlayer;
 }
 
-// Retail: 0x0046a480
-bool ChatIsInputOpen()
-{
-    return Win3DFindByName("CTID") != nullptr;
-}
-
 // Retail: 0x0046a3c0
 void ChatSetInputOpen(bool open)
 {

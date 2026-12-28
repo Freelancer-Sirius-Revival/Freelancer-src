@@ -275,17 +275,6 @@ FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) con
     return nullptr;
 }
 
-// Retail: 0x0041c770
-wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
-{
-    wchar_t text[0x400];
-    if (GetIDsStringWWithRawFallback(ids, text, (int)_countof(text)) == 0)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", __FILE__, __LINE__, ids);
-    }
-    return MallocWstrcpy(out, text);
-}
-
 // Retail: 0x0041c7e0
 int MiscUtilLoadTextureLibrary(char const* file)
 {

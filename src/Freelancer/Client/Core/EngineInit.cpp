@@ -68,9 +68,6 @@ namespace
     // DataConfig keeps a pointer to it.
     Archetype::CCliObjFactoryArchetype s_CliObjFactory;
 
-    constexpr int MIN_PHYSICAL_MEMORY_MB = 120;
-    constexpr int LOW_VIRTUAL_MEMORY_MB = 400;
-
     // In resources.dll.
     constexpr WORD LOW_MACHINE_WARNING_DIALOG = 0x82;
     constexpr int LOW_MACHINE_WARNING_TEXT = 0x83;
@@ -159,21 +156,6 @@ namespace
     std::wstring BuildLowMachineWarning()
     {
         std::wstring text;
-        MEMORYSTATUS status;
-        GlobalMemoryStatus(&status);
-        int const totalPhysMb = (int)(status.dwTotalPhys >> BYTES_TO_MB_SHIFT);
-        int const availVirtualMb = (int)(status.dwAvailVirtual >> BYTES_TO_MB_SHIFT);
-
-        if (totalPhysMb < MIN_PHYSICAL_MEMORY_MB)
-        {
-            if (!GetSkipMachineWarnings())
-                text = StartupText(IDS_WARN_BELOW_MINIMUM_MEMORY) + L"\n\n";
-        }
-        else if (availVirtualMb < LOW_VIRTUAL_MEMORY_MB)
-        {
-            text = StartupText(IDS_WARN_LOW_VIRTUAL_MEMORY) + L"\n\n";
-        }
-
         if (GetSkipMachineWarnings())
             return text;
         // The levels 1 to 3 are too low. An override in the renderer's settings can give a level

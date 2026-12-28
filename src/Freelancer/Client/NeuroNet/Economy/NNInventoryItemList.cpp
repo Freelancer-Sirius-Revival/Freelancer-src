@@ -668,7 +668,6 @@ struct CNNInventory::ItemListState
     int FocusIndex = NO_ROW;
     int EmptySlotClass = NO_EMPTY_SLOT_CLASS;
     EquipDesc const* Selected = nullptr;
-    CGoodInfo const* SelectedGood = nullptr;
     EquipDesc const* Hovered = nullptr;
     std::vector<GameArchetypeID> ListedAmmo;
 };
@@ -742,7 +741,6 @@ void CNNInventory::AddHardpointRows(ItemListState& rows)
             continue;
 
         rows.Selected = item;
-        rows.SelectedGood = good;
         if (row.ArchID == NO_ARCHETYPE_ID)
             rows.EmptySlotClass = entry->ClassValue;
     }
@@ -804,10 +802,7 @@ void CNNInventory::AddLoadoutRows(ItemListState& rows)
 
         bool const selected = FillItemRow(&rows.Count, row);
         if (rows.Selected == nullptr && selected)
-        {
             rows.Selected = &item;
-            rows.SelectedGood = good;
-        }
     }
 }
 
@@ -854,7 +849,6 @@ void CNNInventory::AddMissingAmmoRows(ItemListState& rows)
         {
             m_EmptyAmmoStandIn.SetArchID(ammoID);
             rows.Selected = &m_EmptyAmmoStandIn;
-            rows.SelectedGood = GoodList::FindByArchetype(ammoID);
         }
     }
 }

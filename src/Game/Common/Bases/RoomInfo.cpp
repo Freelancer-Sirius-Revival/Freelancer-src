@@ -155,7 +155,6 @@ bool CharPlaceInfo::IsNamed(char const* testName) const
 
 ExhaustNozzleInfo::ExhaustNozzleInfo()
     : SubObjID(SUBOBJ_ID_NONE)
-    , Index(0)
     , ParentInstance(0)
 {
     memset(&Offset, 0, sizeof(Offset));

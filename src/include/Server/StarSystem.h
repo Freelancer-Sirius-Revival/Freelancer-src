@@ -54,9 +54,7 @@ struct ServerBulletRecord;
 struct CollisionDamageInfo
 {
     WorldObjectID SourceID;           // the object that damages
-    unsigned int SourceSubObjID;
-    WorldObjectID TargetID;           // the object that is damaged
-    unsigned short TargetSubObjID;
+    unsigned short TargetSubObjID;    // the part of the damaged object
     float Damage;
 };
 

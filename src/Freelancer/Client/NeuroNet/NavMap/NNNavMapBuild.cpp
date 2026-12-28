@@ -83,7 +83,6 @@ void CNNNavMap::BuildSystemItems()
             NavMapRing ring;
             ring.Nickname = object.Nickname.Data;
             ring.Pos = object.Pos;
-            ring.ArchetypeID = object.ArchetypeID;
             ring.NextRing = object.NextRing.Data;
             ring.PrevRing = object.PrevRing.Data;
             m_LaneRings.push_back(ring);

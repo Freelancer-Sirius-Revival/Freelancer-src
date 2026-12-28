@@ -168,8 +168,6 @@ bool HUDDispatchCommand(unsigned msgID, HUDDispatchMode mode)
         return false;
     std::vector<HUDCmdRegEntry> const& registry = *s_HUDCmdRegistryPtr;
 
-    s_HUDCmdRecord.MsgID = msgID;
-
     // More than 32 handlers of a command are ignored.
     CEventHandler* collected[32];
     int count = 0;

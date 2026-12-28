@@ -48,8 +48,6 @@ float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float valu
 
 float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxSpeed);
 
-float Behavior_GetAngularSpeedZ(IObjInspect const* obj, float speed);
-
 float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value);
 
 // node must not be null.

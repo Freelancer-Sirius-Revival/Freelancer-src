@@ -21,30 +21,6 @@ namespace
     std::map<unsigned int, Formation> s_Formations;
 } // namespace
 
-// Retail: 0x06efcac0
-int Formation::CountPlayerSlots() const
-{
-    int count = 0;
-    for (FormationSlot const& slot : Slots)
-    {
-        if (slot.PlayerSlot)
-            ++count;
-    }
-    return count;
-}
-
-// Retail: 0x06efcaf0
-int Formation::CountShipSlots() const
-{
-    int count = 0;
-    for (FormationSlot const& slot : Slots)
-    {
-        if (!slot.PlayerSlot)
-            ++count;
-    }
-    return count;
-}
-
 // The zero vector for an unknown index.
 // Retail: 0x06efcb20
 Vector Formation::GetSlotPosition(unsigned int index) const

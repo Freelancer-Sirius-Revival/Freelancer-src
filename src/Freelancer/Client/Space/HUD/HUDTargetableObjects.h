@@ -77,7 +77,6 @@ struct CameraRayHit
 {
     CObject* Object = nullptr;
     long Instance = INVALID_INSTANCE_INDEX;  // the part that was hit
-    Vector Point{};                          // in space
     float Distance = 0.0f;                   // meters from the camera
 };
 

@@ -59,7 +59,6 @@
     <None Include="Core\DecompExtendedNames.inc" />
     <ClInclude Include="Objects\ObjectInternal.h" />
     <ClInclude Include="Equipment\EquipInternal.h" />
-    <ClInclude Include="Archetypes\GoodsInternal.h" />
     <ClInclude Include="Archetypes\ArchetypeInternal.h" />
     <ClInclude Include="Text\TextInternal.h" />
     <ClInclude Include="INI\UnknownNamesInternal.h" />

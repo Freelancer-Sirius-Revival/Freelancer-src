@@ -103,11 +103,6 @@ unsigned long GunHandleTransportRecord(const unsigned char* record, unsigned lon
 void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
                                         unsigned long time);
 
-// Starts the clock of the transport at 0. It also starts when the library is loaded.
-void GunClockInit();
-// In seconds since the start.
-double GunClockNow();
-
 // Copies message and the blocks that its pointer fields point to into one block. The pointers in
 // message itself are changed to the copies too. null without memory.
 struct GunMessagePiece

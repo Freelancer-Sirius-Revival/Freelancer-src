@@ -3,8 +3,7 @@
 //
 // IMEUI_ProcessMessage is the message entry point; IMEUI_Render draws the composition string,
 // candidate list and reading window through the callbacks that IMEFocus registers (g_DrawRect,
-// g_DrawFan, g_SendChar, g_SendKey). It tells the Chinese and Korean IME families apart where their
-// reading and candidate windows differ. Declared in IMEUICore.h.
+// g_DrawFan, g_SendChar, g_SendKey). Declared in IMEUICore.h.
 //
 // Retail: imeui.dll.
 
@@ -12,70 +11,27 @@
 #include "IMEUIFont.h"
 #include "Decomp/TextBuffer.h"
 #include <imm.h>
-#include <immdev.h>
-#include <algorithm>
 #include <stdlib.h>
 #include <stdio.h>
 #include <wchar.h>
-#include <string>
-#include <vector>
 #include <msctf.h>
 #include <ctfutb.h>
 
 #pragma comment(lib, "imm32.lib")
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "advapi32.lib")
 #pragma comment(lib, "ole32.lib")
-#pragma comment(lib, "version.lib")
 
-// Language ids of the two Chinese IME families the reading-window and candidate-layout code
-// tells apart (the low word of the keyboard layout / IME id).
+// Language ids of the two kinds of Chinese (the low word of the keyboard layout).
 enum
 {
     LANG_ID_CHINESE_TRADITIONAL = MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_TRADITIONAL),
     LANG_ID_CHINESE_SIMPLIFIED = MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED),
 };
 
-// File versions of the Chinese IMEs that GetIMEID recognizes: the major version in the top byte,
-// the minor version in the next.
-enum IMEVersion : DWORD
-{
-    IME_VERSION_4_1 = 0x04010000,
-    IME_VERSION_4_2 = 0x04020000,
-    IME_VERSION_4_3 = 0x04030000,
-    IME_VERSION_4_4 = 0x04040000,
-    IME_VERSION_5_0 = 0x05000000,
-    IME_VERSION_5_1 = 0x05010000,
-    IME_VERSION_5_2 = 0x05020000,
-    IME_VERSION_5_3 = 0x05030000,
-    IME_VERSION_6_0 = 0x06000000,
-};
-
-// The ids GetIMEID returns: the IME's version in the high word, its language id in the low word.
-// CHT is Chinese Traditional, CHS Chinese Simplified.
-enum IMEID : DWORD
-{
-    IME_ID_CHS_4_1 = IME_VERSION_4_1 | LANG_ID_CHINESE_SIMPLIFIED,
-    IME_ID_CHS_4_2 = IME_VERSION_4_2 | LANG_ID_CHINESE_SIMPLIFIED,
-    IME_ID_CHS_5_3 = IME_VERSION_5_3 | LANG_ID_CHINESE_SIMPLIFIED,
-    IME_ID_CHT_4_2 = IME_VERSION_4_2 | LANG_ID_CHINESE_TRADITIONAL,
-    IME_ID_CHT_4_3 = IME_VERSION_4_3 | LANG_ID_CHINESE_TRADITIONAL,
-    IME_ID_CHT_4_4 = IME_VERSION_4_4 | LANG_ID_CHINESE_TRADITIONAL,
-    IME_ID_CHT_5_0 = IME_VERSION_5_0 | LANG_ID_CHINESE_TRADITIONAL,
-    IME_ID_CHT_5_1 = IME_VERSION_5_1 | LANG_ID_CHINESE_TRADITIONAL,
-    IME_ID_CHT_5_2 = IME_VERSION_5_2 | LANG_ID_CHINESE_TRADITIONAL,
-    IME_ID_CHT_6_0 = IME_VERSION_6_0 | LANG_ID_CHINESE_TRADITIONAL,
-};
-
 // Constants local to this file.
 namespace
 {
-    // The keyboard layouts (HKL values) of the Chinese IMEs whose version GetIMEID reads.
-    constexpr DWORD LAYOUT_CHT_NEW_PHONETIC = 0xe0080404;
-    constexpr DWORD LAYOUT_CHT_NEW_CHANG_JIE = 0xe0090404;
-    constexpr DWORD LAYOUT_CHS_MSPY = 0xe00e0804;
-
     // The language symbols the toolbar draws.
     constexpr const wchar_t* LANGUAGE_SYMBOL_CHINESE = L"\x4e2d";  // U+4E2D, zhong
     constexpr const wchar_t* LANGUAGE_SYMBOL_JAPANESE = L"\x3042"; // U+3042, hiragana a
@@ -95,11 +51,8 @@ namespace
     // One step of a colour's alpha byte.
     constexpr DWORD COLOR_ALPHA_ONE = 0x01000000;
 
-    // A Simplified Chinese page holds candidates up to this many characters, terminators counted.
-    constexpr DWORD CHS_CANDIDATE_PAGE_CHARACTERS = 18;
-    // g_CandidateSelection and g_ReadingSelection when nothing is selected.
+    // g_CandidateSelection when nothing is selected.
     constexpr int NO_CANDIDATE_SELECTED = -1;
-    constexpr int NO_READING_SELECTED = -1;
     // The characters of a Chinese reading (phonetic symbols) shown as candidates.
     constexpr int READING_CHARACTERS = 4;
 
@@ -107,26 +60,6 @@ namespace
     constexpr int COMPOSITION_CARET_WIDTH = 2;
     // The most characters of the composition kept for drawing at IME_SUPPORT_DRAW_COMPOSITION.
     constexpr int RENDERED_COMPOSITION_MAX_LENGTH = 251;
-
-    // Where each legacy IME's private data (INPUTCONTEXT::hPrivate) keeps the pointer to its
-    // reading record, and for CHT 5.x / CHS 5.3 where that record keeps the pointer to the typing
-    // record (see the records below).
-    constexpr size_t CHT4_READING_RECORD_SLOT = 0x18;
-    constexpr size_t CHS41_READING_RECORD_SLOT = 0x1c;
-    // MSPY 4.1 from file version low word 2 on keeps the pointer one slot further.
-    constexpr size_t CHS41_LATER_READING_RECORD_SLOT = 0x20;
-    constexpr DWORD CHS41_LATER_VERSION_LS = 2;
-    constexpr size_t CHS42_TYPING_RECORD_SLOT = 0x20;
-    constexpr size_t CHT50_CONTEXT_SLOT = 0x0c;
-    constexpr size_t CHT50_TYPING_RECORD_SLOT = 0x20;
-    constexpr size_t CHT51_CONTEXT_SLOT = 4;
-    constexpr size_t CHT51_TYPING_RECORD_SLOT = 0x18;
-
-    // The "keyboard mapping" registry values for which the Chinese Traditional IME shows its
-    // reading horizontally: 0x22 and 0x23 up to version 5.0, 0x22 to 0x24 in 5.1 and 5.2.
-    constexpr BYTE HORIZONTAL_READING_MAPPING_FIRST = 0x22;
-    constexpr BYTE HORIZONTAL_READING_MAPPING_LAST_5_0 = 0x23;
-    constexpr BYTE HORIZONTAL_READING_MAPPING_LAST_5_2 = 0x24;
 
     // The lParam bits of a key message: bit 31 is set on release, bits 16-24 hold the scan code
     // and the extended-key flag, and a key-up message has bits 30 and 31 set and a repeat count
@@ -154,7 +87,6 @@ DWORD g_SupportLevel = 0;
 DWORD g_RequestedSupportLevel = 0;
 bool g_InsertMode = true;
 bool g_ShowReading = false;
-bool g_CandidateListOpen = false;
 bool g_VerticalCandidates = true;
 // Variables local to this file.
 namespace
@@ -177,21 +109,13 @@ namespace
 {
     void SendComposition();
     bool s_CapturedContextFlag = false;
-    DWORD s_CodePage = 0;
-    BYTE s_LeadBytes[256] = {};
     const wchar_t* s_LanguageSymbol = LANGUAGE_SYMBOL_LATIN;
-    bool s_HorizontalReading = false;
-    DWORD s_IMEID[2] = {};
-    HKL s_IMEIDLayout = NULL;
-    DWORD GetIMEID(unsigned index);
     void SetupReadingApi();
     DWORD AllocateCandidates(HIMC context, DWORD index, CANDIDATELIST** output);
     void FormatCandidate(wchar_t* destination, int number, const wchar_t* source);
     void SendKey(unsigned key, unsigned count);
     void RemoveComposition(HWND window, bool all, int newLength);
     void ResetComposition();
-    void UpdateReadingOrientation(DWORD id);
-    void AssembleReading();
 } // namespace
 DWORD g_Language = 0;
 HKL g_KeyboardLayout = NULL;
@@ -210,7 +134,6 @@ int g_CompositionCursor = 0;
 int g_CandidateSelection = 0;
 int g_CandidateCount = 0;
 int g_CandidatePageSize = 0;
-int g_ReadingSelection = 0;
 
 IMEUIAPPEARANCE g_Appearance = {
     0,                       // SymbolOnColor
@@ -248,13 +171,6 @@ namespace
 PfnDrawrectFn g_DrawRect = NULL;
 PfnDrawfanFn g_DrawFan = NULL;
 
-typedef UINT (WINAPI *PfnGetreadingstringFn)(HIMC, UINT, PVOID, PINT, BOOL*, PUINT);
-// Variables local to this file.
-namespace
-{
-    PfnGetreadingstringFn s_GetReadingString = NULL;
-} // namespace
-
 typedef BOOL (WINAPI *PfnShowreadingwindowFn)(HIMC, BOOL);
 // Variables local to this file.
 namespace
@@ -268,18 +184,6 @@ namespace
 {
     PfnImmdisabletextframeserviceFn s_ImmDisableTextFrameService = NULL;
 } // namespace
-typedef void* (WINAPI *PfnLockimcFn)(HIMC);
-typedef BOOL (WINAPI *PfnUnlockimcFn)(HIMC);
-typedef void* (WINAPI *PfnLockimccFn)(HIMCC);
-typedef BOOL (WINAPI *PfnUnlockimccFn)(HIMCC);
-// Variables local to this file.
-namespace
-{
-    PfnLockimcFn s_LockImc = NULL;
-    PfnUnlockimcFn s_UnlockImc = NULL;
-    PfnLockimccFn s_LockImcc = NULL;
-    PfnUnlockimccFn s_UnlockImcc = NULL;
-} // namespace
 
 // Capture the window's input context once. It stays detached until a box gains focus.
 bool IMEUI_Initialize(HWND window, bool disabled)
@@ -291,10 +195,6 @@ bool IMEUI_Initialize(HWND window, bool disabled)
         s_Disabled = true;
         return false;
     }
-    s_LockImc = reinterpret_cast<PfnLockimcFn>(GetProcAddress(library, "ImmLockIMC"));
-    s_UnlockImc = reinterpret_cast<PfnUnlockimcFn>(GetProcAddress(library, "ImmUnlockIMC"));
-    s_LockImcc = reinterpret_cast<PfnLockimccFn>(GetProcAddress(library, "ImmLockIMCC"));
-    s_UnlockImcc = reinterpret_cast<PfnUnlockimccFn>(GetProcAddress(library, "ImmUnlockIMCC"));
     s_ImmDisableTextFrameService = reinterpret_cast<PfnImmdisabletextframeserviceFn>(GetProcAddress(library, "ImmDisableTextFrameService"));
     if (s_ImmDisableTextFrameService) s_ImmDisableTextFrameService(ALL_THREADS_OF_PROCESS);
     g_Initialized = true;
@@ -532,7 +432,7 @@ namespace
     }
 } // namespace
 
-// Refresh the symbol, candidate orientation and lead byte table when the layout changes.
+// Refresh the symbol and the candidate orientation when the layout changes.
 void IMEUI_CheckLanguage()
 {
     static HKL previousLayout = NULL;
@@ -545,13 +445,8 @@ void IMEUI_CheckLanguage()
     {
         DWORD subLanguage = SUBLANGID(LOWORD(g_Language));
         g_VerticalCandidates = true;
-        if (subLanguage == SUBLANG_CHINESE_TRADITIONAL)
+        if (subLanguage == SUBLANG_CHINESE_TRADITIONAL || subLanguage == SUBLANG_CHINESE_SIMPLIFIED)
             s_LanguageSymbol = LANGUAGE_SYMBOL_CHINESE;
-        else if (subLanguage == SUBLANG_CHINESE_SIMPLIFIED)
-        {
-            s_LanguageSymbol = LANGUAGE_SYMBOL_CHINESE;
-            g_VerticalCandidates = GetIMEID(0) == 0;
-        }
         else
             s_LanguageSymbol = LANGUAGE_SYMBOL_LATIN;
     }
@@ -567,14 +462,9 @@ void IMEUI_CheckLanguage()
     }
     else
         s_LanguageSymbol = LANGUAGE_SYMBOL_LATIN;
-    char codePage[8];
-    GetLocaleInfoA(LOWORD(g_Language), LOCALE_IDEFAULTANSICODEPAGE, codePage, sizeof(codePage));
-    s_CodePage = strtoul(codePage, nullptr, 10);
-    for (int index = 0; index < 256; ++index)
-        s_LeadBytes[index] = (BYTE)IsDBCSLeadByteEx(s_CodePage, (BYTE)index);
 }
 
-// Build the page containing the selection. Recognized Simplified Chinese IMEs page by text length.
+// Build the page containing the selection. For Korean and Chinese no candidate is highlighted.
 void IMEUI_UpdateCandidateList(HWND window)
 {
     HIMC context = ImmGetContext(window);
@@ -586,38 +476,17 @@ void IMEUI_UpdateCandidateList(HWND window)
         ImmReleaseContext(window, context);
         return;
     }
-    g_CandidateSelection = (int)list->dwSelection;
     g_CandidateCount = (int)list->dwCount;
-    DWORD start = 0;
-    if (LOWORD(g_Language) == LANG_ID_CHINESE_SIMPLIFIED && GetIMEID(0))
-    {
-        DWORD accumulated = 0;
-        DWORD index = 0;
-        for (; index < list->dwCount; ++index)
-        {
-            const wchar_t* text = reinterpret_cast<const wchar_t*>(reinterpret_cast<BYTE*>(list) + list->dwOffset[index]);
-            DWORD length = (DWORD)wcslen(text) + 1;
-            if (accumulated + length > CHS_CANDIDATE_PAGE_CHARACTERS)
-            {
-                if (index > list->dwSelection) break;
-                start = index;
-                accumulated = length;
-            }
-            else accumulated += length;
-        }
-        g_CandidatePageSize = (int)std::min<DWORD>(index - start, MAX_CANDLIST);
-    }
-    else
-    {
-        g_CandidatePageSize = MAX_CANDLIST;
-        if (list->dwPageSize > 0 && list->dwPageSize < MAX_CANDLIST)
-            g_CandidatePageSize = (int)list->dwPageSize;
-        start = (list->dwSelection / g_CandidatePageSize) * g_CandidatePageSize;
-    }
-    if (LOWORD(g_Language) == LANG_ID_CHINESE_SIMPLIFIED && !GetIMEID(0))
+    g_CandidatePageSize = MAX_CANDLIST;
+    if (list->dwPageSize > 0 && list->dwPageSize < MAX_CANDLIST)
+        g_CandidatePageSize = (int)list->dwPageSize;
+    DWORD const start = (list->dwSelection / g_CandidatePageSize) * g_CandidatePageSize;
+    WORD const language = LOWORD(g_Language);
+    if (PRIMARYLANGID(language) == LANG_KOREAN || language == LANG_ID_CHINESE_TRADITIONAL ||
+        language == LANG_ID_CHINESE_SIMPLIFIED)
         g_CandidateSelection = NO_CANDIDATE_SELECTED;
     else
-        g_CandidateSelection -= start;
+        g_CandidateSelection = (int)(list->dwSelection - start);
     memset(g_Candidates, 0, sizeof(g_Candidates));
     DWORD displayIndex = 0;
     for (DWORD index = start; index < list->dwCount && displayIndex < (DWORD)g_CandidatePageSize; ++index)
@@ -628,222 +497,6 @@ void IMEUI_UpdateCandidateList(HWND window)
     }
     free(list);
     ImmReleaseContext(window, context);
-    if (PRIMARYLANGID(LOWORD(g_Language)) == LANG_KOREAN || (LOWORD(g_Language) == LANG_ID_CHINESE_TRADITIONAL && !GetIMEID(0)))
-        g_CandidateSelection = NO_CANDIDATE_SELECTED;
-}
-
-// The reading-string records inside the private context data (INPUTCONTEXT::hPrivate) of the
-// legacy Chinese IMEs that have no GetReadingString export. Undocumented: each IME's own data,
-// with no SDK or DDK declaration; these are the layouts IMEUI_GetReadingString reads (the same
-// ones the DirectX SDK's IME sample reads). Only the fields read are named.
-//
-// New Phonetic / ChanJie (CHT 4.2-4.4) and MSPY (CHS 4.1).
-struct IMEReadingRecord4
-{
-    unsigned char Unknown00[0x38];
-    unsigned char Reading[0x64];   // +0x38 the reading string, WCHARs
-    DWORD Length;                  // +0x9C characters in Reading
-    DWORD Error;                   // +0xA0 the first character in error
-};
-static_assert(offsetof(IMEReadingRecord4, Length) == 0x9C, "reading record Length");
-static_assert(offsetof(IMEReadingRecord4, Error) == 0xA0, "reading record Error");
-
-// The typing record of CHT 5.0 (ANSI) and CHT 5.1 / 5.2, CHS 5.3 (Unicode): sixteen
-// characters of reading string, then its length and the first character in error.
-struct IMETypingInfoA
-{
-    unsigned char Unknown00[0x40];
-    unsigned char Reading[0x10];   // +0x40 chars
-    DWORD Length;                  // +0x50
-    DWORD Error;                   // +0x54
-};
-static_assert(offsetof(IMETypingInfoA, Length) == 0x50, "typing record A Length");
-static_assert(offsetof(IMETypingInfoA, Error) == 0x54, "typing record A Error");
-
-struct IMETypingInfoW
-{
-    unsigned char Unknown00[0x40];
-    unsigned char Reading[0x20];   // +0x40 WCHARs
-    DWORD Length;                  // +0x60
-    DWORD Error;                   // +0x64
-};
-static_assert(offsetof(IMETypingInfoW, Length) == 0x60, "typing record W Length");
-static_assert(offsetof(IMETypingInfoW, Error) == 0x64, "typing record W Error");
-
-// Types and helpers local to this file.
-namespace
-{
-    // The reading string of an IME, WCHARs or bytes in s_CodePage. Error is the index of the first
-    // wrong character.
-    struct ReadingText
-    {
-        const BYTE* Characters;
-        unsigned Length;
-        unsigned Error;
-        bool Unicode;
-    };
-
-    // Reads the private context record of the IME versions without a GetReadingString export. Leaves
-    // the private context locked.
-    ReadingText ReadPrivateContext(DWORD id, HIMCC privateHandle)
-    {
-        ReadingText text = {};
-        BYTE* privateObject = NULL;
-        BYTE* record = NULL;
-        switch (id)
-        {
-        case IME_ID_CHT_4_2:
-        case IME_ID_CHT_4_3:
-        case IME_ID_CHT_4_4:
-            privateObject = static_cast<BYTE*>(s_LockImcc(privateHandle));
-            record = *reinterpret_cast<BYTE**>(privateObject + CHT4_READING_RECORD_SLOT);
-            if (record)
-            {
-                const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record);
-                text.Length = reading4->Length;
-                text.Error = reading4->Error;
-                text.Characters = reading4->Reading;
-                text.Unicode = true;
-            }
-            break;
-        case IME_ID_CHS_4_1:
-        {
-            size_t offset = GetIMEID(1) < CHS41_LATER_VERSION_LS ? CHS41_READING_RECORD_SLOT
-                                                                : CHS41_LATER_READING_RECORD_SLOT;
-            privateObject = static_cast<BYTE*>(s_LockImcc(privateHandle));
-            record = *reinterpret_cast<BYTE**>(privateObject + offset);
-            if (!record)
-                break;
-
-            const IMEReadingRecord4* reading4 = reinterpret_cast<const IMEReadingRecord4*>(record);
-            text.Length = reading4->Length;
-            text.Error = reading4->Error;
-            if (text.Error >= text.Length) text.Error = text.Length;
-            text.Characters = reading4->Reading;
-            text.Unicode = true;
-            break;
-        }
-        case IME_ID_CHS_4_2:
-            privateObject = static_cast<BYTE*>(s_LockImcc(privateHandle));
-            record = *reinterpret_cast<BYTE**>(privateObject + CHS42_TYPING_RECORD_SLOT);
-            if (record)
-            {
-                const IMETypingInfoW* typing = reinterpret_cast<const IMETypingInfoW*>(record);
-                text.Length = typing->Length;
-                text.Error = typing->Error;
-                text.Characters = typing->Reading;
-                text.Unicode = true;
-            }
-            break;
-        case IME_ID_CHT_5_0:
-            privateObject = static_cast<BYTE*>(s_LockImcc(privateHandle));
-            record = *reinterpret_cast<BYTE**>(privateObject + CHT50_CONTEXT_SLOT);
-            if (record) record = *reinterpret_cast<BYTE**>(record + CHT50_TYPING_RECORD_SLOT);
-            if (record)
-            {
-                const IMETypingInfoA* typing = reinterpret_cast<const IMETypingInfoA*>(record);
-                text.Length = typing->Length;
-                text.Error = typing->Error;
-                text.Characters = typing->Reading;
-            }
-            break;
-        case IME_ID_CHT_5_1:
-        case IME_ID_CHT_5_2:
-        case IME_ID_CHS_5_3:
-            privateObject = static_cast<BYTE*>(s_LockImcc(privateHandle));
-            record = *reinterpret_cast<BYTE**>(privateObject + CHT51_CONTEXT_SLOT);
-            if (record) record = *reinterpret_cast<BYTE**>(record + CHT51_TYPING_RECORD_SLOT);
-            if (record)
-            {
-                const IMETypingInfoW* typing = reinterpret_cast<const IMETypingInfoW*>(record);
-                text.Length = typing->Length;
-                text.Error = typing->Error;
-                text.Characters = typing->Reading;
-                text.Unicode = true;
-            }
-            break;
-        }
-        return text;
-    }
-
-    // One character per candidate slot. A reading string longer than the slots is cut.
-    void StoreReadingCharacters(const ReadingText& text)
-    {
-        g_CandidateSelection = NO_CANDIDATE_SELECTED;
-        unsigned displayIndex = 0;
-        if (text.Unicode)
-        {
-            for (; displayIndex < text.Length && displayIndex < MAX_CANDLIST; ++displayIndex)
-            {
-                if (text.Error <= displayIndex && g_CandidateSelection == NO_CANDIDATE_SELECTED) g_CandidateSelection = displayIndex;
-                g_Candidates[displayIndex][0] = reinterpret_cast<const wchar_t*>(text.Characters)[displayIndex];
-                g_Candidates[displayIndex][1] = 0;
-            }
-        }
-        else
-        {
-            for (unsigned byteIndex = 0; byteIndex < text.Length && displayIndex < MAX_CANDLIST; ++byteIndex)
-            {
-                if (text.Error <= byteIndex && g_CandidateSelection == NO_CANDIDATE_SELECTED) g_CandidateSelection = displayIndex;
-                bool lead = s_LeadBytes[text.Characters[byteIndex]] != 0;
-                MultiByteToWideChar(s_CodePage, 0, reinterpret_cast<const char*>(text.Characters + byteIndex), lead ? 2 : 1, g_Candidates[displayIndex], 1);
-                if (lead) ++byteIndex;
-                ++displayIndex;
-            }
-        }
-        g_CandidateCount = displayIndex;
-        if (displayIndex < MAX_CANDLIST) g_Candidates[displayIndex][0] = 0;
-    }
-} // namespace
-
-// Reuse the candidate slots for reading characters and highlight the first error.
-void IMEUI_GetReadingString(HWND window)
-{
-    DWORD id = GetIMEID(0);
-    if (!id) return;
-    HIMC context = ImmGetContext(window);
-    if (!context) return;
-    ReadingText text = {};
-    INPUTCONTEXT const* lockedContext = NULL;
-    std::vector<wchar_t> reading;
-    if (s_GetReadingString)
-    {
-        BOOL vertical;
-        UINT maxLength;
-        int readingError = 0;
-        text.Length = s_GetReadingString(context, 0, NULL, &readingError, &vertical, &maxLength);
-        if (text.Length)
-        {
-            reading.resize(text.Length);
-            text.Length = s_GetReadingString(context, text.Length, reading.data(), &readingError, &vertical, &maxLength);
-            text.Characters = reinterpret_cast<const BYTE*>(reading.data());
-        }
-        text.Error = (unsigned)readingError;
-        text.Unicode = true;
-        s_HorizontalReading = !vertical;
-    }
-    else
-    {
-        lockedContext = static_cast<INPUTCONTEXT*>(s_LockImc(context));
-        text = ReadPrivateContext(id, lockedContext->hPrivate);
-        for (int index = 0; index < READING_CHARACTERS; ++index) g_Candidates[index][0] = 0;
-    }
-    StoreReadingCharacters(text);
-    if (!s_GetReadingString)
-    {
-        s_UnlockImcc(lockedContext->hPrivate);
-        s_UnlockImc(context);
-        UpdateReadingOrientation(id);
-    }
-    ImmReleaseContext(window, context);
-    g_ShowReading = true;
-    if (s_HorizontalReading) AssembleReading();
-    g_CandidatePageSize = MAX_CANDLIST;
-}
-
-DWORD IMEUI_GetCodePage()
-{
-    return s_CodePage;
 }
 
 // Types and helpers local to this file.
@@ -914,7 +567,7 @@ namespace
                 if (attribute <= ATTR_INPUT_ERROR)
                 {
                     background = s_CompositionBackgrounds[attribute];
-                    if (attribute == ATTR_TARGET_CONVERTED && LOWORD(GetIMEID(0)) != LANG_ID_CHINESE_SIMPLIFIED) target = true;
+                    target = attribute == ATTR_TARGET_CONVERTED;
                 }
                 if (g_SupportLevel == IME_SUPPORT_SEND_COMPOSITION)
                 {
@@ -927,7 +580,7 @@ namespace
                     if (renderedLength < RENDERED_COMPOSITION_MAX_LENGTH) s_RenderedComposition[renderedLength++] = g_Composition[index];
                     if (index == g_ClientCaret) DrawCompositionCaret(previousX, y, fontHeight);
                 }
-                if ((target && !anchorX) || (LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED && index == g_CompositionCursor))
+                if (target && !anchorX)
                 {
                     anchorX = previousX;
                     anchorY = y;
@@ -958,33 +611,7 @@ namespace
         return layout;
     }
 
-    // The horizontal reading string with its selected character inverted.
-    void DrawReadingLine(int textX, int innerY, int maxHeight, DWORD inverseColor)
-    {
-        int leftWidth = -1;
-        if (g_ReadingSelection >= 0)
-        {
-            const std::wstring reading = g_Reading;
-            int rightWidth;
-            int height;
-            s_CompositionFont->GetTextExtent(reading.substr(0, g_ReadingSelection + 1).c_str(), &rightWidth, &height);
-            s_CompositionFont->GetTextExtent(reading.substr(0, g_ReadingSelection).c_str(), &leftWidth, &height);
-            g_DrawRect(textX + leftWidth, innerY, textX + rightWidth, innerY + maxHeight, g_Appearance.CandidateSelectedTextColor);
-        }
-        s_CompositionFont->SetPosition(textX, innerY);
-        s_CompositionFont->SetColor(s_CandidateColor);
-        s_CompositionFont->Draw(g_Reading);
-        if (leftWidth < 0)
-            return;
-
-        s_CompositionFont->SetPosition(textX + leftWidth, innerY);
-        s_CompositionFont->SetColor(inverseColor);
-        const std::wstring selected = std::wstring(g_Reading).substr(g_ReadingSelection, 1);
-        s_CompositionFont->Draw(selected.c_str());
-    }
-
-    // The candidate list, or the reading window when the reading is shown horizontally, at Layout's
-    // anchor.
+    // The candidate list, or the reading window, at the anchor of layout.
     void RenderCandidates(const CompositionLayout& layout)
     {
         int anchorX = layout.AnchorX;
@@ -999,8 +626,7 @@ namespace
         s_CompositionFont->GetTextExtent(L" ", &spaceWidth, &maxHeight);
         int padding = (unsigned)(spaceWidth + 1) >> 1;
         int widths[MAX_CANDLIST] = {};
-        int totalWidth = 0;
-        if (g_ShowReading && s_HorizontalReading)
+        if (g_ShowReading)
             s_CompositionFont->GetTextExtent(g_Reading, &maxWidth, &maxHeight);
         else
         {
@@ -1012,18 +638,15 @@ namespace
                 if (width > maxWidth) maxWidth = width;
                 if (height > maxHeight) maxHeight = height;
                 widths[candidateIndex] = width;
-                totalWidth += width;
             }
         }
-        int count = g_ShowReading && g_CandidateCount < g_CandidatePageSize ? g_CandidateCount : g_CandidatePageSize;
-        int outerHeight = (g_VerticalCandidates && (!g_ShowReading || !s_HorizontalReading) ? count * maxHeight : maxHeight) + 2;
+        const int count = g_CandidatePageSize;
+        int outerHeight = (g_VerticalCandidates && !g_ShowReading ? count * maxHeight : maxHeight) + 2;
         if ((unsigned)(anchorY + fontHeight + outerHeight) > (unsigned)s_ScreenHeight) anchorY -= outerHeight;
         else anchorY += fontHeight;
         if (anchorY < 0) anchorY = 0;
         int outerWidth;
-        if (!g_ShowReading && LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED) outerWidth = totalWidth + count * padding;
-        else if (g_ShowReading && s_HorizontalReading) outerWidth = maxWidth + padding * 2 + 2;
-        else if (!g_VerticalCandidates && !g_ShowReading) outerWidth = (maxWidth + 1) * count + 1;
+        if (!g_VerticalCandidates && !g_ShowReading) outerWidth = (maxWidth + 1) * count + 1;
         else outerWidth = maxWidth + padding * 2 + 2;
         if (anchorX < 0) anchorX = 0;
         int right = anchorX + outerWidth;
@@ -1033,7 +656,7 @@ namespace
         int innerY = anchorY + 1;
         --right;
         --bottom;
-        if (!g_ShowReading && LOWORD(GetIMEID(0)) != LANG_ID_CHINESE_SIMPLIFIED)
+        if (!g_ShowReading)
         {
             if (!g_VerticalCandidates)
             {
@@ -1052,19 +675,21 @@ namespace
             }
         }
         else g_DrawRect(innerX, innerY, right, bottom, g_Appearance.CandidateTextColor);
-        DWORD inverseColor = ~(s_CandidateColor & COLOR_RGB_MASK) - COLOR_ALPHA_ONE;
-        if (g_ShowReading && s_HorizontalReading)
+        if (g_ShowReading)
         {
-            DrawReadingLine(innerX + padding, innerY, maxHeight, inverseColor);
+            s_CompositionFont->SetPosition(innerX + padding, innerY);
+            s_CompositionFont->SetColor(s_CandidateColor);
+            s_CompositionFont->Draw(g_Reading);
             return;
         }
+        DWORD inverseColor = ~(s_CandidateColor & COLOR_RGB_MASK) - COLOR_ALPHA_ONE;
         for (int candidateIndex = 0; candidateIndex < g_CandidatePageSize; ++candidateIndex)
         {
             if (candidateIndex >= g_CandidateCount) return;
             if (candidateIndex == g_CandidateSelection)
             {
                 s_CompositionFont->SetColor(inverseColor);
-                if (!g_ShowReading && !g_VerticalCandidates)
+                if (!g_VerticalCandidates)
                     g_DrawRect(innerX, innerY, innerX + widths[candidateIndex], innerY + maxHeight, g_Appearance.CandidateSelectedTextColor);
                 else
                     g_DrawRect(innerX, innerY + maxHeight * candidateIndex, innerX + outerWidth - 1, innerY + maxHeight * (candidateIndex + 1), g_Appearance.CandidateSelectedTextColor);
@@ -1072,13 +697,13 @@ namespace
             else s_CompositionFont->SetColor(s_CandidateColor);
             if (g_Candidates[candidateIndex][0])
             {
-                if (!g_ShowReading && !g_VerticalCandidates)
+                if (!g_VerticalCandidates)
                     s_CompositionFont->SetPosition(innerX + ((unsigned)spaceWidth >> 1), innerY);
                 else s_CompositionFont->SetPosition(innerX + padding, innerY + maxHeight * candidateIndex);
                 s_CompositionFont->Draw(g_Candidates[candidateIndex]);
             }
-            if (!g_ShowReading && !g_VerticalCandidates)
-                innerX += LOWORD(GetIMEID(0)) == LANG_ID_CHINESE_SIMPLIFIED ? widths[candidateIndex] + padding : maxWidth + 1;
+            if (!g_VerticalCandidates)
+                innerX += maxWidth + 1;
         }
     }
 } // namespace
@@ -1098,8 +723,8 @@ void IMEUI_Render(bool drawComposition, bool showToolbar)
 namespace
 {
     // WM_IME_COMPOSITION: the result string is sent, the composition string and its attributes
-    // taken (with the Chinese Traditional IME without an id, its four reading characters as
-    // candidates), the caret read and, at support level 3, the string sent with the caret moved.
+    // taken (for Traditional Chinese its first four characters as the reading), the caret read and,
+    // at support level 3, the string sent with the caret moved.
     void OnComposition(HWND window, LPARAM messageData)
     {
         HIMC context = ImmGetContext(window);
@@ -1135,7 +760,7 @@ namespace
             if (attributeSize >= MAX_COMPSTRING_SIZE)
                 attributeSize = MAX_COMPSTRING_SIZE - 1;
             s_CompositionAttributes[attributeSize] = 0;
-            if (LOWORD(g_Language) == LANG_ID_CHINESE_TRADITIONAL && !GetIMEID(0))
+            if (LOWORD(g_Language) == LANG_ID_CHINESE_TRADITIONAL)
             {
                 if (!length) g_CandidateCount = 0;
                 else
@@ -1150,8 +775,9 @@ namespace
                     memset(g_Composition, 0, READING_CHARACTERS * sizeof(wchar_t));
                     g_CandidatePageSize = MAX_CANDLIST;
                     g_ShowReading = true;
-                    UpdateReadingOrientation(0);
-                    if (s_HorizontalReading) AssembleReading();
+                    g_Reading[0] = 0;
+                    for (int index = 0; index < g_CandidateCount; ++index)
+                        AppendToBuffer(g_Reading, g_Candidates[index]);
                 }
             }
             g_ClientCaret = ImmGetCompositionStringW(context, GCS_CURSORPOS, NULL, 0);
@@ -1210,28 +836,6 @@ namespace
         else if (key == VK_CONTROL) modifierState[MODIFIER_CONTROL] = (DWORD)keyData;
         else if (key == VK_SHIFT) modifierState[MODIFIER_SHIFT] = (DWORD)keyData;
     }
-
-    // True for the IMN_PRIVATE data with which the IME announces its reading window.
-    bool IsReadingNotification(DWORD id, LPARAM data)
-    {
-        switch (id)
-        {
-        case IME_ID_CHS_4_1:
-        case IME_ID_CHS_4_2:
-        case IME_ID_CHT_4_2:
-        case IME_ID_CHT_4_3:
-        case IME_ID_CHT_4_4:
-            return data == 1 || data == 2;
-        case IME_ID_CHT_5_0:
-        case IME_ID_CHT_5_1:
-        case IME_ID_CHT_5_2:
-        case IME_ID_CHS_5_3:
-        case IME_ID_CHT_6_0:
-            return data == 0x10 || data == 0x11 || data == 0x1a || data == 0x1b || data == 0x1c;
-        default:
-            return false;
-        }
-    }
 } // namespace
 
 // Korean input temporarily forces composition messages. Keep the requested support level so a
@@ -1274,12 +878,10 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
             return 0;
         case IMN_OPENCANDIDATE:
         case IMN_CHANGECANDIDATE:
-            g_CandidateListOpen = true;
             *handled = TRUE;
             IMEUI_UpdateCandidateList(window);
             return 0;
         case IMN_CLOSECANDIDATE:
-            g_CandidateListOpen = false;
             if (!g_ShowReading)
             {
                 g_CandidateCount = 0;
@@ -1288,8 +890,6 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
             }
             return 0;
         case IMN_PRIVATE:
-            if (!g_CandidateListOpen) IMEUI_GetReadingString(window);
-            if (IsReadingNotification(GetIMEID(0), messageData)) *handled = TRUE;
             return 0;
         default:
             *handled = TRUE;
@@ -1302,81 +902,8 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
 // Helpers local to this file.
 namespace
 {
-    bool IsKnownIMEFile(const char* fileName)
-    {
-        if (s_GetReadingString) return true;
-        static const char* names[] = { "TINTLGNT.IME", "CINTLGNT.IME", "MSTCIPHA.IME", "PINTLGNT.IME", "MSSCIPYA.IME" };
-        for (int nameIndex = 0; nameIndex < _countof(names); ++nameIndex)
-            if (CompareStringA(MAKELCID(MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US), SORT_DEFAULT), NORM_IGNORECASE, fileName, -1, names[nameIndex], -1) == CSTR_EQUAL)
-                return true;
-        return false;
-    }
-
-    bool IsKnownIMEVersion(DWORD version, WORD language)
-    {
-        if (s_GetReadingString) return true;
-        if (language == LANG_ID_CHINESE_TRADITIONAL)
-            return version == IME_VERSION_4_2 || version == IME_VERSION_4_3 || version == IME_VERSION_4_4 || version == IME_VERSION_5_0 || version == IME_VERSION_5_1 || version == IME_VERSION_5_2 || version == IME_VERSION_6_0;
-        if (language == LANG_ID_CHINESE_SIMPLIFIED)
-            return version == IME_VERSION_4_1 || version == IME_VERSION_4_2 || version == IME_VERSION_5_3;
-        return false;
-    }
-
-    bool ReadFileVersion(const char* fileName, VS_FIXEDFILEINFO& outVersion)
-    {
-        DWORD handle;
-        DWORD size = GetFileVersionInfoSizeA(fileName, &handle);
-        if (!size) return false;
-        bool found = false;
-        void* data = malloc(size);
-        if (data && GetFileVersionInfoA(fileName, handle, size, data))
-        {
-            VS_FIXEDFILEINFO* version;
-            UINT versionSize;
-            if (VerQueryValueA(data, "\\", reinterpret_cast<void**>(&version), &versionSize))
-            {
-                outVersion = *version;
-                found = true;
-            }
-        }
-        free(data);
-        return found;
-    }
-
-    // The id and the low version dword of the keyboard layout's IME. False when the IME is not
-    // recognised.
-    bool ReadIMEID(DWORD (&outID)[2])
-    {
-        DWORD layout = (DWORD)reinterpret_cast<UINT_PTR>(g_KeyboardLayout);
-        if (layout != LAYOUT_CHT_NEW_PHONETIC && layout != LAYOUT_CHT_NEW_CHANG_JIE && layout != LAYOUT_CHS_MSPY) return false;
-        char fileName[1024];
-        if (!ImmGetIMEFileNameA(g_KeyboardLayout, fileName, sizeof(fileName) - 1)) return false;
-        VS_FIXEDFILEINFO fileVersion;
-        if (!IsKnownIMEFile(fileName) || !ReadFileVersion(fileName, fileVersion)) return false;
-        // The low bytes of the major and minor version as an IMEVersion.
-        DWORD version = (((fileVersion.dwFileVersionMS & 0xff) << 8) | (fileVersion.dwFileVersionMS & 0xffff0000)) * 256;
-        WORD language = LOWORD(layout);
-        if (!IsKnownIMEVersion(version, language)) return false;
-        outID[0] = version | language;
-        outID[1] = fileVersion.dwFileVersionLS;
-        return true;
-    }
-
-    // Cache the combined version and language at index zero and the low version word at one.
-    DWORD GetIMEID(unsigned index)
-    {
-        if (index > 1) return 0;
-        if (s_IMEIDLayout == g_KeyboardLayout) return s_IMEID[index];
-        s_IMEIDLayout = g_KeyboardLayout;
-        // The first lookup returns the first id whatever index is.
-        if (ReadIMEID(s_IMEID)) return s_IMEID[0];
-        s_IMEID[0] = s_IMEID[1] = 0;
-        return s_IMEID[index];
-    }
-
     void SetupReadingApi()
     {
-        s_GetReadingString = NULL;
         s_ShowReadingWindow = NULL;
         char fileName[264];
         if (!ImmGetIMEFileNameA(g_KeyboardLayout, fileName, MAX_PATH))
@@ -1385,7 +912,6 @@ namespace
         HMODULE library = LoadLibraryA(fileName);
         if (library)
         {
-            s_GetReadingString = reinterpret_cast<PfnGetreadingstringFn>(GetProcAddress(library, "GetReadingString"));
             s_ShowReadingWindow = reinterpret_cast<PfnShowreadingwindowFn>(GetProcAddress(library, "ShowReadingWindow"));
         }
     }
@@ -1467,49 +993,6 @@ namespace
         }
         *output = list;
         return size;
-    }
-
-    void UpdateReadingOrientation(DWORD id)
-    {
-        DWORD layout = (DWORD)reinterpret_cast<UINT_PTR>(g_KeyboardLayout);
-        if (layout == LAYOUT_CHS_MSPY || layout == LAYOUT_CHT_NEW_CHANG_JIE || !id)
-        {
-            s_HorizontalReading = true;
-            return;
-        }
-        s_HorizontalReading = false;
-        if (LOWORD(id) != LANG_ID_CHINESE_TRADITIONAL) return;
-        DWORD version = id & 0xffff0000;
-        const char* const keyName = version < IME_VERSION_5_1
-            ? "software\\microsoft\\windows\\currentversion\\TINTLGNT"
-            : "software\\microsoft\\windows\\currentversion\\MSTCIPH";
-        HKEY key;
-        if (RegOpenKeyExA(HKEY_CURRENT_USER, keyName, 0, KEY_READ, &key) != ERROR_SUCCESS)
-            return;
-
-        DWORD mapping;
-        DWORD size = sizeof(mapping);
-        DWORD type;
-        if (RegQueryValueExA(key, "keyboard mapping", NULL, &type, reinterpret_cast<BYTE*>(&mapping), &size) == ERROR_SUCCESS)
-        {
-            BYTE value = (BYTE)mapping;
-            if ((version <= IME_VERSION_5_0 && (value == HORIZONTAL_READING_MAPPING_FIRST || value == HORIZONTAL_READING_MAPPING_LAST_5_0)) ||
-                ((version == IME_VERSION_5_1 || version == IME_VERSION_5_2) && value >= HORIZONTAL_READING_MAPPING_FIRST && value <= HORIZONTAL_READING_MAPPING_LAST_5_2))
-                s_HorizontalReading = true;
-        }
-        RegCloseKey(key);
-    }
-
-    // Turn the selected candidate index into an offset in the horizontal reading string.
-    void AssembleReading()
-    {
-        g_ReadingSelection = NO_READING_SELECTED;
-        g_Reading[0] = 0;
-        for (int index = 0; index < g_CandidateCount; ++index)
-        {
-            if (g_CandidateSelection == index) g_ReadingSelection = (int)wcslen(g_Reading);
-            AppendToBuffer(g_Reading, g_Candidates[index]);
-        }
     }
 } // namespace
 

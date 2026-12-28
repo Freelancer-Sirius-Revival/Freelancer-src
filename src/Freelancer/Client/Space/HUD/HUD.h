@@ -121,9 +121,6 @@ public:
     CHUDItem* Create(INIReader& reader) override;
 };
 
-void HUDElementFactoryListInit();
-
-void HUDElementListInit();
 void HUDElementListSetTarget(IObjRW* target);
 void HUDElementListSetViewport(int const* viewRect4);
 // Draws the elements in the order of hud.ini.
@@ -156,8 +153,6 @@ enum HUDStaticBlend : int
 
 TextureRef* GetHUDStaticTexture();
 HUDStaticBlend GetHUDStaticBlend();
-
-void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length);
 
 // Rotation about Y in a row-major matrix, radians.
 void HUDMatrixRotationY(Matrix* m, float angle);

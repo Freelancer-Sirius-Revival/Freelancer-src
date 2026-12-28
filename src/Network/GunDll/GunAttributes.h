@@ -54,8 +54,6 @@ public:
     // *value points into the table. E_POINTER for null, GUN_E_ATTRIBUTENOTFOUND without the
     // attribute.
     HRESULT GetAttributePointer(const char* name, const wchar_t** value);
-    // size is in characters. Errors as for GetAttributePointer.
-    HRESULT GetAttribute(const char* name, wchar_t* buffer, unsigned long size);
     // S_OK or GUN_E_ATTRIBUTENOTFOUND; E_POINTER for null.
     HRESULT HasAttribute(const char* name);
     // Errors as for HasAttribute.

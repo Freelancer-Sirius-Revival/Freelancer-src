@@ -318,7 +318,7 @@ The original and the decomp contain these features, and no code path or setting 
 | A shield that stays down while an object is inside its bubble | [[CEShield::CanActivate]] tests `m_IntruderChecker` | Nothing creates a [[CEShieldIntruderChecker]]; the constructor stores null. |
 | Faction feelings sent to multiplayer clients | [[IClientImpl::SendServerSetGroupFeelings]] and the packet codecs | Server.dll never calls the sender. |
 | The server's Debug menu with "Crash Me" | [[CFLServerApp::OnDebugCrashMe]] writes through a null pointer | [[CMainFrame::OnCreate]] deletes the sixth menu at startup. "Debug" and "AI Debugger" have empty handlers. |
-| Create Account and Set Password dialogs of the server | [[CCreateAccountDlg]], [[CSetPasswordDlg]], [[PlayerDB::SetAccountPassword]] | Nothing opens them. No code reads the `password` file that `SetAccountPassword` writes into the account folder. |
+| Account passwords of the server | [[PlayerDB::SetAccountPassword]] | Nothing calls it. The dialogs of the original that did (Create Account and Set Password) are never opened there and are not in the decomp. No code reads the `password` file that `SetAccountPassword` writes into the account folder. |
 
 ### Unfinished features
 

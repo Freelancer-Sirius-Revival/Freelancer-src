@@ -183,12 +183,8 @@ bool ZonePopulation::Validate()
     for (ZoneEncounter& encounter : Encounters)
     {
         if (!encounter.Refresh(0.0f))
-        {
-            Valid = false;
             return false;
-        }
     }
-    Valid = true;
     return true;
 }
 
@@ -249,8 +245,6 @@ int ZonePopulation::RefreshAndSpawnStarred(SpawnRequest const* request, float ti
             continue;
         }
         it = Encounters.erase(it);
-        if (Encounters.empty())
-            Valid = false;
     }
     return created;
 }

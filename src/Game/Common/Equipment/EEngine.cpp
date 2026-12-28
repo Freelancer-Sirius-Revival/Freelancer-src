@@ -42,7 +42,6 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
         m_Nozzles.push_back(ExhaustNozzleInfo());
         ExhaustNozzleInfo& newRecord = m_Nozzles.back();
         newRecord.SubObjID = subObjID;
-        newRecord.Index = index;
         newRecord.ParentInstance = hpHandle;
         newRecord.Offset.rotation = info.Orient;
         newRecord.Offset.translation = info.Position;

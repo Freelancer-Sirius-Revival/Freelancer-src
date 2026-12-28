@@ -556,17 +556,6 @@ CSpaceCamera* Win3DGetCamera()
     return &s_Win3DSceneCamera;
 }
 
-// Retail: 0x0059dcc0
-void Win3DSetViewportSize(int width, int height)
-{
-    int viewRect[4];
-    viewRect[0] = 0;
-    viewRect[1] = 0;
-    viewRect[2] = width - 1;
-    viewRect[3] = height - 1;
-    Win3DGetCamera()->SetViewport(viewRect);
-}
-
 // Retail: 0x0059daa0
 CWin3D* Win3DGetHover()
 {

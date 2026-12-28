@@ -55,8 +55,6 @@ void IMEUI_Render(bool drawComposition, bool showToolbar);
 int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARAM messageData, BOOL* handled);
 void IMEUI_CheckLanguage();
 void IMEUI_UpdateCandidateList(HWND window);
-void IMEUI_GetReadingString(HWND window);
-DWORD IMEUI_GetCodePage();
 
 // Set by IMEFocus.
 extern PfnDrawrectFn g_DrawRect;

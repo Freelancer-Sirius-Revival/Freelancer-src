@@ -78,11 +78,6 @@ float GetFadeDuration()
     return s_FadeDuration;
 }
 
-const float* GetFadeColour()
-{
-    return &s_FadeColour.r;
-}
-
 // Retail: 0x00412050
 void SetFadeTarget(float target, float speed)
 {

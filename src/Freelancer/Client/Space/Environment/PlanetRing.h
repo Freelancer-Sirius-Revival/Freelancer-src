@@ -35,9 +35,7 @@ struct CPlanetRing final : Universe::IZoneImmersion
     int GetPieceCount() const;
     Vector const* GetPieceCenter(int index) const;
     float GetPieceRadius(int index) const;
-    float GetVisibility() const;
     Universe::IZone const* GetZone() const;
-    double GetZonePos(float* out3);
     void ApplyDetail(float detail);
     ~CPlanetRing();
 

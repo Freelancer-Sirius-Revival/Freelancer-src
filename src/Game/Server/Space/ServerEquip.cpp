@@ -301,7 +301,6 @@ std::vector<ServerLaunchRecord> CSrvLauncher::MakeLaunchRecords(Archetype::CEqui
     for (ProjLaunchInfo const& shot : shots)
     {
         ServerLaunchRecord record;
-        record.OwnerPlayer = GetOwner()->OwnerPlayer();
         record.OwnerID = GetOwner()->GetID();
         record.Arch = projectile;
         record.EquipID = m_Equip->GetID();
@@ -462,7 +461,6 @@ void CSrvGun::LaunchBullets(Vector const& target)
     ServerBulletRecord record = {};
     record.OwnerID = GetOwner()->GetID();
     record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
-    record.EquipID = m_Equip->GetID();
 
     for (ProjLaunchInfo const& shot : shots)
     {

@@ -740,9 +740,6 @@
     <ClInclude Include="Equipment\EquipInternal.h">
       <Filter>Equipment</Filter>
     </ClInclude>
-    <ClInclude Include="Archetypes\GoodsInternal.h">
-      <Filter>Archetypes</Filter>
-    </ClInclude>
     <ClInclude Include="Archetypes\ArchetypeInternal.h">
       <Filter>Archetypes</Filter>
     </ClInclude>

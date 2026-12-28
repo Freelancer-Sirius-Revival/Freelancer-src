@@ -51,7 +51,6 @@ public:
     // Byte 2 of a ChatID.
     static constexpr unsigned CHANNEL_SHIFT = 16;
     static constexpr unsigned CHANNEL_BYTE = 0xff;
-    static constexpr unsigned CHANNEL = 1u << CHANNEL_SHIFT;
 
     ChatChannelTable();
     ~ChatChannelTable();
@@ -178,7 +177,6 @@ void ChatSetInSinglePlayer(bool enabled);
 // False in single player unless a plugin has switched the chat on.
 bool ChatWindowAllowed();
 
-bool ChatIsInputOpen();
 // Also counts while the window does not exist or the chat panel covers it.
 void ChatShowMsgWin(bool show);
 // The last value of ChatShowMsgWin.

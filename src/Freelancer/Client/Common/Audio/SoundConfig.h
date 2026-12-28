@@ -51,6 +51,4 @@ void SnapClientAudioFade(float value);
 void SetClientAudioFade(float target, float seconds);
 // True when the caller must set the volume of the script sounds again.
 bool TickClientAudioFade(float deltaSeconds);
-// rate is in dB per second.
-void SetClientAudioFadeTargetRate(float target, float rate);
 float GetClientAudioFade();

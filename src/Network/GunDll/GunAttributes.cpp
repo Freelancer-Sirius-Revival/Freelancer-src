@@ -58,15 +58,6 @@ HRESULT GunAttribute::SetValue(const wchar_t* valueIn)
     return S_OK;
 }
 
-// Retail: 0x1001b250
-HRESULT GunAttribute::GetValue(wchar_t* buffer, unsigned long size) const
-{
-    if (size < ValueLength)
-        return GUN_E_BUFFERTOOSMALL;
-    wcsncpy(buffer, Value, ValueLength);
-    return S_OK;
-}
-
 // Only A-Z are folded to lower case. Characters above 0x7f count as negative numbers.
 // Retail: 0x1001b030
 unsigned long __stdcall GunHashName(const char* name)
@@ -136,17 +127,6 @@ HRESULT GunAttributeTable::GetAttributePointer(const char* name, const wchar_t**
         return GUN_E_ATTRIBUTENOTFOUND;
     *value = attribute->Value;
     return S_OK;
-}
-
-// Retail: 0x1001b480
-HRESULT GunAttributeTable::GetAttribute(const char* name, wchar_t* buffer, unsigned long size)
-{
-    if (name == nullptr || buffer == nullptr)
-        return E_POINTER;
-    GunAttribute const* const attribute = Find(name);
-    if (attribute == nullptr)
-        return GUN_E_ATTRIBUTENOTFOUND;
-    return attribute->GetValue(buffer, size);
 }
 
 // Retail: 0x1001b540

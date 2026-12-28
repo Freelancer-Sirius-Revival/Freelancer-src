@@ -17,7 +17,6 @@ class CostumeDescriptions;
 struct CharacterScript
 {
     std::string Name;         // a directory under Animation\Script
-    unsigned ID = 0;          // CreateID(Name)
     int RefCount = 0;         // users; the script is loaded while there are any
     std::string const* File = nullptr;  // the file of the script, an element of m_ScriptFiles
 };

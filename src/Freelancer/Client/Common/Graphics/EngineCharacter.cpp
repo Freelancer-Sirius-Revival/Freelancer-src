@@ -312,14 +312,6 @@ bool EngineCharacterBody::Build(Costume const& key)
     return m_Deformable != nullptr;
 }
 
-// Retail: 0x00560a80
-bool EngineCharacterBody::IsPlaybackIdle() const
-{
-    int running = 0;
-    DALib::g_Deform->GetListCount(m_Deformable, &running);
-    return running == 0;
-}
-
 // Retail: 0x00560ab0
 bool EngineCharacterBody::PlayAnimation(char const* name, float startTime, float blendDuration, float speed,
                                          int flags)

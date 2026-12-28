@@ -814,7 +814,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         DACOM_SetFatalErrorDisplay(ClientShowFatalError);
         CoInitialize(nullptr);
         atexit(ClientAtExitTeardown);
-        g_ClientGlobals.Instance = instance;
         g_ClientGlobals.Resources = LoadLibraryA("resources.dll");
         RegisterIDsResourceModule(g_ClientGlobals.Resources);
 
