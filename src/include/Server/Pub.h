@@ -37,6 +37,8 @@ struct IFileSystem;  // ReadFile.h (pub::GetDataPath)
 enum CostumeGender : int;  // Costume.h
 enum BodypartType : int;  // Costume.h
 enum SetpointPosture : int;  // RoomData.h
+enum SetpointCharType : int;  // RoomData.h
+struct SetpointProperties;  // RoomData.h
 enum RequestSpaceScriptCameraMode : unsigned int;  // RPC/IClientArgs.h
 
 // The level of pub::DebugPrint. Any other value prints nothing.
@@ -242,6 +244,9 @@ SERVER_API BaseRoomID __cdecl FindLocation(UniverseBaseID baseID, char const* na
 
 SERVER_API BaseRoomID __cdecl GetSpaceflightLocation();
 
+// The id of the name. Does not test whether the base exists.
+SERVER_API UniverseBaseID __cdecl FindBase(const char* name);
+
 // The position of the solar that belongs to the base.
 SERVER_API int __cdecl GetBasePosition(const StarSystemID& systemID, const UniverseBaseID& baseID,
                                        Vector& outPos);
@@ -268,14 +273,33 @@ SERVER_API int __cdecl GetNumCharacterPlacements(BaseRoomID locationID);
 SERVER_API char const* __cdecl GetCharacterPlacementName(BaseRoomID locationID, int index);
 SERVER_API int __cdecl GetCharacterPlacementPosture(BaseRoomID locationID, int index,
                                                     SetpointPosture& outPosture);
+// SETPOINT_CHAR_NPC for an unknown room.
+SERVER_API SetpointCharType __cdecl GetCharacterPlacementOccupancy(BaseRoomID locationID, int index);
+// A placement of a zone group, "zg/", and of a zone script, "zs/".
+SERVER_API bool __cdecl IsCharacterPlacementNormal(BaseRoomID locationID, int index);
+SERVER_API bool __cdecl IsCharacterPlacementSpecial(BaseRoomID locationID, int index);
+SERVER_API void __cdecl EnumerateCharacterPlacementINI(BaseRoomID locationID,
+                                                       void (__cdecl *callback)(int, INIReader*, void*),
+                                                       void* context);
+// The key of the first character that filterID can see, 0 for none.
+SERVER_API unsigned int __cdecl GetCharacterOnPlacement(BaseRoomID locationID, GameClientID filterID,
+                                                        int placementIndex);
+// false for a placement without a name.
+SERVER_API bool __cdecl GetCharacterPlacementProperties(BaseRoomID locationID, int index,
+                                                        SetpointProperties* outProps);
+SERVER_API const char* __cdecl FormCharacterPlacementName(SetpointProperties const* props);
 SERVER_API unsigned long __cdecl NewsBroadcastCreate(NewsBroadcastDescription const& description);
 SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle);
 SERVER_API unsigned long __cdecl MissionVendorOfferCreate(MissionVendorOfferDescription const& description);
 SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle);
+// The offers that the session can see; 0 counts all.
+SERVER_API int __cdecl GetMissionVendorOfferCount(UniverseBaseID baseID, GameClientID sessionFilter);
 // Tells the client why its mission vendor is empty.
 SERVER_API int __cdecl ReportWhyMissionVendorEmpty(GameClientID clientID, MVEmptyReason reason);
 SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accepted,
                                                 FmtStr const& reason, GameClientID playerID);
+// 1.0 on a multiplayer server.
+SERVER_API float __cdecl GetRTCPerformanceSlider();
 } // namespace GF
 } // namespace pub
 
@@ -356,6 +380,8 @@ SERVER_API int __cdecl InZones(StarSystemID systemID, const Transform& transform
 SERVER_API int __cdecl ScanObjects(const StarSystemID& systemID, WorldObjectID* const buffer,
                                    unsigned int maxResults, const Vector& position, float radius,
                                    unsigned int typeMask, unsigned int& outCount);
+// The solar with this nickname. outID is set only on success.
+SERVER_API int __cdecl Find(const StarSystemID& systemID, const char* name, WorldObjectID& outID);
 // Loads the objects of the system. -1 for an unknown system.
 SERVER_API int __cdecl LoadSystem(const StarSystemID& systemID);
 } // namespace System
@@ -378,6 +404,15 @@ SERVER_API int __cdecl GetPopulation(SpaceZoneID zoneID,
 // Below 1.0 inside the zone; 1.0 for an unknown zone.
 SERVER_API float __cdecl ClassifyPoint(SpaceZoneID zoneID, const Vector& point);
 SERVER_API int __cdecl GetName(SpaceZoneID zoneID, unsigned int& outNameID);
+SERVER_API bool __cdecl VerifyID(SpaceZoneID zoneID);
+SERVER_API SpaceZoneID __cdecl GetID(StarSystemID systemID, const char* name);
+SERVER_API bool __cdecl InZone(SpaceZoneID zoneID, const Vector& point, float margin);
+SERVER_API bool __cdecl Intersect(SpaceZoneID zoneID, const Vector& start, const Vector& end,
+                                  Vector& hitPoint);
+// 0 with empty ids and counts for a zone without loot.
+SERVER_API int __cdecl GetLootableInfo(SpaceZoneID zoneID, IDString& outAsteroidLoot,
+                                       IDString& outDynamicLoot, int& outDifficulty,
+                                       int& outCountMin, int& outCountMax);
 } // namespace Zone
 } // namespace pub
 
@@ -552,6 +587,8 @@ SERVER_API int __cdecl TranslateShipToMsgIDPrefix(GameArchetypeID shipArchID, Fi
 SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(TradeGoodID goodID, FixedString<64>& outPrefix);
 SERVER_API int __cdecl GetType(const GameArchetypeID& shipArchID, unsigned int& outType);
 SERVER_API int __cdecl GetShipArchSTRID(const GameArchetypeID& shipArchID, unsigned int& outStrid);
+SERVER_API int __cdecl GetFullHealth(const GameArchetypeID& shipArchID, unsigned int& outHealth);
+SERVER_API int __cdecl GetSolarType(const GameArchetypeID& solarArchID, unsigned int& outType);
 SERVER_API int __cdecl GetMaxHitPoints(GameArchetypeID const& solarArchID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level);
@@ -661,6 +698,15 @@ namespace Player
     // The volume of the hold minus the cargo. Below 0 for an overloaded ship.
     SERVER_API int __cdecl GetRemainingHoldSize(const GameClientID& playerID, float& outRemaining);
     SERVER_API int __cdecl InspectCash(const GameClientID& playerID, int& outCash);
+    SERVER_API int __cdecl GetNumMissionSuccesses(const GameClientID& playerID, int& outCount);
+    SERVER_API int __cdecl SetNumMissionSuccesses(const GameClientID& playerID, int count);
+    SERVER_API int __cdecl GetNumMissionFailures(const GameClientID& playerID, int& outCount);
+    SERVER_API int __cdecl SetNumMissionFailures(const GameClientID& playerID, int count);
+    // Always 0. An unknown player leaves outMsnID unchanged.
+    SERVER_API int __cdecl GetMsnID(GameClientID playerID, ContentControllerID& outMsnID);
+    SERVER_API int __cdecl SetStoryCue(const GameClientID& playerID, unsigned int cueID);
+    SERVER_API int __cdecl CfgInterfaceNotification(GameClientID playerID, unsigned int notifType,
+                                                    bool enable, int param);
     SERVER_API int __cdecl SetInitialPos(const GameClientID& playerID, const Vector& position);
     SERVER_API int __cdecl SetInitialOrnt(const GameClientID& playerID, const Matrix& orientation);
     SERVER_API int __cdecl AdjustCash(const GameClientID& playerID, int amount);
@@ -746,7 +792,17 @@ namespace SpaceObj
 
     SERVER_API int __cdecl GetHealth(const WorldObjectID& objID, float& outCurrent, float& outMax);
 
+    SERVER_API int __cdecl GetShieldHealth(const WorldObjectID& objID, float& outCurrent, float& outMax,
+                                           bool& outActive);
+
     SERVER_API int __cdecl GetMass(const WorldObjectID& objID, float& outMass);
+    SERVER_API int __cdecl GetCenterOfMass(const WorldObjectID& objID, Vector& outCenter);
+    SERVER_API int __cdecl AddImpulse(const WorldObjectID& objID, const Vector& impulse, const Vector& point);
+
+    // From the surface. 0 for an object that is no solar.
+    SERVER_API int __cdecl GetAtmosphereRange(const WorldObjectID& objID, float& outRange);
+    // -1 when outName is too short.
+    SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, GameArchetypeID archID);
 
     SERVER_API int __cdecl LightFuse(const WorldObjectID& objID, const char* fuseName, float delay);
 

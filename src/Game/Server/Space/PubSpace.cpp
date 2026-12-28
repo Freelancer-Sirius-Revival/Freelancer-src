@@ -561,11 +561,11 @@ SERVER_API int __cdecl GetMass(const WorldObjectID& objID, float& outMass)
 
 // Not written on a failure.
 // Retail: 0x06cf9040
-SERVER_API int __cdecl GetCenterOfMass(const WorldObjectID& objIDRef, Vector& outCenter)
+SERVER_API int __cdecl GetCenterOfMass(const WorldObjectID& objID, Vector& outCenter)
 {
 
-    if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objIDRef);
+    if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
+    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     // Null when the object is no CSimple.
     CObject* cobj = obj->Cobj();
@@ -576,10 +576,10 @@ SERVER_API int __cdecl GetCenterOfMass(const WorldObjectID& objIDRef, Vector& ou
 
 // Returns 0 even when the object has no physics body.
 // Retail: 0x06cf90b0
-SERVER_API int __cdecl AddImpulse(const WorldObjectID& objIDRef, const Vector& impulse, const Vector& point)
+SERVER_API int __cdecl AddImpulse(const WorldObjectID& objID, const Vector& impulse, const Vector& point)
 {
-    if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objIDRef);
+    if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
+    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     CObject* cobj = obj->Cobj();
     if (cobj == nullptr) return 0;
@@ -1379,11 +1379,11 @@ SERVER_API int __cdecl GetHealth(const WorldObjectID& objID, float& outCurrent, 
 }
 
 // Retail: 0x06cfabb0
-SERVER_API int __cdecl GetShieldHealth(const WorldObjectID& objIDRef, float& outCurrent,
+SERVER_API int __cdecl GetShieldHealth(const WorldObjectID& objID, float& outCurrent,
                                         float& outMax, bool& outActive)
 {
-    if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
-    CSrvGameObject const* obj = Server_LookupLiveObject(objIDRef);
+    if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
+    CSrvGameObject const* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
     obj->GetShieldStatus(outCurrent, outMax, outActive);
     return 0;
