@@ -394,22 +394,7 @@ namespace
 CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 {
     CSolar::CreateParms parms;
-    parms.DockingBaseID = NO_BASE_ID;
     parms.VibeID = 0;
-    parms.SpaceCostume = {};
-    parms.VoiceID = NO_VOICE_ID;
-    parms.NicknameSrc.ID = 0;
-    parms.VisitValue = 0;
-    parms.ParentNicknameID = 0;
-    parms.Destructible = 0;
-    parms.Dynamic = 0;
-    parms.DestSystem = NO_SYSTEM_ID;
-    parms.DestGateID = NO_OBJECT_ID;
-    parms.PrevRing = NO_OBJECT_ID;
-    parms.NextRing = NO_OBJECT_ID;
-    parms.TradelaneSpaceNameID = 0;
-    parms.AtmosphereRange = 0.0f;
-    parms.DockWithBaseID = NO_BASE_ID;
 
     Archetype::CSolarArchetype* arch;
     CSolar::ReadObj(reader, arch, parms);
@@ -448,14 +433,6 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     CSolar* const cs = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
 
     CSolar::CreateParms parms;
-    parms.ParentNicknameID = 0;
-    parms.DestSystem = NO_SYSTEM_ID;
-    parms.DestGateID = NO_OBJECT_ID;
-    parms.PrevRing = NO_OBJECT_ID;
-    parms.NextRing = NO_OBJECT_ID;
-    parms.TradelaneSpaceNameID = 0;
-    parms.AtmosphereRange = 0.0f;
-
     parms.HitPts = (float)req.HitPts;
     parms.ID = req.ObjID;
     parms.ObjDB = this;
@@ -612,7 +589,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 // Retail: 0x06d0b160
 void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 {
-    GameClientID const sessionID = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const sessionID = obj->OwnerPlayer();
 
     if (sessionID != NO_CLIENT_ID)
     {
@@ -697,7 +674,7 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
             damage.SetCause(blast.Cause);
             damage.SetInflictorID(blast.InflictorID);
             if (inflictor != nullptr)
-                damage.SetInflictorOwnerPlayer(inflictor->Csimple()->GetOwnerPlayer());
+                damage.SetInflictorOwnerPlayer(inflictor->OwnerPlayer());
 
             obj->ExplosionHit(blast, damage);
             obj->ApplyDamageList(damage);
@@ -745,7 +722,7 @@ void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* dama
 
     WorldObjectID const objID = obj->GetID();
 
-    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->OwnerPlayer();
 
     CObject const* const raw = obj->Cobj();
     CEqObj const* const eqObj = ObjectCast<CEqObj>(raw, CObject::CLASS_EQ_OBJ);
@@ -852,7 +829,7 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     damage.SetInflictorID(info.AttackerID);
 
     if (shooter != nullptr)
-        damage.SetInflictorOwnerPlayer(shooter->Csimple()->GetOwnerPlayer());
+        damage.SetInflictorOwnerPlayer(shooter->OwnerPlayer());
 
     target->MunitionHit(impact, damage);
     target->ApplyDamageList(damage);
@@ -894,7 +871,7 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     damage.Cause = DamageCause::COLLISION;
     damage.InflictorID = rec.SourceID;
     if (source != nullptr)
-        damage.InflictorOwner = source->Csimple()->GetOwnerPlayer();
+        damage.InflictorOwner = source->OwnerPlayer();
 
     target->DamageSubObj(hit, damage);
     target->ApplyDamageList(damage);

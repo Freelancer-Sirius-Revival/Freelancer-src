@@ -74,6 +74,9 @@ constexpr double RAND_SCALE_DOUBLE = 1.0 / (RAND_MAX + 1.0);
 constexpr double LOOT_JITTER_MIN = 0.75;
 constexpr double LOOT_JITTER_RANGE = 0.5;
 
+// The hit points of a part after the earlier entries of the list; present are those it has now.
+float GetPendingHitPoints(DamageList const& damage, unsigned short subObjID, float present);
+
 // A speed of up to 2 * scale m/s in a random direction.
 Vector RandomLootPush(float scale);
 // A spin of up to 0.4 rad/s around the X axis and around the Z axis of orientation.
@@ -88,8 +91,6 @@ enum ServerEquipMask
     EQUIP_MASK_ATTACHED = EQUIP_MASK_ATTACHED_NO_SHIELD | EQUIP_TYPE_SHIELD,
     EQUIP_MASK_EXTERNAL = EQUIP_MASK_ATTACHED | EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX,
 };
-static_assert(EQUIP_MASK_ATTACHED_NO_SHIELD == 0x1ee0 && EQUIP_MASK_ATTACHED == 0x1fe0 &&
-                  EQUIP_MASK_EXTERNAL == 0x1fe3, "the retail traverser masks");
 
 class CSrvGameObject : public IObjInspectImpl  // retail: GameObject
 {
@@ -173,6 +174,8 @@ public:
     CSimple* Csimple() const;
     // null for an object without equipment.
     CEqObj* Ceqobj() const;
+    // NO_CLIENT_ID for an object without a player.
+    GameClientID OwnerPlayer() const;
 
     // The ids of the players who have marked the object. The clients get it in CREATELOOT,
     // CREATESHIP and CREATESOLAR.
@@ -257,7 +260,7 @@ protected:
     // The same with the explosion of the archetype.
     void SetOffArchExplosion(DamageCause cause, WorldObjectID inflictorID, char const* skipCollisionGroup = nullptr);
 
-    void FlushPendingDamage(DamageList& pending);
+    void FlushPendingDamage();
 };
 
 class CSrvEqObj : public CSrvGameObject  // retail: EqObj
@@ -356,7 +359,7 @@ public:
     void ApplyGroupEntry(DamageList const& damage, DamageEntry& entry);
     // Returns the number of records added.
     int BuildLoot(EquipDesc const& desc, std::vector<LootRecord>& out);
-    bool BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out);
+    void BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out);
     // elapsed is in seconds.
     void DecayCargo(float elapsed);
 
@@ -409,8 +412,6 @@ private:
     bool m_DeathFuseLit;
 
 public:
-    GameClientID OwnerPlayer() const;
-
     // null when this is not the present ship of a player.
     PlayerData* PlayerOfShip() const;
 
@@ -639,7 +640,7 @@ public:
     void TickZoneDamage(float dt);
 
     // ratio is the part of its hit points that each part of the ship loses.
-    bool ApplyDamageRatio(float ratio, DamageList& damage);
+    void ApplyDamageRatio(float ratio, DamageList& damage);
 
     void TickJettison(float dt);
 

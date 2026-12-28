@@ -37,7 +37,7 @@ void InitFuseDamageList(DamageList& damage, CSrvEqObj const* owner, WorldObjectI
     {
         CSrvGameObject const* source = owner->GetOwnerSystem()->FindObject(sourceID, OBJ_SHIP_MASK);
         if (source != nullptr)
-            inflictorOwner = source->Csimple()->GetOwnerPlayer();
+            inflictorOwner = source->OwnerPlayer();
     }
     damage.InflictorOwner = inflictorOwner;
 }
@@ -677,7 +677,7 @@ bool CTumbleAction::Read(INIReader& reader)
 
 void CTumbleAction::TumbleShip()
 {
-    if (GetOwner()->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (GetOwner()->OwnerPlayer() != NO_CLIENT_ID)
         return;
 
     CObject const* object = GetOwner()->Cobj();

@@ -315,7 +315,7 @@ SERVER_API OpRtype __cdecl SubmitDirective(WorldObjectID flid, CBaseOp* op)
     if (!IsObjectClass(inspected, CObject::CLASS_SIMPLE)) return OP_R_TYPE_INVALID;
     if (static_cast<CSimple const*>(inspected)->GetObjectDatabase() == nullptr) return OP_R_TYPE_INVALID;
 
-    GameClientID ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID ownerPlayer = obj->OwnerPlayer();
 
     if (g_Players.IsValidShipOwner(ownerPlayer, flid))
     {
@@ -402,7 +402,7 @@ SERVER_API ScanResponse __cdecl GetScanResponse(WorldObjectID scannerFlid, World
 {
     CSrvGameObject* obj = Server_LookupLiveObject(targetFlid);
     if (obj == nullptr) return SCAN_RESP_NONE;
-    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->OwnerPlayer();
     if (g_Players.IsValidShipOwner(ownerPlayer, targetFlid))
     {
         g_ClientInterface->SendServerScanNotify(ownerPlayer, scannerFlid, goodID);

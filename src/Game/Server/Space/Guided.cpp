@@ -374,7 +374,7 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
 
     CGuided const* const cg = Cguided();
 
-    if (hit.Other->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (hit.Other->OwnerPlayer() != NO_CLIENT_ID)
         return;
 
     SPMunitionCollisionInfo info = {};

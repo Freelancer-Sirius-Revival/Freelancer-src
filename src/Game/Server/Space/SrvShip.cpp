@@ -34,10 +34,6 @@ namespace
     // The time a multiplayer client has to report the end of a launch or of an arrival. The client
     // itself waits at most 60 seconds for the server.
     constexpr float COMPLETION_REPORT_SECONDS = 120.0f;
-} // namespace
-
-namespace
-{
     // [Damage] armor_reduces_zone_damage
     bool s_ArmorReducesZoneDamage = true;
 
@@ -176,49 +172,34 @@ void CSrvShip::TickZoneDamage(float dt)
     m_AccumulatedDamage = 0.0f;
 }
 
-// ratio is the part of its hit points that each part of the ship loses. true when something is
-// destroyed.
+// ratio is the part of its hit points that each part of the ship loses.
 // Retail: 0x06d012e0
-bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
+void CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
 {
-    CObject* const raw = m_Object;
-
     if (ratio > 1.0f)
     {
         DamageHull(Ceqobj()->GetHitPts(), damage);
         damage.Destroyed = true;
-        return true;
+        return;
     }
 
-    bool anyDestroyed = false;
-
-    if (DamageHullScaled(static_cast<CSimple*>(raw)->GetMaxHitPts() * ratio,
-                         s_ArmorReducesZoneDamage, damage))
-        anyDestroyed = true;
+    DamageHullScaled(Csimple()->GetMaxHitPts() * ratio, s_ArmorReducesZoneDamage, damage);
 
     if (!damage.Destroyed)
     {
         EquipTraverser walk(EQUIP_MASK_ATTACHED_NO_SHIELD);
-        EquipManager& equipment = static_cast<CEqObj*>(raw)->GetEquipManager();
+        EquipManager& equipment = Ceqobj()->GetEquipManager();
         while (CEquip* equip = equipment.Traverse(walk))
-        {
-            if (DamageEquip(equip, equip->GetMaxHitPoints() * ratio, damage))
-                anyDestroyed = true;
-        }
+            DamageEquip(equip, equip->GetMaxHitPoints() * ratio, damage);
     }
 
     if (!damage.Destroyed)
     {
         ArchGrpTraverser walk;
-        ArchGroupManager const& groups = static_cast<CEqObj*>(raw)->GetArchGroups();
+        ArchGroupManager const& groups = Ceqobj()->GetArchGroups();
         while (ArchGroup const* group = groups.Traverse(walk))
-        {
-            if (DamageGroup(group, (float)(group->GetMaxHitPoints() * ratio), damage))
-                anyDestroyed = true;
-        }
+            DamageGroup(group, (float)(group->GetMaxHitPoints() * ratio), damage);
     }
-
-    return anyDestroyed;
 }
 
 // A ship that leaves through a dock object only waits until it is gone.
@@ -377,7 +358,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
 // Retail: 0x06d01c30
 unsigned short CSrvShip::AllocateEquipID()
 {
-    if (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (OwnerPlayer() != NO_CLIENT_ID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               __FILE__, __LINE__,
@@ -398,7 +379,7 @@ void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 // Retail: 0x06d01a10
 void CSrvShip::ApplyDamageList(DamageList& damage)
 {
-    if (damage.Cause == DamageCause::CRUISE_DISRUPTER && Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
+    if (damage.Cause == DamageCause::CRUISE_DISRUPTER && OwnerPlayer() == NO_CLIENT_ID)
         ToggleCruise(false, true, NO_CLIENT_ID);
     CSrvEqObj::ApplyDamageList(damage);
 }
@@ -458,7 +439,7 @@ void CSrvShip::RequestReturned(RequestEventType requestType, int response, int e
         }
         return;
     }
-    GameClientID ownerPlayer = Csimple()->GetOwnerPlayer();
+    GameClientID ownerPlayer = OwnerPlayer();
     WorldObjectID const id = GetID();
     g_ClientInterface->SendServerRequestReturned(ownerPlayer, id, requestType, response, extra);
     m_RequestOpen = requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY;
@@ -562,7 +543,7 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, GameClientID sour
         DamageList damage;
         damage.Cause = DamageCause::CARGO_POD_JETTISON;
         damage.InflictorID = GetID();
-        damage.InflictorOwner = Csimple()->GetOwnerPlayer();
+        damage.InflictorOwner = OwnerPlayer();
         DestroyEquip(pod, DamageEntry::SubObjFate::LOOT, damage);
         ApplyDamageList(damage);
         return 0;
@@ -710,7 +691,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, WorldObjectID const* ta
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
-        if (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID && LeadsNowhere(GetOwnerSystem(), *targetID))
+        if (OwnerPlayer() != NO_CLIENT_ID && LeadsNowhere(GetOwnerSystem(), *targetID))
         {
             RequestReturned(requestType, DOCK_HOST_RESPONSE_NO_TERMINAL, pub::AI::NO_DOCK_PORT);
             return 0;
@@ -812,7 +793,7 @@ int CSrvShip::StopTradelane()
 FormationRtype CSrvShip::SetFormationOffset(Vector const& offset)
 {
     static_cast<CShip*>(m_Object)->FormationOffset = offset;
-    GameClientID const owner = Csimple()->GetOwnerPlayer();
+    GameClientID const owner = OwnerPlayer();
     if (owner == NO_CLIENT_ID)
         return FORMATION_RTYPE_OK;
 
@@ -830,7 +811,7 @@ FormationRtype CSrvShip::SetFormationLeader(IObjRW const* leader)
     CShip* const raw = static_cast<CShip*>(m_Object);
     raw->SetFormationLeader(leader);
 
-    GameClientID const owner = Csimple()->GetOwnerPlayer();
+    GameClientID const owner = OwnerPlayer();
     if (owner == NO_CLIENT_ID)
         return FORMATION_RTYPE_OK;
 

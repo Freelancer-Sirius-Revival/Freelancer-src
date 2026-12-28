@@ -291,8 +291,7 @@ void CStarSystem::SyncSolarsToPlayer(GameClientID sessionID)
     {
         for (CSrvGameObject const* const obj : m_Solars)
         {
-            CObject* raw = const_cast<CObject*>(obj->Cobject());
-            CSolar* solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
+            CSolar* const solar = ObjectCast<CSolar>(obj->GetCObject(), CObject::CLASS_SOLAR);
 
             if (solar != nullptr && solar->IsDynamic())
             {
@@ -444,7 +443,7 @@ void CStarSystem::RemovePlayer(GameClientID sessionID)
 
     for (CSrvGameObject* const obj : m_Ships)
     {
-        if (obj->Csimple()->GetOwnerPlayer() == sessionID && !obj->IsDestroyed())
+        if (obj->OwnerPlayer() == sessionID && !obj->IsDestroyed())
             obj->Destroy(DESTROY_VANISH, obj->GetID());
     }
 }
@@ -744,7 +743,7 @@ void CStarSystem::ProcessDockQueue()
 
         if (!entry.Land)
             continue;
-        GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
+        GameClientID const owner = obj->OwnerPlayer();
         if (owner == NO_CLIENT_ID)
         {
             obj->Destroy(DESTROY_VANISH, NO_OBJECT_ID);
@@ -764,7 +763,6 @@ void CStarSystem::ProcessDockQueue()
             Shutdown();
     }
 
-    landed.clear();
     m_DockQueue.clear();
 }
 

@@ -92,9 +92,7 @@ void CSrvCounterMeasure::DivertMissiles()
         // 0 to 99
         int const roll = (std::rand() * 100) / (RAND_MAX + 1);
 
-        Archetype::CCounterMeasureArchetype const* const rollArch =
-            static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
-        if (roll > rollArch->DiversionPctg)
+        if (roll > arch->DiversionPctg)
             continue;
 
         static_cast<IObjAffect*>(missile)->SetTarget(static_cast<IObjRW*>(this),

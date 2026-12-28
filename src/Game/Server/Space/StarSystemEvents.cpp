@@ -52,7 +52,7 @@ void CStarSystem::SendRemoteCargoUpdate(CSrvGameObject const* obj)
 {
     for (CObserver& view : m_Players)
     {
-        if (obj->Csimple()->GetOwnerPlayer() != view.GetPlayerID())
+        if (obj->OwnerPlayer() != view.GetPlayerID())
             view.SendRemoteCargoUpdate(obj);
     }
 }
@@ -84,7 +84,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* do
     // the AI ships
     for (CSrvGameObject const* const obj : m_Ships)
     {
-        if (obj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+        if (obj->OwnerPlayer() != NO_CLIENT_ID)
             continue;
         BehaviorLeftSystemEvent departure;
         departure.ShipID = shipObj->GetID();
@@ -106,7 +106,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject const* do
 
     dockingShip->DockedObjID = dock->GetID();
 
-    if (shipObj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (shipObj->OwnerPlayer() != NO_CLIENT_ID)
     {
         if ((dock->GetTypeBits() & OBJ_JUMP_GATE) == 0 && (dock->GetTypeBits() & OBJ_JUMP_HOLE) == 0)
             return;
@@ -138,7 +138,7 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, unsigned int gateTypeBits, Vec
                              Matrix const& orient)
 {
     bool const throughTunnel = (gateTypeBits & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE)) != 0;
-    if (obj->Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
+    if (obj->OwnerPlayer() == NO_CLIENT_ID)
     {
         CObject* const raw = obj->GetCObject();
         CShip* const cs = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
@@ -165,7 +165,7 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, unsigned int gateTypeBits, Vec
     record.Orientation = MatrixToQuaternion(orient);
 
     // Without a gate the other players only see that the ship is there.
-    GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const owner = obj->OwnerPlayer();
     for (CObserver& view : m_Players)
     {
         if (gateTypeBits == 0 && view.GetPlayerID() != owner)
@@ -218,7 +218,7 @@ CSrvGameObject const* CStarSystem::FindBaseSolar(UniverseBaseID baseID) const
 // Retail: 0x06d0cee0
 void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject const* dock, int dockPortIndex)
 {
-    if (shipObj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (shipObj->OwnerPlayer() != NO_CLIENT_ID)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               __FILE__, __LINE__,
@@ -249,7 +249,7 @@ void CStarSystem::NotifyObjectLeft(WorldObjectID objID)
 // Retail: 0x06d0d000
 void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
 {
-    GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const owner = obj->OwnerPlayer();
 
     // not to the owner
     for (CObserver& view : m_Players)
@@ -365,6 +365,18 @@ namespace
     };
 
     DecompExtended::Registration s_CommKeysRegistration(COMM_KEYS);
+
+    // ship can be null.
+    bool IsInCommRange(CSrvGameObject const* ship, Vector const& senderPos)
+    {
+        if (ship == nullptr)
+            return false;
+        Vector const& pos = ship->GetPosition();
+        double const dx = (double)pos.x - (double)senderPos.x;
+        double const dy = (double)pos.y - (double)senderPos.y;
+        double const dz = (double)pos.z - (double)senderPos.z;
+        return (dz * dz + dx * dx) + dy * dy <= (double)s_CommBroadcastRangeSq;
+    }
 } // namespace
 
 // The receiver gets it. A broadcast also goes to every player within broadcast_distance of the
@@ -395,37 +407,19 @@ void CStarSystem::SendComm(WorldObjectID senderID, WorldObjectID receiverID, Voi
             continue;
         WorldObjectID const shipID = g_Players[playerID].ShipObjectID;
 
-        if (noSender)
-        {
-            if (SinglePlayer() || receiverID == shipID || broadcast)
-                view.SendComm(senderID, receiverID, voiceID, cost,
-                                     captionIDs, textIDs, textCount, permutationIDs, duration);
+        bool hears = receiverID == shipID;
+        if (!hears && noSender)
+            hears = broadcast || SinglePlayer();
+        else if (!hears && broadcast)
+            hears = IsInCommRange(FindObject(shipID), senderPos);
+        if (!hears)
             continue;
-        }
 
-        if (receiverID == shipID)
-        {
-            view.SendComm(senderID, receiverID, voiceID, cost,
-                                 captionIDs, textIDs, textCount, permutationIDs, duration);
-            if (!broadcast)
-                return;
-            continue;
-        }
-
-        if (!broadcast)
-            continue;
-        CSrvGameObject const* const ship = FindObject(shipID);
-        if (ship == nullptr)
-            continue;
-        Vector const& pos = ship->GetPosition();
-        double const dx = (double)pos.x - (double)senderPos.x;
-        double const dy = (double)pos.y - (double)senderPos.y;
-        double const dz = (double)pos.z - (double)senderPos.z;
-        double const distSq = (dz * dz + dx * dx) + dy * dy;
-        if (distSq > (double)s_CommBroadcastRangeSq)
-            continue;
-        view.SendComm(senderID, receiverID, voiceID, cost,
-                             captionIDs, textIDs, textCount, permutationIDs, duration);
+        view.SendComm(senderID, receiverID, voiceID, cost, captionIDs, textIDs, textCount,
+                      permutationIDs, duration);
+        // only the receiver
+        if (!noSender && !broadcast)
+            return;
     }
 }
 
@@ -438,7 +432,7 @@ GameClientID CStarSystem::ReportTradelane(pub::Controller::TradelaneMessage cons
     {
         if (obj->GetID() == message.ShipID)
         {
-            player = obj->Csimple()->GetOwnerPlayer();
+            player = obj->OwnerPlayer();
             if (entering)
                 SendToAll<Message::TRADELANE_ENTER>(message);
             else
@@ -451,7 +445,7 @@ GameClientID CStarSystem::ReportTradelane(pub::Controller::TradelaneMessage cons
                 continue;
         }
 
-        if (obj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+        if (obj->OwnerPlayer() != NO_CLIENT_ID)
             continue;
         if (!entering && obj->IsDestroyed())
             continue;
@@ -635,7 +629,7 @@ namespace
     // Nothing happens when obj is not the present ship of a player.
     void RemoveFromPlayerEquipment(CSrvGameObject const& obj, unsigned short equipID, int count)
     {
-        GameClientID const owner = obj.Csimple()->GetOwnerPlayer();
+        GameClientID const owner = obj.OwnerPlayer();
         if (g_Players.IsValidShipOwner(owner, obj.GetID()))
             g_Players[owner].RemoveEquipment(equipID, count, /*notify*/false);
     }
@@ -675,7 +669,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, GameArchetypeID archID
         }
     }
 
-    GameClientID const sessionID = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const sessionID = obj->OwnerPlayer();
     WorldObjectID const objID = obj->GetID();
     PlayerSlot* slot = (sessionID != NO_CLIENT_ID) ? PlayerDB_GetPlayer(sessionID) : nullptr;
     if (slot != nullptr && (slot->ClientID == NO_CLIENT_ID || slot->ShipObjectID != objID))
@@ -830,7 +824,7 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     }
 
     // In single player the ship of the player keeps its tractor target.
-    if (!(ship->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID && SinglePlayer()))
+    if (!(ship->OwnerPlayer() != NO_CLIENT_ID && SinglePlayer()))
     {
         CObject* const raw = ship->GetCObject();
         CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);

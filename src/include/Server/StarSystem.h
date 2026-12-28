@@ -119,8 +119,6 @@ struct CObjectList : public CMetaList<CSrvGameObject> // retail: ObjectList
     void Tick(float dt, CObjectList* deferred);
 };
 
-// What one player knows about the objects of the system.
-
 // One object that the observer follows.
 struct SystemTrackedObject
 {
@@ -467,8 +465,8 @@ public:
     // The first solar with this `base`, null without one. The solar need not have a dock.
     CSrvGameObject const* FindBaseSolar(UniverseBaseID baseID) const;
 
-    // Sends a comm message to the players who take part or, with broadcast, are within 10000 of
-    // the sender.
+    // Sends a comm message to the receiver and, with broadcast, to the players within
+    // [Comm] broadcast_distance of the sender.
     void SendComm(WorldObjectID senderID, WorldObjectID receiverID, VoiceProfileID voiceID,
                    Costume const& cost, unsigned int captionIDs, VoiceLineID const* textIDs,
                    int textCount, unsigned int permutationIDs, float duration, bool broadcast);

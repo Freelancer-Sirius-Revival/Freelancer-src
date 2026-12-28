@@ -92,7 +92,7 @@ bool CSrvLoot::Update(float dt)
         return false;
 
     // The client of a player moves his loot.
-    unsigned int const mode = (Csimple()->GetOwnerPlayer() != NO_CLIENT_ID) ? CObject::UPDATE_DUMB
+    unsigned int const mode = (OwnerPlayer() != NO_CLIENT_ID) ? CObject::UPDATE_DUMB
                                                             : CObject::UPDATE_DEFAULT;
     m_Object->Update(dt, mode);
 
@@ -251,7 +251,8 @@ void CSrvLoot::ExplodeOnDestroy()
     SetOffArchExplosion(DamageCause::EXPLOSION, NO_OBJECT_ID);
 }
 
-// Drops the contents of a cargo pod as at most five loot objects. The rest is lost.
+// Drops the contents of a cargo pod as at most five loot objects. The rest is lost. A pod with
+// units for one container or less drops nothing.
 // Retail: 0x06cf2c10
 void CSrvLoot::SplitStack()
 {

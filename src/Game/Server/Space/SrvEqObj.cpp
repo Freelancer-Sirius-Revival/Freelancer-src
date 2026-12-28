@@ -77,7 +77,7 @@ CEqObj* CSrvGameObject::Ceqobj() const
 PlayerData* CSrvEqObj::PlayerOfShip() const
 {
     WorldObjectID const id = GetID();
-    GameClientID const owner = Csimple()->GetOwnerPlayer();
+    GameClientID const owner = OwnerPlayer();
     if (!g_Players.IsValid(owner))
         return nullptr;
     PlayerData& data = g_Players[owner];
@@ -484,7 +484,7 @@ int CSrvEqObj::UseRepairKits(Archetype::CRepairKitArchetype const* kit, int coun
     DamageList damage;
     damage.Cause = DamageCause::REPAIR_KIT;
     damage.InflictorID = GetID();
-    damage.InflictorOwner = Csimple()->GetOwnerPlayer();
+    damage.InflictorOwner = OwnerPlayer();
 
     float newHitPts;
     int const taken = CountHealItems(Ceqobj()->GetHitPts(), Ceqobj()->GetMaxHitPts(), kit->HitPts, count, newHitPts);
@@ -523,7 +523,7 @@ int CSrvEqObj::UseShieldBatteries(Archetype::CShieldBatteryArchetype const* batt
     DamageList damage;
     damage.Cause = DamageCause::SHIELD_BATTERY;
     damage.InflictorID = GetID();
-    damage.InflictorOwner = Csimple()->GetOwnerPlayer();
+    damage.InflictorOwner = OwnerPlayer();
 
     float newHitPts;
     int const taken = CountHealItems(weakest->GetHitPoints(), weakest->GetMaxHitPoints(), battery->HitPts, count, newHitPts);
@@ -699,7 +699,7 @@ void CSrvEqObj::DestroyNotify()
     ClearDockQueue();
 
     // In single player the ship of the player stays connected.
-    if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != NO_CLIENT_ID))
+    if (!(SinglePlayer() && OwnerPlayer() != NO_CLIENT_ID))
         Ceqobj()->Disconnect(static_cast<IObjRW*>(this));
 
     CSrvGameObject::DestroyNotify();
@@ -813,7 +813,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
     {
         m_DeathFuseLit = true;
 
-        if (Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
+        if (OwnerPlayer() == NO_CLIENT_ID)
         {
             if (kind == DESTROY_FUSE)
             {
@@ -847,7 +847,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
     ev.ObjID = GetID();
     ev.KillerID = objID;
     ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
-    ev.OwnerPlayer = Csimple()->GetOwnerPlayer();
+    ev.OwnerPlayer = OwnerPlayer();
     ev.Kind = kind;
     ev.Position = GetPosition();
     if (kind == DESTROY_FUSE)
@@ -860,16 +860,10 @@ bool CSrvEqObj::Destroy(DestroyType kind, WorldObjectID objID)
     if (kind == DESTROY_FUSE)
     {
         Explode();
-        if (SinglePlayer() || Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
+        if (SinglePlayer() || OwnerPlayer() == NO_CLIENT_ID)
             DropLoot(ev.DroppedEquip);
     }
     return true;
-}
-
-// Retail: 0x06ce83c0
-GameClientID CSrvEqObj::OwnerPlayer() const
-{
-    return Csimple()->GetOwnerPlayer();
 }
 
 // The collision group of the object itself takes no damage.
@@ -1044,7 +1038,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<LootRecord>& out)
 
 // For a cargo pod the contents are its cargo.
 // Retail: 0x06cec260
-bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out)
+void CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out)
 {
     out.ID = FLIDMaker::GetInstance()->AllocateObjectID();
     out.Arch = equip->EquipArch();
@@ -1064,8 +1058,6 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out)
         out.ContentsArch = out.Arch;
         out.Count = 1;
     }
-
-    equip->GetCenterOfMass(out.Position);
 
     long const instance = equip->GetRootIndex();
     Vector const* const position = DALib::g_Engine->GetInstancePosition(instance);
@@ -1106,7 +1098,6 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, LootRecord& out)
     out.AngularVelocity *= factor;
 
     out.Mission = equip->IsTemporary();
-    return true;
 }
 
 CServerFuse* CSrvEqObj::FindFuse(IDString const& fuseID)
@@ -1213,7 +1204,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     if (IsObjectClass(ce, CObject::CLASS_SOLAR) || ce->GetEquipManager().GetDecayingCargoCount() <= 0)
         return;
 
-    GameClientID const owner = Csimple()->GetOwnerPlayer();
+    GameClientID const owner = OwnerPlayer();
     if (g_Players.IsValid(owner) && g_Players[owner].TradeOffer != nullptr)
         return;
 
@@ -1228,7 +1219,8 @@ void CSrvEqObj::DecayCargo(float elapsed)
         if (amount <= 0.0f)
             continue;
 
-        // A single item without hit points is destroyed. A stack stays with 0 hit points.
+        // A single item without hit points is destroyed. A stack loses one unit and starts
+        // again with full hit points.
         float const left = cargo->GetHitPoints() - amount;
         if (left > 0.0f)
             decay.AddDamageEntry(cargo->GetID(), left, DamageEntry::SubObjFate::NONE);

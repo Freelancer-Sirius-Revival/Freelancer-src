@@ -85,7 +85,7 @@ void CSrvThruster::Notify(Event code, void* param)
 {
     if (code == NOT_ENOUGH_POWER)
     {
-        if (GetOwner()->Csimple()->GetOwnerPlayer() == NO_CLIENT_ID)
+        if (GetOwner()->OwnerPlayer() == NO_CLIENT_ID)
             GetOwner()->ToggleThrusters(false, NO_CLIENT_ID);
         return;
     }
@@ -165,7 +165,7 @@ bool CSrvRepairDroid::Update(float dt)
     DamageList repair;
     repair.Cause = DamageCause::REPAIR_DROID;
     repair.InflictorID = GetOwner()->GetID();
-    repair.InflictorOwner = GetOwner()->Csimple()->GetOwnerPlayer();
+    repair.InflictorOwner = GetOwner()->OwnerPlayer();
 
     float current = 0.0f;
     if (droid->GetOwner()->GetSubObjHitPts(m_TargetID, current))
@@ -301,7 +301,7 @@ std::vector<ServerLaunchRecord> CSrvLauncher::MakeLaunchRecords(Archetype::CEqui
     for (ProjLaunchInfo const& shot : shots)
     {
         ServerLaunchRecord record;
-        record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+        record.OwnerPlayer = GetOwner()->OwnerPlayer();
         record.OwnerID = GetOwner()->GetID();
         record.Arch = projectile;
         record.EquipID = m_Equip->GetID();
@@ -334,7 +334,7 @@ bool CSrvLauncher::UseAmmo()
     }
 
     // The ammunition of a player also leaves his cargo.
-    GameClientID const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = GetOwner()->OwnerPlayer();
     WorldObjectID const ownerID = GetOwner()->GetID();
     if (!g_Players.IsValid(ownerPlayer))
         return true;
@@ -376,7 +376,7 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
 {
     if (code == INCOMING_MISSILE_DETECTED)
     {
-        if (GetOwner()->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+        if (GetOwner()->OwnerPlayer() != NO_CLIENT_ID)
             return;
         unsigned short const equipID = m_Equip->GetID();
         GetOwner()->FireWeapons(&equipID, 1, nullptr, NO_SOURCE_CLIENT);

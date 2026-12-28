@@ -12,7 +12,7 @@
 #include "IServerTypes.h"
 #include <list>
 
-// The server interface. The client's calls carry the session id; rpclocal does not send it,
+// The server interface. The client's calls carry its client id; rpclocal does not send it,
 // because it is always the same in single player. Its position differs: GoTradelane has it first,
 // PlayerLaunch last.
 namespace pub
@@ -40,7 +40,7 @@ struct IServer
 
     virtual void GoTradelane(GameClientID playerID, const GoTradelaneInfo& info) = 0;
 
-    // The first argument is the session id. The rings are the entrance and the exit.
+    // The first argument is the client id. The rings are the entrance and the exit.
     virtual void StopTradelane(GameClientID sessionID, WorldObjectID shipID, WorldObjectID tradelaneRing1, WorldObjectID tradelaneRing2) = 0;
 
     virtual void JettisonCargo(GameClientID playerID, const JettisonCargoInfo& info) = 0;
@@ -129,13 +129,13 @@ struct IServer
 
     virtual void PlayerLaunch(WorldObjectID shipID, GameClientID sessionID) = 0;
 
-    // Neither argument is a session id.
+    // Neither argument is a client id.
     virtual void LaunchComplete(WorldObjectID baseObjID, WorldObjectID objectID) = 0;
 
-    // Neither argument is a session id.
+    // Neither argument is a client id.
     virtual void JumpInComplete(StarSystemID systemID, WorldObjectID objectID) = 0;
 
-    // None of the arguments is a session id.
+    // None of the arguments is a client id.
     virtual void Hail(WorldObjectID shipID, WorldObjectID targetID, StarSystemID systemID) = 0;
 
     virtual void SPObjUpdate(const SPObjUpdateInfo& info, GameClientID sessionID) = 0;
@@ -152,7 +152,7 @@ struct IServer
 
     virtual void SaveGame(const CharacterID& charID, const wchar_t* description, GameClientID sessionID) = 0;
 
-    // The first argument is the session id.
+    // The first argument is the client id.
     virtual void MissionSaveB(GameClientID sessionID, unsigned long missionID) = 0;
 
     // From the network noTimeout is true only for a flag byte of 1.
@@ -223,7 +223,7 @@ struct IServer
 
     virtual void DumpPacketStats(const char* name) = 0;
 
-    // The second argument is the session id.
+    // The second argument is the client id.
     virtual void Dock(const UniverseBaseID& baseID, const GameClientID& sessionID) = 0;
 };
 

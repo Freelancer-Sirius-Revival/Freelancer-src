@@ -184,7 +184,7 @@ void CObserver::QueuePositionUpdate(SystemTrackedObject* record, TrackedList& pe
     Quaternion const orient = MatrixToQuaternion(obj->GetOrientation());
 
     // The clients of the players report their own ships.
-    if (obj->Csimple()->GetOwnerPlayer() != NO_CLIENT_ID)
+    if (obj->OwnerPlayer() != NO_CLIENT_ID)
         return;
     if (!record->Simulation.CheckForSync(m_Position, position, orient))
         return;
@@ -355,7 +355,7 @@ namespace
 // Retail: 0x06cf6630
 void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
 {
-    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->OwnerPlayer();
 
     // the client has its own ship already
     if (ownerPlayer == m_PlayerID)
@@ -425,7 +425,7 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
 
     if (node == m_Tracked.end())
     {
-        bool const ownShip = obj->Csimple()->GetOwnerPlayer() == m_PlayerID;
+        bool const ownShip = obj->OwnerPlayer() == m_PlayerID;
         if (ownShip || (obj->GetTypeBits() & SOLAR_TYPE_BITS) != 0)
             g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
         return false;
@@ -712,7 +712,7 @@ bool CObserver::ShouldBeVisible(CSrvGameObject const* obj) const
     if (SinglePlayer())
         return true;
 
-    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
+    GameClientID const ownerPlayer = obj->OwnerPlayer();
 
     if (ownerPlayer == m_PlayerID)
         return true;
@@ -778,7 +778,7 @@ bool CObserver::IsObjectVisible(CSrvGameObject const* obj)
     if (SinglePlayer())
         return true;
 
-    if (obj->Csimple()->GetOwnerPlayer() == m_PlayerID)
+    if (obj->OwnerPlayer() == m_PlayerID)
         return true;
 
     OwnedTrackedList::iterator const node = FindByPointer(obj);
@@ -810,7 +810,7 @@ void CObserver::CollectCreatedOwners(std::set<GameClientID>* owners)
         CSrvGameObject const* const obj = record->Object;
         if (obj == nullptr)
             continue;
-        GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
+        GameClientID const owner = obj->OwnerPlayer();
         if (owner == NO_CLIENT_ID)
             continue;
         if (!record->CreatedOnClient)
