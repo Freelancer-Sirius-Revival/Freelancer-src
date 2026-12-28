@@ -23,7 +23,7 @@ public:
 
     // dt is in seconds. After a fight has moved too far away, the ship looks for no new target for
     // 10 seconds.
-    void UpdateCommitTimer(float dt);
+    void UpdateDriftPause(float dt);
 
     IObjRW* GetTarget() const;
 
@@ -33,9 +33,16 @@ public:
     // SUBOBJ_ID_NONE for none.
     unsigned short GetSubTarget() const;
 
-    // newState is an AttackState. A change is reported to the content callback.
-    // ATTACK_STATE_ENGAGED also stores the place of the fight.
-    void SetAttackState(int newState);
+    enum AttackState
+    {
+        ATTACK_STATE_ENGAGED = 0,
+        ATTACK_STATE_NO_ENGAGE = 1,    // too many enemies
+        ATTACK_STATE_COMBAT_OVER = 2,
+    };
+
+    // A change is reported to the content callback. ATTACK_STATE_ENGAGED also stores the place of
+    // the fight.
+    void SetAttackState(AttackState newState);
 
     void UpdateAttackTargetOverride();
 
@@ -64,15 +71,8 @@ public:
 
     enum { MAX_FORCED_TARGETS = 8 };
 
-    enum AttackState
-    {
-        ATTACK_STATE_ENGAGED = 0,
-        ATTACK_STATE_NO_ENGAGE = 1,    // too many enemies
-        ATTACK_STATE_COMBAT_OVER = 2,
-    };
-
 public:
-    int GetAttackState() const { return m_AttackState; }
+    AttackState GetAttackState() const { return m_AttackState; }
     float GetAggressionRatio() const { return m_AggressionRatio; }
     int GetAttackWeaponFlags() const { return m_AttackWeaponFlags; }
 
@@ -105,12 +105,12 @@ private:
     void ShareTargetWithFollowers(IObjInspect* selectedIface);
 
     SystemManager* m_Owner = nullptr;
-    int m_AttackState = ATTACK_STATE_ENGAGED;   // an AttackState
+    AttackState m_AttackState = ATTACK_STATE_ENGAGED;
     float m_AggressionRatio = 0.0f;
     int m_NumForcedTargets = 0;
     WorldObjectID m_ForcedTargets[MAX_FORCED_TARGETS] = {};
     Vector m_AnchorPosition{0.0f, 0.0f, 0.0f};  // where the fight has started
-    bool m_Committed = false;
-    float m_CommitTimer = 0.0f;                 // in seconds
+    bool m_PausedAfterDrift = false;
+    float m_DriftPauseTimer = 0.0f;           // in seconds
     int m_AttackWeaponFlags = 0;
 };

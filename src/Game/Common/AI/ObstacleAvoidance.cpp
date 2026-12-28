@@ -75,8 +75,8 @@ ObstacleAvoidance::ObstacleAvoidance()
 // Retail: 0x062db780
 void ObstacleAvoidance::ResetContact()
 {
-    Active = 0;
-    ContactFound = 0;
+    Active = false;
+    ContactFound = false;
     ContactObjectID = NO_OBJECT_ID;
     ContactTimeEstimate = 0.0f;
     ContactTimer = 0.0f;
@@ -104,7 +104,7 @@ void ObstacleAvoidance::AttachOwner(IBehaviorManager* newOwner)
 // Retail: 0x062df2d0
 float ObstacleAvoidance::GetContactTimeScale() const
 {
-    if (Active == 0)
+    if (!Active)
     {
         return 1.0f;
     }
@@ -129,7 +129,7 @@ float ObstacleAvoidance::GetContactTimeScale() const
 // Retail: 0x062df360
 bool ObstacleAvoidance::GetAvoidDirection(Vector* outDirection, WorldObjectID* outObjectID) const
 {
-    if (Active == 0)
+    if (!Active)
     {
         return false;
     }
@@ -141,7 +141,7 @@ bool ObstacleAvoidance::GetAvoidDirection(Vector* outDirection, WorldObjectID* o
 // Retail: 0x062df3a0
 bool ObstacleAvoidance::GetAvoidPoint(Vector* outPoint, WorldObjectID* outObjectID) const
 {
-    if (Active == 0)
+    if (!Active)
     {
         return false;
     }
@@ -245,7 +245,7 @@ ObstacleAvoidance::ProbeResult ObstacleAvoidance::ScanProbeHits(
     Vector const& target, bool haveTarget)
 {
     bool blocked = false;
-    ContactFound = 0;
+    ContactFound = false;
     for (int hitIndex = 0; hitIndex < hitCount; ++hitIndex)
     {
         PhySys::RayHit const& hit = hits[hitIndex];
@@ -277,7 +277,7 @@ ObstacleAvoidance::ProbeResult ObstacleAvoidance::ScanProbeHits(
                 return PROBE_TARGET_FIRST;
         }
 
-        ContactFound = 1;
+        ContactFound = true;
         ContactObjectID = hitSimple->GetID();
         if (hitDistance < frame.LookAhead)
         {
@@ -461,11 +461,11 @@ void ObstacleAvoidance::Update(float dt)
     }
     if (probe == PROBE_CLEAR)
     {
-        Active = 0;
+        Active = false;
         return;
     }
 
-    Active = 1;
+    Active = true;
     CastConeRays(frame);
 
     Vector escape;

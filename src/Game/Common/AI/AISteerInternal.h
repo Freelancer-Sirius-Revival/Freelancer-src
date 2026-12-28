@@ -59,6 +59,19 @@ inline double FastDistance(Vector const& a, Vector const& b)
     return FastLength(DistanceSquaredZyx(a, b));
 }
 
+// Advances timer by dt. True once per period, in seconds. The rest of the time stays in timer.
+inline bool AdvancePeriodicTimer(float& timer, float dt, float period)
+{
+    double const sum = (double)dt + (double)timer;
+    timer = (float)sum;
+    if (sum > (double)period)
+    {
+        timer = (float)std::fmod((double)timer, (double)period);
+        return true;
+    }
+    return false;
+}
+
 // v must not be the zero vector.
 inline void NormalizeZyx(Vector& v)
 {

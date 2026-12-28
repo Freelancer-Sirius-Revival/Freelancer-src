@@ -25,7 +25,7 @@ namespace
     constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MIN = 2;
     constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MAX = 2;
     // In seconds. After a fight that has drifted too far the ship waits this long for a new target.
-    constexpr double DRIFT_COMMIT_TIME = 10.0;
+    constexpr double DRIFT_PAUSE_TIME = 10.0;
     constexpr float MAX_HOSTILE_ATTITUDE = -1.0f;
     constexpr float FRIENDLY_ATTITUDE = 0.6f;
     constexpr double MIN_TOTAL_TOUGHNESS = 0.01;
@@ -95,7 +95,7 @@ int TargetManager::QueryZonePropertyLevels(IObjInspect const* probeSrc, int* out
 
 // Tells the content about the change. m_AnchorPosition is where the fight began.
 // Retail: 0x062ee280
-void TargetManager::SetAttackState(int newState)
+void TargetManager::SetAttackState(AttackState newState)
 {
     if (m_AttackState == newState)
     {
@@ -261,25 +261,25 @@ bool TargetManager::Attach(SystemManager* newOwner)
     m_NumForcedTargets = 0;
     m_AggressionRatio = 0.5f;
     m_AnchorPosition = {0.0f, 0.0f, 0.0f};
-    m_CommitTimer = 0.0f;
-    m_Committed = false;
+    m_DriftPauseTimer = 0.0f;
+    m_PausedAfterDrift = false;
     return true;
 }
 
 // Ends the wait after a fight that has drifted too far.
 // Retail: 0x062ed740
-void TargetManager::UpdateCommitTimer(float dt)
+void TargetManager::UpdateDriftPause(float dt)
 {
-    if (!m_Committed)
+    if (!m_PausedAfterDrift)
         return;
-    double const sum = (double)dt + m_CommitTimer;
-    m_CommitTimer = (float)sum;
-    if (sum <= DRIFT_COMMIT_TIME)
+    double const sum = (double)dt + m_DriftPauseTimer;
+    m_DriftPauseTimer = (float)sum;
+    if (sum <= DRIFT_PAUSE_TIME)
         return;
 
-    m_CommitTimer = 0.0f;
+    m_DriftPauseTimer = 0.0f;
     m_AnchorPosition = {0.0f, 0.0f, 0.0f};
-    m_Committed = false;
+    m_PausedAfterDrift = false;
 }
 
 // Retail: 0x062ed5a0
@@ -318,14 +318,7 @@ double TargetManager::GetHostilePowerRatio()
         float attitude = 0.0f;
         float reverse = 0.0f;
         target.GetCachedAttitudes(&attitude, &reverse);
-        bool hostileFlag = (reverse <= HOSTILE_ATTITUDE);
-        if (!hostileFlag)
-        {
-            target.GetCachedAttitudes(&attitude, &reverse);
-            hostileFlag = (attitude <= HOSTILE_ATTITUDE);
-        }
-
-        if (hostileFlag)
+        if (reverse <= HOSTILE_ATTITUDE || attitude <= HOSTILE_ATTITUDE)
         {
             hostile = (float)((double)(target.Iface->GetToughness())
                                          + (double)hostile);
@@ -586,7 +579,7 @@ void TargetManager::UpdateAttackTargetOverride()
             return;
     }
 
-    if (m_Committed == 1)
+    if (m_PausedAfterDrift)
         return;
 
     Vector const selfPos = sys->OwnerObject()->GetPosition();
@@ -651,7 +644,7 @@ bool TargetManager::EndCombatOnDrift(Vector const& selfPos)
     {
         listener->CombatDriftEvent();
     }
-    m_Committed = true;
+    m_PausedAfterDrift = true;
     SetAttackState(ATTACK_STATE_COMBAT_OVER);
     return true;
 }

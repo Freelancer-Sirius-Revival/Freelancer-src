@@ -72,7 +72,6 @@ private:
     void RunPassByStyle(AITarget const& target, IObjRW const* handle);
     void MoveAlongHeading();
     void UpdateFaceIdea();
-    void NotifyFormationLeader(bool breakApart, float breakTime, bool regroup);
 
     void ConfigureDodge(DodgeStyle style, float interval, float intervalVariance);
 

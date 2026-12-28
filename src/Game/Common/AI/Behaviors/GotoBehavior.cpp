@@ -522,7 +522,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_DisengageRequested = false;
     pub::AI::CDirectiveGotoOp const& op = *static_cast<pub::AI::CDirectiveGotoOp const*>(directiveOp);
     m_GotoOp = op;
-    m_GotoKind = op.GotoKind;
+    m_GotoKind = (GotoKind)op.GotoKind;
 
     switch (op.GotoKind)
     {

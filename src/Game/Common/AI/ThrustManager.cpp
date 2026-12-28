@@ -59,27 +59,25 @@ void ThrustManager::Init(SystemManager* owner)
     Owner = owner;
     MaxThrottle = 5.0f;
     AxisThrottle = {0.0f, 0.0f, 0.0f};
-    CruiseEngaged = 0;
-    CruiseUnobstructed = 1;
-    EngineActive = 0;
-    AutoLevel = 1;
-    AutoAvoidance = 1;
+    CruiseEngaged = false;
+    CruiseUnobstructed = true;
+    EngineActive = false;
+    AutoLevel = true;
+    AutoAvoidance = true;
 
     IObjRW const* const target =
         owner->OwnerObject();
     if (target != nullptr && target->IsPlayer())
     {
-        AutoAvoidance = 0;
-        AutoLevel = PlayerStart::g_AutoLevel ? 1 : 0;
+        AutoAvoidance = false;
+        AutoLevel = PlayerStart::g_AutoLevel;
     }
 }
 
 // Retail: 0x062e90a0
 void ThrustManager::EngageCruise(bool engage)
 {
-    unsigned char const engageByte = engage ? 1 : 0;
-
-    if (engageByte == 1 && CruiseUnobstructed == 0)
+    if (engage && !CruiseUnobstructed)
         return;
 
     SetEngineActive(true);
@@ -88,25 +86,24 @@ void ThrustManager::EngageCruise(bool engage)
     bool tradeLaneActive = false;
     (void)Owner->OwnerObject()->IsCruiseActive(cruiseActive, tradeLaneActive);
 
-    unsigned char const activeByte = cruiseActive ? 1 : 0;
-    if (activeByte == engageByte && CruiseEngaged == engageByte)
+    if (cruiseActive == engage && CruiseEngaged == engage)
         return;
 
-    ObjAffectOf(Owner->OwnerObject())->ToggleCruise(engageByte != 0, false, NO_SOURCE_CLIENT);
+    ObjAffectOf(Owner->OwnerObject())->ToggleCruise(engage, false, NO_SOURCE_CLIENT);
 
-    CruiseEngaged = engageByte;
+    CruiseEngaged = engage;
 }
 
 // Retail: 0x062e92d0
-void ThrustManager::SetAutoLevel(unsigned char value)
+void ThrustManager::SetAutoLevel(bool on)
 {
-    AutoLevel = value;
+    AutoLevel = on;
 }
 
 // Retail: 0x06263bd0
 bool ThrustManager::SetAutoAvoidance(bool on)
 {
-    AutoAvoidance = on ? 1 : 0;
+    AutoAvoidance = on;
     return on;
 }
 
@@ -123,7 +120,7 @@ bool ThrustManager::CheckSteeringGate()
             return true;
     }
 
-    return AutoLevel != 0;
+    return AutoLevel;
 }
 
 // Retail: 0x062e91d0
@@ -133,7 +130,7 @@ void ThrustManager::SetEngineActive(bool active)
         return;
 
     bool const player = Owner->SelfTarget.Iface->IsPlayer();
-    if (!player && EngineActive == (unsigned char)active)
+    if (!player && EngineActive == active)
         return;
 
     unsigned short id = SUBOBJ_ID_NONE;
@@ -152,7 +149,7 @@ void ThrustManager::SetEngineActive(bool active)
         }
     }
 
-    EngineActive = (unsigned char)active;
+    EngineActive = active;
 }
 
 // Retail: 0x062e8c20
@@ -212,18 +209,14 @@ void ThrustManager::SetThrustersActive(bool active)
 
 // Without CruiseUnobstructed a cruise throttle becomes an engine throttle.
 // Retail: 0x062e89a0
-bool ThrustManager::SetThrottle(float throttle, int mode)
+bool ThrustManager::SetThrottle(float throttle, ThrottleMode mode)
 {
     if (Owner->OwnerObject() == nullptr)
         return false;
 
     float clamped = (throttle > MaxThrottle) ? MaxThrottle : throttle;
-    int const effectiveMode = (CruiseUnobstructed == 0 && mode == THROTTLE_MODE_CRUISE) ? THROTTLE_MODE_ENGINE : mode;
 
-    if (effectiveMode != THROTTLE_MODE_ENGINE && effectiveMode != THROTTLE_MODE_CRUISE)
-        return true;
-
-    if (effectiveMode == THROTTLE_MODE_CRUISE)
+    if (mode == THROTTLE_MODE_CRUISE && CruiseUnobstructed)
     {
         if (clamped > s_MaxCruiseThrottle) clamped = s_MaxCruiseThrottle;
         if (clamped < 0.0f) clamped = 0.0f;
@@ -236,7 +229,7 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
         if (!deferCommitToTail)
             ObjAffectOf(Owner->OwnerObject())->SetThrottle(clamped);
 
-        if (clamped > 0.0f && CruiseUnobstructed != 0)
+        if (clamped > 0.0f)
         {
             SetEngineActive(true);
 
@@ -244,10 +237,10 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
             bool tradeLaneNow = false;
             (void)Owner->OwnerObject()->IsCruiseActive(cruiseNow, tradeLaneNow);
 
-            if (!cruiseNow || CruiseEngaged != 1)
+            if (!cruiseNow || !CruiseEngaged)
             {
                 ObjAffectOf(Owner->OwnerObject())->ToggleCruise(true, false, NO_SOURCE_CLIENT);
-                CruiseEngaged = 1;
+                CruiseEngaged = true;
             }
         }
 
@@ -265,10 +258,10 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
     bool tradeLane = false;
     (void)Owner->OwnerObject()->IsCruiseActive(cruise, tradeLane);
 
-    if (cruise || CruiseEngaged != 0)
+    if (cruise || CruiseEngaged)
     {
         ObjAffectOf(Owner->OwnerObject())->ToggleCruise(false, false, NO_SOURCE_CLIENT);
-        CruiseEngaged = 0;
+        CruiseEngaged = false;
     }
 
     SetEngineActive(true);

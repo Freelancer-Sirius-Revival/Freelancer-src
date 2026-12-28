@@ -136,7 +136,7 @@ BehaviorUpdateResult CInstantTradeLaneBehavior::OnUpdate()
         }
 
         // The followers enter together with the leader.
-        m_BehaviorMgr->QueueNotification(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
+        m_BehaviorMgr->NotifyFollowers(m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
 
         m_InTradeLane = true;
         m_LaneState = ITL_STATE_IN_LANE;

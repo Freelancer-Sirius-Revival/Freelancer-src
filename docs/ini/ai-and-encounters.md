@@ -117,7 +117,7 @@ Read by `LoadBuzzPassByBlock`.
 | `buzz_break_direction_cone_angle` | float | 0 | Not used. |
 | `buzz_break_turn_throttle` | float | 1.0 | `BREAK_AWAY`: scale 0..1 of the turn command towards the break heading. |
 | `buzz_pass_by_roll_throttle` | float | 0 | `STRAIGHT_BY`: roll throttle (axis throttle about the ship's z axis). |
-| `buzz_drop_bomb_on_pass_by` | trueFalse | false | When true, every mine dropper of the ship drops one mine when the pass-by starts (`SystemManagerGunGroupManager::DropAllMines`). |
+| `buzz_drop_bomb_on_pass_by` | trueFalse | false | When true, every mine dropper of the ship drops one mine when the pass-by starts (`GunGroupManager::DropAllMines`). |
 
 ### 1.5 `[TrailBlock]`, `[StrafeBlock]`, `[EngineKillBlock]`, `[RepairBlock]`
 

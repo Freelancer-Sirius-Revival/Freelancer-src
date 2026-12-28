@@ -280,15 +280,6 @@ void CBuzzBehavior::UpdateFaceIdea()
     m_Face.Update(m_DeltaTime);
 }
 
-void CBuzzBehavior::NotifyFormationLeader(bool breakApart, float breakTime, bool regroup)
-{
-    FormationLeaderState& leader = m_SysMgr->FormationLeaders;
-    if (breakApart)
-        leader.NotifyLeaderBreakApart(breakTime);
-    if (regroup)
-        leader.NotifyLeaderRegroup();
-}
-
 // The evade break damage timer ends the maneuver.
 // Retail: 0x062c62a0
 BehaviorUpdateResult CBuzzBehavior::OnUpdate()
@@ -440,9 +431,9 @@ void CBuzzBehavior::StartHeadToward()
     m_BuzzState = BUZZ_STATE_HEAD_TOWARD;
 
     pub::AI::Personality::FormationUseStruct const& formation = m_SysMgr->PersonalityData.FormationParams;
-    NotifyFormationLeader(formation.BreakApartFormationOnBuzzHeadToward != 0,
-                          formation.BreakFormationOnBuzzHeadTowardTime,
-                          formation.RegroupFormationOnBuzzHeadToward != 0);
+    m_SysMgr->FormationLeaders.NotifyLeader(formation.BreakApartFormationOnBuzzHeadToward != 0,
+                                            formation.BreakFormationOnBuzzHeadTowardTime,
+                                            formation.RegroupFormationOnBuzzHeadToward != 0);
 }
 
 // Flies to the target, and passes by within m_DistanceToPassBy.
@@ -477,9 +468,9 @@ void CBuzzBehavior::StartPassBy()
     m_BuzzState = BUZZ_STATE_PASS_BY;
 
     pub::AI::Personality const& pers = m_SysMgr->PersonalityData;
-    NotifyFormationLeader(pers.FormationParams.BreakApartFormationOnBuzzPassBy != 0,
-                          pers.FormationParams.BreakFormationOnBuzzPassByTime,
-                          pers.FormationParams.RegroupFormationOnBuzzPassBy != 0);
+    m_SysMgr->FormationLeaders.NotifyLeader(pers.FormationParams.BreakApartFormationOnBuzzPassBy != 0,
+                                            pers.FormationParams.BreakFormationOnBuzzPassByTime,
+                                            pers.FormationParams.RegroupFormationOnBuzzPassBy != 0);
     if (pers.BuzzPassParams.BuzzDropBombOnPassBy != 0)
     {
         m_SysMgr->GunGroups.DropAllMines();

@@ -47,13 +47,13 @@ struct ObstacleAvoidance
     Slot Slots[SLOT_COUNT];
 
     int CursorIndex;                         // the next slot to replace
-    unsigned char Active;                     // while the ship avoids a contact
+    bool Active;                     // while the ship avoids a contact
 
     Vector ContactPoint;
     WorldObjectID ContactObjectID;
     Vector AvoidDirection;
     Vector AvoidPoint;
-    unsigned char ContactFound;
+    bool ContactFound;
     float ContactTimer;
     float ContactTimeEstimate;  // seconds until the contact, 0 at a speed of up to 1
 

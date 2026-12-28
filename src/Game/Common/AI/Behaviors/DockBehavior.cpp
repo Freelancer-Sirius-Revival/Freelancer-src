@@ -444,7 +444,7 @@ void CDockBehavior::OnDisengage()
     m_Face.Commit();
     m_Move.Commit();
     SetAvoidanceAllowed(true);
-    m_SysMgr->GunGroups.SetShieldActive(1);
+    m_SysMgr->GunGroups.SetShieldActive(true);
     CBehavior::OnDisengage();
     m_DockState = DOCK_STATE_IDLE;
 }
@@ -820,7 +820,7 @@ void CDockBehavior::EnterDockPoint()
     m_MaxApproachSpeed = s_DockBayApproachSpeed;
     if ((m_TargetType & OBJ_DOCKING_RING) != 0)
         return;
-    m_SysMgr->GunGroups.SetShieldActive(0);
+    m_SysMgr->GunGroups.SetShieldActive(false);
 }
 
 // Also tests whether the middle point can be left out.
@@ -1062,7 +1062,7 @@ void CDockBehavior::UpdateDockPointState()
             EnterState(DOCK_STATE_FAILED);
             return;
         }
-        m_BehaviorMgr->QueueNotification(
+        m_BehaviorMgr->NotifyFollowers(
             m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
         m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         EnterState(DOCK_STATE_IN_TRADELANE);

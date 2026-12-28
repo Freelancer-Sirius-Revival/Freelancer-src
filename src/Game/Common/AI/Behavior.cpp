@@ -122,12 +122,10 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
 }
 
 // Retail: 0x062e59b0
-float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType)
+float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, ThrustEquipType type)
 {
     if (obj == nullptr)
         return 0.0f;
-
-    ThrustEquipType const type = (ThrustEquipType)thrustType;
 
     double targetSpeedExact = (double)obj->GetSpeed(1.0f, type) - ACCELERATION_SPEED_MARGIN;
     if (targetSpeedExact < 0.0)

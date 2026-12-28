@@ -166,11 +166,11 @@ SERVER_API OpRtype __cdecl SubmitState(WorldObjectID flid, CBaseOp* op)
     CSetFlagParams const* params = static_cast<CSetFlagParams*>(op);
     if (params->FlagID == SET_FLAG_OBSTACLE_AVOIDANCE)
     {
-        behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->Enabled);
+        behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->Enabled != 0);
     }
     else if (params->FlagID == SET_FLAG_FIRE_CONTROL)
     {
-        behavior->GetSys()->GunGroups.SetEnabled(params->Enabled);
+        behavior->GetSys()->GunGroups.SetEnabled(params->Enabled != 0);
     }
     return (OpRtype)4;
 

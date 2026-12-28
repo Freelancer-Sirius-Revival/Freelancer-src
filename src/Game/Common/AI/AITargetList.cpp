@@ -25,8 +25,8 @@ void AITarget::Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIfa
 {
     AttitudeRefIface = const_cast<IObjInspect*>(newAttitudeRef);
     Iface = const_cast<IObjInspect*>(newIface);
-    AttitudeValid = 0;
-    FlagsValid = 0;
+    AttitudeValid = false;
+    FlagsValid = false;
     m_PositionValid = false;
 }
 
@@ -54,10 +54,10 @@ float AITarget::Radius()
 // Retail: 0x062ca1b0
 unsigned AITarget::GetFlags()
 {
-    if (FlagsValid == 0)
+    if (!FlagsValid)
     {
         Iface->GetType(CachedFlags);
-        FlagsValid = 1;
+        FlagsValid = true;
     }
     return CachedFlags;
 }
@@ -65,7 +65,7 @@ unsigned AITarget::GetFlags()
 // Retail: 0x062e6a80
 void AITarget::GetCachedAttitudes(float* outAttitude, float* outReverseAttitude)
 {
-    if (AttitudeValid == 0)
+    if (!AttitudeValid)
     {
         IObjInspect const* const refIface = AttitudeRefIface;
         IObjInspect const* const otherIface = Iface;
@@ -84,7 +84,7 @@ void AITarget::GetCachedAttitudes(float* outAttitude, float* outReverseAttitude)
             }
         }
 
-        AttitudeValid = 1;
+        AttitudeValid = true;
     }
 
     *outAttitude = CachedAttitude;
@@ -332,7 +332,7 @@ std::vector<AITarget>& AITargetList::Build()
         local.Iface = candidate;
 
         candidate->GetType(local.CachedFlags);
-        local.FlagsValid = 1;
+        local.FlagsValid = true;
         if ((local.CachedFlags & SCAN_TYPE_MASK) == 0)
         {
             continue;

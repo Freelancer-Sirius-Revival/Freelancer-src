@@ -27,7 +27,7 @@ SystemManager::SystemManager()
     : Owner(nullptr)
     , Watcher()
     , ObjectDB(nullptr)
-    , LeaderParamsBorrowed(0)
+    , LeaderParamsBorrowed(false)
     , TractorOwner(nullptr)
     , TractorTargetWatcher()
     , TractorEquipID(SUBOBJ_ID_NONE)
@@ -84,17 +84,35 @@ void SystemManager::NotifyPersonalityChanged()
 
     SystemManager const* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
-        FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation);
+        FormationLeaders.SetForceAttackFormation(stateOwner->PersonalityData.JobParams.ForceAttackFormation != 0);
 }
 
-void SystemManagerGunGroupManager::Init(SystemManager* owner)
+pub::AI::Personality const& SystemManager::TakeEffectivePersonality()
+{
+    if (SelfTarget.Iface->IsPlayer() || PersonalityData.FormationParams.LeaderMakesMeTougher == 0)
+        return PersonalityData;
+
+    IObjRW const* const leader = FormationLeaders.GetFormationLeader();
+    if (leader == nullptr)
+        return PersonalityData;
+    CEqObj* const leaderObj = ObjectCast<CEqObj>(const_cast<CObject*>(leader->Cobject()), CObject::CLASS_EQ_OBJ);
+    if (leaderObj == nullptr)
+        return PersonalityData;
+    IBehaviorManager const* const leaderManager = leaderObj->GetBehaviorInterface();
+    if (leaderManager == nullptr)
+        return PersonalityData;
+
+    LeaderParamsBorrowed = true;
+    return leaderManager->GetSys()->PersonalityData;
+}
+
+void GunGroupManager::Init(SystemManager* owner)
 {
     m_Owner = owner;
     m_GunCount = 0;
     (void)ResolveHardpoints();
     for (int index = 0; index < m_GunCount; ++index)
         RandomizeSlotTiming(&m_Guns[index]);
-    m_ScanPeriod = AUTO_TURRET_SCAN_PERIOD;
     m_ScanTimer = (float)(RandomUnit() * AUTO_TURRET_SCAN_PERIOD);
 }
 
@@ -107,39 +125,24 @@ bool SystemManager::Init(IObjRW const* object, IBehaviorManager* manager)
 
     DamageReactions.SetOwner(this);
     (void)TargetList.Init(this);
-    if (IsWatcherLive(Watcher))
+    IObjRW const* const own = OwnerObject();
+    if (own != nullptr)
+    {
         DamageReactions.ReadMaxHealth();
-
-    if (IsWatcherLive(Watcher))
-    {
-        IObjRW const* const own = OwnerObject();
         SelfTarget.Init(own, own);
-    }
-
-    if (IsWatcherLive(Watcher))
         Thrust.Init(this);
-
-    if (IsWatcherLive(Watcher))
         GunGroups.Init(this);
-
-    if (IsWatcherLive(Watcher))
-    {
         FormationLeaders.SetOwner(this);
     }
 
     (void)Targeting.Attach(this);
 
-    if (IsWatcherLive(Watcher))
+    if (own != nullptr)
     {
         TractorOwner = this;
-        (void)OwnerObject()
-            ->FindEquipment(&TractorEquipID, 1, EQUIP_TYPE_TRACTOR);
-    }
-
-    if (IsWatcherLive(Watcher))
-    {
+        (void)own->FindEquipment(&TractorEquipID, 1, EQUIP_TYPE_TRACTOR);
         Repair.Attach(this);
-        (void)OwnerObject()->EnumerateCargo(&Repair);
+        (void)own->EnumerateCargo(&Repair);
     }
 
     (void)GunGroups.BindCmDroppers(this);
@@ -159,11 +162,11 @@ void SystemManager::Update(float dt)
 
     TargetList.Reset();
 
-    Targeting.UpdateCommitTimer(dt);
+    Targeting.UpdateDriftPause(dt);
     GunGroups.UpdateTimers(dt);
     GunGroups.UpdateCmDroppers(dt);
 
-    Thrust.CruiseUnobstructed = Thrust.Owner->Owner->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
+    Thrust.CruiseUnobstructed = Thrust.Owner->Owner->GetPathfind()->IsCruiseUnobstructed();
 
     bool cruise = false;
     (void)Thrust.Owner->OwnerObject()->IsCruiseActive(cruise);
@@ -178,19 +181,16 @@ void SystemManager::Update(float dt)
     FormationLeaders.Update(dt);
 
     // The ship returns to its own settings when the leader that they came from is gone.
-    if (LeaderParamsBorrowed == 0)
+    if (!LeaderParamsBorrowed)
         return;
     if (SelfTarget.Iface->IsPlayer())
         return;
     if (PersonalityData.FormationParams.LeaderMakesMeTougher == 0)
         return;
-    if (!FormationLeaders.IsLeaderSuppressed())
-    {
-        if (IsWatcherLive(FormationLeaders.GetFormationLeaderWatcher()))
-            return;
-    }
+    if (FormationLeaders.GetFormationLeader() != nullptr)
+        return;
 
-    LeaderParamsBorrowed = 0;
+    LeaderParamsBorrowed = false;
     PersonalityData.FormationParams.LeaderMakesMeTougher = 0;
     NotifyPersonalityChanged();
 }

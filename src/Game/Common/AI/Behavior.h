@@ -39,7 +39,7 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
                                     ThrustEquipType type);
 
 // The distance until the ship is 1 m/s below its top speed.
-float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, int thrustType);
+float Behavior_GetAccelerationDistance(IObjInspect const* obj, float fromSpeed, ThrustEquipType type);
 
 // The distance until the ship stops without throttle.
 float Behavior_GetCoastDistance(IObjInspect const* obj, float speed);

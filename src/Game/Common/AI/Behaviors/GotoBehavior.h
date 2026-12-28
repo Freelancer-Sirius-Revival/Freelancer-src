@@ -36,8 +36,7 @@ protected:
     bool m_SteerAxisSet;
     // The ship of a player flies backwards.
     bool m_BrakeReverse;
-    // A GotoKind.
-    int m_GotoKind;
+    GotoKind m_GotoKind;
     // The zones of m_ProxWatcher are measured to this point.
     Vector m_ActiveTargetPos;
     // For GOTO_KIND_POINT.

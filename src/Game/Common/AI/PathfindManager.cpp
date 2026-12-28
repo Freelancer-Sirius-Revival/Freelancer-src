@@ -95,7 +95,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_HasCachedObstacle = false;
 
     m_Owner = newOwner;
-    m_ObstacleAvoidanceEnabled = 1;
+    m_ObstacleAvoidanceEnabled = true;
     m_NudgeObstacleTypeMask = ALL_OBSTACLE_TYPES;
     m_AvoidanceAllowed = true;
     m_AvoidExcludeID = NO_OBJECT_ID;
@@ -112,8 +112,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     std::rand();
     m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_IDLE;
     m_AvoidanceTickTimer = (float)(RandomUnit() * m_AvoidanceTickPeriod);
-    m_AvoidRecordPeriod = AVOID_RECORD_PERIOD;
-    m_AvoidRecordTimer = (float)(RandomUnit() * m_AvoidRecordPeriod);
+    m_AvoidRecordTimer = (float)(RandomUnit() * AVOID_RECORD_PERIOD);
 
     m_BlendAvoidNudge = false;
     m_BlendTimer = 0.0f;
@@ -203,15 +202,8 @@ void PathfindManager::Update(float dt)
     }
 
     int const previousRecord = m_Avoid.Kind;
-    double const recordClock = (double)dt + m_AvoidRecordTimer;
-    float const recordClockStored = (float)recordClock;
-    m_AvoidRecordTimer = recordClockStored;
-    if (recordClock > m_AvoidRecordPeriod)
-    {
-        m_AvoidRecordTimer = (float)std::fmod((double)recordClockStored,
-                                                (double)m_AvoidRecordPeriod);
+    if (AdvancePeriodicTimer(m_AvoidRecordTimer, dt, AVOID_RECORD_PERIOD))
         RefreshAvoidance();
-    }
 
     // At the end of a nudge the ThrustManager gets a zero vector.
     if ((m_Avoid.Kind & AVOID_RECORD_NUDGE) != 0)
@@ -227,7 +219,7 @@ void PathfindManager::Update(float dt)
         m_Owner->GetSys()->Thrust.SetNudgeDirection(zero);
     }
 
-    if (m_ObstacleAvoidanceEnabled == 0 || !m_AvoidanceAllowed)
+    if (!m_ObstacleAvoidanceEnabled || !m_AvoidanceAllowed)
     {
         return;
     }
@@ -235,15 +227,10 @@ void PathfindManager::Update(float dt)
     UpdateHeadingBlend(dt);
 
     // Runs more often while there is an obstacle.
-    double const avoidClock = (double)dt + m_AvoidanceTickTimer;
-    float const avoidClockStored = (float)avoidClock;
-    m_AvoidanceTickTimer = avoidClockStored;
-    if (avoidClock > m_AvoidanceTickPeriod)
+    if (AdvancePeriodicTimer(m_AvoidanceTickTimer, dt, m_AvoidanceTickPeriod))
     {
-        m_AvoidanceTickTimer = (float)std::fmod((double)avoidClockStored,
-                                                (double)m_AvoidanceTickPeriod);
         m_Avoidance.Update(m_AvoidanceTickPeriod);
-        if (m_Avoidance.Active != 0 || m_Avoidance.ContactFound != 0)
+        if (m_Avoidance.Active || m_Avoidance.ContactFound)
         {
             m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_ACTIVE;
         }
@@ -305,7 +292,7 @@ void PathfindManager::RefreshAvoidance()
 // Retail: 0x062dda10
 bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outSource)
 {
-    if (m_ObstacleAvoidanceEnabled == 0 || !m_AvoidanceAllowed)
+    if (!m_ObstacleAvoidanceEnabled || !m_AvoidanceAllowed)
     {
         return false;
     }
@@ -371,7 +358,7 @@ bool PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Av
 // Retail: 0x062de050
 bool PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, WorldObjectID excludeID)
 {
-    if (m_ObstacleAvoidanceEnabled == 0 || !m_AvoidanceAllowed)
+    if (!m_ObstacleAvoidanceEnabled || !m_AvoidanceAllowed)
     {
         return false;
     }

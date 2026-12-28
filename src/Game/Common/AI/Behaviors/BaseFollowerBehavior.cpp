@@ -138,7 +138,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
 
     if (m_InTradeLane)
     {
-        if (order.OrderPending != 0 || !m_LeftTradeLane)
+        if (order.OrderPending || !m_LeftTradeLane)
         {
             outResult = BEHAVIOR_UPDATE_BUSY;
             return true;
@@ -148,7 +148,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
         return false;
     }
 
-    if (order.OrderPending == 0)
+    if (!order.OrderPending)
         return false;
 
     // The ship enters the lane at once if it is inside the ring, or if the leader joins between two
@@ -163,7 +163,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
     Vector ringCenter = { 0.0f, 0.0f, 0.0f };
     entranceRing->GetPhysicalRadius(ringRadius, ringCenter);
 
-    bool joinNow = (order.MidLane == 1);
+    bool joinNow = order.MidLane;
     if (!joinNow)
     {
         joinNow = Distance3(&sys->SelfTarget.Position(), &ringCenter) < ringRadius;
@@ -172,7 +172,7 @@ bool CBaseFollowerBehavior::UpdateTradeLaneOrder(IObjRW* owner, FollowerDirectiv
     if (joinNow)
     {
         IObjAffect* const affect = owner;
-        int const committed = affect->GoTradelane(entranceRing, nextRing, order.MidLane != 0, order.SpawnOffset);
+        int const committed = affect->GoTradelane(entranceRing, nextRing, order.MidLane, order.SpawnOffset);
         if (committed != 0)
         {
             outResult = BEHAVIOR_UPDATE_RUNNING;
@@ -221,7 +221,7 @@ BehaviorUpdateResult CBaseFollowerBehavior::OnUpdate()
 
     {
         WorldObjectID pendingDockTargetID = NO_OBJECT_ID;
-        if (rec->TryGetLeaderDockTargetID(&pendingDockTargetID) != 0)
+        if (rec->TryGetLeaderDockTargetID(&pendingDockTargetID))
         {
             m_MatchThrottle.Commit();
             m_Face.Commit();
@@ -255,8 +255,8 @@ BehaviorUpdateResult CBaseFollowerBehavior::OnUpdate()
         m_DockDelegate->OnDisengage();
     }
 
-    FollowerDirectiveOrder order;
-    rec->GetDirectiveOrder(&order);
+    // A copy, because entering the lane can change the order.
+    FollowerDirectiveOrder const order = rec->GetDirectiveOrder();
     if (UpdateTradeLaneOrder(owner, order, delegateResult))
         return delegateResult;
 

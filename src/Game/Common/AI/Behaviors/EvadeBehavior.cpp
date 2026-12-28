@@ -378,22 +378,16 @@ BehaviorUpdateResult CEvadeBehavior::OnUpdate()
 // Tells the formation leader about a dodge or a break.
 void CEvadeBehavior::OnEvadeModeChanged()
 {
-    pub::AI::Personality const& pers = m_SysMgr->PersonalityData;
+    pub::AI::Personality::FormationUseStruct const& params = m_SysMgr->PersonalityData.FormationParams;
     FormationLeaderState& formation = m_SysMgr->FormationLeaders;
     if (m_EvadeMode == EVADE_MODE_DODGE)
-    {
-        if (pers.FormationParams.BreakApartFormationOnEvadeDodge != 0)
-            formation.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeDodgeTime);
-        if (pers.FormationParams.RegroupFormationOnEvadeDodge != 0)
-            formation.NotifyLeaderRegroup();
-    }
+        formation.NotifyLeader(params.BreakApartFormationOnEvadeDodge != 0,
+                               params.BreakFormationOnEvadeDodgeTime,
+                               params.RegroupFormationOnEvadeDodge != 0);
     if (m_EvadeMode == EVADE_MODE_BREAK)
-    {
-        if (pers.FormationParams.BreakApartFormationOnEvadeBreak != 0)
-            formation.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnEvadeBreakTime);
-        if (pers.FormationParams.RegroupFormationOnEvadeBreak != 0)
-            formation.NotifyLeaderRegroup();
-    }
+        formation.NotifyLeader(params.BreakApartFormationOnEvadeBreak != 0,
+                               params.BreakFormationOnEvadeBreakTime,
+                               params.RegroupFormationOnEvadeBreak != 0);
     OnDisengage();
 }
 

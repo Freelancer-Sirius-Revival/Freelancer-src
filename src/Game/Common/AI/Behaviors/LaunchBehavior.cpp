@@ -133,7 +133,7 @@ void CLaunchBehavior::OnEngage()
 
     m_SystemID = FetchSystemID();
 
-    m_SysMgr->GunGroups.SetShieldActive(0);
+    m_SysMgr->GunGroups.SetShieldActive(false);
 
     m_LaunchState = LAUNCH_STATE_DWELL;
     m_StraightLaunch = false;
@@ -151,7 +151,7 @@ void CLaunchBehavior::OnDisengage()
 
     CBehavior::OnDisengage();
 
-    m_SysMgr->GunGroups.SetShieldActive(1);
+    m_SysMgr->GunGroups.SetShieldActive(true);
 
     SetAvoidanceAllowed(true);
 
@@ -308,7 +308,7 @@ BehaviorUpdateResult CLaunchBehavior::UpdateFlyOut()
     }
 
     m_Move.Commit();
-    m_SysMgr->GunGroups.SetShieldActive(1);
+    m_SysMgr->GunGroups.SetShieldActive(true);
 
     if (m_HalfThrottleOnExit)
         m_SysMgr->Thrust.SetThrottle(s_LaunchBerthExitThrottle, THROTTLE_MODE_ENGINE);
