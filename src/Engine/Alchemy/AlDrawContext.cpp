@@ -28,9 +28,9 @@ namespace AlchemyImpl
     unsigned short AlDrawContext::SubmitVertex(float x, float y, float z, unsigned long diffuse,
                                                float u, float v)
     {
-        const long count = m_VertCount;
-        if (count > (long)m_RequestedVerts)
-            return (unsigned short)m_RequestedVerts;
+        const unsigned long count = m_VertCount;
+        if (count >= m_RequestedVerts)
+            return 0;
         AlchemyVertex* const vert = m_LockedVerts;
         vert->x = x;
         vert->y = y;
@@ -39,7 +39,7 @@ namespace AlchemyImpl
         vert->u = u;
         vert->v = v;
         m_LockedVerts = vert + 1;
-        m_VertCount = (unsigned short)(count + 1);
+        m_VertCount = count + 1;
         return (unsigned short)count;
     }
 
@@ -49,7 +49,7 @@ namespace AlchemyImpl
     void AlDrawContext::SubmitQuadIndices(unsigned short i0, unsigned short i1, unsigned short i2,
                                           unsigned short i3)
     {
-        if ((long)m_IndexCount + (long)(QUAD_INDEX_COUNT - 1) > (long)m_RequestedIndices)
+        if (m_IndexCount + QUAD_INDEX_COUNT > m_RequestedIndices)
             return;
         unsigned short* const index = m_LockedIndices;
         index[0] = i0;
@@ -58,7 +58,7 @@ namespace AlchemyImpl
         index[3] = i2;
         index[4] = i1;
         index[5] = i3;
-        m_IndexCount = (unsigned short)(m_IndexCount + QUAD_INDEX_COUNT);
+        m_IndexCount += QUAD_INDEX_COUNT;
         m_LockedIndices = index + QUAD_INDEX_COUNT;
     }
 
@@ -66,13 +66,13 @@ namespace AlchemyImpl
     // Retail: 0x06208b00
     void AlDrawContext::SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2)
     {
-        if ((long)m_IndexCount + (long)(TRIANGLE_INDEX_COUNT - 1) > (long)m_RequestedIndices)
+        if (m_IndexCount + TRIANGLE_INDEX_COUNT > m_RequestedIndices)
             return;
         unsigned short* const index = m_LockedIndices;
         index[0] = i0;
         index[1] = i1;
         index[2] = i2;
-        m_IndexCount = (unsigned short)(m_IndexCount + TRIANGLE_INDEX_COUNT);
+        m_IndexCount += TRIANGLE_INDEX_COUNT;
         m_LockedIndices = index + TRIANGLE_INDEX_COUNT;
     }
 
@@ -102,21 +102,26 @@ namespace AlchemyImpl
             return false;
         }
 
-        m_InBegin = true;
+        m_InBegin = false;
         m_Prim = primitive;
         m_IndexCount = 0;
         m_VertCount = 0;
         m_VBOffset = 0;
         m_IBOffset = 0;
-        const Genresult vbLock = g_DrawState.VertexBuffer->LockVB(
-            g_DrawState.VBHandle, &m_VBOffset, reinterpret_cast<void**>(&m_LockedVerts), verts);
-        const Genresult ibLock = g_DrawState.IndexBuffer->LockIB(
-            SCRATCH_INDEX_BUFFER, &m_IBOffset, reinterpret_cast<void**>(&m_LockedIndices), indices);
-        return vbLock >= 0 && ibLock >= 0;
+        if (g_DrawState.VertexBuffer->LockVB(g_DrawState.VBHandle, &m_VBOffset,
+                                             reinterpret_cast<void**>(&m_LockedVerts), verts) < 0)
+            return false;
+        if (g_DrawState.IndexBuffer->LockIB(SCRATCH_INDEX_BUFFER, &m_IBOffset,
+                                            reinterpret_cast<void**>(&m_LockedIndices), indices) < 0)
+        {
+            g_DrawState.VertexBuffer->UnlockVB(g_DrawState.VBHandle);
+            return false;
+        }
+        m_InBegin = true;
+        return true;
     }
 
-    // Unlocks both buffers. Returns the number of indices to draw, 0 when more was written than
-    // requested.
+    // Unlocks both buffers. Returns the number of indices to draw.
     // Retail: 0x06241070
     unsigned long AlDrawContext::End()
     {
@@ -127,18 +132,6 @@ namespace AlchemyImpl
         }
         g_DrawState.VertexBuffer->UnlockVB(g_DrawState.VBHandle);
         g_DrawState.IndexBuffer->UnlockIB(SCRATCH_INDEX_BUFFER);
-        if ((long)m_RequestedVerts < (long)m_VertCount)
-        {
-            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
-                    "MORE vertices submitted to vertex buffer, than requested at lock");
-            m_IndexCount = 0;
-        }
-        if ((long)m_RequestedIndices < (long)m_IndexCount)
-        {
-            FdumpAt(FDUMP_ERROR, __FILE__, __LINE__,
-                    "MORE indices submitted to vertex buffer, than requested at lock");
-            m_IndexCount = 0;
-        }
         m_InBegin = false;
         return m_IndexCount;
     }
@@ -174,7 +167,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // One draw call per list, which the first appearance in the list begins and ends.
+    // One draw call per list, which the first appearance in the list begins and ends. A list that
+    // is too large for the buffers is not drawn.
     // Retail: 0x06201cc0
     void FlushAppearanceBatches()
     {
@@ -193,7 +187,8 @@ namespace AlchemyImpl
                 totalVerts += verts;
                 totalIndices += indices;
             }
-            list.front()->BeginBatchedDraw(totalVerts, totalIndices);
+            if (list.front()->BeginBatchedDraw(totalVerts, totalIndices) != GR_OK)
+                continue;
             for (IGenericFx* appearance : list)
                 appearance->FillBatchedGeometry();
             list.front()->EndBatchedDraw();

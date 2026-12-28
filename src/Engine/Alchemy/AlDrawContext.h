@@ -30,8 +30,8 @@ namespace AlchemyImpl
 
     private:
         unsigned long m_Prim = 0;
-        unsigned short m_VertCount = 0;
-        unsigned short m_IndexCount = 0;
+        unsigned long m_VertCount = 0;
+        unsigned long m_IndexCount = 0;
         bool m_InBegin = false;
         AlchemyVertex* m_LockedVerts = nullptr;
         unsigned short* m_LockedIndices = nullptr;
