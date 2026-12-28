@@ -48,7 +48,7 @@ class ServerControl
 public:
     ServerControl();
 
-    bool SetAppGUID(const GUID* guid);
+    void SetAppGUID(GUID const& guid);
     bool SetINIPath(const char* path);
     bool SetClientModulePath(const char* modulePath);
     bool SetMaxPlayers(unsigned int maxPlayers);

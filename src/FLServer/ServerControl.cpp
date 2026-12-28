@@ -40,10 +40,9 @@ ServerControl::ServerControl()
 }
 
 // Retail: 0x004018b0
-bool ServerControl::SetAppGUID(const GUID* guid)
+void ServerControl::SetAppGUID(GUID const& guid)
 {
-    AppGUID = *guid;
-    return true;
+    AppGUID = guid;
 }
 
 // Both files are beside the executable. Only the main path goes into StartupParams.

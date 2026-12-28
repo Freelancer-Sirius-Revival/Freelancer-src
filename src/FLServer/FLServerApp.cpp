@@ -786,7 +786,9 @@ bool CFLServerApp::ReadFreelancerINI(const char* path)
                 else if (reader.IsValue("AppGUID"))
                 {
                     GUID guid;
-                    m_ServerControl.SetAppGUID(ParseGUID(reader.GetValueString(), &guid));
+                    // The result is null for the GUID of zeros, which is valid here.
+                    ParseGUID(reader.GetValueString(), &guid);
+                    m_ServerControl.SetAppGUID(guid);
                 }
             }
         }
