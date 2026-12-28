@@ -383,14 +383,13 @@ int DACOM_API CFileSystemBase::OpenNode(const char* name)
 
 int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
 {
-    const char* name = relPath;
-    if (m_FileInstance != 0 || name == nullptr)
+    if (m_FileInstance != 0 || relPath == nullptr)
     {
         m_LastError = ERROR_ACCESS_DENIED;
         return 0;
     }
     char resolved[0x105];
-    if (!JoinRoot(m_RootPath, name, resolved, MAX_PATH))
+    if (!JoinRoot(m_RootPath, relPath, resolved, MAX_PATH))
     {
         m_LastError = ERROR_BAD_PATHNAME;
         return 0;
@@ -585,10 +584,7 @@ void CFileSystemBase::CloseAllOpenFiles()
 {
     m_MapTokens.clear();
 
-    std::map<unsigned long, DosOpenFile*>::iterator it = m_OpenFiles.begin();
-    while (it != m_OpenFiles.end())
-    {
-        ReleaseOpenFile(it->second);
-        it = m_OpenFiles.erase(it);
-    }
+    for (std::pair<const unsigned long, DosOpenFile*> const& entry : m_OpenFiles)
+        ReleaseOpenFile(entry.second);
+    m_OpenFiles.clear();
 }

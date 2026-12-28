@@ -202,12 +202,6 @@ public:
         return m_RootHandle;
     }
 
-    // The start of the archive.
-    const unsigned char* GetView() const
-    {
-        return m_View;
-    }
-
     unsigned long GetLastError() const
     {
         return m_LastError;
@@ -221,6 +215,12 @@ public:
 
     // True for every handle that Open has returned, also after it was closed.
     bool IsValidHandle(unsigned long value) const;
+
+    // UTFHeader::DataOffset.
+    unsigned long GetDataSection() const
+    {
+        return m_DataSection;
+    }
 
     // Null for NO_FILE_HANDLE. Does not check that the value is a handle.
     static UTFHandle* HandleFromValue(unsigned long value);
@@ -583,8 +583,7 @@ public:
     {
         return InvokeDosRootLockedCall(firstArgument, callback, secondArgument);
     }
-    int DACOM_API ResolvePath(char* destArg, const char* srcArg,
-                         unsigned long destCharsArg) override;
+    int DACOM_API ResolvePath(char* dest, const char* src, unsigned long destChars) override;
 
     int DACOM_API GetParentFileSystem(IFileSystem** out) const override;
     int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) override;
@@ -623,15 +622,10 @@ private:
     unsigned long m_LogicalSize;
 };
 
-// Ordered child file systems searched for an instance request.
+// The folders of a search path, asked in order for an instance request.
 class CSearchPathInstance final : public CCountedComponent<CSearchPathInstance, ISearchPath>
 {
 public:
-    CSearchPathInstance() : m_ChildCount(0)
-    {
-        std::memset(m_PathText, 0, sizeof(m_PathText));
-    }
-
     ~CSearchPathInstance();
 
     // ISearchPath, also as IComponentFactory.
@@ -641,17 +635,12 @@ public:
 
     int DACOM_API SetPath(const char* pathList) override;
 
-    int SplitSearchPath(char* str, int depth);
-
-    void OpenSearchPathSlot(size_t slot, char* segment);
-
     // Returns the bytes copied, with the terminator.
     int DACOM_API GetPath(char* dest, unsigned long maxChars) override;
 
-    void ReleaseChildren();
-
 private:
-    char m_PathText[0x108];
-    std::vector<IFileSystem*> m_Children;
-    int m_ChildCount;
+    void ReleaseFolders();
+
+    char m_PathText[0x108] = {};
+    std::vector<IFileSystem*> m_Folders; // each holds a reference
 };

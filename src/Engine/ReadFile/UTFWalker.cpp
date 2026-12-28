@@ -206,12 +206,10 @@ bool UTFWalker::IsValidHandle(unsigned long value) const
 {
     if (value == NO_FILE_HANDLE)
         return false;
-    std::list<UTFHandle>::const_iterator it = m_Handles.begin();
-    while (it != m_Handles.end())
+    for (UTFHandle const& handle : m_Handles)
     {
-        if ((unsigned long)(&*it) == value)
+        if ((unsigned long)&handle == value)
             return true;
-        ++it;
     }
     return false;
 }
@@ -556,24 +554,17 @@ UTFHandle* UTFWalker::AllocHandle(const unsigned char* node)
 {
     if (m_FreeCount != 0)
     {
-        std::list<UTFHandle>::iterator it = m_Handles.begin();
-        while (it != m_Handles.end())
+        for (UTFHandle& handle : m_Handles)
         {
-            if (it->Node == nullptr)
-            {
-                --m_FreeCount;
-                it->Node = node;
-                it->Position = 0;
-                return &*it;
-            }
-            ++it;
+            if (handle.Node != nullptr)
+                continue;
+            --m_FreeCount;
+            handle.Node = node;
+            handle.Position = 0;
+            return &handle;
         }
     }
-    UTFHandle handle;
-    handle.LargeNodes = m_LargeNodes;
-    handle.Node = node;
-    handle.Position = 0;
-    m_Handles.push_back(handle);
+    m_Handles.push_back({m_LargeNodes, node, 0});
     return &m_Handles.back();
 }
 
