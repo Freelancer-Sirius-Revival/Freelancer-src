@@ -88,6 +88,12 @@ namespace
         return detail;
     }
 
+    // The share of the dynamic asteroids that exists at a detail.
+    float DynamicAsteroidScale(float detail)
+    {
+        return (1.0f - detail) * DYNAMIC_SCALE_AT_ZERO_DETAIL + detail;
+    }
+
     // [Asteroids] distance_scale: a factor for the fill distance of every field.
     float s_AsteroidDistanceScale = 1.0f;
 
@@ -145,13 +151,10 @@ void CliAsteroid::ApplyDetail(float detail)
         CliAsteroidExclusionInline::SetMaxCliDist(m_ExclusionMgr, fillDist * CLI_EXCLUSION_REACH_FACTOR);
 
     // The dynamic asteroids are created again in the new number.
-    float const dynDetail = (float)(
-        (double)(1.0f - detail) * DYNAMIC_SCALE_AT_ZERO_DETAIL + detail);
-    float const invDyn = 1.0f / dynDetail;
     for (std::unique_ptr<CliDynamicAsteroid> const& manager : m_DynamicAsteroids)
     {
         manager->ReleaseSlots();
-        manager->ResizeSlots(dynDetail, invDyn);
+        manager->ResizeSlots(DynamicAsteroidScale(detail));
     }
 }
 
@@ -305,10 +308,7 @@ void CliAsteroid::LoadDynamicAsteroidsSection(INIReader& reader)
     m_DynamicAsteroids.push_back(std::make_unique<CliDynamicAsteroid>(m_CmnField));
     CliDynamicAsteroid* const dyn = m_DynamicAsteroids.back().get();
 
-    double const detail = AsteroidDetailScalar();
-    double const detailScale = (1.0 - detail) * DYNAMIC_SCALE_AT_ZERO_DETAIL + detail;
-    dyn->SetDetailScale((float)detailScale);
-    dyn->InvDetailScale = (float)(1.0 / detailScale);
+    dyn->SetDetailScale(DynamicAsteroidScale(AsteroidDetailScalar()));
 
     dyn->ParseINI(reader);
 

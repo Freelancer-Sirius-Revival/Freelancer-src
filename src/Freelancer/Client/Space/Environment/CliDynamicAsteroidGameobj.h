@@ -15,7 +15,7 @@ struct CSpaceCamera;
 class CCliDynamicAsteroidGameobj : public CClientGameobj
 {
 public:
-    explicit CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner);
+    explicit CCliDynamicAsteroidGameobj(CliDynamicAsteroid const& owner);
 
     int GetType(Uint& outType) const override;
 
@@ -29,19 +29,16 @@ public:
     // PROCESS_NONE.
     void Explode(Vector const* pos) override;
 
-    // Both limits are per axis. The effect of the rock starts at intensity 0.
-    void Place(Vector const* pos, float maxVelocity, float maxAngularVelocity);
-
-    // CClientGameobj::m_DynamicAsteroidOwner
-    CliDynamicAsteroid* GetOwner() const;
-    void SetOwner(CliDynamicAsteroid* owner);
+    // Both limits are per axis.
+    void Place(Vector const& pos, float maxVelocity, float maxAngularVelocity);
 
 private:
     // The manager places, fades and draws the rocks.
     friend struct CliDynamicAsteroid;
 
-    bool m_Active;            // false after the explosion
-    bool m_Placed;            // inside the placement sphere since it was placed
-    float m_Alpha;
+    CliDynamicAsteroid const& m_Owner;
+    bool m_Active = false;    // false after the explosion
+    bool m_Placed = false;    // inside the placement sphere since it was placed
+    float m_Alpha = 0.0f;
     OwnedEffectCompanion m_Companion;
 };

@@ -51,13 +51,10 @@ namespace
     constexpr float RAND_SCALE2 = 6.103515625e-05f;
 } // namespace
 
-CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner)
+CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid const& owner)
     : CClientGameobj(ClientGameobjKind::DYNAMIC_ASTEROID)
+    , m_Owner(owner)
 {
-    SetOwner(owner);
-    m_Active = false;
-    m_Placed = false;
-    m_Object = nullptr;
 }
 
 // Retail: 0x00525690
@@ -99,12 +96,9 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
 
     if (static_cast<CProjectile const*>(otherObj)->GetOwner() != GetPlayerCharacterID())
         return;
-    CliDynamicAsteroid const* const owner = GetOwner();
-    if (owner == nullptr)
-        return;
 
     // The zone at the camera, not at the rock.
-    Universe::IZone const* const zone = owner->GetCmnField()->GetLootableZone(owner->GetCameraPos());
+    Universe::IZone const* const zone = m_Owner.GetCmnField()->GetLootableZone(m_Owner.GetCameraPos());
     if (zone == nullptr)
         return;
     CmnAsteroid::LootableZoneEntry const* const loot =
@@ -119,7 +113,8 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
         return;
 
     float const minimum = (float)loot->DynamicLootCountMin;
-    float const invDetail = owner->InvDetailScale;
+    // At a lower detail fewer rocks give more loot each.
+    float const invDetail = 1.0f / m_Owner.GetDetailScale();
     float const range = (float)loot->DynamicLootCountMax - minimum;
     double const scaled =
         (double)rand() * invDetail * range * RAND_SCALE + minimum + 0.5f;
@@ -159,12 +154,11 @@ void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
 
 // At pos, with a random movement and spin.
 // Retail: 0x00525200
-void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
+void CCliDynamicAsteroidGameobj::Place(Vector const& pos, float maxVelocity,
                                        float maxAngularVelocity)
 {
     Matrix const identity(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    _control87(0, 0);
-    PhySys::BeamR(m_Object, *pos, identity, true);
+    PhySys::BeamR(m_Object, pos, identity, true);
 
     float const x = (float)rand() * RAND_SCALE2 - 1.0f;
     float const y = (float)rand() * RAND_SCALE2 - 1.0f;
@@ -192,17 +186,4 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
     float const angZ =
         (float)rand() * maxAngularVelocity * RAND_SCALE2 - maxAngularVelocity;
     PhySys::AddToAngularVelocityOS(m_Object, Vector{angX, angY, angZ} - angCurrent);
-
-    if (m_Companion.Effect != nullptr)
-        static_cast<CParticleEffect*>(m_Companion.Effect)->SetIntensity(0.0f);
-}
-
-CliDynamicAsteroid* CCliDynamicAsteroidGameobj::GetOwner() const
-{
-    return m_DynamicAsteroidOwner;
-}
-
-void CCliDynamicAsteroidGameobj::SetOwner(CliDynamicAsteroid* owner)
-{
-    m_DynamicAsteroidOwner = owner;
 }
