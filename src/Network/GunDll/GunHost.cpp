@@ -88,6 +88,14 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* current)
     std::vector<int> removed;
     if (old != nullptr)
     {
+        try
+        {
+            removed.reserve((size_t)old->GetCount());
+        }
+        catch (std::bad_alloc const&)
+        {
+            return E_OUTOFMEMORY;
+        }
         bool const complete = old->ForEach([&](GunAttributeTable* item)
         {
             GunAttributeTable* const now = current != nullptr ? current->Find(item->ID) : nullptr;
