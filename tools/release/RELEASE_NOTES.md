@@ -13,7 +13,7 @@ Changes since 1.2
   - Missions 2, 9 and 10 could fail when Ashcroft's escorts died early, when a patrol came near the arch, and when the time at a jump
     hole ran out during the jump.
   - Mission 13: King could die at the Osiris without a message.
-- **About 100 more bugs of the original fixed.** The most noticeable ones:
+- **About 115 more bugs of the original fixed.** The most noticeable ones:
   - A radio message in combat ended a less important one and was then dropped itself.
   - The game played at most 24 sounds at the same time, whatever Options said. The limit is now 128.
   - Jettison and Trade Routes used another item than the selected one when a part of the ship was hit while the inventory was open.
@@ -21,32 +21,44 @@ Changes since 1.2
   - Options: Esc at the question about a new resolution kept that resolution, and no answer also undid all other changes of the page.
     In the key map, CLEAR could move a key from one command to another.
   - The nav map named the wrong sector for a waypoint in another system, and the map in the mission briefing ran at double speed.
+  - With waypoints in several systems, a reached waypoint deleted the later ones.
+  - The red damage arrows were turned: a hit from the right could light up the upper one.
+  - A random mission could still fail in the 5 seconds between the last goal and the reward, for example when the player docked.
+  - Mission ships that have to wait for the player flew on for up to 270 m first.
+  - After loading a game saved in space, a mission formation with a new leader followed an old order.
+  - A click on the arrow of a list scrolled further at a higher frame rate.
   - Dealers: a click could select another item than the one under the cursor.
   - A double click on the icon in the title bar closed the game without a question.
-- **Bugs of 1.2 fixed:**
-  - NPCs that were neutral towards the attacker of a friend stayed out of the fight.
-  - The keys for the next and previous enemy did nothing in about half of the presses.
-  - Dealers showed a wrong speed for missiles, torpedoes and disruptors.
-  - No traffic came out of a trade lane beside the player.
-  - Docked traders and wingmen flew on without a launch.
-  - The ships that guide the player in missions 2, 6, 8 and 10 turned back to a point behind them.
-  - The leader of a group could not open the formation list in multiplayer.
+- **Bugs of the decomp itself.** The original does not have them. In brackets the releases with the bug:
+  - Dealers showed a much too high speed for missiles, torpedoes and disruptors (1.0 to 1.2).
+  - The keys for the next and previous enemy did nothing in about half of the presses (1.0 to 1.2).
+  - NPCs that were neutral towards the attacker of a friend stayed out of the fight (1.0 to 1.2).
+  - Docked traders and wingmen flew on without a launch (1.0 to 1.2).
+  - The ships that guide the player in missions 2, 6, 8 and 10 turned back to a point behind them (1.0 to 1.2).
+  - FLServer sent some characters of the message of the day damaged (1.0 to 1.2).
+  - The leader of a group could not open the formation list in multiplayer (1.1, 1.2).
+  - The server log had lines about `teleport` and `speed` for honest players at each gate jump (1.1, 1.2).
+  - `exclusion_spheres = false` had no effect on arrivals and launches (1.1, 1.2).
+  - No traffic came out of a trade lane beside the player (1.2).
+  - The last 12 commands of the key map in Options could not be reached (1.2).
 - **INI files on the website.** A new page lists the sections and keys of 83 data files with type, default and effect, and has a search.
   Five guides show a first mod step by step: a gun, a ship, NPC patrols, a system and a base.
 
 ## Multiplayer
 
 - **Modified clients.** The server now refuses more of what a modified client can send: taking goods from the other player in a trade,
-  duplicating guns, entering a base without docking, making the ship invincible, carrying more than the hold allows, and messages that
-  crash the server or use up its memory.
+  duplicating guns, selling one item and handing over another, entering a base without docking, making the ship invincible, carrying more
+  than the hold allows, and messages that crash the server or use up its memory.
 - Players who entered a system later saw destroyed wrecks and weapons platforms, and the server forgot the damage of stations that a
   player could not see. Now all players see the same.
 - The protection after a launch or a jump lasts until the player's own client is ready.
 - During a jump, other players saw the ship at a wrong place for a moment.
+- When a player joins or leaves a faction, the players near the ship are always told.
 - An invitation into a group ends when the invited player leaves. The next player could join with it.
 - The server list shows the servers of the last logins first.
 - FLServer: a character that is deleted while its player is online no longer comes back. Two parts that wrote to the log at the same
-  moment could freeze the server. When FLServer cannot read a message of a player and disconnects them, the log names both.
+  moment could freeze the server. When FLServer cannot read a message of a player and disconnects them, the log names both. The window for
+  the server news takes only as much text as is saved and sent, 2,559 characters.
 
 ## For mod makers
 
@@ -57,8 +69,10 @@ Changes since 1.2
   names of factions and pilots, long tool tips and names of saves, damaged model and material files, and zeros in `AppGUID`.
 - A character on a base that no longer exists starts at its last base, not at the centre of the system.
 - Stations and goods with `hit_pts = 0` count as undamaged.
+- The leader of a patrol scans cargo again after it has docked and launched.
 - Goods whose nickname differs from that of their equipment work with NPCs, sounds and FLHook.
 - The material types `WireMaterial` and `ShadowMaterial`, texture animations with a negative `FPS` and wave files above 65,535 Hz work.
+- `luaprofile.dll` is no longer part of the decomp. The game never loaded it.
 - Plugins have to be built again: the variables of `constants.ini` in `Common.dll` are now fields of six structs, for example
   `g_GameConsts.LootUnseenRadius`.
 
@@ -68,13 +82,14 @@ Changes since 1.2
 
 | Source code without third-party libraries | 1.2 | 1.3 |
 |---|---|---|
-| Lines | 515,000 | 497,000 |
-| of these code, without comments and empty lines | 411,000 | 394,000 |
-| Functions with more than 100 lines | 162 | 60 |
+| Lines | 515,000 | 493,000 |
+| of these code, without comments and empty lines | 411,000 | 391,000 |
+| Lines of third-party libraries without FLHook | 106,000 | 63,000 |
+| Functions with more than 100 lines | 162 | 59 |
 | Functions with five or more levels of nesting | 35 | 1 |
 | Text copies without a limit | 428 | 2 |
 | Variables shared between source files | 363 | 92 |
-| Places with `delete` | 219 | 103 |
+| Places with `delete` | 219 | 102 |
 | Source files with more than 2,000 lines | 15 | 4 |
 
 All of the source code was read once more for this version. Three examples:
@@ -147,6 +162,8 @@ bool ParseBoundsLine(char const* line, UIWidgetEntry& entry)
 
 - A `std::unique_ptr` or a container deletes most objects, members have their initial value in the class, and copies of texts have a limit.
 - Code that existed several times is one function, and large source files are split by topic.
-- The test harness plays the original story missions, operates the menus and lets an original client play on the new server. It has 450
+- About 47,000 lines of unused code are gone: qhull with the part of the physics library that builds hulls, MiniZip, `luaprofile.dll`,
+  the RegExp component of DACOM, dialogs that nothing opened and support for input methods from before Windows Vista.
+- The test harness plays the original story missions, operates the menus and lets an original client play on the new server. It has 460
   scenarios, 1.2 had 214. They run 76 % of the functions, which are 84 % of the code.
 - New guides: economy and dealers, flight HUD, interface, saves and character files, sound and voice.
