@@ -120,6 +120,8 @@ The chain ends at Mission 13: after it `OnMissionEvent` sets stage 42, `STORY_CH
 | `repeatable = true` | The trigger becomes active again after it fires. |
 | `system` | Read and ignored. The trigger is not restricted to a system. |
 
+`CND_FACTORY` and `ACT_FACTORY` in [[src/Game/Content/Missions/MissionScript.cpp]] map these names to classes. A new action needs a class with `Parse` and `Execute` in `MissionAct.cpp` and a row in `ACT_FACTORY`. A new condition needs a class with `Parse` and `Matches` in `MissionCnd.cpp` and a row in `CND_FACTORY`, which lists the messages that the condition receives. `Matches` has to read the parameters as the type of these messages.
+
 When a section has no `Cnd_` line, `LoadTriggerSection` logs an error and leaves the trigger out of the mission, so `Act_ActTrig` with its nickname does nothing.
 
 [[CMissionScript::ActivateTrigger]] returns if the trigger is already on the active list. Otherwise it sets the trigger `ACTIVE`, also from `INACTIVE` or `COMPLETE`, and tests the condition once without a message. `Cnd_True` and `Cnd_WatchTrigger` read no message data and can pass this test. `Cnd_DistVec` and `Cnd_DistShip` need the frame time of a `HEARTBEAT` and `Cnd_CommComplete` needs the finished line, so they fail it. `Cnd_Timer` passes it only with a duration of 0. A trigger that does not fire goes on the active list.

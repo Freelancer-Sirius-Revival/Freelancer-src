@@ -30,6 +30,7 @@ This guide documents how `Content.dll` spawns NPC ships around players from the 
 | Spawn positions of a formation | [[PlaceSpawnFormation]] | [Formation placement](#/guide/npc-population?section=formation-placement) |
 | Trade lane traffic, lane attacks and mission spawns | [[CSystemInfo::SpawnTradeLaneAttack]] | [Trade lane traffic](#/guide/npc-population?section=trade-lane-traffic-and-lane-attacks) |
 | Population exclusion spheres | [[SpacePopSpheresOfSystem]] | [Population exclusion spheres](#/guide/npc-population?section=population-exclusion-spheres) |
+| Flight of a trader or patrol after the spawn | [[CTradeGuide::Start]], [[CPatrolGuide::Start]] | [Guides](#/guide/npc-population?section=guides-after-the-spawn) |
 | NPC lifetimes and removal | [[CSystemInfo::UpdateNpcShipLives]] | [NPC lifetimes](#/guide/npc-population?section=npc-lifetimes-and-despawning) |
 
 The decomp fixes [GA-054](#/guide/random-mission-spawn-fixes) in this code (server-side only, always active): in the original, a population exclusion sphere blocks spawns at its coordinates in every system.
@@ -145,6 +146,23 @@ On lane entry, [[CSystemInfo::SpawnTradeLaneAttack]] can spawn a hostile formati
 [Story missions](#/guide/mission-scripting) create ships and stations with `Act_SpawnShip`, `Act_SpawnFormation` and `Act_SpawnSolar`. They suspend the population with `Act_RandomPop` and restrict hostile encounters with `Act_HostileClamp` and `Act_RpopAttClamp`.
 
 [Random missions](#/guide/random-mission-spawn-fixes) spawn their ships when a mission player is within 2,500 m of the target or main battle position (`[RandomMission] ship_spawn_range`) and their solars within 7,500 m (`solar_spawn_range`).
+
+A story mission can also own encounters: a [`[MsnRandEnc]`](../ini/missions.md#msnrandenc) section creates ships near the player while the encounter is enabled. `Act_EnableEnc` resets and enables it, and `Act_DisableEnc` disables it.
+
+### Guides after the spawn
+
+`behavior` in an [encounter file](../ini/ai-and-encounters.md) selects the guide of the ships. A guide gives its ship orders, and each time the ship has finished them, [[CContentGuide::OnDirectivesDone]] asks for the next ones. The code is in `src/Game/Content/Guides`.
+
+| `behavior` | Class | Flight |
+|---|---|---|
+| `trade` | [[CTradeGuide]] | Flies to its destination through the trade lanes, docks, waits 20 to 30 s, launches and flies back with another good. The states are `TradeGuideState`. |
+| `patrol_path` | [[CPatrolGuide]] | Flies along the points of a patrol path, docks at the end, waits and flies back. The states are `PatrolGuideState`. |
+| `wander` | [[CWanderGuide]] | Flies to random free points around it, inside the zone of the encounter. |
+| `nothing` | [[CNothingGuide]] | Waits. |
+
+A guide without a dock at its destination turns back at once. During the flight, the [[CCargoScanRoute]] of a patrol can interrupt the route: it follows a ship nearby, scans its cargo and demands the goods in `scan_for_cargo` of the patrol's faction. Its steps are `CargoScanState`.
+
+Missions use two more guides, which a [`[MetaBehavior]`](../ini/missions.md#metabehavior) section creates: [[CGotoGuide]] leads the player to a point and [[CDockGuide]] leads the player to a dock and docks there.
 
 ### Population exclusion spheres
 
