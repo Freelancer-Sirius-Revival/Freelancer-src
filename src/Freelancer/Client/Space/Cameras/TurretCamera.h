@@ -44,7 +44,7 @@ public:
     CTurretCamera();
 
     // Moves the angles and gives the new view. True, with outView unchanged, without a ship.
-    bool ComputeView(Transform* outView, float deltaSeconds);
+    void ComputeView(Transform* outView, float deltaSeconds);
 
     // False when the file cannot be opened.
     bool Load(const char* cockpitINIPath);

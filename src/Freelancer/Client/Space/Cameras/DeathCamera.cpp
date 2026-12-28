@@ -48,11 +48,7 @@ CDeathCamera::CDeathCamera()
 // Retail: 0x00549470
 void CDeathCamera::Attach(IObjRW const* object)
 {
-    CWatchable const* const target =
-        (object != nullptr) ? static_cast<CWatchable const*>(object) : nullptr;
-
-    if (target != this->m_Watched.Target())
-        this->m_Watched.Set(target);
+    m_Watched.Set(object);
 
     IObjRW* const watchee = WatchedObject(this->m_Watched);
     if (watchee == nullptr)
