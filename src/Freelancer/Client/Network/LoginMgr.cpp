@@ -340,11 +340,6 @@ ServerInfo::ServerInfo()
 {
 }
 
-LoginHistory::LoginHistory()
-    : CurrentID(0)
-{
-}
-
 // Retail: 0x005b6be0
 bool LoginHistory::Contains(unsigned int id) const
 {
@@ -357,18 +352,11 @@ LoginRecord& LoginHistory::GetRecord(unsigned int id)
     return Records[id];
 }
 
-// The key is CurrentID.
-// Retail: 0x005b6c40
-void LoginHistory::SetTime(unsigned int timeValue)
-{
-    Records[CurrentID].Time = timeValue;
-}
-
-// The same key as SetTime; the argument is never read.
 // Retail: 0x005b6c60
-unsigned int LoginHistory::GetTime(unsigned int)
+unsigned int LoginHistory::GetTime(unsigned int id) const
 {
-    return Records[CurrentID].Time;
+    std::map<unsigned int, LoginRecord>::const_iterator const it = Records.find(id);
+    return it != Records.end() ? it->second.Time : 0;
 }
 
 // Called from the CLoginMgr constructor.
@@ -497,9 +485,9 @@ CLoginMgr::CLoginMgr()
 // Retail: 0x005a9440
 bool CLoginMgr::SaveLogin()
 {
-    m_Logins.CurrentID = m_CurrentServer.ID;
-    m_Logins.Records[m_Logins.CurrentID].Account = m_LoginName;
-    m_Logins.SetTime((unsigned int)time(nullptr));
+    LoginRecord& record = m_Logins.GetRecord(m_CurrentServer.ID);
+    record.Account = m_LoginName;
+    record.Time = (unsigned int)time(nullptr);
     return m_Logins.Save();
 }
 
@@ -1256,9 +1244,8 @@ bool CLoginMgr::IsKnownLogin(ServerInfo const& server) const
     return m_Logins.Contains(server.ID);
 }
 
-// GetTime uses the last login, whatever server is passed.
 // Retail: 0x005a9970
-unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server)
+unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server) const
 {
     return m_Logins.GetTime(server.ID);
 }

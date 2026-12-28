@@ -76,11 +76,9 @@ struct LoginRecord
     unsigned int Time = 0;          // "time"
 };
 
-// The login history of CLoginMgr: the last login's server id and one record per server.
+// The login history of CLoginMgr: one record per server, by the ID of the server.
 struct LoginHistory
 {
-    LoginHistory();
-
     // True on every path: the map cleared, then HKCU\<Freelancer>\MP\Logins\Login1, Login2, ...
     // read until one fails to open.
     bool Load();
@@ -91,13 +89,9 @@ struct LoginHistory
     bool Contains(unsigned int id) const;
     // Records[id]: inserts a default record when id is absent.
     LoginRecord& GetRecord(unsigned int id);
-    // Records[CurrentID].Time = time.
-    void SetTime(unsigned int timeValue);
-    // Records[CurrentID].Time. The argument is not read: the key is CurrentID whatever id is
-    // passed.
-    unsigned int GetTime(unsigned int serverID);
+    // The time of the last login on this server, 0 without a login.
+    unsigned int GetTime(unsigned int id) const;
 
-    unsigned int CurrentID;         // the last login's server id (set by CLoginMgr::SaveLogin)
     std::map<unsigned int, LoginRecord> Records;
 };
 
@@ -136,9 +130,8 @@ public:
     bool SetupSinglePlayer();
     bool Logout();
     ServerWaitResult Login();
-    // After a multiplayer login: the current server's id becomes the history's CurrentID, its
-    // record gets the login name and time(nullptr), and the history is saved. Returns Save's
-    // result (Login ignores it).
+    // After a multiplayer login: writes the login name and the time into the record of the current
+    // server and saves the history. Returns Save's result (Login ignores it).
     bool SaveLogin();
     std::wstring GetLoginName() const;              // A copy of m_LoginName
     std::wstring GetLoginPassword() const;          // A copy of m_LoginPassword
@@ -197,7 +190,7 @@ public:
     // The same match over m_RetryDirectServers, any entry, no count change.
     void RemoveRetryDirect(ServerInfo const& server);
     bool IsKnownLogin(ServerInfo const& server) const;
-    unsigned int GetLoginTime(ServerInfo const& server);
+    unsigned int GetLoginTime(ServerInfo const& server) const;
     void SetSelectCharacterName(wchar_t const* name);
 
     // The Characters walks. Each walks from the head and returns the record, or null at the end
