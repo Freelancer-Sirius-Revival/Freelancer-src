@@ -687,8 +687,8 @@ struct ProbeConfig {
         std::string to;
     };
     std::vector<GroupFeeling> groupFeelings;
-    // read_value = <label>, <module>, <symbol>, <type> (repeatable): a global read from the
-    // module's PDB address every frame (ReadValuesTick).
+    // read_value = <label>, <module>, <symbol>, <type> (repeatable): a global, or a member of the
+    // object it points to, read from the module's PDB address every frame (ReadValuesTick).
     struct ReadValue {
         std::string label;
         std::string module;
@@ -1424,7 +1424,13 @@ void InstallRcTraceHooks(HMODULE serverDll);
 void MissileTick();
 
 // server_log.cpp
-uintptr_t ResolvePdbGlobalAddress(HMODULE mod, const std::string& name);
+// memberOffset receives the offset of `members` in the object that the global points to
+// (PdbPointeeMemberOffset).
+uintptr_t ResolvePdbGlobalAddress(HMODULE mod, const std::string& name, const std::string& members = std::string(),
+                                  long* memberOffset = nullptr);
+// The offset of a member of a member ("m_Part.Flash") in the type that a pointer type points to;
+// -1 when there is none.
+long PdbPointeeMemberOffset(HANDLE symHandle, DWORD64 modBase, ULONG pointerType, const std::string& members);
 
 // server_tests.cpp
 

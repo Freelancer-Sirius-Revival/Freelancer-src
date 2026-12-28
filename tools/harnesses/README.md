@@ -392,7 +392,7 @@ Only with `--set`: `data_files=off` leaves out all `data_*` entries, `freelancer
 | `trace_npc_comm` | `pdb`, or the two offsets of the comm fields for the staged `Content.dll` (off). |
 | `fault_log` | Logs exceptions with the call stack (`false`). |
 | `heap_check` | Frames between two checks of all heaps, also at the quit (0, off). |
-| `read_value = <label>, <module>, <symbol>, <type>` | Logs a global variable at every change; `<symbol>+4` reads 4 bytes behind its start; `float`, `double`, `int`, `byte` or `bool` (`float`). Can repeat. |
+| `read_value = <label>, <module>, <symbol>, <type>` | Logs a global variable at every change; `<symbol>+4` reads 4 bytes behind its start, `<symbol>-><member>.<member>` a member of the object that it points to; `float`, `double`, `int`, `byte` or `bool` (`float`). Can repeat. |
 | `watch_object = <label>, <object>` | Logs hull, shield and position as `watch` at a change. The object is `player`, `id:<nickname>` or an id. Server or single player. Can repeat. |
 | `group_feeling = <label>, <group>, <group>` | Logs the feeling of the first faction towards the second once. With `player` as the first name: the player's reputation with the faction at every change. Needs `trace`. Can repeat. |
 | `light_count` | Most lights on one object, as `light_count` every second (`false`). |
@@ -775,6 +775,9 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
+| `hud_damage_arrows.ini` | A hit from the right and 30 degrees above lights the damage arrow on the right (CB-348). |
+| `ui_waypoint_next_system.ini` | After a reached waypoint nothing is marked when the next one is in another system (CB-350). |
+| `ui_waypoint_reached.ini` | A reached waypoint is removed with those before it (CB-347). |
 | `options_timing.ini` | Time to open the Options screen and change its page. |
 | `options_alt_enter.ini` | The open Options screen shows the resolution after Alt+Enter. |
 | `options_display_mode.ini` | WINDOWED and BORDERLESS FULL SCREEN in Options: read from `PerfOptions.ini`, changed, with Alt+Enter, Cancel. |

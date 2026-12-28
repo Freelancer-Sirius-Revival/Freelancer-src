@@ -94,6 +94,25 @@ namespace
         return LengthX87(a - b);
     }
 
+    // The place in the list of the player's waypoint with this AutoID, -1 when it is not there.
+    int FindPlayerWaypoint(int autoID)
+    {
+        int const count = GetPlayerWaypointCount();
+        for (int i = 0; i < count; ++i)
+        {
+            if (GetPlayerWaypoint(i)->AutoID == autoID)
+                return i;
+        }
+        return -1;
+    }
+
+    // Removes the waypoint at this place of the list and all before it.
+    void RemovePlayerWaypointsUpTo(int index)
+    {
+        for (int remove = index; remove >= 0; --remove)
+            RemovePlayerWaypoint(remove);
+    }
+
     // Removes the first waypoint of the player within s_InactiveReachedDistance, with all before
     // it. Only in this system.
     void RemoveReachedPlayerWaypoints(IObjRW const* player)
@@ -110,8 +129,7 @@ namespace
                 continue;
 
             QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
-            for (int remove = i; remove >= 0; --remove)
-                RemovePlayerWaypoint(remove);
+            RemovePlayerWaypointsUpTo(i);
             return;
         }
     }
@@ -241,15 +259,7 @@ bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW const* player)
 bool CHUD_Waypoint::IsWaypointListed() const
 {
     if (m_User)
-    {
-        int const count = GetPlayerWaypointCount();
-        for (int i = 0; i < count; ++i)
-        {
-            if (GetPlayerWaypoint(i)->AutoID == m_ID)
-                return true;
-        }
-        return false;
-    }
+        return FindPlayerWaypoint(m_ID) >= 0;
 
     int const count = BestPathGetWaypointCount();
     Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
@@ -268,7 +278,8 @@ bool CHUD_Waypoint::IsWaypointListed() const
     return false;
 }
 
-// The voice reports the arrival. After a waypoint of the player the next one of the list follows.
+// The voice reports the arrival. A waypoint of the player goes with all before it, and the next one
+// of the list follows when it is in this system.
 void CHUD_Waypoint::OnWaypointReached()
 {
     m_Reached = true;
@@ -276,16 +287,12 @@ void CHUD_Waypoint::OnWaypointReached()
     if (!m_User)
         return;
 
-    // The later entries move up, so the index stays the same.
-    if (m_Index >= 0)
-    {
-        for (int left = m_Index + 1; left != 0; --left)
-            RemovePlayerWaypoint(m_Index);
-    }
+    // m_Index is old when the player has removed another waypoint on the nav map.
+    RemovePlayerWaypointsUpTo(FindPlayerWaypoint(m_ID));
     ReleaseWaypointObject(m_Waypoint);
-    PlayerWaypointRecord const* const next = GetPlayerWaypoint(m_Index);
-    if (next != nullptr)
-        SetWaypoint(&next->Pos, true, m_Index, next->AutoID);
+    PlayerWaypointRecord const* const next = GetPlayerWaypoint(0);
+    if (next != nullptr && next->SystemID == GetPlayerStarSystemID())
+        SetWaypoint(&next->Pos, true, 0, next->AutoID);
 }
 
 void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)

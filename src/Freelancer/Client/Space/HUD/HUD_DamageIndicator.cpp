@@ -54,7 +54,9 @@ namespace
 
     float const FLASH_BEHIND = 0.35f;
     float const FLASH_MAX = 1.0f;
-    float const QUADRANT_TURN = PI_FLOAT / 8.0f;
+    // The quadrants begin half a quarter turn beside the axes, so that each arrow is in the middle
+    // of its own.
+    float const QUADRANT_TURN = PI_FLOAT / 4.0f;
 
     void AddFlash(float& flash, float amount)
     {

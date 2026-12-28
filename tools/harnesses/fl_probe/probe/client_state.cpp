@@ -350,6 +350,27 @@ DWORD64 PdbGlobalAddress(HANDLE symHandle, DWORD64 modBase, const char* name, UL
     return search.address;
 }
 
+long PdbPointeeMemberOffset(HANDLE symHandle, DWORD64 modBase, ULONG pointerType, const std::string& members) {
+    ULONG type = PdbPointee(symHandle, modBase, pointerType);
+    long offset = 0;
+    size_t start = 0;
+    while (type != 0) {
+        const size_t dot = members.find('.', start);
+        const std::string member = members.substr(start, dot == std::string::npos ? dot : dot - start);
+        const long inner =
+            PdbMemberInfo(symHandle, modBase, type, std::wstring(member.begin(), member.end()).c_str(), &type, nullptr, 0);
+        if (inner < 0) {
+            return -1;
+        }
+        offset += inner;
+        if (dot == std::string::npos) {
+            return offset;
+        }
+        start = dot + 1;
+    }
+    return -1;
+}
+
 void ResolveGameState() {
     if (g_GameState.resolved) {
         return;
