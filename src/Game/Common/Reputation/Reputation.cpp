@@ -137,17 +137,17 @@ namespace
 
         reader.ReadValue();
         reader.AcceptName();
-        group.IDsName = (int)reader.GetValueFloat(0);
+        group.IDsName = reader.GetValueInt(0);
 
         reader.ReadValue();
         if (reader.IsValue("ids_info"))
-            group.IDsInfo = (int)reader.GetValueFloat(0);
+            group.IDsInfo = reader.GetValueInt(0);
         else
             group.IDsInfo = 0;
 
         reader.ReadValue();
         if (reader.IsValue("ids_short_name"))
-            group.IDsShortName = (int)reader.GetValueFloat(0);
+            group.IDsShortName = reader.GetValueInt(0);
         else
             group.IDsShortName = 0;
 
@@ -262,7 +262,7 @@ ReputationGroupID __cdecl Reputation::GetID(FixedString<16> const& name)
 }
 
 // Retail: 0x0631f460
-int __cdecl Reputation::GetNickname(FixedString<16>& out, ReputationGroupID const& groupID)
+int __cdecl Reputation::GetNickname(FixedString<16>& out, ReputationGroupID groupID)
 {
     Group const* group = FindGroupConst(groupID);
     if (group == nullptr)
@@ -346,7 +346,7 @@ int __cdecl Reputation::GetFeelingsTowards(ReputationGroupID fromID, ReputationG
 }
 
 // Retail: 0x0631f7a0
-int __cdecl Reputation::AffectRelation(ReputationGroupID const& fromID, ReputationGroupID const& toID, float delta)
+int __cdecl Reputation::AffectRelation(ReputationGroupID fromID, ReputationGroupID toID, float delta)
 {
     Group* from = FindGroup(fromID);
     if (from == nullptr)
@@ -357,24 +357,15 @@ int __cdecl Reputation::AffectRelation(ReputationGroupID const& fromID, Reputati
     if (it != from->Feelings.end())
     {
         // The sum is rounded to float after the limits. The save game stores the result.
-        double value = (double)delta + (double)it->second;
-        if (value >= MAX_FEELING)
-            value = MAX_FEELING;
-        if (MIN_FEELING > value)
-            value = MIN_FEELING;
-        it->second = (float)value;
+        double const sum = (double)delta + (double)it->second;
+        it->second = (float)std::clamp(sum, (double)MIN_FEELING, (double)MAX_FEELING);
         return 0;
     }
 
     if (FindGroupConst(toID) == nullptr)
         return -2;
 
-    float value = delta;
-    if (value >= MAX_FEELING)
-        value = MAX_FEELING;
-    if (MIN_FEELING > value)
-        value = MIN_FEELING;
-    from->Feelings.insert(std::pair<ReputationGroupID const, float>(toID, value));
+    from->Feelings.insert(std::pair<ReputationGroupID const, float>(toID, std::clamp(delta, MIN_FEELING, MAX_FEELING)));
     return 0;
 }
 
@@ -382,13 +373,7 @@ int __cdecl Reputation::AffectRelation(ReputationGroupID const& fromID, Reputati
 bool __cdecl Reputation::IsStoryFaction(ReputationGroupID groupID)
 {
     EnsureStoryFactionIDs();
-    unsigned index = 0;
-    for (; index < s_StoryFactionIDs.size(); ++index)
-    {
-        if (s_StoryFactionIDs[index] == groupID)
-            return true;
-    }
-    return false;
+    return std::find(s_StoryFactionIDs.begin(), s_StoryFactionIDs.end(), groupID) != s_StoryFactionIDs.end();
 }
 
 // Retail: 0x0631f260
@@ -409,10 +394,7 @@ void __cdecl Reputation::Set(FixedString<16> const& name, Relation const* const 
     }
 
     // The first value of a faction in rels wins.
-    if (count == 0)
-        return;
     std::map<ReputationGroupID, float>& feelings = it->second.Feelings;
-    unsigned index = 0;
-    for (; index < count; ++index)
+    for (unsigned index = 0; index < count; ++index)
         feelings.insert(std::pair<ReputationGroupID const, float>(rels[index].GroupID, rels[index].Feeling));
 }
