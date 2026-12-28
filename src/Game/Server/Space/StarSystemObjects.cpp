@@ -623,9 +623,9 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject const* obj, DestroyType kind)
         if (slot != nullptr && slot->ShipObjectID == objID)
         {
             slot->TerminateTrade();
-            slot->CancelTradeRequest(/*bDropPartnerEntry*/true);
+            slot->CancelTradeRequest(/*dropPartnerEntry*/true);
             if (kind == DESTROY_FUSE)
-                slot->SetRelativeHealth(0.0f, /*bNotify*/false);
+                slot->SetRelativeHealth(0.0f, /*notify*/false);
             slot->ShipObjectID = NO_OBJECT_ID;
             pub::Controller::SpaceExitMessage payload;
             payload.SystemID = slot->SystemID;
@@ -777,7 +777,7 @@ void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* dama
                 else
                 {
                     slot.RemoveEquipment(entry.SubObjID, REMOVE_WHOLE_STACK,
-                                          /*bNotify*/false);
+                                          /*notify*/false);
                 }
             }
             else if (SubObjectID::IsArchGroupID(entry.SubObjID))
@@ -792,7 +792,7 @@ void CStarSystem::DamageObject(CSrvGameObject const* obj, DamageList const* dama
             else if (entry.SubObjID == SUBOBJ_ID_ROOT)
             {
                 slot.SetRelativeHealth(eqObj->GetRelativeHealth(),
-                                         /*bNotify*/false);
+                                         /*notify*/false);
             }
         }
     }

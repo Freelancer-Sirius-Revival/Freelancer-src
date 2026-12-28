@@ -631,6 +631,18 @@ void CStarSystem::SendTractorObjects(GameClientID const& skipPlayerID, TractorOb
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Nothing happens when obj is not the present ship of a player.
+    void RemoveFromPlayerEquipment(CSrvGameObject const& obj, unsigned short equipID, int count)
+    {
+        GameClientID const owner = obj.Csimple()->GetOwnerPlayer();
+        if (g_Players.IsValidShipOwner(owner, obj.GetID()))
+            g_Players[owner].RemoveEquipment(equipID, count, /*notify*/false);
+    }
+} // namespace
+
 // Adds to an existing stack when possible; mission cargo always gets its own. Returns the id of
 // the stack, or SUBOBJ_ID_NONE.
 // Retail: 0x06d0e8d0
@@ -677,7 +689,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, GameArchetypeID archID
         {
             slot->AddEquipment(archID, EquipDesc::CARGO_BAY_HP_NAME,
                                 (int)count, health, /*equipped*/false,
-                                /*bMission*/false, /*bNotify*/false);
+                                /*mission*/false, /*notify*/false);
         }
     }
     else
@@ -688,7 +700,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, GameArchetypeID archID
             equipID = slot->AddEquipment(archID,
                                           EquipDesc::CARGO_BAY_HP_NAME,
                                           (int)count, health, /*equipped*/false,
-                                          mission, /*bNotify*/false);
+                                          mission, /*notify*/false);
         }
         else
         {
@@ -714,13 +726,8 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, GameArchetypeID archID
     bool const haveDesc = (stack != nullptr) && stack->GetEquipDesc(wire);
     if (haveDesc)
     {
-        for (CObserver& view : m_Players)
-        {
-            if (!view.IsObjectVisible(obj))
-                continue;
-            g_ClientInterface->SendServerObjectCargoUpdate(view.GetPlayerID(),
-                                                            obj->GetID(), wire);
-        }
+        ForEachViewer(objID, NO_CLIENT_ID, [&](GameClientID playerID)
+            { g_ClientInterface->SendServerObjectCargoUpdate(playerID, objID, wire); });
     }
     else
     {
@@ -754,17 +761,11 @@ void CStarSystem::RemoveCargo(CSrvGameObject const* obj, unsigned short equipID,
     wire.SetCount((int)cargo->GetCount());
     wire.SetStatus((float)cargo->GetRelativeHealth());
 
-    GameClientID const sessionID = obj->Csimple()->GetOwnerPlayer();
-    WorldObjectID const objID = obj->GetID();
-    if (sessionID != NO_CLIENT_ID && g_Players.IsValidShipOwner(sessionID, objID))
-        g_Players[sessionID].RemoveEquipment(equipID, count, /*bNotify*/false);
+    RemoveFromPlayerEquipment(*obj, equipID, count);
 
-    for (CObserver& view : m_Players)
-    {
-        if (!view.IsObjectVisible(obj))
-            continue;
-        g_ClientInterface->SendServerObjectCargoUpdate(view.GetPlayerID(), obj->GetID(), wire);
-    }
+    WorldObjectID const objID = obj->GetID();
+    ForEachViewer(objID, NO_CLIENT_ID, [&](GameClientID playerID)
+        { g_ClientInterface->SendServerObjectCargoUpdate(playerID, objID, wire); });
 }
 
 // The ship takes as many units as space allows; the rest stays in space.
@@ -821,12 +822,8 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     tractored.TractorEquipID = tractorID;
     tractored.UnitsTaken = (unsigned short)take;
 
-    for (CObserver& view : m_Players)
-    {
-        if (!view.IsObjectIDVisible(tractored.ShipID))
-            continue;
-        g_ClientInterface->SendServerItemTractored(view.GetPlayerID(), tractored);
-    }
+    ForEachViewer(tractored.ShipID, NO_CLIENT_ID, [&](GameClientID playerID)
+        { g_ClientInterface->SendServerItemTractored(playerID, tractored); });
 
     if (take != units)
     {
@@ -853,44 +850,29 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
 // Retail: 0x06d0efe0
 void CStarSystem::UseItem(CSrvGameObject const* obj, unsigned short equipID, int count)
 {
-    GameClientID const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
-    WorldObjectID const objID = obj->GetID();
-
-    if (ownerPlayer != NO_CLIENT_ID && g_Players.IsValidShipOwner(ownerPlayer, objID))
-        g_Players[ownerPlayer].RemoveEquipment(equipID, count, false);
+    RemoveFromPlayerEquipment(*obj, equipID, count);
 
     PayloadServerUseItem rec;
     rec.ObjectID = obj->GetID();
     rec.EquipID = equipID;
     rec.Count = (unsigned short)count;
 
-    for (CObserver& view : m_Players)
-    {
-        if (!view.IsObjectIDVisible(rec.ObjectID))
-            continue;
-        g_ClientInterface->SendServerUseItem(view.GetPlayerID(), rec);
-    }
+    ForEachViewer(rec.ObjectID, NO_CLIENT_ID, [&](GameClientID playerID)
+        { g_ClientInterface->SendServerUseItem(playerID, rec); });
 }
 
 // Retail: 0x06d0f0c0
 void CStarSystem::NotifyJettison(CSrvGameObject const* obj, unsigned short equipID, int count)
 {
-    GameClientID const owner = obj->Csimple()->GetOwnerPlayer();
-    WorldObjectID const objID = obj->GetID();
-    if (g_Players.IsValidShipOwner(owner, objID))
-        g_Players[owner].RemoveEquipment(equipID, count, false);
+    RemoveFromPlayerEquipment(*obj, equipID, count);
 
     JettisonCargoInfo record = {};
-    record.ObjectID = objID;
+    record.ObjectID = obj->GetID();
     record.ItemID = equipID;
     record.Count = (unsigned int)count;
 
-    for (CObserver& view : m_Players)
-    {
-        if (!view.IsObjectIDVisible(objID))
-            continue;
-        g_ClientInterface->SendCommonJettisonCargo(view.GetPlayerID(), record);
-    }
+    ForEachViewer(record.ObjectID, NO_CLIENT_ID, [&](GameClientID playerID)
+        { g_ClientInterface->SendCommonJettisonCargo(playerID, record); });
 }
 
 // Retail: 0x06d0f190

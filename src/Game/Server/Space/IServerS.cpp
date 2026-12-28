@@ -1282,7 +1282,7 @@ namespace
         {
             from.RemoveEquipment(item.ID, item.Count, true);
             to.AddEquipment(item.ArchID, EquipDesc::CARGO_BAY_HP_NAME, item.Count, item.Health,
-                            /*equipped*/false, /*bMission*/false, /*bNotify*/true);
+                            /*equipped*/false, /*mission*/false, /*notify*/true);
         }
     }
 } // namespace
