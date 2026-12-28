@@ -22,7 +22,7 @@ The DLLs do not link to each other. A component gets the interfaces of the other
 
 ## Meshes
 
-For each new archetype `RenderManager` tries the mesh plugins in the order of `[RenderManager]`. The first one that finds its node in the file loads the archetype. The client loads the textures and materials of the file (`Client/Common/Graphics/MaterialLib.cpp`). A mesh finds its materials by the CRC of the name, which ignores case, so a material with this name must be loaded.
+For each new archetype `RenderManager` tries the mesh plugins in the order of `[RenderManager]`. The first one that finds its node in the file loads the archetype. In a model with `MultiLevel` the last one that finds its node loads the level. The client loads the textures and materials of the file (`Client/Common/Graphics/MaterialLib.cpp`). A mesh finds its materials by the CRC of the name, which ignores case, so a material with this name must be loaded.
 
 A model can have levels of detail: `RenderManager` reads the nodes `MultiLevel`, `Level<N>` and `Switch2` and selects the level by distance.
 
