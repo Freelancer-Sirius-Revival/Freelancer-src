@@ -440,7 +440,6 @@ namespace
         else if (rivalToAlly > REP_HOSTILE_THRESHOLD)
             return;
 
-        bool const likesAlly = towardAlly >= s_AllyAttitude;
         bool const likesRival = towardRival >= s_AllyAttitude;
         if (ally.Affiliation == NO_AFFILIATION)
         {
@@ -465,22 +464,12 @@ namespace
             return;
         }
 
-        if (likesAlly)
-        {
-            if (likesRival || towardRival >= s_AllyHostilityImmuneAttitude)
-                return;
-            // Together with the test above, only an attitude of exactly -0.6 passes.
-            if (towardRival > REP_HOSTILE_THRESHOLD)
-                return;
-            TurnHostile(system, observer, rival, ally);
-        }
-        else
-        {
-            if (towardAlly >= s_AllyHostilityImmuneAttitude ||
-                towardAlly > REP_HOSTILE_THRESHOLD)
-                return;
-            TurnHostile(system, observer, ally, ally);
-        }
+        if (likesRival || towardRival >= s_AllyHostilityImmuneAttitude)
+            return;
+        // Already hostile.
+        if (towardRival <= REP_HOSTILE_THRESHOLD)
+            return;
+        TurnHostile(system, observer, rival, ally);
     }
 
     void CheckNearbyAllies(CSystemInfo const& system, unsigned int count)
