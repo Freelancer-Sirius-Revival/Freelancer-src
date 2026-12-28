@@ -271,6 +271,16 @@ namespace
         return live > 1 && foundPlayer;
     }
 
+    // The formation list is offered in a formation, with wingmen, and in a group in multiplayer.
+    // Otherwise it would be empty.
+    bool IsFormationListAvailable(CShip const* ship)
+    {
+        IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
+        if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION)
+            return true;
+        return SinglePlayer() ? !ship->GetFormationFollowerSlots().empty() : IsInLiveGroup(ship);
+    }
+
     // False without a cargo scanner.
     bool IsInCargoScanRange(IObjRW const* target)
     {
@@ -1209,34 +1219,15 @@ void CHUDTarget::DropInvalidTarget()
     }
 }
 
-// The formation list is offered in a formation, with wingmen, and in a group in multiplayer.
 void CHUDTarget::UpdateFormationButton()
 {
-    bool formation = false;
-    CObject* const playerObject = CObjectOfObjRw(GetPlayerObjRW());
-    if (playerObject != nullptr && IsObjectClass(playerObject, CObject::CLASS_SHIP))
-    {
-        CShip const* const ship = static_cast<CShip*>(playerObject);
-        IBehaviorManager const* const behavior = ship->GetBehaviorInterface();
-        if (behavior != nullptr)
-        {
-            formation = behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION;
-        }
-        if (SinglePlayer())
-        {
-            formation = formation || !ship->GetFormationFollowerSlots().empty();
-        }
-        else
-        {
-            formation = formation || IsInLiveGroup(ship);
-        }
-    }
-    m_FormationButton->SetVisible(formation);
-    if (!formation && m_Mode == TARGET_PANEL_FORMATION)
+    CShip const* const ship = HUDShipOfObjRw(GetPlayerObjRW());
+    m_FormationAvailable = ship != nullptr && IsFormationListAvailable(ship);
+    m_FormationButton->SetVisible(m_FormationAvailable);
+    if (!m_FormationAvailable && m_Mode == TARGET_PANEL_FORMATION)
     {
         m_Mode = TARGET_PANEL_CONTACT_LIST;
     }
-    m_FormationAvailable = formation;
 }
 
 void CHUDTarget::HideTargetDetails()
@@ -1487,14 +1478,9 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return true;
 
     case USER_FORMATION_LIST:
-    {
-        // Outside of a formation the list would be empty.
-        IBehaviorManager const* const behavior = playerShipObject->GetBehaviorInterface();
-        if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
-            return true;
-        OpenPanel(TARGET_PANEL_FORMATION);
+        if (IsFormationListAvailable(playerShipObject))
+            OpenPanel(TARGET_PANEL_FORMATION);
         return true;
-    }
 
     case USER_MINIMIZE_HUD:
     case USER_TARGET:

@@ -481,9 +481,14 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
     }
 }
 
+// A player with wingmen and without a leader is the leader.
 void CHUD_ContactList::AddLeaderAndFollowers(CShip const* playerShip)
 {
-    IObjRW* const leader = WatchedObject(playerShip->GetFormationLeader());
+    IObjRW* leader = WatchedObject(playerShip->GetFormationLeader());
+    if (leader == nullptr && !playerShip->GetFormationFollowerSlots().empty())
+    {
+        leader = GetPlayerObjRW();
+    }
     if (leader == nullptr)
     {
         return;
