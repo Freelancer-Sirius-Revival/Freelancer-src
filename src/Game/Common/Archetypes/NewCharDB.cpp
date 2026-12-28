@@ -30,6 +30,105 @@ namespace
             outAnims.push_back(anim);
         }
     }
+
+    // The bases of the faction also go to the extras of database.
+    void ReadFaction(INIReader& reader, NewChar::CDatabase& database, NewCharFaction& faction)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("nickname"))
+            {
+                faction.NicknameID = CreateID(reader.GetValueString());
+            }
+            else if (reader.IsValue("rep_group"))
+            {
+                faction.RepGroup.assign(reader.GetValueString());
+            }
+            else if (reader.IsValue("base"))
+            {
+                // The server looks up the home base of a new character by its id.
+                NewCharExtra extra;
+                extra.ID = (UniverseBaseID)CreateID(reader.GetValueString());
+                extra.Value.assign(reader.GetValueString());
+                database.InsertExtra(extra);
+                faction.Bases.insert(extra.ID);
+            }
+            else if (reader.IsValue("package"))
+            {
+                faction.Packages.insert(CreateID(reader.GetValueString()));
+            }
+            else if (reader.IsValue("pilot"))
+            {
+                faction.Pilots.insert(CreateID(reader.GetValueString()));
+            }
+        }
+    }
+
+    void ReadPackage(INIReader& reader, NewCharPackage& package)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("nickname"))
+            {
+                package.NicknameID = CreateID(reader.GetValueString());
+            }
+            else if (reader.IsValue("strid_name"))
+            {
+                package.StridName = (int)reader.GetValueFloat(0);
+            }
+            else if (reader.IsValue("strid_desc"))
+            {
+                package.StridDesc = (int)reader.GetValueFloat(0);
+            }
+            else if (reader.IsValue("ship"))
+            {
+                package.Ship.assign(reader.GetValueString());
+            }
+            else if (reader.IsValue("loadout"))
+            {
+                package.Loadout.assign(reader.GetValueString());
+            }
+            else if (reader.IsValue("money"))
+            {
+                package.Money = (int)reader.GetValueFloat(0);
+            }
+        }
+    }
+
+    void ReadPilot(INIReader& reader, NewCharPilot& pilot)
+    {
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("nickname"))
+            {
+                pilot.NicknameID = CreateID(reader.GetValueString());
+            }
+            else if (reader.IsValue("body"))
+            {
+                pilot.Body.assign(reader.GetValueString());
+            }
+            else if (reader.IsValue("body.anim"))
+            {
+                ReadAnimNames(reader, pilot.BodyAnims);
+            }
+            else if (reader.IsValue("comm"))
+            {
+                pilot.Comm.assign(reader.GetValueString());
+            }
+            else if (reader.IsValue("comm.anim"))
+            {
+                ReadAnimNames(reader, pilot.CommAnims);
+            }
+            else if (reader.IsValue("voice"))
+            {
+                pilot.Voice.assign(reader.GetValueString());
+            }
+            else if (reader.IsValue("thumb"))
+            {
+                pilot.Thumb.assign(reader.GetValueString());
+            }
+        }
+    }
 } // namespace
 
 NewChar::IDatabase* NewChar::g_TheDB = &s_NewCharDatabase;
@@ -69,71 +168,16 @@ bool NewChar::CDatabase::Load(char const* path)
         if (reader.IsHeader("Faction"))
         {
             NewCharFaction faction;
-            faction.NicknameID = 0;
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("nickname"))
-                {
-                    faction.NicknameID = CreateID(reader.GetValueString());
-                }
-                else if (reader.IsValue("rep_group"))
-                {
-                    faction.RepGroup.assign(reader.GetValueString());
-                }
-                else if (reader.IsValue("base"))
-                {
-                    // The server looks up the home base of a new character by its id.
-                    NewCharExtra extra;
-                    extra.ID = (UniverseBaseID)CreateID(reader.GetValueString());
-                    extra.Value.assign(reader.GetValueString());
-                    InsertExtra(extra);
-                    faction.Bases.insert(extra.ID);
-                }
-                else if (reader.IsValue("package"))
-                {
-                    faction.Packages.insert(CreateID(reader.GetValueString()));
-                }
-                else if (reader.IsValue("pilot"))
-                {
-                    faction.Pilots.insert(CreateID(reader.GetValueString()));
-                }
-            }
+            ReadFaction(reader, *this, faction);
             InsertFaction(faction);
         }
         else if (reader.IsHeader("Package"))
         {
             NewCharPackage package;
-            package.NicknameID = 0;
             package.StridName = packageStridName;
             package.StridDesc = packageStridDesc;
             package.Money = packageMoney;
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("nickname"))
-                {
-                    package.NicknameID = CreateID(reader.GetValueString());
-                }
-                else if (reader.IsValue("strid_name"))
-                {
-                    package.StridName = (int)reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("strid_desc"))
-                {
-                    package.StridDesc = (int)reader.GetValueFloat(0);
-                }
-                else if (reader.IsValue("ship"))
-                {
-                    package.Ship.assign(reader.GetValueString());
-                }
-                else if (reader.IsValue("loadout"))
-                {
-                    package.Loadout.assign(reader.GetValueString());
-                }
-                else if (reader.IsValue("money"))
-                {
-                    package.Money = (int)reader.GetValueFloat(0);
-                }
-            }
+            ReadPackage(reader, package);
             packageStridName = package.StridName;
             packageStridDesc = package.StridDesc;
             packageMoney = package.Money;
@@ -142,38 +186,7 @@ bool NewChar::CDatabase::Load(char const* path)
         else if (reader.IsHeader("Pilot"))
         {
             NewCharPilot pilot;
-            pilot.NicknameID = 0;
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("nickname"))
-                {
-                    pilot.NicknameID = CreateID(reader.GetValueString());
-                }
-                else if (reader.IsValue("body"))
-                {
-                    pilot.Body.assign(reader.GetValueString());
-                }
-                else if (reader.IsValue("body.anim"))
-                {
-                    ReadAnimNames(reader, pilot.BodyAnims);
-                }
-                else if (reader.IsValue("comm"))
-                {
-                    pilot.Comm.assign(reader.GetValueString());
-                }
-                else if (reader.IsValue("comm.anim"))
-                {
-                    ReadAnimNames(reader, pilot.CommAnims);
-                }
-                else if (reader.IsValue("voice"))
-                {
-                    pilot.Voice.assign(reader.GetValueString());
-                }
-                else if (reader.IsValue("thumb"))
-                {
-                    pilot.Thumb.assign(reader.GetValueString());
-                }
-            }
+            ReadPilot(reader, pilot);
             InsertPilot(pilot);
         }
     }

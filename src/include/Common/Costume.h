@@ -227,6 +227,9 @@ private:
     // retail: load_bodypart
     void LoadBodypart(int typeID, int sex, DetailSwitchTable* detailSwitchTable, INIReader* reader);
     void LoadAccessory(INIReader* reader);  // retail: load_accessory
+    // Lines of a [Costume] section. costumeName is for the warnings.
+    void ReadCostumeAccessory(INIReader& reader, char const* costumeName, CostumeEntry& costume) const;
+    void ReadCostumePart(INIReader& reader, char const* costumeName, CostumeEntry& costume) const;
 
 public:
     // [Animations] "anim". The client reads both lists directly.

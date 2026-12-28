@@ -184,49 +184,12 @@ void RoomData::ReadSetScript(char const* relPath)
         ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
         Csys frame;
         CsysFromPosOrient(frame, entity->Pos, entity->Orient);
-        char const* const templateObject = entity->TemplateName;
         char const* const name = entity->Name;
-        unsigned char const lightGroup = entity->LtGrp;
-        signed char const layer = (signed char)entity->SrtGrp;
         int const type = entity->Type;
-        unsigned const flags = (unsigned)entity->Flags;
-        unsigned long const renderType = ThornGetRenderType(entity);
-        bool const litDynamic = (flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
-        bool const litAmbient = (flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
-        char const* const categoryName = ThornGetUserString(engine, index, "category");
 
         if (type == THORN_ENTITY_COMPOUND)
         {
-            bool fog = true;
-            if (ThornGetUserString(engine, index, "nofog") != nullptr)
-                fog = false;
-            bool roomMain = false;
-            if (ThornGetUserString(engine, index, "hardpoint") != nullptr)
-                roomMain = true;
-            if (categoryName == nullptr)
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: Entity %s in hardpoint script %s does not have a "
-                      "category.\nIt might be incorrectly marked as a reference.",
-                      __FILE__, __LINE__, name, relPath);
-                continue;
-            }
-            PetalCategory const category = PetalInterfaceDatabase::GetCategory(categoryName);
-            if (category == PETAL_CATEGORY_ROOM)
-                roomMain = true;
-            char const* loadout = ThornGetUserString(engine, index, "loadout");
-            if (loadout == nullptr)
-                loadout = "";
-            unsigned long priorityID = 0;
-            char const* const priorityText = ThornGetUserString(engine, index, "priority");
-            if (priorityText != nullptr)
-                priorityID = CreateID(priorityText);
-            bool runningLights = false;
-            if (ThornGetUserString(engine, index, "running_lights") != nullptr)
-                runningLights = true;
-            AddSetScriptProp(templateObject, name, category, frame, litAmbient, litDynamic, fog, roomMain,
-                                lightGroup, layer, renderType, loadout, priorityID,
-                                runningLights);
+            AddSetScriptProp(engine, index, frame, relPath);
         }
         else if (type == THORN_ENTITY_CAMERA)
         {
@@ -237,36 +200,7 @@ void RoomData::ReadSetScript(char const* relPath)
         }
         else if (type == THORN_ENTITY_LIGHT)
         {
-            ThornLightProps const& blob = entity->Light;
-            Vector blobDirection = blob.Direction;
-            int const lightType = blob.D3d.Type;
-            Vector blobColor;
-            blobColor.x = blob.D3d.Diffuse[0];
-            blobColor.y = blob.D3d.Diffuse[1];
-            blobColor.z = blob.D3d.Diffuse[2];
-            if (CallDacomStricmp(name, "LtShadowSource") == 0)
-            {
-                ShadowLight = true;
-            }
-            else if (CallDacomStricmp(name, "LtGlareSource") == 0)
-            {
-                GlareLight = true;
-                if (lightType == D3DLIGHT_DIRECTIONAL)
-                {
-                    TurnLightDirection(frame, blobDirection, GlareLightDirection);
-                    GlareLightWorldSpaceDir = true;
-                }
-                else
-                {
-                    GlareLightPosition = frame.Pos;
-                    GlareLightWorldSpaceDir = false;
-                }
-                GlareLightColor = blobColor;
-            }
-            else if (blob.On != 0)
-            {
-                AddSetScriptLight(frame, static_cast<ThornLightProperties const*>(&blob), lightGroup);
-            }
+            ReadSetScriptLight(frame, entity);
         }
         else if (type == THORN_ENTITY_MARKER)
         {
@@ -292,6 +226,41 @@ void RoomData::ReadSetScript(char const* relPath)
         place->CharType = setpoint->Props.CharType;
         place->Posture = setpoint->Props.Posture;
         place->ZoneScript = setpoint->Props.ZoneScript;
+    }
+}
+
+// Two lights have a name with a meaning. The others become lights of the room.
+void RoomData::ReadSetScriptLight(Csys const& frame, ThornEntity const* entity)
+{
+    ThornLightProps const& blob = entity->Light;
+    Vector blobDirection = blob.Direction;
+    int const lightType = blob.D3d.Type;
+    Vector blobColor;
+    blobColor.x = blob.D3d.Diffuse[0];
+    blobColor.y = blob.D3d.Diffuse[1];
+    blobColor.z = blob.D3d.Diffuse[2];
+    if (CallDacomStricmp(entity->Name, "LtShadowSource") == 0)
+    {
+        ShadowLight = true;
+    }
+    else if (CallDacomStricmp(entity->Name, "LtGlareSource") == 0)
+    {
+        GlareLight = true;
+        if (lightType == D3DLIGHT_DIRECTIONAL)
+        {
+            TurnLightDirection(frame, blobDirection, GlareLightDirection);
+            GlareLightWorldSpaceDir = true;
+        }
+        else
+        {
+            GlareLightPosition = frame.Pos;
+            GlareLightWorldSpaceDir = false;
+        }
+        GlareLightColor = blobColor;
+    }
+    else if (blob.On != 0)
+    {
+        AddSetScriptLight(frame, static_cast<ThornLightProperties const*>(&blob), entity->LtGrp);
     }
 }
 
@@ -920,27 +889,40 @@ void RoomData::AddSetScriptLight(Csys const& frame, ThornLightProperties const* 
 }
 
 // Retail: 0x062759b0
-void RoomData::AddSetScriptProp(char const* templateObject, char const* name, PetalCategory category,
-                                   Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
-                                   bool roomMain, unsigned char lightGroup, signed char layer,
-                                   unsigned long renderType, char const* loadout,
-                                   unsigned long priorityID, bool runningLights)
+void RoomData::AddSetScriptProp(IScriptEngine* engine, int index, Csys const& frame, char const* relPath)
 {
+    ThornEntity const* const entity = static_cast<ThornEntity const*>(engine->GetEntityDesc(index));
+    unsigned const flags = (unsigned)entity->Flags;
+
+    char const* const categoryName = ThornGetUserString(engine, index, "category");
+    if (categoryName == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Entity %s in hardpoint script %s does not have a "
+              "category.\nIt might be incorrectly marked as a reference.",
+              __FILE__, __LINE__, entity->Name, relPath);
+        return;
+    }
+    PetalCategory const category = PetalInterfaceDatabase::GetCategory(categoryName);
+    char const* const loadout = ThornGetUserString(engine, index, "loadout");
+    char const* const priorityText = ThornGetUserString(engine, index, "priority");
+
     RoomPropInfo* const prop = AppendRoomRecord(Props);
-    prop->TemplateName = TextOrEmpty(templateObject);
-    prop->Name = TextOrEmpty(name);
+    prop->TemplateName = TextOrEmpty(entity->TemplateName);
+    prop->Name = TextOrEmpty(entity->Name);
     prop->Category = category;
     prop->Frame = frame;
-    prop->LitAmbient = litAmbient;
-    prop->LitDynamic = litDynamic;
-    prop->Fog = fog;
-    prop->RoomMain = roomMain;
-    prop->LightGroup = lightGroup;
-    prop->Layer = (unsigned char)layer;
-    prop->RenderType = renderType;
-    prop->Loadout = loadout;
-    prop->PriorityID = priorityID;
-    prop->RunningLights = runningLights;
+    prop->LitAmbient = (flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
+    prop->LitDynamic = (flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
+    prop->Fog = ThornGetUserString(engine, index, "nofog") == nullptr;
+    prop->RoomMain = category == PETAL_CATEGORY_ROOM ||
+                     ThornGetUserString(engine, index, "hardpoint") != nullptr;
+    prop->LightGroup = entity->LtGrp;
+    prop->Layer = (unsigned char)entity->SrtGrp;
+    prop->RenderType = ThornGetRenderType(entity);
+    prop->Loadout = TextOrEmpty(loadout);
+    prop->PriorityID = priorityText != nullptr ? CreateID(priorityText) : 0;
+    prop->RunningLights = ThornGetUserString(engine, index, "running_lights") != nullptr;
 }
 
 // Retail: 0x06275a50

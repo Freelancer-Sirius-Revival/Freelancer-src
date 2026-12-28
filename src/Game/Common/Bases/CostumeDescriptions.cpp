@@ -470,6 +470,53 @@ void CostumeDescriptions::LoadBodyparts(char const* path)
     reader.Close();
 }
 
+void CostumeDescriptions::ReadCostumeAccessory(INIReader& reader, char const* costumeName,
+                                               CostumeEntry& costume) const
+{
+    char const* accName = reader.GetValueString();
+    Accessory const* acc = FindAccessory((unsigned long)NicknameToCreateID(accName));
+    if (acc == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: Cannot find accessory %s for costume %s\n",
+              __FILE__, __LINE__, accName, costumeName);
+        return;
+    }
+
+    // More than 8 accessories are ignored.
+    if (costume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
+    {
+        costume.Accessories[costume.AccessoryCount] = acc;
+        costume.AccessoryCount += 1;
+    }
+}
+
+// Values with other names are ignored.
+void CostumeDescriptions::ReadCostumePart(INIReader& reader, char const* costumeName,
+                                          CostumeEntry& costume) const
+{
+    char const* keyName = reader.GetNamePtr();
+    int typeID = BodypartTypeFromName(keyName);
+    if (typeID == NO_BODYPART_TYPE)
+        return;
+    reader.AcceptName();
+
+    char const* partName = reader.GetValueString();
+    Bodypart const* part =
+        FindBodypart(typeID, (unsigned long)NicknameToCreateID(partName));
+    if (part == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: Cannot find bodypart %s (type %s) for costume %s\n",
+              __FILE__, __LINE__, partName, keyName, costumeName);
+        return;
+    }
+
+    costume.Parts[typeID] = part;
+    if (part->Sex != GENDER_NONE && costume.Gender == GENDER_NONE)
+        costume.Gender = part->Sex;
+}
+
 // Retail: 0x06300bf0
 void CostumeDescriptions::LoadCostumes(char const* path)
 {
@@ -505,47 +552,11 @@ void CostumeDescriptions::LoadCostumes(char const* path)
             }
             else if (reader.IsValue("accessory"))
             {
-                char const* accName = reader.GetValueString();
-                Accessory const* acc = FindAccessory((unsigned long)NicknameToCreateID(accName));
-                if (acc != nullptr)
-                {
-                    // More than 8 accessories are ignored.
-                    if (scratch.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
-                    {
-                        scratch.Accessories[scratch.AccessoryCount] = acc;
-                        scratch.AccessoryCount += 1;
-                    }
-                }
-                else
-                {
-                    g_Fdump(FDUMP_WARNING,
-                          "%s(%d) : *** WARNING: Cannot find accessory %s for costume %s\n",
-                          __FILE__, __LINE__, accName, nicknameText);
-                }
+                ReadCostumeAccessory(reader, nicknameText, scratch);
             }
             else
             {
-                char const* keyName = reader.GetNamePtr();
-                int typeID = BodypartTypeFromName(keyName);
-                if (typeID == NO_BODYPART_TYPE)
-                    continue;
-                reader.AcceptName();
-
-                char const* partName = reader.GetValueString();
-                Bodypart const* part =
-                    FindBodypart(typeID, (unsigned long)NicknameToCreateID(partName));
-                if (part != nullptr)
-                {
-                    scratch.Parts[typeID] = part;
-                    if (part->Sex != GENDER_NONE && scratch.Gender == GENDER_NONE)
-                        scratch.Gender = part->Sex;
-                }
-                else
-                {
-                    g_Fdump(FDUMP_WARNING,
-                          "%s(%d) : *** WARNING: Cannot find bodypart %s (type %s) for costume %s\n",
-                          __FILE__, __LINE__, partName, keyName, nicknameText);
-                }
+                ReadCostumePart(reader, nicknameText, scratch);
             }
         }
 

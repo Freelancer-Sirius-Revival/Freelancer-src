@@ -131,6 +131,44 @@ namespace
         }
     }
 
+    // Splits a node that does not fit into the rest of the line, and adds the first part to the line.
+    // Returns the node for the next line. This is the whole node when it can still fit there, and
+    // null when nothing is left.
+    CRDLNode* BreakNode(CTextRenderContext& ctx, CRDLNode* node, int remaining, bool wordWrap,
+                        bool singleLine, bool lineHasContent, std::list<LayoutLineEntry>& line,
+                        std::list<std::unique_ptr<CRDLNode>>& fragments)
+    {
+        const bool canWrap = wordWrap && !singleLine;
+        CRDLNode* left = nullptr;
+        CRDLNode* right = nullptr;
+        bool split = canWrap && node->SplitAtSize(ctx, remaining, SPLIT_AT_WORD, left, right);
+        if (!split && canWrap && lineHasContent)
+        {
+            return node;
+        }
+        if (!split)
+        {
+            split = node->SplitAtSize(ctx, remaining, SPLIT_AT_CHARACTER, left, right);
+        }
+
+        if (split)
+        {
+            fragments.emplace_back(left);
+            fragments.emplace_back(right);
+            LayoutLineEntry entry = { {}, left, false };
+            left->GetVisualSize(ctx, entry.Size);
+            line.push_back(entry);
+            return right;
+        }
+        if (!singleLine) // too wide
+        {
+            LayoutLineEntry entry = { {}, node, false };
+            node->GetVisualSize(ctx, entry.Size);
+            line.push_back(entry);
+        }
+        return nullptr;
+    }
+
     // An empty CTextNode leaves outText as it is.
     void ReadTextRun(CRDLNode* node, wchar_t const*& outText, int& outLength)
     {
@@ -169,7 +207,7 @@ namespace
 bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap)
 {
     bool result = false;
-    std::list<CRDLNode*> fragments;        // the parts of split nodes, deleted at the end
+    std::list<std::unique_ptr<CRDLNode>> fragments;   // the parts of split nodes
 
     ctx.PushState();
     const int fullWidth = maxWidth;
@@ -209,73 +247,44 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         }
 
         bool broken = false;
-        if (node != nullptr)
+        CParagraphNode const* const paragraph =
+            node != nullptr ? node->operator CParagraphNode*() : nullptr;
+        if (paragraph != nullptr)
         {
-            CParagraphNode const* const paragraph = node->operator CParagraphNode*();
+            node->Execute(ctx, false);
+            LayoutLineEntry entry;
+            node->GetVisualSize(ctx, entry.Size);
+            entry.Content = node;
+            entry.ParagraphEnd = true;
+            line.push_back(entry);
+            node = nullptr;
+        }
+        else if (node != nullptr)
+        {
             CJustifyNode const* const justify = node->operator CJustifyNode*();
-            if (paragraph != nullptr)
-            {
-                node->Execute(ctx, false);
-                LayoutLineEntry entry;
-                node->GetVisualSize(ctx, entry.Size);
-                entry.Content = node;
-                entry.ParagraphEnd = true;
-                line.push_back(entry);
-                node = nullptr;
-            }
-            else if (justify != nullptr)
+            if (justify != nullptr)
             {
                 justifyMode = (int)justify->GetJustify();
                 node->Execute(ctx, false);
                 node = nullptr;
                 continue;
             }
-            else
+
+            VisualSize size;
+            node->GetVisualSize(ctx, size);
+            if (size.Width <= remaining)
             {
-                VisualSize size;
-                node->GetVisualSize(ctx, size);
-                if (size.Width <= remaining)
-                {
-                    node->Execute(ctx, false);
-                    LayoutLineEntry entry = { size, node, false };
-                    line.push_back(entry);
-                    remaining -= size.Width;
-                    node = nullptr;
-                    continue;
-                }
-
-                broken = true;
-                result = true;
-                const bool canWrap = wordWrap && !singleLine;
-                CRDLNode* left = nullptr;
-                CRDLNode* right = nullptr;
-                bool split = canWrap && node->SplitAtSize(ctx, remaining, SPLIT_AT_WORD, left, right);
-                const bool deferred = !split && canWrap && remaining != maxWidth;
-                if (!split && !deferred)
-                {
-                    split = node->SplitAtSize(ctx, remaining, SPLIT_AT_CHARACTER, left, right);
-                }
-
-                if (split)
-                {
-                    fragments.push_back(left);
-                    fragments.push_back(right);
-                    left->GetVisualSize(ctx, size);
-                    LayoutLineEntry entry = { size, left, false };
-                    line.push_back(entry);
-                    node = right;
-                }
-                else if (singleLine)
-                {
-                    node = nullptr;
-                }
-                else if (!deferred) // too wide
-                {
-                    LayoutLineEntry entry = { size, node, false };
-                    line.push_back(entry);
-                    node = nullptr;
-                }
+                node->Execute(ctx, false);
+                LayoutLineEntry entry = { size, node, false };
+                line.push_back(entry);
+                remaining -= size.Width;
+                node = nullptr;
+                continue;
             }
+
+            broken = true;
+            result = true;
+            node = BreakNode(ctx, node, remaining, wordWrap, singleLine, remaining != maxWidth, line, fragments);
         }
 
         // When not even the dot fits, only the dot is kept.
@@ -311,11 +320,6 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         {
             break;
         }
-    }
-
-    for (CRDLNode* fragment : fragments)
-    {
-        delete fragment;
     }
 
     ctx.PopState();

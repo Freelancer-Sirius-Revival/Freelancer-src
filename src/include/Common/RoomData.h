@@ -298,14 +298,11 @@ private:
     void ReadFlashLightSetBlock(INIReader* reader);  // retail: read_FlashLightSet_block
     void ReadFlashLightLineBlock(INIReader* reader);  // retail: read_FlashLightLine_block
 
+    void ReadSetScriptLight(Csys const& frame, ThornEntity const* entity);
     // retail: add_set_script_light
     void AddSetScriptLight(Csys const& frame, ThornLightProperties const* props, unsigned char type);
     // retail: add_set_script_Prop
-    void AddSetScriptProp(char const* templateObject, char const* name, PetalCategory category,
-                             Csys const& frame, bool litAmbient, bool litDynamic, bool fog,
-                             bool roomMain, unsigned char lightGroup, signed char layer,
-                             unsigned long renderType, char const* loadout,
-                             unsigned long priorityID, bool runningLights);
+    void AddSetScriptProp(IScriptEngine* engine, int index, Csys const& frame, char const* relPath);
     // retail: add_set_script_Camera
     void AddSetScriptCamera(Csys const& frame, char const* name, ThornCameraProperties const* props);
     // retail: add_set_script_Setpoint
