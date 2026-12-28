@@ -12,7 +12,7 @@ For `BEHAVIOR_DOCK`, [[CHUD_Maneuvers::StartDirective]] stores the target ID in 
 
 :::excerpt CHUD_Maneuvers::StartDirective
 from: case BEHAVIOR_DOCK:
-to: break;
+to: return behavior->SetCurrentDirective\(info, &op\);
 :::
 
 ## Port request
