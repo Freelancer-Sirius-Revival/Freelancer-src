@@ -107,20 +107,5 @@ enum NpcNamePattern
     NPC_NAME_NAMED_LEADER_FIRST = 0x3f24,      // group, designation, number
 };
 
-// Each of these reads a value from the two parts of a name. Without a value they return false.
-struct FmtStr;
-
-bool __cdecl GetSecondNameValues(FmtStr const* first, FmtStr const* second,
-                                 int* outFirst, int* outLast);
-
-bool __cdecl GetSecondNameThirdValue(FmtStr const* first, FmtStr const* second, int* out);
-
-bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* second, int* out);
-
-bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* second, int* out);
-
-// Draws 1 to 5 and returns false.
-bool __cdecl RollNpcNameValue(FmtStr const* first, FmtStr const* second, int* out);
-
 // True when the section has a nickname.
 bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader);

@@ -6,6 +6,7 @@
 
 #include "FactionProps.h"
 #include "Core/ContentInternal.h"
+#include "Core/RandomIndex.h"
 #include "NpcArchetypes.h"
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
@@ -51,7 +52,108 @@ namespace
         out->AppendString((unsigned int)first);
         out->AppendString((unsigned int)last);
     }
+
+    int NameValue(FmtStr::Val const* node)
+    {
+        return (int)node->Value;
+    }
 } // namespace
+
+// The ids that BuildNpcName has reserved. An escort has only a last name, 1 stands for the first
+// one.
+// Retail: 0x06f322a0
+bool __cdecl ReadPilotNameIDs(FmtStr const* second, int* outFirst, int* outLast)
+{
+    *outLast = 1;
+    *outFirst = 1;
+    switch (second->GetMadLibID())
+    {
+    case NPC_NAME_LONE_FIGHTER:
+    case NPC_NAME_LEADER:
+    case NPC_NAME_RANKED_PILOT:
+    {
+        FmtStr::Val const* node = second->GetHead()->Next;
+        *outFirst = NameValue(node);
+        *outLast = NameValue(node->Next);
+        return true;
+    }
+    case NPC_NAME_PILOT:
+    {
+        FmtStr::Val const* node = second->GetHead();
+        *outFirst = NameValue(node);
+        *outLast = NameValue(node->Next);
+        return true;
+    }
+    case NPC_NAME_ESCORT:
+        *outLast = NameValue(second->GetHead()->Next->Next->Next);
+        return true;
+    default:
+        return false;
+    }
+}
+
+// The name of a large ship.
+// Retail: 0x06f32320
+bool __cdecl ReadLargeShipNameID(FmtStr const* second, int* out)
+{
+    *out = 1;
+    if (second->GetMadLibID() != NPC_NAME_LONE_LARGE_SHIP && second->GetMadLibID() != NPC_NAME_LARGE_SHIP)
+        return false;
+    *out = NameValue(second->GetHead()->Next->Next);
+    return true;
+}
+
+// The formation designation. A named leader has no name word before it.
+// Retail: 0x06f32350
+bool __cdecl ReadFormationDesig(FmtStr const* first, int* out)
+{
+    *out = 1;
+    switch (first->GetMadLibID())
+    {
+    case NPC_NAME_LONE_FIGHTER_FIRST:
+    case NPC_NAME_LONE_LARGE_SHIP_FIRST:
+    case NPC_NAME_LARGE_SHIP_FIRST:
+    case NPC_NAME_ESCORT_FIRST:
+    case NPC_NAME_LEADER_FIRST:
+        *out = NameValue(first->GetHead()->Next->Next);
+        return true;
+    case NPC_NAME_NAMED_LEADER_FIRST:
+        *out = NameValue(first->GetHead()->Next);
+        return true;
+    default:
+        return false;
+    }
+}
+
+// The number after the formation designation.
+// Retail: 0x06f323c0
+bool __cdecl ReadFormationNumber(FmtStr const* first, int* out)
+{
+    *out = -1;
+    switch (first->GetMadLibID())
+    {
+    case NPC_NAME_LONE_FIGHTER_FIRST:
+    case NPC_NAME_LONE_LARGE_SHIP_FIRST:
+    case NPC_NAME_LARGE_SHIP_FIRST:
+    case NPC_NAME_ESCORT_FIRST:
+    case NPC_NAME_LEADER_FIRST:
+        *out = NameValue(first->GetHead()->Next->Next->Next);
+        return true;
+    case NPC_NAME_NAMED_LEADER_FIRST:
+        *out = NameValue(first->GetHead()->Next->Next);
+        return true;
+    default:
+        return false;
+    }
+}
+
+// Always returns false, but calls rand.
+// Retail: 0x06f32420
+bool __cdecl RollNpcNameValue(int* out)
+{
+    *out = RandomIndex(5) + 1;
+    return false;
+}
 
 // Retail: 0x06f31670
 NpcNameRequest::NpcNameRequest(int nameIndex, int formationSize, int escortNumber,
@@ -76,21 +178,20 @@ CNpcNameReputation::~CNpcNameReputation()
 {
     int pilotFirst;
     int pilotLast;
-    int largeShipName = 1;
-    int desig = 1;
+    int largeShipName;
+    int desig;
     int desigNumber;
     {
         FmtStr first;
         FmtStr second;
         pub::Reputation::GetName(m_Reputation, first, second);
-        GetSecondNameValues(&first, &second, &pilotFirst, &pilotLast);
-        if (second.GetMadLibID() == NPC_NAME_LONE_LARGE_SHIP || second.GetMadLibID() == NPC_NAME_LARGE_SHIP)
-            largeShipName = (int)second.GetHead()->Next->Next->Value;
-        GetFirstNameValue(&first, &second, &desig);
+        ReadPilotNameIDs(&second, &pilotFirst, &pilotLast);
+        ReadLargeShipNameID(&second, &largeShipName);
+        ReadFormationDesig(&first, &desig);
+        ReadFormationNumber(&first, &desigNumber);
         // The value is not used; the call of rand is kept.
-        GetFirstNameLastValue(&first, &second, &desigNumber);
         int unused;
-        RollNpcNameValue(&first, &second, &unused);
+        RollNpcNameValue(&unused);
     }
 
     FactionNames* names = GetFactionNames(GetAffiliation());
@@ -111,7 +212,7 @@ bool CNpcNameReputation::GetFormationDesig(int* out) const
     FmtStr first;
     FmtStr second;
     pub::Reputation::GetName(m_Reputation, first, second);
-    return GetFirstNameValue(&first, &second, out);
+    return ReadFormationDesig(&first, out);
 }
 
 // Retail: 0x06f32020
@@ -120,16 +221,13 @@ bool CNpcNameReputation::GetFormationDesigNumber(int* out) const
     FmtStr first;
     FmtStr second;
     pub::Reputation::GetName(m_Reputation, first, second);
-    return GetFirstNameLastValue(&first, &second, out);
+    return ReadFormationNumber(&first, out);
 }
 
 // Retail: 0x06f32190
 bool CNpcNameReputation::RollNameValue(int* out) const
 {
-    FmtStr first;
-    FmtStr second;
-    pub::Reputation::GetName(m_Reputation, first, second);
-    return RollNpcNameValue(&first, &second, out);
+    return RollNpcNameValue(out);
 }
 
 // Retail: 0x06f319b0

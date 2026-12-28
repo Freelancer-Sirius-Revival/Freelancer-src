@@ -52,6 +52,16 @@ public:
     bool RollNameValue(int* out) const;
 };
 
+// These read the ids from the two parts of a name that BuildNpcName has built. When the name has
+// no such id they return false and set the output to 1, the number to -1.
+bool __cdecl ReadPilotNameIDs(FmtStr const* second, int* outFirst, int* outLast);
+bool __cdecl ReadLargeShipNameID(FmtStr const* second, int* out);
+bool __cdecl ReadFormationDesig(FmtStr const* first, int* out);
+bool __cdecl ReadFormationNumber(FmtStr const* first, int* out);
+
+// Draws 1 to 5 and returns false.
+bool __cdecl RollNpcNameValue(int* out);
+
 // The faction must have [FactionProps].
 bool __cdecl PickNpcNameGender(ReputationGroupID affiliation, NpcNameParams* params);
 

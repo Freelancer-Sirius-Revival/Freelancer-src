@@ -344,6 +344,6 @@ private:
     bool AppendBigSolar(FmtStr* out) const;
     bool AppendOtherSolar(FmtStr* out) const;
     bool AppendCriticalLoot(FmtStr* out) const;
-    bool AppendTargetFullName(FmtStr* out) const;
+    void AppendTargetFullName(FmtStr* out) const;
     void AppendTargetZone(FmtStr* out) const;
 };

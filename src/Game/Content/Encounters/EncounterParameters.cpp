@@ -996,8 +996,8 @@ void __cdecl NameFormationBlocks(std::list<ContentNpcShipParams>* blocks,
         }
         if (block == blocks->begin())
         {
-            GetFirstNameValue(&name.First, &name.Second, &request.Desig);
-            GetFirstNameLastValue(&name.First, &name.Second, &request.DesigNumber);
+            ReadFormationDesig(&name.First, &request.Desig);
+            ReadFormationNumber(&name.First, &request.DesigNumber);
         }
         ++request.EscortNumber;
     }
