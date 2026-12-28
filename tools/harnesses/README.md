@@ -80,7 +80,7 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
 | `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `rm_critical_loot`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
-| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
+| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `regress_scroll_arrow`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count`; without `space_light_count_4` and `options_timing` (`in_full = false`) | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
 | `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade`, `mp_formation_list` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
@@ -762,6 +762,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `no_hit_points.ini` | A station and cargo with `hit_pts = 0` count as undamaged: the ship docks (GA-252). |
 | `script_*.ini` | Missions 2, 3 and 9 go on when the player is faster than the script expects or meets a patrol near the arch (CB-295 to CB-297). |
 | `offer_*.ini` | The game is closed while the offer of mission 5 or 11 stands, and the offer comes again when the save is loaded (CB-289). |
+| `regress_scroll_arrow.ini` | A held arrow of a scroll bar moves the list as fast at 240 frames per second as at 60 (CB-349). |
 | `inventory_selection.ini` | The selected item of the inventory stays the same when a wing is damaged and when it is lost (CB-282). |
 | `blast_planet_tumble.ini` | An explosion finds the planet beside it (CO-041), and ships tumble as their fuse says (GA-225). |
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |

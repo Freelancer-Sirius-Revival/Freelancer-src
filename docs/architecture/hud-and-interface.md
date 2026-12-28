@@ -293,12 +293,16 @@ caption: Row r shows entry m_ScrollOffset + r. Rows after the last entry are cle
 The value of a [[CUIScroll]] is the index of the first visible entry. The owner sets the range and the bar reports each change:
 
 - [[CWinControl::SetScrollRange]] gets 0 and the index of the last entry. The page size is the number of rows. The bar is hidden while all entries fit.
-- The arrows move by one step and repeat while they are held. The track moves by a page.
+- The arrows move by one step. While an arrow is held, it repeats after 0.3 s, 60 times per second. The track moves by a page.
 - The bar reports with `WIN_NOTIFY_SCROLL_VALUE` and with `WIN_MSG_SCROLL`, so NeuroNet windows and menu pages can both use it.
 
 > **Original bug, fixed in the decomp:** [CB-277](../retail_bugs_fixed.md#cb-277)
 >
 > The repair window keeps its first visible entry when the list becomes shorter. After scrolling down and repairing some of more than nine parts, the list can be empty although other parts are damaged.
+
+> **Original bug, fixed in the decomp:** [CB-349](../retail_bugs_fixed.md#cb-349)
+>
+> A held arrow moves the list by one step per frame, so its speed depends on the frame rate.
 
 The menu pages use [[CUIListBox]] for one column of text and [[CUIFastTable]] for several columns. A [[CUIFastTable]] draws all its cells into one image and has no control per row.
 
