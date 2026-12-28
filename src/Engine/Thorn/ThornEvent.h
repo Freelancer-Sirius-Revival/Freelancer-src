@@ -201,7 +201,6 @@ protected:
 private:
     ThornSpatialEventDesc m_Desc;
     std::string m_TargetPart;
-    // The current pose of the primary, read at Start and on each tick.
     float m_AxisRotApplied;
 };
 

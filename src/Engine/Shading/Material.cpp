@@ -17,8 +17,6 @@
 // Constants local to this file.
 namespace
 {
-    // TexBlock::Flags: this wrap mode uses the first set of texture coordinates, the next one the
-    // second set. Smaller values also use the first set.
     // The value "Dt_flags" of a material file has three fields.
     constexpr unsigned long DT_FLAGS_ADDRESS_U_SHIFT = 0;
     constexpr unsigned long DT_FLAGS_ADDRESS_V_SHIFT = 2;

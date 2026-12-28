@@ -441,7 +441,6 @@ public:
     void ReadAdapterIdentifier8(UINT adapter, Rp9Identifier8* out);
     UINT AdapterModeCount(UINT adapter);
     HRESULT EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out);
-    // Negates the z row.
     void ApplyIdentityTransforms();
     void ApplyDeviceViewport();
     void ApplyDefaultRenderStates();

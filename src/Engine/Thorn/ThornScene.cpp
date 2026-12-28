@@ -64,7 +64,7 @@ namespace
 
 ThornScene::ThornScene()
     : m_NextEntityIndex(0), m_DurationMs(0), m_ClockMs(0), m_ClockAfterDt(0),
-      m_PlaybackState(THORN_PLAYBACK_EMPTY), m_Loop(false), m_LoopCarryMs(0),
+      m_PlaybackState(THORN_PLAYBACK_EMPTY), m_Loop(false),
       m_SceneUpAxis(THORN_AXIS_Y), m_SceneFrontAxis(THORN_AXIS_Z)
 {
     TransformSetIdentity(m_SceneForwardCsys);
@@ -700,15 +700,7 @@ Genresult ThornScene::StartPlayback(int dtMs)
         return GR_OK;
     }
 
-    if (m_Loop)
-    {
-        const int delta = (int)((unsigned int)dtMs -
-                                           (unsigned int)m_LoopCarryMs);
-        m_PlaybackState = THORN_PLAYBACK_LOOP;
-        Tick(delta);
-        return GR_OK;
-    }
-    m_PlaybackState = THORN_PLAYBACK_PLAY;
+    m_PlaybackState = m_Loop ? THORN_PLAYBACK_LOOP : THORN_PLAYBACK_PLAY;
     Tick(dtMs);
     return GR_OK;
 }
@@ -717,8 +709,6 @@ Genresult ThornScene::StopPlayback()
 {
     m_ClockMs = 0;
     RebuildPending();
-    if (m_PlaybackState == THORN_PLAYBACK_LOOP)
-        m_LoopCarryMs = 0;
     StopAll();
     m_PlaybackState = THORN_PLAYBACK_RESET;
     return GR_OK;
@@ -779,9 +769,7 @@ Genresult ThornScene::Tick(int dtMs)
     if (m_Loop)
     {
         StopPlayback();
-        const int carry = m_ClockMs;
-        m_LoopCarryMs = carry;
-        StartPlayback(carry);
+        StartPlayback(0);
         return GR_OK;
     }
     StopAll();

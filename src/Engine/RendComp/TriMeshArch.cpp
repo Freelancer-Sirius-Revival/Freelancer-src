@@ -15,7 +15,6 @@
 // Constants local to this file.
 namespace
 {
-    // Flags of the materials: whether a group can use the shared vertices in video memory.
     constexpr float NO_BOUNDING_SPHERE = -1.0f;
 } // namespace
 

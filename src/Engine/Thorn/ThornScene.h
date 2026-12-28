@@ -165,7 +165,6 @@ private:
     int m_ClockAfterDt;
     ThornPlayState m_PlaybackState;
     bool m_Loop;
-    int m_LoopCarryMs;
     unsigned int m_SceneUpAxis;
     unsigned int m_SceneFrontAxis;
     ThornCsys m_SceneForwardCsys;
