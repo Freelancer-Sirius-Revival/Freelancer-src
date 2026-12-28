@@ -365,8 +365,6 @@ class CRmObjectiveTargets : public CRmObjectiveNavMarker
 {
 public:
     explicit CRmObjectiveTargets(CRmParamText const* source);
-    // Removes the remaining marks.
-    ~CRmObjectiveTargets() override;
 
     // Without a nav marker.
     FmtStr* Build(IRmTextParamSource* source) override
@@ -383,6 +381,10 @@ public:
     virtual void SetTargetRecords(CRmRecordList const* records,
                                   std::vector<CContentPlayerState*>* players,
                                   unsigned int mask, StarSystemID systemID, Vector position);
+
+    // Removes the remaining marks. The mission calls it at its end, because the objective can
+    // outlive the player list.
+    void ClearTargets();
 
     std::vector<WorldObjectID> const& GetIDs() const { return m_IDs; }
 

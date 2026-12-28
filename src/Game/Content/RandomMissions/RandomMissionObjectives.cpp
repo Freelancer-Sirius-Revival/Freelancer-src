@@ -127,15 +127,15 @@ CRmObjectiveTargets::CRmObjectiveTargets(CRmParamText const* source)
         m_Params = source->GetParams();
 }
 
-// Removes the marks of the remaining targets.
 // Retail: 0x06f85f60
-CRmObjectiveTargets::~CRmObjectiveTargets()
+void CRmObjectiveTargets::ClearTargets()
 {
     for (WorldObjectID id : m_IDs)
     {
         for (CContentPlayerState const* player : *m_Players)
             pub::Player::MarkObj(player->GetPlayerID(), id, MARK_OBJ_UNMARK);
     }
+    m_IDs.clear();
 }
 
 // Retail: 0x06f85aa0

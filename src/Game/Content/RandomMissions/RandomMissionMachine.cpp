@@ -1345,6 +1345,17 @@ void CRmVignetteMachine::Shutdown()
     }
 
     UnmarkObjects(*GetMissionPlayers());
+
+    CRmOfferComponent const* const components[] = {&m_VignetteOffer->General, &m_VignetteOffer->TargetShips,
+                                                   &m_VignetteOffer->Solars, &m_VignetteOffer->Ships};
+    for (CRmOfferComponent const* component : components)
+    {
+        for (auto const& [key, objective] : component->Objectives.Objectives)
+        {
+            if (objective->GetType() == RM_OBJECTIVE_KIND_TARGETS)
+                static_cast<CRmObjectiveTargets*>(objective.get())->ClearTargets();
+        }
+    }
 }
 
 // Players near the mission area get a timer for it.
