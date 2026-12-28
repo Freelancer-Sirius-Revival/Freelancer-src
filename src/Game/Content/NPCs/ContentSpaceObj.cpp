@@ -21,6 +21,26 @@ ContentSpaceObjParams::~ContentSpaceObjParams() = default;
 
 ContentSpaceObjParams::ContentSpaceObjParams(ContentSpaceObjParams const& other) = default;
 
+// Retail: 0x06f5be70
+void SpaceObjPlacement::SetAt(Vector const& atPosition)
+{
+    for (int row = 0; row < 3; ++row)
+    {
+        for (int column = 0; column < 3; ++column)
+            Orientation.e[row][column] = row == column ? 1.0f : 0.0f;
+    }
+    Position = atPosition;
+}
+
+// Retail: 0x06f5c6d0
+Vector SpaceObjPlacement::TransformPoint(Vector const& point) const
+{
+    Transform placement;
+    placement.rotation = Orientation;
+    placement.translation = Position;
+    return ::TransformPoint(placement, point);
+}
+
 // Retail: 0x06eb7190
 CContentSpaceObj::CContentSpaceObj(ContentSpaceObjParams const* params)
     : SpaceObjID(NO_OBJECT_ID)

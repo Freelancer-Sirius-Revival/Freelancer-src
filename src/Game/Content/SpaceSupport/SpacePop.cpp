@@ -120,26 +120,6 @@ SpawnRequest::SpawnRequest(bool arrival, SpawnZoneList zoneList, ContentControll
     ExclusionSpheres = exclusionSpheres;
 }
 
-// Retail: 0x06f5be70
-void SpaceObjPlacement::SetAt(Vector const& atPosition)
-{
-    for (int row = 0; row < 3; ++row)
-    {
-        for (int column = 0; column < 3; ++column)
-            Orientation.e[row][column] = row == column ? 1.0f : 0.0f;
-    }
-    Position = atPosition;
-}
-
-// Retail: 0x06f5c6d0
-Vector SpaceObjPlacement::TransformPoint(Vector const& point) const
-{
-    Transform placement;
-    placement.rotation = Orientation;
-    placement.translation = Position;
-    return ::TransformPoint(placement, point);
-}
-
 // Types and helpers local to this file.
 namespace
 {
@@ -147,11 +127,7 @@ namespace
     float const SPACE_POP_ATTITUDE_FLOOR =
         (float)((double)REP_HOSTILE_THRESHOLD + 0.01);
 
-    // Retail: 0x06f5bb10
-    float GetSpacePopAheadStep()
-    {
-        return 2500.0f;
-    }
+    constexpr float SPACE_POP_AHEAD_DISTANCE = 5000.0f;
 
     unsigned int GetDensityPart(SystemZone const* zone, float factor)
     {
@@ -365,7 +341,7 @@ namespace
 
         // The encounter appears around a point 5000 m ahead of the ship.
         SpaceObjPlacement aheadPlacement;
-        aheadPlacement.SetAt(placement->TransformPoint({0.0f, 0.0f, GetSpacePopAheadStep() * -2.0f}));
+        aheadPlacement.SetAt(placement->TransformPoint({0.0f, 0.0f, -SPACE_POP_AHEAD_DISTANCE}));
         SpawnRequest const aheadRequest(false, SPAWN_ZONES_AHEAD, g_SpacePopControllerID, ship,
                                         aheadPlacement, {0.0f, 0.0f, 0.0f}, spheres);
         for (SystemZone* zone : ahead)

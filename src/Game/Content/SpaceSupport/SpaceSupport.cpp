@@ -924,27 +924,6 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip const* ship)
     }
 }
 
-// Without a path legs gets one direct flight.
-// Retail: 0x06f5e910
-bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const& from, Vector const& to,
-                               std::list<NNPathLeg>* legs, float range)
-{
-    bool const path = BuildNNPath(system, from, to, legs, range);
-    if (path)
-        return path;
-
-    legs->clear();
-
-    NNPathLeg leg;
-    leg.Kind = NN_PATH_LEG_FLIGHT;
-    leg.PointA = from;
-    leg.PointB = to;
-    leg.ObjectA = NO_OBJECT_ID;
-    leg.ObjectB = NO_OBJECT_ID;
-    legs->push_back(leg);
-    return path;
-}
-
 IDLL* CreateSpaceSupport(char const* /*Name*/, ContentControllerID controllerID, void const* /*Parms*/)
 {
     return new (std::nothrow) CSpaceSupport(controllerID);

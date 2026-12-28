@@ -739,6 +739,17 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& 
     return true;
 }
 
+// Retail: 0x06f5e910
+bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const& from, Vector const& to,
+                               std::list<NNPathLeg>* legs, float range)
+{
+    if (BuildNNPath(system, from, to, legs, range))
+        return true;
+    legs->clear();
+    legs->push_back(MakeFreeLeg(from, to));
+    return false;
+}
+
 // Retail: 0x06f60020
 void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector const& to,
                                  MissionDirectiveList* directives, float range)

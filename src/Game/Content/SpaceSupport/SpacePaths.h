@@ -50,6 +50,11 @@ double __cdecl FastLength(double lengthSquared);
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const& from, Vector const& to,
                          std::list<NNPathLeg>* legs, float range);
 
+// BuildNNPath, but legs gets one direct flight when it returns false. Returns the result of
+// BuildNNPath.
+bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const& from, Vector const& to,
+                               std::list<NNPathLeg>* legs, float range);
+
 // Appends one directive for each leg of BuildNNPath. Lanes become OBJLIST_DOCK, flights
 // OBJLIST_GOTO_VEC with range.
 void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const& from, Vector const& to,
