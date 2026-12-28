@@ -129,8 +129,8 @@ struct CCharacterObject : CRoomObject
     void AddAimHandle(void const* handle);
     void RemoveAimHandle(void const* handle);
     // Turns a $BGCS_* name into the name of a voice message in voices.ini, by gender, base and
-    // faction. The result is in a static buffer and valid until the next call.
-    char const* ResolveBgcsContextToken(char const* templateName) const;
+    // faction.
+    std::string ResolveBgcsContextToken(char const* templateName) const;
 
     struct PartCacheEntry
     {

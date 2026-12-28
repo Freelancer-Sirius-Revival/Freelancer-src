@@ -95,9 +95,6 @@ namespace
 namespace
 {
 
-    // The result of ResolveBgcsContextToken.
-    char s_BgcsContextBuffer[256];
-
     // The body that all player characters share.
     CharacterLODSet s_SharedCharacterLOD;
 
@@ -195,14 +192,14 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 
     // Deformable2 opens each part by its path.
     DeformLODDesc lodSlots[BODYPART_TYPE_COUNT][MAX_LODS_PER_PART];
-    char paths[BODYPART_TYPE_COUNT][0x400];
+    std::string paths[BODYPART_TYPE_COUNT];
     int count = 0;
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
         Bodypart const* const part = bodyParts[index];
         if (!HasMesh(part))
             continue;
-        strcpy(paths[count], GetFullFilename(part->Mesh.c_str()));
+        paths[count] = GetFullFilename(part->Mesh.c_str());
         for (int lod = 0; lod < MAX_LODS_PER_PART; ++lod)
         {
             lodSlots[count][lod].FileSystem = nullptr;
@@ -210,7 +207,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         }
         entries[count].LODCount = MAX_LODS_PER_PART;
         entries[count].LODs = lodSlots[count];
-        entries[count].Path = paths[count];
+        entries[count].Path = paths[count].c_str();
         entries[count].Flags = partFlags;
         entries[count].LODLimit = (index == BODYPART_BODY) ? SKIN_ALL_LODS : childLODLimit;
         ++count;
@@ -983,75 +980,67 @@ void CCharacterObject::ReplaceProps(CharacterProperties const& props)
 }
 
 // Retail: 0x00445720
-char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) const
+std::string CCharacterObject::ResolveBgcsContextToken(char const* templateName) const
 {
+    std::string message;
     int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.Cost);
     if (gender == GENDER_MALE)
-        strcpy(s_BgcsContextBuffer, "gcs_ml_");
+        message = "gcs_ml_";
     else if (gender == GENDER_FEMALE)
-        strcpy(s_BgcsContextBuffer, "gcs_fm_");
+        message = "gcs_fm_";
     else
     {
-        s_BgcsContextBuffer[0] = '\0';
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Invalid gender for character, cannot find GCS voice profile message name\n");
     }
 
-    UniverseBaseID const baseID = Owner->GetBaseID();
-
     if (_stricmp(templateName, "$BGCS_Base_Name") == 0)
     {
-        // Without the ending _base.
-        strcat(s_BgcsContextBuffer, "W02aF_");
-        strcat(s_BgcsContextBuffer, Universe::GetBase(baseID)->Nickname.Value);
-        int const length = (int)strlen(s_BgcsContextBuffer);
-        int const suffixLength = (int)strlen("_base");
-        if (length <= suffixLength)
-            return s_BgcsContextBuffer;
-        char* const suffix = s_BgcsContextBuffer + (length - suffixLength);
-        if (_stricmp(suffix, "_base") != 0)
-            return s_BgcsContextBuffer;
-        *suffix = '\0';
-        return s_BgcsContextBuffer;
+        std::string baseName = Universe::GetBase(Owner->GetBaseID())->Nickname.Value;
+        size_t const suffixLength = strlen("_base");
+        if (baseName.size() >= suffixLength &&
+            _stricmp(baseName.c_str() + baseName.size() - suffixLength, "_base") == 0)
+        {
+            baseName.resize(baseName.size() - suffixLength);
+        }
+        return message + "W02aF_" + baseName;
     }
 
     if (_stricmp(templateName, "$BGCS_Base_Run_By") == 0)
     {
-        char const* const runBy = Universe::GetBase(baseID)->GetBgcsBaseRunBy();
-        strcat(s_BgcsContextBuffer, runBy);
-        if (runBy[0] != '\0')
-            return s_BgcsContextBuffer;
-        g_Fdump(FDUMP_ERROR,
-              "%s(%d) : *** ERROR: No BGCS_base_run_by specified for base %s, cannot resolve "
-              "voice profile message %s\n",
-              __FILE__, __LINE__, Universe::GetBase(baseID)->Nickname.Value, templateName);
-        return s_BgcsContextBuffer;
+        Universe::IBase const* const base = Universe::GetBase(Owner->GetBaseID());
+        char const* const runBy = base->GetBgcsBaseRunBy();
+        if (runBy[0] == '\0')
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: No BGCS_base_run_by specified for base %s, cannot resolve "
+                  "voice profile message %s\n",
+                  __FILE__, __LINE__, base->Nickname.Value, templateName);
+        }
+        return message + runBy;
     }
 
-    char const* prefix = nullptr;
     if (_stricmp(templateName, "$BGCS_My_Faction_ML") == 0 ||
         _stricmp(templateName, "$BGCS_My_Faction_FM") == 0)
     {
-        prefix = "D06aG_";
+        message += "D06aG_";
     }
     else if (_stricmp(templateName, "$BGCS_Faction_Rebuff_ML") == 0 ||
              _stricmp(templateName, "$BGCS_Faction_Rebuff_FM") == 0)
     {
-        prefix = "A03aG_";
+        message += "A03aG_";
     }
     else
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Unknown GCS generic voice profile message %s\n",
               __FILE__, __LINE__, templateName);
-        return s_BgcsContextBuffer;
+        return message;
     }
 
-    strcat(s_BgcsContextBuffer, prefix);
     FixedString<16> nickname;
     nickname.Clear();
     Reputation::GetNickname(nickname, m_Props.FactionID);
-    strcat(s_BgcsContextBuffer, nickname.Data);
-    return s_BgcsContextBuffer;
+    return message + nickname.Data;
 }
 
 // Retail: 0x00443e90

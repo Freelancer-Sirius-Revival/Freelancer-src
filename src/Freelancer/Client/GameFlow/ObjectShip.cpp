@@ -25,14 +25,13 @@
 #include "Common/NewCharDB.h"
 #include "Common/RTCSlider.h"
 #include "DACOM/DACOM.h"
+#include "Decomp/TextBuffer.h"
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
 #include "X86Math/X86Math.h"
 
 #include <list>
-#include <stdarg.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 namespace
@@ -60,17 +59,6 @@ namespace
                 out.rotation.e[row][col] = r.e[col][row];
         }
         out.translation = negated;
-    }
-
-    // Retail: 0x00447ec0
-    void FormatHardpointName(CacheString* out, char const* format, ...)
-    {
-        char buffer[0x100];
-        va_list args;
-        va_start(args, format);
-        vsprintf(buffer, format, args);
-        va_end(args);
-        out->Value = StringAlloc(buffer, false);
     }
 } // namespace
 
@@ -415,11 +403,11 @@ void CObjectShip::StartEngineEffects()
 
     GameArchetypeID const archID = it->GetArchID();
     int const nozzles = m_Ship->NumExhaustNozzles;
-    CacheString hpName;
     for (int number = 1; number <= nozzles; ++number)
     {
-        FormatHardpointName(&hpName, "HpEngine0%d", number);
-        int const index = m_Visuals.GetSummary()->FindName(hpName.Value);
+        char hardpoint[0x20];
+        FormatToBuffer(hardpoint, "HpEngine0%d", number);
+        int const index = m_Visuals.GetSummary()->FindName(hardpoint);
         if (index == NO_HARDPOINT)
             continue;
         HardpointInfo const& info = m_Visuals.GetSummary()->GetInfo(index);
@@ -468,11 +456,11 @@ void CObjectShip::StartEngineSound()
 
         Archetype::ICliObj* const companion = equip->Companion;
         int const nozzles = m_Ship->NumExhaustNozzles;
-        CacheString hpName;
         for (int number = 1; number <= nozzles; ++number)
         {
-            FormatHardpointName(&hpName, "HpEngine0%d", number);
-            int const index = m_Visuals.GetSummary()->FindName(hpName.Value);
+            char hardpoint[0x20];
+            FormatToBuffer(hardpoint, "HpEngine0%d", number);
+            int const index = m_Visuals.GetSummary()->FindName(hardpoint);
             if (index == NO_HARDPOINT)
                 continue;
 

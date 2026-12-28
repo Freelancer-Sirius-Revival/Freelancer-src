@@ -27,6 +27,7 @@
 #include "NeuroNet/NNMessaging.h"
 #include "NeuroNet/NNModal.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 #include "NeuroNet/Economy/NNRepair.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNToolTipControl.h"
@@ -48,7 +49,6 @@
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
 
-#include <stdio.h>
 #include <string.h>
 
 namespace
@@ -912,9 +912,9 @@ void CNavBar::Rebuild()
     char controlName[0x100];
     for (int index = 1; index <= CONTROLS_PER_KIND; ++index)
     {
-        sprintf(controlName, "RoomControl%d", index);
+        FormatToBuffer(controlName, "RoomControl%d", index);
         m_RoomControlNames.push_back(std::string(controlName));
-        sprintf(controlName, "ButtonControl%d", index);
+        FormatToBuffer(controlName, "ButtonControl%d", index);
         m_ButtonControlNames.push_back(std::string(controlName));
     }
 
@@ -1456,13 +1456,12 @@ void CNavBar::ActivateButton(NavBarButton const* from, NavBarButton* to)
     // state. A room without a hotspot of state 1 has no start for a script.
     if (from != nullptr && from->Hotspot != nullptr)
     {
-        char stateKey[8];
-        sprintf(stateKey, "%d,", (int)to->Hotspot->StateRead);
+        std::string const stateKey = std::to_string((int)to->Hotspot->StateRead) + ",";
         for (std::string const& transition : from->Hotspot->StateTransition)
         {
             if (transition.find(stateKey) != std::string::npos)
             {
-                StartScript(transition.c_str() + strlen(stateKey), false, false);
+                StartScript(transition.c_str() + stateKey.size(), false, false);
                 return;
             }
         }
@@ -1715,14 +1714,14 @@ void CNavBar::DeleteRoomControls()
     char name[0x100];
     for (int index = 1; index <= CONTROLS_PER_KIND; ++index)
     {
-        sprintf(name, "RoomControl%d", index);
+        FormatToBuffer(name, "RoomControl%d", index);
         CWin3D* found = Win3DFindByName(name);
         if (found != nullptr)
         {
             CWinControl* const control = found->AsWinControl();
             delete control;
         }
-        sprintf(name, "ButtonControl%d", index);
+        FormatToBuffer(name, "ButtonControl%d", index);
         found = Win3DFindByName(name);
         if (found != nullptr)
         {

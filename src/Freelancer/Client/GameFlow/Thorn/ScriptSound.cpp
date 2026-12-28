@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 namespace
 {
@@ -135,7 +136,7 @@ void CThornSound::ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* a
         return;
 
     CCharacterObject const* const talker = actor;
-    char const* messageName = m_Template;
+    std::string messageName = m_Template;
     if (_stricmp(m_Template, "$BGCS_Base_Name") == 0 || _stricmp(m_Template, "$BGCS_Base_Run_By") == 0 ||
         _stricmp(m_Template, "$BGCS_My_Faction_ML") == 0 ||
         _stricmp(m_Template, "$BGCS_My_Faction_FM") == 0)
@@ -154,24 +155,19 @@ void CThornSound::ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* a
         m_HoldScript = true;
     }
 
-    // A longer name (in a mod) gives no voice line.
-    char scratch[0x100];
     if (_strnicmp(m_Template, "$BGCS_Trent_", strlen("$BGCS_Trent_")) == 0)
     {
-        if (strlen(m_Template) >= sizeof(scratch))
-            return;
-        strcpy(scratch, m_Template);
-        char* const underscore = strrchr(scratch, '_');
-        int const count = MsvcrtAtoi(underscore + 1);
+        size_t const underscore = messageName.rfind('_');
+        int const count = MsvcrtAtoi(messageName.c_str() + underscore + 1);
         int const product = rand() * count;
         // From 0 to count - 1.
         int const pick = (product + ((product >> 31) & RAND_MAX)) >> RAND_VALUE_BITS;
-        _ltoa(pick, underscore, 10);
-        messageName = scratch + (sizeof("$B") - 1);
+        size_t const prefixLength = strlen("$B");
+        messageName = messageName.substr(prefixLength, underscore - prefixLength) + std::to_string(pick);
         m_HoldScript = false;
     }
 
-    VoiceLineID const messageID = (VoiceLineID)CreateID(messageName);
+    VoiceLineID const messageID = (VoiceLineID)CreateID(messageName.c_str());
     CVoiceProfile* const profile = LookupClientVoice(voiceID);
     if (profile == nullptr)
     {
@@ -186,7 +182,7 @@ void CThornSound::ResolveVoice(VoiceProfileID voiceID, CCharacterObject const* a
         return;
     }
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Voice profile %s (%x) does not support message %s",
-          __FILE__, __LINE__, profile->GetName(), (unsigned int)voiceID, messageName);
+          __FILE__, __LINE__, profile->GetName(), (unsigned int)voiceID, messageName.c_str());
 }
 
 // Retail: 0x00457400

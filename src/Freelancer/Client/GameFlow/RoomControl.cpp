@@ -4,6 +4,7 @@
 
 #include "RoomControl.h"
 #include "Decomp/BitCast.h"
+#include "Decomp/TextBuffer.h"
 #include "Decomp/TextOrEmpty.h"
 
 #include "Alchemy/Alchemy.h"
@@ -61,7 +62,6 @@
 #include <set>
 #include <stdarg.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
@@ -588,7 +588,7 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
     if (stepForward)
     {
         m_TrackCameraIndex += 1;
-        sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
+        FormatToBuffer(name, "Camera_Track_%d", m_TrackCameraIndex);
         if (repeatIfThere && IsCameraAt(name))
             return TrackScriptCamera(stepForward, done, doneContext, false);
         if (TrackCamera(name, done, doneContext))
@@ -607,14 +607,14 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
         for (;;)
         {
             m_TrackCameraIndex += 1;
-            sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
+            FormatToBuffer(name, "Camera_Track_%d", m_TrackCameraIndex);
             if (FindRoomDataCamera(name) == nullptr)
                 break;
         }
         m_TrackCameraIndex -= 1;
     }
 
-    sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
+    FormatToBuffer(name, "Camera_Track_%d", m_TrackCameraIndex);
     if (repeatIfThere && IsCameraAt(name))
         return TrackScriptCamera(false, done, doneContext, false);
     return TrackCamera(name, done, doneContext);
