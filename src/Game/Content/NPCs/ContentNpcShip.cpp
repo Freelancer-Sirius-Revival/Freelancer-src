@@ -136,7 +136,7 @@ namespace
             return true;
         unsigned int targetType = 0;
         pub::SpaceObj::GetType(targetID, targetType);
-        return (targetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0;
+        return (targetType & OBJ_JUMP_MASK) != 0;
     }
 } // namespace
 

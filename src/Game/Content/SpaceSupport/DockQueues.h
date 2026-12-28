@@ -25,6 +25,8 @@ struct CSystemInfo;
 constexpr int RING_DOCK_TERMINAL = 0;
 constexpr int RING_LAUNCH_TERMINAL = 1;
 
+TerminalType GetDockTerminalType(WorldObjectID dockTargetID, int dockIndex);
+
 // Cancels the docking of the ship when the leader is about to jump or to enter an airlock.
 void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, ShipFormationID formationID);
 
@@ -50,6 +52,11 @@ void FinishShipDockingOutside(WorldObjectID shipID, StarSystemID systemID);
 // The ship comes out of the terminal, which stays occupied until the ship is off the dock point.
 void AddLeavingShip(StarSystemID systemID, WorldObjectID shipID, WorldObjectID dockTargetID,
                     int dockIndex);
+
+// The radio message of a launch from a dock target of the type targetType. After a launch from a
+// station or a capital ship no dock target hails the ship for a while.
+void AnnounceLaunch(CSystemInfo* system, WorldObjectID shipID, WorldObjectID dockTargetID,
+                    unsigned int targetType, int dockIndex, TerminalType terminalType);
 
 // The docking ends when the ship is off the dock point. False when the ship is not docking.
 bool SetDockingShipLeaving(WorldObjectID shipID);

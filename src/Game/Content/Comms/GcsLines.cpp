@@ -294,7 +294,7 @@ FixedString<0x40> __cdecl MakeObjectLocationName(WorldObjectID spaceObjID)
     {
         unsigned int type = 0;
         pub::SpaceObj::GetType(spaceObjID, type);
-        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+        if ((type & OBJ_JUMP_MASK) == 0)
             return result;
         StarSystemID targetSystem = NO_SYSTEM_ID;
         WorldObjectID targetGate = NO_OBJECT_ID;

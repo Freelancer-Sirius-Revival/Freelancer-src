@@ -232,6 +232,13 @@ namespace
     void FinishDocking(std::list<DockQueueEntry>::iterator* it);
 } // namespace
 
+TerminalType GetDockTerminalType(WorldObjectID dockTargetID, int dockIndex)
+{
+    pub::SpaceObj::TerminalInfo info;
+    pub::SpaceObj::GetTerminalInfo(dockTargetID, dockIndex, info);
+    return info.Type;
+}
+
 // Retail: 0x06f6ee40
 void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, ShipFormationID formationID)
 {
@@ -244,9 +251,8 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase const* ship, ShipFormati
     if (it == s_DockingShips.end())
         return;
 
-    pub::SpaceObj::TerminalInfo info;
-    pub::SpaceObj::GetTerminalInfo(it->DockTargetID, it->DockIndex, info);
-    if (info.Type == TERM_JUMP || info.Type == TERM_AIRLOCK)
+    TerminalType const type = GetDockTerminalType(it->DockTargetID, it->DockIndex);
+    if (type == TERM_JUMP || type == TERM_AIRLOCK)
         CancelShipDocking(ship->SpaceObjID, false);
 }
 
@@ -260,11 +266,7 @@ bool __cdecl GetShipDockingTarget(WorldObjectID shipID, WorldObjectID* dockTarge
     *dockIndex = entry->DockIndex;
     *dockTargetID = entry->DockTargetID;
     if (outTerminalType != nullptr)
-    {
-        pub::SpaceObj::TerminalInfo info;
-        pub::SpaceObj::GetTerminalInfo(entry->DockTargetID, entry->DockIndex, info);
-        *outTerminalType = info.Type;
-    }
+        *outTerminalType = GetDockTerminalType(entry->DockTargetID, entry->DockIndex);
     return true;
 }
 
@@ -438,7 +440,7 @@ namespace
                     pub::SpaceObj::GetType(wait->DockTargetID, dockTargetType);
                     pub::SpaceObj::Dock(wait->ShipID, wait->DockTargetID, dockIndex,
                                         DOCK_HOST_RESPONSE_PROCEED);
-                    if ((dockTargetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+                    if ((dockTargetType & OBJ_JUMP_MASK) == 0)
                         BreakFormationAtDock(wait->SystemID, wait->ShipID, false, true);
                     else
                     {
@@ -491,6 +493,25 @@ void AddLeavingShip(StarSystemID systemID, WorldObjectID shipID, WorldObjectID d
     DockQueueEntry entry(systemID, shipID, dockTargetID, dockIndex);
     entry.FinishOnClear = true;
     s_DockingShips.push_back(entry);
+}
+
+void AnnounceLaunch(CSystemInfo* system, WorldObjectID shipID, WorldObjectID dockTargetID,
+                    unsigned int targetType, int dockIndex, TerminalType terminalType)
+{
+    if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
+    {
+        // For all dock targets.
+        static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
+            ->SuppressHail(shipID, nullptr, CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
+    }
+
+    CGcsLaunchEvent event;
+    event.System = system;
+    event.DockType = terminalType;
+    event.Speaker = dockTargetID;
+    event.DockIndex = dockIndex;
+    event.Listener = shipID;
+    g_GcsConversations.QueueConversation(&event);
 }
 
 bool SetDockingShipLeaving(WorldObjectID shipID)
@@ -853,9 +874,8 @@ void __cdecl FollowLeaderIntoDock(CContentShipBase const* ship)
 
     WorldObjectID dockTargetID = it->DockTargetID;
     int const dockIndex = it->DockIndex;
-    pub::SpaceObj::TerminalInfo info;
-    pub::SpaceObj::GetTerminalInfo(it->DockTargetID, dockIndex, info);
-    if (info.Type != TERM_JUMP && info.Type != TERM_AIRLOCK)
+    TerminalType const type = GetDockTerminalType(it->DockTargetID, dockIndex);
+    if (type != TERM_JUMP && type != TERM_AIRLOCK)
         return;
 
     WorldObjectID shipID = ship->SpaceObjID;
@@ -889,7 +909,7 @@ DockHostResponse HandleDockRequest(pub::Controller::DockRequestMessage const* re
         pub::SpaceObj::GetType(request->DockTargetID, dockTargetType);
         pub::SpaceObj::Dock(request->ShipID, request->DockTargetID, dockIndex,
                             DOCK_HOST_RESPONSE_PROCEED);
-        if ((dockTargetType & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
+        if ((dockTargetType & OBJ_JUMP_MASK) != 0)
         {
             DockFormationFollowers(request->SystemID, request->ShipID, request->DockTargetID,
                                    dockIndex);

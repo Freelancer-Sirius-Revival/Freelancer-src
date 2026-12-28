@@ -1282,7 +1282,7 @@ namespace
     {
         unsigned int type;
         pub::SpaceObj::GetType(objectID, type);
-        return (type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0;
+        return (type & OBJ_JUMP_MASK) != 0;
     }
 
     // Whether ships of these classes and of this faction can dock at the object. The faction must

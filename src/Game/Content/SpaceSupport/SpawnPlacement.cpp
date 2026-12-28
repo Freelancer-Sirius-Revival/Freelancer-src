@@ -723,7 +723,7 @@ namespace
                             (method[ARRIVAL_OBJECT_DOCKING_RING] ? OBJ_DOCKING_RING : 0u);
         ContentNpcShipParams const& block = blocks->front();
         if (request->Arrival)
-            mask &= ~(OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
+            mask &= ~(OBJ_DOCKING_RING | OBJ_JUMP_MASK);
 
         std::vector<unsigned int> const& classes = block.ClassIDs;
         bool const usesMoors = Contains(classes, ID_CAN_USE_SMALL_MOORS) ||
@@ -735,7 +735,7 @@ namespace
             if (request->Arrival)
                 return false;
             if (!Contains(classes, ID_CAN_USE_BERTHS) &&
-                (mask & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+                (mask & OBJ_JUMP_MASK) == 0)
                 return false;
         }
         float const range = usesMoors ? MOORING_DOCK_SEARCH_RANGE : DOCK_SEARCH_RANGE;

@@ -386,7 +386,7 @@ void CMissionNagDist::SayTargetLine(CSystemInfo* system)
     {
         Say("nag_dst_hole");
     }
-    else if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) != 0)
+    else if ((type & OBJ_JUMP_MASK) != 0)
     {
         Say("nag_dst_gate");
     }
@@ -403,7 +403,7 @@ void CMissionNagDist::OnDockComplete(pub::Controller::DockCompleteMessage const&
     unsigned int type = 0;
     if (pub::SpaceObj::GetType(TargetID, type) != 0)
         return;
-    if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+    if ((type & OBJ_JUMP_MASK) == 0)
         return;
     if (TargetID == docked.DockID && playerShipID == docked.ShipID)
         Done = true;

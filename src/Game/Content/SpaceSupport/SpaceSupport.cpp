@@ -719,22 +719,9 @@ namespace
         pub::Player::GetShip(spaceEnter.PlayerID, shipID);
         AddLeavingShip(spaceEnter.SystemID, shipID, spaceEnter.LaunchObjID,
                        spaceEnter.LaunchIndex);
-        if ((targetType & (OBJ_STATION | OBJ_CAPITAL)) != 0)
-        {
-            // For all dock targets.
-            static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL))
-                ->SuppressHail(shipID, nullptr,
-                               CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
-        }
-        CGcsLaunchEvent event;
-        event.System = FindSystemInfo(spaceEnter.SystemID);
-        pub::SpaceObj::TerminalInfo info;
-        pub::SpaceObj::GetTerminalInfo(spaceEnter.LaunchObjID, spaceEnter.LaunchIndex, info);
-        event.Speaker = spaceEnter.LaunchObjID;
-        event.DockType = info.Type;
-        event.Listener = shipID;
-        event.DockIndex = spaceEnter.LaunchIndex;
-        g_GcsConversations.QueueConversation(&event);
+        AnnounceLaunch(FindSystemInfo(spaceEnter.SystemID), shipID, spaceEnter.LaunchObjID, targetType,
+                       spaceEnter.LaunchIndex,
+                       GetDockTerminalType(spaceEnter.LaunchObjID, spaceEnter.LaunchIndex));
     }
 
     // Without a player in the system, all launch queues are emptied, also those of other

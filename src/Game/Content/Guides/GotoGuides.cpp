@@ -765,7 +765,7 @@ void CDockGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
         unsigned int type;
         if (pub::SpaceObj::GetType(m_DockTargetID, type) != 0)
             break;
-        if ((type & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE)) == 0)
+        if ((type & OBJ_JUMP_MASK) == 0)
             break;
         if (m_DockTargetID != docked.DockID)
             break;
