@@ -66,7 +66,7 @@ caption: Exhaust nozzle enumeration and initial activation in CEEngine::CEEngine
 :::
 ```
 
-- The target after `:::excerpt` is a symbol anchor (function, method, constructor, class, struct, enum) or a repository-relative file path.
+- The target after `:::excerpt` is a symbol anchor (function, method, constructor, class, struct, enum) or a repository-relative file path. The path can also name an `.ini` or `.rc` file outside the projects, for example an example mod of the test harness; the block then links to the file on GitHub.
 - Without `from:` and `to:`, the directive embeds the entire definition body of the symbol.
 - With `from:` and `to:` (regular expressions matched within the symbol's body), the directive embeds the inclusive line range from the first match of `from:` to the first subsequent match of `to:`.
 - The rendered block shows the resolved file path and line numbers and links directly to the file view.

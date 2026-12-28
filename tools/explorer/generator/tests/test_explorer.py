@@ -245,6 +245,27 @@ caption: Target update
         self.assertIn("src/Game/Common/Objects/Ship.cpp", guide["linkedFiles"])
         self.assertIn(excerpts[0]["file"], guide["linkedFiles"])
 
+    def test_excerpt_of_a_data_file_outside_the_projects(self):
+        guide_p = self.root / "docs/architecture/test-data.md"
+        guide_p.parent.mkdir(parents=True, exist_ok=True)
+        data_p = self.root / "tools/example/equip.ini"
+        data_p.parent.mkdir(parents=True, exist_ok=True)
+        data_p.write_text("; comment\n\n[Gun]\nnickname = mod_gun\nids_name = 1\n\n[Munition]\n", encoding="utf-8")
+        front = "---\ntitle: T\nsummary: S\ntags: [Ships]\naudience: [modders]\nsymbols: [CShip]\n---\n\n"
+        block = ":::excerpt {}\nfrom: ^\\[Gun\\]\nto: ^ids_name\n:::\n"
+        guide_p.write_text(front + block.format("tools/example/equip.ini"), encoding="utf-8")
+        guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+        self.assertEqual(errors, [])
+        assert guide is not None
+        excerpt = guide["blocks"][0]
+        self.assertEqual((excerpt["startLine"], excerpt["endLine"]), (3, 5))
+        self.assertTrue(excerpt["noPage"])
+        self.assertEqual(guide["linkedFiles"], [])
+        for wrong in ("tools/example/missing.ini", "../outside.ini"):
+            with self.subTest(anchor=wrong):
+                guide_p.write_text(front + block.format(wrong), encoding="utf-8")
+                self.assertEqual(len(parse_and_validate_guide(self.root, guide_p, self.resolver)[1]), 1)
+
     def test_bug_note_names_a_listed_bug(self):
         guide_p = self.root / "docs/architecture/test-bug.md"
         guide_p.parent.mkdir(parents=True, exist_ok=True)
