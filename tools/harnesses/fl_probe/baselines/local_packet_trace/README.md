@@ -21,3 +21,6 @@ python -m tools.harnesses.fl_probe save-local-packets tools/harnesses/fl_probe/.
 ```
 
 (the second command once per scenario).
+
+`regress_repair` always differs in one packet, the character list: it has the time stamp of the auto
+save that the run before left in the folder of the scenario. The first run in a tree has no auto save.
