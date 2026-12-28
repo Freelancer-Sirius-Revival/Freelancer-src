@@ -1127,15 +1127,13 @@ void SystemMusic::Update(float dt)
 void StarSysUpdate(float dt)
 {
     CSpaceCamera* const camera = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
-    if (camera != nullptr)
-    {
-        SpaceDustUpdate(s_System, camera);
-    }
-    else
+    if (camera == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "No active camera available upon StarSys update");
+        return;
     }
+    SpaceDustUpdate(s_System, camera);
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
     {
