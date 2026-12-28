@@ -65,8 +65,8 @@ private:
     std::map<WorldObjectID, TradeLane*> m_TradeLaneByRing;
     std::vector<SystemJump> m_Jumps;
     bool m_RpopSolarDetection = true;
-    // Null except while the zones are read.
-    std::map<unsigned int, EncounterParameters*>* m_EncounterParameters = nullptr;
+    // By nickname id. Empty except while the zones are read.
+    std::map<unsigned int, EncounterParameters> m_EncounterParameters;
 
     void LoadEncounterParameters(INIReader* reader);
     void LoadLaneRingOrJump(INIReader* reader, std::map<WorldObjectID, TradeLaneRingInfo>* rings);
