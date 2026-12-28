@@ -193,19 +193,6 @@ void CCommonBufferPacketBase::AdoptData(unsigned char* data, unsigned int size)
     OwnsData = true;
 }
 
-void CCommonBufferPacketBase::CopyData(const void* data, unsigned int size)
-{
-    Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
-    if (Data == nullptr)
-    {
-        DataSize = 0;
-        return;
-    }
-    std::memcpy(Data, data, size);
-    DataSize = size;
-    OwnsData = true;
-}
-
 // Retail: 0x06bfd2d0
 unsigned int CCommonBufferPacketBase::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)

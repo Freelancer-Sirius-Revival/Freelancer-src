@@ -29,6 +29,15 @@ void SendToServer(IServerImpl* self, const ArgType&... args)
     self->PushToServer(packet);
 }
 
+// The packet borrows data until PushToServer returns, which encodes at once.
+template<typename PacketType>
+void SendBytes(IServerImpl* self, unsigned char* data, int size)
+{
+    PacketType* packet = new PacketType;
+    packet->BorrowData(data, (unsigned int)size);
+    self->PushToServer(packet);
+}
+
 } // namespace
 
 // Retail: 0x06bd11b0
@@ -494,33 +503,24 @@ void IServerImpl::RTCDone(GameClientID sessionID, unsigned int rtcID)
     SendToServer<CRTCDonePacket>(this, rtcID);
 }
 
-// The packet borrows data until PushToServer returns.
 void IServerImpl::SetWeaponGroup(GameClientID sessionID, unsigned char* data, int size)
 {
-    CSetWeaponGroupPacket* packet = new CSetWeaponGroupPacket;
-    packet->BorrowData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CSetWeaponGroupPacket>(this, data, size);
 }
 
 void IServerImpl::SetVisitedState(GameClientID sessionID, unsigned char* data, int size)
 {
-    CSetVisitedStatePacket* packet = new CSetVisitedStatePacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CSetVisitedStatePacket>(this, data, size);
 }
 
 void IServerImpl::RequestBestPath(GameClientID sessionID, unsigned char* data, int size)
 {
-    CRequestBestPathPacket* packet = new CRequestBestPathPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CRequestBestPathPacket>(this, data, size);
 }
 
 void IServerImpl::RequestPlayerStats(GameClientID sessionID, unsigned char* data, int size)
 {
-    CRequestPlayerStatsPacket* packet = new CRequestPlayerStatsPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CRequestPlayerStatsPacket>(this, data, size);
 }
 
 // The two texts stay empty.
@@ -533,89 +533,69 @@ void IServerImpl::PopUpDialog(GameClientID sessionID, PopUpButton button)
 
 void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* data, int size)
 {
-    CRequestGroupPositionsPacket* packet = new CRequestGroupPositionsPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CRequestGroupPositionsPacket>(this, data, size);
 }
 
 void IServerImpl::SetMissionLog(GameClientID sessionID, unsigned char* data, int size)
 {
-    CSetMissionLogPacket* packet = new CSetMissionLogPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CSetMissionLogPacket>(this, data, size);
 }
 
 void IServerImpl::SetInterfaceState(GameClientID sessionID, unsigned char* data, int size)
 {
-    CSetInterfaceStatePacket* packet = new CSetInterfaceStatePacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CSetInterfaceStatePacket>(this, data, size);
 }
 
 void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, int size)
 {
-    CRequestRankLevelPacket* packet = new CRequestRankLevelPacket;
-    packet->CopyData(data, (unsigned int)size);
-    PushToServer(packet);
+    SendBytes<CRequestRankLevelPacket>(this, data, size);
 }
 
 void IServerImpl::InitiateTrade(GameClientID sessionID, GameClientID targetSessionID)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_INITIATE_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_INITIATE_TRADE);
     packet->TargetPlayer = (unsigned int)targetSessionID;
     PushToServer(packet);
 }
 
 void IServerImpl::TerminateTrade(GameClientID sessionID, TradeEndReason reason)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_TERMINATE_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_TERMINATE_TRADE);
     packet->Reason = reason;
     PushToServer(packet);
 }
 
 void IServerImpl::AcceptTrade(GameClientID sessionID, bool accepted)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_ACCEPT_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_ACCEPT_TRADE);
     packet->Accepted = (unsigned char)accepted;
     PushToServer(packet);
 }
 
 void IServerImpl::SetTradeMoney(GameClientID sessionID, unsigned long money)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_SET_TRADE_MONEY;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_SET_TRADE_MONEY);
     packet->Money = (int)money;
     PushToServer(packet);
 }
 
 void IServerImpl::AddTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
-    packet->EquipArchID = equip.GetArchID();
-    packet->EquipCount = equip.GetCount();
-    packet->EquipHealth = equip.Health;
-    packet->EquipID = equip.GetID();
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_ADD_TRADE_EQUIP);
+    packet->SetEquip(equip);
     PushToServer(packet);
 }
 
 void IServerImpl::DelTradeEquip(GameClientID sessionID, const EquipDesc& equip)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
-    packet->EquipArchID = equip.GetArchID();
-    packet->EquipCount = equip.GetCount();
-    packet->EquipID = equip.GetID();
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_DEL_TRADE_EQUIP);
+    packet->SetEquip(equip);
     PushToServer(packet);
 }
 
 void IServerImpl::RequestTrade(GameClientID sessionID, GameClientID targetSessionID)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_REQUEST_TRADE;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_REQUEST_TRADE);
     packet->TargetPlayer = (unsigned int)targetSessionID;
     PushToServer(packet);
 }
@@ -623,8 +603,7 @@ void IServerImpl::RequestTrade(GameClientID sessionID, GameClientID targetSessio
 // The client passes its own id to withdraw a request and the other player's id to refuse one.
 void IServerImpl::StopTradeRequest(GameClientID sessionID)
 {
-    CPlayerTradePacket* packet = new CPlayerTradePacket;
-    packet->Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
+    CPlayerTradePacket* packet = new CPlayerTradePacket(PLAYER_TRADE_STOP_TRADE_REQUEST);
     packet->TargetPlayer = (unsigned int)sessionID;
     PushToServer(packet);
 }

@@ -28,8 +28,6 @@ public:
     // The caller keeps the ownership after BorrowData and gives it up with AdoptData.
     void BorrowData(unsigned char* data, unsigned int size);
     void AdoptData(unsigned char* data, unsigned int size);
-    // The packet owns the copy.
-    void CopyData(const void* data, unsigned int size);
 
     unsigned char* Data = nullptr;
     unsigned int DataSize = 0;
