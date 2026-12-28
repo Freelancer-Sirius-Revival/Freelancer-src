@@ -1744,12 +1744,12 @@ namespace
 bool CNNPreferences::LoadOptList(char const* path)
 {
     INIReader reader;
-    bool const opened = reader.Open(path, false);
-    if (!opened)
+    if (!reader.Open(path, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Could not open %s",
               __FILE__, __LINE__, path);
-        return opened;
+        FillOptionPages();
+        return false;
     }
     reader.WarnUnknownNames();
     while (reader.ReadHeader())
@@ -1766,14 +1766,19 @@ bool CNNPreferences::LoadOptList(char const* path)
         ApplyChangedPerfOptions();
     else
         AddModeOptions(m_InterfaceOptions);
-    // Every row of a page exists.
+    FillOptionPages();
+    return true;
+}
+
+// Every row of a page exists, also without optlist.ini.
+void CNNPreferences::FillOptionPages()
+{
     for (std::vector<PrefOption>* const options :
          {&m_InterfaceOptions, &m_AudioOptions, &m_VideoOptions})
     {
-        while (options->size() < (size_t)PREF_OPTION_ROWS)
-            options->push_back(PrefOption());
+        if (options->size() < (size_t)PREF_OPTION_ROWS)
+            options->resize(PREF_OPTION_ROWS);
     }
-    return opened;
 }
 
 // Retail: 0x004b0530

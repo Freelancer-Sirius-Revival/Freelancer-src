@@ -271,6 +271,7 @@ private:
     void FillKeyRows(int first);
     void BeginKeyCapture(int row, bool alt);
     bool LoadOptList(char const* path);
+    void FillOptionPages();
     void ApplyDefaults(std::vector<PrefOption> const& options, bool skipHeaders);
     void ApplyPercent(int percent);
     void TakeSnapshot();
