@@ -1,6 +1,6 @@
 # In-game testing with `fl_probe`
 
-`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The last three sections describe the tests of `Thorn.dll`, `Deformable2.dll`, `RendComp.dll` and `gundll.dll`, which run without the game.
+`fl_probe` runs scenarios in the compiled game with the local `DATA` folder. A Python runner stages a game folder and starts the game; a 32-bit DLL in the game gives input, records events and takes pictures. `src/`, `bin/` and `DATA/` do not change. This page describes the commands, the scenario files and the results. The section "Function coverage" describes how to find code that no scenario runs. The last three sections describe the tests of `Thorn.dll`, `Deformable2.dll`, `RendComp.dll` and `gundll.dll`, which run without the game.
 
 ## Requirements
 
@@ -78,9 +78,9 @@ Each scenario lists its tiers in `[probe] tier`. `pass <name> [<name> ...]` runs
 | `quick` | `quick_space` | after any change not listed below: interface, texts, settings keys, comments, tools, documents with code moves |
 | `smoke` | quick + `crash_goods`, `regress_trade`, `s302_gotovec`, `decompext_bad_lines`, `mp_session` | changes that touch several areas, before asking for `full` |
 | `crash` | quick + `crash_*` with a tier (`crash_data_li01` has the Li01 data errors whose single files have no tier) | guards and data loading |
-| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection` | mission scripts, NPCs and Content |
+| `missions` | quick + `regress_*`, `s302_*`, `pop_sphere_system`, `rm_vignette_zones`, `rm_job_board`, `rm_save_load`, `bar_*`, `comm_*`, `dialog_*`, `script_*`, `offer_*`, `npc_*`, `ai_fixes`, `blast_planet_tumble`, `dealer_free_good`, `inventory_selection`, `mission_save`, `mission_load`, `player_weapons` | mission scripts, NPCs and Content |
 | `settings` | quick + `decompext_*`, `space_light_count_4`, `options_timing`, `options_alt_enter`, `plugin_*`, `console_*` | the `decomp_extended.ini` loader |
-| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
+| `menus` | quick + `ui_*` for one player, `options_key_map`, `options_display_mode`, `options_alt_enter`, `regress_wheel_list`, `menu_load_game` | menus and windows: dealers, inventory, nav map, Options, save and load, HUD panels |
 | `mp` | quick + `mp_*` and `decompext_mp*` with the tier | server and network code |
 | `full` | every scenario of the areas and of `engine`, and `space_light_count` | before a merge into `master`; after changes to packet handling, physics, save files or startup order |
 | `menus_mp` | `ui_character_list`, `ui_chat_group`, `ui_target_panel`, `ui_trade` | before a release, and after changes to the server list, the character list, chat, groups, trade or the target panel; needs FLServer and runs in real time, so it is not part of `full` |
@@ -673,6 +673,8 @@ The comment at the top of `second_player.cpp` lists the events. The most used:
 | `money` | `amount` |
 | `mark` | `kind` `set` or `cleared`; `player` of a ship; `object`. A mark that the server puts on an object. |
 | `sound` | `sound`: the id of a sound effect the server plays. |
+| `equipment` | `kind` `mine`, `countermeasure`, `tractor`, `item`; `player`: whose ship has launched or used it; `count`: the units taken or used |
+| `loot_created` | Loot in space. The server creates dropped cargo about a second after the request. |
 | `room_entered` | `room`: the room whose persons the server has sent after `enter_room` |
 | `offers` | From `count_offers`. `value`: the persons with an offer; `lost`: how many fewer than at the count before |
 | `trade` | `kind` `requested`, `started`, `money`, `item`, `item_back`, `accepted`, `not_accepted`, `request_stopped`, `ended`; `player`: whose message it is; `value`: the money, the count of the item, or for `ended` the `TradeEndReason` (1: completed) |
@@ -753,7 +755,9 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `s302_*.ini` | Guide, GotoVec and trade lane directives of NPCs (S3-02, GA-053). |
 | `rm_*.ini`, `pop_sphere_system.ini` | Random mission offers and their zones, population exclusion spheres (GA-054, GA-055). |
 | `rm_save_load.ini` | A mission of a person in a bar: launch, load of the autosave, the mission starts again and is finished. |
-| `bar_*.ini` | Persons in a bar: a mission is accepted and flown to its first objective; a bribe changes money and reputation. |
+| `bar_*.ini` | Persons in a bar: a mission is accepted and flown to its first objective; a bribe changes money and reputation; a rumour is told and information is bought. |
+| `mission_save.ini`, `mission_load.ini` | A mission with a wing, a ship, a depot and a random encounter in space is saved on a base and loaded; all of them are in space again after the launch. |
+| `player_weapons.ini` | The keys for the tractor beam, mines, countermeasures, missiles, torpedoes, cruise disruptors, nanobots and shield batteries. |
 | `client_*.ini` | Animation channels, joint blocks, trade lane entry cue (CB-203), background audio. |
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
@@ -761,9 +765,10 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `options_alt_enter.ini` | The open Options screen shows the resolution after Alt+Enter. |
 | `options_display_mode.ini` | WINDOWED and BORDERLESS FULL SCREEN in Options: read from `PerfOptions.ini`, changed, with Alt+Enter, Cancel. |
 | `options_key_map.ini` | The last command of each group of the key map can be reached and keeps its place after a key capture. |
+| `menu_load_game.ini` | LOAD GAME of the main menu: the page shows the selected save and loads it. |
 | `ui_*.ini` | One window or menu each, used with clicks, keys and the mouse wheel; the checks read the texts of the controls, the credits, the cargo and the stored files. Lists are scrolled to their last row. The saves are in `scenarios/ui/`. The scenarios for one player draw nothing; `--set render_device=auto` draws them and writes their pictures. |
 | `ui_character_list.ini`, `ui_chat_group.ini`, `ui_target_panel.ini`, `ui_trade.ini` | The menus of a multiplayer session, three of them with a second player. |
-| `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade and a duel in space. |
+| `mp_two_players*.ini` | Two players on FLServer: private messages and a group; a trade, equipment of the other ship and a duel in space. |
 | `mp_trade_request.ini` | Three players: only the two players of a trade request can end it. |
 | `mp_foreign_ids.ini` | Three players: the server refuses persons, a room and a ship that are not the sender's, and a negative count in a trade. |
 | `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits, the message limit. |
@@ -810,6 +815,39 @@ Many guide scenarios end with a `pair` step that reads the picture of an earlier
 
 1. Run the scenario with the build or setting to compare: `--bin <older-bin> --out-dir <dir>/before`. A fix that is always active needs a build from before the fix.
 2. Run it with the current build: `--out-dir <dir>`.
+
+## Function coverage (`coverage`)
+
+`coverage` shows which functions of `src` and `plugins/console` run in the scenarios. It compiles the solution with the compiler option `/Gh`: every function first calls `_penter` (`coverage/coverage_hook.cpp`), which marks it in a file. `bin/` does not change; everything the tool writes is in `coverage/build/`.
+
+```powershell
+# The coverage build in coverage/build/bin (about 8 minutes); --jobs <n> projects at a time
+python -m tools.harnesses.coverage build
+
+# Passes or single scenarios with this build, with the checks of `pass`
+python -m tools.harnesses.coverage run full menus_mp story
+python -m tools.harnesses.coverage run regress_trade
+
+# Shares per module and folder; --depth <n> folder levels
+python -m tools.harnesses.coverage report
+
+# Functions that no scenario ran, of a folder; functions per scenario; --cached reads the last report again
+python -m tools.harnesses.coverage report --missing src/Game/Content
+python -m tools.harnesses.coverage report --scenarios
+```
+
+- `run` writes the marks of a scenario to `build/hits/<scenario>/`, one file for each process and module. They stay when the process is ended by the probe. A later run of the same scenario replaces them. `report` adds up all folders that are there. `build` deletes them, because the marks belong to one build.
+- `build/coverage.json` has the result of `report`: for each function its file, line, size, modules, the programs that ran it (`freelancer.exe`, `flserver.exe`, `second_player.exe`) and the scenarios.
+- A run takes up to a quarter longer than with `bin/`.
+
+How to read the numbers:
+
+- A function that ran is not a function that was checked. The list shows what no scenario reaches.
+- The build inlines only functions in class bodies and with `inline`, and the linker merges no functions, so every other function has its own mark. In `bin/` many of them are inlined or merged.
+- A function of a header that is inlined at every place, or has no caller, is not in the list. All instances of a template count as one function, and so do the copies of a header's function in several modules.
+- `unused` are functions of `.cpp` files that nothing refers to. A virtual function or an export without a caller is not among them, because a table refers to it.
+- Functions that the compiler writes itself (default constructors, deleting destructors) are left out.
+- The other test programs (`thorn_tests`, `deform_tests`, `trimesh_tests`, `gundll_tests`) are not part of a run.
 
 ## Animation channels and joint blocks
 

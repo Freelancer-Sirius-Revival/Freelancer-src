@@ -1,0 +1,36 @@
+<Project>
+  <!-- Every function outside a class body and without `inline` keeps its own code and starts with a call of
+       _penter (coverage_hook.cpp, which each EXE and DLL gets). -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\..\src\Directory.Build.targets" />
+  <PropertyGroup Condition="'$(FlResourceDll)'=='true'">
+    <OutDir>$(CoverageBuildDir)$(CoverageBinDirName)\</OutDir>
+    <IntDir>$(CoverageBuildDir)obj\$(MSBuildProjectName)\</IntDir>
+    <TargetDir>$(OutDir)</TargetDir>
+    <TargetPath>$(OutDir)$(TargetName)$(TargetExt)</TargetPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- An incremental link puts a jump in front of every function; fl_probe looks up the functions themselves. -->
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <AdditionalOptions>/Gh %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <LinkTimeCodeGeneration>Default</LinkTimeCodeGeneration>
+      <EnableCOMDATFolding>false</EnableCOMDATFolding>
+      <OptimizeReferences>$(CoverageOnlyReferenced)</OptimizeReferences>
+      <AdditionalLibraryDirectories>$(CoverageBuildDir)$(CoverageBinDirName);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(ConfigurationType)'!='StaticLibrary' and '$(FlResourceDll)'!='true'">
+    <ClCompile Include="$(MSBuildThisFileDirectory)coverage_hook.cpp">
+      <AdditionalOptions></AdditionalOptions>
+      <CompileAs>CompileAsCpp</CompileAs>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles></ForcedIncludeFiles>
+    </ClCompile>
+  </ItemGroup>
+</Project>

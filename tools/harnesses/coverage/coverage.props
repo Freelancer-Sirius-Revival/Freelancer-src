@@ -1,0 +1,10 @@
+<Project>
+  <!-- The coverage build: the settings of the repository, another output folder. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildProjectDirectory)\'))" />
+  <PropertyGroup>
+    <CoverageBuildDir>$(MSBuildThisFileDirectory)build\</CoverageBuildDir>
+    <OutDir>$(CoverageBuildDir)$(CoverageBinDirName)\</OutDir>
+    <IntDir>$(CoverageBuildDir)obj\$(MSBuildProjectName)\</IntDir>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
+</Project>
