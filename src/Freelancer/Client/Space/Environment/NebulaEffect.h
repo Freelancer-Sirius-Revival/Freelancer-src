@@ -331,6 +331,9 @@ private:
     void RandomizeBit(NebulaExteriorBit* bit, float scale) const;
     // The farthest first.
     void SortExteriorBits(Vector const& camPos, Vector const& zonePos);
+    // The fades of DrawExteriorBits, 0 to 1.
+    float ExteriorEdgeFade() const;
+    float ExteriorFacingFade(NebulaExteriorBit const& bit, Vector const& toCam, float edgeFade) const;
 
     // The steps of Update.
     void UpdateCloudsReach();
