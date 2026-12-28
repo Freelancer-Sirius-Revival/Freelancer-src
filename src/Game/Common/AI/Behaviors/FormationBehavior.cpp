@@ -20,7 +20,6 @@
 #include "AI/AISteerInternal.h"
 #include "Common/DecompExtended.h"
 
-// Variables local to this file.
 namespace
 {
     float s_HostileAttitude = -0.6f;

@@ -10,7 +10,6 @@
 
 #include <algorithm>
 
-// Constants local to this file.
 namespace
 {
     constexpr long long CLOCK_WRAP_MS = 0x100000000LL;
@@ -20,7 +19,6 @@ namespace
     constexpr int SCRIPT_CAMERA_FAR = 3;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Null when the entity is of another kind or the control is not bound.

@@ -17,7 +17,6 @@
 #include "Space/Objects/GameObj.h"
 #include "Space/PlayerBehavior.h"
 
-// Constants local to this file.
 namespace
 {
     VoiceLineID const REPAIR_DROID_ACTIVATED_ID = (VoiceLineID)CreateID("repair_droid_activated");

@@ -17,7 +17,6 @@
 #include <cstdlib>
 #include <cstdint>
 
-// Constants local to this file.
 namespace
 {
     // An auto turret fires after 0.75 to 1.25 times AutoTurretIntervalTime.
@@ -35,7 +34,6 @@ namespace
     constexpr float LINE_OF_FIRE_MAX_AGE = 10.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // A random value from scale * (1 - half) to scale * (1 + half).
@@ -345,7 +343,6 @@ void GunGroupManager::ScanAutoTurretTargets(float dt)
     sys->Targeting.SetAttackState(anyHostile ? TargetManager::ATTACK_STATE_ENGAGED : TargetManager::ATTACK_STATE_COMBAT_OVER);
 }
 
-// Helpers local to this file.
 namespace
 {
     void StepGunGroupPhase(GunGroupSlot& slot, float dt)

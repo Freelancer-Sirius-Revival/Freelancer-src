@@ -41,7 +41,6 @@ using pub::Controller::ReadMessage;
 // This file's message type. Nothing reads it; creating it only advances the generator.
 unsigned int const DESTROY_MISSION_MESSAGE_TYPE = CStateMachineMessage::GenerateUniqueMessageType();
 
-// Helpers local to this file.
 namespace
 {
     // Passed to CRandomMissionObject::OnStateEvent for the messages of every state.

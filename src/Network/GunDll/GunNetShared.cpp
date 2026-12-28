@@ -20,11 +20,8 @@
 #include <malloc.h>
 #include <new>
 
-// Types, variables and helpers local to this file.
 namespace
 {
-    // Constants local to this file.
-
     // Indexed with the severity, the top two bits of an event id.
     const WORD GUN_EVENT_TYPES[4] = {EVENTLOG_SUCCESS, EVENTLOG_INFORMATION_TYPE, EVENTLOG_WARNING_TYPE,
                                    EVENTLOG_ERROR_TYPE};

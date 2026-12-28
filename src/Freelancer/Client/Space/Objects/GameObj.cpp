@@ -102,7 +102,6 @@ bool FindAndConnect(CClientEquippedObj* self, CObject::Class objectClass, WorldO
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     constexpr int HIT_EFFECT_SLOT_COUNT = 3;
@@ -883,7 +882,6 @@ void CClientSimpleGameobj::SetWatchListed(GameClientID, bool watch)
         GameobjWatchListRemove(this);
 }
 
-// Helpers local to this file.
 namespace
 {
     std::list<BaseWatcher> s_GameobjWatchList;

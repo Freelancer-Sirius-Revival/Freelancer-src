@@ -37,7 +37,6 @@ using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 using pub::Controller::SendTo;
 
-// Helpers local to this file.
 namespace
 {
     // Seconds between two forced resends of the objectives.
@@ -127,7 +126,6 @@ void CMissionObject::HandleMessage(pub::Controller::Message messageID, void cons
 StarSystemID CMissionObject::GetTargetSystemID() { return NO_SYSTEM_ID; }
 ConnectionType CMissionObject::GetJumpPreference() const { return CONN_TYPE_ALL; }
 
-// Helpers local to this file.
 namespace
 {
     Vector GetMarkerPosition(FmtStr::NavMarker const& marker)
@@ -356,7 +354,6 @@ void CMissionObject::SetPlayer(GameClientID playerID)
     PlayerState = FindContentPlayerState(playerID);
 }
 
-// Variables local to this file.
 namespace
 {
     // False between BASE_EXIT and SPACE_ENTER.

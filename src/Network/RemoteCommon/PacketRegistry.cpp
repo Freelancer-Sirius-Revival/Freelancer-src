@@ -10,7 +10,6 @@
 #include "ServerChannelCodecs20To3F.h"
 #include "ServerChannelCodecs40To5B.h"
 
-// Types and helpers local to this file.
 namespace
 {
 constexpr int REGISTER_OK = 0;

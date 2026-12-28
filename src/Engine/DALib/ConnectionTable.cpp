@@ -8,7 +8,6 @@
 
 #include <cstdio>
 
-// Constants and helpers local to this file.
 namespace
 {
     // Login timeouts count toward a block for this many milliseconds.

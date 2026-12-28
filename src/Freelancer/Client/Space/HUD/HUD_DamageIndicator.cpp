@@ -28,7 +28,6 @@
 #include <math.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     CHUD_DamageIndicator* s_HUDDamageIndicator = nullptr;
@@ -294,7 +293,6 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     FlashQuadrant(local);
 }
 
-// Variables local to this file.
 namespace
 {
     CHudfactory<CHUD_DamageIndicator> s_HUDDamageIndicatorFactory("DamageIndicator");

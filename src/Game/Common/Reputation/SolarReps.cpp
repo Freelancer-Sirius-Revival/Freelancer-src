@@ -16,7 +16,6 @@
 #include "ReputationInternal.h"
 #include "INI/MisspeltNames.h"
 
-// Helpers local to this file.
 namespace
 {
     // Returns the vibe id, which is the id of the nickname.

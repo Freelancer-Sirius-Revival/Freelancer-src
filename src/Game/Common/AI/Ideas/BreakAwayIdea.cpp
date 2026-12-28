@@ -19,7 +19,6 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // In seconds. Longer than any interval, so that the next tick chooses a direction.
@@ -39,7 +38,6 @@ namespace
     constexpr float ASTERN_COSINE = -0.707f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     void RotateFrameRowsXZ(Matrix& m, double angle)

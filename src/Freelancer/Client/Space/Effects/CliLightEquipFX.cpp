@@ -21,7 +21,6 @@
 #include <cmath>
 #include <cstdlib>
 
-// Constants and helpers local to this file.
 namespace
 {
     constexpr float RAND_UNIT = 3.0517578125e-05f;

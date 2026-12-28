@@ -14,7 +14,6 @@
 #include <utility>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned int LIGHT_INDEX_POOL_INITIAL_SIZE = 0x40;
@@ -24,7 +23,6 @@ namespace
     constexpr unsigned long RENDER_STATE_NEVER_QUEUED = 0xFFFFFFFF;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     HRESULT Rp9GetStageState(IDirect3DDevice9* device, DWORD stage, unsigned long d3D8Type,

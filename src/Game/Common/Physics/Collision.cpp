@@ -5,7 +5,6 @@
 #include "PhySysInternal.h"
 #include "Common/Constants.h"
 
-// Variables local to this file.
 namespace
 {
     // The damage for each type.

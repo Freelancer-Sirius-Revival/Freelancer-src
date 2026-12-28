@@ -83,7 +83,6 @@ ObjectShipEngineFX::~ObjectShipEngineFX()
     Particles.Destroy();
 }
 
-// Helpers local to this file.
 namespace
 {
     // Null for an engine without a flame effect and for other equipment.

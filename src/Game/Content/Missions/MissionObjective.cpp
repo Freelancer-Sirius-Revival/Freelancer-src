@@ -78,7 +78,6 @@ bool __cdecl IsNumberText(char const* text)
     return lead == '-';
 }
 
-// Helpers local to this file.
 namespace
 {
 

@@ -24,7 +24,6 @@
 #include <utility>
 #include <vector>
 
-// Types, variables and helpers local to this file.
 namespace
 {
     std::map<ReputationGroupID, std::vector<RmBonusLootEntry>> s_RmBonusLoot;

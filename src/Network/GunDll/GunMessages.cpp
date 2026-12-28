@@ -13,7 +13,6 @@
 
 #include <string.h>
 
-// Constants and helpers local to this file.
 namespace
 {
     // The longest text of a message in characters.

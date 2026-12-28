@@ -16,7 +16,6 @@
 #include <cstring>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     constexpr double SVD_MIN_SINGULAR_VALUE = 1.0e-6;
@@ -25,7 +24,6 @@ namespace
     constexpr float IK_REST_PULL_GAIN_FACTOR = 0.25f;
 } // namespace
 
-// Types local to this file.
 namespace
 {
     // At most four joints with three angles each.
@@ -70,7 +68,6 @@ namespace
     };
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     Matrix* IkEulerClamp(Matrix* out, const EngineJointBlock* bone, const Matrix* mat);
@@ -118,7 +115,6 @@ struct IkDlsFrame
     IkVec Delta;
 };
 
-// Helpers local to this file.
 namespace
 {
     // sqrt(left * left + right * right) without overflow.
@@ -654,7 +650,6 @@ bool CIkEvent::SetJoints(const DeformAimDesc& aim, const std::vector<int>& joint
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Returns how many of the angles are outside the limits.
@@ -773,7 +768,6 @@ bool CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBind
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Of the two sets of angles that give the same rotation, the one with fewer angles outside the
@@ -922,7 +916,6 @@ CIkEvent::~CIkEvent()
         g_Services.Channel->Destroy(joint.ChannelKey);
 }
 
-// Helpers local to this file.
 namespace
 {
     // How a turn of the joint moves the end of the chain.
@@ -989,7 +982,6 @@ void CIkEvent::ReadStart(IkDlsFrame* frame)
     frame->CurRot[0] = frame->NewRot[0];
 }
 
-// Helpers local to this file.
 namespace
 {
     // The vector from the end of the chain to the target.

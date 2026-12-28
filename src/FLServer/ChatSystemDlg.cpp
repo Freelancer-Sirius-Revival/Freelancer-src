@@ -11,7 +11,6 @@
 
 #include <map>
 
-// Helpers local to this file.
 namespace
 {
     std::map<StarSystemID, CChatSystemDlg*> s_ChatSystemDialogs;

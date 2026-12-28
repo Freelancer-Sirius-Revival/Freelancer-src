@@ -21,7 +21,6 @@
 #include <utility>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     constexpr int MAX_BAR_MISSION_ATTEMPTS = 5;
@@ -62,7 +61,6 @@ bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayer
     return result == RM_CREATE_OK;
 }
 
-// Types and helpers local to this file.
 namespace
 {
     // A reputation group and its weight.

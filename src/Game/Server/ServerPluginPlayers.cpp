@@ -11,7 +11,6 @@
 #include "Server/PlayerData.h"
 #include "Server/PlayerDB.h"
 
-// Helpers local to this file.
 namespace
 {
     // The player if on a base with a character, else null.

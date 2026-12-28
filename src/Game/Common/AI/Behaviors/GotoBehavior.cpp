@@ -16,7 +16,6 @@
 #include "AI/AISteerInternal.h"
 #include "Common/DecompExtended.h"
 
-// Variables local to this file.
 namespace
 {
     float s_GotoCruiseMinClearance = 1750.0f;
@@ -32,7 +31,6 @@ namespace
     DecompExtended::Registration s_GotoKeysRegistration(GOTO_KEYS);
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     // In metres.

@@ -10,7 +10,6 @@
 #include <windows.h>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     bool s_ContentDeveloperRead = false;

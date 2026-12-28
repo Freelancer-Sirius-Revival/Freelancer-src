@@ -26,7 +26,6 @@
 
 class CTriMeshAnim;
 
-// Helpers local to this file.
 namespace
 {
     // Cuts off the fraction and keeps the low 32 bits.

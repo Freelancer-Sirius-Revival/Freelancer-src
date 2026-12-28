@@ -6,7 +6,6 @@
 #include "DALib/Net.h"
 #include "DPNetCodec.h"
 
-// Constants local to this file.
 namespace
 {
     const unsigned long BATCH_SIZE = 0x400;
@@ -53,7 +52,6 @@ bool CDPClientProxy::Send(void const* data, unsigned long size)
     return true;
 }
 
-// Types and helpers local to this file.
 namespace
 {
     struct SendBlock

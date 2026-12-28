@@ -37,7 +37,6 @@
 #include <string>
 #include <string.h>
 
-// Types, variables and helpers local to this file.
 namespace
 {
     float s_RmMaxDifficulty = 100.0f;
@@ -218,7 +217,6 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     return DrawRmDifficulty(low, windowHigh);
 }
 
-// Variables local to this file.
 namespace
 {
     // The systems that RegisterRmDestSystem keeps loaded.
@@ -256,7 +254,6 @@ RmNamedValue const RM_SOLAR_TYPES[4] = {
     { "background_solar", RM_SOLAR_BACKGROUND },
 };
 
-// Variables local to this file.
 namespace
 {
     bool s_RmShipMissionPropertiesLoaded = false;
@@ -270,7 +267,6 @@ namespace
     std::map<GameArchetypeID, std::vector<unsigned int>> s_RmShipMissionProperties;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // The name of an earlier class stands for the members of that class.

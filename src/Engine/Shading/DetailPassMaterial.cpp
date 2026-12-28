@@ -8,7 +8,6 @@
 #include "Render/RenderPipeline.h"
 #include "Render/StateTables.h"
 
-// Constants local to this file.
 namespace
 {
     // In the first pass a pixel is drawn when its alpha is below this.

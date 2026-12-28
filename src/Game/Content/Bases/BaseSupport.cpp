@@ -32,7 +32,6 @@ using pub::Controller::SendToAll;
 // Refuses a mission vendor offer while the player's group is on a mission.
 constexpr unsigned int ALREADY_ON_MISSION_STRID = 0x730;
 
-// Variables and helpers local to this file.
 namespace
 {
     std::vector<NewsItem> s_NewsItems;
@@ -175,7 +174,6 @@ void __cdecl LoadNewsItems(INIReader* reader)
     }
 }
 
-// Types and helpers local to this file.
 namespace
 {
     struct CBaseSupport : IDLL

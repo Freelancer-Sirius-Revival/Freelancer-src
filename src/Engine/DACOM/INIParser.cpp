@@ -16,7 +16,6 @@
 #include <string>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     constexpr int KEY_VALUE_SEPARATOR_LENGTH = 3;

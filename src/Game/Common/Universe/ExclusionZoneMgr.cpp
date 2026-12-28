@@ -12,7 +12,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // Until the first UpdateDist.
@@ -199,7 +198,6 @@ void NebulaExclusionZone::SetZoneShellName(const char* name)
     ZoneShellName.ID = CreateID(name);
 }
 
-// Helpers local to this file.
 namespace
 {
     struct ZoneCloser

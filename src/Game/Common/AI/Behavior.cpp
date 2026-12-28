@@ -20,7 +20,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // In m/s. A lower speed counts as 0.

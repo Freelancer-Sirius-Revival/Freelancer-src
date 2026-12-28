@@ -19,7 +19,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     constexpr const char* ElementName(GunMessageType type)

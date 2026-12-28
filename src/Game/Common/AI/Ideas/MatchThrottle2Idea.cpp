@@ -19,7 +19,6 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"
 
-// Helpers local to this file.
 namespace
 {
     // In m/s. The ship starts its cruise engine when the other one is faster.

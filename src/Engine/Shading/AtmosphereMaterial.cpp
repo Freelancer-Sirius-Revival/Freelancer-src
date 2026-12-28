@@ -17,7 +17,6 @@
 #include <cstdio>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // Used instead of a distance or thickness that is not above zero.

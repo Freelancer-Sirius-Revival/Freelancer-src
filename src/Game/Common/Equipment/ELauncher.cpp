@@ -15,7 +15,6 @@
 #include <math.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
     // In seconds.
@@ -28,7 +27,6 @@ namespace
     constexpr int HP_FIRE_DIGIT_INDEX = 7;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     Vector BarrelPointWS(long instance, Vector const& local)

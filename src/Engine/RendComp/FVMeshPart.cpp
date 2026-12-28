@@ -16,13 +16,11 @@
 #include <new>
 #include <set>
 
-// Constants local to this file.
 namespace
 {
     constexpr int VMESH_KEEP_TRANSFORMS = 0x200;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // A longer path is cut.

@@ -14,14 +14,12 @@
 
 namespace AlchemyImpl
 {
-    // Constants local to this file.
     namespace
     {
         // The square of the shortest segment that gives the ribbon a direction.
         constexpr float MIN_SEGMENT_LENGTH_SQUARED = 0.01f;
     } // namespace
 
-    // Helpers local to this file.
     namespace
     {
         bool IsLongSegment(const Vector& segment)

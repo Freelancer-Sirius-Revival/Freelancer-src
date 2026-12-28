@@ -77,7 +77,6 @@
 #include <string>
 #include <windows.h>
 
-// Constants and variables local to this file.
 namespace
 {
     constexpr double RAND_SCALE = 1.0 / 32768.0;
@@ -176,7 +175,6 @@ CClientShipGameobj::~CClientShipGameobj()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Starts the parts of the companion and removes those that do not start. False when none is
@@ -289,7 +287,6 @@ void CClientShipGameobj::PlayCargoJettisonSound()
         PlayBaySurfaceSound(this, &g_GameConsts.SndCargoJettisoned);
 }
 
-// Constants local to this file.
 namespace
 {
     unsigned const ENGINE_GROUP_TYPE_MASK =
@@ -695,7 +692,6 @@ void CClientShipGameobj::UpdateDrawLighting(CSpaceCamera* camera)
     CClientGameobj::UpdateDrawLighting(camera);
 }
 
-// Helpers local to this file.
 namespace
 {
     // False also when the engine has no IFLAppearance.
@@ -898,7 +894,6 @@ void CClientShipGameobj::UpdateNebula(float dt)
     m_NebulaUpdateTimer = (float)clock;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The player's ship hears that the ship dyingID dies when it is one of the followers.
@@ -957,7 +952,6 @@ bool CClientShipGameobj::LightFuse(WorldObjectID sourceID, IDString const* fuseI
     return lit;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The equipment after the first active launcher, or before it when backwards. After the last

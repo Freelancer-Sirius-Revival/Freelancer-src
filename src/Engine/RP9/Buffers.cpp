@@ -13,7 +13,6 @@
 #include <map>
 #include <utility>
 
-// Constants local to this file.
 namespace
 {
     static const unsigned long VB_POOL_USAGE = D3DUSAGE_DYNAMIC | D3DUSAGE_WRITEONLY;

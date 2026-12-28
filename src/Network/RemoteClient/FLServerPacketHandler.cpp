@@ -15,7 +15,6 @@
 #include "Decomp/TextBuffer.h"
 #include "Common/EquipDesc.h"
 
-// Helpers local to this file.
 namespace
 {
     void BuildEquipDescList(const std::list<RPCEquipWireRecord>& records, EquipDescList& outList)

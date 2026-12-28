@@ -27,7 +27,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Types and helpers local to this file.
 namespace
 {
     // By player id. A state that is still in the map when the module is unloaded is not deleted.
@@ -57,7 +56,6 @@ namespace
 
     DecompExtended::Registration s_PlayerStateKeysRegistration(PLAYER_STATE_KEYS);
 
-    // Constants local to this file.
     // Hostile objects count within 2500 m of the player's ship.
     constexpr float HOSTILE_CONTACT_RANGE_SQUARED = 2500.0f * 2500.0f;
 
@@ -279,7 +277,6 @@ void CContentPlayerState::Save(FILE* file)
     Stats.Save(file);
 }
 
-// Helpers local to this file.
 namespace
 {
     int FindMissionCount(std::map<unsigned char, int> const& counts, RmMissionType missionType)
@@ -498,7 +495,6 @@ void CContentPlayerState::SetTradelaneAccess(bool allowed,
     m_TradelaneExceptions = *exceptions;
 }
 
-// Helpers local to this file.
 namespace
 {
     // True when ringID is one of the two rings of the exception or lies between them.

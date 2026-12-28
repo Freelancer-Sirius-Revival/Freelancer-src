@@ -35,7 +35,6 @@
 #include "Common/StateMachine.h"
 #include "Common/Constants.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned long OPTION_NOT_FOUND = 0xffffffff;
@@ -100,7 +99,6 @@ void __cdecl MallocWstrfree(wchar_t** str)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Manual reset, signalled at start and never closed.
@@ -164,7 +162,6 @@ unsigned long __cdecl SafeWaitForSingleObject(HANDLE handle, unsigned long timeo
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsGUIDHexDigit(char ch)
@@ -195,7 +192,6 @@ namespace
     char const NULL_GUID_TEXT[] = "{00000000-0000-0000-0000-000000000000}";
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     wchar_t s_FileTimeText[0x100];
@@ -666,7 +662,6 @@ void __cdecl DebugPrint(char const* format, ...)
     va_end(args);
 }
 
-// Helpers local to this file.
 namespace
 {
     char s_FullFilename[PATH_CHARS];
@@ -930,7 +925,6 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID /*lpvReserved*/)
     return TRUE;
 }
 
-// Constants local to this file.
 namespace
 {
     constexpr float FOUR_THIRDS_PI_FLOAT = 4.1887903f;
@@ -1051,7 +1045,6 @@ long __cdecl GetProjectedBoundingBox(ICamera const* camera, Vector const& center
     return 1;
 }
 
-// Helpers local to this file.
 namespace
 {
     void NormalizeExplosionVector(Vector& v)

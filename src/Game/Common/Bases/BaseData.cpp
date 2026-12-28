@@ -20,7 +20,6 @@
 #include <set>
 #include <string>
 
-// Constants local to this file.
 namespace
 {
     constexpr float DEFAULT_PRICE_MULT = 1.0f;
@@ -234,7 +233,6 @@ void BaseData::ReadFromINI(char const* relPath, UniverseBaseID newBaseID)
     }
 }
 
-// Variables local to this file.
 namespace
 {
     BaseDataList* s_BaseDataList = nullptr;
@@ -326,7 +324,6 @@ void BaseDataList::Load()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Logs what makes a line useless or its good invisible: an unknown good, a hull, and equipment

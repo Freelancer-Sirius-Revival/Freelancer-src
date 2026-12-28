@@ -10,7 +10,6 @@
 #include "TextureLibrary.h"
 #include "DACOM/DacomComponentFactory.h"
 
-// Helpers local to this file.
 namespace
 {
     template <class ComponentType, class InterfaceType>

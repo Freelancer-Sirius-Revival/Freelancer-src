@@ -10,7 +10,6 @@
 #include <cmath>
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
     const Transform IDENTITY = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};

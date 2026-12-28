@@ -20,7 +20,6 @@
 #include <algorithm>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // Of the hold.
@@ -30,7 +29,6 @@ namespace
     constexpr double TRACTOR_REACH_FRACTION = 0.75;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     bool OwnHoldHasRoom(SystemManager const* sys)

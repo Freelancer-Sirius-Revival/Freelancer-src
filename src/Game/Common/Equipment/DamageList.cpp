@@ -5,7 +5,6 @@
 #include "Common/CmnMisc.h"
 #include "Common/DamageList.h"
 
-// Constants local to this file.
 namespace
 {
     // Also the result for a part without an entry.

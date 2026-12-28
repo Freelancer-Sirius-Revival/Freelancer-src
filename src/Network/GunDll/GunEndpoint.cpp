@@ -11,7 +11,6 @@
 
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // In bytes.

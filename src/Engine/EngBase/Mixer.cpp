@@ -12,7 +12,6 @@
 #include <new>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
 // Pi / 255, with 3.14159 for pi.

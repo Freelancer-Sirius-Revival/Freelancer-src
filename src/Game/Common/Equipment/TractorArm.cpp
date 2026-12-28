@@ -10,7 +10,6 @@
 #include <cmath>
 #include <cstddef>
 
-// Helpers local to this file.
 namespace
 {
     CWatchable const* LootWatchable(CLoot const* target)

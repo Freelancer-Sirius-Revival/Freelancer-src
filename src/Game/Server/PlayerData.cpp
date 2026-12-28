@@ -40,7 +40,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants local to this file.
 namespace
 {
     constexpr int CLEARED_SLOT_BYTE = 0xcd;
@@ -337,7 +336,6 @@ bool PlayerData::CheckPositionBound(Vector const* position)
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Restart.fl comes first, then AutoSave.fl, then the latest save.
@@ -477,7 +475,6 @@ bool PlayerData::HasSelectedCharacter() const
     return !IsMPServer() || SelectedCharacter.IsValid();
 }
 
-// Constants local to this file.
 namespace
 {
     const wchar_t CHAT_BAD_NAME[] = L">>>BAD   NAME<<<";
@@ -548,7 +545,6 @@ void PlayerData::ReloadShipData()
     record.Equipment = Equipment;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The player leaves the group and the player lists and stays connected. The controllers see a
@@ -705,7 +701,6 @@ void PlayerData::FlushPendingVisits()
 // The tests before a save, for a multiplayer player on a base. true means: do not save. A hit is
 // reported once and disconnects the player.
 
-// Helpers local to this file.
 namespace
 {
 
@@ -1243,7 +1238,6 @@ void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     int LimitCash(int cash)

@@ -13,7 +13,6 @@
 
 #include <cstdint>
 
-// Helpers local to this file.
 namespace
 {
     // False names freighters like large ships, if their faction has large_ship_names.

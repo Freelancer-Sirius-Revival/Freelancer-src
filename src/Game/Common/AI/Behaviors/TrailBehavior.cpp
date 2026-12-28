@@ -20,7 +20,6 @@
 #include "Math/X87Trig.h"
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // In radians.
@@ -39,7 +38,6 @@ namespace
     constexpr float SIGHT_TIME = 4.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     AITarget* NavOf(SystemManager* sys)

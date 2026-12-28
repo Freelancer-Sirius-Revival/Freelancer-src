@@ -130,7 +130,6 @@ RpVertexSrcDesc* TriMeshDescNew()
     return new RpVertexSrcDesc{};
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x06c29250

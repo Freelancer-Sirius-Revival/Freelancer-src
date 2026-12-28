@@ -20,7 +20,6 @@
 
 #include <cmath>
 
-// Constants local to this file.
 namespace
 {
     // In m/s.
@@ -51,7 +50,6 @@ namespace
     constexpr float ATTACK_ARRIVAL_RANGE = 1.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     AITarget* SelfRecord(SystemManager* sys)

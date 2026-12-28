@@ -38,7 +38,6 @@ void CTypedChannel::BindHeader(const ChannelPlayHeader* header)
     PlayFlags &= ~(CHANNEL_STATE_POSE_APPLIED | CHANNEL_STATE_AT_END);
 }
 
-// Helpers local to this file.
 namespace
 {
     void TypedCopyVec3(float* dest, const Vector& source)
@@ -351,7 +350,6 @@ void CTypedChannel::ApplyFromArchetype()
                                      (const float*)right, alpha);
 }
 
-// Helpers local to this file.
 namespace
 {
     // The archetype also counts keys that did not fit; only the stored ones count here.

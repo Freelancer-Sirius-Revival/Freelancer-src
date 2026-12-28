@@ -14,7 +14,6 @@
 #include <cmath>
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // In metres. Within the length of the offset and this margin the ship looks ahead of the point.

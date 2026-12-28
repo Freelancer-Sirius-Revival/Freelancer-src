@@ -14,7 +14,6 @@
 // No load-time reader exists.
 // ============================================================================
 
-// Helpers local to this file.
 namespace
 {
     unsigned IVP_InitCrc32Table(unsigned (&table)[256])
@@ -34,7 +33,6 @@ namespace
 
 unsigned g_IVP_Crc32Table[256];
 
-// Variables local to this file.
 namespace
 {
     unsigned g_IVP_Crc32TableInit = IVP_InitCrc32Table(g_IVP_Crc32Table);
@@ -56,7 +54,6 @@ namespace
 // absent; here it returns null, as FindElem does.
 // ============================================================================
 
-// Helpers local to this file.
 namespace
 {
     // Replaces the low 24 bits and keeps the flag byte

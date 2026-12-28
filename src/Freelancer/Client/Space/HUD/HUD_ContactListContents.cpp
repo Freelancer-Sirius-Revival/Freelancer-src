@@ -38,7 +38,6 @@
 #include <math.h>
 #include <stddef.h>
 
-// Variables and helpers local to this file.
 namespace
 {
     float s_SolarQueryRadius = 14000.0f;

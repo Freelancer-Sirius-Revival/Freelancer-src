@@ -18,7 +18,6 @@
 
 #pragma comment(lib, "msacm32.lib")
 
-// Types and helpers local to this file.
 namespace
 {
     // Off: WavLibLoad loads nothing.

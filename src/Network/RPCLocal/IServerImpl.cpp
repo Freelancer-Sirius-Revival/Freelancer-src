@@ -25,7 +25,6 @@
 // channels. The transport is in Transport.cpp, the packet classes in PacketClassesInternal.h,
 // IClient in LocalClientProxy.cpp.
 
-// Helpers local to this file.
 namespace
 {
     HMODULE s_ServerDll = nullptr;
@@ -546,7 +545,6 @@ void IServerImpl::RequestRankLevel(GameClientID sessionID, unsigned char* data, 
 
 // The trade messages all use COMMON_PLAYER_TRADE; its action tells them apart.
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned int NO_TRADE_TARGET = 0;

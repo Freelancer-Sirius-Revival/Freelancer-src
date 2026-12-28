@@ -8,7 +8,6 @@
 #include "Math/X87Trig.h"
 #include "X86Math/X86Math.h"
 
-// Helpers local to this file.
 namespace
 {
     enum FrustumPlane : unsigned
@@ -50,7 +49,6 @@ void CullPlane::Set(Vector const& point, Vector const& n)
     d = (float)((normalZ * point.z + normalY * point.y) + normalX * point.x);
 }
 
-// Helpers local to this file.
 namespace
 {
     // angle is in radians. axis does not need the length 1.
@@ -172,7 +170,6 @@ CullPlane Geometry::Frustum::GetPlane(unsigned index) const
     return plane;
 }
 
-// Types and helpers local to this file.
 namespace
 {
     enum PlaneSide
@@ -207,7 +204,6 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
     return PLANE_SIDE_FRONT;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The sphere is completely outside one of the planes.
@@ -359,7 +355,6 @@ double ZoneEllipsoid::SignedDistance(Vector const& point) const
     return lengthF - RadiusAlong(local);
 }
 
-// Helpers local to this file.
 namespace
 {
     ZoneEllipsoid CullEllipsoid(Universe::IZone const& zone)

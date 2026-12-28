@@ -10,7 +10,6 @@
 
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
     bool AxisDotNotGreater(const Vector* up, const Vector* dir)

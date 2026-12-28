@@ -23,7 +23,6 @@
 
 using namespace CmnCequip;
 
-// Helpers local to this file.
 namespace
 {
     // 3 degrees in radians: a missile launcher locks only while its target is within this angle.
@@ -650,7 +649,6 @@ bool CEGun::CanSeeTargetObject(float angle) const
     return CanSeeTargetPoint(lead, angle);
 }
 
-// Helpers local to this file.
 namespace
 {
     // True if value is within the limits of a joint, widened by angle on both sides.

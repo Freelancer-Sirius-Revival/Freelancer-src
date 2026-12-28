@@ -8,7 +8,6 @@
 #include <windows.h>
 #include <cstdio>
 
-// Constants local to this file.
 namespace
 {
     // In metres.

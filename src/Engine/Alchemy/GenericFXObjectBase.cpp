@@ -15,14 +15,12 @@
 
 namespace AlchemyImpl
 {
-    // Constants local to this file.
     namespace
     {
         // Seconds. A particle with a shorter life is not spawned.
         constexpr float MIN_SPAWN_DURATION = 0.01f;
     } // namespace
 
-    // Types and helpers local to this file.
     namespace
     {
         // Retail: 0x06234ab0

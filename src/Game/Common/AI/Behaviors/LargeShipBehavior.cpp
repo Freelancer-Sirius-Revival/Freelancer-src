@@ -77,7 +77,6 @@ BehaviorReadiness CLargeShipBehavior::OnEvaluateReadiness()
     return mode;
 }
 
-// Constants and helpers local to this file.
 namespace
 {
     float const THREAT_HOLD_SECONDS = 30.0f;

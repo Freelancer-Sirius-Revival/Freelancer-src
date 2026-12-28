@@ -18,14 +18,12 @@
 #include <cstdarg>
 #include <cstdio>
 
-// Variables local to this file.
 namespace
 {
     // Guards the console view pointer, the change of FDUMP and the log buffer.
     HANDLE const s_LogMutex = CreateMutexA(nullptr, FALSE, nullptr);
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     constexpr size_t LOG_LINE_CHARS = 0x400;
@@ -36,7 +34,6 @@ namespace
     constexpr int PRINT_MARGIN_TWIPS = 720;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // The console view while it exists.

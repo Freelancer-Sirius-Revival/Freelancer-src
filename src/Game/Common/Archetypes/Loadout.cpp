@@ -12,7 +12,6 @@
 
 #include <map>
 
-// Helpers local to this file.
 namespace
 {
     // A number is the archetype id, any other text a nickname.
@@ -25,7 +24,6 @@ namespace
     }
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     std::map<unsigned, Loadout::Map> s_Loadouts;

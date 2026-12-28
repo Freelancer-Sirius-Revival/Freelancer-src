@@ -18,14 +18,12 @@
 #include <set>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     // More than any difference of two healths.
     constexpr float NO_MATCH_HEALTH_DIFF = 2.0f;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     // Each unknown id is logged once.

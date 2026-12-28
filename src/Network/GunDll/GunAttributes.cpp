@@ -12,7 +12,6 @@
 
 #include <utility>
 
-// Constants local to this file.
 namespace
 {
     constexpr int HASH_NAME_CHARS = 16;

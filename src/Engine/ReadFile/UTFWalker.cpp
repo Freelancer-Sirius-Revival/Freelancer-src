@@ -12,7 +12,6 @@
 
 #include "DACOM/CallDacomStricmp.h"
 
-// Helpers local to this file.
 namespace
 {
     char FoldUTFWildChar(char value)
@@ -104,7 +103,6 @@ unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset)
     return value;
 }
 
-// Helpers local to this file.
 namespace
 {
     void UTFPackedToFileTime(unsigned long packed, FILETIME* out)

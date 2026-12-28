@@ -25,7 +25,6 @@ using CmnReputation::FindGroupConst;
 using CmnReputation::MAX_FEELING;
 using CmnReputation::MIN_FEELING;
 
-// Helpers local to this file.
 namespace
 {
     // The story factions' nicknames, separated by commas ([Reputation] story_factions).
@@ -75,7 +74,6 @@ namespace CmnReputation
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     void ClearGroupNickname(FixedString<16>& dest)

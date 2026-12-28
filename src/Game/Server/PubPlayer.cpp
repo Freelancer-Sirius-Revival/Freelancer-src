@@ -44,7 +44,6 @@
 #include <list>
 #include <cwchar>
 
-// Constants local to this file.
 namespace
 {
     constexpr int STAT_UNAVAILABLE = -1;
@@ -195,7 +194,6 @@ SERVER_API int __cdecl GetRemainingHoldSize(const GameClientID& playerID, float&
     return 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The ship of a player in space and its system. false for a ship in a jump, which is in no system;

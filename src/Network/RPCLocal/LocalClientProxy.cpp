@@ -19,7 +19,6 @@
 // IServerImpl::Startup gives Server.dll the path of rpclocal, so Server.dll takes this object for
 // the client. Startup loads the real client (freelancer.exe) from the session's CallerModulePath.
 
-// Variables local to this file.
 namespace
 {
     HMODULE s_RealClientModule = nullptr;

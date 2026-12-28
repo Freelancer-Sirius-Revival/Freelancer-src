@@ -15,7 +15,6 @@
 #include <cstring>
 #include <utility>
 
-// Constants local to this file.
 namespace
 {
     // Without an "at_t" key. No burn reaches this time.

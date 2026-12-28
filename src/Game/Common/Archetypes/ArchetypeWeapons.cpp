@@ -29,14 +29,12 @@
 
 namespace Archetype
 {
-    // Helpers local to this file.
     namespace
     {
         // The guns whose missing projectile has been logged.
         std::set<unsigned> s_ReportedGunsWithoutProjectile;
     } // namespace
 
-    // Constants local to this file.
     namespace
     {
         // The range of a valid gun_azimuth or gun_elevation.
@@ -226,7 +224,6 @@ namespace Archetype
         return (HPAttachmentType)(static_cast<CMunitionArchetype*>(found))->HPType;
     }
 
-    // Constants local to this file.
     namespace
     {
         // Without the HP_TYPE_NONE at the end of the table.

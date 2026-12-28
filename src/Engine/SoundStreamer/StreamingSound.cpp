@@ -13,7 +13,6 @@
 #include <cstring>
 #include <mmsystem.h>
 
-// Constants local to this file.
 namespace
 {
     // There is no 'fact' chunk: the length is not limited.
@@ -39,7 +38,6 @@ namespace
     constexpr unsigned long DECODE_BUFFER_BLOCKS = 3;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     void ZeroBytes(void* dest, unsigned long count)

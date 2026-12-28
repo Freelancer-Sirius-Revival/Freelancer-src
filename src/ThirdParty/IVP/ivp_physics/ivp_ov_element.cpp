@@ -28,7 +28,6 @@
 // IVP_OV_Element, the OV tree (IVP_OV_Tree_Manager / IVP_OV_Node) and
 // IVP_Mindist_Manager's re-filing of moved objects.
 
-// Helpers local to this file.
 namespace
 {
     // The spread every hash site in this cluster shares, (h >> 8) * 0x3ff + h
@@ -68,7 +67,6 @@ namespace
 // RemoveElem / FindElem (ivp_utility/ivp_vhash.cpp); the hash tag is
 // IVP_OV_HashNodeKey.
 
-// Helpers local to this file.
 namespace
 {
     // The unbiased IEEE-754 exponent of a float passed as its raw

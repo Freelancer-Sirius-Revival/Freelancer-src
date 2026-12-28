@@ -27,7 +27,6 @@
 #include <cstring>
 #include <utility>
 
-// Types and helpers local to this file.
 namespace
 {
     // Squared metres. A route goes on with every lane that has an end within this range.
@@ -633,7 +632,6 @@ bool __cdecl IsBaseOfAffiliation(int reputation, UniverseBaseID baseID)
     return base != nullptr && base->FindFaction(affiliation) != nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The straight flight. False, without a leg, when the destination is in range.
@@ -767,7 +765,6 @@ bool __cdecl IsSameShipOrFormation(CContentShipBase const* ship, WorldObjectID o
     return ship->SpaceObjID == other->SpaceObjID;
 }
 
-// Helpers local to this file.
 namespace
 {
     int GetShipReputation(CContentShipBase const* ship)

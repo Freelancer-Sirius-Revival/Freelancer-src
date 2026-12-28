@@ -11,7 +11,6 @@
 
 #include <optional>
 
-// Constants local to this file.
 namespace
 {
     // A pixel is drawn when its alpha is above this.

@@ -313,7 +313,6 @@ IVP_Cache_Object_Manager::~IVP_Cache_Object_Manager()
 // IVP_Env_Interval_Gate
 // ============================================================================
 
-// Variables local to this file.
 namespace
 {
     // Starts at zero. Written only by set_time.
@@ -1631,7 +1630,6 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
 // IVP_Environment_Manager (see ivp_environment.h).
 // ============================================================================
 
-// Variables local to this file.
 namespace
 {
     // Constructed and destroyed by static init and atexit, as in the original.

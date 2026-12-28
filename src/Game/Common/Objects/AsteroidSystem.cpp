@@ -30,7 +30,6 @@
 
 namespace CmnAsteroid
 {
-// Constants local to this file.
 namespace
 {
     // The cube id has y in bits 0-9, z in bits 10-20 and x in bits 21-31, in cells. The top bit of
@@ -83,7 +82,6 @@ int __cdecl ClosestCubeCoord(int coord, int cubeSize, int halfSize)
     return (coord / cubeSize) * cubeSize - halfSize;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Moves v by 0.1 away from zero before it truncates, for positions exactly on a boundary. The
@@ -134,7 +132,6 @@ unsigned long __cdecl ComputeCubeID(Vector const& pos)
     return (gridZ << CUBE_ID_Z_SHIFT) | gridY | (gridX << CUBE_ID_X_SHIFT);
 }
 
-// Helpers local to this file.
 namespace
 {
     // A step of rand() that leaves the state of the process alone.

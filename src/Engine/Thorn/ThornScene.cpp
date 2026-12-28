@@ -24,7 +24,6 @@
 #include "ThornSceneInternal.h"
 #include "X86Math/X86Math.h"
 
-// Helpers local to this file.
 namespace
 {
     // Orders the active events of one entity by type.

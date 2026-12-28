@@ -165,7 +165,6 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
     Rotate(torque, eventSim->delta_time);
 }
 
-// Helpers local to this file.
 namespace
 {
     float s_NudgeChangeThreshold = 0.0001f;

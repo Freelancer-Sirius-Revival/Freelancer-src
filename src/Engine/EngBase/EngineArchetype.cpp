@@ -71,7 +71,6 @@ ArchetypeHandle* CEngineObject::LookupArchetype(NameKey const* name)
     return it->second;
 }
 
-// Helpers local to this file.
 namespace
 {
     const char* const ANONYMOUS_FORMAT = "anonymous-%d";
@@ -108,7 +107,6 @@ ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey const* n
     return ToIndex(handle);
 }
 
-// Helpers local to this file.
 namespace
 {
     void ShrinkArchetypeChildren(ArchetypeHandle* handle, std::size_t count)
@@ -174,7 +172,6 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     ArchetypeChild* AppendArchetypeChild(ArchetypeHandle* handle)

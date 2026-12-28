@@ -130,7 +130,6 @@ void __cdecl PhySys::RCEnd(CSimple* object)
     }
 }
 
-// Constants local to this file.
 namespace
 {
     // In seconds.
@@ -142,7 +141,6 @@ namespace
     constexpr double MAX_BLEND_SCALE = 10.0;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     // In metres.

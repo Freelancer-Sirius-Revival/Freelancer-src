@@ -43,7 +43,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants, types and helpers local to this file.
 namespace
 {
 constexpr float PLAYER_LAUNCH_THROTTLE = 0.2f;
@@ -523,7 +522,6 @@ void IServerImpl::CommComplete(WorldObjectID speakerID, WorldObjectID listenerID
     SendToAll<Message::COMM_COMPLETE>(msgData);
 }
 
-// Helpers local to this file.
 namespace
 {
     // The ship with this id when it belongs to the player and is not destroyed, otherwise null.
@@ -587,7 +585,6 @@ void IServerImpl::ActivateThrusters(GameClientID playerID, const ActivateThruste
     static_cast<IObjAffect*>(ship)->ToggleThrusters(info.Activate, playerID);
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsTradeLaneRing(CStarSystem const* system, WorldObjectID objectID)
@@ -699,7 +696,6 @@ void IServerImpl::FireWeapon(GameClientID playerID, const FireWeaponInfo& info)
                                            &info.TargetPos, playerID);
 }
 
-// Constants and helpers local to this file.
 namespace
 {
     constexpr char WEAPON_GROUP_PREFIX[] = "wg = ";
@@ -857,7 +853,6 @@ void IServerImpl::RequestGroupPositions(GameClientID sessionID, unsigned char* d
     g_ClientInterface->SendCommonRequestGroupPositions(sessionID, buf, bufSize);
 }
 
-// Helpers local to this file.
 namespace
 {
 // Size of the longest line of a save, which is also the longest entry of the mission log.
@@ -1191,7 +1186,6 @@ void IServerImpl::TerminateTrade(GameClientID sessionID, TradeEndReason reason)
     g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, reason);
 }
 
-// Helpers local to this file.
 namespace
 {
     // null for an object that is no ship.
@@ -1354,7 +1348,6 @@ void IServerImpl::AcceptTrade(GameClientID sessionID, bool accepted)
     TerminateTrade(sessionID, TRADE_END_COMPLETED);
 }
 
-// Helpers local to this file.
 namespace
 {
     // The offer of the player, with both acceptances taken back. Without a trade the player is

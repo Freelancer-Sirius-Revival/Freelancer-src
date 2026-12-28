@@ -19,7 +19,6 @@
 
 #include "../ivp_physics/ivp_cluster_manager.h"
 
-// Types and helpers local to this file.
 namespace
 {
     // The event UnlinkFromObjects builds on its own stack and hands to the
@@ -150,7 +149,6 @@ IVP_Core* IVP_ListManager::FindDisconnectedCore()
     return Disconnected;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The per-core record of a friction system is IVP_Friction_Info_For_Core
@@ -620,7 +618,6 @@ float IVP_ListManager_CorePairEntry::ComputeAndApplyContactAxisImpulse(float Bud
     return Budget;
 }
 
-// Helpers local to this file.
 namespace
 {
     // ---------------------------------------------------------------------

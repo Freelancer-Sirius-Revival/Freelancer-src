@@ -17,7 +17,6 @@
 #include <map>
 #include <utility>
 
-// Types and helpers local to this file.
 namespace
 {
     // Strings that are shared grow from the start of the pool, temporary ones from its end. Nothing

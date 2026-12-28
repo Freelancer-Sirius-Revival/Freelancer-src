@@ -58,7 +58,6 @@
 #include <string.h>
 #include "HUD_Status.h"
 
-// Constants local to this file.
 namespace
 {
     // The shield of this ship is not shown.
@@ -110,7 +109,6 @@ void HUDSampleShieldHitPoints(CEqObj const* object, float* outMax, float* outCur
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The first two are fractions of the screen, s_ChipFill is the part of a step that is filled.
@@ -440,7 +438,6 @@ void CHUD_Core::UpdateThrustText(CShip const* ship)
     m_ThrustText->SetNumberText((std::to_string(thrust) + "%%").c_str());
 }
 
-// Variables local to this file.
 namespace
 {
     CHudfactory<CHUD_Core> s_HUDCoreFactory("Core");

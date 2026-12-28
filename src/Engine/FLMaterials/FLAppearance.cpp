@@ -23,7 +23,6 @@
 #include <map>
 #include <new>
 
-// Types and helpers local to this file.
 namespace
 {
     // In the order of OverrideMaterial.

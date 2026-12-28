@@ -17,7 +17,6 @@
 #include <map>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned long DEFORM_PART_LOD0_ONLY = 1;
@@ -39,7 +38,6 @@ namespace
     };
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     struct HardpointInstancePair
@@ -148,7 +146,6 @@ bool CDeformInstance::ConnectParts(DeformPartTable const* parts, void* forwardSi
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // factory can be null. The caller releases the file.
@@ -465,7 +462,6 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outVisib
         *outVisibility = SPHERE_STRADDLING;
 }
 
-// Helpers local to this file.
 namespace
 {
     // angle turns about Y, in radians.
@@ -720,7 +716,6 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     m_ForwardSink->OnLoop(channelKey, xform, context);
 }
 
-// Constants local to this file.
 namespace
 {
     const char* const START_AIM_BLOCKED = "deform::start_aim(): instance blocked -- exiting";
@@ -803,7 +798,6 @@ void CDeformInstance::StopAimNode(IkListNode* node)
     node->Event->Stop();
 }
 
-// Types and helpers local to this file.
 namespace
 {
     struct HardpointWalkCtx

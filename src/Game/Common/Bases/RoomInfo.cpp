@@ -28,7 +28,6 @@ void SetpointProperties::SetName(char const* name)
         NameBuffer[index] = (char)toupper((unsigned char)NameBuffer[index]);
 }
 
-// Variables local to this file.
 namespace
 {
     std::string s_SetpointName;

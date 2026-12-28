@@ -45,7 +45,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants and variables local to this file.
 namespace
 {
     constexpr ZoneShape INVALID_ZONE_SHAPE = (ZoneShape)0;

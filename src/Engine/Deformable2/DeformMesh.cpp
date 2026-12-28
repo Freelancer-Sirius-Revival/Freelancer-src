@@ -6,7 +6,6 @@
 
 #include <map>
 
-// Helpers local to this file.
 namespace
 {
     // The map holds no references.

@@ -7,7 +7,6 @@
 
 namespace AlchemyImpl
 {
-    // Helpers local to this file.
     namespace
     {
         const char TEX_INFO_KEY_NAME[] = "???";

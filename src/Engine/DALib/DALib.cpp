@@ -21,7 +21,6 @@
 #include <string>
 #include <unknwn.h>
 
-// Helpers local to this file.
 namespace
 {
     // Writes to the debugger. The text is cut after 255 characters.
@@ -73,7 +72,6 @@ IFxEffectLibrary* DALib::g_FxEffectLibrary = nullptr;
 IMatAnimLibrary* DALib::g_MatAnimLibrary = nullptr;
 IVMeshLibrary* DALib::g_VMeshLibrary = nullptr;
 
-// Helpers local to this file.
 namespace
 {
     template <typename T>

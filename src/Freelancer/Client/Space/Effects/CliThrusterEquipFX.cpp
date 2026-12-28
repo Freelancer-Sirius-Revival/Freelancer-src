@@ -11,7 +11,6 @@
 #include "Space/Objects/GameObj.h"
 #include "Space/PlayerSpawn.h"
 
-// Constants local to this file.
 namespace
 {
     VoiceLineID const THRUSTER_DESTROYED_ID = (VoiceLineID)CreateID("thruster_destroyed");

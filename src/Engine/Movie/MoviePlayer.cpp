@@ -9,7 +9,6 @@
 
 using Microsoft::WRL::ComPtr;
 
-// Constants and helpers local to this file.
 namespace
 {
     const GUID CLSID_FILTER_GRAPH =

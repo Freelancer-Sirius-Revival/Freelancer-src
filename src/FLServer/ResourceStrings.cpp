@@ -7,14 +7,12 @@
 #include <cwchar>
 #include <vector>
 
-// Variables local to this file.
 namespace
 {
     // In load order.
     std::vector<HMODULE> s_ResourceDlls;
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned int IDS_DLL_SHIFT = 16;

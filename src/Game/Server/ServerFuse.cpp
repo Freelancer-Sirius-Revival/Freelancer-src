@@ -19,7 +19,6 @@
 #include <memory>
 #include <vector>
 
-// Constants and helpers local to this file.
 namespace
 {
 
@@ -826,7 +825,6 @@ void ServerFuseDB::Clear()
     s_Fuses.clear();
 }
 
-// Helpers local to this file.
 namespace
 {
     void CheckFuseNames(Archetype::CEqObjArchetype const& arch, char const* sectionName,

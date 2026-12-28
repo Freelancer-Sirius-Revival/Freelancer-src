@@ -11,7 +11,6 @@
 #include <ddraw.h>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     // The database flag Disable1600x1200 rejects display modes of this width or more.
@@ -56,7 +55,6 @@ void Rp9Caps8FromCaps9(const D3DCAPS9& caps9, Rp9Caps8* out)
     out->Caps2 = (caps9.Caps2 & D3D8_CAPS2_MASK) | D3D8_CAPS2_CAN_RENDER_WINDOWED;
 }
 
-// Helpers local to this file.
 namespace
 {
     void Rp9Identifier8FromIdentifier9(const D3DADAPTER_IDENTIFIER9& ident9, Rp9Identifier8* out)
@@ -201,7 +199,6 @@ unsigned long CDirectX9::QueryVidMem()
     return best;
 }
 
-// Helpers local to this file.
 namespace
 {
     void ForceRenderStateOff(Rp9PropertyMap& states, int id, const char* name, unsigned long defaultValue)

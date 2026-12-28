@@ -11,7 +11,6 @@
 #include "XMLWriter.h"
 #include "GunDll/Protocol.h"
 
-// Constants local to this file.
 namespace
 {
     const char ELEMENT_CONNECT[] = "Connect";

@@ -22,7 +22,6 @@
 #include <new>
 #include <wchar.h>
 
-// Helpers local to this file.
 namespace
 {
     const GUID GUN_CLSID_DIRECT_PLAY8_CLIENT =
@@ -362,7 +361,6 @@ CGunQueue* CGunDP8Client::GetQueue() const
     return m_Queue;
 }
 
-// Helpers local to this file.
 namespace
 {
     HRESULT CreateTCPAddress(IDirectPlay8Address** address)

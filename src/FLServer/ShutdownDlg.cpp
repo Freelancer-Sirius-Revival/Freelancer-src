@@ -7,7 +7,6 @@
 #include "ShutdownDlg.h"
 #include "FLServerApp.h"
 
-// Constants local to this file.
 namespace
 {
     const UINT_PTR SHUTDOWN_POLL_TIMER_ID = 0x3001;

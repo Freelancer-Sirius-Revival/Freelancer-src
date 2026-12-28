@@ -29,7 +29,6 @@
 
 namespace SrvAsteroid
 {
-// Types and helpers local to this file.
 namespace
 {
 

@@ -23,7 +23,6 @@
 #include <cstring>
 #include <utility>
 
-// Helpers local to this file.
 namespace
 {
     // By base id.
@@ -117,7 +116,6 @@ CContentBase::CContentBase(UniverseBaseID baseID)
 {
 }
 
-// Helpers local to this file.
 namespace
 {
     BaseFaction ReadBaseFaction(INIReader* reader)
@@ -461,7 +459,6 @@ CSystemInfo* CContentBase::GetSystemInfo() const
     return FindSystemInfo(systemID);
 }
 
-// Types and helpers local to this file.
 namespace
 {
     // Finds the first object that docks with BaseID.
@@ -558,7 +555,6 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // True when the placement is reserved, or when the player already sees a character in the

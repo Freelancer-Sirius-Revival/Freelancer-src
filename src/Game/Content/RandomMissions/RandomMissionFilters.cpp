@@ -41,7 +41,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
     // SpawnTriggerParam of a follow-up group: it spawns when this many ships of the groups
@@ -392,7 +391,6 @@ bool CRmAssassinateFilter::SupportsTextParam(int param) const
     }
 }
 
-// Types and helpers local to this file.
 namespace
 {
     constexpr int RM_FORMATION_SIZE_WEIGHTS = 32;
@@ -528,7 +526,6 @@ void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, Reputati
         out->Count = 0;
 }
 
-// Variables local to this file.
 namespace
 {
     // Makes the "Vignette_ship_%X" nicknames unique.
@@ -644,7 +641,6 @@ bool __cdecl BuildRmShips(RmShipGroup* group, ReputationGroupID groupID, RmShipS
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // What the two functions below have reported.
@@ -794,7 +790,6 @@ bool CRmPathFilter::CreateOffer(RmOfferQuery const* /*Query*/, RefHandle<CRmOffe
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
     // At least one ship of level 1.
@@ -981,7 +976,6 @@ bool CRmDestroySolarsFilter::FillSolarSpawns(RmOfferQuery const* query,
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Fills the formation's slots of each solar type until the difficulty is used up. The flags
@@ -1142,7 +1136,6 @@ bool CRmAssassinateFilter::CreateOffer(RmOfferQuery const* query, RefHandle<CRmO
     return success;
 }
 
-// Helpers local to this file.
 namespace
 {
     RmCriticalLootMode GetRmCriticalLootKind(bool const* flags)

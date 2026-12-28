@@ -16,7 +16,6 @@
 #include <cstring>
 #include <stdlib.h>
 
-// Helpers local to this file.
 namespace
 {
     struct ActionKey

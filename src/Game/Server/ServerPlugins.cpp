@@ -22,7 +22,6 @@
 #include <cstring>
 #include <cwchar>
 
-// Constants, types and helpers local to this file.
 namespace
 {
     constexpr DecompHost NO_PLUGIN_HOST = (DecompHost)0;

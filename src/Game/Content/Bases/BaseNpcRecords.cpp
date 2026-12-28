@@ -14,7 +14,6 @@
 
 #include <cstring>
 
-// Variables local to this file.
 namespace
 {
     // The feeling that each know or rumor level needs.

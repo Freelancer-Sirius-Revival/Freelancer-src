@@ -43,7 +43,6 @@
 
 namespace GlobalReputation = ::Reputation;
 
-// Constants and variables local to this file.
 namespace
 {
     constexpr unsigned int INVALID_GROUP_NAME_ID = 0xffffffff;

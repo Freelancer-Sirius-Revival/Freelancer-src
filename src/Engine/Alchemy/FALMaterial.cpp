@@ -7,7 +7,6 @@
 
 namespace AlchemyImpl
 {
-    // Constants and variables local to this file.
     namespace
     {
         // The bin of translucent materials.

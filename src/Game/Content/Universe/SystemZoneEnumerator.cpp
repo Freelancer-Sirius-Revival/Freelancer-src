@@ -16,7 +16,6 @@
 
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
 

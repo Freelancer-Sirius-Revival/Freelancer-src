@@ -65,7 +65,6 @@
 #include <utility>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
 
@@ -289,7 +288,6 @@ void IClientImpl::SendCommonJettisonCargo(GameClientID /*clientID*/, const Jetti
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Loads the parts of the archetypes that only the client has. equipment is null for an object
@@ -431,7 +429,6 @@ void IClientImpl::SendServerCreateSolar(GameClientID /*clientID*/, const CSolarC
     playerShip->BeamObject(clear, player->GetTransform().rotation, false);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Fills go with a ship of its own.
@@ -540,7 +537,6 @@ void IClientImpl::SendServerCreateShip(GameClientID /*clientID*/, const CShipCre
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The point a launcher aims at lies this many times the direction away.

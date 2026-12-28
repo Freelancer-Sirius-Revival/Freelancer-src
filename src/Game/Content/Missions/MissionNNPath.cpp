@@ -21,7 +21,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Keys local to this file.
 namespace
 {
     // Added to the target radius: a trip shorter than the sum gets no path legs.

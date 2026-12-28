@@ -23,7 +23,6 @@ using CmnReputation::FindGroupConst;
 using CmnReputation::MAX_FEELING;
 using CmnReputation::MIN_FEELING;
 
-// Constants local to this file.
 namespace
 {
     // Without the terminator.
@@ -31,7 +30,6 @@ namespace
         sizeof(Reputation::Vibe::VibeValue::DisplayName) / sizeof(wchar_t) - 1;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     // By the id of the vibe.
@@ -504,7 +502,6 @@ VibeResult __cdecl Reputation::Vibe::Set(int vibeID, ReputationGroupID affiliati
     return VIBE_RESULT_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // How from feels about to. A multiplayer client takes the value from the server. Otherwise it
@@ -578,7 +575,6 @@ float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(ReputationGroupID so
     return 0.0f;
 }
 
-// Helpers local to this file.
 namespace
 {
     // outReverseAttitude is null for one direction.

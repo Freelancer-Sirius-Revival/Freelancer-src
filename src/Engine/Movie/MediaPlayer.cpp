@@ -5,7 +5,6 @@
 #include "Movie/Movie.h"
 #include "MoviePlayer.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr DWORD UPDATE_MOVIE_DELAY_MS = 300;

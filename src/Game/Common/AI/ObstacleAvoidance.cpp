@@ -24,7 +24,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // For GetContactTimeScale. The times are in seconds.
@@ -53,7 +52,6 @@ namespace
     constexpr double MIN_ESCAPE_LENGTH_SQUARED = 1e-05;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     int const MAX_SPIRAL_HITS = 8;
@@ -164,7 +162,6 @@ enum ObstacleAvoidance::ProbeResult : int
     PROBE_TARGET_FIRST,   // the target is nearer than the obstacle
 };
 
-// Helpers local to this file.
 namespace
 {
     // Nothing reads these numbers, but they change the random numbers that follow.

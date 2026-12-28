@@ -32,7 +32,6 @@
 // The id of a designation minus this value is the number in "gcs_refer_formationdesig_NN".
 constexpr int FORMATION_DESIG_STRID_BASE = 0x304af;
 
-// Constants local to this file.
 namespace
 {
     // The room for the texts of one comm; no line has more than eleven.
@@ -162,7 +161,6 @@ int __cdecl GetFactionMsgIDPrefix(ReputationGroupID factionID, FixedString<0x40>
     return GCS_NAME_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // How NPCs call the player of the ship: the settings, which a plugin of the server can change.
@@ -609,7 +607,6 @@ CGcsCloneableLine* CGcsPlayerListLine::Clone()
     return new CGcsPlayerListLine(*this);
 }
 
-// Helpers local to this file.
 namespace
 {
     // The voice name of the ship's faction with the short suffix.

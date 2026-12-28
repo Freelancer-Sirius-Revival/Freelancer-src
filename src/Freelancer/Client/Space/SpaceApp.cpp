@@ -78,7 +78,6 @@
 #include <string.h>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
     // [TurretView] suspend_auto_level
@@ -492,7 +491,6 @@ void SetPendingJumpSystem(StarSystemID const* systemID)
     s_PendingJumpSystem = *systemID;
 }
 
-// Helpers local to this file.
 namespace
 {
     // A jump comes first. A landing then waits for a later frame.
@@ -602,7 +600,6 @@ namespace
     }
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     struct ScopedFlag

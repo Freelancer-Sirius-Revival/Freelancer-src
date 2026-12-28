@@ -9,14 +9,12 @@
 #include <memory>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     constexpr long MAP_UNUSED = -1L;
     constexpr int MAP_REFERENCED = -2;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Gives the entries that are equal to sentinel the numbers 0, 1, 2 and so on.
@@ -196,7 +194,6 @@ int CTriMeshArch::ShareGroupVertices(bool all)
     return 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     // offset is in elements.

@@ -25,7 +25,6 @@
 #include <string.h>
 #include <utility>
 
-// Helpers local to this file.
 namespace
 {
     // Only for ships: two solars of the original data have groups without a part. A ship without a

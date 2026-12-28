@@ -16,7 +16,6 @@
 #include <cstdint>
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // In m/s. A slower NPC does not turn with the engine off.

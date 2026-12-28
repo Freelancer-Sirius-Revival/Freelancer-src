@@ -9,7 +9,6 @@
 #include "RichEditText.h"
 #include "ChatStyledText.h"
 
-// Constants local to this file.
 namespace
 {
     UINT const UTF16_CODE_PAGE = 1200;

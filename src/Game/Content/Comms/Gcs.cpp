@@ -36,7 +36,6 @@ using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 using pub::Controller::SendTo;
 
-// Helpers local to this file.
 namespace
 {
     // The last comms of each category, newest first.
@@ -482,7 +481,6 @@ void CGcsDockHailHandler::OnSystemUnloaded(StarSystemID systemID)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The comm of a kill is recorded after it has been queued, unlike other combat comms.
@@ -699,7 +697,6 @@ GcsHandlerType CGcsCombatHandler::GetType() const
     return GCS_HANDLER_COMBAT;
 }
 
-// Constants and helpers local to this file.
 namespace
 {
     // The squared range (2.5 km) in which players hear the idle talk of a ship.

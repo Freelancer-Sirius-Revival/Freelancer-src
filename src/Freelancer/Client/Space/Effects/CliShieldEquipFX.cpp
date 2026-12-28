@@ -16,7 +16,6 @@
 #include "Space/Objects/EquippedObj.h"
 #include "Space/PlayerBehavior.h"
 
-// Constants and helpers local to this file.
 namespace
 {
     VoiceLineID const SHIELD_DESTROYED_ID = (VoiceLineID)CreateID("shield_destroyed");

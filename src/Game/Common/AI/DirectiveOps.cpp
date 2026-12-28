@@ -12,13 +12,11 @@
 #include "Common/DecompExtended.h"
 #include "Math/Math3D.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr float DEFAULT_GOTO_TETHER_NEAR_RANGE = 200.0f;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     // In metres.

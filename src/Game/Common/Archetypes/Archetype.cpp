@@ -29,7 +29,6 @@
 
 namespace Archetype
 {
-    // Constants local to this file.
     namespace
     {
         constexpr int NO_ANIM_SCRIPT = -1;
@@ -40,7 +39,6 @@ namespace Archetype
         constexpr int UNKNOWN_ARCH_MAX_HIT_PTS = 1;
     } // namespace
 
-    // Types and helpers local to this file.
     namespace
     {
         // The names of the hardpoint types in the INI files.
@@ -200,7 +198,6 @@ namespace Archetype
         }
     }
 
-    // Variables local to this file.
     namespace
     {
         // Both tables stay when the archetypes are freed.
@@ -277,7 +274,6 @@ namespace Archetype
         return s_SmallToLarge[smallID - 1];
     }
 
-    // Types and helpers local to this file.
     namespace
     {
         NamedValue const OBJECT_TYPES[] = {

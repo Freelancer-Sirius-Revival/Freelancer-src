@@ -9,7 +9,6 @@
 
 namespace AlchemyImpl
 {
-    // Types and helpers local to this file.
     namespace
     {
         const unsigned long NODE_LIFE_SPAN_HASH = 0xF27FDE7D;

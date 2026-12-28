@@ -6,7 +6,6 @@
 
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
     // Ends path with '\' and returns the length without it.

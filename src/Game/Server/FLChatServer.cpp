@@ -41,7 +41,6 @@
 // sender in front and goes to a player, the universe, a system, the local players or a group. A
 // text that is too long is replaced by "<message too big>".
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned int GROUP_PARAM_MASK = 0xffff;
@@ -95,7 +94,6 @@ void Server_BroadcastGroupControl(BaseGroupMessage::Type msgType, unsigned int p
         Server_SendGroupMessage(player.ClientID, msgType, param & GROUP_PARAM_MASK);
 }
 
-// Helpers local to this file.
 namespace
 {
     // One message. It is not shared, because a chat hook can send another message meanwhile.
@@ -129,7 +127,6 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     void ChatGroup_Send(GameClientID recipient, BaseGroupMessage::Type type, GameClientID clientID)
@@ -264,7 +261,6 @@ struct ChatCommandContext
 
 typedef void (__cdecl* ChatCommandFn)(ChatCommandContext* ctx, std::vector<std::wstring>* args);
 
-// Helpers local to this file.
 namespace
 {
     // White space of the patterns: tab to CR, space and the Unicode spaces above 0xff. U+0085 and
@@ -297,7 +293,6 @@ struct ChatCommand
     bool Match(ChatCommandContext* ctx, const wchar_t* text) const;
 };
 
-// Helpers local to this file.
 namespace
 {
     std::list<ChatCommand> s_ChatCommands;
@@ -354,7 +349,6 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Turns the message into one for channel with the given style.

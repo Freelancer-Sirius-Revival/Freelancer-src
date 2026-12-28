@@ -18,7 +18,6 @@
 #include <cmath>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // In m/s. A slower ship looks along its forward direction.

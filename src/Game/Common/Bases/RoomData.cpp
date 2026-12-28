@@ -27,7 +27,6 @@
 #include <string>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     // "all", the kind, the script and the priority.
@@ -82,7 +81,6 @@ namespace
     };
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     void WarnObsolete(ObsoleteName const& obsolete, char const* format, char const* fileName)
@@ -216,7 +214,6 @@ void FlashLightSetInfo::ReadFlashLightKeys(INIReader& reader, bool acceptNumLigh
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     template <class RecordType>
@@ -257,7 +254,6 @@ RoomData::~RoomData()
     DeleteRoomRecords(AmbientScripts);
 }
 
-// Helpers local to this file.
 namespace
 {
     double const INV255_DOUBLE = 0.00392156862745098;

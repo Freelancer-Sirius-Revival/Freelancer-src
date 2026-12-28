@@ -24,7 +24,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Helpers local to this file.
 namespace
 {
     // A point counts as reached within this distance.

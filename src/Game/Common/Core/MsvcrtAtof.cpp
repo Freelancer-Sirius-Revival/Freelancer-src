@@ -9,7 +9,6 @@
 #include <cstring>
 #include <locale.h>
 
-// Types and helpers local to this file.
 namespace
 {
     constexpr unsigned int MANTISSA_WORDS = 5;

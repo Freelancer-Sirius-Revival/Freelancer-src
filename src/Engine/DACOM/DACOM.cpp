@@ -27,7 +27,6 @@
 // Exported as data. DllMain sets it to DefaultDump.
 extern "C" void(__cdecl* g_Fdump)(int flags, const char* fmt, ...) = nullptr;
 
-// Types and helpers local to this file.
 namespace
 {
     // DACOM's own table, not the one of the usual CRC-32. The mesh and material CRCs in the data

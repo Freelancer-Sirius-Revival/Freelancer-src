@@ -21,7 +21,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants local to this file.
 namespace
 {
     constexpr double PLAYER_SCAN_INTERVAL_SECONDS = 3.0;

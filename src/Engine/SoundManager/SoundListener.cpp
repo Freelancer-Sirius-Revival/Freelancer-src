@@ -7,7 +7,6 @@
 
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // The EAX reverb: the number of standard environments, the ranges SetEaxPreview clamps the
@@ -23,7 +22,6 @@ namespace
     constexpr unsigned long EAX_REVERB_ALL_PROPERTIES = 0;
 } // namespace
 
-// Types local to this file.
 namespace
 {
     // A buffer and the DSBUFFERDESC that creates it. A stack object: the users call

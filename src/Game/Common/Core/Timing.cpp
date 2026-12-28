@@ -9,7 +9,6 @@
 #include <intrin.h>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
     const int QPC_TICK_DISAGREEMENT_MS = 50;
@@ -21,7 +20,6 @@ namespace
     const double FALLBACK_CLOCK_HZ = 1000000.0 * 750.0;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     double s_TimingFrequency = 0.0;
@@ -85,7 +83,6 @@ double Timing::Delta::CalculateDeltaSeconds()
     return m_Dt;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Hz. A round takes six samples and leaves out the smallest and the largest. It counts when the

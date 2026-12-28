@@ -44,7 +44,6 @@
 // x87: values the original keeps in extended precision are doubles here and
 // are rounded to float only where the original stores a float.
 // ============================================================================
-// Types and helpers local to this file.
 namespace
 {
     // The stack object ReactionFrameInit / ReactionFrameAccumulateCore fill in
@@ -347,7 +346,6 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
 
@@ -1116,7 +1114,6 @@ void IVP_Contact_Point::SolveNormalImpulse(const IVP_Event_Sim* EventSim, float 
 // IVP_ApplyContactReactionSingle. The definition sits below
 // ClampTangentDirection to share its x87 helpers.
 
-// Helpers local to this file.
 namespace
 {
     // The small vector helpers ClampTangentDirection calls, in the original's
@@ -1321,7 +1318,6 @@ float IVP_Contact_Point::RecomputeTangentDirection(Vector* OutDir)
     return (float)(Length);
 }
 
-// Helpers local to this file.
 namespace
 {
     // The friction-cone clamp of one dist, shared (identically) by
@@ -1479,7 +1475,6 @@ void IVP_ListManager::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Ve
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::try_to_generate_managed_friction.
 // ---------------------------------------------------------------------------
-// Types and helpers local to this file.
 namespace
 {
     // The friction-created event (Ipion's IVP_Event_Friction): environment,
@@ -1668,7 +1663,6 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
 // ---------------------------------------------------------------------------
 // Impact-system helpers of the contact point; callers in ivp_impact.cpp.
 // ---------------------------------------------------------------------------
-// Helpers local to this file.
 namespace
 {
     const float GImpactZero = 0.0f;
@@ -1853,7 +1847,6 @@ void IVP_Impact_Solver::CalcSecondFriction(IVP_Contact_Point* Cp)
     UseFrictionConeBlend = bFound;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The dot products of CalcFrictionEdgeEdge: (A.z*B.z + A.y*B.y) + A.x*B.x

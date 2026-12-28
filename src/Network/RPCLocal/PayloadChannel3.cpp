@@ -15,7 +15,6 @@
 //
 // RPC/Packet.h lists the packets and their numbers.
 
-// Helpers local to this file.
 namespace
 {
     // The packets that carry the argument of a method that takes the session last.

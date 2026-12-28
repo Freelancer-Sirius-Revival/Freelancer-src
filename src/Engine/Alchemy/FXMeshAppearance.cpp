@@ -12,7 +12,6 @@
 
 namespace AlchemyImpl
 {
-    // Helpers local to this file.
     namespace
     {
         // The CRCs of the property names.

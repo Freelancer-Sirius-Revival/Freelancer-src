@@ -14,7 +14,6 @@
 
 using namespace CmnPhySys;
 
-// Constants local to this file.
 namespace
 {
     // FlagsHi of a static body.
@@ -311,7 +310,6 @@ void __cdecl PhySys::SetCollisionStatePhantom(CPhantom* phantom, bool enable)
     phantom->Body->enable_collision_detection(enable);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x0628be40
@@ -333,7 +331,6 @@ void CmnPhySys::PhySys_Vec3AddMul(Vector& dst, Vector const& a, Vector const& b,
     dst.z = rz;
 }
 
-// Helpers local to this file.
 namespace
 {
     // dst can be a or b.
@@ -407,7 +404,6 @@ enum PhySysSynapseFeature
     PHY_SYS_SYNAPSE_BALL   = 3
 };
 
-// Helpers local to this file.
 namespace
 {
     // From the space of the slot into world space.

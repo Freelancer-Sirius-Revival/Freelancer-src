@@ -35,7 +35,6 @@ using pub::Controller::Message;
 using pub::Controller::SendTo;
 using pub::Controller::SendToAll;
 
-// Constants and helpers local to this file.
 namespace
 {
     // Silence after a lead or tether event without a voice line.
@@ -138,7 +137,6 @@ bool __cdecl ApplyNpcShipFaction(ReputationGroupID factionID, CostumeGender gend
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // A guide with a target object starts only when the target leads out of the system.

@@ -38,7 +38,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Types, variables and helpers local to this file.
 namespace
 {
     // A ship that waits or docks.

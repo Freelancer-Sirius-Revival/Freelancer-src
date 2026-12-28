@@ -30,7 +30,6 @@
 
 namespace ConsoleServer
 {
-    // Types and helpers local to this file.
     namespace
     {
         // Bookmark 0 is the place before the last move; pos =N sets 1 to 9.

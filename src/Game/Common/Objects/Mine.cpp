@@ -16,7 +16,6 @@
 
 using CmnCobject::GetObjectDBSystemID;
 
-// Helpers local to this file.
 namespace
 {
     bool s_MineInheritsAngularVelocity = true;
@@ -31,7 +30,6 @@ namespace
     DecompExtended::Registration s_MineKeysRegistration(MINE_KEYS);
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // The body starts in the collision group of the owner, so that the two do not hit each other.

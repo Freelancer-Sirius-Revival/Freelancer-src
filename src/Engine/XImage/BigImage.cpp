@@ -21,7 +21,6 @@
 #include <new>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap

@@ -8,13 +8,11 @@
 #include <winnls.h>
 #include <cwchar>
 
-// Variables local to this file.
 namespace
 {
     char s_DBCSLeadByte = 0;
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     constexpr DWORD DEFAULT_MARGIN = 1;

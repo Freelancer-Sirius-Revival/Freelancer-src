@@ -10,7 +10,6 @@
 #include "Common/Solar.h"
 #include "Common/Spatial.h"
 
-// Helpers local to this file.
 namespace
 {
     const float SCANNER_ONE = 1.0f;
@@ -144,7 +143,6 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
     return added;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool OwnerIsStaticSolar(CEqObj const* owner)

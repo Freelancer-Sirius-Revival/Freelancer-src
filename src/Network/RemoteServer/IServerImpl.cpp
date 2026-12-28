@@ -16,7 +16,6 @@
 #include <cwchar>
 #include "Decomp/TextBuffer.h"
 
-// Helpers local to this file.
 namespace
 {
 
@@ -189,7 +188,6 @@ void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups
     PushToServer(packet);
 }
 
-// Helpers local to this file.
 namespace
 {
 

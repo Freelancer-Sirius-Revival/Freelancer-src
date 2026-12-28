@@ -33,7 +33,6 @@
 
 class CBehaviorTypeDesc;
 
-// Variables local to this file.
 namespace
 {
     // The descriptors below enter themselves here when the program starts.
@@ -84,7 +83,6 @@ public:
     }
 };
 
-// Variables local to this file.
 namespace
 {
     CBehaviorTypeDescImpl<CNullBehavior>             s_DescNull(BEHAVIOR_NULL, "NULL");

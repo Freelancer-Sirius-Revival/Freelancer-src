@@ -7,7 +7,6 @@
 #include <cctype>
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
     // The first separator, or the end of text.

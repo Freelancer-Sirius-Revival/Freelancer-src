@@ -161,7 +161,6 @@ bool CRmParamText::IsEmpty() const
     return StrID == 0;
 }
 
-// Variables local to this file.
 namespace
 {
     // The serial of the newest ship group.

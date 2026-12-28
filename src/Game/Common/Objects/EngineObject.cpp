@@ -11,7 +11,6 @@
 
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     void UpdateEngineInstance(long instance)

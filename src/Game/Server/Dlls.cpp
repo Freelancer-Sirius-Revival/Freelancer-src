@@ -34,7 +34,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Variables local to this file.
 namespace
 {
     IClient* s_LoadedClientInterface = nullptr;
@@ -102,7 +101,6 @@ struct LoadedController
     pub::Controller::Priority Priority;  // the order in the list
 };
 
-// Helpers local to this file.
 namespace
 {
     // Sorted by priority. A list, because a controller can create another one while the list is
@@ -264,7 +262,6 @@ ContentControllerID Server_ControllerCreate(const char* dllPath, const char* ins
     return NO_CONTROLLER_ID;
 }
 
-// Helpers local to this file.
 namespace
 {
     // unknownValue for an unknown name.

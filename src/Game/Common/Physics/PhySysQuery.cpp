@@ -11,7 +11,6 @@
 
 using namespace CmnPhySys;
 
-// Constants local to this file.
 namespace
 {
     // In metres.
@@ -269,7 +268,6 @@ Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
     return result;
 }
 
-// Helpers local to this file.
 namespace
 {
     // False without a body. A phantom gives true but leaves outRadius as it is.
@@ -403,7 +401,6 @@ float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Ve
     return PhySys_GetRadius(object, includeChildren, true, outCenter);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Takes the phantoms and the jointed parts along.
@@ -510,7 +507,6 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
     PhySys_BeamR_Children(object, object->GetIndex(), &newXform, &invXform, optimizeForRepeatedCalls);
 }
 
-// Helpers local to this file.
 namespace
 {
     // The nearest hits come first. Hits without an object are left out. Normal stays as it is,

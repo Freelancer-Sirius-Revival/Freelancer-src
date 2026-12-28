@@ -17,7 +17,6 @@
 #include "../ServerInternal.h"
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
     HandlePool s_CharacterHandles;
@@ -300,7 +299,6 @@ unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props
     return handle;
 }
 
-// Variables local to this file.
 namespace
 {
     BaseDB s_BaseDB;

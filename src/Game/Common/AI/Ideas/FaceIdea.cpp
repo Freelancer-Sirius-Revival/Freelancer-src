@@ -19,7 +19,6 @@
 #include <cmath>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // In m/s. The ship aims ahead of a faster target.
@@ -29,7 +28,6 @@ namespace
     constexpr float LEAD_REFERENCE_ANGLE = 0.35f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // An NPC always banks in a turn, a player only with a level camera.

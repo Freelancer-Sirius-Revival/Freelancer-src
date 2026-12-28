@@ -26,7 +26,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants and settings local to this file.
 namespace
 {
     constexpr float DRAIN_SHIELD_COMPLETELY = -1.0f;
@@ -107,7 +106,6 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     CacheString ToCacheString(char const* text)
@@ -337,7 +335,6 @@ void CSrvEqObj::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& dama
     ExplosionHitPower(blast, damage);
 }
 
-// Helpers local to this file.
 namespace
 {
     // The hull damage of an explosion in this band, without the resistance of the target.
@@ -365,7 +362,6 @@ void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     DamageHull(ce->GetArchetype()->ExplosionResistance * GetBandHullDamage(blast, band), out);
 }
 
-// Helpers local to this file.
 namespace
 {
     // GetExplosionBand with another order of the additions. The rounding differs in the last bit.
@@ -475,7 +471,6 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
     return shielded;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsLootFate(DamageEntry::SubObjFate fate)

@@ -37,14 +37,12 @@
 using CmnUniverse::CBase;
 using CmnUniverse::CSystem;
 
-// Constants local to this file.
 namespace
 {
     constexpr size_t SYSTEM_OBJECT_RESERVE = 300;
     constexpr float NO_POS_COORDINATE = -0.1f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     int s_UniverseRefCount = 0;
@@ -94,7 +92,6 @@ namespace
     CSystem const* s_SystemObjectsOwner = nullptr;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     // Values that a section takes from the one before it when its key is missing: the position of a
@@ -601,7 +598,6 @@ namespace CmnUniverse
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Reads the keys for gates and bases. ReadSystemObject reads the whole object.

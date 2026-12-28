@@ -6,7 +6,6 @@
 
 namespace SubObjectID
 {
-    // Constants local to this file.
     namespace
     {
         // The first id is one higher than the base.

@@ -14,7 +14,6 @@
 
 #include <set>
 
-// Constants local to this file.
 namespace
 {
     // No hit yet: behind the end of the segment, which is 1.
@@ -31,7 +30,6 @@ namespace
     constexpr float MIN_CLASSIFY_RADIUS = 1.0e-4f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     void WriteClipPoint(ZoneSegment const& segment, float t, Vector& out)

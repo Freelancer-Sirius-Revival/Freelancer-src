@@ -10,7 +10,6 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
-// Constants local to this file.
 namespace
 {
     // Without the terminator.

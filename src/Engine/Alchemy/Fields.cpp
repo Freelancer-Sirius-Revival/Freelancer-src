@@ -14,7 +14,6 @@
 
 namespace AlchemyImpl
 {
-    // Types and helpers local to this file.
     namespace
     {
         // The values of the properties that a .ale file does not set.

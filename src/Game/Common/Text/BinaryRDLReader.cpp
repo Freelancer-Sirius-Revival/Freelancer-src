@@ -8,7 +8,6 @@
 #include <cstring>
 #include <cwchar>
 
-// Types and helpers local to this file.
 namespace
 {
     struct RdlRecordHeader

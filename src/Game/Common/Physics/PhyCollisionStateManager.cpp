@@ -8,7 +8,6 @@
 
 using namespace CmnPhySys;
 
-// Constants local to this file.
 namespace
 {
     // See PhantomParms::ResolveCompoundMindists.
@@ -130,7 +129,6 @@ void PhySys::CPhyCollisionStateManager::Update()
         body->convert_phantom_to_object();
 }
 
-// Helpers local to this file.
 namespace
 {
     void PhySys_GetMindistObjects(IVP_Mindist_Base* mindistBase, IVP_Real_Object* outPair[2])

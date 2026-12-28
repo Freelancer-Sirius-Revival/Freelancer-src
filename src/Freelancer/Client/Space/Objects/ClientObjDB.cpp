@@ -41,7 +41,6 @@
 #include <windows.h>
 #include "Decomp/BitCast.h"
 
-// Types and helpers local to this file.
 namespace
 {
     // The NONE list stays empty.
@@ -550,7 +549,6 @@ void ClientObjDB_MoveBeams(float dt)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The object and the part that was hit. A shield that works takes the hit.
@@ -651,7 +649,6 @@ void ClientObjDB_ProcessCollisions()
     }
 }
 
-// Variables and helpers local to this file.
 namespace
 {
     // False without an engine.
@@ -765,7 +762,6 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     CClientGameobj* FindObjectInKind(ClientGameobjKind kind, WorldObjectID objectID)

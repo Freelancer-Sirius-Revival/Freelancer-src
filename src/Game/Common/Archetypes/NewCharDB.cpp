@@ -8,7 +8,6 @@
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 
-// Helpers local to this file.
 namespace
 {
     NewChar::CDatabase s_NewCharDatabase;

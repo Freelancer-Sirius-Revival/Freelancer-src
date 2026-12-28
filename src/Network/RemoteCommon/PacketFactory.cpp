@@ -12,7 +12,6 @@
 #include <map>
 #include <new>
 
-// Variables local to this file.
 namespace
 {
 // Shutdown does not clear the pointer. It holds no reference.
@@ -63,7 +62,6 @@ int CPacketFactory::RegisterType(unsigned int packetID, const char* name, Packet
     return added ? 0 : PACKET_REGISTER_DUPLICATE;
 }
 
-// Helpers local to this file.
 namespace
 {
 unsigned int MakePacketID(unsigned int channel, unsigned int opcode)

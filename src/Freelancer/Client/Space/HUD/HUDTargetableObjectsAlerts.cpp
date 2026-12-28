@@ -39,7 +39,6 @@
 #include <tuple>
 #include <utility>
 
-// Constants local to this file.
 namespace
 {
     VoiceLineID const VOICE_INCOMING_TORPEDO = (VoiceLineID)CreateID("incoming_torpedo");
@@ -95,7 +94,6 @@ namespace
     DecompExtended::Registration s_LeadMarkKeysRegistration(LEAD_MARK_KEYS);
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Normalized.

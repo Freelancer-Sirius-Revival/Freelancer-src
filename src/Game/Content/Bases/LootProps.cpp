@@ -10,7 +10,6 @@
 #include <climits>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     std::vector<FLootProps> s_LootProps;

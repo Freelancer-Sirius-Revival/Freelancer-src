@@ -26,7 +26,6 @@ unsigned long CDPClient::s_PingLastTime = 0;
 unsigned long CDPClient::s_RoundTripTime = 0;
 unsigned long CDPClient::s_SourcePort = 0;
 unsigned long CDPClient::s_LinkQuality = LINK_QUALITY_FULL;
-// Types and helpers local to this file.
 namespace
 {
     CDPClient* s_ActiveClient = nullptr;
@@ -344,7 +343,6 @@ unsigned long CDPClient::GetSendQueueSize()
     return numMsgs;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsUsableHostResponse(const DPNMSG_ENUM_HOSTS_RESPONSE* msg)

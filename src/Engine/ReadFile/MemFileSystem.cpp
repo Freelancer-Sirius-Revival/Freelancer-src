@@ -7,7 +7,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Types and helpers local to this file.
 namespace
 {
     enum MemFileState

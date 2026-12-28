@@ -7,7 +7,6 @@
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
 
-// Helpers local to this file.
 namespace
 {
     // From this feeling on a faction is friendly. Below it, and above s_NeutralFeelingFloor, it

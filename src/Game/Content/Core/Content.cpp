@@ -12,7 +12,6 @@
 
 HMODULE g_ContentModule = nullptr;
 
-// Variables local to this file.
 namespace
 {
     unsigned int s_NextContentTimerID = 1;
@@ -53,7 +52,6 @@ IDLL::~IDLL()
 {
 }
 
-// Types and helpers local to this file.
 namespace
 {
     typedef IDLL* (*CreateFactoryFn)(char const* name, ContentControllerID controllerID,

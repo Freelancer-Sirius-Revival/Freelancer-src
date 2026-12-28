@@ -11,7 +11,6 @@
 #include <cmath>
 #include <cstdint>
 
-// Helpers local to this file.
 namespace
 {
     // Rounds a float pointer down to a 16-byte boundary.

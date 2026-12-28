@@ -29,7 +29,6 @@
 #include "../ivp_utility/ivp_malloc.h"
 #include "../ivp_utility/ivp_u_bigvector.h" // IVP_SurfaceManager_OutList::grow
 
-// Helpers local to this file.
 namespace
 {
     // Anchor teardown notification; the unused outer argument is retained.
@@ -42,7 +41,6 @@ namespace
 // ============================================================================
 // IVP_Object / IVP_Cluster
 // ============================================================================
-// Helpers local to this file.
 namespace
 {
     // IVP's strdup: null for a null string, else malloc of strlen + 1 and a
@@ -1010,7 +1008,6 @@ void IVP_Real_Object::SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientat
 // IVP_CoreTrap.
 // ============================================================================
 
-// Helpers local to this file.
 namespace
 {
     // The append get_all_ledges_within_radius and get_all_terminal_ledges

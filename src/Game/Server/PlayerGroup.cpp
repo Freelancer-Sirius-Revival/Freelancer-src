@@ -69,7 +69,6 @@ CPlayerGroup* CPlayerGroup::FromGroupID(PlayerGroupID groupID)
     return nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The ship of the player carries the id of its group. Nothing happens for a player on a base.

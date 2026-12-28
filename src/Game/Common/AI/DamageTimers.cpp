@@ -10,7 +10,6 @@
 #include "Common/SystemManager.h"
 #include "Behavior.h"
 
-// Constants local to this file.
 namespace
 {
     // In seconds, for the three reactions that have no time in the personality.

@@ -71,7 +71,6 @@
 #include <string>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
     // No effect is waiting.
@@ -270,7 +269,6 @@ unsigned CClientBeamGameobj::GetTypeBits() const
     return OBJ_BULLET;
 }
 
-// Helpers local to this file.
 namespace
 {
     std::set<unsigned> s_ReportedBeamEffects;
@@ -361,7 +359,6 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, bool useLookDir)
     CClientProjectileGameobj::PostCreateInit();
 }
 
-// Helpers local to this file.
 namespace
 {
     // The objects of this client get the full update. In multiplayer the others follow the

@@ -27,7 +27,6 @@
 #include <map>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     void CopyRotation(Matrix* dest, Matrix const& source)
@@ -610,7 +609,6 @@ void CMissionObject::SaveRandEncs(FILE* file)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     void ReadOrientation(INIReader* reader, Matrix* out)

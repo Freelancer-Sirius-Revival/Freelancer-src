@@ -12,7 +12,6 @@
 
 namespace AlchemyImpl
 {
-    // Helpers local to this file.
     namespace
     {
         // How far the tail of a blurred quad lags behind, in seconds of flight.

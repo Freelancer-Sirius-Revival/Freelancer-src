@@ -36,7 +36,6 @@
 #include <math.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     CHUD_Waypoint* s_HUDWaypoint = nullptr;
@@ -514,7 +513,6 @@ void CHUD_Waypoint::SelectPlayerWaypoint(int index)
     s_HUDWaypoint->SetWaypoint(&record->Pos, true, index, record->AutoID);
 }
 
-// Variables local to this file.
 namespace
 {
     CHudfactory<CHUD_Waypoint> s_HUDWaypointFactory("Waypoint");

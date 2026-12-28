@@ -36,7 +36,6 @@ namespace PhySys
     };
 }
 
-// Constants local to this file.
 namespace
 {
     // For the licensee "digitalanvil".
@@ -49,7 +48,6 @@ namespace
     constexpr float MIN_REMAINDER_STEP = 1.0e-5f;
 } // namespace
 
-// Variables and helpers local to this file.
 namespace
 {
     // By system id, from the first PhySys::Startup to the last PhySys::Shutdown of the system.
@@ -185,7 +183,6 @@ void CPhysicalSystem::environment_will_be_deleted(IVP_Environment* /*Env*/)
     Environment = nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x0628cbe0

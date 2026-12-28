@@ -20,7 +20,6 @@
 #include <algorithm>
 #include <cmath>
 
-// Constants and helpers local to this file.
 namespace
 {
     bool const ENGINE_SOUND_LOOP[ENGINE_SOUND_COUNT] = {true, false, true, false, false, true, false, false, false};

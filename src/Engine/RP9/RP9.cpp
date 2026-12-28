@@ -32,7 +32,6 @@
 
 #include "Image.h"
 
-// Constants local to this file.
 namespace
 {
     const char FDUMP_FMT[] = "%s(%d) : %s:General:%s";
@@ -49,7 +48,6 @@ namespace
     constexpr unsigned int GAMMA_RAMP_SIZE = sizeof(D3DGAMMARAMP::red) / sizeof(WORD);
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     // Texture stage states that are sampler states in Direct3D 9. Their values are the same.
@@ -439,7 +437,6 @@ void Rp9Fdump(int flags, int line, const char* kind, const char* message,
     g_Fdump(flags, FDUMP_FMT, file, line, kind, message);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Uses a static buffer.

@@ -33,7 +33,6 @@ size_t FindRingIndex(std::vector<TradeLaneRing> const& rings, WorldObjectID ring
     return index;
 }
 
-// Helpers local to this file.
 namespace
 {
     TradeLaneRing MakeTradeLaneRing(TradeLaneRingInfo const& info)
@@ -91,7 +90,6 @@ bool CSystemInfo::GetTradeLaneRingsByRing(WorldObjectID ringID, std::vector<Trad
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     TradeLaneRing MakeLiveRing(WorldObjectID ringID)
@@ -233,7 +231,6 @@ void CSystemInfo::CollectRingCandidates(Vector const& position, ReputationGroupI
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     typedef std::pair<ReputationGroupID, float> WeightedFaction;

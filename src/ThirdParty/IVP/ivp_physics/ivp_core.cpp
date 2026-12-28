@@ -41,7 +41,6 @@ bool g_IvpSlowMotionExtraDamping = true;
 // IVP_Real_Object::mindist_list heads the object's contact-point nodes: each node
 // is a contact point's per-object link (its Synapse1 or Synapse2), node->next is
 // the next node, and get_contact_point() leads from a node back to its contact point.
-// Helpers local to this file.
 namespace
 {
     // A float constant by its exact bits (some differ from the nearest

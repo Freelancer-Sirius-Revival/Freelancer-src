@@ -5,7 +5,6 @@
 #include "RPCWireStream.h"
 #include "Common/FmtStr.h"
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x06b347e0
@@ -101,7 +100,6 @@ void RPCWireDecodeHardpoint(RPCWireStream& stream, unsigned int size,
         stream.Fail(PACKET_DECODE_OVERRUN);
 }
 
-// Constants local to this file.
 namespace
 {
     const double RPC_UNIT_SCALE = 127.0;

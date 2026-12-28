@@ -17,7 +17,6 @@
 #include <vector>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
     // The font of the dot that marks a cut line.
@@ -25,7 +24,6 @@ namespace
     const float DIMENSIONS_START_MINIMUM = 100000.0f;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     // A position in one of the nested lists.

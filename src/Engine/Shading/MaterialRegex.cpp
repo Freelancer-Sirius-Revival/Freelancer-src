@@ -8,7 +8,6 @@
 #include <cstring>
 #include <new>
 
-// Types and helpers local to this file.
 namespace
 {
     // The whole match and nine groups.

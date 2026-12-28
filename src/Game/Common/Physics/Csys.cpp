@@ -14,7 +14,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-// Constants local to this file.
 namespace
 {
     // LookMatrix uses its default for a shorter direction.

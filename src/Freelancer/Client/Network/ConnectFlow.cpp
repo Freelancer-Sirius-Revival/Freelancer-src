@@ -130,7 +130,6 @@ bool ConnectAndLogin(char const* iniPath)
     return LoginToServer();
 }
 
-// Helpers local to this file.
 namespace
 {
     // The steps PreConnectReset and TeardownConnectLists share.

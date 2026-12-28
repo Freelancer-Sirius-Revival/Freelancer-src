@@ -17,7 +17,6 @@
 
 bool g_FixNpcLootPreference = true;
 
-// Types and helpers local to this file.
 namespace
 {
     const DecompExtended::Key PILOT_KEYS[] = {

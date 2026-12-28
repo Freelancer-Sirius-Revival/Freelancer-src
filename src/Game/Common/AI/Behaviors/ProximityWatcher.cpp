@@ -10,7 +10,6 @@
 
 #include <cmath>
 
-// Constants local to this file.
 namespace
 {
     // In m/s.

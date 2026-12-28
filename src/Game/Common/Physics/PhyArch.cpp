@@ -20,7 +20,6 @@
 #include "ivp_utility/ivp_malloc.h"
 #include "ivp_collision/ivp_compact_surface.h"
 
-// Types and helpers local to this file.
 namespace
 {
     const float SUR_VERSION = 2.0f;
@@ -123,7 +122,6 @@ void PhyArch::Part::Clear()
     HardpointIDs.clear();
 }
 
-// Helpers local to this file.
 namespace
 {
     void ReadHardpointIDs(IFileSystem* filesys, std::vector<unsigned>& outIDs, int& hardpointCount, unsigned long& got)

@@ -16,7 +16,6 @@
 #include <map>
 #include <new>
 
-// Helpers local to this file.
 namespace
 {
     CAnimScript* AllocAnimScript()
@@ -45,7 +44,6 @@ void* DACOM_API CAnimationObject::CreateEmptyScript()
     return AllocAnimScript();
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsValidAnimScript(CAnimScript const* script)

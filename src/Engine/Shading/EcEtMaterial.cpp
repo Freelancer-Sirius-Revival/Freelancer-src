@@ -8,7 +8,6 @@
 #include "Render/StateTables.h"
 #include "Shading/ParameterRows.h"
 
-// Constants local to this file.
 namespace
 {
     // In the order of EcEtParam.

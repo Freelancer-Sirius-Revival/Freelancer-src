@@ -24,7 +24,6 @@
 #include <map>
 #include <new>
 
-// Variables local to this file.
 namespace
 {
     // The answer for an instance that does not exist.
@@ -57,7 +56,6 @@ CEngineObject::~CEngineObject()
     m_EngineComponents.clear();
 }
 
-// Helpers local to this file.
 namespace
 {
     const char* const STATUS_OK_TEXT = "[OK]";
@@ -305,7 +303,6 @@ Genresult DACOM_API CEngineObject::GetSearchPath(IDAComponent** out) const
     return (Genresult)(static_cast<IDAComponent*>(*out)->AddRef());
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsAbsoluteFilePath(const char* path)

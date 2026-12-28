@@ -19,7 +19,6 @@
 #include <map>
 #include <new>
 
-// Types and helpers local to this file.
 namespace
 {
     enum HardpointConnectResult : unsigned long
@@ -62,7 +61,6 @@ int DACOM_API CHardpointObject::Initialize()
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The folder name gives the joint type. Only a movable hardpoint has an axis and limits.
@@ -339,7 +337,6 @@ int DACOM_API CHardpointObject::Notify(float deltaSeconds)
     return GR_GENERIC;
 }
 
-// Helpers local to this file.
 namespace
 {
     // An unknown name gives a fixed joint and a warning.

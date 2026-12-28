@@ -108,7 +108,6 @@ int VmeshGroup::EnsureVB()
     return g_Services.VertexBuffer->SelectVB(m_VertexBuffer);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Returns the end of the copy. The indices become relative to the mesh.

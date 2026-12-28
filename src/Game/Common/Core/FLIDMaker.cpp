@@ -39,7 +39,6 @@ void FlidCRCState::UpdateCRC(unsigned char byte)
 
 FLIDMaker* FLIDMaker::s_TheMaker = nullptr;
 
-// Helpers local to this file.
 namespace
 {
     const unsigned int NICKNAME_COPY_BYTES = 256;

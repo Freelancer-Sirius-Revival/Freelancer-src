@@ -21,7 +21,6 @@
 #include "Letterbox.h"
 #include "Interface/Win3D.h"
 
-// Helpers local to this file.
 namespace
 {
     float s_PlayerThrottle = 0.0f;
@@ -311,7 +310,6 @@ void OnMouseFlightRawMessage(unsigned msg)
         s_MouseFlightButtonTrigger = true;
 }
 
-// Helpers local to this file.
 namespace
 {
     void ReleaseMouseFlight()

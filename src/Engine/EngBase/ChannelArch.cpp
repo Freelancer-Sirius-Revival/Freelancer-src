@@ -14,7 +14,6 @@
 #include <cstring>
 #include <new>
 
-// Constants local to this file.
 namespace
 {
     constexpr Genresult CHANNEL_READ_FAILED = (Genresult)0xFFFFFFFA;
@@ -81,7 +80,6 @@ unsigned long CChannelArchetypeObject::FrameIndexAt(float time) const
     return mid;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The Header file of a channel.
@@ -157,7 +155,6 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     void ChannelPutDword(unsigned char*& dst, const void* value)
@@ -467,7 +464,6 @@ const unsigned char* CChannelArchetypeObject::RelocatedKey(unsigned long index) 
     return m_Frames.get() + m_Stride * m_FrameCount + reloc;
 }
 
-// Constants local to this file.
 namespace
 {
     const float CHANNEL_TIME_EPS_NEG = -1.0000000116860974e-07f;

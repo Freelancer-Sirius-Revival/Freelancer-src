@@ -5,14 +5,12 @@
 #include "IMEUICore.h"
 #include <cmath>
 
-// Variables local to this file.
 namespace
 {
     double s_ToolbarLastTick = 0.0;
     unsigned s_ToolbarPhase = 0;
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     // The centre and fifteen vertices on the rim.

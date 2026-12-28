@@ -15,7 +15,6 @@
 #include <new>
 #include <string>
 
-// Types and helpers local to this file.
 namespace
 {
     // 2^-23, the tolerance of the range tests.

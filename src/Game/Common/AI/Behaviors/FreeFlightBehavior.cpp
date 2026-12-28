@@ -7,7 +7,6 @@
 #include "FreeFlightBehavior.h"
 #include "Common/SystemManager.h"
 
-// Constants local to this file.
 namespace
 {
     // In metres. So far away that the goto never ends.

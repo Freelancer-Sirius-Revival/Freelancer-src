@@ -38,7 +38,6 @@
 #include <set>
 #include <utility>
 
-// Variables local to this file.
 namespace
 {
     // Formations that an error line has named, by id.
@@ -49,7 +48,6 @@ namespace
     std::set<std::pair<unsigned int, unsigned int>> s_ReportedClasses;
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     // times_to_create = infinite
@@ -609,7 +607,6 @@ void EncounterParameters::ReportMissingFormationClass(EncounterFormation const& 
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Whether faction has one of the feelings in mask towards otherFaction.
@@ -714,7 +711,6 @@ bool EncounterParameters::Refresh(float time)
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The escorts of a trader carry the same goods as their leader. GenerateCargo has already
@@ -802,7 +798,6 @@ bool EncounterParameters::IsFactionWelcome(CContentPlayerShip const* playerShip,
     return elapsed > 0.0 && (float)elapsed >= population.ReliefTime;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Whether the limits of the formation allow another spawn.

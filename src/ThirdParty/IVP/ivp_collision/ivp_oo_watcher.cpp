@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <cstdlib>
 
-// Helpers local to this file.
 namespace
 {
     // The library's P_FLOAT_MAX (1e20f). Added

@@ -24,7 +24,6 @@
 // Every evaluation takes the two nearest samples and interpolates between them, so that t is
 // proportional to the length of the path.
 
-// Constants local to this file.
 namespace
 {
     const char* const NAME_SPLINE_PATH = "CV_CRSplinePath";
@@ -46,7 +45,6 @@ namespace
     const Quaternion IDENTITY_QUATERNION = {1.0f, 0.0f, 0.0f, 0.0f};
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     static const char PERSIST_OPEN[] = "OPEN";

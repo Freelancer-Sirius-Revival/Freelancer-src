@@ -537,7 +537,6 @@ void IVP_Sweep_Frame_Cache::Init(IVP_NarrowPhaseCacheSlot *Source)
 // mindist_change_force_dist the bias, and IVP_MindistSettingsRamp reads the ramp.
 #include "../ivp_physics/ivp_mindist_settings.h"
 
-// Types and helpers local to this file.
 namespace
 {
     float SweepToleranceRamp(uint32_t Index) { return IVP_MindistSettingsRamp(Index); }
@@ -2258,7 +2257,6 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
 // keeps the lower-dimensional feature on side A.
 // ============================================================================
 
-// Helpers local to this file.
 namespace
 {
     // The original's "cannot happen" null store, kept as a real null

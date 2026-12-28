@@ -6,7 +6,6 @@
 
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned int POSITION_BYTES = 3 * sizeof(float);  // D3DFVF_XYZ
@@ -18,7 +17,6 @@ namespace
     constexpr unsigned int CHECKED_TEX_SET_LIMIT = 3;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     unsigned int Rp9TexelByteSize(unsigned int code)

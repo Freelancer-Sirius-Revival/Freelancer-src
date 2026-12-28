@@ -16,7 +16,6 @@
 #include <cmath>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // The bits of UsrFlg that select how a room draws the entity.

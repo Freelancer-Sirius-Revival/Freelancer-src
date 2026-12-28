@@ -32,7 +32,6 @@
 
 namespace ConsoleServer
 {
-    // Types and helpers local to this file.
     namespace
     {
         // A non-combinable good is added at most this many times per command: too many unique

@@ -11,7 +11,6 @@
 
 using namespace CmnPhySys;
 
-// Constants local to this file.
 namespace
 {
     // How far the hull grows after a jump.

@@ -38,7 +38,6 @@ extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
     s_ConnectResult = result;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Wait on behind the NN_NetworkOperation dialog, which the player can dismiss. The timeout

@@ -13,7 +13,6 @@
 
 #include <cstdlib>
 
-// Variables local to this file.
 namespace
 {
     int const MAX_COUNTERMEASURE_HITS = 30;

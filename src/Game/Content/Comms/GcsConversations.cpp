@@ -590,7 +590,6 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
         Cancel();
 }
 
-// Helpers local to this file.
 namespace
 {
     // The NPC members of a formation in all systems, in the order of their slots.

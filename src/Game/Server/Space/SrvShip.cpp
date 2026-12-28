@@ -26,7 +26,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants local to this file.
 namespace
 {
     constexpr float ZONE_DAMAGE_DELAY_SECONDS = 1.0f;
@@ -659,7 +658,6 @@ int CSrvShip::ToggleThrusters(bool activate, GameClientID sourceClient)
     return 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Whether targetID is a gate to a system that does not exist.

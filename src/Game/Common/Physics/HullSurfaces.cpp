@@ -16,7 +16,6 @@
 #include <cstdint>
 #include <new>
 
-// Types, constants and helpers local to this file.
 namespace
 {
     // A length in a surface can be a byte in units of this part of the radius.

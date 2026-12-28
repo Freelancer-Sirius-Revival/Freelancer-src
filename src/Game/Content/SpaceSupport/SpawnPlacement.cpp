@@ -35,7 +35,6 @@
 #include <set>
 #include <utility>
 
-// Helpers local to this file.
 namespace
 {
     unsigned int const ANY_OBJECT_TYPE = 0xffffffff;
@@ -1096,7 +1095,6 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
     return plan->Kind != SPAWN_PLAN_NONE;
 }
 
-// Helpers local to this file.
 namespace
 {
     WorldObjectID PickLeaderDockTarget(CSystemInfo* system, ContentNpcShipParams const* leader,

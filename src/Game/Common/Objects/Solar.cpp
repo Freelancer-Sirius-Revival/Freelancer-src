@@ -27,7 +27,6 @@
 
 using CmnCobject::GetObjectDBSystemID;
 
-// Helpers local to this file.
 namespace
 {
     // Not the numbers of INotify::GateStateCode.
@@ -517,7 +516,6 @@ CEquip* CSolar::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
     return CEqObj::AllocEquip(equipID, arch, missionFlag);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Reads the head or the body of a space_costume line. An empty value leaves outPartID as it is.

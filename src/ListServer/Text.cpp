@@ -8,7 +8,6 @@
 
 #include <limits.h>
 
-// Constants and helpers local to this file.
 namespace
 {
     // The positions in GUN_TEXT_ALPHABET after the lower-case letters.

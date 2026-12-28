@@ -24,7 +24,6 @@
 
 #include <string>
 
-// Helpers local to this file.
 namespace
 {
     int s_DataConfigRefCount = 0;

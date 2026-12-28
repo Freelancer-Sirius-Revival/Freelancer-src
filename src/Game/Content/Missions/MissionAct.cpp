@@ -35,7 +35,6 @@
 #include <cstdlib>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     // The mission message Act_Save shows before it saves.
@@ -393,7 +392,6 @@ void CActSetVibeOfferBaseHack::Execute()
     pub::Reputation::SetAttitude(baseRep, playerRep, REP_FRIEND_MAXIMUM);
 }
 
-// Helpers local to this file.
 namespace
 {
     void ResetMadLib(FmtStr& text, unsigned int madLibID)
@@ -1669,7 +1667,6 @@ void CActGiveObjList::Execute()
     ship->SetDirectives(&it->second, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 }
 
-// Constants local to this file.
 namespace
 {
     unsigned int const PLAYER_LABEL_ID = CreateID("Player");
@@ -1850,7 +1847,6 @@ void CActJumper::Execute()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // -1 when the value is no allowed duration.
@@ -2036,7 +2032,6 @@ void CActSetOrient::Execute()
     RelocateShip(objectID, system->GetSystemID(), position, newOrientation);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Reads w, x, y, z from the value index first on. They need not have the length 1.
@@ -2142,7 +2137,6 @@ void CActRelocateShip::Execute()
     RelocateShip(objectID, systemID, position, m_Placement.rotation);
 }
 
-// Types and helpers local to this file.
 namespace
 {
     struct CCargoGoodFinder : public pub::CCargoEnumerator
@@ -2266,7 +2260,6 @@ void CActStaticCam::Execute()
     m_Mission->BeginCutscene();
 }
 
-// Types and helpers local to this file.
 namespace
 {
     // Finds the position of the first system object with the label. The origin when there is none.
@@ -2474,7 +2467,6 @@ void CActSetShipAndLoadout::Execute()
     pub::Player::SetShipAndLoadout(m_Mission->PlayerID, m_ShipArchID, m_Loadout);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Adds the reputation of a solar that does not belong to the mission to SolarReps.
@@ -2666,7 +2658,6 @@ void CActSetVibeShipToLbl::Execute()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     std::list<MissionShipGroup>::iterator FindShipGroup(CMissionScript* script,

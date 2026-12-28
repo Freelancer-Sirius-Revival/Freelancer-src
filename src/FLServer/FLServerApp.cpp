@@ -48,7 +48,6 @@
 
 CFLServerApp* g_App = nullptr;
 
-// Variables local to this file.
 namespace
 {
     CFLServerApp s_TheApp;
@@ -65,7 +64,6 @@ namespace
     HANDLE s_GunThread = nullptr;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // A line of the log from the resources.
@@ -86,7 +84,6 @@ namespace
     }
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     // Ids of ServerResources.dll.
@@ -112,7 +109,6 @@ namespace
     constexpr DWORD SHUTDOWN_WAIT_MILLISECONDS = 100;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     // Cleared by the UI thread to stop the server and gun threads.
@@ -128,7 +124,6 @@ public:
     // Retail: 0x0040b360
     virtual void Start() override {}
 };
-// Variables local to this file.
 namespace
 {
     CServerLoadingScreen s_ServerLoadingScreen;
@@ -250,7 +245,6 @@ CFLServerApp::~CFLServerApp()
     g_App = nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     // DALib's g_CriticalWarningFn. Any answer but Yes ends the process.
@@ -407,7 +401,6 @@ namespace
 } // namespace
 
 
-// Helpers local to this file.
 namespace
 {
     // Shows the license when it has not been accepted before. false when it is refused and without
@@ -999,7 +992,6 @@ void CFLServerApp::OnEditAccounts()
     accountsDlg.DoModal();
 }
 
-// Helpers local to this file.
 namespace
 {
     // Opens the modeless dialog, or brings it to the front.
@@ -1047,7 +1039,6 @@ void CFLServerApp::OnDebugCrashMe()
     *(volatile char*)0 = 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The menu item of the view that is shown is checked and cannot be chosen.

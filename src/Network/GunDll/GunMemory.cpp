@@ -6,7 +6,6 @@
 
 #include <string.h>
 
-// Types and constants local to this file.
 namespace
 {
     // In front of the data; GUN_HEAP_TAG_END follows it.

@@ -6,7 +6,6 @@
 
 #include <string.h>
 
-// Types and helpers local to this file.
 namespace
 {
     bool IsSpace(char character)

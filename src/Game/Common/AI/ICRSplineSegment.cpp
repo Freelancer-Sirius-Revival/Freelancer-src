@@ -10,13 +10,11 @@
 #include <cfloat>
 #include <cmath>
 
-// Constants local to this file.
 namespace
 {
     constexpr double TANGENT_SAMPLE_OFFSET = 0.001;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     float SplineComponent(float p0, float p1, float p2, float p3, float t, float t2, float t3)

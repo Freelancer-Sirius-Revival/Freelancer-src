@@ -22,7 +22,6 @@
 
 namespace PluginHost
 {
-    // Types and helpers local to this file.
     namespace
     {
         const unsigned int LIST_CHARS = 256;

@@ -24,7 +24,6 @@
 #include <new>
 #include <type_traits>
 
-// Helpers local to this file.
 namespace
 {
 

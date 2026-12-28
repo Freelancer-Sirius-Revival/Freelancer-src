@@ -32,7 +32,6 @@ using CmnCobject::GetObjectDBSystemID;
 
 bool CmnCobject::g_ExternalEquipmentUsesHold = false;
 
-// Helpers local to this file.
 namespace
 {
     // All internal equipment.
@@ -76,7 +75,6 @@ namespace
     const float ATMOSPHERE_QUERY_RADIUS = 14000.0f;
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned WATCHER_LIST_RESERVE = 16;
@@ -389,7 +387,6 @@ double CShip::GetCargoHoldRemaining() const
     return 0.0f;
 }
 
-// Helpers local to this file.
 namespace
 {
     // How many more items of the class the limit allows. Only the first stack counts.
@@ -869,7 +866,6 @@ void CShip::EnableControllers()
     PhySys::CController::Register(this, this);
 }
 
-// Helpers local to this file.
 namespace
 {
     CSolar* FindAtmosphereSolar(IObjDB const* db, Vector const& position)

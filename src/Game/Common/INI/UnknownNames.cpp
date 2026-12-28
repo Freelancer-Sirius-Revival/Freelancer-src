@@ -13,7 +13,6 @@
 #include <set>
 #include <string>
 
-// Types and helpers local to this file.
 namespace
 {
     bool s_WarnUnknownNames = true;

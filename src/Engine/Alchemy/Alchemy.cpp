@@ -27,7 +27,6 @@ namespace AlchemyImpl
     static const char MSG_END_WITHOUT_BEGIN[] =
         "You must call begin_draw method before call end_draw method.\n";
 
-    // Variables local to this file.
     namespace
     {
         CAlchemy::UpdateCallbackFn s_UpdateCallback = nullptr;
@@ -36,7 +35,6 @@ namespace AlchemyImpl
         IDAComponent* s_RootNode = nullptr;
     } // namespace
 
-    // Helpers local to this file.
     namespace
     {
         // Calls visit for startNode and its descendants, parents first, until it returns false.
@@ -230,7 +228,6 @@ namespace AlchemyImpl
         return m_NodeRegistry.FindWithRef(hash, out);
     }
 
-    // Helpers local to this file.
     namespace
     {
         void DropVertexBuffer()

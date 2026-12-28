@@ -23,7 +23,6 @@
 
 using namespace CmnCequip;
 
-// Helpers local to this file.
 namespace
 {
     // The types that each list of EquipManager holds, and the types of the classes CExternalEquip

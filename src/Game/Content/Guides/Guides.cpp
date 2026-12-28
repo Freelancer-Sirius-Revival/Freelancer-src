@@ -27,7 +27,6 @@
 #include <cstring>
 #include <vector>
 
-// Constants, variables and helpers local to this file.
 namespace
 {
     // The wander guide flies away from an obstacle within this distance.

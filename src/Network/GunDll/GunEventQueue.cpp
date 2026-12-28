@@ -10,11 +10,8 @@
 #include <cstring>
 #include <new>
 
-// Helpers local to this file.
 namespace
 {
-    // Constants local to this file.
-
     const GUID GUN_QUEUE_IID = {0xa12e0c77, 0xd9bb, 0x46c1, {0x9a, 0x94, 0x6d, 0x78, 0x81, 0x16, 0x32, 0xff}};
     constexpr int SPIN_TURNS = 50;
 

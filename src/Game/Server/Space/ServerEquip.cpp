@@ -16,13 +16,11 @@
 #include "Common/Loot.h"
 #include "Common/DecompExtended.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr float REPAIR_INTERVAL_SECONDS = 2.0f;
 } // namespace
 
-// Keys local to this file.
 namespace
 {
     // [Fixes] ammo_per_barrel: UseAmmo takes one round for each projectile instead of one for

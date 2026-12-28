@@ -35,10 +35,8 @@
 #include <math.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // Constants local to this file.
     // Turns the range of [Steer] into pixels: range x surface width x this.
     double const STEER_RANGE_PIXELS_PER_WIDTH = 0.0012499999720603228;
     // The arrows: distance from the centre per steering range, depth, and size at the centre.
@@ -564,7 +562,6 @@ CHUDItem* CHUD_SteerFactory::Create(INIReader& reader)
     return new CHUD_Steer(reader);
 }
 
-// Variables local to this file.
 namespace
 {
     CHUD_SteerFactory s_HUDSteerFactory("Steer");

@@ -4,7 +4,6 @@
 
 #include "ivp_random.h"
 
-// Variables local to this file.
 namespace
 {
     // The generator's only state; never re-seeded.

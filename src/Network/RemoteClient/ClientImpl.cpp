@@ -15,7 +15,6 @@
 
 CClientImpl g_Client;
 
-// Helpers local to this file.
 namespace
 {
 // The packet neither copies nor frees data: PushToClient encodes it at once.

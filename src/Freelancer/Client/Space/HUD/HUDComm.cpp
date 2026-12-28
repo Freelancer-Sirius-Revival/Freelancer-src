@@ -62,7 +62,6 @@
 #include <list>
 #include <string>
 
-// Helpers local to this file.
 namespace
 {
     CHUD_Receiver* s_HUDCommInstance = nullptr;

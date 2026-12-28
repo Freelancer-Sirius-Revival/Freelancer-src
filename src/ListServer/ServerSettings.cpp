@@ -12,7 +12,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Types and helpers local to this file.
 namespace
 {
     struct SettingDesc

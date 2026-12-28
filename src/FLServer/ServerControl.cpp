@@ -11,7 +11,6 @@
 
 unsigned int g_ServerVersion = 0;
 
-// Constants local to this file.
 namespace
 {
     constexpr char INI_FILE_NAME[] = "freelancer.ini";

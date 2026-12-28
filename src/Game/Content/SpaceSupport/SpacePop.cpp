@@ -38,7 +38,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Constants local to this file.
 namespace
 {
     // A near zone counts with this share of its density; a zone ahead of the ship is filled to
@@ -55,7 +54,6 @@ namespace
     constexpr double SPHERE_RADIUS_TOLERANCE = 1.0;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     unsigned int const MAX_ZONES_PER_QUERY = 20;
@@ -120,7 +118,6 @@ SpawnRequest::SpawnRequest(bool arrival, SpawnZoneList zoneList, ContentControll
     ExclusionSpheres = exclusionSpheres;
 }
 
-// Types and helpers local to this file.
 namespace
 {
     // Just above hostile.
@@ -523,7 +520,6 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip const* playerShip,
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     std::vector<SpaceZoneID> GetZoneIDsNear(StarSystemID systemID, Vector const& position,
@@ -701,7 +697,6 @@ bool IsOutsideSpheres(Vector const& position, std::vector<SpacePopExclusionSpher
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool SphereMatches(SpacePopExclusionSphere const& sphere, StarSystemID systemID, float x,

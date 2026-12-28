@@ -13,7 +13,6 @@
 #include <stddef.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
     const char COMPONENT_NAME[] = "SystemContainer";

@@ -17,7 +17,6 @@
 
 using Microsoft::WRL::ComPtr;
 
-// Constants local to this file.
 namespace
 {
     constexpr int CUBE_FACE_COUNT = 6;
@@ -40,7 +39,6 @@ struct RpTextureHandle
     TextureKind Kind;
 };
 
-// Helpers local to this file.
 namespace
 {
     // Null without a texture. Takes over the reference.
@@ -497,7 +495,6 @@ Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, RpTextureHandle
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // False, with a warning, for an unknown extension.
@@ -603,7 +600,6 @@ Genresult DACOM_API CDirectX9::PrintScreen(void const* parentFileSystem, const c
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // GR_NOT_FOUND or FILE_MAPPING_FAILED when the file cannot be opened or mapped.

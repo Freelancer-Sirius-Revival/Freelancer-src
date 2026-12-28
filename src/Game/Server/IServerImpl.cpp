@@ -59,7 +59,6 @@ struct TradeResponseMessage
     GameClientID SessionID = NO_CLIENT_ID;
 };
 
-// Constants and variables local to this file.
 namespace
 {
     constexpr float MAX_DIFFICULTY_SCALE = 2.0f;
@@ -94,7 +93,6 @@ void Server_SaveSinglePlayerState(ISave* writer)
     SendToAll<Message::SAVE_GAME>(*writer->GetFile());
 }
 
-// Helpers local to this file.
 namespace
 {
     // Reads [Time] and the feelings, then the controllers read their sections.
@@ -129,7 +127,6 @@ void Server_LoadSinglePlayerState(INIReader& reader)
 // Counted since the start of the server.
 ServerStats g_ServerStats = {};
 
-// Helpers local to this file.
 namespace
 {
     void ReadWorldINI(const char* configPath);
@@ -224,7 +221,6 @@ void IServerImpl::ElapseTime(float dt)
 
 void IServerImpl::Connect(const char* serverName, const wchar_t* password) {}
 
-// Helpers local to this file.
 namespace
 {
     // The player leaves the room, and the base if he has entered it. A changed client can enter a room
@@ -372,7 +368,6 @@ void IServerImpl::CharacterSkipAutosave(GameClientID sessionID)
     player->SkipNextAutosave();
 }
 
-// Helpers local to this file.
 namespace
 {
     // Changes of ship, equipment and cash. In multiplayer they are ignored unless the player is on
@@ -765,7 +760,6 @@ void IServerImpl::GetServerStats(ServerStats& outStats)
         ++outStats.PlayerCount;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x06d448d0

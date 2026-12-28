@@ -17,7 +17,6 @@
 #include <vector>
 #include "SDK/D3D8Min.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr int UNKNOWN_PLAYBACK = -1;
@@ -32,7 +31,6 @@ namespace
     constexpr double PLAYBACK_DURATION_EPSILON = 1e-6;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     static const unsigned long FOUR_CC_DAOP = MAKEFOURCC('D', 'A', 'O', 'P');
@@ -433,7 +431,6 @@ void CTextureLibrary::AddRefEntryRecursive(TextureEntry* entry)
         AddRefEntryRecursive(entry->Children[index]);
 }
 
-// Helpers local to this file.
 namespace
 {
     void WriteEmptyFrame(TextureFrame* out)
@@ -731,7 +728,6 @@ Genresult DACOM_API CTextureLibrary::CopyName(void* node, char* buf, unsigned lo
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     StoredTextureFrame* FindMutableFrame(TextureEntry* entry, int index)

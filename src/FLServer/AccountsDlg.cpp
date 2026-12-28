@@ -10,7 +10,6 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
-// Constants local to this file.
 namespace
 {
     // Item data up to this value is a character row's distance below its account row; larger

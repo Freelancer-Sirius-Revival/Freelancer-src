@@ -12,13 +12,11 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     constexpr float NO_BOUNDING_SPHERE = -1.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Reads a file of elements of elementBytes bytes; an incomplete last element is ignored. Null,
@@ -433,7 +431,6 @@ int DACOM_API CTriMeshArch::CloseFaceGroupChannels()
     return CursorAtEnd() ? -1 : 0;
 }
 
-// Constants local to this file.
 namespace
 {
     // The edge channels are locked after these.
@@ -519,7 +516,6 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(MeshChannel channel, MeshStreamView
     return 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     void TriMeshStreamWrite(RpVertexStream* stream, const unsigned char* src, unsigned long srcStride,
@@ -572,7 +568,6 @@ int DACOM_API CTriMeshArch::SetFaceGroupData(MeshChannel channel, const MeshStre
     return 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     int TriMeshLockedSlot(unsigned long channel)
@@ -776,7 +771,6 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
     return result;
 }
 
-// Helpers local to this file.
 namespace
 {
     void TriMeshReadCornerIndices(IFileSystem* file, const char* name, RpVertexSrcDesc* desc,

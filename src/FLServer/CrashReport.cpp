@@ -18,7 +18,6 @@
 #include <string.h>
 #include <wchar.h>
 
-// Helpers local to this file.
 namespace
 {
     wchar_t s_CrashAppName[0x80];

@@ -42,7 +42,6 @@
 #include <string>
 #include <windows.h>
 
-// Variables local to this file.
 namespace
 {
     // The waypoint marker has the size 1 near the player and grows with the distance in meters.
@@ -151,7 +150,6 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     return CClientGameobj::GetPhysicalRadiusAndCenter(center);
 }
 
-// Helpers local to this file.
 namespace
 {
     // 1 without a player.
@@ -317,7 +315,6 @@ CClientGameobj* ClientGameobjCreateSolar()
     return new CClientSolarGameobj();
 }
 
-// Helpers local to this file.
 namespace
 {
     void SolarDoorSound(CClientSolarGameobj* go, bool open)

@@ -9,7 +9,6 @@
 #include "Server/IServerImpl.h"
 #include "Common/PluginHost.h"
 
-// Types and objects local to this file.
 namespace
 {
     // One call of a client: the BEFORE hooks run at its start, the AFTER hooks at its end.

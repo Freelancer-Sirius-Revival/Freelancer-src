@@ -18,7 +18,6 @@
 // IVP_U_Point::normize and real_length_plus_normize, in ivp_math.h.
 // ============================================================================
 
-// Helpers local to this file.
 namespace
 {
     // The solver's vectors are Freelancer Vector (x/y/z at +0/+4/+8); the
@@ -407,7 +406,6 @@ void IVP_Impact_Solver::ClampPushDirectionToFrictionCone(float Dot)
     PushDirection.z = (float)((double)(Tangent.k[2]) * Sin2F + PushDirection.z);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Point speed of A minus point speed of B, a fixed core counting
@@ -563,7 +561,6 @@ void IVP_Impact_Solver::FinalizeImpact(IVP_Core* CoresOut[2])
     Cores[WinnerIdx]->PendingImpactCount = static_cast<int16_t>(Cores[WinnerIdx]->PendingImpactCount - 1);
 }
 
-// Helpers local to this file.
 namespace
 {
     // The velocity-sanity block the original inlines once per core in DoImpactSystem's

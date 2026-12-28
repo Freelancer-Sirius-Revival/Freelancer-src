@@ -25,7 +25,6 @@
 #include <string>
 #include <utility>
 
-// Types, variables and helpers local to this file.
 namespace
 {
     typedef std::map<ReputationGroupID, CFactionProps> FactionPropsMap;
@@ -599,7 +598,6 @@ void FactionNames::ReleaseFirstPendingFormationDesig()
     m_PendingFormationDesigs.pop_front();
 }
 
-// Helpers local to this file.
 namespace
 {
     // An unknown formation is left out; the ships then fly without one.

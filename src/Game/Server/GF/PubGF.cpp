@@ -24,7 +24,6 @@
 #include <windows.h>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     constexpr int PLACEMENT_ZONE_GROUP = 0; // zg/

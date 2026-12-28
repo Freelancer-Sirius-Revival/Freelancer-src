@@ -16,7 +16,6 @@
 #include <string>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     const size_t MAX_EARLY_LINES = 64;

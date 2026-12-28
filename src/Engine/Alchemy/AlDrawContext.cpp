@@ -14,7 +14,6 @@ namespace AlchemyImpl
 
     EffectDrawState g_DrawState;
 
-    // Constants and variables local to this file.
     namespace
     {
         // The handle of the pipeline's own index buffer (IRPIndexBuffer::LockIB).

@@ -12,7 +12,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     const unsigned char KEY_NAME[] = "CD-KEY";      // with its NUL: 7 bytes

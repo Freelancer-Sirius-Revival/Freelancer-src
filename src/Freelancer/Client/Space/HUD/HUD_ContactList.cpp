@@ -61,13 +61,11 @@
 
 float g_DefaultRadarRange = 2500.0f;
 
-// Helpers local to this file.
 namespace
 {
     // The next Draw builds the list again.
     bool s_RefreshRequested = false;
 
-    // Constants local to this file.
     // No list mode, and no layout yet.
     int const NO_PANEL_MODE = -1;
     int const NOT_LAID_OUT = -1;
@@ -799,7 +797,6 @@ bool CHUD_ContactList::RebuildWhenDue()
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsWaypointEntry(HUDContactEntry const& entry)
@@ -1042,7 +1039,6 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     return true;
 }
 
-// Variables local to this file.
 namespace
 {
     CHudfactory<CHUD_ContactList> s_HUDContactListFactory("ContactList");

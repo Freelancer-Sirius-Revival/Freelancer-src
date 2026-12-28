@@ -122,8 +122,8 @@ These names do not follow the rules:
   none (`// Decomp-only: no retail counterpart.`).
 - The order of source files in a project file is the order in which globals are initialised. Add a
   new file where it keeps that order, and do not sort the list.
-- What only one source file uses is in an unnamed namespace. The line above says what the block
-  holds (`// Constants local to this file.`), and the block closes with `} // namespace`.
+- What only one source file uses is in an unnamed namespace, which closes with `} // namespace`. It
+  has no comment that only says so ("local to this file").
 - A variable shared between source files is declared `extern` in a header.
 - An opening brace is on its own line, except in a one-line inline function in a class. Indentation
   is four spaces, no tabs.

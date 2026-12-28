@@ -92,7 +92,6 @@ namespace Console
                                      L"hud",  L"player", L"misc"};
     unsigned int const GROUP_COUNT = (unsigned int)(sizeof(GROUPS) / sizeof(GROUPS[0]));
 
-    // Helpers local to this file.
     namespace
     {
         bool IsBlank(wchar_t character)

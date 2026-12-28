@@ -10,7 +10,6 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
-// Constants local to this file.
 namespace
 {
     const int PLAYER_LIST_ID = 1057;

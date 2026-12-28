@@ -66,7 +66,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
     // Seconds. A weapon with a shorter delay shows no reload time.
@@ -85,7 +84,6 @@ namespace
     float const REPAIR_LOOT_VALUE = 1.0e20f;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     CHUD_Status* s_HUDStatus = nullptr;
@@ -242,7 +240,6 @@ bool HUDStatusIsRearView()
     return s_HUDStatus->RearView;
 }
 
-// Constants local to this file.
 namespace
 {
     unsigned const STATUS_COMMAND_IDS[] = {
@@ -890,7 +887,6 @@ void CHUD_Status::OnClick(CWinControl const* sender)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // State of the mouse flight in the last frame.
@@ -1252,7 +1248,6 @@ void CHUD_Status::ShowWeaponRows()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Changed by USER_TOGGLE_AUTO_AVOIDANCE.
@@ -1444,7 +1439,6 @@ void CHUD_Status::FireWeaponGroup(int group)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     struct ValuedLoot
@@ -1743,7 +1737,6 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     }
 }
 
-// Variables local to this file.
 namespace
 {
     CHudfactory<CHUD_Status> s_HUDStatusFactory("Status");

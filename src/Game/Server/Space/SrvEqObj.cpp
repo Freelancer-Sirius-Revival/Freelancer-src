@@ -42,7 +42,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants local to this file.
 namespace
 {
     constexpr float CARGO_DECAY_INTERVAL_SECONDS = 1.0f;
@@ -92,7 +91,6 @@ CSolar* CSrvEqObj::AsSolar() const
     return ObjectCast<CSolar>(m_Object, CObject::CLASS_SOLAR);
 }
 
-// Helpers local to this file.
 namespace
 {
     // [Damage] weapons_offline_recovery_time of decomp_extended.ini, in seconds
@@ -223,7 +221,6 @@ bool CSrvEqObj::CanAct() const
     return GetOwnerSystem() != nullptr && !IsDestroyed();
 }
 
-// Helpers local to this file.
 namespace
 {
     // null for an object that is no loot.
@@ -450,7 +447,6 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, GameClientID sour
     return 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The number of repair kits or batteries for a part, at most count. outHitPts is set when it
@@ -574,7 +570,6 @@ bool CSrvEqObj::DequeueDockRequest(int port, WorldObjectID shipID)
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Mooring is no landing.

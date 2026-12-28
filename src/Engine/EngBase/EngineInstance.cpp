@@ -24,7 +24,6 @@
 // An instance id is the address of a block of this pool.
 EngBaseFreeList g_InstancePool = {sizeof(EngineInstance), nullptr, FREE_BLOCK_LIMIT, 0};
 
-// Helpers local to this file.
 namespace
 {
     void EngineComposeAncestors(EngineInstance* instance);
@@ -130,7 +129,6 @@ void EngineInstance::InvalidateExtentChain(bool fromThis)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     double ExtentDistance(const Vector& a, const Vector& b)
@@ -232,7 +230,6 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
     *outVec = localCenter;
 }
 
-// Helpers local to this file.
 namespace
 {
     // True when the change must also reach the instance's children.
@@ -406,7 +403,6 @@ Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex instanceIndex, u
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x06621f20
@@ -493,7 +489,6 @@ bool DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The root map sorts by this signed key.
@@ -667,7 +662,6 @@ void CEngineObject::EraseRootInstance(EngineInstance const* instance)
     m_Instances.erase(EngineInstanceKey(instance));
 }
 
-// Helpers local to this file.
 namespace
 {
     void ApplyFixJoint(Transform* dest, const EngineJointBlock* rel)

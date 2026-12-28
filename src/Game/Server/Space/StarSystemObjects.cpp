@@ -37,7 +37,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants, variables and helpers local to this file.
 namespace
 {
     constexpr float MINED_LOOT_MAX_SPEED = 20.0f;
@@ -159,7 +158,6 @@ void CStarSystem::CreateLoot(WorldObjectID sourceObjID, LootCreateKind mode, Loo
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The archetype stays loaded while the object uses it.
@@ -368,7 +366,6 @@ SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(WorldObjectID objID
     return obj;
 }
 
-// Helpers local to this file.
 namespace
 {
     // An unknown loadout is logged and left out.
@@ -1025,7 +1022,6 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, GameArchetypeID containerArc
     CreateLoot(NO_OBJECT_ID, LOOT_CREATE_MINED, &rec, 1);
 }
 
-// Helpers local to this file.
 namespace
 {
     // One step of GetNext in one list. null when the walk is in another list. filter: test the

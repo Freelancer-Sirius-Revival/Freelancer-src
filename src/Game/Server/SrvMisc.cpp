@@ -17,7 +17,6 @@
 #include <new>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     constexpr int MAX_POD_CARGO_TYPES = 2;

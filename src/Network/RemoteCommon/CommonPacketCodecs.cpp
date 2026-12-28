@@ -228,7 +228,6 @@ unsigned int CCommonBufferPacketBase::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-// Helpers local to this file.
 namespace
 {
 const double FIRE_SMALL_LIMIT = 64.0;

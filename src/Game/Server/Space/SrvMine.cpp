@@ -16,7 +16,6 @@
 
 #include <cmath>
 
-// Constants local to this file.
 namespace
 {
     constexpr float UNLIMITED_ACCELERATION = -1.0f;

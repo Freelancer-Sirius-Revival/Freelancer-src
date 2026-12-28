@@ -22,7 +22,6 @@
 #include <cstring>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
     // The "radius" of a [MsnSolar] without one.
@@ -33,7 +32,6 @@ namespace
     constexpr float DEFAULT_GROUP_REL_POS_RANGE = 2500.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // The quaternion is w, x, y, z and need not have the length 1.
@@ -494,7 +492,6 @@ MissionShipGroup::MissionShipGroup()
     Formation.ID = CreateID("transport_liberty");
 }
 
-// Helpers local to this file.
 namespace
 {
     // The populator reads the rest of the section into the parameters. An unknown type leaves the

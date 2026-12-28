@@ -27,7 +27,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendTo;
 
-// Types and helpers local to this file.
 namespace
 {
     int s_BarSceneNextID = 1;
@@ -375,7 +374,6 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
     Placements.clear();
 }
 
-// Helpers local to this file.
 namespace
 {
     // The description of the scene without its characters.
@@ -529,7 +527,6 @@ bool CContentBase::FindBarCharacter(BarCharacterList::iterator* outCharacter,
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The offer stays empty when the player has no ship or no mission can be created.

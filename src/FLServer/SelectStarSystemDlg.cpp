@@ -9,7 +9,6 @@
 #include "ChatSystemDlg.h"
 #include "StarSystemList.h"
 
-// Constants local to this file.
 namespace
 {
     const int SYSTEM_LIST_ID = 1040;

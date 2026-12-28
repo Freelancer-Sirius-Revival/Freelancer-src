@@ -23,7 +23,6 @@ CargoPick::CargoPick(BaseCommodity const* entry, float weight)
 {
 }
 
-// Constants and helpers local to this file.
 namespace
 {
     // The part of the hold that NPC ships fill.
@@ -125,7 +124,6 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const& picks)
     return picked != picks.end() ? &*picked : &picks.back();
 }
 
-// Helpers local to this file.
 namespace
 {
     // False, without a draw, when there are no picks.

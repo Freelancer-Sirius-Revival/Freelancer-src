@@ -11,7 +11,6 @@
 
 #include <algorithm>
 
-// Constants and variables local to this file.
 namespace
 {
     constexpr unsigned int MAX_LOGOUT_DELAY_MS = 600000;

@@ -8,7 +8,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Constants and helpers local to this file.
 namespace
 {
     // The last block of 64 bytes ends in the 8-byte bit count.
@@ -199,7 +198,6 @@ bool CMD5Hash::AddData(void const* data, unsigned long length)
     return true;
 }
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned char MD5_PADDING[MD5_BLOCK_SIZE] = {0x80};

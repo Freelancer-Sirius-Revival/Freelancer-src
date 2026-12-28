@@ -21,7 +21,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Helpers local to this file.
 namespace
 {
     // Once for each object and value: the objects are read each time that their system is loaded.

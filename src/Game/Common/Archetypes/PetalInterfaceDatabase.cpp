@@ -16,7 +16,6 @@
 #include <cstring>
 #include <utility>
 
-// Helpers local to this file.
 namespace
 {
     const unsigned MAX_PETAL_EXTRAS = 0x10;

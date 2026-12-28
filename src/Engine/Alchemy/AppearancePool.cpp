@@ -18,7 +18,6 @@ namespace AlchemyImpl
 {
     AppearancePool g_ParticlePools[POOL_COUNT];
 
-    // Constants and variables local to this file.
     namespace
     {
         const char ALCHEMY_SECTION[] = "Alchemy";
@@ -250,7 +249,6 @@ namespace AlchemyImpl
             pool.Free();
     }
 
-    // Helpers local to this file.
     namespace
     {
         // A draw can hold all particles of a pool.

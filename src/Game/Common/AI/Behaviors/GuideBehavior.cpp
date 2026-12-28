@@ -17,7 +17,6 @@
 #include <cstdint>
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // In metres, added to the length of a follow offset.

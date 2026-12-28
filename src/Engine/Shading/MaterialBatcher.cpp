@@ -12,7 +12,6 @@
 #include <cmath>
 #include <cstdlib>
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned long NO_BATCH_BIN = 0xFFFFFFFF;
@@ -170,7 +169,6 @@ struct BatchTriangle
     unsigned short Indices[TRIANGLE_CORNERS];
 };
 
-// Helpers local to this file.
 namespace
 {
     int CompareBatchKeys(float a, float b, bool ascending)
@@ -372,7 +370,6 @@ void CMaterialBatcher::ClearBin(BatchBin* bin)
     bin->Clear();
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x06eca370

@@ -19,7 +19,6 @@
 #include <string.h>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
     // For a log line without a limit.
@@ -32,7 +31,6 @@ namespace
     constexpr size_t NEWLINE_BUFFER_BYTES = 512;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     struct LogMessage
@@ -335,7 +333,6 @@ namespace ErrorHandler
         s_ErrorLogListTail = nullptr;
     }
 
-    // Helpers local to this file.
     namespace
     {
         // Retail: 0x0630abd0

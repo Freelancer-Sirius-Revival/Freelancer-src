@@ -30,10 +30,8 @@
 #include <utility>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
-    // Constants local to this file.
     // Seconds between two tests, and the radius around the ship in meters.
     float const HAZARD_SAMPLE_SECONDS = 2.0f;
     float const HAZARD_SAMPLE_RADIUS = 25.0f;

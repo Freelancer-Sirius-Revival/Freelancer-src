@@ -30,7 +30,6 @@ struct RdlxNamedColor
     wchar_t const* Name;
     unsigned long Value; // COLORREF
 };
-// Types and helpers local to this file.
 namespace
 {
     int const RDLX_NAMED_COLOR_COUNT = 8;
@@ -132,7 +131,6 @@ struct RdlxParseContext
     bool TextNodeOpen;
 };
 
-// Helpers local to this file.
 namespace
 {
     // PUSH, POP and the other tags append one node each. RDL and unknown tags append nothing.
@@ -146,7 +144,6 @@ namespace
                                      unsigned int len);
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // 0 for any other character.
@@ -504,7 +501,6 @@ namespace
 
 CXMLReader::CXMLReader() {}
 
-// Types and helpers local to this file.
 namespace
 {
     // Does nothing for any event. There is no reference count, because the object lives on the

@@ -18,7 +18,6 @@
 
 #pragma comment(lib, "version.lib")
 
-// Constants local to this file.
 namespace
 {
     constexpr int NO_HEX_DIGIT = -1;
@@ -36,7 +35,6 @@ namespace
     constexpr int MAX_IF_DEPTH = 0x10;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     char s_MgsdbQuoted[TEXT_SIZE];

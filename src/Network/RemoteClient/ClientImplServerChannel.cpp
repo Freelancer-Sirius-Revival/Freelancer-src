@@ -19,7 +19,6 @@
 #include <list>
 #include <utility>
 
-// Helpers local to this file.
 namespace
 {
 

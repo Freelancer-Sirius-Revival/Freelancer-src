@@ -26,7 +26,6 @@
 
 typedef pub::AI::Personality::JobStruct JobStruct;
 
-// Variables local to this file.
 namespace
 {
     constexpr float GUN_FIRE_CONE_DEGREES = 3.0f;
@@ -58,7 +57,6 @@ namespace
                                                               UpdateGunFireCone);
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     constexpr int NO_CACHE_SLOT = -1;

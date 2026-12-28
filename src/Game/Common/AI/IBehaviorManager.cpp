@@ -26,7 +26,6 @@
 #include "DACOM/DACOM.h"
 #include "AISteerInternal.h"
 
-// Constants and types local to this file.
 namespace
 {
     float const LEVEL_CAMERA_THRESHOLD = 0.707f;

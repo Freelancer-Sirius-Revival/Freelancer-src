@@ -21,7 +21,6 @@
 #include <cmath>
 #include <cstdio>
 
-// Constants local to this file.
 namespace
 {
     constexpr float MIN_TURN_DISTANCE_SQUARED = 0.0001f;

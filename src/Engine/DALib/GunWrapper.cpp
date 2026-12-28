@@ -8,7 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Types and helpers local to this file.
 namespace
 {
     const GUID CLSID_GUN_CONNECTION = {0x76633332, 0x52a2, 0x4460, {0xb0, 0x89, 0x35, 0x41, 0xa8, 0x44, 0x3c, 0x9a}};

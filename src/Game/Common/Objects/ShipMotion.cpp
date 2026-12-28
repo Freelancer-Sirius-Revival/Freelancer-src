@@ -27,7 +27,6 @@ namespace
     DecompExtended::Registration s_ShipMotionKeysRegistration(SHIP_MOTION_KEYS);
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     // For CSteering::GetAxisSteeringTorque.

@@ -322,7 +322,6 @@ namespace AlchemyImpl
         return maxDuration;
     }
 
-    // Helpers local to this file.
     namespace
     {
         // Null, with a log line, when the node cannot be made.

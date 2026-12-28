@@ -18,13 +18,11 @@
 
 using namespace CmnCequip;
 
-// Constants local to this file.
 namespace
 {
     constexpr double FULL_TURN_DEGREES = 360.0;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     void AppendPartMapEntry(CObject* owner, unsigned partID, long instanceID, bool shieldPart)

@@ -31,14 +31,12 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants local to this file.
 namespace
 {
     constexpr int FIRST_LAUNCH_PORT = 0;
     constexpr float LAUNCH_OFFSET_RADII = 2.2f;
 } // namespace
 
-// Types and variables local to this file.
 namespace
 {
     // The object that Server_FindObject found last. It is null when the object no longer exists.
@@ -166,7 +164,6 @@ CStarSystem* SysDB_LookupSystem(StarSystemID systemID)
     return nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     std::list<InTransitObject>::iterator FindInTransit(CSrvGameObject const* obj)
@@ -248,7 +245,6 @@ void Server_LookupCacheForget(WorldObjectID objID)
     s_LookupCacheSystem = nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     CSrvGameObject* FindInTransitObject(WorldObjectID id)
@@ -342,7 +338,6 @@ CSrvGameObject* Server_LookupLiveObject(WorldObjectID flid)
     return obj;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The point is 2.2 radii from the object, toward the origin of the system, and faces the origin.

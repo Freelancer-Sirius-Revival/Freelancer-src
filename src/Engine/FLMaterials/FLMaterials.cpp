@@ -15,7 +15,6 @@
 
 VisibleGeometryCounts g_VisibleGeometry;
 
-// Helpers local to this file.
 namespace
 {
     template <class MaterialType>

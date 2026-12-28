@@ -14,7 +14,6 @@
 #include <new>
 #include <string>
 
-// Types and helpers local to this file.
 namespace
 {
     class CThornDefaultSaveParser final : public IThornSaveParser

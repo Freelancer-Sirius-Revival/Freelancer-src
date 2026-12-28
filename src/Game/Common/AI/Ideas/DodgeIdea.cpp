@@ -21,7 +21,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // In radians.
@@ -95,7 +94,6 @@ void CDodgeIdea::Commit()
     m_DodgeDistanceScale = 0.0f;
 }
 
-// Helpers local to this file.
 namespace
 {
     // c and s are the cosine and the sine of the angle.

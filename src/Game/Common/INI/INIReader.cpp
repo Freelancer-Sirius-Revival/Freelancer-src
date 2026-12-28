@@ -30,7 +30,6 @@ static_assert(sizeof(BINI_Block) == 4, "BINI_Block is 4");
 static_assert(sizeof(BINI_Value) == 3, "BINI_Value is 3");
 static_assert(sizeof(BiniParam) == 5, "BINI param is type + 4-byte payload");
 
-// Helpers local to this file.
 namespace
 {
     const unsigned int BINI_MAGIC = 0x494E4942;

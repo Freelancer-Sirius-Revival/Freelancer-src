@@ -17,7 +17,6 @@
 #include <new>
 #include <utility>
 
-// Types and helpers local to this file.
 namespace
 {
     constexpr unsigned long BLOB_TEXT_CHARS_PER_BYTE = 2;

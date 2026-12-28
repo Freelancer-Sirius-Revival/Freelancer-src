@@ -14,7 +14,6 @@
 #include <algorithm>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     float const TRADE_LANE_FULL_TURN = 360.0f;

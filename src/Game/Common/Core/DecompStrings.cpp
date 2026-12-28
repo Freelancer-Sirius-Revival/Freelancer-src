@@ -15,7 +15,6 @@
 
 namespace DecompStrings
 {
-    // Types and helpers local to this file.
     namespace
     {
         const wchar_t MODULE_FILE_NAME[] = L"DecompResources.dll";

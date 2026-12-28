@@ -43,7 +43,6 @@ using pub::Controller::SendToAll;
 
 // A handle of pub::Phantom is a CServerPhantom. While the events are sent, all functions return
 // PUB_RESULT_BUSY.
-// Types and helpers local to this file.
 namespace
 {
 

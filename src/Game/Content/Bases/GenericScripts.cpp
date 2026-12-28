@@ -23,7 +23,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Types, variables and helpers local to this file.
 namespace
 {
     // Voice id -> names of the scripts the voice must not play.
@@ -237,7 +236,6 @@ void CharacterBehaviorDescription::AddScript(char const* text, unsigned int valu
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     enum RmOfferDifficulty

@@ -20,7 +20,6 @@ using Microsoft::WRL::ComPtr;
 #pragma comment(lib, "windowscodecs.lib")
 #pragma comment(lib, "ole32.lib")
 
-// Types and helpers local to this file.
 namespace
 {
     const uint32_t DDS_MAGIC = 0x20534444; // "DDS "
@@ -1105,7 +1104,6 @@ const char* Rp9HrToString(HRESULT hr)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The pixels that Rp9LoadSurfaceFromMemory reads.
@@ -1499,7 +1497,6 @@ HRESULT Rp9CreateTextureFromFileInMemory(IDirect3DDevice9* device,
     return D3D_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // size is the width and height of the level.

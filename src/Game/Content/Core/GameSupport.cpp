@@ -36,7 +36,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Types and helpers local to this file.
 namespace
 {
     double s_GameSupportElapsed = 0.0;
@@ -658,7 +657,6 @@ namespace
     }
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     // The last one given out.

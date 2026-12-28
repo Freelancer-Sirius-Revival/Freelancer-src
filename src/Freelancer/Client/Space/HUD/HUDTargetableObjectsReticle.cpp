@@ -45,7 +45,6 @@
 #include <tuple>
 #include <utility>
 
-// Constants local to this file.
 namespace
 {
     // The label of a waypoint, in sizes of the bracket. The gap of a player's name, in pixels.
@@ -87,7 +86,6 @@ namespace
     constexpr int TOUGHNESS_DISPLAY_LIMIT = 10000;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Meters.
@@ -153,7 +151,6 @@ namespace
     DecompExtended::Registration s_ReticleKeysRegistration(RETICLE_KEYS);
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     Vector ReticleLabelPoint(float screenX, float screenY)
@@ -373,7 +370,6 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
         m_HoveredArrow = record->AtWaypoint ? HoveredArrow::WAYPOINT : HoveredArrow::BEST_PATH;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The whole bar with a fraction of 1.

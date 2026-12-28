@@ -10,7 +10,6 @@
 #include <io.h>
 #include <list>
 
-// Types and helpers local to this file.
 namespace
 {
     constexpr int ACCESS_EXISTS = 0;

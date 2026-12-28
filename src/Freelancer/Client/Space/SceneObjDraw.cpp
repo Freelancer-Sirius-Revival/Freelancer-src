@@ -64,7 +64,6 @@
 #include <vector>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
     constexpr float DEFAULT_DISTANT_FAR_PLANE = 250000.0f;
@@ -113,7 +112,6 @@ namespace
 
 float g_DistantFarPlane = DEFAULT_DISTANT_FAR_PLANE;
 
-// Types and helpers local to this file.
 namespace
 {
     constexpr unsigned OBJ_DB_TYPE_MASK = OBJ_SOLAR_NO_WAYPOINT_MASK;
@@ -328,7 +326,6 @@ void CGameCamera::SelectFieldControllers()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The caller releases it. Null when the engine has none.
@@ -364,13 +361,11 @@ bool GetAppearanceOverrideMaterial(unsigned long index, void** out)
     return ok;
 }
 
-// Helpers local to this file.
 namespace
 {
     unsigned long s_EffectsListKey = 0xffffffff;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Beyond the draw range only solars outside of every nebula are drawn.
@@ -778,7 +773,6 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     bool IsSphereInView(CSpaceCamera& cam, Vector const& center, float radius)
@@ -905,7 +899,6 @@ void CGameCamera::EnqueuePlanetRingPieces()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x00504890
@@ -1151,7 +1144,6 @@ void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned unused)
     CHUDCamera::DrawScene(layerFlags, unused);
 }
 
-// Helpers local to this file.
 namespace
 {
     bool SunEffectsShown()

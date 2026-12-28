@@ -18,7 +18,6 @@
 #include <cstring>
 #include <string>
 
-// Helpers local to this file.
 namespace
 {
     const char ACCOUNT_KEY_PATH[] = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";

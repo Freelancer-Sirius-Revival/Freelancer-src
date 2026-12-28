@@ -30,7 +30,6 @@
 #include <cwchar>
 #include <vector>
 
-// Variables local to this file.
 namespace
 {
     IClient* s_GameClient = static_cast<IClient*>(&g_Client);
@@ -41,7 +40,6 @@ struct CRPCLocalCostumeHint final : public CCostumeHint
 {
 };
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x06bd4750

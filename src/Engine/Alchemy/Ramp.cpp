@@ -11,7 +11,6 @@
 
 namespace AlchemyImpl
 {
-    // Constants local to this file.
     namespace
     {
         constexpr unsigned long RAMP_MODE_COUNT = RAMP_MODE_EASE_IN_WHEN_RISING + 1;
@@ -29,7 +28,6 @@ namespace AlchemyImpl
         constexpr unsigned long STEP_SLOPE_BITS = 0xFFFFFFFF;
     } // namespace
 
-    // Helpers local to this file.
     namespace
     {
         // The search for a segment fails only when a time is not a number. This is reported once,

@@ -7,7 +7,6 @@
 #include "DelayBehavior.h"
 #include "Common/PathfindManager.h"
 
-// Constants local to this file.
 namespace
 {
     // So low that the delay does not end a second time.

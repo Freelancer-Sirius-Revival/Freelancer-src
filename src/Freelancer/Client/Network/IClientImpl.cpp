@@ -41,7 +41,6 @@
 #include <string>
 #include <string.h>
 
-// Variables local to this file.
 namespace
 {
     // Whether incoming chat messages reach the chat window ([Chat] show_incoming_chat).

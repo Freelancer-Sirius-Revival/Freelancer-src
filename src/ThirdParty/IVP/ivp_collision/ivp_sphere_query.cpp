@@ -17,7 +17,6 @@
 // The sphere tests compare squared distances in double. The core test first
 // stores the centre difference in a float vector.
 
-// Helpers local to this file.
 namespace
 {
     // The hit flag the ledge-tree walk sets and collect_objects_in_node clears before the walk

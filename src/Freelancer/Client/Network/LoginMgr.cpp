@@ -41,7 +41,6 @@ bool g_ServerDisconnected = false;
 bool g_ServerConnected = false;
 bool g_NoPlayerDamage = false;
 
-// Constants local to this file.
 namespace
 {
     // The list server's port (28810) unless [ListServer] port sets another.
@@ -88,7 +87,6 @@ namespace
     constexpr DWORD SERVER_LIST_REFRESH_MILLISECONDS = 1000;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // A REG_SZ value of the top key, decoded by HexToWide into out.
@@ -992,7 +990,6 @@ bool CLoginMgr::RequestServerList()
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The match RemovePendingDirect / RemoveRetryDirect share.

@@ -52,7 +52,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants, variables and helpers local to this file.
 namespace
 {
 
@@ -69,7 +68,6 @@ char s_LastSavePath[MAX_PATH];
 
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
 
@@ -807,7 +805,6 @@ void PlayerData::SkipNextAutosave()
 
 namespace GlobalReputation = ::Reputation;
 
-// Helpers local to this file.
 namespace
 {
     // Writes the parts and accessories of a costume. Unknown ones and those with id 0 are left
@@ -1457,7 +1454,6 @@ void PlayerData::StartSelectedCharacter(PlayerData::SavedCharacter const& record
     SendToAll<Message::PLAYER_LOAD>(event);
 }
 
-// Helpers local to this file.
 namespace
 {
     // What the player has chosen for a new character.

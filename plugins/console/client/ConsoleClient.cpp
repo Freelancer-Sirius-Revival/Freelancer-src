@@ -16,7 +16,6 @@
 
 DECOMP_PLUGIN_DECLARE("console", "");
 
-// Variables local to this file.
 namespace
 {
     DecompPluginHost const* s_Host = nullptr;
@@ -44,7 +43,6 @@ namespace ConsoleClient
     }
 } // namespace ConsoleClient
 
-// Helpers local to this file.
 namespace
 {
     using namespace ConsoleClient;

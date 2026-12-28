@@ -17,7 +17,6 @@
 #include <cstdio>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     struct GateLock
@@ -79,7 +78,6 @@ bool IsContentGateLocked(GameClientID playerID, WorldObjectID gateID)
 }
 
 // The gates that are locked for NPC traffic.
-// Variables local to this file.
 namespace
 {
     std::vector<WorldObjectID> s_ContentNpcGateLocks;
@@ -103,7 +101,6 @@ void RemoveContentNpcGateLock(WorldObjectID gateID)
     RemoveFirst(&s_ContentNpcGateLocks, gateID);
 }
 
-// Helpers local to this file.
 namespace
 {
     // In single player the lock for every player goes too. True when the lock has no players

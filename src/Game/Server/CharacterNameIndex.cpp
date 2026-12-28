@@ -11,7 +11,6 @@
 #include <fstream>
 #include <sstream>
 
-// Constants local to this file.
 namespace
 {
     // The first line of the file. A change of the format needs another one.

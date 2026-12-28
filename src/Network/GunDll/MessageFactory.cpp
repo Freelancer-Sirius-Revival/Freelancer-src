@@ -16,7 +16,6 @@
 #include <string.h>
 #include <wchar.h>
 
-// Constants local to this file.
 namespace
 {
     // In bytes.

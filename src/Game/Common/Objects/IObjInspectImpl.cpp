@@ -42,7 +42,6 @@ IObjInspectImpl::~IObjInspectImpl()
 {
 }
 
-// Helpers local to this file.
 namespace
 {
     // For an object that is not a ship.
@@ -775,7 +774,6 @@ int IObjInspectImpl::GetEquipmentStatus(EquipStatus& outStatus,
     return OBJ_RESULT_NOT_FOUND;
 }
 
-// Helpers local to this file.
 namespace
 {
     int GetGunVal(CEGun const* gun, int kind, EquipmentVal& outVal)
@@ -1290,7 +1288,6 @@ int IObjInspectImpl::IsUsingTradelane(bool* outUsing) const
     return 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     // owner enters the lane at ring. outLane is the next ring, or null to choose it by the side of

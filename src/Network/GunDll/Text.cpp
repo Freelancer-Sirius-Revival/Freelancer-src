@@ -11,7 +11,6 @@
 #include <string.h>
 #include <wchar.h>
 
-// Constants local to this file.
 namespace
 {
     // With braces and terminator.

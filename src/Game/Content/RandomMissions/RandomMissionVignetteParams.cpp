@@ -223,7 +223,6 @@ void CRmOfferText::Build(bool offerGroupSingular, bool hostileGroupSingular, Fmt
     }
 }
 
-// Constants local to this file.
 namespace
 {
     RmNamedValue const OBJECTIVE_NAMES[] = {
@@ -322,7 +321,6 @@ CRmVignetteParams::~CRmVignetteParams()
 {
 }
 
-// Helpers local to this file.
 namespace
 {
     // "all" adds every faction.

@@ -5,7 +5,6 @@
 #include "MaterialAnimation.h"
 #include "ReadFile/UtfNode.h"
 
-// Variables local to this file.
 namespace
 {
     CImaInstance* s_ImaHead = nullptr;
@@ -40,7 +39,6 @@ void CImaInstance::UnlinkInstance()
         s_ImaTail = m_Prev;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The first count elements of the file. Null when it is missing or has fewer.

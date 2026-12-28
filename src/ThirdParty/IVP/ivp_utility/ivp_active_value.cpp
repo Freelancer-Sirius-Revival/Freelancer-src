@@ -13,7 +13,6 @@
 #include "../ivp_physics/ivp_environment.h"
 #include "ivp_crc32.h"
 
-// Helpers local to this file.
 namespace
 {
     // Returns 0 for a null or empty string, else its length --

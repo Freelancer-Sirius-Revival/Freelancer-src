@@ -28,7 +28,6 @@
 
 namespace Archetype
 {
-    // Constants local to this file.
     namespace
     {
         // The effect or the debris comes at the end of the explosion's lifetime.

@@ -27,7 +27,6 @@
 
 namespace Archetype
 {
-    // Helpers local to this file.
     namespace
     {
         // Both records have the class T.
@@ -123,7 +122,6 @@ namespace Archetype
         DecompExtended::Registration s_EquipmentArchetypeKeysRegistration(EQUIPMENT_ARCHETYPE_KEYS);
     } // namespace
 
-    // Constants local to this file.
     namespace
     {
         // The part of its hit points that a commodity loses at most in a second.
@@ -1136,7 +1134,6 @@ namespace Archetype
         return A_CLASS_TRADE_LANE;
     }
 
-    // Constants local to this file.
     namespace
     {
         // Four general types and ten special types for each of the three shield classes.

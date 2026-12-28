@@ -51,14 +51,12 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants local to this file.
 namespace
 {
     constexpr float DEFAULT_OBJECT_UPDATE_RADIUS = 10000.0f;
     constexpr double MAX_MP_STEP_SECONDS = 0.2;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // [Server] object_update_radius of decomp_extended.ini

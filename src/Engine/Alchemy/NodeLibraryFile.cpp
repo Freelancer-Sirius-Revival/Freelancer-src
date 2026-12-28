@@ -10,7 +10,6 @@ namespace AlchemyImpl
     const unsigned long ALE_VERSION10_BITS = 0x3F800000;
     const unsigned long ALE_VERSION11_BITS = 0x3F8CCCCD;
 
-    // Constants local to this file.
     namespace
     {
         // An animated transform starts with its three modes and this byte. It tells whether the
@@ -395,7 +394,6 @@ namespace AlchemyImpl
         }
     }
 
-    // Types and helpers local to this file.
     namespace
     {
         struct NodeWriteContext

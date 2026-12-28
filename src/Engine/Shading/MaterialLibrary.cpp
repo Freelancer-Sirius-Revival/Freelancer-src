@@ -14,7 +14,6 @@
 #include <cstring>
 #include <new>
 
-// Constants local to this file.
 namespace
 {
     // The group of a file without materials.
@@ -157,7 +156,6 @@ Genresult DACOM_API CMaterialLibrary::AllocateGroup(unsigned long* outID)
     return GR_OK;
 }
 
-// Constants and helpers local to this file.
 namespace
 {
     constexpr unsigned long MATERIAL_TYPE_NAME_SIZE = 0x104;
@@ -551,7 +549,6 @@ Genresult DACOM_API CMaterialLibrary::EnumGroupMaterial(unsigned long groupID, u
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // By MaterialGlobalRecord.

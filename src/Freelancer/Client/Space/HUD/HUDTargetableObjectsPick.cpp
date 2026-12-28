@@ -32,7 +32,6 @@
 #include <tuple>
 #include <utility>
 
-// Constants local to this file.
 namespace
 {
     // Meters. A ring farther away cannot be picked.
@@ -43,7 +42,6 @@ namespace
     constexpr float HOSTILE_PICK_SLACK_SQ = 0.003f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Meters.

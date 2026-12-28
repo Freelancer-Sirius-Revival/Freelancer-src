@@ -14,7 +14,6 @@
 #include <new>
 #include <string>
 
-// Constants local to this file.
 namespace
 {
     // The value "Dt_flags" of a material file has three fields.
@@ -340,7 +339,6 @@ Genresult DACOM_API CMaterial::Submit(MaterialSubmitContext* context, unsigned l
     return SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
-// Helpers local to this file.
 namespace
 {
     void NegateTwoPassNormals(const RpVertexSrcDesc* source, unsigned long start,
@@ -461,7 +459,6 @@ Genresult DACOM_API CMaterial::CopyClassName(char* out, unsigned long size)
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     void LoadPropertyValue(const MaterialParamTarget& target, ShadingPropertyValue* value)

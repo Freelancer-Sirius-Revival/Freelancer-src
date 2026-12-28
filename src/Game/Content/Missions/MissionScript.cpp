@@ -51,7 +51,6 @@ using pub::Controller::ReadMessage;
 
 bool g_MissionScanClamp = false;
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned int MISSION_SUCCESS_STRID = 0x4cf;            // "Mission result: success"
@@ -75,7 +74,6 @@ namespace
     DecompExtended::Registration s_MissionScriptKeysRegistration(MISSION_SCRIPT_KEYS);
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     template <class T>
@@ -313,7 +311,6 @@ void Trigger::Load(INIReader* reader, UnknownCondition* outUnknown)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // unknown: the name that stands in place of the condition, if there is one.
@@ -531,7 +528,6 @@ void CMissionScript::ActivateInitialMissionTriggers()
         ActivateTrigger(triggerID);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Finds the character of the first role of the script. False without a role.
@@ -1571,7 +1567,6 @@ void CMissionScript::SaveMissionState(FILE* file)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // 0 keeps the text of the ini.

@@ -77,7 +77,6 @@ void IVP_Simulation_Unit::free_controller_bucket(IVP_Controller* Controller)
     --ControllerBuckets.n_elems;
 }
 
-// Helpers local to this file.
 namespace
 {
     // ============================================================================
@@ -137,7 +136,6 @@ void IVP_Sim_Units_Manager::rem_sim_unit_from_manager(IVP_Simulation_Unit* Unit)
     IVP_Simulation_Unit_List_Unlink(Unit, HeadSlot);
 }
 
-// Helpers local to this file.
 namespace
 {
     // ============================================================================
@@ -599,7 +597,6 @@ void IVP_Simulation_Unit::rebalance_and_clear_topology_flag()
     State &= ~TOPOLOGY_CHANGED_MASK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // One core's part of simulate_single_sim_unit_psi, which runs it in its

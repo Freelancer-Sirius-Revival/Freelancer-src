@@ -15,7 +15,6 @@
 
 namespace AlchemyImpl
 {
-    // Constants local to this file.
     namespace
     {
         // The CRCs of the property names.
@@ -33,7 +32,6 @@ namespace AlchemyImpl
         constexpr float DYNAMIC_ROTATION_TWIST = -1.5707963f;
     } // namespace
 
-    // Helpers local to this file.
     namespace
     {
         const NodePropertyRow PARTICLE_PROPERTY_ROWS[] = {
@@ -161,7 +159,6 @@ namespace AlchemyImpl
     }
 
     // ---- CFXParticleAppearance ----
-    // Types and helpers local to this file.
     namespace
     {
         ParticleAppRecord* AsParticleRecord(PooledParticle* record)

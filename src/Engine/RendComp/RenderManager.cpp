@@ -28,7 +28,6 @@
 
 typedef std::map<int, FLODSet> ArchetypeMap;
 
-// Constants and variables local to this file.
 namespace
 {
     enum ViewportEdge : int
@@ -48,7 +47,6 @@ namespace
     float s_SingleLodDistance = 1000000.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     int ArchetypeKey(ArchetypeIndex handle)

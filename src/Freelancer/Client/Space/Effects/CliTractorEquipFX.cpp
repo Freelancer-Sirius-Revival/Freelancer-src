@@ -14,7 +14,6 @@
 #include "Space/Objects/GameObj.h"
 #include "Space/PlayerBehavior.h"
 
-// Constants local to this file.
 namespace
 {
     VoiceLineID const TRACTOR_FAILURE_LINE_ID = (VoiceLineID)CreateID("nnv_tractor_failure");

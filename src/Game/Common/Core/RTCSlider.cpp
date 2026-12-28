@@ -13,7 +13,6 @@
 
 #include <map>
 
-// Helpers local to this file.
 namespace
 {
     // The limit in space, in bases and in cutscenes.

@@ -21,7 +21,6 @@
 #include <cstdint>
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // In metres and m/s. The ship of a player first flies to a leader that is far away and slow.

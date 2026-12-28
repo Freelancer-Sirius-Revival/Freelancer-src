@@ -51,7 +51,6 @@ HRESULT GunComInit::Start()
     return S_OK;
 }
 
-// Types, constants and helpers local to this file.
 namespace
 {
     constexpr int ENCRYPT_BYTES_PER_CHARACTER = 4;

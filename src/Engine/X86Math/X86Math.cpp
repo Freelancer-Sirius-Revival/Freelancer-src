@@ -12,7 +12,6 @@
 
 #include <cmath>
 
-// Types and helpers local to this file.
 namespace
 {
     const float MIN_DETERMINANT = 1e-8f;

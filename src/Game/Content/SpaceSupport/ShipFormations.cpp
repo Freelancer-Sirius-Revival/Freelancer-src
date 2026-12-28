@@ -241,7 +241,6 @@ float __cdecl SetObjectAttitude(WorldObjectID objA, WorldObjectID objB, float lo
     return result;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsSlotTaken(std::vector<CContentShipBase*> const& members, int slot)

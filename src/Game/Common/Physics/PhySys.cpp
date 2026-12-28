@@ -18,7 +18,6 @@ namespace CmnPhySys
     IVP_Material* g_PhySysMaterial = nullptr;
 }
 
-// Variables local to this file.
 namespace
 {
     PhyArch::Part s_DefaultPartStorage;

@@ -9,7 +9,6 @@
 
 #include <cstdint>
 
-// Variables local to this file.
 namespace
 {
     bool s_LogStreamSourceErrors = true;

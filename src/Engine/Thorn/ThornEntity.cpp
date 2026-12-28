@@ -17,7 +17,6 @@
 #include "ThornSceneInternal.h"
 #include "X86Math/X86Math.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr int SCENE_BIT_AMBIENT = 1;
@@ -25,7 +24,6 @@ namespace
     constexpr int ALL_AUDIO_PROPS = -1;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     // Releases the old control. Bound becomes true when the query succeeds.

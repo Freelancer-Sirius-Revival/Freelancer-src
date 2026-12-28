@@ -21,7 +21,6 @@
 #include <cstdint>
 #include <new>
 
-// Constants local to this file.
 namespace
 {
     // In seconds.

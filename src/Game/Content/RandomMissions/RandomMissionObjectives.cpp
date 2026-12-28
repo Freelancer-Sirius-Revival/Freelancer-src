@@ -192,7 +192,6 @@ void CRmObjectiveTargets::SetTargetRecords(CRmRecordList const* records,
     SetTargets(found, players, systemID, position);
 }
 
-// Helpers local to this file.
 namespace
 {
     // True when a coordinate is farther than 1 from 0.

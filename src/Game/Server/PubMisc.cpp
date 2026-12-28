@@ -40,7 +40,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendTo;
 
-// Constants and variables local to this file.
 namespace
 {
     constexpr unsigned int SAVE_AUTOMATIC = 1;

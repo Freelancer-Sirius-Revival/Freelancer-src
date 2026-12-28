@@ -26,7 +26,6 @@
 CDPServer* CDPServer::s_Server = nullptr;
 unsigned long CDPServer::s_LastMsgReceivedTime = timeGetTime();
 
-// Types and helpers local to this file.
 namespace
 {
     // Every proxy that exists.
@@ -625,7 +624,6 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
     return result;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The answer to a ping: LINK_QUALITY_FULL for an empty queue, 0 for a saturation of 1 or more.

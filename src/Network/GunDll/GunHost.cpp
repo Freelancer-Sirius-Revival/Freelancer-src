@@ -21,7 +21,6 @@
 #include <utility>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     // Compares without regard to the case of A-Z.

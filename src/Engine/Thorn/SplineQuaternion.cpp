@@ -7,7 +7,6 @@
 #include "ThornMath.h"
 #include "X86Math/X86Math.h"
 
-// Helpers local to this file.
 namespace
 {
     // Dst can be a or b.

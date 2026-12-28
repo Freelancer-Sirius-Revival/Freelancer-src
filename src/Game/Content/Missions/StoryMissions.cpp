@@ -26,7 +26,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Types and helpers local to this file.
 namespace
 {
     // Start states without a MISSION_STATE_* value, which ApplyDesiredMissionState only

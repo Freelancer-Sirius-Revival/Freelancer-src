@@ -18,7 +18,6 @@
 // Also the limit for the length of a text that is read.
 constexpr unsigned MARSHAL_DEFAULT_BUFFER_SIZE = 0x4000;
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned int NULL_STRING_LENGTH = 0xFFFFFFFF;

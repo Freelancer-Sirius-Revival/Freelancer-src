@@ -130,7 +130,6 @@ public:
     }
 };
 
-// Helpers local to this file.
 namespace
 {
     // Whether the leaf has its header and all indices that the header counts.

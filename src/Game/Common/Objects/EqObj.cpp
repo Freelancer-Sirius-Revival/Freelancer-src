@@ -26,7 +26,6 @@
 #include <list>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     // The equipment that counts for the GetTotal functions. A shield does not.

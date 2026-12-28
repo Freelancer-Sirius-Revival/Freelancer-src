@@ -19,7 +19,6 @@
 
 // The client gets LOCAL_CLIENT_ID as its client id, the server the session id of the pump.
 
-// Helpers local to this file.
 namespace
 {
     // The packets with one byte block.

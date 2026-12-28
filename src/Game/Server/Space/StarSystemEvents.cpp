@@ -31,7 +31,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants local to this file.
 namespace
 {
     constexpr float DEFAULT_COMM_DISTANCE = 10000.0f;
@@ -363,7 +362,6 @@ bool CStarSystem::ActivateObject(CSrvGameObject* obj, bool on, unsigned int inde
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // [Comm] broadcast_distance of decomp_extended.ini, squared
@@ -637,7 +635,6 @@ void CStarSystem::SendTractorObjects(GameClientID const& skipPlayerID, TractorOb
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Nothing happens when obj is not the present ship of a player.

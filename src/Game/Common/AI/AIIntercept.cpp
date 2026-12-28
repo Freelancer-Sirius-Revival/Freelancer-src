@@ -10,7 +10,6 @@
 
 #include <cmath>
 
-// Constants local to this file.
 namespace
 {
     // At a shorter distance the direction is the x axis of the ship.

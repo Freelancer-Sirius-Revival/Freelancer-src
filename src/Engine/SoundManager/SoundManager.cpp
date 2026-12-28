@@ -33,7 +33,6 @@
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "winmm.lib")
 
-// Constants local to this file.
 namespace
 {
     // The dacom.ini sections StartupDevice reads.
@@ -77,7 +76,6 @@ namespace
     constexpr unsigned long SOUND_MODE_HEAD_RELATIVE = 1;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     // True when directSound creates a buffer of the smallest size with these flags.
@@ -1024,7 +1022,6 @@ void CSoundManager::MixerApplyEax(SoundInstance* instance)
     propertySet->Release();
 }
 
-// Helpers local to this file.
 namespace
 {
     // Sets the pan when it differs from the buffer's.
@@ -1847,7 +1844,6 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Gives the instance a new event that DirectSound sets at the loop end. The caller holds s_InstanceLock.
@@ -2029,7 +2025,6 @@ bool CSoundManager::StopSkippedSource(ISoundSource const* playKey, bool channelL
     return stopped;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The second try after a failed Play: in software when hardware was asked for, otherwise

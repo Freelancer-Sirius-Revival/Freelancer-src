@@ -102,7 +102,6 @@ float GetAITargetEffectiveRadius(AITarget* target)
     return (atmosphereRange > radius) ? atmosphereRange : radius;
 }
 
-// Constants and helpers local to this file.
 namespace
 {
     float const HOSTILE_ATTITUDE_LOOSE = -0.2f;

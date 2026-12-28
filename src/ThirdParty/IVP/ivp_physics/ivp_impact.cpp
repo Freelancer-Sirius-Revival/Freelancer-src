@@ -21,7 +21,6 @@
 // The impact system. A value kept on the x87 stack is double here; a float
 // store rounds.
 
-// Helpers local to this file.
 namespace
 {
     const float GIvpEpsilon = 0x1.b7cdfep-34f;

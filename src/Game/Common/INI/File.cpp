@@ -7,7 +7,6 @@
 
 #include <cstdio>
 
-// Constants local to this file.
 namespace
 {
     constexpr int QUERY_OFFSET = -1;

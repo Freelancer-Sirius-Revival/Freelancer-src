@@ -22,10 +22,8 @@
 
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // Constants local to this file.
     // The button returns at twice this speed. Within the snap distance of 0 or a full turn the
     // angle becomes 0.
     float const SPIN_DEGREES_PER_SECOND = 180.0f;
@@ -288,7 +286,6 @@ CHUDItem* CHUD_ButtonFactory::Create(INIReader& reader)
     return button;
 }
 
-// Variables local to this file.
 namespace
 {
     CHUD_ButtonFactory s_HUDButtonFactory("Button");

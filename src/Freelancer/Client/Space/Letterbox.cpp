@@ -14,7 +14,6 @@
 
 #include <math.h>
 
-// Helpers local to this file.
 namespace
 {
     float       s_LetterboxAmount = LETTERBOX_AMOUNT_NONE;

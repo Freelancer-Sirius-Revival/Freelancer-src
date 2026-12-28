@@ -13,7 +13,6 @@
 
 #include <utility>
 
-// Constants local to this file.
 namespace
 {
     const char ELEMENT_HOST_DATA[] = "HostData";

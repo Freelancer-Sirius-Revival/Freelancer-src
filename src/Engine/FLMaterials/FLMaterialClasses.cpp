@@ -14,7 +14,6 @@
 #include <cmath>
 #include <cstring>
 
-// Types and helpers local to this file.
 namespace
 {
     bool IsGlassMaterial(IMaterial* material)
@@ -299,7 +298,6 @@ bool MeshSelectAndAdvanceCursor(IMeshRead* mesh, unsigned long* cursor)
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     void OffsetWirePosition(float* position, signed char direction)

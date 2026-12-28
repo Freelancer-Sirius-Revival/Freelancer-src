@@ -25,7 +25,6 @@
 
 namespace CmnAsteroid
 {
-// Constants local to this file.
 namespace
 {
     // The default turns of a cube. The 90 degree turn is one float step below HALF_PI_FLOAT.
@@ -53,7 +52,6 @@ namespace
     constexpr float NO_ZONE_EMPTY_FREQUENCY = -1.0f;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     float s_NearFieldMarginScale = 1.74f;
@@ -71,7 +69,6 @@ namespace
     DecompExtended::Registration s_AsteroidFieldKeysRegistration(ASTEROID_FIELD_KEYS);
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // False, with an error in the log, when no exclusion line came before the key or its zone does
@@ -338,7 +335,6 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // See NudgeTruncate in AsteroidSystem.cpp. A double, because PopulateAsteroids passes one

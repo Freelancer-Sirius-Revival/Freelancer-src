@@ -11,7 +11,6 @@
 #include <cmath>
 #include <new>
 
-// Helpers local to this file.
 namespace
 {
     const char* const TEXTURE_NAME_NONE = "(None)";
@@ -186,7 +185,6 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The type of cell is set by the caller. False when the file is missing or too short.
@@ -255,7 +253,6 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The wrap and address modes share a file and replace only their own bits. True also for a
@@ -358,7 +355,6 @@ Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool ContextHasDiffuseStream(const MaterialSubmitContext* context)
@@ -752,7 +748,6 @@ MaterialParamTarget __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned lo
 // CEyeMaterial
 // =============================================================================================
 
-// Types and helpers local to this file.
 namespace
 {
     struct StateValue

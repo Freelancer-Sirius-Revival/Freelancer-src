@@ -18,7 +18,6 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // The missile is ahead of the ship or behind it.

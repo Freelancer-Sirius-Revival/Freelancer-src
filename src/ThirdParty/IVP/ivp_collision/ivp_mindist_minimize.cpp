@@ -20,7 +20,6 @@
 
 IVP_MRC_TYPE (*IVP_Mindist_Minimize_Solver::mms_function_table[4][4])(IVP_Mindist_Minimize_Solver* Solver) = {};
 
-// Helpers local to this file.
 namespace
 {
     uint32_t IVP_MinimizeFloatBits(float Value)

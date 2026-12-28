@@ -21,7 +21,6 @@
 
 using CmnCobject::GetObjectDBSystemID;
 
-// Helpers local to this file.
 namespace
 {
     void SetInstanceUserData(long instance, CBeam* beam)

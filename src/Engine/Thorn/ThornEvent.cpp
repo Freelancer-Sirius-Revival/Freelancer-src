@@ -10,13 +10,11 @@
 
 #include <string>
 
-// Constants local to this file.
 namespace
 {
     constexpr float DEFAULT_MOTION_HEADING = -1.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     unsigned int s_NextEventID = 0;

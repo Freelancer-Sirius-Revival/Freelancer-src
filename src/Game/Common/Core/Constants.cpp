@@ -15,7 +15,6 @@
 #include <variant>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     // The type of Dest decides how the value is read. std::monostate: the key is known but not used.

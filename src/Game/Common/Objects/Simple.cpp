@@ -17,7 +17,6 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 
-// Constants local to this file.
 namespace
 {
     const float HIT_PTS_NEGATIVE_FALLBACK = 0.5f;

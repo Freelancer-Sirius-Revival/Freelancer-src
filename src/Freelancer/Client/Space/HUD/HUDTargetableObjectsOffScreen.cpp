@@ -35,7 +35,6 @@
 #include <tuple>
 #include <utility>
 
-// Constants local to this file.
 namespace
 {
     // As a fraction of the way from the centre to the border.
@@ -56,7 +55,6 @@ namespace
     constexpr float CONTACT_ARROW_PICK_SCALE = 0.03f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Meters.
@@ -125,7 +123,6 @@ Vector EdgeArrowPoint(Vector const& local, float sideFraction, float topFraction
     return arrowPos;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The arrow of the target does not fade.

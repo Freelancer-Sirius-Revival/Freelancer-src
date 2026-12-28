@@ -12,7 +12,6 @@ namespace AlchemyImpl
 {
     static const char ALE_FILE_SYSTEM_NAME[] = "FileSystem";
 
-    // Constants local to this file.
     namespace
     {
         // No request has this size, so a count that the file system does not set is an error.

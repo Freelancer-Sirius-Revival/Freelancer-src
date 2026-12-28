@@ -15,7 +15,6 @@
 
 #include <cmath>
 
-// Constants local to this file.
 namespace
 {
     constexpr double DEFAULT_LEADER_MIN_SPEED_FRACTION = 0.5;
@@ -37,7 +36,6 @@ namespace
     constexpr double FORMATION_ALIGNED_COSINE = 0.995;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     bool s_LeaderWaitsForEscorts = true;
@@ -60,7 +58,6 @@ namespace
     DecompExtended::Registration s_FormationLeaderKeysRegistration(FORMATION_LEADER_KEYS);
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // How far the follower is behind its place in the formation, in metres along the flight
@@ -498,7 +495,6 @@ bool FormationLeaderState::MustHoldFormation() const
     return sys->Owner->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION && IsWithinFormationExitTime();
 }
 
-// Helpers local to this file.
 namespace
 {
     IObjRW* FormationLeaderOfRecordOwner(SystemManager const* sys)

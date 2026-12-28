@@ -19,7 +19,6 @@
 
 #include "../ivp_utility/ivp_u_bigvector.h"
 
-// Types and helpers local to this file.
 namespace
 {
     // The two ledge lists IVP_Create_Exact_Mindists keeps on its stack: an

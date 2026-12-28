@@ -13,7 +13,6 @@
 #include <new>
 #include <string>
 
-// Helpers local to this file.
 namespace
 {
     const double RPC_SERVER_SCALE_255 = 255.0;
@@ -111,7 +110,6 @@ RPCServerCreateObjectFields::RPCServerCreateObjectFields()
     Orientation.z = 0.0f;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The flags give the widths of count and id, leave out default values and say whether the

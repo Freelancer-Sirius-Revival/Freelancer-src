@@ -28,7 +28,6 @@
 
 namespace Archetype
 {
-    // Constants local to this file.
     namespace
     {
         // A missing or unknown "type".
@@ -37,7 +36,6 @@ namespace Archetype
         constexpr double MAX_BANK_ANGLE_DEGREES = 180.0;
     } // namespace
 
-    // Types and helpers local to this file.
     namespace
     {
         // The types of the "docking_sphere" key.

@@ -379,7 +379,6 @@ void CRandomMissionGenerator::PropagateDifficultyWindows(unsigned int nodeID)
     }
 }
 
-// Variables local to this file.
 namespace
 {
     CRandomMissionGenerator s_RandomMissionGenerator;
@@ -433,7 +432,6 @@ void CRmTreePath::Load(INIReader* reader)
         Bits.push_back(*bit == 'T');
 }
 
-// Types and helpers local to this file.
 namespace
 {
     struct RmWeightedPath
@@ -585,7 +583,6 @@ bool CRandomMissionGenerator::ChooseTreePath(CRmTreePath* outPath, unsigned int 
     return chosen;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The difficulty number that the player sees.

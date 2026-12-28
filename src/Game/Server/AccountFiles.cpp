@@ -14,7 +14,6 @@
 #include <wctype.h>
 #include <windows.h>
 
-// Variables local to this file.
 namespace
 {
     char s_AccountsRoot[MAX_PATH];
@@ -36,7 +35,6 @@ char const* Server_GetAccountsRoot()
 // It has width 31, polynomial 0x8005, reflected input, start value and final XOR 0. The
 // result is byte-swapped. CreateID uses the same table but ends differently.
 
-// Helpers local to this file.
 namespace
 {
 
@@ -146,7 +144,6 @@ std::string Server_CharacterFileName(wchar_t const* characterName)
     return Server_HashedName(characterName) + ".fl";
 }
 
-// Constants local to this file.
 namespace
 {
     constexpr int ACCOUNT_NAME_FILE_CHARS = 1024;

@@ -17,7 +17,6 @@
 #include <vector>
 #include "SDK/D3D8Min.h"
 
-// Constants local to this file.
 namespace
 {
     // Places in the header of a TGA file. The image id, the palette and the pixels follow the
@@ -41,7 +40,6 @@ namespace
     constexpr float DEFAULT_FRAMES_PER_SECOND = 24.0f;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     static const unsigned long SHADING_DDSD_PITCH = 0x8;
@@ -202,7 +200,6 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     FileSystemDesc MakeTextureDescriptor(const char* name)
@@ -298,7 +295,6 @@ Genresult CTextureLibrary::LoadAnimatedTexture(IFileSystem* rootFileSystem, IFil
     return GR_OK;
 }
 
-// Types and helpers local to this file.
 namespace
 {
     // The size of the next mip level.
@@ -523,7 +519,6 @@ Genresult CTextureLibrary::LoadDDSTexture(IFileSystem* fileSystem, const char* n
     return handle != nullptr ? GR_OK : GR_GENERIC;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The files MIP0 to MIP9.

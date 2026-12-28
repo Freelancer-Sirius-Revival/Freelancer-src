@@ -33,7 +33,6 @@
 #include <set>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     constexpr unsigned int ZONE_QUERY_CAPACITY = 0x100;
@@ -45,7 +44,6 @@ namespace
     constexpr float JUMP_RANGE_COST = 45.0f;
 } // namespace
 
-// Types, variables and helpers local to this file.
 namespace
 {
     // The objective zones of the running missions. No new mission gets one of them.

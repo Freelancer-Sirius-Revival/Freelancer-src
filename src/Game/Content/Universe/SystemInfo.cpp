@@ -40,7 +40,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Variables local to this file.
 namespace
 {
     std::map<StarSystemID, CSystemInfo> s_SystemInfos;
@@ -58,7 +57,6 @@ void CSystemInfo::Load(bool loadEncounters)
     LoadFromReader(nullptr, loadEncounters);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Reads degrees.
@@ -556,7 +554,6 @@ void CSystemInfo::ReportSkippedComms()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     double DistanceSquaredBetween(Vector const& point, Vector const& position)
@@ -727,7 +724,6 @@ void CSystemInfo::SetNpcShipsCommEnabled(bool enabled)
         ship->SetCommMuted(value);
 }
 
-// Helpers local to this file.
 namespace
 {
     constexpr double NPC_REFILL_LIFETIME = -1.0;
@@ -837,7 +833,6 @@ void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The first lifetime can be longer than Longevity, so it is not cut.
@@ -975,7 +970,6 @@ bool CSystemInfo::GetEncounterParameters(unsigned int id, EncounterParameters* o
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool PathLabelLess(ZonePathLabel const& a, ZonePathLabel const& b)
@@ -1106,7 +1100,6 @@ double __cdecl DistanceSquaredToSegment(Vector const& point, Vector const& start
     return offsetZ * offsetZ + offsetY * offsetY + offsetX * offsetX;
 }
 
-// Helpers local to this file.
 namespace
 {
     float ReciprocalSqrtGuess(float value)
@@ -1248,7 +1241,6 @@ WorldObjectID CSystemInfo::FindObjectIDByName(FixedString<0x30> const& name, Con
     return id;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsJumpObject(WorldObjectID objectID)

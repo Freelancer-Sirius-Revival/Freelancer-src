@@ -6,7 +6,6 @@
 #include "Common/ScriptBehavior.h"
 #include "Common/CmnMisc.h"
 
-// Helpers local to this file.
 namespace
 {
     // The fields that a behavior and its description have in common. The strings are copied.

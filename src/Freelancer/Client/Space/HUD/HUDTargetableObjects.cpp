@@ -74,7 +74,6 @@
 #include <string>
 #include <utility>
 
-// Constants local to this file.
 namespace
 {
 
@@ -99,7 +98,6 @@ namespace
 
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // The size of a bracket comes from the distance in radii of the object.
@@ -789,7 +787,6 @@ void CHUDTargetableObjects::PickRayContact(IObjRW const* player)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // An unvisited solar only shows its type. unvisitedIDs is the key of its tool tip.
@@ -1001,7 +998,6 @@ void CHUDTargetableObjects::FeedToolTipUnderCursor(IObjRW const* player)
         FeedObjectToolTip(&info, simple, (int)simple->GetID());
 }
 
-// Helpers local to this file.
 namespace
 {
     Vector BracketCutPoint(Vector const& corner, Vector const& toward, float scale)
@@ -1140,7 +1136,6 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The object under the mouse pulses, the others fade with the distance. An object that speaks in
@@ -1298,7 +1293,6 @@ bool HUDIsWaypointObjectID(WorldObjectID objectID)
     return resolved->GetID() == objectID;
 }
 
-// Variables local to this file.
 namespace
 {
     CHudfactory<CHUDTargetableObjects> s_TargetableFactory("Targetable_Objects");

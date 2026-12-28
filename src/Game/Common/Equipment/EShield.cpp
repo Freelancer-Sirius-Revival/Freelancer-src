@@ -14,7 +14,6 @@
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr int NO_PHANTOM_INTRUDER_COUNT = -1;

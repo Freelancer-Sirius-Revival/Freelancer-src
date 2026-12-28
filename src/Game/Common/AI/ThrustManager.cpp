@@ -26,7 +26,6 @@
 #include <new>
 #include "AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // The square of a change on one axis. A smaller change is not passed on.
@@ -37,7 +36,6 @@ namespace
     constexpr float NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     float s_MaxCruiseThrottle = DEFAULT_MAX_CRUISE_THROTTLE;

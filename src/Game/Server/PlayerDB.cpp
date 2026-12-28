@@ -54,7 +54,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants and variables local to this file.
 namespace
 {
     constexpr int CHEAT_MESSAGE_CHARS = 80;
@@ -85,7 +84,6 @@ namespace
     DecompExtended::Registration s_PlayerDBKeysRegistration(PLAYER_DB_KEYS);
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Without the file the default text stays.
@@ -355,7 +353,6 @@ PlayerData::~PlayerData()
     Teardown();
 }
 
-// Helpers local to this file.
 namespace
 {
     // The account of the server is in accounts.cfg of a multiplayer server: two random dwords and
@@ -424,7 +421,6 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Gives account the characters that only the replaced account has.
@@ -578,7 +574,6 @@ std::string PlayerDB::GetLocalUserPath(const char* fileName) const
     return std::string(Server_GetAccountsRoot()) + "\\" + fileName;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The ban and the admin right of an account are empty files in its folder.
@@ -983,7 +978,6 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, GameClientID sessionID
                                                       sessionID);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Appends the text of the initial_world file. false when it cannot be opened.

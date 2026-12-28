@@ -47,10 +47,8 @@
 #include <stdint.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
-    // Constants local to this file.
     // Meters.
     float const DEFAULT_TRAIL_DISTANCE = 100.0f;
     float const TRAIL_DISTANCE_STEP = 20.0f;
@@ -1023,7 +1021,6 @@ bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
     return curShield <= 0.0f;
 }
 
-// Variables local to this file.
 namespace
 {
     CHudfactory<CHUD_Maneuvers> s_HUDManeuversFactory("Maneuvers");

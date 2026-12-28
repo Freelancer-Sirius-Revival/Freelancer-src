@@ -49,7 +49,6 @@ namespace
 
 namespace Archetype
 {
-    // Types and helpers local to this file.
     namespace
     {
         CCliShipArchetype* AsCliShip(ICliObj* companion)
@@ -406,7 +405,6 @@ namespace Archetype
         m_HitEffectsLoaded = false;
     }
 
-    // Helpers local to this file.
     namespace
     {
         // Uses the last record whose threshold is not above damage. Null when there is none.
@@ -645,7 +643,6 @@ namespace Archetype
         *this = *static_cast<CCliSolarArchetype const*>(donor);
     }
 
-    // Helpers local to this file.
     namespace
     {
         void AdoptCompanion(ICliObj** out, CCliObjArchetype* obj)
@@ -1424,7 +1421,6 @@ namespace Archetype
         m_CruiseDisruptEffect.Clear();
     }
 
-    // Helpers local to this file.
     namespace
     {
         // The second value is at least the first.
@@ -2039,7 +2035,6 @@ namespace Archetype
         }
     }
 
-    // Helpers local to this file.
     namespace
     {
         // Selects every detail level in turn, from the last to the first, because the engine hooks

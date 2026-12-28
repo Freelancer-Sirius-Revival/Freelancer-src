@@ -244,7 +244,6 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup const* group)
         system->CreateNpcShips(blocks, dockTarget, nullptr);
 }
 
-// Helpers local to this file.
 namespace
 {
     // A costume and a voice of the faction for a solar that lacks one of them.

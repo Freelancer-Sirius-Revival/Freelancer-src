@@ -13,7 +13,6 @@
 
 namespace AlchemyImpl
 {
-    // Constants local to this file.
     namespace
     {
         // A particle is drawn when its last and its present position are this far in front of the

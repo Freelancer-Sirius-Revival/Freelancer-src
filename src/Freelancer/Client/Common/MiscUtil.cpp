@@ -30,7 +30,6 @@
 #include <string.h>
 #include <wchar.h>
 
-// Constants local to this file.
 namespace
 {
     char const* const FAILED_TO_LOAD_IDS = "%s(%d) : *** WARNING: Failed to load ids: %u";

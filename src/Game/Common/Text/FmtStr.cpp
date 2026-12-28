@@ -113,7 +113,6 @@ FmtStr::Val const& FmtStr::Val::operator=(const Val& other)
     return *this;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool NavCoordinateNear(float a, float b)

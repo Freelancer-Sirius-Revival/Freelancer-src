@@ -32,14 +32,12 @@
 #include <memory>
 #include <new>
 
-// Constants local to this file.
 namespace
 {
     // In characters.
     constexpr unsigned int SERVER_LOG_TEXT_SIZE = 0x200;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     IServer* s_LocalServer = GetServerInterface();

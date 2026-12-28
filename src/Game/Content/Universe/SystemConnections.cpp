@@ -19,7 +19,6 @@
 #include <stdlib.h>
 #include <vector>
 
-// Variables and helpers local to this file.
 namespace
 {
 // The shortest paths over all connections, over jump gates and over jump holes.

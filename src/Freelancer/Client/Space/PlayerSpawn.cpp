@@ -40,7 +40,6 @@
 #include <vector>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
     WorldObjectID s_PlayerCharacterID = NO_OBJECT_ID;
@@ -195,7 +194,6 @@ WorldObjectID GetPlayerCharacterID()
     return s_PlayerCharacterID;
 }
 
-// Variables local to this file.
 namespace
 {
     // The answer of the server to RequestCreateShip.

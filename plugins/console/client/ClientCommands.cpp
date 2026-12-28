@@ -16,7 +16,6 @@
 
 namespace ConsoleClient
 {
-    // Helpers local to this file.
     namespace
     {
         void CommandPing(wchar_t const* /*args*/)

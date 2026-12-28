@@ -218,7 +218,6 @@ void CTextNode::GetElementPos(int index, CTextRenderContext& ctx, int& outPos) c
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Without SPLIT_AT_CHARACTER the text is split after the last white space that fits, and not at

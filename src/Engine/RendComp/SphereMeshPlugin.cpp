@@ -28,7 +28,6 @@
 #include <string>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     constexpr int ATMOSPHERE_MATERIAL_SLOT = 6;
@@ -48,7 +47,6 @@ namespace
     };
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // In lower case, at most 0x3F characters.
@@ -228,7 +226,6 @@ public:
     }
 };
 
-// Helpers local to this file.
 namespace
 {
     int const SPHERE_CORNER_COUNT = 8;
@@ -299,7 +296,6 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     Vector const SPHERE_PATCH_CORNERS[4] = {

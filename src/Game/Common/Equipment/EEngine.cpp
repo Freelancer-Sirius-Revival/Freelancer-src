@@ -114,7 +114,6 @@ bool CEEngine::DisableController()
     return CPhysControllerEquip::DisableController();
 }
 
-// Helpers local to this file.
 namespace
 {
     CShip* OwnerShipOrNull(CEqObj* owner)

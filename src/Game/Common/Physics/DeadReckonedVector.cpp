@@ -15,14 +15,12 @@
 //
 // Vectors are rounded to float after each step, all other values are double.
 
-// Constants local to this file.
 namespace
 {
     // The cosine of 175 degrees. Below this the path is almost straight.
     constexpr double NEAR_STRAIGHT_DOT = -0.996194;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     inline double LengthXZY(Vector const& v)

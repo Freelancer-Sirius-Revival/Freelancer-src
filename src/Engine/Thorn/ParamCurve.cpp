@@ -20,7 +20,6 @@
 #include <new>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     enum CurveEval

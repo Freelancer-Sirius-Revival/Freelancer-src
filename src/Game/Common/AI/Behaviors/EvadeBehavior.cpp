@@ -18,7 +18,6 @@
 #include "Math/X87Trig.h"
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // In radians.
@@ -39,7 +38,6 @@ namespace
     constexpr float BREAK_REVERSE_THREAT_COSINE = 0.7f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     bool IsWatching(BaseWatcher const& watcher)

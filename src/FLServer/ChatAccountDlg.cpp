@@ -12,7 +12,6 @@
 
 #include <map>
 
-// Helpers local to this file.
 namespace
 {
     std::map<CaseInsensitiveWString, CChatAccountDlg*> s_ChatAccountDialogs;

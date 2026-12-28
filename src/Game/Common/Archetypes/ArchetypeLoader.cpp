@@ -18,7 +18,6 @@
 #include <memory>
 #include <utility>
 
-// Types and helpers local to this file.
 namespace
 {
     // The equipment sections. FactoryTypeID is the class type of the archetype.

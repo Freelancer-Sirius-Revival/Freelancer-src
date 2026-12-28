@@ -9,7 +9,6 @@
 
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
     void ReleaseRenderCaches();
@@ -44,7 +43,6 @@ namespace
 
 DeformServices g_Services;
 
-// Variables local to this file.
 namespace
 {
     // The system container, held from InitializeFromDescriptor to the component's destruction.
@@ -84,7 +82,6 @@ Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable
     return Create(outInstance, parts, forwardSink, sinkContext, unused);
 }
 
-// Helpers local to this file.
 namespace
 {
     void ReleaseComponentCaches()
@@ -100,7 +97,6 @@ CDeformable::~CDeformable()
     ReleaseComponentCaches();
 }
 
-// Helpers local to this file.
 namespace
 {
     float DeformInterval(unsigned long rate)
@@ -129,7 +125,6 @@ Genresult CDeformable::InitializeFromDescriptor(EngineComponentDesc* desc)
     return GR_OK;
 }
 
-// Helpers local to this file.
 namespace
 {
     // False, with an error in the log, when the interface is missing.
@@ -193,7 +188,6 @@ int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex
     return holder->LinkBoneByArchetype(instance, archetype);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x065f1df0

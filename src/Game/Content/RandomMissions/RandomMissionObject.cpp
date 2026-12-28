@@ -49,7 +49,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Helpers local to this file.
 namespace
 {
     float const RM_POSITION_AXIS_SQ = 1.0f;

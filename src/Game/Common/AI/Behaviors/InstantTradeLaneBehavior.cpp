@@ -5,7 +5,6 @@
 #include "Common/Object.h"
 #include "Common/SystemManager.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr int REQUEST_REFUSED = -1;

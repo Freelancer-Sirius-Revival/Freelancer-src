@@ -29,7 +29,6 @@ enum
     LANG_ID_CHINESE_SIMPLIFIED = MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED),
 };
 
-// Constants local to this file.
 namespace
 {
     // The language symbols the toolbar draws.
@@ -88,7 +87,6 @@ DWORD g_RequestedSupportLevel = 0;
 bool g_InsertMode = true;
 bool g_ShowReading = false;
 bool g_VerticalCandidates = true;
-// Variables local to this file.
 namespace
 {
     bool s_Disabled = false;
@@ -104,7 +102,6 @@ namespace
 } // namespace
 PfnSendcharFn g_SendChar = NULL;
 PfnSendkeyFn g_SendKey = NULL;
-// Helpers local to this file.
 namespace
 {
     void SendComposition();
@@ -155,7 +152,6 @@ IMEUIAPPEARANCE g_Appearance = {
     0,                       // CompositionColor
 };
 
-// Helpers local to this file.
 namespace
 {
     void UpdateCompositionColors()
@@ -172,14 +168,12 @@ PfnDrawrectFn g_DrawRect = NULL;
 PfnDrawfanFn g_DrawFan = NULL;
 
 typedef BOOL (WINAPI *PfnShowreadingwindowFn)(HIMC, BOOL);
-// Variables local to this file.
 namespace
 {
     PfnShowreadingwindowFn s_ShowReadingWindow = NULL;
 } // namespace
 
 typedef BOOL (WINAPI *PfnImmdisabletextframeserviceFn)(DWORD);
-// Variables local to this file.
 namespace
 {
     PfnImmdisabletextframeserviceFn s_ImmDisableTextFrameService = NULL;
@@ -413,7 +407,6 @@ void IMEUI_FinalizeString(bool sendMsg)
     s_Finalizing = false;
 }
 
-// Helpers local to this file.
 namespace
 {
     // To the input box callback, or to the window when there is none.
@@ -499,7 +492,6 @@ void IMEUI_UpdateCandidateList(HWND window)
     ImmReleaseContext(window, context);
 }
 
-// Types and helpers local to this file.
 namespace
 {
     DWORD s_LastCaretTick = 0;
@@ -719,7 +711,6 @@ void IMEUI_Render(bool drawComposition, bool showToolbar)
     RenderCandidates(layout);
 }
 
-// Helpers local to this file.
 namespace
 {
     // WM_IME_COMPOSITION: the result string is sent, the composition string and its attributes
@@ -899,7 +890,6 @@ int IMEUI_ProcessMessage(HWND window, UINT messageID, WPARAM messageParam, LPARA
         return 0;
     }
 }
-// Helpers local to this file.
 namespace
 {
     void SetupReadingApi()

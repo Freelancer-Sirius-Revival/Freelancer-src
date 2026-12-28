@@ -16,7 +16,6 @@
 #include <cstring>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     // Indexed by the ID.

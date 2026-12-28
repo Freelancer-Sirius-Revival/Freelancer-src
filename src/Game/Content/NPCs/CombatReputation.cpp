@@ -29,7 +29,6 @@ using pub::Controller::Message;
 using pub::Controller::SendTo;
 using pub::Controller::SendToAll;
 
-// Types and helpers local to this file.
 namespace
 {
     int const REPUTATION_SCAN_LIMIT = 32;

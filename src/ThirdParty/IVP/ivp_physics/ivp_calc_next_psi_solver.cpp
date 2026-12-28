@@ -21,7 +21,6 @@
 // written so the unordered (NaN) case falls on the original's side: (A > B), !(A >= B), or
 // equal-or-unordered.
 
-// Helpers local to this file.
 namespace
 {
     // Constants of the integrator.

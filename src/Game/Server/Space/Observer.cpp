@@ -30,7 +30,6 @@
 #include <list>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     // The relative health of an undamaged part is at most 1, so this takes all parts.
@@ -62,7 +61,6 @@ CObserver::~CObserver()
 {
 }
 
-// Helpers local to this file.
 namespace
 {
     void SendTarget(GameClientID playerID, WorldObjectID objectID, unsigned short subObjectID,
@@ -331,7 +329,6 @@ void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsDeadBeforeCreation(CSrvGameObject const* obj, char const* kind)
@@ -400,7 +397,6 @@ void CObserver::SendRemoteCargoUpdate(CSrvGameObject const* obj)
     g_ClientInterface->SendServerRemoteObjectCargoUpdate(m_PlayerID, ship->GetID(), items, 1);
 }
 
-// Constants local to this file.
 namespace
 {
     // Solars without waypoints. The client reads them from the file of the system, so it must be
@@ -660,7 +656,6 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
     return record;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Squared distances from [Visibility] of decomp_extended.ini: for NPCs and solars, for other

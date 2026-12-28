@@ -163,7 +163,6 @@ void CHUD_CruiseProgress::Draw()
     text->Draw();
 }
 
-// Variables local to this file.
 namespace
 {
     CHudfactory<CHUD_CruiseProgress> s_HUDCruiseProgressFactory("CruiseProgress");

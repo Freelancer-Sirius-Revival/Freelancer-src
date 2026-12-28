@@ -15,7 +15,6 @@
 #include <cmath>
 #include <set>
 
-// Constants local to this file.
 namespace
 {
     // In meters.
@@ -26,7 +25,6 @@ namespace
     constexpr double LOOP_DISTANCE_SQUARED = 25000000.0;
 } // namespace
 
-// Variables and helpers local to this file.
 namespace
 {
     float s_PatrolPathObjectDistanceSq = DEFAULT_OBJECT_DISTANCE * DEFAULT_OBJECT_DISTANCE;

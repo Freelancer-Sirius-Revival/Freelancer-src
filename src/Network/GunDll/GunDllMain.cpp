@@ -32,7 +32,6 @@ STDAPI DllRegisterServer()
     return E_FAIL;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Deletes the registry key of the class.

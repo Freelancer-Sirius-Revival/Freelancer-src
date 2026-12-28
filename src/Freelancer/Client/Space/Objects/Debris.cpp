@@ -25,7 +25,6 @@
 #include <map>
 #include <utility>
 
-// Helpers local to this file.
 namespace
 {
     constexpr float RAND_SCALE = 3.0517578125e-05f;

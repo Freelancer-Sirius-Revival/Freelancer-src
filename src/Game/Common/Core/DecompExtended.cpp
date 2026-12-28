@@ -30,7 +30,6 @@
 
 namespace DecompExtended
 {
-    // Types and helpers local to this file.
     namespace
     {
         const int COLOUR_MAX = 0xff;

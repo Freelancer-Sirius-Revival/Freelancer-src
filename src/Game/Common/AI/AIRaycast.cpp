@@ -16,7 +16,6 @@
 #include <cmath>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     constexpr double CAPSULE_PARALLEL_COSINE = 0.999999999999;
@@ -27,7 +26,6 @@ namespace
     constexpr float MIN_DIRECTION_LENGTH = 0.01f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // The test with the 15 separating axes of two boxes.
@@ -143,7 +141,6 @@ bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Tran
     return OBBIntersect(&boxA, &boxB);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Cuts the range at one side of the box. False if the ray misses this side.
@@ -353,7 +350,6 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x062df7f0
@@ -637,7 +633,6 @@ bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
     double BearingClampedAcos(float dot)

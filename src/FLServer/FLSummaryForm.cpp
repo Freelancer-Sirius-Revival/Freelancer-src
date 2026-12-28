@@ -15,7 +15,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
     constexpr UINT MARQUEE_PERIOD_MILLISECONDS = 100;
@@ -56,7 +55,6 @@ namespace
     constexpr COLORREF BANNER_BACKGROUND_COLOR = RGB(0xff, 0, 0);
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     const COLORREF BANNER_TEXT_COLOR = 0xe0c387;

@@ -30,7 +30,6 @@
 IServer* g_Server = nullptr;
 IChatServer* g_ChatServer = nullptr;
 
-// Types and helpers local to this file.
 namespace
 {
     HMODULE s_ServerModule = nullptr;

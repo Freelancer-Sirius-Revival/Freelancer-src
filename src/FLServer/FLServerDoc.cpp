@@ -9,7 +9,6 @@
 #include "FLServerCntrItem.h"
 #include "FLServerApp.h"
 
-// Constants local to this file.
 namespace
 {
     // The load before the first frame is measured: one frame at 30 Hz.

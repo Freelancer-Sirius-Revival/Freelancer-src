@@ -14,7 +14,6 @@
 #include <map>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     // The pixel format ids with a descriptor (Render/PixelFormat.h), and all ids with a D3DFORMAT.

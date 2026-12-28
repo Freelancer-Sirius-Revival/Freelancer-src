@@ -18,7 +18,6 @@
 #include <cstring>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     // For the first estimate of 1 / sqrt(x) from the bits of x.
@@ -27,7 +26,6 @@ namespace
     constexpr unsigned long DEFORM_VERTEX_FORMAT = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     std::vector<unsigned short> ExpandTristrip(const unsigned short* strip, int stripCount);
@@ -71,7 +69,6 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // A group without its material gets no indices and is not drawn.
@@ -159,7 +156,6 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Leaves out the triangles that use a vertex twice.
@@ -568,7 +564,6 @@ void CMeshArchetype::FillStreamDesc(RpVertexSrcDesc* out)
     out->Tex[0].Count = (int)m_UVData.size();
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x065f6ad0

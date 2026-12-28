@@ -11,7 +11,6 @@
 
 namespace AlchemyImpl
 {
-    // Helpers local to this file.
     namespace
     {
         // A sphere emitter places its particles a little inside its radius. A dust field ends every

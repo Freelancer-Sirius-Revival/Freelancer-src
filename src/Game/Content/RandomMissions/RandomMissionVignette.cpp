@@ -28,7 +28,6 @@
 
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // How long the machine stays in the succeeded or failed state before it reports to the
@@ -37,7 +36,6 @@ namespace
     constexpr float RESULT_MESSAGE_DELAY = 0.001f;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     // The distances at which the ships of a battle and the solars of the main battle spawn.

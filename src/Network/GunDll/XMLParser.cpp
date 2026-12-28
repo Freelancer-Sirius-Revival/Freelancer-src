@@ -17,11 +17,8 @@
 #include <utility>
 #include <wchar.h>
 
-// Types and helpers local to this file.
 namespace
 {
-    // Constants local to this file.
-
     constexpr wchar_t XML_LAST_ASCII = 0x7f;
     // Elements that can be open at the same time.
     constexpr unsigned long XML_MAX_DEPTH = 0x80;

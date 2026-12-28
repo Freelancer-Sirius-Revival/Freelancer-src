@@ -141,7 +141,6 @@ RPCServerCharacterRecord::RPCServerCharacterRecord()
     Name.Buffer[0] = '\0';
 }
 
-// Helpers local to this file.
 namespace
 {
     // A count outside the accessory slots is limited, a negative one to 0.
@@ -256,7 +255,6 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
     dest->CollisionGroups = CollisionGroups;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Wire: length word in characters, then the characters. A text that does not fit fails before
@@ -338,7 +336,6 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
     return stream.FinishEncode(outLength);
 }
 
-// Helpers local to this file.
 namespace
 {
     void RPCServerGetWideText(RPCWireStream& stream, std::wstring& text)

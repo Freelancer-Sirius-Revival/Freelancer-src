@@ -53,7 +53,6 @@ using pub::Controller::SendToAll;
 // The message router sets its timers on this controller too.
 ContentControllerID g_SpaceSupportControllerID = NO_CONTROLLER_ID;
 
-// Types, variables and helpers local to this file.
 namespace
 {
     // The ships whose guide gets every message. An entry is set to null by UnregisterGuidedShip

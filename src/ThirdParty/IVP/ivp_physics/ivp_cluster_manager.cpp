@@ -12,7 +12,6 @@
 // IVP_VHash_HashPointer (declared in ivp_utility/ivp_vhash.h via
 // ivp_cluster_manager.h): CRC-32 over the four bytes of the key, OR 0x80000000.
 
-// Helpers local to this file.
 namespace
 {
     unsigned HashObjectKey(IVP_Real_Object* Object)

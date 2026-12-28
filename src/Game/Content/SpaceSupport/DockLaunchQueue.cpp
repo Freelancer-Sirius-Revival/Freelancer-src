@@ -24,7 +24,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Variables and helpers local to this file.
 namespace
 {
     // The ships that wait to launch, by dock target.

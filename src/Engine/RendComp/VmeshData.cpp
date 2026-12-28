@@ -17,7 +17,6 @@
 #include <string>
 #include <utility>
 
-// Helpers local to this file.
 namespace
 {
     void VMeshDataMapInsert(VmeshData* data);
@@ -155,7 +154,6 @@ struct VmeshFvfChannel
     unsigned int ElemBytes;
 };
 
-// Constants local to this file.
 namespace
 {
     constexpr int VMESH_POSITION_MASK = 0xE;
@@ -211,7 +209,6 @@ int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID)
     return offset;
 }
 
-// Helpers local to this file.
 namespace
 {
     int VMeshChannelElemBytes(unsigned int channelID)
@@ -242,7 +239,6 @@ bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexS
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     void VMeshFillVertexStream(const VmeshDataHeader* header, unsigned long vertexStart,
@@ -276,7 +272,6 @@ void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexSta
     out->SrcCount = vertexCount;
 }
 
-// Variables local to this file.
 namespace
 {
     // By the CRC of the name, in the order of loading.
@@ -341,7 +336,6 @@ VmeshDataID VMeshDataIDForPart(IFileSystem* file, unsigned long crc)
     return id;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x06c2e780

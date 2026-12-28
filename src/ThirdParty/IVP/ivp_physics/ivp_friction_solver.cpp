@@ -20,7 +20,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
     // Incremented once per friction pass; never read.

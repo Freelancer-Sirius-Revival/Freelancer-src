@@ -15,7 +15,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // A shorter forward direction gives the reference. An up direction that is closer to the
@@ -57,7 +56,6 @@ namespace
     constexpr double TURN_AXIS_Z_SNAP = 0.1;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     void BankNormalizeOrZero(Vector& v);
@@ -256,7 +254,6 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
     return &out;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The part of source along column.
@@ -403,7 +400,6 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     return &out;
 }
 
-// Helpers local to this file.
 namespace
 {
     void BankNormalizeOrZero(Vector& v)
@@ -439,7 +435,6 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // The order of the additions differs from that of DotZyx, and with it the rounding.

@@ -38,7 +38,6 @@
 // One object, G_IVP_MindistSettings (ivp_mindist_settings.h), built at DLL load.
 #include "../ivp_physics/ivp_mindist_settings.h"
 
-// Helpers local to this file.
 namespace
 {
     // The tolerance ramp entry at Index; the index is not clamped, as in the
@@ -239,7 +238,6 @@ void IVP_Ledge_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 //      call when object A is not moving (MOVEMENT_MOVING_MASK clear), likewise for B.
 // ===========================================================================
 
-// Helpers local to this file.
 namespace
 {
     // RescheduleCollisionEvent builds an IVP_Sweep_Estimator_Context
@@ -716,7 +714,6 @@ void IVP_Synapse_Real::hull_manager_is_reset(float DeltaTime, float CenterDeltaT
     get_mindist()->hull_manager_is_reset(DeltaTime, CenterDeltaTime);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Out = A + B * Scale, one float
@@ -836,7 +833,6 @@ void IVP_Ledge_Mindist::hull_limit_exceeded_event(float HullIntrusionValue)
 // ---------------------------------------------------------------------------
 // IVP_Ledge_Mindist::init_mindist
 // ---------------------------------------------------------------------------
-// Helpers local to this file.
 namespace
 {
     // CORE trap of the object-type switch.

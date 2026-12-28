@@ -25,7 +25,6 @@
 #include <math.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     // The present shift, and the camera without it.

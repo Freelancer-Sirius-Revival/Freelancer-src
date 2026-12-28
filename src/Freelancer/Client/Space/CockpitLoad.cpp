@@ -21,7 +21,6 @@
 #include <string.h>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
     const char DEFAULT_COCKPIT_INI_REL[] = "cockpits\\cockpit.ini";

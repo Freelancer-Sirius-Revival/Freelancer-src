@@ -6,7 +6,6 @@
 
 #include <cstdlib>
 
-// Helpers local to this file.
 namespace
 {
     // Starts at 1: stamped into every new element and incremented, so equal values come

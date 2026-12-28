@@ -28,7 +28,6 @@
 #include <utility>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     // Decomp-only.
@@ -188,7 +187,6 @@ bool ZonePopulation::Validate()
     return true;
 }
 
-// Constants local to this file.
 namespace
 {
     // In meters.
@@ -198,7 +196,6 @@ namespace
 float g_EncounterDensityRadiusSP = DEFAULT_DENSITY_RADIUS_SP;
 float g_EncounterDensityRadiusMP = (float)(850.0 + 850.0 + 7500.0);
 
-// Types and helpers local to this file.
 namespace
 {
     const DecompExtended::Key ENCOUNTER_DENSITY_KEYS[] = {

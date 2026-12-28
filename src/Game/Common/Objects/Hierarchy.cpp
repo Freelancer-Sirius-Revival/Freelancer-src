@@ -88,7 +88,6 @@ void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(lon
         CompoundInstanceAnalyze(child, callback, context);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x06303550
@@ -108,7 +107,6 @@ int __cdecl CompoundInstanceCount(long instance)
     return count;
 }
 
-// Types and helpers local to this file.
 namespace
 {
     // Retail: 0x063036d0
@@ -222,7 +220,6 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
     info.Orient = local.rotation;
 }
 
-// Helpers local to this file.
 namespace
 {
     void __cdecl NumHardpointsCountCallback(char const* /*Name*/, void* context)
@@ -260,7 +257,6 @@ COMMON_API int __cdecl NumHardpoints(long inst, bool includeDescendants)
     return count;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x0630e7f0
@@ -298,7 +294,6 @@ bool __cdecl HardpointPositionLocal(ArchetypeIndex archetype, char const* hpName
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     // outHandle is the part that has the hardpoint.

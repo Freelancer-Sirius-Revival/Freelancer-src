@@ -22,7 +22,6 @@
 #include <io.h>
 #include <string>
 
-// Constants and helpers local to this file.
 namespace
 {
     // With the terminator.

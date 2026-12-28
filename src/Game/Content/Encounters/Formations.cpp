@@ -14,7 +14,6 @@
 #include <utility>
 #include <vector>
 
-// Variables local to this file.
 namespace
 {
     // By CreateID of the nickname.

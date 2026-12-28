@@ -21,7 +21,6 @@
 using pub::Controller::Message;
 using pub::Controller::SendToAll;
 
-// Constants local to this file.
 namespace
 {
     constexpr float FALLBACK_ARRIVAL_COORDINATE = 35000.0f;

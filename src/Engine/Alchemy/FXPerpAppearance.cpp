@@ -10,7 +10,6 @@
 
 namespace AlchemyImpl
 {
-    // Helpers local to this file.
     namespace
     {
         // How close to (1, 0, 0) a velocity counts as parallel to the x axis, squared.

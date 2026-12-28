@@ -8,7 +8,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     const int FREED_BLOCK_FILL = 0xCD;

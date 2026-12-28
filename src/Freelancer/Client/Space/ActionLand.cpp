@@ -15,7 +15,6 @@
 #include <cmath>
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
     constexpr float JUMP_OUT_MAX_FRACTION = 1.0f;

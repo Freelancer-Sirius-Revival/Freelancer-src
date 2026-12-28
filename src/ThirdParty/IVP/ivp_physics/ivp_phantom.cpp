@@ -12,7 +12,6 @@
 #include "../ivp_collision/ivp_mindist.h"
 #include "ivp_ov_element.h" // IVP_Mindist_Manager::RecheckOvElement
 
-// Helpers local to this file.
 namespace
 {
     // The mindist set holds IVP_Mindist_Base, IVP_Ledge_Mindist's base class;

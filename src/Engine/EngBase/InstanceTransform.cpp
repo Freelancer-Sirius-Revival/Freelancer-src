@@ -21,7 +21,6 @@
 
 EngBaseFreeList g_TransformPool = {sizeof(CInstanceTransform), nullptr, FREE_BLOCK_LIMIT, 0};
 
-// Helpers local to this file.
 namespace
 {
     // InitializeInstance sets the members.
@@ -144,7 +143,6 @@ unsigned long DACOM_API CInstanceTransform::GetInstanceFlags(long inst) const
     return m_InstanceFlags;
 }
 
-// Helpers local to this file.
 namespace
 {
     void CopyTransformState(IEngineInstance* dest, IEngineInstance const* source,

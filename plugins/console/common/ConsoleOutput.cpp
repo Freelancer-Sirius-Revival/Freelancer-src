@@ -12,7 +12,6 @@
 #include <cstdio>
 #include <cwchar>
 
-// Variables local to this file.
 namespace
 {
     DecompPluginHost const* s_Host = nullptr;

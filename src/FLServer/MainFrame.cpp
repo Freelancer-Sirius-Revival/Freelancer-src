@@ -21,7 +21,6 @@
 #include <algorithm>
 #include <vector>
 
-// Constants local to this file.
 namespace
 {
     // The position of "&Debug" in ServerResources.dll's menu 128; OnCreate removes it.
@@ -32,7 +31,6 @@ namespace
     constexpr int BORDER_BETWEEN_PANES = 2;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // String 59143 of ServerResources.dll, "Time: 00:00:00".

@@ -26,7 +26,6 @@
 
 namespace AlchemyImpl
 {
-    // Helpers local to this file.
     namespace
     {
         template <class ComponentType, class InterfaceType, class DescriptorType = ComponentDesc>

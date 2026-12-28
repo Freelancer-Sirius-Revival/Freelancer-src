@@ -11,7 +11,6 @@
 
 char const SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1] = "FLS1";
 
-// Constants local to this file.
 namespace
 {
     constexpr int FLS1_KEY_INDEX_MASK = 3;

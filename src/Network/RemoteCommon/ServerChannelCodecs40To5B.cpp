@@ -60,7 +60,6 @@ unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
     return stream.FinishDecode(outLength);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Copies the fields without the padding.
@@ -220,7 +219,6 @@ unsigned int CServerSetCollisionGroupsPacket::Decode(const unsigned char* buffer
     return stream.FinishDecode(outLength);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Duration is one byte: times 0.1 and 255, truncated; back times 2/51.

@@ -7,7 +7,6 @@
 #include <cstring>
 #include <map>
 
-// Constants local to this file.
 namespace
 {
     // The error of a short read, or of a seek or position query on a file that is not mapped.

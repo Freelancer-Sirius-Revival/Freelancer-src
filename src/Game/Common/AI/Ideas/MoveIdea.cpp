@@ -19,7 +19,6 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // The bits of a distance beyond every range.
@@ -31,7 +30,6 @@ namespace
     constexpr double MOVING_SPEED = 0.1;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     double VelocityMagnitude(Vector const& v)

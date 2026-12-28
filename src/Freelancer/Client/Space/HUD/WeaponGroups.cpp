@@ -23,7 +23,6 @@
 
 WeaponGroups g_WeaponGroups;
 
-// Helpers local to this file.
 namespace
 {
     // The server refuses a text with a longer line, '\n' included.

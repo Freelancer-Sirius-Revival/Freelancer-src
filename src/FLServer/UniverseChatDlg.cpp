@@ -8,7 +8,6 @@
 #include "FLServerApp.h"
 #include "Server/IServerImpl.h"
 
-// Helpers local to this file.
 namespace
 {
     // The target of every message of this dialog.

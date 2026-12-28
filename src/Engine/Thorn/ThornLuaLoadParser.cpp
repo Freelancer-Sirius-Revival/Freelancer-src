@@ -30,14 +30,12 @@ extern "C"
 #include "lua32/include/lualib.h"
 }
 
-// Constants local to this file.
 namespace
 {
     constexpr int NO_CURVE_PERIOD = -1;
     constexpr int FIRST_IK_START_MS = 1;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     lua_State* s_ThornLuaState = nullptr;
@@ -1284,7 +1282,6 @@ void ThornLuaClose()
     s_ThornLuaState = nullptr;
 }
 
-// Types and helpers local to this file.
 namespace
 {
     class CThornLuaLoadParser final : public IThornLoadParser
@@ -1330,7 +1327,6 @@ namespace
     };
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Runs the script and counts the records. Build reads the tables.

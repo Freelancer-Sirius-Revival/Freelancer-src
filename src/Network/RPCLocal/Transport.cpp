@@ -25,7 +25,6 @@ unsigned int CDAPacket::Decode(const unsigned char*, unsigned int, unsigned int*
     return 0;
 }
 
-// Variables local to this file.
 namespace
 {
     LocalSession s_Session;
@@ -42,7 +41,6 @@ void RPCEndSession()
     s_Session = LocalSession();
 }
 
-// Helpers local to this file.
 namespace
 {
     // Null when the queue is empty.

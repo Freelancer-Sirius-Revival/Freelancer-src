@@ -15,7 +15,6 @@
 #include <string>
 #include <vector>
 
-// Constants and helpers local to this file.
 namespace
 {
     enum ExitCode

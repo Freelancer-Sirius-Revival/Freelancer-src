@@ -32,14 +32,12 @@ using pub::Controller::ReadMessage;
 
 NpcShipEventList g_NpcShipEvents;
 
-// Constants local to this file.
 namespace
 {
     // A lead or tether line is repeated as long as the status holds.
     constexpr float EVENT_REPEAT_SECONDS = 30.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     std::list<NpcShipEvent>::iterator FindShipEvent(std::list<NpcShipEvent>& events,

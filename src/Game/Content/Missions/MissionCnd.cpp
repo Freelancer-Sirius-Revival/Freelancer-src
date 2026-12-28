@@ -28,7 +28,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Types and helpers local to this file.
 namespace
 {
     // Cnd_NPCSystemEnter's wait in seconds after the player's ship arrives through a jump gate or

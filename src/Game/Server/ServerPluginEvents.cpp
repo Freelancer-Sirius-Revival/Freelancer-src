@@ -10,7 +10,6 @@
 #include "Common/Ship.h"
 #include "Server/Pub.h"
 
-// Objects local to this file.
 namespace
 {
     // The list of the innermost CServerPluginsDestroyCause.

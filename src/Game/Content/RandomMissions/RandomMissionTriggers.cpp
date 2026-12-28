@@ -20,7 +20,6 @@
 
 unsigned int const RM_MSG_TRIGGER_FIRED = CStateMachineMessage::GenerateUniqueMessageType();
 
-// Helpers local to this file.
 namespace
 {
     double RmTriggerDistanceSq(CContentPlayerState const* player, Vector const& center)

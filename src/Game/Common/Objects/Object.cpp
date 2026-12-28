@@ -30,7 +30,6 @@
 #include <new>
 #include <stdlib.h>
 
-// Types and helpers local to this file.
 namespace
 {
     // One list for each concrete class.
@@ -163,13 +162,11 @@ CObject::~CObject()
     }
 }
 
-// Constants local to this file.
 namespace
 {
     constexpr int HEAP_UNLIMITED_FREE_BLOCKS = -1;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
     // Each name is the class that gives the block size.
@@ -407,7 +404,6 @@ float CObject::HierarchyRadius() const
     return GetPhysicalRadiusR(discard);
 }
 
-// Helpers local to this file.
 namespace
 {
     // A child with the user data parent is a part of the same object, any other child is an

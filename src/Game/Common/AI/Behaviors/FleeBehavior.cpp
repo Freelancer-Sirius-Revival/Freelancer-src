@@ -13,7 +13,6 @@
 
 using pub::AI::CContentCallback;
 
-// Helpers local to this file.
 namespace
 {
 // In metres.

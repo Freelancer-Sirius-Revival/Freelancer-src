@@ -16,7 +16,6 @@
 #include "../ivp_utility/ivp_u_bigvector.h"
 #include "../ivp_utility/ivp_core_trap.h"
 
-// Helpers local to this file.
 namespace
 {
     uint32_t IVP_SolverFloatBits(float Value)

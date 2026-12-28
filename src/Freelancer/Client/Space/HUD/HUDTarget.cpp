@@ -60,7 +60,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     // The player has asked for a trade and has no answer yet. It outlives the panel: the next panel

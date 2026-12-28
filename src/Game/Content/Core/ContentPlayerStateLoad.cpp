@@ -29,7 +29,6 @@
 #include <string>
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     // One ptough_graph_pt line: the worth needed for a rank.
@@ -61,7 +60,6 @@ namespace
 
     DecompExtended::Registration s_RankKeysRegistration(RANK_KEYS);
 
-    // Constants local to this file.
     // In multiplayer, thresholds are added up to this worth.
     constexpr int MULTIPLAYER_MAX_RANK_WORTH = 999999999;
     // There is no higher rank.

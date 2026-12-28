@@ -297,7 +297,6 @@ void CServerSetReputationPacket::SetDisplayName(const wchar_t* source, unsigned 
     DisplayNameLength = (int)count;
 }
 
-// Helpers local to this file.
 namespace
 {
     // A flattened FmtStr starts with its string id; 0 is an empty text.

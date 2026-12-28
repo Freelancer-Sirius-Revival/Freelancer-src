@@ -55,7 +55,6 @@ namespace PhySys
     };
 }
 
-// Helpers local to this file.
 namespace
 {
     bool PhySys_LedgeIsAttached(CObject const* owner, IVP_Compact_Ledge const* ledge)
@@ -109,7 +108,6 @@ int PhySys::CRaySolverMaskedSurface::check_ray_against_compact_ledge_os(const IV
     return IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(ledge);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Replaces the inertia that IVP computes.
@@ -304,7 +302,6 @@ void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms c
 
 // Merged bodies share the core of their root.
 
-// Types and helpers local to this file.
 namespace
 {
     // The collision states while a tree is taken apart.
@@ -477,7 +474,6 @@ void CmnPhySys::PhySys_DeleteBody(IVP_Real_Object* body)
     delete body;
 }
 
-// Helpers local to this file.
 namespace
 {
     void PhySys_ReleaseBody(CObject* object)
@@ -507,7 +503,6 @@ void __cdecl PhySys::DeactivatePhysics(CObject* object)
     object->SurfaceManager = nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     // For an instance that belongs to object itself.
@@ -538,7 +533,6 @@ void __cdecl PhySys::DeactivatePhysicsR(CObject* object)
     PhySys_DeactivatePhysicsSelfLoop(object, object->GetIndex());
 }
 
-// Helpers local to this file.
 namespace
 {
     void PhySys_ReMakeInstance(CObject* owner, long instance, PhySys::CreateParms const& parms);
@@ -606,7 +600,6 @@ void __cdecl PhySys::ReMakePhysicalR(CObject* object, CreateParms const& parms, 
         object->EnableCollisionsR(true);
 }
 
-// Helpers local to this file.
 namespace
 {
     // Removes the bodies of all other objects at and below instance.
@@ -648,7 +641,6 @@ void __cdecl PhySys::UnMakePhysicalR(CObject* object)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Makes an object from the part at instance with everything below it. The object has the

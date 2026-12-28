@@ -17,7 +17,6 @@
 #include <cstdlib>
 #include <iterator>
 
-// Helpers local to this file.
 namespace
 {
     // True when one of the faction's ships passes the test. False for an unknown faction.
@@ -131,7 +130,6 @@ void __cdecl GetFactionShipLineArchs(ReputationGroupID group, EncounterShip cons
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Keeps the archetypes within one level of level, or else the first of the closest ones.

@@ -19,7 +19,6 @@
 #include <cstring>
 #include <utility>
 
-// Variables local to this file.
 namespace
 {
     // The archetypes of missions\npcships.ini.

@@ -30,7 +30,6 @@ namespace
     DecompExtended::Registration s_ShipTargetKeysRegistration(SHIP_TARGET_KEYS);
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     constexpr float ENEMY_SEARCH_FAR = 1.0e9f;
@@ -227,7 +226,6 @@ void CShip::SetSubTarget(unsigned short subTargetID)
     m_SubTargetIndex = subTargetID;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Rounded, so that the targeted enemy is not farther away than itself.

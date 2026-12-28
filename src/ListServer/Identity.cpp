@@ -10,7 +10,6 @@
 
 #include <iterator>
 
-// Constants local to this file.
 namespace
 {
     // The ':' of gameOpts before the server signature and before the server id.

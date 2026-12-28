@@ -46,7 +46,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Constants local to this file.
 namespace
 {
     // The squared range of the PLAYERS_IN_RANGE and PLAYERS_OUT_OF_RANGE listeners: 10 km.
@@ -111,7 +110,6 @@ bool CRmOfferComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachi
     return machine->ResolveLine(speaker, line, player);
 }
 
-// Helpers local to this file.
 namespace
 {
     // The solar component has PLAYERS_IN_RANGE including the limit, and without a player asks
@@ -178,7 +176,6 @@ bool CRmSolarComponent::ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachi
     return RmResolveRangeLine(speaker, line, machine, player, true);
 }
 
-// Variables and helpers local to this file.
 namespace
 {
     float s_RmReturnToBattleTimeSp = 30.0f;
@@ -506,7 +503,6 @@ void CRmRuntimeMachine::SendPlaceholderObjectives()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     bool HasSameObjectives(std::list<CMissionObjective*>::const_iterator first,
@@ -641,7 +637,6 @@ int CRmRuntimeMachine::DrawPathTextID() const
     return RandomIndex(PATH_TEXT_VARIANTS) + firstTextID;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The first object that a player can dock with at the position, or NO_OBJECT_ID.
@@ -849,7 +844,6 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn const* solar)
     return created;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Retail: 0x06efc7a0

@@ -8,7 +8,6 @@
 #include <string.h>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
     // XOR with this turns '\r' into '\n' and back.
@@ -167,7 +166,6 @@ unsigned int FileMap::Read(void* dest, unsigned int bytes)
     return bytes;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Null when the record is not complete.

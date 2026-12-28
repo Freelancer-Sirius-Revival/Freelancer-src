@@ -13,7 +13,6 @@
 #include <iterator>
 #include <vector>
 
-// Variables local to this file.
 namespace
 {
     IMEFocus* s_IMEFocusSingleton = NULL;
@@ -44,7 +43,6 @@ private:
     wchar_t m_Symbol[5];
     unsigned m_Color;
 };
-// Variables local to this file.
 namespace
 {
     CSymbolFont s_SymbolFont;
@@ -73,7 +71,6 @@ namespace
     };
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // A character that is not a hexadecimal digit repeats the digit before it.

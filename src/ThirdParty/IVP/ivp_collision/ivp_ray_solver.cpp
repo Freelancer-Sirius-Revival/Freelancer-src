@@ -18,7 +18,6 @@
 #include "../ivp_physics/ivp_real_object.h"
 #include "../ivp_physics/ivp_surface_manager.h"
 
-// Helpers local to this file.
 namespace
 {
     // Out = A x B with the original's term order

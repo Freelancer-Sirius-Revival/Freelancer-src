@@ -7,7 +7,6 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-// Helpers local to this file.
 namespace
 {
     const wchar_t* EntityOf(wchar_t character)

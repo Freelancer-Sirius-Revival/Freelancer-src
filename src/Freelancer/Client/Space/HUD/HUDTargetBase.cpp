@@ -53,7 +53,6 @@
 #include <string.h>
 #include <utility>
 
-// Types and helpers local to this file.
 namespace
 {
     // The grid of the nav map: offset of the rows, first border and size of a sector, in scaled
@@ -492,7 +491,6 @@ CShip const* HUDShipOfObjRw(IObjRW const* objRw)
     return ObjectCast<CShip>(CObjectOfObjRW(objRw), CObject::CLASS_SHIP);
 }
 
-// Helpers local to this file.
 namespace
 {
     PlayerGroupID HUDShipGroupID(CObject const* ship)
@@ -575,7 +573,6 @@ unsigned HUDObjectTypeIDs(CSimple const* object)
     return IDS_UNKNOWN_OBJECT;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The last base that owned a docking ring, and its name.
@@ -775,7 +772,6 @@ unsigned HUDObjectKindIDs(unsigned typeBits)
     return (typeBits & OBJ_DESTROYABLE_DEPOT) != 0 ? (unsigned)IDS_DEPOT : 0u;
 }
 
-// Helpers local to this file.
 namespace
 {
     // The last ring in the direction of next_ring or prev_ring. Null when the client does not have
@@ -965,7 +961,6 @@ bool HUDBuildObjectCaption(CSimple const* object, std::wstring& outCaption, HUDC
     return CaptionKind(outCaption, eqObj, faction, name, mode);
 }
 
-// Helpers local to this file.
 namespace
 {
     // False for a ship without a group.
@@ -1168,7 +1163,6 @@ void CHUDTargetBase::HideGroupAndEquipParts()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     float const VIEW_HALF_FOV_X = 35.0f;
@@ -1300,7 +1294,6 @@ void CHUDTargetBase::ColourGroupParts()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Turrets that fire on their own show damage like the other equipment.

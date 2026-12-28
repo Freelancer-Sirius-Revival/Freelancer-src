@@ -13,7 +13,6 @@
 #include <cstdio>
 #include <ctime>
 
-// Helpers local to this file.
 namespace
 {
     constexpr UINT IDS_LOG_OPEN_FAILED = 0xf020;       // "Could not open the log file: %s"

@@ -8,7 +8,6 @@
 #include "Common/Ship.h"
 #include "Common/UtilityEquip.h"
 
-// Helpers local to this file.
 namespace
 {
     bool s_MinesDropInCruise = false;

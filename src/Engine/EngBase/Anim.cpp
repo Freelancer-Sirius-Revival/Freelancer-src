@@ -20,7 +20,6 @@
 #include <string>
 
 
-// Helpers local to this file.
 namespace
 {
     // The instance itself or the first of its descendants with this name.
@@ -77,7 +76,6 @@ void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
     fileSystem->OpenNode(NAME_PARENT_DOT);
 }
 
-// Constants local to this file.
 namespace
 {
     const size_t JOINT_MAP_LENGTH = sizeof("Joint map") - 1;
@@ -187,7 +185,6 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
     return 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Logs, once per animation, that none of its channels is bound to the object. Such a playback
@@ -310,7 +307,6 @@ bool AnimPlayback::GetSampledPosition(Vector* outPos, Vector* outSampledPos)
     return false;
 }
 
-// Variables local to this file.
 namespace
 {
     // The instances excluded from track binding (IAnimation2::RegisterHandle), shared by every
@@ -323,7 +319,6 @@ bool FindAnimHandle(unsigned long key)
     return s_AnimHandles.count(key) != 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Joints match by child name and the CRC of the parent's name. An object track whose object is
@@ -430,7 +425,6 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Rebinds every channel, also after one of them fails.

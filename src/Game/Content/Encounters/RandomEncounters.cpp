@@ -49,7 +49,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Helpers local to this file.
 namespace
 {
     // Half a turn: the formation faces its target.
@@ -314,7 +313,6 @@ bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out)
     return created != nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     // nameAsNumber writes the id of the formation instead of its text.

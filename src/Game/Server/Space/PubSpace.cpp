@@ -43,7 +43,6 @@
 
 namespace GlobalReputation = ::Reputation;
 
-// Constants and variables local to this file.
 namespace
 {
     unsigned int const MAX_SCAN_OBJECTS = 1024;

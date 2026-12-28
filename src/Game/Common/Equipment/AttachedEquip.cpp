@@ -19,7 +19,6 @@
 
 using namespace CmnCequip;
 
-// Constants local to this file.
 namespace
 {
     constexpr DamageEntry::SubObjFate FATE_STAY = DamageEntry::SubObjFate::DESTROYED;

@@ -59,7 +59,6 @@ struct FiredLaunchers
     unsigned Count = 0;
 };
 
-// Constants local to this file.
 namespace
 {
     // The fire command also drops countermeasures.
@@ -332,7 +331,6 @@ void CClientEquippedObj::CreateEquipFX(unsigned short equipID)
         EquipFX.push_back(effect);
 }
 
-// Helpers local to this file.
 namespace
 {
     void EquippedObjResolveExplosion(CClientGameobj* host)
@@ -897,7 +895,6 @@ CCliLauncherFX* CClientEquippedObj::FindLauncherFX(unsigned short equipID)
     return nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Null when the target is not loot.

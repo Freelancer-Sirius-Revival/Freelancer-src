@@ -9,7 +9,6 @@
 #include <cwchar>
 #include <string>
 
-// Constants local to this file.
 namespace
 {
 // The second field of TRADE_RESPONSE is the 32-bit value of the sender's data pointer.

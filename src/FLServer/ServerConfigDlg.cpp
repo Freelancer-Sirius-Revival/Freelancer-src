@@ -16,7 +16,6 @@
 #include "Server/PlayerDB.h"
 #include "Common/DecompExtended.h"
 
-// Types and helpers local to this file.
 namespace
 {
     const UINT IDS_BAD_MAX_PLAYERS = 0xf006;   // "...That number must be between 1 and 128."

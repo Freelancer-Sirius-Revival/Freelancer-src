@@ -15,7 +15,6 @@
 #include <cstring>
 #include <utility>
 
-// Helpers local to this file.
 namespace
 {
     const float DEFAULT_SHIELD_MOD = 1.0f;

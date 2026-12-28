@@ -17,7 +17,6 @@
 #include <string.h>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
     // The multiplayer session test: whether a server record has a valid address and session.

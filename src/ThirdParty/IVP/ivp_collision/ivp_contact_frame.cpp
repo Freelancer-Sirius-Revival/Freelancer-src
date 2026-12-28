@@ -22,7 +22,6 @@
 #include <new>
 #include <type_traits>
 
-// Helpers local to this file.
 namespace
 {
     // The 7-bit material tag in bits 24-30 of the triangle
@@ -81,7 +80,6 @@ void IVP_Contact_Point::PopulateOwner(IVP_Impact_Solver_Long_Term* Owner)
     this->FrictionCoefficient = Manager->get_friction_factor(Owner);
 }
 
-// Helpers local to this file.
 namespace
 {
 

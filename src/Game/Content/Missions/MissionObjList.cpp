@@ -24,7 +24,6 @@
 #include <cstring>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     // Seconds an NPC ship's comms stay muted after a goto / guide / follow starts.
@@ -330,7 +329,6 @@ ObjListDirectiveType CObjListIdle::GetType() const
     return OBJLIST_IDLE;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool ExecuteGotoToObject(CContentShipBase* ship, pub::AI::CDirectiveGotoOp* op,
@@ -751,7 +749,6 @@ ObjListDirectiveType CObjListSetPriority::GetType() const
     return OBJLIST_SET_PRIORITY;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool ExecuteZone(CContentShipBase* ship, pub::AI::CSetZoneBehaviorParams* op,

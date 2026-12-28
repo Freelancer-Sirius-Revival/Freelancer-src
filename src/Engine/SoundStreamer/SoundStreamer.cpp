@@ -25,7 +25,6 @@
 #pragma comment(lib, "winmm.lib")
 #pragma comment(lib, "msacm32.lib")
 
-// Constants local to this file.
 namespace
 {
     // The worker thread's stack size.
@@ -52,7 +51,6 @@ namespace
     constexpr float EXTRA_FILL_PERIODS_PER_STREAM = 4.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     CSoundStreamer* s_Streamer = nullptr;

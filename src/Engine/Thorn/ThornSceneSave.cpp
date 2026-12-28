@@ -14,7 +14,6 @@
 #include "ThornSceneInternal.h"
 #include "X86Math/X86Math.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr int NO_CURVE_KEY = -1;
@@ -22,7 +21,6 @@ namespace
     constexpr unsigned int ALL_FOG_PROPS = 0x7F; // THORN_FOG_BIT_
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     // One float step below RADIANS_TO_DEGREES_FLOAT.

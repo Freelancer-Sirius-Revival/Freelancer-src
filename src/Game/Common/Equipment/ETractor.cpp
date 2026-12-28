@@ -8,14 +8,12 @@
 #include "Common/Ship.h"
 #include "X86Math/X86Math.h"
 
-// Constants local to this file.
 namespace
 {
     // This range has no limit.
     constexpr float UNLIMITED_TRACTOR_RANGE = 0.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
 // The source of the beam in world space.

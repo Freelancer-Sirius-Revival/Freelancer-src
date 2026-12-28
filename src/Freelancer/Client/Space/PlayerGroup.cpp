@@ -7,7 +7,6 @@
 
 #include <vector>
 
-// Types and helpers local to this file.
 namespace
 {
     struct FormationMemberList

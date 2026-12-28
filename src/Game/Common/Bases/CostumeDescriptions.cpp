@@ -20,7 +20,6 @@
 
 #include "Math/X87Trig.h"
 
-// Constants local to this file.
 namespace
 {
     constexpr int NO_BODYPART_TYPE = -1;
@@ -30,7 +29,6 @@ namespace
     constexpr std::size_t SWITCH_TABLE_RESERVE = 0x10;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     char const* const BODYPART_TYPE_NAMES[BODYPART_TYPE_COUNT] = {

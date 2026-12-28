@@ -26,7 +26,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Constants local to this file.
 namespace
 {
     // Used without a distance value and for the value -1.
@@ -36,7 +35,6 @@ namespace
     constexpr int NAGS_BEFORE_FAIL = 4;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // Null when the speaker has no [NPC] section.

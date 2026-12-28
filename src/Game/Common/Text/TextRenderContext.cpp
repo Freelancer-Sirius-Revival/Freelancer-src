@@ -233,7 +233,6 @@ CDeviceTRC::~CDeviceTRC()
 {
 }
 
-// Constants local to this file.
 namespace
 {
     const int MAX_FONT_INDICES = 32;
@@ -258,7 +257,6 @@ struct StandardFontStyle : CTextRenderContext::FontDesc
 {
     char NameBuffer[0x80];
 };
-// Types and helpers local to this file.
 namespace
 {
     StandardFontStyle s_StandardFonts[MAX_FONT_INDICES];
@@ -314,7 +312,6 @@ struct RichFontCombination
     bool Italic;
     bool Underline;
 };
-// Helpers local to this file.
 namespace
 {
     const RichFontCombination FONT_COMBINATIONS[SUB_ENTRIES_PER_FONT] = {
@@ -333,7 +330,6 @@ double CmnText::ScaleImageLength(int length)
     return (double)s_RichTextImageScale * length;
 }
 
-// Variables local to this file.
 namespace
 {
     bool s_RichTextInitialised = false;
@@ -370,7 +366,6 @@ void CDeviceTRC::WinFont::BuildRichTextLogFont(CTextRenderContext::FontDesc cons
     LogFont.lfUnderline = desc.Underline != 0 ? 1 : 0;
 }
 
-// Helpers local to this file.
 namespace
 {
     void ReleaseAllRichTextFonts(CDeviceTRC::WinFont* fonts)
@@ -474,7 +469,6 @@ void __cdecl CDeviceTRC::StaticSetFont(int index, const FontDesc& desc, float sc
     RebuildRichTextStyleFonts(&s_Font[index * SUB_ENTRIES_PER_FONT], desc, scale);
 }
 
-// Variables local to this file.
 namespace
 {
     std::string s_ImageRoot;

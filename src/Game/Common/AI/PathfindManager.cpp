@@ -28,7 +28,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     // In seconds.
@@ -76,7 +75,6 @@ namespace
     constexpr double BLEND_PARALLEL_COSINE = 0.999;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // The square of the distance in metres to the surface of the box, negative inside.
@@ -566,7 +564,6 @@ bool PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
     unsigned const CELESTIAL_BODY_MASK = OBJ_MOON | OBJ_PLANET | OBJ_SUN;

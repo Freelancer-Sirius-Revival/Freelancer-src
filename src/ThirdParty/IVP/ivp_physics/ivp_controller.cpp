@@ -162,7 +162,6 @@ void IVP_Controller_Reconcile_Associated_Cores(IVP_Environment* const* Environme
 // IVP_Controller_Golem (FLControllerGolem.cpp) derives from Motion.
 // ============================================================================
 
-// Variables local to this file.
 namespace
 {
     // The one IVP_U_Vector<IVP_Core> every independent controller hands out from

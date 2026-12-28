@@ -21,7 +21,6 @@
 // Every client id passed to the client is LOCAL_CLIENT_ID. A value that the packet carries wider
 // or narrower than the argument is cut or widened without a test.
 
-// Helpers local to this file.
 namespace
 {
     // The packets with two ids; the first one is a base or a room.

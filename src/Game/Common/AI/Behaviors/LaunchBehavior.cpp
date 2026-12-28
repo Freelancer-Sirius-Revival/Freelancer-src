@@ -21,7 +21,6 @@
 #include "AI/AISteerInternal.h"
 #include "Common/DecompExtended.h"
 
-// Helpers local to this file.
 namespace
 {
     // angle is in radians.
@@ -58,7 +57,6 @@ namespace
     DecompExtended::Registration s_LaunchKeysRegistration(LAUNCH_KEYS);
 } // namespace
 
-// Constants local to this file.
 namespace
 {
     // In seconds.

@@ -82,7 +82,6 @@ void IVP_Mindist_Manager::DetachMindist(IVP_Ledge_Mindist* Mindist)
 // ---------------------------------------------------------------------------
 // IVP_Mindist_Manager::insert_exact_mindist
 // ---------------------------------------------------------------------------
-// Helpers local to this file.
 namespace
 {
     // Pushes a synapse onto the head of an object's synapse list
@@ -357,7 +356,6 @@ void IVP_Mindist_Manager::recalc_all_exact_mindists()
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // Ipion's IVP_Mindist::create_cp_in_advance_pretension. With no contact

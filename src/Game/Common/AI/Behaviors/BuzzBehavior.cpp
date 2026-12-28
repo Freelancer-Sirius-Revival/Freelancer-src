@@ -15,7 +15,6 @@
 #include <cstdlib>
 #include "AI/AISteerInternal.h"
 
-// Constants local to this file.
 namespace
 {
     // In radians, from the forward direction to the target.
@@ -29,7 +28,6 @@ namespace
     constexpr double FAST_PATH_MAX_DURATION = 5.0;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     unsigned int s_BuzzTargetTypes = OBJ_FIGHTER | OBJ_FREIGHTER;

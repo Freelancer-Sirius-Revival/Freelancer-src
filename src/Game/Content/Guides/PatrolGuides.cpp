@@ -32,7 +32,6 @@
 using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 
-// Types and helpers local to this file.
 namespace
 {
     // The scanner leaves ships outside this range of attitudes alone.

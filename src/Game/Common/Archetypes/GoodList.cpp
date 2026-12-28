@@ -25,7 +25,6 @@
 #include <new>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     // The longest nickname in a log line.
@@ -216,7 +215,6 @@ void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
     RequestedGoods = buf->GetGoodDescList();
 }
 
-// Variables local to this file.
 namespace
 {
     GoodInfoList s_GoodInfoList;
@@ -315,7 +313,6 @@ std::list<CGoodInfo*> const* GoodInfoList::GetList() const
     return &m_Goods;
 }
 
-// Helpers local to this file.
 namespace
 {
     // Sets Price, and the four buy and sell prices that are still 0.

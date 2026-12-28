@@ -6,14 +6,12 @@
 #include "Common/DecompExtended.h"
 #include "Common/EqObj.h"
 
-// Constants local to this file.
 namespace
 {
     // A shorter fade has no duration.
     constexpr double INSTANT_FADE_SECONDS = 0.001;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     bool s_CloakStartsActive = true;

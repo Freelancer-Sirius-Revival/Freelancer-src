@@ -8,7 +8,6 @@
 
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
     // In the memory order of D3DFMT_A8R8G8B8.
@@ -24,7 +23,6 @@ namespace
     constexpr DWORD SAMPLER_COUNT = 2;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     const DWORD PICTURE_VERTEX_FORMAT = D3DFVF_XYZRHW | D3DFVF_TEX1;

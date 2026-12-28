@@ -16,7 +16,6 @@
 #include "Math/X87Trig.h"
 #include "Math/VectorX87.h"
 
-// Constants local to this file.
 namespace
 {
     // Squared. Two entries closer than this give no plane.
@@ -35,7 +34,6 @@ namespace
     constexpr double MIN_RAY_APPROACH = 0.001;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
 
@@ -555,7 +553,6 @@ void SpatialQueryResult::Append(void* object)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // outSide is set in any case. An origin on the plane counts as behind it.
@@ -711,7 +708,6 @@ void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The plane through the centroid first, then a plane for each pair.
@@ -784,7 +780,6 @@ void CBspPartition::InsertIntoChild(SpatialNode* node, SpatialEntry const& entry
     }
 }
 
-// Helpers local to this file.
 namespace
 {
     // The planes go through the centroid, with the direction to each entry as the normal. The plane

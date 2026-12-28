@@ -28,7 +28,6 @@
 #include <cstdio>
 #include <cwchar>
 
-// Types and helpers local to this file.
 namespace
 {
     HMODULE s_ClientModule = nullptr;

@@ -13,7 +13,6 @@
 #include <string.h>
 #include <vector>
 
-// Types and constants local to this file.
 namespace
 {
     // One action that a trigger gets behind its own actions.

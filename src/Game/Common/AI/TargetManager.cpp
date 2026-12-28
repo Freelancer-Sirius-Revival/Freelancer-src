@@ -19,7 +19,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
     constexpr int DEFAULT_PLAYER_ENEMY_CLAMP_MIN = 2;
@@ -32,7 +31,6 @@ namespace
     constexpr int NO_CANDIDATE_INDEX = -1;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     // The first tier that is at least as high in all three values, or 3.
@@ -346,7 +344,6 @@ pub::AI::ScanResponse TargetManager::GetScanResponse()
     return pub::AI::SCAN_RESP_NONE;
 }
 
-// Helpers local to this file.
 namespace
 {
     int const ATTACK_CANDIDATE_CAPACITY = 16;
@@ -395,7 +392,6 @@ bool TargetManager::MatchesAttackOrder(AITarget* candidate)
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
     int FilterPlayerEnemyClamp(AITarget** candidatesOut, int& matchCount, int clampMin, int clampMax)
@@ -510,7 +506,6 @@ AITarget* TargetManager::SelectAttackCandidate(
     return candidatesOut[scaledIndex];
 }
 
-// Helpers local to this file.
 namespace
 {
     void ClearOwnerTarget(SystemManager* sys)

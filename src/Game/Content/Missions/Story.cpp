@@ -20,7 +20,6 @@ using pub::Controller::Message;
 using pub::Controller::ReadMessage;
 using pub::Controller::SendTo;
 
-// Types and helpers local to this file.
 namespace
 {
     struct CampaignStep

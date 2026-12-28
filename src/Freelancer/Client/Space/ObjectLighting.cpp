@@ -24,7 +24,6 @@
 #include <algorithm>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
     // Below this value of EffectPerfOneMinus() dynamic lights do not light objects.
