@@ -180,6 +180,7 @@
     <ClInclude Include="Client\Core\Player.h" />
     <ClInclude Include="Client\Core\PlayerReputation.h" />
     <ClInclude Include="Client\Space\Environment\SpaceDust.h" />
+    <ClInclude Include="Client\Space\ObjectLighting.h" />
     <ClInclude Include="Client\Space\SceneObjDraw.h" />
     <ClInclude Include="Client\Interface\Win3DRenderables.h" />
     <ClInclude Include="Client\Network\IntroConnect.h" />
@@ -461,6 +462,7 @@
     <ClCompile Include="Client\Space\Environment\StarSys.cpp" />
     <ClCompile Include="Client\Common\Graphics\PartCache.cpp" />
     <ClCompile Include="Client\Space\Environment\SpaceDust.cpp" />
+    <ClCompile Include="Client\Space\ObjectLighting.cpp" />
     <ClCompile Include="Client\Space\SceneObjDraw.cpp" />
     <ClCompile Include="Client\Space\Environment\SolarWorld.cpp" />
     <ClCompile Include="Client\Space\SpaceApp.cpp" />
