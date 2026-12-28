@@ -148,7 +148,7 @@ int __cdecl ServerPluginWriteCharacterFile(char const* fileName, char const* tex
         if (player.SystemID == NO_SYSTEM_ID || player.SelectedCharacter != key)
         {
             player.SavedCharacters.erase(key);
-            player.ReloadSavedCharacter(key.Buffer);
+            player.RereadCharacter(key.Buffer);
         }
     }
     return 1;

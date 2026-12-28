@@ -31,7 +31,7 @@ public:
     CharacterSet();
 };
 
-// One saved character, made from the members of PlayerData::SavedCharacter with the same names.
+// One saved character, made from PlayerData::SavedCharacter.
 struct CharacterSet::CharacterInfo
 {
     // The description of every autosave.

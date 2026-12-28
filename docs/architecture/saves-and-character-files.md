@@ -14,8 +14,8 @@ symbols:
   - PlayerData::AutoSave
   - PlayerData::SaveGame
   - PlayerData::MissionSave
-  - PlayerData::LoadSaveRecord
-  - PlayerData::LoadSelectedCharacter
+  - PlayerData::ReadCharacterFile
+  - PlayerData::StartSelectedCharacter
   - PlayerData::ApplySavedCharacter
   - PlayerData::CreateNewCharacter
   - PlayerDB::CreateRestartFile
@@ -35,7 +35,7 @@ This guide documents the `.fl` files in which `Server.dll` stores a saved game o
 |---|---|---|
 | Folders, names, encoding | [[Server_BuildAccountDir]], [[Server_HashedName]], [[SaveFileBuffer]], [[CSaveGameWriter]] in `Server.dll` | Plain text by default (`[Saves] encrypt_saves`) |
 | Writing | [[PlayerData::SerializeToFile]] in `Server.dll`, the `PLAYER_SAVE` handlers in `Content.dll` | [GA-212](../retail_bugs_fixed.md#ga-212): the new file replaces the old one in one step. Plugins can add lines |
-| Reading | [[PlayerData::LoadSaveRecord]], [[PlayerData::LoadSelectedCharacter]] | Unknown entries are left out or reported ([list](#/guide/saves-and-character-files?section=wrong-entries-in-a-file)) |
+| Reading | [[PlayerData::ReadCharacterFile]], [[PlayerData::StartSelectedCharacter]] | Unknown entries are left out or reported ([list](#/guide/saves-and-character-files?section=wrong-entries-in-a-file)) |
 | Load and save window | [[CNNLoadSave]] in `freelancer.exe` | none for the files |
 | Character names at the server start | [[CharacterNameIndex]] | `character_names.txt` (`[Accounts] character_name_index`) |
 
@@ -169,9 +169,9 @@ A save that fails leaves one of these lines in the log. In multiplayer the old c
 
 A file is read twice, at the login and at the selection of the character.
 
-1. **Login.** [[PlayerData::LoginAccount]] reads all `.fl` files of the account folder. [[PlayerData::LoadSaveRecord]] turns each `[Player]` section into a record in memory. A file that it cannot read is missing in the list, with the line `Failed to load saved game <file>` in the log.
+1. **Login.** [[PlayerData::LoginAccount]] reads all `.fl` files of the account folder. [[PlayerData::ReadCharacterFile]] turns each `[Player]` section into a record in memory. A file that it cannot read is missing in the list, with the line `Failed to load saved game <file>` in the log.
 2. **List.** The client receives the records. The load window shows them with the newest `tstamp` first and `AutoSave.fl` before all others, the character list shows them by the column that the player sorts.
-3. **Selection.** [[PlayerData::LoadSelectedCharacter]] takes the `[Player]` data from the record and reads the file again for the other sections. [[PlayerData::ApplySavedCharacter]] makes the record the state of the player. `Content.dll` then loads its sections at `PLAYER_LOAD`.
+3. **Selection.** [[PlayerData::StartSelectedCharacter]] takes the `[Player]` data from the record and reads the file again for the other sections. [[PlayerData::ApplySavedCharacter]] makes the record the state of the player. `Content.dll` then loads its sections at `PLAYER_LOAD`.
 
 After each save the server updates the record, so the record is equal to the file as long as no other program changes the file. A change of `[Player]` during a session has no effect, and the next save overwrites it.
 

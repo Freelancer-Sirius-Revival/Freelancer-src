@@ -764,7 +764,7 @@ void IServerImpl::SetWeaponGroup(GameClientID sessionID, unsigned char* data, in
     (void)size;
     if (!Server_IsWeaponGroupText(reinterpret_cast<const char*>(data)))
         return;
-    player->SetWeaponGroupName(reinterpret_cast<const char*>(data));
+    player->SetWeaponGroupLines(reinterpret_cast<const char*>(data));
 }
 
 // Sets flags in the visit map; none can be cleared. data is a VisitedStateHeader and its entries.

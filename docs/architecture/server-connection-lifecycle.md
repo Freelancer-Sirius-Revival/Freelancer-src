@@ -179,7 +179,7 @@ After the login the client requests the character list. [[Server::IServerImpl::C
 [[Server::IServerImpl::CharacterSelect]] loads the selected character:
 
 1. [[PlayerData::SelectCharacter]] finds the character in the account. When the session had already selected a character, it first takes the player out of the system and the base and ends a trade. It sends the selecting player the other players' names, groups, ranks and systems and sends every player with a selected character the new name (`PLAYERLIST` messages).
-2. [[PlayerData::LoadSelectedCharacter]] reads the save file and sends the visited objects, weapon groups, mission log and interface state, then passes the file to the controllers (`PLAYER_LOAD`).
+2. [[PlayerData::StartSelectedCharacter]] reads the save file and sends the visited objects, weapon groups, mission log and interface state, then passes the file to the controllers (`PLAYER_LOAD`).
 3. `CharacterSelect` resets the session's anticheat state, sends the reputation to every player, sends `SYSTEM_ENTER` to the controllers and `CHARSELECTVERIFIED` with the server time to the client.
 
 The client waits for `CHARSELECTVERIFIED` and enters the game: a character saved at a base sends `ENTERBASE` ([[Server::IServerImpl::BaseEnter]]), and a character saved in space requests its ship and launches ([launch and position updates](#/guide/netcode-ship-updates?section=launch-trade-lanes-docking-jumps-and-death)). In multiplayer the server accepts `ENTERBASE` only after a character is selected ([checks in Server.dll](../network_hardening.md#serverdll-and-contentdll)).

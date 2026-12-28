@@ -158,7 +158,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
             {
                 bool const skip = !s_ReuseRestartFile && SinglePlayer() &&
                                   _stricmp(findData.name, restartName.c_str()) == 0;
-                if (!skip && LoadSavedCharacter(accountDir, findData.name))
+                if (!skip && ReadCharacterOfAccount(accountDir, findData.name))
                 {
                     result = LOGIN_ACCEPTED;
                     if (!foundRestart && _stricmp(findData.name, restartName.c_str()) == 0)
@@ -172,7 +172,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
         if (SinglePlayer())
         {
             if (!foundRestart && g_Players.CreateRestartFile(accountDir) &&
-                LoadSavedCharacter(accountDir, restartName.c_str()))
+                ReadCharacterOfAccount(accountDir, restartName.c_str()))
             {
                 result = LOGIN_ACCEPTED;
             }
@@ -282,7 +282,7 @@ void PlayerData::Teardown()
     GroupMissionSetBy = NO_CLIENT_ID;
     VisitMap.clear();
     // Some fields keep their values: RankLevel, MoneyNeededToNextRank, TotalEarned, the equipment
-    // snapshot, WeaponGroupName, MissionLog, InterfaceState, the pending visits, DifficultyScale,
+    // snapshot, WeaponGroupLines, MissionLog, InterfaceState, the pending visits, DifficultyScale,
     // TradeOffer and GroupMissionID.
 }
 
@@ -295,7 +295,7 @@ PlayerData::PlayerData()
       NumMissionFailures(0), RepVibe(NO_VIBE_ID), RelativeHealth(0.0f), Group(nullptr),
       GroupMissionID(NO_CONTROLLER_ID), GroupMissionSetBy(NO_CLIENT_ID), TotalEarned(0), ClientID(NO_CLIENT_ID),
       CheatReported(false), AutosaveSkipPending(false), SaveFailureCount(0), StartingRing{0},
-      SelectedCharacter(), WeaponGroupName(), InterfaceState(0), MissionLog(),
+      SelectedCharacter(), WeaponGroupLines(), InterfaceState(0), MissionLog(),
       VisitMap(), PendingVisits(), EquipIDGenerator(), TradeOffer(nullptr),
       TradeRequestPartner(NO_CLIENT_ID), InboundTradeRequests(), ShipObjectID(NO_OBJECT_ID),
       LastBaseID(NO_BASE_ID), Account(nullptr), SavedCharacters(), CreatedShipID(NO_OBJECT_ID), LongEquipmentListPending(false),
@@ -399,18 +399,18 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         }
 
         info->ShipArchetype = saved.ShipArchetype;
-        info->Money = saved.Money;
+        info->Money = saved.Cash;
         info->NumKills = saved.NumKills;
         info->NumMissionSuccesses = saved.NumMissionSuccesses;
         info->NumMissionFailures = saved.NumMissionFailures;
-        info->HullStatus = saved.HullStatus;
+        info->HullStatus = saved.RelativeHealth;
         info->Equipment = saved.Equipment;
         info->CollisionGroups = saved.CollisionGroups;
         info->SystemID = saved.SystemID;
-        info->BaseID = saved.BaseID;
-        info->LocationID = saved.LocationID;
+        info->BaseID = saved.CurrentBase;
+        info->LocationID = saved.CurrentLocation;
         info->VoiceID = (VoiceProfileID)CreateID(saved.Voice.Data);
-        info->Rank = saved.Rank;
+        info->Rank = saved.RankLevel;
         info->BaseCostume.CopyFrom(&saved.BaseCostume);
         info->ComCostume.CopyFrom(&saved.ComCostume);
 
@@ -656,12 +656,13 @@ bool PlayerData::SelectCharacter(CharacterID const& id, GameClientID sessionID)
             g_ClientInterface->SendServerPlayerListAdd(other, recordName, sessionID, false);
             g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(other, sessionID, ownGroupID);
             g_ClientInterface->SendServerMiscObjUpdateRank(other, sessionID,
-                                                            (int)record.Rank);
+                                                            (int)record.RankLevel);
             g_ClientInterface->SendServerMiscObjUpdateSystem(other, sessionID, record.SystemID);
         }
     }
 
-    return LoadSelectedCharacter(record, sessionID);
+    StartSelectedCharacter(record, sessionID);
+    return true;
 }
 
 // Pending visits do not count: otherwise the first dropped item would block the others of the
